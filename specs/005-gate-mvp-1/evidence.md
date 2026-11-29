@@ -589,15 +589,17 @@ queda pendiente de `webkit-e2e-1` sobre el candidato que incluya el PR de prueba
 
 Excepción única que autorizaron los fundadores el 29 nov 2026 («Sí, autorizado»). El literal, el límite y el procedimiento están en el maestro, decisión 30, «Excepción a T074 para el PR #121». **No cambia T074 para ningún otro PR.** Lo rellena el gestor tras el merge del #121. Si falla cualquier comprobación de equivalencia, esta sección no aplica y se repite el paso 4 completo.
 
-**Candidato nuevo:** `main` = `________` (merge del #121). **SHA anterior:** `d99a71e`.
+**Resultado (29 nov 2026): el paso 4 queda cerrado en verde sobre el candidato `2a99a3e`, con la excepción.** Todas las comprobaciones de equivalencia pasaron (las hizo el gestor y se repitieron al escribir esta sección, sobre `2a99a3e`). Siguiente: el paso 5 (etiqueta y despliegue), pendiente del «sí» de los fundadores.
+
+**Candidato nuevo:** `main` = `2a99a3e` (2a99a3efe78fa53318930813dbef678c834a1da1, merge del #121). **SHA anterior:** `d99a71e`.
 
 **1. Equivalencia (antes de reutilizar)**
 
 | Comprobación | Comando o método | Resultado |
 | --- | --- | --- |
-| Lista cerrada de archivos entre `d99a71e` y el `main` nuevo: solo `tests/e2e/fixtures.ts`, `tests/e2e/access-account.e2e.ts`, `docs/JUNTIA_MASTER.md`, `docs/BACKLOG_MVP2.md` y `specs/005-gate-mvp-1/evidence.md` | `git diff --name-only d99a71e <nuevo>` | ________ |
-| Identidad de `src/`, `public/`, `next.config.ts`, `tsconfig.json`, `postcss.config.mjs`, `eslint.config.mjs`, `vitest.config.mts`, `package.json`, `package-lock.json`, `supabase/`, `.github/`, `playwright.config.ts`, `scripts/`, `tests/support/` y `tests/integration/support/` | `git diff --quiet d99a71e <nuevo> -- <rutas>` (código de salida 0) | ________ |
-| Ningún tramo reutilizado ejecuta los módulos cambiados, ni directa ni transitivamente (`tests/a11y/`, `tests/evidence/`, `tests/support/` y los scripts del job `release` no importan `tests/e2e/fixtures.ts` ni `tests/e2e/access-account.e2e.ts`) | búsqueda de imports en el SHA nuevo, con su salida | ________ |
+| Lista cerrada de archivos entre `d99a71e` y el `main` nuevo: solo `tests/e2e/fixtures.ts`, `tests/e2e/access-account.e2e.ts`, `docs/JUNTIA_MASTER.md`, `docs/BACKLOG_MVP2.md` y `specs/005-gate-mvp-1/evidence.md` | `git diff --name-only d99a71e 2a99a3e` | **Pasa.** Exactamente los cinco: `docs/BACKLOG_MVP2.md`, `docs/JUNTIA_MASTER.md`, `specs/005-gate-mvp-1/evidence.md`, `tests/e2e/access-account.e2e.ts` y `tests/e2e/fixtures.ts` |
+| Identidad de `src/`, `public/`, `next.config.ts`, `tsconfig.json`, `postcss.config.mjs`, `eslint.config.mjs`, `vitest.config.mts`, `package.json`, `package-lock.json`, `supabase/`, `.github/`, `playwright.config.ts`, `scripts/`, `tests/support/` y `tests/integration/support/` | `git diff --stat d99a71e 2a99a3e -- <rutas>`, con las de la izquierda más `tests/a11y` y `tests/evidence` | **Pasa.** Salida vacía: ninguna diferencia |
+| Ningún tramo reutilizado ejecuta los módulos cambiados, ni directa ni transitivamente (`tests/a11y/`, `tests/evidence/`, `tests/support/` y los scripts del job `release` no importan `tests/e2e/fixtures.ts` ni `tests/e2e/access-account.e2e.ts`) | Búsqueda en `2a99a3e` de `e2e/fixtures` y `access-account` en `tests/`, `scripts/` y `.github/`, y de los imports de `./fixtures` | **Pasa.** Los importan o los nombran solo las cinco specs de `tests/e2e/`, `tests/dev-target-tools.test.ts`, `tests/ci-command.test.ts` y `scripts/e2e-select.mjs`, que corren en el 4a (y las specs, en `webkit-e2e`). Nada en `tests/a11y/`, `tests/evidence/`, `tests/support/` ni en los scripts del laboratorio |
 
 **2. Ejecutado sobre el `main` nuevo**
 
@@ -605,8 +607,8 @@ De cada workflow nuevo se registra su **`head_sha` efectivo** (`gh run view <run
 
 | Paso | Run | `head_sha` efectivo (= candidato) | Resultado |
 | --- | --- | --- | --- |
-| 4a completo (`gh workflow run ci.yml --ref main`) | ________ | ________ | ________ |
-| 4c parcial: `webkit-e2e-1` y `webkit-e2e-2` (`-f release_lab=true -f release_legs=webkit-e2e`) | ________ | ________ | ________ |
+| 4a completo (`gh workflow run ci.yml --ref main`) | [46315090422](https://github.com/flashwp3-ctrl/juntia/actions/runs/46315090422) | `2a99a3e`: coincide | **Verde:** `inputs-guard`, `app`, `db`, `e2e` y `a11y-session` (`evidence` y `release`, omitidos, como corresponde sin entradas) |
+| 4c parcial: `webkit-e2e-1` y `webkit-e2e-2` (`-f release_lab=true -f release_legs=webkit-e2e`) | [46315830501](https://github.com/flashwp3-ctrl/juntia/actions/runs/46315830501) | `2a99a3e`: coincide | **Verde.** `webkit-e2e-1`: 31 pasadas (más 1 `@serial`). `webkit-e2e-2`: 11 pasadas, 1 omitida y 1 `@serial` pasada. La omitida es `goals.e2e.ts:413` («pila de metas en móvil…»), con `test.skip(browserName !== "chromium")`: el gesto usa `Input.dispatchTouchEvent` de CDP, solo en Chromium, y lo cubre la verificación en el iPhone de los fundadores (FR-070). Está así desde `97828e2` (PR A) y salió igual en el 4c sobre `d99a71e` (11 pasadas, 1 omitida). Los otros 23 tramos de este run figuran como «success» pero **no se ejecutaron**: `release_legs` los saltó en la selección, sin pruebas en su registro. No cuentan como ejecutados sobre `2a99a3e` |
 
 **3. Evidencia reutilizada del SHA `d99a71e`.** Ejecutada sobre `d99a71e`, **no** sobre el SHA nuevo:
 
@@ -615,7 +617,7 @@ De cada workflow nuevo se registra su **`head_sha` efectivo** (`gh run view <run
 | 4b, barrido `@sweep` | [46200960499](https://github.com/flashwp3-ctrl/juntia/actions/runs/46200960499) | verde |
 | 4c, los otros 23 tramos | [46201658127](https://github.com/flashwp3-ctrl/juntia/actions/runs/46201658127) | 19 en verde y 4 «rojo por excepción aprobada» (26.1): `cls-balance`, `cls-plan`, `cls-metas` y `firefox-cls-2a` (arriba, «Paso 4c sobre `d99a71e`») |
 
-**4. Etiqueta del paso 5:** al SHA nuevo `________`, después de la equivalencia y con el 4a y los dos `webkit-e2e` en verde.
+**4. Etiqueta del paso 5:** al SHA nuevo `2a99a3e`, una vez que los fundadores den el «sí» al paso 5. La equivalencia, el 4a y los dos `webkit-e2e` ya están en verde.
 
 ## Excepciones aprobadas de §15.7 (umbrales del gate)
 
