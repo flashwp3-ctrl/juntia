@@ -218,6 +218,9 @@ test("recuperación uniforme; /auth/confirm caducado → aviso sin datos; enlace
   await page.getByLabel(copy.auth.newPassword.repeat, { exact: true }).fill(fresh);
   await page.getByRole("button", { name: copy.auth.newPassword.submit }).click();
   await expect(page).toHaveURL(/\/$/);
+  // Paso 4c sobre d99a71e (run 46201658127): Inicio recién hidratado sin la cookie de contexto refresca su RSC; en WebKit, el
+  // `goto` de abajo lo cancelaba y Next navegaba a `/` (→ `/entrar?volver=%2F`, sin cookies), interrumpiendo el `goto`.
+  await routerSettled(page);
   // La contraseña nueva vale para entrar.
   await page.context().clearCookies();
   await page.goto("/entrar");
