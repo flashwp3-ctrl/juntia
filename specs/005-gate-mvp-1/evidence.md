@@ -567,6 +567,24 @@ Hechos del run 44349192421; las decisiones sobre ellos son del gestor y, si hace
   de `cls-inicio-yo` se proyecta en unos 640 s, porque el arranque (~270 s) no se parte y sus cargas son lentas (~15 s
   cada una, frente a ~4 s en las demás rutas). Lo mide el parcial siguiente; si pasa de 600 s, se vuelve a partir.
 
+### Paso 4c sobre `d99a71e` (T073)
+
+Run [46201658127](https://github.com/flashwp3-ctrl/juntia/actions/runs/46201658127), `release_lab=true`, sobre el candidato
+`d99a71e` (merge del #120), lanzado por el gestor después de 4a (run 46200359724) y 4b (run 46200960499), los dos en verde.
+De 25 tramos, 20 en verde y 5 en rojo. Laboratorio · chromium 156.0.8078.4 (CPU 6×, red lenta) y firefox 157.0.
+
+| Tramo | Resultado | Medida | Lectura |
+| --- | --- | --- | --- |
+| `cls-balance` | **rojo por excepción aprobada** (26.1) | 4/50 cargas: claro 1440, cargas 12, 16 y 20, 0,002633446662808642 (cuatro filas de la tabla de liquidaciones y la sección siguiente bajan 19,5 px); oscuro 390, carga 45, 0,00012672364672364672 (fichas) | Después de la ventana del esqueleto. Los mismos valores que la corrida de la excepción ([44445684478](https://github.com/flashwp3-ctrl/juntia/actions/runs/44445684478)) |
+| `cls-plan` | **rojo por excepción aprobada** (26.1, con su precisión del 28 nov 2026) | 2/50: claro 390, carga 27, 0,02501804368471035 (el párrafo «Los presupuestos son opcionales…» pierde una línea y lo de debajo sube 22,5 px); claro 1440, carga 14, 0,00021810699588477366 (un texto que cambia de ancho) | El mismo valor que la corrida de la excepción; los fundadores confirmaron que 0,025018 está dentro del «≤ 0,025» (maestro, decisión 30, «Paso 4c sobre el candidato `d99a71e`») |
+| `cls-metas` | **rojo por excepción aprobada** (26.1) | 1/50: claro 390, carga 29, 0,0023147673314339984 (el título de la tarjeta de meta, en Brygada, se corre 29 px en horizontal) | El mismo valor que la corrida de la excepción |
+| `firefox-cls-2a` | **rojo por excepción aprobada** (26.1) | A2 `/crear-cuenta` a 390: 8/15 cargas (5 en claro, 3 en oscuro) con desplazamientos de 15–34 px entre los fotogramas 0 y 3, con Brygada sin cargar en el primer fotograma; 0 a 1440 | El mismo 8/15 que el último run del PR B ([44451461265](https://github.com/flashwp3-ctrl/juntia/actions/runs/44451461265)) |
+| `webkit-e2e-1` | **rojo, pendiente del PR de pruebas** (autorizado el 28 nov 2026) | 3 pruebas de `access-account.e2e.ts` (`:64`, `:118` y `:184`): «page.goto … is interrupted by another navigation» | Carrera de la prueba con el `router.refresh()` de `ContextView` al hidratar sin la cookie `juntia_context`. Ya había fallado igual en 4 runs anteriores (5 de 14). Se corrige en `routerSettled`; la carrera del lado del producto en Safari va a `docs/BACKLOG_MVP2.md` |
+
+Los otros 20 tramos, en verde: los `cls-*` de Inicio, Actividad y Análisis, `cls-controls-chromium`, `lab-interaction`,
+`webkit-e2e-2`, los `webkit-cls-*` y los demás `firefox-cls-*`. Las aserciones y los umbrales no cambian. El paso 4c
+queda pendiente de `webkit-e2e-1` sobre el candidato que incluya el PR de pruebas.
+
 ## Excepciones aprobadas de §15.7 (umbrales del gate)
 
 Las dos son de los fundadores y valen para **MVP-1**; se revisan después. Ninguna cambia un umbral ni una aserción: el
