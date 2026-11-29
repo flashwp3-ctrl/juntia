@@ -1595,6 +1595,24 @@ Las dos decisiones:
 - **Precisión de la 26.1 (Plan):** el CLS de Plan de **0,025018** (0,02501804368471035) está **dentro de la excepción**. Es el mismo valor, al último decimal, que midió la corrida de la excepción (44445684478); el texto de la 26.1 lo redondeó a 0,025. La redacción de la 26.1 no cambia: esta precisión la acompaña. Con ella, los cuatro tramos quedan **«rojo por excepción aprobada»**.
 - **`webkit-e2e-1`:** se autoriza un **PR solo de pruebas** para que `routerSettled` (`tests/e2e/fixtures.ts`) espere también a que se resuelva el contexto antes del `goto` siguiente, sin subir timeouts ni añadir reintentos y sin tocar `src/`. Si arreglarlo exigiera tocar producto, se aplica la regla de parada. La carrera del lado del producto en Safari (en la primera visita, una navegación de documento mientras sigue en vuelo el refresco de hidratación del contexto recarga la ruta actual) **se anota en `docs/BACKLOG_MVP2.md`**, pendiente de valoración, sin tocar el producto.
 
+**Excepción a T074 para el PR #121 (29 de noviembre de 2026).** T074 (`specs/005-gate-mvp-1/tasks.md`) exige que cada commit candidato nuevo pase el 4a, el 4b y el 4c completos. La revisión adversarial del #121 (F121-4) lo señaló y recomendó una excepción expresa. El gestor preguntó a los fundadores: «¿Autorizan repetir solo el 4a y WebKit tras el #121, reutilizando el resto?», con las condiciones de abajo. La respuesta literal:
+
+> Sí, autorizado.
+
+**Límite.** Es una **excepción única al PR #121**. No cambia T074, ni el gate, ni el paso 4 para ningún otro PR. Vale solo si el #121 contiene solo pruebas y documentos. Cualquier otro PR que cambie el candidato vuelve a T074: el 4a, el 4b y el 4c completos.
+
+**Procedimiento, tras el merge del #121.** Lo ejecuta el gestor, en este orden; los resultados se rellenan en `specs/005-gate-mvp-1/evidence.md`, «Paso 4 tras el #121».
+
+1. **Comprobación mecánica de equivalencia, antes de reutilizar nada.** La hace el gestor y se registra:
+   - la **lista cerrada de archivos** entre `d99a71e` y el `main` nuevo (`git diff --name-only d99a71e <nuevo>`). Solo puede contener los autorizados: `tests/e2e/fixtures.ts`, `tests/e2e/access-account.e2e.ts`, `docs/JUNTIA_MASTER.md`, `docs/BACKLOG_MVP2.md` y `specs/005-gate-mvp-1/evidence.md`;
+   - la **identidad**, sin ninguna diferencia, de `src/`, `public/`, la configuración de build y de pruebas (`next.config.ts`, `tsconfig.json`, `postcss.config.mjs`, `eslint.config.mjs`, `vitest.config.mts`), `package.json` y `package-lock.json`, `supabase/` (migraciones, configuración y `seed.sql`), `.github/`, `playwright.config.ts`, `scripts/` y las siembras de las pruebas (`tests/support/`, `tests/integration/support/`);
+   - que **ningún tramo reutilizado ejecuta los módulos cambiados**, ni directa ni transitivamente: ningún archivo de `tests/a11y/`, `tests/evidence/`, `tests/support/` ni de los scripts del job `release` importa `tests/e2e/fixtures.ts` ni `tests/e2e/access-account.e2e.ts`. En `d99a71e` los importan o los nombran las cinco specs de `tests/e2e/`, `tests/dev-target-tools.test.ts`, `tests/ci-command.test.ts` y `scripts/e2e-select.mjs`. Todos corren en el 4a (jobs `app` y `e2e`) y las specs, también en `webkit-e2e`.
+2. **El 4a completo** sobre el `main` nuevo (`gh workflow run ci.yml --ref main`, sin entradas).
+3. **Los dos tramos `webkit-e2e`** sobre el `main` nuevo (`-f release_lab=true -f release_legs=webkit-e2e`).
+4. **Evidencia reutilizada.** El 4b (run 46200960499) y los otros 23 tramos del 4c (run 46201658127) se registran como **evidencia reutilizada del SHA `d99a71e`**, con ese SHA y esos runs. **Nunca se presentan como ejecutados sobre el SHA nuevo.**
+5. **Si falla cualquier comprobación del punto 1, la excepción no aplica:** se repite el paso 4 completo sobre el `main` nuevo, como exige T074. Si falla el 4a o un `webkit-e2e`, el fallo se trata como dice T074.
+6. **La etiqueta del paso 5** va al SHA nuevo, después de comprobar la equivalencia y con el 4a y los dos `webkit-e2e` en verde.
+
 **Lo que esta decisión no autoriza.** Ningún código fuera del PR de 30.2, ni ese PR antes del merge de este. Ni migraciones, ni cambios del modelo de datos o de las fórmulas financieras, ni funcionalidades nuevas, ni S-1 a S-8. No declara MVP-1: la declaración sigue siendo el PR de 005-T109, con todas sus condiciones. No rebaja ninguna verificación, umbral ni revisión adversarial. No cierra ningún `[V]` y no da por hecha la entrada al gate (FR-001: 004-T084 y T085), que no cambia. No reescribe el informe del PR #104.
 
 **Lo que no cambia.** La 24.9 (copia semanal, pérdida máxima de 7 días y restauración real antes de declarar), la 24.6 y la excepción de Android, las demás filas de las decisiones 24 y 25, las decisiones 26 a 29, el spike de precios tras cuatro semanas de uso estable (§11) y todo lo de la decisión 28, «Lo que no cambia».
