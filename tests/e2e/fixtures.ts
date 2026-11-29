@@ -47,9 +47,11 @@ export async function signInContext(context: BrowserContext, user: SeededUser) {
  * revisión del #121): con `{ shell: true }`, el llamador declara que el destino es una pantalla del shell con contexto
  * (Inicio, Actividad…) y la espera incluye el **refresco de contexto de la hidratación**. Sin la cookie `juntia_context` (una
  * sesión recién iniciada por la interfaz), `ContextView` pinta su Skeleton `pending`, escribe la cookie al hidratar y llama a
- * `router.refresh()`. En WebKit, el `page.goto` siguiente cancela ese fetch de RSC antes de `pagehide`, y Next lo trata como un
- * fallo de red y navega a la URL actual: esa navegación interrumpe el `goto` («is interrupted by another navigation» a la URL
- * de la página, o a `/entrar?volver=…` tras `clearCookies`). En orden:
+ * `router.refresh()`. Observado (registros de CI y reproducción en local con WebKit): si el `page.goto` siguiente empieza
+ * mientras la vista sigue en ese Skeleton, el `goto` se cancela y se carga otra vez la URL actual («is interrupted by another
+ * navigation» a la URL de la página, o a `/entrar?volver=…` tras `clearCookies`); con la cookie ya escrita, no pasa. Hipótesis
+ * respaldada, sin demostrar en el código de Next: WebKit cancela el fetch de RSC del refresco antes de `pagehide`, y Next 16.4.6
+ * (`fetch-server-response.js`) lo trata como un fallo de red y vuelve a navegación completa a esa URL. En orden:
  * 1. el selector de contexto ya hidratado (`[data-context-selector][data-hydrated]`): el shell está y su estado de contexto
  *    también. Mientras el shell no aparezca, la espera no termina (la llegada puede ser una Server Action con `redirect("/")`
  *    sobre un router ya inicializado, con `load` y `__NA` de la página anterior);

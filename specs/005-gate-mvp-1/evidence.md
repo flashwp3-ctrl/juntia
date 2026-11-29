@@ -601,10 +601,12 @@ Excepción única que autorizaron los fundadores el 29 nov 2026 («Sí, autoriza
 
 **2. Ejecutado sobre el `main` nuevo**
 
-| Paso | Run | Resultado |
-| --- | --- | --- |
-| 4a completo (`gh workflow run ci.yml --ref main`) | ________ | ________ |
-| 4c parcial: `webkit-e2e-1` y `webkit-e2e-2` (`-f release_lab=true -f release_legs=webkit-e2e`) | ________ | ________ |
+De cada workflow nuevo se registra su **`head_sha` efectivo** (`gh run view <run> --json headSha`), y se comprueba que es el candidato autorizado: el SHA nuevo de arriba. Un run cuyo `head_sha` no coincida no cuenta: por ejemplo, si `main` avanzó entre el lanzamiento y la ejecución.
+
+| Paso | Run | `head_sha` efectivo (= candidato) | Resultado |
+| --- | --- | --- | --- |
+| 4a completo (`gh workflow run ci.yml --ref main`) | ________ | ________ | ________ |
+| 4c parcial: `webkit-e2e-1` y `webkit-e2e-2` (`-f release_lab=true -f release_legs=webkit-e2e`) | ________ | ________ | ________ |
 
 **3. Evidencia reutilizada del SHA `d99a71e`.** Ejecutada sobre `d99a71e`, **no** sobre el SHA nuevo:
 

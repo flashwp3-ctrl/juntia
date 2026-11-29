@@ -138,14 +138,18 @@ test("routerSettled con shell: espera al shell hidratado, la cookie y la vista d
   const settled = track(routerSettled(page, { shell: true }));
   await frames();
   expect(settled.value, "sin el shell (una página pública, o el shell que aún no llega)").toBe("pendiente");
-  await page.evaluate(() => {
-    document.querySelector("main")!.insertAdjacentHTML("beforebegin", `<div data-context-selector=""></div>`);
-    document.cookie = "juntia_context=me; Path=/";
-  });
+  await page.evaluate(() => { document.querySelector("main")!.insertAdjacentHTML("beforebegin", `<div data-context-selector=""></div>`); });
   await frames();
   expect(settled.value, "con el selector sin hidratar").toBe("pendiente");
+  // F121-5: el selector hidratado y la vista ya sin Skeleton, pero todavía sin la cookie: solo falta la cookie.
   await page.evaluate(() => {
     document.querySelector("[data-context-selector]")!.setAttribute("data-hydrated", "");
+    document.querySelector("main")!.innerHTML = `<div data-context-view="me"><h1>Inicio</h1></div>`;
+  });
+  await frames();
+  expect(settled.value, "con el selector hidratado y sin la cookie de contexto").toBe("pendiente");
+  await page.evaluate(() => {
+    document.cookie = "juntia_context=me; Path=/";
     document.querySelector("main")!.innerHTML = `<button aria-busy="true">Guardando</button><div data-context-view="me"><div aria-busy="true">Cargando</div></div>`;
   });
   await frames();
