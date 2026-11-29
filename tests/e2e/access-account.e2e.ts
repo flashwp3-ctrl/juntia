@@ -47,7 +47,8 @@ async function signUpWith(page: Page, name: string, email: string, password: str
   return (await page.locator("main").innerText()).trim();
 }
 
-async function signInWith(page: Page, email: string, password: string) {
+// `shell`: el destino de entrar es una pantalla del shell con contexto y la prueba navega a continuación (routerSettled).
+async function signInWith(page: Page, email: string, password: string, { shell = false }: { shell?: boolean } = {}) {
   await page.getByRole("textbox", { name: copy.auth.fields.email }).fill(email);
   await page.getByLabel(copy.auth.fields.password, { exact: true }).fill(password);
   // Entrar navega con una carga completa (`window.location.assign`, sign-in-form.tsx). 005 · PR B (corrección 6): en WebKit la URL
@@ -56,7 +57,7 @@ async function signInWith(page: Page, email: string, password: string) {
   const loaded = page.waitForEvent("load");
   await page.getByRole("button", { name: copy.auth.signIn.submit }).click();
   await loaded;
-  await routerSettled(page);
+  await routerSettled(page, { shell });
 }
 
 // `@mail`: envían o leen un correo (Mailpit o el envío de registro y recuperación). Solo en CI; `e2e:dev` las excluye
@@ -85,7 +86,8 @@ test("registro permitido: Mailpit → A1 con aviso → entrar → A6 con «Invit
     await page.getByRole("button", { name: copy.auth.firstEntry.continue }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { level: 1, name: copy.home.greeting("Sara Nueva") })).toBeVisible();
-    await routerSettled(page);
+    // Paso 4c sobre d99a71e: Inicio sin la cookie de contexto refresca su RSC al hidratar; el goto de abajo lo cancelaba en WebKit.
+    await routerSettled(page, { shell: true });
 
     // Enlace ya usado: aviso de enlace caducado, sin ningún dato de la cuenta.
     await page.context().clearCookies();
@@ -115,6 +117,47 @@ test("registro no permitido o de una cuenta existente: la misma pantalla y ningu
   }
 });
 
+// F121-1 y F121-2 (revisión del #121): `routerSettled(page, { shell: true })` frente a una página sintética, sin servidor (la
+// sirve `page.route`). La espera no termina mientras el shell no aparece (una llegada por Server Action con `redirect("/")` deja
+// `load` y `__NA` de la página anterior), ni con el selector sin hidratar, ni sin la cookie, ni con el Skeleton `pending` de la
+// vista de contexto. Un `aria-busy` ajeno a esa vista no la alarga. En Nosotros falla de forma explícita. Sin la opción, la
+// página pública termina como antes. Con la versión de a417eed (ausencia del shell = listo) falla en el primer paso.
+test("routerSettled con shell: espera al shell hidratado, la cookie y la vista de contexto sin su Skeleton", async ({ page, baseURL }) => {
+  const path = "/__router-settled";
+  await page.route(`**${path}`, (route) => route.fulfill({ contentType: "text/html", body: `<!doctype html><html><body><main></main><script>history.replaceState({ __NA: true }, "")</script></body></html>` }));
+  // Veinte fotogramas: `waitForFunction` comprueba en cada uno, así que una condición cumplida ya habría terminado.
+  const frames = () => page.evaluate(() => new Promise<void>((done) => { let left = 20; const tick = () => (--left ? requestAnimationFrame(tick) : done()); requestAnimationFrame(tick); }));
+  const track = (promise: Promise<void>) => {
+    const state = { value: "pendiente" };
+    promise.then(() => { state.value = "listo"; }, (error: Error) => { state.value = `error: ${error.message}`; });
+    return state;
+  };
+
+  await page.goto(`${baseURL}${path}`);
+  await routerSettled(page);
+  const settled = track(routerSettled(page, { shell: true }));
+  await frames();
+  expect(settled.value, "sin el shell (una página pública, o el shell que aún no llega)").toBe("pendiente");
+  await page.evaluate(() => {
+    document.querySelector("main")!.insertAdjacentHTML("beforebegin", `<div data-context-selector=""></div>`);
+    document.cookie = "juntia_context=me; Path=/";
+  });
+  await frames();
+  expect(settled.value, "con el selector sin hidratar").toBe("pendiente");
+  await page.evaluate(() => {
+    document.querySelector("[data-context-selector]")!.setAttribute("data-hydrated", "");
+    document.querySelector("main")!.innerHTML = `<button aria-busy="true">Guardando</button><div data-context-view="me"><div aria-busy="true">Cargando</div></div>`;
+  });
+  await frames();
+  expect(settled.value, "con el Skeleton pending de la vista de contexto").toBe("pendiente");
+  await page.evaluate(() => { document.querySelector("[data-context-view='me']")!.innerHTML = `<h1>Inicio</h1>`; });
+  await expect.poll(() => settled.value, { message: "la vista resuelta; el aria-busy ajeno no cuenta" }).toBe("listo");
+
+  await page.evaluate(() => { document.cookie = "juntia_context=us; Path=/"; });
+  const us = track(routerSettled(page, { shell: true }));
+  await expect.poll(() => us.value, { message: "Nosotros no tiene señal de fin: falla explícito" }).toMatch(/^error: routerSettled\(\{ shell: true \}\) solo sabe/);
+});
+
 test("ruta protegida sin sesión → /entrar → vuelve a la ruta, sin caché compartida", async ({ page, baseURL }) => {
   // Un mes navegable para una cuenta sin movimientos (el mes en curso): desde F44-4, un mes fuera del intervalo redirige
   // al límite más cercano, y aquí se prueba que «volver» conserva la ruta y su query, no esa redirección.
@@ -124,7 +167,7 @@ test("ruta protegida sin sesión → /entrar → vuelve a la ruta, sin caché co
   await expect(page).toHaveURL(new RegExp(`/entrar\\?volver=%2Factividad%3Fmes%3D${month}$`));
   // El usuario se siembra después de comprobar la redirección: sin protección, la prueba falla antes de sembrar.
   const user = await seedUser({ role: "volver", index: test.info().parallelIndex });
-  await signInWith(page, user.email, user.password);
+  await signInWith(page, user.email, user.password, { shell: true });
   await expect(page).toHaveURL(new RegExp(`/actividad\\?mes=${month}$`));
   const response = await page.goto("/cuenta");
   expect(response?.status()).toBe(200);
@@ -220,7 +263,7 @@ test("recuperación uniforme; /auth/confirm caducado → aviso sin datos; enlace
   await expect(page).toHaveURL(/\/$/);
   // Paso 4c sobre d99a71e (run 46201658127): Inicio recién hidratado sin la cookie de contexto refresca su RSC; en WebKit, el
   // `goto` de abajo lo cancelaba y Next navegaba a `/` (→ `/entrar?volver=%2F`, sin cookies), interrumpiendo el `goto`.
-  await routerSettled(page);
+  await routerSettled(page, { shell: true });
   // La contraseña nueva vale para entrar.
   await page.context().clearCookies();
   await page.goto("/entrar");

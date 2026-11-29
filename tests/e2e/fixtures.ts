@@ -43,20 +43,35 @@ export async function signInContext(context: BrowserContext, user: SeededUser) {
  * tardío cuenta como otra navegación e interrumpe el `page.goto` siguiente («is interrupted by another navigation», run
  * 44349192421), y la URL cambia antes de que el documento nuevo esté listo. No es una espera fija: es la condición del router.
  *
- * Paso 4c sobre `d99a71e` (run 46201658127; fundadores, 28 nov 2026, «Sí, aprobamos las dos»): además, en una página de
- * producto (la del shell, con `[data-context-selector]`), el contexto resuelto. Sin la cookie `juntia_context` (una sesión
- * recién iniciada por la interfaz), `ContextView` pinta su Skeleton (`aria-busy`), escribe la cookie al hidratar y llama a
+ * Paso 4c sobre `d99a71e` (run 46201658127; fundadores, 28 nov 2026, «Sí, aprobamos las dos»; F121-1 y F121-2 de la
+ * revisión del #121): con `{ shell: true }`, el llamador declara que el destino es una pantalla del shell con contexto
+ * (Inicio, Actividad…) y la espera incluye el **refresco de contexto de la hidratación**. Sin la cookie `juntia_context` (una
+ * sesión recién iniciada por la interfaz), `ContextView` pinta su Skeleton `pending`, escribe la cookie al hidratar y llama a
  * `router.refresh()`. En WebKit, el `page.goto` siguiente cancela ese fetch de RSC antes de `pagehide`, y Next lo trata como un
  * fallo de red y navega a la URL actual: esa navegación interrumpe el `goto` («is interrupted by another navigation» a la URL
- * de la página, o a `/entrar?volver=…` tras `clearCookies`). La condición es la cookie escrita y ningún Skeleton `aria-busy`
- * en el `main`: el RSC del refresco ya llegó y se pintó. Fuera del shell (Entrar, A2, A5, A6…) no hay contexto que resolver.
+ * de la página, o a `/entrar?volver=…` tras `clearCookies`). En orden:
+ * 1. el selector de contexto ya hidratado (`[data-context-selector][data-hydrated]`): el shell está y su estado de contexto
+ *    también. Mientras el shell no aparezca, la espera no termina (la llegada puede ser una Server Action con `redirect("/")`
+ *    sobre un router ya inicializado, con `load` y `__NA` de la página anterior);
+ * 2. la cookie `juntia_context` escrita;
+ * 3. en Yo, la vista de contexto (`[data-context-view="me"]`) presente y sin su Skeleton `pending`
+ *    (`[data-context-view="me"] > [aria-busy="true"]`): el RSC del refresco llegó y se pintó. Otro `aria-busy` de la página
+ *    (un botón o una fila en curso) no cuenta.
+ * Solo sabe resolver Yo: en Nosotros, `ContextView` puede pintar `UsUnavailable` sin Skeleton mientras el refresco sigue en
+ * vuelo, y la página no da una señal de que haya terminado; ahí falla de forma explícita en lugar de dar un falso «listo».
+ * **No es un sincronizador general** de RSC: estabiliza esta carrera en las pruebas que llegan al shell sin la cookie y
+ * navegan a continuación. Sin la opción, la espera es la de antes (carga y `__NA`), para las páginas públicas.
  */
-export async function routerSettled(page: Page) {
+export async function routerSettled(page: Page, { shell = false }: { shell?: boolean } = {}) {
   await page.waitForLoadState("load");
   await page.waitForFunction(() => (window.history.state as { __NA?: boolean } | null)?.__NA === true);
+  if (!shell) return;
+  await page.waitForFunction(() => document.querySelector("[data-context-selector][data-hydrated]") !== null);
+  const context = await page.waitForFunction(() => document.cookie.match(/(?:^|;\s*)juntia_context=(me|us)(?:;|$)/)?.[1] ?? false);
+  if ((await context.jsonValue()) !== "me") throw new Error("routerSettled({ shell: true }) solo sabe esperar el refresco de contexto en Yo");
   await page.waitForFunction(() => {
-    if (!document.querySelector("[data-context-selector]")) return true;
-    return /(?:^|;\s*)juntia_context=(?:me|us)(?:;|$)/.test(document.cookie) && !document.querySelector("main [aria-busy='true']");
+    const view = document.querySelector("[data-context-view='me']");
+    return view !== null && view.querySelector(":scope > [aria-busy='true']") === null;
   });
 }
 
