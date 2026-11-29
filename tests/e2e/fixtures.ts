@@ -42,10 +42,22 @@ export async function signInContext(context: BrowserContext, user: SeededUser) {
  * historial (`history.state.__NA`, app-router.js), que hace al hidratar con un `replaceState`. En WebKit, ese `replaceState`
  * tardío cuenta como otra navegación e interrumpe el `page.goto` siguiente («is interrupted by another navigation», run
  * 44349192421), y la URL cambia antes de que el documento nuevo esté listo. No es una espera fija: es la condición del router.
+ *
+ * Paso 4c sobre `d99a71e` (run 46201658127; fundadores, 28 nov 2026, «Sí, aprobamos las dos»): además, en una página de
+ * producto (la del shell, con `[data-context-selector]`), el contexto resuelto. Sin la cookie `juntia_context` (una sesión
+ * recién iniciada por la interfaz), `ContextView` pinta su Skeleton (`aria-busy`), escribe la cookie al hidratar y llama a
+ * `router.refresh()`. En WebKit, el `page.goto` siguiente cancela ese fetch de RSC antes de `pagehide`, y Next lo trata como un
+ * fallo de red y navega a la URL actual: esa navegación interrumpe el `goto` («is interrupted by another navigation» a la URL
+ * de la página, o a `/entrar?volver=…` tras `clearCookies`). La condición es la cookie escrita y ningún Skeleton `aria-busy`
+ * en el `main`: el RSC del refresco ya llegó y se pintó. Fuera del shell (Entrar, A2, A5, A6…) no hay contexto que resolver.
  */
 export async function routerSettled(page: Page) {
   await page.waitForLoadState("load");
   await page.waitForFunction(() => (window.history.state as { __NA?: boolean } | null)?.__NA === true);
+  await page.waitForFunction(() => {
+    if (!document.querySelector("[data-context-selector]")) return true;
+    return /(?:^|;\s*)juntia_context=(?:me|us)(?:;|$)/.test(document.cookie) && !document.querySelector("main [aria-busy='true']");
+  });
 }
 
 /**
