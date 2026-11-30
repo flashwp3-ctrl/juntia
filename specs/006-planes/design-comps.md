@@ -7,6 +7,22 @@ tomada. Salen del prompt de `design-prompt.md` y no deciden el alcance, que est�
 en `spec.md`: si un comp y la spec no coinciden, manda la spec. La aprobación
 visual **no verifica** las `[V]` de abajo, que pasan a la implementación.
 
+> **Portadas aplazadas (30 nov 2026; spec, «Session 2026-11-30 · P-1 y
+> sonda»).** Los fundadores sacaron las fotos de portada de esta spec. Mientras no
+> vuelvan, al implementar los comps:
+> - **06·7, «Foto de portada»,** queda **trasladado** entero, con su texto «hasta
+>   15 MB» y su nota sobre la exportación;
+> - en **06·1, 06·3 y 06·9**, tarjetas y héroe usan siempre el **fallback**
+>   aprobado (tinte, inicial en serif e ícono Phosphor, como `GoalCard` `[A]`), en
+>   la misma composición. A 1440, el fallback ocupa el sitio de la foto;
+> - en **06·2**, el campo «foto opcional» no se muestra;
+> - en **06·8**, la confirmación de eliminar no dice «La foto se borra», y la de
+>   cerrar no menciona la foto;
+> - las dos `[V]` de abajo se trasladan con las portadas.
+>
+> `design-prompt.md` es el encargo histórico y no se modifica. Ver
+> `contracts/ui.md`.
+
 ## Dónde están
 
 Están en el proyecto de Claude Design `caabf357-a0df-4048-886f-8c46c8979c5a`
@@ -53,7 +69,9 @@ Yo las dos listas van aparte, sin un total común (decisión 22.11).
 
 ## Verificaciones `[V]` abiertas para la implementación
 
-No se dan por hechas, y la aprobación de los comps no las cierra:
+No se dan por hechas, y la aprobación de los comps no las cierra. **Las dos se
+trasladan con las portadas** (30 nov 2026); no forman parte de la implementación
+de esta spec:
 
 - **Contraste del scrim con la foto clara de la boda** (06·7, foto vertical en
   tonos claros): hay que medir que el texto sobre la portada cumple el contraste

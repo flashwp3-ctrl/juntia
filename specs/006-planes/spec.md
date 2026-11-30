@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-24
 
-**Status**: Draft. Specify y Clarify hechos: los fundadores respondieron Q1–Q20 el 24 de noviembre de 2026, aceptaron todas las recomendaciones salvo la de Q12 (que cambia) y confirmaron que MVP-2 mantiene el tope E2E de P0. Las tres preguntas que salieron de la nueva Q12 (Q21–Q23) también están respondidas, el mismo día. **No queda ninguna pregunta abierta.** El PR de la spec (#94) se mergeó el 25 de noviembre de 2026; no avanza a Plan hasta cumplir «Lo que hace falta para pasar a Plan» (ADR-012 §3.1). La decisión está registrada en el maestro §15.10, decisión 27, y ADR-014 (fotos) y ADR-015 (entidad del plan y etiqueta) están **Aceptados** desde el 25 de noviembre de 2026. Q24 la decidió Alejandro el 25 de noviembre de 2026 (Session 2026-11-25). Los comps se aprobaron ese mismo día (decisión 27.5): para pasar a Plan solo falta declarar MVP-1.
+**Status**: Draft. Specify y Clarify hechos: los fundadores respondieron Q1–Q20 el 24 de noviembre de 2026, aceptaron todas las recomendaciones salvo la de Q12 (que cambia) y confirmaron que MVP-2 mantiene el tope E2E de P0. Las tres preguntas que salieron de la nueva Q12 (Q21–Q23) también están respondidas, el mismo día. **No queda ninguna pregunta abierta.** El PR de la spec (#94) se mergeó el 25 de noviembre de 2026; no avanza a Plan hasta cumplir «Lo que hace falta para pasar a Plan» (ADR-012 §3.1). La decisión está registrada en el maestro §15.10, decisión 27, y ADR-014 (fotos) y ADR-015 (entidad del plan y etiqueta) están **Aceptados** desde el 25 de noviembre de 2026. Q24 la decidió Alejandro el 25 de noviembre de 2026 (Session 2026-11-25). Los comps se aprobaron ese mismo día (decisión 27.5): para pasar a Plan solo falta declarar MVP-1. **Actualización del 30 de noviembre de 2026:** el Plan empezó antes de declarar MVP-1, por la decisión 31.7, y los fundadores decidieron sus dos preguntas, D1 y D2, además de F125-5, y **aplazaron las fotos de portada**: el PR C sale de esta spec, y lo que exigía de las fotos queda marcado como trasladado (Session 2026-11-30).
 
 **Input**: Petición de los fundadores del 24 de noviembre de 2026, aprobada por Alejandro ese día para especificarse y diseñarse en paralelo al gate de MVP-1: «Crear un plan, por ejemplo "Cartagena" o "ir al pueblo", y anotar en él los gastos de esa salida. Esos gastos se siguen viendo en Yo y en Nosotros. Un histórico ("en Cartagena nos gastamos $1.000.000"), abrir el detalle del plan y subirle una foto como en las metas, ver el desglose de quién pagó qué y saber si se pasaron del presupuesto del plan».
 
@@ -76,7 +76,7 @@ Los requisitos que aplican una respuesta la citan como «(según Q#)».
 
 | # | Respuesta |
 | --- | --- |
-| Q1 | (a) Una spec, tres PR: A base de datos, seguridad y dominio; B planes, detalle, histórico y selector, sin fotos; C fotos de portada (ADR-014) |
+| Q1 | (a) Una spec, tres PR: A base de datos, seguridad y dominio; B planes, detalle, histórico y selector, sin fotos; C fotos de portada (ADR-014) — PR C **trasladado (P-1 d, 30 nov 2026)** |
 | Q2 | (a) Interfaz «Planes»; identificador `outings` |
 | Q3 | (a) Dentro de Actividad («Movimientos · Planes»), y tarjeta del plan activo en Inicio solo si hay uno |
 | Q4 | (a) Privado XOR compartido, como las metas |
@@ -91,10 +91,10 @@ Los requisitos que aplican una respuesta la citan como «(según Q#)».
 | Q13 | (a) Fechas opcionales que no restringen |
 | Q14 | (a) Eliminar quita el plan y sus etiquetas; los gastos no cambian |
 | Q15 | (a) Asociar después desde el plan y desde Editar gasto; un plan por gasto; la etiqueta **no** sube la versión del gasto |
-| Q16 | (a) Un mecanismo de portada para metas y planes, las dos activas en MVP-2, en el PR C |
-| Q17 | Los límites de ADR-014, `[V]` hasta medirlos |
+| Q16 | (a) Un mecanismo de portada para metas y planes, las dos activas en MVP-2, en el PR C — **Trasladado (P-1 d, 30 nov 2026)** |
+| Q17 | Los límites de ADR-014, `[V]` hasta medirlos — **Trasladado (P-1 d, 30 nov 2026)** |
 | Q18 | (a) Fila opcional bajo la rejilla, sugerencia sin preselección |
-| Q19 | (a) Fotos fuera de la copia y de la exportación; paso de Storage en el borrado de cuenta |
+| Q19 | (a) Fotos fuera de la copia y de la exportación; paso de Storage en el borrado de cuenta — **Trasladado (P-1 d, 30 nov 2026)** |
 | Q20 | (a) Sin spec E2E nueva. **MVP-2 mantiene el tope de specs E2E de P0** |
 
 **Q12, decisión de los fundadores.** En palabras de Alejandro: «debería de
@@ -213,6 +213,149 @@ registrada en el maestro §15.10, decisión 27.4, y en ADR-015 §4.
   real** de la pareja. El enlace a Balance se mantiene. Se descartó repartir el
   importe completo A en «le corresponde», porque con eso las diferencias no suman
   cero y la meta crea una diferencia aparente.
+
+### Session 2026-11-30
+
+Los fundadores respondieron las dos preguntas que dejó la etapa Plan (`plan.md`,
+«Para los fundadores», D1 y D2). El gestor transmitió su texto, que va literal:
+
+> Sí, aprobamos D1(b) y D2(a).
+>
+> **D1(b):** utilizar el mismo criterio de selección de plan que Anotar, respetando el contexto, las fechas y el estado activo. Si existen varios planes elegibles, seleccionar el más reciente con un criterio determinista. Presentar el diseño de la tarjeta de Inicio para aprobación antes de implementarla. Esto no bloquea el desarrollo de las demás pantallas.
+>
+> **D2(a):** Deshacer Mover a Pareja restaura la asociación original al plan privado si sigue activo y pertenece al mismo usuario. Si dejó de ser elegible, restaurar el gasto privado sin plan. Garantizar atomicidad, privacidad, idempotencia y ausencia de doble conteo.
+>
+> Registrar ambas decisiones y reconciliar la spec y el Plan donde corresponda.
+
+Su registro en el maestro (decisión 27) va en un PR documental aparte. Lo que
+precisan:
+
+#### D1 · Tarjeta del plan activo en Inicio (precisa Q3)
+
+1. «Solo si hay uno» de Q3 significa: se muestra el plan que **sugeriría Anotar**
+   en ese contexto (Yo o Nosotros), es decir, un plan **activo**, compatible con
+   el contexto y cuyas fechas incluyen hoy. Si solo tiene inicio, hoy ≥ inicio; si
+   solo tiene fin, hoy ≤ fin; sin fechas, no es elegible. Si no hay ninguno, no hay
+   tarjeta.
+2. **Desempate determinista** entre varios elegibles: el de `starts_on` más
+   reciente; a igualdad, el de `created_at` más reciente; y, a igualdad, el de
+   mayor `id`. Es el mismo criterio para la sugerencia de Anotar (FR-050).
+3. En Yo, la tarjeta de un plan de la pareja muestra su **total compartido**,
+   nunca los privados de quien mira (decisión 27.5).
+4. **Gate de diseño:** la tarjeta necesita un **comp aprobado** por los fundadores
+   (Inicio a 390 y 1440, claro y oscuro) antes de implementarse. No bloquea las
+   demás pantallas.
+
+#### D2 · Deshacer de Mover a Pareja con plan privado (precisa la regla de Mover a Pareja y ADR-015 §5)
+
+1. Al Deshacer Mover a Pareja de un gasto que estaba en un plan **privado activo**
+   (cuya etiqueta no pasó al gasto compartido, Q5), el gasto privado restaurado
+   **recupera esa etiqueta** si el plan sigue **elegible**: existe, está activo (no
+   cerrado) y es del mismo usuario que deshace.
+2. Si dejó de ser elegible (se cerró o se eliminó en la ventana del Deshacer), el
+   Deshacer **se hace igual** y el gasto privado queda **sin plan**, con un aviso.
+   El dinero va primero (regla 5 de Q12) y el bloqueo del plan cerrado no
+   necesita ninguna excepción nueva.
+3. **Garantías:** una sola transacción (atomicidad); la etiqueta restaurada es de
+   un plan privado de quien deshace, que la otra persona no ve (privacidad); la
+   misma clave devuelve el mismo resultado sin escribir nada (idempotencia); y el
+   gasto compartido anulado y el privado restaurado nunca cuentan a la vez en
+   ningún plan, porque las cifras solo leen gastos activos (sin doble conteo).
+4. Con un plan **compartido**, el privado restaurado recupera el plan compartido
+   original, activo o cerrado (Q6, Q23), con la precisión de F125-5 (abajo).
+
+#### F125-5 · Qué asociación recupera el Deshacer de Mover a Pareja
+
+La revisión adversarial del Plan (PR #125, F125-5) señaló un hueco. Etiquetar no
+sube la versión del gasto (Q15), así que la condición `version = 1` del Deshacer no
+detecta que alguien cambió o quitó el plan del gasto compartido durante los 60 s
+de la ventana. Los fundadores lo decidieron el 30 de noviembre de 2026. El gestor
+transmitió su texto, que va literal:
+
+> Sí, aprobamos la recomendación de F125-5.
+>
+> Deshacer Mover a Pareja debe recuperar la asociación original del gasto, no la que se haya establecido posteriormente durante los 60 segundos.
+>
+> Si el plan original era privado y sigue siendo elegible, se recupera. Si se cerró, se eliminó o el gasto originalmente no tenía plan, se restaura sin plan.
+>
+> Si originalmente pertenecía a un plan compartido, recuperar esa asociación conforme a las reglas ya autorizadas de ADR-015, incluida la excepción del plan compartido cerrado.
+>
+> La etiqueta posterior del gasto compartido no se transfiere al gasto restaurado. Se conserva únicamente como historial del gasto anulado, sin afectar las cifras.
+>
+> Precisar que Q6 sí permite asociar gastos privados a planes compartidos. No cambiar esa regla.
+>
+> Garantizar atomicidad, privacidad, idempotencia y ausencia de doble conteo. Registrar la decisión y añadir los casos al dataset y a las pruebas del PR A.
+>
+> No modificar la ventana de 60 segundos ni ampliar el alcance de Planes.
+
+Lo que precisa:
+
+1. **La fuente de verdad del Deshacer es la asociación original:** la etiqueta que
+   tenía el gasto privado **antes** de Mover a Pareja. Nunca la que tenga el gasto
+   compartido al deshacer.
+2. **Plan original privado:**
+   - si sigue elegible (existe, activo y del mismo usuario), se recupera;
+   - si se cerró o se eliminó, el gasto se restaura sin plan.
+3. **Sin plan original:** se restaura sin plan, aunque el gasto compartido haya
+   recibido un plan durante la ventana.
+4. **Plan original compartido:** se recupera según ADR-015, incluida la excepción
+   del plan compartido **cerrado** (ADR-015 §5; Q23). Esto vale aunque el gasto
+   compartido haya cambiado de plan o lo haya perdido durante la ventana. Si el
+   plan compartido se eliminó, la asociación original ya no existe, y el gasto se
+   restaura sin plan.
+5. **La etiqueta posterior del gasto compartido** no pasa al restaurado. Se queda en
+   el gasto compartido anulado, como historial, y no cuenta en ninguna cifra,
+   porque las cifras solo leen gastos activos.
+6. **Q6 no cambia:** un gasto privado **sí** se puede asociar a un plan compartido,
+   con separación estricta.
+7. La ventana de 60 s y el alcance de Planes no cambian. Mismas garantías que D2:
+   atomicidad, privacidad, idempotencia y sin doble conteo.
+
+#### P-1 y sonda de ADR-015 V1 · portadas aplazadas y sonda al PR A
+
+La revisión adversarial del Plan (PR #125) dejó dos cosas para los fundadores:
+
+- **P-1**, la frontera de seguridad de las fotos de portada. La documentación de
+  Supabase no permite una credencial de servidor limitada al bucket `covers`
+  (`plan.md`, «P-1»).
+- **La sonda de ADR-015 V1** (research R11).
+
+El gestor les preguntó: «¿Aprueban aplazar las fotos de portada y mover la sonda V1
+al inicio del PR A?». Respuesta literal, del 30 de noviembre de 2026, transmitida
+por el gestor:
+
+> Sí, las dos.
+
+Lo que precisa:
+
+1. **Las portadas salen de la spec 006** (P-1, opción d). El PR C de Q1 no se hace
+   aquí: Storage, el bucket, la subida y la lectura, el procesamiento, la
+   exportación de metadatos de portada, el script de reconciliación y el paso de
+   Storage del borrado de cuenta. Afecta a las fotos **de los planes y de las
+   metas**.
+2. **Planes usa los fallbacks visuales aprobados:** tinte, inicial en serif e
+   ícono Phosphor, como `GoalCard` `[A]`. Las metas siguen como en MVP-1.
+3. **ADR-014 sigue aceptado, pero pendiente de implementación.** Esta spec no lo
+   modifica. La nota que haga falta en el ADR y el registro en el maestro y en
+   `docs/BACKLOG_MVP2.md` van en el PR del maestro.
+4. **Lo que esta spec exigía de las fotos queda trasladado, no eliminado**:
+   - las respuestas Q1 (PR C), Q16, Q17 y Q19;
+   - la User Story 7 y el escenario 2 de la US-6;
+   - la foto del escenario 3 de la US-5;
+   - los casos límite «Foto que no se puede decodificar» y las fotos en «Salida de
+     la pareja»;
+   - FR-001 (foto de portada opcional), FR-035 (en la parte de la foto), FR-043 (en
+     la parte de la foto), FR-060 a FR-063, FR-071 (estado «con foto») y FR-081
+     (Storage);
+   - la entidad «Foto de portada»;
+   - SC-005;
+   - el supuesto de los límites de Storage.
+
+   Cada uno lleva la marca **«Trasladado (P-1 d, 30 nov 2026)»** en su sitio, con
+   su texto intacto, para retomarlo cuando vuelvan las portadas.
+5. **La sonda de ADR-015 V1 pasa a la primera tarea bloqueante del PR A**, con
+   parada si falla. La prueba definitiva reproduce los roles, los permisos y el
+   `auth.uid()` reales. Deja de ser una condición del merge del Plan.
 
 ### Preguntas de la etapa Specify
 
@@ -506,7 +649,7 @@ falta un taxi del viaje: reabre el plan, lo añade y lo vuelve a cerrar.
 3. **Given** un plan cerrado, **When** alguien intenta, desde la interfaz o llamando a la API:
    - asociarle o quitarle un gasto;
    - editar su nombre, sus fechas o su presupuesto;
-   - cambiar o quitar su foto;
+   - cambiar o quitar su foto (**Trasladado (P-1 d, 30 nov 2026).**);
 
    **Then** se rechaza sin cambiar nada, y la interfaz explica: «Cartagena 2024 está cerrado. Reábrelo para cambiarlo» (según Q12).
 4. **Given** un plan cerrado, **When** Sara lo reabre, añade un gasto y lo vuelve a cerrar, **Then** el plan conserva todo lo anterior más el gasto nuevo, y la auditoría registra las tres operaciones.
@@ -524,12 +667,16 @@ falta un taxi del viaje: reabre el plan, lo añade y lo vuelve a cerrar.
 **Acceptance Scenarios**:
 
 1. **Given** un plan con 12 gastos, **When** se elimina y se confirma «Los 12 gastos seguirán en Actividad», **Then** el plan desaparece, los 12 gastos siguen intactos y sin plan, y la auditoría lo registra.
-2. **Given** un plan con foto, **When** se elimina, **Then** desde el commit de la eliminación la ruta de lectura de la portada responde `404` a las dos personas, también lo que el navegador tenía en caché. Las dos variantes del archivo se borran de Storage después, con reintentos (ADR-014 §5; F94-2).
+2. **Trasladado (P-1 d, 30 nov 2026).** **Given** un plan con foto, **When** se elimina, **Then** desde el commit de la eliminación la ruta de lectura de la portada responde `404` a las dos personas, también lo que el navegador tenía en caché. Las dos variantes del archivo se borran de Storage después, con reintentos (ADR-014 §5; F94-2).
 3. **Given** un plan cerrado, **When** alguien intenta eliminarlo, **Then** la acción no se ofrece, la base de datos la rechaza y la interfaz dice «Reábrelo para eliminarlo» (según Q21).
 
 ---
 
-### User Story 7 - Foto de portada (Priority: P3)
+### User Story 7 - Foto de portada (Priority: P3) · trasladada
+
+> **Trasladado (P-1 d, 30 nov 2026).** Las portadas salen de esta spec (Session 2026-11-30, «P-1 y sonda»). La
+> historia se conserva para retomarla; mientras tanto, Planes usa el fallback del
+> escenario 3.
 
 Sara sube una foto de la playa a «Cartagena».
 
@@ -548,14 +695,14 @@ Sara sube una foto de la playa a «Cartagena».
 ### Edge Cases
 
 - **Gasto anulado** en un plan: sale de todos los totales del plan y del histórico; la etiqueta se conserva para la auditoría.
-- **Mover a Pareja** un gasto privado con plan: si el plan es compartido de esa pareja, el gasto compartido nuevo hereda la etiqueta en la misma operación atómica (ADR-001); si es privado, el gasto nuevo queda sin plan y la confirmación lo dice (según Q5 y Q6). Si el plan está **cerrado**: cuando es compartido, la etiqueta pasa igual; cuando es privado, la operación se bloquea y pide reabrirlo (según Q23). El Deshacer sigue la misma regla.
-- **Deshacer** de Anotar o de Mover a Pareja: la etiqueta sigue al gasto o desaparece con él.
-- **Salida de la pareja** (cuando exista, ADR-003): quien sale pierde el acceso a los planes compartidos y a sus fotos; sus gastos privados pierden la etiqueta de un plan que ya no ve.
+- **Mover a Pareja** un gasto privado con plan: si el plan es compartido de esa pareja, el gasto compartido nuevo hereda la etiqueta en la misma operación atómica (ADR-001); si es privado, el gasto nuevo queda sin plan y la confirmación lo dice (según Q5 y Q6). Si el plan está **cerrado**: cuando es compartido, la etiqueta pasa igual; cuando es privado, la operación se bloquea y pide reabrirlo (según Q23). El Deshacer sigue la misma regla, con la precisión de D2 (Session 2026-11-30): si el plan era privado y activo, el privado restaurado recupera su etiqueta mientras el plan siga elegible (existe, activo y del mismo usuario); si no, queda sin plan, con un aviso.
+- **Deshacer** de Anotar o de Mover a Pareja: la etiqueta sigue al gasto o desaparece con él (para Mover a Pareja, según D2 y F125-5: el restaurado recupera la asociación original del gasto privado, no la que tenga el compartido).
+- **Salida de la pareja** (cuando exista, ADR-003): quien sale pierde el acceso a los planes compartidos y, cuando vuelvan las portadas, a sus fotos (**Trasladado (P-1 d, 30 nov 2026).**); sus gastos privados pierden la etiqueta de un plan que ya no ve.
 - **Pareja provisional o descartada**: no se pueden crear planes compartidos (como el dinero compartido, 003 FR-010).
 - **Plan con cientos de gastos**: lista paginada; los totales salen de una sola lectura consistente.
 - **Nombre largo** (hasta 60 caracteres): sin desbordes a 360 px ni con texto al 200 %.
 - **Dos personas editan el plan a la vez**: la segunda escritura con versión vieja falla y lo explica (como 16.15).
-- **Foto que no se puede decodificar** (HEIC en un navegador sin soporte): mensaje claro de formato no compatible y fallback; no se sube nada a Storage ni se crea una portada.
+- **Trasladado (P-1 d, 30 nov 2026).** **Foto que no se puede decodificar** (HEIC en un navegador sin soporte): mensaje claro de formato no compatible y fallback; no se sube nada a Storage ni se crea una portada.
 - **Gasto con fecha futura** (16.13): se puede asociar.
 - **Ingresos y liquidaciones**: nunca llevan plan.
 - **Gasto de un plan cerrado**: su importe se puede editar desde Actividad y el total del plan cerrado lo refleja (según Q12). Anularlo también se permite: sale del total y la etiqueta se conserva (según Q22). Moverlo a Pareja sigue la regla de Q23.
@@ -567,7 +714,7 @@ Sara sube una foto de la playa a «Cartagena».
 
 #### Entidad y permisos (ADR-015, ADR-013)
 
-- **FR-001**: Un plan tiene nombre (1–60 caracteres), fechas de inicio y fin opcionales (fin ≥ inicio), presupuesto opcional (entero positivo en COP; `null` ≠ 0), tipo visual opcional para el fallback `[P]`, foto de portada opcional (ADR-014) y estado `active | closed`.
+- **FR-001**: Un plan tiene nombre (1–60 caracteres), fechas de inicio y fin opcionales (fin ≥ inicio), presupuesto opcional (entero positivo en COP; `null` ≠ 0), tipo visual opcional para el fallback `[P]`, foto de portada opcional (ADR-014; **Trasladado (P-1 d, 30 nov 2026).**) y estado `active | closed`.
 - **FR-002**: Un plan es de una persona **XOR** de una pareja activa (según Q4). Los planes privados solo los ve y modifica su dueña; los compartidos, los dos integrantes activos.
 - **FR-003**: Las tablas viven en `juntia_data`, se leen por vistas `security_invoker` en `public` y se escriben solo por funciones de `juntia_private`, con idempotencia, auditoría, versión y bloqueo del agregado (ADR-013).
 - **FR-004**: Crear, editar, cerrar, reabrir y eliminar un plan quedan en `audit_events` con actor e instante. No se crea otro sistema de auditoría: el PR A amplía con una migración versionada las restricciones de `audit_events` (`entity_type` y `action`) y de `idempotency_records.action`, y añade `visible_to_user_id`. Se conservan la regla de solo inserción, los permisos y la ausencia de lectura para `authenticated`. Hay pgTAP para las cinco operaciones (ADR-015 §1; F94-6).
@@ -580,7 +727,7 @@ Sara sube una foto de la playa a «Cartagena».
 - **FR-012**: Reglas de compatibilidad (según Q5 y Q6), impuestas en la base de datos: un gasto compartido solo admite un plan compartido de su misma pareja; un gasto privado admite un plan privado de su dueña y un plan compartido de una pareja activa de la que su dueña es integrante.
 - **FR-013**: Asociar, cambiar o quitar el plan de un gasto es una operación atómica e idempotente, auditada; la puede hacer quien puede editar el gasto (la dueña en privados; cualquiera de los dos en compartidos, como 20.12). No sube la versión del gasto (según Q15). **Se rechaza si el plan de origen o el de destino está cerrado** (según Q12), también si se llama directamente a la API.
 - **FR-014**: «Añadir gastos» asocia varios gastos en una sola operación; si uno no es compatible o cambió, o si el plan está cerrado, la operación no aplica ninguno y lo explica.
-- **FR-015**: Mover a Pareja y su Deshacer conservan o quitan la etiqueta en la misma transacción, según el Edge Case correspondiente.
+- **FR-015**: Mover a Pareja y su Deshacer conservan o quitan la etiqueta en la misma transacción, según el Edge Case correspondiente. El Deshacer de un gasto que estaba en un plan privado activo le devuelve esa etiqueta si el plan sigue elegible (existe, activo y del mismo usuario) y, si no, lo restaura sin plan, con un aviso; de forma atómica, idempotente, sin revelar nada a la otra persona y sin que el gasto cuente dos veces (D2, Session 2026-11-30). El Deshacer recupera siempre la **asociación original** del gasto privado: un plan privado si sigue elegible; un plan compartido según ADR-015, incluso si está cerrado; ninguno si no lo tenía o si el plan se eliminó. La etiqueta que haya recibido el gasto compartido durante la ventana se queda en él, como historial, sin cifras (F125-5, Session 2026-11-30).
 
 #### Privacidad (§2.3.6, §7.4, US-05)
 
@@ -595,15 +742,16 @@ Sara sube una foto de la playa a «Cartagena».
 - **FR-032**: Desglose por categoría (según Q11), con `CategoryIcon`.
 - **FR-033**: «Quién pagó» (según Q10): por persona, «pagó» y «le corresponde» dentro del plan, y «Diferencia en este plan»; enlace al balance de la pareja; sin «le debe» ni liquidar por plan. Solo en planes compartidos. «Pagó» y «le corresponde» son las cifras derivadas del plan `plan_paid` y `plan_share`, nunca `gross_paid` ni las asignaciones guardadas (ADR-015 §4; F95-1). Un gasto pagado con una meta compartida aparece como una línea propia, «Pagado con la meta {meta}», que no se asigna a nadie, y cuenta completo en el total y en el desglose (según Q24 y Q7). La parte cubierta con la meta (U, solo usos aplicados y no anulados) no se atribuye a nadie: `plan_paid` del pagador suma A − U y `plan_share` reparte A − U con la proporción de las asignaciones originales, en cualquier modo de reparto, con el mayor residuo y el desempate de ADR-002 (F95-2). Las cifras del plan se recalculan cuando U cambia; `gross_paid`, `transaction_allocations`, `net_owed`, Balance y DEC-G04 no cambian. Lo cubre la matriz de Q24 de US-2. La «Diferencia en este plan» es informativa y puede no coincidir con lo que ese gasto mueve en Balance, que conserva el reparto completo y sigue siendo el único saldo real de la pareja.
 - **FR-034**: Lista de gastos del plan con el mismo `ExpenseRow` de Actividad y la marca «Pagado con una meta» cuando aplique.
-- **FR-035**: Foto de portada o fallback (ADR-014; fallback como GoalCard `[A]`).
+- **FR-035**: Foto de portada o fallback (ADR-014; fallback como GoalCard `[A]`). La foto está **Trasladado (P-1 d, 30 nov 2026).** Mientras tanto, siempre el fallback.
 
 #### Lista, histórico y navegación
 
 - **FR-040**: Planes vive donde diga Q3. Activos primero; cerrados en «Histórico», del más reciente al más antiguo, con nombre, fechas y total compartido.
+- **FR-040a**: Inicio muestra la tarjeta del plan activo según D1 (Session 2026-11-30): el plan que sugeriría Anotar en ese contexto (activo, compatible, con fechas que incluyen hoy), con el desempate determinista de FR-050; sin ninguno, no hay tarjeta. En Yo, un plan de la pareja muestra solo su total compartido (27.5). **No se implementa sin un comp aprobado** de Inicio a 390 y 1440, claro y oscuro; no bloquea las demás pantallas.
 - **FR-041**: En Yo se ven los planes privados propios y, aparte, los compartidos; en Nosotros, solo los compartidos (como 22.11). En Yo, la tarjeta de un plan de la pareja muestra su **total compartido**, el mismo que ven los dos; nunca suma los privados de quien mira, que siguen aparte en el detalle (Q6 y Q9), ni se suma con los planes personales (decisión de los fundadores del 25 de noviembre de 2026, decisión 27.5; `design-comps.md`).
 - **FR-042**: Cerrar y reabrir (según Q12): manual y reversible. En un plan compartido, lo puede hacer cualquiera de los dos. Es idempotente y queda auditado.
 - **FR-043**: Un plan cerrado **queda bloqueado** (según Q12):
-  - la base de datos rechaza editar su nombre, sus fechas, su presupuesto o su foto, y asociarle o quitarle gastos;
+  - la base de datos rechaza editar su nombre, sus fechas o su presupuesto (y su foto, cuando vuelvan las portadas: **Trasladado (P-1 d, 30 nov 2026).**), y asociarle o quitarle gastos;
   - la interfaz no ofrece esas acciones y explica que hay que reabrirlo;
   - su total **sí** cambia si se edita el importe de uno de sus gastos (según Q12) o si se anula uno; en ese caso la etiqueta se conserva (según Q22);
   - no se puede eliminar: primero se reabre (según Q21).
@@ -612,16 +760,19 @@ Sara sube una foto de la playa a «Cartagena».
   - si el plan es compartido de esa pareja, la etiqueta pasa al gasto nuevo en la misma operación atómica. No cuenta como una asociación y no requiere reabrir el plan;
   - si el plan es privado, la operación se rechaza antes de anular nada y pide reabrirlo.
 
-  El Deshacer sigue la misma regla.
+  El Deshacer sigue la misma regla, y, para un plan privado activo, la de D2 (FR-015).
 
 #### Anotar y Editar
 
-- **FR-050**: Selector de plan según Q18: opcional, cerrado por defecto, sugerencia sin preselección, solo planes **activos** y compatibles con el contexto elegido, «Crear plan» al final; un plan cerrado nunca aparece (según Q12).
+- **FR-050**: Selector de plan según Q18: opcional, cerrado por defecto, sugerencia sin preselección, solo planes **activos** y compatibles con el contexto elegido, «Crear plan» al final; un plan cerrado nunca aparece (según Q12). La sugerencia es un plan cuyas fechas incluyen hoy (solo inicio: hoy ≥ inicio; solo fin: hoy ≤ fin; sin fechas, ninguno); entre varios, el de `starts_on` más reciente, luego el de `created_at` más reciente y luego el de mayor `id` (D1, Session 2026-11-30).
 - **FR-051**: Cambiar de contexto en Anotar descarta un plan que deje de ser compatible y lo dice.
 - **FR-052**: Editar gasto muestra el campo «Plan» para poner, cambiar o quitar el plan, y solo ofrece planes activos (según Q12). Si el gasto está en un plan cerrado, el campo es de solo lectura y dice «{plan} está cerrado. Reábrelo para quitar este gasto». El resto del gasto se edita como siempre.
 - **FR-053**: Actividad muestra la etiqueta del plan en la fila, sin cambiar su altura a 390 px `[P]`.
 
-#### Fotos (ADR-014)
+#### Fotos (ADR-014) · trasladadas
+
+> **Trasladado (P-1 d, 30 nov 2026).** FR-060 a FR-063 se conservan para retomarlos con las portadas; esta spec no
+> los implementa.
 
 - **FR-060**: Una portada por plan y por meta (según Q16), en un bucket privado de Supabase Storage con RLS por dueña o pareja. Cada portada es una unidad lógica con dos variantes, `full` y `thumb`. Se lee por una ruta autenticada de la app que comprueba la autorización vigente en cada petición, con `Cache-Control: private, no-cache` y ETag (ADR-014 §2; F94-2 y F94-4). Que los fundadores prefieran URL firmadas sería una excepción a §5.5 que tendrían que decidir ellos.
 - **FR-061**: Límites, formatos y eliminación de metadatos según Q17 y ADR-014; el servidor rechaza lo que no cumpla.
@@ -631,7 +782,7 @@ Sara sube una foto de la playa a «Cartagena».
 #### Copy, accesibilidad, responsive y motion
 
 - **FR-070**: Todo el copy nuevo en `src/lib/copy/es.ts` (CONVENTIONS B.1), con las palabras prohibidas de GLOSSARY §9.
-- **FR-071**: Diseño a 390 y 1440 px, sin estirar el móvil; estados vacío, carga, error, sin presupuesto, excedido, cerrado, sin foto, con foto, muchos gastos y nombres largos; WCAG AA; texto al 200 %; movimiento reducido; iconos Phosphor con `AppIcon`.
+- **FR-071**: Diseño a 390 y 1440 px, sin estirar el móvil; estados vacío, carga, error, sin presupuesto, excedido, cerrado, sin foto, con foto (este último, **Trasladado (P-1 d, 30 nov 2026).**), muchos gastos y nombres largos; WCAG AA; texto al 200 %; movimiento reducido; iconos Phosphor con `AppIcon`.
 - **FR-072**: Las pantallas salen del prompt de Claude Design de `specs/006-planes/design-prompt.md` y sus `[P]` se aprueban viendo la pantalla.
 
 #### Pruebas y CI
@@ -640,7 +791,7 @@ Sara sube una foto de la playa a «Cartagena».
   - la matriz de Q24 de US-2, en dominio y en integración de servidor, incluidos los dos casos de solicitud pendiente (sin y con fondos propios aplicados), el rechazo que conserva lo propio y la suma de los dos asientos vivos de la misma meta al aprobar (F95-5) y las dos reversiones que parten de la solicitud aprobada con dos asientos vivos, quitar el uso y anular el gasto (F95-8), cada uno con las dos comparaciones de la matriz (F95-6): **invariancia por etiqueta** (el mismo escenario con y sin etiqueta da `gross_paid`, `net_owed`, `transaction_allocations`, Balance y DEC-G04 idénticos) y **transición de financiación** (antes y después de aprobar, quitar, editar o anular, las métricas canónicas cambian exactamente como dice la spec 004, igual con y sin etiqueta);
   - `plan_share` con uso de meta en los tres modos de reparto (F95-2): 50/50 con una base A − U impar en pesos (p. ej., A = $400.001 y U = $150.000: $125.001 y $125.000, el peso sobrante a quien entró antes en la pareja); Porcentaje 70/30; Importe $300.000 + $100.000 con U = $150.000 ($187.500 y $62.500); e Importe con una asignación de $0, que da 0;
   - en todos, Σ `plan_paid` + Σ líneas de meta = total, Σ `plan_share` = Σ `plan_paid`, y `transaction_allocations` sin modificar.
-- **FR-081**: pgTAP: RLS de planes y etiquetas con tres cuentas, compatibilidad de FR-012, idempotencia, eliminación sin tocar gastos, Storage con tres cuentas.
+- **FR-081**: pgTAP: RLS de planes y etiquetas con tres cuentas, compatibilidad de FR-012, idempotencia, eliminación sin tocar gastos, Storage con tres cuentas (**Trasladado (P-1 d, 30 nov 2026).**).
 - **FR-082**: Ninguna spec E2E nueva: MVP-2 mantiene el tope de P0 (según Q20). El bloqueo del plan cerrado se prueba en dos capas:
   - pgTAP, con llamadas directas a la API;
   - pruebas de componentes.
@@ -660,7 +811,7 @@ Sara sube una foto de la playa a «Cartagena».
 
 - **Plan** (`juntia_data.outings`): id, `owner_user_id` XOR `group_id`, nombre, `starts_on`, `ends_on`, `budget_minor` (nullable), `outing_type` `[P]`, `cover_photo_id` (nullable), `status`, `version`, `created_by`, auditoría.
 - **Etiqueta de plan de un gasto** (`juntia_data.outing_transactions`): `transaction_id` (único: un plan por gasto), `outing_id`, `tagged_by`, `tagged_at`. Tabla aparte de `transactions` (ADR-015 §2).
-- **Foto de portada** (`juntia_data.cover_photos`, ADR-014): id, propietaria XOR pareja, `full_path` y `thumb_path` (rutas deterministas bajo `…/{cover_id}/`), bytes y `sha256` de cada variante, ancho, alto, focal point `{x,y}`, `status` (`pending | ready`) y `created_by`. Las dos variantes son una sola portada lógica: se suben, reemplazan, borran, barren y restauran juntas (ADR-014 §2 y §5).
+- **Trasladado (P-1 d, 30 nov 2026).** **Foto de portada** (`juntia_data.cover_photos`, ADR-014): id, propietaria XOR pareja, `full_path` y `thumb_path` (rutas deterministas bajo `…/{cover_id}/`), bytes y `sha256` de cada variante, ancho, alto, focal point `{x,y}`, `status` (`pending | ready`) y `created_by`. Las dos variantes son una sola portada lógica: se suben, reemplazan, borran, barren y restauran juntas (ADR-014 §2 y §5).
 
 ## Success Criteria *(mandatory)*
 
@@ -670,7 +821,7 @@ Sara sube una foto de la playa a «Cartagena».
 - **SC-002**: Cero fugas: ninguna consulta de la otra cuenta ni de una tercera devuelve dato alguno de un gasto privado asociado a un plan compartido (pgTAP con tres cuentas).
 - **SC-003**: El gasto habitual sin plan sigue en mediana < 10 s en teléfono real (US-12); con la sugerencia del plan, un toque más como máximo.
 - **SC-004**: Eliminar un plan deja todos sus gastos con el mismo importe, reparto, contexto, categoría, fecha y versión.
-- **SC-005**: Ninguna foto guardada conserva EXIF, GPS ni XMP, y ninguna supera el límite de ADR-014.
+- **SC-005** (**Trasladado (P-1 d, 30 nov 2026).**): Ninguna foto guardada conserva EXIF, GPS ni XMP, y ninguna supera el límite de ADR-014.
 - **SC-006**: Los dos fundadores leen correctamente, sin ayuda, el total, el presupuesto y «quién pagó» de un plan real, y ninguno interpreta la diferencia del plan como una deuda.
 - **SC-007**: Sin scroll horizontal en 360, 390, 430, 1024 y 1440; CLS = 0 en las cargas con skeleton (§15.7, con la excepción 26.1).
 
@@ -678,7 +829,7 @@ Sara sube una foto de la playa a «Cartagena».
 
 - MVP-1 está declarado antes de empezar a implementar; la spec 005 y sus excepciones siguen vigentes. Declarado quiere decir aceptado técnicamente (maestro, decisión 30.5); la validación por uso real de MVP-1 no bloquea esta spec y se hace después (30.6).
 - La pareja es de exactamente dos (§15.5); el modelo se escribe para N como el resto del dominio.
-- Supabase sigue en plan Free (16.10) cuando se implemente; los límites de Storage se verifican entonces (ADR-014 `[V]`).
+- Supabase sigue en plan Free (16.10) cuando se implemente. Los límites de Storage se verificarán cuando vuelvan las portadas (ADR-014 `[V]`; **Trasladado (P-1 d, 30 nov 2026).**).
 - El repositorio es público (25.1): este documento no contiene datos reales ni secretos; los ejemplos son hipotéticos.
 - Las cifras de los escenarios (Cartagena, $3.000.000) son hipotéticas y no forman parte del dataset dorado de MVP-1.
 
