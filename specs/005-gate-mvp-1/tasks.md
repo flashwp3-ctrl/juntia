@@ -141,11 +141,11 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
   - Evidencia: dispositivo. Tabla de 20 tiempos por persona; un fotograma PNG del toque y otro del contenido por experiencia, anonimizados. Fila de dispositivo con modelo, iOS y commit desplegado. **Enmienda (F124-1):** más el juicio de cada fundador, «F02 es un defecto: sí/no», aunque la mediana sea menor de 1 s.
   - Terminado cuando: el gestor tiene las dos tablas.
 
-- [ ] T005 [US3] **Humana (gestor)**: calcular la **mediana por fundador y experiencia** y aplicar la regla de Q4: corrección de F02 en el PR B si alguna mediana supera **1 s** o si un fundador lo juzga un defecto en T006
+- [ ] T005 [US3] **Humana (gestor)**: calcular la **mediana por fundador y experiencia** y aplicar la regla de Q4: corrección de F02 si alguna mediana supera **1 s** o si un fundador lo juzga un defecto en T004 (V1). *Histórico:* antes, «en el PR B» y «en T006» (F124-6)
   - Cumple: FR-032.
   - Quién: gestor. Depende de: T004. **Enmienda (F124-1):** ya no depende de T006 (nivel C); el juicio de los fundadores viene de T004.
   - Evidencia: revisión (la tabla de medianas y el resultado «corregir S1: sí/no; corregir S5: sí/no»).
-  - Terminado cuando: el resultado está en la lista de hallazgos (T011). Activa o descarta T058, T062 y T063. **Enmienda (F124-2):** en el nivel B, el resultado se clasifica. Un fallo crítico activa T096. Uno no crítico se registra con el periodo, y T058, T062 y T063 se hacen fuera del periodo congelado (25.5), con T070 después.
+  - Terminado cuando: el resultado está registrado con el periodo de la validación por uso real (T095; F124-6; *histórico:* antes, en la lista de hallazgos de T011). Activa o descarta T058, T062 y T063. **Enmienda (F124-2):** en el nivel B, el resultado se clasifica. Un fallo crítico activa T096. Uno no crítico se registra con el periodo, y T058, T062 y T063 se hacen fuera del periodo congelado (25.5), con T070 después.
 
 - [ ] T006 [P] [US3] **Humana (los dos, por separado)**: **V2 · primera pasada de S1–S5**. Matriz S1–S5 × {iPhone, 1440} × {con movimiento, con «Reducir movimiento»} = 20 filas por persona; en cada fila, los pasos del gate de §6.4 (datos persistidos reales, un estado negativo, un error de red con modo avión y Reintentar, números largos, carga lenta, refresco). Anotar si aparece la **doble fila del #53** y si se juzga un defecto de uso diario (Q2: entonces vuelve a los fundadores con la opción b)
   - Cumple: FR-030, FR-031 (primera pasada); Q2.
@@ -179,7 +179,7 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
 
 - [ ] T011 **Humana (gestor)**: **primera lista de hallazgos para el PR B**, con lo que salga de T005–T010: cada uno clasificado como defecto (va a B, con su capa de prueba), funcionalidad nueva (MVP-2) o fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica)
   - Cumple: FR-030–FR-032, FR-044, FR-070, FR-083; interpretación I9.
-  - Quién: gestor. Depende de: T005–T010. **Enmienda (decisión 31; F123-1):** depende solo de T009 y T010, las comprobaciones del nivel A. Lo que salga de T004–T008 se registra en su nivel: B con el periodo (T095) y C en el gate de apertura.
+  - Quién: gestor. Depende de: T009 y T010, las comprobaciones del nivel A (decisión 31; F123-1, F124-7). Lo que salga de T004–T008 se registra en su nivel: B con el periodo (T095) y C en el gate de apertura. *Histórico:* antes dependía de T005–T010.
   - Evidencia: revisión.
   - Terminado cuando: la lista existe fuera del repositorio y sus salidas, anonimizadas, esperan en `evidence.md` (I9).
 
@@ -789,15 +789,15 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 > | T082 (V2), T084 (V5), T087 y T088 (V9) | **C** | Los fundadores (y el gestor en T087 y T088), si deciden abrir Juntia |
 > | T083 (V4), T085 (V6), T086 (V8), T093 (V7) | **B** | Los fundadores, en el periodo de la 30.6; el gestor los registra con el periodo |
 > | T089 (V10), T090 (V11), T091 (V12) | **A** | Los mismos |
+> | T092 | Aceptación técnica según la 30.7; el escenario humano completo, precondición de T094 (B) | Ver T092 (F124-5) |
 >
 > **Antes de cada verificación en producción** del nivel A se registra el **SHA servido**
 > y su equivalencia con `2a99a3e`, porque Vercel despliega también los merges
 > documentales. **No se mergea nada** en `main` durante T091 (vuelta atrás), T097
 > (copia y restauración) ni T098 (la sesión concentrada y su revisión) (maestro, 31.8;
 > F123-7).
-> | T092 | Según la 30.7 | Sin cambio |
 
-- [ ] T081 [P] [US2] **Humana (cada fundador)**: **V3 · humo de release**: entrar; anotar un gasto privado real; ver Inicio y Actividad con el gasto en la lista y en el total; abrir el balance (desde Inicio en el móvil); abrir una meta; exportar JSON y CSV; salir y volver a entrar. **Red**: con la pestaña de red del inspector (o Safari de escritorio sin Mac), ninguna petición a terceros (solo la app, Supabase y Vercel). **Corrección (F123-5):** sin Mac, la pestaña de red de Chrome, Edge o Firefox de escritorio contra producción, con las mismas operaciones y cero peticiones a terceros; se registra el navegador y no se presenta como tráfico nativo del iPhone. **Ampliación (decisión 31.2):** en el iPhone, anotar con el **teclado nativo** (campo activo y Guardar a la vista), **girar el teléfono** con un importe escrito en Anotar (el importe sigue) y el **gesto de la pila de metas** (el caso de `goals.e2e.ts` que se salta fuera de Chromium). No sustituye T083 ni T085 (nivel B)
+- [ ] T081 [P] [US2] **Humana (cada fundador)**: **V3 · humo de release**: entrar; anotar un gasto privado real; ver Inicio y Actividad con el gasto en la lista y en el total; abrir el balance (desde Inicio en el móvil); abrir una meta; exportar JSON y CSV; salir y volver a entrar. **Red**: con la pestaña de red del inspector o, sin Mac, con la de Chrome, Edge o Firefox de escritorio contra producción, con las mismas operaciones, ninguna petición a terceros (solo la app, Supabase y Vercel); se registra el navegador y no se presenta como tráfico nativo del iPhone (F123-5, F124-9). **Ampliación (decisión 31.2):** en el iPhone, anotar con el **teclado nativo** (campo activo y Guardar a la vista), **girar el teléfono** con un importe escrito en Anotar (el importe sigue) y el **gesto de la pila de metas** (el caso de `goals.e2e.ts` que se salta fuera de Chromium). No sustituye T083 ni T085 (nivel B)
   - Cumple: FR-021, FR-013 (red); SC-008.
   - Quién: cada fundador, su cuenta y su teléfono. Depende de: T076.
   - Evidencia: dispositivo + revisión.
@@ -870,7 +870,10 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 - [ ] T092 [US7] **Humana (los dos)**: **sesión guiada del escenario de pareja de §4**, en móvil y en escritorio, con cuentas y dispositivos distintos: una meta individual y una compartida, aportes independientes, un gasto con meta sin doble conteo y un presupuesto creado y desactivado
   - Cumple: FR-080; V13 «Antes del periodo».
-  - Quién: los dos. Depende de: T081–T091.
+  - Quién: los dos. Depende de: T081–T091. **Enmienda (decisión 31; F124-5):** las dos condiciones de T092 se separan, y ninguna depende del nivel C:
+    - **aceptación técnica:** la corrida delegada del PR #104 y la evidencia nueva de C-1–C-7 (30.7). No depende de verificaciones trasladadas;
+    - **validación por uso real:** el escenario humano completo de §4, como precondición de T094. No depende del nivel C.
+    - *Histórico:* «Depende de: T081–T091» incluía tareas que hoy son de B y de C.
   - Evidencia: revisión.
   - Terminado cuando: los dos completan cada tarea sin ayuda, por escrito. **Enmienda 30.7:** para la aceptación técnica, T092 se completa cuando se dispone de la corrida delegada del PR #104 y de la evidencia nueva de C-1–C-7. El escenario humano completo permanece pendiente como precondición de T094.
 

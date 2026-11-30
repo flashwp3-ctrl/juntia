@@ -109,13 +109,12 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   5. abrir una meta;
   6. exportar JSON y CSV;
   7. salir y volver a entrar.
-- **Red (FR-013):** con la pestaña de red del inspector o, sin Mac, con un fundador en
-  Safari de escritorio, ninguna petición a dominios de terceros (solo el de la app,
-  Supabase y Vercel). **Corrección de la revisión del PR #124 (F123-5):** Safari de
-  escritorio también exige un Mac. Sin Mac, vale la pestaña de red de **Chrome, Edge o
-  Firefox de escritorio** contra producción, con las mismas operaciones del humo y la
-  misma exigencia: cero peticiones a terceros. Se registra el navegador y su versión. No
-  se presenta como inspección del tráfico nativo del iPhone. FR-013 no se rebaja.
+- **Red (FR-013):** con la pestaña de red del inspector o, sin Mac, con la de **Chrome,
+  Edge o Firefox de escritorio** contra producción, con las mismas operaciones del humo:
+  ninguna petición a dominios de terceros (solo el de la app, Supabase y Vercel). Se
+  registra el navegador y su versión. No se presenta como inspección del tráfico nativo
+  del iPhone. FR-013 no se rebaja (F123-5, F124-9; antes decía «Safari de escritorio»,
+  que también exige un Mac).
 - **Comprobación funcional breve en el iPhone (decisión 31.2; nivel A).** Cada fundador,
   en su iPhone y con el candidato desplegado, cubre lo que WebKit no ejecuta (FR-070):
   - anotar un gasto con el **teclado nativo**: el campo activo y Guardar a la vista;
