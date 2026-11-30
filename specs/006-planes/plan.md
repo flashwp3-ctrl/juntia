@@ -2,7 +2,7 @@
 
 **Branch**: `claude/006-plan-a55c82` (la carpeta de la spec y la rama son independientes, ADR-012 §1.5) | **Date**: 2026-11-29 | **Spec**: [spec.md](spec.md)
 
-**Input**: la spec `specs/006-planes/spec.md`, mergeada en `main` por el PR #94 (`43e81cf`), con Q1–Q24 y su registro en el maestro §15.10, decisión 27 (PR #95, `3bf8783`); ADR-014 y ADR-015, aceptados el 25 de noviembre de 2026; los comps aprobados (decisión 27.5, PR #96, `74da536`), y la aprobación de los fundadores del 29 de noviembre de 2026 para empezar Planes en ramas (ver «Fase y dependencias»).
+**Input**: la spec `specs/006-planes/spec.md`, mergeada en `main` por el PR #94 (`43e81cf`), con Q1–Q24 y su registro en el maestro §15.10, decisión 27 (PR #95, `3bf8783`); ADR-014 y ADR-015, aceptados el 25 de noviembre de 2026; los comps aprobados (decisión 27.5, PR #96, `74da536`), y la decisión 31.7 (PR #123, `69c3f82`), que permite empezar Planes en ramas, con la precisión del PR #124 sobre los merges documentales (ver «Fase y dependencias»).
 
 **Status**: Draft — fase Plan. No avanza a Tasks sin el merge de su PR documental (ADR-012 §3.1). Este PR no contiene `tasks.md`.
 
@@ -18,17 +18,21 @@
 
 ## Fase y dependencias
 
-- **Planes empieza en ramas.** El 29 de noviembre de 2026 los fundadores aprobaron
-  («Sí, aprobado») que Planes empiece ya en ramas de desarrollo, sin esperar a la
-  declaración técnica de MVP-1, con una condición: **los merges y los despliegues de
-  Planes esperan a la declaración técnica de MVP-1 (005-T109)**. La aprobación
-  enmienda la decisión 27 y la 28.18 y la registra otro PR documental, que **no está
-  abierto todavía** al escribir este plan. Este plan la aplica tal como la
-  transmitió el gestor y la cita como pendiente de registro.
-- **Lo que eso implica para este PR.** Se escribe y se revisa ahora, en Draft. Su
-  merge espera, como mínimo, al merge del PR de la enmienda. Si la enmienda
-  incluye también los PR documentales de Planes en «los merges esperan a 005-T109»,
-  este PR y el de Tasks esperan a la declaración (ver «Dependencia abierta»).
+- **Planes empieza en ramas** (maestro §15.10, **decisión 31.7**, PR #123,
+  `69c3f82`). Los fundadores aprobaron el 29 de noviembre de 2026 («Sí, aprobado»)
+  que Planes empiece ya en ramas de desarrollo y PR con revisión adversarial, sin
+  esperar a la declaración técnica de MVP-1. **Los merges de código y los
+  despliegues de Planes esperan a la declaración técnica (005-T109).** La 31.7
+  enmienda el punto de las decisiones 27 y 28.18 que ataba el inicio de Planes a la
+  declaración.
+- **Los PR solo de documentos de Planes no esperan.** Los fundadores precisaron
+  la 31.7 (respuesta literal «si», 29–30 nov 2026): el Plan y las Tasks, cada uno un
+  gate de ADR-012 §3.1, se pueden mergear antes de 005-T109, porque no tocan el
+  candidato ni producción (28.18, condición 9). La precisión está en el **PR #124**,
+  en revisión al escribir esto.
+- **Lo que eso implica para este PR.** Su merge depende solo del GO de la revisión
+  adversarial y, por coherencia, del merge del #124. Después, el PR de Tasks sigue
+  el mismo camino.
 - **N-8 (28.18).** Planes es la única spec en implementación. Mientras Planes
   hace su Plan y sus Tasks, la documentación de Recurrentes (spec 007) queda
   **pausada**: su PR, si existe, en borrador, sin commits ni revisiones. Al
@@ -173,19 +177,19 @@ resuelta sin salida.**
 
 | Conflicto | Documentos | Qué dice la jerarquía (`AGENTS.md` §2) | PR de reconciliación | ¿Bloquea el plan? |
 | --- | --- | --- | --- | --- |
-| La spec dice que nada se implementa antes de declarar MVP-1 y que para pasar a Plan «solo falta declarar MVP-1» (estado, «Contexto de fase», punto 6 de «Lo que hace falta» y «Assumptions»); los fundadores aprobaron el 29 nov 2026 empezar ya en ramas, con merges y despliegues después de 005-T109 | spec 006; maestro, decisiones 27 y 28.18; aprobación del 29 nov | Manda la decisión de los fundadores una vez registrada en el maestro; hasta entonces es una aprobación transmitida | PR documental de la enmienda, **por abrir** (otra sesión) | **No bloquea redactar ni revisar el plan; bloquea su merge** hasta que se mergee la enmienda |
+| La spec dice que nada se implementa antes de declarar MVP-1 y que para pasar a Plan «solo falta declarar MVP-1» (estado, «Contexto de fase», punto 6 de «Lo que hace falta» y «Assumptions»); los fundadores aprobaron el 29 nov 2026 empezar ya en ramas, con merges de código y despliegues después de 005-T109 | spec 006; maestro, decisiones 27, 28.18 y 31.7 | Manda la decisión 31.7, que enmienda la 27 y la 28.18 | **Reconciliado** en el PR #123 (`69c3f82`), que añade a la spec la remisión a la 31.7. La precisión de que los PR solo de documentos de Planes se pueden mergear antes de 005-T109 está en el PR #124, en revisión | No |
 | ADR-014 §5 manda cambiar `specs/005-gate-mvp-1/contracts/account-deletion.md` en el PR que implemente las fotos | ADR-014; 28.18, condición 7 | El ADR aceptado lo autoriza expresamente; el PR C se mergea después de 005-T109, con la 005 cerrada | En el PR C; este PR no lo toca | No |
 | La spec llama `cover_photo_id` a la columna del plan (Key Entities); ADR-015 §1 la llama `cover_id` | spec 006; ADR-015 | Manda el ADR | Corrección de una palabra en el PR de cierre documental | No |
 
-**Resultado del gate**: **PASA**, con dos dependencias que no bloquean el plan:
-el merge de este PR espera al PR de la enmienda del 29 de noviembre, y la tarjeta
-de Inicio espera a D1.
+**Resultado del gate**: **PASA**. El merge de este PR depende del GO de la
+revisión adversarial y del merge del #124; la tarjeta de Inicio espera a D1.
+Ninguna de las dos bloquea el plan.
 
 ## Orden de ejecución y reparto
 
 | Paso | Qué | Quién | Condición |
 | --- | --- | --- | --- |
-| 0 | Merge de este PR de Plan y del PR de la enmienda | fundadores | GO de la revisión adversarial; ver «Fase y dependencias» |
+| 0 | Merge de este PR de Plan | fundadores | GO de la revisión adversarial y merge del #124 (precisión de la decisión 31.7); **no espera a 005-T109**, porque es solo de documentos |
 | 1 | PR de Tasks (`tasks.md`), invocado por una persona con `/speckit-tasks` | gestor y agente | merge del paso 0 (ADR-012 §3.1) |
 | 2 | **PR A**, en borrador, iterando contra `juntia-dev` | agente | merge de Tasks |
 | 3 | **PR B**, en borrador, apilado sobre A | agente | A con GO |
@@ -340,12 +344,13 @@ ni un ADR. Ninguna bloquea el plan ni el PR A.
   misma persona, así que no hay riesgo de privacidad, y el caso del plan cerrado no
   necesita ninguna excepción al bloqueo.
 
-### Dependencia abierta · ¿El merge de los PR documentales de Planes espera a 005-T109?
+### Merge de los PR documentales de Planes · resuelto
 
-No es una pregunta de este plan, sino del PR de la enmienda del 29 de noviembre.
-Si «los merges de Planes esperan a 005-T109» incluye este PR y el de Tasks, la
-fase Tasks no puede empezar hasta la declaración, porque ADR-012 §3.1 exige el
-merge del Plan antes de escribirla. **Propuesta para ese PR:** que diga
-expresamente que la espera se aplica al código, las migraciones y los despliegues
-de Planes, y no a sus PR solo de documentos (Plan y Tasks), que no despliegan nada
-ni tocan el candidato de MVP-1 (28.18, condición 9).
+La decisión 31.7 (PR #123) dejó pendiente si «los merges de Planes esperan a
+005-T109» incluía el Plan y las Tasks. Los fundadores lo precisaron (respuesta
+literal «si», 29–30 nov 2026): **esperan los merges de código y los despliegues;
+los PR solo de documentos de Planes (Plan y Tasks) se pueden mergear antes**,
+porque no despliegan nada ni tocan el candidato de MVP-1 (28.18, condición 9). La
+precisión está en el **PR #124**, en revisión. Con eso, los gates de Plan y Tasks
+de ADR-012 §3.1 se mergean antes de que la implementación salga de las ramas, y la
+única espera a 005-T109 es la del paso 5 del orden de ejecución.
