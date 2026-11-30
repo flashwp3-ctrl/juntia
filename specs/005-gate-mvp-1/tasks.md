@@ -695,29 +695,33 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 **Purpose**: el candidato es `main` tras el último PR de código. Sobre él, **en serie** (regla 4), los tres runs a mano. Los lanza el gestor. Un fallo por la infraestructura del runner se relanza solo en su job o tramo; un fallo del código va a un PR B y el candidato cambia.
 
-- [ ] T071 [US1] **Humana (gestor)**: **(a) run completo** sobre el candidato (`gh workflow run ci.yml --ref main`, sin entradas): `app`; `db` con el ensayo de restauración y N1–N11 y las 21 pruebas pgTAP; `e2e` con **las cinco specs** (el selector cae en la regla 6, sin PR); `a11y-session` con el registro completo
+- [x] T071 [US1] **Humana (gestor)**: **(a) run completo** sobre el candidato (`gh workflow run ci.yml --ref main`, sin entradas): `app`; `db` con el ensayo de restauración y N1–N11 y las 21 pruebas pgTAP; `e2e` con **las cinco specs** (el selector cae en la regla 6, sin PR); `a11y-session` con el registro completo
   - Cumple: FR-010, FR-020 (Chromium), FR-031 (lo objetivo); SC-001.
   - Quién: gestor. Depende de: T069 (o T050 si no hubo PR B).
   - Evidencia: CI.
   - Terminado cuando: todo verde; run en la [checklist](release-checklist.md) §1 y en `evidence.md`.
+  - **Hecho (29 nov 2026):** run 46315090422 sobre `2a99a3e`, verde (`app`, `db`, `e2e` y `a11y-session`). `evidence.md`, «Paso 4 tras el #121».
 
-- [ ] T072 [US4] **Humana (gestor)**: **(b) barrido** sobre el candidato (`-f a11y_sweep=true`), **una vez**
+- [x] T072 [US4] **Humana (gestor)**: **(b) barrido** sobre el candidato (`-f a11y_sweep=true`), **una vez**
   - Cumple: FR-040, FR-042, FR-045, FR-046, FR-092; SC-004.
   - Quién: gestor. Depende de: T071.
   - Evidencia: CI.
   - Terminado cuando: cero violaciones serias o críticas, cero scroll horizontal, cero fallos de geometría, en siete anchos, dos temas, 200 %, teclado y 44 px.
+  - **Hecho con la excepción del #121 (29 nov 2026):** evidencia reutilizada de `d99a71e`, run 46200960499, verde; no se repitió sobre `2a99a3e`. Equivalencia comprobada en `evidence.md`, «Paso 4 tras el #121».
 
-- [ ] T073 [US2] [US5] **Humana (gestor)**: **(c) `release` completo** sobre el candidato (`-f release_lab=true`, sola), con WebKit
+- [x] T073 [US2] [US5] **Humana (gestor)**: **(c) `release` completo** sobre el candidato (`-f release_lab=true`, sola), con WebKit
   - Cumple: FR-020 (WebKit), FR-043, FR-050–FR-054, FR-092; SC-002, SC-005, SC-006.
   - Quién: gestor. Depende de: T072.
   - Evidencia: CI + laboratorio.
   - Terminado cuando: `webkit-e2e-1` y `-2` verdes (un fallo solo de WebKit es un defecto del gate; si es del arnés, se documenta con su salida y lo decide la revisión de B, nunca «superado»); CLS = 0 sin redondear en las siete rutas de Chromium y por fotogramas en WebKit y Firefox; INP < 200 ms en las tres variantes; GoalStack pasa D3; LCP y listas largas registrados.
+  - **Hecho con la excepción del #121 (29 nov 2026):** `webkit-e2e-1` y `-2` en verde sobre `2a99a3e` (run 46315830501); los otros 23 tramos, evidencia reutilizada de `d99a71e` (run 46201658127): 19 en verde y 4 «rojo por excepción aprobada» (26.1, con la precisión de Plan del 28 nov 2026).
 
-- [ ] T074 **Humana (gestor)**: registrar los tres runs en la checklist §1 y en `evidence.md`. Si algo falló: el defecto va a un PR B (Phase 3) y **cada commit candidato nuevo pasa T071, T072 y T073 completos**, con las cinco specs en WebKit (FR-020, FR-092; F86-2); los parciales de `release` solo valen como verificación del PR B (T069, I10). Nada se marca superado. Si el abanico falla D3, T055
+- [x] T074 **Humana (gestor)**: registrar los tres runs en la checklist §1 y en `evidence.md`. Si algo falló: el defecto va a un PR B (Phase 3) y **cada commit candidato nuevo pasa T071, T072 y T073 completos**, con las cinco specs en WebKit (FR-020, FR-092; F86-2); los parciales de `release` solo valen como verificación del PR B (T069, I10). Nada se marca superado. Si el abanico falla D3, T055
   - Cumple: regla 7; spec, «Edge Cases».
   - Quién: gestor. Depende de: T071–T073.
   - Evidencia: revisión.
   - Terminado cuando: los tres runs en verde sobre el mismo candidato.
+  - **Hecho (29 nov 2026):** registrado en la checklist §1 y en `evidence.md`. «Los tres runs en verde sobre el mismo candidato» se cumple con la excepción a T074 solo para el #121 (maestro, decisión 30): el 4a y `webkit-e2e` sobre `2a99a3e`, y el 4b y el resto del 4c reutilizados de `d99a71e` con la equivalencia comprobada. T074 no cambia para ningún otro PR.
 
 - [ ] T075 **Humana (gestor)**: **pedir el Mac prestado** para el paso 6 con **una semana de margen** (FR-071)
   - Cumple: FR-071; plan, «Riesgos».
