@@ -17,7 +17,7 @@ pantalla construida en el PR que la trae (FR-072; maestro §15.9).
 | hoja de Anotar | fila «Plan» bajo la rejilla de 4 × 3 | 06·5 | B |
 | hoja de Editar gasto | campo «Plan» | 06·5 | B |
 | fila de Actividad | etiqueta del plan, sin cambiar la altura a 390 `[P]` | 06·5 | B |
-| Inicio | tarjeta del plan activo | **sin comp** | ver D1 en `plan.md` |
+| Inicio | tarjeta del plan activo: el plan de `pickSuggestedOuting` en ese contexto; en Yo, un plan de la pareja con su total compartido (D1(b); FR-040a) | **comp pendiente**: Inicio a 390 y 1440, claro y oscuro, aprobado antes de implementar | B si el comp llega a tiempo; si no, un PR propio |
 | diálogos | eliminar y cerrar | 06·8 | B |
 | foto de portada | elegir, reencuadrar, cambiar y quitar | 06·7 | C |
 
@@ -53,6 +53,7 @@ alcanza», «puedes gastar», «debe» ni «le debe» (GLOSSARY §9; DEC-R17; Q1
 | Eliminar | «¿Eliminar {plan}? Los {n} gastos seguirán en Actividad, sin plan. La foto se borra.», con `n` de `outing_delete_preview` |
 | Cerrar | el texto de 06·8 |
 | Anotar | sugerencia sin seleccionar («¿Es de {plan}?»); aviso al cambiar de contexto «{plan} es de la pareja; este gasto ya no lleva plan» (FR-051) |
+| Deshacer de Mover a Pareja sin plan (D2) | aviso de que el gasto volvió a Yo sin su plan porque el plan ya no está activo; el texto exacto va en el PR B, con las palabras prohibidas de GLOSSARY §9 |
 | Foto | «La foto no se incluye en la exportación. Guardamos una copia sin ubicación ni datos de la cámara.» |
 | Vacío | «Agrupa los gastos de un viaje o una salida. Siguen contando igual en Yo y Nosotros.» |
 
@@ -61,8 +62,11 @@ alcanza», «puedes gastar», «debe» ni «le debe» (GLOSSARY §9; DEC-R17; Q1
 - Fila opcional y cerrada por defecto, «Plan · Sin plan». Nunca preselecciona.
 - **Sugerencia:** un plan activo, compatible con el contexto, cuyas fechas incluyen
   hoy. Si solo tiene inicio, hoy ≥ inicio; si solo tiene fin, hoy ≤ fin; sin fechas,
-  no se sugiere. Si hay varios, el de inicio más reciente y, si empatan, el creado
-  más tarde (decisión del plan).
+  no se sugiere. Si hay varios, desempate determinista: `starts_on` más reciente;
+  a igualdad, `created_at` más reciente; a igualdad, mayor `id` (D1(b), 30 nov
+  2026; FR-050). Sin `starts_on`, detrás de los que lo tienen (decisión del plan;
+  `dataset.md`, D-10). Lo calcula una sola función de dominio, `pickSuggestedOuting`, que
+  usan también Inicio y sus pruebas.
 - La lista: planes **activos** y compatibles; «Crear plan» al final. Un plan
   cerrado nunca aparece (Q12).
 - Sin planes activos compatibles, la fila queda mínima, como en 06·5 `[P]`.

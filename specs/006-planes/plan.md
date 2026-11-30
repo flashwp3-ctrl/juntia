@@ -13,7 +13,8 @@
 > [research.md](research.md) con su alternativa, para que el revisor la pueda
 > objetar. Lo que obligaba a decidir y no cabe en la spec ni en un ADR va a los
 > fundadores como `[NECESITA DECISIÓN]`, en «Para los fundadores», al final, con
-> opciones y recomendación. En este archivo, `[P]` significa **propuesta** y `[V]`,
+> opciones y recomendación. Las dos que hubo, D1 y D2, las decidieron el 30 de
+> noviembre de 2026, y el plan las aplica. En este archivo, `[P]` significa **propuesta** y `[V]`,
 > **verificación pendiente** (maestro §15.9).
 
 ## Fase y dependencias
@@ -121,7 +122,7 @@ Del inventario del maestro §15.9 y de las `[P]` propias de la spec y de los com
 | Tipo visual `outing_type` y sus íconos (FR-001; 06·2) | No | Sí: se aprueba viendo la pantalla (FR-072) | Revisión del PR B | No |
 | Etiqueta del plan en la fila de Actividad sin cambiar su altura (FR-053) | No | Sí, viendo la pantalla | Revisión del PR B | No |
 | Fila mínima del selector sin planes (06·5, «propón») | No | Sí, viendo la pantalla | Revisión del PR B | No |
-| **Tarjeta del plan activo en Inicio** (Q3) | Sí — 006 | **Sí:** no hay comp y la regla «solo si hay uno» admite dos lecturas | **D1, abajo**: decisión de los fundadores antes de implementarla. El PR B puede avanzar sin ella | **No bloquea el plan**; bloquea solo esa tarjeta |
+| **Tarjeta del plan activo en Inicio** (Q3; FR-040a) | Sí — 006 | **Sí:** la regla está decidida (D1(b), 30 nov 2026), pero falta el **comp** | Comp de Inicio a 390 y 1440, claro y oscuro, aprobado por los fundadores antes de implementarla. El PR B avanza sin ella | **No bloquea el plan**; bloquea solo esa tarjeta |
 | Enlace entre un plan y una meta (spec, «Fuera de alcance») | — | — | Fuera de alcance | No |
 
 ### Verificaciones `[V]` que toca el slice
@@ -182,7 +183,8 @@ resuelta sin salida.**
 | La spec llama `cover_photo_id` a la columna del plan (Key Entities); ADR-015 §1 la llama `cover_id` | spec 006; ADR-015 | Manda el ADR | Corrección de una palabra en el PR de cierre documental | No |
 
 **Resultado del gate**: **PASA**. El merge de este PR depende del GO de la
-revisión adversarial y del merge del #124; la tarjeta de Inicio espera a D1.
+revisión adversarial y del merge del #124; la tarjeta de Inicio espera a su comp
+aprobado (D1).
 Ninguna de las dos bloquea el plan.
 
 ## Orden de ejecución y reparto
@@ -304,10 +306,45 @@ nuevas (`AGENTS.md` 19).
 
 ## Para los fundadores
 
-Dos preguntas que este plan no puede decidir: no las responde la spec, ni Q1–Q24,
-ni un ADR. Ninguna bloquea el plan ni el PR A.
+El plan dejó dos preguntas que no respondían la spec, Q1–Q24 ni un ADR. **Los
+fundadores las decidieron el 30 de noviembre de 2026**, con este texto literal,
+que transmitió el gestor:
 
-### D1 · La tarjeta del plan activo en Inicio `[NECESITA DECISIÓN]`
+> Sí, aprobamos D1(b) y D2(a).
+>
+> **D1(b):** utilizar el mismo criterio de selección de plan que Anotar, respetando el contexto, las fechas y el estado activo. Si existen varios planes elegibles, seleccionar el más reciente con un criterio determinista. Presentar el diseño de la tarjeta de Inicio para aprobación antes de implementarla. Esto no bloquea el desarrollo de las demás pantallas.
+>
+> **D2(a):** Deshacer Mover a Pareja restaura la asociación original al plan privado si sigue activo y pertenece al mismo usuario. Si dejó de ser elegible, restaurar el gasto privado sin plan. Garantizar atomicidad, privacidad, idempotencia y ausencia de doble conteo.
+>
+> Registrar ambas decisiones y reconciliar la spec y el Plan donde corresponda.
+
+La spec las registra en «Clarifications», Session 2026-11-30, y en FR-015,
+FR-040a y FR-050. Su registro en el maestro (decisión 27) va en un PR documental
+aparte. Se conservan debajo el contexto y las opciones como historia.
+
+### D1 · La tarjeta del plan activo en Inicio · **decidida: (b)**
+
+**Cómo la aplica el plan:**
+
+- **Criterio:** el mismo de la sugerencia de Anotar ([contracts/ui.md](contracts/ui.md)).
+  Es un plan activo, compatible con el contexto de Inicio (Yo o Nosotros) y cuyas
+  fechas incluyen hoy: si solo tiene inicio, hoy ≥ inicio; si solo tiene fin, hoy
+  ≤ fin; sin fechas, no es elegible. Sin ninguno, no hay tarjeta.
+- **Desempate determinista:** el de `starts_on` más reciente; a igualdad, el de
+  `created_at` más reciente; a igualdad, el de mayor `id`. Un plan elegible sin
+  `starts_on` (solo con fin) queda detrás de cualquiera que lo tenga: es una
+  decisión del plan que completa el orden, porque «más reciente» no dice nada de un
+  inicio vacío ([contracts/dataset.md](contracts/dataset.md), D-10). Una sola función de
+  dominio (`pickSuggestedOuting`) sirve a Anotar y a Inicio, con pruebas de los
+  tres niveles de desempate.
+- **Privacidad:** en Yo, un plan de la pareja muestra solo su total compartido
+  (27.5).
+- **Gate de diseño:** la tarjeta **no se implementa** hasta que exista un comp
+  aprobado por los fundadores (Inicio a 390 y 1440, claro y oscuro). El PR B
+  construye las demás pantallas sin esperar. Si el comp llega antes de su gate, la
+  tarjeta entra en el PR B; si no, en un PR propio después.
+
+**Historia de la pregunta:**
 
 - **Contexto.** Q3 (a) dice «tarjeta del plan activo en Inicio solo si hay uno».
   Puede leerse como «si hay exactamente un plan activo» o como «si hay al menos
@@ -327,7 +364,35 @@ ni un ADR. Ninguna bloquea el plan ni el PR A.
   plan de la pareja muestra su total compartido, nunca los privados de quien mira
   (27.5). El PR B puede avanzar sin la tarjeta.
 
-### D2 · Deshacer de Mover a Pareja cuando el gasto estaba en un plan privado `[NECESITA DECISIÓN]`
+### D2 · Deshacer de Mover a Pareja cuando el gasto estaba en un plan privado · **decidida: (a)**
+
+**Cómo la aplica el plan** (research R7; [contracts/db-api.md](contracts/db-api.md)):
+
+- **Elegible** significa las tres cosas a la vez: el plan **existe** (no se
+  eliminó), está **activo** (no cerrado) y es **del mismo usuario** que deshace
+  (`owner_user_id = auth.uid()`).
+- **Dónde está la asociación original.** Con la alternativa de R6, el gasto privado
+  anulado por Mover a Pareja **conserva** su etiqueta. El Deshacer la encuentra
+  siguiendo la cadena: privado restaurado → `restored_from_transaction_id` (el
+  compartido anulado) → `moved_from_transaction_id` (el privado original).
+- **Si es elegible,** el privado restaurado recibe una etiqueta nueva del mismo
+  plan. Como el plan está activo, no hace falta ninguna excepción al bloqueo. **Si
+  no lo es,** el privado se restaura sin plan, y el resultado lo dice
+  (`outing_restored: false`) para que la interfaz avise.
+- **Atomicidad:** en la misma transacción de `undo_reclassify_to_shared`, después
+  de crear el privado restaurado. Si la etiqueta fallara por otra causa, falla todo
+  el Deshacer.
+- **Privacidad:** el plan es privado de quien deshace; el evento `outing_tag / tag`
+  lleva `visible_to_user_id` = esa persona, y la otra persona no ve ni la etiqueta
+  ni el evento.
+- **Idempotencia:** la clave del Deshacer (`begin_write`) cubre también la etiqueta.
+  La misma clave devuelve el mismo resultado sin escribir nada.
+- **Sin doble conteo:** el privado original y el compartido quedan anulados y solo
+  el privado restaurado está activo. Las cifras del plan solo leen gastos activos,
+  así que el gasto cuenta una vez. Una prueba lo afirma con el total del plan antes
+  de mover, después de mover y después de deshacer.
+
+**Historia de la pregunta:**
 
 - **Contexto.** Al mover a Pareja un gasto privado que está en un plan **privado
   activo**, la etiqueta no pasa al gasto compartido (Q5) y la confirmación lo

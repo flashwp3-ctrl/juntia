@@ -75,12 +75,21 @@ errores, y ganan:
 
 - `outingClosed`, con el texto «{plan} está cerrado. Reábrelo para mover este
   gasto» (Q23, plan privado cerrado). Se comprueba **antes** de anular nada;
-- en el resultado, `outing: { id, name } | null` y `outing_dropped: boolean`
-  (plan privado activo cuya etiqueta no pasa al gasto compartido), para que la
-  confirmación y el aviso lo digan.
+- en el resultado de `reclassify_to_shared`, `outing: { id, name } | null` y
+  `outing_dropped: boolean` (plan privado activo cuya etiqueta no pasa al gasto
+  compartido), para que la confirmación y el aviso lo digan;
+- en el resultado de `undo_reclassify_to_shared`, `outing: { id, name } | null` y
+  `outing_restored: boolean`.
 
-Las reglas de cada caso están en research R7, y el Deshacer de un plan privado, en
-D2 de `plan.md`.
+**Deshacer con plan privado (D2 (a), 30 nov 2026).** Si el privado original estaba
+en un plan privado, el privado restaurado recupera esa etiqueta solo si el plan es
+**elegible**: existe, `status = 'active'` y `owner_user_id = auth.uid()`. Si no,
+se restaura sin plan, con `outing_restored: false`, y el Deshacer **no falla**.
+Atomicidad, privacidad (`visible_to_user_id` = quien deshace), idempotencia (la
+misma clave del Deshacer) y sin doble conteo (solo el restaurado está activo):
+research R7.
+
+Las reglas de cada caso están en research R7.
 
 ## Lecturas
 

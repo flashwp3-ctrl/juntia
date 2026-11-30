@@ -158,12 +158,25 @@ pendiente** (maestro §15.9).
   enlace (`moved_to_transaction_id` o `restored_from_transaction_id`) que necesita
   el trigger de R6:
 
-  | Plan del gasto de origen | Mover a Pareja | Deshacer (el gasto compartido lleva el plan) |
+  | Plan del gasto de origen | Mover a Pareja | Deshacer |
   | --- | --- | --- |
   | Sin plan | nada | nada |
-  | Compartido de esa pareja, activo o cerrado | el gasto compartido nuevo recibe el mismo `outing_id` | el privado restaurado recibe el mismo `outing_id` (un privado en un plan compartido es válido, Q6) |
-  | Privado, activo | el gasto nuevo queda sin plan; la confirmación lo dice | ver `[NECESITA DECISIÓN]` D2 en `plan.md` |
+  | Compartido de esa pareja, activo o cerrado | el gasto compartido nuevo recibe el mismo `outing_id` | el privado restaurado recibe el mismo `outing_id` que llevaba el compartido (un privado en un plan compartido es válido, Q6), con la excepción de R6 si está cerrado |
+  | Privado, activo | el gasto nuevo queda sin plan; la confirmación lo dice. El privado anulado conserva su etiqueta (R6) | **D2 (a), decidida el 30 nov 2026:** si el plan sigue **elegible** (existe, activo y del mismo usuario), el privado restaurado recibe su etiqueta; si no, se restaura sin plan y el resultado lo dice (`outing_restored: false`) |
   | Privado, cerrado | se rechaza **antes de anular nada**, con el error nuevo `outingClosed` | no aplica: la operación nunca se hizo |
+
+- **Deshacer con plan privado (D2).** La asociación original se encuentra por la
+  cadena privado restaurado → `restored_from_transaction_id` (compartido anulado) →
+  `moved_from_transaction_id` (privado original, que conserva su etiqueta). Se
+  bloquea ese plan después de los gastos (R9) y se comprueba la elegibilidad
+  después del bloqueo. Un plan activo no necesita la excepción de R6. Garantías:
+  - **atomicidad:** todo en la transacción del Deshacer; si la etiqueta falla por
+    otra causa, falla el Deshacer entero;
+  - **privacidad:** evento `outing_tag / tag` con `visible_to_user_id` = quien
+    deshace; la otra persona no ve el plan, la etiqueta ni el evento;
+  - **idempotencia:** la clave del Deshacer cubre la etiqueta;
+  - **sin doble conteo:** solo el privado restaurado está activo; los dos anulados
+    no cuentan en ninguna cifra.
 
 - **Lo que no cambia.** El resto del cuerpo de las dos funciones se copia literal de
   la última definición (`20261106000400_shared_money_functions.sql`, líneas
@@ -339,5 +352,5 @@ pendiente** (maestro §15.9).
 - **Dependencias nuevas:** ninguna. La lista blanca de JPEG se recorre a mano
   (ADR-014 §4); el reencuadre usa `canvas`.
 - **ADR nuevo:** ninguno. Todo lo de arriba cabe en ADR-013, ADR-014 y ADR-015.
-  Las dos preguntas que no caben en ellos van a los fundadores (`plan.md`, D1 y
-  D2).
+  Las dos preguntas que no cabían en ellos fueron a los fundadores (`plan.md`, D1 y
+  D2), que las decidieron el 30 de noviembre de 2026: D1(b) y D2(a).

@@ -106,6 +106,43 @@ Plan compartido con dos gastos compartidos (C1 y C3) y P1. Confirmación previa:
 Tomás. Después: C1, C3 y P1 siguen activos, con el mismo importe, reparto,
 contexto, categoría, fecha y versión (SC-004).
 
+## D-9 · Deshacer de Mover a Pareja con plan privado (D2 (a), 30 nov 2026)
+
+«Ir al pueblo», privado de Sara y **activo**, con un gasto privado G de 85.000
+(`market`). Total del plan antes de mover: 85.000.
+
+| Caso | Entre mover y deshacer | Después de deshacer |
+| --- | --- | --- |
+| Elegible | nada | el privado restaurado está en «Ir al pueblo»; total 85.000; `outing_restored: true`; evento `outing_tag / tag` con `visible_to_user_id` = Sara |
+| Plan cerrado en la ventana | Sara cierra «Ir al pueblo» | el Deshacer se hace; el privado restaurado queda sin plan; total del plan 0; `outing_restored: false` |
+| Plan eliminado en la ventana | Sara elimina «Ir al pueblo» | el Deshacer se hace; el privado restaurado queda sin plan; `outing_restored: false` |
+| Repetir con la misma clave | — | el mismo resultado, sin segunda escritura ni segundo evento |
+
+En todos: después de mover, el total del plan es 0 (el privado original está
+anulado y el compartido no lleva el plan privado), y el gasto compartido cuenta
+en Nosotros. Después de deshacer, el gasto cuenta una sola vez: G anulado, el
+compartido anulado y solo el restaurado activo. Tomás no ve el plan, la etiqueta
+ni el evento en ninguna de las tres cuentas de prueba.
+
+## D-10 · Sugerencia de Anotar y tarjeta de Inicio (D1 (b), 30 nov 2026)
+
+Hoy = 6 dic 2026, en Nosotros. Planes compartidos y activos:
+
+| Plan | `starts_on` | `ends_on` | `created_at` | ¿Elegible? |
+| --- | --- | --- | --- | --- |
+| E1 | 5 dic | 9 dic | 1 nov | sí |
+| E2 | 5 dic | — | 3 nov | sí (solo inicio, hoy ≥ inicio) |
+| E3 | — | 10 dic | 4 nov | sí (solo fin, hoy ≤ fin) |
+| E4 | — | — | 5 nov | no (sin fechas) |
+| E5 | 7 dic | 9 dic | 6 nov | no (empieza mañana) |
+| E6 | 1 dic | 9 dic, **cerrado** | 7 nov | no (cerrado) |
+
+Esperado: entre E1, E2 y E3 gana el de `starts_on` más reciente. E1 y E2 empatan
+(5 dic) y E3 no tiene inicio, así que queda detrás. Desempata `created_at`: gana
+**E2**. Con E1 y E2 iguales también en `created_at`, gana el de mayor `id`. Los
+planes sin inicio quedan detrás de cualquiera con inicio (decisión del plan para
+completar el orden). En Yo, la misma regla sobre los planes compatibles con Yo.
+
 ## D-8 · Volumen
 
 Un plan compartido con 200 gastos compartidos de 10.000 cada uno (total 2.000.000),

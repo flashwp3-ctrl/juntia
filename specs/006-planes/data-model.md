@@ -100,7 +100,7 @@ cualquier lectura para `authenticated`.
 | Crear, editar, cerrar, reabrir | `outing` / `create`, `update`, `close`, `reopen` | antes y después del plan (sin cifras de gastos) | `null` |
 | Eliminar | `outing` / `delete` | actor, plan, instante y, como mucho, el **número de gastos compartidos** | `null` |
 | Etiquetar o quitar un gasto compartido | `outing_tag` / `tag`, `untag` | plan, gasto | `null` |
-| Etiquetar o quitar un gasto privado | `outing_tag` / `tag`, `untag` | plan, gasto | la **dueña del gasto** |
+| Etiquetar o quitar un gasto privado, incluida la etiqueta que recupera el privado restaurado en el Deshacer de D2 | `outing_tag` / `tag`, `untag` | plan, gasto | la **dueña del gasto** |
 | Etiqueta privada que cae por la cascada al eliminar | `outing_tag` / `untag` | plan y los ids de los gastos de esa dueña | la **dueña**, también si el actor es la otra persona |
 
 ## 4. `juntia_data.cover_photos` — la portada (PR C)
@@ -138,7 +138,7 @@ contrato completo está en [contracts/db-api.md](contracts/db-api.md).
 | `tag_expenses` | A | asocia uno o varios gastos, todo o nada (Q15; FR-014) |
 | `set_expense_outing` | A | pone, cambia o quita el plan de un gasto desde Editar gasto |
 | `create_transaction_in_outing`, `create_shared_expense_in_outing`, `create_expense_with_goal_in_outing` | A | alta con plan en una sola operación (research R8) |
-| `reclassify_to_shared`, `undo_reclassify_to_shared` | A | redefinidas con el paso de etiqueta (research R7) |
+| `reclassify_to_shared`, `undo_reclassify_to_shared` | A | redefinidas con el paso de etiqueta (research R7). El Deshacer devuelve al privado restaurado su plan privado si sigue elegible (existe, activo y del mismo usuario) y, si no, lo restaura sin plan (D2(a), 30 nov 2026) |
 | `begin_cover`, `attach_cover`, `remove_cover` | C | ciclo de la portada (research R12) |
 
 ## 6. Lecturas

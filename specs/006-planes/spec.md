@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-24
 
-**Status**: Draft. Specify y Clarify hechos: los fundadores respondieron Q1–Q20 el 24 de noviembre de 2026, aceptaron todas las recomendaciones salvo la de Q12 (que cambia) y confirmaron que MVP-2 mantiene el tope E2E de P0. Las tres preguntas que salieron de la nueva Q12 (Q21–Q23) también están respondidas, el mismo día. **No queda ninguna pregunta abierta.** El PR de la spec (#94) se mergeó el 25 de noviembre de 2026; no avanza a Plan hasta cumplir «Lo que hace falta para pasar a Plan» (ADR-012 §3.1). La decisión está registrada en el maestro §15.10, decisión 27, y ADR-014 (fotos) y ADR-015 (entidad del plan y etiqueta) están **Aceptados** desde el 25 de noviembre de 2026. Q24 la decidió Alejandro el 25 de noviembre de 2026 (Session 2026-11-25). Los comps se aprobaron ese mismo día (decisión 27.5): para pasar a Plan solo falta declarar MVP-1.
+**Status**: Draft. Specify y Clarify hechos: los fundadores respondieron Q1–Q20 el 24 de noviembre de 2026, aceptaron todas las recomendaciones salvo la de Q12 (que cambia) y confirmaron que MVP-2 mantiene el tope E2E de P0. Las tres preguntas que salieron de la nueva Q12 (Q21–Q23) también están respondidas, el mismo día. **No queda ninguna pregunta abierta.** El PR de la spec (#94) se mergeó el 25 de noviembre de 2026; no avanza a Plan hasta cumplir «Lo que hace falta para pasar a Plan» (ADR-012 §3.1). La decisión está registrada en el maestro §15.10, decisión 27, y ADR-014 (fotos) y ADR-015 (entidad del plan y etiqueta) están **Aceptados** desde el 25 de noviembre de 2026. Q24 la decidió Alejandro el 25 de noviembre de 2026 (Session 2026-11-25). Los comps se aprobaron ese mismo día (decisión 27.5): para pasar a Plan solo falta declarar MVP-1. **Actualización del 30 de noviembre de 2026:** el Plan empezó antes de declarar MVP-1, por la decisión 31.7, y los fundadores decidieron sus dos preguntas, D1 y D2 (Session 2026-11-30).
 
 **Input**: Petición de los fundadores del 24 de noviembre de 2026, aprobada por Alejandro ese día para especificarse y diseñarse en paralelo al gate de MVP-1: «Crear un plan, por ejemplo "Cartagena" o "ir al pueblo", y anotar en él los gastos de esa salida. Esos gastos se siguen viendo en Yo y en Nosotros. Un histórico ("en Cartagena nos gastamos $1.000.000"), abrir el detalle del plan y subirle una foto como en las metas, ver el desglose de quién pagó qué y saber si se pasaron del presupuesto del plan».
 
@@ -208,6 +208,56 @@ registrada en el maestro §15.10, decisión 27.4, y en ADR-015 §4.
   real** de la pareja. El enlace a Balance se mantiene. Se descartó repartir el
   importe completo A en «le corresponde», porque con eso las diferencias no suman
   cero y la meta crea una diferencia aparente.
+
+### Session 2026-11-30
+
+Los fundadores respondieron las dos preguntas que dejó la etapa Plan (`plan.md`,
+«Para los fundadores», D1 y D2). El gestor transmitió su texto, que va literal:
+
+> Sí, aprobamos D1(b) y D2(a).
+>
+> **D1(b):** utilizar el mismo criterio de selección de plan que Anotar, respetando el contexto, las fechas y el estado activo. Si existen varios planes elegibles, seleccionar el más reciente con un criterio determinista. Presentar el diseño de la tarjeta de Inicio para aprobación antes de implementarla. Esto no bloquea el desarrollo de las demás pantallas.
+>
+> **D2(a):** Deshacer Mover a Pareja restaura la asociación original al plan privado si sigue activo y pertenece al mismo usuario. Si dejó de ser elegible, restaurar el gasto privado sin plan. Garantizar atomicidad, privacidad, idempotencia y ausencia de doble conteo.
+>
+> Registrar ambas decisiones y reconciliar la spec y el Plan donde corresponda.
+
+Su registro en el maestro (decisión 27) va en un PR documental aparte. Lo que
+precisan:
+
+#### D1 · Tarjeta del plan activo en Inicio (precisa Q3)
+
+1. «Solo si hay uno» de Q3 significa: se muestra el plan que **sugeriría Anotar**
+   en ese contexto (Yo o Nosotros), es decir, un plan **activo**, compatible con
+   el contexto y cuyas fechas incluyen hoy. Si solo tiene inicio, hoy ≥ inicio; si
+   solo tiene fin, hoy ≤ fin; sin fechas, no es elegible. Si no hay ninguno, no hay
+   tarjeta.
+2. **Desempate determinista** entre varios elegibles: el de `starts_on` más
+   reciente; a igualdad, el de `created_at` más reciente; y, a igualdad, el de
+   mayor `id`. Es el mismo criterio para la sugerencia de Anotar (FR-050).
+3. En Yo, la tarjeta de un plan de la pareja muestra su **total compartido**,
+   nunca los privados de quien mira (decisión 27.5).
+4. **Gate de diseño:** la tarjeta necesita un **comp aprobado** por los fundadores
+   (Inicio a 390 y 1440, claro y oscuro) antes de implementarse. No bloquea las
+   demás pantallas.
+
+#### D2 · Deshacer de Mover a Pareja con plan privado (precisa la regla de Mover a Pareja y ADR-015 §5)
+
+1. Al Deshacer Mover a Pareja de un gasto que estaba en un plan **privado activo**
+   (cuya etiqueta no pasó al gasto compartido, Q5), el gasto privado restaurado
+   **recupera esa etiqueta** si el plan sigue **elegible**: existe, está activo (no
+   cerrado) y es del mismo usuario que deshace.
+2. Si dejó de ser elegible (se cerró o se eliminó en la ventana del Deshacer), el
+   Deshacer **se hace igual** y el gasto privado queda **sin plan**, con un aviso.
+   El dinero va primero (regla 5 de Q12) y el bloqueo del plan cerrado no
+   necesita ninguna excepción nueva.
+3. **Garantías:** una sola transacción (atomicidad); la etiqueta restaurada es de
+   un plan privado de quien deshace, que la otra persona no ve (privacidad); la
+   misma clave devuelve el mismo resultado sin escribir nada (idempotencia); y el
+   gasto compartido anulado y el privado restaurado nunca cuentan a la vez en
+   ningún plan, porque las cifras solo leen gastos activos (sin doble conteo).
+4. Con un plan **compartido**, el Deshacer sigue como estaba: el privado restaurado
+   conserva el plan compartido, activo o cerrado (Q6, Q23).
 
 ### Preguntas de la etapa Specify
 
@@ -543,8 +593,8 @@ Sara sube una foto de la playa a «Cartagena».
 ### Edge Cases
 
 - **Gasto anulado** en un plan: sale de todos los totales del plan y del histórico; la etiqueta se conserva para la auditoría.
-- **Mover a Pareja** un gasto privado con plan: si el plan es compartido de esa pareja, el gasto compartido nuevo hereda la etiqueta en la misma operación atómica (ADR-001); si es privado, el gasto nuevo queda sin plan y la confirmación lo dice (según Q5 y Q6). Si el plan está **cerrado**: cuando es compartido, la etiqueta pasa igual; cuando es privado, la operación se bloquea y pide reabrirlo (según Q23). El Deshacer sigue la misma regla.
-- **Deshacer** de Anotar o de Mover a Pareja: la etiqueta sigue al gasto o desaparece con él.
+- **Mover a Pareja** un gasto privado con plan: si el plan es compartido de esa pareja, el gasto compartido nuevo hereda la etiqueta en la misma operación atómica (ADR-001); si es privado, el gasto nuevo queda sin plan y la confirmación lo dice (según Q5 y Q6). Si el plan está **cerrado**: cuando es compartido, la etiqueta pasa igual; cuando es privado, la operación se bloquea y pide reabrirlo (según Q23). El Deshacer sigue la misma regla, con la precisión de D2 (Session 2026-11-30): si el plan era privado y activo, el privado restaurado recupera su etiqueta mientras el plan siga elegible (existe, activo y del mismo usuario); si no, queda sin plan, con un aviso.
+- **Deshacer** de Anotar o de Mover a Pareja: la etiqueta sigue al gasto o desaparece con él (para Mover a Pareja, según D2).
 - **Salida de la pareja** (cuando exista, ADR-003): quien sale pierde el acceso a los planes compartidos y a sus fotos; sus gastos privados pierden la etiqueta de un plan que ya no ve.
 - **Pareja provisional o descartada**: no se pueden crear planes compartidos (como el dinero compartido, 003 FR-010).
 - **Plan con cientos de gastos**: lista paginada; los totales salen de una sola lectura consistente.
@@ -575,7 +625,7 @@ Sara sube una foto de la playa a «Cartagena».
 - **FR-012**: Reglas de compatibilidad (según Q5 y Q6), impuestas en la base de datos: un gasto compartido solo admite un plan compartido de su misma pareja; un gasto privado admite un plan privado de su dueña y un plan compartido de una pareja activa de la que su dueña es integrante.
 - **FR-013**: Asociar, cambiar o quitar el plan de un gasto es una operación atómica e idempotente, auditada; la puede hacer quien puede editar el gasto (la dueña en privados; cualquiera de los dos en compartidos, como 20.12). No sube la versión del gasto (según Q15). **Se rechaza si el plan de origen o el de destino está cerrado** (según Q12), también si se llama directamente a la API.
 - **FR-014**: «Añadir gastos» asocia varios gastos en una sola operación; si uno no es compatible o cambió, o si el plan está cerrado, la operación no aplica ninguno y lo explica.
-- **FR-015**: Mover a Pareja y su Deshacer conservan o quitan la etiqueta en la misma transacción, según el Edge Case correspondiente.
+- **FR-015**: Mover a Pareja y su Deshacer conservan o quitan la etiqueta en la misma transacción, según el Edge Case correspondiente. El Deshacer de un gasto que estaba en un plan privado activo le devuelve esa etiqueta si el plan sigue elegible (existe, activo y del mismo usuario) y, si no, lo restaura sin plan, con un aviso; de forma atómica, idempotente, sin revelar nada a la otra persona y sin que el gasto cuente dos veces (D2, Session 2026-11-30).
 
 #### Privacidad (§2.3.6, §7.4, US-05)
 
@@ -595,6 +645,7 @@ Sara sube una foto de la playa a «Cartagena».
 #### Lista, histórico y navegación
 
 - **FR-040**: Planes vive donde diga Q3. Activos primero; cerrados en «Histórico», del más reciente al más antiguo, con nombre, fechas y total compartido.
+- **FR-040a**: Inicio muestra la tarjeta del plan activo según D1 (Session 2026-11-30): el plan que sugeriría Anotar en ese contexto (activo, compatible, con fechas que incluyen hoy), con el desempate determinista de FR-050; sin ninguno, no hay tarjeta. En Yo, un plan de la pareja muestra solo su total compartido (27.5). **No se implementa sin un comp aprobado** de Inicio a 390 y 1440, claro y oscuro; no bloquea las demás pantallas.
 - **FR-041**: En Yo se ven los planes privados propios y, aparte, los compartidos; en Nosotros, solo los compartidos (como 22.11). En Yo, la tarjeta de un plan de la pareja muestra su **total compartido**, el mismo que ven los dos; nunca suma los privados de quien mira, que siguen aparte en el detalle (Q6 y Q9), ni se suma con los planes personales (decisión de los fundadores del 25 de noviembre de 2026, decisión 27.5; `design-comps.md`).
 - **FR-042**: Cerrar y reabrir (según Q12): manual y reversible. En un plan compartido, lo puede hacer cualquiera de los dos. Es idempotente y queda auditado.
 - **FR-043**: Un plan cerrado **queda bloqueado** (según Q12):
@@ -607,11 +658,11 @@ Sara sube una foto de la playa a «Cartagena».
   - si el plan es compartido de esa pareja, la etiqueta pasa al gasto nuevo en la misma operación atómica. No cuenta como una asociación y no requiere reabrir el plan;
   - si el plan es privado, la operación se rechaza antes de anular nada y pide reabrirlo.
 
-  El Deshacer sigue la misma regla.
+  El Deshacer sigue la misma regla, y, para un plan privado activo, la de D2 (FR-015).
 
 #### Anotar y Editar
 
-- **FR-050**: Selector de plan según Q18: opcional, cerrado por defecto, sugerencia sin preselección, solo planes **activos** y compatibles con el contexto elegido, «Crear plan» al final; un plan cerrado nunca aparece (según Q12).
+- **FR-050**: Selector de plan según Q18: opcional, cerrado por defecto, sugerencia sin preselección, solo planes **activos** y compatibles con el contexto elegido, «Crear plan» al final; un plan cerrado nunca aparece (según Q12). La sugerencia es un plan cuyas fechas incluyen hoy (solo inicio: hoy ≥ inicio; solo fin: hoy ≤ fin; sin fechas, ninguno); entre varios, el de `starts_on` más reciente, luego el de `created_at` más reciente y luego el de mayor `id` (D1, Session 2026-11-30).
 - **FR-051**: Cambiar de contexto en Anotar descarta un plan que deje de ser compatible y lo dice.
 - **FR-052**: Editar gasto muestra el campo «Plan» para poner, cambiar o quitar el plan, y solo ofrece planes activos (según Q12). Si el gasto está en un plan cerrado, el campo es de solo lectura y dice «{plan} está cerrado. Reábrelo para quitar este gasto». El resto del gasto se edita como siempre.
 - **FR-053**: Actividad muestra la etiqueta del plan en la fila, sin cambiar su altura a 390 px `[P]`.
