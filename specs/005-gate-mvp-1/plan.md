@@ -303,7 +303,9 @@ fallo no crítico va a la lista de MVP-2 (FR-083), sin despliegue.
 >   (FR-004) sigue en el nivel A.
 > - **Paso 5.** Sin cambios: etiqueta del candidato `2a99a3e` y sondas de FR-014 y
 >   FR-015. Si un PR documental cambió el SHA de `main`, se acredita la equivalencia
->   del despliegue (31.8).
+>   del despliegue (31.8). Antes de cada verificación en producción se registra el SHA
+>   servido, y no se mergea nada durante la sesión de FR-013, la vuelta atrás ni la
+>   restauración (F123-7).
 > - **Paso 6.** Quedan en él (nivel A): el humo de release con la comprobación breve
 >   en el iPhone (V3 ampliada, 31.2), la exportación (V10), la recuperación (V11) y la
 >   vuelta atrás (V12). La revisión final de S1–S5 (V2), VoiceOver y contraste (V5) y

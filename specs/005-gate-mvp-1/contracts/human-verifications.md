@@ -49,11 +49,17 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ## Protocolos
 
-### V1 · F02 en iPhone (FR-032, Q4) — paso 0b; repetir tras B si se corrige
+### V1 · F02 en iPhone (FR-032, Q4) — nivel B; T070 tras una corrección
 
 > **Nivel B** (precisión de los fundadores del 29–30 nov 2026; decisión 31). Se hace en
-> el periodo de la validación por uso real. Si pide una corrección, va a un PR B con las
-> reglas de la 25.5, y la repetición (T070) también se hace en el periodo.
+> el periodo de la validación por uso real. Antes era del paso 0b. Se separan
+> diagnóstico, clasificación y ejecución (F124-2):
+>
+> - **diagnóstico**, en el periodo: la medición y el juicio de cada fundador;
+> - **clasificación**: un fallo crítico activa T096 y el reinicio (25.5); uno no crítico
+>   se registra con su dueño;
+> - **ejecución**: la corrección no crítica se hace fuera del periodo congelado, en un
+>   PR B posterior, y después se repite V1 (T070).
 
 - **Quién:** cada fundador, en su iPhone.
 - **Cómo:** grabación de pantalla de iOS. **S1:** en Inicio, 10 cambios Yo ↔ Nosotros,
@@ -63,8 +69,11 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   bloque de esqueleto. Se cuenta en Fotos fotograma a fotograma (60 fps ≈ 16,7 ms).
 - **Evidencia:** tabla de 20 tiempos por persona; el gestor calcula la mediana por
   persona y experiencia; un fotograma PNG del toque y otro del contenido por experiencia.
-- **Decisión que activa:** mediana > 1 s, o un fundador lo juzga defecto → corrección en
-  B (research R10).
+- **Juicio de cada fundador** (F124-1): al terminar sus 20 medidas, cada fundador
+  anota si F02 le parece un defecto, aunque la mediana sea menor de 1 s. No hace falta la
+  matriz de S1–S5 (V2, nivel C).
+- **Decisión que activa:** mediana > 1 s, o un fundador lo juzga defecto → se clasifica
+  y se corrige como dice la nota de arriba (research R10).
 
 ### V2 · Revisión de S1–S5 (FR-030, FR-031, FR-033, FR-034) — primera pasada en 0b, final en 6
 
@@ -102,7 +111,11 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   7. salir y volver a entrar.
 - **Red (FR-013):** con la pestaña de red del inspector o, sin Mac, con un fundador en
   Safari de escritorio, ninguna petición a dominios de terceros (solo el de la app,
-  Supabase y Vercel).
+  Supabase y Vercel). **Corrección de la revisión del PR #124 (F123-5):** Safari de
+  escritorio también exige un Mac. Sin Mac, vale la pestaña de red de **Chrome, Edge o
+  Firefox de escritorio** contra producción, con las mismas operaciones del humo y la
+  misma exigencia: cero peticiones a terceros. Se registra el navegador y su versión. No
+  se presenta como inspección del tráfico nativo del iPhone. FR-013 no se rebaja.
 - **Comprobación funcional breve en el iPhone (decisión 31.2; nivel A).** Cada fundador,
   en su iPhone y con el candidato desplegado, cubre lo que WebKit no ejecuta (FR-070):
   - anotar un gasto con el **teclado nativo**: el campo activo y Guardar a la vista;

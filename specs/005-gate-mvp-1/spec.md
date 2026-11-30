@@ -597,8 +597,11 @@ Cada requisito dice su **evidencia**:
 > con SC-010. La parte de CI de FR-031 y FR-034 sigue en la aceptación técnica (nivel A)
 > y ya está cerrada sobre el candidato. **FR-032** (F02 en iPhone, V1) pasa a la
 > **validación por uso real** (nivel B), por precisión de los fundadores del 29–30 de
-> noviembre de 2026 (decisión 31). Si la medición pide una corrección, va a un PR B
-> durante el periodo, con las reglas de la 25.5.
+> noviembre de 2026 (decisión 31). El juicio de cada fundador sobre F02 se recoge en
+> el propio V1, sin la matriz de S1–S5 del nivel C. Se separan diagnóstico,
+> clasificación y ejecución (F124-2): un fallo crítico activa T096 y el reinicio (25.5);
+> uno no crítico se registra y se corrige fuera del periodo congelado, en un PR B
+> posterior, con T070 después. El umbral de 1 s no cambia.
 
 #### Anchos, teclado, safe areas, listas largas, modo oscuro y estados
 

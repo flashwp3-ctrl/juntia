@@ -129,23 +129,23 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
 >
 > | Tarea | Nivel | Condición y responsable |
 > | --- | --- | --- |
-> | T004, T005 (V1, F02) y T070 | **B** (precisión de los fundadores del 29–30 nov 2026) | Cada fundador y el gestor, en el periodo de la 30.6. Si F02 pide una corrección, T058, T062 y T063 van a un PR B durante el periodo, con las reglas de la 25.5 |
+> | T004, T005 (V1, F02) y T070 | **B** (precisión de los fundadores del 29–30 nov 2026) | Cada fundador y el gestor, en el periodo de la 30.6. T005 depende solo de T004: el juicio de cada fundador se recoge en V1 (F124-1). Se separan diagnóstico, clasificación y ejecución (F124-2): un fallo crítico activa T096; uno no crítico se registra, y T058, T062 y T063 se hacen fuera del periodo congelado, en un PR B posterior, con T070 después |
 > | T006 (V2, primera pasada) | **C**, con T082 | Los dos, si deciden abrir Juntia |
 > | T007 (V4) | **B**, con T083 | Cada fundador, en el periodo de la 30.6. La comprobación breve del teclado y del giro va en T081 (A) |
 > | T008 (V5) | **C**, con T084 | Los fundadores, si deciden abrir Juntia |
-> | T009, T010, T011 | **A**, sin cambio | Los mismos |
+> | T009, T010, T011 | **A** | Los mismos. T011 se limita a lo del nivel A (T009 y T010); los hallazgos de B y de C se registran en su nivel (F123-1) |
 
 - [ ] T004 [P] [US3] **Humana (cada fundador)**: **V1 · F02 en iPhone**. Grabación de pantalla de iOS: **S1**, 10 cambios Yo ↔ Nosotros alternos en Inicio; **S5**, 10 aperturas de meta desde Metas, alternando dos metas. Medida: del fotograma del toque al primer fotograma sin ningún bloque de esqueleto, contado en Fotos
   - Cumple: FR-032; Q4, opción a; research R10.
   - Quién: cada fundador, su iPhone. Depende de: —.
-  - Evidencia: dispositivo. Tabla de 20 tiempos por persona; un fotograma PNG del toque y otro del contenido por experiencia, anonimizados. Fila de dispositivo con modelo, iOS y commit desplegado.
+  - Evidencia: dispositivo. Tabla de 20 tiempos por persona; un fotograma PNG del toque y otro del contenido por experiencia, anonimizados. Fila de dispositivo con modelo, iOS y commit desplegado. **Enmienda (F124-1):** más el juicio de cada fundador, «F02 es un defecto: sí/no», aunque la mediana sea menor de 1 s.
   - Terminado cuando: el gestor tiene las dos tablas.
 
 - [ ] T005 [US3] **Humana (gestor)**: calcular la **mediana por fundador y experiencia** y aplicar la regla de Q4: corrección de F02 en el PR B si alguna mediana supera **1 s** o si un fundador lo juzga un defecto en T006
   - Cumple: FR-032.
-  - Quién: gestor. Depende de: T004, T006.
+  - Quién: gestor. Depende de: T004. **Enmienda (F124-1):** ya no depende de T006 (nivel C); el juicio de los fundadores viene de T004.
   - Evidencia: revisión (la tabla de medianas y el resultado «corregir S1: sí/no; corregir S5: sí/no»).
-  - Terminado cuando: el resultado está en la lista de hallazgos (T011). Activa o descarta T058, T062 y T063.
+  - Terminado cuando: el resultado está en la lista de hallazgos (T011). Activa o descarta T058, T062 y T063. **Enmienda (F124-2):** en el nivel B, el resultado se clasifica. Un fallo crítico activa T096. Uno no crítico se registra con el periodo, y T058, T062 y T063 se hacen fuera del periodo congelado (25.5), con T070 después.
 
 - [ ] T006 [P] [US3] **Humana (los dos, por separado)**: **V2 · primera pasada de S1–S5**. Matriz S1–S5 × {iPhone, 1440} × {con movimiento, con «Reducir movimiento»} = 20 filas por persona; en cada fila, los pasos del gate de §6.4 (datos persistidos reales, un estado negativo, un error de red con modo avión y Reintentar, números largos, carga lenta, refresco). Anotar si aparece la **doble fila del #53** y si se juzga un defecto de uso diario (Q2: entonces vuelve a los fundadores con la opción b)
   - Cumple: FR-030, FR-031 (primera pasada); Q2.
@@ -179,7 +179,7 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
 
 - [ ] T011 **Humana (gestor)**: **primera lista de hallazgos para el PR B**, con lo que salga de T005–T010: cada uno clasificado como defecto (va a B, con su capa de prueba), funcionalidad nueva (MVP-2) o fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica)
   - Cumple: FR-030–FR-032, FR-044, FR-070, FR-083; interpretación I9.
-  - Quién: gestor. Depende de: T005–T010.
+  - Quién: gestor. Depende de: T005–T010. **Enmienda (decisión 31; F123-1):** depende solo de T009 y T010, las comprobaciones del nivel A. Lo que salga de T004–T008 se registra en su nivel: B con el periodo (T095) y C en el gate de apertura.
   - Evidencia: revisión.
   - Terminado cuando: la lista existe fuera del repositorio y sus salidas, anonimizadas, esperan en `evidence.md` (I9).
 
@@ -694,7 +694,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Evidencia: CI.
   - Terminado cuando: mergeado y, si aplicaba, el parcial de `release` registrado en `evidence.md`.
 
-- [ ] T070 [US3] **Humana (cada fundador), condicional (F02 corregido)**: repetir **V1** (T004) en producción con el PR B desplegado
+- [ ] T070 [US3] **Humana (cada fundador), condicional (F02 corregido)**: repetir **V1** (T004) en producción con el PR B desplegado. **Enmienda (F124-2):** si la corrección es no crítica, se hace fuera del periodo congelado y T070 la sigue; si fue crítica, va con T096
   - Cumple: FR-032; Q4.
   - Quién: cada fundador; el gestor calcula las medianas. Depende de: T069.
   - Evidencia: dispositivo.
@@ -789,9 +789,15 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 > | T082 (V2), T084 (V5), T087 y T088 (V9) | **C** | Los fundadores (y el gestor en T087 y T088), si deciden abrir Juntia |
 > | T083 (V4), T085 (V6), T086 (V8), T093 (V7) | **B** | Los fundadores, en el periodo de la 30.6; el gestor los registra con el periodo |
 > | T089 (V10), T090 (V11), T091 (V12) | **A** | Los mismos |
+>
+> **Antes de cada verificación en producción** del nivel A se registra el **SHA servido**
+> y su equivalencia con `2a99a3e`, porque Vercel despliega también los merges
+> documentales. **No se mergea nada** en `main` durante T091 (vuelta atrás), T097
+> (copia y restauración) ni T098 (la sesión concentrada y su revisión) (maestro, 31.8;
+> F123-7).
 > | T092 | Según la 30.7 | Sin cambio |
 
-- [ ] T081 [P] [US2] **Humana (cada fundador)**: **V3 · humo de release**: entrar; anotar un gasto privado real; ver Inicio y Actividad con el gasto en la lista y en el total; abrir el balance (desde Inicio en el móvil); abrir una meta; exportar JSON y CSV; salir y volver a entrar. **Red**: con la pestaña de red del inspector (o Safari de escritorio sin Mac), ninguna petición a terceros (solo la app, Supabase y Vercel). **Ampliación (decisión 31.2):** en el iPhone, anotar con el **teclado nativo** (campo activo y Guardar a la vista), **girar el teléfono** con un importe escrito en Anotar (el importe sigue) y el **gesto de la pila de metas** (el caso de `goals.e2e.ts` que se salta fuera de Chromium). No sustituye T083 ni T085 (nivel B)
+- [ ] T081 [P] [US2] **Humana (cada fundador)**: **V3 · humo de release**: entrar; anotar un gasto privado real; ver Inicio y Actividad con el gasto en la lista y en el total; abrir el balance (desde Inicio en el móvil); abrir una meta; exportar JSON y CSV; salir y volver a entrar. **Red**: con la pestaña de red del inspector (o Safari de escritorio sin Mac), ninguna petición a terceros (solo la app, Supabase y Vercel). **Corrección (F123-5):** sin Mac, la pestaña de red de Chrome, Edge o Firefox de escritorio contra producción, con las mismas operaciones y cero peticiones a terceros; se registra el navegador y no se presenta como tráfico nativo del iPhone. **Ampliación (decisión 31.2):** en el iPhone, anotar con el **teclado nativo** (campo activo y Guardar a la vista), **girar el teléfono** con un importe escrito en Anotar (el importe sigue) y el **gesto de la pila de metas** (el caso de `goals.e2e.ts` que se salta fuera de Chromium). No sustituye T083 ni T085 (nivel B)
   - Cumple: FR-021, FR-013 (red); SC-008.
   - Quién: cada fundador, su cuenta y su teléfono. Depende de: T076.
   - Evidencia: dispositivo + revisión.
@@ -896,7 +902,8 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 > | T100 · V13, valoración en cuatro ejes | **Validación por uso real** | Tras el periodo, aplazada (30.6) |
 > | T099a · borrado de las cuentas de prueba y copia nueva | Aceptación técnica (decisión 31.1) | Tras T097, T098 y T099, antes de declarar |
 > | T083, T085, T086 y T093 (Phase 6) | **Validación por uso real** (decisión 31.3) | Durante el periodo, con T095 |
-> | T004, T005 y T070 (Phase 0b y 3) | **Validación por uso real** (precisión del 29–30 nov 2026) | Durante el periodo, con T095 |
+> | T004 y T005 (Phase 0b) | **Validación por uso real** (precisión del 29–30 nov 2026) | Durante el periodo, con T095 |
+> | T070 (Phase 3) | Nivel B, fuera del periodo congelado (F124-2) | Después del PR B que corrija un F02 no crítico; si fue crítico, con T096 |
 >
 > Las tareas de la validación por uso real no bloquean T103–T109. Cuando se cumpla la
 > condición de la 30.6, se ejecutan y su resultado se registra en un PR documental
@@ -913,8 +920,8 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Quién: los dos. Depende de: T094.
   - Evidencia: revisión.
   - **Enmienda del 27 de noviembre de 2026 (decisión 30, F118-4):** la validación exige también la salida de la **revisión repetida de FR-013**: las búsquedas de T098 sobre ventanas que, entre todas, cubren los 7 días. Cada ventana es compatible con la retención efectiva y se revisa con margen antes de que expire, comprobando antes los límites efectivos de volumen; una ventana que pudo truncarse no está cubierta (F118-6 y F118-9). Se registra lo mismo que en T098, con el resultado PASS, FAIL o NO VERIFICADO. Una ventana sin cubrir da NO VERIFICADO y se consulta a los fundadores. Una coincidencia es una fuga de privacidad, un fallo crítico: activa T096 y el reinicio. No bloquea la aceptación técnica.
-  - **Enmienda del 29 de noviembre de 2026 (decisión 31.3):** durante el periodo se hacen también T083 (V4), T085 (V6), T086 (V8) y T093 (V7), completas, y T004 y T005 (V1, F02), con T070 si hace falta (precisión de los fundadores del 29–30 nov 2026). Un fallo crítico en ellas activa T096 como cualquier otro.
-  - Terminado cuando: pasan los 7 días sin fallo crítico y la revisión repetida de FR-013 da PASS sobre los 7 días.
+  - **Enmienda del 29 de noviembre de 2026 (decisión 31.3):** durante el periodo se hacen también T083 (V4), T085 (V6), T086 (V8) y T093 (V7), completas, y T004 y T005 (V1, F02) (precisión de los fundadores del 29–30 nov 2026); T070, si hace falta, va fuera del periodo congelado (F124-2). Un fallo crítico en ellas activa T096 como cualquier otro.
+  - Terminado cuando: pasan los 7 días sin fallo crítico, la revisión repetida de FR-013 da PASS sobre los 7 días y **todas las verificaciones trasladadas a B** (V1, V4, V6, V7 y V8: T004, T005, T083, T085, T086 y T093) están hechas, registradas y con sus resultados clasificados (F123-4). Un fallo no crítico queda registrado con su dueño, sin darse por superado.
 
 - [ ] T096 **Condicional (fallo durante el periodo; se activa en cualquier día del periodo, F86-1)**: un **fallo crítico** (dinero, privacidad, pérdida de datos o accesibilidad básica) **para el periodo** en cuanto aparece: se corrige en un PR B (Phase 3), el candidato nuevo pasa T071–T074 completos y los pasos 5 y 6 que su cambio afecte, y después **se repiten T094 y T095**: los 7 días vuelven a empezar. Un fallo **no crítico** va a la lista de MVP-2 (T101), sin despliegue
   - Cumple: D4; FR-082, FR-083.
@@ -924,19 +931,19 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 - [ ] T097 [US6] **Humana (el fundador con gpg, con el gestor sin ver la contraseña)**: **V14 · copia y restauración real** al final del periodo (**enmienda, decisión 30:** tras el paso 6, antes de declarar): `scripts/backup.sh` en modo producción; `scripts/restore-plain.sh` en un PostgreSQL 17 limpio de su equipo (Git Bash con el PostgreSQL 17 de PGDG o EDB si usa Windows; se instala ese día, antes de descifrar nada); `check-invariants.sql`; el manifiesto de recuentos y huellas, **incluidas las seis tablas de P0-3**. Y escribir en la checklist la **cadencia**: copia semanal (día fijo que eligen los fundadores) y una antes de cada migración de producción; **pérdida máxima aceptada, 7 días**; dueño; recordatorio semanal en su calendario
   - Cumple: FR-061, FR-062, FR-065 (regla escrita); SC-009; Q9.
-  - Quién: el fundador con gpg y el gestor. Depende de: el paso 6 completado (T081–T093). **Enmienda (decisión 30):** ya no depende de T095.
+  - Quién: el fundador con gpg y el gestor. Depende de: las verificaciones del nivel A del paso 6 (T081 y T089–T092; antes, el paso 6 completo, T081–T093; F123-2), con todas sus demás condiciones. **Enmienda (decisión 30):** ya no depende de T095.
   - Evidencia: revisión (manifiesto y log de la restauración, sin datos).
   - Terminado cuando: las casillas de la checklist §5 están marcadas.
 
 - [ ] T098 [P] [US1] **Humana (la dueña, o el gestor con su «sí» y en solo lectura)**: **registros de ejecución de Vercel de la sesión concentrada en producción**. **Enmienda del 27 de noviembre de 2026 (maestro, decisión 30, nota «Decisión de los fundadores del 27 de noviembre de 2026: FR-013 con una sesión concentrada en producción»):** solo para la aceptación técnica, la semana de registros se sustituye por una sesión concentrada en producción, tras el paso 6. La ejecuta un agente con dos cuentas de prueba dedicadas, como la corrida delegada del PR #104 (30.7), y recorre todas las operaciones de la corrida completa, incluidos errores provocados. El agente solo hace operaciones funcionales con sesiones normales de usuario de esas dos cuentas, sin claves privilegiadas de producción, sin tocar Auth, RLS, migraciones ni infraestructura, y con errores controlados; la preparación administrativa de las cuentas la hacen los fundadores o el gestor (maestro, misma nota, «Qué autoriza la sesión al agente, y qué no», F118-1). **Antes de crear las dos cuentas**, el gestor comprueba que el contrato y el script de FR-067 admiten aprobaciones y confirmaciones de custodios, sin cambiarlos; si no las admiten, se consulta a los fundadores antes de crearlas (recomendación de la revisión del PR #118). **Revisión por bloques mientras se ejecuta la sesión (F118-6):** en Hobby la retención es de 1 hora según https://vercel.com/docs/logs/runtime#limits y https://vercel.com/docs/plans/hobby, y la suscripción real la comprueba la dueña; las 4.000 filas son un antecedente de enero de 2026 que ya no figura en las páginas actuales, y los límites efectivos de volumen se comprueban antes de la revisión (F118-9). Cada bloque se revisa con margen antes de que expire; un bloque que pudo truncarse no está cubierto. Cada bloque registra su ventana, sus recuentos y su resultado. La sesión es PASS solo si todos los bloques son PASS y entre ellos cubren la ventana completa; si no se puede acreditar la cobertura, es NO VERIFICADO y se consulta a los fundadores. T098 revisa los registros de la ventana de esa sesión y registra (F118-2): el commit candidato y el identificador del despliegue; el inicio y el fin de la ventana; la confirmación de que los registros disponibles cubren toda la ventana; las operaciones y los errores controlados ejecutados; las búsquedas y sus recuentos; y el resultado, **PASS**, **FAIL** o **NO VERIFICADO**. Una consulta vacía o una ventana sin acreditar es NO VERIFICADO y no marca FR-013. También registra la cronología efectiva de la sesión, T097 y T099: si la copia restaurada contiene los datos de la sesión y si la medición de T099 incluye sus operaciones (F118-5). No se da por superado con la corrida de `juntia-dev`. La misma revisión se repite durante los 7 días de la validación por uso real (30.6) y se registra con el periodo; esa repetición no bloquea T098. Las dos cuentas se eliminan después de T097, T098 y T099. Lo decidieron los fundadores el 27 de noviembre de 2026 («Sí, eliminarlas»), en esa misma nota. El procedimiento es el completo de FR-067: aprobaciones de los custodios, la fase 2 de Auth por la dueña y la regla de parada si el contrato no admite el caso. Después se hace una copia cifrada nueva. Hasta ese momento nadie las elimina ni las reutiliza. *Constancia:* la enmienda anterior de la decisión 30 pedía una semana de uso en producción con actividad representativa y, si no se podía acreditar, una decisión de los fundadores, que es la del 27 de noviembre. Búsquedas de importes (`\$\s?\d`, `amount`, `_minor`), notas, correos y tokens (`eyJ`, `sb_secret`, `Bearer`). Se registran **las búsquedas y su número de coincidencias, nunca las líneas**. Una coincidencia es un defecto de privacidad (PR B)
   - Cumple: FR-013 (tercera parte); SC-008; research R14.
-  - Quién: la sesión concentrada, un agente; la revisión, la dueña o el gestor. Depende de: el paso 6 completado (T081–T093) y de la sesión concentrada en producción (FR-013; maestro, decisión 30, nota del 27 de noviembre de 2026; antes, de una semana de uso en producción con actividad representativa). **Enmienda (decisión 30):** ya no depende de T095.
+  - Quién: la sesión concentrada, un agente; la revisión, la dueña o el gestor. Depende de: las verificaciones del nivel A del paso 6 (T081 y T089–T092; antes, el paso 6 completo, T081–T093; F123-2), con todas sus demás condiciones y de la sesión concentrada en producción (FR-013; maestro, decisión 30, nota del 27 de noviembre de 2026; antes, de una semana de uso en producción con actividad representativa). **Enmienda (decisión 30):** ya no depende de T095.
   - Evidencia: revisión.
   - Terminado cuando: la casilla de la checklist §8 está marcada.
 
 - [ ] T099 [P] [US6] **Humana (gestor)**: **tabla de idempotencia**: `select count(*)` y `pg_total_relation_size` de solo lectura en producción, con el procedimiento de migraciones (lectura: sin confirmación por paso)
   - Cumple: FR-068; Q12.
-  - Quién: gestor. Depende de: el paso 6 completado (T081–T093). **Enmienda (decisión 30):** ya no depende de T095.
+  - Quién: gestor. Depende de: las verificaciones del nivel A del paso 6 (T081 y T089–T092; antes, el paso 6 completo, T081–T093; F123-2), con todas sus demás condiciones. **Enmienda (decisión 30):** ya no depende de T095.
   - Evidencia: revisión (recuento y tamaño).
   - Terminado cuando: la casilla de la checklist §8 está llena y su revisión, en la lista de MVP-2.
 
@@ -979,10 +986,10 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - las fechas del periodo de uso (D4), las dos valoraciones (FR-081) y la lista de MVP-2 (FR-083). **Enmienda (decisión 30):** las fechas del periodo y las valoraciones se registran cuando ocurra la validación por uso real (30.6), en un PR documental posterior; no bloquean este PR;
   - la tabla **SC-001 a SC-012**, cada uno con su run o su salida. **Enmienda (decisión 30.5):** SC-011 queda visible con el estado «Pendiente · validación por uso real (30.6)»; no es una excepción ni una prueba superada, y queda **fuera** de lo que debe estar superado para cerrar este PR.
   - **Enmienda del 29 de noviembre de 2026 (decisión 31).** SC-007 queda «TRASLADADO a B» y SC-010, «TRASLADADO a C», visibles y nunca como superados. Las tablas de FR-030 (S1–S5) y FR-034 (criterios del handoff) quedan con su parte de CI y el estado «TRASLADADA a C» en la humana. Las filas de FR-002 trasladadas quedan «TRASLADADA (decisión 31) a B» o «… a C», con su condición y su responsable.
-  - Cumple: FR-002, FR-003, FR-011, FR-030, FR-034, FR-056, FR-083; SC-003, SC-012 y todos los SC salvo SC-011 (aplazado). FR-081 y SC-011 se cumplen en la validación por uso real.
+  - Cumple: FR-002, FR-003, FR-011, FR-030, FR-034, FR-056, FR-083; SC-003, SC-012 y todos los SC salvo SC-011 (aplazado). FR-081 y SC-011 se cumplen en la validación por uso real. **Enmienda (F123-3):** tampoco SC-007 (trasladado a B), SC-010 (trasladado a C) ni la parte de SC-005 en iPhone con el Mac (trasladada a C). Quedan visibles con su estado, fuera de lo que debe estar superado para cerrar este PR.
   - Quién: agente del PR C, con las salidas que da el gestor. Depende de: T097–T099, T101 y T102 (evidencias de aceptación técnica).
   - Evidencia: revisión.
-  - Terminado cuando: ninguna fila queda abierta ni sin salida, salvo SC-011 con su estado «Pendiente · validación por uso real (30.6)». FR-002 y SC-003 sin filas abiertas.
+  - Terminado cuando: ninguna fila queda abierta ni sin salida, salvo SC-011 con su estado «Pendiente · validación por uso real (30.6)», y SC-007, SC-010 y la parte de SC-005 en iPhone con su estado «TRASLADADO a B» o «… a C» (F123-3). FR-002 y SC-003 sin filas abiertas.
 
 - [ ] T104 [P] `states-matrix.md` **final**: cada celda con su prueba en verde en el candidato (T071, T072) o su captura, y los «no aplica» con motivo
   - Cumple: FR-041.
@@ -994,7 +1001,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Cumple: FR-062, FR-065, FR-066, FR-067, FR-069.
   - Quién: agente; firman el gestor y un fundador. Depende de: T097–T099 y T099a.
   - Evidencia: revisión.
-  - Terminado cuando: no queda ninguna casilla vacía.
+  - Terminado cuando: no queda ninguna casilla vacía. **Enmienda (F123-6):** la casilla de los requisitos públicos de §7 acredita su **traslado al nivel C**, con condición y responsable, no su ejecución.
 
 - [ ] T106 **Comprobación de privacidad y formato** (regla 8): `git diff --name-only main` del PR solo lista `.md`, `.png` y `.txt` bajo `specs/005-gate-mvp-1/`; ninguna captura de producción sin anonimizar; ningún `.mov`, `.mp4`, nombre identificable, correo, token ni texto de aprobación
   - Cumple: regla 8 (F85-6); `AGENTS.md` 15a.
@@ -1067,7 +1074,7 @@ Dos puntos del desglose obligaban a decidir algo que la spec, el plan y sus cont
 - **Phase 5 → 6 → 7 → 8 → 9**, en orden. Un fallo crítico en cualquier día de 7 activa T096 (que depende de T094), vuelve a 3 y a 4 completo, y repite T094 y T095 (D4; F86-1).
 - **Enmienda del 25 de noviembre de 2026 (maestro, decisión 30).** Desde el paso 6 hay dos ramas:
   - **Aceptación técnica:** Phase 5 → 6 → T097, T098, T099 y T102 → T101 → Phase 8 (T103–T108) → Phase 9 (T109). No depende de T094–T096 ni de T100.
-  - **Enmienda del 29 de noviembre de 2026 (decisión 31):** la aceptación técnica es Phase 5 → T081 y T089–T092 → T097, T098, T099, T099a y T102 → T101 → Phase 8 → Phase 9. T082–T088 y T093 salen de ella: T083, T085, T086 y T093 van con T095 (nivel B), y T075, T082, T084, T087 y T088, al gate de apertura al público (nivel C). T004, T005 y T070 van con T095 (nivel B; precisión de los fundadores del 29–30 nov 2026).
+  - **Enmienda del 29 de noviembre de 2026 (decisión 31), corregida por F123-2:** la aceptación técnica es: Phase 5 + T081 + T089–T092 → T097, T098 y T099 → T099a → T101 + Phase 8 (PR C) + Phase 9 (T109), con T102. T082–T088 y T093 salen de ella: T083, T085, T086 y T093 van con T095 (nivel B), y T075, T082, T084, T087 y T088, al gate de apertura al público (nivel C). T004 y T005 van con T095 (nivel B; precisión de los fundadores del 29–30 nov 2026), y T070, si hace falta, fuera del periodo congelado (F124-2).
   - **Validación por uso real**, aplazada (30.6): T094 → T095 → T100, con T096 si hay un fallo crítico (25.5), y su resultado en un PR documental posterior. Empieza después de la declaración, cuando Planes, Recurrentes y calendario y el Presupuesto integral v1 estén aceptados y en producción (30.6), con el escenario humano completo de §4 como precondición de T094 (30.7).
 
 ### User Story Dependencies
