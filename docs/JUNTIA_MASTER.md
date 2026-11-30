@@ -1229,10 +1229,51 @@ Los fundadores respondieron el 24 de noviembre de 2026 las preguntas Q1–Q23 de
 | # | Tema | Elección |
 | --- | --- | --- |
 | 27.1 | Planes | **Primera funcionalidad de MVP-2.** Un plan (viaje, salida o evento) es una etiqueta adicional de los gastos: no cambia ninguna cifra de Yo, Nosotros, el balance, los presupuestos ni Análisis. Se aceptaron todas las recomendaciones de Q1–Q23 salvo la de **Q12, que cambia**: un plan cerrado **queda bloqueado** (no aparece al anotar, no se le asocian ni quitan gastos y no se edita), se reabre para cambiarlo, y el importe de sus gastos se sigue pudiendo editar. MVP-2 mantiene el tope de specs E2E de P0 (Q20). El detalle está en la especificación; esta fila no la copia |
-| 27.2 | ADR-014, fotos de portada | **Aceptado** el 25 de noviembre de 2026: portada privada en Storage para metas y planes, las dos en MVP-2. Enmienda la 24.13 solo en que ADR-014 deja de ser solo de metas |
+| 27.2 | ADR-014, fotos de portada | **Aceptado** el 25 de noviembre de 2026: portada privada en Storage para metas y planes, las dos en MVP-2. Enmienda la 24.13 solo en que ADR-014 deja de ser solo de metas. **Enmienda del 30 de noviembre de 2026** (27.9): las portadas se aplazan; ADR-014 sigue aceptado, pendiente de implementación |
 | 27.3 | ADR-015, planes y etiqueta de gastos | **Aceptado** el 25 de noviembre de 2026 |
 | 27.4 | Gasto compartido pagado con una meta compartida, dentro de un plan (Q24, opción A) | La parte cubierta con la meta aparece en «Quién pagó» como una línea propia, «Pagado con la meta {meta}», que no se asigna a ninguno de los dos. El gasto cuenta completo en el total del plan y en el desglose por categoría (Q7). El «pagó» y el «le corresponde» de un plan son **cifras derivadas propias del plan** (ADR-015 §4), no `gross_paid` ni las asignaciones guardadas: descuentan la parte cubierta con la meta, solo con usos aplicados, y reparten lo que queda con la proporción de las asignaciones originales (confirmado por los fundadores el 25 de noviembre de 2026). Se recalculan cuando cambia el uso de la meta. Quedan intactos `gross_paid` (§5.1), las asignaciones originales, `net_owed`, Balance, que sigue siendo el único saldo real, y ADR-010. La «Diferencia en este plan» es informativa y puede no coincidir con Balance |
 | 27.5 | Comps de Planes y total en Yo | **Comps aprobados** el 25 de noviembre de 2026: «Juntia DS v1 - 10a Planes 06-1-06-4» y «10b Planes 06-5-06-9», del proyecto de Claude Design `caabf357-a0df-4048-886f-8c46c8979c5a`, con los tres ajustes obligatorios hechos: la foto hasta 15 MB, las variantes de eliminar con 13 y 12 gastos, y la línea de Q24 en 06·3h. **Decisión visual:** en Yo, la tarjeta de un plan de la pareja muestra el total compartido, el mismo que ven los dos, y nunca suma los privados de quien mira (Q6, Q9). El detalle y las `[V]` que siguen abiertas están en `specs/006-planes/design-comps.md` |
+| 27.6 | Tarjeta del plan activo en Inicio (D1, opción b; precisa Q3) | **Decidida el 30 de noviembre de 2026** (texto literal abajo). Se muestra el plan que sugeriría Anotar en ese contexto: activo, compatible con el contexto y con fechas que incluyen hoy; si no hay ninguno, no hay tarjeta. Entre varios elegibles, desempate determinista: `starts_on` más reciente, después `created_at` más reciente y después mayor `id`, el mismo criterio de la sugerencia de Anotar. En Yo, un plan de la pareja muestra su total compartido (27.5). **Gate de diseño:** la tarjeta necesita un **comp aprobado** por los fundadores (Inicio a 390 y 1440, claro y oscuro) antes de implementarse; no bloquea las demás pantallas. Detalle: spec 006, «Session 2026-11-30», D1 |
+| 27.7 | Deshacer Mover a Pareja con plan privado (D2, opción a) | **Decidida el 30 de noviembre de 2026** (texto literal abajo). El gasto privado restaurado recupera su plan privado si sigue elegible: existe, está activo y es del mismo usuario. Si dejó de serlo, el Deshacer se hace igual y el gasto queda sin plan, con un aviso. Una sola transacción, privacidad, idempotencia y sin doble conteo. Detalle: spec 006, «Session 2026-11-30», D2; ADR-015 §5 |
+| 27.8 | Qué asociación recupera ese Deshacer (F125-5) | **Decidida el 30 de noviembre de 2026** (texto literal abajo). La fuente de verdad es la asociación **original**, la que tenía el gasto privado antes de Mover a Pareja, nunca la que se puso al gasto compartido durante los 60 s de la ventana. La etiqueta posterior se queda como historial del gasto anulado, sin afectar las cifras. Con un plan original compartido, se recupera según ADR-015, incluida la excepción del plan compartido cerrado (Q23). **Q6 no cambia:** un gasto privado sí se puede asociar a un plan compartido. La ventana de 60 s y el alcance de Planes no cambian. Detalle: spec 006, «Session 2026-11-30», F125-5, y FR-015 |
+| 27.9 | Portadas de planes y metas (P-1, opción d) | **Decidida el 30 de noviembre de 2026** (texto literal abajo): **las portadas se aplazan**. El PR C de Q1 sale de la spec 006. Planes usa los fallbacks visuales aprobados (tinte, inicial en serif e ícono Phosphor, como `GoalCard` `[A]`), y las metas siguen como en MVP-1. **ADR-014 sigue aceptado, pendiente de implementación** (nota fechada allí), sin cambiar su decisión. Lo que la spec 006 exigía de las fotos queda **trasladado, no eliminado**, con la marca «Trasladado (P-1 d, 30 nov 2026)». Las portadas quedan pendientes en `docs/BACKLOG_MVP2.md`. Enmienda la 27.2 solo en el momento: ADR-014 ya no se implementa con Planes |
+| 27.10 | Sonda de ADR-015 V1 | **Decidida el 30 de noviembre de 2026**, con el mismo texto literal que la 27.9: la sonda pasa a ser la **primera tarea bloqueante del PR A** de Planes, **con parada si falla**. La prueba definitiva reproduce los roles, los permisos y el `auth.uid()` reales. Deja de ser una condición del merge del Plan. Detalle: `specs/006-planes/plan.md`, «Verificaciones `[V]` que toca el slice» |
+
+**Decisiones de los fundadores durante el Plan de la 006 (30 de noviembre de 2026).** El gestor transmitió los textos, que se reproducen literalmente tal como figuran en `specs/006-planes/spec.md` («Clarifications», Session 2026-11-30) y en `specs/006-planes/plan.md` («Para los fundadores»). Si una fila y el texto literal difieren, manda el texto literal.
+
+**D1 y D2 (27.6 y 27.7):**
+
+> Sí, aprobamos D1(b) y D2(a).
+>
+> **D1(b):** utilizar el mismo criterio de selección de plan que Anotar, respetando el contexto, las fechas y el estado activo. Si existen varios planes elegibles, seleccionar el más reciente con un criterio determinista. Presentar el diseño de la tarjeta de Inicio para aprobación antes de implementarla. Esto no bloquea el desarrollo de las demás pantallas.
+>
+> **D2(a):** Deshacer Mover a Pareja restaura la asociación original al plan privado si sigue activo y pertenece al mismo usuario. Si dejó de ser elegible, restaurar el gasto privado sin plan. Garantizar atomicidad, privacidad, idempotencia y ausencia de doble conteo.
+>
+> Registrar ambas decisiones y reconciliar la spec y el Plan donde corresponda.
+
+**F125-5 (27.8):**
+
+> Sí, aprobamos la recomendación de F125-5.
+>
+> Deshacer Mover a Pareja debe recuperar la asociación original del gasto, no la que se haya establecido posteriormente durante los 60 segundos.
+>
+> Si el plan original era privado y sigue siendo elegible, se recupera. Si se cerró, se eliminó o el gasto originalmente no tenía plan, se restaura sin plan.
+>
+> Si originalmente pertenecía a un plan compartido, recuperar esa asociación conforme a las reglas ya autorizadas de ADR-015, incluida la excepción del plan compartido cerrado.
+>
+> La etiqueta posterior del gasto compartido no se transfiere al gasto restaurado. Se conserva únicamente como historial del gasto anulado, sin afectar las cifras.
+>
+> Precisar que Q6 sí permite asociar gastos privados a planes compartidos. No cambiar esa regla.
+>
+> Garantizar atomicidad, privacidad, idempotencia y ausencia de doble conteo. Registrar la decisión y añadir los casos al dataset y a las pruebas del PR A.
+>
+> No modificar la ventana de 60 segundos ni ampliar el alcance de Planes.
+
+**P-1 y sonda de ADR-015 V1 (27.9 y 27.10).** A la pregunta «¿Aprueban aplazar las fotos de portada y mover la sonda V1 al inicio del PR A?», la respuesta literal fue:
+
+> Sí, las dos.
+
+Estas filas no cambian la 27.1 a la 27.5 salvo lo dicho en la 27.9 sobre el momento de ADR-014, ni las decisiones 30 y 31: los merges de código y los despliegues de Planes siguen esperando a la declaración técnica (005-T109; 31.7).
 
 #### Decisión 28: planificación financiera integral, hoja de ruta posterior a MVP-1 y una spec en implementación y otra en documentación
 
