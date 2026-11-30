@@ -166,7 +166,11 @@ creó); `created_by`; `created_at`.
 
 ## 5. Funciones de escritura
 
-Todas en `juntia_private`, `security definer` y propiedad de `juntia_writer`,
+Todas en `juntia_private`, `security definer` y propiedad de `juntia_writer`, con
+**dos excepciones de propietario**: `reclassify_to_shared` y
+`undo_reclassify_to_shared` pasan a ser propiedad de `juntia_outing_relay` (research
+R6; F125-3 y F125-22). Es lo único que permite su paso de etiqueta en un plan
+cerrado, y no cambia su firma ni su envoltorio. Todas están
 expuestas por un envoltorio `public.*`. Todas reciben `p_idempotency_key`. Los
 errores nuevos siguen la serie `JT` y su texto vive en `src/lib/copy/es.ts`. El
 contrato completo está en [contracts/db-api.md](contracts/db-api.md).
@@ -180,7 +184,7 @@ contrato completo está en [contracts/db-api.md](contracts/db-api.md).
 | `tag_expenses` | A | asocia de 1 a 200 gastos (`uuid[]`), todo o nada (Q15; FR-014; research R10) |
 | `set_expense_outing` | A | pone, cambia o quita el plan de un gasto desde Editar gasto |
 | `create_transaction_in_outing`, `create_shared_expense_in_outing`, `create_expense_with_goal_in_outing` | A | alta con plan en una sola operación, con idempotencia del conjunto (research R8) |
-| `reclassify_to_shared`, `undo_reclassify_to_shared` | A | redefinidas con el paso de etiqueta (research R7). El Deshacer devuelve al privado restaurado su **asociación original** (la etiqueta que conserva el privado anulado), nunca la del compartido: un plan privado si sigue elegible (existe, activo y del mismo usuario); un plan compartido con `relay_outing_tag`, también cerrado; y sin plan si no lo tenía o si el plan se cerró (privado) o se eliminó. La etiqueta del compartido se queda en él como historial (D2(a) y F125-5, 30 nov 2026) |
+| `reclassify_to_shared`, `undo_reclassify_to_shared` | A | redefinidas con el paso de etiqueta (research R7) y **propiedad de `juntia_outing_relay`**, no de `juntia_writer` (research R6). El Deshacer devuelve al privado restaurado su **asociación original** (la etiqueta que conserva el privado anulado), nunca la del compartido: un plan privado si sigue elegible (existe, activo y del mismo usuario); un plan compartido con el paso interno de la función, también cerrado; y sin plan si no lo tenía o si el plan se cerró (privado) o se eliminó. La etiqueta del compartido se queda en él como historial (D2(a) y F125-5, 30 nov 2026) |
 | ~~`begin_cover`, `attach_cover`, `remove_cover`~~ | — | **Trasladado (P-1 d)** |
 
 ## 6. Lecturas

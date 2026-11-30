@@ -28,8 +28,15 @@
   declaración.
 - **Los PR solo de documentos de Planes no esperan.** Los fundadores precisaron
   la 31.7 (respuesta literal «si», 29–30 nov 2026): el Plan y las Tasks, cada uno un
-  gate de ADR-012 §3.1, se pueden mergear antes de 005-T109, porque no tocan el
-  candidato ni producción (28.18, condición 9). La precisión está en el **PR #124**,
+  gate de ADR-012 §3.1, se pueden mergear antes de 005-T109 (28.18, condición 9).
+  **Matiz (F125-25):** que no esperen no quiere decir que no desplieguen. Un PR
+  solo de documentos **no modifica ninguna entrada versionada del producto**
+  (código, configuración, migraciones ni dependencias). Si al mergearlo Vercel
+  genera un despliegue de producción, se **acredita su equivalencia** con el
+  despliegue anterior, como dice la decisión 31.8: los dos SHA solo difieren en
+  documentos. Y durante las verificaciones de producción de la 005 se mantiene la
+  **congelación de merges** que fije el gestor, también para estos PR. La
+  precisión está en el **PR #124**,
   en revisión al escribir esto.
 - **Lo que eso implica para este PR.** No espera a 005-T109. Su merge depende del
   GO de la revisión adversarial y, por coherencia, del merge del #124. La sonda de
@@ -223,6 +230,25 @@ PR que las trae. **Ninguna se marca resuelta sin salida.**
 | A | `supabase/migrations/…_outings.sql`, `…_outings_move_to_pair.sql`; `supabase/tests/14*.test.sql`; `src/domain/outings/`; `src/lib/db/outings.ts`; `src/lib/db/export.ts`; `tests/integration/outings*.test.ts`, `export.test.ts`, `account-deletion.test.ts`; `scripts/account-deletion/` (`delete-account.sql` y `scope.sql`) y `specs/005-gate-mvp-1/contracts/account-deletion.md` (borrado administrativo, research R15; F125-17); `tests/fixtures/outings/`; `src/lib/copy/es.ts` (solo los errores); `docs/GLOSSARY.md` (plan, `outings`, `plan_paid`, `plan_share`, «Diferencia en este plan») | V1–V8 de ADR-015 con su salida en el PR |
 | B | `src/app/(app)/actividad/planes/`; `src/features/outings/`; `src/features/activity/` (segmentado y etiqueta); `src/features/expenses/` (selector y campo «Plan»); `src/lib/copy/es.ts`; `tests/e2e/couple-settle.e2e.ts`; `tests/a11y/route-registry.ts`; registro del arnés de CLS | capturas a 390 y 1440 px, claro y oscuro, de 06·1–06·6, 06·8 y 06·9, siempre con el fallback de portada (06·7 trasladado); `[P]` de pantalla aprobadas en la revisión |
 
+**Requisitos que las Tasks del PR A deben incorporar** (revisión adversarial,
+F125-22 y F125-23; el detalle está en research R6 y R15):
+
+1. **Rol `juntia_outing_relay`:**
+   - `NOLOGIN` y `NOBYPASSRLS`, sin ningún privilegio administrativo;
+   - miembro de `juntia_writer` con herencia explícita y **sin** `ADMIN OPTION`;
+   - **sin miembros en el estado final.** El migrador es miembro de forma
+     temporal, solo para transferir la propiedad de las dos funciones, y lo revoca
+     dentro de la misma migración (patrón de `20261105000100_foundation.sql`);
+   - comprobaciones de catálogo: el rol, las membresías, los propietarios, los
+     privilegios efectivos frente a `juntia_writer`, `search_path` y `security
+     definer`;
+   - regresión de Mover a Pareja y de su Deshacer por los envoltorios públicos.
+2. **Borrado administrativo:** además de `scope.sql`, `delete-account.sql` y
+   `$leftovers$`, la **consulta independiente de la fase 3** de
+   `scripts/account-deletion/run.mjs` (research R15), probada en el ensayo de
+   borrado.
+3. **Primera tarea bloqueante:** la sonda de ADR-015 V1, con parada si falla.
+
 **Coste de CI:** [contracts/ci.md](contracts/ci.md). Un gate por PR de código,
 unos 20 min facturados en total, para A y B, más los 10–20 min del laboratorio de CLS lanzado
 a mano. Las rondas de revisión van en borrador y no se presupuestan.
@@ -244,7 +270,7 @@ a mano. Las rondas de revisión van en borrador y no se presupuestan.
 | Un bloqueo cruzado entre etiquetar, cerrar y Mover a Pareja | Orden global de bloqueo (R9) y prueba de concurrencia |
 | El selector de Anotar añade espera o un salto de layout | Datos cargados con la hoja (R8); la fila tiene alto fijo; INP y CLS medidos |
 | Código desplegado contra una migración no aplicada | Migraciones aditivas, aplicadas y verificadas antes del merge que las usa, y nunca antes de 005-T109 (R18; F125-11) |
-| Un borrado de cuenta corre con el esquema nuevo y el procedimiento viejo, y deja filas o rompe el cierre | Borrado administrativo suspendido desde A.1 (y C.1) hasta que el procedimiento ampliado esté mergeado y verificado (research R15; F125-20) |
+| Un borrado de cuenta corre con el esquema nuevo y el procedimiento viejo, y deja filas o rompe el cierre | Borrado administrativo suspendido desde A.1 hasta que el procedimiento ampliado esté mergeado y verificado (research R15; F125-20) |
 | El `db` del gate pasa de ~600 s | Repartir los archivos 14 en un segundo shard sin quitar casos |
 
 ## Project Structure
@@ -561,7 +587,10 @@ La decisión 31.7 (PR #123) dejó pendiente si «los merges de Planes esperan a
 005-T109» incluía el Plan y las Tasks. Los fundadores lo precisaron (respuesta
 literal «si», 29–30 nov 2026): **esperan los merges de código y los despliegues;
 los PR solo de documentos de Planes (Plan y Tasks) se pueden mergear antes**,
-porque no despliegan nada ni tocan el candidato de MVP-1 (28.18, condición 9). La
+porque no modifican ninguna entrada versionada del producto (28.18, condición 9). Si
+Vercel genera un despliegue al mergearlos, se acredita su equivalencia (decisión
+31.8), y durante las verificaciones de producción se respeta la congelación de
+merges. La
 precisión está en el **PR #124**, en revisión. Con eso, los gates de Plan y Tasks
 de ADR-012 §3.1 se mergean antes de que la implementación salga de las ramas, y la
 única espera a 005-T109 es la del paso 5 del orden de ejecución.

@@ -1,7 +1,9 @@
 # Contrato · API de base de datos de Planes
 
 Funciones `public.*` que llama la app (envoltorios `security invoker` de
-`juntia_private.*`, `security definer` de `juntia_writer`), y lecturas. Aplica
+`juntia_private.*`, `security definer` de `juntia_writer`, con **dos excepciones de
+propietario**: `reclassify_to_shared` y `undo_reclassify_to_shared` son propiedad
+de `juntia_outing_relay`, research R6), y lecturas. Aplica
 ADR-013, ADR-015 y FR-001 a FR-045. Los nombres de error son claves de
 `src/lib/copy/es.ts`; los códigos `JT` nuevos se asignan en el PR A, en la serie
 libre siguiente a las de metas, y se listan en su migración.

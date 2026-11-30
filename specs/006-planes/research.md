@@ -155,7 +155,8 @@ pendiente** (maestro §15.9).
     marcas de tiempo ni de XID.
     - **Quién puede insertar en un plan cerrado.** Solo el código de
       `reclassify_to_shared` y de `undo_reclassify_to_shared`. Las dos pasan a ser
-      **propiedad de un rol nuevo**, `juntia_outing_relay`, que es `nologin`, no
+      **propiedad de un rol nuevo**, `juntia_outing_relay`, que es `nologin` y, en el
+      estado final después de la migración, no
       tiene miembros y no es dueño de ninguna otra función.
     - **Qué privilegios tiene ese rol.** Recibe `grant juntia_writer to
       juntia_outing_relay`, así que hereda exactamente los privilegios y las
@@ -200,6 +201,50 @@ pendiente** (maestro §15.9).
       `juntia_outing_relay` (el dueño del esquema, en una migración) puede saltarse
       esto. Es el mismo límite que tiene hoy cualquier función de
       `juntia_private`, y se controla con la revisión de las migraciones.
+    - **Requisitos que las Tasks del PR A deben incorporar (F125-22):**
+      1. **El rol:** `create role juntia_outing_relay nologin nobypassrls
+         nosuperuser nocreatedb nocreaterole noreplication`. Ningún privilegio
+         administrativo.
+      2. **La membresía:** `grant juntia_writer to juntia_outing_relay with inherit
+         true`, con la herencia explícita y **sin** `admin option`. Ni
+         `juntia_writer`, ni `authenticated`, ni `anon` reciben
+         `juntia_outing_relay`.
+      3. **Cambio de dueño, con permisos temporales del migrador.** Para hacer
+         `alter function … owner to juntia_outing_relay`, el rol que ejecuta la
+         migración tiene que ser miembro de `juntia_outing_relay`. Se sigue el patrón
+         de las migraciones existentes (`20261105000100_foundation.sql`, línea 13:
+         `grant juntia_writer to postgres`, antes de los `owner to juntia_writer`),
+         pero **solo dentro de la migración**:
+         1. `grant juntia_outing_relay to postgres`;
+         2. los dos `alter function … owner to juntia_outing_relay`;
+         3. `revoke juntia_outing_relay from postgres`.
+
+         Una migración futura que redefina esas funciones repite los tres pasos.
+      4. **Qué significa «sin miembros».** Es el **estado final, después de la
+         migración**: `pg_auth_members` no tiene ninguna fila con `roleid =
+         juntia_outing_relay`. Durante la migración, el migrador lo es de forma
+         temporal (punto 3), y esa membresía no sobrevive al commit.
+      5. **Comprobaciones de catálogo, en pgTAP:**
+         - **rol:** `rolcanlogin`, `rolbypassrls`, `rolsuper`, `rolcreatedb`,
+           `rolcreaterole` y `rolreplication` en falso;
+         - **membresías:** la única es `juntia_outing_relay ∈ juntia_writer`, con
+           `inherit_option` verdadero y `admin_option` falso, y no hay ninguna fila
+           con `roleid = juntia_outing_relay`;
+         - **propietarios:** `pg_proc.proowner` de las dos funciones es
+           `juntia_outing_relay`, y no es dueño de ningún otro objeto
+           (`pg_class`, `pg_proc` y `pg_namespace`);
+         - **privilegios efectivos:** `has_table_privilege`,
+           `has_function_privilege` y `has_schema_privilege` del rol iguales a los
+           de `juntia_writer` en cada objeto de `juntia_data`, `juntia_private` y
+           `public`;
+         - **`search_path`:** las dos funciones conservan `set search_path=''`
+           (`proconfig`), como las de P0;
+         - **`security definer`:** `prosecdef` verdadero en las dos.
+      6. **Regresión por los envoltorios públicos:**
+         `public.reclassify_to_shared` y `public.undo_reclassify_to_shared` siguen
+         funcionando como `authenticated`, con la misma firma, los mismos errores y
+         la misma idempotencia. `11_shared_money.test.sql` pasa sin cambios, y los
+         casos de Mover a Pareja de la spec E2E 3 también.
     - **Sin `update`.** Nadie tiene privilegio de `update` sobre
       `outing_transactions`, y un trigger `before update` lo rechaza también para
       el dueño de la tabla. Cambiar de plan es borrar e insertar.
@@ -818,6 +863,24 @@ pendiente** (maestro §15.9).
      también `visible_to_user_id`, `tagged_by` y `private_owner_user_id`.
   9. **Una sola transacción, como hoy:** cualquier error revierte todo, incluidos los
      triggers suspendidos.
+  10. **Verificación independiente de la fase 3** (`run.mjs`, fase «verified»;
+      F125-23). Después de borrar en Auth, `run.mjs` lanza su propia consulta
+      (`left.rows`, `left.allowlist` y `left.group`), que no depende de
+      `scope.sql`: así comprueba lo que el SQL de la fase 1 pudo pasar por alto. El
+      PR A la amplía con estas ramas `union all`, todas sobre los ids del manifiesto:
+      - `outings` con `owner_user_id`, `created_by` o `updated_by` de las personas;
+      - `outing_transactions` con `tagged_by` o `private_owner_user_id` de las
+        personas;
+      - `audit_events` con `visible_to_user_id` de las personas, además de la rama
+        actual por `actor_user_id`;
+      - el **ámbito de la pareja:** si el manifiesto trae `group_id`, `outings` con
+        ese `group_id` (en `left.group` o en una clave nueva, `outings_group`), para
+        que no quede ningún plan compartido huérfano.
+
+      Si alguna devuelve filas, la fase 3 se para con `quedan filas`, como hoy.
+      **Prueba** en el ensayo de borrado: un caso positivo en el que no queda
+      nada, y uno negativo en el que una fila de cada rama nueva insertada después
+      de la fase 1 hace que la verificación se pare.
 
   - **El contrato** `specs/005-gate-mvp-1/contracts/account-deletion.md` se
     actualiza en el PR A con estos pasos y se mergea después de 005-T109. El paso
