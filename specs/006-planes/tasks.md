@@ -86,18 +86,23 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 - [ ] T001 (PR A · agente) Sonda de la **frontera real** en `supabase/tests/14_v1_cascade_probe.test.sql`, con tablas desechables equivalentes dentro de la transacción de pgTAP, que termina en `rollback` (research R11). Pasos:
   1. **Montaje, como dueño:**
      - un esquema desechable con `p` (el plan), `c` (la etiqueta, con `private_owner_user_id` y FK a `p` con `on delete cascade`) y `a` (la auditoría, con la misma forma que `audit_events`);
-     - la RLS de `c` como la de `outing_transactions` (una fila privada solo la ve su dueña) y la de `a` sin lectura para `authenticated`, con inserción solo para `juntia_writer` y `actor_user_id = auth.uid()`;
+     - **la RLS de `p` como la de `outings`:** lectura para la integrante de la pareja y, para `juntia_writer`, las mismas políticas de **lectura y borrado** acotadas al ámbito que tendrá `outings`;
+     - **la RLS de `c` como la de `outing_transactions`:** una fila privada solo la ve su dueña, y una compartida la ven las dos. `authenticated` tiene `select` sobre `c`, así que un rechazo viene de la **RLS** y no de la falta de permisos;
+     - **la RLS de `a`:** sin lectura para `authenticated`, e inserción solo para `juntia_writer` con `actor_user_id = auth.uid()`;
      - una función interna `security definer` **propiedad de `juntia_writer`** que borra de `p`, y su envoltorio público `security invoker` con `execute` para `authenticated`;
      - el trigger `after delete` de `c`, `security definer` y **propiedad de `juntia_writer`**, que inserta en `a` con `OLD`, `auth.uid()` y `visible_to_user_id = OLD.private_owner_user_id` si `p` ya no existe;
      - los `grant create` temporales sobre el esquema desechable que exige el cambio de dueño (como en la regla 9), revocados antes de seguir.
-  2. **Antes del borrado:** con `set local role authenticated` y `request.jwt.claims` con el `sub` de Tomás, Tomás **no puede leer** la etiqueta privada de Sara en `c`.
-  3. **El borrado:** Tomás llama al **envoltorio público**, que llama a la función de `juntia_writer`, que borra el plan. La cascada borra las etiquetas y el trigger audita.
+  2. **Antes del borrado**, con `set local role authenticated` y `request.jwt.claims` con el `sub` de Tomás:
+     - **control positivo:** Tomás **sí lee** una etiqueta compartida de `c` que puede ver;
+     - Tomás **no lee** la etiqueta privada de Sara;
+     - `has_table_privilege('authenticated', c, 'select')` es verdadero, lo que demuestra que el rechazo es de la RLS.
+  3. **El borrado:** Tomás llama al **envoltorio público**, que llama a la función de `juntia_writer`, que borra el plan bajo las políticas de borrado de `p`. La cascada borra las etiquetas y el trigger audita.
   4. **Qué se afirma:**
      - la etiqueta ajena se borró físicamente: recuento 0, leído como dueño;
      - en `a` hay un evento con `OLD` completo, actor Tomás y `visible_to_user_id` = Sara, insertado **bajo la RLS** de `a`;
-     - sin `request.jwt.claims`, el trigger falla.
+     - **negativo sin JWT:** sobre otro plan igual, se **limpian los claims** (`request.jwt.claims` vacío), se comprueba que `auth.uid()` es **nulo** **antes** de operar, y el borrado falla en el trigger sin dejar ningún evento.
 
-  **Ejecución local** (`npm run test:db:dev -- 14_v1_cascade_probe`, contra `juntia-dev`): su salida decide si se sigue y se pega en el PR A. **No es la evidencia definitiva**, que es el gate (T045, regla 2). **Si falla: parada.** Cumple: ADR-015 V1; research R11; F125-4, F127-1, F127-14.
+  **Ejecución local:** `npm run test:db:dev` completo contra `juntia-dev` (el runner reinicia la base y corre todo `supabase/tests`; no admite filtro de archivo y no se cambia). Se identifica en la salida TAP el bloque de `14_v1_cascade_probe.test.sql`. Esa salida decide si se sigue y se pega en el PR A. **No es la evidencia definitiva**, que es el gate (T045, regla 2). **Si falla: parada.** Cumple: ADR-015 V1; research R11; F125-4, F127-1, F127-14, F127-20, F127-21.
 
 **Checkpoint**: T001 en verde en local. Solo entonces empieza la fase 2.
 
@@ -151,7 +156,8 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - **`set_expense_outing(p_idempotency_key, p_transaction_id, p_outing_id)`:** quitar, y cambiar de A a B;
   - **sin efectos sobre el gasto:** etiquetar no sube `transactions.version` ni toca ninguna columna del gasto;
   - **etiqueta:** `tagged_by` y `tagged_at` rellenos y `private_owner_user_id` según el gasto;
-  - **eventos:** con `visible_to_user_id` = la dueña para un privado.
+  - **eventos:** con `visible_to_user_id` = la dueña para un privado;
+  - **`tag_expense_internal` no es una vía alternativa** (F127-22): `authenticated` y `anon` no tienen `execute`, no hay envoltorio público, y llamada como `juntia_writer` sobre un plan cerrado se rechaza (solo el relevo dentro de las dos funciones de `juntia_outing_relay` puede insertar ahí).
 
   Cumple: FR-012–FR-014; Q15; US-4, escenarios 1–3.
 - [ ] T007 [US5] (PR A · agente) Mismo archivo, sección «bloqueo» (ADR-015 V3), por llamada directa:
@@ -261,7 +267,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
   Cumple: FR-050, FR-040a; D1(b); research R19; F125-15.
 
-**Checkpoint**: todas las pruebas de A existen y están en rojo (T018 y la regresión de T011, en verde donde ya hay comportamiento).
+**Checkpoint**: todas las pruebas de A existen y están en rojo, salvo las que cubren un comportamiento que ya existe (la regresión de T011 y la parte de T018 sobre la exportación actual), que pasan y no se fuerzan a fallar (regla 1).
 
 ---
 
@@ -282,17 +288,17 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - las vistas `security_invoker` `public.outings_list` (sin `cover_id`), `public.outing_expenses` y `public.expense_outings`;
   - las funciones `stable` y `security invoker` `public.outing_detail(p_outing_id)` (una sola sentencia), `public.outing_candidates(p_outing_id)` (solo gastos sin plan, con los de las fechas primero) y `public.outing_delete_preview(p_outing_id)`.
 
-  Cada cifra compartida filtra con `t.group_id = o.group_id and t.status = 'active'`, y los privados propios salen de su propia rama. Pone T009 en verde. Cumple: FR-020, FR-021, FR-030–FR-034, FR-040, FR-041; research R3, R11.
+  Cada cifra compartida filtra con `t.group_id = o.group_id and t.status = 'active'`, y los privados propios salen de su propia rama. Las lecturas de T009 quedan disponibles; **T009 entero** necesita además las escrituras de etiquetas (T027) para el «antes y después» de etiquetar. Cumple: FR-020, FR-021, FR-030–FR-034, FR-040, FR-041; research R3, R11.
 - [ ] T025 (PR A · agente) Base de las escrituras:
   - los envoltorios `public.*` `security invoker` y las funciones `juntia_private.*` `security definer` **propiedad de `juntia_writer`**, con `begin_write` y `finish_write` y el orden de bloqueo de research R9;
-  - la **función interna de etiquetar**, `juntia_private.tag_expense_internal(p_idempotency_key, p_transaction_id, p_outing_id)`, sin envoltorio público, que rellena `tagged_by`, `tagged_at` y `private_owner_user_id` y emite el evento. La usan las funciones de etiquetas, el alta compuesta (T030) y el Deshacer de D2 (T031);
+  - la **función interna de etiquetar**, `juntia_private.tag_expense_internal(p_idempotency_key, p_transaction_id, p_outing_id)`, sin envoltorio público, que rellena `tagged_by`, `tagged_at` y `private_owner_user_id` y emite el evento. La usan las funciones de etiquetas, el alta compuesta (T030) y el Deshacer de D2 (T031). **Permisos** (F127-22): `revoke execute` de `public`, `anon` y `authenticated`, y `grant execute` solo a `juntia_writer`, que es el dueño de las funciones que la llaman (y lo hereda `juntia_outing_relay` para el Deshacer de D2). Comprueba el estado del plan y rechaza uno cerrado, así que **no es una vía alternativa** al relevo, que sigue **dentro de las dos funciones de `juntia_outing_relay`** (research R6);
   - los errores nuevos en la serie `JT` libre siguiente a las de metas.
 
   Cumple: FR-003; ADR-013; research R1, R8, R9, R10; F127-4.
 - [ ] T026 [US1] (PR A · agente) `create_outing` y `update_outing`, según `contracts/db-api.md`, con sus eventos. Pone T005 en verde. Cumple: FR-001–FR-004, FR-042.
 - [ ] T027 [US4] (PR A · agente) `tag_expenses` y `set_expense_outing`, sobre la función interna de T025, con el gasto `for share` y los planes por `id`. Pone T006 en verde. Cumple: FR-012–FR-014; research R9, R10.
-- [ ] T028 [US5] (PR A · agente) `close_outing` y `reopen_outing`, con `p_expected_version`. Pone T007 en verde. Cumple: FR-042, FR-043; research R10.
-- [ ] T029 [US6] (PR A · agente) `delete_outing`, solo `active`: cuenta los compartidos (`private_owner_user_id` nulo), borra, y la cascada y `outing_tags_cascade_audit` auditan. Pone T008 en verde. Cumple: FR-044; research R11.
+- [ ] T028 [US5] (PR A · agente) `close_outing` y `reopen_outing`, con `p_expected_version`. Pone en verde **T007 salvo** el caso «eliminar un plan cerrado», que necesita T029. Cumple: FR-042, FR-043; research R10.
+- [ ] T029 [US6] (PR A · agente) `delete_outing`, solo `active`: cuenta los compartidos (`private_owner_user_id` nulo), borra, y la cascada y `outing_tags_cascade_audit` auditan. Pone T008 en verde y completa T007. Cumple: FR-044; research R11.
 - [ ] T030 [US1] (PR A · agente) `create_transaction_in_outing`, `create_shared_expense_in_outing` y `create_expense_with_goal_in_outing`. Cada una:
   1. hace **primero** su `begin_write`, con un fingerprint de todos los parámetros, incluido `p_outing_id`;
   2. llama a la función de P0 **sin cambiar su firma**, con la clave `md5(clave‖':'‖acción‖':expense')::uuid`;
@@ -301,7 +307,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
   Pone T012 en verde. Cumple: FR-013; research R8; F125-1.
 
-**Checkpoint**: la migración 1 aplica completa en `juntia-dev` (`npm run db:dev:reset`).
+**Checkpoint parcial, por capacidad disponible** (F127-19): la migración 1 aplica completa en `juntia-dev` (`npm run db:dev:reset`), y quedan en verde **T003–T009, T012 y T013**. Siguen pendientes, porque dependen de algo posterior: T010, T011, T015 y T016 (migración 2, T031), T014 (dominio, T032), T017 (scripts, T037 y T038), T018 (exportación, T040), T019 (T032) y T020 (T033).
 
 ---
 
@@ -323,7 +329,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
   Pone T010, T011, T015 y T016 en verde. Cumple: FR-015, FR-045; ADR-001; ADR-015 §5; research R6, R7; F125-3, F125-5, F125-18, F125-22, F127-3.
 
-**Checkpoint**: las dos migraciones aplican en `juntia-dev`, y T001–T017 están en verde.
+**Checkpoint parcial, por capacidad disponible** (F127-19): las dos migraciones aplican en `juntia-dev`, y se suman en verde **T010, T011, T015 y T016**. Siguen pendientes T014, T017, T018, T019 y T020, que se ponen en verde con T032, T037–T038, T040 y T033 en la fase 5.
 
 ---
 
@@ -334,8 +340,8 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - `invariants`;
   - todo en `bigint`.
 
-  Pone T019 en verde (y la parte de dominio de T014). Cumple: FR-030–FR-033; research R4, R5.
-- [ ] T033 [P] [US1] (PR A · agente) `pickSuggestedOuting(plans, context, today)` en `src/domain/outings/suggest.ts`: pura, con `today` como parámetro. Pone T020 en verde. Cumple: FR-050; D1(b); research R19.
+  Pone T019 y T014 en verde. Cumple: FR-030–FR-033; research R4, R5.
+- [ ] T033 [P] [US1] (PR A · agente) `pickSuggestedOuting(plans, context, today)` en `src/domain/outings/suggest.ts`: pura, con `today` como parámetro. **Sus consumidores** (T054 y T068) le pasan siempre `todayInBogota()` de `src/domain/transactions/index.ts` (research R19), nunca la fecha local del navegador ni la UTC (F127-25). Pone T020 en verde. Cumple: FR-050; D1(b); research R19.
 - [ ] T034 (PR A · agente) Adaptadores en `src/lib/db/outings.ts`, **después de** las funciones de T026–T031: lecturas, escrituras y `paginate.ts` para `outing_expenses`. En `src/lib/db/reclassify.ts`, los campos `outing`, `outing_dropped` y `outing_skipped`, opcionales. Depende de: T024–T031. Cumple: FR-003; research R18; F127-4.
 - [ ] T035 [P] (PR A · agente) Errores nuevos en `src/lib/copy/es.ts` (`outingClosed`, `outingIncompatible`, `outingSelectionChanged`, `outingNotFound`, `outingRelayDenied`, `invalidOutingName` e `invalidOutingDates`), sin las palabras de GLOSSARY §9. Cumple: FR-070.
 - [ ] T036 [P] (PR A · agente) Glosario en `docs/GLOSSARY.md`: «Plan» (`outings`, «Planes»), «etiqueta de plan», `plan_paid`, `plan_share` y «Diferencia en este plan», que no son `gross_paid` ni una deuda. Cumple: Q2; FR-033.
@@ -354,14 +360,14 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 - [ ] T038 (PR A · agente) Fase 3 de `scripts/account-deletion/run.mjs`: las ramas `union all` de `outings` (`owner_user_id`, `created_by` y `updated_by`), de `outing_transactions` (`tagged_by` y `private_owner_user_id`), de `audit_events.visible_to_user_id` y, con `group_id`, de los `outings` de esa pareja. Junto con T037, pone T017 en verde. Cumple: F125-23; research R15, punto 10.
 - [ ] T039 (PR A · agente) Contrato `specs/005-gate-mvp-1/contracts/account-deletion.md` con los pasos de T037 y T038 (sin Storage, que está trasladado). Se mergea con el PR A, después de 005-T109. Cumple: F125-17.
 - [ ] T040 [P] (PR A · agente) Exportación en `src/lib/db/export.ts` (research R14). Pone T018 en verde. Cumple: research R14.
-- [ ] T041 [P] (PR A · agente) Inventario de restauración: `supabase/tests/12_restore_schema.test.sql` y el inventario que usa `scripts/restore-drill.sh` incluyen `outings` y `outing_transactions`. Cumple: research R15.
+- [ ] T041 [P] (PR A · agente) Restauración, **primero la prueba y después el inventario** (F127-26): se amplía `supabase/tests/12_restore_schema.test.sql` para exigir `outings` y `outing_transactions` (en rojo), **conservando todos sus controles actuales**, y después se añaden las dos tablas al inventario que usa `scripts/restore-drill.sh`, con lo que pasa a verde. Cumple: research R15.
 
 ---
 
 ## Phase 6: PR A · validación, gate y producción
 
 - [ ] T042 (PR A · agente) **Precondición del gate de A:** auditar las tareas de test de A contra la matriz de capas de `docs/TESTING.md` §4 (ADR-012 §4), retirar las redundantes y dejar constancia en la descripción del PR A. Cumple: ADR-012 §4; Anexo A; F127-8.
-- [ ] T043 (PR A · agente) Validación del quickstart, §1, contra `juntia-dev`: `npm run db:dev:reset`, `npm run test:db:dev`, `npm run test:integration:dev`, `npm run test:unit` y `npm run verify`, con un solo agente. Solo informa (regla 2). Depende de: T001–T041 (**solo tareas del PR A**). Cumple: [quickstart.md](quickstart.md) §1; F127-5.
+- [ ] T043 (PR A · agente) Validación del quickstart, §1, contra `juntia-dev`: `npm run db:dev:reset`, `npm run test:db:dev`, `npm run test:integration:dev`, `npm run test:unit` y `npm run verify`, con un solo agente. **Aquí se exige el conjunto completo en verde**: T001–T020 sin ninguna pendiente (F127-19). Solo informa: la evidencia es el gate (regla 2). Depende de: T001–T041 (**solo tareas del PR A**). Cumple: [quickstart.md](quickstart.md) §1; F127-5.
 - [ ] T044 (PR A · agente) Descripción del PR A:
   - objetivo y archivos;
   - la salida **local** de T001;
@@ -390,7 +396,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 ## Phase 7: PR B · base
 
-- [ ] T048 (PR B · agente) Copy de las pantallas en `src/lib/copy/es.ts`, según `contracts/ui.md`, «Reglas de copy», sin las palabras de GLOSSARY §9 y sin copy de foto. Va antes de los componentes que lo usan. Depende de: T047 (A en `main`; el PR B se apila sobre A). Cumple: FR-070.
+- [ ] T048 (PR B · agente) Copy de las pantallas en `src/lib/copy/es.ts`, según `contracts/ui.md`, «Reglas de copy», sin las palabras de GLOSSARY §9 y sin copy de foto. Va antes de los componentes que lo usan. **El PR B empieza en borrador, apilado sobre el HEAD del PR A con GO** (T045; plan, «Orden de ejecución», paso 3): no espera a A.2. Su **merge**, en cambio, sí depende de A.2 (T047, en T075; F127-23). Cumple: FR-070.
 
 ---
 
@@ -424,7 +430,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 - [ ] T053 [US1] (PR B · agente) Crear y editar (06·2), sin foto, en `src/features/outings/outing-form-sheet.tsx`: `BottomSheet` en móvil y `Modal` de 520 px en escritorio. Pone T051 en verde. Cumple: FR-001, FR-071; 06·2.
 - [ ] T054 [US1] (PR B · agente) Selector (06·5) en `src/features/outings/outing-picker.tsx`, dentro de `src/features/expenses/annotate-sheet.tsx`:
   - una fila opcional y cerrada bajo la rejilla de 4 × 3, con alto fijo;
-  - la sugerencia de `pickSuggestedOuting`, sin preseleccionar;
+  - la sugerencia de `pickSuggestedOuting(…, todayInBogota())`, sin preseleccionar, nunca con la fecha local del navegador ni la UTC (research R19; F127-25);
   - «Crear plan» al final;
   - sin plan, las funciones de P0; con plan, las compuestas de T030;
   - «Guardar sin plan» después de un fallo;
@@ -537,7 +543,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 **Si la tarjeta no entra en el PR B** por falta de comp, **FR-040a queda pendiente**, y la spec no se declara aceptada del todo hasta implementarla o hasta un traslado autorizado expresamente por los fundadores (F127-12).
 
 - [ ] T067 (gestor) Pedir el comp a Claude Design, con las condiciones de D1(b): el plan de `pickSuggestedOuting` en el contexto de Inicio y, en Yo, un plan de la pareja con su total compartido. Registrarlo en `specs/006-planes/design-comps.md` en un PR documental. Cumple: FR-040a; D1(b).
-- [ ] T068 [US1] (PR B · agente; si el comp T067 no está aprobado por los fundadores antes del gate de B, en un PR propio después) Primero, la prueba de componentes en rojo en `src/features/home/outing-card.test.tsx` (sin plan elegible, no hay tarjeta; en Yo, solo el total compartido). Después, la tarjeta en `src/features/home/`, con `pickSuggestedOuting`. Depende de: la aprobación del comp por los fundadores (FR-072), T033. Cumple: FR-040a; D1(b); 27.5; F127-12.
+- [ ] T068 [US1] (PR B · agente; si el comp T067 no está aprobado por los fundadores antes del gate de B, en un PR propio después) Primero, la prueba de componentes en rojo en `src/features/home/outing-card.test.tsx` (sin plan elegible, no hay tarjeta; en Yo, solo el total compartido). Después, la tarjeta en `src/features/home/`, con `pickSuggestedOuting(…, todayInBogota())` (research R19; F127-25). Depende de: la aprobación del comp por los fundadores (FR-072), T033. Cumple: FR-040a; D1(b); 27.5; F127-12.
 
 ---
 
@@ -552,7 +558,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   Cumple: FR-071; SC-007.
 - [ ] T071 [P] (PR B · agente) Arnés de CLS: `actividad-planes` y `actividad-planes-detalle` en `CLS_ROUTES` de `scripts/release-leg.mjs` y en sus rutas de prueba, sin lanzar el job. Cumple: SC-007.
 - [ ] T072 (PR B · agente) **Precondición del gate de B:** auditar las tareas de test de B contra la matriz de capas (ADR-012 §4) y dejar constancia en la descripción del PR B. Cumple: ADR-012 §4; F127-8.
-- [ ] T073 (PR B · agente) Validación del quickstart, §2, contra `juntia-dev` (`npm run verify` y `npm run e2e:dev` completo una vez antes del push final), con capturas PNG a 390 y 1440 px, en claro y en oscuro, de 06·1–06·6, 06·8 y 06·9, siempre con el fallback. Solo informa (regla 2). Depende de: T048–T066, T069–T072 (**solo tareas del PR B**). Cumple: [quickstart.md](quickstart.md) §2; FR-071; F127-5.
+- [ ] T073 (PR B · agente) Validación del quickstart, §2, contra `juntia-dev` (`npm run verify` y `npm run e2e:dev` completo una vez antes del push final), con capturas PNG a 390 y 1440 px, en claro y en oscuro, de 06·1–06·6, 06·8 y 06·9, siempre con el fallback. **Si T068 entra en el PR B**, la tarjeta de Inicio también se valida y se captura, comparada con su comp aprobado (F127-27). Solo informa (regla 2). Depende de: T048–T066, T069–T072 y, si entra, T068 (**solo tareas del PR B**). Cumple: [quickstart.md](quickstart.md) §2; FR-071; F127-5.
 - [ ] T074 (fundadores) Aprobar, viendo las pantallas del PR B, las propuestas §15.9 de la tabla de `plan.md`: la navegación en Actividad, el selector, el tipo visual y sus íconos, la etiqueta en Actividad y la fila mínima del selector. Depende de: T073. Cumple: FR-072; maestro §15.9.
 - [ ] T075 (gestor) Revisión adversarial del PR B. Con el GO sobre el HEAD final y T074, marcarlo listo. **Merge solo con todos los checks obligatorios en verde sobre ese HEAD**, y después de A.2 (sin migraciones). Depende de: T047, T072, T074. Cumple: research R18; regla 3; F127-6.
 
@@ -562,7 +568,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 - [ ] T076 (gestor) Lanzar a mano el job `release` solo con los tramos de CLS de las rutas nuevas (`release_legs`), una vez, después de T075. Depende de: T075. Cumple: SC-007.
 - [ ] T077 [P] (fundadores) SC-003: un fundador cronometra en su iPhone el gasto habitual sin plan (mediana < 10 s) y con plan (como mucho un toque más). Solo se registran los tiempos. Depende de: T075. Cumple: SC-003.
-- [ ] T078 [P] (fundadores) SC-006: cada fundador lee sin ayuda el total, el presupuesto y «Quién pagó» de un plan real. Solo se registran las respuestas, sin cifras. Depende de: T075. Cumple: SC-006.
+- [ ] T078 [P] (fundadores) SC-006: cada fundador lee sin ayuda el total, el presupuesto y «Quién pagó» de un plan real, **y se comprueba que ninguno interpreta la «Diferencia en este plan» como una deuda** (F127-24). Solo se registran las respuestas, sin cifras. Depende de: T075. Cumple: SC-006.
 - [ ] T079 (agente, PR de cierre solo documental) `specs/006-planes/evidence.md`:
   - las `[V]` de ADR-015 V1–V8, con el run del gate de T045;
   - los resultados de T076–T078;
@@ -585,7 +591,7 @@ Los ID son el orden de ejecución.
    - la migración 2 completa, T031;
    - el dominio, los adaptadores, los scripts y la exportación, T032–T041;
    - la validación, el gate y la producción, T042–T047.
-2. **PR B** (apilado sobre A): la base, T048; US1 → US6, T049–T066 (en cada historia, la prueba antes que el componente); la tarjeta de Inicio, T067–T068, solo con el comp aprobado; lo transversal, el gate y el merge, T069–T075.
+2. **PR B**, que empieza en borrador, apilado sobre el **HEAD del PR A con GO** (T045), sin esperar a A.2; su merge (T075) va después de A.2 (T047): la base, T048; US1 → US6, T049–T066 (en cada historia, la prueba antes que el componente); la tarjeta de Inicio, T067–T068, solo con el comp aprobado; lo transversal, el gate y el merge, T069–T075.
 3. **Cierre:** T076–T079.
 
 ### Dependencias que no se deducen solas del orden
@@ -633,7 +639,7 @@ Task: "T020 Dominio de la sugerencia en src/domain/outings/suggest.test.ts"
 
 ### Entrega incremental
 
-1. **PR A** → revisión → gate → **A.1 y A.2 después de 005-T109**, con la guardia de F125-20.
+1. **PR A** → revisión → gate → **A.1 y A.2 después de 005-T109**, con la guardia de F125-20. El **PR B** se trabaja en borrador desde el GO de A, apilado sobre su HEAD.
 2. **PR B** → revisión → aprobación de las propuestas §15.9 → gate con todos los checks en verde → merge.
 3. La tarjeta de Inicio, cuando su comp esté aprobado (si no, FR-040a queda pendiente).
 4. El cierre documental, con SC-003, SC-006 y SC-007 cumplidos o con una excepción autorizada.
@@ -679,6 +685,7 @@ No hay ningún contract test por endpoint. La única duplicación entre capas, e
 | FR-040–FR-045 · FR-040a | T007, T008, T028, T029, T049, T052, T063, T065, T066 · T020, T033, T067, T068 |
 | FR-050–FR-053 | T020, T033, T050, T054, T059–T061 |
 | FR-060–FR-063 | **trasladados** (P-1 d) |
+| Pruebas compartidas entre historias (F127-28) | **T025** (función interna de etiquetar): US1 (alta compuesta), US4 (asociar) y US5 (Deshacer de D2); sus pruebas están en T006, T011 y T012. **T049–T051** (lista, selector y formulario): US1, con la lista sirviendo también al histórico de US5. **T062** (estado cerrado y avisos): US5 y, para «Reábrelo para eliminarlo», US6. Una prueba que ya está en verde porque otra historia trajo antes la capacidad no se fuerza a fallar (regla 1) |
 | FR-070–FR-072 | T035, T048, T070, T073, T074 |
 | FR-080–FR-082 | T002, T011, T014, T019, T062, T069 |
 | SC-001 · SC-002 · SC-003 · SC-004 · SC-006 · SC-007 | T013 · T009 · T077, T079 · T008 · T078, T079 · T070, T071, T076, T079 |
@@ -689,7 +696,7 @@ No hay ningún contract test por endpoint. La única duplicación entre capas, e
 | F125-11 · F125-13 · F125-14 · F125-15 · F125-16 · F125-17/19 · F125-18 | T015, T046 · T045 (gate y autorización separados) · regla 3 y `contracts/ci.md` · T020 · T011 · T017, T037, T039 · T064 |
 | F125-20 · F125-22 · F125-23 · F125-24 · F125-25 | T046, T047 · T010, T031 · T017, T038 · T031 (las dos excepciones de propietario) · «Status» (los PR documentales y 005-T109) |
 | F125-2 · F125-9 · F125-10 · F125-12 | **sin objeto en esta spec**: trasladados con las portadas (P-1 d) |
-| F127-1–F127-18 | ver el brief de la ronda 2 del #127 |
+| F127-1–F127-28 | ver los briefs de las rondas 2 y 3 del #127 |
 
 ## Notes
 
