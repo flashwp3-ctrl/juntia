@@ -292,6 +292,11 @@ medición en iPhone.
 
 ## R11 · Mediciones en iPhone, con y sin Mac
 
+> **Enmienda del 29 de noviembre de 2026 (maestro §15.10, decisión 31).** El método no
+> cambia; cambia el nivel. US-12 se cronometra en la validación por uso real (nivel B).
+> El CLS en iPhone con el Mac es del gate de apertura al público (nivel C). F02 queda
+> sin destino hasta que decidan los fundadores.
+
 - **Cronometrar sin Mac (US-12, F02):** la grabación de pantalla de iOS y el recuento de
   fotogramas en Fotos dan una resolución de ~17 ms, de sobra para umbrales de 1 s y
   10 s. Para US-12, el tiempo va del toque en Anotar al «Guardado» (E5), con al menos 10

@@ -97,6 +97,18 @@ Estados: **salida real** (con enlace), **necesita ejecución** (dueño y paso de
 
 Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T101/T103/T105, 003-T073/T074, 004-T084/T085).
 
+> **Enmienda del 29 de noviembre de 2026 (maestro §15.10, decisión 31).** El borrador de
+> T010 no se reescribe. Al cerrarlo, T103 pone en estas filas el estado nuevo de FR-002,
+> «TRASLADADA (decisión 31) a B» o «… a C», con su condición y su responsable. No cuenta
+> como abierta ni como salida real:
+>
+> - **a B** (periodo de la 30.6, cada fundador): 002-T086 iPhone (completa; su comprobación
+>   breve va en V3, nivel A) y 002-T087;
+> - **a C** (si los fundadores deciden abrir Juntia): 002-T089 y 001-T073, 002-T091 y
+>   001-T075 VoiceOver, 002-T094, 002-T101 (aprobación de las pantallas), 004-T041 y
+>   004-T056. Las filas de Android siguen en EXCEPCIÓN APROBADA, y su revalidación es del
+>   nivel C.
+
 | Fila | Estado | Dueño y paso (de 005 tasks.md) | Salida o motivo |
 | --- | --- | --- | --- |
 | 002-T086 · teclado nativo, iPhone | necesita ejecución | Cada fundador · T007 (paso 0b), T083 (paso 6) | Aplazada (19.1): `specs/002-cuentas-y-gastos-privados/evidence.md` §T086 |
@@ -644,16 +656,22 @@ Llena T103. **Regla: ninguna cifra se rotula «p75».** Lo no medible dice «no 
 
 ## S1–S5 (FR-030)
 
-Llenan T006 (primera pasada) y T082 (final).
+Llenan T006 (primera pasada) y T082 (final). **Decisión 31.4:** las dos son del gate de apertura al público (nivel C); no
+se llenan para declarar MVP-1.
 
 ## Criterios del handoff (FR-034)
 
-Llena T082.
+Llena T082. **Decisión 31.4:** el recorrido humano es del nivel C; la parte de CI ya está en el paso 4.
 
 ## Dispositivo
 
 Llenan T004, T007, T008 y las verificaciones del paso 6 (T083–T088, T093). Fila de dispositivo: modelo, versión del
 sistema, fecha y commit desplegado.
+
+> **Enmienda del 29 de noviembre de 2026 (decisión 31).** Para declarar MVP-1 solo se llena aquí la comprobación breve
+> de V3 en el iPhone (T081). T007, T083, T085, T086 y T093 se llenan en el periodo de la validación por uso real
+> (nivel B); T008, T084, T087 y T088, en el gate de apertura al público (nivel C). T004 (F02) sigue como estaba hasta que
+> decidan los fundadores.
 
 ## Periodo de uso (D4)
 
@@ -688,6 +706,10 @@ Llena T103.
 > una excepción ni una prueba superada: solo cambia su momento, y queda fuera de lo que
 > debe estar superado para cerrar el PR C y declarar MVP-1. FR-002 y SC-003 siguen sin
 > filas abiertas.
+>
+> **Enmienda del 29 de noviembre de 2026 (decisión 31).** SC-007 queda «TRASLADADO a B»
+> y SC-010, «TRASLADADO a C», con su condición y su responsable. De SC-005, la medición en
+> iPhone con el Mac (T088) es del nivel C. Ninguno se presenta como superado.
 
 | SC | Run o salida | Estado |
 | --- | --- | --- |

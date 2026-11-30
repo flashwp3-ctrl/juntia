@@ -5,6 +5,17 @@ FR-030–FR-034, FR-044, FR-055, FR-060–FR-064, FR-070–FR-072 y FR-080–FR-
 respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecución de
 [../plan.md](../plan.md).
 
+> **Enmienda del 29 de noviembre de 2026 (maestro §15.10, decisión 31).** Las
+> verificaciones se reparten en tres niveles. Ninguna se elimina ni se marca como
+> superada: la trasladada queda con su destino, su condición y su responsable.
+>
+> | Nivel | Verificaciones | Condición |
+> | --- | --- | --- |
+> | **A · aceptación técnica privada** | V3 (ampliada), V10, V11, V12, V14 y V15 | Antes de declarar MVP-1 (T109) |
+> | **B · validación por uso real** | V4, V6, V7 y V8 completas, además de V13 | En el periodo de la 30.6 |
+> | **C · gate de apertura al público** | V2, V5 y V9, y Android real | Solo si los fundadores deciden abrir Juntia a terceros |
+> | **Sin destino** | V1 (F02, FR-032) | Pendiente de los fundadores; mientras tanto, sigue donde estaba (recomendación del redactor: B) |
+
 ## Reglas comunes
 
 - **Dónde:** en producción, con las cuentas reales, salvo que la fila diga `juntia-dev`.
@@ -41,6 +52,10 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ### V1 · F02 en iPhone (FR-032, Q4) — paso 0b; repetir tras B si se corrige
 
+> **Sin destino en la decisión 31.** La propuesta aprobada no la asigna a ningún nivel.
+> Mientras los fundadores no decidan, sigue como estaba (recomendación del redactor:
+> nivel B).
+
 - **Quién:** cada fundador, en su iPhone.
 - **Cómo:** grabación de pantalla de iOS. **S1:** en Inicio, 10 cambios Yo ↔ Nosotros,
   alternos, esperando a ver el contenido antes del siguiente. **S5:** desde Metas, 10
@@ -53,6 +68,10 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   B (research R10).
 
 ### V2 · Revisión de S1–S5 (FR-030, FR-031, FR-033, FR-034) — primera pasada en 0b, final en 6
+
+> **Enmienda del 29 nov 2026 (decisión 31.4): nivel C.** La primera pasada y la final se
+> hacen en el gate de apertura al público, si los fundadores deciden abrir Juntia; no
+> antes de declarar. Quién y cómo no cambian. SC-010 queda «TRASLADADO a C».
 
 - **Quién:** los dos, por separado.
 - **Dónde:** el iPhone de cada uno y un escritorio a 1440 px.
@@ -85,9 +104,20 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 - **Red (FR-013):** con la pestaña de red del inspector o, sin Mac, con un fundador en
   Safari de escritorio, ninguna petición a dominios de terceros (solo el de la app,
   Supabase y Vercel).
+- **Comprobación funcional breve en el iPhone (decisión 31.2; nivel A).** Cada fundador,
+  en su iPhone y con el candidato desplegado, cubre lo que WebKit no ejecuta (FR-070):
+  - anotar un gasto con el **teclado nativo**: el campo activo y Guardar a la vista;
+  - con un importe escrito en Anotar, **girar el teléfono**: el importe sigue;
+  - el **gesto de la pila de metas**, el caso de `tests/e2e/goals.e2e.ts` que se salta
+    fuera de Chromium: un scroll vertical empezado sobre la tarjeta del frente mueve la
+    página, y deslizar a la izquierda trae la meta siguiente.
+  - No sustituye V4 ni V6, que se hacen completas en el nivel B.
 - **Evidencia:** la casilla de V3 en la checklist, con fecha, modelo e iOS, por persona.
 
 ### V4 · Teclado nativo y safe areas (FR-044) — 0b y 6
+
+> **Enmienda del 29 nov 2026 (decisión 31.3): nivel B.** Completa, en el periodo de la
+> validación por uso real. Su comprobación breve está en V3 (nivel A).
 
 - **Quién:** cada fundador.
 - **Pasos:**
@@ -100,6 +130,9 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ### V5 · VoiceOver y contraste (FR-070) — 0b y 6
 
+> **Enmienda del 29 nov 2026 (decisión 31.4): nivel C**, en el gate de apertura al
+> público.
+
 - **Quién:** VoiceOver, un fundador; contraste, los dos.
 - **VoiceOver:** Anotar completo (monto, categoría, contexto, Guardar, el aviso de
   guardado), Inicio, Balance y una meta: cada control se anuncia con su nombre y su
@@ -110,12 +143,18 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ### V6 · Back-swipe frente al cierre de la meta inmersiva (FR-070) — paso 6
 
+> **Enmienda del 29 nov 2026 (decisión 31.3): nivel B**, en el periodo de la validación
+> por uso real.
+
 - **Quién:** los dos.
 - **Pasos:** abrir una meta y cerrarla con el gesto de volver de iOS, 5 veces. La meta se
   cierra una vez, sin doble animación ni pantalla en blanco, y el foco vuelve a la carta.
 - **Evidencia:** nota y dos fotogramas PNG (gesto y resultado).
 
 ### V7 · US-12, mediana < 10 s (FR-055) — paso 6 (decisión 30)
+
+> **Enmienda del 29 nov 2026 (decisión 31.3): nivel B**, en el periodo de la validación
+> por uso real, con gastos reales del periodo. El umbral no cambia.
 
 - **Quién:** cada fundador.
 - **Pasos:** grabación de pantalla durante al menos 10 gastos habituales reales; tiempo
@@ -124,12 +163,18 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ### V8 · Tema entre dispositivos (FR-072) — paso 6
 
+> **Enmienda del 29 nov 2026 (decisión 31.3): nivel B**, en el periodo de la validación
+> por uso real.
+
 - **Quién:** un fundador.
 - **Pasos:** elegir el tema oscuro en el iPhone; entrar en el escritorio con la misma
   cuenta: se ve oscuro desde el primer fotograma, sin parpadeo. Y al revés.
 - **Evidencia:** nota con los dos dispositivos.
 
 ### V9 · CLS en iPhone con el Mac prestado (FR-071, Q6 opción a) — paso 6
+
+> **Enmienda del 29 nov 2026 (decisión 31.4): nivel C.** El Mac se pide para el gate de
+> apertura al público; T075, T087 y T088 van allí.
 
 - **Quién:** un fundador con el Mac; el gestor prepara el grabador y ejecuta el
   comparador.
@@ -209,6 +254,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   resultado es PASS, FAIL o NO VERIFICADO, como en T098. Si queda alguna ventana sin
   cubrir, el resultado es NO VERIFICADO y se consulta a los fundadores. Una coincidencia es una fuga de privacidad: un fallo crítico que activa T096
   y el reinicio. No bloquea la aceptación técnica.
+- **Comprobaciones incorporadas (decisión 31.3):** durante el periodo, V4, V6, V7 y V8
+  completas, con sus protocolos de arriba. Su resultado se registra con el del periodo.
 - **Al final, cada fundador por separado y sin leer la del otro:**
   - una nota en cada eje: uso diario, legibilidad, rapidez y carácter visual;
   - las tres preguntas de §6.7: qué es claro, qué impresiona, qué estorba;
