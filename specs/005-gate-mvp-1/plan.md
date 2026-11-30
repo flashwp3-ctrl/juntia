@@ -294,6 +294,30 @@ fallo no crítico va a la lista de MVP-2 (FR-083), sin despliegue.
 > La sesión guiada de FR-080 se rige por la 30.7 (decidida el 26 nov 2026): para la
 > aceptación técnica la sustituyen la corrida del PR #104 y la evidencia nueva de C-1–C-7.
 
+> **Enmienda del 29 de noviembre de 2026 (maestro §15.10, decisión 31).** La declaración
+> es una aceptación técnica para uso privado, y las verificaciones van en tres niveles:
+>
+> - **Paso 0b.** De sus mediciones, V2 (primera pasada de S1–S5) y V5 pasan al gate de
+>   apertura al público (nivel C); V4, a la validación por uso real (nivel B); V1 (F02,
+>   FR-032) queda **sin destino** hasta que decidan los fundadores, y mientras tanto
+>   sigue como estaba. La comprobación de 002-T097 (FR-004) sigue en el nivel A.
+> - **Paso 5.** Sin cambios: etiqueta del candidato `2a99a3e` y sondas de FR-014 y
+>   FR-015. Si un PR documental cambió el SHA de `main`, se acredita la equivalencia
+>   del despliegue (31.8).
+> - **Paso 6.** Quedan en él (nivel A): el humo de release con la comprobación breve
+>   en el iPhone (V3 ampliada, 31.2), la exportación (V10), la recuperación (V11) y la
+>   vuelta atrás (V12). La revisión final de S1–S5 (V2), VoiceOver y contraste (V5) y
+>   el **Mac prestado** (V9) pasan al **nivel C**. El teclado y las safe areas (V4), el
+>   back-swipe (V6), US-12 (V7) y el tema entre dispositivos (V8) pasan al **nivel B**.
+> - **Paso 7, antes de declarar.** Se añade el borrado de las cuentas de prueba de
+>   FR-013 con FR-067 completo y la copia cifrada nueva posterior (T099a).
+> - **Validación por uso real.** Incorpora V4, V6, V7 y V8 completas (31.3).
+> - **Gate de apertura al público** (nivel C), solo si los fundadores deciden abrir
+>   Juntia: V2 con SC-010, V5, V9 y Android real, más los requisitos públicos que ya
+>   existían.
+> - **Planes** (spec 006) empieza ya en ramas y PR con revisión adversarial; sus merges
+>   y despliegues esperan a la declaración (paso 9, T109) (31.7).
+
 El ensayo del borrado de cuenta (FR-067) puede hacerse en cualquier momento después del
 PR A; no depende del candidato porque corre en `juntia-dev`.
 
@@ -464,6 +488,21 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 | Registros de Vercel de la sesión concentrada en producción (decisión 30, nota del 27 nov 2026; antes, de una semana) | FR-013 | La sesión, un agente con dos cuentas de prueba dedicadas; la revisión, la dueña de Vercel, o el gestor con su «sí» y solo lectura | Tras el paso 6, antes de declarar (decisión 30.5); la revisión se repite en la validación por uso real (30.6) | Versión, operaciones y búsquedas hechas con su resultado, sin pegar líneas con datos |
 | Ensayo del borrado de cuenta | FR-067 | Gestor, en `juntia-dev` | Tras el PR A | Recuentos antes y después |
 
+> **Enmienda del 29 de noviembre de 2026 (decisión 31).** La columna «Cuándo» cambia en
+> estas filas, que conservan su protocolo:
+>
+> - **nivel C** (gate de apertura al público, si los fundadores deciden abrir Juntia):
+>   la primera pasada y la revisión final de S1–S5 con la aprobación de los `[P]`,
+>   VoiceOver y contraste, y el CLS en iPhone con el Mac prestado;
+> - **nivel B** (validación por uso real): teclado nativo, safe areas y horizontal;
+>   back-swipe; US-12; tema entre dispositivos;
+> - **nivel A, ampliada:** el humo de release añade la comprobación breve en el iPhone
+>   (teclado nativo, giro con importe y gesto de la pila, 31.2);
+> - **sin destino:** F02 (FR-032), que sigue como estaba hasta que decidan los
+>   fundadores;
+> - **nivel A, nueva fila:** el borrado de las cuentas de prueba de FR-013 con FR-067
+>   completo y la copia nueva posterior (T099a), tras T097–T099 y antes de declarar.
+
 ## Dónde se mide cada criterio de éxito
 
 | SC | Dónde | PR / paso |
@@ -480,6 +519,11 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 | SC-010 | Tabla S1–S5 | Pasos 0b y 6 |
 | SC-011 | Valoraciones de FR-081 | Validación por uso real, aplazada (decisión 30.6) |
 | SC-012 | Tabla de CWV (FR-056): «laboratorio» con mediana y máximo, nunca «p75» | C |
+
+> **Enmienda del 29 de noviembre de 2026 (decisión 31).** SC-007 se mide en la
+> validación por uso real (nivel B) y SC-010, en el gate de apertura al público (nivel
+> C). La parte de SC-005 en iPhone con el Mac también va al nivel C. En la tabla del PR C
+> quedan «TRASLADADO a B» o «… a C», nunca como superados.
 
 ## Riesgos
 
@@ -499,6 +543,8 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
   WebKit».
 - **El Mac es prestado y se usa una vez.** Si el CLS en iPhone sale distinto de 0, B
   corrige y hace falta el Mac otra vez. Se pide para el paso 6 con margen de una semana.
+  **Enmienda (decisión 31.4):** se pide para el gate de apertura al público, no para el
+  paso 6.
 - **Un fallo crítico durante los 7 días** (validación por uso real, aplazada por la decisión 30.6) reinicia el periodo (D4, opción a): puede
   alargar esa validación una semana o más.
 - **Concurrencia de `workflow_dispatch`.** Dos lanzamientos sobre la misma rama se
@@ -512,7 +558,9 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
   (A, pasos 4–7), FR-020–FR-022 (A, pasos 4–6), FR-030–FR-034 (pasos 0b y 6, B, C),
   FR-040–FR-046 (A, B, pasos 4 y 6), FR-050–FR-056 (A, pasos 4 y 6–7, C), FR-060–FR-069
   (checklist, pasos 6–7, A con D2), FR-070–FR-072 (pasos 0b y 6), FR-080–FR-083 (paso 7, C),
-  FR-090–FR-095 (A y B).
+  FR-090–FR-095 (A y B). **Nota (decisión 31):** los niveles de cada requisito están en la
+  enmienda del 29 de noviembre de 2026 del «Orden de ejecución»; ninguno queda sin dueño
+  salvo FR-032, sin destino hasta que decidan los fundadores.
 - Ninguna decisión nueva significativa se toma en el plan. Las del plan (tramos del job
   `release`, método de forzar el esqueleto, formato de evidencia, `--shard` del barrido
   si hace falta, técnica condicional de F02) son locales y reversibles. Las que no lo

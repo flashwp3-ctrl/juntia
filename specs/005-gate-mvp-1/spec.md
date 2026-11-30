@@ -46,6 +46,24 @@
 > para la aceptación técnica, y el escenario humano completo es precondición de T094. El informe del
 > PR #104 se conserva como evidencia histórica, con sus FAIL.
 
+> **Enmienda del 29 de noviembre de 2026 (maestro §15.10, decisión 31).** «Declarar
+> MVP-1» es una **aceptación técnica para uso privado** de los dos fundadores, no una
+> autorización para abrir Juntia al público (31.6). Las verificaciones de esta spec se
+> reparten en tres niveles. **Ninguna se elimina ni se marca como superada:** cada una
+> trasladada queda con su destino, su condición y su responsable (31.5).
+>
+> | Nivel | Cuándo y quién | Requisitos de esta spec |
+> | --- | --- | --- |
+> | **A · Aceptación técnica privada** | Antes de T109. Los responsables que ya fija cada requisito | Todo lo automatizado (FR-010–FR-012, FR-020, FR-040–FR-043, FR-050–FR-054, FR-056, FR-090–FR-095; las partes de CI de FR-031, FR-034, FR-045 y FR-046), ya cerrado sobre el candidato en el paso 4; FR-001–FR-004; FR-013, incluida la sesión concentrada; FR-014, FR-015 y FR-022 (paso 5); FR-021 con **V3 ampliado** (31.2); FR-060–FR-069, incluidos el borrado de las cuentas de prueba de FR-013 y la copia nueva posterior; T102, el registro de la excepción de Android; FR-080 según la 30.7; FR-082; FR-083 |
+> | **B · Validación por uso real** | En el periodo de la 30.6. Los fundadores las ejecutan y el gestor las registra con el resultado del periodo | FR-044 (V4), FR-055 y SC-007 (V7), FR-070 en su parte de back-swipe (V6), FR-072 (V8); además, lo que ya era de B: los 7 días con D4, FR-080 completo como precondición de T094, FR-081, SC-011 y la revisión repetida de FR-013 |
+> | **C · Gate de apertura al público** | Solo si los fundadores deciden abrir Juntia a terceros. Los fundadores las ejecutan; el gestor prepara y registra | FR-030, FR-033 y SC-010 (V2), con las partes humanas de FR-031, FR-034, FR-045 y FR-046; FR-070 en su parte de VoiceOver y contraste (V5); FR-071, el CLS en iPhone con el Mac (V9) y Android; los requisitos públicos de FR-067 y de «Fuera de alcance de MVP-1» |
+> | **Sin destino** | Pendiente de los fundadores; mientras tanto, sigue en A como estaba | FR-032, la medición de F02 en iPhone (V1). Recomendación del redactor: B |
+>
+> Donde esta spec pide una verificación de B o de C «antes de declarar MVP-1», rige la
+> decisión 31. La etiqueta del paso 5 corresponde al candidato `2a99a3e`; si un PR
+> documental cambia el SHA de `main`, se acredita la equivalencia del despliegue (31.8;
+> FR-022).
+
 ### Fuentes que aplica
 
 | Fuente | Qué aporta a P0-4 |
@@ -503,7 +521,7 @@ Cada requisito dice su **evidencia**:
   - T084, la salida interna real de los fundadores, con cuentas reales, no la simulación de `docs/audits/2026-11-t084/`;
   - el PR documental T085 fusionado.
   - **Evidencia:** las dos tareas con su salida en `specs/004-presupuestos-y-metas/evidence.md`.
-- **FR-002**: El gate **consolida en una sola tabla** las verificaciones que las specs 001 a 004 dejaron «antes de MVP-1» o sin cierre registrado («Inventario de verificaciones heredadas»). Cada fila termina en uno de cuatro estados: «salida real» (con su enlace), «EXCEPCIÓN APROBADA», «no aplica: motivo» o «abierta». **Evidencia:** la tabla en `evidence.md`, sin filas abiertas al declarar MVP-1.
+- **FR-002**: El gate **consolida en una sola tabla** las verificaciones que las specs 001 a 004 dejaron «antes de MVP-1» o sin cierre registrado («Inventario de verificaciones heredadas»). Cada fila termina en uno de cuatro estados: «salida real» (con su enlace), «EXCEPCIÓN APROBADA», «no aplica: motivo» o «abierta». **Evidencia:** la tabla en `evidence.md`, sin filas abiertas al declarar MVP-1. **Enmienda del 29 nov 2026 (decisión 31.5):** hay un quinto estado, **«TRASLADADA (decisión 31) a B»** o **«… a C»**, con su condición y su responsable. No cuenta como «abierta» para declarar, y tampoco como salida real.
 - **FR-003**: Las tareas que quedaron sin casilla marcada pese a estar hechas se registran con su salida y no se repiten. Las que no tienen salida se ejecutan. Es el caso de 004 (89 tareas sin marcar) y de 003-T072/T073/T074. **Evidencia:** el enlace a la salida o el run nuevo.
 - **FR-004**: Se comprueba y se registra si la **primera copia real y su restauración** (002-T097; decisión 19.3) se hicieron antes del primer movimiento real en producción. Si no se hicieron, se hacen de inmediato y se informa a los fundadores sin reescribir nada. **Evidencia:** revisión humana y la salida de la copia.
 
@@ -545,6 +563,17 @@ Cada requisito dice su **evidencia**:
   - **Evidencia:** revisión humana, con fecha, modelo y versión del sistema.
 - **FR-022**: El commit que se declara MVP-1 lleva una **etiqueta de producción** en git, como las etiquetas de despliegue de P0-1 a P0-3 (`specs/002-cuentas-y-gastos-privados/quickstart.md` §4.0), y Vercel reconoce a la dueña como autora del HEAD de `main` (decisión 13, regla 2). **Evidencia:** la etiqueta y el despliegue.
 
+> **Enmienda del 29 de noviembre de 2026 (decisión 31.2 y 31.8).**
+>
+> - **FR-021 (V3, nivel A)** añade, en el iPhone de cada fundador, una comprobación
+>   funcional breve de lo que WebKit no ejecuta (FR-070): anotar con el teclado nativo,
+>   que el importe no se pierda al girar el teléfono y el gesto de la pila de metas. No
+>   sustituye V4 ni V6, que pasan completas al nivel B.
+> - **FR-022:** la etiqueta es del candidato `2a99a3e`. Si un PR documental cambia el
+>   SHA de `main`, se acredita la equivalencia del despliegue: la lista de archivos entre
+>   `2a99a3e` y el SHA desplegado solo contiene documentos, sin código, configuración,
+>   migraciones ni pruebas.
+
 #### S1–S5 con datos reales y movimiento reducido
 
 - **FR-030**: La **tabla de revisión S1–S5** tiene una fila por experiencia × {iPhone de cada fundador, 1440 px} × {con movimiento, con «Reducir movimiento»}. Cada fila lleva tres cosas: los pasos del gate de §6.4 (datos persistidos, estados negativos, errores de red, números largos, carga lenta y refrescos), la nota de cada fundador y las capturas o clips. **Evidencia:** revisión humana más capturas.
@@ -562,6 +591,14 @@ Cada requisito dice su **evidencia**:
   - las personas con patrón, en `person.1–2`.
   - **Evidencia:** revisión humana.
 - **FR-034**: Los criterios de aceptación del handoff («solo P0») se recorren uno por uno con datos reales y cada uno se marca con su prueba o su revisión. **Evidencia:** la tabla «Criterios de aceptación aplicables».
+
+> **Enmienda del 29 de noviembre de 2026 (decisión 31.4).** La revisión humana de S1–S5
+> (FR-030, V2), la aprobación en pantalla de los `[P]` (FR-033) y el recorrido humano de
+> los criterios del handoff (FR-034) pasan al **gate de apertura al público** (nivel C),
+> con SC-010. La parte de CI de FR-031 y FR-034 sigue en la aceptación técnica (nivel A)
+> y ya está cerrada sobre el candidato. **FR-032** (F02 en iPhone, V1) **no tiene
+> destino** en la propuesta aprobada: mientras los fundadores no lo decidan, sigue como
+> estaba (recomendación del redactor: nivel B).
 
 #### Anchos, teclado, safe areas, listas largas, modo oscuro y estados
 
@@ -587,6 +624,12 @@ Cada requisito dice su **evidencia**:
   - el foco vuelve al disparador, también al llegar por URL (lección T084 punto 3).
   - **Evidencia:** CI (barrido) más revisión humana.
 
+> **Enmienda del 29 de noviembre de 2026 (decisión 31).** FR-044 (V4) pasa completo a la
+> **validación por uso real** (nivel B); su comprobación breve queda en V3 (nivel A,
+> FR-021). De FR-045 y FR-046, el barrido sigue en el nivel A, ya cerrado sobre el
+> candidato, y la parte humana (las capturas y la revisión a 1440 de T082) viaja con V2
+> al nivel C.
+
 #### Rendimiento y Core Web Vitals (Q5, opción c)
 
 - **FR-050**: **CLS = 0** sin redondear en las cargas con esqueleto de las rutas clave, con 40 cargas por ruta como en la 001. Las rutas son Inicio (Yo y Nosotros), Actividad, Balance, Plan, Análisis y Metas. Consolida 003-T054 y T068 y 004-T040, T054 (CLS de Metas) y T079. **Evidencia:** laboratorio, en Chromium.
@@ -594,7 +637,7 @@ Cada requisito dice su **evidencia**:
 - **FR-052**: **INP < 200 ms** al abrir Anotar y al guardar, en gasto privado, compartido y con meta, con CPU 4× a 390 y 1440. Consolida 003-T054 y 004-T067. **Evidencia:** laboratorio.
 - **FR-053**: **Rendimiento del abanico de GoalStack con 6 metas** en gama media emulada (004-T054; decisión 22.2): CPU, red y versión del navegador declaradas. Si falla, la pantalla cae a la lista y vuelve a los fundadores, como dice la 22.2. **Evidencia:** laboratorio.
 - **FR-054**: **LCP de laboratorio** en Inicio y Actividad a 390 (4G emulado, CPU 4×) y a 1440. Se reporta contra 2,5 s como **proxy**, rotulado «laboratorio» (§10.2; Q5, opción c). Si supera 2,5 s, es un hallazgo que se trae a los fundadores, no un bloqueo automático. **Evidencia:** laboratorio.
-- **FR-055**: **US-12 · mediana < 10 s** para un gasto habitual en el iPhone de cada fundador, con al menos 10 gastos y el método escrito (002-T087; decisión 19.1). Los tiempos de CI no la sustituyen. **Evidencia:** dispositivo.
+- **FR-055**: **US-12 · mediana < 10 s** para un gasto habitual en el iPhone de cada fundador, con al menos 10 gastos y el método escrito (002-T087; decisión 19.1). Los tiempos de CI no la sustituyen. **Evidencia:** dispositivo. **Enmienda del 29 nov 2026 (decisión 31.3):** se mide en la **validación por uso real** (nivel B), no antes de declarar. El umbral no cambia.
 - **FR-056**: La **tabla de Core Web Vitals** dice, por métrica (LCP, INP, CLS), qué se midió, dónde y con qué método. Lo que no puede medirse en p75 real lo dice con su motivo (dos usuarios y sin medición de campo; la medición de campo pasa a MVP-2, Q5, opción c). Nada se rotula «p75». **Evidencia:** la tabla en `evidence.md`.
 
 #### Checklist de release, exportación, respaldo y recuperación
@@ -630,6 +673,18 @@ Cada requisito dice su **evidencia**:
   - **Android, opción (c):** 002-T086 (parte Android), T090, T092 y T095, más los springs a ≥ 55 fps en Android de gama media de MOTION_SYSTEM, quedan como «EXCEPCIÓN APROBADA» **prorrogada más allá de MVP-1**, con los cinco datos de la decisión 12. Su revalidación pasa a ser condición de abrir la app a un tercero, y la mitigación sigue siendo la emulación de Chrome y axe. **Evidencia:** la excepción registrada, con los springs añadidos.
 - **FR-072**: La persistencia del tema en `profiles` y la cookie (`[P][V]`, decisión 16.7) tiene una salida explícita: el tema elegido en un dispositivo se aplica sin parpadeo al entrar en el otro. **Evidencia:** dispositivo o CI.
 
+> **Enmienda del 29 de noviembre de 2026 (decisión 31).** Estas verificaciones ya no son
+> condición de declarar MVP-1. Ninguna se da por superada:
+>
+> - **FR-070:** el teclado (FR-044, V4), US-12 (FR-055, V7) y el back-swipe (V6) pasan a
+>   la **validación por uso real** (nivel B). VoiceOver y el contraste (V5) pasan al
+>   **gate de apertura al público** (nivel C). La comprobación breve del teclado nativo,
+>   del giro con importe y del gesto de la pila queda en V3 (nivel A, FR-021).
+> - **FR-071:** el CLS en iPhone con el Mac prestado (V9; T075, T087 y T088) pasa al
+>   **nivel C**. La excepción de Android ya era condición de abrir la app a un tercero:
+>   queda en el nivel C, y su registro formal (T102) sigue en el nivel A.
+> - **FR-072** (V8) pasa a la **validación por uso real** (nivel B).
+
 #### Aprobación de los fundadores (Q10, opción a)
 
 - **FR-080**: Los dos fundadores, con cuentas y dispositivos distintos, completan el **escenario de pareja de §4** en móvil y en escritorio, incluidas una meta individual y una compartida, aportes independientes, un gasto con meta sin doble conteo y un presupuesto que crean y desactivan. **Evidencia:** revisión humana.
@@ -657,6 +712,12 @@ Cada requisito dice su **evidencia**:
 >   demás condiciones intactas.
 > - **FR-083:** la lista de MVP-2 se entrega con la declaración con lo que haya. Los
 >   fallos no críticos del periodo de uso se añaden cuando ese periodo ocurra.
+>
+> **Enmienda del 29 de noviembre de 2026 (decisión 31.6).** FR-082 declara una
+> **aceptación técnica para uso privado**, no la apertura al público. «Los dos aprueban»
+> se refiere al nivel A; «la tabla de FR-002 no tiene filas abiertas» admite las filas
+> «TRASLADADA (decisión 31) a B o a C». El PR de declaración deja escrito lo que sigue
+> pendiente en B y en C.
 
 #### Pruebas y CI (ADR-011, `docs/TESTING.md`)
 
@@ -698,21 +759,21 @@ P0-4 no crea datos de producto. Sus entidades son registros de evidencia:
 
 - **SC-001**: El commit candidato tiene **todos los jobs de CI en verde**, con las cinco specs E2E y el ensayo de restauración con N1–N11, y la salida pegada en la evidencia.
 - **SC-002**: Las cinco specs E2E pasan **una vez en WebKit** sobre el commit candidato (Q3, opción a).
-- **SC-003**: **Cero filas «abiertas»** en el inventario de verificaciones heredadas; cada una tiene salida real, «EXCEPCIÓN APROBADA» o «no aplica» con motivo.
+- **SC-003**: **Cero filas «abiertas»** en el inventario de verificaciones heredadas; cada una tiene salida real, «EXCEPCIÓN APROBADA» o «no aplica» con motivo. **Enmienda del 29 nov 2026 (decisión 31.5):** o «TRASLADADA (decisión 31) a B o a C», con su condición y su responsable; nunca como superada.
 - **SC-004**: **Cero violaciones serias o críticas** de axe, cero scroll horizontal y cero fallos de geometría en el barrido completo: siete anchos, dos temas, 200 %, teclado y 44 px.
-- **SC-005**: **CLS = 0** sin redondear en las rutas clave con esqueleto en Chromium (40 cargas por ruta) y, con el método de Q7, en WebKit y Firefox.
+- **SC-005**: **CLS = 0** sin redondear en las rutas clave con esqueleto en Chromium (40 cargas por ruta) y, con el método de Q7, en WebKit y Firefox. **Nota (decisión 31.4):** el laboratorio es del nivel A; la medición en iPhone con el Mac (V9, T088) pasa al nivel C.
 - **SC-006**: **INP < 200 ms** al abrir Anotar y al guardar en sus tres variantes, en laboratorio.
-- **SC-007**: **Mediana < 10 s** en el iPhone de cada fundador para un gasto habitual (US-12).
+- **SC-007**: **Mediana < 10 s** en el iPhone de cada fundador para un gasto habitual (US-12). **Enmienda del 29 nov 2026 (decisión 31.3):** se mide en la validación por uso real (nivel B); en la tabla de T103 queda «TRASLADADO a B», nunca como superado.
 - **SC-008**: **Cero datos ajenos** en la exportación real de cada fundador y cero importes, notas o tokens en la telemetría, los errores y los registros revisados.
 - **SC-009**: La **restauración real** de una copia con el esquema de P0-3 pasa las invariantes y coincide con el manifiesto de recuentos y huellas.
-- **SC-010**: S1–S5 tienen su fila de revisión **aprobada por los dos fundadores** en iPhone y en 1440, con y sin movimiento reducido.
+- **SC-010**: S1–S5 tienen su fila de revisión **aprobada por los dos fundadores** en iPhone y en 1440, con y sin movimiento reducido. **Enmienda del 29 nov 2026 (decisión 31.4):** pasa al gate de apertura al público (nivel C); en la tabla de T103 queda «TRASLADADO a C», nunca como superado.
 - **SC-011**: Los dos fundadores **aprueban por separado** uso diario, legibilidad, rapidez y carácter visual tras el periodo de uso de Q10, sin fallos críticos abiertos. **Enmienda del 25 nov 2026 (decisión 30):** se mide en la validación por uso real, aplazada (30.6), y no condiciona la declaración de MVP-1.
 - **SC-012**: La tabla de Core Web Vitals **no contiene ninguna cifra rotulada «p75»** que no venga de medición de campo.
 
 ## Assumptions
 
 - **P0-1, P0-2 y P0-3 están en producción** (`juntia-alpha.vercel.app`) y los fundadores las usan con datos reales; P0-3 se acepta antes de empezar P0-4 (FR-001). **Nota (decisión 30):** el uso diario continuado con datos reales durante siete días es la validación aplazada (30.6). Esto no modifica las verificaciones individuales que requieren cuentas, dispositivos o movimientos reales para la aceptación técnica. FR-001 (004-T084 y T085) no cambia.
-- **Los dos fundadores usan iPhone** y ninguno tiene Android (decisión 12); para el CLS en iPhone se consigue un Mac prestado (Q6, opción a).
+- **Los dos fundadores usan iPhone** y ninguno tiene Android (decisión 12); para el CLS en iPhone se consigue un Mac prestado (Q6, opción a). **Nota (decisión 31.4):** el Mac se pide para el gate de apertura al público, no antes de declarar.
 - **El catálogo, las pantallas y el dataset dorado** son los de la 004; P0-4 no añade pantallas.
 - **El job `e2e` partido en dos** lo entrega otra sesión antes del PR A; si no llega, la cláusula anticliquet sigue valiendo.
 - **El correo de autenticación** sigue siendo el de Supabase, con su límite de envío.
@@ -779,6 +840,20 @@ Lo que las specs 001 a 004 dejaron «antes de MVP-1» o sin cierre registrado. E
 estado es el que muestran las `evidence.md` sobre `160d568`; FR-002 y FR-003 lo
 actualizan.
 
+> **Enmienda del 29 de noviembre de 2026 (decisión 31).** La columna «Cierre en P0-4»
+> cambia en estas filas; las demás no cambian:
+>
+> | Fila | Nivel | Condición y responsable |
+> | --- | --- | --- |
+> | 002-T086, iPhone | Comprobación breve en V3 (A); completa en V4 (B) | V3: cada fundador, paso 6. V4: cada fundador, en el periodo de la 30.6 |
+> | 002-T087 | B (V7) | Cada fundador, en el periodo de la 30.6 |
+> | 002-T089 (001-T073), 002-T091 (001-T075) | C (V5) | Los fundadores, si deciden abrir Juntia |
+> | 002-T094 | C (V9) | Un fundador con el Mac y el gestor, si deciden abrir Juntia |
+> | 002-T086 Android, T090, T092, T095 | C (ya «condición de abrir la app a un tercero») | Los dos; T102 registra la excepción en el nivel A |
+> | 002-T101 (aprobación de las pantallas del PR D), 004-T041 y T056 | C, con V2 | Los dos, si deciden abrir Juntia |
+>
+> En la tabla de FR-002 quedan como «TRASLADADA (decisión 31) a B» o «… a C» (31.5).
+
 | Origen | Verificación | Estado registrado | Cierre en P0-4 |
 | --- | --- | --- | --- |
 | 002-T086 | Teclado nativo con la hoja de Anotar: iPhone; Android con teclado de terceros | iPhone **aplazada (19.1)**; Android **EXCEPCIÓN APROBADA (19.2)** | FR-044; Android prorrogada más allá de MVP-1 (Q6, opción c) |
@@ -828,6 +903,10 @@ actualizan.
 | Conversión privado → compartido | Handoff, «Pendiente» | Cubierta en CI (003); su tabla de cierre, abierta | FR-003 |
 | **Fotos: scrim por luminancia, 4,5:1 y casos de foto** | BRAND_FOUNDATION; COMPONENT_SPECIFICATIONS §GoalCard; DESIGN_SYSTEM [V] (b); handoff; §15.6.2 punto 2 | No ejecutadas | **No aplican a MVP-1**: metas sin foto (decisión del 17 de noviembre de 2026); pasan a MVP-2 con ADR-014 |
 
+> **Enmienda del 29 de noviembre de 2026 (decisión 31).** El contraste en dispositivo y
+> VoiceOver pasan al nivel C; el back-swipe y `visualViewport` en iPhone, al nivel B.
+> Ninguno se cierra: siguen siendo `[V]` abiertos con su nuevo destino.
+
 ## Inventario de `[P]`
 
 Ningún `[P]` que afecte al alcance queda abierto (§15.9; decisiones 16, 20 y 22). Los
@@ -836,6 +915,8 @@ de S1–S5 (FR-033): la paleta propuesta (Sara petróleo, Hogar azul tenue, supe
 oscura), «Gasto, ingreso y liquidación en tinta», las personas con patrón en
 `person.1–2`, «Cuenta reutiliza los fondos de categoría» y la copy «Tu disponible ·
 aportaste». El texto ampliado al 200 % no requiere aprobación: es obligatorio (FR-042).
+**Enmienda del 29 nov 2026 (decisión 31.4):** esa revisión pasa al gate de apertura al
+público (nivel C). Hasta entonces esos `[P]` siguen sin aprobación en pantalla.
 
 ## Criterios de aceptación aplicables
 
@@ -856,7 +937,7 @@ Meta; movimiento reducido; y los totales del caso de octubre.
 | --- | --- |
 | CLS = 0 en las cargas con esqueleto de las rutas clave | FR-050, FR-051 |
 | INP < 200 ms al abrir Anotar y al guardar | FR-052 |
-| Mediana < 10 s en teléfono real (US-12) | FR-055 |
+| Mediana < 10 s en teléfono real (US-12) | FR-055 (nivel B, decisión 31.3) |
 | Sin scroll horizontal en 360, 390, 430, 1024 y 1440 | FR-040 (con 768 y 1280) |
 | Objetivos táctiles ≥ 44 px | FR-040 |
 
@@ -870,6 +951,11 @@ release y exportación firmada (FR-069).
 > **Enmienda del 25 de noviembre de 2026 (decisión 30).** La declaración es la
 > aceptación técnica: FR-080 según la 30.7, SC-010, FR-082 y FR-069. FR-081 pasa a la
 > validación por uso real, aplazada (30.6).
+>
+> **Enmienda del 29 de noviembre de 2026 (decisión 31).** La declaración es una
+> aceptación técnica para uso privado: FR-080 según la 30.7, FR-082 y FR-069. SC-010
+> pasa al gate de apertura al público (nivel C), y la aprobación de estética e
+> interacciones en 390 y 1440 de §1 se hace allí.
 
 ## Specs E2E que añade P0-4
 

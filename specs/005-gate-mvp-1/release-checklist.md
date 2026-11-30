@@ -11,6 +11,11 @@ Protocolos: [contracts/human-verifications.md](contracts/human-verifications.md)
 > paso 7 (§5, restauración real, y §8) se hace tras el paso 6 y antes de declarar. Los 7
 > días de uso son la validación por uso real, aplazada (30.6), y no tienen casilla aquí.
 
+> **Enmienda del 29 de noviembre de 2026 (maestro §15.10, decisión 31).** Esta checklist
+> es la del **nivel A**: la aceptación técnica para uso privado, no la apertura al
+> público. Las verificaciones de los niveles B y C no tienen casilla aquí; están en
+> «Trasladadas (decisión 31)», al final, sin marcar nunca como superadas.
+
 **Privacidad (F85-6):** se aplica la regla única del [plan](plan.md), «PR C · Evidencia y
 cierre».
 
@@ -40,6 +45,9 @@ cierre».
 
 - [ ] Etiqueta `mvp-1-*` anotada en el commit candidato; Vercel muestra a la dueña como
       autora del HEAD de `main` (FR-022)
+- [ ] Si un PR documental cambió el SHA de `main`: equivalencia del despliegue con
+      `2a99a3e` acreditada; SHA desplegado: `________`; `git diff --name-only` solo lista
+      documentos: `____` (decisión 31.8)
 - [ ] Superficie interna: `/interno/primitivos` en producción devuelve 404 con el host
       propio y con uno no autorizado, sin el título interno en HTML ni RSC (FR-014)
 - [ ] Variables de producción: ninguna clave secreta con prefijo `NEXT_PUBLIC_` (solo
@@ -59,6 +67,9 @@ cierre».
 - [ ] Humo de release en producción, fundador 1 (entrar, anotar, Inicio y Actividad,
       balance, meta, exportar, salir y entrar), sin peticiones a terceros (FR-021, FR-013)
 - [ ] Humo de release en producción, fundador 2 (FR-021, FR-013)
+- [ ] Comprobación breve en el iPhone, fundador 1: teclado nativo al anotar, el importe
+      sigue al girar el teléfono y el gesto de la pila de metas (decisión 31.2; FR-070)
+- [ ] Comprobación breve en el iPhone, fundador 2: ídem (decisión 31.2; FR-070)
 
 ## 4. Despliegue y recuperación (paso 6)
 
@@ -99,6 +110,10 @@ cierre».
 - [ ] **Al lanzamiento público, no a MVP-1:** eliminación en la interfaz, términos legales
       definitivos, correo propio, apertura del registro y cierre de la enumeración por la
       API de Auth. **Revisión legal antes de abrir la app a terceros**
+- [ ] **Cuentas de prueba de la sesión concentrada de FR-013 eliminadas** con el
+      procedimiento completo de [contracts/account-deletion.md](contracts/account-deletion.md),
+      tras T097, T098 y T099: estado `verified`, recuentos antes y después sin datos, y
+      **copia cifrada nueva** posterior hecha (maestro, decisiones 30 y 31.1; T099a)
 
 ## 8. Datos y registros (tras el paso 6, antes de declarar; decisión 30)
 
@@ -128,6 +143,17 @@ cierre».
       No vale la corrida de `juntia-dev`. La revisión se repite durante la
       validación por uso real (30.6), fuera de esta checklist. *Constancia:* hasta el
       27 de noviembre pedía una semana de uso en producción con actividad representativa
+
+## Trasladadas (decisión 31)
+
+Sin casilla en esta checklist. Ninguna se marca como superada; cada una tiene su
+destino, su condición y su responsable (maestro, decisión 31.5).
+
+| Verificación | Nivel | Condición | Responsable |
+| --- | --- | --- | --- |
+| V4 teclado y safe areas (FR-044); V6 back-swipe y V7 US-12 (FR-070, FR-055); V8 tema (FR-072) | B | En el periodo de la 30.6 | Los fundadores; el gestor registra |
+| V2 S1–S5 y `[P]` (FR-030, FR-033, FR-034; SC-010); V5 VoiceOver y contraste (FR-070); V9 CLS en iPhone con el Mac (FR-071); Android real | C | Si los fundadores deciden abrir Juntia | Los fundadores; el gestor prepara y registra |
+| V1 F02 (FR-032) | Sin destino | Pendiente de los fundadores | — |
 
 ## Firmas
 

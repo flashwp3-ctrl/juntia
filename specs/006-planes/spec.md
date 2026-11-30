@@ -24,6 +24,10 @@
 > preceden: son la validación por uso real, aplazada hasta que existan Planes y la
 > planificación financiera que los fundadores necesitan (30.6). La congelación del
 > gate solo tiene la excepción acotada a C-1–C-7 (30.2).
+> **Remisión del 29 de noviembre de 2026 (maestro §15.10, decisión 31.7):** Planes
+> **empieza ya**, en ramas de desarrollo y PR con revisión adversarial. Sus **merges y
+> despliegues** esperan a la declaración técnica de MVP-1 (005-T109). Esta spec no
+> cambia.
 >
 > **Desviación de la plantilla, a propósito.** Como en la 003, la 004 y la 005, la
 > plantilla de Spec Kit limita a tres los `[NEEDS CLARIFICATION]`; aquí hubo veintitrés
