@@ -61,7 +61,7 @@ alcanza», «puedes gastar», «debe» ni «le debe» (GLOSSARY §9; DEC-R17; Q1
 
 - Fila opcional y cerrada por defecto, «Plan · Sin plan». Nunca preselecciona.
 - **Sugerencia:** un plan activo, compatible con el contexto, cuyas fechas incluyen
-  hoy. Si solo tiene inicio, hoy ≥ inicio; si solo tiene fin, hoy ≤ fin; sin fechas,
+  «hoy», que es la fecha en `America/Bogota` (research R19). Si solo tiene inicio, hoy ≥ inicio; si solo tiene fin, hoy ≤ fin; sin fechas,
   no se sugiere. Si hay varios, desempate determinista: `starts_on` más reciente;
   a igualdad, `created_at` más reciente; a igualdad, mayor `id` (D1(b), 30 nov
   2026; FR-050). Sin `starts_on`, detrás de los que lo tienen (decisión del plan;

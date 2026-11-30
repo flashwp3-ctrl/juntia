@@ -16,9 +16,9 @@ Las specs 1, 2 y 3 corren en cada PR; Planes no es un área con spec propia.
 
 | PR | pgTAP (`supabase/tests/`) | Dominio | Integración (`tests/integration/`) | Componentes | a11y |
 | --- | --- | --- | --- | --- | --- |
-| **A** | `14_outings.test.sql` (RLS de las dos tablas con Sara, Tomás y Ana; compatibilidad de FR-012; bloqueo, ADR-015 V3; cascada, V1; auditoría de las cinco operaciones y de la eliminación con privados, V5 y V7; idempotencia); `14a_outing_tables.test.sql` (columnas, restricciones y permisos); `14b_outings_privacy.test.sql` (cada vista y función con tres cuentas, incluidos recuentos y fechas, V2 y V6); `14c_outings_move.test.sql` (Mover a Pareja y Deshacer en los cuatro casos de research R7, y que la excepción no se alcanza por llamada directa; el Deshacer de D2 con el plan privado elegible, cerrado y eliminado en la ventana, con su evento privado invisible para la otra persona, la misma clave sin segunda escritura y el total del plan antes de mover, después de mover y después de deshacer, D-9) | `src/domain/outings`: total, desglose, presupuesto, `plan_paid`, `plan_share` y la matriz de Q24 con D-1 a D-4 de `dataset.md`; `pickSuggestedOuting` con los tres niveles de desempate de D1 y las fechas parciales (D-10) | `outings.test.ts` (invariancia por etiqueta y transición de financiación de la matriz de Q24, V4 y V8; SC-001); `outings-races.test.ts` (cerrar frente a asociar, editar con versión vieja); `export.test.ts` y `planning-export.test.ts` ampliados (R14); `account-deletion.test.ts` ampliado (R15) | — | — |
+| **A** | `14_outings.test.sql` (RLS de las dos tablas con Sara, Tomás y Ana; compatibilidad de FR-012; bloqueo, ADR-015 V3; cascada con **borrado físico** comprobado como dueño de la tabla, y contenido, actor real y clasificación de los eventos de la cascada, V1 y V5 (F125-4); auditoría de las cinco operaciones, V7; idempotencia; firmas de R10: cerrar y reabrir con versión, y selección obsoleta en `tag_expenses` (F125-7)); `14a_outing_tables.test.sql` (columnas, restricciones y permisos); `14b_outings_privacy.test.sql` (cada vista y función con tres cuentas, incluidos recuentos y fechas, V2 y V6); `14c_outings_move.test.sql` (Mover a Pareja y Deshacer en los cuatro casos de research R7. Para la excepción (F125-3): `insert` directo en un plan cerrado como `authenticated` y como `juntia_writer`, rechazado; `relay_outing_tag` con una cadena histórica, con una relación no recíproca, con un sucesor anulado, con otro plan o con un plan privado, rechazado; `authenticated` sin `execute`; `update` de una etiqueta imposible también como dueño; el Deshacer de D2 con el plan privado elegible, cerrado y eliminado en la ventana, con su evento privado invisible para la otra persona, la misma clave sin segunda escritura y el total del plan antes de mover, después de mover y después de deshacer, D-9) | `src/domain/outings`: total, desglose, presupuesto, `plan_paid`, `plan_share` y la matriz de Q24 con D-1 a D-4 de `dataset.md`; `pickSuggestedOuting` con los tres niveles de desempate de D1, las fechas parciales y «hoy» en Bogotá cerca de medianoche (D-10; F125-15); límites de aritmética entera de research R4 (F125-8) | `outings.test.ts` (invariancia por etiqueta y transición de financiación de la matriz de Q24, V4 y V8; SC-001; idempotencia del alta compuesta de R8: repetición idéntica, misma clave con otro plan, respuesta perdida tras el commit, fallo de la etiqueta después de crear el gasto y dos envíos concurrentes, F125-1; el adaptador de `main` tolera los campos nuevos de Mover a Pareja, R18); `outings-races.test.ts` (los cruces de research R9, F125-6, y editar con versión vieja); `export.test.ts` y `planning-export.test.ts` ampliados (R14); `account-deletion.test.ts` ampliado (R15) | — | — |
 | **B** | — | — | ampliaciones de lectura que salgan de las pantallas | selector (sugerencia sin preselección, cambio de contexto), bloqueo en la interfaz (FR-082), estados de FR-071, «Quién pagó» solo en compartidos | área nueva `planes` en `tests/a11y/route-registry.ts` (lista y detalle) |
-| **C** | `15_covers.test.sql` (RLS de `storage.objects` con tres cuentas, ADR-014 V1; `cover_photos`; enlazar solo `ready` y solo en plan activo) | validador de la lista blanca de JPEG (ADR-014 V4) | `covers.test.ts` (ruta de lectura: `200`, `404` tras desenlazar, `304` sin descarga, V2; reemplazo y barrido, V5) | `CoverPicker` y fallback | portada en el detalle |
+| **C** | `15_covers.test.sql` (políticas de `storage.objects` de P-1 con tres cuentas, ADR-014 V1; `cover_photos`; las cinco comprobaciones de `attach_cover`) | validador de la lista blanca de JPEG (ADR-014 V4) | `covers.test.ts` (ruta de lectura: `200`, `404` tras desenlazar, `304` sin descarga y `404` con bytes no validados, V2 y F125-2; tope de cuerpo, F125-12; las siete situaciones del ciclo de vida, F125-9; reemplazo y barrido, V5; los tres modos de `covers-reconcile`, F125-10); `export.test.ts` y `planning-export.test.ts` con los metadatos de portada (F125-10) | `CoverPicker` y fallback | portada en el detalle |
 
 ## Estimación por job
 
@@ -45,11 +45,21 @@ decide la medición del primer gate, no esta tabla.
 - Este PR de Plan, el de Tasks y el de cierre documental son solo `.md` (y `.png`
   bajo `specs/` si hay capturas): no disparan CI (`AGENTS.md` 15a).
 
-## Coste estimado en minutos de Actions
+## Coste en minutos de Actions (F125-14)
 
-Con unos 9–10 min por run completo y dos o tres runs por PR de código (el gate y
-las rondas de revisión), Planes cuesta del orden de **60–90 min**, el 3–5 % de los
-2.000 min del mes, **sin contar el laboratorio**.
+Son dos medidas distintas:
+
+- **Duración de reloj** de un run: lo que tarda el job más lento, porque los jobs
+  corren en paralelo. En el gate de P0-4, unos 6–11 min.
+- **Minutos facturados:** la suma de los jobs, cada uno redondeado al minuto. En
+  P0-4, unos 9–10 min por run completo, que es lo que cuenta contra los 2.000 del
+  mes.
+
+**No se presupuestan runs por ronda de revisión.** Las rondas se iteran en
+borrador, sin CI (`AGENTS.md` 15a). Lo previsto es **un gate por PR de código**
+(A, B y C) al marcarlo como listo: unos **30 min facturados**, el 1,5 % del mes.
+Si un gate falla y hace falta otro run, se suma su coste real; el gestor lo
+registra, y esta tabla no lo da por supuesto.
 
 **CLS (SC-007).** Sin job nuevo. El PR B añade `/actividad/planes` y
 `/actividad/planes/[id]` al registro de rutas del arnés de CLS de la 005, y el

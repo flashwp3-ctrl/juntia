@@ -31,9 +31,10 @@
   gate de ADR-012 §3.1, se pueden mergear antes de 005-T109, porque no tocan el
   candidato ni producción (28.18, condición 9). La precisión está en el **PR #124**,
   en revisión al escribir esto.
-- **Lo que eso implica para este PR.** Su merge depende solo del GO de la revisión
-  adversarial y, por coherencia, del merge del #124. Después, el PR de Tasks sigue
-  el mismo camino.
+- **Lo que eso implica para este PR.** No espera a 005-T109. Su merge depende del
+  GO de la revisión adversarial y, por coherencia, del merge del #124, más lo que
+  dejó la revisión (la sonda de ADR-015 V1 y F125-5; ver «Resultado del gate»).
+  Después, el PR de Tasks sigue el mismo camino.
 - **N-8 (28.18).** Planes es la única spec en implementación. Mientras Planes
   hace su Plan y sus Tasks, la documentación de Recurrentes (spec 007) queda
   **pausada**: su PR, si existe, en borrador, sin commits ni revisiones. Al
@@ -77,10 +78,13 @@ Lo esencial, con detalle y alternativas en [research.md](research.md):
   línea de privados propios sale de otra rama y nunca se suma (R11). Etiquetar no
   cambia ninguna fecha ni versión del plan (R10).
 - **Plan cerrado:** bloqueado en las funciones y en un trigger, con una sola
-  excepción estructural para Mover a Pareja y su Deshacer (R6, R7).
+  excepción para Mover a Pareja y su Deshacer, que solo ejecuta un rol interno
+  dedicado y solo para un sucesor recién creado (R6, R7).
 - **Anotar con plan:** una sola operación que compone las funciones de P0 sin
   cambiarlas (R8).
-- **Sin dependencias nuevas, sin ADR nuevo, cero specs E2E nuevas.**
+- **Sin dependencias nuevas, sin ADR nuevo y cero specs E2E nuevas.** Las
+  políticas de Storage del PR C van como propuesta de reconciliación de ADR-014
+  (P-1), que deciden los fundadores.
 
 ## Technical Context
 
@@ -127,14 +131,17 @@ Del inventario del maestro §15.9 y de las `[P]` propias de la spec y de los com
 
 ### Verificaciones `[V]` que toca el slice
 
-Ninguna `[V]` de este slice decide cómo se construye sin alternativa: las que
-podrían hacerlo tienen un camino de respaldo fijado en research, así que todas
-comprueban lo construido y su salida va al PR que las trae. **Ninguna se marca
-resuelta sin salida.**
+**Una `[V]` decide cómo se construye: ADR-015 V1**, la cascada que dispara el
+trigger de auditoría (research R11, F125-4). Su respaldo de la primera ronda no
+servía, porque no puede auditar las etiquetas ajenas sin ampliar la lectura. La
+sonda está escrita en research R11 y la ejecuta el gestor en `juntia-dev`, en una
+transacción con `rollback`. Las demás comprueban lo construido, y su salida va al
+PR que las trae. **Ninguna se marca resuelta sin salida.**
 
 | Elemento `[V]` | Tipo | Salida real | ¿Bloquea el plan? |
 | --- | --- | --- | --- |
-| ADR-015 V1 · la cascada borra etiquetas de privados ajenos aunque la RLS no las deje ver | Comprueba lo construido (respaldo en R11) | pendiente · PR A | No |
+| ADR-015 V1 · la cascada borra etiquetas de privados ajenos aunque la RLS no las deje ver, y dispara el trigger de auditoría con `OLD` completo y el `auth.uid()` de quien elimina | **Decide cómo se construye** (R11): sin respaldo | **pendiente**: sonda de R11, a cargo del gestor en `juntia-dev` | **No bloquea redactar ni revisar; bloquea el merge de este PR** hasta pegar la salida, o hasta que los fundadores acepten moverla a la primera tarea del PR A, con parada si falla |
+| Ningún `force row level security` en `juntia_data` (condición de V1) | Decide | **resuelta en la lectura**: `grep -in "force row level" supabase/migrations/*.sql` no devuelve nada | No |
 | ADR-015 V2 · vistas con tres cuentas, sin recuentos ni fechas de privados ajenos | Comprueba | pendiente · PR A | No |
 | ADR-015 V3 · bloqueo del plan cerrado por llamada directa, y su excepción | Comprueba | pendiente · PR A | No |
 | ADR-015 V4 · cifras canónicas idénticas con y sin etiquetas (SC-001) | Comprueba | pendiente · PR A | No |
@@ -167,6 +174,7 @@ resuelta sin salida.**
 | ADR-004 · ADR-010 | El presupuesto del plan no es un `budgets`; los usos de meta y su ledger no cambian | Aceptados | No |
 | ADR-011 | Capas de prueba y tope de E2E | Aceptado | No |
 | Nuevo | Ninguno | — | No |
+| **Reconciliación de ADR-014 §2** (P-1) | Políticas de Storage más estrechas que las aceptadas y revalidación en la ruta de lectura (research R12; F125-2) | **Propuesta**, para los fundadores | **No bloquea el plan; bloquea el PR C** hasta que se decida y se registre en un PR documental |
 
 ### Erratas que afectan al slice
 
@@ -182,10 +190,18 @@ resuelta sin salida.**
 | ADR-014 §5 manda cambiar `specs/005-gate-mvp-1/contracts/account-deletion.md` en el PR que implemente las fotos | ADR-014; 28.18, condición 7 | El ADR aceptado lo autoriza expresamente; el PR C se mergea después de 005-T109, con la 005 cerrada | En el PR C; este PR no lo toca | No |
 | La spec llama `cover_photo_id` a la columna del plan (Key Entities); ADR-015 §1 la llama `cover_id` | spec 006; ADR-015 | Manda el ADR | Corrección de una palabra en el PR de cierre documental | No |
 
-**Resultado del gate**: **PASA**. El merge de este PR depende del GO de la
-revisión adversarial y del merge del #124; la tarjeta de Inicio espera a su comp
-aprobado (D1).
-Ninguna de las dos bloquea el plan.
+**Resultado del gate** (F125-13: dos cosas distintas):
+
+- **Diseño preparado:** **PASA**. Ninguna fila bloquea el contenido del plan.
+- **Autorización efectiva para mergear este PR:** **todavía no.** Faltan cuatro
+  cosas:
+  1. el GO de la revisión adversarial;
+  2. el merge del #124;
+  3. la salida de la sonda de ADR-015 V1, o la decisión de moverla al PR A;
+  4. la respuesta de los fundadores a F125-5 (ver «Para los fundadores»).
+- **Lo que no bloquea este merge, pero sí trabajo posterior:**
+  - la tarjeta de Inicio espera a su comp aprobado (D1);
+  - el PR C espera a la decisión sobre P-1.
 
 ## Orden de ejecución y reparto
 
@@ -196,8 +212,8 @@ Ninguna de las dos bloquea el plan.
 | 2 | **PR A**, en borrador, iterando contra `juntia-dev` | agente | merge de Tasks |
 | 3 | **PR B**, en borrador, apilado sobre A | agente | A con GO |
 | 4 | **PR C**, en borrador, apilado sobre B | agente | B con GO |
-| 5 | Gate de CI de A, B y C, uno por uno, al marcarlos como listos | gestor | **después de 005-T109**; merge en orden A → B → C |
-| 6 | Migraciones de A y C en producción | gestor, con el «sí» de Alejandro antes de cada paso de escritura | después de cada merge |
+| 5 | Gate de CI de A, B y C, uno por uno, al marcarlos como listos | gestor | GO de cada uno; C además con P-1 decidida |
+| 6 | **Migraciones primero, después el merge**, en orden A → B → C (research R18; F125-11) | gestor, con el «sí» de Alejandro antes de cada paso de escritura | **después de 005-T109**, nunca antes. A.1: aplicar las migraciones de A en producción y verificarlas; A.2: merge de A. B: merge sin migraciones. C.1: aplicar la migración de C y verificarla; C.2: merge de C. Antes de cada merge de A y de C se pega la salida de `supabase migration list` de producción |
 | 7 | Verificaciones humanas y PR de cierre documental | fundadores y gestor | A, B y C en producción |
 
 **Qué toca cada PR:**
@@ -208,8 +224,9 @@ Ninguna de las dos bloquea el plan.
 | B | `src/app/(app)/actividad/planes/`; `src/features/outings/`; `src/features/activity/` (segmentado y etiqueta); `src/features/expenses/` (selector y campo «Plan»); `src/lib/copy/es.ts`; `tests/e2e/couple-settle.e2e.ts`; `tests/a11y/route-registry.ts`; registro del arnés de CLS | capturas a 390 y 1440 px, claro y oscuro, de 06·1–06·6, 06·8 y 06·9; `[P]` de pantalla aprobadas en la revisión |
 | C | `supabase/migrations/…_cover_photos.sql`; `supabase/tests/15_covers.test.sql`; `src/app/api/covers/`; `src/features/outings/cover-*`; `src/features/goals/goal-card.tsx` y `goal-immersive.tsx`; script de barrido; `specs/005-gate-mvp-1/contracts/account-deletion.md` (paso de Storage, ADR-014 §5) | V1–V8 de ADR-014 con su salida; capturas de 06·7 |
 
-**Presupuesto de CI:** [contracts/ci.md](contracts/ci.md). Del orden de 60–90 min
-de Actions para los tres PR, más 10–20 min del laboratorio de CLS lanzado a mano.
+**Coste de CI:** [contracts/ci.md](contracts/ci.md). Un gate por PR de código,
+unos 30 min facturados en total, más los 10–20 min del laboratorio de CLS lanzado
+a mano. Las rondas de revisión van en borrador y no se presupuestan.
 
 ## Verificaciones humanas
 
@@ -229,7 +246,8 @@ de Actions para los tres PR, más 10–20 min del laboratorio de CLS lanzado a m
 | Redefinir Mover a Pareja rompe un contrato de P0 en producción | Migración propia, cuerpo copiado literal salvo el paso nuevo, regresión de `11_shared_money.test.sql` sin cambios y `14c_outings_move.test.sql` |
 | Un bloqueo cruzado entre etiquetar, cerrar y Mover a Pareja | Orden global de bloqueo (R9) y prueba de concurrencia |
 | El selector de Anotar añade espera o un salto de layout | Datos cargados con la hoja (R8); la fila tiene alto fijo; INP y CLS medidos |
-| La foto filtra la ubicación | Recodificación en `canvas`, limpiador de segmentos y lista blanca en el servidor, con pruebas negativas (V4) |
+| La foto filtra la ubicación | Recodificación en `canvas`, limpiador de segmentos y lista blanca en el servidor, con pruebas negativas (V4); revalidación en cada descarga y políticas de Storage de P-1 (F125-2) |
+| Código desplegado contra una migración no aplicada | Migraciones aditivas, aplicadas y verificadas antes del merge que las usa, y nunca antes de 005-T109 (R18; F125-11) |
 | Egress o almacenamiento del plan Free | `thumb` en listas, `no-cache` con ETag, alarma al 50 % de la cuota (ADR-014 §6) |
 | El `db` del gate pasa de ~600 s | Repartir los archivos 14 en un segundo shard sin quitar casos |
 
@@ -301,10 +319,15 @@ nuevas (`AGENTS.md` 19).
 | Añadido | Por qué hace falta | Alternativa más simple descartada |
 | --- | --- | --- |
 | Tres funciones de alta «con plan» que componen las de P0 | Atomicidad de Anotar con plan sin cambiar firmas de P0 en producción (R8) | Dos llamadas (estado intermedio invisible); cambiar las firmas de P0 |
-| Excepción estructural en el trigger de bloqueo | Q23 exige que Mover a Pareja lleve la etiqueta a un plan compartido cerrado (R6) | Variable de sesión (falsificable); borrar y reinsertar (dos excepciones) |
+| Rol `juntia_outing_relay` y función de relevo para la excepción del trigger de bloqueo | Q23 exige que Mover a Pareja lleve la etiqueta a un plan compartido cerrado, y la excepción tiene que ser inalcanzable por una llamada directa, también con el rol escritor (R6; F125-3) | Variable de sesión (falsificable); solo la condición estructural (el rol escritor podría cumplirla a mano); borrar y reinsertar (dos excepciones) |
+| Columna `private_owner_user_id` en las etiquetas y trigger de auditoría de la cascada | Auditar cada etiqueta privada ajena que borra la cascada sin ampliar la lectura de gastos privados (R11; F125-4) | Leer los privados ajenos desde `delete_outing` (amplía la lectura); un evento sin la dueña (incumple ADR-015 §5) |
+| Revalidación de bytes en la ruta de lectura | Que la app nunca publique bytes no validados sin una credencial de servidor (R12; F125-2) | Confiar en la validación de la subida (se esquiva con la API de Storage) |
 | Route Handler de subida con tope propio | Las Server Actions aceptan 1 MB por defecto y una portada pesa hasta 3 MB (R12) | Subir el límite global de las Server Actions |
 
 ## Para los fundadores
+
+Estado de esta sección: D1 y D2 están **decididas**; P-1 y F125-5 están
+**pendientes**.
 
 El plan dejó dos preguntas que no respondían la spec, Q1–Q24 ni un ADR. **Los
 fundadores las decidieron el 30 de noviembre de 2026**, con este texto literal,
@@ -408,6 +431,51 @@ aparte. Se conservan debajo el contexto y las opciones como historia.
 - **Recomendación: (a).** «Deshacer» promete volver a como estaba. El plan es de la
   misma persona, así que no hay riesgo de privacidad, y el caso del plan cerrado no
   necesita ninguna excepción al bloqueo.
+
+### P-1 · Propuesta de reconciliación de ADR-014 §2: frontera de las portadas `[NECESITA DECISIÓN]`
+
+Salió de la revisión adversarial (F125-2). **Bloquea solo el PR C.**
+
+- **Contexto.** ADR-014 §2 permite a la persona leer, crear y borrar en el bucket
+  `covers` por pertenencia al prefijo, y la subida pasa por el servidor, que valida
+  los bytes. Pero, sin una credencial de servidor, todo lo que el servidor hace con
+  la sesión de la persona lo puede hacer ella directamente. Podría subir bytes sin
+  validar, con EXIF o GPS, por la API de Storage y enlazarlos con `attach_cover`.
+  La base de datos no puede leer los bytes de Storage para impedirlo.
+- **Opciones.**
+  - **(a) Sin credencial nueva** (research R12):
+    - la ruta de lectura revalida el `sha256` y la lista blanca en cada descarga,
+      así que la app **nunca sirve** bytes no validados;
+    - las políticas de Storage se estrechan: insertar solo en una `pending` propia
+      de menos de 23 h y sin `upsert`; leer solo objetos `ready` y enlazados; borrar
+      solo objetos no enlazados; nunca actualizar.
+
+    **Residuo:** una integrante que esquive la app a propósito puede dejar sus
+    propios bytes legibles por su pareja por la API directa de Storage. Nunca por
+    la app y nunca para una tercera persona.
+  - **(b) Credencial de servidor dedicada:** un rol solo para el bucket `covers`,
+    usado por el Route Handler y la ruta de lectura, y `authenticated` sin ningún
+    permiso sobre `storage.objects`. Cierra el residuo, pero añade una credencial
+    en el servidor y cambia ADR-013 y ADR-014. No es `service_role`, pero sí un
+    permiso nuevo.
+  - **(c) Mantener ADR-014 §2 tal como está**, sin revalidar en la lectura. Deja el
+    hueco que señaló la revisión.
+- **Recomendación: (a).** Es una app de dos personas que ya comparten la pareja, y
+  el residuo solo expone lo que una de ellas sube a propósito, a la otra. (b) añade
+  una credencial que hay que custodiar y rotar.
+- **Cómo se registra.** Con la decisión, un PR documental añade una nota fechada a
+  ADR-014 §2 con las políticas elegidas, y su registro en el maestro (decisión 27)
+  va con el de D1 y D2. Hasta entonces, el PR C no empieza.
+
+### F125-5 · Reetiquetado del gasto compartido durante la ventana del Deshacer · pendiente de los fundadores
+
+La revisión adversarial lo dejó abierto y el gestor se lo está preguntando a los
+fundadores; **este plan no lo resuelve**. El hueco: FR-013 dice que la etiqueta no
+sube la versión del gasto. Por eso la condición `version = 1` del Deshacer de Mover
+a Pareja no detecta que alguien cambió o quitó el plan del gasto compartido en los
+60 s de la ventana. Cuando llegue la respuesta, el plan la aplicará en research R7,
+en `contracts/db-api.md` y en las pruebas de `14c_outings_move.test.sql`. **Bloquea
+el merge de este PR.**
 
 ### Merge de los PR documentales de Planes · resuelto
 

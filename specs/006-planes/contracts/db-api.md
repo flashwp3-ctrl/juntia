@@ -12,7 +12,8 @@ libre siguiente a las de metas, y se listan en su migración.
    `begin_write`/`finish_write`. La misma clave con otro cuerpo da
    `idempotencyKeyReused`; la misma clave con el mismo cuerpo devuelve el resultado
    guardado sin escribir nada.
-2. **Orden de bloqueo:** pareja → gastos (por `id`) → planes (por `id`) → portada
+2. **Orden de bloqueo:** idempotencia → ámbito (advisory del usuario o pareja) →
+   gastos (por `id`) → metas → confirmaciones de uso → planes (por `id`) → portada
    (research R9).
 3. **Estado del plan** después del bloqueo: si se necesita `active` y está
    `closed`, `outingClosed`.
@@ -29,23 +30,28 @@ libre siguiente a las de metas, y se listan en su migración.
 | --- | --- | --- | --- |
 | `create_outing` | `p_scope` (`me` o `couple`), `p_name`, `p_starts_on`, `p_ends_on`, `p_budget` (texto de importe o `null`), `p_outing_type` | el plan creado | `coupleNotActive` (alcance `couple` sin pareja activa); `invalidOutingName`; `invalidOutingDates`; `invalidAmount` |
 | `update_outing` | `p_outing_id`, `p_expected_version` y los mismos campos | el plan con la versión nueva | `outingClosed`; `versionConflict`; y los de validación |
-| `close_outing` / `reopen_outing` | `p_outing_id` | el plan; si ya estaba en ese estado, el mismo sin evento nuevo | `outingNotFound` |
+| `close_outing` / `reopen_outing` | `p_outing_id`, `p_expected_version` | el plan. Si ya estaba en el estado pedido, el mismo plan sin evento ni versión nueva, aunque la versión no coincida; si no, cambia el estado y sube la versión (research R10) | `outingNotFound`; `versionConflict` (solo si hay que cambiar el estado y la versión no coincide) |
 | `delete_outing` | `p_outing_id`, `p_expected_version` | `{ deleted: id }` | `outingClosed` («Reábrelo para eliminarlo», Q21); `versionConflict` |
 
 - **Quién puede.** Plan privado: su dueña. Plan compartido: cualquiera de las dos
   integrantes activas (Q12, regla 4; FR-042).
-- **`delete_outing`.** Dentro de la transacción y antes del `delete`: calcula el
-  número de gastos **compartidos** etiquetados para el evento `outing / delete`, y
-  por cada dueña de gastos privados etiquetados emite un `outing_tag / untag` con
-  `visible_to_user_id` = esa dueña. Después borra el plan; la cascada borra todas
-  las etiquetas. Con el PR C, si el plan tenía portada, la desenlaza en la misma
-  transacción y la borra de Storage después del commit (ADR-014 §5).
+- **`delete_outing`** (research R11; F125-4):
+  1. Dentro de la transacción, cuenta las etiquetas visibles con
+     `private_owner_user_id` nulo, es decir, los gastos **compartidos**, para el
+     evento `outing / delete`. No lee ningún gasto privado ajeno.
+  2. Borra el plan; la cascada borra todas sus etiquetas.
+  3. El trigger de auditoría emite un `outing_tag / untag` por cada etiqueta
+     privada que cae, con el actor real y `visible_to_user_id` = su dueña.
+  4. Devuelve solo `{ deleted: id }`, sin recuentos.
+
+  Con el PR C, si el plan tenía portada, la desenlaza en la misma transacción y
+  la borra de Storage después del commit (ADR-014 §5).
 
 ## Escrituras de etiqueta
 
 | Función | Parámetros | Éxito | Errores propios |
 | --- | --- | --- | --- |
-| `tag_expenses` | `p_outing_id`, `p_transaction_ids uuid[]` (1–200) | `{ outing_id, tagged: n }` | `outingClosed`; `outingIncompatible` (FR-012); `outingSelectionChanged` (un gasto se anuló, ya tiene un plan o cambió de contexto: no se aplica ninguno, FR-014) |
+| `tag_expenses` | `p_outing_id`, `p_transaction_ids uuid[]` (1–200, sin repetidos; es la única firma) | `{ outing_id, tagged: n }`, sin contar los que ya estaban en este plan | `outingClosed`; `outingSelectionChanged` con los ids afectados, que el llamador ya ve: un gasto no existe o no es visible, está anulado, ya no es compatible o ya está en **otro** plan. Se detecta bajo el bloqueo, y no se aplica ninguno (FR-014; research R10) |
 | `set_expense_outing` | `p_transaction_id`, `p_outing_id` (o `null` para quitar) | `{ transaction_id, outing_id }` | `outingClosed` (si el plan de origen **o** el de destino está cerrado, FR-013); `outingIncompatible` |
 
 - **Quién puede.** Quien puede editar el gasto: la dueña en privados; cualquiera de
@@ -62,11 +68,23 @@ libre siguiente a las de metas, y se listan en su migración.
 | `create_shared_expense_in_outing` | `create_shared_expense` | `p_outing_id` |
 | `create_expense_with_goal_in_outing` | `create_expense_with_goal` | `p_outing_id` |
 
-Llaman a la función de P0 con la clave recibida y etiquetan con una clave derivada
-determinista (`uuid` v5 de la clave original y la acción), dentro de la misma
-transacción. Si el etiquetado falla, falla todo y no queda gasto. Los errores son
-los de la función de P0 más `outingClosed` y `outingIncompatible`. Las funciones de
-P0 no cambian.
+**Idempotencia del conjunto (F125-1; research R8).** Cada función compuesta:
+
+1. hace **primero** su propio `begin_write`, con su acción y la clave del cliente.
+   El fingerprint cubre todos los parámetros, incluido `p_outing_id`. Si la clave
+   ya está completa, devuelve el resultado guardado; si es la misma clave con otro
+   cuerpo, `idempotencyKeyReused`;
+2. llama a la función de P0 **sin cambiar su firma**, con la clave derivada
+   `md5(clave ‖ ':' ‖ acción ‖ ':expense')::uuid`;
+3. etiqueta con la función interna y la clave derivada `md5(clave ‖ ':' ‖ acción ‖
+   ':tag')::uuid`;
+4. cierra con `finish_write` y el resultado completo: el del gasto y `outing: {
+   id, name }`.
+
+Todo va en una transacción: si la etiqueta falla, no queda ni el gasto ni ningún
+registro de idempotencia. Los errores son los de la función de P0 más
+`outingClosed`, `outingIncompatible` e `idempotencyKeyReused`.
+`idempotency_records.action` admite las tres acciones compuestas.
 
 ## Mover a Pareja y Deshacer
 

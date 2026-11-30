@@ -53,8 +53,9 @@ predicado.
 | `outing_id` | `uuid` FK `outings` `on delete cascade` | | ADR-015 §2 |
 | `tagged_by` | `uuid` FK `auth.users` | | ADR-015 §2 |
 | `tagged_at` | `timestamptz` | | ADR-015 §2 |
+| `private_owner_user_id` | `uuid` null, FK `auth.users` | la dueña si el gasto es privado; `null` si es compartido. Lo rellena la función de etiquetar y el trigger de compatibilidad lo contrasta con el gasto. Sirve para auditar la cascada sin leer gastos ajenos | research R11; F125-4 |
 
-**Trigger de compatibilidad** (`before insert or update`), ADR-015 §3 y FR-012:
+**Trigger de compatibilidad** (`before insert`), ADR-015 §3 y FR-012:
 
 | Gasto | Plan privado de su dueña | Plan compartido de su pareja |
 | --- | --- | --- |
@@ -67,11 +68,23 @@ de Mover a Pareja, R6), la misma moneda, y una pareja `active`. Las liquidacione
 están en `settlements` y no pueden llevar etiqueta por construcción.
 
 **Trigger de bloqueo** (`before insert or delete`): rechaza si el plan está
-`closed`, con la única excepción de la inserción del sucesor legítimo en Mover a
-Pareja y su Deshacer (research R6).
+`closed`. Su única excepción es la inserción hecha con `current_user =
+'juntia_outing_relay'`, es decir, desde `relay_outing_tag`, que exige la relación
+recíproca, el mismo plan compartido y un sucesor activo creado en esta transacción
+(research R6). No usa ninguna variable de sesión.
 
-**Sin `update`.** Cambiar de plan es borrar la fila y crear otra en la misma
-operación, que pasa por los dos triggers.
+**Sin `update`.** Nadie tiene el privilegio, y un trigger `before update` lo
+rechaza también para el dueño de la tabla. Cambiar de plan es borrar la fila y
+crear otra en la misma operación, que pasa por los triggers.
+
+**Trigger de auditoría de la cascada** (`after delete`, `security definer` de
+`juntia_writer`): si el plan de `OLD` ya no existe y `OLD.private_owner_user_id` no
+es nulo, inserta `outing_tag / untag` con el actor real (`auth.uid()`) y
+`visible_to_user_id` = esa dueña. Solo lee `OLD` (research R11).
+
+**Rol `juntia_outing_relay`** (PR A): sin login y sin miembros. Es el dueño de
+`relay_outing_tag` y solo tiene `insert` en `outing_transactions` y las lecturas
+que la función necesita. Solo `juntia_writer` puede ejecutar la función.
 
 **RLS.** Una etiqueta es visible si quien lee ve **el gasto** (RLS de
 `transactions`) **y** el plan (RLS de `outings`) (ADR-015 §2.4). Sin escritura
@@ -101,7 +114,7 @@ cualquier lectura para `authenticated`.
 | Eliminar | `outing` / `delete` | actor, plan, instante y, como mucho, el **número de gastos compartidos** | `null` |
 | Etiquetar o quitar un gasto compartido | `outing_tag` / `tag`, `untag` | plan, gasto | `null` |
 | Etiquetar o quitar un gasto privado, incluida la etiqueta que recupera el privado restaurado en el Deshacer de D2 | `outing_tag` / `tag`, `untag` | plan, gasto | la **dueña del gasto** |
-| Etiqueta privada que cae por la cascada al eliminar | `outing_tag` / `untag` | plan y los ids de los gastos de esa dueña | la **dueña**, también si el actor es la otra persona |
+| Cada etiqueta privada que cae por la cascada al eliminar (un evento por etiqueta, desde el trigger de auditoría) | `outing_tag` / `untag` | el plan y el gasto de esa etiqueta | la **dueña**, también si el actor es la otra persona |
 
 ## 4. `juntia_data.cover_photos` — la portada (PR C)
 
@@ -109,18 +122,29 @@ Columnas de ADR-014 §2: `id`; `owner_user_id` **XOR** `group_id`; `full_path` y
 `thumb_path` (restricción: igual a `u/{owner}/{id}/full.jpg` o
 `g/{group}/{id}/full.jpg`, y lo mismo con `thumb`); `full_bytes` y `thumb_bytes`
 (≤ 1,5 MB `[V]`); `width`, `height` (lado largo ≤ 2048 `[V]`); `full_sha256` y
-`thumb_sha256` (ETag); `focal_x`, `focal_y` (0–100); `status` (`pending | ready`);
-`created_by`; `created_at`.
+`thumb_sha256` (los calcula el servidor al validar, y la ruta de lectura los
+comprueba en cada descarga); `focal_x`, `focal_y` (0–100); `status` (`pending |
+ready`); `target_entity` (`outing | goal`) y `target_id` (la entidad para la que se
+creó); `created_by`; `created_at`.
 
-- **Enlace.** `outings.cover_id` y `savings_goals.cover_id` (nuevas, null). Una
-  restricción en la función de enlazar exige `ready`, el mismo dueño o la misma
-  pareja que la entidad y, en un plan, `status = 'active'`.
-- **Huérfano** = portada `ready` que ninguna meta ni ningún plan enlaza, o
-  `pending` desde hace más de 24 h. No hay estado propio (research R12).
-- **Bucket `covers`.** Privado, `file_size_limit` 1,5 MB, `allowed_mime_types`
-  `image/jpeg`, sin `update` en `storage.objects`. Las políticas comparan el primer
-  segmento de la ruta (`u` o `g`) y el segundo (`auth.uid()` o una pareja de la que
-  quien llama es integrante activa).
+- **Enlace.** `outings.cover_id` y `savings_goals.cover_id` (nuevas, null, FK `on
+  delete restrict`). Solo `attach_cover` enlaza, con las cinco comprobaciones de
+  research R12 (fila `pending` de menos de 23 h, autorización vigente, entidad
+  activa, versión y los dos objetos).
+- **Huérfano** = `pending` de más de 24 h, o `ready` que ninguna meta ni ningún plan
+  enlaza. No hay estado propio (research R12).
+- **Bucket `covers`.** Privado, `file_size_limit` 1,5 MB y `allowed_mime_types`
+  `image/jpeg`. **Políticas propuestas (P-1, reconciliación de ADR-014 §2;
+  research R12):**
+  - insertar solo en las rutas de una fila `pending` propia de menos de 23 h, sin
+    `upsert`;
+  - leer solo objetos de una portada `ready` y enlazada a una entidad que quien
+    llama ve;
+  - borrar solo objetos de una portada no enlazada;
+  - nunca actualizar.
+
+  Si los fundadores no aprueban P-1, rigen las de ADR-014 §2 tal como están, y el
+  PR C no empieza hasta resolverlo.
 
 ## 5. Funciones de escritura
 
@@ -133,11 +157,12 @@ contrato completo está en [contracts/db-api.md](contracts/db-api.md).
 | --- | --- | --- |
 | `create_outing` | A | crea un plan privado o de la pareja activa |
 | `update_outing` | A | nombre, fechas, presupuesto y tipo; con `expected_version`; solo `active` |
-| `close_outing`, `reopen_outing` | A | idempotentes por estado |
+| `close_outing`, `reopen_outing` | A | con `expected_version`; idempotentes por estado (research R10) |
 | `delete_outing` | A | solo `active`; audita y borra (la cascada borra las etiquetas) |
-| `tag_expenses` | A | asocia uno o varios gastos, todo o nada (Q15; FR-014) |
+| `tag_expenses` | A | asocia de 1 a 200 gastos (`uuid[]`), todo o nada (Q15; FR-014; research R10) |
 | `set_expense_outing` | A | pone, cambia o quita el plan de un gasto desde Editar gasto |
-| `create_transaction_in_outing`, `create_shared_expense_in_outing`, `create_expense_with_goal_in_outing` | A | alta con plan en una sola operación (research R8) |
+| `create_transaction_in_outing`, `create_shared_expense_in_outing`, `create_expense_with_goal_in_outing` | A | alta con plan en una sola operación, con idempotencia del conjunto (research R8) |
+| `relay_outing_tag` | A | interna, del rol `juntia_outing_relay`, sin envoltorio público: lleva la etiqueta de un plan compartido al sucesor en Mover a Pareja y Deshacer (research R6) |
 | `reclassify_to_shared`, `undo_reclassify_to_shared` | A | redefinidas con el paso de etiqueta (research R7). El Deshacer devuelve al privado restaurado su plan privado si sigue elegible (existe, activo y del mismo usuario) y, si no, lo restaura sin plan (D2(a), 30 nov 2026) |
 | `begin_cover`, `attach_cover`, `remove_cover` | C | ciclo de la portada (research R12) |
 

@@ -121,12 +121,22 @@ contexto, categoría, fecha y versión (SC-004).
 En todos: después de mover, el total del plan es 0 (el privado original está
 anulado y el compartido no lleva el plan privado), y el gasto compartido cuenta
 en Nosotros. Después de deshacer, el gasto cuenta una sola vez: G anulado, el
-compartido anulado y solo el restaurado activo. Tomás no ve el plan, la etiqueta
-ni el evento en ninguna de las tres cuentas de prueba.
+compartido anulado y solo el restaurado activo.
+
+**Quién observa qué (F125-16):**
+
+| Actor | Qué hace o lee | Resultado esperado |
+| --- | --- | --- |
+| **Sara** | mueve G a Pareja y deshace; lee `outings_list`, `outing_detail` de «Ir al pueblo» y Actividad | las cifras de la tabla de arriba; Actividad muestra el privado restaurado con su etiqueta en el caso elegible y sin ella en los demás |
+| **Tomás** | lee `outings_list`, `outing_detail` con el id de «Ir al pueblo», `outing_expenses`, `expense_outings`, Actividad de Nosotros y su exportación | ve el gasto compartido mientras existe, siempre **sin** plan; tras deshacer ya no lo ve. «Ir al pueblo» no aparece en ninguna lista, y su id da `outingNotFound`. Ninguna cifra suya cambia por la etiqueta |
+| **Ana** (tercera cuenta) | las mismas lecturas que Tomás y una llamada directa a `undo_reclassify_to_shared` con el id del gasto compartido | nada visible en ninguna lectura; el Deshacer da `undoNotAvailable`, como hoy |
+| **Inspección privilegiada** (pgTAP, como dueño de las tablas) | `audit_events` y `outing_transactions` | en el caso elegible, un `outing_tag / tag` con `actor_user_id` y `visible_to_user_id` = Sara; en los no elegibles, ningún evento de etiqueta para el restaurado; con la clave repetida, ningún evento ni fila más |
+| **Sara, Tomás y Ana como `authenticated`** | `select` directo de `audit_events` | falla o devuelve 0 filas |
 
 ## D-10 · Sugerencia de Anotar y tarjeta de Inicio (D1 (b), 30 nov 2026)
 
-Hoy = 6 dic 2026, en Nosotros. Planes compartidos y activos:
+«Hoy» es la fecha en `America/Bogota` (research R19). Hoy = 6 dic 2026, en
+Nosotros. Planes compartidos y activos:
 
 | Plan | `starts_on` | `ends_on` | `created_at` | ¿Elegible? |
 | --- | --- | --- | --- | --- |
@@ -142,6 +152,12 @@ Esperado: entre E1, E2 y E3 gana el de `starts_on` más reciente. E1 y E2 empata
 **E2**. Con E1 y E2 iguales también en `created_at`, gana el de mayor `id`. Los
 planes sin inicio quedan detrás de cualquiera con inicio (decisión del plan para
 completar el orden). En Yo, la misma regla sobre los planes compatibles con Yo.
+
+**Cerca de medianoche (F125-15).** Con un plan E7 que termina el 6 dic y sin otro
+elegible: a las 23:59 del 6 dic en Bogotá (04:59 UTC del 7 dic) E7 todavía se
+sugiere; a las 00:00 y a las 00:01 del 7 dic en Bogotá (05:00 y 05:01 UTC) ya no.
+Un plan que empieza el 7 dic empieza a sugerirse a las 00:00 de Bogotá, no a las
+00:00 UTC.
 
 ## D-8 · Volumen
 
