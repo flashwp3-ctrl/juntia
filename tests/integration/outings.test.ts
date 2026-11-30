@@ -163,7 +163,7 @@ describe("T014 · Matriz de Q24 (D-3; FR-033, FR-080; ADR-015 V8)", { timeout: 1
         if (index === 0 && row.goalLine !== null && op.then.at(-1) !== "edit") {
           const { detail, figures } = planRead(p.sara.id, s.plan);
           expect(BigInt(detail.total_minor)).toBe(D3_A * 100n);
-          expect(figures.goalLines[0]?.amount).toBe(row.goalLine * 100n);
+          expect(figures.goalLines[0]?.amountMinor).toBe(row.goalLine * 100n);
           expect(figures.paid[p.sara.id]).toBe(row.paidSara! * 100n);
           expect([figures.share[p.sara.id], figures.share[p.tomas.id]]).toEqual(row.share!.map((v) => v * 100n));
         }

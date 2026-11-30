@@ -1,9 +1,8 @@
 // 006 · T020 · Sugerencia de plan de Anotar y de la tarjeta de Inicio (FR-050, FR-040a; D1(b); research R19; F125-15).
 // Criterio literal: contracts/dataset.md D-10. En rojo hasta T033.
-import { describe, expect, it } from "vitest";
 import { todayInBogota } from "../transactions";
 import { pickSuggestedOuting, type SuggestCandidate } from "./suggest";
-import { D10 } from "../../../tests/fixtures/outings/dataset";
+import { D10 } from "../golden/outings-2026";
 
 const plans: SuggestCandidate[] = D10.plans.map((p) => ({ id: p.key, startsOn: p.startsOn, endsOn: p.endsOn, createdAt: p.createdAt,
   status: p.status as "active" | "closed", compatible: true }));

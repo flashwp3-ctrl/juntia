@@ -367,6 +367,8 @@ export async function runDeletion({ manifestPath, mode = "run", auth, db, clock 
   if (state.phase === "auth_deleted") {
     for (const uuid of manifest.users) if ((await auth.getUser(uuid)).exists) stop("verify", `la persona ${manifest.users.indexOf(uuid) + 1} sigue en Auth`);
     const ids = manifest.users.map((id) => `'${id}'::uuid`).join(",");
+    // 006 (research R15, punto 10; F125-23): ramas de Planes y `outings_group`, para que ningún plan compartido de la
+    // pareja quede huérfano. No dependen de scope.sql.
     const left = JSON.parse(db.query(`select jsonb_build_object(
       'rows',(select count(*) from (
         select 1 from juntia_data.profiles where user_id in(${ids})
@@ -383,10 +385,13 @@ export async function runDeletion({ manifestPath, mode = "run", auth, db, clock 
         union all select 1 from juntia_data.goal_usage_allocations where member_user_id in(${ids})
         union all select 1 from juntia_data.goal_usage_confirmations where requested_by in(${ids}) or member_user_id in(${ids}) or resolved_by in(${ids})
         union all select 1 from juntia_data.idempotency_records where actor_user_id in(${ids})
-        union all select 1 from juntia_data.audit_events where actor_user_id in(${ids})) r),
+        union all select 1 from juntia_data.outings where owner_user_id in(${ids}) or created_by in(${ids}) or updated_by in(${ids})
+        union all select 1 from juntia_data.outing_transactions where tagged_by in(${ids}) or private_owner_user_id in(${ids})
+        union all select 1 from juntia_data.audit_events where actor_user_id in(${ids}) or visible_to_user_id in(${ids})) r),
       'allowlist',(select count(*) from juntia_data.signup_allowlist where encode(sha256(convert_to(email,'UTF8')),'hex') = any(array[${(state.email_sha256 ?? []).map((h) => `'${h}'`).join(",") || "''"}])),
-      'group',${manifest.group_id ? `(select count(*) from juntia_data.groups where id='${manifest.group_id}')` : "0"})::text`));
-    if (left.rows || left.allowlist || left.group) stop("verify", `quedan filas: ${JSON.stringify(left)}`);
+      'group',${manifest.group_id ? `(select count(*) from juntia_data.groups where id='${manifest.group_id}')` : "0"},
+      'outings_group',${manifest.group_id ? `(select count(*) from juntia_data.outings where group_id='${manifest.group_id}')` : "0"})::text`));
+    if (left.rows || left.allowlist || left.group || left.outings_group) stop("verify", `quedan filas: ${JSON.stringify(left)}`);
     enter("verified");
   }
   return state;

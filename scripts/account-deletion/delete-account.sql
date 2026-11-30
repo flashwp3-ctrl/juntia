@@ -15,7 +15,8 @@
 --    ni escrituras (segundos, en un procedimiento manual).
 set local lock_timeout = :'lock_timeout';
 lock table juntia_data.goal_usage_confirmations, juntia_data.goal_usage_allocations, juntia_data.goal_ledger_entries,
-  juntia_data.savings_goals, juntia_data.budget_versions, juntia_data.budgets, juntia_data.transaction_allocations,
+  juntia_data.savings_goals, juntia_data.budget_versions, juntia_data.budgets, juntia_data.outing_transactions,
+  juntia_data.outings, juntia_data.transaction_allocations,
   juntia_data.transactions, juntia_data.settlements, juntia_data.group_invitations, juntia_data.group_members,
   juntia_data.groups, juntia_data.idempotency_records, juntia_data.audit_events, juntia_data.profiles,
   juntia_data.signup_allowlist in access exclusive mode;
@@ -30,6 +31,10 @@ alter table juntia_data.budget_versions disable trigger budget_versions_append_o
 alter table juntia_data.goal_ledger_entries disable trigger goal_ledger_append_only;
 alter table juntia_data.goal_usage_allocations disable trigger goal_allocations_append_only;
 alter table juntia_data.settlements disable trigger settlements_guard;
+-- 006 (research R15, punto 6): sin usuario en la petición, la auditoría de la cascada falla; y el bloqueo del plan
+-- cerrado rechazaría borrar sus etiquetas.
+alter table juntia_data.outing_transactions disable trigger outing_tags_cascade_audit;
+alter table juntia_data.outing_transactions disable trigger outing_tags_closed_guard;
 
 -- 3. Rompe el ciclo ledger ↔ solicitud (F85-1): `confirmation_id` admite NULL; `usage_entry_id` no, en una aprobada.
 update juntia_data.goal_ledger_entries set confirmation_id=null
@@ -43,6 +48,8 @@ delete from juntia_data.goal_ledger_entries where id in(select id from del_entri
 delete from juntia_data.savings_goals where id in(select id from del_goals);
 delete from juntia_data.budget_versions where budget_id in(select id from del_budgets);
 delete from juntia_data.budgets where id in(select id from del_budgets);
+delete from juntia_data.outing_transactions where transaction_id in(select transaction_id from del_outing_tags);
+delete from juntia_data.outings where id in(select id from del_outings);
 delete from juntia_data.transaction_allocations where transaction_id in(select id from del_transactions);
 delete from juntia_data.transactions where id in(select id from del_transactions);
 delete from juntia_data.settlements where id in(select id from del_settlements);
@@ -52,7 +59,8 @@ delete from juntia_data.groups where id in(select id from del_groups);
 delete from juntia_data.idempotency_records where actor_user_id in(select id from del_users);
 -- F87-1: solo la auditoría de los actores del alcance. La de un actor externo sobre una entidad del alcance detiene el
 -- procedimiento antes (cierre de scope.sql), así que aquí nunca se borra.
-delete from juntia_data.audit_events where actor_user_id in(select id from del_users);
+-- 006: también los eventos clasificados para las personas (visible_to_user_id); un actor externo ya detuvo el cierre.
+delete from juntia_data.audit_events where actor_user_id in(select id from del_users) or id in(select id from del_audit_classified);
 -- «Categorías propias»: el esquema no tiene categorías por persona (`categories` es el catálogo común), no hay nada que borrar.
 delete from juntia_data.profiles where user_id in(select id from del_users);
 delete from juntia_data.signup_allowlist where email in(select lower(email) from auth.users where id in(select id from del_users));
@@ -63,6 +71,8 @@ alter table juntia_data.budget_versions enable trigger budget_versions_append_on
 alter table juntia_data.goal_ledger_entries enable trigger goal_ledger_append_only;
 alter table juntia_data.goal_usage_allocations enable trigger goal_allocations_append_only;
 alter table juntia_data.settlements enable trigger settlements_guard;
+alter table juntia_data.outing_transactions enable trigger outing_tags_cascade_audit;
+alter table juntia_data.outing_transactions enable trigger outing_tags_closed_guard;
 
 -- 6. Las claves y los triggers diferidos se comprueban aquí, dentro de la transacción, y no en el commit.
 set constraints all immediate;
@@ -89,7 +99,11 @@ begin
   (select 'goal_usage_confirmations' from juntia_data.goal_usage_confirmations where requested_by in(select id from del_users) or member_user_id in(select id from del_users)
     or resolved_by in(select id from del_users) limit 1),
   (select 'idempotency_records' from juntia_data.idempotency_records where actor_user_id in(select id from del_users) limit 1),
-  (select 'audit_events' from juntia_data.audit_events where actor_user_id in(select id from del_users) limit 1),
+  (select 'outings' from juntia_data.outings where owner_user_id in(select id from del_users) or created_by in(select id from del_users)
+    or updated_by in(select id from del_users) or group_id in(select id from del_groups) limit 1),
+  (select 'outing_transactions' from juntia_data.outing_transactions where tagged_by in(select id from del_users)
+    or private_owner_user_id in(select id from del_users) limit 1),
+  (select 'audit_events' from juntia_data.audit_events where actor_user_id in(select id from del_users) or visible_to_user_id in(select id from del_users) limit 1),
   (select 'signup_allowlist' from juntia_data.signup_allowlist where email in(select lower(email) from auth.users where id in(select id from del_users)) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_LEFTOVER: %', hit; end if;

@@ -188,3 +188,11 @@ JSON:
 CSV: las mismas columnas de cada movimiento, cabecera en la primera fila, RFC
 4180, UTF-8 con BOM, y `'` delante de cualquier celda que empiece por `=`, `+`,
 `-` o `@`.
+
+**Precisión de la 006 (Planes; opción (b) de los fundadores, 30 nov 2026).** La
+regla de no sacar identificadores internos se mantiene. El JSON suma la colección
+`outings` y, en cada movimiento, `outing_ref`: un número propio del archivo (`1`,
+`2`, …, o `null` sin plan) que lo une con el plan de `outings` que lleva el mismo
+`outing_ref`. No es un id de la base ni sirve fuera de ese archivo. El CSV suma al
+final de las columnas de movimiento la columna `outing_name`, vacía sin plan, y no
+lleva `outing_ref` (`specs/006-planes/research.md`, R14).

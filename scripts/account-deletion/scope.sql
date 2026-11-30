@@ -40,12 +40,24 @@ create temp table del_confirmations on commit drop as
  select id from juntia_data.goal_usage_confirmations
  where goal_id in(select id from del_goals) or transaction_id in(select id from del_transactions)
   or requested_by in(select id from del_users) or member_user_id in(select id from del_users) or resolved_by in(select id from del_users);
+-- 006 (research R15, punto 2): los planes del alcance, sus etiquetas y los eventos clasificados para las personas.
+create temp table del_outings on commit drop as
+ select id from juntia_data.outings
+ where group_id in(select id from del_groups) or owner_user_id in(select id from del_users)
+  or created_by in(select id from del_users) or updated_by in(select id from del_users);
+create temp table del_outing_tags on commit drop as
+ select transaction_id from juntia_data.outing_transactions
+ where outing_id in(select id from del_outings) or transaction_id in(select id from del_transactions)
+  or tagged_by in(select id from del_users) or private_owner_user_id in(select id from del_users);
+create temp table del_audit_classified on commit drop as
+ select id from juntia_data.audit_events where visible_to_user_id in(select id from del_users);
 -- Entidades que una auditoría puede nombrar por `entity_id` (transaction, settlement, group, invitation, budget, goal,
--- goal_entry, usage_request).
+-- goal_entry, usage_request, outing, outing_tag).
 create temp table del_entities on commit drop as
  select id from del_transactions union select id from del_settlements union select id from del_groups
  union select id from del_invitations union select id from del_budgets union select id from del_goals
- union select id from del_entries union select id from del_confirmations;
+ union select id from del_entries union select id from del_confirmations
+ union select id from del_outings union select transaction_id from del_outing_tags;
 
 -- Cierre del alcance (§3). Cada fila nombra la tabla y el id de la primera fila que lo rompe; nunca sus datos.
 do $closure$
@@ -70,10 +82,16 @@ begin
     where a.entry_id not in(select id from del_entries) and a.member_user_id in(select id from del_users) limit 1),
   (select 'budget_versions '||v.id from juntia_data.budget_versions v
     where v.budget_id not in(select id from del_budgets) and v.changed_by in(select id from del_users) limit 1),
+  -- 006 (research R15, punto 4): una etiqueta de fuera que apunta a un plan o a un gasto del alcance, y un plan de fuera
+  -- con etiquetas del alcance.
+  (select 'outing_transactions '||ot.transaction_id from juntia_data.outing_transactions ot where ot.transaction_id not in(select transaction_id from del_outing_tags)
+    and (ot.outing_id in(select id from del_outings) or ot.transaction_id in(select id from del_transactions)) limit 1),
+  (select 'outings '||o.id from juntia_data.outings o where o.id not in(select id from del_outings)
+    and exists(select 1 from juntia_data.outing_transactions ot where ot.outing_id=o.id and ot.transaction_id in(select transaction_id from del_outing_tags)) limit 1),
   -- F87-1 (revisión del PR #87): nunca se borra la auditoría de un actor externo al alcance. Si un actor de fuera dejó
   -- auditoría sobre una entidad del alcance, el procedimiento se detiene y la nombra, sin borrar nada.
   (select 'audit_events '||a.id from juntia_data.audit_events a where a.actor_user_id not in(select id from del_users)
-    and a.entity_id in(select id from del_entities) limit 1),
+    and (a.entity_id in(select id from del_entities) or a.visible_to_user_id in(select id from del_users)) limit 1),
   -- Dentro → fuera: una fila del alcance que cuelga de otra que no se borra.
   (select 'transactions '||t.id from juntia_data.transactions t where t.id in(select id from del_transactions)
     and t.group_id is not null and t.group_id not in(select id from del_groups) limit 1),
@@ -89,13 +107,19 @@ begin
   (select 'settlements '||s.id from juntia_data.settlements s where s.id in(select id from del_settlements)
     and s.group_id not in(select id from del_groups) limit 1),
   (select 'group_invitations '||i.id from juntia_data.group_invitations i where i.id in(select id from del_invitations)
-    and i.group_id not in(select id from del_groups) limit 1)
+    and i.group_id not in(select id from del_groups) limit 1),
+  (select 'outings '||o.id from juntia_data.outings o where o.id in(select id from del_outings)
+    and o.group_id is not null and o.group_id not in(select id from del_groups) limit 1),
+  (select 'outing_transactions '||ot.transaction_id from juntia_data.outing_transactions ot where ot.transaction_id in(select transaction_id from del_outing_tags)
+    and (ot.transaction_id not in(select id from del_transactions) or ot.outing_id not in(select id from del_outings)) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_CLOSURE: %', hit; end if;
 end $closure$;
 
 -- Recuento del alcance por tabla, en el orden del borrado. Solo números (evidencia: §3, «En la evidencia»).
 create temp view del_counts as select jsonb_build_object(
+ 'outing_transactions',(select count(*) from juntia_data.outing_transactions where transaction_id in(select transaction_id from del_outing_tags)),
+ 'outings',(select count(*) from juntia_data.outings where id in(select id from del_outings)),
  'goal_usage_confirmations',(select count(*) from juntia_data.goal_usage_confirmations where id in(select id from del_confirmations)),
  'goal_usage_allocations',(select count(*) from juntia_data.goal_usage_allocations where entry_id in(select id from del_entries)),
  'goal_ledger_entries',(select count(*) from juntia_data.goal_ledger_entries where id in(select id from del_entries)),
@@ -109,7 +133,7 @@ create temp view del_counts as select jsonb_build_object(
  'group_members',(select count(*) from juntia_data.group_members where group_id in(select id from del_groups)),
  'groups',(select count(*) from juntia_data.groups where id in(select id from del_groups)),
  'idempotency_records',(select count(*) from juntia_data.idempotency_records where actor_user_id in(select id from del_users)),
- 'audit_events',(select count(*) from juntia_data.audit_events where actor_user_id in(select id from del_users)),
+ 'audit_events',(select count(*) from juntia_data.audit_events where actor_user_id in(select id from del_users) or id in(select id from del_audit_classified)),
  'profiles',(select count(*) from juntia_data.profiles where user_id in(select id from del_users)),
  'signup_allowlist',(select count(*) from juntia_data.signup_allowlist where email in(select lower(email) from auth.users where id in(select id from del_users)))
 ) as counts;
@@ -117,6 +141,8 @@ create temp view del_counts as select jsonb_build_object(
 -- F87-10 (revisión del PR #87): los IDENTIFICADORES del alcance por tabla, no solo sus recuentos. La clave de cada fila es
 -- su clave primaria; en `signup_allowlist`, la huella del correo y nunca el correo. Solo identificadores, sin datos.
 create temp view del_ids as select jsonb_build_object(
+ 'outing_transactions',(select coalesce(jsonb_agg(transaction_id||':'||outing_id order by transaction_id||':'||outing_id),'[]') from juntia_data.outing_transactions where transaction_id in(select transaction_id from del_outing_tags)),
+ 'outings',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.outings where id in(select id from del_outings)),
  'goal_usage_confirmations',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.goal_usage_confirmations where id in(select id from del_confirmations)),
  'goal_usage_allocations',(select coalesce(jsonb_agg(entry_id||':'||member_user_id order by entry_id||':'||member_user_id),'[]') from juntia_data.goal_usage_allocations where entry_id in(select id from del_entries)),
  'goal_ledger_entries',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.goal_ledger_entries where id in(select id from del_entries)),
@@ -130,7 +156,7 @@ create temp view del_ids as select jsonb_build_object(
  'group_members',(select coalesce(jsonb_agg(group_id||':'||user_id order by group_id||':'||user_id),'[]') from juntia_data.group_members where group_id in(select id from del_groups)),
  'groups',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.groups where id in(select id from del_groups)),
  'idempotency_records',(select coalesce(jsonb_agg(actor_user_id||':'||action||':'||idempotency_key order by actor_user_id||':'||action||':'||idempotency_key),'[]') from juntia_data.idempotency_records where actor_user_id in(select id from del_users)),
- 'audit_events',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.audit_events where actor_user_id in(select id from del_users)),
+ 'audit_events',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.audit_events where actor_user_id in(select id from del_users) or id in(select id from del_audit_classified)),
  'profiles',(select coalesce(jsonb_agg(user_id::text order by user_id::text),'[]') from juntia_data.profiles where user_id in(select id from del_users)),
  'signup_allowlist',(select coalesce(jsonb_agg(md5(email) order by md5(email)),'[]') from juntia_data.signup_allowlist where email in(select lower(email) from auth.users where id in(select id from del_users)))
 ) as ids;

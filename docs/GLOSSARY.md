@@ -253,6 +253,23 @@ Fuente de todas las filas: spec 004, `data-model.md` §§2–9 y `contracts/data
 | Métricas mensuales | `metric_months` | Las cinco métricas DEC-G04, en una lectura consistente |
 | Meta reactivada | `reactivated_goals`, `reactivate` | Fondos devueltos al quitar o anular un uso archivado |
 
+### Identificadores incorporados por la 006 (PR A)
+
+Fuente de todas las filas: spec 006 (Planes), `data-model.md` §§1–7 y
+`contracts/db-api.md`; ADR-015. Un plan **agrupa** gastos que ya existen: no es
+un contexto, ni una cuenta, ni un presupuesto mensual, y no cambia ninguna cifra
+de Inicio, Balance, Yo ni las métricas de DEC-G04 (FR-011).
+
+| Término | Identificador | Interfaz / precisión |
+| --- | --- | --- |
+| Plan | `outings` · `domain/outings` | «Plan» · «Planes» (Q2). Privado (`owner_user_id`) **XOR** de la pareja (`group_id`); `active` o `closed`. Un plan cerrado no acepta etiquetas nuevas ni quitar las que tiene, pero sus gastos se siguen editando y anulando |
+| Etiqueta de plan | `outing_transactions` | Une un gasto con un plan, como mucho uno por gasto. **No** cambia el gasto, su versión ni su reparto. Una etiqueta privada solo la ve su dueña |
+| Pagado en este plan | `plan_paid` | Por persona, lo que pagó de los gastos compartidos del plan, sin la parte pagada con una meta (A − U). **No es** `gross_paid` ni el saldo de la pareja |
+| Le corresponde en este plan | `plan_share` | Por persona, A − U repartido con la proporción de las asignaciones originales (mayor residuo, desempate por orden de ingreso) |
+| Diferencia en este plan | `plan_paid − plan_share` | «Diferencia en este plan». **Solo informativa: no es una deuda** ni se liquida; el saldo de la pareja sigue en Balance. Nunca «le debe» |
+| Línea de meta del plan | `goalLines` | «Pagado con la meta {meta} · $X». No se asigna a nadie |
+| Tus gastos privados en este plan | `own_private_minor` | Línea aparte, solo para su dueña; nunca entra en el total, el desglose ni Quién pagó del plan compartido. Si no hay, no existe (ni con cero) |
+
 ### Nombres visibles aprobados por la 007 (decisión 29.14)
 
 Fuente de todas las filas: los comps de la spec 007, aprobados por los fundadores

@@ -775,8 +775,16 @@ pendiente** (maestro §15.9).
 
 - **Decisión del plan.**
   - **JSON:** una colección nueva `outings` con los planes que quien exporta ve, y
-    `outing_id` en cada movimiento exportado.
+    ~~`outing_id`~~ `outing_ref` en cada movimiento exportado.
   - **CSV:** una columna nueva al final, `outing_name`, vacía si no hay plan.
+- **Precisión de los fundadores (opción (b), 30 nov 2026; literal de Alejandro: «si a las 3»).**
+  El `outing_id` contradecía el contrato de exportación de la 002, que no saca
+  identificadores internos. Queda así: cada movimiento exportado lleva un `outing_ref`
+  propio del archivo (`1`, `2`, …), `null` si no tiene plan, que lo une con la colección
+  `outings` del mismo archivo, sin exponer ningún id de la base. Cada plan de `outings`
+  lleva su `outing_ref`. La numeración sigue el orden de la colección (`created_at` y,
+  a igualdad, el id, que ordena pero no sale) y solo vale dentro de ese archivo. El CSV
+  usa `outing_name` y no lleva `outing_ref`. El gestor la traslada al maestro.
 - **Trasladado (P-1 d).** ~~**Metadatos de las portadas (F125-10; ADR-014 §5).** Desde el PR C, cada plan y
   cada meta exportados llevan `cover`: `null`, u `{ width, height, focal_x,
   focal_y, full_bytes, thumb_bytes, created_at }`. Nunca las rutas internas, los

@@ -148,6 +148,20 @@ export const copy = {
     },
     loading: "Cargando metas",
   },
+  // 006 PR A (T035; contracts/db-api.md, contracts/ui.md «Plan cerrado»): claves del contrato JT301–JT307. Redacción para
+  // revisión de los fundadores en el PR; sin las palabras de GLOSSARY §9.
+  outings: {errors:{
+    outingNotFound:"Este plan no está disponible.",
+    outingClosed:(plan:string)=>`${plan} está cerrado. Reábrelo para cambiarlo.`,
+    outingClosedRemove:(plan:string)=>`${plan} está cerrado. Reábrelo para quitar este gasto.`,
+    outingClosedMove:(plan:string)=>`${plan} está cerrado. Reábrelo para mover este gasto.`,
+    outingClosedDelete:"Reábrelo para eliminarlo.",
+    outingIncompatible:"Este gasto no puede ir en este plan.",
+    outingSelectionChanged:"Algunos gastos cambiaron mientras elegías. No se añadió ninguno; revisa la selección.",
+    outingRelayDenied:"No se pudo mover el gasto con su plan. Inténtalo de nuevo.",
+    invalidOutingName:"Escribe un nombre de hasta 60 caracteres.",
+    invalidOutingDates:"Revisa las fechas: el fin no puede ser antes del inicio.",
+  }},
   goalExpense: {errors:{
     exceedsExpense:"El uso de la meta no puede superar el monto del gasto.",
     requestGone:"Esta solicitud no está disponible.",resolved:"Esta solicitud ya se resolvió.",

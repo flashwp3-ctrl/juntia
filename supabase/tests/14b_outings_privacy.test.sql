@@ -32,7 +32,7 @@ select pg_temp.shared('C6','10000000','market','22222222-2222-4222-8222-22222222
 select pg_temp.shared('N1','7500000','market','22222222-2222-4222-8222-222222222222','equal',null,'3750000','3750000');
 select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,%L::uuid[])',current_setting('t.plan')::jsonb->>'id',
   (select array_agg(id) from d1 where key in('C1','C2','C3','C4','C5','C6','V1'))),'C1–C6 y V1 en el plan');
-select lives_ok(format('select public.void_shared_expense(gen_random_uuid()::text,%L::uuid,1,null)',(select id from d1 where key='V1')),
+select lives_ok(format('select public.void_shared_expense(gen_random_uuid()::text,%L::uuid,1,''delete'')',(select id from d1 where key='V1')),
   'V1 anulado');
 reset role;
 
@@ -45,11 +45,12 @@ create function pg_temp.read(p_label text) returns void language plpgsql as $$
 declare d jsonb := public.outing_detail((current_setting('t.plan')::jsonb->>'id')::uuid);
 begin
   insert into readings values(p_label,(d->>'total_minor')::bigint,d->'categories',d->'payer_inputs',
-    (select total_minor from public.outings_list where id=(current_setting('t.plan')::jsonb->>'id')::uuid),
+    (select total_minor::bigint from public.outings_list where id=(current_setting('t.plan')::jsonb->>'id')::uuid),
     (d->>'own_private_minor')::bigint,
     (select version from public.outings_list where id=(current_setting('t.plan')::jsonb->>'id')::uuid),
-    (select updated_at from juntia_data.outings where id=(current_setting('t.plan')::jsonb->>'id')::uuid));
+    (d->'outing'->>'updated_at')::timestamptz);
 end $$;
+grant execute on function pg_temp.read(text) to authenticated;
 select tests.authenticate_as('11111111-1111-4111-8111-111111111111'); select pg_temp.read('sara_antes'); reset role;
 select tests.authenticate_as('22222222-2222-4222-8222-222222222222'); select pg_temp.read('tomas_antes'); reset role;
 
@@ -77,8 +78,13 @@ select is((select count(*)::int from public.outing_expenses where outing_id=(cur
   'outing_expenses: Tomás ve los seis compartidos activos, no P1');
 select is((select count(*)::int from public.expense_outings where transaction_id=(select id from d1 where key='P1')),0,
   'expense_outings: la etiqueta de P1 no existe para Tomás');
-select is((select count(*)::int from juntia_data.outing_transactions where transaction_id=(select id from d1 where key='P1')),0,
-  'outing_transactions: RLS esconde la etiqueta privada ajena');
+-- authenticated no tiene USAGE en juntia_data ([V7]); la RLS de la tabla se prueba con el escritor y el JWT de Tomás.
+select set_config('t.p1',(select id::text from d1 where key='P1'),true);
+set local role juntia_writer;
+select set_config('t.p1_tags',(select count(*) from juntia_data.outing_transactions where transaction_id=current_setting('t.p1')::uuid)::text,true);
+reset role;
+select is(current_setting('t.p1_tags')::int,0,'outing_transactions: RLS esconde la etiqueta privada ajena');
+select tests.authenticate_as('22222222-2222-4222-8222-222222222222');
 select is((public.outing_delete_preview((current_setting('t.plan')::jsonb->>'id')::uuid)->>'visible_count')::int,6,
   'la confirmación de Tomás no cuenta P1');
 select is((select count(*)::int from public.outing_candidates((current_setting('t.plan')::jsonb->>'id')::uuid)
@@ -96,8 +102,9 @@ select tests.authenticate_as('33333333-3333-4333-8333-333333333333');
 select is((select count(*)::int from public.outings_list),0,'outings_list: Ana no ve planes ajenos');
 select is((select count(*)::int from public.outing_expenses),0,'outing_expenses: nada para Ana');
 select is((select count(*)::int from public.expense_outings),0,'expense_outings: nada para Ana');
-select throws_ok(format('select public.outing_detail(%L::uuid)',current_setting('t.plan')::jsonb->>'id'),null,'outingNotFound',
-  'outing_detail: el plan ajeno es como si no existiera');
+select is(public.outing_detail((current_setting('t.plan')::jsonb->>'id')::uuid),null,
+  'outing_detail: el plan ajeno es como si no existiera (null, igual que uno inexistente; el adaptador lo da como outingNotFound)');
+select is(public.outing_detail(gen_random_uuid()),null,'outing_detail: un plan inexistente da lo mismo');
 reset role;
 
 select * from finish();

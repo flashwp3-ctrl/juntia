@@ -15,7 +15,9 @@ export const isExportFormat = (value: unknown): value is ExportFormat => value =
 
 const COLUMNS = ["transaction_date", "type", "category", "category_name", "description", "amount_minor", "currency", "created_at", "updated_at", "context"] as const;
 type Row = { transaction_date: string; type: TransactionType; category_id: CategoryId; description: string | null; amount_minor: string; currency: "COP"; created_at: string; updated_at: string };
-type ExportRow = Record<(typeof COLUMNS)[number], string | null>;
+type ExportRow = Record<(typeof COLUMNS)[number], string | null> & { outing_ref: number | null };
+type OutingTransport = { id: string; scope: "me" | "couple"; name: string; starts_on: string | null; ends_on: string | null; budget_minor: string | null;
+  outing_type: string | null; status: "active" | "closed"; created_at: string };
 
 /** Fecha y hora en America/Bogota (UTC−5 todo el año) con su desfase: «2026-11-04T15:02:11-05:00». */
 function bogotaInstant(now: Date) {
@@ -45,11 +47,18 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
     if (after) query = query.or(afterFilter(after, "asc"));
     return query.order("transaction_date", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true }).limit(limit);
   }, options);
+  // 006 (research R14; opción (b) de los fundadores, 30 nov 2026): cada movimiento lleva un outing_ref propio del
+  // archivo (1, 2, …) que lo une con la colección outings; ningún id de la base sale al archivo. El CSV usa outing_name.
+  const outingData = (await planningPages<OutingTransport>(client, "outings_list", {}, ["created_at"], options))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+  const outingRef = new Map(outingData.map((o, index) => [o.id, index + 1]));
+  const tags = await planningPages<{ id: string; outing_id: string; created_at: string }>(client, "outing_expenses", {}, ["created_at"], options);
+  const refOf = (transactionId: string) => { const plan = tags.find((t) => t.id === transactionId)?.outing_id; return plan ? outingRef.get(plan) ?? null : null; };
   const rows: ExportRow[] = data.map((row) => {
     if (typeof row.amount_minor !== "string" || !/^[0-9]+$/.test(row.amount_minor)) throw new DbError("unexpected");
     return {
       transaction_date: row.transaction_date, type: row.type, category: row.category_id, category_name: copy.categories[row.category_id],
-      description: row.description, amount_minor: row.amount_minor, currency: row.currency, created_at: row.created_at, updated_at: row.updated_at,context:"me",
+      description: row.description, amount_minor: row.amount_minor, currency: row.currency, created_at: row.created_at, updated_at: row.updated_at,context:"me", outing_ref: refOf(row.id),
     };
   });
 
@@ -58,7 +67,7 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   const members=await planningRows<{user_id:string;display_name:string}>(client,"couple_members");
   const name=(id:string|null)=>members.find(m=>m.user_id===id)?.display_name??(id===claims.sub?copy.context.me:null);
   const shared=await planningPages<SharedExpenseTransport>(client,"couple_expenses",{},["transaction_date","created_at"],options);
-  const sharedRows=shared.map(r=>({transaction_date:r.transaction_date,type:"expense",category:r.category_id,category_name:copy.categories[r.category_id],description:r.description,amount_minor:r.amount_minor,currency:"COP",created_at:r.created_at,updated_at:r.updated_at,context:"us",payer:name(r.payer_user_id),parts:Object.entries(r.parts).map(([id,amount_minor])=>({person:name(id),amount_minor}))}));
+  const sharedRows=shared.map(r=>({transaction_date:r.transaction_date,type:"expense",category:r.category_id,category_name:copy.categories[r.category_id],description:r.description,amount_minor:r.amount_minor,currency:"COP",created_at:r.created_at,updated_at:r.updated_at,context:"us",outing_ref:refOf(r.id),payer:name(r.payer_user_id),parts:Object.entries(r.parts).map(([id,amount_minor])=>({person:name(id),amount_minor}))}));
   const transactions=[...rows,...sharedRows];
   const settled=await planningPages<SettlementTransport>(client,"couple_settlements",{},["settlement_date","created_at"],options);
   const settlements=settled.filter(r=>r.status==="active").map(r=>({context:"us",settlement_date:r.settlement_date,from:name(r.from_user_id),to:name(r.to_user_id),amount_minor:r.amount_minor,note:r.note,created_at:r.created_at}));
@@ -81,7 +90,8 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   }
   const history=await planningPages<BudgetHistoryTransport>(client,"budget_history",{},["changed_at"],options);
   const budgets=history.map(h=>({context:metadata.get(h.budget_id)?.context,category:metadata.get(h.budget_id)?.category,effective_month:h.effective_month,previous_limit_minor:h.previous_limit_minor,limit_minor:h.limit_minor,changed_by:name(h.changed_by),changed_at:h.changed_at}));
-  const collections=planningMoney({transactions,settlements,goals,goal_entries,usage_requests,budgets});
+  const outings=outingData.map(o=>({outing_ref:outingRef.get(o.id)!,context:o.scope==="me"?"me":"us",name:o.name,outing_type:o.outing_type,starts_on:o.starts_on,ends_on:o.ends_on,budget_minor:o.budget_minor,status:o.status,created_at:o.created_at}));
+  const collections=planningMoney({transactions,settlements,goals,goal_entries,usage_requests,budgets,outings});
 
   const exportedAt = bogotaInstant(now);
   // F23 (propuesta aprobada por los fundadores, 11 nov 2026): el archivo trae movimientos, metas, aportes y presupuestos.
@@ -90,8 +100,13 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
     const body = JSON.stringify({ exported_at: exportedAt, currency: "COP", note: copy.export.fileNote, ...collections }, null, 2);
     return { body, filename, contentType: "application/json; charset=utf-8" };
   }
-  const records=Object.entries(collections).flatMap(([type,items])=>items.map(item=>({...item,record_type:type}) as Record<string,unknown>));
-  const columns=[...new Set([...COLUMNS,"record_type",...records.flatMap(r=>Object.keys(r))])];
+  // CSV: sin outing_ref; el movimiento dice el nombre de su plan en la columna final outing_name (vacía sin plan).
+  const outingName=(ref:number|null)=>ref===null?null:outings.find(o=>o.outing_ref===ref)?.name??null;
+  const records=Object.entries(collections).flatMap(([type,items])=>(items as Record<string,unknown>[]).map(item=>{
+    const {outing_ref:ref,...rest}=item as Record<string,unknown>&{outing_ref?:number|null};
+    return (type==="transactions"?{...rest,record_type:type,outing_name:outingName(ref??null)}:{...rest,record_type:type}) as Record<string,unknown>;
+  }));
+  const columns=[...new Set([...COLUMNS,"record_type","outing_name",...records.flatMap(r=>Object.keys(r))])];
   const lines=[columns.join(","),...records.map(row=>columns.map(column=>{const v=row[column];return csvCell(v==null?null:typeof v==="object"?JSON.stringify(v):String(v));}).join(","))];
   return { body: `\uFEFF${lines.join("\r\n")}\r\n`, filename, contentType: "text/csv; charset=utf-8" };
 }

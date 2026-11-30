@@ -96,8 +96,10 @@ select throws_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::
   'FR-012: un compartido en un plan privado se rechaza por llamada directa');
 select throws_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[]::uuid[])',current_setting('t.priv')::jsonb->>'id'),
   null,null,'de 1 a 200 ids');
+reset role;
 select is((select version from juntia_data.transactions where id=(current_setting('t.g1')::jsonb->>'id')::uuid),1,
   'etiquetar no sube la versión del gasto');
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
 select lives_ok(format('select public.set_expense_outing(gen_random_uuid()::text,%L::uuid,%L::uuid)',
   current_setting('t.s1')::jsonb->>'id',current_setting('t.shared')::jsonb->>'id'),'set_expense_outing pone el plan compartido');
 select lives_ok(format('select public.set_expense_outing(gen_random_uuid()::text,%L::uuid,null)',current_setting('t.g2')::jsonb->>'id'),
@@ -141,7 +143,7 @@ select throws_ok(format('select public.update_outing(gen_random_uuid()::text,%L:
 -- El dinero sigue editable (Q12 regla 5; Q22).
 select lives_ok(format('select public.update_shared_expense(gen_random_uuid()::text,%L::uuid,1,''20000000'',''transport'',''2026-12-05'',null,%L::uuid,''equal'',null,''{"11111111-1111-4111-8111-111111111111":"10000000","22222222-2222-4222-8222-222222222222":"10000000"}''::jsonb)',
   current_setting('t.s1')::jsonb->>'id','11111111-1111-4111-8111-111111111111'),'editar el importe de un gasto del plan cerrado funciona');
-select lives_ok(format('select public.void_shared_expense(gen_random_uuid()::text,%L::uuid,2,null)',current_setting('t.s1')::jsonb->>'id'),
+select lives_ok(format('select public.void_shared_expense(gen_random_uuid()::text,%L::uuid,2,''delete'')',current_setting('t.s1')::jsonb->>'id'),
   'anular un gasto del plan cerrado funciona');
 reset role;
 select ok(exists(select 1 from juntia_data.outing_transactions where transaction_id=(current_setting('t.s1')::jsonb->>'id')::uuid),

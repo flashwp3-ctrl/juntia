@@ -1,10 +1,9 @@
 // 006 · T019 · Cifras del plan, dominio puro y en bigint (FR-030–FR-033, FR-080; Q24; research R4, R5; F125-8).
 // Criterios literales: contracts/dataset.md D-1, sus variantes de presupuesto, D-2 y D-4, y los límites de research R4.
 // En rojo hasta T032. Importes en unidades menores (pesos × 100), como el resto del dominio.
-import { describe, expect, it } from "vitest";
 import { MAX_COP_PESOS } from "../money";
 import { computePlanFigures, invariants, type PlanExpenseInput } from "./figures";
-import { D1, D1_BUDGET_VARIANTS, D2, D4, PEOPLE } from "../../../tests/fixtures/outings/dataset";
+import { D1, D1_BUDGET_VARIANTS, D2, D4, PEOPLE } from "../golden/outings-2026";
 
 const SARA = PEOPLE.sara.id, TOMAS = PEOPLE.tomas.id;
 const MEMBERS = [{ userId: SARA, joinOrder: 1 }, { userId: TOMAS, joinOrder: 2 }];
@@ -104,8 +103,8 @@ describe("Límites de research R4: aritmética entera exacta", () => {
   });
   it("una asignación de 0 da 0", () => expect(one(400_000n, 400_000n, 100_000n).share[TOMAS]).toBe(0n));
   it("200 gastos de A máximo: la suma cabe y conserva las igualdades", () => {
-    const expenses = Array.from({ length: 200 }, () => one(max, max / 2n, 1n)).length;
-    const f = computePlanFigures({ budgetMinor: null, members: MEMBERS, categorySortOrder: SORT_ORDER, expenses: Array.from({ length: expenses }, () => ({
+    const expenses = 200;
+    const f = computePlanFigures({ budgetMinor: null, members: MEMBERS, categorySortOrder: SORT_ORDER, expenses: [...Array(expenses).keys()].map(() => ({
       amountMinor: m(max), categoryId: "other", payerUserId: SARA,
       allocations: [{ userId: SARA, amountMinor: m(max / 2n + 1n) }, { userId: TOMAS, amountMinor: m(max / 2n) }],
       goalUsage: [{ goalId: "g", goalName: "Meta", usedMinor: m(1n) }] })) });

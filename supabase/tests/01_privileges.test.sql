@@ -53,9 +53,9 @@ select is(has_table_privilege(r, 'juntia_data.' || t, 'SELECT'), r = 'authentica
 from unnest(array['anon','authenticated']) r cross join unnest(array['profiles','categories','signup_allowlist','transactions','audit_events','idempotency_records']) t;
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef), 0::bigint, '[V7] ningún definer en public');
 select is((select jsonb_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  '["accept_invitation","approve_usage_request","archive_goal","cancel_invitation","cancel_usage_request","complete_first_entry","complete_goal","contribute_to_goal","create_budget","create_expense_with_goal","create_goal","create_invitation","create_shared_expense","create_transaction","ensure_profile","preview_invitation","reclassify_to_shared","regenerate_invitation","register_settlement","reject_usage_request","remove_goal_usage","set_theme","undo_reclassify_to_shared","update_budget","update_display_name","update_goal","update_shared_expense","update_transaction","void_goal_entry","void_settlement","void_shared_expense","void_transaction","withdraw_from_goal","write_status"]'::jsonb, '[V7] lista exacta de entradas authenticated');
+  '["accept_invitation","approve_usage_request","archive_goal","cancel_invitation","cancel_usage_request","close_outing","complete_first_entry","complete_goal","contribute_to_goal","create_budget","create_expense_with_goal","create_expense_with_goal_in_outing","create_goal","create_invitation","create_outing","create_shared_expense","create_shared_expense_in_outing","create_transaction","create_transaction_in_outing","delete_outing","ensure_profile","outing_candidates","outing_delete_preview","outing_detail","preview_invitation","reclassify_to_shared","regenerate_invitation","register_settlement","reject_usage_request","remove_goal_usage","reopen_outing","set_expense_outing","set_theme","tag_expenses","undo_reclassify_to_shared","update_budget","update_display_name","update_goal","update_outing","update_shared_expense","update_transaction","void_goal_entry","void_settlement","void_shared_expense","void_transaction","withdraw_from_goal","write_status"]'::jsonb, '[V7] lista exacta de entradas authenticated (006: diez escrituras y tres lecturas de Planes)');
 select is((select jsonb_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='juntia_private' and has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  '["accept_invitation","approve_usage_request","archive_goal","cancel_invitation","cancel_usage_request","complete_first_entry","complete_goal","contribute_to_goal","create_budget","create_expense_with_goal","create_goal","create_invitation","create_shared_expense","create_transaction","ensure_profile","is_couple_member","is_group_member","is_invited_to","preview_invitation","reclassify_to_shared","regenerate_invitation","register_settlement","reject_usage_request","remove_goal_usage","set_theme","shares_couple_with","undo_reclassify_to_shared","update_budget","update_display_name","update_goal","update_shared_expense","update_transaction","void_goal_entry","void_settlement","void_shared_expense","void_transaction","withdraw_from_goal","write_status"]'::jsonb, '[V7] implementaciones y cuatro auxiliares accesibles por SQL');
+  '["accept_invitation","approve_usage_request","archive_goal","cancel_invitation","cancel_usage_request","close_outing","complete_first_entry","complete_goal","contribute_to_goal","create_budget","create_expense_with_goal","create_expense_with_goal_in_outing","create_goal","create_invitation","create_outing","create_shared_expense","create_shared_expense_in_outing","create_transaction","create_transaction_in_outing","delete_outing","ensure_profile","is_couple_member","is_group_member","is_invited_to","preview_invitation","reclassify_to_shared","regenerate_invitation","register_settlement","reject_usage_request","remove_goal_usage","reopen_outing","set_expense_outing","set_theme","shares_couple_with","tag_expenses","undo_reclassify_to_shared","update_budget","update_display_name","update_goal","update_outing","update_shared_expense","update_transaction","void_goal_entry","void_settlement","void_shared_expense","void_transaction","withdraw_from_goal","write_status"]'::jsonb, '[V7] implementaciones y cuatro auxiliares accesibles por SQL');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','juntia_private') and has_function_privilege('anon',p.oid,'EXECUTE')), 0::bigint, '[V7] anon sin funciones');
 select ok(not has_sequence_privilege(r,c.oid,p), '[V7] sin secuencias ' || r || '.' || c.relname || '.' || p)
 from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join unnest(array['anon','authenticated']) r cross join unnest(array['USAGE','SELECT','UPDATE']) p
@@ -107,7 +107,21 @@ where p.proowner=(select oid from pg_roles where rolname='postgres') and n.nspna
     'public.approve_usage_request(text,uuid,integer)'::regprocedure,
     'public.reject_usage_request(text,uuid,integer)'::regprocedure,
     'public.cancel_usage_request(text,uuid,integer)'::regprocedure,
-    'public.remove_goal_usage(text,uuid,integer)'::regprocedure
+    'public.remove_goal_usage(text,uuid,integer)'::regprocedure,
+    -- 006 Planes (contracts/db-api.md): escrituras y lecturas de la app.
+    'public.create_outing(text,text,text,text,text,text,text)'::regprocedure,
+    'public.update_outing(text,uuid,integer,text,text,text,text,text)'::regprocedure,
+    'public.close_outing(text,uuid,integer)'::regprocedure,
+    'public.reopen_outing(text,uuid,integer)'::regprocedure,
+    'public.delete_outing(text,uuid,integer)'::regprocedure,
+    'public.tag_expenses(text,uuid,uuid[])'::regprocedure,
+    'public.set_expense_outing(text,uuid,uuid)'::regprocedure,
+    'public.create_transaction_in_outing(text,text,text,text,text,text,uuid)'::regprocedure,
+    'public.create_shared_expense_in_outing(text,text,text,text,text,uuid,text,smallint[],jsonb,uuid)'::regprocedure,
+    'public.create_expense_with_goal_in_outing(text,text,text,text,text,text,uuid,text,smallint[],jsonb,uuid,text,text,uuid,text)'::regprocedure,
+    'public.outing_detail(uuid)'::regprocedure,
+    'public.outing_candidates(uuid)'::regprocedure,
+    'public.outing_delete_preview(uuid)'::regprocedure
   ]::oid[])
   and not exists(select 1 from pg_depend d where d.classid='pg_proc'::regclass and d.objid=p.oid and d.refclassid='pg_extension'::regclass and d.deptype='e')
   and (has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE')

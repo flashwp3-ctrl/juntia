@@ -16,6 +16,7 @@ import { copy } from "../../src/lib/copy/es";
 import { runnerEnv } from "./support/env";
 import { createTestUser } from "./support/users";
 import { appOrigin } from "../../scripts/app-port.mjs";
+import { expense, rpc, setupCoupleFixtures } from "./support/couple";
 
 vi.mock("server-only", () => ({}));
 const current = vi.hoisted(() => ({ client: null as unknown }));
@@ -72,13 +73,14 @@ it("JSON: la estructura del contrato, importes como texto y nada interno, anulad
   const text = await response.text();
   forbidden(text);
   const body = JSON.parse(text);
-  expect(Object.keys(body)).toEqual(["exported_at", "currency", "note", "transactions", "settlements", "goals", "goal_entries", "usage_requests", "budgets"]);
+  expect(Object.keys(body)).toEqual(["exported_at", "currency", "note", "transactions", "settlements", "goals", "goal_entries", "usage_requests", "budgets", "outings"]);
   expect(body.currency).toBe("COP");
   expect(body.note).toBe(copy.export.fileNote);
   expect(body.exported_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}-05:00$/);
   expect(body.transactions).toHaveLength(saraPrivateOctober2026.length + FORMULAS.length + CONTROLS.length + 1);
   for (const row of body.transactions) {
-    expect(Object.keys(row)).toEqual(["transaction_date", "type", "category", "category_name", "description", "amount_minor", "currency", "created_at", "updated_at", "context"]);
+    expect(Object.keys(row)).toEqual(["transaction_date", "type", "category", "category_name", "description", "amount_minor", "currency", "created_at", "updated_at", "context", "outing_ref"]);
+    expect(row.outing_ref).toBeNull();
     expect(typeof row.amount_minor).toBe("string");
     expect(row.amount_minor).toMatch(/^[0-9]+$/);
   }
@@ -98,7 +100,7 @@ it("CSV: RFC 4180 con BOM, las mismas columnas, fórmulas neutralizadas y nada i
   expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
   const text = (await response.text()).replace(/^﻿/, "");
   forbidden(text);
-  expect(text.split("\r\n")[0]).toBe("transaction_date,type,category,category_name,description,amount_minor,currency,created_at,updated_at,context,record_type");
+  expect(text.split("\r\n")[0]).toBe("transaction_date,type,category,category_name,description,amount_minor,currency,created_at,updated_at,context,record_type,outing_name");
   expect(text).toContain('2026-10-03,expense,transport,Transporte,Taxi a la oficina,4500000,COP,');
   for (const formula of FORMULAS) expect(text).toContain(`,'${formula},`);
   for (const [, encoded] of CONTROLS) expect(text).toContain(encoded);
@@ -190,4 +192,68 @@ it("F44-2: por cursor, con escrituras entre páginas, sin duplicados ni saltos d
   expect(new Set(descriptions).size).toBe(descriptions.length);
   for (const day of [2, 3, 4, 5, 6]) expect(descriptions.filter((text) => text === `día ${day}`), `día ${day}`).toHaveLength(1);
   expect(descriptions).toContain("insertada antes del cursor");
+});
+
+// 006 · T018 · Planes en la exportación (research R14; ADR-015 «Consecuencias»). Criterio literal (tasks.md, T018, con la
+// opción (b) de los fundadores del 30 nov 2026): «en JSON, la colección `outings` (sin portada) y `outing_ref` por
+// movimiento, propio del archivo; en CSV, la columna final `outing_name`; un gasto privado ajeno no se exporta, ni su
+// etiqueta». R14: «cada movimiento exportado lleva un `outing_ref` propio del archivo (1, 2, …) que lo une con la
+// colección `outings` del mismo archivo, sin exponer ningún id de la base. El CSV usa `outing_name`». En rojo hasta T040.
+const couples = setupCoupleFixtures();
+const createOuting = async (client: unknown, scope: "me" | "couple", name: string) =>
+  (await rpc(client as Parameters<typeof rpc>[0], "create_outing", { p_idempotency_key: randomUUID(), p_scope: scope, p_name: name,
+    p_starts_on: "2026-12-04", p_ends_on: "2026-12-08", p_budget: null, p_outing_type: "trip" })) as { id: string };
+const tag = (client: unknown, outingId: string, ids: string[]) =>
+  rpc(client as Parameters<typeof rpc>[0], "tag_expenses", { p_idempotency_key: randomUUID(), p_outing_id: outingId, p_transaction_ids: ids });
+
+it("006: outings con outing_ref propio del archivo, outing_name en CSV, sin ids y sin el privado ajeno ni su etiqueta", async () => {
+  const p = await couples.couple();
+  const cartagena = await createOuting(p.sara.client, "couple", "Cartagena");
+  const pueblo = await createOuting(p.sara.client, "me", "Ir al pueblo");
+  const shared = (await rpc(p.sara.client, "create_shared_expense", expense(p, { p_description: "Cena compartida" }))) as { id: string };
+  const loose = (await rpc(p.sara.client, "create_shared_expense", expense(p, { p_description: "Compartido sin plan" }))) as { id: string };
+  const own = await createTransaction(p.sara.client, { idempotencyKey: randomUUID(), type: "expense", amount: moneyFromPesos(500n), categoryId: "market",
+    transactionDate: "2026-12-05", description: "Privado de Sara en su plan" });
+  const foreign = await createTransaction(p.tomas.client, { idempotencyKey: randomUUID(), type: "expense", amount: moneyFromPesos(700n), categoryId: "restaurants",
+    transactionDate: "2026-12-05", description: "Privado de Tomás en Cartagena" });
+  await tag(p.sara.client, cartagena.id, [shared.id]);
+  await tag(p.sara.client, pueblo.id, [own.id]);
+  await tag(p.tomas.client, cartagena.id, [foreign.id]);
+  const ids = [cartagena.id, pueblo.id, shared.id, loose.id, own.id, foreign.id, p.sara.id, p.tomas.id, p.groupId];
+
+  const json = await (await call(p.sara.client, "json")).text();
+  for (const id of ids) expect(json).not.toContain(id);
+  expect(json).not.toMatch(/"id"|outing_id|tagged_by|"cover"|Privado de Tomás/);
+  const body = JSON.parse(json);
+  expect(body.outings).toHaveLength(2);
+  for (const o of body.outings) {
+    expect(Object.keys(o)).toEqual(["outing_ref", "context", "name", "outing_type", "starts_on", "ends_on", "budget_minor", "status", "created_at"]);
+  }
+  expect(body.outings.map((o: { outing_ref: number }) => o.outing_ref)).toEqual([1, 2]);
+  const refOf = (name: string) => body.outings.find((o: { name: string }) => o.name === name)?.outing_ref;
+  expect(body.outings.find((o: { name: string }) => o.name === "Cartagena")).toMatchObject({ context: "us", status: "active" });
+  expect(body.outings.find((o: { name: string }) => o.name === "Ir al pueblo")).toMatchObject({ context: "me" });
+  const row = (description: string) => body.transactions.find((r: { description: string }) => r.description === description);
+  expect(row("Cena compartida").outing_ref).toBe(refOf("Cartagena"));
+  expect(row("Privado de Sara en su plan").outing_ref).toBe(refOf("Ir al pueblo"));
+  expect(row("Compartido sin plan").outing_ref).toBeNull();
+  for (const r of body.transactions) expect(Object.keys(r)).toContain("outing_ref");
+
+  const csv = (await (await call(p.sara.client, "csv")).text()).replace(/^﻿/, "");
+  for (const id of ids) expect(csv).not.toContain(id);
+  expect(csv).not.toMatch(/outing_ref|outing_id|tagged_by|Privado de Tomás/);
+  const [header, ...lines] = csv.trimEnd().split("\r\n");
+  const columns = header.split(",");
+  expect(columns.slice(0, 12)).toEqual(["transaction_date", "type", "category", "category_name", "description", "amount_minor", "currency", "created_at",
+    "updated_at", "context", "record_type", "outing_name"]);
+  const cell = (description: string) => lines.find((l) => l.includes(`,${description},`))?.split(",")[11];
+  expect(cell("Cena compartida")).toBe("Cartagena");
+  expect(cell("Privado de Sara en su plan")).toBe("Ir al pueblo");
+  expect(cell("Compartido sin plan")).toBe("");
+
+  // Tomás ve el compartido con su etiqueta y su propio privado con la suya; nunca el plan privado de Sara ni su gasto.
+  const his = JSON.parse(await (await call(p.tomas.client, "json")).text());
+  expect(his.outings.map((o: { name: string }) => o.name)).toEqual(["Cartagena"]);
+  expect(his.transactions.find((r: { description: string }) => r.description === "Privado de Tomás en Cartagena").outing_ref).toBe(1);
+  expect(JSON.stringify(his)).not.toMatch(/Ir al pueblo|Privado de Sara/);
 });

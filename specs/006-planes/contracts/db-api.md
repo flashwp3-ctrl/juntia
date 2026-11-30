@@ -136,6 +136,12 @@ Las reglas de cada caso están en research R7.
 | `outing_candidates(p_outing_id)` | función `stable`, `security invoker` | filas de gasto, con `in_dates` | compatibles con el plan, activos y **sin plan**; primero los de las fechas. Un gasto que ya está en otro plan se cambia desde Editar gasto (decisión del plan: «Añadir gastos» nunca saca un gasto de otro plan sin decirlo) |
 | `outing_delete_preview(p_outing_id)` | función `stable`, `security invoker` | `{ visible_count }` | gastos activos del plan que **quien elimina** ve, incluidos sus privados; se lee de las tablas, nunca de `audit_events` (FR-005) |
 
+**Precisión del PR A (implementación, sin cambio de alcance).** Las tres funciones de lectura tienen cuerpo SQL
+estándar, resuelto al crearse como las vistas, porque `authenticated` no tiene `USAGE` en `juntia_data` ([V7] de
+`01_privileges.test.sql`). Por eso no lanzan errores: con un plan que quien lee no ve, `outing_detail` y
+`outing_delete_preview` devuelven `null` y `outing_candidates` no da filas, exactamente igual que con un plan
+inexistente (regla 4). El adaptador (`src/lib/db/outings.ts`) convierte ese `null` en `outingNotFound`.
+
 **Prueba de que las cifras compartidas no dependen de quién lee** (ADR-015 V6;
 US-3, escenario 5): `outings_list.total_minor` y todas las cifras de
 `outing_detail` salvo `own_private_*` son idénticas leídas por Sara y por Tomás,
