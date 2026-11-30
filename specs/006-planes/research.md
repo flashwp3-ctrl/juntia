@@ -43,8 +43,8 @@ pendiente** (maestro §15.9).
      triggers de compatibilidad y de bloqueo, ampliación de las restricciones de
      `audit_events` (`entity_type`, `action`) y de `idempotency_records.action`,
      columna `audit_events.visible_to_user_id`, vistas y funciones.
-  2. **PR A** `…_outings_move_to_pair.sql`: el rol `juntia_outing_relay` y la
-     función `relay_outing_tag` (R6), y el `create or replace` de
+  2. **PR A** `…_outings_move_to_pair.sql`: el rol `juntia_outing_relay`, que pasa a ser
+     dueño de las dos funciones de Mover a Pareja (R6), y el `create or replace` de
      `reclassify_to_shared` y `undo_reclassify_to_shared` con el paso de la
      etiqueta (R7). Va aparte para que el diff de dos funciones de P0 en
      producción se revise solo.
@@ -135,80 +135,61 @@ pendiente** (maestro §15.9).
     `status = 'active'` **después** de bloquear el plan (`for update`).
   - Un trigger `before insert or delete` de `outing_transactions` rechaza cualquier
     fila cuyo plan esté cerrado: es la defensa en la base de datos de FR-043.
-  - **La excepción de Mover a Pareja** (ADR-015 §5; F125-3). Solo la ejecuta una
-    operación interna dedicada, y solo para un sucesor escrito por esta misma transacción.
-    - **Quién.** Una función interna, `juntia_private.relay_outing_tag(p_from,
-      p_to)`, `security definer` y propiedad de un rol nuevo **sin login**,
-      `juntia_outing_relay`. Ese rol tiene un solo privilegio de escritura:
-      `insert` en `outing_transactions`, más la lectura que necesitan las
-      comprobaciones. Solo `juntia_writer` puede ejecutarla, porque es el dueño de
-      `reclassify_to_shared` y `undo_reclassify_to_shared`, que la llaman. Ni
-      `authenticated` ni `anon` tienen `execute`, ni hay envoltorio en `public`.
-    - **Cómo lo sabe el trigger.** El trigger de bloqueo admite una inserción en
-      un plan cerrado **solo** si `current_user = 'juntia_outing_relay'`. Dentro de
-      una función `security definer`, `current_user` es el dueño de la función, y
-      para hacerse pasar por ese rol hace falta ser miembro de él, que no lo es
-      nadie. No hay variable de sesión, y `juntia_writer` insertando directamente en
-      un plan cerrado sigue rechazado.
-    - **Qué comprueba la función de relevo**, después de bloquear los dos gastos y
-      el plan (R9), y rechazando con `outingRelayDenied` si falta cualquiera:
-      1. **Relación recíproca válida:**
-         - Mover a Pareja: `from.moved_to_transaction_id = to.id`,
-           `to.moved_from_transaction_id = from.id`, `from.status = 'voided'` y
-           `from` privado;
-         - Deshacer (F125-5): `from` es el **privado original**, no el compartido.
-           La cadena completa tiene que cuadrar: `to.restored_from_transaction_id =
-           S.id`, `S.moved_from_transaction_id = from.id`,
-           `from.moved_to_transaction_id = S.id`, y `from` y `S` anulados. La
-           etiqueta que tenga `S` no se consulta.
-      2. **Mismo plan compartido:** `from` lleva una etiqueta de un plan con
-         `group_id` no nulo, y es ese plan el que recibe `to`. Un plan privado
-         nunca pasa por aquí: en Mover a Pareja se rechaza antes (Q23) y en el
-         Deshacer de D2 el plan está activo y no necesita relevo.
-      3. **Sucesor activo y escrito por esta misma transacción** (F125-3, ronda
-         3). `to.status = 'active'`, y la **procedencia** se comprueba con el estado
-         de la transacción que escribió la fila, no con su hora. El instante ya no
-         sirve de garantía: otra transacción puede crear y confirmar un sucesor
-         después de que empiece la nuestra, con un `created_at` posterior.
-         - **La comprobación:** `pg_xact_status(xmin de la fila de to, como
-           xid8) = 'in progress'`.
-         - **Por qué es fiable:** por MVCC, Postgres nunca deja ver una fila que
-           insertó otra transacción todavía en curso. Si la fila de `to` es visible
-           y la transacción que la escribió está «en curso», esa transacción solo
-           puede ser **la nuestra** o una de sus subtransacciones. `pg_xact_status`
-           cuenta como en curso las subtransacciones de la actual, también las ya
-           liberadas, así que la comprobación funciona dentro de un `savepoint` o de
-           un bloque `exception`, que es lo que rompía el `xmin` comparado con
-           `pg_current_xact_id()`.
-         - **Lo que rechaza:** una fila de una transacción ya confirmada, sea una
-           cadena histórica o una cadena concurrente confirmada después de empezar
-           la nuestra, da `committed`.
-         - **Conversión de `xmin` a `xid8`:** `xmin` es de 32 bits; se le añade la
-           época de `pg_current_xact_id()`. Como la fila es de esta transacción, su
-           `xmin` es de la época actual o, como mucho, de la anterior justo en el
-           salto. La función resuelve los dos casos y cuenta con una prueba.
-         - **Además, el llamador:** `reclassify_to_shared` y
-           `undo_reclassify_to_shared` pasan a `relay_outing_tag` el id que acaban de
-           obtener con `insert … returning` en esa misma llamada, nunca uno recibido
-           del cliente. Esto acota el camino normal; la garantía la da la
-           comprobación de procedencia.
-         - **Límite declarado:** quien ya tenga `juntia_writer` y escriba a mano un
-           sucesor en su propia transacción pasa esta condición. Pero eso equivale a
-           hacer Mover a Pareja a mano, con privilegios que ninguna sesión de la app
-           tiene (ADR-013). Ese rol no es una frontera frente a sí mismo.
-      4. **Sucesor sin etiqueta:** la clave primaria `transaction_id` lo garantiza.
-      5. **Compatibilidad de contexto:** el trigger de compatibilidad corre igual
-         sobre la fila (el sucesor compartido es de la misma pareja; el privado
-         restaurado es de una integrante activa).
+  - **La excepción de Mover a Pareja** (ADR-015 §5; F125-3, rehecha en la ronda
+    4). La frontera es de **permisos ligados al camino autorizado**, no de
+    marcas de tiempo ni de XID.
+    - **Quién puede insertar en un plan cerrado.** Solo el código de
+      `reclassify_to_shared` y de `undo_reclassify_to_shared`. Las dos pasan a ser
+      **propiedad de un rol nuevo**, `juntia_outing_relay`, que es `nologin`, no
+      tiene miembros y no es dueño de ninguna otra función.
+    - **Qué privilegios tiene ese rol.** Recibe `grant juntia_writer to
+      juntia_outing_relay`, así que hereda exactamente los privilegios y las
+      políticas RLS (`to juntia_writer`) que esas dos funciones usan hoy siendo de
+      `juntia_writer`. **No se amplía ningún privilegio:**
+      - el rol nuevo tiene lo mismo que `juntia_writer`, ni más ni menos;
+      - `juntia_writer` **no** es miembro de `juntia_outing_relay`, así que no
+        puede hacer `set role` a él;
+      - nadie más lo es;
+      - `authenticated` conserva el mismo `execute` que hoy sobre las dos
+        funciones, que no cambian de firma.
+    - **Cómo lo reconoce el trigger.** El trigger de bloqueo admite una inserción
+      en un plan cerrado **solo** si `current_user = 'juntia_outing_relay'`.
+      Dentro de una función `security definer`, `current_user` es su dueño, y un
+      trigger `security invoker` hereda ese `current_user`. Así que la excepción
+      solo se da dentro de esas dos funciones. Desde `juntia_writer`, desde
+      `authenticated` o desde cualquier otra función, `current_user` es otro y la
+      inserción se rechaza.
+    - **Sin función de relevo invocable.** Desaparece `relay_outing_tag`. El paso
+      de etiqueta va escrito **dentro** de las dos funciones y usa el id que
+      devolvió su propio `insert … returning`, en una variable local, nunca uno
+      recibido como parámetro. No hay ninguna superficie que acepte «el sucesor» de
+      fuera.
+    - **Qué más comprueba el trigger**, como defensa estructural, con
+      `outingRelayDenied` si falta algo:
+      - la relación recíproca: en Mover a Pareja, `from.moved_to_transaction_id =
+        to.id` y `to.moved_from_transaction_id = from.id`; en Deshacer, la cadena
+        restaurado → compartido → privado original de F125-5;
+      - el mismo plan compartido que lleva el privado original;
+      - el sucesor `active`;
+      - la compatibilidad de contexto.
+
+      **No compara ni marcas de tiempo ni XID:** la procedencia la da el permiso.
+    - **Por qué basta.** La única forma de que `current_user` sea
+      `juntia_outing_relay` es ejecutar una de esas dos funciones, y las dos solo
+      etiquetan el gasto que acaban de crear. Una cadena histórica o concurrente no
+      puede llegar al trigger por ese camino, porque las dos funciones no reciben
+      un sucesor. El `update` de una fila antigua dentro de la transacción tampoco
+      le sirve a nadie: no hay ningún camino con ese `current_user` que inserte una
+      etiqueta para una fila que no se acaba de insertar.
+    - **Límite declarado:** quien pueda crear o cambiar funciones propiedad de
+      `juntia_outing_relay` (el dueño del esquema, en una migración) puede saltarse
+      esto. Es el mismo límite que tiene hoy cualquier función de
+      `juntia_private`, y se controla con la revisión de las migraciones.
     - **Sin `update`.** Nadie tiene privilegio de `update` sobre
       `outing_transactions`, y un trigger `before update` lo rechaza también para
       el dueño de la tabla. Cambiar de plan es borrar e insertar.
-    - El rol nuevo **reduce** privilegios, no los amplía: tiene menos que
-      `juntia_writer` y ninguna sesión puede asumirlo. Encaja en ADR-013 §2
-      (escritura solo por funciones `security definer`). Es una **decisión del
-      plan** que el revisor puede objetar.
-    - Además, la función pública de etiquetar comprueba el estado antes de insertar
-      y nunca llega al trigger con un plan cerrado.
+    - Además, las funciones públicas de etiquetar comprueban el estado antes de
+      insertar y nunca llegan al trigger con un plan cerrado.
 - **Por qué la inserción y no el borrado.** Se elige la alternativa que ADR-015 §5
   ofrece al plan: **conservar** la etiqueta del gasto anulado y **añadir** la del
   nuevo. Es coherente con Q22 (un gasto anulado conserva su etiqueta para la
@@ -217,35 +198,44 @@ pendiente** (maestro §15.9).
 - **`[V]` ADR-015 V3** comprueba lo construido, en pgTAP: los cuatro casos de
   bloqueo, la edición del importe y la anulación que siguen funcionando, y el
   rechazo de eliminar un plan cerrado. Para la excepción (F125-3):
-  - como `authenticated` y como `juntia_writer`, un `insert` directo en un plan
-    cerrado se rechaza;
-  - `juntia_writer` llamando a `relay_outing_tag` con una **cadena histórica** (un
-    sucesor creado en una transacción anterior y sin etiqueta) se rechaza;
-  - **cadena concurrente** (ronda 3): la sesión 1 abre su transacción; la sesión 2
-    crea y confirma una cadena válida (privado anulado → sucesor) **después**; la
-    sesión 1 llama al relevo con esa cadena y se rechaza, aunque el `created_at`
-    del sucesor sea posterior al inicio de la sesión 1. Es una prueba de
-    integración con dos clientes, porque pgTAP corre en una sola sesión;
-  - Mover a Pareja y Deshacer llamados **dentro de un `savepoint`** (como hace
-    `lives_ok` de pgTAP) siguen funcionando;
-  - la conversión de `xmin` a `xid8`, probada con valores a ambos lados de un salto
-    de época (prueba de dominio de la función SQL pura);
-  - con una relación no recíproca, con un sucesor anulado, con otro plan o con un
-    plan privado, también;
-  - `authenticated` no puede ejecutar la función;
-  - un `update` de una etiqueta falla siempre, también como dueño de la tabla.
+  - **los permisos reales del rol:**
+    - `juntia_outing_relay` es `nologin` y no tiene miembros;
+    - `juntia_writer` y `authenticated` no son miembros de él, y `set role
+      juntia_outing_relay` falla para los dos;
+    - sus únicas funciones son las dos de Mover a Pareja
+      (`pg_proc.proowner`);
+    - sus privilegios efectivos son los de `juntia_writer`, ni más ni menos
+      (`has_table_privilege` y `has_function_privilege` comparados tabla por
+      tabla);
+  - un `insert` directo en un plan cerrado se rechaza como `authenticated`, como
+    `juntia_writer` y desde cualquier otra función de `juntia_private`;
+  - **cadenas que no vienen del camino autorizado:** una cadena histórica y una
+    cadena con `update` de un sucesor antiguo dentro de la misma transacción no
+    pueden recibir una etiqueta de un plan cerrado por ningún camino. La prueba lo
+    intenta como `juntia_writer`, con `insert` directo, y se rechaza;
+  - **cadena concurrente**, en integración con dos clientes: la sesión 2 crea y
+    confirma una cadena válida después de que empiece la sesión 1, y la sesión 1
+    no tiene ninguna forma de etiquetarla en un plan cerrado;
+  - Mover a Pareja y Deshacer **dentro de un `savepoint`**, activo, liberado o
+    abortado (como hace `lives_ok` de pgTAP), siguen funcionando o se revierten
+    enteros;
+  - los bloqueos de R9 se conservan con el nuevo dueño: una prueba de concurrencia
+    de Mover a Pareja frente a cerrar el plan;
+  - el `update` de una etiqueta falla siempre, también como dueño de la tabla.
 - **Descartado.**
   - Una variable de sesión `set_config('juntia.…')` como llave: un llamador con
     SQL podría fijarla.
-  - Comparar el `xmin` de la fila con `pg_current_xact_id()`: falla dentro de una
-    subtransacción. `pg_xact_status` no tiene ese problema.
   - `created_at >= transaction_timestamp()` (ronda 2): no prueba la procedencia,
     porque una transacción concurrente puede crear el sucesor después del inicio de
-    la nuestra (F125-3, ronda 3).
+    la nuestra.
+  - `xmin` con `pg_xact_status` (ronda 3): acredita que la transacción escribió
+    **una versión** de la fila, no que creara el sucesor (un `update` de un
+    sucesor antiguo lo satisface). Además, puede dar `NULL` o contar como
+    pendientes las transacciones preparadas.
+  - Una función de relevo invocable por `juntia_writer` (rondas 2 y 3):
+    `juntia_writer` podía llamarla con cualquier cadena.
   - Una tabla de «tickets» escrita por Mover a Pareja: `juntia_writer` podría
-    escribirla a mano, igual que la fila del sucesor.
-  - Solo la condición estructural, sin rol dedicado: `juntia_writer` podría
-    satisfacerla a mano.
+    escribirla a mano.
   - Borrar y reinsertar: necesita la excepción también en el borrado.
 
 ## R7 · Mover a Pareja y su Deshacer
@@ -254,7 +244,8 @@ pendiente** (maestro §15.9).
   redefinen (`create or replace`) añadiendo, dentro de su transacción, un paso de
   etiqueta. Va al final, cuando ya existen el gasto anulado y su sucesor con el
   enlace (`moved_to_transaction_id` o `restored_from_transaction_id`). Con un plan
-  compartido, activo o cerrado, el paso lo hace siempre `relay_outing_tag` (R6).
+  compartido, activo o cerrado, lo hace el propio código de la función, con el id de
+  su `insert … returning`, y el trigger lo admite por su dueño (R6).
   Con el plan privado del Deshacer de D2, que está activo, lo hace la función
   interna normal de etiquetar:
 
@@ -267,7 +258,7 @@ pendiente** (maestro §15.9).
   | Plan original del gasto privado | Mover a Pareja | Deshacer |
   | --- | --- | --- |
   | Sin plan | nada | **sin plan**, aunque el compartido haya recibido un plan durante la ventana |
-  | Compartido de esa pareja, activo o cerrado | el gasto compartido nuevo recibe el mismo `outing_id` | el privado restaurado recupera **ese** `outing_id` con `relay_outing_tag` (R6), también si el plan está cerrado (Q6, Q23). Si el plan se eliminó, la cascada borró la etiqueta original y el gasto se restaura sin plan |
+  | Compartido de esa pareja, activo o cerrado | el gasto compartido nuevo recibe el mismo `outing_id` | el privado restaurado recupera **ese** `outing_id`, con el paso interno de la función (R6), también si el plan está cerrado (Q6, Q23). Si el plan se eliminó, la cascada borró la etiqueta original y el gasto se restaura sin plan |
   | Privado, activo | el gasto nuevo queda sin plan; la confirmación lo dice. El privado anulado conserva su etiqueta (R6) | **D2 (a):** si el plan sigue **elegible** (existe, activo y del mismo usuario), el restaurado recibe su etiqueta con la función interna normal; si se cerró o se eliminó, se restaura sin plan |
   | Privado, cerrado | se rechaza **antes de anular nada**, con el error nuevo `outingClosed` | no aplica: la operación nunca se hizo |
 
@@ -288,7 +279,10 @@ pendiente** (maestro §15.9).
     cerrado; el gasto volvió sin plan».
   - Un plan eliminado y la ausencia de plan dan los dos `null`. La interfaz no
     tiene nada que nombrar, porque el plan ya no existe, y en lo financiero los dos
-    casos son iguales: el gasto vuelve sin plan.
+    casos son iguales. Aun así, FR-015 pide un aviso cuando el plan dejó de ser
+    elegible, también si se eliminó: la interfaz muestra siempre un aviso
+    verdadero, «Gasto restaurado en Yo, sin plan», que vale para los dos casos
+    (`contracts/ui.md`; ronda 4).
   - **Descartado:** conservar el id del plan eliminado (una «lápida») para
     distinguirlo. Guarda un dato que la interfaz no puede usar y que sobrevive al
     borrado del plan, contra la idea de que eliminar un plan lo quita entero.
@@ -722,58 +716,126 @@ pendiente** (maestro §15.9).
 
 - **PR A.** `12_restore_schema.test.sql` y el inventario de restauración incluyen
   las tablas nuevas.
-- **Borrado administrativo de cuentas (F125-17).** El procedimiento de la 005
-  (`scripts/account-deletion/delete-account.sql`, lanzado por `run.mjs`) corre como
-  **dueño de las tablas**, sin sesión de usuario: `auth.uid()` es nulo. Ya bloquea
-  todas las tablas en un orden fijo, suspende por nombre los triggers de solo
-  inserción, borra en orden de dependencias y comprueba al final con `scope.sql`
-  que no queda nada.
-  - **Este PR no cambia el script.** El PR A lo amplía así:
-    1. **Bloqueo:** `outings` y `outing_transactions` se añaden a la lista de
-       `lock table` (y `cover_photos` con el PR C).
-    2. **Alcance (`scope.sql`):** `del_outings` son los planes privados de las
-       personas del alcance y, si se borra la pareja, los compartidos.
-       `del_outing_tags` son las etiquetas de esos planes y las de los gastos de
-       `del_transactions`. Los recuentos previos y finales (`del_counts` y el cierre)
-       incluyen las dos tablas y los eventos de auditoría de abajo.
-    3. **Triggers:** se suspenden por nombre, como los de solo inserción, el de
-       auditoría de la cascada (`outing_tags_cascade_audit`) y el de bloqueo del
-       plan cerrado (`outing_tags_closed_guard`). Así borrar planes cerrados y sus
-       etiquetas no se rechaza, y no se escribe ningún evento con actor nulo. El
-       trigger de auditoría, además, **falla** si alguna vez se dispara sin usuario
-       (`data-model.md` §2).
-    4. **Borrado**, antes de los gastos y en este orden: `outing_transactions` de
-       `del_outing_tags`, después `outings` de `del_outings`, porque las etiquetas
-       apuntan a los dos. Con el PR C, `cover_photos` del alcance. Los objetos de
-       Storage los borra el modo `account` de `covers-reconcile`.
-    5. **Auditoría:** el `delete` de `audit_events` pasa de `actor_user_id in
-       del_users` a `actor_user_id in del_users **or** visible_to_user_id in
-       del_users`. Así se borran también los eventos clasificados para la persona
-       borrada, aunque los haya causado otra.
-    6. **Cierre:** `scope.sql` ya detiene el procedimiento si un actor externo tiene
-       auditoría sobre una entidad del alcance (F87-1). Se añade la misma parada si
-       queda un evento con `visible_to_user_id` del alcance y un actor de fuera.
-       Hoy no puede pasar: la pareja se borra entera (D2 de la 005) y no hay salida
-       de la pareja (ADR-003, sin implementar). Si alguna vez pasa, el
-       procedimiento se para en lugar de dejar datos clasificados de una cuenta
-       borrada.
-    7. **Reactivación:** los triggers suspendidos se reactivan en el mismo paso 5
-       del script, y las claves diferidas se comprueban dentro de la transacción,
-       como hoy.
+- **Borrado administrativo de cuentas (F125-17 y F125-19).** El procedimiento de la
+  005 corre como **dueño de las tablas**, sin sesión de usuario, así que
+  `auth.uid()` es nulo. Lo lanza `run.mjs` y tiene estas piezas:
+  - `closure.sql`: la comprobación previa, de solo lectura, antes de la fase 0;
+  - `delete-account.sql`: la fase 1, en una transacción;
+  - `scope.sql`: el alcance y su cierre, que incluyen los dos anteriores. Crea
+    `del_users`, las tablas `del_*`, `del_entities`, el bloque de cierre
+    `$closure$`, `del_counts` y `del_ids` (F87-10);
+  - en `run.mjs`, `ids_at_plan`, que guarda la **huella del alcance** por tabla
+    para conciliar una fase 1 interrumpida.
+
+  **Este PR no cambia ningún script.** El PR A los amplía así, conservando F87-1
+  (nunca se borra la auditoría de un actor externo) y F87-10 (los identificadores
+  del alcance, no solo sus recuentos):
+
+  1. **Bloqueo** (`delete-account.sql`, paso 0): `outings` y
+     `outing_transactions` entran en la lista de `lock table`, y `cover_photos` con
+     el PR C si llega a hacerse. El orden es el de las dependencias, como hoy.
+  2. **Alcance** (`scope.sql`), tres tablas temporales nuevas:
+     - `del_outings`: los planes con `owner_user_id`, `created_by` o `updated_by`
+       en `del_users`, o con `group_id` en `del_groups`;
+     - `del_outing_tags`: las etiquetas cuyo `outing_id` está en `del_outings`, o
+       cuyo `transaction_id` está en `del_transactions`, o con `tagged_by` o
+       `private_owner_user_id` en `del_users`. La clave es `transaction_id`;
+     - `del_audit_classified`: los eventos con `visible_to_user_id` en `del_users`.
+  3. **`del_entities`** suma `del_outings` y `del_outing_tags` (los eventos
+     `outing_tag` usan el `transaction_id` de la etiqueta como `entity_id`), y con
+     el PR C, las portadas. Así la regla F87-1 cubre también la auditoría de Planes.
+  4. **Cierre, en el bloque `$closure$`, que ya corre antes de cualquier
+     `delete`** (en `closure.sql` y al principio de `delete-account.sql`). Se
+     añaden estas comprobaciones, todas con la forma de las existentes («tabla id»,
+     sin datos):
+     - **de fuera hacia dentro:**
+       - una etiqueta fuera de `del_outing_tags` que apunta a un plan de
+         `del_outings` o a un gasto de `del_transactions`;
+       - un plan fuera de `del_outings` con etiquetas de `del_outing_tags`;
+       - con el PR C, un plan o una meta de fuera que enlaza una portada del
+         alcance;
+     - **de dentro hacia fuera:**
+       - un plan de `del_outings` con `group_id` fuera de `del_groups`;
+       - una etiqueta de `del_outing_tags` cuyo gasto o cuyo plan no se borra;
+     - **F87-1 ampliada, la parada por actor externo:** un evento con
+       `actor_user_id` fuera de `del_users` y `entity_id` en `del_entities`, como
+       hoy, **o** con `visible_to_user_id` en `del_users`.
+
+     La parada ocurre **antes de los `delete`**, en el mismo bloque que ya detiene
+     F87-1, y nunca después de borrar el evento que la detecta. Hoy no puede darse:
+     la pareja se borra entera (D2 de la 005) y no hay salida de la pareja (ADR-003,
+     sin implementar). Si alguna vez se da, el procedimiento se para y el gestor lo
+     concilia a mano.
+  5. **Huella e identificadores (F87-10):** `del_ids` gana `outings` (ids),
+     `outing_transactions` (`transaction_id:outing_id`) y, en `audit_events`, la
+     unión de `actor_user_id in del_users` y `del_audit_classified`. `del_counts` y
+     el recuento final se amplían igual. `ids_at_plan` de `run.mjs` las guarda
+     solas, porque copia `del_ids` completo, y la conciliación de una fase 1
+     interrumpida las compara como al resto.
+  6. **Triggers** (`delete-account.sql`, paso 2): se suspenden por nombre, como los
+     de solo inserción, `outing_tags_cascade_audit` (auditoría de la cascada) y
+     `outing_tags_closed_guard` (bloqueo del plan cerrado). Así borrar planes
+     cerrados y sus etiquetas no se rechaza y no se escribe ningún evento sin actor.
+     El trigger de auditoría, además, **falla** si alguna vez se dispara sin usuario
+     (`data-model.md` §2). Se reactivan en el paso 5.
+  7. **Borrado** (paso 4), antes de `transaction_allocations` y `transactions`:
+     primero `outing_transactions` de `del_outing_tags`, después `outings` de
+     `del_outings` y, con el PR C, `cover_photos` del alcance. Los objetos de
+     Storage los borra el modo `account` de `covers-reconcile`. El `delete` de
+     `audit_events` pasa a `actor_user_id in del_users or id in (select id from
+     del_audit_classified)`.
+  8. **Restos** (paso 7, `$leftovers$`): ninguna fila de `outings`,
+     `outing_transactions` ni `audit_events` nombra a las personas, mirando
+     también `visible_to_user_id`, `tagged_by` y `private_owner_user_id`.
+  9. **Una sola transacción, como hoy:** cualquier error revierte todo, incluidos los
+     triggers suspendidos.
+
   - **El contrato** `specs/005-gate-mvp-1/contracts/account-deletion.md` se
-    actualiza en el PR A con estos pasos. El de Storage va en el PR C (ADR-014 §5).
-    Los dos se mergean después de 005-T109.
-  - **Prueba** (`tests/integration/account-deletion.test.ts`, el ensayo de
-    borrado): una pareja con un plan compartido **cerrado** y uno activo, gastos
-    compartidos y un privado de Sara en el compartido, un plan privado de cada uno,
-    y un plan eliminado antes por Tomás, que dejó un evento con actor Tomás y
-    `visible_to_user_id` = Sara. Después del borrado:
-    - quedan cero filas del alcance en `outings`, `outing_transactions` y
-      `audit_events`, buscando tanto por `actor_user_id` como por
-      `visible_to_user_id`;
-    - el procedimiento no escribió ningún evento nuevo con actor nulo;
-    - los triggers suspendidos vuelven a estar activos;
-    - y, como hoy, otra pareja fuera del alcance queda intacta.
+    actualiza en el PR A con estos pasos; el de Storage, en el PR C si llega a
+    hacerse (P-1). Los dos se mergean después de 005-T109.
+  - **Pruebas** (`tests/integration/account-deletion.test.ts`, el ensayo de
+    borrado), todas en el PR A:
+    - **positiva:** una pareja con un plan compartido **cerrado** y uno activo,
+      gastos compartidos, un privado de Sara en el compartido, un plan privado de
+      cada uno, y un plan eliminado antes por Tomás que dejó un evento con actor
+      Tomás y `visible_to_user_id` = Sara. Después del borrado:
+      - quedan cero filas del alcance en `outings`, `outing_transactions` y
+        `audit_events`, por actor y por clasificación;
+      - no se escribió ningún evento con actor nulo;
+      - los triggers suspendidos están activos;
+      - la otra pareja, fuera del alcance, sigue intacta;
+    - **negativa · mismos recuentos, otros ids (F87-10):** entre el plan y la fase
+      1, un plan del alcance se cambia por otro con el mismo número de filas. La
+      conciliación detecta que los ids no coinciden con `ids_at_plan` y se para
+      (`indeterminate`), sin borrar;
+    - **negativa · referencia externa:** un evento de un actor externo sobre un plan
+      del alcance, y otra variante con `visible_to_user_id` del alcance y un actor
+      de fuera. El cierre se para con `ACCOUNT_DELETION_CLOSURE` **antes de
+      cualquier `delete`**, y todas las filas siguen ahí;
+    - **negativa · fallo intermedio:** un error forzado después de borrar las
+      etiquetas y antes de borrar los planes. La transacción se revierte entera:
+      etiquetas, planes, auditoría y triggers vuelven a su estado, con los mismos
+      `del_ids` que antes.
+- **Guardia operativa del borrado administrativo (F125-20).** Entre el momento en
+  que una migración cambia el esquema y el momento en que el procedimiento conoce
+  ese cambio, un borrado de cuenta podría dejar filas, romper una clave foránea o
+  violar el cierre. Por eso:
+  - **El borrado administrativo queda suspendido** desde que empieza A.1, es decir,
+    desde que se aplica en producción la primera migración de A. Se reanuda cuando
+    las tres cosas se cumplen:
+    1. el PR A está mergeado, con los scripts y el contrato ampliados;
+    2. el ensayo de borrado del PR A está en verde en su gate de CI;
+    3. el gestor ejecuta `closure.sql` en solo lectura contra producción y no
+       obtiene ninguna parada.
+  - Con el PR C, si llega a hacerse, la misma suspensión rige desde C.1 hasta que
+    el modo `account` de `covers-reconcile` y el contrato con Storage estén
+    mergeados y verificados.
+  - **Cómo se hace cumplir:** el gestor lo anota en la checklist de producción y
+    no ejecuta `run.mjs` durante la suspensión. Si una persona pide borrar su
+    cuenta en ese intervalo, la petición se registra y se ejecuta al reanudar. El
+    procedimiento ya es manual y lo inicia solo el gestor (24.8, 25.3).
+  - Es una regla operativa; no cambia código. `tasks.md` la convertirá en una
+    precondición de A.1 y de C.1.
 - **PR C (F125-10).** Un script de mantenimiento, `scripts/covers-reconcile`, con
   tres modos y una regla común: **una portada lógica se conserva entera o se
   desenlaza entera**, y nunca se borra una variante suelta (ADR-014 §5).

@@ -78,8 +78,9 @@ Lo esencial, con detalle y alternativas en [research.md](research.md):
   línea de privados propios sale de otra rama y nunca se suma (R11). Etiquetar no
   cambia ninguna fecha ni versión del plan (R10).
 - **Plan cerrado:** bloqueado en las funciones y en un trigger, con una sola
-  excepción para Mover a Pareja y su Deshacer, que solo ejecuta un rol interno
-  dedicado y solo para un sucesor escrito por esa misma transacción (R6, R7).
+  excepción para Mover a Pareja y su Deshacer, que solo se da dentro de esas dos
+  funciones, propiedad de un rol dedicado sin miembros, y para el gasto que acaban
+  de crear (R6, R7).
 - **Anotar con plan:** una sola operación que compone las funciones de P0 sin
   cambiarlas (R8).
 - **Sin dependencias nuevas, sin ADR nuevo y cero specs E2E nuevas.** Las
@@ -144,7 +145,7 @@ PR que las trae. **Ninguna se marca resuelta sin salida.**
 | Ningún `force row level security` en `juntia_data` (condición de V1) | Decide | **resuelta en la lectura**: `grep -in "force row level" supabase/migrations/*.sql` no devuelve nada | No |
 | ADR-015 V2 · vistas con tres cuentas, sin recuentos ni fechas de privados ajenos | Comprueba | pendiente · PR A | No |
 | ADR-015 V3 · bloqueo del plan cerrado por llamada directa, y su excepción | Comprueba | pendiente · PR A | No |
-| ADR-015 V3, procedencia del sucesor · `pg_xact_status` sobre el `xmin` del sucesor da «in progress» solo para filas de esta transacción, también dentro de un `savepoint`, y rechaza una cadena concurrente confirmada después de empezar (research R6; F125-3) | Comprueba lo construido. **Si fallara, el plan se para**: no hay otra garantía de procedencia sin una variable de sesión | pendiente · PR A, pgTAP e integración con dos clientes | No |
+| ADR-015 V3, excepción del plan cerrado · solo `current_user = juntia_outing_relay`, dueño de las dos funciones de Mover a Pareja y sin miembros, inserta en un plan cerrado; sus privilegios efectivos son los de `juntia_writer`; ninguna cadena histórica, concurrente o con `update` llega por otro camino (research R6; F125-3, ronda 4) | Comprueba lo construido | pendiente · PR A, pgTAP e integración con dos clientes | No |
 | ADR-015 V4 · cifras canónicas idénticas con y sin etiquetas (SC-001) | Comprueba | pendiente · PR A | No |
 | ADR-015 V5 · eliminar sin filtrar privados (D-7) | Comprueba | pendiente · PR A | No |
 | ADR-015 V6 · cifras compartidas sin privados propios | Comprueba | pendiente · PR A | No |
@@ -216,7 +217,7 @@ PR que las trae. **Ninguna se marca resuelta sin salida.**
 | 3 | **PR B**, en borrador, apilado sobre A | agente | A con GO |
 | 4 | **PR C**, en borrador, apilado sobre B | agente | B con GO |
 | 5 | Gate de CI de A, B y C, uno por uno, al marcarlos como listos | gestor | GO de cada uno; C además con P-1 decidida |
-| 6 | **Migraciones primero, después el merge**, en orden A → B → C (research R18; F125-11) | gestor, con el «sí» de Alejandro antes de cada paso de escritura | **después de 005-T109**, nunca antes. A.1: aplicar las migraciones de A en producción y verificarlas; A.2: merge de A. B: merge sin migraciones. C.1: aplicar la migración de C y verificarla; C.2: merge de C. Antes de cada merge de A y de C se pega la salida de `supabase migration list` de producción |
+| 6 | **Migraciones primero, después el merge**, en orden A → B → C (research R18; F125-11) | gestor, con el «sí» de Alejandro antes de cada paso de escritura | **después de 005-T109**, nunca antes. A.1: aplicar las migraciones de A en producción y verificarlas; A.2: merge de A. B: merge sin migraciones. C.1: aplicar la migración de C y verificarla; C.2: merge de C. Antes de cada merge de A y de C se pega la salida de `supabase migration list` de producción. **Guardia operativa (F125-20):** el borrado administrativo de cuentas queda suspendido desde que empieza A.1 hasta que el PR A está mergeado, su ensayo de borrado en verde y `closure.sql` ejecutado en producción sin paradas; lo mismo desde C.1 si el PR C llega a hacerse (research R15) |
 | 7 | Verificaciones humanas y PR de cierre documental | fundadores y gestor | A, B y C en producción |
 
 **Qué toca cada PR:**
@@ -251,6 +252,7 @@ a mano. Las rondas de revisión van en borrador y no se presupuestan.
 | El selector de Anotar añade espera o un salto de layout | Datos cargados con la hoja (R8); la fila tiene alto fijo; INP y CLS medidos |
 | La foto filtra la ubicación | Recodificación en `canvas`, limpiador de segmentos y lista blanca en el servidor, con pruebas negativas (V4); revalidación en cada descarga y políticas de Storage de P-1 (F125-2) |
 | Código desplegado contra una migración no aplicada | Migraciones aditivas, aplicadas y verificadas antes del merge que las usa, y nunca antes de 005-T109 (R18; F125-11) |
+| Un borrado de cuenta corre con el esquema nuevo y el procedimiento viejo, y deja filas o rompe el cierre | Borrado administrativo suspendido desde A.1 (y C.1) hasta que el procedimiento ampliado esté mergeado y verificado (research R15; F125-20) |
 | Egress o almacenamiento del plan Free | `thumb` en listas, `no-cache` con ETag, alarma al 50 % de la cuota (ADR-014 §6) |
 | El `db` del gate pasa de ~600 s | Repartir los archivos 14 en un segundo shard sin quitar casos |
 
@@ -322,7 +324,7 @@ nuevas (`AGENTS.md` 19).
 | Añadido | Por qué hace falta | Alternativa más simple descartada |
 | --- | --- | --- |
 | Tres funciones de alta «con plan» que componen las de P0 | Atomicidad de Anotar con plan sin cambiar firmas de P0 en producción (R8) | Dos llamadas (estado intermedio invisible); cambiar las firmas de P0 |
-| Rol `juntia_outing_relay` y función de relevo para la excepción del trigger de bloqueo | Q23 exige que Mover a Pareja lleve la etiqueta a un plan compartido cerrado, y la excepción tiene que ser inalcanzable por una llamada directa, también con el rol escritor (R6; F125-3) | Variable de sesión (falsificable); solo la condición estructural (el rol escritor podría cumplirla a mano); borrar y reinsertar (dos excepciones) |
+| Rol `juntia_outing_relay`, dueño de las dos funciones de Mover a Pareja, para la excepción del trigger de bloqueo | Q23 exige que Mover a Pareja lleve la etiqueta a un plan compartido cerrado, y la excepción tiene que ser inalcanzable fuera de ese camino, también para el rol escritor (R6; F125-3) | Variable de sesión (falsificable); marcas de tiempo o XID (no prueban la creación); una función de relevo invocable por el rol escritor; borrar y reinsertar (dos excepciones) |
 | Columna `private_owner_user_id` en las etiquetas y trigger de auditoría de la cascada | Auditar cada etiqueta privada ajena que borra la cascada sin ampliar la lectura de gastos privados (R11; F125-4) | Leer los privados ajenos desde `delete_outing` (amplía la lectura); un evento sin la dueña (incumple ADR-015 §5) |
 | Revalidación de bytes en la ruta de lectura | Que la app nunca publique bytes no validados sin una credencial de servidor (R12; F125-2) | Confiar en la validación de la subida (se esquiva con la API de Storage) |
 | Route Handler de subida con tope propio | Las Server Actions aceptan 1 MB por defecto y una portada pesa hasta 3 MB (R12) | Subir el límite global de las Server Actions |
@@ -541,8 +543,8 @@ Salió de la revisión adversarial (F125-2). **Bloquea solo el PR C.**
   - La fuente de verdad es la etiqueta que conserva el **privado original
     anulado** (research R6), nunca la del compartido.
   - Cuatro casos: plan privado elegible, se recupera; plan privado cerrado o
-    eliminado, o sin plan, sin plan; plan compartido, se recupera con
-    `relay_outing_tag`, incluso cerrado; etiqueta del compartido puesta en la
+    eliminado, o sin plan, sin plan; plan compartido, se recupera con el
+    paso interno de la función, incluso cerrado; etiqueta del compartido puesta en la
     ventana, se queda en él como historial, sin cifras. Están en research R7,
     `contracts/db-api.md` y `data-model.md` §5.
   - La función de relevo comprueba ahora toda la cadena restaurado → compartido →

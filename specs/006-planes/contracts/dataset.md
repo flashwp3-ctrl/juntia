@@ -154,15 +154,19 @@ la etiqueta de S, que es un gasto compartido y lo pueden editar los dos (20.12).
     (FR-021).
 
   Nunca cuenta dos veces a la vez.
-- **Tomás** no ve R, ni su etiqueta, ni el evento `outing_tag / tag` de R, que
-  lleva `visible_to_user_id` = Sara. Sí ve la historia de S, que es compartido.
+- **Tomás** sí ve la etiqueta compartida de S, porque S es compartido: la de la
+  ventana en F1 y F2, «Boda de Ana» en F3, «Cartagena 2024» en F5 y ninguna en F4
+  ni en F6 (la cascada la borró). Nunca ve H ni R, ni su
+  asociación privada original o restaurada (F3, F4 y F5: R en un plan compartido
+  es un privado de Sara, Q6), ni el evento `outing_tag / tag` de R, que lleva
+  `visible_to_user_id` = Sara.
 
 **Quién observa qué (F125-16):**
 
 | Actor | Qué hace o lee | Resultado esperado |
 | --- | --- | --- |
 | **Sara** | mueve G a Pareja y deshace; lee `outings_list`, `outing_detail` de «Ir al pueblo» y Actividad | las cifras de la tabla de arriba; Actividad muestra el privado restaurado con su etiqueta en el caso elegible y sin ella en los demás |
-| **Tomás** | lee `outings_list`, `outing_detail` con el id de «Ir al pueblo», `outing_expenses`, `expense_outings`, Actividad de Nosotros y su exportación | ve el gasto compartido mientras existe, siempre **sin** plan; tras deshacer ya no lo ve. «Ir al pueblo» no aparece en ninguna lista, y su id da `outingNotFound`. Ninguna cifra suya cambia por la etiqueta |
+| **Tomás** | lee `outings_list`, `outing_detail` con el id de «Ir al pueblo», `outing_expenses`, `expense_outings`, Actividad de Nosotros y su exportación | ve S, que es compartido, **con la etiqueta compartida que tenga**: ninguna en este caso base; en F1 a F4, la de la ventana o la del plan compartido original. Tras deshacer, S está anulado y sale de Actividad activa y de toda cifra, con su etiqueta como historial (F125-16). **Nunca** ve H ni R, ni la asociación privada original de H, ni la restaurada de R. «Ir al pueblo» no aparece en ninguna lista, y su id da `outingNotFound`. Ninguna cifra suya cambia por la etiqueta |
 | **Ana** (tercera cuenta) | las mismas lecturas que Tomás y una llamada directa a `undo_reclassify_to_shared` con el id del gasto compartido | nada visible en ninguna lectura; el Deshacer da `undoNotAvailable`, como hoy |
 | **Inspección privilegiada** (pgTAP, como dueño de las tablas) | `audit_events` y `outing_transactions` | en el caso elegible, un `outing_tag / tag` con `actor_user_id` y `visible_to_user_id` = Sara; en los no elegibles, ningún evento de etiqueta para el restaurado; con la clave repetida, ningún evento ni fila más |
 | **Sara, Tomás y Ana como `authenticated`** | `select` directo de `audit_events` | falla o devuelve 0 filas |

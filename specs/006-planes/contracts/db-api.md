@@ -113,7 +113,7 @@ la del gasto compartido al deshacer. Cuatro casos:
 | Plan **privado elegible** (existe, `status = 'active'`, `owner_user_id = auth.uid()`) | se recupera, con la función interna de etiquetar; `outing` = ese plan |
 | Plan privado **cerrado** | sin plan; `outing: null`, `outing_skipped` = ese plan; el Deshacer **no falla** |
 | Plan privado **eliminado**, o **sin plan** original | sin plan; `outing: null`, `outing_skipped: null` |
-| Plan **compartido** de la pareja, activo o cerrado | se recupera con `relay_outing_tag`, incluida la excepción del plan cerrado (ADR-015 §5; Q6; Q23); `outing` = ese plan. Si se eliminó, no queda asociación original: los dos `null` |
+| Plan **compartido** de la pareja, activo o cerrado | se recupera con el paso interno de la función (propiedad de `juntia_outing_relay`), incluida la excepción del plan cerrado (ADR-015 §5; Q6; Q23); `outing` = ese plan. Si se eliminó, no queda asociación original: los dos `null` |
 | Cualquiera, con una etiqueta puesta, cambiada o quitada en el **gasto compartido** durante los 60 s | no influye: esa etiqueta se queda en el compartido anulado como historial, sin cifras, y el restaurado sigue la fila que le toque arriba |
 
 Garantías (research R7): atomicidad (una transacción), privacidad (evento con

@@ -69,10 +69,10 @@ están en `settlements` y no pueden llevar etiqueta por construcción.
 
 **Trigger de bloqueo** (`before insert or delete`): rechaza si el plan está
 `closed`. Su única excepción es la inserción hecha con `current_user =
-'juntia_outing_relay'`, es decir, desde `relay_outing_tag`, que exige la relación
-recíproca, el mismo plan compartido y un sucesor activo escrito por esta misma
-transacción, comprobado con `pg_xact_status` sobre su `xmin` (research R6). No usa
-ninguna variable de sesión.
+'juntia_outing_relay'`, es decir, desde dentro de `reclassify_to_shared` o de
+`undo_reclassify_to_shared`, que son propiedad de ese rol. Además exige la relación
+recíproca, el mismo plan compartido y un sucesor activo (research R6). No usa ni
+variables de sesión, ni marcas de tiempo, ni XID.
 
 **Sin `update`.** Nadie tiene el privilegio, y un trigger `before update` lo
 rechaza también para el dueño de la tabla. Cambiar de plan es borrar la fila y
@@ -94,9 +94,10 @@ inserción (research R15; F125-17).
 esas filas explícitamente, en el orden de research R15, antes de que se borre la
 cuenta de Auth.
 
-**Rol `juntia_outing_relay`** (PR A): sin login y sin miembros. Es el dueño de
-`relay_outing_tag` y solo tiene `insert` en `outing_transactions` y las lecturas
-que la función necesita. Solo `juntia_writer` puede ejecutar la función.
+**Rol `juntia_outing_relay`** (PR A): sin login y sin miembros. Es miembro de
+`juntia_writer` (hereda exactamente sus privilegios y sus políticas) y dueño de
+`reclassify_to_shared` y `undo_reclassify_to_shared`, y de nada más. Ni
+`juntia_writer` ni `authenticated` son miembros de él (research R6; F125-3).
 
 **RLS.** Una etiqueta es visible si quien lee ve **el gasto** (RLS de
 `transactions`) **y** el plan (RLS de `outings`) (ADR-015 §2.4). Sin escritura
@@ -118,7 +119,9 @@ Se conservan `audit_events_append_only`, `audit_events_no_truncate`, la inserci�
 solo por `juntia_writer` con `actor_user_id = auth.uid()` y la ausencia de
 cualquier lectura para `authenticated`.
 
-**Eventos que emite Planes.**
+**Eventos que emite Planes.** El `entity_id` de un evento `outing` es el id del
+plan; el de un evento `outing_tag` es el `transaction_id` de la etiqueta. Así el
+borrado administrativo los encuentra con `del_entities` (research R15).
 
 | Operación | `entity_type` / `action` | Lo que guarda | `visible_to_user_id` |
 | --- | --- | --- | --- |
@@ -174,7 +177,6 @@ contrato completo está en [contracts/db-api.md](contracts/db-api.md).
 | `tag_expenses` | A | asocia de 1 a 200 gastos (`uuid[]`), todo o nada (Q15; FR-014; research R10) |
 | `set_expense_outing` | A | pone, cambia o quita el plan de un gasto desde Editar gasto |
 | `create_transaction_in_outing`, `create_shared_expense_in_outing`, `create_expense_with_goal_in_outing` | A | alta con plan en una sola operación, con idempotencia del conjunto (research R8) |
-| `relay_outing_tag` | A | interna, del rol `juntia_outing_relay`, sin envoltorio público: lleva la etiqueta de un plan compartido al sucesor en Mover a Pareja y Deshacer (research R6) |
 | `reclassify_to_shared`, `undo_reclassify_to_shared` | A | redefinidas con el paso de etiqueta (research R7). El Deshacer devuelve al privado restaurado su **asociación original** (la etiqueta que conserva el privado anulado), nunca la del compartido: un plan privado si sigue elegible (existe, activo y del mismo usuario); un plan compartido con `relay_outing_tag`, también cerrado; y sin plan si no lo tenía o si el plan se cerró (privado) o se eliminó. La etiqueta del compartido se queda en él como historial (D2(a) y F125-5, 30 nov 2026) |
 | `begin_cover`, `attach_cover`, `remove_cover` | C | ciclo de la portada (research R12) |
 
