@@ -809,7 +809,7 @@ Sara sube una foto de la playa a «Cartagena».
 
 ### Key Entities *(ADR-015 y ADR-014, aceptados)*
 
-- **Plan** (`juntia_data.outings`): id, `owner_user_id` XOR `group_id`, nombre, `starts_on`, `ends_on`, `budget_minor` (nullable), `outing_type` `[P]`, `cover_photo_id` (nullable), `status`, `version`, `created_by`, auditoría.
+- **Plan** (`juntia_data.outings`): id, `owner_user_id` XOR `group_id`, nombre, `starts_on`, `ends_on`, `budget_minor` (nullable), `outing_type` `[P]`, `cover_photo_id` (nullable; **trasladado (P-1 d, 30 nov 2026)** con las portadas, y ADR-015 §1 la llama `cover_id`, que es el nombre que manda; no se crea en esta spec), `status`, `version`, `created_by`, auditoría.
 - **Etiqueta de plan de un gasto** (`juntia_data.outing_transactions`): `transaction_id` (único: un plan por gasto), `outing_id`, `tagged_by`, `tagged_at`. Tabla aparte de `transactions` (ADR-015 §2).
 - **Trasladado (P-1 d, 30 nov 2026).** **Foto de portada** (`juntia_data.cover_photos`, ADR-014): id, propietaria XOR pareja, `full_path` y `thumb_path` (rutas deterministas bajo `…/{cover_id}/`), bytes y `sha256` de cada variante, ancho, alto, focal point `{x,y}`, `status` (`pending | ready`) y `created_by`. Las dos variantes son una sola portada lógica: se suben, reemplazan, borran, barren y restauran juntas (ADR-014 §2 y §5).
 
