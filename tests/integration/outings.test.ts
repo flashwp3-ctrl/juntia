@@ -39,8 +39,10 @@ function canonical(pair: PlanningPair) {
     meTomas: JSON.parse(as(pair.tomas, `select jsonb_agg(to_jsonb(m) order by month) from public.me_month_summary m`)),
     metricsSara: JSON.parse(as(pair.sara, `select jsonb_agg(to_jsonb(m) order by m.context,m.month) from public.metric_months m`)),
     metricsTomas: JSON.parse(as(pair.tomas, `select jsonb_agg(to_jsonb(m) order by m.context,m.month) from public.metric_months m`)),
-    allocations: byRole(runnerSql(`select coalesce(jsonb_agg(jsonb_build_object('user',a.user_id,'amount',a.amount_minor::text) order by t.amount_minor,a.user_id),'[]')::text
-      from juntia_data.transaction_allocations a join juntia_data.transactions t on t.id=a.transaction_id where t.group_id='${pair.groupId}'`)),
+    allocations: byRole(runnerSql(`select coalesce(jsonb_agg(jsonb_build_object('user',a.user_id,'amount',a.amount_minor::text)),'[]')::text
+      from juntia_data.transaction_allocations a join juntia_data.transactions t on t.id=a.transaction_id where t.group_id='${pair.groupId}'`))
+      // Orden por rol DESPUÉS de traducir los ids: los UUID de cada pareja son aleatorios y no sirven para ordenar.
+      .sort((x: { amount: string; user: string }, y: { amount: string; user: string }) => (BigInt(x.amount) === BigInt(y.amount) ? x.user.localeCompare(y.user) : BigInt(x.amount) < BigInt(y.amount) ? -1 : 1)),
   };
 }
 

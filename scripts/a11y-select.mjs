@@ -76,6 +76,9 @@ const AREAS = [
   { why: "área de presupuestos", files: ofArea("presupuestos"), routes: ["presupuestos"], rules: [
     /^src\/app\/\(app\)\/plan\//, /^src\/features\/plan\//, /^src\/features\/analysis\//, /^src\/domain\/budgets\//,
     /^src\/domain\/analysis\//, /^src\/lib\/db\/budgets\.ts$/, /^supabase\/migrations\/[^/]*_budget[^/]*\.sql$/,
+    // 006 PR A: las cifras de Planes usan budgetState y displayedPercent (Q8). Sin interfaz todavía; el PR B crea el área
+    // `planes` (research R16) y lleva esta regla a esa área.
+    /^src\/domain\/outings\//,
   ] },
   { why: "área de Balance", files: ofArea("balance"), routes: ["balance"], rules: [/^src\/app\/\(app\)\/balance\//, /^src\/features\/balance\//] },
   { why: "área de pareja", files: ofArea("pareja"), routes: ["pareja"], rules: [
