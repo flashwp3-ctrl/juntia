@@ -1,6 +1,6 @@
 # Data model · 006 Planes
 
-Aplica ADR-015 §1–§5 y ADR-014 §2 y §5, aceptados el 25 de noviembre de 2026.
+Aplica ADR-015 §1–§5, aceptado el 25 de noviembre de 2026. ADR-014 (portadas) sigue aceptado pero **pendiente de implementación**: los fundadores aplazaron las portadas el 30 nov 2026 (P-1 d), y §4 queda como antecedente no normativo.
 **No decide nada nuevo:** las columnas y reglas que vienen de un ADR lo citan, y
 las pocas que son decisión del plan remiten a `research.md`. Sin cifras reales.
 
@@ -21,7 +21,7 @@ Convenciones heredadas de P0: importes en `bigint` de unidades menores con
 | `starts_on`, `ends_on` | `date` null | independientes; si las dos existen, `ends_on >= starts_on`; **no restringen** qué gastos se asocian | FR-001; Q13 |
 | `budget_minor` | `bigint` null | `> 0` y `% 100 = 0` si existe; `null` ≠ 0 y nunca se convierte | FR-001; DEC-R01 |
 | `outing_type` | `text` null | `trip | outing | event | other` `[P]`: lo usa solo el fallback visual | FR-001; comps 06·2 |
-| `cover_id` | `uuid` null, FK `cover_photos` | lo añade el **PR C**; apunta solo a una portada `ready` | ADR-014 §2 |
+| `cover_id` | — | **Trasladado (P-1 d).** No se crea en esta spec; lo añadirá la spec de las portadas | ADR-014 §2 |
 | `status` | `text` | `active | closed`, por defecto `active` | Q12 |
 | `version` | `integer` | `>= 1`; sube al editar, cerrar y reabrir; **no** al etiquetar | 16.15; R10 |
 | `created_by`, `updated_by` | `uuid` FK `auth.users` | | ADR-013 |
@@ -42,7 +42,7 @@ predicado.
      └──────────────────── reopen ─────────────────────────┘
 
   delete: solo desde active (Q21). update (nombre, fechas, presupuesto,
-  tipo, portada): solo en active (FR-043).
+  tipo): solo en active (FR-043).
 ```
 
 ## 2. `juntia_data.outing_transactions` — la etiqueta (PR A)
@@ -89,8 +89,8 @@ inserción (research R15; F125-17).
 
 **Claves foráneas a `auth.users`** de las tablas nuevas (`outings.owner_user_id`,
 `created_by` y `updated_by`; `outing_transactions.tagged_by` y
-`private_owner_user_id`; `audit_events.visible_to_user_id`; con el PR C,
-`cover_photos.created_by`): todas **sin cascada**. El borrado administrativo borra
+`private_owner_user_id`; `audit_events.visible_to_user_id`): todas **sin
+cascada**. El borrado administrativo borra
 esas filas explícitamente, en el orden de research R15, antes de que se borre la
 cuenta de Auth.
 
@@ -110,7 +110,7 @@ para `authenticated`.
 
 | Tabla | Cambio | Fuente |
 | --- | --- | --- |
-| `audit_events` | `entity_type` += `outing`, `outing_tag` y `cover_photo` (este último no se usa hasta el PR C) | ADR-015 §1 |
+| `audit_events` | `entity_type` += `outing`, `outing_tag` y `cover_photo` (este último queda reservado, sin uso hasta que vuelvan las portadas, como pide ADR-015 §1) | ADR-015 §1 |
 | `audit_events` | `action` += `close`, `reopen`, `delete`, `tag`, `untag` | ADR-015 §1 |
 | `audit_events` | columna `visible_to_user_id uuid null` FK `auth.users`: **clasificación**, no permiso ni filtro | ADR-015 §1 y §5; FR-005 |
 | `idempotency_records` | `action` += las escrituras nuevas (§5) | ADR-015 §1 |
@@ -131,7 +131,10 @@ borrado administrativo los encuentra con `del_entities` (research R15).
 | Etiquetar o quitar un gasto privado, incluida la etiqueta que recupera el privado restaurado en el Deshacer de D2 | `outing_tag` / `tag`, `untag` | plan, gasto | la **dueña del gasto** |
 | Cada etiqueta privada que cae por la cascada al eliminar (un evento por etiqueta, desde el trigger de auditoría) | `outing_tag` / `untag` | el plan y el gasto de esa etiqueta | la **dueña**, también si el actor es la otra persona |
 
-## 4. `juntia_data.cover_photos` — la portada (PR C)
+## 4. `juntia_data.cover_photos` — la portada · **Trasladado (P-1 d), antecedente no normativo**
+
+> No se crea en esta spec. Se conserva el diseño de la ronda de revisión para la
+> spec que retome las portadas.
 
 Columnas de ADR-014 §2: `id`; `owner_user_id` **XOR** `group_id`; `full_path` y
 `thumb_path` (restricción: igual a `u/{owner}/{id}/full.jpg` o
@@ -178,7 +181,7 @@ contrato completo está en [contracts/db-api.md](contracts/db-api.md).
 | `set_expense_outing` | A | pone, cambia o quita el plan de un gasto desde Editar gasto |
 | `create_transaction_in_outing`, `create_shared_expense_in_outing`, `create_expense_with_goal_in_outing` | A | alta con plan en una sola operación, con idempotencia del conjunto (research R8) |
 | `reclassify_to_shared`, `undo_reclassify_to_shared` | A | redefinidas con el paso de etiqueta (research R7). El Deshacer devuelve al privado restaurado su **asociación original** (la etiqueta que conserva el privado anulado), nunca la del compartido: un plan privado si sigue elegible (existe, activo y del mismo usuario); un plan compartido con `relay_outing_tag`, también cerrado; y sin plan si no lo tenía o si el plan se cerró (privado) o se eliminó. La etiqueta del compartido se queda en él como historial (D2(a) y F125-5, 30 nov 2026) |
-| `begin_cover`, `attach_cover`, `remove_cover` | C | ciclo de la portada (research R12) |
+| ~~`begin_cover`, `attach_cover`, `remove_cover`~~ | — | **Trasladado (P-1 d)** |
 
 ## 6. Lecturas
 

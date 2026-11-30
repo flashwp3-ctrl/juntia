@@ -17,12 +17,26 @@ documentación de Next que trae el paquete instalado
 En este archivo, `[P]` significa **propuesta** y `[V]`, **verificación
 pendiente** (maestro §15.9).
 
+> **Portadas aplazadas (30 nov 2026).** Los fundadores eligieron P-1 (d) y la
+> sonda de ADR-015 V1 pasa al PR A («Sí, las dos»; spec, «Session 2026-11-30 · P-1
+> y sonda»). Lo que este documento decía de las fotos de portada **queda como
+> antecedente no normativo** para cuando vuelvan, y no forma parte de esta spec:
+> - R12 entero;
+> - las filas de portadas de R9;
+> - los metadatos de portada de R14;
+> - `covers-reconcile` y los pasos con el PR C de R15;
+> - los pasos C.1 y C.2 de R18.
+>
+> Cada sitio lleva la marca **«Trasladado (P-1 d)»**. ADR-014 sigue aceptado,
+> pendiente de implementación.
+
 ---
 
 ## R1 · Dónde vive cada pieza en la base de datos
 
-- **Decisión del plan.** Tres tablas controladas nuevas en `juntia_data`
-  (`outings`, `outing_transactions` en el PR A; `cover_photos` en el PR C), con
+- **Decisión del plan.** Dos tablas controladas nuevas en `juntia_data`
+  (`outings` y `outing_transactions`, en el PR A; `cover_photos` se trasladó con
+  las portadas, P-1 d), con
   sus vistas `security_invoker` en `public` y sus funciones `security definer` de
   `juntia_writer` en `juntia_private`, expuestas por un envoltorio `public.*`
   `security invoker`, como todas las de P0 (por ejemplo
@@ -48,16 +62,17 @@ pendiente** (maestro §15.9).
      `reclassify_to_shared` y `undo_reclassify_to_shared` con el paso de la
      etiqueta (R7). Va aparte para que el diff de dos funciones de P0 en
      producción se revise solo.
-  3. **PR C** `…_cover_photos.sql`: bucket `covers`, políticas de
+  3. **Trasladado (P-1 d).** ~~**PR C** `…_cover_photos.sql`: bucket `covers`, políticas de
      `storage.objects`, tabla `cover_photos`, columnas `cover_id` en `outings` y
-     en `savings_goals`, y funciones de portada.
+     en `savings_goals`, y funciones de portada.~~
 - La ampliación de `audit_events` sigue el patrón de
   `20261107221547_budgets.sql`, líneas 52 a 56: borrar la restricción y crearla
   con la lista ampliada. Como dice ADR-015 §1, el PR A añade los tres
   `entity_type` (`outing`, `outing_tag` y `cover_photo`), aunque `cover_photo` no se
-  use hasta el PR C: así el PR C no vuelve a tocar la restricción.
+  use hasta que vuelvan las portadas (trasladadas, P-1 d): así su migración no
+  vuelve a tocar la restricción.
 - **Descartado.** Una sola migración con Storage incluido: obligaría a que el PR A
-  cree un bucket que nadie usa hasta el PR C.
+  cree un bucket que nadie usa todavía.
 
 ## R3 · Una sola lectura consistente para el detalle
 
@@ -376,7 +391,8 @@ pendiente** (maestro §15.9).
 
   ```text
   idempotency_records → ámbito (advisory del usuario | groups) → transactions (por id)
-    → savings_goals → goal_usage_confirmations → outings (por id) → cover_photos
+    → savings_goals → goal_usage_confirmations → outings (por id)
+    [→ cover_photos, cuando vuelvan las portadas: trasladado, P-1 d]
   ```
 
   Ninguna función de metas toca `outings` ni `cover_photos` de un plan, y ninguna
@@ -392,9 +408,9 @@ pendiente** (maestro §15.9).
   | Eliminar un plan | ámbito → `outings` → (la cascada borra filas de `outing_transactions`; su FK solo toma `for key share` sobre `transactions`, compatible con `for share`) → con el PR C, `cover_photos` |
   | Anotar con plan | lo de la función de P0 (incluida la meta con `create_expense_with_goal`) → `outings` |
   | Mover a Pareja y Deshacer | `groups` → gastos por `id` → `outings` (relevo o etiqueta interna) |
-  | Portada de un plan | ámbito → `outings` → `cover_photos` |
-  | Portada de una meta | ámbito → `savings_goals` → `cover_photos` |
-  | Barrido de huérfanos | `cover_photos` con `for update skip locked`; no bloquea ni metas ni planes, y la FK `on delete restrict` desde `outings.cover_id` y `savings_goals.cover_id` impide borrar una portada enlazada |
+  | Portada de un plan · **Trasladado (P-1 d)** | ámbito → `outings` → `cover_photos` |
+  | Portada de una meta · **Trasladado (P-1 d)** | ámbito → `savings_goals` → `cover_photos` |
+  | Barrido de huérfanos · **Trasladado (P-1 d)** | `cover_photos` con `for update skip locked`; no bloquea ni metas ni planes, y la FK `on delete restrict` desde `outings.cover_id` y `savings_goals.cover_id` impide borrar una portada enlazada |
 
 - **Triggers.** El de compatibilidad y el de bloqueo leen el gasto y el plan que la
   función ya tiene bloqueados; no toman bloqueos nuevos. El de auditoría de la
@@ -409,8 +425,8 @@ pendiente** (maestro §15.9).
   - Mover a Pareja frente a cerrar el plan compartido;
   - Deshacer frente a eliminar el plan privado (D2);
   - Anotar con meta y plan frente a aprobar una solicitud de uso de la misma meta;
-  - dos reemplazos de portada de la misma meta o del mismo plan;
-  - barrido frente a enlazar una portada.
+  - ~~dos reemplazos de portada de la misma meta o del mismo plan;~~ trasladado (P-1 d);
+  - ~~barrido frente a enlazar una portada.~~ Trasladado (P-1 d).
 
 ## R10 · Idempotencia y versión
 
@@ -512,8 +528,9 @@ pendiente** (maestro §15.9).
     security`; se comprobó con un `grep` en las 13 migraciones, sin resultados.
 
   Pero la regla es pegar la salida, no la documentación. Esta fase no escribe en
-  `juntia-dev` ni tiene Docker (decisión 17), así que la sonda la ejecuta el
-  gestor, dentro de una transacción que termina en `rollback` y sin dejar nada:
+  `juntia-dev` ni tiene Docker (decisión 17). Por eso esta sonda, que se ejecuta
+  dentro de una transacción que termina en `rollback` y sin dejar nada, es el punto
+  de partida de la primera tarea del PR A (decisión de abajo):
 
   ```sql
   begin;
@@ -545,11 +562,25 @@ pendiente** (maestro §15.9).
   rollback;
   ```
 
-  **Bloquea el merge de este PR hasta que el gestor pegue la salida**, o hasta que
-  los fundadores acepten moverla a la primera tarea del PR A, con parada si falla.
-  Ver la tabla de `[V]` de `plan.md`.
+  **Decisión de los fundadores (30 nov 2026, «Sí, las dos»): la sonda es la
+  primera tarea bloqueante del PR A**, con parada si falla, y ya no condiciona el
+  merge de este PR. La sonda de arriba es solo el punto de partida. **La prueba
+  definitiva reproduce los roles, los permisos y el `auth.uid()` reales**:
+  - las tablas `outings` y `outing_transactions` con su RLS;
+  - el trigger `security definer` de `juntia_writer`;
+  - `delete_outing` llamada como `authenticated` con el JWT de Tomás;
+  - un gasto privado de Sara etiquetado en el plan.
 
-## R12 · Fotos: subida, lectura y borrado (PR C)
+  Si la cascada no borra la etiqueta ajena, o el trigger no recibe `OLD` completo
+  o el `auth.uid()` real, el PR A se para y el plan vuelve a revisión. Ver la tabla
+  de `[V]` de `plan.md`.
+
+## R12 · Fotos: subida, lectura y borrado · **Trasladado (P-1 d), antecedente no normativo**
+
+> Los fundadores aplazaron las portadas el 30 nov 2026. Esta sección se conserva
+> entera como antecedente para la spec que las retome: el límite de cuerpo de Next,
+> la frontera de seguridad, el ciclo de vida y la viabilidad de (b) en `plan.md`,
+> «P-1». **Nada de esto se implementa en la 006.**
 
 - **Subida.** `[P]` de forma, no de alcance: ADR-014 §4 dice «una acción del
   servidor». En Next 16 una Server Action acepta por defecto **1 MB** de cuerpo
@@ -627,7 +658,7 @@ pendiente** (maestro §15.9).
   - Las políticas del punto 2 **cambian las aceptadas de ADR-014 §2**: hoy dicen
     «leer, crear y borrar solo si el primer segmento…». Por eso todo esto es una
     **propuesta de reconciliación de ADR-014** para los fundadores (`plan.md`,
-    «Para los fundadores», P-1). Bloquea el PR C, no el A ni el B.
+    «Para los fundadores», P-1). Los fundadores eligieron (d), aplazar las portadas.
 - **Ciclo de vida de una portada (F125-9).**
 
   ```text
@@ -701,11 +732,12 @@ pendiente** (maestro §15.9).
   - **JSON:** una colección nueva `outings` con los planes que quien exporta ve, y
     `outing_id` en cada movimiento exportado.
   - **CSV:** una columna nueva al final, `outing_name`, vacía si no hay plan.
-- **Metadatos de las portadas (F125-10; ADR-014 §5).** Desde el PR C, cada plan y
+- **Trasladado (P-1 d).** ~~**Metadatos de las portadas (F125-10; ADR-014 §5).** Desde el PR C, cada plan y
   cada meta exportados llevan `cover`: `null`, u `{ width, height, focal_x,
   focal_y, full_bytes, thumb_bytes, created_at }`. Nunca las rutas internas, los
   `sha256` (que solo sirven de ETag) ni los binarios. La interfaz lo dice al subir.
-  `planning-export.test.ts` lo cubre para metas y `export.test.ts` para planes.
+  `planning-export.test.ts` lo cubre para metas y `export.test.ts` para planes.~~ En la
+  006, la exportación de planes no lleva portada.
 - **Privacidad.** Las etiquetas salen del mismo `join` con RLS que Actividad: un
   gasto privado ajeno no se exporta, y por tanto tampoco su etiqueta (ADR-015,
   «Consecuencias»).
@@ -732,8 +764,8 @@ pendiente** (maestro §15.9).
   del alcance, no solo sus recuentos):
 
   1. **Bloqueo** (`delete-account.sql`, paso 0): `outings` y
-     `outing_transactions` entran en la lista de `lock table`, y `cover_photos` con
-     el PR C si llega a hacerse. El orden es el de las dependencias, como hoy.
+     `outing_transactions` entran en la lista de `lock table`. El orden es el de
+     las dependencias, como hoy.
   2. **Alcance** (`scope.sql`), tres tablas temporales nuevas:
      - `del_outings`: los planes con `owner_user_id`, `created_by` o `updated_by`
        en `del_users`, o con `group_id` en `del_groups`;
@@ -742,8 +774,8 @@ pendiente** (maestro §15.9).
        `private_owner_user_id` en `del_users`. La clave es `transaction_id`;
      - `del_audit_classified`: los eventos con `visible_to_user_id` en `del_users`.
   3. **`del_entities`** suma `del_outings` y `del_outing_tags` (los eventos
-     `outing_tag` usan el `transaction_id` de la etiqueta como `entity_id`), y con
-     el PR C, las portadas. Así la regla F87-1 cubre también la auditoría de Planes.
+     `outing_tag` usan el `transaction_id` de la etiqueta como `entity_id`). Así la
+     regla F87-1 cubre también la auditoría de Planes.
   4. **Cierre, en el bloque `$closure$`, que ya corre antes de cualquier
      `delete`** (en `closure.sql` y al principio de `delete-account.sql`). Se
      añaden estas comprobaciones, todas con la forma de las existentes («tabla id»,
@@ -752,8 +784,6 @@ pendiente** (maestro §15.9).
        - una etiqueta fuera de `del_outing_tags` que apunta a un plan de
          `del_outings` o a un gasto de `del_transactions`;
        - un plan fuera de `del_outings` con etiquetas de `del_outing_tags`;
-       - con el PR C, un plan o una meta de fuera que enlaza una portada del
-         alcance;
      - **de dentro hacia fuera:**
        - un plan de `del_outings` con `group_id` fuera de `del_groups`;
        - una etiqueta de `del_outing_tags` cuyo gasto o cuyo plan no se borra;
@@ -780,8 +810,7 @@ pendiente** (maestro §15.9).
      (`data-model.md` §2). Se reactivan en el paso 5.
   7. **Borrado** (paso 4), antes de `transaction_allocations` y `transactions`:
      primero `outing_transactions` de `del_outing_tags`, después `outings` de
-     `del_outings` y, con el PR C, `cover_photos` del alcance. Los objetos de
-     Storage los borra el modo `account` de `covers-reconcile`. El `delete` de
+     `del_outings`. El `delete` de
      `audit_events` pasa a `actor_user_id in del_users or id in (select id from
      del_audit_classified)`.
   8. **Restos** (paso 7, `$leftovers$`): ninguna fila de `outings`,
@@ -791,8 +820,8 @@ pendiente** (maestro §15.9).
      triggers suspendidos.
 
   - **El contrato** `specs/005-gate-mvp-1/contracts/account-deletion.md` se
-    actualiza en el PR A con estos pasos; el de Storage, en el PR C si llega a
-    hacerse (P-1). Los dos se mergean después de 005-T109.
+    actualiza en el PR A con estos pasos y se mergea después de 005-T109. El paso
+    de Storage se traslada con las portadas (P-1 d).
   - **Pruebas** (`tests/integration/account-deletion.test.ts`, el ensayo de
     borrado), todas en el PR A:
     - **positiva:** una pareja con un plan compartido **cerrado** y uno activo,
@@ -827,16 +856,15 @@ pendiente** (maestro §15.9).
     2. el ensayo de borrado del PR A está en verde en su gate de CI;
     3. el gestor ejecuta `closure.sql` en solo lectura contra producción y no
        obtiene ninguna parada.
-  - Con el PR C, si llega a hacerse, la misma suspensión rige desde C.1 hasta que
-    el modo `account` de `covers-reconcile` y el contrato con Storage estén
-    mergeados y verificados.
+  - Cuando vuelvan las portadas (trasladadas, P-1 d), su spec aplicará la misma
+    suspensión a su migración.
   - **Cómo se hace cumplir:** el gestor lo anota en la checklist de producción y
     no ejecuta `run.mjs` durante la suspensión. Si una persona pide borrar su
     cuenta en ese intervalo, la petición se registra y se ejecuta al reanudar. El
     procedimiento ya es manual y lo inicia solo el gestor (24.8, 25.3).
   - Es una regla operativa; no cambia código. `tasks.md` la convertirá en una
-    precondición de A.1 y de C.1.
-- **PR C (F125-10).** Un script de mantenimiento, `scripts/covers-reconcile`, con
+    precondición de A.1.
+- **Trasladado (P-1 d), antecedente no normativo.** ~~**PR C (F125-10).**~~ Un script de mantenimiento, `scripts/covers-reconcile`, con
   tres modos y una regla común: **una portada lógica se conserva entera o se
   desenlaza entera**, y nunca se borra una variante suelta (ADR-014 §5).
   - **`sweep`:** el barrido de huérfanos de R12, con la revalidación de `sha256`.
@@ -857,6 +885,7 @@ pendiente** (maestro §15.9).
   `specs/005-gate-mvp-1/contracts/account-deletion.md` lo exige ADR-014 §5 «en el
   PR que implemente este ADR». Ese PR se mergea después de 005-T109, con la 005
   declarada. Este PR documental **no** lo toca (ver «Conflictos» en `plan.md`).
+  **Nada de este punto se hace en la 006**; se retoma con las portadas.
 
 ## R16 · Pruebas y E2E
 
@@ -865,11 +894,11 @@ pendiente** (maestro §15.9).
   anotar un gasto compartido con un plan y leer su total en el detalle. Lo demás,
   en la capa más baja que detecta el fallo (`docs/TESTING.md` §1):
   - **pgTAP:** RLS con tres cuentas, compatibilidad, bloqueo, auditoría,
-    idempotencia, cascada y Storage;
+    idempotencia y cascada (Storage, trasladado con las portadas);
   - **dominio:** cifras, presupuesto, desglose, `plan_paid` y `plan_share`, y la
     matriz de Q24;
   - **integración:** invariancia por etiqueta y transición de financiación,
-    concurrencia, exportación y la ruta de portadas;
+    concurrencia y exportación (la ruta de portadas se trasladó, P-1 d);
   - **componentes:** selector, estados y bloqueo en la interfaz.
 - **Accesibilidad.** Un área nueva, `planes`, en `tests/a11y/route-registry.ts`,
   con las rutas de la lista y del detalle.
@@ -890,8 +919,8 @@ pendiente** (maestro §15.9).
   | A.1 | 005-T109 mergeado; PR A con GO y gate de CI en verde | el gestor aplica las dos migraciones de A en producción | `supabase migration list` muestra las dos; una consulta de diagnóstico confirma las tablas, la vista, las funciones y la firma intacta de `reclassify_to_shared` |
   | A.2 | A.1 verificado | merge de A, que se despliega solo | el código de A solo usa lo que A.1 creó; la exportación se prueba en producción con una cuenta de un fundador |
   | B | A en producción y verificado | merge de B (sin migraciones) | ninguna |
-  | C.1 | B en producción; P-1 decidida; PR C con GO y gate en verde | el gestor aplica la migración de C (bucket, políticas, tabla y columnas) | diagnóstico del bucket, de las políticas y de las columnas `cover_id` |
-  | C.2 | C.1 verificado | merge de C | la interfaz de foto solo aparece si la ruta de subida existe, y la migración ya está aplicada |
+  | ~~C.1~~ · Trasladado (P-1 d) | B en producción; P-1 decidida; PR C con GO y gate en verde | el gestor aplica la migración de C (bucket, políticas, tabla y columnas) | diagnóstico del bucket, de las políticas y de las columnas `cover_id` |
+  | ~~C.2~~ · Trasladado (P-1 d) | C.1 verificado | merge de C | la interfaz de foto solo aparece si la ruta de subida existe, y la migración ya está aplicada |
 
 - **Por qué es seguro aplicar la migración antes del código.**
   - Las tablas, las columnas nulas, las vistas y las funciones nuevas no las usa
@@ -907,7 +936,7 @@ pendiente** (maestro §15.9).
   siendo compatible. Una migración no se revierte en producción sin un PR propio.
 - **Guardia contra el orden equivocado.** La checklist del PR (en `tasks.md`)
   exige pegar la salida de `supabase migration list` de producción **antes** de
-  pedir el merge de A y de C. El gestor no mergea sin ella.
+  pedir el merge de A. El gestor no mergea sin ella.
 
 ## R19 · «Hoy» y la zona horaria (F125-15)
 
@@ -924,11 +953,10 @@ pendiente** (maestro §15.9).
 
 ## R17 · Lo que no necesita investigación
 
-- **Dependencias nuevas:** ninguna. La lista blanca de JPEG se recorre a mano
-  (ADR-014 §4); el reencuadre usa `canvas`.
+- **Dependencias nuevas:** ninguna.
 - **ADR nuevo:** ninguno. Todo lo de arriba cabe en ADR-013, ADR-014 y ADR-015,
-  **salvo las políticas de Storage de R12**, que estrechan las de ADR-014 §2 y van
-  como propuesta de reconciliación de ADR-014 (P-1 en `plan.md`). La deciden los
-  fundadores y la registra un PR documental antes del PR C.
+  y las portadas se aplazaron (P-1 d), así que las políticas de Storage de R12 ya
+  no se proponen para esta spec. ADR-014 sigue aceptado, pendiente de
+  implementación.
   Las dos preguntas que no cabían en ellos fueron a los fundadores (`plan.md`, D1 y
   D2), que las decidieron el 30 de noviembre de 2026: D1(b) y D2(a).

@@ -14,6 +14,12 @@ se ejecuta antes de que exista el código de los PR A, B y C.
 
 ## 1. Base de datos y privacidad (PR A)
 
+**Antes que nada, la sonda de ADR-015 V1** (primera tarea bloqueante del PR A,
+research R11): con los roles, los permisos y el `auth.uid()` reales, Tomás elimina
+un plan compartido con un gasto privado de Sara. Tiene que salir: la etiqueta
+borrada físicamente y un evento con actor Tomás y `visible_to_user_id` = Sara.
+**Si no sale, el PR A se para.**
+
 ```bash
 npm run db:dev:reset
 npm run test:db:dev            # pgTAP: 14, 14a, 14b y 14c
@@ -58,23 +64,11 @@ Y a mano, a 390 y 1440 px, en claro y en oscuro, comparando con los comps:
 7. US-12: el gasto habitual sin plan, cronometrado en el iPhone de un fundador,
    sigue con mediana < 10 s (SC-003). Lo mide un fundador.
 
-## 3. Fotos (PR C)
+## 3. Fotos · trasladadas
 
-```bash
-npm run test:db:dev            # 15_covers
-npm run test:integration:dev   # covers
-```
-
-Y la matriz manual de ADR-014 V3 (Safari de iOS y de macOS, Chrome y Firefox;
-HEIC y JPEG con GPS de un iPhone real; `full` y `thumb`), registrando los
-segmentos que salen. El resultado esperado:
-
-- lo guardado no tiene EXIF, GPS ni XMP y pesa dentro del límite (SC-005);
-- una tercera cuenta recibe `404` por la ruta y se le niega el objeto en Storage;
-- eliminar el plan da `404` en la siguiente petición, también con la imagen en
-  caché;
-- el reemplazo seguido del barrido deja solo la portada nueva, con sus dos
-  variantes.
+Las portadas salen de esta spec (P-1 d, 30 nov 2026). No hay nada que validar de
+fotos en la 006: tarjetas y héroe muestran siempre el fallback, y eso se comprueba
+en el paso 2.
 
 ## 4. Aceptación
 

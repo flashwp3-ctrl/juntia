@@ -32,8 +32,8 @@
   candidato ni producción (28.18, condición 9). La precisión está en el **PR #124**,
   en revisión al escribir esto.
 - **Lo que eso implica para este PR.** No espera a 005-T109. Su merge depende del
-  GO de la revisión adversarial y, por coherencia, del merge del #124, más lo que
-  dejó la revisión (la sonda de ADR-015 V1; ver «Resultado del gate»).
+  GO de la revisión adversarial y, por coherencia, del merge del #124. La sonda de
+  ADR-015 V1 pasó a la primera tarea bloqueante del PR A (ver «Resultado del gate»).
   Después, el PR de Tasks sigue el mismo camino.
 - **N-8 (28.18).** Planes es la única spec en implementación. Mientras Planes
   hace su Plan y sus Tasks, la documentación de Recurrentes (spec 007) queda
@@ -49,8 +49,10 @@
 Un plan es una **etiqueta adicional** de los gastos (ADR-015): una tabla propia,
 `juntia_data.outings`, y una relación aparte, `outing_transactions`, que no toca la
 fila del dinero. Ninguna cifra de Yo, Nosotros, Balance, los presupuestos
-mensuales, Análisis ni DEC-G04 cambia. Se entrega en **tres PR de código**, como
-dice Q1, más un **PR de cierre documental**:
+mensuales, Análisis ni DEC-G04 cambia. Q1 preveía tres PR de código. **Desde el
+30 de noviembre de 2026, son dos (A y B), más un PR de cierre documental**: los
+fundadores aplazaron las fotos de portada, y el PR C sale de esta spec (spec,
+«Session 2026-11-30 · P-1 y sonda»; «Para los fundadores», P-1):
 
 - **PR A · base de datos, seguridad y dominio.** Dos migraciones: las tablas, la
   RLS, los triggers de compatibilidad y de bloqueo, la ampliación de la auditoría,
@@ -60,11 +62,14 @@ dice Q1, más un **PR de cierre documental**:
   de cuenta aprenden de los planes. Sin pantallas.
 - **PR B · pantallas sin fotos.** Lista e histórico, detalle, crear y editar,
   añadir gastos, el selector de Anotar, el campo de Editar gasto, la etiqueta en
-  Actividad, cerrar, reabrir y eliminar, con el fallback de portada. La spec E2E 3
-  gana un paso.
-- **PR C · fotos de portada** (ADR-014) para planes **y metas** (Q16), con el bucket
-  privado, la ruta autenticada de lectura, la subida con lista blanca de JPEG, el
-  barrido de huérfanos y el paso de Storage del borrado de cuenta.
+  Actividad, cerrar, reabrir y eliminar, siempre con el fallback de portada
+  aprobado. La spec E2E 3 gana un paso.
+- ~~**PR C · fotos de portada**~~ **Trasladado (P-1 d, 30 nov 2026).** Las
+  portadas de planes y de metas (ADR-014: bucket, subida y lectura, procesamiento,
+  exportación de metadatos, reconciliación y paso de Storage del borrado de cuenta)
+  no se hacen en esta spec. ADR-014 sigue **aceptado, pero pendiente de
+  implementación**. El análisis de las rondas de revisión se conserva como
+  antecedente no normativo (research R12; `contracts/covers-api.md`).
 - **PR de cierre documental.** La evidencia, las `[V]` cerradas con su salida y las
   lecturas de SC-003 y SC-006. Solo `.md` y `.png`; no lanza CI.
 
@@ -83,17 +88,16 @@ Lo esencial, con detalle y alternativas en [research.md](research.md):
   de crear (R6, R7).
 - **Anotar con plan:** una sola operación que compone las funciones de P0 sin
   cambiarlas (R8).
-- **Sin dependencias nuevas, sin ADR nuevo y cero specs E2E nuevas.** Las
-  políticas de Storage del PR C van como propuesta de reconciliación de ADR-014
-  (P-1), que deciden los fundadores.
+- **Sin dependencias nuevas, sin ADR nuevo y cero specs E2E nuevas.** Sin
+  Storage: las portadas se aplazaron (P-1 d).
 
 ## Technical Context
 
 **Language/Version**: TypeScript 6.0.3 (`strict`) sobre Node 24 LTS; SQL y PL/pgSQL sobre PostgreSQL 17 (`supabase/config.toml`, `major_version = 17`).
 
-**Primary Dependencies**: las de `main`, sin cambios: Next 16.4.6 (`package.json`), React 19.3.1, `@supabase/supabase-js` 2.118.0, `@supabase/ssr` 0.12.7, Phosphor con `AppIcon`, Motion, Radix Dialog y Tailwind. Pruebas: Vitest 5.1.0, `@playwright/test` 1.64.1, `@axe-core/playwright` 4.14.0, pgTAP. **Nada nuevo**: la lista blanca de JPEG se recorre a mano y el reencuadre usa `canvas` (ADR-014 §4).
+**Primary Dependencies**: las de `main`, sin cambios: Next 16.4.6 (`package.json`), React 19.3.1, `@supabase/supabase-js` 2.118.0, `@supabase/ssr` 0.12.7, Phosphor con `AppIcon`, Motion, Radix Dialog y Tailwind. Pruebas: Vitest 5.1.0, `@playwright/test` 1.64.1, `@axe-core/playwright` 4.14.0, pgTAP. **Nada nuevo.**
 
-**Storage**: Supabase PostgreSQL (`juntia_data`, `juntia_private` y vistas en `public`; ADR-013). En el PR C, **Supabase Storage**: bucket privado `covers` (ADR-014). Producción en plan Free; `juntia-dev` para iterar (decisión 18).
+**Storage**: Supabase PostgreSQL (`juntia_data`, `juntia_private` y vistas en `public`; ADR-013). **Sin Supabase Storage**: las portadas (ADR-014) se aplazaron (P-1 d). Producción en plan Free; `juntia-dev` para iterar (decisión 18).
 
 **Testing**: pgTAP, Vitest (`domain`, `components`, `integration`), Playwright + axe en Chromium. Detalle en [contracts/ci.md](contracts/ci.md).
 
@@ -105,7 +109,7 @@ Lo esencial, con detalle y alternativas en [research.md](research.md):
 
 **Constraints**: ningún job del gate por encima de ~600 s (presupuesto de 660 s en `e2e` y `a11y-session`); 2.000 min de Actions al mes; ninguna spec E2E nueva (Q20); privacidad de los gastos privados también en agregados (§2.3.6, §7.4); ningún agente lanza CI ni ve contraseñas de producción; migraciones de producción las aplica el gestor con el «sí» de Alejandro; sin cifras reales en el repositorio; merges y despliegues después de 005-T109.
 
-**Scale/Scope**: 2 personas y una pareja. 3 migraciones, 3 tablas nuevas, 2 funciones de P0 redefinidas, 13 funciones nuevas de escritura, 3 funciones y 3 vistas de lectura, 1 bucket, 2 rutas de API. 3 rutas de pantalla y 9 comps (06·1–06·9). 5 archivos pgTAP nuevos, 3 de integración nuevos, 1 módulo de dominio, 0 specs E2E nuevas.
+**Scale/Scope**: 2 personas y una pareja. 2 migraciones, 2 tablas nuevas, 1 rol nuevo sin login, 2 funciones de P0 redefinidas, 10 funciones nuevas de escritura, 3 funciones y 3 vistas de lectura. 3 rutas de pantalla y 8 comps (06·1–06·6, 06·8 y 06·9; el 06·7 se traslada con las portadas). 4 archivos pgTAP nuevos, 2 de integración nuevos, 1 módulo de dominio, 0 specs E2E nuevas.
 
 ## Constitution Check — comprobación de jerarquía
 
@@ -135,13 +139,15 @@ Del inventario del maestro §15.9 y de las `[P]` propias de la spec y de los com
 **Una `[V]` decide cómo se construye: ADR-015 V1**, la cascada que dispara el
 trigger de auditoría (research R11, F125-4). Su respaldo de la primera ronda no
 servía, porque no puede auditar las etiquetas ajenas sin ampliar la lectura. La
-sonda está escrita en research R11 y la ejecuta el gestor en `juntia-dev`, en una
-transacción con `rollback`. Las demás comprueban lo construido, y su salida va al
+sonda de research R11 es el punto de partida de la **primera tarea bloqueante del
+PR A**, con parada si falla, como decidieron los fundadores el 30 nov 2026. Ya no
+la ejecuta el gestor antes del merge de este PR. Las demás comprueban lo
+construido, y su salida va al
 PR que las trae. **Ninguna se marca resuelta sin salida.**
 
 | Elemento `[V]` | Tipo | Salida real | ¿Bloquea el plan? |
 | --- | --- | --- | --- |
-| ADR-015 V1 · la cascada borra etiquetas de privados ajenos aunque la RLS no las deje ver, y dispara el trigger de auditoría con `OLD` completo y el `auth.uid()` de quien elimina | **Decide cómo se construye** (R11): sin respaldo | **pendiente**: sonda de R11, a cargo del gestor en `juntia-dev` | **No bloquea redactar ni revisar; bloquea el merge de este PR** hasta pegar la salida, o hasta que los fundadores acepten moverla a la primera tarea del PR A, con parada si falla |
+| ADR-015 V1 · la cascada borra etiquetas de privados ajenos aunque la RLS no las deje ver, y dispara el trigger de auditoría con `OLD` completo y el `auth.uid()` de quien elimina | **Decide cómo se construye** (R11): sin respaldo | **pendiente**: es la **primera tarea bloqueante del PR A** (fundadores, «Sí, las dos», 30 nov 2026). La prueba definitiva reproduce los roles, los permisos y el `auth.uid()` reales; la sonda de R11 es su punto de partida. **Si falla, el PR A se para** y el plan vuelve a revisión | **No** bloquea este merge; bloquea todo lo demás del PR A |
 | Ningún `force row level security` en `juntia_data` (condición de V1) | Decide | **resuelta en la lectura**: `grep -in "force row level" supabase/migrations/*.sql` no devuelve nada | No |
 | ADR-015 V2 · vistas con tres cuentas, sin recuentos ni fechas de privados ajenos | Comprueba | pendiente · PR A | No |
 | ADR-015 V3 · bloqueo del plan cerrado por llamada directa, y su excepción | Comprueba | pendiente · PR A | No |
@@ -151,18 +157,8 @@ PR que las trae. **Ninguna se marca resuelta sin salida.**
 | ADR-015 V6 · cifras compartidas sin privados propios | Comprueba | pendiente · PR A | No |
 | ADR-015 V7 · auditoría ampliada de las cinco operaciones | Comprueba | pendiente · PR A | No |
 | ADR-015 V8 · matriz de Q24, con las dos comparaciones | Comprueba | pendiente · PR A | No |
-| ADR-014 V1 · RLS de `storage.objects` con tres cuentas | Comprueba | pendiente · PR C | No |
-| ADR-014 V2 · ruta de lectura: `200`, `404` en la petición siguiente, `304` | Comprueba | pendiente · PR C | No |
-| ADR-014 V3 · matriz de navegadores y fotos reales de iPhone | Comprueba (el limpiador de segmentos va siempre, R12) | pendiente · PR C, manual | No |
-| ADR-014 V4 · pruebas negativas de la lista blanca | Comprueba | pendiente · PR C | No |
-| ADR-014 V5 · reemplazo y barrido | Comprueba | pendiente · PR C | No |
-| ADR-014 V6 · cuotas vigentes de Supabase Free y Vercel Hobby | Comprueba; alarma al 50 % (ADR-014 §6) | pendiente · PR C | No |
-| ADR-014 V7 · scrim y luminancia de BRAND §5 con fotos de metas | Comprueba | pendiente · PR C | No |
-| ADR-014 V8 · borrar una fila de `storage.objects` sin la API deja el archivo | Comprueba | pendiente · PR C | No |
-| ADR-014 §3 · límites (15 MB, 2048 px, 600 KB, 1,5 MB) | Comprueba, con fotos reales en `juntia-dev` | pendiente · PR C | No |
-| Comps · contraste del scrim con la foto clara de la boda (06·7) | Comprueba | pendiente · PR C | No |
-| Comps · licencia de las fotos de muestra de Unsplash | Comprueba: no entran al repositorio sin revisarla | pendiente · PR C | No |
-| Tamaño de cuerpo de la subida en Next 16 | **Resuelta en la lectura**: la documentación del paquete instalado fija 1 MB por defecto para Server Actions (`serverActions.md`, «bodySizeLimit»). Decide R12 | pegada en research R12 | No |
+| ADR-014 V1 a V8, los límites de §3 y las dos `[V]` de los comps (scrim con la foto clara y licencia de las fotos de muestra) | **Trasladadas con las portadas** (P-1 d, 30 nov 2026) | sin ejecutar: se ejecutarán cuando vuelvan las portadas, con ADR-014 todavía aceptado | No |
+| Tamaño de cuerpo en Next 16 (1 MB por defecto en Server Actions) | Resuelta en la lectura; solo afectaba a la subida de portadas, y se traslada con ellas (research R12) | pegada en research R12 | No |
 
 ### ADR que necesita el slice
 
@@ -170,13 +166,13 @@ PR que las trae. **Ninguna se marca resuelta sin salida.**
 | --- | --- | --- | --- |
 | ADR-013 | Tablas en `juntia_data`, escrituras por `juntia_private`, vistas `security_invoker` | Aceptado | No |
 | ADR-015 | Entidad del plan, etiqueta aparte, compatibilidad, cifras, ciclo de vida y auditoría | Aceptado (27.3) | No |
-| ADR-014 | Portadas en Storage privado, lectura por ruta autenticada, lista blanca, borrado | Aceptado (27.2) | No |
+| ADR-014 | Portadas en Storage privado | Aceptado (27.2), **pendiente de implementación**: las portadas se aplazaron y salen de esta spec (P-1 d, 30 nov 2026). Este plan no lo modifica | No |
 | ADR-001 | Mover a Pareja y su Deshacer, que ganan el paso de etiqueta | Aceptado | No |
 | ADR-002 | Mayor residuo y desempate por orden de ingreso, para `plan_share` | Aceptado | No |
 | ADR-004 · ADR-010 | El presupuesto del plan no es un `budgets`; los usos de meta y su ledger no cambian | Aceptados | No |
 | ADR-011 | Capas de prueba y tope de E2E | Aceptado | No |
 | Nuevo | Ninguno | — | No |
-| **Reconciliación de ADR-014 §2** (P-1) | Políticas de Storage más estrechas que las aceptadas y revalidación en la ruta de lectura (research R12; F125-2) | **Propuesta**, para los fundadores | **No bloquea el plan; bloquea el PR C** hasta que se decida y se registre en un PR documental |
+| ~~Reconciliación de ADR-014 §2 (P-1)~~ | Sin objeto: los fundadores eligieron (d), aplazar las portadas | **Decidida** (30 nov 2026) | No |
 
 ### Erratas que afectan al slice
 
@@ -189,23 +185,24 @@ PR que las trae. **Ninguna se marca resuelta sin salida.**
 | Conflicto | Documentos | Qué dice la jerarquía (`AGENTS.md` §2) | PR de reconciliación | ¿Bloquea el plan? |
 | --- | --- | --- | --- | --- |
 | La spec dice que nada se implementa antes de declarar MVP-1 y que para pasar a Plan «solo falta declarar MVP-1» (estado, «Contexto de fase», punto 6 de «Lo que hace falta» y «Assumptions»); los fundadores aprobaron el 29 nov 2026 empezar ya en ramas, con merges de código y despliegues después de 005-T109 | spec 006; maestro, decisiones 27, 28.18 y 31.7 | Manda la decisión 31.7, que enmienda la 27 y la 28.18 | **Reconciliado** en el PR #123 (`69c3f82`), que añade a la spec la remisión a la 31.7. La precisión de que los PR solo de documentos de Planes se pueden mergear antes de 005-T109 está en el PR #124, en revisión | No |
-| ADR-014 §5 manda cambiar `specs/005-gate-mvp-1/contracts/account-deletion.md` en el PR que implemente las fotos | ADR-014; 28.18, condición 7 | El ADR aceptado lo autoriza expresamente; el PR C se mergea después de 005-T109, con la 005 cerrada | En el PR C; este PR no lo toca | No |
+| ~~ADR-014 §5 manda cambiar el contrato de borrado de cuenta de la 005 en el PR de las fotos~~ | ADR-014 | **Trasladado con las portadas** (P-1 d, 30 nov 2026); esta spec no lo hace | — | No |
 | El borrado administrativo de cuentas de la 005 (`scripts/account-deletion/delete-account.sql` y su contrato) no conoce las tablas, los triggers ni las claves foráneas de Planes, y corre sin usuario (F125-17) | spec 005; ADR-015 «Consecuencias»; 28.18, condición 7 | ADR-015 ya prevé que el borrado de cuenta borre los planes; el cambio es la consecuencia aceptada de un ADR, no una decisión nueva | **El PR A**, mergeado después de 005-T109; este PR solo describe el cambio (research R15) | No |
 | La spec llama `cover_photo_id` a la columna del plan (Key Entities); ADR-015 §1 la llama `cover_id` | spec 006; ADR-015 | Manda el ADR | Corrección de una palabra en el PR de cierre documental | No |
 
 **Resultado del gate** (F125-13: dos cosas distintas):
 
 - **Diseño preparado:** **PASA**. Ninguna fila bloquea el contenido del plan.
-- **Autorización efectiva para mergear este PR:** **todavía no.** Faltan tres
+- **Autorización efectiva para mergear este PR:** **todavía no.** Faltan dos
   cosas:
   1. el GO de la revisión adversarial;
-  2. el merge del #124;
-  3. la salida de la sonda de ADR-015 V1, o la decisión de moverla al PR A.
+  2. el merge del #124.
 
-  F125-5 ya está decidida (30 nov 2026).
+  F125-5 está decidida, y la sonda de ADR-015 V1 pasó a la primera tarea
+  bloqueante del PR A (30 nov 2026): ninguna de las dos bloquea ya este merge.
+
 - **Lo que no bloquea este merge, pero sí trabajo posterior:**
   - la tarjeta de Inicio espera a su comp aprobado (D1);
-  - el PR C espera a la decisión sobre P-1.
+  - la sonda de ADR-015 V1 bloquea el resto del PR A hasta que pase.
 
 ## Orden de ejecución y reparto
 
@@ -215,21 +212,19 @@ PR que las trae. **Ninguna se marca resuelta sin salida.**
 | 1 | PR de Tasks (`tasks.md`), invocado por una persona con `/speckit-tasks` | gestor y agente | merge del paso 0 (ADR-012 §3.1) |
 | 2 | **PR A**, en borrador, iterando contra `juntia-dev` | agente | merge de Tasks |
 | 3 | **PR B**, en borrador, apilado sobre A | agente | A con GO |
-| 4 | **PR C**, en borrador, apilado sobre B | agente | B con GO |
-| 5 | Gate de CI de A, B y C, uno por uno, al marcarlos como listos | gestor | GO de cada uno; C además con P-1 decidida |
-| 6 | **Migraciones primero, después el merge**, en orden A → B → C (research R18; F125-11) | gestor, con el «sí» de Alejandro antes de cada paso de escritura | **después de 005-T109**, nunca antes. A.1: aplicar las migraciones de A en producción y verificarlas; A.2: merge de A. B: merge sin migraciones. C.1: aplicar la migración de C y verificarla; C.2: merge de C. Antes de cada merge de A y de C se pega la salida de `supabase migration list` de producción. **Guardia operativa (F125-20):** el borrado administrativo de cuentas queda suspendido desde que empieza A.1 hasta que el PR A está mergeado, su ensayo de borrado en verde y `closure.sql` ejecutado en producción sin paradas; lo mismo desde C.1 si el PR C llega a hacerse (research R15) |
-| 7 | Verificaciones humanas y PR de cierre documental | fundadores y gestor | A, B y C en producción |
+| 4 | Gate de CI de A y B, uno por uno, al marcarlos como listos | gestor | GO de cada uno |
+| 5 | **Migraciones primero, después el merge**, en orden A → B (research R18; F125-11) | gestor, con el «sí» de Alejandro antes de cada paso de escritura | **después de 005-T109**, nunca antes. A.1: aplicar las migraciones de A en producción y verificarlas; A.2: merge de A. B: merge sin migraciones. Antes del merge de A se pega la salida de `supabase migration list` de producción. **Guardia operativa (F125-20):** el borrado administrativo de cuentas queda suspendido desde que empieza A.1 hasta que el PR A está mergeado, su ensayo de borrado en verde y `closure.sql` ejecutado en producción sin paradas (research R15). Cuando vuelvan las portadas, su spec aplicará la misma regla a su migración |
+| 6 | Verificaciones humanas y PR de cierre documental | fundadores y gestor | A y B en producción |
 
 **Qué toca cada PR:**
 
 | PR | Archivos principales | Dice que está listo cuando |
 | --- | --- | --- |
 | A | `supabase/migrations/…_outings.sql`, `…_outings_move_to_pair.sql`; `supabase/tests/14*.test.sql`; `src/domain/outings/`; `src/lib/db/outings.ts`; `src/lib/db/export.ts`; `tests/integration/outings*.test.ts`, `export.test.ts`, `account-deletion.test.ts`; `scripts/account-deletion/` (`delete-account.sql` y `scope.sql`) y `specs/005-gate-mvp-1/contracts/account-deletion.md` (borrado administrativo, research R15; F125-17); `tests/fixtures/outings/`; `src/lib/copy/es.ts` (solo los errores); `docs/GLOSSARY.md` (plan, `outings`, `plan_paid`, `plan_share`, «Diferencia en este plan») | V1–V8 de ADR-015 con su salida en el PR |
-| B | `src/app/(app)/actividad/planes/`; `src/features/outings/`; `src/features/activity/` (segmentado y etiqueta); `src/features/expenses/` (selector y campo «Plan»); `src/lib/copy/es.ts`; `tests/e2e/couple-settle.e2e.ts`; `tests/a11y/route-registry.ts`; registro del arnés de CLS | capturas a 390 y 1440 px, claro y oscuro, de 06·1–06·6, 06·8 y 06·9; `[P]` de pantalla aprobadas en la revisión |
-| C | `supabase/migrations/…_cover_photos.sql`; `supabase/tests/15_covers.test.sql`; `src/app/api/covers/`; `src/features/outings/cover-*`; `src/features/goals/goal-card.tsx` y `goal-immersive.tsx`; script de barrido; `specs/005-gate-mvp-1/contracts/account-deletion.md` (paso de Storage, ADR-014 §5) | V1–V8 de ADR-014 con su salida; capturas de 06·7 |
+| B | `src/app/(app)/actividad/planes/`; `src/features/outings/`; `src/features/activity/` (segmentado y etiqueta); `src/features/expenses/` (selector y campo «Plan»); `src/lib/copy/es.ts`; `tests/e2e/couple-settle.e2e.ts`; `tests/a11y/route-registry.ts`; registro del arnés de CLS | capturas a 390 y 1440 px, claro y oscuro, de 06·1–06·6, 06·8 y 06·9, siempre con el fallback de portada (06·7 trasladado); `[P]` de pantalla aprobadas en la revisión |
 
 **Coste de CI:** [contracts/ci.md](contracts/ci.md). Un gate por PR de código,
-unos 30 min facturados en total, más los 10–20 min del laboratorio de CLS lanzado
+unos 20 min facturados en total, para A y B, más los 10–20 min del laboratorio de CLS lanzado
 a mano. Las rondas de revisión van en borrador y no se presupuestan.
 
 ## Verificaciones humanas
@@ -239,8 +234,6 @@ a mano. Las rondas de revisión van en borrador y no se presupuestan.
 | `[P]` de pantalla (tabla de arriba) | los dos fundadores | revisión del PR B | aprobación en el PR |
 | SC-003 · gasto habitual sin plan con mediana < 10 s en iPhone | un fundador | tras el PR B en producción | tiempos, sin datos de los gastos |
 | SC-006 · lectura sin ayuda del total, el presupuesto y «Quién pagó» de un plan real | los dos fundadores | tras el PR B en producción | respuesta de cada uno, sin cifras reales |
-| ADR-014 V3 · matriz de navegadores con fotos de iPhone | un fundador con el gestor | PR C, en `juntia-dev` | tabla de segmentos encontrados |
-| Contraste del scrim con fotos reales (06·7; ADR-014 V7) | gestor, con medición | PR C | valores medidos |
 
 ## Riesgos y mitigaciones
 
@@ -250,10 +243,8 @@ a mano. Las rondas de revisión van en borrador y no se presupuestan.
 | Redefinir Mover a Pareja rompe un contrato de P0 en producción | Migración propia, cuerpo copiado literal salvo el paso nuevo, regresión de `11_shared_money.test.sql` sin cambios y `14c_outings_move.test.sql` |
 | Un bloqueo cruzado entre etiquetar, cerrar y Mover a Pareja | Orden global de bloqueo (R9) y prueba de concurrencia |
 | El selector de Anotar añade espera o un salto de layout | Datos cargados con la hoja (R8); la fila tiene alto fijo; INP y CLS medidos |
-| La foto filtra la ubicación | Recodificación en `canvas`, limpiador de segmentos y lista blanca en el servidor, con pruebas negativas (V4); revalidación en cada descarga y políticas de Storage de P-1 (F125-2) |
 | Código desplegado contra una migración no aplicada | Migraciones aditivas, aplicadas y verificadas antes del merge que las usa, y nunca antes de 005-T109 (R18; F125-11) |
 | Un borrado de cuenta corre con el esquema nuevo y el procedimiento viejo, y deja filas o rompe el cierre | Borrado administrativo suspendido desde A.1 (y C.1) hasta que el procedimiento ampliado esté mergeado y verificado (research R15; F125-20) |
-| Egress o almacenamiento del plan Free | `thumb` en listas, `no-cache` con ETag, alarma al 50 % de la cuota (ADR-014 §6) |
 | El `db` del gate pasa de ~600 s | Repartir los archivos 14 en un segundo shard sin quitar casos |
 
 ## Project Structure
@@ -271,7 +262,7 @@ specs/006-planes/
 ├── quickstart.md        # Cómo se valida cada PR
 ├── contracts/
 │   ├── db-api.md        # Funciones y lecturas de base de datos
-│   ├── covers-api.md    # Subida y lectura de portadas (PR C)
+│   ├── covers-api.md    # Antecedente no normativo: portadas trasladadas (P-1 d)
 │   ├── ui.md            # Rutas, componentes, copy y estados
 │   ├── dataset.md       # Dataset fijo de FR-080
 │   └── ci.md            # Pruebas por PR y capa, y su coste en CI
@@ -284,32 +275,27 @@ specs/006-planes/
 supabase/
 ├── migrations/
 │   ├── <ts>_outings.sql                 # PR A
-│   ├── <ts>_outings_move_to_pair.sql    # PR A
-│   └── <ts>_cover_photos.sql            # PR C
+│   └── <ts>_outings_move_to_pair.sql    # PR A
 └── tests/
     ├── 14_outings.test.sql              # PR A
     ├── 14a_outing_tables.test.sql       # PR A
     ├── 14b_outings_privacy.test.sql     # PR A
-    ├── 14c_outings_move.test.sql        # PR A
-    └── 15_covers.test.sql               # PR C
+    └── 14c_outings_move.test.sql        # PR A
 
 src/
 ├── domain/outings/                      # PR A: cifras puras y sus pruebas
 ├── lib/db/outings.ts                    # PR A: adaptadores de lectura y escritura
 ├── lib/db/export.ts                     # PR A: colección y columna de planes
 ├── lib/copy/es.ts                       # PR A (errores) y PR B (pantallas)
-├── features/outings/                    # PR B y PR C
+├── features/outings/                    # PR B
 ├── features/activity/                   # PR B: segmentado y etiqueta
 ├── features/expenses/                   # PR B: selector y campo «Plan»
-├── features/goals/                      # PR C: portada en GoalCard y meta inmersiva
-├── app/(app)/actividad/planes/          # PR B: lista y [id]
-└── app/api/covers/                      # PR C: subida y lectura
+└── app/(app)/actividad/planes/          # PR B: lista y [id]
 
 tests/
 ├── fixtures/outings/                    # PR A: dataset de contracts/dataset.md
 ├── integration/outings.test.ts          # PR A
 ├── integration/outings-races.test.ts    # PR A
-├── integration/covers.test.ts           # PR C
 ├── e2e/couple-settle.e2e.ts             # PR B: un paso de plan
 └── a11y/route-registry.ts               # PR B: área «planes»
 ```
@@ -326,13 +312,11 @@ nuevas (`AGENTS.md` 19).
 | Tres funciones de alta «con plan» que componen las de P0 | Atomicidad de Anotar con plan sin cambiar firmas de P0 en producción (R8) | Dos llamadas (estado intermedio invisible); cambiar las firmas de P0 |
 | Rol `juntia_outing_relay`, dueño de las dos funciones de Mover a Pareja, para la excepción del trigger de bloqueo | Q23 exige que Mover a Pareja lleve la etiqueta a un plan compartido cerrado, y la excepción tiene que ser inalcanzable fuera de ese camino, también para el rol escritor (R6; F125-3) | Variable de sesión (falsificable); marcas de tiempo o XID (no prueban la creación); una función de relevo invocable por el rol escritor; borrar y reinsertar (dos excepciones) |
 | Columna `private_owner_user_id` en las etiquetas y trigger de auditoría de la cascada | Auditar cada etiqueta privada ajena que borra la cascada sin ampliar la lectura de gastos privados (R11; F125-4) | Leer los privados ajenos desde `delete_outing` (amplía la lectura); un evento sin la dueña (incumple ADR-015 §5) |
-| Revalidación de bytes en la ruta de lectura | Que la app nunca publique bytes no validados sin una credencial de servidor (R12; F125-2) | Confiar en la validación de la subida (se esquiva con la API de Storage) |
-| Route Handler de subida con tope propio | Las Server Actions aceptan 1 MB por defecto y una portada pesa hasta 3 MB (R12) | Subir el límite global de las Server Actions |
 
 ## Para los fundadores
 
-Estado de esta sección: D1, D2 y F125-5 están **decididas**; P-1 está
-**pendiente**.
+Estado de esta sección: D1, D2, F125-5 y P-1 están **decididas**, y la sonda de
+ADR-015 V1 pasó al PR A (30 nov 2026). No queda nada pendiente de los fundadores.
 
 El plan dejó dos preguntas que no respondían la spec, Q1–Q24 ni un ADR. **Los
 fundadores las decidieron el 30 de noviembre de 2026**, con este texto literal,
@@ -438,9 +422,26 @@ aparte. Se conservan debajo el contexto y las opciones como historia.
   misma persona, así que no hay riesgo de privacidad, y el caso del plan cerrado no
   necesita ninguna excepción al bloqueo.
 
-### P-1 · Propuesta de reconciliación de ADR-014 §2: frontera de las portadas `[NECESITA DECISIÓN]`
+### P-1 · Frontera de las portadas · **decidida: (d), aplazar las portadas**
 
-Salió de la revisión adversarial (F125-2). **Bloquea solo el PR C.**
+Salió de la revisión adversarial (F125-2). **Decisión de los fundadores (30 nov
+2026)**: a la pregunta «¿Aprueban aplazar las fotos de portada y mover la sonda V1
+al inicio del PR A?», la respuesta literal, transmitida por el gestor, fue:
+
+> Sí, las dos.
+
+**Cómo la aplica el plan:**
+- el PR C sale de esta spec;
+- Planes usa los fallbacks aprobados;
+- ADR-014 sigue aceptado, pendiente de implementación, y este plan no lo modifica;
+- F125-2, F125-9 y F125-10 quedan **sin objeto** para esta spec;
+- lo que la spec exigía de las fotos lleva la marca «Trasladado» (spec, «Session
+  2026-11-30 · P-1 y sonda»);
+- la nota que haga falta en ADR-014 y el registro en `docs/BACKLOG_MVP2.md` y en
+  el maestro van en el PR del maestro.
+
+Se conservan debajo el contexto, las opciones y la viabilidad de (b), como
+historia y como antecedente para cuando vuelvan las portadas.
 
 - **Contexto.** ADR-014 §2 permite a la persona leer, crear y borrar en el bucket
   `covers` por pertenencia al prefijo, y la subida pasa por el servidor, que valida
@@ -511,7 +512,7 @@ Salió de la revisión adversarial (F125-2). **Bloquea solo el PR C.**
   deciden los fundadores.
 - **Cómo se registra.** Con la decisión, un PR documental añade una nota fechada a
   ADR-014 §2 con las políticas elegidas, y su registro en el maestro (decisión 27)
-  va con el de D1 y D2. Hasta entonces, el PR C no empieza.
+  va con el de D1 y D2. (Historia: con la decisión (d), esto ya no aplica.)
 
 ### F125-5 · Reetiquetado del gasto compartido durante la ventana del Deshacer · **decidida**
 

@@ -13,7 +13,7 @@ libre siguiente a las de metas, y se listan en su migración.
    `idempotencyKeyReused`; la misma clave con el mismo cuerpo devuelve el resultado
    guardado sin escribir nada.
 2. **Orden de bloqueo:** idempotencia → ámbito (advisory del usuario o pareja) →
-   gastos (por `id`) → metas → confirmaciones de uso → planes (por `id`) → portada
+   gastos (por `id`) → metas → confirmaciones de uso → planes (por `id`)
    (research R9).
 3. **Estado del plan** después del bloqueo: si se necesita `active` y está
    `closed`, `outingClosed`.
@@ -44,8 +44,8 @@ libre siguiente a las de metas, y se listan en su migración.
      privada que cae, con el actor real y `visible_to_user_id` = su dueña.
   4. Devuelve solo `{ deleted: id }`, sin recuentos.
 
-  Con el PR C, si el plan tenía portada, la desenlaza en la misma transacción y
-  la borra de Storage después del commit (ADR-014 §5).
+  Las portadas se trasladaron (P-1 d): en esta spec un plan no tiene portada que
+  borrar.
 
 ## Escrituras de etiqueta
 
@@ -127,7 +127,7 @@ Las reglas de cada caso están en research R7.
 
 | Lectura | Clase | Columnas o forma | Filtro que define la cifra |
 | --- | --- | --- | --- |
-| `outings_list` | vista `security_invoker` | `id`, `scope` (`me` o `couple`), `name`, `starts_on`, `ends_on`, `budget_minor`, `outing_type`, `status`, `version`, `cover_id` (PR C), `total_minor`, `created_at` | compartido: gastos compartidos activos de su pareja; privado: gastos privados activos de su dueña |
+| `outings_list` | vista `security_invoker` | `id`, `scope` (`me` o `couple`), `name`, `starts_on`, `ends_on`, `budget_minor`, `outing_type`, `status`, `version`, `total_minor`, `created_at` | compartido: gastos compartidos activos de su pareja; privado: gastos privados activos de su dueña |
 | `outing_detail(p_outing_id)` | función `stable`, `security invoker` | `jsonb`: `outing`, `total_minor`, `categories[]` (`category_id`, `amount_minor`), `payer_inputs[]` (por gasto compartido: `amount_minor`, `payer_user_id`, `allocations[]`, `goal_usage[]` con `goal_id`, `goal_name` y `used_minor`), `own_private_minor` y `own_private_count` (solo los del llamador; `null` en un plan privado), `members[]` con `join_order` | el mismo; `own_private_*` por `owner_user_id = auth.uid()` |
 | `outing_expenses` | vista | las columnas de la fila de Actividad, más `outing_id` y `is_own_private` | gastos activos del plan que quien lee ve |
 | `expense_outings` | vista | `transaction_id`, `outing_id`, `outing_name`, `outing_status`, `outing_scope` | etiqueta visible (gasto y plan visibles) |

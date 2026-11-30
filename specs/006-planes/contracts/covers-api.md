@@ -1,4 +1,11 @@
-# Contrato · Portadas (PR C)
+# Contrato · Portadas · **Trasladado (P-1 d), antecedente no normativo**
+
+> **Este contrato no forma parte de la spec 006.** Los fundadores aplazaron las
+> fotos de portada el 30 nov 2026 («Sí, las dos»; spec, «Session 2026-11-30 · P-1 y
+> sonda»). ADR-014 sigue aceptado, pero pendiente de implementación. Se conserva
+> el diseño de las rondas de revisión (F125-2, F125-9 y F125-12), sin valor
+> normativo, para la spec que retome las portadas. Lo que aquí dice «PR C» se
+> refiere a ese trabajo futuro.
 
 Aplica ADR-014 §2–§5 (opción (a) de lectura, recomendada y aceptada) y FR-060 a
 FR-063. Las cifras de tamaño son `[V]` de ADR-014 §3 hasta medirlas en

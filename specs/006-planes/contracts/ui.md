@@ -1,4 +1,4 @@
-# Contrato · Interfaz de Planes (PR B y PR C)
+# Contrato · Interfaz de Planes (PR B)
 
 Las pantallas salen de los comps aprobados (decisión 27.5;
 `design-comps.md`): «10a Planes 06-1-06-4» y «10b Planes 06-5-06-9». Si un comp y la
@@ -12,14 +12,14 @@ pantalla construida en el PR que la trae (FR-072; maestro §15.9).
 | `/actividad` | segmentado «Movimientos · Planes»; Movimientos es lo de hoy | 06·1 | B |
 | `/actividad/planes` | lista de activos e «Histórico»; en Yo, personales y «De la pareja» aparte, sin un total común; en Nosotros, solo los de la pareja (FR-041) | 06·1, 06·6 | B |
 | `/actividad/planes/[id]` | detalle | 06·3, 06·3h, 06·9 | B |
-| hoja o modal sobre el detalle | crear y editar | 06·2 | B (foto en C) |
+| hoja o modal sobre el detalle | crear y editar | 06·2 | B, sin campo de foto (trasladado, P-1 d) |
 | hoja o modal sobre el detalle | añadir gastos | 06·4 | B |
 | hoja de Anotar | fila «Plan» bajo la rejilla de 4 × 3 | 06·5 | B |
 | hoja de Editar gasto | campo «Plan» | 06·5 | B |
 | fila de Actividad | etiqueta del plan, sin cambiar la altura a 390 `[P]` | 06·5 | B |
 | Inicio | tarjeta del plan activo: el plan de `pickSuggestedOuting` en ese contexto; en Yo, un plan de la pareja con su total compartido (D1(b); FR-040a) | **comp pendiente**: Inicio a 390 y 1440, claro y oscuro, aprobado antes de implementar | B si el comp llega a tiempo; si no, un PR propio |
 | diálogos | eliminar y cerrar | 06·8 | B |
-| foto de portada | elegir, reencuadrar, cambiar y quitar | 06·7 | C |
+| ~~foto de portada~~ | **Trasladado (P-1 d)** | 06·7 | — |
 
 Escritorio: el mismo segmento dentro de Actividad, con el rail de 76 px desde 1024 y
 el sidebar de 248 px desde 1280; sin destino nuevo (Q3; §15.3).
@@ -30,12 +30,12 @@ el sidebar de 248 px desde 1280; sin destino nuevo (Q3; §15.3).
   `BottomSheet`, `Modal`, la presentación de `BudgetIndicator` (con
   `budgetState`/`displayedPercent` del dominio, sin leer `budgets`) y la lectura
   pagó/corresponde de `SharedBalance`, sin su texto de deuda.
-- **Nuevos, en `src/features/outings`:** `OutingCard` (portada o fallback de
+- **Nuevos, en `src/features/outings`:** `OutingCard` (fallback de
   `GoalCard` `[A]`, con tinte, inicial en serif e ícono por `outing_type` `[P]`),
   `OutingHero`, `OutingBudget`, `OutingCategories` (máximo seis y «Ver todas»),
   `OutingPayers` (solo en compartidos), `OwnPrivateLine` («Solo tú lo ves»),
   `OutingPicker` (Anotar y Editar), `OutingExpensePicker` (añadir gastos) y
-  `CoverPicker` (PR C).
+  ~~`CoverPicker`~~ (trasladado, P-1 d). `OutingCard` y `OutingHero` muestran siempre el fallback.
 
 ## Reglas de copy (FR-070)
 
@@ -50,11 +50,11 @@ alcanza», «puedes gastar», «debe» ni «le debe» (GLOSSARY §9; DEC-R17; Q1
 | Meta | «Pagado con la meta {meta}» (línea de Quién pagó); «Pagado con una meta» (fila) |
 | Privados propios | «Tus gastos privados en este plan · ${x} · Solo tú lo ves» |
 | Plan cerrado | «{plan} está cerrado. Reábrelo para cambiarlo» · «Reábrelo para eliminarlo» · «{plan} está cerrado. Reábrelo para quitar este gasto» · «{plan} está cerrado. Reábrelo para mover este gasto» |
-| Eliminar | «¿Eliminar {plan}? Los {n} gastos seguirán en Actividad, sin plan. La foto se borra.», con `n` de `outing_delete_preview` |
-| Cerrar | el texto de 06·8 |
+| Eliminar | «¿Eliminar {plan}? Los {n} gastos seguirán en Actividad, sin plan.», con `n` de `outing_delete_preview` |
+| Cerrar | el texto de 06·8, sin la mención de la foto (trasladada, P-1 d) |
 | Anotar | sugerencia sin seleccionar («¿Es de {plan}?»); aviso al cambiar de contexto «{plan} es de la pareja; este gasto ya no lleva plan» (FR-051) |
 | Deshacer de Mover a Pareja (D2; F125-18) | el aviso del Deshacer siempre dice dónde quedó el gasto, y siempre es verdadero. **Con `outing`**: «Gasto restaurado en Yo, en {plan}». **Con `outing_skipped`** (plan privado cerrado): «Gasto restaurado en Yo, sin plan. {plan} está cerrado». **Con los dos nulos**: «Gasto restaurado en Yo, sin plan». Ese texto genérico cubre por igual el plan eliminado en la ventana y el gasto que no tenía plan, sin columnas ni lápidas para distinguirlos (FR-015). Sin las palabras prohibidas de GLOSSARY §9 |
-| Foto | «La foto no se incluye en la exportación. Guardamos una copia sin ubicación ni datos de la cámara.» |
+| ~~Foto~~ | **Trasladado (P-1 d)**: sin copy de foto en esta spec |
 | Vacío | «Agrupa los gastos de un viaje o una salida. Siguen contando igual en Yo y Nosotros.» |
 
 ## Selector en Anotar (Q18; FR-050)
@@ -76,7 +76,7 @@ alcanza», «puedes gastar», «debe» ni «le debe» (GLOSSARY §9; DEC-R17; Q1
 ## Estados que se construyen y se prueban (FR-071)
 
 Vacío, carga (skeleton sin saltos), error de red, sin presupuesto, cerca,
-excedido, cerrado, sin foto, con foto (PR C), 200 gastos, nombre de 60
+excedido, cerrado, con el fallback de portada (el estado «con foto» se trasladó, P-1 d), 200 gastos, nombre de 60
 caracteres, texto al 200 %, movimiento reducido, claro y oscuro, a 360, 390, 430,
 1024 y 1440 sin scroll horizontal (SC-007).
 
@@ -84,6 +84,6 @@ caracteres, texto al 200 %, movimiento reducido, claro y oscuro, a 360, 390, 430
 
 WCAG AA. El estado del presupuesto se dice con texto y forma, nunca solo con color
 (US-2, escenario 2). La línea de privados propios lleva su texto, no solo un
-ícono. Las transiciones de portada reutilizan `goal-photo-{id}` en metas y un
-nombre equivalente en planes (`outing-photo-{id}`), con el movimiento reducido de
+ícono. Sin transiciones de foto: se trasladaron con las portadas. El fallback del
+plan usa el movimiento reducido de
 `docs/design/MOTION_SYSTEM.md`.
