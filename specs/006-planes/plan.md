@@ -79,7 +79,7 @@ Lo esencial, con detalle y alternativas en [research.md](research.md):
   cambia ninguna fecha ni versión del plan (R10).
 - **Plan cerrado:** bloqueado en las funciones y en un trigger, con una sola
   excepción para Mover a Pareja y su Deshacer, que solo ejecuta un rol interno
-  dedicado y solo para un sucesor recién creado (R6, R7).
+  dedicado y solo para un sucesor escrito por esa misma transacción (R6, R7).
 - **Anotar con plan:** una sola operación que compone las funciones de P0 sin
   cambiarlas (R8).
 - **Sin dependencias nuevas, sin ADR nuevo y cero specs E2E nuevas.** Las
@@ -144,6 +144,7 @@ PR que las trae. **Ninguna se marca resuelta sin salida.**
 | Ningún `force row level security` en `juntia_data` (condición de V1) | Decide | **resuelta en la lectura**: `grep -in "force row level" supabase/migrations/*.sql` no devuelve nada | No |
 | ADR-015 V2 · vistas con tres cuentas, sin recuentos ni fechas de privados ajenos | Comprueba | pendiente · PR A | No |
 | ADR-015 V3 · bloqueo del plan cerrado por llamada directa, y su excepción | Comprueba | pendiente · PR A | No |
+| ADR-015 V3, procedencia del sucesor · `pg_xact_status` sobre el `xmin` del sucesor da «in progress» solo para filas de esta transacción, también dentro de un `savepoint`, y rechaza una cadena concurrente confirmada después de empezar (research R6; F125-3) | Comprueba lo construido. **Si fallara, el plan se para**: no hay otra garantía de procedencia sin una variable de sesión | pendiente · PR A, pgTAP e integración con dos clientes | No |
 | ADR-015 V4 · cifras canónicas idénticas con y sin etiquetas (SC-001) | Comprueba | pendiente · PR A | No |
 | ADR-015 V5 · eliminar sin filtrar privados (D-7) | Comprueba | pendiente · PR A | No |
 | ADR-015 V6 · cifras compartidas sin privados propios | Comprueba | pendiente · PR A | No |
@@ -188,6 +189,7 @@ PR que las trae. **Ninguna se marca resuelta sin salida.**
 | --- | --- | --- | --- | --- |
 | La spec dice que nada se implementa antes de declarar MVP-1 y que para pasar a Plan «solo falta declarar MVP-1» (estado, «Contexto de fase», punto 6 de «Lo que hace falta» y «Assumptions»); los fundadores aprobaron el 29 nov 2026 empezar ya en ramas, con merges de código y despliegues después de 005-T109 | spec 006; maestro, decisiones 27, 28.18 y 31.7 | Manda la decisión 31.7, que enmienda la 27 y la 28.18 | **Reconciliado** en el PR #123 (`69c3f82`), que añade a la spec la remisión a la 31.7. La precisión de que los PR solo de documentos de Planes se pueden mergear antes de 005-T109 está en el PR #124, en revisión | No |
 | ADR-014 §5 manda cambiar `specs/005-gate-mvp-1/contracts/account-deletion.md` en el PR que implemente las fotos | ADR-014; 28.18, condición 7 | El ADR aceptado lo autoriza expresamente; el PR C se mergea después de 005-T109, con la 005 cerrada | En el PR C; este PR no lo toca | No |
+| El borrado administrativo de cuentas de la 005 (`scripts/account-deletion/delete-account.sql` y su contrato) no conoce las tablas, los triggers ni las claves foráneas de Planes, y corre sin usuario (F125-17) | spec 005; ADR-015 «Consecuencias»; 28.18, condición 7 | ADR-015 ya prevé que el borrado de cuenta borre los planes; el cambio es la consecuencia aceptada de un ADR, no una decisión nueva | **El PR A**, mergeado después de 005-T109; este PR solo describe el cambio (research R15) | No |
 | La spec llama `cover_photo_id` a la columna del plan (Key Entities); ADR-015 §1 la llama `cover_id` | spec 006; ADR-015 | Manda el ADR | Corrección de una palabra en el PR de cierre documental | No |
 
 **Resultado del gate** (F125-13: dos cosas distintas):
@@ -221,7 +223,7 @@ PR que las trae. **Ninguna se marca resuelta sin salida.**
 
 | PR | Archivos principales | Dice que está listo cuando |
 | --- | --- | --- |
-| A | `supabase/migrations/…_outings.sql`, `…_outings_move_to_pair.sql`; `supabase/tests/14*.test.sql`; `src/domain/outings/`; `src/lib/db/outings.ts`; `src/lib/db/export.ts`; `tests/integration/outings*.test.ts`, `export.test.ts`, `account-deletion.test.ts`; `tests/fixtures/outings/`; `src/lib/copy/es.ts` (solo los errores); `docs/GLOSSARY.md` (plan, `outings`, `plan_paid`, `plan_share`, «Diferencia en este plan») | V1–V8 de ADR-015 con su salida en el PR |
+| A | `supabase/migrations/…_outings.sql`, `…_outings_move_to_pair.sql`; `supabase/tests/14*.test.sql`; `src/domain/outings/`; `src/lib/db/outings.ts`; `src/lib/db/export.ts`; `tests/integration/outings*.test.ts`, `export.test.ts`, `account-deletion.test.ts`; `scripts/account-deletion/` (`delete-account.sql` y `scope.sql`) y `specs/005-gate-mvp-1/contracts/account-deletion.md` (borrado administrativo, research R15; F125-17); `tests/fixtures/outings/`; `src/lib/copy/es.ts` (solo los errores); `docs/GLOSSARY.md` (plan, `outings`, `plan_paid`, `plan_share`, «Diferencia en este plan») | V1–V8 de ADR-015 con su salida en el PR |
 | B | `src/app/(app)/actividad/planes/`; `src/features/outings/`; `src/features/activity/` (segmentado y etiqueta); `src/features/expenses/` (selector y campo «Plan»); `src/lib/copy/es.ts`; `tests/e2e/couple-settle.e2e.ts`; `tests/a11y/route-registry.ts`; registro del arnés de CLS | capturas a 390 y 1440 px, claro y oscuro, de 06·1–06·6, 06·8 y 06·9; `[P]` de pantalla aprobadas en la revisión |
 | C | `supabase/migrations/…_cover_photos.sql`; `supabase/tests/15_covers.test.sql`; `src/app/api/covers/`; `src/features/outings/cover-*`; `src/features/goals/goal-card.tsx` y `goal-immersive.tsx`; script de barrido; `specs/005-gate-mvp-1/contracts/account-deletion.md` (paso de Storage, ADR-014 §5) | V1–V8 de ADR-014 con su salida; capturas de 06·7 |
 
@@ -402,7 +404,8 @@ aparte. Se conservan debajo el contexto y las opciones como historia.
 - **Si es elegible,** el privado restaurado recibe una etiqueta nueva del mismo
   plan. Como el plan está activo, no hace falta ninguna excepción al bloqueo. **Si
   no lo es,** el privado se restaura sin plan, y el resultado lo dice
-  (`outing_restored: false`) para que la interfaz avise.
+  (`outing_skipped` con el plan si sigue existiendo, para que la interfaz avise;
+  `null` si se eliminó; contrato de F125-18 en research R7).
 - **Atomicidad:** en la misma transacción de `undo_reclassify_to_shared`, después
   de crear el privado restaurado. Si la etiqueta fallara por otra causa, falla todo
   el Deshacer.
@@ -461,9 +464,49 @@ Salió de la revisión adversarial (F125-2). **Bloquea solo el PR C.**
     permiso nuevo.
   - **(c) Mantener ADR-014 §2 tal como está**, sin revalidar en la lectura. Deja el
     hueco que señaló la revisión.
-- **Recomendación: (a).** Es una app de dos personas que ya comparten la pareja, y
-  el residuo solo expone lo que una de ellas sube a propósito, a la otra. (b) añade
-  una credencial que hay que custodiar y rotar.
+  - **(d) Aplazar las portadas** (ronda 3). El PR C no se hace en esta spec: planes
+    y metas siguen con el fallback de `GoalCard` `[A]`, que ADR-014 «Alternativas»
+    y Q1 ya aceptan como válido para usar Planes. ADR-014 sigue aceptado, pero sin
+    implementar, y las portadas vuelven a `docs/BACKLOG_MVP2.md` hasta que exista
+    una frontera que satisfaga a los fundadores. **Cambia el alcance de la spec**
+    (Q1, Q16; FR-035 y FR-060 a FR-063; US-7), así que la decisión la registran la
+    spec y el maestro (decisión 27) en un PR documental, no este plan. A y B no
+    cambian.
+- **Viabilidad de (b): no hay credencial nativa limitada a un bucket.** Consulta
+  de la documentación de Supabase del 30 nov 2026, sin crear nada:
+  - **Claves S3 de Storage** (`supabase.com/docs/guides/storage/s3/authentication`):
+    dan acceso completo a todos los buckets y se saltan la RLS. La página no ofrece
+    ninguna forma de limitarlas a un bucket. El «session token» que sí respeta la
+    RLS es el JWT de un usuario, no una credencial de servidor.
+  - **Claves de API** (`…/guides/api/api-keys`): las secretas equivalen a
+    `service_role`, con `BYPASSRLS`. No hay claves con alcance limitado; la única
+    contención que ofrecen los documentos es una clave distinta por componente.
+  - **Control de acceso de Storage** (`…/guides/storage/security/access-control`):
+    la limitación por bucket se hace con políticas RLS sobre `storage.objects`
+    (`bucket_id = '…'`). Las claves de servicio se las saltan. La página no
+    documenta roles de Postgres propios.
+  - **Rol propio con un JWT firmado por el servidor** (`…/guides/auth/signing-keys`):
+    el claim `role` debe ser un rol de Postgres existente, así que un rol
+    `covers_service` con políticas solo en `covers` es concebible. Pero **la clave
+    que firma ese JWT también puede firmar uno con `role = service_role`**: los
+    documentos no permiten limitar una clave a ciertos roles. La página de roles
+    propios devolvió 404, así que tampoco está confirmado cómo aplica Storage ese
+    rol.
+  - **Conclusión:** (b) solo es posible con un rol propio y un JWT autofirmado, y
+    su límite real lo da la custodia de una clave capaz de emitir `service_role`.
+    **No cumple** la condición de la revisión adversarial («solo si se puede
+    limitar estrictamente al bucket `covers`, sin acceso privilegiado general»).
+    Si los fundadores quieren (b), habría que verificar primero, con un proyecto de
+    prueba, cómo aplica Storage un rol propio.
+- **Recomendación del plan: (a)**, con **(d)** como alternativa si los fundadores no
+  aceptan el residuo de (a). Es una app de dos personas que ya comparten la pareja,
+  y el residuo solo expone lo que una de ellas sube a propósito, a la otra. (b) no
+  es viable con el límite que se le pidió.
+- **Posición de la revisión adversarial**, para que los fundadores la tengan
+  delante: prefiere (b) solo si se limita estrictamente al bucket y, si no, aplazar
+  las portadas (d) antes que debilitar la privacidad. Con la viabilidad de arriba,
+  su preferencia lleva a **(d)**. Plan y revisión difieren entre (a) y (d). Lo
+  deciden los fundadores.
 - **Cómo se registra.** Con la decisión, un PR documental añade una nota fechada a
   ADR-014 §2 con las políticas elegidas, y su registro en el maestro (decisión 27)
   va con el de D1 y D2. Hasta entonces, el PR C no empieza.

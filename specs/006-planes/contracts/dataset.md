@@ -113,9 +113,9 @@ contexto, categoría, fecha y versión (SC-004).
 
 | Caso | Entre mover y deshacer | Después de deshacer |
 | --- | --- | --- |
-| Elegible | nada | el privado restaurado está en «Ir al pueblo»; total 85.000; `outing_restored: true`; evento `outing_tag / tag` con `visible_to_user_id` = Sara |
-| Plan cerrado en la ventana | Sara cierra «Ir al pueblo» | el Deshacer se hace; el privado restaurado queda sin plan; total del plan 0; `outing_restored: false` |
-| Plan eliminado en la ventana | Sara elimina «Ir al pueblo» | el Deshacer se hace; el privado restaurado queda sin plan; `outing_restored: false` |
+| Elegible | nada | el privado restaurado está en «Ir al pueblo»; total 85.000; `outing` = «Ir al pueblo»; evento `outing_tag / tag` con `visible_to_user_id` = Sara |
+| Plan cerrado en la ventana | Sara cierra «Ir al pueblo» | el Deshacer se hace; el privado restaurado queda sin plan; total del plan 0; `outing: null` y `outing_skipped` = «Ir al pueblo» |
+| Plan eliminado en la ventana | Sara elimina «Ir al pueblo» | el Deshacer se hace; el privado restaurado queda sin plan; `outing: null` y `outing_skipped: null` (F125-18) |
 | Repetir con la misma clave | — | el mismo resultado, sin segunda escritura ni segundo evento |
 
 En todos: después de mover, el total del plan es 0 (el privado original está
@@ -129,14 +129,14 @@ Planes de la pareja: «Cartagena» (activo), «Boda de Ana» (activo) y «Cartag
 Sara mueve a Pareja (S) y deshace (R). Entre mover y deshacer, Tomás o Sara tocan
 la etiqueta de S, que es un gasto compartido y lo pueden editar los dos (20.12).
 
-| Caso | Plan original de H | Etiqueta de S en la ventana | R después de deshacer | `outing_restored` |
+| Caso | Plan original de H | Etiqueta de S en la ventana | R después de deshacer | `outing` · `outing_skipped` |
 | --- | --- | --- | --- | --- |
-| F1 · inverso | ninguno | S se asocia a «Cartagena» | **sin plan** | `null` |
-| F2 | «Ir al pueblo» (privado, elegible) | S se asocia a «Cartagena» | en «Ir al pueblo» | `true` |
-| F3 | «Cartagena» (compartido) | S pasa a «Boda de Ana» | en «Cartagena» (privado en plan compartido, Q6) | `true` |
-| F4 | «Cartagena» (compartido) | se le quita el plan a S | en «Cartagena» | `true` |
-| F5 | «Cartagena 2024» (compartido y **cerrado**) | ninguna; el plan cerrado no admite cambios | en «Cartagena 2024», por la excepción del relevo | `true` |
-| F6 | «Cartagena» (compartido) | Sara elimina «Cartagena» | sin plan | `false` |
+| F1 · inverso | ninguno | S se asocia a «Cartagena» | **sin plan** | `null` · `null` |
+| F2 | «Ir al pueblo» (privado, elegible) | S se asocia a «Cartagena» | en «Ir al pueblo» | «Ir al pueblo» · `null` |
+| F3 | «Cartagena» (compartido) | S pasa a «Boda de Ana» | en «Cartagena» (privado en plan compartido, Q6) | «Cartagena» · `null` |
+| F4 | «Cartagena» (compartido) | se le quita el plan a S | en «Cartagena» | «Cartagena» · `null` |
+| F5 | «Cartagena 2024» (compartido y **cerrado**) | ninguna; el plan cerrado no admite cambios | en «Cartagena 2024», por la excepción del relevo | «Cartagena 2024» · `null` |
+| F6 | «Cartagena» (compartido) | Sara elimina «Cartagena» | sin plan | `null` · `null` (F125-18) |
 | F7 · repetición | el de F3 | — | el Deshacer con la misma clave devuelve el mismo resultado, sin una segunda etiqueta ni un segundo evento | igual que F3 |
 
 **Cifras esperadas en cada caso:**

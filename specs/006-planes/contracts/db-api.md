@@ -96,9 +96,13 @@ errores, y ganan:
 - en el resultado de `reclassify_to_shared`, `outing: { id, name } | null` y
   `outing_dropped: boolean` (plan privado activo cuya etiqueta no pasa al gasto
   compartido), para que la confirmación y el aviso lo digan;
-- en el resultado de `undo_reclassify_to_shared`, `outing: { id, name } | null` y
-  `outing_restored: boolean | null` (`true`, recuperada; `false`, había una y no se
-  pudo recuperar; `null`, no había ninguna).
+- en el resultado de `undo_reclassify_to_shared` (F125-18):
+  - `outing: { id, name } | null`, el plan del restaurado;
+  - `outing_skipped: { id, name } | null`, un plan original que sigue existiendo
+    pero no se pudo recuperar (solo un plan privado cerrado).
+
+  Un plan eliminado y la ausencia de plan dan los dos `null`. No se conserva nada
+  para distinguirlos (research R7).
 
 **Qué recupera el Deshacer (D2 (a) y F125-5, 30 nov 2026).** La **asociación
 original**: la etiqueta que conserva el privado anulado por Mover a Pareja. Nunca
@@ -106,9 +110,10 @@ la del gasto compartido al deshacer. Cuatro casos:
 
 | Asociación original | Resultado del privado restaurado |
 | --- | --- |
-| Plan **privado elegible** (existe, `status = 'active'`, `owner_user_id = auth.uid()`) | se recupera, con la función interna de etiquetar; `outing_restored: true` |
-| Plan privado **cerrado o eliminado**, o **sin plan** | sin plan; `outing_restored: false` si había plan y `null` si no; el Deshacer **no falla** |
-| Plan **compartido** de la pareja, activo o cerrado | se recupera con `relay_outing_tag`, incluida la excepción del plan cerrado (ADR-015 §5; Q6; Q23); `outing_restored: true`. Si el plan se eliminó, no queda asociación original: sin plan, `outing_restored: false` |
+| Plan **privado elegible** (existe, `status = 'active'`, `owner_user_id = auth.uid()`) | se recupera, con la función interna de etiquetar; `outing` = ese plan |
+| Plan privado **cerrado** | sin plan; `outing: null`, `outing_skipped` = ese plan; el Deshacer **no falla** |
+| Plan privado **eliminado**, o **sin plan** original | sin plan; `outing: null`, `outing_skipped: null` |
+| Plan **compartido** de la pareja, activo o cerrado | se recupera con `relay_outing_tag`, incluida la excepción del plan cerrado (ADR-015 §5; Q6; Q23); `outing` = ese plan. Si se eliminó, no queda asociación original: los dos `null` |
 | Cualquiera, con una etiqueta puesta, cambiada o quitada en el **gasto compartido** durante los 60 s | no influye: esa etiqueta se queda en el compartido anulado como historial, sin cifras, y el restaurado sigue la fila que le toque arriba |
 
 Garantías (research R7): atomicidad (una transacción), privacidad (evento con

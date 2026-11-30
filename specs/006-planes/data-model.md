@@ -70,8 +70,9 @@ están en `settlements` y no pueden llevar etiqueta por construcción.
 **Trigger de bloqueo** (`before insert or delete`): rechaza si el plan está
 `closed`. Su única excepción es la inserción hecha con `current_user =
 'juntia_outing_relay'`, es decir, desde `relay_outing_tag`, que exige la relación
-recíproca, el mismo plan compartido y un sucesor activo creado en esta transacción
-(research R6). No usa ninguna variable de sesión.
+recíproca, el mismo plan compartido y un sucesor activo escrito por esta misma
+transacción, comprobado con `pg_xact_status` sobre su `xmin` (research R6). No usa
+ninguna variable de sesión.
 
 **Sin `update`.** Nadie tiene el privilegio, y un trigger `before update` lo
 rechaza también para el dueño de la tabla. Cambiar de plan es borrar la fila y
@@ -80,7 +81,18 @@ crear otra en la misma operación, que pasa por los triggers.
 **Trigger de auditoría de la cascada** (`after delete`, `security definer` de
 `juntia_writer`): si el plan de `OLD` ya no existe y `OLD.private_owner_user_id` no
 es nulo, inserta `outing_tag / untag` con el actor real (`auth.uid()`) y
-`visible_to_user_id` = esa dueña. Solo lee `OLD` (research R11).
+`visible_to_user_id` = esa dueña. Solo lee `OLD` (research R11). **Sin un usuario
+en la petición** (`auth.uid()` nulo), **falla**: nunca escribe un evento con actor
+nulo ni inventado. El único camino sin usuario es el borrado administrativo de
+cuentas, que **suspende este trigger por nombre**, como ya hace con los de solo
+inserción (research R15; F125-17).
+
+**Claves foráneas a `auth.users`** de las tablas nuevas (`outings.owner_user_id`,
+`created_by` y `updated_by`; `outing_transactions.tagged_by` y
+`private_owner_user_id`; `audit_events.visible_to_user_id`; con el PR C,
+`cover_photos.created_by`): todas **sin cascada**. El borrado administrativo borra
+esas filas explícitamente, en el orden de research R15, antes de que se borre la
+cuenta de Auth.
 
 **Rol `juntia_outing_relay`** (PR A): sin login y sin miembros. Es el dueño de
 `relay_outing_tag` y solo tiene `insert` en `outing_transactions` y las lecturas

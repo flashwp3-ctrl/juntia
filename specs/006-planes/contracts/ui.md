@@ -53,7 +53,7 @@ alcanza», «puedes gastar», «debe» ni «le debe» (GLOSSARY §9; DEC-R17; Q1
 | Eliminar | «¿Eliminar {plan}? Los {n} gastos seguirán en Actividad, sin plan. La foto se borra.», con `n` de `outing_delete_preview` |
 | Cerrar | el texto de 06·8 |
 | Anotar | sugerencia sin seleccionar («¿Es de {plan}?»); aviso al cambiar de contexto «{plan} es de la pareja; este gasto ya no lleva plan» (FR-051) |
-| Deshacer de Mover a Pareja sin plan (D2) | aviso de que el gasto volvió a Yo sin su plan porque el plan ya no está activo; el texto exacto va en el PR B, con las palabras prohibidas de GLOSSARY §9 |
+| Deshacer de Mover a Pareja sin plan (D2; F125-18) | aviso, solo si `outing_skipped` no es nulo, de que el gasto volvió a Yo sin «{plan}» porque está cerrado; con un plan eliminado no hay aviso, porque no hay nada que nombrar; el texto exacto va en el PR B, con las palabras prohibidas de GLOSSARY §9 |
 | Foto | «La foto no se incluye en la exportación. Guardamos una copia sin ubicación ni datos de la cámara.» |
 | Vacío | «Agrupa los gastos de un viaje o una salida. Siguen contando igual en Yo y Nosotros.» |
 
