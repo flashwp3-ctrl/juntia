@@ -283,12 +283,24 @@ select pg_temp.private('h10','2000000','other');
 select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid])',pg_temp.id('cartagena'),pg_temp.id('h10')),'H10 en Cartagena');
 select pg_temp.move('h10','2000000');
 select pg_temp.private('suelto','1000000','other');
+-- F128-12: cadena recíproca VÁLIDA cuyo original está en un plan PRIVADO que se cierra durante la ventana. El Deshacer lo
+-- restaura sin plan (outing_skipped), que es lo legítimo; después el rol dedicado no puede meter el restaurado en ese
+-- plan privado cerrado. La versión anterior del trigger, que no exigía un plan compartido, sí lo habría admitido.
+insert into ids values('p11',(public.create_outing(gen_random_uuid()::text,'me','Ir al pueblo 2026',null,null,null,null)->>'id')::uuid);
+select pg_temp.private('h11','2500000','other');
+select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid])',pg_temp.id('p11'),pg_temp.id('h11')),'H11 en su plan privado');
+select is((pg_temp.move('h11','2500000'))->>'outing_dropped','true','Mover a Pareja: la etiqueta privada no pasa');
+select lives_ok(format('select public.close_outing(gen_random_uuid()::text,%L::uuid,1)',pg_temp.id('p11')),'el plan privado se cierra en la ventana');
+select set_config('t.u11',public.undo_reclassify_to_shared(gen_random_uuid()::text,pg_temp.id('h11_S'),1)::text,true);
+select ok(current_setting('t.u11')::jsonb->'outing'='null'::jsonb and current_setting('t.u11')::jsonb->'outing_skipped'->>'id'=pg_temp.id('p11')::text,
+  'Deshacer: R vuelve sin plan y outing_skipped nombra el plan privado cerrado');
 select lives_ok(format('select public.close_outing(gen_random_uuid()::text,%L::uuid,%s)',pg_temp.id('boda'),
   (select version from public.outings_list where id=pg_temp.id('boda'))),'Boda de Ana cerrada');
 reset role;
 select set_config('t.suelto',pg_temp.id('suelto')::text,true), set_config('t.h10s',pg_temp.id('h10_S')::text,true),
   set_config('t.c2024',pg_temp.id('c2024')::text,true), set_config('t.pueblo25',pg_temp.id('pueblo25')::text,true),
-  set_config('t.boda',pg_temp.id('boda')::text,true);
+  set_config('t.boda',pg_temp.id('boda')::text,true),
+  set_config('t.r11',current_setting('t.u11')::jsonb->>'restored_private_id',true), set_config('t.p11',pg_temp.id('p11')::text,true);
 grant juntia_outing_relay to postgres with set true;
 set local "request.jwt.claims"='{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
 set local role juntia_outing_relay;
@@ -296,8 +308,8 @@ do $relay$
 declare cases text[]:=array['sin_cadena','plan_privado','otro_plan']; k text; tx uuid; plan uuid; owner_id uuid;
 begin
  foreach k in array cases loop
-  tx:=case k when 'otro_plan' then current_setting('t.h10s') else current_setting('t.suelto') end::uuid;
-  plan:=case k when 'sin_cadena' then current_setting('t.c2024') when 'plan_privado' then current_setting('t.pueblo25') else current_setting('t.boda') end::uuid;
+  tx:=case k when 'otro_plan' then current_setting('t.h10s') when 'plan_privado' then current_setting('t.r11') else current_setting('t.suelto') end::uuid;
+  plan:=case k when 'sin_cadena' then current_setting('t.c2024') when 'plan_privado' then current_setting('t.p11') else current_setting('t.boda') end::uuid;
   owner_id:=case k when 'otro_plan' then null else '11111111-1111-4111-8111-111111111111'::uuid end;
   begin
    insert into juntia_data.outing_transactions(transaction_id,outing_id,tagged_by,tagged_at,private_owner_user_id)
@@ -309,7 +321,8 @@ begin
 end $relay$;
 reset role;
 select is(current_setting('t.relay_sin_cadena'),'JT307','relevo sin cadena recíproca: outingRelayDenied');
-select is(current_setting('t.relay_plan_privado'),'JT307','relevo hacia un plan privado cerrado: outingRelayDenied');
+select is(current_setting('t.relay_plan_privado'),'JT307','cadena válida de Deshacer hacia su plan PRIVADO cerrado: outingRelayDenied');
+select is(pg_temp.plan_of(current_setting('t.r11')::uuid),null,'R sigue sin plan');
 select is(current_setting('t.relay_otro_plan'),'JT307','cadena válida, pero hacia otro plan compartido cerrado: outingRelayDenied');
 
 select * from finish();

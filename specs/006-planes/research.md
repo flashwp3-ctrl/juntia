@@ -467,10 +467,10 @@ pendiente** (maestro §15.9).
   | --- | --- |
   | Crear, editar, cerrar, reabrir un plan compartido | `groups` → `outings` |
   | Lo mismo en un plan privado | advisory del usuario → `outings` |
-  | Etiquetar o quitar (`tag_expenses`, `set_expense_outing`) | ámbito → gastos por `id` (`for share`, impide una anulación a medias) → plan o planes por `id` |
-  | Reasignar de A a B | ámbito → gasto → A y B por `id`, nunca en el orden de la petición |
-  | Eliminar un plan | ámbito → `outings` → (la cascada borra filas de `outing_transactions`; su FK solo toma `for key share` sobre `transactions`, compatible con `for share`) → con el PR C, `cover_photos` |
-  | Anotar con plan | lo de la función de P0 (incluida la meta con `create_expense_with_goal`) → `outings` |
+  | Etiquetar o quitar (`tag_expenses`, `set_expense_outing`) | ámbito → gastos por `id` (~~`for share`~~ **`for update`**: serializa la etiqueta de un gasto entre sesiones y ámbitos e impide una anulación a medias; F128-2) → plan o planes por `id` |
+  | Reasignar de A a B | ámbito → gasto → A y B por `id`, nunca en el orden de la petición. Con un gasto **privado**, el ámbito es el advisory de su dueña **y después** la fila de su pareja activa, si la tiene, tomados siempre en ese orden y antes del gasto, sin depender del plan de origen leído antes de bloquear (F128-2); todo se revalida bajo los bloqueos |
+  | Eliminar un plan | ámbito → `outings` → (la cascada borra filas de `outing_transactions`; borrar una fila hija no bloquea la fila del gasto) → con el PR C, `cover_photos` |
+  | Anotar con plan | ámbito del plan, **antes** de la función de P0 (F128-11) → lo de la función de P0 (incluida la meta con `create_expense_with_goal`) → gasto (`for update`) → `outings`. La clave derivada no puede tener ya un registro de P0, y el registro de P0 tiene que ser de esta transacción: si no, `idempotencyKeyReused` |
   | Mover a Pareja y Deshacer | `groups` → gastos por `id` → `outings` (relevo o etiqueta interna) |
   | Portada de un plan · **Trasladado (P-1 d)** | ámbito → `outings` → `cover_photos` |
   | Portada de una meta · **Trasladado (P-1 d)** | ámbito → `savings_goals` → `cover_photos` |
