@@ -12,9 +12,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 > | Nivel | Verificaciones | Condición |
 > | --- | --- | --- |
 > | **A · aceptación técnica privada** | V3 (ampliada), V10, V11, V12, V14 y V15 | Antes de declarar MVP-1 (T109) |
-> | **B · validación por uso real** | V4, V6, V7 y V8 completas, además de V13 | En el periodo de la 30.6 |
+> | **B · validación por uso real** | V1, V4, V6, V7 y V8 completas, además de V13 | En el periodo de la 30.6 |
 > | **C · gate de apertura al público** | V2, V5 y V9, y Android real | Solo si los fundadores deciden abrir Juntia a terceros |
-> | **Sin destino** | V1 (F02, FR-032) | Pendiente de los fundadores; mientras tanto, sigue donde estaba (recomendación del redactor: B) |
 
 ## Reglas comunes
 
@@ -50,11 +49,17 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ## Protocolos
 
-### V1 · F02 en iPhone (FR-032, Q4) — paso 0b; repetir tras B si se corrige
+### V1 · F02 en iPhone (FR-032, Q4) — nivel B; T070 tras una corrección
 
-> **Sin destino en la decisión 31.** La propuesta aprobada no la asigna a ningún nivel.
-> Mientras los fundadores no decidan, sigue como estaba (recomendación del redactor:
-> nivel B).
+> **Nivel B** (precisión de los fundadores del 29–30 nov 2026; decisión 31). Se hace en
+> el periodo de la validación por uso real. Antes era del paso 0b. Se separan
+> diagnóstico, clasificación y ejecución (F124-2):
+>
+> - **diagnóstico**, en el periodo: la medición y el juicio de cada fundador;
+> - **clasificación**: un fallo crítico activa T096 y el reinicio (25.5); uno no crítico
+>   se registra con su dueño;
+> - **ejecución**: la corrección no crítica se hace fuera del periodo congelado, en un
+>   PR B posterior, y después se repite V1 (T070).
 
 - **Quién:** cada fundador, en su iPhone.
 - **Cómo:** grabación de pantalla de iOS. **S1:** en Inicio, 10 cambios Yo ↔ Nosotros,
@@ -64,8 +69,11 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   bloque de esqueleto. Se cuenta en Fotos fotograma a fotograma (60 fps ≈ 16,7 ms).
 - **Evidencia:** tabla de 20 tiempos por persona; el gestor calcula la mediana por
   persona y experiencia; un fotograma PNG del toque y otro del contenido por experiencia.
-- **Decisión que activa:** mediana > 1 s, o un fundador lo juzga defecto → corrección en
-  B (research R10).
+- **Juicio de cada fundador** (F124-1): al terminar sus 20 medidas, cada fundador
+  anota si F02 le parece un defecto, aunque la mediana sea menor de 1 s. No hace falta la
+  matriz de S1–S5 (V2, nivel C).
+- **Decisión que activa:** mediana > 1 s, o un fundador lo juzga defecto → se clasifica
+  y se corrige como dice la nota de arriba (research R10).
 
 ### V2 · Revisión de S1–S5 (FR-030, FR-031, FR-033, FR-034) — primera pasada en 0b, final en 6
 
@@ -101,9 +109,12 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   5. abrir una meta;
   6. exportar JSON y CSV;
   7. salir y volver a entrar.
-- **Red (FR-013):** con la pestaña de red del inspector o, sin Mac, con un fundador en
-  Safari de escritorio, ninguna petición a dominios de terceros (solo el de la app,
-  Supabase y Vercel).
+- **Red (FR-013):** con la pestaña de red del inspector o, sin Mac, con la de **Chrome,
+  Edge o Firefox de escritorio** contra producción, con las mismas operaciones del humo:
+  ninguna petición a dominios de terceros (solo el de la app, Supabase y Vercel). Se
+  registra el navegador y su versión. No se presenta como inspección del tráfico nativo
+  del iPhone. FR-013 no se rebaja (F123-5, F124-9; antes decía «Safari de escritorio»,
+  que también exige un Mac).
 - **Comprobación funcional breve en el iPhone (decisión 31.2; nivel A).** Cada fundador,
   en su iPhone y con el candidato desplegado, cubre lo que WebKit no ejecuta (FR-070):
   - anotar un gasto con el **teclado nativo**: el campo activo y Guardar a la vista;
@@ -254,8 +265,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   resultado es PASS, FAIL o NO VERIFICADO, como en T098. Si queda alguna ventana sin
   cubrir, el resultado es NO VERIFICADO y se consulta a los fundadores. Una coincidencia es una fuga de privacidad: un fallo crítico que activa T096
   y el reinicio. No bloquea la aceptación técnica.
-- **Comprobaciones incorporadas (decisión 31.3):** durante el periodo, V4, V6, V7 y V8
-  completas, con sus protocolos de arriba. Su resultado se registra con el del periodo.
+- **Comprobaciones incorporadas (decisión 31.3 y precisión del 29–30 nov 2026):**
+  durante el periodo, V1, V4, V6, V7 y V8 completas, con sus protocolos de arriba. Su resultado se registra con el del periodo.
 - **Al final, cada fundador por separado y sin leer la del otro:**
   - una nota en cada eje: uso diario, legibilidad, rapidez y carácter visual;
   - las tres preguntas de §6.7: qué es claro, qué impresiona, qué estorba;

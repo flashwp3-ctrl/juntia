@@ -48,6 +48,10 @@ cierre».
 - [ ] Si un PR documental cambió el SHA de `main`: equivalencia del despliegue con
       `2a99a3e` acreditada; SHA desplegado: `________`; `git diff --name-only` solo lista
       documentos: `____` (decisión 31.8)
+- [ ] **SHA servido registrado antes de cada verificación en producción** (T081,
+      T089–T091, T097, T098) y equivalente a `2a99a3e`; **ningún merge en `main`** durante
+      la sesión de FR-013 con su revisión, la vuelta atrás ni la copia y restauración.
+      SHA por sesión: `____` (decisión 31.8; F123-7)
 - [ ] Superficie interna: `/interno/primitivos` en producción devuelve 404 con el host
       propio y con uno no autorizado, sin el título interno en HTML ni RSC (FR-014)
 - [ ] Variables de producción: ninguna clave secreta con prefijo `NEXT_PUBLIC_` (solo
@@ -107,9 +111,11 @@ cierre».
       exportaciones y hasta el estado `verified` (sin datos ni cuentas de Auth)
 - [ ] Mi cuenta → Privacidad dice en producción que la eliminación no está disponible y
       cómo pedirla
-- [ ] **Al lanzamiento público, no a MVP-1:** eliminación en la interfaz, términos legales
-      definitivos, correo propio, apertura del registro y cierre de la enumeración por la
-      API de Auth. **Revisión legal antes de abrir la app a terceros**
+- [ ] **Trasladados al gate de apertura al público (nivel C; decisión 31.4), no a MVP-1:**
+      eliminación en la interfaz, términos legales definitivos, correo propio, apertura del
+      registro y cierre de la enumeración por la API de Auth. **Revisión legal antes de
+      abrir la app a terceros.** Esta casilla acredita que el **traslado** está registrado
+      con su condición y su responsable, no que se hayan hecho (F123-6)
 - [ ] **Cuentas de prueba de la sesión concentrada de FR-013 eliminadas** con el
       procedimiento completo de [contracts/account-deletion.md](contracts/account-deletion.md),
       tras T097, T098 y T099: estado `verified`, recuentos antes y después sin datos, y
@@ -151,9 +157,8 @@ destino, su condición y su responsable (maestro, decisión 31.5).
 
 | Verificación | Nivel | Condición | Responsable |
 | --- | --- | --- | --- |
-| V4 teclado y safe areas (FR-044); V6 back-swipe y V7 US-12 (FR-070, FR-055); V8 tema (FR-072) | B | En el periodo de la 30.6 | Los fundadores; el gestor registra |
+| V1 F02 (FR-032); V4 teclado y safe areas (FR-044); V6 back-swipe y V7 US-12 (FR-070, FR-055); V8 tema (FR-072) | B | En el periodo de la 30.6 | Los fundadores; el gestor registra |
 | V2 S1–S5 y `[P]` (FR-030, FR-033, FR-034; SC-010); V5 VoiceOver y contraste (FR-070); V9 CLS en iPhone con el Mac (FR-071); Android real | C | Si los fundadores deciden abrir Juntia | Los fundadores; el gestor prepara y registra |
-| V1 F02 (FR-032) | Sin destino | Pendiente de los fundadores | — |
 
 ## Firmas
 

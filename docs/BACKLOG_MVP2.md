@@ -9,7 +9,7 @@ contradice al maestro, manda el maestro. Si los fundadores aceptan este archivo,
 su fila en el mapa de `AGENTS.md` §2b se añade en un PR aparte (tocar `AGENTS.md`
 lanza CI).
 
-**Nada de esta lista se implementa ni se despliega antes de declarar MVP-1** (salvo Planes, que desde la decisión 31.7, del 29 de noviembre de 2026, empieza ya en ramas y PR con revisión adversarial; sus merges y despliegues esperan a 005-T109)
+**Nada de esta lista se implementa ni se despliega antes de declarar MVP-1** (salvo Planes, que desde la decisión 31.7, del 29 de noviembre de 2026, empieza ya en ramas y PR con revisión adversarial; sus merges de código y despliegues esperan a 005-T109, y sus PR solo de documentos pueden mergearse antes)
 (spec 005; decisión 25.5). Desde la decisión 30 (25 de noviembre de 2026),
 declarar MVP-1 es su **aceptación técnica** (30.5); la validación por uso real de
 siete días se aplaza (30.6) y está abajo, en «Validación por uso real de MVP-1».
@@ -108,7 +108,7 @@ implementación de Planes.
 | --- | --- | --- |
 | Momento de inicio del periodo | **Decidido** el 26 nov 2026: cuando Planes (006), Recurrentes y calendario (007) y el Presupuesto integral v1 estén aceptados y en producción | Decisión 30.6 |
 | Escenario de §4 por los dos fundadores con sus datos reales | **Decidido** el 26 nov 2026: se ejecuta completo antes del periodo, como precondición de T094 | Decisión 30.7 |
-| Verificaciones de dispositivo incorporadas al periodo | **Decidido** el 29 nov 2026: V4 (teclado y safe areas), V6 (back-swipe), V7 (US-12) y V8 (tema entre dispositivos), completas | Decisión 31.3 |
+| Verificaciones de dispositivo incorporadas al periodo | **Decidido** el 29 nov 2026: V4 (teclado y safe areas), V6 (back-swipe), V7 (US-12) y V8 (tema entre dispositivos), completas; y V1 (F02), por precisión del 29–30 nov 2026 | Decisión 31.3 y su precisión |
 | Gate de apertura al público | **Decidido** el 29 nov 2026: solo si los fundadores deciden abrir Juntia. V2 (S1–S5, SC-010), V5 (VoiceOver y contraste), V9 (CLS en iPhone con el Mac) y Android real, más los requisitos públicos que ya existían | Decisión 31.4 |
 
 ## Pendientes de valoración de la corrida de MVP-1 (S-1 a S-8)
