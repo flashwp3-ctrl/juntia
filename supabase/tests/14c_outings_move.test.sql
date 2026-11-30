@@ -1,0 +1,199 @@
+-- 006 · T010–T011 · Rol juntia_outing_relay y Mover a Pareja con planes (research R6, R7; F125-3, F125-5, F125-16,
+-- F125-18, F125-22, F127-3, F127-10). En rojo hasta T031. Cifras hipotéticas de contracts/dataset.md (D-9), en minor.
+begin;
+select no_plan();
+
+-- ===================================================================================================================
+-- T010 · Rol (catálogo). Estado final después de la migración.
+-- ===================================================================================================================
+select has_role('juntia_outing_relay','existe el rol dedicado');
+select ok((select not rolcanlogin and not rolbypassrls and not rolsuper and not rolcreatedb and not rolcreaterole and not rolreplication
+  from pg_roles where rolname='juntia_outing_relay'),'NOLOGIN, NOBYPASSRLS y sin privilegios administrativos');
+select is((select array_agg(r.rolname order by r.rolname) from pg_auth_members m join pg_roles r on r.oid=m.roleid
+  where m.member='juntia_outing_relay'::regrole),array['juntia_writer']::name[],'su única membresía es juntia_writer');
+select ok((select inherit_option and not admin_option from pg_auth_members
+  where member='juntia_outing_relay'::regrole and roleid='juntia_writer'::regrole),'con herencia explícita y sin ADMIN OPTION');
+select is((select count(*)::int from pg_auth_members where roleid='juntia_outing_relay'::regrole),0,
+  'sin miembros en el estado final: el migrador no se queda');
+select ok(not pg_has_role('juntia_writer','juntia_outing_relay','MEMBER'),'juntia_writer no puede asumir el rol');
+select ok(not pg_has_role('authenticated','juntia_outing_relay','MEMBER'),'authenticated no puede asumir el rol');
+select is((select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text) from pg_proc p
+  where p.proowner='juntia_outing_relay'::regrole),
+  array['juntia_private.reclassify_to_shared(text,uuid,integer,text,smallint[],jsonb)',
+        'juntia_private.undo_reclassify_to_shared(text,uuid,integer)'],'es dueño solo de las dos funciones de Mover a Pareja');
+select is((select count(*)::int from pg_class where relowner='juntia_outing_relay'::regrole)
+  + (select count(*)::int from pg_namespace where nspowner='juntia_outing_relay'::regrole),0,'no es dueño de tablas ni esquemas');
+select ok((select bool_and(prosecdef and proconfig @> array['search_path=""']) from pg_proc where proowner='juntia_outing_relay'::regrole),
+  'las dos conservan security definer y search_path vacío');
+-- Ningún permiso temporal sobrevive (regla 9).
+select ok(not has_schema_privilege('juntia_outing_relay','juntia_private','create'),'sin CREATE temporal para el rol');
+select ok(not has_schema_privilege('juntia_writer','juntia_private','create'),'sin CREATE temporal para juntia_writer');
+-- Privilegios efectivos iguales a los de juntia_writer, objeto por objeto y columna por columna.
+select is((select count(*)::int from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  cross join unnest(array['select','insert','update','delete']) priv
+  where n.nspname in('juntia_data','public') and c.relkind in('r','v')
+  and has_table_privilege('juntia_outing_relay',c.oid,priv)<>has_table_privilege('juntia_writer',c.oid,priv)),0,
+  'privilegios de tabla iguales a los de juntia_writer');
+select is((select count(*)::int from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace
+  cross join unnest(array['select','insert','update']) priv
+  where n.nspname='juntia_data' and c.relkind='r' and a.attnum>0 and not a.attisdropped
+  and has_column_privilege('juntia_outing_relay',c.oid,a.attnum,priv)<>has_column_privilege('juntia_writer',c.oid,a.attnum,priv)),0,
+  'privilegios por columna iguales (incluidos los grant update(…) de P0)');
+select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname in('juntia_private','public')
+  and has_function_privilege('juntia_outing_relay',p.oid,'execute')<>has_function_privilege('juntia_writer',p.oid,'execute')),0,
+  'execute igual al de juntia_writer');
+select ok(has_schema_privilege('juntia_outing_relay','juntia_data','usage')=has_schema_privilege('juntia_writer','juntia_data','usage')
+  and has_schema_privilege('juntia_outing_relay','juntia_private','usage')=has_schema_privilege('juntia_writer','juntia_private','usage'),
+  'usage de esquema igual');
+-- execute y aislamiento de las dos funciones (F127-3).
+select ok(has_function_privilege('authenticated','public.reclassify_to_shared(text,uuid,integer,text,smallint[],jsonb)','execute')
+  and has_function_privilege('authenticated','public.undo_reclassify_to_shared(text,uuid,integer)','execute'),
+  'los envoltorios públicos siguen ejecutables por authenticated');
+select ok(not has_function_privilege('anon','juntia_private.reclassify_to_shared(text,uuid,integer,text,smallint[],jsonb)','execute')
+  and not has_function_privilege('anon','juntia_private.undo_reclassify_to_shared(text,uuid,integer)','execute'),'anon no las ejecuta');
+
+-- ===================================================================================================================
+-- T011 · Casos (research R7; D-9; F1–F7).
+-- ===================================================================================================================
+select tests.create_user('11111111-1111-4111-8111-111111111111','sara@seed.test');
+select tests.create_user('22222222-2222-4222-8222-222222222222','tomas@seed.test');
+select tests.create_user('33333333-3333-4333-8333-333333333333','ana@seed.test');
+select tests.seed_couple('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222');
+
+create temp table ids(k text primary key, v uuid);
+grant all on ids to authenticated;
+create function pg_temp.id(p text) returns uuid language sql as $$ select v from ids where k=p $$;
+create function pg_temp.private(p_key text, p_amount text, p_cat text) returns uuid language plpgsql as $$
+declare r uuid := (public.create_transaction(gen_random_uuid()::text,'expense',p_amount,p_cat,'2026-12-06',null)->>'id')::uuid;
+begin insert into ids values(p_key,r); return r; end $$;
+create function pg_temp.move(p_key text, p_amount text) returns jsonb language plpgsql as $$
+declare r jsonb := public.reclassify_to_shared(gen_random_uuid()::text,pg_temp.id(p_key),1,'equal',null,
+  jsonb_build_object('11111111-1111-4111-8111-111111111111',(p_amount::bigint/2)::text,'22222222-2222-4222-8222-222222222222',(p_amount::bigint/2)::text));
+begin insert into ids values(p_key||'_S',(r->'shared'->>'id')::uuid); return r; end $$;
+create function pg_temp.plan_of(p uuid) returns uuid language sql as $$ select outing_id from juntia_data.outing_transactions where transaction_id=p $$;
+create function pg_temp.total(p_plan uuid) returns bigint language sql as $$ select (public.outing_detail(p_plan)->>'total_minor')::bigint $$;
+
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
+insert into ids values('pueblo',(public.create_outing(gen_random_uuid()::text,'me','Ir al pueblo',null,null,null,null)->>'id')::uuid);
+insert into ids values('cartagena',(public.create_outing(gen_random_uuid()::text,'couple','Cartagena',null,null,null,null)->>'id')::uuid);
+insert into ids values('boda',(public.create_outing(gen_random_uuid()::text,'couple','Boda de Ana',null,null,null,null)->>'id')::uuid);
+insert into ids values('c2024',(public.create_outing(gen_random_uuid()::text,'couple','Cartagena 2024',null,null,null,null)->>'id')::uuid);
+insert into ids values('pueblo25',(public.create_outing(gen_random_uuid()::text,'me','Ir al pueblo 2025',null,null,null,null)->>'id')::uuid);
+
+-- Los cuatro casos de R7.
+select pg_temp.private('nada','4000000','restaurants');
+select is((pg_temp.move('nada','4000000'))->'outing','null'::jsonb,'sin plan: el compartido nuevo sin plan');
+select pg_temp.private('compartido','4000000','restaurants');
+select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid])',pg_temp.id('cartagena'),pg_temp.id('compartido')),
+  'privado en el plan compartido');
+select ok((pg_temp.move('compartido','4000000'))->'outing'->>'id'=pg_temp.id('cartagena')::text,'compartido: el gasto nuevo hereda el plan');
+select pg_temp.private('privado','8500000','market');
+select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid])',pg_temp.id('pueblo'),pg_temp.id('privado')),
+  'privado en su plan privado');
+select is((pg_temp.move('privado','8500000'))->>'outing_dropped','true','privado activo: la etiqueta no pasa (outing_dropped)');
+select pg_temp.private('cerrado','3000000','other');
+select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid])',pg_temp.id('pueblo25'),pg_temp.id('cerrado')),'');
+select lives_ok(format('select public.close_outing(gen_random_uuid()::text,%L::uuid,1)',pg_temp.id('pueblo25')),'Ir al pueblo 2025 cerrado');
+select throws_ok(format('select public.reclassify_to_shared(gen_random_uuid()::text,%L::uuid,1,''equal'',null,''{"11111111-1111-4111-8111-111111111111":"1500000","22222222-2222-4222-8222-222222222222":"1500000"}''::jsonb)',
+  pg_temp.id('cerrado')),null,'outingClosed','privado cerrado: se rechaza');
+select is((select status from juntia_data.transactions where id=pg_temp.id('cerrado')),'active','y no anuló nada');
+
+-- D-9: Deshacer con el plan privado elegible, cerrado o eliminado en la ventana.
+select pg_temp.private('g','8500000','market');
+select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid])',pg_temp.id('pueblo'),pg_temp.id('g')),'G en Ir al pueblo');
+select pg_temp.move('g','8500000');
+select set_config('t.undo_g',public.undo_reclassify_to_shared('c0000000-0000-4000-8000-000000000009',pg_temp.id('g_S'),1)::text,true);
+select ok(current_setting('t.undo_g')::jsonb->'outing'->>'id'=pg_temp.id('pueblo')::text,'D-9 elegible: R recupera Ir al pueblo');
+select is(public.undo_reclassify_to_shared('c0000000-0000-4000-8000-000000000009',pg_temp.id('g_S'),1),current_setting('t.undo_g')::jsonb,
+  'D-9 repetición: la misma clave devuelve lo mismo, sin escribir');
+select is(pg_temp.total(pg_temp.id('pueblo')),8500000::bigint,'el gasto cuenta una vez en el plan');
+
+-- F1–F7 (F125-5): la asociación original manda, no la etiqueta de S en la ventana.
+-- F1 · inverso: H sin plan; S se asocia a Cartagena en la ventana; R queda sin plan.
+select pg_temp.private('h1','4000000','restaurants');
+select set_config('t.cart_before',pg_temp.total(pg_temp.id('cartagena'))::text,true);
+select pg_temp.move('h1','4000000');
+reset role;
+select tests.authenticate_as('22222222-2222-4222-8222-222222222222');
+select lives_ok(format('select public.set_expense_outing(gen_random_uuid()::text,%L::uuid,%L::uuid)',pg_temp.id('h1_S'),pg_temp.id('cartagena')),
+  'Tomás asocia S a Cartagena en la ventana');
+reset role;
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
+select set_config('t.f1',public.undo_reclassify_to_shared(gen_random_uuid()::text,pg_temp.id('h1_S'),1)::text,true);
+select ok(current_setting('t.f1')::jsonb->'outing'='null'::jsonb and current_setting('t.f1')::jsonb->'outing_skipped'='null'::jsonb,
+  'F1: R sin plan; outing y outing_skipped nulos');
+select is(pg_temp.total(pg_temp.id('cartagena'))::text,current_setting('t.cart_before'),'F1: Cartagena con las cifras de antes de mover');
+-- F3 · original Cartagena; S pasa a Boda; R vuelve a Cartagena (privado en plan compartido).
+select pg_temp.private('h3','4000000','restaurants');
+select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid])',pg_temp.id('cartagena'),pg_temp.id('h3')),'');
+select set_config('t.boda_before',pg_temp.total(pg_temp.id('boda'))::text,true);
+select pg_temp.move('h3','4000000');
+select lives_ok(format('select public.set_expense_outing(gen_random_uuid()::text,%L::uuid,%L::uuid)',pg_temp.id('h3_S'),pg_temp.id('boda')),
+  'S cambia a Boda de Ana en la ventana');
+select set_config('t.f3',public.undo_reclassify_to_shared('c0000000-0000-4000-8000-000000000003',pg_temp.id('h3_S'),1)::text,true);
+select ok(current_setting('t.f3')::jsonb->'outing'->>'id'=pg_temp.id('cartagena')::text,'F3: R recupera Cartagena');
+select is(pg_temp.total(pg_temp.id('boda'))::text,current_setting('t.boda_before'),'F3: Boda con las cifras de antes; S anulado no cuenta');
+select is((public.outing_detail(pg_temp.id('cartagena'))->>'own_private_minor')::bigint,4000000::bigint,'F3: R cuenta solo en la línea privada de Sara');
+-- F7 · repetición de F3.
+select is(public.undo_reclassify_to_shared('c0000000-0000-4000-8000-000000000003',pg_temp.id('h3_S'),1),current_setting('t.f3')::jsonb,
+  'F7: la repetición no escribe');
+-- F5 · original Cartagena 2024, cerrado: R vuelve por la excepción del relevo.
+select pg_temp.private('h5','4000000','restaurants');
+select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid])',pg_temp.id('c2024'),pg_temp.id('h5')),'');
+select pg_temp.move('h5','4000000');
+select lives_ok(format('select public.close_outing(gen_random_uuid()::text,%L::uuid,1)',pg_temp.id('c2024')),'Cartagena 2024 cerrado');
+select set_config('t.f5',public.undo_reclassify_to_shared(gen_random_uuid()::text,pg_temp.id('h5_S'),1)::text,true);
+select ok(current_setting('t.f5')::jsonb->'outing'->>'id'=pg_temp.id('c2024')::text,'F5: R recupera el plan cerrado por el relevo');
+-- F6 · original Cartagena eliminado en la ventana (F127-10: sin cifras del plan que comparar).
+select pg_temp.private('h6','4000000','restaurants');
+insert into ids values('cart6',(public.create_outing(gen_random_uuid()::text,'couple','Cartagena 6',null,null,null,null)->>'id')::uuid);
+select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid])',pg_temp.id('cart6'),pg_temp.id('h6')),'');
+select pg_temp.move('h6','4000000');
+select lives_ok(format('select public.delete_outing(gen_random_uuid()::text,%L::uuid,1)',pg_temp.id('cart6')),'Sara elimina el plan en la ventana');
+select set_config('t.f6',public.undo_reclassify_to_shared(gen_random_uuid()::text,pg_temp.id('h6_S'),1)::text,true);
+select ok(current_setting('t.f6')::jsonb->'outing'='null'::jsonb and current_setting('t.f6')::jsonb->'outing_skipped'='null'::jsonb,
+  'F6: R sin plan y los dos campos nulos');
+reset role;
+select is(pg_temp.plan_of(pg_temp.id('h6_S')),null,'F6: la etiqueta de S la borró la cascada');
+select is((select status from juntia_data.transactions where id=pg_temp.id('h6_S')),'voided','F6: S anulado');
+
+-- Sin rastro para Tomás (F125-16): ve la etiqueta compartida de S, nunca R ni su asociación privada.
+select tests.authenticate_as('22222222-2222-4222-8222-222222222222');
+select is((select count(*)::int from public.expense_outings where transaction_id=pg_temp.id('h3_S')),1,'Tomás ve la etiqueta compartida de S');
+select is((select count(*)::int from public.expense_outings where transaction_id=(current_setting('t.f3')::jsonb->>'restored_private_id')::uuid),0,
+  'Tomás no ve R ni su etiqueta');
+reset role;
+
+-- Excepción del plan cerrado: ningún camino directo (R6).
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
+select pg_temp.private('directo','1000000','other');
+reset role;
+select throws_ok(format('insert into juntia_data.outing_transactions(transaction_id,outing_id,tagged_by,tagged_at,private_owner_user_id) values(%L,%L,%L,now(),%L)',
+  pg_temp.id('directo'),pg_temp.id('c2024'),'11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111'),
+  null,'outingClosed','insert directo en un plan cerrado: rechazado también para el dueño de la tabla');
+set local "request.jwt.claims"='{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+set local role juntia_writer;
+select throws_ok(format('insert into juntia_data.outing_transactions(transaction_id,outing_id,tagged_by,tagged_at,private_owner_user_id) values(%L,%L,%L,now(),%L)',
+  pg_temp.id('directo'),pg_temp.id('c2024'),'11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111'),
+  null,null,'insert directo como juntia_writer: rechazado');
+reset role;
+select throws_ok(format('update juntia_data.outing_transactions set outing_id=%L where transaction_id=%L',pg_temp.id('boda'),pg_temp.id('h3_S')),
+  null,null,'update de una etiqueta: imposible también como dueño');
+
+-- savepoint activo, liberado y abortado.
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
+select pg_temp.private('sp','2000000','other');
+savepoint dentro;
+select lives_ok($$select pg_temp.move('sp','2000000')$$,'Mover a Pareja dentro de un savepoint');
+release savepoint dentro;
+select is((select status from juntia_data.transactions where id=pg_temp.id('sp')),'voided','tras liberar el savepoint, el movimiento queda');
+select pg_temp.private('sp2','2000000','other');
+savepoint abortado;
+select pg_temp.move('sp2','2000000');
+rollback to savepoint abortado;
+select is((select status from juntia_data.transactions where id=pg_temp.id('sp2')),'active','tras abortar el savepoint, no queda nada');
+reset role;
+
+select * from finish();
+rollback;

@@ -48,6 +48,11 @@ export function setupCoupleFixtures(slots=1) {
           delete from juntia_data.budget_versions where budget_id in(select id from juntia_data.budgets where created_by=any(${actors}));
           delete from juntia_data.budgets where created_by=any(${actors});
         end if;
+        -- 006: los planes y sus etiquetas del propio archivo, antes que los gastos a los que apuntan (en replica no hay FK).
+        if to_regclass('juntia_data.outings') is not null then
+          delete from juntia_data.outing_transactions where outing_id in(select id from juntia_data.outings where created_by=any(${actors})) or tagged_by=any(${actors});
+          delete from juntia_data.outings where created_by=any(${actors});
+        end if;
         if to_regclass('juntia_data.transaction_allocations') is not null then
           delete from juntia_data.transaction_allocations where transaction_id in(select id from juntia_data.transactions where created_by=any(${actors}));
         end if;
