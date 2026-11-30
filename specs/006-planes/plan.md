@@ -1,0 +1,351 @@
+# Implementation Plan: 006 · Planes: viajes, salidas y eventos (MVP-2)
+
+**Branch**: `claude/006-plan-a55c82` (la carpeta de la spec y la rama son independientes, ADR-012 §1.5) | **Date**: 2026-11-29 | **Spec**: [spec.md](spec.md)
+
+**Input**: la spec `specs/006-planes/spec.md`, mergeada en `main` por el PR #94 (`43e81cf`), con Q1–Q24 y su registro en el maestro §15.10, decisión 27 (PR #95, `3bf8783`); ADR-014 y ADR-015, aceptados el 25 de noviembre de 2026; los comps aprobados (decisión 27.5, PR #96, `74da536`), y la aprobación de los fundadores del 29 de noviembre de 2026 para empezar Planes en ramas (ver «Fase y dependencias»).
+
+**Status**: Draft — fase Plan. No avanza a Tasks sin el merge de su PR documental (ADR-012 §3.1). Este PR no contiene `tasks.md`.
+
+> **Qué es este documento.** Dice **cómo** se construye lo que la spec ya fijó:
+> qué toca cada PR, qué pruebas añade, cuánto suma al CI, en qué orden y quién hace
+> cada verificación humana. No amplía el alcance ni reabre ninguna respuesta de
+> Q1–Q24. Lo que es **decisión del plan** (local y reversible) está en
+> [research.md](research.md) con su alternativa, para que el revisor la pueda
+> objetar. Lo que obligaba a decidir y no cabe en la spec ni en un ADR va a los
+> fundadores como `[NECESITA DECISIÓN]`, en «Para los fundadores», al final, con
+> opciones y recomendación. En este archivo, `[P]` significa **propuesta** y `[V]`,
+> **verificación pendiente** (maestro §15.9).
+
+## Fase y dependencias
+
+- **Planes empieza en ramas.** El 29 de noviembre de 2026 los fundadores aprobaron
+  («Sí, aprobado») que Planes empiece ya en ramas de desarrollo, sin esperar a la
+  declaración técnica de MVP-1, con una condición: **los merges y los despliegues de
+  Planes esperan a la declaración técnica de MVP-1 (005-T109)**. La aprobación
+  enmienda la decisión 27 y la 28.18 y la registra otro PR documental, que **no está
+  abierto todavía** al escribir este plan. Este plan la aplica tal como la
+  transmitió el gestor y la cita como pendiente de registro.
+- **Lo que eso implica para este PR.** Se escribe y se revisa ahora, en Draft. Su
+  merge espera, como mínimo, al merge del PR de la enmienda. Si la enmienda
+  incluye también los PR documentales de Planes en «los merges esperan a 005-T109»,
+  este PR y el de Tasks esperan a la declaración (ver «Dependencia abierta»).
+- **N-8 (28.18).** Planes es la única spec en implementación. Mientras Planes
+  hace su Plan y sus Tasks, la documentación de Recurrentes (spec 007) queda
+  **pausada**: su PR, si existe, en borrador, sin commits ni revisiones. Al
+  escribir este plan no hay ningún PR abierto de la 007. Recurrentes se reanuda
+  cuando se mergee el PR de Tasks de Planes, y no se implementa hasta que Planes
+  esté aceptada (28.18, condición 6).
+- **Este PR no toca** las specs 005 ni 007, ni ningún archivo fuera de
+  `specs/006-planes/`.
+
+## Summary
+
+Un plan es una **etiqueta adicional** de los gastos (ADR-015): una tabla propia,
+`juntia_data.outings`, y una relación aparte, `outing_transactions`, que no toca la
+fila del dinero. Ninguna cifra de Yo, Nosotros, Balance, los presupuestos
+mensuales, Análisis ni DEC-G04 cambia. Se entrega en **tres PR de código**, como
+dice Q1, más un **PR de cierre documental**:
+
+- **PR A · base de datos, seguridad y dominio.** Dos migraciones: las tablas, la
+  RLS, los triggers de compatibilidad y de bloqueo, la ampliación de la auditoría,
+  las funciones y las lecturas; y la redefinición de Mover a Pareja y su Deshacer
+  con el paso de la etiqueta. El dominio `src/domain/outings` calcula el total, el
+  desglose, el presupuesto, `plan_paid` y `plan_share`. La exportación y el borrado
+  de cuenta aprenden de los planes. Sin pantallas.
+- **PR B · pantallas sin fotos.** Lista e histórico, detalle, crear y editar,
+  añadir gastos, el selector de Anotar, el campo de Editar gasto, la etiqueta en
+  Actividad, cerrar, reabrir y eliminar, con el fallback de portada. La spec E2E 3
+  gana un paso.
+- **PR C · fotos de portada** (ADR-014) para planes **y metas** (Q16), con el bucket
+  privado, la ruta autenticada de lectura, la subida con lista blanca de JPEG, el
+  barrido de huérfanos y el paso de Storage del borrado de cuenta.
+- **PR de cierre documental.** La evidencia, las `[V]` cerradas con su salida y las
+  lecturas de SC-003 y SC-006. Solo `.md` y `.png`; no lanza CI.
+
+Lo esencial, con detalle y alternativas en [research.md](research.md):
+
+- **Cifras:** el total y el desglose se suman en SQL; `plan_paid` y `plan_share`
+  los reparte una función pura con el mayor residuo de ADR-002 sobre la proporción
+  de las asignaciones originales (R4). Todas en **una sola lectura** del detalle
+  (R3).
+- **Privacidad:** filtro explícito por pareja y estado en cada cifra compartida; la
+  línea de privados propios sale de otra rama y nunca se suma (R11). Etiquetar no
+  cambia ninguna fecha ni versión del plan (R10).
+- **Plan cerrado:** bloqueado en las funciones y en un trigger, con una sola
+  excepción estructural para Mover a Pareja y su Deshacer (R6, R7).
+- **Anotar con plan:** una sola operación que compone las funciones de P0 sin
+  cambiarlas (R8).
+- **Sin dependencias nuevas, sin ADR nuevo, cero specs E2E nuevas.**
+
+## Technical Context
+
+**Language/Version**: TypeScript 6.0.3 (`strict`) sobre Node 24 LTS; SQL y PL/pgSQL sobre PostgreSQL 17 (`supabase/config.toml`, `major_version = 17`).
+
+**Primary Dependencies**: las de `main`, sin cambios: Next 16.4.6 (`package.json`), React 19.3.1, `@supabase/supabase-js` 2.118.0, `@supabase/ssr` 0.12.7, Phosphor con `AppIcon`, Motion, Radix Dialog y Tailwind. Pruebas: Vitest 5.1.0, `@playwright/test` 1.64.1, `@axe-core/playwright` 4.14.0, pgTAP. **Nada nuevo**: la lista blanca de JPEG se recorre a mano y el reencuadre usa `canvas` (ADR-014 §4).
+
+**Storage**: Supabase PostgreSQL (`juntia_data`, `juntia_private` y vistas en `public`; ADR-013). En el PR C, **Supabase Storage**: bucket privado `covers` (ADR-014). Producción en plan Free; `juntia-dev` para iterar (decisión 18).
+
+**Testing**: pgTAP, Vitest (`domain`, `components`, `integration`), Playwright + axe en Chromium. Detalle en [contracts/ci.md](contracts/ci.md).
+
+**Target Platform**: navegadores modernos, móvil y escritorio; los fundadores usan iPhone con Safari; Vercel Hobby.
+
+**Project Type**: aplicación web, monolito modular Next.js (App Router).
+
+**Performance Goals**: maestro §15.7: CLS = 0 en las cargas con skeleton (con la excepción 26.1), INP < 200 ms al abrir Anotar y al guardar, y el gasto habitual sin plan con mediana < 10 s en teléfono real (US-12; SC-003).
+
+**Constraints**: ningún job del gate por encima de ~600 s (presupuesto de 660 s en `e2e` y `a11y-session`); 2.000 min de Actions al mes; ninguna spec E2E nueva (Q20); privacidad de los gastos privados también en agregados (§2.3.6, §7.4); ningún agente lanza CI ni ve contraseñas de producción; migraciones de producción las aplica el gestor con el «sí» de Alejandro; sin cifras reales en el repositorio; merges y despliegues después de 005-T109.
+
+**Scale/Scope**: 2 personas y una pareja. 3 migraciones, 3 tablas nuevas, 2 funciones de P0 redefinidas, 13 funciones nuevas de escritura, 3 funciones y 3 vistas de lectura, 1 bucket, 2 rutas de API. 3 rutas de pantalla y 9 comps (06·1–06·9). 5 archivos pgTAP nuevos, 3 de integración nuevos, 1 módulo de dominio, 0 specs E2E nuevas.
+
+## Constitution Check — comprobación de jerarquía
+
+*GATE: debe pasar antes de la investigación de la Fase 0 y se repite después del
+diseño de la Fase 1.* Comprueba la jerarquía de `AGENTS.md` §2, no principios de la
+constitución, que es solo un puntero (ADR-012 §3.4).
+
+### Propuestas `[P]` que toca el slice
+
+Del inventario del maestro §15.9 y de las `[P]` propias de la spec y de los comps.
+
+| Elemento `[P]` | ¿Afecta al alcance? | ¿Requiere aprobación antes de implementar? | Resolución | ¿Bloquea el plan? |
+| --- | --- | --- | --- | --- |
+| SharedBalance, lectura pagó/corresponde (`COMPONENT_SPECIFICATIONS.md` §SharedBalance) | No | No: aprobado en su forma (decisión 20) | Se reutiliza sin su texto de deuda; «Quién pagó» de 06·3 aprobado en los comps (27.5) | No |
+| Anotar gasto, flujo E1–E5 (`COMPONENT_SPECIFICATIONS.md`) | No | No: cerrado (decisión 16) | La fila «Plan» se añade bajo la rejilla sin tocar el flujo (Q18; 06·5) | No |
+| Texto ampliado al 200 % (`HANDOFF_CLAUDE_CODE.md` §Accesibilidad) | No | No: técnica decidida (23.1) | Se comprueba en las pantallas nuevas (FR-071) | No |
+| Navegación de Planes dentro de Actividad (spec Q3) | Sí — 006 | No: Q3 respondida (decisión 27) y comps aprobados (27.5) | Aprobación final viendo la pantalla en el PR B | No |
+| Selector de plan en Anotar (spec Q18) | Sí — 006 | No: Q18 respondida y 06·5 aprobado | Aprobación final viendo la pantalla en el PR B | No |
+| Tipo visual `outing_type` y sus íconos (FR-001; 06·2) | No | Sí: se aprueba viendo la pantalla (FR-072) | Revisión del PR B | No |
+| Etiqueta del plan en la fila de Actividad sin cambiar su altura (FR-053) | No | Sí, viendo la pantalla | Revisión del PR B | No |
+| Fila mínima del selector sin planes (06·5, «propón») | No | Sí, viendo la pantalla | Revisión del PR B | No |
+| **Tarjeta del plan activo en Inicio** (Q3) | Sí — 006 | **Sí:** no hay comp y la regla «solo si hay uno» admite dos lecturas | **D1, abajo**: decisión de los fundadores antes de implementarla. El PR B puede avanzar sin ella | **No bloquea el plan**; bloquea solo esa tarjeta |
+| Enlace entre un plan y una meta (spec, «Fuera de alcance») | — | — | Fuera de alcance | No |
+
+### Verificaciones `[V]` que toca el slice
+
+Ninguna `[V]` de este slice decide cómo se construye sin alternativa: las que
+podrían hacerlo tienen un camino de respaldo fijado en research, así que todas
+comprueban lo construido y su salida va al PR que las trae. **Ninguna se marca
+resuelta sin salida.**
+
+| Elemento `[V]` | Tipo | Salida real | ¿Bloquea el plan? |
+| --- | --- | --- | --- |
+| ADR-015 V1 · la cascada borra etiquetas de privados ajenos aunque la RLS no las deje ver | Comprueba lo construido (respaldo en R11) | pendiente · PR A | No |
+| ADR-015 V2 · vistas con tres cuentas, sin recuentos ni fechas de privados ajenos | Comprueba | pendiente · PR A | No |
+| ADR-015 V3 · bloqueo del plan cerrado por llamada directa, y su excepción | Comprueba | pendiente · PR A | No |
+| ADR-015 V4 · cifras canónicas idénticas con y sin etiquetas (SC-001) | Comprueba | pendiente · PR A | No |
+| ADR-015 V5 · eliminar sin filtrar privados (D-7) | Comprueba | pendiente · PR A | No |
+| ADR-015 V6 · cifras compartidas sin privados propios | Comprueba | pendiente · PR A | No |
+| ADR-015 V7 · auditoría ampliada de las cinco operaciones | Comprueba | pendiente · PR A | No |
+| ADR-015 V8 · matriz de Q24, con las dos comparaciones | Comprueba | pendiente · PR A | No |
+| ADR-014 V1 · RLS de `storage.objects` con tres cuentas | Comprueba | pendiente · PR C | No |
+| ADR-014 V2 · ruta de lectura: `200`, `404` en la petición siguiente, `304` | Comprueba | pendiente · PR C | No |
+| ADR-014 V3 · matriz de navegadores y fotos reales de iPhone | Comprueba (el limpiador de segmentos va siempre, R12) | pendiente · PR C, manual | No |
+| ADR-014 V4 · pruebas negativas de la lista blanca | Comprueba | pendiente · PR C | No |
+| ADR-014 V5 · reemplazo y barrido | Comprueba | pendiente · PR C | No |
+| ADR-014 V6 · cuotas vigentes de Supabase Free y Vercel Hobby | Comprueba; alarma al 50 % (ADR-014 §6) | pendiente · PR C | No |
+| ADR-014 V7 · scrim y luminancia de BRAND §5 con fotos de metas | Comprueba | pendiente · PR C | No |
+| ADR-014 V8 · borrar una fila de `storage.objects` sin la API deja el archivo | Comprueba | pendiente · PR C | No |
+| ADR-014 §3 · límites (15 MB, 2048 px, 600 KB, 1,5 MB) | Comprueba, con fotos reales en `juntia-dev` | pendiente · PR C | No |
+| Comps · contraste del scrim con la foto clara de la boda (06·7) | Comprueba | pendiente · PR C | No |
+| Comps · licencia de las fotos de muestra de Unsplash | Comprueba: no entran al repositorio sin revisarla | pendiente · PR C | No |
+| Tamaño de cuerpo de la subida en Next 16 | **Resuelta en la lectura**: la documentación del paquete instalado fija 1 MB por defecto para Server Actions (`serverActions.md`, «bodySizeLimit»). Decide R12 | pegada en research R12 | No |
+
+### ADR que necesita el slice
+
+| ADR | Qué decide para este slice | Estado | ¿Bloquea el plan? |
+| --- | --- | --- | --- |
+| ADR-013 | Tablas en `juntia_data`, escrituras por `juntia_private`, vistas `security_invoker` | Aceptado | No |
+| ADR-015 | Entidad del plan, etiqueta aparte, compatibilidad, cifras, ciclo de vida y auditoría | Aceptado (27.3) | No |
+| ADR-014 | Portadas en Storage privado, lectura por ruta autenticada, lista blanca, borrado | Aceptado (27.2) | No |
+| ADR-001 | Mover a Pareja y su Deshacer, que ganan el paso de etiqueta | Aceptado | No |
+| ADR-002 | Mayor residuo y desempate por orden de ingreso, para `plan_share` | Aceptado | No |
+| ADR-004 · ADR-010 | El presupuesto del plan no es un `budgets`; los usos de meta y su ledger no cambian | Aceptados | No |
+| ADR-011 | Capas de prueba y tope de E2E | Aceptado | No |
+| Nuevo | Ninguno | — | No |
+
+### Erratas que afectan al slice
+
+| Errata | Qué afecta | Estado | ¿Bloquea el plan? |
+| --- | --- | --- | --- |
+| Ninguna pendiente (`docs/design/README.md`, «Erratas conocidas») | — | — | No |
+
+### Conflictos entre documentos superiores
+
+| Conflicto | Documentos | Qué dice la jerarquía (`AGENTS.md` §2) | PR de reconciliación | ¿Bloquea el plan? |
+| --- | --- | --- | --- | --- |
+| La spec dice que nada se implementa antes de declarar MVP-1 y que para pasar a Plan «solo falta declarar MVP-1» (estado, «Contexto de fase», punto 6 de «Lo que hace falta» y «Assumptions»); los fundadores aprobaron el 29 nov 2026 empezar ya en ramas, con merges y despliegues después de 005-T109 | spec 006; maestro, decisiones 27 y 28.18; aprobación del 29 nov | Manda la decisión de los fundadores una vez registrada en el maestro; hasta entonces es una aprobación transmitida | PR documental de la enmienda, **por abrir** (otra sesión) | **No bloquea redactar ni revisar el plan; bloquea su merge** hasta que se mergee la enmienda |
+| ADR-014 §5 manda cambiar `specs/005-gate-mvp-1/contracts/account-deletion.md` en el PR que implemente las fotos | ADR-014; 28.18, condición 7 | El ADR aceptado lo autoriza expresamente; el PR C se mergea después de 005-T109, con la 005 cerrada | En el PR C; este PR no lo toca | No |
+| La spec llama `cover_photo_id` a la columna del plan (Key Entities); ADR-015 §1 la llama `cover_id` | spec 006; ADR-015 | Manda el ADR | Corrección de una palabra en el PR de cierre documental | No |
+
+**Resultado del gate**: **PASA**, con dos dependencias que no bloquean el plan:
+el merge de este PR espera al PR de la enmienda del 29 de noviembre, y la tarjeta
+de Inicio espera a D1.
+
+## Orden de ejecución y reparto
+
+| Paso | Qué | Quién | Condición |
+| --- | --- | --- | --- |
+| 0 | Merge de este PR de Plan y del PR de la enmienda | fundadores | GO de la revisión adversarial; ver «Fase y dependencias» |
+| 1 | PR de Tasks (`tasks.md`), invocado por una persona con `/speckit-tasks` | gestor y agente | merge del paso 0 (ADR-012 §3.1) |
+| 2 | **PR A**, en borrador, iterando contra `juntia-dev` | agente | merge de Tasks |
+| 3 | **PR B**, en borrador, apilado sobre A | agente | A con GO |
+| 4 | **PR C**, en borrador, apilado sobre B | agente | B con GO |
+| 5 | Gate de CI de A, B y C, uno por uno, al marcarlos como listos | gestor | **después de 005-T109**; merge en orden A → B → C |
+| 6 | Migraciones de A y C en producción | gestor, con el «sí» de Alejandro antes de cada paso de escritura | después de cada merge |
+| 7 | Verificaciones humanas y PR de cierre documental | fundadores y gestor | A, B y C en producción |
+
+**Qué toca cada PR:**
+
+| PR | Archivos principales | Dice que está listo cuando |
+| --- | --- | --- |
+| A | `supabase/migrations/…_outings.sql`, `…_outings_move_to_pair.sql`; `supabase/tests/14*.test.sql`; `src/domain/outings/`; `src/lib/db/outings.ts`; `src/lib/db/export.ts`; `tests/integration/outings*.test.ts`, `export.test.ts`, `account-deletion.test.ts`; `tests/fixtures/outings/`; `src/lib/copy/es.ts` (solo los errores); `docs/GLOSSARY.md` (plan, `outings`, `plan_paid`, `plan_share`, «Diferencia en este plan») | V1–V8 de ADR-015 con su salida en el PR |
+| B | `src/app/(app)/actividad/planes/`; `src/features/outings/`; `src/features/activity/` (segmentado y etiqueta); `src/features/expenses/` (selector y campo «Plan»); `src/lib/copy/es.ts`; `tests/e2e/couple-settle.e2e.ts`; `tests/a11y/route-registry.ts`; registro del arnés de CLS | capturas a 390 y 1440 px, claro y oscuro, de 06·1–06·6, 06·8 y 06·9; `[P]` de pantalla aprobadas en la revisión |
+| C | `supabase/migrations/…_cover_photos.sql`; `supabase/tests/15_covers.test.sql`; `src/app/api/covers/`; `src/features/outings/cover-*`; `src/features/goals/goal-card.tsx` y `goal-immersive.tsx`; script de barrido; `specs/005-gate-mvp-1/contracts/account-deletion.md` (paso de Storage, ADR-014 §5) | V1–V8 de ADR-014 con su salida; capturas de 06·7 |
+
+**Presupuesto de CI:** [contracts/ci.md](contracts/ci.md). Del orden de 60–90 min
+de Actions para los tres PR, más 10–20 min del laboratorio de CLS lanzado a mano.
+
+## Verificaciones humanas
+
+| Verificación | Quién | Cuándo | Evidencia |
+| --- | --- | --- | --- |
+| `[P]` de pantalla (tabla de arriba) | los dos fundadores | revisión del PR B | aprobación en el PR |
+| SC-003 · gasto habitual sin plan con mediana < 10 s en iPhone | un fundador | tras el PR B en producción | tiempos, sin datos de los gastos |
+| SC-006 · lectura sin ayuda del total, el presupuesto y «Quién pagó» de un plan real | los dos fundadores | tras el PR B en producción | respuesta de cada uno, sin cifras reales |
+| ADR-014 V3 · matriz de navegadores con fotos de iPhone | un fundador con el gestor | PR C, en `juntia-dev` | tabla de segmentos encontrados |
+| Contraste del scrim con fotos reales (06·7; ADR-014 V7) | gestor, con medición | PR C | valores medidos |
+
+## Riesgos y mitigaciones
+
+| Riesgo | Mitigación |
+| --- | --- |
+| Una cifra compartida incluye un privado (el de quien consulta o el ajeno) | Filtro explícito en SQL, rama aparte para los privados propios, pgTAP con tres cuentas y la prueba de las cuatro lecturas (V6) |
+| Redefinir Mover a Pareja rompe un contrato de P0 en producción | Migración propia, cuerpo copiado literal salvo el paso nuevo, regresión de `11_shared_money.test.sql` sin cambios y `14c_outings_move.test.sql` |
+| Un bloqueo cruzado entre etiquetar, cerrar y Mover a Pareja | Orden global de bloqueo (R9) y prueba de concurrencia |
+| El selector de Anotar añade espera o un salto de layout | Datos cargados con la hoja (R8); la fila tiene alto fijo; INP y CLS medidos |
+| La foto filtra la ubicación | Recodificación en `canvas`, limpiador de segmentos y lista blanca en el servidor, con pruebas negativas (V4) |
+| Egress o almacenamiento del plan Free | `thumb` en listas, `no-cache` con ETag, alarma al 50 % de la cuota (ADR-014 §6) |
+| El `db` del gate pasa de ~600 s | Repartir los archivos 14 en un segundo shard sin quitar casos |
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/006-planes/
+├── spec.md              # Mergeada (PR #94); no cambia en este PR
+├── design-prompt.md     # Prompt de Claude Design (no cambia)
+├── design-comps.md      # Comps aprobados, 27.5 (no cambia)
+├── plan.md              # Este archivo
+├── research.md          # R1–R17: decisiones del plan con alternativas
+├── data-model.md        # Tablas, triggers, auditoría, funciones y cifras derivadas
+├── quickstart.md        # Cómo se valida cada PR
+├── contracts/
+│   ├── db-api.md        # Funciones y lecturas de base de datos
+│   ├── covers-api.md    # Subida y lectura de portadas (PR C)
+│   ├── ui.md            # Rutas, componentes, copy y estados
+│   ├── dataset.md       # Dataset fijo de FR-080
+│   └── ci.md            # Pruebas por PR y capa, y su coste en CI
+└── tasks.md             # Fase Tasks (/speckit-tasks), en otro PR
+```
+
+### Source Code (repository root)
+
+```text
+supabase/
+├── migrations/
+│   ├── <ts>_outings.sql                 # PR A
+│   ├── <ts>_outings_move_to_pair.sql    # PR A
+│   └── <ts>_cover_photos.sql            # PR C
+└── tests/
+    ├── 14_outings.test.sql              # PR A
+    ├── 14a_outing_tables.test.sql       # PR A
+    ├── 14b_outings_privacy.test.sql     # PR A
+    ├── 14c_outings_move.test.sql        # PR A
+    └── 15_covers.test.sql               # PR C
+
+src/
+├── domain/outings/                      # PR A: cifras puras y sus pruebas
+├── lib/db/outings.ts                    # PR A: adaptadores de lectura y escritura
+├── lib/db/export.ts                     # PR A: colección y columna de planes
+├── lib/copy/es.ts                       # PR A (errores) y PR B (pantallas)
+├── features/outings/                    # PR B y PR C
+├── features/activity/                   # PR B: segmentado y etiqueta
+├── features/expenses/                   # PR B: selector y campo «Plan»
+├── features/goals/                      # PR C: portada en GoalCard y meta inmersiva
+├── app/(app)/actividad/planes/          # PR B: lista y [id]
+└── app/api/covers/                      # PR C: subida y lectura
+
+tests/
+├── fixtures/outings/                    # PR A: dataset de contracts/dataset.md
+├── integration/outings.test.ts          # PR A
+├── integration/outings-races.test.ts    # PR A
+├── integration/covers.test.ts           # PR C
+├── e2e/couple-settle.e2e.ts             # PR B: un paso de plan
+└── a11y/route-registry.ts               # PR B: área «planes»
+```
+
+**Structure Decision**: el monolito modular que ya existe. La función vive en
+`src/features/outings` y `src/domain/outings` (Q2: `outings` evita el choque con
+el destino «Plan» y `src/features/plan`). Sin paquetes, capas ni dependencias
+nuevas (`AGENTS.md` 19).
+
+## Complexity Tracking
+
+| Añadido | Por qué hace falta | Alternativa más simple descartada |
+| --- | --- | --- |
+| Tres funciones de alta «con plan» que componen las de P0 | Atomicidad de Anotar con plan sin cambiar firmas de P0 en producción (R8) | Dos llamadas (estado intermedio invisible); cambiar las firmas de P0 |
+| Excepción estructural en el trigger de bloqueo | Q23 exige que Mover a Pareja lleve la etiqueta a un plan compartido cerrado (R6) | Variable de sesión (falsificable); borrar y reinsertar (dos excepciones) |
+| Route Handler de subida con tope propio | Las Server Actions aceptan 1 MB por defecto y una portada pesa hasta 3 MB (R12) | Subir el límite global de las Server Actions |
+
+## Para los fundadores
+
+Dos preguntas que este plan no puede decidir: no las responde la spec, ni Q1–Q24,
+ni un ADR. Ninguna bloquea el plan ni el PR A.
+
+### D1 · La tarjeta del plan activo en Inicio `[NECESITA DECISIÓN]`
+
+- **Contexto.** Q3 (a) dice «tarjeta del plan activo en Inicio solo si hay uno».
+  Puede leerse como «si hay exactamente un plan activo» o como «si hay al menos
+  uno». Los comps aprobados (06·1–06·9) **no incluyen Inicio**, así que tampoco hay
+  diseño aprobado de esa tarjeta.
+- **Opciones.**
+  - (a) Se muestra solo si el contexto de Inicio (Yo o Nosotros) tiene
+    **exactamente un** plan activo. Con dos o más, nada.
+  - (b) Se muestra el plan que sugeriría Anotar: activo, compatible con el
+    contexto y con fechas que incluyen hoy; si hay varios, el de inicio más
+    reciente. Sin ninguno así, nada.
+  - (c) No hay tarjeta en Inicio en esta spec; se valora con el uso real.
+- **Recomendación: (b).** Coincide con lo que la persona ve al anotar, no
+  desaparece por tener un segundo plan abierto y no muestra un plan sin fechas que
+  quizá ya pasó. Con (a) o (b), la tarjeta necesita un **comp** (Inicio a 390 y
+  1440, claro y oscuro) aprobado antes de implementarla. En Yo, la tarjeta de un
+  plan de la pareja muestra su total compartido, nunca los privados de quien mira
+  (27.5). El PR B puede avanzar sin la tarjeta.
+
+### D2 · Deshacer de Mover a Pareja cuando el gasto estaba en un plan privado `[NECESITA DECISIÓN]`
+
+- **Contexto.** Al mover a Pareja un gasto privado que está en un plan **privado
+  activo**, la etiqueta no pasa al gasto compartido (Q5) y la confirmación lo
+  dice. La spec y ADR-015 §5 dicen que el Deshacer «sigue las mismas reglas», pero
+  no dicen si el privado restaurado **recupera** su plan privado. El Deshacer está
+  disponible 60 s (ADR-001).
+- **Opciones.**
+  - (a) El privado restaurado vuelve a su plan privado, si sigue activo. Si alguien
+    lo cerró en esos 60 s, el Deshacer se hace igual (el dinero primero, regla 5 de
+    Q12) y el gasto queda sin plan, con un aviso.
+  - (b) El privado restaurado queda sin plan; la persona lo vuelve a asociar si
+    quiere.
+- **Recomendación: (a).** «Deshacer» promete volver a como estaba. El plan es de la
+  misma persona, así que no hay riesgo de privacidad, y el caso del plan cerrado no
+  necesita ninguna excepción al bloqueo.
+
+### Dependencia abierta · ¿El merge de los PR documentales de Planes espera a 005-T109?
+
+No es una pregunta de este plan, sino del PR de la enmienda del 29 de noviembre.
+Si «los merges de Planes esperan a 005-T109» incluye este PR y el de Tasks, la
+fase Tasks no puede empezar hasta la declaración, porque ADR-012 §3.1 exige el
+merge del Plan antes de escribirla. **Propuesta para ese PR:** que diga
+expresamente que la espera se aplica al código, las migraciones y los despliegues
+de Planes, y no a sus PR solo de documentos (Plan y Tasks), que no despliegan nada
+ni tocan el candidato de MVP-1 (28.18, condición 9).

@@ -1,0 +1,112 @@
+# Contrato · Dataset fijo de Planes (FR-080)
+
+FR-080 pide «un dataset fijo que la etapa Plan define». Es este. **Todas las cifras
+son hipotéticas**, como las de la spec, y no forman parte del dataset dorado de
+MVP-1. Las pruebas de dominio, integración y pgTAP lo construyen con fixtures en
+`tests/fixtures/outings/` (PR A); los comps pueden usar otras cifras
+(`design-comps.md`), y las pruebas usan estas.
+
+Personas: **Sara** (entró primero a la pareja, `join_order` 1) y **Tomás**
+(`join_order` 2). Una tercera cuenta, **Ana**, sin relación con la pareja, para las
+pruebas de RLS. Importes en pesos colombianos.
+
+## D-1 · «Cartagena», compartido, 5–9 dic 2026, presupuesto $3.000.000
+
+| Gasto | Categoría | Importe | Pagó | Reparto | Asignación Sara / Tomás |
+| --- | --- | --- | --- | --- | --- |
+| C1 Tiquetes | `transport` | 900.000 | Sara | 50/50 | 450.000 / 450.000 |
+| C2 Hotel | `other` | 800.000 | Tomás | 50/50 | 400.000 / 400.000 |
+| C3 Almuerzo | `restaurants` | 180.000 | Sara | 50/50 | 90.000 / 90.000 |
+| C4 Cena | `restaurants` | 220.000 | Tomás | 50/50 | 110.000 / 110.000 |
+| C5 Lancha | `entertainment` | 200.000 | Sara | Porcentaje 70/30 | 140.000 / 60.000 |
+| C6 Mercado | `market` | 100.000 | Tomás | Importe | 40.000 / 60.000 |
+| V1 Taxi, **anulado** | `transport` | 50.000 | Sara | 50/50 | — |
+| P1 Recuerdo, **privado de Sara** | `shopping` | 150.000 | Sara | — | — |
+| N1 Mercado de la semana, **sin plan** | `market` | 75.000 | Tomás | 50/50 | 37.500 / 37.500 |
+
+**Resultado esperado del detalle (igual para Sara y para Tomás, con P1 y sin P1):**
+
+- Total: **$2.400.000** («Gastaron en Cartagena»). V1, P1 y N1 no cuentan.
+- Presupuesto: 80 %, estado `within`, «Quedan $600.000» (US-2, escenario 1).
+- Desglose (porcentaje entero con mayor residuo, research R5): `transport`
+  900.000 (38 %), `other` 800.000 (33 %), `restaurants` 400.000 (17 %),
+  `entertainment` 200.000 (8 %), `market` 100.000 (4 %).
+- Quién pagó: Sara pagó **1.280.000** y le corresponden **1.230.000**, diferencia
+  **+50.000**; Tomás pagó **1.120.000** y le corresponden **1.170.000**, diferencia
+  **−50.000**. Comprobación: 1.280.000 + 1.120.000 = 2.400.000; 1.230.000 +
+  1.170.000 = 2.400.000.
+- Línea aparte, solo para Sara: «Tus gastos privados en este plan · $150.000 ·
+  Solo tú lo ves». Para Tomás no existe, ni con cero.
+
+**Variantes de presupuesto** (sobre D-1, añadiendo un gasto compartido C7 en
+`transport`, pagado por Sara, 50/50):
+
+| Variante | C7 | Total | Estado | Texto |
+| --- | --- | --- | --- | --- |
+| Cerca | 150.000 | 2.550.000 | `near` (85 %) | «Cerca del límite» y «Quedan $450.000» |
+| Excedido | 900.000 | 3.300.000 | `over` (110 %) | «Se pasaron por $300.000» (US-2, escenario 2) |
+| Sin presupuesto | — | 2.400.000 | `none` | sin barra, ni restante, ni exceso, ni «$0» |
+
+## D-2 · «Boda de Ana», compartido, sin presupuesto (US-2, escenario 6)
+
+| Gasto | Categoría | Importe | Pagó | Reparto | Meta |
+| --- | --- | --- | --- | --- | --- |
+| B1 Regalo | `shopping` | 400.000 | Sara | 50/50 | meta compartida «Regalos», uso aplicado de 400.000 (U = A) |
+| B2 Comida | `restaurants` | 300.000 | Sara | 50/50 | — |
+| B3 Transporte | `transport` | 160.000 | Tomás | 50/50 | — |
+
+Esperado: total **$860.000**; `shopping` suma 400.000; línea «Pagado con la meta
+Regalos · $400.000», sin asignar a nadie; Sara pagó 300.000 y le corresponden
+230.000 (+70.000); Tomás pagó 160.000 y le corresponden 230.000 (−70.000).
+
+## D-3 · Matriz de Q24
+
+La de la spec, US-2, «Matriz de aceptación de Q24», sin cambiar ninguna cifra: un
+gasto compartido de A = $400.000 pagado por Sara, 50/50, con la meta compartida
+«Regalos», en sus nueve casos (uso parcial, solicitud pendiente sin y con fondos
+propios, aprobada, rechazada o cancelada, quitar el uso desde un solo uso y desde
+la aprobada, anular desde la aprobada, editar con un uso vivo). Cada caso, con las
+dos comparaciones de la spec (invariancia por etiqueta y transición de
+financiación).
+
+## D-4 · `plan_share` con uso de meta (FR-080, F95-2)
+
+| Caso | A | Asignación Sara / Tomás | U | `plan_share` Sara / Tomás |
+| --- | --- | --- | --- | --- |
+| 50/50, base impar | 400.001 | 200.001 / 200.000 | 150.000 | **125.001 / 125.000** |
+| Porcentaje 70/30 | 400.000 | 280.000 / 120.000 | 150.000 | 175.000 / 75.000 |
+| Importe | 400.000 | 300.000 / 100.000 | 150.000 | 187.500 / 62.500 |
+| Importe con 0 | 400.000 | 400.000 / 0 | 100.000 | 300.000 / 0 |
+
+En todos: Σ `plan_paid` + Σ líneas de meta = A; Σ `plan_share` = Σ `plan_paid`;
+`transaction_allocations` sin modificar.
+
+## D-5 · «Ir al pueblo», privado de Sara, sin fechas ni presupuesto (US-4)
+
+Cuatro gastos privados de Sara ya anotados, sin plan: `transport` 60.000, `market`
+85.000, `restaurants` 45.000, `other` 30.000. Tras «Añadir gastos»: total
+**$220.000** («Gastaste en Ir al pueblo»), sin barra de presupuesto y sin «Quién
+pagó». Repetir la operación con la misma clave no cambia nada.
+
+## D-6 · Histórico y bloqueo (US-5)
+
+- «Cartagena 2024», compartido, **cerrado**, con D-1 sin P1: aparece en el
+  histórico con «Gastaron $2.400.000» y no aparece en Anotar ni en Editar gasto.
+- Editar el importe de C3 de 180.000 a 200.000 con el plan cerrado: el total pasa a
+  2.420.000 y el plan sigue cerrado.
+- Anular C4: el total baja 220.000 y la etiqueta de C4 se conserva.
+- «Ir al pueblo 2025», privado de Sara, **cerrado**, con un gasto privado: Mover a
+  Pareja ese gasto se rechaza con `outingClosed` y no anula nada.
+
+## D-7 · Eliminar con privados (US-3, escenarios 3 y 4; ADR-015 V5)
+
+Plan compartido con dos gastos compartidos (C1 y C3) y P1. Confirmación previa:
+3 para Sara y 2 para Tomás. Evento `outing / delete`: «2». Evento
+`outing_tag / untag` con `visible_to_user_id` = Sara, también cuando elimina
+Tomás. Después: C1, C3 y P1 siguen activos, con el mismo importe, reparto,
+contexto, categoría, fecha y versión (SC-004).
+
+## D-8 · Volumen
+
+Un plan compartido con 200 gastos compartidos de 10.000 cada uno (total 2.000.000),
+para la lista paginada, la lectura única del detalle y el estado de 06·6.
