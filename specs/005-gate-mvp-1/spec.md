@@ -55,9 +55,8 @@
 > | Nivel | Cuándo y quién | Requisitos de esta spec |
 > | --- | --- | --- |
 > | **A · Aceptación técnica privada** | Antes de T109. Los responsables que ya fija cada requisito | Todo lo automatizado (FR-010–FR-012, FR-020, FR-040–FR-043, FR-050–FR-054, FR-056, FR-090–FR-095; las partes de CI de FR-031, FR-034, FR-045 y FR-046), ya cerrado sobre el candidato en el paso 4; FR-001–FR-004; FR-013, incluida la sesión concentrada; FR-014, FR-015 y FR-022 (paso 5); FR-021 con **V3 ampliado** (31.2); FR-060–FR-069, incluidos el borrado de las cuentas de prueba de FR-013 y la copia nueva posterior; T102, el registro de la excepción de Android; FR-080 según la 30.7; FR-082; FR-083 |
-> | **B · Validación por uso real** | En el periodo de la 30.6. Los fundadores las ejecutan y el gestor las registra con el resultado del periodo | FR-044 (V4), FR-055 y SC-007 (V7), FR-070 en su parte de back-swipe (V6), FR-072 (V8); además, lo que ya era de B: los 7 días con D4, FR-080 completo como precondición de T094, FR-081, SC-011 y la revisión repetida de FR-013 |
+> | **B · Validación por uso real** | En el periodo de la 30.6. Los fundadores las ejecutan y el gestor las registra con el resultado del periodo | FR-032 (V1, F02; precisión de los fundadores del 29–30 nov 2026), FR-044 (V4), FR-055 y SC-007 (V7), FR-070 en su parte de back-swipe (V6), FR-072 (V8); además, lo que ya era de B: los 7 días con D4, FR-080 completo como precondición de T094, FR-081, SC-011 y la revisión repetida de FR-013 |
 > | **C · Gate de apertura al público** | Solo si los fundadores deciden abrir Juntia a terceros. Los fundadores las ejecutan; el gestor prepara y registra | FR-030, FR-033 y SC-010 (V2), con las partes humanas de FR-031, FR-034, FR-045 y FR-046; FR-070 en su parte de VoiceOver y contraste (V5); FR-071, el CLS en iPhone con el Mac (V9) y Android; los requisitos públicos de FR-067 y de «Fuera de alcance de MVP-1» |
-> | **Sin destino** | Pendiente de los fundadores; mientras tanto, sigue en A como estaba | FR-032, la medición de F02 en iPhone (V1). Recomendación del redactor: B |
 >
 > Donde esta spec pide una verificación de B o de C «antes de declarar MVP-1», rige la
 > decisión 31. La etiqueta del paso 5 corresponde al candidato `2a99a3e`; si un PR
@@ -596,9 +595,10 @@ Cada requisito dice su **evidencia**:
 > (FR-030, V2), la aprobación en pantalla de los `[P]` (FR-033) y el recorrido humano de
 > los criterios del handoff (FR-034) pasan al **gate de apertura al público** (nivel C),
 > con SC-010. La parte de CI de FR-031 y FR-034 sigue en la aceptación técnica (nivel A)
-> y ya está cerrada sobre el candidato. **FR-032** (F02 en iPhone, V1) **no tiene
-> destino** en la propuesta aprobada: mientras los fundadores no lo decidan, sigue como
-> estaba (recomendación del redactor: nivel B).
+> y ya está cerrada sobre el candidato. **FR-032** (F02 en iPhone, V1) pasa a la
+> **validación por uso real** (nivel B), por precisión de los fundadores del 29–30 de
+> noviembre de 2026 (decisión 31). Si la medición pide una corrección, va a un PR B
+> durante el periodo, con las reglas de la 25.5.
 
 #### Anchos, teclado, safe areas, listas largas, modo oscuro y estados
 

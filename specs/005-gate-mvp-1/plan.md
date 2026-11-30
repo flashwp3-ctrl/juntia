@@ -298,9 +298,9 @@ fallo no crítico va a la lista de MVP-2 (FR-083), sin despliegue.
 > es una aceptación técnica para uso privado, y las verificaciones van en tres niveles:
 >
 > - **Paso 0b.** De sus mediciones, V2 (primera pasada de S1–S5) y V5 pasan al gate de
->   apertura al público (nivel C); V4, a la validación por uso real (nivel B); V1 (F02,
->   FR-032) queda **sin destino** hasta que decidan los fundadores, y mientras tanto
->   sigue como estaba. La comprobación de 002-T097 (FR-004) sigue en el nivel A.
+>   apertura al público (nivel C); V4 y V1 (F02, FR-032; precisión de los fundadores del
+>   29–30 nov 2026), a la validación por uso real (nivel B). La comprobación de 002-T097
+>   (FR-004) sigue en el nivel A.
 > - **Paso 5.** Sin cambios: etiqueta del candidato `2a99a3e` y sondas de FR-014 y
 >   FR-015. Si un PR documental cambió el SHA de `main`, se acredita la equivalencia
 >   del despliegue (31.8).
@@ -311,12 +311,15 @@ fallo no crítico va a la lista de MVP-2 (FR-083), sin despliegue.
 >   back-swipe (V6), US-12 (V7) y el tema entre dispositivos (V8) pasan al **nivel B**.
 > - **Paso 7, antes de declarar.** Se añade el borrado de las cuentas de prueba de
 >   FR-013 con FR-067 completo y la copia cifrada nueva posterior (T099a).
-> - **Validación por uso real.** Incorpora V4, V6, V7 y V8 completas (31.3).
+> - **Validación por uso real.** Incorpora V1, V4, V6, V7 y V8 completas (31.3 y la
+>   precisión del 29–30 nov 2026).
 > - **Gate de apertura al público** (nivel C), solo si los fundadores deciden abrir
 >   Juntia: V2 con SC-010, V5, V9 y Android real, más los requisitos públicos que ya
 >   existían.
 > - **Planes** (spec 006) empieza ya en ramas y PR con revisión adversarial; sus merges
->   y despliegues esperan a la declaración (paso 9, T109) (31.7).
+>   de código y despliegues esperan a la declaración (paso 9, T109); sus PR solo de
+>   documentos (Plan y Tasks) pueden mergearse antes (31.7 y la precisión del 29–30 nov
+>   2026).
 
 El ensayo del borrado de cuenta (FR-067) puede hacerse en cualquier momento después del
 PR A; no depende del candidato porque corre en `juntia-dev`.
@@ -498,8 +501,8 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 >   back-swipe; US-12; tema entre dispositivos;
 > - **nivel A, ampliada:** el humo de release añade la comprobación breve en el iPhone
 >   (teclado nativo, giro con importe y gesto de la pila, 31.2);
-> - **sin destino:** F02 (FR-032), que sigue como estaba hasta que decidan los
->   fundadores;
+> - **nivel B, también:** F02 (FR-032), por precisión de los fundadores del 29–30 nov
+>   2026;
 > - **nivel A, nueva fila:** el borrado de las cuentas de prueba de FR-013 con FR-067
 >   completo y la copia nueva posterior (T099a), tras T097–T099 y antes de declarar.
 
@@ -560,7 +563,7 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
   (checklist, pasos 6–7, A con D2), FR-070–FR-072 (pasos 0b y 6), FR-080–FR-083 (paso 7, C),
   FR-090–FR-095 (A y B). **Nota (decisión 31):** los niveles de cada requisito están en la
   enmienda del 29 de noviembre de 2026 del «Orden de ejecución»; ninguno queda sin dueño
-  salvo FR-032, sin destino hasta que decidan los fundadores.
+  (FR-032 pasó al nivel B por precisión de los fundadores del 29–30 nov 2026).
 - Ninguna decisión nueva significativa se toma en el plan. Las del plan (tramos del job
   `release`, método de forzar el esqueleto, formato de evidencia, `--shard` del barrido
   si hace falta, técnica condicional de F02) son locales y reversibles. Las que no lo

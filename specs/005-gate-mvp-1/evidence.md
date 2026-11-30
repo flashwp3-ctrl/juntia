@@ -670,8 +670,8 @@ sistema, fecha y commit desplegado.
 
 > **Enmienda del 29 de noviembre de 2026 (decisión 31).** Para declarar MVP-1 solo se llena aquí la comprobación breve
 > de V3 en el iPhone (T081). T007, T083, T085, T086 y T093 se llenan en el periodo de la validación por uso real
-> (nivel B); T008, T084, T087 y T088, en el gate de apertura al público (nivel C). T004 (F02) sigue como estaba hasta que
-> decidan los fundadores.
+> (nivel B); T008, T084, T087 y T088, en el gate de apertura al público (nivel C). T004 (F02) también es del
+> nivel B (precisión de los fundadores del 29–30 nov 2026).
 
 ## Periodo de uso (D4)
 

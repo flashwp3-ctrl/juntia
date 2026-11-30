@@ -129,7 +129,7 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
 >
 > | Tarea | Nivel | Condición y responsable |
 > | --- | --- | --- |
-> | T004, T005 (V1, F02) | **Sin destino** en la propuesta aprobada | Pendiente de los fundadores; mientras tanto, siguen como estaban (recomendación del redactor: B) |
+> | T004, T005 (V1, F02) y T070 | **B** (precisión de los fundadores del 29–30 nov 2026) | Cada fundador y el gestor, en el periodo de la 30.6. Si F02 pide una corrección, T058, T062 y T063 van a un PR B durante el periodo, con las reglas de la 25.5 |
 > | T006 (V2, primera pasada) | **C**, con T082 | Los dos, si deciden abrir Juntia |
 > | T007 (V4) | **B**, con T083 | Cada fundador, en el periodo de la 30.6. La comprobación breve del teclado y del giro va en T081 (A) |
 > | T008 (V5) | **C**, con T084 | Los fundadores, si deciden abrir Juntia |
@@ -896,6 +896,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 > | T100 · V13, valoración en cuatro ejes | **Validación por uso real** | Tras el periodo, aplazada (30.6) |
 > | T099a · borrado de las cuentas de prueba y copia nueva | Aceptación técnica (decisión 31.1) | Tras T097, T098 y T099, antes de declarar |
 > | T083, T085, T086 y T093 (Phase 6) | **Validación por uso real** (decisión 31.3) | Durante el periodo, con T095 |
+> | T004, T005 y T070 (Phase 0b y 3) | **Validación por uso real** (precisión del 29–30 nov 2026) | Durante el periodo, con T095 |
 >
 > Las tareas de la validación por uso real no bloquean T103–T109. Cuando se cumpla la
 > condición de la 30.6, se ejecutan y su resultado se registra en un PR documental
@@ -912,7 +913,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Quién: los dos. Depende de: T094.
   - Evidencia: revisión.
   - **Enmienda del 27 de noviembre de 2026 (decisión 30, F118-4):** la validación exige también la salida de la **revisión repetida de FR-013**: las búsquedas de T098 sobre ventanas que, entre todas, cubren los 7 días. Cada ventana es compatible con la retención efectiva y se revisa con margen antes de que expire, comprobando antes los límites efectivos de volumen; una ventana que pudo truncarse no está cubierta (F118-6 y F118-9). Se registra lo mismo que en T098, con el resultado PASS, FAIL o NO VERIFICADO. Una ventana sin cubrir da NO VERIFICADO y se consulta a los fundadores. Una coincidencia es una fuga de privacidad, un fallo crítico: activa T096 y el reinicio. No bloquea la aceptación técnica.
-  - **Enmienda del 29 de noviembre de 2026 (decisión 31.3):** durante el periodo se hacen también T083 (V4), T085 (V6), T086 (V8) y T093 (V7), completas. Un fallo crítico en ellas activa T096 como cualquier otro.
+  - **Enmienda del 29 de noviembre de 2026 (decisión 31.3):** durante el periodo se hacen también T083 (V4), T085 (V6), T086 (V8) y T093 (V7), completas, y T004 y T005 (V1, F02), con T070 si hace falta (precisión de los fundadores del 29–30 nov 2026). Un fallo crítico en ellas activa T096 como cualquier otro.
   - Terminado cuando: pasan los 7 días sin fallo crítico y la revisión repetida de FR-013 da PASS sobre los 7 días.
 
 - [ ] T096 **Condicional (fallo durante el periodo; se activa en cualquier día del periodo, F86-1)**: un **fallo crítico** (dinero, privacidad, pérdida de datos o accesibilidad básica) **para el periodo** en cuanto aparece: se corrige en un PR B (Phase 3), el candidato nuevo pasa T071–T074 completos y los pasos 5 y 6 que su cambio afecte, y después **se repiten T094 y T095**: los 7 días vuelven a empezar. Un fallo **no crítico** va a la lista de MVP-2 (T101), sin despliegue
@@ -1017,7 +1018,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 ## Phase 9: Declaración de MVP-1 (paso 9, fuera de esta spec)
 
-- [ ] T109 **Humana (gestor; los fundadores aprueban)**: el **PR documental de declaración** (la **aceptación técnica** de MVP-1, decisión 30.5; no espera a T094–T096 ni a T100) actualiza el estado del maestro, de `AGENTS.md` y de `CLAUDE.md` («MVP-1 declarado»), **solo si** los dos aprueban, no queda ningún fallo crítico abierto y la tabla de FR-002 no tiene filas abiertas. Toca `AGENTS.md` y `CLAUDE.md`, así que **lanza CI a propósito** (`AGENTS.md` 15a). **Enmienda (decisión 30):** el PR deja escrito que la **validación por uso real sigue pendiente** (30.6), con su condición de inicio. **Enmienda (decisión 31):** la declaración es una **aceptación técnica para uso privado**, no una autorización para abrir Juntia al público (31.6). Exige el nivel A completo, sin filas abiertas en FR-002 (las «TRASLADADA (decisión 31)» no cuentan como abiertas). El PR deja escrito lo que sigue pendiente en B (con la condición de la 30.6) y en C (si los fundadores deciden abrir). Con su merge pueden mergearse y desplegarse los PR de Planes (31.7)
+- [ ] T109 **Humana (gestor; los fundadores aprueban)**: el **PR documental de declaración** (la **aceptación técnica** de MVP-1, decisión 30.5; no espera a T094–T096 ni a T100) actualiza el estado del maestro, de `AGENTS.md` y de `CLAUDE.md` («MVP-1 declarado»), **solo si** los dos aprueban, no queda ningún fallo crítico abierto y la tabla de FR-002 no tiene filas abiertas. Toca `AGENTS.md` y `CLAUDE.md`, así que **lanza CI a propósito** (`AGENTS.md` 15a). **Enmienda (decisión 30):** el PR deja escrito que la **validación por uso real sigue pendiente** (30.6), con su condición de inicio. **Enmienda (decisión 31):** la declaración es una **aceptación técnica para uso privado**, no una autorización para abrir Juntia al público (31.6). Exige el nivel A completo, sin filas abiertas en FR-002 (las «TRASLADADA (decisión 31)» no cuentan como abiertas). El PR deja escrito lo que sigue pendiente en B (con la condición de la 30.6) y en C (si los fundadores deciden abrir). Con su merge pueden mergearse los PR de código de Planes y desplegarse (31.7); sus PR solo de documentos (Plan y Tasks) pueden mergearse antes
   - Cumple: FR-082.
   - Quién: gestor; los dos. Depende de: T108 y las condiciones de la aceptación técnica (maestro, decisión 30.5).
   - Evidencia: revisión (el merge de ese PR).
@@ -1066,7 +1067,7 @@ Dos puntos del desglose obligaban a decidir algo que la spec, el plan y sus cont
 - **Phase 5 → 6 → 7 → 8 → 9**, en orden. Un fallo crítico en cualquier día de 7 activa T096 (que depende de T094), vuelve a 3 y a 4 completo, y repite T094 y T095 (D4; F86-1).
 - **Enmienda del 25 de noviembre de 2026 (maestro, decisión 30).** Desde el paso 6 hay dos ramas:
   - **Aceptación técnica:** Phase 5 → 6 → T097, T098, T099 y T102 → T101 → Phase 8 (T103–T108) → Phase 9 (T109). No depende de T094–T096 ni de T100.
-  - **Enmienda del 29 de noviembre de 2026 (decisión 31):** la aceptación técnica es Phase 5 → T081 y T089–T092 → T097, T098, T099, T099a y T102 → T101 → Phase 8 → Phase 9. T082–T088 y T093 salen de ella: T083, T085, T086 y T093 van con T095 (nivel B), y T075, T082, T084, T087 y T088, al gate de apertura al público (nivel C). T004 y T005 siguen como estaban hasta que los fundadores les den destino.
+  - **Enmienda del 29 de noviembre de 2026 (decisión 31):** la aceptación técnica es Phase 5 → T081 y T089–T092 → T097, T098, T099, T099a y T102 → T101 → Phase 8 → Phase 9. T082–T088 y T093 salen de ella: T083, T085, T086 y T093 van con T095 (nivel B), y T075, T082, T084, T087 y T088, al gate de apertura al público (nivel C). T004, T005 y T070 van con T095 (nivel B; precisión de los fundadores del 29–30 nov 2026).
   - **Validación por uso real**, aplazada (30.6): T094 → T095 → T100, con T096 si hay un fallo crítico (25.5), y su resultado en un PR documental posterior. Empieza después de la declaración, cuando Planes, Recurrentes y calendario y el Presupuesto integral v1 estén aceptados y en producción (30.6), con el escenario humano completo de §4 como precondición de T094 (30.7).
 
 ### User Story Dependencies
@@ -1245,7 +1246,7 @@ Pasada hecha a mano en lugar de `speckit-analyze`: todo requisito y criterio tie
 | FR-094 | T056–T059, T065, T069 |
 | FR-095 | T019, T037, T050, T069; regla 5 |
 
-**Todos los FR tienen al menos una tarea.** **Nota (decisión 31):** FR-030, FR-033, FR-071 (Mac y Android) y la parte de VoiceOver y contraste de FR-070 son del nivel C. FR-044, FR-055, FR-072 y el resto de FR-070 son del nivel B. FR-032 está sin destino. Sus tareas no cambian de número. T099a se añade a FR-067 y FR-062.
+**Todos los FR tienen al menos una tarea.** **Nota (decisión 31):** FR-030, FR-033, FR-071 (Mac y Android) y la parte de VoiceOver y contraste de FR-070 son del nivel C. FR-032, FR-044, FR-055, FR-072 y el resto de FR-070 son del nivel B (FR-032, por precisión de los fundadores del 29–30 nov 2026). Sus tareas no cambian de número. T099a se añade a FR-067 y FR-062.
 
 ### B.2 Criterios de éxito
 

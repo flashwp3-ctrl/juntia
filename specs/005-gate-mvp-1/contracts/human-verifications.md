@@ -12,9 +12,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 > | Nivel | Verificaciones | Condición |
 > | --- | --- | --- |
 > | **A · aceptación técnica privada** | V3 (ampliada), V10, V11, V12, V14 y V15 | Antes de declarar MVP-1 (T109) |
-> | **B · validación por uso real** | V4, V6, V7 y V8 completas, además de V13 | En el periodo de la 30.6 |
+> | **B · validación por uso real** | V1, V4, V6, V7 y V8 completas, además de V13 | En el periodo de la 30.6 |
 > | **C · gate de apertura al público** | V2, V5 y V9, y Android real | Solo si los fundadores deciden abrir Juntia a terceros |
-> | **Sin destino** | V1 (F02, FR-032) | Pendiente de los fundadores; mientras tanto, sigue donde estaba (recomendación del redactor: B) |
 
 ## Reglas comunes
 
@@ -52,9 +51,9 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ### V1 · F02 en iPhone (FR-032, Q4) — paso 0b; repetir tras B si se corrige
 
-> **Sin destino en la decisión 31.** La propuesta aprobada no la asigna a ningún nivel.
-> Mientras los fundadores no decidan, sigue como estaba (recomendación del redactor:
-> nivel B).
+> **Nivel B** (precisión de los fundadores del 29–30 nov 2026; decisión 31). Se hace en
+> el periodo de la validación por uso real. Si pide una corrección, va a un PR B con las
+> reglas de la 25.5, y la repetición (T070) también se hace en el periodo.
 
 - **Quién:** cada fundador, en su iPhone.
 - **Cómo:** grabación de pantalla de iOS. **S1:** en Inicio, 10 cambios Yo ↔ Nosotros,
@@ -254,8 +253,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   resultado es PASS, FAIL o NO VERIFICADO, como en T098. Si queda alguna ventana sin
   cubrir, el resultado es NO VERIFICADO y se consulta a los fundadores. Una coincidencia es una fuga de privacidad: un fallo crítico que activa T096
   y el reinicio. No bloquea la aceptación técnica.
-- **Comprobaciones incorporadas (decisión 31.3):** durante el periodo, V4, V6, V7 y V8
-  completas, con sus protocolos de arriba. Su resultado se registra con el del periodo.
+- **Comprobaciones incorporadas (decisión 31.3 y precisión del 29–30 nov 2026):**
+  durante el periodo, V1, V4, V6, V7 y V8 completas, con sus protocolos de arriba. Su resultado se registra con el del periodo.
 - **Al final, cada fundador por separado y sin leer la del otro:**
   - una nota en cada eje: uso diario, legibilidad, rapidez y carácter visual;
   - las tres preguntas de §6.7: qué es claro, qué impresiona, qué estorba;
