@@ -31,8 +31,8 @@ cierre».
 
 - [x] Run completo sobre el candidato: `app`, `db` (con el ensayo de restauración y
       N1–N11), `e2e` (las cinco specs) y `a11y-session`, todo verde. Run: `46315090422` sobre `2a99a3e` (FR-010, FR-020)
-- [x] Barrido `@sweep` verde sobre el candidato. Run: `46200960499`, **evidencia reutilizada de `d99a71e`** (excepción del #121) (FR-040)
-- [x] Job `release` completo sobre el candidato, con `webkit-e2e` verde. Runs: `webkit-e2e` en `46315830501` sobre
+- [x] Barrido `@sweep` verde, acreditado para el candidato `2a99a3e` mediante la excepción del #121. Run: `46200960499`, **evidencia reutilizada de `d99a71e`** (excepción del #121) (FR-040)
+- [x] Job `release` completo con `webkit-e2e` verde: `webkit-e2e` sobre el candidato; el resto, acreditado para el candidato `2a99a3e` mediante la excepción del #121. Runs: `webkit-e2e` en `46315830501` sobre
       `2a99a3e`; los otros 23 tramos en `46201658127`, **evidencia reutilizada de `d99a71e`**: 19 en verde y 4 «rojo por
       excepción aprobada» (26.1) (FR-020, FR-050–FR-054)
 
