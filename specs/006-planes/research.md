@@ -224,12 +224,28 @@ pendiente** (maestro §15.9).
          migración**: `pg_auth_members` no tiene ninguna fila con `roleid =
          juntia_outing_relay`. Durante la migración, el migrador lo es de forma
          temporal (punto 3), y esa membresía no sobrevive al commit.
+
+         **Precisión de la plataforma, aprobada por el gestor (PR A, 30 nov 2026).**
+         En `juntia-dev` (PostgreSQL 17.11) el catálogo muestra que, al crear un rol,
+         PostgreSQL ≥ 16 da al creador no superusuario (`postgres`) una membresía
+         automática con `grantor = supabase_admin`, `admin_option` verdadero e
+         `inherit_option` y `set_option` falsos. `postgres` no puede revocar una
+         concesión de `supabase_admin`. Es la misma fila que tiene `juntia_membership`
+         desde la 003. Por eso «sin miembros» significa: **ninguna fila con `roleid =
+         juntia_outing_relay` salvo esa automática, exacta**, y ningún rol de la app
+         como miembro. Sin `inherit` ni `set`, `postgres` no hereda los privilegios del
+         rol ni puede asumirlo. Su `ADMIN` solo le permitiría concederlo, y eso queda
+         dentro del **límite ya declarado arriba**: quien controla las migraciones (el
+         dueño del esquema) puede saltarse esta frontera, y se controla revisando las
+         migraciones. `14c_outings_move.test.sql` afirma la fila exacta, y falla si
+         cambia cualquier atributo.
       5. **Comprobaciones de catálogo, en pgTAP:**
          - **rol:** `rolcanlogin`, `rolbypassrls`, `rolsuper`, `rolcreatedb`,
            `rolcreaterole` y `rolreplication` en falso;
          - **membresías:** la única es `juntia_outing_relay ∈ juntia_writer`, con
            `inherit_option` verdadero y `admin_option` falso, y no hay ninguna fila
-           con `roleid = juntia_outing_relay`;
+           con `roleid = juntia_outing_relay` salvo la automática de la plataforma
+           (precisión del punto 4);
          - **propietarios:** `pg_proc.proowner` de las dos funciones es
            `juntia_outing_relay`, y no es dueño de ningún otro objeto
            (`pg_class`, `pg_proc` y `pg_namespace`);
@@ -801,6 +817,27 @@ pendiente** (maestro §15.9).
 
 - **PR A.** `12_restore_schema.test.sql` y el inventario de restauración incluyen
   las tablas nuevas.
+- **Precisión autorizada: protocolo de restauración de Planes (AGENTS §17; fundadores,
+  30 nov 2026, literal de Alejandro: «autoriza»).** Añadir las tablas no basta: la carga
+  rechazaría filas históricas legítimas, como la etiqueta de un gasto anulado (Q22) o la
+  de un plan cerrado. Por eso, con el mismo patrón que las metas:
+  - `scripts/order-restore-data.mjs` carga `outings` y `outing_transactions` después de
+    los gastos y antes de `audit_events`;
+  - solo si el respaldo trae etiquetas, `supabase/restore/outings-load-start.sql`
+    comprueba que los dos triggers existen activos y suspende por nombre
+    `outing_tags_compatible` y `outing_tags_closed_guard`, **dentro de la transacción de
+    carga** (`psql -1`); `outings-load-end.sql` los reactiva y comprueba que quedan
+    activos. Si algo falla, el rollback revierte también la suspensión;
+  - las etiquetas se cargan tal cual, sin la excepción del relevo ni eventos nuevos
+    (`outing_tags_cascade_audit` solo actúa al borrar y no se toca);
+  - `check-invariants.sql` gana el invariante `outing-tag`, equivalente estructural del
+    trigger de compatibilidad;
+  - el ensayo (`restore-drill.sh`) exige recuento y huella de las dos tablas.
+
+  Pruebas: `tests/restore-data.test.ts`, `12_restore_schema.test.sql` y
+  `tests/integration/restore-outings.test.ts` (carga real en `juntia-dev` con
+  rollback, positiva y negativa). La restauración real de MVP-1 (V14) sigue con el
+  protocolo actual: este cambio no llega a producción antes de 005-T109.
 - **Borrado administrativo de cuentas (F125-17 y F125-19).** El procedimiento de la
   005 corre como **dueño de las tablas**, sin sesión de usuario, así que
   `auth.uid()` es nulo. Lo lanza `run.mjs` y tiene estas piezas:

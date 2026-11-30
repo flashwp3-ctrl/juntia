@@ -69,3 +69,33 @@ it("004: el protocolo comprueba FK tras ENABLE y rechaza SET de replicación",as
  expect(sql.lastIndexOf("SET CONSTRAINTS ALL IMMEDIATE")).toBeGreaterThan(sql.lastIndexOf("ENABLE TRIGGER"));
  expect(sql.lastIndexOf("NOT DEFERRABLE")).toBeGreaterThan(sql.lastIndexOf("ENABLE TRIGGER"));
 });
+
+// 006 · T041 (research R15; protocolo autorizado por los fundadores el 30 nov 2026, «autoriza»; AGENTS §17). La carga de
+// Planes ordena gastos → planes → etiquetas → auditoría, suspende por nombre solo los dos triggers de la etiqueta que
+// rechazarían filas históricas (gasto anulado, plan cerrado), dentro de la transacción de carga, y los reactiva antes de
+// comprobar las restricciones y los invariantes. Las etiquetas se cargan tal cual: sin relevo ni eventos nuevos.
+it("006: carga outings y outing_transactions en orden y acota el protocolo a los dos triggers de la etiqueta",async()=>{
+ const {orderRestoreData}=await import("../scripts/order-restore-data.mjs");
+ const statements=[
+  "INSERT INTO juntia_data.audit_events (id, entity_type) VALUES ('e','outing_tag');",
+  "INSERT INTO juntia_data.outing_transactions (transaction_id, outing_id) VALUES ('t','o');",
+  "INSERT INTO juntia_data.outings (id, status) VALUES ('o','closed');",
+  "INSERT INTO juntia_data.transactions (id, status) VALUES ('t','voided');",
+ ];
+ const ordered=orderRestoreData(statements.join("\n"));
+ for(const statement of statements)expect(ordered).toContain(statement);
+ const at=(text:string)=>ordered.indexOf(text);
+ expect(at("INSERT INTO juntia_data.transactions")).toBeLessThan(at("INSERT INTO juntia_data.outings"));
+ expect(at("INSERT INTO juntia_data.outings")).toBeLessThan(at("INSERT INTO juntia_data.outing_transactions"));
+ expect(at("INSERT INTO juntia_data.outing_transactions")).toBeLessThan(at("INSERT INTO juntia_data.audit_events"));
+ for(const name of ["outing_tags_compatible","outing_tags_closed_guard"]){
+  expect(at("DISABLE TRIGGER "+name)).toBeGreaterThan(-1);
+  expect(at("DISABLE TRIGGER "+name)).toBeLessThan(at("INSERT INTO juntia_data.outing_transactions"));
+  expect(ordered.lastIndexOf("ENABLE TRIGGER "+name)).toBeGreaterThan(at("INSERT INTO juntia_data.outing_transactions"));
+ }
+ // Ni el trigger de auditoría de la cascada (no se dispara al insertar) ni el de sin update se tocan; nada global.
+ expect(ordered).not.toMatch(/(?:DISABLE|ENABLE) TRIGGER (?:outing_tags_cascade_audit|outing_tags_no_update)|DISABLE TRIGGER ALL|session_replication_role/i);
+ expect(ordered.lastIndexOf("SET CONSTRAINTS ALL IMMEDIATE")).toBeGreaterThan(ordered.lastIndexOf("ENABLE TRIGGER outing_tags_closed_guard"));
+ // Sin filas de Planes, el protocolo no aparece.
+ expect(orderRestoreData("INSERT INTO juntia_data.groups (id) VALUES ('g');")).not.toContain("outing_tags");
+});

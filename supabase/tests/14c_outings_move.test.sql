@@ -13,8 +13,17 @@ select is((select array_agg(r.rolname order by r.rolname) from pg_auth_members m
   where m.member='juntia_outing_relay'::regrole),array['juntia_writer']::name[],'su única membresía es juntia_writer');
 select ok((select inherit_option and not admin_option from pg_auth_members
   where member='juntia_outing_relay'::regrole and roleid='juntia_writer'::regrole),'con herencia explícita y sin ADMIN OPTION');
-select is((select count(*)::int from pg_auth_members where roleid='juntia_outing_relay'::regrole),0,
-  'sin miembros en el estado final: el migrador no se queda');
+-- Precisión aprobada por el gestor (30 nov 2026; R6, F125-22 punto 4): PostgreSQL ≥ 16 da al creador no superusuario
+-- (postgres) una membresía automática concedida por supabase_admin, que postgres no puede revocar; igual que
+-- juntia_membership desde la 003. Se afirma esa fila EXACTA y ninguna otra: si cambia un atributo, la prueba falla.
+select is((select jsonb_agg(jsonb_build_object('member',m.member::regrole::text,'grantor',m.grantor::regrole::text,'admin',m.admin_option,
+  'inherit',m.inherit_option,'set',m.set_option)) from pg_auth_members m where m.roleid='juntia_outing_relay'::regrole),
+  '[{"member":"postgres","grantor":"supabase_admin","admin":true,"inherit":false,"set":false}]'::jsonb,
+  'una sola fila: la automática de la plataforma (postgres, sin inherit ni set); el migrador no conserva la suya');
+select is((select count(*)::int from pg_auth_members m join pg_roles r on r.oid=m.member where m.roleid='juntia_outing_relay'::regrole
+  and r.rolname in('authenticated','anon','juntia_writer','juntia_membership','service_role','authenticator')),0,'ningún rol de la app es miembro');
+select ok(not pg_has_role('postgres','juntia_outing_relay','USAGE') and not pg_has_role('postgres','juntia_outing_relay','SET'),
+  'postgres no hereda ni puede asumir el rol');
 select ok(not pg_has_role('juntia_writer','juntia_outing_relay','MEMBER'),'juntia_writer no puede asumir el rol');
 select ok(not pg_has_role('authenticated','juntia_outing_relay','MEMBER'),'authenticated no puede asumir el rol');
 select is((select array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text) from pg_proc p
@@ -73,6 +82,7 @@ declare r jsonb := public.reclassify_to_shared(gen_random_uuid()::text,pg_temp.i
 begin insert into ids values(p_key||'_S',(r->'shared'->>'id')::uuid); return r; end $$;
 create function pg_temp.plan_of(p uuid) returns uuid language sql as $$ select outing_id from juntia_data.outing_transactions where transaction_id=p $$;
 create function pg_temp.total(p_plan uuid) returns bigint language sql as $$ select (public.outing_detail(p_plan)->>'total_minor')::bigint $$;
+grant execute on function pg_temp.id(text),pg_temp.private(text,text,text),pg_temp.move(text,text),pg_temp.total(uuid) to authenticated;
 
 select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
 insert into ids values('pueblo',(public.create_outing(gen_random_uuid()::text,'me','Ir al pueblo',null,null,null,null)->>'id')::uuid);
@@ -97,7 +107,9 @@ select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::u
 select lives_ok(format('select public.close_outing(gen_random_uuid()::text,%L::uuid,1)',pg_temp.id('pueblo25')),'Ir al pueblo 2025 cerrado');
 select throws_ok(format('select public.reclassify_to_shared(gen_random_uuid()::text,%L::uuid,1,''equal'',null,''{"11111111-1111-4111-8111-111111111111":"1500000","22222222-2222-4222-8222-222222222222":"1500000"}''::jsonb)',
   pg_temp.id('cerrado')),null,'outingClosed','privado cerrado: se rechaza');
+reset role;
 select is((select status from juntia_data.transactions where id=pg_temp.id('cerrado')),'active','y no anuló nada');
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
 
 -- D-9: Deshacer con el plan privado elegible, cerrado o eliminado en la ventana.
 select pg_temp.private('g','8500000','market');
@@ -173,11 +185,18 @@ select throws_ok(format('insert into juntia_data.outing_transactions(transaction
   pg_temp.id('directo'),pg_temp.id('c2024'),'11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111'),
   null,'outingClosed','insert directo en un plan cerrado: rechazado también para el dueño de la tabla');
 set local "request.jwt.claims"='{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select set_config('t.directo',pg_temp.id('directo')::text,true), set_config('t.c2024',pg_temp.id('c2024')::text,true);
 set local role juntia_writer;
-select throws_ok(format('insert into juntia_data.outing_transactions(transaction_id,outing_id,tagged_by,tagged_at,private_owner_user_id) values(%L,%L,%L,now(),%L)',
-  pg_temp.id('directo'),pg_temp.id('c2024'),'11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111'),
-  null,null,'insert directo como juntia_writer: rechazado');
+do $$ begin
+  begin
+    insert into juntia_data.outing_transactions(transaction_id,outing_id,tagged_by,tagged_at,private_owner_user_id)
+     values(current_setting('t.directo')::uuid,current_setting('t.c2024')::uuid,'11111111-1111-4111-8111-111111111111',now(),'11111111-1111-4111-8111-111111111111');
+    perform set_config('t.writer_insert','insertado',true);
+  exception when others then perform set_config('t.writer_insert',sqlerrm,true);
+  end;
+end $$;
 reset role;
+select isnt(current_setting('t.writer_insert'),'insertado','insert directo como juntia_writer: rechazado');
 select throws_ok(format('update juntia_data.outing_transactions set outing_id=%L where transaction_id=%L',pg_temp.id('boda'),pg_temp.id('h3_S')),
   null,null,'update de una etiqueta: imposible también como dueño');
 
@@ -187,11 +206,14 @@ select pg_temp.private('sp','2000000','other');
 savepoint dentro;
 select lives_ok($$select pg_temp.move('sp','2000000')$$,'Mover a Pareja dentro de un savepoint');
 release savepoint dentro;
+reset role;
 select is((select status from juntia_data.transactions where id=pg_temp.id('sp')),'voided','tras liberar el savepoint, el movimiento queda');
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
 select pg_temp.private('sp2','2000000','other');
 savepoint abortado;
 select pg_temp.move('sp2','2000000');
 rollback to savepoint abortado;
+reset role;
 select is((select status from juntia_data.transactions where id=pg_temp.id('sp2')),'active','tras abortar el savepoint, no queda nada');
 reset role;
 

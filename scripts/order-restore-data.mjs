@@ -44,7 +44,7 @@ function values(sql) {
   });
   if(!ended)throw new Error('VALUES incompleto');return {atoms,suffix};
 }
-const tableOrder=['auth.users','auth.identities','juntia_data.profiles','juntia_data.categories','juntia_data.signup_allowlist','juntia_data.groups','juntia_data.group_members','juntia_data.group_invitations','juntia_data.transactions','juntia_data.transaction_allocations','juntia_data.settlements','juntia_data.budgets','juntia_data.budget_versions','juntia_data.savings_goals','juntia_data.goal_ledger_entries','juntia_data.goal_usage_allocations','juntia_data.goal_usage_confirmations','juntia_data.audit_events','juntia_data.idempotency_records'];
+const tableOrder=['auth.users','auth.identities','juntia_data.profiles','juntia_data.categories','juntia_data.signup_allowlist','juntia_data.groups','juntia_data.group_members','juntia_data.group_invitations','juntia_data.transactions','juntia_data.transaction_allocations','juntia_data.settlements','juntia_data.budgets','juntia_data.budget_versions','juntia_data.savings_goals','juntia_data.goal_ledger_entries','juntia_data.goal_usage_allocations','juntia_data.goal_usage_confirmations','juntia_data.outings','juntia_data.outing_transactions','juntia_data.audit_events','juntia_data.idempotency_records'];
 
 export function orderRestoreData(sql) {
   const {items,tail}=statements(sql);const before=[],inserts=[],after=[];let seen=false;
@@ -83,7 +83,10 @@ export function orderRestoreData(sql) {
   inserts.sort((a,b)=>a.rank-b.rank||a.joinOrder-b.joinOrder||a.index-b.index);
   const planning=inserts.some(i=>i.rank>=tableOrder.indexOf('juntia_data.budgets')&&i.rank<=tableOrder.indexOf('juntia_data.goal_usage_confirmations'));
   const protocol=part=>planning?readFileSync(new URL('../supabase/restore/planning-load-'+part+'.sql',import.meta.url),'utf8'):'';
-  return [...before,protocol('start'),...inserts.map(i=>i.item),...after,protocol('end'),tail].join('\n');
+  // 006 · T041 (AGENTS §17; autorizado el 30 nov 2026, «autoriza»): solo si hay etiquetas de Planes.
+  const outings=inserts.some(i=>i.rank===tableOrder.indexOf('juntia_data.outing_transactions'));
+  const outingProtocol=part=>outings?readFileSync(new URL('../supabase/restore/outings-load-'+part+'.sql',import.meta.url),'utf8'):'';
+  return [...before,protocol('start'),outingProtocol('start'),...inserts.map(i=>i.item),...after,outingProtocol('end'),protocol('end'),tail].join('\n');
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url) {
   const [input,output]=process.argv.slice(2);if(!input||!output)throw new Error('Faltan rutas de entrada/salida');
