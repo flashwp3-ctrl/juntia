@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import {planningRestoreFixture,planningDump} from "./restore-planning.mjs";
+import {outingsRestoreFixture} from "./restore-outings.mjs";
 import {orderRestoreData} from "../../scripts/order-restore-data.mjs";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
@@ -24,7 +25,11 @@ if (process.argv[2] === "seed") {
   if(outside.error)throw new Error('Synthetic outside user creation failed');
   const planningFixture=planningRestoreFixture({owner:created.data.user.id,member:negativeMemberId,group:negativeGroupId,outsider:outside.data.user.id});
   execFileSync('psql',['-X','-q','-v','ON_ERROR_STOP=1','-1','-f','-','-f',fileURLToPath(new URL('../../supabase/restore/check-invariants.sql',import.meta.url))],{input:orderRestoreData(planningDump(planningFixture)),env:cleanPgEnv(process.env,process.env.DB_URL),stdio:'pipe'});
-  writeFileSync(process.env.DRILL_USER_FILE, JSON.stringify({...user,negativeGroupId,negativeMemberId,planningFixture}), { mode: 0o600 });
+  // 006 · F128-3: planes y etiquetas no vacíos, con el caso histórico (gasto anulado en un plan cerrado), cargados con el
+  // mismo protocolo que la restauración (orderRestoreData + check-invariants), para que el respaldo los traiga.
+  const outingsFixture=outingsRestoreFixture({owner:created.data.user.id,group:negativeGroupId});
+  execFileSync('psql',['-X','-q','-v','ON_ERROR_STOP=1','-1','-f','-','-f',fileURLToPath(new URL('../../supabase/restore/check-invariants.sql',import.meta.url))],{input:orderRestoreData(outingsFixture.dump),env:cleanPgEnv(process.env,process.env.DB_URL),stdio:'pipe'});
+  writeFileSync(process.env.DRILL_USER_FILE, JSON.stringify({...user,negativeGroupId,negativeMemberId,planningFixture,outingsFixture:outingsFixture.ids}), { mode: 0o600 });
 }
 const {email,password}=JSON.parse(readFileSync(process.env.DRILL_USER_FILE, "utf8"));
 const user={email,password};

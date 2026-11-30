@@ -2,10 +2,12 @@
 // la pareja (`groups`), que todas las escrituras compartidas bloquean primero (R9), y suelta a los dos contendientes a la
 // vez. En rojo hasta T025–T031. Importes en unidades menores; cifras hipotéticas.
 import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
 import { expect, it } from "vitest";
 import { expense, rpc, setupCoupleFixtures } from "./support/couple";
 import { raceUnderLock, type Contender } from "./support/locked-race";
 import { runnerSql } from "./support/sql";
+import { runnerEnv } from "./support/env";
 import { seedGoal, fundedArgs, type PlanningPair } from "./support/planning";
 
 const fixtures = setupCoupleFixtures();
@@ -115,4 +117,54 @@ it("cadena concurrente: un sucesor creado y confirmado por otra sesión no tiene
   expect(() => runnerSql(`begin; set local "request.jwt.claims"='{"sub":"${p.sara.id}","role":"authenticated"}'; set local role juntia_writer;
     insert into juntia_data.outing_transactions(transaction_id,outing_id,tagged_by,tagged_at) values('${other.id}','${plan.id}','${p.sara.id}',now()); rollback;`)).toThrow();
   expect(tagsOf(plan.id)).toBe(1);
+});
+
+// F128-2 (revisión del PR #128): dos sesiones de LA MISMA cuenta. La etiqueta de un gasto se serializa con FOR UPDATE en
+// la fila del gasto, sea cual sea el ámbito del plan (advisory de la dueña o fila de la pareja), y lo que decide la
+// operación se vuelve a leer bajo los bloqueos.
+const secondSession = (who: PlanningPair["sara"]) => {
+  const { apiUrl, publishableKey } = runnerEnv();
+  return createClient(apiUrl, publishableKey, { auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${who.token}` } } });
+};
+const privateExpense = async (p: PlanningPair) => (await rpc(p.sara.client, "create_transaction", { p_idempotency_key: randomUUID(), p_type: "expense",
+  p_amount_minor: "3000000", p_category_id: "market", p_transaction_date: "2026-12-06", p_description: null })) as { id: string };
+const planOf = (tx: string) => runnerSql(`select coalesce(string_agg(outing_id::text,','),'') from juntia_data.outing_transactions where transaction_id='${tx}'`);
+const as = (client: unknown, name: string, args: Record<string, unknown>, wait: Contender["wait"]): Contender =>
+  ({ name, wait, run: () => rpc(client as Parameters<typeof rpc>[0], name, { p_idempotency_key: randomUUID(), ...args }) });
+
+it("misma cuenta, dos sesiones: el mismo privado a un plan privado y a uno compartido a la vez → una gana, la otra outingSelectionChanged", async () => {
+  const p = await fixtures.couple();
+  const mine = (await rpc(p.sara.client, "create_outing", { p_idempotency_key: randomUUID(), p_scope: "me", p_name: "Ir al pueblo", p_starts_on: null,
+    p_ends_on: null, p_budget: null, p_outing_type: null })) as { id: string };
+  const ours = await outing(p), tx = await privateExpense(p), other = secondSession(p.sara);
+  const results = await raceUnderLock({ row: "transactions", id: tx.id },
+    as(p.sara.client, "tag_expenses", { p_outing_id: mine.id, p_transaction_ids: [tx.id] }, { row: "transactions" }),
+    as(other, "tag_expenses", { p_outing_id: ours.id, p_transaction_ids: [tx.id] }, { row: "transactions" }));
+  expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+  const loser = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
+  expect(loser.reason.message).toBe("outingSelectionChanged");
+  const winner = results[0].status === "fulfilled" ? mine.id : ours.id;
+  expect(planOf(tx.id)).toBe(winner);
+});
+
+it.each([["al compartido", true], ["a ninguno", false]])("misma cuenta, dos sesiones: cambiar el plan %s mientras la otra lo mueve; el origen cambia bajo la espera y nunca queda a medias", async (_label, toShared) => {
+  const p = await fixtures.couple();
+  const mine = (await rpc(p.sara.client, "create_outing", { p_idempotency_key: randomUUID(), p_scope: "me", p_name: "Ir al pueblo", p_starts_on: null,
+    p_ends_on: null, p_budget: null, p_outing_type: null })) as { id: string };
+  const ours = await outing(p), boda = await outing(p, "Boda"), tx = await privateExpense(p), other = secondSession(p.sara);
+  await rpc(p.sara.client, "tag_expenses", { p_idempotency_key: randomUUID(), p_outing_id: mine.id, p_transaction_ids: [tx.id] });
+  // Las dos sesiones toman primero el advisory de Sara: la barrera lo retiene y las suelta a la vez.
+  const results = await raceUnderLock({ people: [p.sara.id] },
+    as(p.sara.client, "set_expense_outing", { p_transaction_id: tx.id, p_outing_id: ours.id }, { person: p.sara.id }),
+    as(other, "set_expense_outing", { p_transaction_id: tx.id, p_outing_id: toShared ? boda.id : null }, { person: p.sara.id }));
+  // Las dos se aplican en serie, cada una sobre el origen que encuentra bajo los bloqueos.
+  expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
+  const final = planOf(tx.id);
+  expect(final.split(",").filter(Boolean).length).toBeLessThanOrEqual(1);
+  expect([ours.id, toShared ? boda.id : ""]).toContain(final);
+  // El rastro de auditoría es coherente con el estado final: el último evento de la etiqueta lo describe.
+  const last = runnerSql(`select coalesce("after"->>'outing_id','') from juntia_data.audit_events where entity_type='outing_tag' and entity_id='${tx.id}'
+    order by occurred_at desc, id desc limit 1`);
+  expect(last).toBe(final);
 });

@@ -234,7 +234,10 @@ pendiente** (maestro §15.9).
          desde la 003. Por eso «sin miembros» significa: **ninguna fila con `roleid =
          juntia_outing_relay` salvo esa automática, exacta**, y ningún rol de la app
          como miembro. Sin `inherit` ni `set`, `postgres` no hereda los privilegios del
-         rol ni puede asumirlo. Su `ADMIN` solo le permitiría concederlo, y eso queda
+         rol ni puede asumirlo. Matiz de la revisión del PR #128: con `ADMIN`,
+         `postgres` sí puede volver a concederse `SET` (14c lo hace dentro de una
+         transacción con rollback para probar los negativos estructurales del
+         relevo), pero **ningún rol de la app tiene ese camino**. Su `ADMIN` solo le permitiría concederlo, y eso queda
          dentro del **límite ya declarado arriba**: quien controla las migraciones (el
          dueño del esquema) puede saltarse esta frontera, y se controla revisando las
          migraciones. `14c_outings_move.test.sql` afirma la fila exacta, y falla si

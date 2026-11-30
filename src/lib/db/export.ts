@@ -106,7 +106,8 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
     const {outing_ref:ref,...rest}=item as Record<string,unknown>&{outing_ref?:number|null};
     return (type==="transactions"?{...rest,record_type:type,outing_name:outingName(ref??null)}:{...rest,record_type:type}) as Record<string,unknown>;
   }));
-  const columns=[...new Set([...COLUMNS,"record_type","outing_name",...records.flatMap(r=>Object.keys(r))])];
+  // F128-8: outing_name es de verdad la última columna, después de las dinámicas de las demás colecciones.
+  const columns=[...new Set([...COLUMNS,"record_type",...records.flatMap(r=>Object.keys(r))].filter(c=>c!=="outing_name")),"outing_name"];
   const lines=[columns.join(","),...records.map(row=>columns.map(column=>{const v=row[column];return csvCell(v==null?null:typeof v==="object"?JSON.stringify(v):String(v));}).join(","))];
   return { body: `\uFEFF${lines.join("\r\n")}\r\n`, filename, contentType: "text/csv; charset=utf-8" };
 }

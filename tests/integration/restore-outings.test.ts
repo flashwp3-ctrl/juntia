@@ -45,3 +45,18 @@ it("006: una etiqueta incoherente con su gasto se rechaza por invariante; el rol
   expect(runnerSql(`select count(*) from juntia_data.outings where id='${ids.plan}'`)).toBe("0");
   expect(runnerSql(flags)).toBe("2");
 });
+
+// F128-3: la misma fixture que siembra el ensayo completo (tests/support/restore-user.mjs) carga con el protocolo real.
+it("006: la fixture de Planes del ensayo carga entera (plan privado y compartido cerrados, gasto anulado) y deja los triggers activos", async () => {
+  const { outingsRestoreFixture } = await import("../support/restore-outings.mjs");
+  const member = "89898989-2222-4222-8222-222222222222", group = "89898989-cccc-4ccc-8ccc-000000000001";
+  const f = outingsRestoreFixture({ owner, group });
+  const sql = `select tests.create_user('${owner}','restore-outings-owner@seed.test');select tests.create_user('${member}','restore-outings-member@seed.test');`
+    + `select tests.seed_couple('${group}','${owner}','${member}');` + orderRestoreData(f.dump) + readFileSync("supabase/restore/check-invariants.sql", "utf8");
+  const result = runnerSql(`\\set VERBOSITY terse\nbegin;do $restore_load$ begin execute '${sql.replaceAll("'", "''")}';end $restore_load$;set constraints all immediate;
+    select count(*) from juntia_data.outing_transactions where outing_id in('${f.ids.privatePlan}','${f.ids.sharedPlan}');
+    ${flags};
+    rollback;`);
+  expect(result.split(/\r?\n/).slice(-2)).toEqual(["2", "2"]);
+  expect(runnerSql(flags)).toBe("2");
+});

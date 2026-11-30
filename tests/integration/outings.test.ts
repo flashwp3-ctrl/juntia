@@ -86,6 +86,27 @@ describe("T012 · Anotar con plan: idempotencia del conjunto (research R8; F125-
       const [a, b] = await Promise.all([rpc(twin.who.client, twin.name, twin.args), rpc(twin.who.client, twin.name, twin.args)]);
       expect(a).toEqual(b);
       expect(countTx(p)).toBe(before + 1);
+      // F128-7 · misma clave y mismo plan con OTRO importe: idempotencyKeyReused, sin escribir.
+      await expect(rpc(call.who.client, call.name, { ...call.args, p_amount_minor: (BigInt(call.args.p_amount_minor as string) + 10_000n).toString() }))
+        .rejects.toMatchObject({ code: "JT008" });
+      expect(countTx(p)).toBe(before + 1);
+      // F128-7 · la asociación falla por incompatibilidad (un ingreso, o un compartido en un plan privado): se revierte todo,
+      // y con meta también el ledger, las confirmaciones, el saldo de la meta y la auditoría.
+      const mine = (await outing(p.sara, "me", "Privado de Sara")).id;
+      const wrong = label === "privado" ? { ...build(p, plan), args: { ...build(p, plan).args, p_type: "income", p_category_id: "income" } } : build(p, mine);
+      const goalId = (wrong.args as { p_goal_id?: string }).p_goal_id;
+      const state = () => runnerSql(`select jsonb_build_object(
+        'tx',(select count(*) from juntia_data.transactions where created_by in('${p.sara.id}','${p.tomas.id}')),
+        'idem',(select count(*) from juntia_data.idempotency_records where actor_user_id='${p.sara.id}'),
+        'audit',(select count(*) from juntia_data.audit_events where actor_user_id='${p.sara.id}'),
+        'ledger',(select count(*) from juntia_data.goal_ledger_entries where goal_id=${goalId ? `'${goalId}'` : "null"}),
+        'confirmations',(select count(*) from juntia_data.goal_usage_confirmations where goal_id=${goalId ? `'${goalId}'` : "null"}),
+        'balance',(select coalesce(sum(case when kind='contribution' then amount_minor when kind in('withdrawal','usage') then -amount_minor else 0 end),0)::text
+          from juntia_data.goal_ledger_entries e where goal_id=${goalId ? `'${goalId}'` : "null"} and kind<>'void'
+          and not exists(select 1 from juntia_data.goal_ledger_entries v where v.voids_entry_id=e.id)))::text`);
+      const snapshot = state();
+      await expect(rpc(wrong.who.client, wrong.name, wrong.args)).rejects.toMatchObject({ code: "JT306" });
+      expect(state()).toBe(snapshot);
     });
   }
 });

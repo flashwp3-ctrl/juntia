@@ -80,22 +80,44 @@ export function computePlanFigures(input: Readonly<{
     members.forEach((m, index) => { share[m.userId] += parts[index] * 100n; });
   }
 
-  // Desglose: de mayor a menor; porcentaje entero con mayor residuo y desempate por la rejilla (R5).
+  const difference = Object.fromEntries(members.map((m) => [m.userId, paid[m.userId] - share[m.userId]]));
+  return { total, budget: planBudget(total, input.budgetMinor), categories: breakdown(byCategory, total, order), paid, share, difference, goalLines: [...goals.values()] };
+}
+
+/** Desglose: de mayor a menor; porcentaje entero con mayor residuo y desempate por la rejilla (R5). */
+function breakdown(byCategory: ReadonlyMap<string, bigint>, total: bigint, order: Readonly<Record<string, number>>) {
   const sorted = [...byCategory.entries()].sort(([a, x], [b, y]) => (x === y ? (order[a] ?? 99) - (order[b] ?? 99) : x > y ? -1 : 1));
   const byGrid = [...sorted].sort(([a], [b]) => (order[a] ?? 99) - (order[b] ?? 99));
   const percents = new Map(byGrid.map(([id], index) => [id, index]));
   const grid = total === 0n ? byGrid.map(() => 0n) : largestRemainder(100n, byGrid.map(([, amount]) => amount), total);
-  const categories = sorted.map(([categoryId, amountMinor]) => ({ categoryId, amountMinor, percent: Number(grid[percents.get(categoryId)!]) }));
+  return sorted.map(([categoryId, amountMinor]) => ({ categoryId, amountMinor, percent: Number(grid[percents.get(categoryId)!]) }));
+}
 
-  const difference = Object.fromEntries(members.map((m) => [m.userId, paid[m.userId] - share[m.userId]]));
-  const state = budgetState(total, input.budgetMinor);
-  const budget: PlanBudget | null = state === "none" || input.budgetMinor === null ? null : {
+/** Presupuesto con las funciones puras de src/domain/budgets (Q8); sin presupuesto, null (DEC-R01). */
+function planBudget(total: bigint, budgetMinor: bigint | null): PlanBudget | null {
+  const state = budgetState(total, budgetMinor);
+  return state === "none" || budgetMinor === null ? null : {
     state,
-    percent: displayedPercent(total, input.budgetMinor)!,
-    remainingMinor: state === "over" ? null : input.budgetMinor - total,
-    exceededMinor: state === "over" ? total - input.budgetMinor : null,
+    percent: displayedPercent(total, budgetMinor)!,
+    remainingMinor: state === "over" ? null : budgetMinor - total,
+    exceededMinor: state === "over" ? total - budgetMinor : null,
   };
-  return { total, budget, categories, paid, share, difference, goalLines: [...goals.values()] };
+}
+
+/** F128-6 (FR-030–FR-032; data-model §7): un plan privado tiene total, desglose y presupuesto, sin «Quién pagó» (FR-033). */
+export type PrivatePlanFigures = Readonly<{ total: bigint; budget: PlanBudget | null; categories: PlanFigures["categories"] }>;
+export function computePrivatePlanFigures(input: Readonly<{
+  categories: readonly Readonly<{ categoryId: string; amountMinor: bigint }>[];
+  budgetMinor: bigint | null;
+  categorySortOrder?: Readonly<Record<string, number>>;
+}>): PrivatePlanFigures {
+  const byCategory = new Map<string, bigint>();
+  for (const c of input.categories) {
+    if (c.amountMinor <= 0n) throw new RangeError("invalidPlanCategory");
+    byCategory.set(c.categoryId, (byCategory.get(c.categoryId) ?? 0n) + c.amountMinor);
+  }
+  const total = [...byCategory.values()].reduce((sum, amount) => sum + amount, 0n);
+  return { total, budget: planBudget(total, input.budgetMinor), categories: breakdown(byCategory, total, input.categorySortOrder ?? CATEGORY_SORT_ORDER) };
 }
 
 /** Las tres igualdades que el dominio comprueba y las pruebas afirman (data-model §7). */
@@ -111,7 +133,7 @@ export function invariants(f: PlanFigures) {
 
 /** Forma de `outing_detail` (contracts/db-api.md «Lecturas»): importes como texto. */
 export type OutingDetailTransport = Readonly<{
-  outing: Readonly<{ budget_minor: string | null } & Record<string, unknown>>;
+  outing: Readonly<{ budget_minor: string | null; scope?: "me" | "couple" } & Record<string, unknown>>;
   total_minor: string;
   payer_inputs: readonly Readonly<{
     amount_minor: string;
@@ -124,8 +146,9 @@ export type OutingDetailTransport = Readonly<{
   members: readonly Readonly<{ user_id: string; join_order: number }>[];
 }>;
 
-/** Las cifras de un plan compartido a partir de la lectura de la base. */
+/** Las cifras de un plan compartido a partir de la lectura de la base. Un plan privado va por privatePlanFigures. */
 export function planFigures(detail: OutingDetailTransport): PlanFigures {
+  if (detail.outing.scope === "me") throw new RangeError("privatePlan");
   return computePlanFigures({
     budgetMinor: detail.outing.budget_minor === null ? null : BigInt(detail.outing.budget_minor),
     members: detail.members.map((m) => ({ userId: m.user_id, joinOrder: m.join_order })),
@@ -137,4 +160,16 @@ export function planFigures(detail: OutingDetailTransport): PlanFigures {
       goalUsage: row.goal_usage.map((u) => ({ goalId: u.goal_id, goalName: u.goal_name, usedMinor: BigInt(u.used_minor) })),
     })),
   });
+}
+
+/** F128-6: las cifras de un plan privado a partir de los agregados de outing_detail (categories y total_minor). */
+export function privatePlanFigures(detail: OutingDetailTransport): PrivatePlanFigures {
+  if (detail.outing.scope !== "me") throw new RangeError("sharedPlan");
+  const figures = computePrivatePlanFigures({
+    budgetMinor: detail.outing.budget_minor === null ? null : BigInt(detail.outing.budget_minor),
+    categories: detail.categories.map((c) => ({ categoryId: c.category_id, amountMinor: BigInt(c.amount_minor) })),
+  });
+  // La suma del desglose tiene que ser el total de la SQL: si no, la lectura es incoherente.
+  if (figures.total !== BigInt(detail.total_minor)) throw new RangeError("inconsistentPlanTotal");
+  return figures;
 }

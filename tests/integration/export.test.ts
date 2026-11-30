@@ -244,9 +244,13 @@ it("006: outings con outing_ref propio del archivo, outing_name en CSV, sin ids 
   expect(csv).not.toMatch(/outing_ref|outing_id|tagged_by|Privado de Tomás/);
   const [header, ...lines] = csv.trimEnd().split("\r\n");
   const columns = header.split(",");
-  expect(columns.slice(0, 12)).toEqual(["transaction_date", "type", "category", "category_name", "description", "amount_minor", "currency", "created_at",
-    "updated_at", "context", "record_type", "outing_name"]);
-  const cell = (description: string) => lines.find((l) => l.includes(`,${description},`))?.split(",")[11];
+  expect(columns.slice(0, 11)).toEqual(["transaction_date", "type", "category", "category_name", "description", "amount_minor", "currency", "created_at",
+    "updated_at", "context", "record_type"]);
+  // F128-8: outing_name es la ÚLTIMA columna, también con las columnas dinámicas de planes, metas y liquidaciones.
+  expect(columns.at(-1)).toBe("outing_name");
+  expect(columns.length).toBeGreaterThan(12);
+  // Última celda de la fila: las celdas JSON entrecomilladas de en medio pueden llevar comas.
+  const cell = (description: string) => lines.find((l) => l.includes(`,${description},`))?.split(",").at(-1);
   expect(cell("Cena compartida")).toBe("Cartagena");
   expect(cell("Privado de Sara en su plan")).toBe("Ir al pueblo");
   expect(cell("Compartido sin plan")).toBe("");

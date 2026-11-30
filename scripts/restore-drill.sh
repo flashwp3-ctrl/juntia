@@ -52,6 +52,11 @@ restore_mark manifest.tables
 for table in budgets budget_versions savings_goals goal_ledger_entries goal_usage_allocations goal_usage_confirmations outings outing_transactions; do
   grep -Eq "^table=juntia_data[.]$table[|][0-9]+[|][0-9a-f]{32}$" "$WORK/manifest.txt"
 done
+# 006 · F128-3: la semilla trae planes y etiquetas; el manifiesto no admite cero filas en esas dos tablas. Los dos caminos
+# (A y B) verifican después recuento y huella contra este manifiesto.
+for table in outings outing_transactions; do
+  grep -Eq "^table=juntia_data[.]$table[|][1-9][0-9]*[|][0-9a-f]{32}$" "$WORK/manifest.txt"
+done
 # Camino A: db reset destruye los datos anteriores; nunca usa la semilla.
 restore_quiet_step path-a.reset "$WORK/reset.log" supabase db reset --no-seed
 restore_step path-a.order node "$ROOT/scripts/order-restore-data.mjs" "$WORK/data.sql" "$WORK/ordered.sql"
@@ -60,6 +65,10 @@ cat "$WORK/path-a-role.log"
 restore_quiet_step path-a.load "$WORK/path-a-sql.log" psql "$DB_URL" -X -v VERBOSITY=verbose -v ON_ERROR_STOP=1 -1 -f "$WORK/ordered.sql" -f "$ROOT/supabase/restore/check-invariants.sql" -c 'set constraints all immediate'
 restore_step path-a.manifest bash "$ROOT/scripts/backup-manifest.sh" --verify --mode ci --sha "$GITHUB_SHA" --manifest "$WORK/manifest.txt" --migrations "$ROOT/supabase/migrations" --db "$DB_URL" --data "$WORK/data.sql"
 restore_quiet_step path-a.login "$WORK/login.log" node "$ROOT/tests/support/restore-user.mjs" login
+# 006 · F128-3: el caso histórico sobrevive a la restauración, con los dos triggers de la etiqueta activos.
+restore_mark path-a.outings
+test "$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select count(*) from juntia_data.outing_transactions ot join juntia_data.transactions t on t.id=ot.transaction_id join juntia_data.outings o on o.id=ot.outing_id where t.status='voided' and o.status='closed'")" -ge 1
+test "$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_trigger where tgrelid='juntia_data.outing_transactions'::regclass and tgenabled='O' and tgname in('outing_tags_compatible','outing_tags_closed_guard')")" = 2
 echo 'Camino A: MANIFIESTO COINCIDE; usuario restaurado entra'
 restore_mark snapshot.check
 test "$(cat "$DRILL_SNAPSHOT_MARKER")" = true

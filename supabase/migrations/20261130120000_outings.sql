@@ -128,7 +128,7 @@ create trigger outing_tags_compatible before insert on juntia_data.outing_transa
 --    relación recíproca, el mismo plan compartido que lleva el privado original y el sucesor activo. Sin variables de
 --    sesión, marcas de tiempo ni XID. La compatibilidad la exige el trigger 1.
 create function juntia_private.outing_tags_closed_guard() returns trigger language plpgsql security invoker set search_path='' as $$
-declare st text; s juntia_data.transactions; relayed boolean:=false;
+declare st text; plan_group uuid; s juntia_data.transactions; relayed boolean:=false;
 begin
  if tg_op='DELETE' then
   -- En la cascada de delete_outing el plan ya no existe: se deja pasar (solo se elimina un plan activo, Q21).
@@ -136,20 +136,23 @@ begin
   if st='closed' then raise exception using errcode='JT302',message='outingClosed'; end if;
   return old;
  end if;
- select status into st from juntia_data.outings where id=new.outing_id;
+ select status,group_id into st,plan_group from juntia_data.outings where id=new.outing_id;
  if st is distinct from 'closed' then return new; end if;
  if current_user<>'juntia_outing_relay' then raise exception using errcode='JT302',message='outingClosed'; end if;
  select * into s from juntia_data.transactions where id=new.transaction_id;
- if found and s.status='active' then
+ -- F128-4: la excepción es solo para un plan COMPARTIDO, y de la pareja de la cadena.
+ if found and s.status='active' and plan_group is not null then
   if s.moved_from_transaction_id is not null then
    -- Mover a Pareja: privado original ⇄ sucesor compartido, y el original lleva este mismo plan.
    relayed:=exists(select 1 from juntia_data.transactions p join juntia_data.outing_transactions ot on ot.transaction_id=p.id
-    where p.id=s.moved_from_transaction_id and p.moved_to_transaction_id=s.id and ot.outing_id=new.outing_id);
+    where s.group_id=plan_group and p.id=s.moved_from_transaction_id and p.moved_to_transaction_id=s.id and p.group_id is null
+     and p.owner_user_id=s.created_by and ot.outing_id=new.outing_id);
   elsif s.restored_from_transaction_id is not null then
    -- Deshacer: restaurado → compartido anulado → privado original, que lleva este mismo plan (F125-5).
    relayed:=exists(select 1 from juntia_data.transactions x join juntia_data.transactions p on p.id=x.moved_from_transaction_id
     join juntia_data.outing_transactions ot on ot.transaction_id=p.id
-    where x.id=s.restored_from_transaction_id and p.moved_to_transaction_id=x.id and p.owner_user_id=s.owner_user_id and ot.outing_id=new.outing_id);
+    where s.group_id is null and x.id=s.restored_from_transaction_id and x.group_id=plan_group and p.moved_to_transaction_id=x.id
+     and p.group_id is null and p.owner_user_id=s.owner_user_id and ot.outing_id=new.outing_id);
   end if;
  end if;
  if not relayed then raise exception using errcode='JT307',message='outingRelayDenied'; end if;
@@ -322,13 +325,17 @@ begin
   saved:=juntia_private.begin_write('tag_expense',p_idempotency_key,jsonb_build_object('transaction_id',p_transaction_id,'outing_id',p_outing_id));
   if saved is not null then return saved; end if;
  end if;
- select * into t from juntia_data.transactions where id=p_transaction_id for share;
+ -- F128-2: FOR UPDATE en el gasto serializa toda mutación de su etiqueta, sea cual sea el ámbito del plan (R9: el
+ -- gasto va después del ámbito y antes del plan).
+ select * into t from juntia_data.transactions where id=p_transaction_id for update;
  if not found then raise exception using errcode='JT010',message='transactionNotFound'; end if;
  select * into o from juntia_data.outings where id=p_outing_id for update;
  if not found then raise exception using errcode='JT301',message='outingNotFound'; end if;
  if o.status<>'active' then raise exception using errcode='JT302',message='outingClosed'; end if;
  select outing_id into current_plan from juntia_data.outing_transactions where transaction_id=t.id;
  if current_plan=o.id then
+  -- F128-1: una asociación existente solo cuenta como hecha si el gasto sigue activo y compatible.
+  if not juntia_private.outing_accepts(o,t) then raise exception using errcode='JT305',message='outingSelectionChanged',detail=jsonb_build_array(t.id)::text; end if;
   result:=jsonb_build_object('transaction_id',t.id,'outing_id',o.id,'changed',false);
  elsif current_plan is not null then
   raise exception using errcode='JT305',message='outingSelectionChanged',detail=jsonb_build_array(t.id)::text;
@@ -450,21 +457,22 @@ begin
   or (select count(distinct x) from unnest(p_ids) x)<>cardinality(p_ids) then
   raise exception using errcode='JT004',message='invalidType';
  end if;
- -- Ámbito → gastos por id (for share) → plan por id (R9).
+ -- Ámbito → gastos por id (FOR UPDATE, F128-2: serializa la etiqueta de cada gasto entre ámbitos) → plan por id (R9).
  select * into o from juntia_data.outings where id=p_outing;
  if not found then raise exception using errcode='JT301',message='outingNotFound'; end if;
  if o.group_id is null then perform pg_advisory_xact_lock(hashtextextended(uid::text,0));
  else gid:=juntia_private.lock_active_couple(); if gid<>o.group_id then raise exception using errcode='JT301',message='outingNotFound'; end if; end if;
- perform 1 from juntia_data.transactions where id=any(p_ids) order by id for share;
+ perform 1 from juntia_data.transactions where id=any(p_ids) order by id for update;
  select * into o from juntia_data.outings where id=p_outing for update;
  if not found then raise exception using errcode='JT301',message='outingNotFound'; end if;
  if o.status<>'active' then raise exception using errcode='JT302',message='outingClosed'; end if;
- -- Selección obsoleta (FR-014): bajo el bloqueo, gasto por gasto; no se aplica ninguno.
+ -- Selección obsoleta (FR-014; R10): bajo los bloqueos, gasto por gasto; no se aplica ninguno. F128-1: también un gasto
+ -- que ya está en este plan tiene que existir, verse, estar activo y ser compatible para contar como hecho.
  foreach tx_id in array p_ids loop
   select * into t from juntia_data.transactions where id=tx_id;
   if not found then affected:=affected||tx_id; continue; end if;
   select outing_id into current_plan from juntia_data.outing_transactions where transaction_id=tx_id;
-  if (current_plan is not null and current_plan<>o.id) or (current_plan is null and not juntia_private.outing_accepts(o,t)) then affected:=affected||tx_id; end if;
+  if (current_plan is not null and current_plan<>o.id) or not juntia_private.outing_accepts(o,t) then affected:=affected||tx_id; end if;
  end loop;
  if cardinality(affected)>0 then raise exception using errcode='JT305',message='outingSelectionChanged',detail=to_jsonb(affected)::text; end if;
  foreach tx_id in array p_ids loop
@@ -477,27 +485,28 @@ end $$;
 create function juntia_private.set_expense_outing_write(p_key text,p_transaction uuid,p_outing uuid) returns jsonb
 language plpgsql security invoker set search_path='' as $$
 declare uid uuid:=juntia_private.current_uid(); t juntia_data.transactions; o juntia_data.outings; target juntia_data.outings; saved jsonb; result jsonb;
- current_plan uuid; plan_ids uuid[]; any_shared boolean; gid uuid; n integer;
+ current_plan uuid; plan_ids uuid[]; gid uuid; n integer;
 begin
  saved:=juntia_private.begin_write('set_expense_outing',p_key,jsonb_build_object('transaction_id',p_transaction,'outing_id',p_outing));
  if saved is not null then return saved; end if;
  select * into t from juntia_data.transactions where id=p_transaction;
  if not found then raise exception using errcode='JT010',message='transactionNotFound'; end if;
  if t.status<>'active' then raise exception using errcode='JT012',message='transactionVoided'; end if;
- select outing_id into current_plan from juntia_data.outing_transactions where transaction_id=t.id;
- if p_outing is not null then
-  select * into target from juntia_data.outings where id=p_outing;
-  if not found then raise exception using errcode='JT301',message='outingNotFound'; end if;
- end if;
- -- Ámbito: advisory de la dueña si el gasto es privado; la pareja si el gasto o algún plan es compartido (R9).
- select bool_or(group_id is not null) into any_shared from juntia_data.outings where id in(current_plan,p_outing);
- if t.group_id is null then perform pg_advisory_xact_lock(hashtextextended(uid::text,0)); end if;
- if t.group_id is not null or coalesce(any_shared,false) then
+ -- Ámbito (R9; F128-2): no depende de la asociación leída antes de bloquear, que puede cambiar mientras se espera.
+ -- Un gasto privado toma el advisory de su dueña y, si tiene pareja activa, también la fila de la pareja (en ese
+ -- orden, como todas las escrituras): así cubre cualquier plan, privado o compartido, al que pueda ir o del que pueda
+ -- salir. Un gasto compartido toma la pareja.
+ if t.group_id is null then
+  perform pg_advisory_xact_lock(hashtextextended(uid::text,0));
+  select g.id into gid from juntia_data.groups g join juntia_data.group_members m on m.group_id=g.id
+   where m.user_id=uid and m.status='active' and g.status='active' for update of g;
+ else
   gid:=juntia_private.lock_active_couple();
-  if t.group_id is not null and t.group_id<>gid then raise exception using errcode='JT010',message='transactionNotFound'; end if;
+  if t.group_id<>gid then raise exception using errcode='JT010',message='transactionNotFound'; end if;
  end if;
- -- Gasto por id (for share) → planes por id, nunca en el orden de la petición.
- select * into t from juntia_data.transactions where id=p_transaction for share;
+ -- Gasto por id (FOR UPDATE: serializa su etiqueta entre sesiones y ámbitos) → planes por id, nunca en el orden de la
+ -- petición. Todo lo que decide la operación se vuelve a leer aquí, bajo los bloqueos.
+ select * into t from juntia_data.transactions where id=p_transaction for update;
  if not found then raise exception using errcode='JT010',message='transactionNotFound'; end if;
  if t.status<>'active' then raise exception using errcode='JT012',message='transactionVoided'; end if;
  select outing_id into current_plan from juntia_data.outing_transactions where transaction_id=t.id;
@@ -506,12 +515,14 @@ begin
  if current_plan is not null then
   select * into o from juntia_data.outings where id=current_plan;
   if found and o.status<>'active' then raise exception using errcode='JT302',message='outingClosed'; end if;
+  -- El plan de origen tiene que estar dentro del ámbito bloqueado.
+  if found and o.group_id is not null and o.group_id is distinct from gid then raise exception using errcode='JT105',message='coupleNotActive'; end if;
  end if;
  if p_outing is not null then
   select * into target from juntia_data.outings where id=p_outing;
   if not found then raise exception using errcode='JT301',message='outingNotFound'; end if;
   if target.status<>'active' then raise exception using errcode='JT302',message='outingClosed'; end if;
-  if (target.group_id is not null and target.group_id<>gid) then raise exception using errcode='JT301',message='outingNotFound'; end if;
+  if target.group_id is not null and target.group_id is distinct from gid then raise exception using errcode='JT105',message='coupleNotActive'; end if;
  end if;
  result:=jsonb_build_object('transaction_id',t.id,'outing_id',p_outing);
  if current_plan is not distinct from p_outing then return juntia_private.finish_write('set_expense_outing',p_key,result); end if;

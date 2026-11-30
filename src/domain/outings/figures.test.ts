@@ -2,7 +2,7 @@
 // Criterios literales: contracts/dataset.md D-1, sus variantes de presupuesto, D-2 y D-4, y los límites de research R4.
 // En rojo hasta T032. Importes en unidades menores (pesos × 100), como el resto del dominio.
 import { MAX_COP_PESOS } from "../money";
-import { computePlanFigures, invariants, type PlanExpenseInput } from "./figures";
+import { computePlanFigures, computePrivatePlanFigures, invariants, planFigures, privatePlanFigures, type PlanExpenseInput } from "./figures";
 import { D1, D1_BUDGET_VARIANTS, D2, D4, PEOPLE } from "../golden/outings-2026";
 
 const SARA = PEOPLE.sara.id, TOMAS = PEOPLE.tomas.id;
@@ -110,5 +110,30 @@ describe("Límites de research R4: aritmética entera exacta", () => {
       goalUsage: [{ goalId: "g", goalName: "Meta", usedMinor: m(1n) }] })) });
     expect(f.total).toBe(m(max) * 200n);
     expect(invariants(f)).toEqual({ paidPlusGoalsEqualsTotal: true, shareEqualsPaid: true, differencesSumZero: true });
+  });
+});
+
+// F128-6 (revisión del PR #128; FR-030–FR-032, FR-033; data-model §7): un plan privado tiene total, desglose y presupuesto,
+// sin «Quién pagó». Cifras hipotéticas: «Ir al pueblo» con mercado 85.000 y transporte 60.000.
+describe("Plan privado · total, desglose y presupuesto, sin Quién pagó", () => {
+  const categories = [{ categoryId: "transport", amountMinor: m(60_000n) }, { categoryId: "market", amountMinor: m(85_000n) }];
+  it("total 145.000, desglose 59/41 de mayor a menor, dentro del presupuesto de 200.000", () => {
+    const f = computePrivatePlanFigures({ categories, budgetMinor: m(200_000n), categorySortOrder: SORT_ORDER });
+    expect(f.total).toBe(m(145_000n));
+    expect(f.categories).toEqual([{ categoryId: "market", amountMinor: m(85_000n), percent: 59 }, { categoryId: "transport", amountMinor: m(60_000n), percent: 41 }]);
+    expect(f.budget).toEqual({ state: "within", percent: 72, remainingMinor: m(55_000n), exceededMinor: null });
+    expect(Object.keys(f)).toEqual(["total", "budget", "categories"]);
+  });
+  it("con presupuesto de 100.000: se pasaron por 45.000; sin presupuesto: null", () => {
+    expect(computePrivatePlanFigures({ categories, budgetMinor: m(100_000n) }).budget).toMatchObject({ state: "over", exceededMinor: m(45_000n), remainingMinor: null });
+    expect(computePrivatePlanFigures({ categories, budgetMinor: null }).budget).toBeNull();
+  });
+  it("desde outing_detail: usa los agregados de la SQL y rechaza una lectura incoherente o de otro alcance", () => {
+    const detail = { outing: { budget_minor: "20000000", scope: "me" as const }, total_minor: "14500000", payer_inputs: [], members: [],
+      categories: [{ category_id: "market", amount_minor: "8500000" }, { category_id: "transport", amount_minor: "6000000" }] };
+    expect(privatePlanFigures(detail).total).toBe(m(145_000n));
+    expect(() => privatePlanFigures({ ...detail, total_minor: "1" })).toThrow("inconsistentPlanTotal");
+    expect(() => privatePlanFigures({ ...detail, outing: { ...detail.outing, scope: "couple" } })).toThrow("sharedPlan");
+    expect(() => planFigures(detail)).toThrow("privatePlan");
   });
 });

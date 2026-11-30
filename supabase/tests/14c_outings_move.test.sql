@@ -217,5 +217,100 @@ reset role;
 select is((select status from juntia_data.transactions where id=pg_temp.id('sp2')),'active','tras abortar el savepoint, no queda nada');
 reset role;
 
+-- ===================================================================================================================
+-- F128-5 (revisión del PR #128): Mover a Pareja y Deshacer con un plan COMPARTIDO CERRADO, dentro de savepoints liberados y
+-- abortados: gastos, etiquetas, auditoría e idempotencia.
+-- ===================================================================================================================
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
+insert into ids values('xc',(public.create_outing(gen_random_uuid()::text,'couple','Cartagena cerrada',null,null,null,null)->>'id')::uuid);
+select pg_temp.private('h8','3000000','restaurants');
+select pg_temp.private('h9','3000000','restaurants');
+select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid,%L::uuid])',pg_temp.id('xc'),pg_temp.id('h8'),pg_temp.id('h9')),
+  'H8 y H9 en el plan compartido');
+select lives_ok(format('select public.close_outing(gen_random_uuid()::text,%L::uuid,1)',pg_temp.id('xc')),'el plan compartido se cierra');
+-- Mover a Pareja en un savepoint liberado: el sucesor entra en el plan cerrado por el relevo.
+savepoint m8;
+select set_config('t.m8',public.reclassify_to_shared('d0000000-0000-4000-8000-000000000008',pg_temp.id('h8'),1,'equal',null,
+  '{"11111111-1111-4111-8111-111111111111":"1500000","22222222-2222-4222-8222-222222222222":"1500000"}'::jsonb)::text,true);
+release savepoint m8;
+select ok(current_setting('t.m8')::jsonb->'outing'->>'id'=pg_temp.id('xc')::text,'savepoint liberado: el sucesor hereda el plan cerrado');
+select is(public.reclassify_to_shared('d0000000-0000-4000-8000-000000000008',pg_temp.id('h8'),1,'equal',null,
+  '{"11111111-1111-4111-8111-111111111111":"1500000","22222222-2222-4222-8222-222222222222":"1500000"}'::jsonb),current_setting('t.m8')::jsonb,
+  'la misma clave devuelve lo mismo, sin escribir');
+-- Mover a Pareja en un savepoint abortado: no queda nada.
+savepoint m9;
+select set_config('t.m9',public.reclassify_to_shared('d0000000-0000-4000-8000-000000000009',pg_temp.id('h9'),1,'equal',null,
+  '{"11111111-1111-4111-8111-111111111111":"1500000","22222222-2222-4222-8222-222222222222":"1500000"}'::jsonb)::text,true);
+rollback to savepoint m9;
+reset role;
+select is(pg_temp.plan_of((current_setting('t.m8')::jsonb->'shared'->>'id')::uuid),pg_temp.id('xc'),'la etiqueta del sucesor de H8 quedó');
+select is((select status from juntia_data.transactions where id=pg_temp.id('h8')),'voided','H8 anulado');
+select is(pg_temp.plan_of(pg_temp.id('h8')),pg_temp.id('xc'),'H8 sigue en el plan como historial');
+select is((select count(*)::int from juntia_data.audit_events where entity_type='outing_tag' and action='tag'
+  and entity_id=(current_setting('t.m8')::jsonb->'shared'->>'id')::uuid and visible_to_user_id is null),1,'un evento de etiqueta del sucesor, sin clasificación privada');
+select is((select status from juntia_data.transactions where id=pg_temp.id('h9')),'active','savepoint abortado: H9 sigue activo');
+select is((select count(*)::int from juntia_data.transactions where moved_from_transaction_id=pg_temp.id('h9')),0,'sin sucesor de H9');
+select is((select count(*)::int from juntia_data.audit_events where entity_id=pg_temp.id('h9') and action='move'),0,'sin auditoría de H9');
+-- Deshacer en un savepoint abortado y después en uno liberado.
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
+savepoint u8;
+select public.undo_reclassify_to_shared('d0000000-0000-4000-8000-000000000018',(current_setting('t.m8')::jsonb->'shared'->>'id')::uuid,1);
+rollback to savepoint u8;
+savepoint u8b;
+select set_config('t.u8',public.undo_reclassify_to_shared('d0000000-0000-4000-8000-000000000028',(current_setting('t.m8')::jsonb->'shared'->>'id')::uuid,1)::text,true);
+release savepoint u8b;
+select ok(current_setting('t.u8')::jsonb->'outing'->>'id'=pg_temp.id('xc')::text and current_setting('t.u8')::jsonb->'outing_skipped'='null'::jsonb,
+  'Deshacer liberado: R recupera el plan compartido cerrado');
+select is(public.undo_reclassify_to_shared('d0000000-0000-4000-8000-000000000028',(current_setting('t.m8')::jsonb->'shared'->>'id')::uuid,1),current_setting('t.u8')::jsonb,
+  'la misma clave del Deshacer devuelve lo mismo');
+reset role;
+select is((select count(*)::int from juntia_data.transactions where restored_from_transaction_id=(current_setting('t.m8')::jsonb->'shared'->>'id')::uuid),1,
+  'un solo restaurado: el Deshacer abortado no dejó nada');
+select is(pg_temp.plan_of((current_setting('t.u8')::jsonb->>'restored_private_id')::uuid),pg_temp.id('xc'),'R está en el plan cerrado');
+select is((select count(*)::int from juntia_data.audit_events where entity_type='outing_tag' and action='tag'
+  and entity_id=(current_setting('t.u8')::jsonb->>'restored_private_id')::uuid and visible_to_user_id='11111111-1111-4111-8111-111111111111'),1,
+  'el evento de R, clasificado para Sara');
+select is((select status from juntia_data.transactions where id=(current_setting('t.m8')::jsonb->'shared'->>'id')::uuid),'voided','el sucesor quedó anulado');
+
+-- ===================================================================================================================
+-- F128-4 (revisión del PR #128): negativos estructurales del relevo. En esta transacción, que termina en rollback,
+-- postgres usa su ADMIN sobre el rol (la fila automática de la plataforma, R6) para concederse SET y actuar como
+-- juntia_outing_relay, como podría hacerlo quien controla las migraciones. Aun así, el trigger solo admite la cadena
+-- recíproca hacia un plan COMPARTIDO de su pareja: sin cadena, hacia un plan privado o hacia otro plan, se rechaza.
+-- ===================================================================================================================
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
+select pg_temp.private('h10','2000000','other');
+select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid])',pg_temp.id('cartagena'),pg_temp.id('h10')),'H10 en Cartagena');
+select pg_temp.move('h10','2000000');
+select pg_temp.private('suelto','1000000','other');
+select lives_ok(format('select public.close_outing(gen_random_uuid()::text,%L::uuid,%s)',pg_temp.id('boda'),
+  (select version from public.outings_list where id=pg_temp.id('boda'))),'Boda de Ana cerrada');
+reset role;
+select set_config('t.suelto',pg_temp.id('suelto')::text,true), set_config('t.h10s',pg_temp.id('h10_S')::text,true),
+  set_config('t.c2024',pg_temp.id('c2024')::text,true), set_config('t.pueblo25',pg_temp.id('pueblo25')::text,true),
+  set_config('t.boda',pg_temp.id('boda')::text,true);
+grant juntia_outing_relay to postgres with set true;
+set local "request.jwt.claims"='{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+set local role juntia_outing_relay;
+do $relay$
+declare cases text[]:=array['sin_cadena','plan_privado','otro_plan']; k text; tx uuid; plan uuid; owner_id uuid;
+begin
+ foreach k in array cases loop
+  tx:=case k when 'otro_plan' then current_setting('t.h10s') else current_setting('t.suelto') end::uuid;
+  plan:=case k when 'sin_cadena' then current_setting('t.c2024') when 'plan_privado' then current_setting('t.pueblo25') else current_setting('t.boda') end::uuid;
+  owner_id:=case k when 'otro_plan' then null else '11111111-1111-4111-8111-111111111111'::uuid end;
+  begin
+   insert into juntia_data.outing_transactions(transaction_id,outing_id,tagged_by,tagged_at,private_owner_user_id)
+    values(tx,plan,'11111111-1111-4111-8111-111111111111',now(),owner_id);
+   perform set_config('t.relay_'||k,'insertado',true);
+  exception when others then perform set_config('t.relay_'||k,sqlstate,true);
+  end;
+ end loop;
+end $relay$;
+reset role;
+select is(current_setting('t.relay_sin_cadena'),'JT307','relevo sin cadena recíproca: outingRelayDenied');
+select is(current_setting('t.relay_plan_privado'),'JT307','relevo hacia un plan privado cerrado: outingRelayDenied');
+select is(current_setting('t.relay_otro_plan'),'JT307','cadena válida, pero hacia otro plan compartido cerrado: outingRelayDenied');
+
 select * from finish();
 rollback;

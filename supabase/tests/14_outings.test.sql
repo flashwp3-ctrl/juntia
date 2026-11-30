@@ -120,6 +120,21 @@ select ok(not has_function_privilege('anon','juntia_private.tag_expense_internal
 select is((select count(*)::int from pg_proc where proname='tag_expense_internal' and pronamespace='public'::regnamespace),0,
   'sin envoltorio público');
 
+-- F128-1 (revisión del PR #128; R10, FR-014): un gasto que ya está en el plan solo cuenta como hecho si sigue activo y
+-- compatible. Selección mixta: un anulado con su etiqueta y un activo sin plan → outingSelectionChanged, ninguno se asocia.
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
+select set_config('t.g3',public.create_transaction(gen_random_uuid()::text,'expense','2000000','market','2026-12-03',null)::text,true);
+select lives_ok(format('select public.void_transaction(gen_random_uuid()::text,%L::uuid,1,''delete'')',current_setting('t.g1')::jsonb->>'id'),
+  'G1, ya en Ir al pueblo, se anula (conserva su etiqueta)');
+select throws_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid,%L::uuid])',current_setting('t.priv')::jsonb->>'id',
+  current_setting('t.g1')::jsonb->>'id',current_setting('t.g3')::jsonb->>'id'),'JT305',null,'anulado con etiqueta + activo sin plan: outingSelectionChanged');
+select is(public.tag_expenses('b0000000-0000-4000-8000-000000000001',(current_setting('t.priv')::jsonb->>'id')::uuid,
+  array[(current_setting('t.g1')::jsonb->>'id')::uuid,(current_setting('t.g2')::jsonb->>'id')::uuid]),current_setting('t.tag1')::jsonb,
+  'la misma clave sigue devolviendo el resultado guardado');
+reset role;
+select is((select count(*)::int from juntia_data.outing_transactions where transaction_id=(current_setting('t.g3')::jsonb->>'id')::uuid),0,
+  'el activo no se asoció');
+
 -- ===================================================================================================================
 -- T007 · Bloqueo del plan cerrado (FR-042, FR-043; Q12, Q21, Q22; ADR-015 V3).
 -- ===================================================================================================================
