@@ -163,7 +163,7 @@ contrato completo está en [contracts/db-api.md](contracts/db-api.md).
 | `set_expense_outing` | A | pone, cambia o quita el plan de un gasto desde Editar gasto |
 | `create_transaction_in_outing`, `create_shared_expense_in_outing`, `create_expense_with_goal_in_outing` | A | alta con plan en una sola operación, con idempotencia del conjunto (research R8) |
 | `relay_outing_tag` | A | interna, del rol `juntia_outing_relay`, sin envoltorio público: lleva la etiqueta de un plan compartido al sucesor en Mover a Pareja y Deshacer (research R6) |
-| `reclassify_to_shared`, `undo_reclassify_to_shared` | A | redefinidas con el paso de etiqueta (research R7). El Deshacer devuelve al privado restaurado su plan privado si sigue elegible (existe, activo y del mismo usuario) y, si no, lo restaura sin plan (D2(a), 30 nov 2026) |
+| `reclassify_to_shared`, `undo_reclassify_to_shared` | A | redefinidas con el paso de etiqueta (research R7). El Deshacer devuelve al privado restaurado su **asociación original** (la etiqueta que conserva el privado anulado), nunca la del compartido: un plan privado si sigue elegible (existe, activo y del mismo usuario); un plan compartido con `relay_outing_tag`, también cerrado; y sin plan si no lo tenía o si el plan se cerró (privado) o se eliminó. La etiqueta del compartido se queda en él como historial (D2(a) y F125-5, 30 nov 2026) |
 | `begin_cover`, `attach_cover`, `remove_cover` | C | ciclo de la portada (research R12) |
 
 ## 6. Lecturas

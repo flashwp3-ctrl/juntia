@@ -97,15 +97,24 @@ errores, y ganan:
   `outing_dropped: boolean` (plan privado activo cuya etiqueta no pasa al gasto
   compartido), para que la confirmación y el aviso lo digan;
 - en el resultado de `undo_reclassify_to_shared`, `outing: { id, name } | null` y
-  `outing_restored: boolean`.
+  `outing_restored: boolean | null` (`true`, recuperada; `false`, había una y no se
+  pudo recuperar; `null`, no había ninguna).
 
-**Deshacer con plan privado (D2 (a), 30 nov 2026).** Si el privado original estaba
-en un plan privado, el privado restaurado recupera esa etiqueta solo si el plan es
-**elegible**: existe, `status = 'active'` y `owner_user_id = auth.uid()`. Si no,
-se restaura sin plan, con `outing_restored: false`, y el Deshacer **no falla**.
-Atomicidad, privacidad (`visible_to_user_id` = quien deshace), idempotencia (la
-misma clave del Deshacer) y sin doble conteo (solo el restaurado está activo):
-research R7.
+**Qué recupera el Deshacer (D2 (a) y F125-5, 30 nov 2026).** La **asociación
+original**: la etiqueta que conserva el privado anulado por Mover a Pareja. Nunca
+la del gasto compartido al deshacer. Cuatro casos:
+
+| Asociación original | Resultado del privado restaurado |
+| --- | --- |
+| Plan **privado elegible** (existe, `status = 'active'`, `owner_user_id = auth.uid()`) | se recupera, con la función interna de etiquetar; `outing_restored: true` |
+| Plan privado **cerrado o eliminado**, o **sin plan** | sin plan; `outing_restored: false` si había plan y `null` si no; el Deshacer **no falla** |
+| Plan **compartido** de la pareja, activo o cerrado | se recupera con `relay_outing_tag`, incluida la excepción del plan cerrado (ADR-015 §5; Q6; Q23); `outing_restored: true`. Si el plan se eliminó, no queda asociación original: sin plan, `outing_restored: false` |
+| Cualquiera, con una etiqueta puesta, cambiada o quitada en el **gasto compartido** durante los 60 s | no influye: esa etiqueta se queda en el compartido anulado como historial, sin cifras, y el restaurado sigue la fila que le toque arriba |
+
+Garantías (research R7): atomicidad (una transacción), privacidad (evento con
+`visible_to_user_id` = quien deshace; ninguna cifra compartida cambia),
+idempotencia (la misma clave del Deshacer devuelve el mismo resultado sin escribir)
+y sin doble conteo (solo el restaurado está activo). La ventana de 60 s no cambia.
 
 Las reglas de cada caso están en research R7.
 

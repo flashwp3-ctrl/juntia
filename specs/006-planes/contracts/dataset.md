@@ -106,7 +106,7 @@ Plan compartido con dos gastos compartidos (C1 y C3) y P1. Confirmación previa:
 Tomás. Después: C1, C3 y P1 siguen activos, con el mismo importe, reparto,
 contexto, categoría, fecha y versión (SC-004).
 
-## D-9 · Deshacer de Mover a Pareja con plan privado (D2 (a), 30 nov 2026)
+## D-9 · Deshacer de Mover a Pareja (D2 (a) y F125-5, 30 nov 2026)
 
 «Ir al pueblo», privado de Sara y **activo**, con un gasto privado G de 85.000
 (`market`). Total del plan antes de mover: 85.000.
@@ -122,6 +122,40 @@ En todos: después de mover, el total del plan es 0 (el privado original está
 anulado y el compartido no lleva el plan privado), y el gasto compartido cuenta
 en Nosotros. Después de deshacer, el gasto cuenta una sola vez: G anulado, el
 compartido anulado y solo el restaurado activo.
+
+**Asociación original frente a la etiqueta de la ventana (F125-5, 30 nov 2026).**
+Planes de la pareja: «Cartagena» (activo), «Boda de Ana» (activo) y «Cartagena
+2024» (**cerrado**). H es un gasto privado de Sara de 40.000 (`restaurants`) que
+Sara mueve a Pareja (S) y deshace (R). Entre mover y deshacer, Tomás o Sara tocan
+la etiqueta de S, que es un gasto compartido y lo pueden editar los dos (20.12).
+
+| Caso | Plan original de H | Etiqueta de S en la ventana | R después de deshacer | `outing_restored` |
+| --- | --- | --- | --- | --- |
+| F1 · inverso | ninguno | S se asocia a «Cartagena» | **sin plan** | `null` |
+| F2 | «Ir al pueblo» (privado, elegible) | S se asocia a «Cartagena» | en «Ir al pueblo» | `true` |
+| F3 | «Cartagena» (compartido) | S pasa a «Boda de Ana» | en «Cartagena» (privado en plan compartido, Q6) | `true` |
+| F4 | «Cartagena» (compartido) | se le quita el plan a S | en «Cartagena» | `true` |
+| F5 | «Cartagena 2024» (compartido y **cerrado**) | ninguna; el plan cerrado no admite cambios | en «Cartagena 2024», por la excepción del relevo | `true` |
+| F6 | «Cartagena» (compartido) | Sara elimina «Cartagena» | sin plan | `false` |
+| F7 · repetición | el de F3 | — | el Deshacer con la misma clave devuelve el mismo resultado, sin una segunda etiqueta ni un segundo evento | igual que F3 |
+
+**Cifras esperadas en cada caso:**
+
+- **La etiqueta de S** puesta o cambiada en la ventana se queda en S, que está
+  anulado, como historial. «Boda de Ana» en F3 y «Cartagena» en F1 y F2 tienen
+  después de deshacer **las mismas cifras que antes de mover**. S no cuenta en
+  ningún total, desglose ni «Quién pagó».
+- **«Cartagena» en F3 y F4:**
+  - antes de mover, H cuenta solo en la línea «Tus gastos privados» de Sara
+    (40.000);
+  - con S activo y en el plan, 40.000 en el total compartido;
+  - después de deshacer, vuelve a contar solo en la línea privada de Sara. Las
+    cifras compartidas son las de antes de mover, idénticas para Sara y para Tomás
+    (FR-021).
+
+  Nunca cuenta dos veces a la vez.
+- **Tomás** no ve R, ni su etiqueta, ni el evento `outing_tag / tag` de R, que
+  lleva `visible_to_user_id` = Sara. Sí ve la historia de S, que es compartido.
 
 **Quién observa qué (F125-16):**
 

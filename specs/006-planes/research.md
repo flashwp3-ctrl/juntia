@@ -156,8 +156,11 @@ pendiente** (maestro §15.9).
          - Mover a Pareja: `from.moved_to_transaction_id = to.id`,
            `to.moved_from_transaction_id = from.id`, `from.status = 'voided'` y
            `from` privado;
-         - Deshacer: `to.restored_from_transaction_id = from.id`, `from.status =
-           'voided'`, `from` compartido y con `moved_from_transaction_id` no nulo.
+         - Deshacer (F125-5): `from` es el **privado original**, no el compartido.
+           La cadena completa tiene que cuadrar: `to.restored_from_transaction_id =
+           S.id`, `S.moved_from_transaction_id = from.id`,
+           `from.moved_to_transaction_id = S.id`, y `from` y `S` anulados. La
+           etiqueta que tenga `S` no se consulta.
       2. **Mismo plan compartido:** `from` lleva una etiqueta de un plan con
          `group_id` no nulo, y es ese plan el que recibe `to`. Un plan privado
          nunca pasa por aquí: en Mover a Pareja se rechaza antes (Q23) y en el
@@ -214,25 +217,43 @@ pendiente** (maestro §15.9).
   Con el plan privado del Deshacer de D2, que está activo, lo hace la función
   interna normal de etiquetar:
 
-  | Plan del gasto de origen | Mover a Pareja | Deshacer |
+  **Regla del Deshacer (F125-5, decidida el 30 nov 2026):** el privado restaurado
+  recupera la **asociación original**, es decir, la etiqueta que conserva el
+  privado anulado por Mover a Pareja (R6). Nunca la que tenga el gasto compartido
+  al deshacer. Lo que haya pasado con el compartido durante los 60 s (que le
+  pusieran, cambiaran o quitaran el plan) no cambia el resultado.
+
+  | Plan original del gasto privado | Mover a Pareja | Deshacer |
   | --- | --- | --- |
-  | Sin plan | nada | nada |
-  | Compartido de esa pareja, activo o cerrado | el gasto compartido nuevo recibe el mismo `outing_id` | el privado restaurado recibe el mismo `outing_id` que llevaba el compartido (un privado en un plan compartido es válido, Q6), con la excepción de R6 si está cerrado |
-  | Privado, activo | el gasto nuevo queda sin plan; la confirmación lo dice. El privado anulado conserva su etiqueta (R6) | **D2 (a), decidida el 30 nov 2026:** si el plan sigue **elegible** (existe, activo y del mismo usuario), el privado restaurado recibe su etiqueta; si no, se restaura sin plan y el resultado lo dice (`outing_restored: false`) |
+  | Sin plan | nada | **sin plan**, aunque el compartido haya recibido un plan durante la ventana |
+  | Compartido de esa pareja, activo o cerrado | el gasto compartido nuevo recibe el mismo `outing_id` | el privado restaurado recupera **ese** `outing_id` con `relay_outing_tag` (R6), también si el plan está cerrado (Q6, Q23). Si el plan se eliminó, la cascada borró la etiqueta original y el gasto se restaura sin plan |
+  | Privado, activo | el gasto nuevo queda sin plan; la confirmación lo dice. El privado anulado conserva su etiqueta (R6) | **D2 (a):** si el plan sigue **elegible** (existe, activo y del mismo usuario), el restaurado recibe su etiqueta con la función interna normal; si se cerró o se eliminó, se restaura sin plan |
   | Privado, cerrado | se rechaza **antes de anular nada**, con el error nuevo `outingClosed` | no aplica: la operación nunca se hizo |
 
-- **Deshacer con plan privado (D2).** La asociación original se encuentra por la
-  cadena privado restaurado → `restored_from_transaction_id` (compartido anulado) →
-  `moved_from_transaction_id` (privado original, que conserva su etiqueta). Se
-  bloquea ese plan después de los gastos (R9) y se comprueba la elegibilidad
-  después del bloqueo. Un plan activo no necesita la excepción de R6. Garantías:
+  **La etiqueta del gasto compartido** se queda siempre en él (anulado), como
+  historial, sin cifras. El Deshacer no la borra, porque borrarla sería quitar una
+  etiqueta, que está bloqueada si el plan está cerrado, y no hace falta: un gasto
+  anulado no cuenta. El resultado devuelve `outing: { id, name } | null` y
+  `outing_restored` (`true` si se recuperó la asociación original, `false` si había
+  una y no se pudo recuperar, `null` si no había ninguna).
+
+- **Cómo se encuentra la asociación original (D2 y F125-5).** Por la cadena
+  privado restaurado → `restored_from_transaction_id` (compartido anulado) →
+  `moved_from_transaction_id` (privado original, que conserva su etiqueta). El
+  Deshacer ya bloquea esos dos gastos (`order by id for update`). Después bloquea el
+  plan original, si existe (R9), y comprueba bajo el bloqueo su estado y su
+  alcance. Garantías:
   - **atomicidad:** todo en la transacción del Deshacer; si la etiqueta falla por
     otra causa, falla el Deshacer entero;
-  - **privacidad:** evento `outing_tag / tag` con `visible_to_user_id` = quien
-    deshace; la otra persona no ve el plan, la etiqueta ni el evento;
-  - **idempotencia:** la clave del Deshacer cubre la etiqueta;
-  - **sin doble conteo:** solo el privado restaurado está activo; los dos anulados
-    no cuentan en ninguna cifra.
+  - **privacidad:** el evento `outing_tag / tag` del restaurado lleva
+    `visible_to_user_id` = quien deshace, porque el restaurado es un gasto privado,
+    también en un plan compartido (Q6). La otra persona no ve la etiqueta, ni el
+    evento, ni las cifras compartidas cambian (FR-021);
+  - **idempotencia:** la clave del Deshacer (`begin_write`) cubre la etiqueta; la
+    misma clave devuelve el mismo resultado sin escribir nada;
+  - **sin doble conteo:** el privado original y el compartido quedan anulados y
+    solo el restaurado está activo. Las etiquetas de los anulados son historial y
+    no cuentan.
 
 - **Lo que no cambia.** El resto del cuerpo de las dos funciones se copia literal de
   la última definición (`20261106000400_shared_money_functions.sql`, líneas

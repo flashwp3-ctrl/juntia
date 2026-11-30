@@ -33,7 +33,7 @@
   en revisión al escribir esto.
 - **Lo que eso implica para este PR.** No espera a 005-T109. Su merge depende del
   GO de la revisión adversarial y, por coherencia, del merge del #124, más lo que
-  dejó la revisión (la sonda de ADR-015 V1 y F125-5; ver «Resultado del gate»).
+  dejó la revisión (la sonda de ADR-015 V1; ver «Resultado del gate»).
   Después, el PR de Tasks sigue el mismo camino.
 - **N-8 (28.18).** Planes es la única spec en implementación. Mientras Planes
   hace su Plan y sus Tasks, la documentación de Recurrentes (spec 007) queda
@@ -193,12 +193,13 @@ PR que las trae. **Ninguna se marca resuelta sin salida.**
 **Resultado del gate** (F125-13: dos cosas distintas):
 
 - **Diseño preparado:** **PASA**. Ninguna fila bloquea el contenido del plan.
-- **Autorización efectiva para mergear este PR:** **todavía no.** Faltan cuatro
+- **Autorización efectiva para mergear este PR:** **todavía no.** Faltan tres
   cosas:
   1. el GO de la revisión adversarial;
   2. el merge del #124;
-  3. la salida de la sonda de ADR-015 V1, o la decisión de moverla al PR A;
-  4. la respuesta de los fundadores a F125-5 (ver «Para los fundadores»).
+  3. la salida de la sonda de ADR-015 V1, o la decisión de moverla al PR A.
+
+  F125-5 ya está decidida (30 nov 2026).
 - **Lo que no bloquea este merge, pero sí trabajo posterior:**
   - la tarjeta de Inicio espera a su comp aprobado (D1);
   - el PR C espera a la decisión sobre P-1.
@@ -326,8 +327,8 @@ nuevas (`AGENTS.md` 19).
 
 ## Para los fundadores
 
-Estado de esta sección: D1 y D2 están **decididas**; P-1 y F125-5 están
-**pendientes**.
+Estado de esta sección: D1, D2 y F125-5 están **decididas**; P-1 está
+**pendiente**.
 
 El plan dejó dos preguntas que no respondían la spec, Q1–Q24 ni un ADR. **Los
 fundadores las decidieron el 30 de noviembre de 2026**, con este texto literal,
@@ -467,15 +468,46 @@ Salió de la revisión adversarial (F125-2). **Bloquea solo el PR C.**
   ADR-014 §2 con las políticas elegidas, y su registro en el maestro (decisión 27)
   va con el de D1 y D2. Hasta entonces, el PR C no empieza.
 
-### F125-5 · Reetiquetado del gasto compartido durante la ventana del Deshacer · pendiente de los fundadores
+### F125-5 · Reetiquetado del gasto compartido durante la ventana del Deshacer · **decidida**
 
-La revisión adversarial lo dejó abierto y el gestor se lo está preguntando a los
-fundadores; **este plan no lo resuelve**. El hueco: FR-013 dice que la etiqueta no
-sube la versión del gasto. Por eso la condición `version = 1` del Deshacer de Mover
-a Pareja no detecta que alguien cambió o quitó el plan del gasto compartido en los
-60 s de la ventana. Cuando llegue la respuesta, el plan la aplicará en research R7,
-en `contracts/db-api.md` y en las pruebas de `14c_outings_move.test.sql`. **Bloquea
-el merge de este PR.**
+- **Contexto.** FR-013 dice que la etiqueta no sube la versión del gasto. Por eso la
+  condición `version = 1` del Deshacer de Mover a Pareja no detecta que alguien
+  cambió o quitó el plan del gasto compartido en los 60 s de la ventana.
+- **Decisión de los fundadores** (30 nov 2026), con este texto literal, que
+  transmitió el gestor:
+
+  > Sí, aprobamos la recomendación de F125-5.
+  >
+  > Deshacer Mover a Pareja debe recuperar la asociación original del gasto, no la que se haya establecido posteriormente durante los 60 segundos.
+  >
+  > Si el plan original era privado y sigue siendo elegible, se recupera. Si se cerró, se eliminó o el gasto originalmente no tenía plan, se restaura sin plan.
+  >
+  > Si originalmente pertenecía a un plan compartido, recuperar esa asociación conforme a las reglas ya autorizadas de ADR-015, incluida la excepción del plan compartido cerrado.
+  >
+  > La etiqueta posterior del gasto compartido no se transfiere al gasto restaurado. Se conserva únicamente como historial del gasto anulado, sin afectar las cifras.
+  >
+  > Precisar que Q6 sí permite asociar gastos privados a planes compartidos. No cambiar esa regla.
+  >
+  > Garantizar atomicidad, privacidad, idempotencia y ausencia de doble conteo. Registrar la decisión y añadir los casos al dataset y a las pruebas del PR A.
+  >
+  > No modificar la ventana de 60 segundos ni ampliar el alcance de Planes.
+
+- **Registro:** spec, «Session 2026-11-30», «F125-5», y FR-015. El registro en el
+  maestro (decisión 27) va con D1 y D2, en el PR aparte del gestor.
+- **Cómo la aplica el plan.**
+  - La fuente de verdad es la etiqueta que conserva el **privado original
+    anulado** (research R6), nunca la del compartido.
+  - Cuatro casos: plan privado elegible, se recupera; plan privado cerrado o
+    eliminado, o sin plan, sin plan; plan compartido, se recupera con
+    `relay_outing_tag`, incluso cerrado; etiqueta del compartido puesta en la
+    ventana, se queda en él como historial, sin cifras. Están en research R7,
+    `contracts/db-api.md` y `data-model.md` §5.
+  - La función de relevo comprueba ahora toda la cadena restaurado → compartido →
+    privado original, y no consulta la etiqueta del compartido (R6).
+  - Q6 no cambia: un gasto privado sí se puede asociar a un plan compartido.
+  - Casos nuevos en D-9 de `contracts/dataset.md`, incluido el inverso y la
+    repetición idempotente, y en `14c_outings_move.test.sql` del PR A
+    (`contracts/ci.md`).
 
 ### Merge de los PR documentales de Planes · resuelto
 

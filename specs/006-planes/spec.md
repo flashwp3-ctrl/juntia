@@ -256,8 +256,55 @@ precisan:
    misma clave devuelve el mismo resultado sin escribir nada (idempotencia); y el
    gasto compartido anulado y el privado restaurado nunca cuentan a la vez en
    ningún plan, porque las cifras solo leen gastos activos (sin doble conteo).
-4. Con un plan **compartido**, el Deshacer sigue como estaba: el privado restaurado
-   conserva el plan compartido, activo o cerrado (Q6, Q23).
+4. Con un plan **compartido**, el privado restaurado recupera el plan compartido
+   original, activo o cerrado (Q6, Q23), con la precisión de F125-5 (abajo).
+
+#### F125-5 · Qué asociación recupera el Deshacer de Mover a Pareja
+
+La revisión adversarial del Plan (PR #125, F125-5) señaló un hueco. Etiquetar no
+sube la versión del gasto (Q15), así que la condición `version = 1` del Deshacer no
+detecta que alguien cambió o quitó el plan del gasto compartido durante los 60 s
+de la ventana. Los fundadores lo decidieron el 30 de noviembre de 2026. El gestor
+transmitió su texto, que va literal:
+
+> Sí, aprobamos la recomendación de F125-5.
+>
+> Deshacer Mover a Pareja debe recuperar la asociación original del gasto, no la que se haya establecido posteriormente durante los 60 segundos.
+>
+> Si el plan original era privado y sigue siendo elegible, se recupera. Si se cerró, se eliminó o el gasto originalmente no tenía plan, se restaura sin plan.
+>
+> Si originalmente pertenecía a un plan compartido, recuperar esa asociación conforme a las reglas ya autorizadas de ADR-015, incluida la excepción del plan compartido cerrado.
+>
+> La etiqueta posterior del gasto compartido no se transfiere al gasto restaurado. Se conserva únicamente como historial del gasto anulado, sin afectar las cifras.
+>
+> Precisar que Q6 sí permite asociar gastos privados a planes compartidos. No cambiar esa regla.
+>
+> Garantizar atomicidad, privacidad, idempotencia y ausencia de doble conteo. Registrar la decisión y añadir los casos al dataset y a las pruebas del PR A.
+>
+> No modificar la ventana de 60 segundos ni ampliar el alcance de Planes.
+
+Lo que precisa:
+
+1. **La fuente de verdad del Deshacer es la asociación original:** la etiqueta que
+   tenía el gasto privado **antes** de Mover a Pareja. Nunca la que tenga el gasto
+   compartido al deshacer.
+2. **Plan original privado:**
+   - si sigue elegible (existe, activo y del mismo usuario), se recupera;
+   - si se cerró o se eliminó, el gasto se restaura sin plan.
+3. **Sin plan original:** se restaura sin plan, aunque el gasto compartido haya
+   recibido un plan durante la ventana.
+4. **Plan original compartido:** se recupera según ADR-015, incluida la excepción
+   del plan compartido **cerrado** (ADR-015 §5; Q23). Esto vale aunque el gasto
+   compartido haya cambiado de plan o lo haya perdido durante la ventana. Si el
+   plan compartido se eliminó, la asociación original ya no existe, y el gasto se
+   restaura sin plan.
+5. **La etiqueta posterior del gasto compartido** no pasa al restaurado. Se queda en
+   el gasto compartido anulado, como historial, y no cuenta en ninguna cifra,
+   porque las cifras solo leen gastos activos.
+6. **Q6 no cambia:** un gasto privado **sí** se puede asociar a un plan compartido,
+   con separación estricta.
+7. La ventana de 60 s y el alcance de Planes no cambian. Mismas garantías que D2:
+   atomicidad, privacidad, idempotencia y sin doble conteo.
 
 ### Preguntas de la etapa Specify
 
@@ -594,7 +641,7 @@ Sara sube una foto de la playa a «Cartagena».
 
 - **Gasto anulado** en un plan: sale de todos los totales del plan y del histórico; la etiqueta se conserva para la auditoría.
 - **Mover a Pareja** un gasto privado con plan: si el plan es compartido de esa pareja, el gasto compartido nuevo hereda la etiqueta en la misma operación atómica (ADR-001); si es privado, el gasto nuevo queda sin plan y la confirmación lo dice (según Q5 y Q6). Si el plan está **cerrado**: cuando es compartido, la etiqueta pasa igual; cuando es privado, la operación se bloquea y pide reabrirlo (según Q23). El Deshacer sigue la misma regla, con la precisión de D2 (Session 2026-11-30): si el plan era privado y activo, el privado restaurado recupera su etiqueta mientras el plan siga elegible (existe, activo y del mismo usuario); si no, queda sin plan, con un aviso.
-- **Deshacer** de Anotar o de Mover a Pareja: la etiqueta sigue al gasto o desaparece con él (para Mover a Pareja, según D2).
+- **Deshacer** de Anotar o de Mover a Pareja: la etiqueta sigue al gasto o desaparece con él (para Mover a Pareja, según D2 y F125-5: el restaurado recupera la asociación original del gasto privado, no la que tenga el compartido).
 - **Salida de la pareja** (cuando exista, ADR-003): quien sale pierde el acceso a los planes compartidos y a sus fotos; sus gastos privados pierden la etiqueta de un plan que ya no ve.
 - **Pareja provisional o descartada**: no se pueden crear planes compartidos (como el dinero compartido, 003 FR-010).
 - **Plan con cientos de gastos**: lista paginada; los totales salen de una sola lectura consistente.
@@ -625,7 +672,7 @@ Sara sube una foto de la playa a «Cartagena».
 - **FR-012**: Reglas de compatibilidad (según Q5 y Q6), impuestas en la base de datos: un gasto compartido solo admite un plan compartido de su misma pareja; un gasto privado admite un plan privado de su dueña y un plan compartido de una pareja activa de la que su dueña es integrante.
 - **FR-013**: Asociar, cambiar o quitar el plan de un gasto es una operación atómica e idempotente, auditada; la puede hacer quien puede editar el gasto (la dueña en privados; cualquiera de los dos en compartidos, como 20.12). No sube la versión del gasto (según Q15). **Se rechaza si el plan de origen o el de destino está cerrado** (según Q12), también si se llama directamente a la API.
 - **FR-014**: «Añadir gastos» asocia varios gastos en una sola operación; si uno no es compatible o cambió, o si el plan está cerrado, la operación no aplica ninguno y lo explica.
-- **FR-015**: Mover a Pareja y su Deshacer conservan o quitan la etiqueta en la misma transacción, según el Edge Case correspondiente. El Deshacer de un gasto que estaba en un plan privado activo le devuelve esa etiqueta si el plan sigue elegible (existe, activo y del mismo usuario) y, si no, lo restaura sin plan, con un aviso; de forma atómica, idempotente, sin revelar nada a la otra persona y sin que el gasto cuente dos veces (D2, Session 2026-11-30).
+- **FR-015**: Mover a Pareja y su Deshacer conservan o quitan la etiqueta en la misma transacción, según el Edge Case correspondiente. El Deshacer de un gasto que estaba en un plan privado activo le devuelve esa etiqueta si el plan sigue elegible (existe, activo y del mismo usuario) y, si no, lo restaura sin plan, con un aviso; de forma atómica, idempotente, sin revelar nada a la otra persona y sin que el gasto cuente dos veces (D2, Session 2026-11-30). El Deshacer recupera siempre la **asociación original** del gasto privado: un plan privado si sigue elegible; un plan compartido según ADR-015, incluso si está cerrado; ninguno si no lo tenía o si el plan se eliminó. La etiqueta que haya recibido el gasto compartido durante la ventana se queda en él, como historial, sin cifras (F125-5, Session 2026-11-30).
 
 #### Privacidad (§2.3.6, §7.4, US-05)
 
