@@ -21,15 +21,21 @@ export type OutingPickerSource = { load: () => Promise<{ ok: true; plans: Picker
 const chip = "flex h-11 items-center gap-2 rounded-[14px] bg-sunken px-3 text-[0.875rem] font-medium text-ink shadow-[var(--comp-field-inset)]";
 
 /** Los planes activos que quien anota ve, leídos al abrir la hoja; si la lectura falla, la fila no aparece. */
+const NONE: PickerPlan[] = [];
+/**
+ * Sin planes, la respuesta no vuelve a pintar la hoja: la hoja abierta no se mueve (routes.a11y, «rectángulos distintos del
+ * aviso»: un repintado tras abrir la redondeaba 0,41 px). Con planes, la fila aparece, que es un cambio real.
+ */
 export function usePickerPlans(source: OutingPickerSource | undefined, enabled: boolean) {
-  const [plans, setPlans] = useState<PickerPlan[] | null>(null);
+  const [plans, setPlans] = useState<PickerPlan[]>(NONE);
   useEffect(() => {
     if (!enabled || !source) return;
     let live = true;
-    void source.load().then((result) => { if (live) setPlans(result.ok ? result.plans : []); }, () => { if (live) setPlans([]); });
+    const settle = (next: PickerPlan[]) => { if (live) setPlans((current) => (current.length === 0 && next.length === 0 ? current : next)); };
+    void source.load().then((result) => settle(result.ok ? result.plans : NONE), () => settle(NONE));
     return () => { live = false; };
   }, [enabled, source]);
-  return { plans: plans ?? [], add: (plan: PickerPlan) => setPlans((current) => [...(current ?? []), plan]) };
+  return { plans, add: (plan: PickerPlan) => setPlans((current) => [...current, plan]) };
 }
 
 export function usePicker(plans: readonly PickerPlan[], context: ViewContext) {
