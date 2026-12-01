@@ -88,7 +88,7 @@ test("gasto compartido 50/50: Sara lo anota en 2 toques y el total de Nosotros s
   const fromMe = await open(browser, baseURL!, pair.sara, "me");
   await fromMe.page.goto(`/actividad/planes/${plan.id}`);
   await fromMe.page.locator("[data-transaction-id]").filter({ hasText: "$90.000" }).filter({ visible: true }).first().click();
-  await expect(fromMe.page).toHaveURL(//actividad/[0-9a-f-]{36}?mes=/);
+  await expect(fromMe.page).toHaveURL(/\/actividad\/[0-9a-f-]{36}\?mes=/);
   await expect(fromMe.page.getByText(copy.detail.notFound.title)).toHaveCount(0);
   await expect(fromMe.page.getByText("$90.000").filter({ visible: true }).first()).toBeVisible();
   expect((await fromMe.context.cookies()).find((cookie) => cookie.name === "juntia_context")?.value).toBe("us");
