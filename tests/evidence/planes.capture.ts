@@ -43,6 +43,11 @@ test("Planes · capturas a 390 y 1440, claro y oscuro (06·1–06·9)", async ({
     { name: "06-5g-actividad", path: "/actividad", view: "us" },
     // F130-8: Anotar a 390 con los chips de «Plan» en la fila de «Dinero del mes»; en Yo (un plan personal, sin sugerencia) y
     // sin planes compatibles (Tomás en Yo no tiene planes personales: Anotar exactamente como hoy).
+    { name: "06-5-anotar-sugerencia-foco", path: "/actividad/planes", view: "us", act: async (page) => {
+      await page.locator("body").focus(); await page.keyboard.press("n");
+      const suggestion = page.getByRole("button", { name: /^¿Es de Cartagena\?/ }); await suggestion.waitFor();
+      for (let step = 0; step < 60 && !(await suggestion.evaluate((node) => node === document.activeElement)); step++) await page.keyboard.press("Tab");
+    } },
     { name: "06-5-anotar-yo", path: "/actividad/planes", view: "me", act: async (page) => { await page.locator("body").focus(); await page.keyboard.press("n"); await page.getByRole("button", { name: /^Plan: / }).waitFor(); } },
     { name: "06-5a-anotar-sin-planes", path: "/actividad", view: "me", who: "tomas", act: async (page) => { await page.locator("body").focus(); await page.keyboard.press("n"); await page.getByRole("dialog").waitFor(); await page.waitForLoadState("networkidle"); } },
   ];

@@ -5,7 +5,7 @@
 // título termina en «con sesión».
 import { expect, test, type Page } from "@playwright/test";
 import { copy } from "../../src/lib/copy/es";
-import { axe, overflow, signedContext } from "../support/a11y";
+import { axe, overflow, signedContext, tabTo } from "../support/a11y";
 import { seedPlans } from "../support/outings";
 import { seedCouple } from "../support/seed";
 import { THEMES } from "./route-registry";
@@ -58,6 +58,22 @@ if (JOB === "e2e") test.describe("Planes · lista, detalle y hojas (PR B de la 0
       await page.getByRole("button", { name: copy.outings.actions.close }).filter({ visible: true }).first().click();
       await expect(page.getByRole("alertdialog", { name: copy.outings.detail.closeTitle("Cartagena") })).toBeVisible();
       await axe(page, label("confirmación de cerrar"));
+      await page.keyboard.press("Escape");
+      // F130-8: en Anotar a 390, con la sugerencia «¿Es de Cartagena?», el foco del teclado la deja entera a la vista, por
+      // encima del pie fijo con «Guardar» (no tapada a medias), y se puede pulsar.
+      await page.goto("/actividad/planes");
+      await page.locator("body").focus();
+      await page.keyboard.press("n");
+      const suggestion = page.getByRole("button", { name: copy.outings.picker.suggestion("Cartagena") });
+      await expect(suggestion).toBeVisible();
+      await tabTo(page, copy.outings.picker.suggestion("Cartagena"), 60);
+      await expect(suggestion).toBeFocused();
+      const [chipBox, saveBox] = await Promise.all([suggestion.boundingBox(), page.getByRole("button", { name: /^Guardar/ }).boundingBox()]);
+      expect(chipBox!.y + chipBox!.height, "la sugerencia enfocada queda por encima de «Guardar»").toBeLessThanOrEqual(saveBox!.y);
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("button", { name: copy.outings.picker.rowLabel("Cartagena") })).toBeVisible();
+      await page.keyboard.press("Escape");
+
       await us.context.close();
 
       // En Yo: los dos grupos de la lista, el privado propio aparte (Q6) y un plan personal sin fechas ni presupuesto.

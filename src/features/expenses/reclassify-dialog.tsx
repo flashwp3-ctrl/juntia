@@ -150,7 +150,8 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
     // F130-3: la asociación se vuelve a leer justo antes de enviar; si cambió (o falla la lectura), no se envía.
     // F130-11: esta segunda lectura reduce la ventana, pero NO es una garantía atómica: cambiar la etiqueta de un gasto no
     // sube su versión (Q15), así que entre esta GET y la escritura la asociación puede cambiar. Lo que el servidor haga con
-    // el plan se dice con su respuesta (outing, outing_dropped). Limitación documentada; pendiente de decisión de los fundadores.
+    // el plan se dice con su respuesta (outing, outing_dropped). Riesgo residual aceptado por los fundadores (1 dic 2026,
+    // «Sí, ratificado»); el control de concurrencia de la asociación queda para antes de abrir al público (MVP-2).
     const latest = await readPlan();
     if (token !== confirmToken.current) return;
     setConfirmingRead(false);

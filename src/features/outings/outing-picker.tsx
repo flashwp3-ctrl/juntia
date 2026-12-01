@@ -19,7 +19,9 @@ const OutingFormSheet = dynamic(() => import("./outing-form-sheet").then((m) => 
 /** F130-5: los planes que Anotar ofrece en ese contexto (el servidor filtra). */
 export type OutingPickerSource = { load: (context: ViewContext) => Promise<{ ok: true; plans: PickerPlan[] } | { ok: false }> };
 
-const chip = "flex h-11 items-center gap-2 rounded-[14px] bg-sunken px-3 text-[0.875rem] font-medium text-ink shadow-[var(--comp-field-inset)]";
+// F130-8: en la hoja móvil, «Guardar» va fijo al fondo; con el foco del teclado (o al llevarlo a la vista) un chip deja
+// por debajo un margen mayor que ese pie, así nunca queda tapado a medias por él.
+const chip = "flex h-11 items-center gap-2 rounded-[14px] bg-sunken px-3 text-[0.875rem] font-medium text-ink shadow-[var(--comp-field-inset)] max-md:scroll-mb-[7.5rem]";
 
 /** Los planes activos que quien anota ve, leídos al abrir la hoja; si la lectura falla, la fila no aparece. */
 const NONE: PickerPlan[] = [];
