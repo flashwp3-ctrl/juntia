@@ -4,7 +4,9 @@
 // (todayInBogota), «¿Es de {plan}?» va en la misma fila y no viene seleccionado. Tocar la fila abre «Plan del gasto» dentro
 // de la hoja, con «Crear plan» al final: crear vuelve a Anotar con el plan puesto y el monto intacto.
 import dynamic from "next/dynamic";
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useWrite } from "@/features/shared/use-write";
+import type { WriteOutcome, WriteStatusOutcome } from "@/features/shared/write-result";
 import { AppIcon } from "@/components/ui/app-icon";
 import { todayInBogota } from "@/domain/transactions";
 import { copy } from "@/lib/copy/es";
@@ -34,19 +36,19 @@ export function usePicker(plans: readonly PickerPlan[], context: ViewContext) {
   return pickerState(plans, context, todayInBogota());
 }
 
-type RowProps = { selected: PickerPlan | null; suggestion: PickerPlan | null; onOpen: () => void; onSuggest: (plan: PickerPlan) => void; onClear: () => void };
+type RowProps = { selected: PickerPlan | null; suggestion: PickerPlan | null; onOpen: () => void; onSuggest: (plan: PickerPlan) => void; onClear: () => void; locked?: boolean };
 
-export function PlanRow({ selected, suggestion, onOpen, onSuggest, onClear }: RowProps) {
+export function PlanRow({ selected, suggestion, onOpen, onSuggest, onClear, locked = false }: RowProps) {
   return (
     <div className="flex min-w-0 items-center gap-2" data-outing-row="">
-      <button type="button" onClick={onOpen} aria-label={copy.outings.picker.rowLabel(selected?.name ?? null)} className={`${chip} min-w-0 flex-1 justify-start hover:bg-raised disabled:cursor-not-allowed`}>
+      <button type="button" onClick={onOpen} disabled={locked} aria-label={copy.outings.picker.rowLabel(selected?.name ?? null)} className={`${chip} min-w-0 flex-1 justify-start hover:bg-raised disabled:cursor-not-allowed`}>
         <AppIcon name="bookmark-simple" size={17} className="shrink-0 text-ink-secondary" />
         <span className="shrink-0 text-ink-secondary">{copy.outings.picker.label}</span>
         <span aria-hidden="true" className="text-ink-secondary">·</span>
         <span className={`truncate ${selected ? "font-semibold" : "text-ink-secondary"}`}>{selected?.name ?? copy.outings.picker.none}</span>
         <AppIcon name="caret-right" size={14} className="ml-auto shrink-0 text-ink-secondary" />
       </button>
-      {selected ? (
+      {selected && !locked ? (
         <button type="button" onClick={onClear} aria-label={copy.outings.picker.clear} className={`${chip} w-11 justify-center px-0 hover:bg-raised`}>
           <AppIcon name="x" weight="bold" size={14} />
         </button>
@@ -61,11 +63,11 @@ export function PlanRow({ selected, suggestion, onOpen, onSuggest, onClear }: Ro
 
 type ListProps = {
   context: ViewContext; options: readonly PickerPlan[]; suggestion: PickerPlan | null; selected: PickerPlan | null;
-  onPick: (plan: PickerPlan | null) => void; onBack: () => void; onCreated: (plan: PickerPlan) => void;
+  onPick: (plan: PickerPlan | null) => void; onBack: () => void; onCreated: (plan: PickerPlan) => void; footer?: string;
 };
 
 /** 06·5c · «Plan del gasto»: Sin plan, los planes activos del contexto y «Crear plan» al final. */
-export function PlanList({ context, options, suggestion, selected, onPick, onBack, onCreated }: ListProps) {
+export function PlanList({ context, options, suggestion, selected, onPick, onBack, onCreated, footer }: ListProps) {
   const [creating, setCreating] = useState(false);
   const name = useId();
   return (
@@ -99,7 +101,7 @@ export function PlanList({ context, options, suggestion, selected, onPick, onBac
       <button type="button" onClick={() => setCreating(true)} className="inline-flex min-h-11 items-center gap-2 self-start px-1 text-[length:var(--label-m-size)] font-semibold text-ink">
         <AppIcon name="plus" weight="bold" size={16} />{copy.outings.picker.create}
       </button>
-      <p className="text-[length:var(--label-s-size)] text-ink-secondary">{copy.outings.picker.footer[context]}</p>
+      <p className="text-[length:var(--label-s-size)] text-ink-secondary">{footer ?? copy.outings.picker.footer[context]}</p>
       {creating ? (
         <OutingFormSheet mode={{ kind: "create", scope: context === "us" ? "couple" : "me" }} onClose={() => setCreating(false)}
           onDone={(saved) => onCreated({ id: saved.id, scope: saved.scope, name: saved.name, startsOn: null, endsOn: null, status: saved.status, createdAt: new Date().toISOString() })} />
@@ -117,4 +119,47 @@ export function PlanDropped({ plan, onUndo }: { plan: PickerPlan; onUndo: () => 
       <button type="button" onClick={onUndo} className="shrink-0 font-semibold underline underline-offset-2">{copy.outings.picker.undo}</button>
     </div>
   );
+}
+
+export type ExpensePlanSource = {
+  load: (input: { transactionId: string }) => Promise<{ ok: true; current: PickerPlan | null; plans: PickerPlan[] } | { ok: false }>;
+  set: (input: { idempotencyKey: string; transactionId: string; outingId: string | null }) => Promise<WriteOutcome<{ transactionId: string; outingId: string | null }>>;
+  check: (input: { action: string; idempotencyKey: string }) => Promise<WriteStatusOutcome<{ transactionId: string; outingId: string | null }>>;
+};
+
+/**
+ * 06·5f y 06·9b · El campo «Plan» de Editar gasto (FR-052). Elegir guarda en el acto, con su propia escritura
+ * (set_expense_outing), sin esperar a «Guardar cambios»: el contrato la tiene aparte. Un privado puede ir a un plan suyo o
+ * de la pareja (Q6); un compartido, solo a uno de la pareja. Con el plan cerrado, el campo se bloquea y dice cómo seguir.
+ */
+export function useExpensePlan(source: ExpensePlanSource | undefined, transactionId: string | null, kind: "private" | "shared") {
+  const [current, setCurrent] = useState<PickerPlan | null>(null);
+  const [plans, setPlans] = useState<PickerPlan[] | null>(null);
+  const [previous, setPrevious] = useState<PickerPlan | null>(null);
+  // El plan de antes de la última elección: si el servidor la rechaza, el campo vuelve a él (un ref: el rechazo llega
+  // en un callback creado antes de la elección).
+  const before = useRef<PickerPlan | null>(null);
+  useEffect(() => {
+    if (!source || !transactionId) return;
+    let live = true;
+    void source.load({ transactionId }).then((result) => {
+      if (!live || !result.ok) return;
+      setCurrent(result.current);
+      setPlans(result.plans);
+    }, () => undefined);
+    return () => { live = false; };
+  }, [source, transactionId]);
+  const run = useCallback((payload: { idempotencyKey: string; transactionId: string; outingId: string | null }) => source!.set(payload), [source]);
+  const check = useCallback((input: { action: string; idempotencyKey: string }) => source!.check(input), [source]);
+  const onRejected = useCallback(() => setCurrent(before.current), []);
+  const write = useWrite({ action: "set_expense_outing", run, check, onRejected });
+  const options = (plans ?? []).filter((p) => p.status === "active" && (kind === "private" || p.scope === "couple"));
+  const pick = (plan: PickerPlan | null) => {
+    if (!transactionId || (plan?.id ?? null) === (current?.id ?? null)) return;
+    before.current = current;
+    setPrevious(current);
+    setCurrent(plan);
+    void write.submit({ idempotencyKey: crypto.randomUUID(), transactionId, outingId: plan?.id ?? null });
+  };
+  return { ready: plans !== null, current, options, closed: current?.status === "closed", pick, write, previous };
 }

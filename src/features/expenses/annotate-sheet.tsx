@@ -63,7 +63,7 @@ import { GoalPicker, type PickerState } from "./goal-funding/goal-picker";
 import type { Contributor, FundingGoal, GoalExpensePayload, GoalFundingActions, SavedGoalExpense } from "./goal-funding/types";
 import { cop } from "@/features/goals/format";
 import { dropOnContextChange, outingRejection, type PickerPlan } from "@/features/outings/model";
-import { PlanDropped, PlanList, PlanRow, usePicker, usePickerPlans, type OutingPickerSource } from "@/features/outings/outing-picker";
+import { PlanDropped, PlanList, PlanRow, useExpensePlan, usePicker, usePickerPlans, type ExpensePlanSource, type OutingPickerSource } from "@/features/outings/outing-picker";
 
 const MAX_PESOS = 999_999_999;
 const pesosOf = (amountMinor: string) => Number(BigInt(amountMinor) / 100n);
@@ -97,6 +97,8 @@ type AnnotateSheetProps = {
   onGoalSaved?: (saved: SavedGoalExpense, message: string) => void;
   /** 006 PR B: los planes activos para la fila «Plan». Sin ella, la fila no se ofrece. */
   outingPicker?: OutingPickerSource;
+  /** 006 PR B: el campo «Plan» de Editar gasto (06·5f). Sin él, no se ofrece. */
+  expensePlan?: ExpensePlanSource;
 };
 
 type PaidWith = "month" | "goal";
@@ -264,7 +266,7 @@ function sharedRejection(error: WriteError, plan = "") {
   }
 }
 
-export default function AnnotateSheet({ open, mode, idempotencyKey, today, actions, onClose, onSaved, onTrack, returnFocusTo, couple = null, sharedActions, initialContext = "me", openedWith = "keyboard", onSharedSaved, onMove, goalFunding, onGoalSaved, outingPicker }: AnnotateSheetProps) {
+export default function AnnotateSheet({ open, mode, idempotencyKey, today, actions, onClose, onSaved, onTrack, returnFocusTo, couple = null, sharedActions, initialContext = "me", openedWith = "keyboard", onSharedSaved, onMove, goalFunding, onGoalSaved, outingPicker, expensePlan }: AnnotateSheetProps) {
   const editing = mode.kind === "edit" || mode.kind === "editShared";
   const editingShared = mode.kind === "editShared";
   const members = useMemo(() => couple?.members ?? [], [couple]);
@@ -280,6 +282,8 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
   const [outing, setOuting] = useState<PickerPlan | null>(null);
   const [dropped, setDropped] = useState<{ plan: PickerPlan; from: ContextChoice } | null>(null);
   const pickerPlans = usePickerPlans(outingPicker, open && mode.kind === "create");
+  const editedId = !open ? null : mode.kind === "edit" ? mode.transaction.id : mode.kind === "editShared" ? mode.expense.id : null;
+  const editPlan = useExpensePlan(expensePlan, editedId, mode.kind === "editShared" ? "shared" : "private");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [confirming, setConfirming] = useState(false);
   const [confirmingMove, setConfirmingMove] = useState(false);
@@ -732,7 +736,12 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
 
   const body = (
     <form noValidate onSubmit={submit} className="flex grow flex-col gap-3.5">
-      {view === "split" && splitView ? splitView : view === "goal" && goalView ? goalView : view === "plan" ? (
+      {view === "split" && splitView ? splitView : view === "goal" && goalView ? goalView : view === "plan" && editing ? (
+        <PlanList context={sheetContext} options={editPlan.options} suggestion={null} selected={editPlan.current}
+          footer={copy.outings.picker.editFooter[mode.kind === "editShared" ? "shared" : "private"]}
+          onPick={(plan) => { editPlan.pick(plan); setView("main"); }} onBack={() => setView("main")}
+          onCreated={(plan) => { editPlan.pick(plan); setView("main"); }} />
+      ) : view === "plan" ? (
         <PlanList context={sheetContext} options={planPicker.options} suggestion={planPicker.suggestion} selected={outing}
           onPick={(plan) => { setOuting(plan); setDropped(null); setView("main"); }} onBack={() => setView("main")}
           onCreated={(plan) => { pickerPlans.add(plan); setOuting(plan); setDropped(null); setView("main"); }} />
@@ -818,6 +827,17 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
               <PlanRow selected={outing} suggestion={planPicker.suggestion} onOpen={() => setView("plan")} onSuggest={setOuting} onClear={() => setOuting(null)} />
             ) : null}
             {offerPlan && dropped ? <PlanDropped plan={dropped.plan} onUndo={undoDrop} /> : null}
+            {editing && type === "expense" && editPlan.ready && (editPlan.options.length > 0 || editPlan.current) ? (
+              <div className="flex flex-col gap-2" data-edit-plan="">
+                <PlanRow selected={editPlan.current} suggestion={null} locked={editPlan.closed || editPlan.write.pending} onOpen={() => setView("plan")} onSuggest={editPlan.pick} onClear={() => editPlan.pick(null)} />
+                {editPlan.closed && editPlan.current ? <p className="text-[length:var(--label-s-size)] font-medium text-ink-secondary">{outingRejection("outingClosed", { plan: editPlan.current.name, action: "remove" })}</p> : null}
+                {editPlan.write.state.phase === "rejected" ? (
+                  <p role="alert" className="text-[length:var(--label-s-size)] font-medium text-danger">{planRejection(editPlan.write.state.error, editPlan.previous?.name ?? editPlan.current?.name ?? "") ?? copy.errors.unexpected}</p>
+                ) : editPlan.write.state.phase === "unknown" ? (
+                  <WriteUnknown checking={editPlan.write.state.checking} notFound={editPlan.write.state.notFound} onRetry={() => void editPlan.write.retry()} onCheck={() => void editPlan.write.checkStatus()} />
+                ) : null}
+              </div>
+            ) : null}
             {dateInvalid ? <p id={dateErrorId} className="text-[length:var(--label-s-size)] text-danger">{copy.annotate.errors.date}</p> : null}
           </fieldset>
           {/* 2a: la fila resumen de 60 px bajo «Hoy · Nosotros», siempre a la vista. */}

@@ -60,6 +60,9 @@ export function OutingCard({ plan, className = "" }: { plan: OutingSummary; clas
       aria-label={copy.outings.list.card(plan.name, dates, `${label} ${total}`)}
       className={`group flex flex-col overflow-hidden rounded-[var(--radius-xl)] bg-raised shadow-raised outline-offset-2 ${className}`}
     >
+      {/* Hueco de «Reabierto hoy» (06·9c, [P]): sin construir hasta que decidan los fundadores. El modelo no guarda cuándo se
+          reabrió un plan (updated_at también cambia con una edición y audit_events no se lee); un plan reabierto vuelve a
+          Activos sin la etiqueta. Pregunta llevada por el gerente el 1 dic 2026. */}
       <span className="relative block h-[116px] shrink-0"><OutingFallback plan={plan} size="card" /></span>
       <span className="flex flex-col px-3.5 pt-3 pb-3.5">
         <span className="flex items-start justify-between gap-3">

@@ -261,6 +261,8 @@ export const copy = {
     // 06·5 (comp 10b).
     listTitle:"Plan del gasto",inDates:"hoy está dentro de las fechas",clear:"Quitar el plan",back:"Volver",undo:"Deshacer",
     footer:{us:"Planes activos de la pareja. Los personales aparecen cuando anotas en Yo.",me:"Tus planes activos. Los de la pareja aparecen cuando anotas en Nosotros."},
+    editFooter:{private:"Tus planes y los de la pareja. En un plan de la pareja, este gasto privado solo lo ves tú y no suma al total compartido.",
+      shared:"Planes activos de la pareja."},
     rowLabel:(plan:string|null)=>`Plan: ${plan ?? "Sin plan"}`},
   undo:{inPlan:(plan:string)=>`Gasto restaurado en Yo, en ${plan}`,skipped:(plan:string)=>`Gasto restaurado en Yo, sin plan. ${plan} está cerrado`,
     noPlan:"Gasto restaurado en Yo, sin plan"},
