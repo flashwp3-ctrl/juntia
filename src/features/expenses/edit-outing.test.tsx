@@ -39,6 +39,25 @@ const openEdit = async (user: ReturnType<typeof userEvent.setup>) => {
 afterEach(() => vi.clearAllMocks());
 
 describe("Plan en Editar gasto (06·5f, 06·9b)", { timeout: 15000 }, () => {
+  it("F130-9: mientras solo se guarda el plan (promesa sin resolver), × y Escape no cierran la hoja; al resolverse, el plan queda", async () => {
+    const { user, source } = setup(CARTAGENA);
+    let resolve!: (value: Awaited<ReturnType<ExpensePlanSource["set"]>>) => void;
+    vi.mocked(source.set).mockImplementation(() => new Promise((done) => { resolve = done; }));
+    const dialog = await openEdit(user);
+    await user.click(await screen.findByRole("button", { name: copy.outings.picker.rowLabel("Cartagena") }));
+    await user.click(within(screen.getByRole("group", { name: copy.outings.picker.listTitle })).getByRole("radio", { name: /Ir al pueblo/ }));
+    await vi.waitFor(() => expect(source.set).toHaveBeenCalledTimes(1));
+    await user.keyboard("{Escape}");
+    await user.click(within(dialog).getByRole("button", { name: copy.annotate.close }));
+    expect(screen.getByRole("dialog", { name: copy.annotate.editTitle.expense })).toBeTruthy();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    resolve({ status: "ok", value: { transactionId: expense.id, outingId: PUEBLO.id } });
+    expect(await screen.findByRole("button", { name: copy.outings.picker.rowLabel("Ir al pueblo") })).toBeTruthy();
+    // Ya sin escritura en curso y sin cambios, cerrar cierra.
+    await user.keyboard("{Escape}");
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: copy.annotate.editTitle.expense })).toBeNull());
+  });
+
   it("F130-2: con un resultado desconocido, la hoja se bloquea (sin otro plan, sin guardar, cerrar pregunta) y Reintentar lleva la misma clave", async () => {
     const { user, source } = setup(CARTAGENA);
     vi.mocked(source.set).mockResolvedValue({ status: "unknown" });

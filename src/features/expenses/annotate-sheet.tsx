@@ -557,7 +557,9 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
 
   // Con cambios sin guardar (o tras un resultado desconocido) se confirma antes de cerrar.
   const closeSheet = () => {
-    if (saving.current || (sharedWrite.pending && !sharedWrite.locked) || (goalWrite.pending && !goalWrite.locked) || (editWrite.pending && !editWrite.locked)) return;
+    // F130-9: también mientras se guarda solo el plan del gasto: cerrar no puede perder el seguimiento de esa escritura.
+    if (saving.current || (sharedWrite.pending && !sharedWrite.locked) || (goalWrite.pending && !goalWrite.locked) || (editWrite.pending && !editWrite.locked)
+      || (editPlan.write.pending && !editPlan.write.locked)) return;
     if (dirty || isLocked) setConfirming(true);
     else onClose();
   };
