@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { moneyFromPesos } from "@/domain/money";
 import { runWrite, type WriteOutcome } from "@/features/shared/write-result";
 import type { PickerPlan } from "./model";
-import { closeOuting, createOuting, listOutings, outingDeletePreview, deleteOuting, reopenOuting, setExpenseOuting, tagExpenses, updateOuting, type OutingResult,
+import { closeOuting, createOuting, listOutings, outingCandidates, outingDeletePreview, type OutingCandidateTransport, deleteOuting, reopenOuting, setExpenseOuting, tagExpenses, updateOuting, type OutingResult,
   type OutingScope, type OutingType } from "@/lib/db/outings";
 import { createClient } from "@/lib/supabase/server";
 import { writeStatus } from "@/lib/db/write-status";
@@ -108,6 +108,18 @@ export async function deletePreviewAction(input: unknown): Promise<{ ok: true; c
   if (!raw || !isKey(raw.outingId)) return { ok: false };
   try {
     return { ok: true, count: (await outingDeletePreview(await createClient(), raw.outingId)).visible_count };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** 06·4: los gastos que se pueden añadir. F44-1: en Nosotros no viajan los privados propios (decisión del 1 dic 2026). */
+export async function candidatesAction(input: unknown): Promise<{ ok: true; rows: OutingCandidateTransport[] } | { ok: false }> {
+  const raw = record(input);
+  if (!raw || !isKey(raw.outingId) || (raw.context !== "me" && raw.context !== "us")) return { ok: false };
+  try {
+    const rows = await outingCandidates(await createClient(), raw.outingId);
+    return { ok: true, rows: raw.context === "us" ? rows.filter((row) => row.context === "us") : rows };
   } catch {
     return { ok: false };
   }

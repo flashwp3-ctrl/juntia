@@ -27,7 +27,7 @@ export type WriteError =
   // 006 PR B: Planes (JT301–JT307; src/features/outings/model.ts dice su texto).
   | "outingNotFound" | "outingClosed" | "outingIncompatible" | "outingSelectionChanged" | "invalidOutingName" | "invalidOutingDates" | "outingRelayDenied";
 /** 004 PR C: `detail` lleva lo que el servidor dijo del rechazo (JT204: el disponible vigente, en unidades menores). */
-export type WriteRejectionDetail = { availableMinor?: string };
+export type WriteRejectionDetail = { availableMinor?: string; transactionIds?: string[] };
 export type WriteOutcome<T> = { status: "ok"; value: T } | { status: "rejected"; error: WriteError; detail?: WriteRejectionDetail } | { status: "unknown" };
 /**
  * Lo que devuelve «Comprobar estado», ya normalizado por la Server Action. `error`: no se pudo comprobar (red); el

@@ -204,6 +204,19 @@ export const copy = {
   payers:{paid:"Pagó",share:"Le corresponde",difference:"Diferencia en este plan",balance:"Ver el balance de la pareja",
     goalLine:(goal:string)=>`Pagado con la meta ${goal}`,goalRow:"Pagado con una meta"},
   ownPrivate:(amount:string)=>`Tus gastos privados en este plan · ${amount} · Solo tú lo ves`,
+  // 06·4 (comp 10a). En Nosotros, la nota del comp tal cual; en Yo, los privados propios van aparte (Q6; decisión del 1 dic 2026).
+  add:{
+    title:(plan:string)=>`Añadir a ${plan}`,search:"Buscar",searchPlaceholder:"Buscar por nombre o monto",
+    note:{us:"Gastos de la pareja sin plan. Los privados y los que ya están en otro plan no aparecen.",
+      me:"Tus gastos sin plan. Los que ya están en otro plan no aparecen.",
+      sharedInMe:"Gastos de la pareja sin plan y, aparte, los tuyos privados. Los que ya están en otro plan no aparecen."},
+    inDates:(range:string)=>`En las fechas del plan · ${range}`,outside:"Antes y después",
+    ownPrivate:"Solo tú lo ves",ownPrivateHelp:(partner:string|null)=>partner?`No suman al total compartido y ${partner} no los ve.`:"No suman al total compartido.",
+    changed:"Ya no se puede añadir",empty:"No hay gastos para añadir",emptyBody:"Los que anotes sin plan aparecerán aquí.",
+    noResults:"Ningún gasto coincide con la búsqueda",limit:"Puedes añadir hasta 200 gastos a la vez.",
+    done:(n:number,plan:string)=>n===1?`Añadimos 1 gasto a ${plan}`:`Añadimos ${n} gastos a ${plan}`,
+    loadFailed:"No pudimos traer los gastos. Inténtalo de nuevo.",retry:"Reintentar",
+  },
   // 06·3 y 06·3h (comp 10a).
   detail:{
     back:"Planes",scope:{couple:"De la pareja",me:"Personal"},

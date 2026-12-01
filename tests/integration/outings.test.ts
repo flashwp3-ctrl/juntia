@@ -242,3 +242,20 @@ describe("006 PR B · adaptadores de alta con plan (src/lib/db; research R8)", {
     expect(planOf(loose.id)).toBe("");
   });
 });
+
+describe("006 PR B · «Añadir gastos»: JT305 llega con los ids que cambiaron (06·4; contracts/db-api.md)", { timeout: 60_000 }, () => {
+  it("con un gasto ya en otro plan, tagExpenses no aplica ninguno y el error trae su id", async () => {
+    const { createTransaction } = await import("../../src/lib/db/transactions");
+    const { tagExpenses } = await import("../../src/lib/db/outings");
+    const { mapDbError } = await import("../../src/lib/db/errors");
+    const { moneyFromPesos } = await import("../../src/domain/money");
+    const p = await fixtures.couple();
+    const [first, other] = [(await outing(p.sara, "me", "Finca")).id, (await outing(p.sara, "me", "Pueblo")).id];
+    const draft = { type: "expense" as const, amount: moneyFromPesos(30_000n), categoryId: "market" as const, transactionDate: "2026-12-06", description: null };
+    const free = await createTransaction(p.sara.client, { ...draft, idempotencyKey: randomUUID() });
+    const taken = await createTransaction(p.sara.client, { ...draft, idempotencyKey: randomUUID(), outingId: other });
+    const error = await tagExpenses(p.sara.client, { idempotencyKey: randomUUID(), outingId: first, transactionIds: [free.id, taken.id] }).then(() => null, (e: unknown) => mapDbError(e));
+    expect(error).toMatchObject({ kind: "outingSelectionChanged", detail: { transactionIds: [taken.id] } });
+    expect(runnerSql(`select count(*) from juntia_data.outing_transactions where outing_id='${first}'`)).toBe("0");
+  });
+});

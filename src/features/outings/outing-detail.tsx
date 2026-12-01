@@ -20,6 +20,9 @@ import type { DetailExpense, OutingDetailPage } from "./load";
 import { OutingFallback } from "./outing-card";
 import { OutingFormSheet } from "./outing-form-sheet";
 import { OutingStatusControls } from "./outing-status";
+import { OutingExpensePicker } from "./outing-expense-picker";
+import { useRouter } from "next/navigation";
+import { useOptionalAnnotate } from "@/features/expenses/annotate-provider";
 
 type Person = { userId: string; name: string; order: 1 | 2; isMe: boolean };
 const card = "rounded-[var(--radius-xl)] bg-raised p-4 shadow-raised lg:p-5";
@@ -235,13 +238,16 @@ function ExpenseRow({ expense, people }: { expense: DetailExpense; people: Perso
   );
 }
 
-function Expenses({ data, people }: { data: OutingDetailPage; people: Person[] }) {
+function Expenses({ data, people, onAdd }: { data: OutingDetailPage; people: Person[]; onAdd: (() => void) | null }) {
   const list = data.expenses.filter((e) => !e.ownPrivate);
   const [visible, setVisible] = useState(FIRST_ROWS);
   const left = list.length - visible;
   return (
     <section aria-labelledby="plan-expenses" className={card}>
-      <h2 id="plan-expenses" className={cardTitle}>{copy.outings.detail.expenses(list.length)}</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="plan-expenses" className={cardTitle}>{copy.outings.detail.expenses(list.length)}</h2>
+        {onAdd ? <Button variant="secondary" icon="plus" onClick={onAdd}>{copy.outings.actions.addExpenses}</Button> : null}
+      </div>
       {list.length === 0 ? (
         <div className="flex flex-col gap-1 py-6 text-center">
           <p className="text-[length:var(--body-m-size)] font-semibold text-ink">{copy.outings.detail.emptyTitle}</p>
@@ -261,6 +267,11 @@ function Expenses({ data, people }: { data: OutingDetailPage; people: Person[] }
 
 export function OutingDetail({ data, couple, context }: { data: OutingDetailPage; couple: readonly CoupleMemberView[] | null; context: "me" | "us" }) {
   const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const router = useRouter();
+  const notify = useOptionalAnnotate()?.notify;
+  const active = data.outing.status === "active";
+  const added = (n: number) => { setAdding(false); notify?.({ tone: "success", message: copy.outings.add.done(n, data.outing.name) }); router.refresh(); };
   const persons = data.outing.scope === "couple" ? people(data, couple) : [];
   const partner = persons.find((p) => !p.isMe && p.name !== copy.outings.detail.unknownPerson)?.name ?? null;
   const actions = (layout: "stack" | "row") => <OutingStatusControls outing={data.outing} onEdit={() => setEditing(true)} layout={layout} />;
@@ -274,16 +285,22 @@ export function OutingDetail({ data, couple, context }: { data: OutingDetailPage
         <div className="relative -mt-7 flex flex-col gap-5 rounded-t-[28px] bg-canvas px-5 pt-6 lg:mt-0 lg:rounded-none lg:bg-transparent lg:px-0 lg:pt-0">
           <Total data={data} />
           <OwnPrivate data={data} partner={partner} />
-          <div className="hidden lg:block">{actions("stack")}</div>
+          <div className="hidden flex-col gap-3 lg:flex">
+            {active ? <Button size="lg" icon="plus" className="w-full" onClick={() => setAdding(true)}>{copy.outings.actions.addExpenses}</Button> : null}
+            {actions("stack")}
+          </div>
         </div>
       </div>
       <div className="flex flex-col gap-4 bg-canvas px-5 pt-5 pb-10 lg:bg-transparent lg:px-0 lg:pt-0">
         <Budget totalMinor={data.outing.totalMinor} budgetMinor={data.outing.budgetMinor} />
         <Categories categories={data.figures.categories} />
         <Payers data={data} people={persons} />
-        <Expenses data={data} people={persons} />
+        <Expenses data={data} people={persons} onAdd={active ? () => setAdding(true) : null} />
         <div className="lg:hidden">{actions("row")}</div>
       </div>
+      {adding && active ? (
+        <OutingExpensePicker plan={data.outing} context={context} people={persons} partner={partner} onClose={() => setAdding(false)} onDone={added} />
+      ) : null}
       {editing && data.outing.status === "active" ? <OutingFormSheet mode={{ kind: "edit", outing: data.outing }} onClose={() => setEditing(false)} /> : null}
     </article>
   );
