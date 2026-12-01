@@ -411,11 +411,21 @@ pendiente** (maestro §15.9).
      `p_outing_id`. Si la clave ya está completa con el mismo fingerprint, se
      devuelve el resultado guardado sin escribir nada. Si es la misma clave con otro
      cuerpo (por ejemplo, otro plan), `idempotencyKeyReused`.
-  2. **Claves internas derivadas, con ámbitos distintos:** `md5(clave ‖ ':' ‖
-     acción ‖ ':expense')::uuid` para la función de P0 y `md5(clave ‖ ':' ‖ acción
-     ‖ ':tag')::uuid` para la etiqueta. Son deterministas, sin extensión, y no
-     coinciden entre sí ni con la clave externa. La función de P0 se llama **tal
-     cual, sin cambiar su firma**, con su clave derivada.
+  2. **Claves internas.** ~~`md5(clave ‖ ':' ‖ acción ‖ ':expense')::uuid` para la
+     función de P0~~ **Precisión del PR A (F128-15 y F128-16, revisión del #128):**
+     la función de P0 se llama **tal cual, sin cambiar su firma**, con una clave
+     **acuñada en la llamada** (`gen_random_uuid()`). La derivada compartía el
+     espacio de claves de las funciones públicas de P0: una llamada ordinaria con esa
+     clave podía hacer que P0 devolviera un gasto ajeno a la composición o, en
+     concurrencia, cerrar un ciclo con P0, que toma su idempotencia antes que la
+     pareja. Con la clave acuñada, la compuesta nunca espera una clave de P0
+     mientras retiene un bloqueo que esa operación necesita, y el gasto que devuelve
+     P0 es nuevo por construcción: la procedencia la da el mecanismo, sin marcas de
+     tiempo ni `xmin`. La idempotencia del conjunto no cambia, porque la cubre el
+     registro de la acción compuesta (paso 1): una repetición vuelve antes con lo
+     guardado y un fallo revierte también el registro de P0. La etiqueta sigue con
+     la derivada `md5(clave ‖ ':' ‖ acción ‖ ':tag')::uuid`, porque la función
+     interna no tiene envoltorio público y nadie más puede usar esa acción.
   3. La etiqueta la pone la función interna de etiquetar (no la pública), con su
      clave derivada.
   4. **Al final:** `finish_write` de la acción compuesta con el **resultado
@@ -470,7 +480,7 @@ pendiente** (maestro §15.9).
   | Etiquetar o quitar (`tag_expenses`, `set_expense_outing`) | ámbito → gastos por `id` (~~`for share`~~ **`for update`**: serializa la etiqueta de un gasto entre sesiones y ámbitos e impide una anulación a medias; F128-2) → plan o planes por `id` |
   | Reasignar de A a B | ámbito → gasto → A y B por `id`, nunca en el orden de la petición. Con un gasto **privado**, el ámbito es el advisory de su dueña **y después** la fila de su pareja activa, si la tiene, tomados siempre en ese orden y antes del gasto, sin depender del plan de origen leído antes de bloquear (F128-2); todo se revalida bajo los bloqueos |
   | Eliminar un plan | ámbito → `outings` → (la cascada borra filas de `outing_transactions`; borrar una fila hija no bloquea la fila del gasto) → con el PR C, `cover_photos` |
-  | Anotar con plan | ámbito del plan, **antes** de la función de P0 (F128-11) → lo de la función de P0 (incluida la meta con `create_expense_with_goal`) → gasto (`for update`) → `outings`. La clave derivada no puede tener ya un registro de P0, y el registro de P0 tiene que ser de esta transacción: si no, `idempotencyKeyReused` |
+  | Anotar con plan | idempotencia de la acción compuesta → ámbito del plan (advisory de la dueña o pareja), **antes** de la función de P0 (F128-11) → lo de la función de P0: su idempotencia **con la clave acuñada en la llamada** (que nadie más tiene ni espera, F128-15), el ámbito ya retenido, el gasto y, con `create_expense_with_goal`, la meta → gasto (`for update`) → `outings`. Ninguna espera de clave de P0 se hace reteniendo un bloqueo que esa operación de P0 necesite |
   | Mover a Pareja y Deshacer | `groups` → gastos por `id` → `outings` (relevo o etiqueta interna) |
   | Portada de un plan · **Trasladado (P-1 d)** | ámbito → `outings` → `cover_photos` |
   | Portada de una meta · **Trasladado (P-1 d)** | ámbito → `savings_goals` → `cover_photos` |

@@ -1,7 +1,7 @@
 // 006 · T016 · Concurrencia de Planes (research R9; F125-3, F125-6). Dos sesiones reales; la barrera retiene la fila de
 // la pareja (`groups`), que todas las escrituras compartidas bloquean primero (R9), y suelta a los dos contendientes a la
 // vez. En rojo hasta T025–T031. Importes en unidades menores; cifras hipotéticas.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, it } from "vitest";
 import { expense, rpc, setupCoupleFixtures } from "./support/couple";
@@ -167,4 +167,34 @@ it.each([["al compartido", true], ["a ninguno", false]])("misma cuenta, dos sesi
   const last = runnerSql(`select coalesce("after"->>'outing_id','') from juntia_data.audit_events where entity_type='outing_tag' and entity_id='${tx.id}'
     order by occurred_at desc, id desc limit 1`);
   expect(last).toBe(final);
+});
+
+// F128-15 y F128-16 (revisión del PR #128; research R8, R9): colisión CONCURRENTE entre una llamada ordinaria a P0 y el
+// alta compuesta, con la clave que la ronda anterior derivaba (md5(clave:acción:expense)). La compuesta llega primero a la
+// fila de la pareja; la ordinaria ya insertó su registro de idempotencia y espera la pareja. Como la compuesta llama a P0
+// con una clave acuñada en la llamada, nunca espera esa clave: ningún interbloqueo, las dos se completan y cada gasto
+// queda con lo suyo. (Con la clave derivada, la compuesta esperaba la clave de la ordinaria reteniendo la pareja.)
+const derivedKey = (key: string, action: string) => {
+  const hex = createHash("md5").update(`${key}:${action}:expense`).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+};
+const plain = (client: unknown, name: string, args: Record<string, unknown>): Contender =>
+  ({ name, wait: { row: "groups" }, run: () => rpc(client as Parameters<typeof rpc>[0], name, args) });
+
+it.each(["gasto compartido", "meta compartida"])("colisión concurrente P0 ordinario frente a alta compuesta (%s): sin interbloqueo, cada uno su gasto", async (kind) => {
+  const p = await fixtures.couple(), plan = await outing(p), other = secondSession(p.sara), key = randomUUID();
+  const withGoal = kind === "meta compartida";
+  const goal = withGoal ? seedGoal(p).id : null;
+  const composite = withGoal ? "create_expense_with_goal_in_outing" : "create_shared_expense_in_outing";
+  const base = withGoal ? fundedArgs(p, goal!, { p_idempotency_key: key }) : expense(p, { p_idempotency_key: key });
+  const ordinary = withGoal ? "create_expense_with_goal" : "create_shared_expense";
+  const results = await raceUnderLock({ row: "groups", id: p.groupId },
+    plain(p.sara.client, composite, { ...base, p_outing_id: plan.id }),
+    plain(other, ordinary, { ...base, p_idempotency_key: derivedKey(key, composite) }));
+  for (const r of results) if (r.status === "rejected") expect(r.reason.code).not.toBe("40P01");
+  expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
+  const [mine, theirs] = results.map((r) => (r as PromiseFulfilledResult<{ id: string }>).value.id);
+  expect(mine).not.toBe(theirs);
+  expect(planOf(mine)).toBe(plan.id);
+  expect(planOf(theirs)).toBe("");
 });

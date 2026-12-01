@@ -135,19 +135,22 @@ reset role;
 select is((select count(*)::int from juntia_data.outing_transactions where transaction_id=(current_setting('t.g3')::jsonb->>'id')::uuid),0,
   'el activo no se asoció');
 
--- F128-11 (revisión del PR #128): una llamada ordinaria a P0 con la clave derivada del alta compuesta no puede hacer que
--- el alta compuesta reutilice en silencio ese gasto: se rechaza con idempotencyKeyReused y no se etiqueta nada.
+-- F128-11, F128-15 y F128-16 (revisión del PR #128; R8): la operación compuesta llama a P0 con una clave acuñada en la
+-- llamada, así que una llamada ordinaria a P0 con cualquier clave (también la md5 derivada de la ronda anterior) no puede
+-- hacer que reutilice en silencio un gasto ajeno: el alta compuesta crea y etiqueta SU gasto, y el de P0 queda intacto.
 select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
 select set_config('t.colision',public.create_transaction(
   md5('e0000000-0000-4000-8000-000000000011'||':create_transaction_in_outing:expense')::uuid::text,'expense','3300000','market','2026-12-04',null)::text,true);
-select throws_ok(format('select public.create_transaction_in_outing(%L,''expense'',''3300000'',''market'',''2026-12-04'',null,%L::uuid)',
-  'e0000000-0000-4000-8000-000000000011',current_setting('t.priv')::jsonb->>'id'),'JT008',null,
-  'colisión con la clave derivada: idempotencyKeyReused, sin reutilizar el gasto de P0');
+select set_config('t.compuesta',public.create_transaction_in_outing('e0000000-0000-4000-8000-000000000011','expense','3300000','market','2026-12-04',null,
+  (current_setting('t.priv')::jsonb->>'id')::uuid)::text,true);
+select isnt(current_setting('t.compuesta')::jsonb->>'id',current_setting('t.colision')::jsonb->>'id','el alta compuesta crea su propio gasto');
+select is(public.create_transaction_in_outing('e0000000-0000-4000-8000-000000000011','expense','3300000','market','2026-12-04',null,
+  (current_setting('t.priv')::jsonb->>'id')::uuid),current_setting('t.compuesta')::jsonb,'y su repetición devuelve lo guardado');
 reset role;
 select is((select count(*)::int from juntia_data.outing_transactions where transaction_id=(current_setting('t.colision')::jsonb->>'id')::uuid),0,
   'el gasto de la llamada ordinaria no recibió etiqueta');
-select is((select count(*)::int from juntia_data.idempotency_records where actor_user_id='11111111-1111-4111-8111-111111111111'
-  and action='create_transaction_in_outing' and idempotency_key='e0000000-0000-4000-8000-000000000011'),0,'ni registro de la operación compuesta');
+select is((select outing_id from juntia_data.outing_transactions where transaction_id=(current_setting('t.compuesta')::jsonb->>'id')::uuid),
+  (current_setting('t.priv')::jsonb->>'id')::uuid,'el de la compuesta, sí');
 
 -- ===================================================================================================================
 -- T007 · Bloqueo del plan cerrado (FR-042, FR-043; Q12, Q21, Q22; ADR-015 V3).

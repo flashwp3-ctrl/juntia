@@ -575,11 +575,17 @@ return md5(p_key||':'||p_action||':'||p_part)::uuid::text;
 revoke all on function juntia_private.derived_key(text,text,text) from public,anon,authenticated;
 grant execute on function juntia_private.derived_key(text,text,text) to juntia_writer;
 
--- F128-11 (revisión del PR #128): antes de llamar a la función de P0, (1) el ámbito del plan (advisory de la dueña o fila
--- de la pareja), para que el orden de R9 no dependa de si el gasto es nuevo, y (2) la clave derivada no puede tener ya un
--- registro de P0: una llamada ordinaria previa con esa clave haría que P0 devolviera un gasto existente. Se rechaza con
--- idempotencyKeyReused, determinista; la repetición legítima de la operación compuesta ya volvió antes con lo guardado.
-create function juntia_private.start_in_outing(p_outing_id uuid,p_p0_action text,p_derived text) returns void
+-- F128-15 y F128-16 (revisión del PR #128; research R8 y R9). La función de P0 se llama con una clave de idempotencia
+-- ACUÑADA en esta llamada (gen_random_uuid()), no con una derivada de la clave del cliente:
+--  · ninguna otra operación puede tener ni esperar esa clave, así que la compuesta nunca espera una clave de P0 mientras
+--    retiene el ámbito que esa operación de P0 necesitaría (no hay ciclo idempotencia ↔ pareja);
+--  · el gasto que devuelve P0 es necesariamente nuevo: su procedencia la da el propio mecanismo (la clave acuñada aquí),
+--    sin marcas de tiempo ni xmin;
+--  · la idempotencia del conjunto no cambia: la clave del cliente la cubre el registro de la operación compuesta, que se
+--    toma primero; una repetición vuelve antes con lo guardado y un fallo revierte todo, también el registro de P0.
+-- start_in_outing toma el ámbito del plan antes de P0 (advisory de la dueña o fila de la pareja), en el orden de R9, y
+-- devuelve la clave para P0.
+create function juntia_private.start_in_outing(p_outing_id uuid) returns text
 language plpgsql security invoker set search_path='' as $$
 declare uid uuid:=juntia_private.current_uid(); o juntia_data.outings; gid uuid;
 begin
@@ -587,71 +593,68 @@ begin
  if not found then raise exception using errcode='JT301',message='outingNotFound'; end if;
  if o.group_id is null then perform pg_advisory_xact_lock(hashtextextended(uid::text,0));
  else gid:=juntia_private.lock_active_couple(); if gid<>o.group_id then raise exception using errcode='JT301',message='outingNotFound'; end if; end if;
- if exists(select 1 from juntia_data.idempotency_records where actor_user_id=uid and action=p_p0_action and idempotency_key=p_derived::uuid) then
-  raise exception using errcode='JT008',message='idempotencyKeyReused';
- end if;
+ return gen_random_uuid()::text;
 end $$;
--- Después de P0: su registro con la clave derivada tiene que ser de ESTA transacción (created_at = now(), el instante de
--- inicio de la transacción); si no, el gasto no es nuevo y se rechaza igual. Luego el gasto (FOR UPDATE) y el plan por
--- id, en el orden de R9: ámbito → gasto → plan.
-create function juntia_private.finish_in_outing(p_action text,p_key text,p_expense jsonb,p_outing_id uuid,p_p0_action text) returns jsonb
+-- Después de P0: el registro de P0 con la clave acuñada existe, está completo y es el de este gasto (comprobación del
+-- mecanismo, no de tiempos). Luego el gasto (FOR UPDATE) y el plan por id: ámbito → gasto → plan (R9).
+create function juntia_private.finish_in_outing(p_action text,p_key text,p_expense jsonb,p_outing_id uuid,p_p0_action text,p_p0_key text) returns jsonb
 language plpgsql security invoker set search_path='' as $$
 declare uid uuid:=juntia_private.current_uid(); o juntia_data.outings;
 begin
- if not exists(select 1 from juntia_data.idempotency_records where actor_user_id=uid and action=p_p0_action
-   and idempotency_key=juntia_private.derived_key(p_key,p_action,'expense')::uuid and created_at=now()) then
-  raise exception using errcode='JT008',message='idempotencyKeyReused';
+ if not exists(select 1 from juntia_data.idempotency_records where actor_user_id=uid and action=p_p0_action and idempotency_key=p_p0_key::uuid
+   and status='completed' and result->>'id'=p_expense->>'id') then
+  raise exception using errcode='42501',message='writeDenied';
  end if;
  perform 1 from juntia_data.transactions where id=(p_expense->>'id')::uuid for update;
  o:=juntia_private.lock_outing(p_outing_id);
  perform juntia_private.tag_expense_internal(juntia_private.derived_key(p_key,p_action,'tag'),(p_expense->>'id')::uuid,o.id);
  return juntia_private.finish_write(p_action,p_key,p_expense||jsonb_build_object('outing',jsonb_build_object('id',o.id,'name',o.name)));
 end $$;
-revoke all on function juntia_private.start_in_outing(uuid,text,text),juntia_private.finish_in_outing(text,text,jsonb,uuid,text) from public,anon,authenticated;
-grant execute on function juntia_private.start_in_outing(uuid,text,text),juntia_private.finish_in_outing(text,text,jsonb,uuid,text) to juntia_writer;
+revoke all on function juntia_private.start_in_outing(uuid),juntia_private.finish_in_outing(text,text,jsonb,uuid,text,text) from public,anon,authenticated;
+grant execute on function juntia_private.start_in_outing(uuid),juntia_private.finish_in_outing(text,text,jsonb,uuid,text,text) to juntia_writer;
 
 create function juntia_private.create_transaction_in_outing(p_idempotency_key text,p_type text,p_amount_minor text,p_category_id text,p_transaction_date text,
  p_description text,p_outing_id uuid) returns jsonb language plpgsql security definer set search_path='' as $$
-declare saved jsonb; expense jsonb; a text:='create_transaction_in_outing';
+declare saved jsonb; expense jsonb; p0_key text; a text:='create_transaction_in_outing';
 begin
  saved:=juntia_private.begin_write(a,p_idempotency_key,jsonb_build_object('type',p_type,'amount_minor',p_amount_minor,'category_id',p_category_id,
   'transaction_date',p_transaction_date,'description',p_description,'outing_id',p_outing_id));
  if saved is not null then return saved; end if;
- perform juntia_private.start_in_outing(p_outing_id,'create_transaction',juntia_private.derived_key(p_idempotency_key,a,'expense'));
- expense:=juntia_private.create_transaction(juntia_private.derived_key(p_idempotency_key,a,'expense'),p_type,p_amount_minor,p_category_id,p_transaction_date,p_description);
- return juntia_private.finish_in_outing(a,p_idempotency_key,expense,p_outing_id,'create_transaction');
+ p0_key:=juntia_private.start_in_outing(p_outing_id);
+ expense:=juntia_private.create_transaction(p0_key,p_type,p_amount_minor,p_category_id,p_transaction_date,p_description);
+ return juntia_private.finish_in_outing(a,p_idempotency_key,expense,p_outing_id,'create_transaction',p0_key);
 end $$;
 
 create function juntia_private.create_shared_expense_in_outing(p_idempotency_key text,p_amount_minor text,p_category_id text,p_transaction_date text,
  p_description text,p_payer_user_id uuid,p_split_mode text,p_split_percents smallint[],p_parts jsonb,p_outing_id uuid) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare saved jsonb; expense jsonb; a text:='create_shared_expense_in_outing';
+declare saved jsonb; expense jsonb; p0_key text; a text:='create_shared_expense_in_outing';
 begin
  saved:=juntia_private.begin_write(a,p_idempotency_key,jsonb_build_object('amount_minor',p_amount_minor,'category_id',p_category_id,
   'transaction_date',p_transaction_date,'description',p_description,'payer_user_id',p_payer_user_id,'split_mode',p_split_mode,
   'split_percents',p_split_percents,'parts',p_parts,'outing_id',p_outing_id));
  if saved is not null then return saved; end if;
- perform juntia_private.start_in_outing(p_outing_id,'create_shared_expense',juntia_private.derived_key(p_idempotency_key,a,'expense'));
- expense:=juntia_private.create_shared_expense(juntia_private.derived_key(p_idempotency_key,a,'expense'),p_amount_minor,p_category_id,p_transaction_date,
+ p0_key:=juntia_private.start_in_outing(p_outing_id);
+ expense:=juntia_private.create_shared_expense(p0_key,p_amount_minor,p_category_id,p_transaction_date,
   p_description,p_payer_user_id,p_split_mode,p_split_percents,p_parts);
- return juntia_private.finish_in_outing(a,p_idempotency_key,expense,p_outing_id,'create_shared_expense');
+ return juntia_private.finish_in_outing(a,p_idempotency_key,expense,p_outing_id,'create_shared_expense',p0_key);
 end $$;
 
 create function juntia_private.create_expense_with_goal_in_outing(p_idempotency_key text,p_context text,p_amount_minor text,p_category_id text,
  p_transaction_date text,p_description text,p_payer_user_id uuid,p_split_mode text,p_split_percents smallint[],p_parts jsonb,p_goal_id uuid,
  p_own_minor text,p_requested_minor text,p_outing_id uuid,p_type text default 'expense') returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare saved jsonb; expense jsonb; a text:='create_expense_with_goal_in_outing';
+declare saved jsonb; expense jsonb; p0_key text; a text:='create_expense_with_goal_in_outing';
 begin
  saved:=juntia_private.begin_write(a,p_idempotency_key,jsonb_build_object('context',p_context,'type',p_type,'amount_minor',p_amount_minor,
   'category_id',p_category_id,'transaction_date',p_transaction_date,'description',p_description,'payer_user_id',p_payer_user_id,
   'split_mode',p_split_mode,'split_percents',p_split_percents,'parts',p_parts,'goal_id',p_goal_id,'own_minor',p_own_minor,
   'requested_minor',p_requested_minor,'outing_id',p_outing_id));
  if saved is not null then return saved; end if;
- perform juntia_private.start_in_outing(p_outing_id,'create_expense_with_goal',juntia_private.derived_key(p_idempotency_key,a,'expense'));
- expense:=juntia_private.create_expense_with_goal(juntia_private.derived_key(p_idempotency_key,a,'expense'),p_context,p_amount_minor,p_category_id,
+ p0_key:=juntia_private.start_in_outing(p_outing_id);
+ expense:=juntia_private.create_expense_with_goal(p0_key,p_context,p_amount_minor,p_category_id,
   p_transaction_date,p_description,p_payer_user_id,p_split_mode,p_split_percents,p_parts,p_goal_id,p_own_minor,p_requested_minor,p_type);
- return juntia_private.finish_in_outing(a,p_idempotency_key,expense,p_outing_id,'create_expense_with_goal');
+ return juntia_private.finish_in_outing(a,p_idempotency_key,expense,p_outing_id,'create_expense_with_goal',p0_key);
 end $$;
 
 -- Dueño, permisos y envoltorios públicos de todas las escrituras de Planes.

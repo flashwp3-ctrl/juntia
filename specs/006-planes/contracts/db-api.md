@@ -76,8 +76,9 @@ libre siguiente a las de metas, y se listan en su migración.
    El fingerprint cubre todos los parámetros, incluido `p_outing_id`. Si la clave
    ya está completa, devuelve el resultado guardado; si es la misma clave con otro
    cuerpo, `idempotencyKeyReused`;
-2. llama a la función de P0 **sin cambiar su firma**, con la clave derivada
-   `md5(clave ‖ ':' ‖ acción ‖ ':expense')::uuid`;
+2. llama a la función de P0 **sin cambiar su firma**, con una clave acuñada en la
+   llamada (`gen_random_uuid()`; precisión del PR A, F128-15 y F128-16, research R8),
+   después de tomar el ámbito del plan;
 3. etiqueta con la función interna y la clave derivada `md5(clave ‖ ':' ‖ acción ‖
    ':tag')::uuid`;
 4. cierra con `finish_write` y el resultado completo: el del gasto y `outing: {
