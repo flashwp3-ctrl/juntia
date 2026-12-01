@@ -678,6 +678,36 @@ sistema, fecha y commit desplegado.
 > (nivel B); T008, T084, T087 y T088, en el gate de apertura al público (nivel C). T004 (F02) también es del
 > nivel B (precisión de los fundadores del 29–30 nov 2026).
 
+## Sesión concentrada de FR-013 en `juntia-dev` (T098)
+
+Sesión del 1 dic 2026 sobre el commit `2a99a3e`. El resto del registro de T098 (bloques, búsquedas y resultado) lo pasa
+aquí el gestor desde su nota de la sesión.
+
+### Versiones de migración aplicadas en `juntia-dev` (F131-7, F131-18)
+
+La consulta de solo lectura se hizo durante la sesión, el 1 dic 2026 a las 15:26:21 UTC:
+`select version, name from supabase_migrations.schema_migrations order by version`, con
+`default_transaction_read_only=on`. Dio **13 filas**, iguales fila por fila en versión y nombre a
+`git ls-tree --name-only 2a99a3e supabase/migrations/`. No hay versiones solo en la base ni solo en el repositorio, ni
+ninguna de Planes. La lista sale de `git ls-tree` sobre `2a99a3e`; `juntia-dev` no se volvió a consultar, porque ya está
+con Planes.
+
+| # | Versión | Nombre |
+| --- | --- | --- |
+| 1 | `20261105000100` | `foundation` |
+| 2 | `20261105000200` | `controlled_tables` |
+| 3 | `20261105000300` | `money_functions` |
+| 4 | `20261106000100` | `couple_foundation` |
+| 5 | `20261106000200` | `shared_money_tables` |
+| 6 | `20261106000300` | `couple_functions` |
+| 7 | `20261106000400` | `shared_money_functions` |
+| 8 | `20261107221547` | `budgets` |
+| 9 | `20261107221552` | `goals_tables` |
+| 10 | `20261107225953` | `goal_functions` |
+| 11 | `20261107230952` | `goal_funding` |
+| 12 | `20261110120000` | `goal_last_contribution` |
+| 13 | `20261122120000` | `categories_office_clothing` |
+
 ## Antes del uso con datos reales (decisión 31, precisión del 1 dic 2026)
 
 **Pendiente.** Llenan T079 (la copia) y T097 (V14, la restauración real) antes del primer dato real en producción. Hoy
