@@ -33,10 +33,10 @@ function setup(current: PickerPlan | null, undoValue: object = { restoredPrivate
     previewMove: vi.fn(async () => ({ ok: true as const, value: base })),
   } as unknown as SharedActions;
   const expensePlan: ExpensePlanSource = { load: vi.fn(async () => ({ ok: true as const, current, plans: [] })), set: vi.fn(), check: vi.fn() };
-  render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }} sharedActions={shared} couple={couple} context="me" today="2026-11-05" expensePlan={expensePlan}>
+  const view = render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }} sharedActions={shared} couple={couple} context="me" today="2026-11-05" expensePlan={expensePlan}>
     <MoveToCouple transaction={tx} />
   </AnnotateProvider>);
-  return { user, shared, expensePlan };
+  return { user, shared, expensePlan, unmount: view.unmount };
 }
 const open = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole("button", { name: copy.move.action }));
@@ -44,6 +44,42 @@ const open = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe("Mover a Pareja con plan (06·9d; Q23)", { timeout: 15000 }, () => {
+  it("F130-10: una confirmación abandonada (el diálogo se desmonta durante la relectura) no envía nada al terminar", async () => {
+    const { user, shared, expensePlan, unmount } = setup(null);
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole("button", { name: copy.move.review }));
+    const confirm = await within(dialog).findByRole("button", { name: copy.move.confirm });
+    let release!: () => void;
+    vi.mocked(expensePlan.load).mockImplementation(() => new Promise((done) => { release = () => done({ ok: true, current: null, plans: [] }); }));
+    await user.click(confirm);
+    unmount();
+    release();
+    await new Promise((done) => setTimeout(done, 50));
+    expect(shared.reclassify).not.toHaveBeenCalled();
+  });
+
+  it("F130-10: mientras se vuelve a leer al confirmar, no hay otra confirmación, ni volver, ni cerrar; luego se envía una sola vez", async () => {
+    const { user, shared, expensePlan } = setup(null);
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole("button", { name: copy.move.review }));
+    const confirm = await within(dialog).findByRole("button", { name: copy.move.confirm });
+    let release!: () => void;
+    vi.mocked(expensePlan.load).mockImplementation(() => new Promise((done) => { release = () => done({ ok: true, current: null, plans: [] }); }));
+    await user.click(confirm);
+    await user.click(confirm);
+    const back = within(dialog).getByRole("button", { name: copy.move.back });
+    expect(back.matches(":disabled") || back.getAttribute("aria-disabled") === "true").toBe(true);
+    await user.keyboard("{Escape}");
+    // Escape no vuelve atrás ni cierra: el diálogo sigue en la vista previa, con la confirmación en curso.
+    expect(confirm.isConnected).toBe(true);
+    expect(screen.getByRole("dialog", { name: copy.move.action }).contains(confirm)).toBe(true);
+    expect(within(dialog).queryByRole("button", { name: copy.move.review })).toBeNull();
+    expect(expensePlan.load).toHaveBeenCalledTimes(2); // la inicial y una sola relectura
+    expect(shared.reclassify).not.toHaveBeenCalled();
+    release();
+    await vi.waitFor(() => expect(shared.reclassify).toHaveBeenCalledTimes(1));
+  });
+
   it("F130-3: si la lectura del plan falla, no se puede confirmar; «Reintentar» la repite", async () => {
     const { user, shared, expensePlan } = setup(plan({}));
     vi.mocked(expensePlan.load).mockResolvedValueOnce({ ok: false });

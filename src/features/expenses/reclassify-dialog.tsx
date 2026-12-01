@@ -9,7 +9,7 @@
 //   A4  lo hace el proveedor con `onDone`: pasa a Nosotros, resalta la fila «movido desde Yo» y avisa con «Deshacer».
 //   A5  rechazo confirmado: dice que no se movió y que sigue en Yo. Resultado desconocido: nunca lo afirma, conserva la clave
 //       y bloquea la intención; «Reintentar» idéntico y «Comprobar estado» (`write_status`); cerrar pregunta antes.
-import { useCallback, useId, useState, useSyncExternalStore , useEffect } from "react";
+import { useCallback, useId, useState, useSyncExternalStore , useEffect , useRef } from "react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { DialogTitle, Modal } from "@/components/ui/modal";
@@ -138,10 +138,22 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
   }, [actions, transaction.id]);
   const toPreview = () => { setStep("preview"); void loadPreview(); };
 
+  // F130-10: «confirmación en curso» mientras se vuelve a leer la asociación: no hay una segunda confirmación, ni volver,
+  // ni cerrar; y una continuación de una confirmación abandonada (el diálogo se desmontó) no envía nada (token).
+  const [confirmingRead, setConfirmingRead] = useState(false);
+  const confirmToken = useRef(0);
+  useEffect(() => () => { confirmToken.current += 1; }, []);
   const confirm = async () => {
-    if (!payload || !planReady || blocked) return;
-    // F130-3: la asociación se vuelve a leer justo antes de enviar; si cambió (u falla la lectura), no se envía.
+    if (!payload || !planReady || blocked || confirmingRead || write.pending || write.locked) return;
+    const token = ++confirmToken.current;
+    setConfirmingRead(true);
+    // F130-3: la asociación se vuelve a leer justo antes de enviar; si cambió (o falla la lectura), no se envía.
+    // F130-11: esta segunda lectura reduce la ventana, pero NO es una garantía atómica: cambiar la etiqueta de un gasto no
+    // sube su versión (Q15), así que entre esta GET y la escritura la asociación puede cambiar. Lo que el servidor haga con
+    // el plan se dice con su respuesta (outing, outing_dropped). Limitación documentada; pendiente de decisión de los fundadores.
     const latest = await readPlan();
+    if (token !== confirmToken.current) return;
+    setConfirmingRead(false);
     if (latest.state !== "ready") { setPlanRead(latest); return; }
     if (!sameAssociation(latest.plan, plan)) { setPlanRead(latest); setPlanChanged(true); return; }
     setPlanChanged(false);
@@ -152,7 +164,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
 
   const requestClose = (next: boolean) => {
     if (next) return;
-    if (write.state.phase === "pending") return;
+    if (write.state.phase === "pending" || confirmingRead) return;
     if (write.locked) { setConfirmingClose(true); return; }
     if (step === "preview" && !rejectedShown) { setStep("choose"); return; }
     onClose();
@@ -258,8 +270,8 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
           <Button size="lg" variant="secondary" className="w-full" onClick={onClose}>{copy.annotate.close}</Button>
         ) : write.state.phase === "unknown" ? null : (
           <>
-            <Button size="lg" icon="users-three" className="w-full" disabled={!preview || !planReady} loading={write.pending} loadingLabel={copy.move.moving} onClick={() => void confirm()}>{copy.move.confirm}</Button>
-            {locked ? null : <Button size="lg" variant="ghost" className="w-full" onClick={() => setStep("choose")}>{copy.move.back}</Button>}
+            <Button size="lg" icon="users-three" className="w-full" disabled={!preview || !planReady || confirmingRead} loading={write.pending || confirmingRead} loadingLabel={copy.move.moving} onClick={() => void confirm()}>{copy.move.confirm}</Button>
+            {locked ? null : <Button size="lg" variant="ghost" className="w-full" disabled={confirmingRead} onClick={() => setStep("choose")}>{copy.move.back}</Button>}
           </>
         )}
       </div>
