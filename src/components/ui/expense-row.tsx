@@ -70,7 +70,7 @@ export function ExpenseRow({ transaction, href, dateLabel, isNew = false, pendin
           <span className="max-w-full">{copy.row.onlyYou}{"\u00a0"}</span>
           <span className="min-w-0 truncate">· {dateLabel}{pendingLabel ? " ·" : ""}</span>
           {plan ? (
-            <span data-plan-tag="" className="ml-1 inline-flex min-w-0 items-center gap-1">
+            <span data-plan-tag="" className="ml-1 inline-flex max-w-[55%] shrink-0 items-center gap-1">
               <span aria-hidden="true">·</span><AppIcon name="bookmark-simple" size={12} className="shrink-0" /><span className="truncate">{plan}</span>
             </span>
           ) : null}

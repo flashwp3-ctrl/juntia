@@ -20,7 +20,7 @@ export function usePlanName(transactionId: string): string | null {
 /** «· [bookmark] Cartagena» para la línea secundaria; recortable, nunca baja de línea. */
 export function PlanTag({ name }: { name: string }) {
   return (
-    <span data-plan-tag="" className="inline-flex min-w-0 items-center gap-1">
+    <span data-plan-tag="" className="inline-flex max-w-[55%] shrink-0 items-center gap-1">
       <span aria-hidden="true">·</span>
       <AppIcon name="bookmark-simple" size={12} className="shrink-0" />
       <span className="truncate">{name}</span>

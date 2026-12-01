@@ -822,10 +822,11 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
                   <span className="truncate">{withGoal ? (goal?.name ?? copy.goalExpense.paidWith.goal) : copy.goalExpense.paidWith.month}</span>
                 </button>
               ) : null}
+              {/* 006 PR B (06·5b): la fila «Plan» en la misma fila de chips; baja entera si no cabe. */}
+              {offerPlan && (planPicker.options.length > 0 || outing) ? (
+                <PlanRow selected={outing} suggestion={planPicker.suggestion} onOpen={() => setView("plan")} onSuggest={setOuting} onClear={() => setOuting(null)} />
+              ) : null}
             </div>
-            {offerPlan && (planPicker.options.length > 0 || outing) ? (
-              <PlanRow selected={outing} suggestion={planPicker.suggestion} onOpen={() => setView("plan")} onSuggest={setOuting} onClear={() => setOuting(null)} />
-            ) : null}
             {offerPlan && dropped ? <PlanDropped plan={dropped.plan} onUndo={undoDrop} /> : null}
             {editing && type === "expense" && editPlan.ready && (editPlan.options.length > 0 || editPlan.current) ? (
               <div className="flex flex-col gap-2" data-edit-plan="">

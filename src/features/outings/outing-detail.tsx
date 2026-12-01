@@ -31,6 +31,8 @@ const striped: CSSProperties = { backgroundImage: "repeating-linear-gradient(135
 const pct = (part: bigint, whole: bigint) => (whole === 0n ? 0 : Number((part * 10000n) / whole) / 100);
 const CATEGORY_LIMIT = 6;
 const FIRST_ROWS = 5;
+/** Desde lg se ven 8 (06·3f); las filas 6 a 8 se ocultan por debajo de lg mientras la lista no se abre. */
+const FIRST_ROWS_LG = 8;
 const PAGE = 20;
 
 function people(data: OutingDetailPage, couple: readonly CoupleMemberView[] | null): Person[] {
@@ -215,7 +217,7 @@ function Figure({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ExpenseRow({ expense, people }: { expense: DetailExpense; people: Person[] }) {
+function ExpenseRow({ expense, people, className = "" }: { expense: DetailExpense; people: Person[]; className?: string }) {
   const payer = people.find((p) => p.userId === expense.payerUserId);
   const goal = expense.goal;
   const paidPart = goal ? expense.amountMinor - goal.usedMinor : 0n;
@@ -224,7 +226,7 @@ function ExpenseRow({ expense, people }: { expense: DetailExpense; people: Perso
     : payer ? <><Avatar person={payer.order} initial={payer.name.charAt(0).toLocaleUpperCase("es-CO")} size={16} />{copy.outings.detail.paidBy(payer.name)}<span aria-hidden="true">·</span>{shortDate(expense.date)}</>
       : shortDate(expense.date);
   return (
-    <li className="flex min-h-[60px] items-center gap-3 py-2">
+    <li className={`flex min-h-[60px] items-center gap-3 py-2 ${className}`}>
       <CategoryIcon kind="category" category={expense.categoryId as Category} size="sm" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[length:var(--body-m-size)] font-semibold text-ink">{expense.description ?? copy.categories[expense.categoryId as Category]}</span>
@@ -240,8 +242,10 @@ function ExpenseRow({ expense, people }: { expense: DetailExpense; people: Perso
 
 function Expenses({ data, people, onAdd }: { data: OutingDetailPage; people: Person[]; onAdd: (() => void) | null }) {
   const list = data.expenses.filter((e) => !e.ownPrivate);
-  const [visible, setVisible] = useState(FIRST_ROWS);
+  const [opened, setOpened] = useState(0);
+  const visible = opened === 0 ? FIRST_ROWS_LG : opened;
   const left = list.length - visible;
+  const leftSmall = list.length - FIRST_ROWS;
   return (
     <section aria-labelledby="plan-expenses" className={card}>
       <div className="flex items-center justify-between gap-2">
@@ -254,11 +258,13 @@ function Expenses({ data, people, onAdd }: { data: OutingDetailPage; people: Per
           <p className="mx-auto max-w-[34ch] text-[length:var(--label-m-size)] text-ink-secondary">{copy.outings.detail.emptyBody}</p>
         </div>
       ) : (
-        <ul className="mt-1 flex flex-col divide-y divide-border-subtle">{list.slice(0, visible).map((e) => <ExpenseRow key={e.id} expense={e} people={people} />)}</ul>
+        <ul className="mt-1 flex flex-col divide-y divide-border-subtle">{list.slice(0, visible).map((e, index) => (
+          <ExpenseRow key={e.id} expense={e} people={people} className={opened === 0 && index >= FIRST_ROWS ? "max-lg:hidden" : ""} />
+        ))}</ul>
       )}
-      {left > 0 ? (
-        <Button variant="ghost" className="mt-1" onClick={() => setVisible(visible === FIRST_ROWS ? Math.min(list.length, PAGE) : visible + PAGE)}>
-          {visible === FIRST_ROWS && list.length <= PAGE ? copy.outings.detail.seeAll(list.length) : copy.outings.detail.more(Math.min(PAGE, left), left)}
+      {(opened === 0 ? leftSmall : left) > 0 ? (
+        <Button variant="ghost" className={`mt-1 ${opened === 0 && left <= 0 ? "lg:hidden" : ""}`} onClick={() => setOpened(opened === 0 ? Math.min(list.length, PAGE) : visible + PAGE)}>
+          {opened === 0 && list.length <= PAGE ? copy.outings.detail.seeAll(list.length) : copy.outings.detail.more(Math.min(PAGE, opened === 0 ? leftSmall : left), opened === 0 ? leftSmall : left)}
         </Button>
       ) : null}
     </section>

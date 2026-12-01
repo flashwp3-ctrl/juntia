@@ -40,8 +40,8 @@ type RowProps = { selected: PickerPlan | null; suggestion: PickerPlan | null; on
 
 export function PlanRow({ selected, suggestion, onOpen, onSuggest, onClear, locked = false }: RowProps) {
   return (
-    <div className="flex min-w-0 items-center gap-2" data-outing-row="">
-      <button type="button" onClick={onOpen} disabled={locked} aria-label={copy.outings.picker.rowLabel(selected?.name ?? null)} className={`${chip} min-w-0 flex-1 justify-start hover:bg-raised disabled:cursor-not-allowed`}>
+    <div className="flex min-w-0 max-w-full items-center gap-2" data-outing-row="">
+      <button type="button" onClick={onOpen} disabled={locked} aria-label={copy.outings.picker.rowLabel(selected?.name ?? null)} className={`${chip} min-w-0 max-w-full justify-start hover:bg-raised disabled:cursor-not-allowed`}>
         <AppIcon name="bookmark-simple" size={17} className="shrink-0 text-ink-secondary" />
         <span className="shrink-0 text-ink-secondary">{copy.outings.picker.label}</span>
         <span aria-hidden="true" className="text-ink-secondary">·</span>
