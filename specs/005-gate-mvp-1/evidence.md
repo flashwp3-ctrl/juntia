@@ -10,6 +10,10 @@
 > **Qué es evidencia** (regla 7): lo automatizado, el CI sobre el commit que se fusiona o el candidato, con su número de
 > run; lo de laboratorio y lo humano, una salida reproducible aquí. Lo que corre contra `juntia-dev` es iteración, no
 > evidencia. Nada se marca «verificado» sin salida.
+>
+> **Excepción expresa (maestro, decisión 31, segunda precisión del 1 dic 2026; F131-4):** la sesión concentrada de FR-013
+> (T098) se hace en `juntia-dev` y **sí es evidencia** de la aceptación técnica, con su protocolo (build de producción del
+> candidato, migraciones comprobadas, registros del servidor de la app por bloques). La excepción vale solo para T098.
 
 La crea el PR A (T012); la cierra el PR C (T103). Cada sección dice qué tarea la llena.
 
@@ -122,7 +126,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | 002-T093 · CLS = 0 en Firefox y WebKit | necesita ejecución | Gestor (agente escribe los arneses) · T029–T034 (paso 1), T045 y T049 (punto de control), T073 (paso 4) | Aplazada (19.4): 002 evidence §T093; método de Q7 (a) |
 | 002-T094 · CLS en iPhone con el inspector de Safari | necesita ejecución | Fundador con el Mac y gestor · T075 (paso 4, pedir el Mac), T087 y T088 (paso 6) | Excepción 19.2 vigente (002 evidence §T094), pero Q6 (a) la devuelve a antes de MVP-1; no sirve como cierre |
 | 002-T095 · respaldo de Onest en Android | EXCEPCIÓN APROBADA | Los dos · T102 (paso 7) | 002 evidence §T095; maestro 19.2 |
-| 002-T097 · primera copia real y restauración | necesita ejecución | Gestor (solo lectura) y fundador con gpg · T009 (paso 0b), T079 (paso 5), T097 (paso 7) | 002 evidence §T097: «Pendiente · Humana» (19.3). Ninguna salida de copia en el repositorio |
+| 002-T097 · primera copia real y restauración | **TRASLADADA (decisión 31) — antes del uso real** (F131-6); antes, «necesita ejecución». La parte aplicable de FR-004 (T009) sigue en A | Gestor (solo lectura) y fundador con gpg · T009 (paso 0b), T079 (paso 5), T097 (paso 7) | 002 evidence §T097: «Pendiente · Humana» (19.3). Ninguna salida de copia en el repositorio |
 | 002-T036 · correo de verificación de la segunda fundadora | necesita ejecución | Segunda fundadora, con el gestor · **sin tarea en 005** (T090 solo cubre recuperación) → T011 | 002 evidence §T036: parcial; la cuenta del primer fundador hecha en dev y prod; falta la segunda fundadora en `juntia-dev` y en `juntia-prod` |
 | 002-T101 · descripción y revisión del PR D | necesita ejecución | Los dos · T082 (paso 6, S2 Anotar) | La revisión de código existe (PR #45 fusionado; 002 evidence «Revisión del PR #45»), pero falta la aprobación de las pantallas del PR D (002 evidence §T102, fila SC-001) |
 | 002-T103 · SC-012, salida interna de P0-1 | necesita ejecución | Los dos · **sin tarea en 005** (T095 la roza: no pide editar ni eliminar) → T011 | 002 evidence §T103: «Pendiente · Humana» |
@@ -174,7 +178,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T089 | Contraste en iPhone (001-T073) | necesita ejecución | Fundadores · T008, T084 | Aplazada (19.1) |
 | T091 | VoiceOver con Anotar real (001-T075) | necesita ejecución | Un fundador · T008, T084 | Aplazada (19.1) |
 | T093 | CLS = 0 en Firefox y WebKit | necesita ejecución | Gestor · T029–T034 (paso 1), T045 y T049, T073 (paso 4) | Aplazada (19.4) |
-| T097 | Primera copia real y su restauración | necesita ejecución | Gestor y fundador con gpg · T009 (paso 0b), T079 (paso 5), T097 (paso 7) | 002 evidence §T097: pendiente |
+| T097 | Primera copia real y su restauración | **TRASLADADA (decisión 31) — antes del uso real** (F131-6); antes, «necesita ejecución». La parte aplicable de FR-004 (T009) sigue en A | Gestor y fundador con gpg · T009 (paso 0b), T079 (paso 5), T097 (paso 7) | 002 evidence §T097: pendiente |
 | T101 | Descripción y revisión humana del PR D | necesita ejecución | Los dos · T082 (paso 6) | PR #45 fusionado con revisión F45-1/F45-2; falta la aprobación de las pantallas (SC-001) |
 | T102 | Tabla SC-001 a SC-011 de aceptación de la 002 | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (002 evidence §T102), pero SC-001, SC-003, SC-005, SC-010 y SC-012 siguen pendientes. Se cierran con T082, T093, T073 y T088, T097, y con 002-T103 |
 | T103 | SC-012: salida interna de P0-1 con movimientos reales | necesita ejecución | Los dos · sin tarea → T011 | 002 evidence §T103: pendiente |
@@ -673,6 +677,15 @@ sistema, fecha y commit desplegado.
 > de V3 en el iPhone (T081). T007, T083, T085, T086 y T093 se llenan en el periodo de la validación por uso real
 > (nivel B); T008, T084, T087 y T088, en el gate de apertura al público (nivel C). T004 (F02) también es del
 > nivel B (precisión de los fundadores del 29–30 nov 2026).
+
+## Antes del uso con datos reales (decisión 31, precisión del 1 dic 2026)
+
+**Pendiente.** Llenan T079 (la copia) y T097 (V14, la restauración real) antes del primer dato real en producción. Hoy
+son precondición de T094. Registran el **SHA y el esquema vigentes** en ese momento (F131-8), el manifiesto y el log de la
+restauración, sin datos. No es parte de la checklist de declaración (F131-9).
+
+| Salida | SHA y esquema vigentes | Fecha | Resultado |
+| --- | --- | --- | --- |
 
 ## Periodo de uso (D4)
 

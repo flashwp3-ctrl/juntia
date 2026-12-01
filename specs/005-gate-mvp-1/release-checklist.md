@@ -59,10 +59,12 @@ cierre».
       propio y con uno no autorizado, sin el título interno en HTML ni RSC (FR-014)
 - [ ] Variables de producción: ninguna clave secreta con prefijo `NEXT_PUBLIC_` (solo
       nombres revisados) (FR-015)
-- [ ] Migraciones de producción = repositorio: la comprobación de `backup.sh` contra la
-      última `db-prod-*` pasa (FR-015). **Precisión del 1 dic 2026 (decisión 31):** la
-      copia sale del nivel A; cómo se acredita esta comprobación sin ella está pendiente de
-      precisión. Método usado: `____`
+- [ ] Migraciones de producción = repositorio (FR-015; T078a): comparación **de solo lectura**
+      de `supabase_migrations.schema_migrations` de producción con las migraciones del
+      candidato y su etiqueta `db-prod-*`; coinciden una a una: sí / no (F131-5; método
+      recomendado, pendiente del «sí» de los fundadores). *Constancia:* antes, «la comprobación
+      de `backup.sh` contra la última `db-prod-*` pasa»; `backup.sh` la conserva para cuando
+      se haga la copia
 
 ## 3. Exportación y acceso (paso 6)
 
@@ -133,35 +135,52 @@ cierre».
 
 - [ ] Tabla de idempotencia sin purga en MVP-1; tamaño medido: `____` filas, `____` MB; su
       revisión, en la lista de MVP-2 (FR-068, Q12)
-- [ ] **Enmienda (decisión 31, segunda precisión del 1 dic 2026):** la sesión se hace en `juntia-dev`, con un build de
-      producción, y se revisan los registros del servidor de la app (salida estándar del
-      build), por bloques, con las mismas búsquedas y resultado. No cubre las líneas propias
-      de Vercel en producción, y no se presenta como tal. Commit construido: `____`.
-      Lo que sigue en esta casilla queda como constancia de lo que se pedía en producción.
-      Registros de ejecución de Vercel de la sesión concentrada en producción: cero
-      coincidencias de importes, comercios, notas o tokens (se registran las búsquedas,
-      no las líneas) (FR-013). **Decisión 30, nota del 27 de noviembre de 2026:** la
-      sesión la ejecuta un agente con dos cuentas de prueba dedicadas, tras el paso 6, y
-      recorre las operaciones de la corrida completa con errores controlados, solo con
-      sesiones normales de usuario de esas dos cuentas (F118-1). Se registra (F118-2):
-      commit candidato: `____`; identificador del despliegue: `____`; inicio y fin de la
-      ventana: `____`; los registros disponibles cubren toda la ventana: sí / no;
-      operaciones y errores controlados ejecutados: `____`; búsquedas y recuentos: `____`;
-      resultado: PASS / FAIL / NO VERIFICADO. Una consulta vacía o una ventana sin
-      acreditar es NO VERIFICADO y esta casilla no se marca. Revisión por bloques
-      mientras se ejecuta la sesión (F118-6 y F118-9; retención de Hobby: 1 hora, según
-      https://vercel.com/docs/logs/runtime#limits y https://vercel.com/docs/plans/hobby; la suscripción real la comprueba la dueña;
-      las 4.000 filas son un antecedente de enero de 2026 que ya no figura en las páginas
-      actuales). Límites efectivos de volumen comprobados antes de la revisión: `____`.
-      Cada bloque se revisa con margen antes de que expire; un bloque que pudo
-      truncarse no está cubierto. Bloques (ventana, recuentos, resultado): `____`. Los bloques cubren la
-      ventana completa sin huecos: sí / no. La sesión es PASS solo si todos los bloques
-      son PASS y la cubren entera. Cronología (F118-5): orden
-      efectivo de la sesión y de T099: `____`; la medición de idempotencia incluye sus
-      operaciones: sí / no. (T097 ya no va antes de declarar; decisión 31, precisión del 1 dic 2026.)
-      No vale la corrida de `juntia-dev`. La revisión se repite durante la
-      validación por uso real (30.6), fuera de esta checklist. *Constancia:* hasta el
-      27 de noviembre pedía una semana de uso en producción con actividad representativa
+- [ ] **Sesión concentrada de FR-013 en `juntia-dev` (T098; decisión 31, segunda precisión del 1 dic 2026).**
+      Campos efectivos (F131-10):
+      - commit construido: `____`;
+      - migraciones de `juntia-dev` = las del candidato del MVP-1, sin las de Planes: sí / no
+        (F131-7);
+      - captura de stdout y stderr del `next start` en ejecución (F131-13);
+      - bloques (inicio, fin, recuentos, resultado): `____`;
+      - los bloques cubren la sesión entera, sin huecos: sí / no;
+      - operaciones y errores provocados ejecutados: `____`;
+      - búsquedas (importes, comercios, notas, correos y tokens) y sus recuentos: `____`;
+      - resultado: PASS / FAIL / NO VERIFICADO. Una captura vacía o un hueco dan NO VERIFICADO
+        y esta casilla no se marca.
+
+      No cubre las líneas propias de Vercel en producción; la revisión repetida de los 7 días
+      sigue en producción (30.6), fuera de esta checklist.
+- *Histórico de esta casilla, no rige desde el 1 dic 2026:*
+
+  > **Enmienda (decisión 31, segunda precisión del 1 dic 2026):** la sesión se hace en `juntia-dev`, con un build de
+  > producción, y se revisan los registros del servidor de la app (salida estándar del
+  > build), por bloques, con las mismas búsquedas y resultado. No cubre las líneas propias
+  > de Vercel en producción, y no se presenta como tal. Commit construido: `____`.
+  > Lo que sigue en esta casilla queda como constancia de lo que se pedía en producción.
+  > Registros de ejecución de Vercel de la sesión concentrada en producción: cero
+  > coincidencias de importes, comercios, notas o tokens (se registran las búsquedas,
+  > no las líneas) (FR-013). **Decisión 30, nota del 27 de noviembre de 2026:** la
+  > sesión la ejecuta un agente con dos cuentas de prueba dedicadas, tras el paso 6, y
+  > recorre las operaciones de la corrida completa con errores controlados, solo con
+  > sesiones normales de usuario de esas dos cuentas (F118-1). Se registra (F118-2):
+  > commit candidato: `____`; identificador del despliegue: `____`; inicio y fin de la
+  > ventana: `____`; los registros disponibles cubren toda la ventana: sí / no;
+  > operaciones y errores controlados ejecutados: `____`; búsquedas y recuentos: `____`;
+  > resultado: PASS / FAIL / NO VERIFICADO. Una consulta vacía o una ventana sin
+  > acreditar es NO VERIFICADO y esta casilla no se marca. Revisión por bloques
+  > mientras se ejecuta la sesión (F118-6 y F118-9; retención de Hobby: 1 hora, según
+  > https://vercel.com/docs/logs/runtime#limits y https://vercel.com/docs/plans/hobby; la suscripción real la comprueba la dueña;
+  > las 4.000 filas son un antecedente de enero de 2026 que ya no figura en las páginas
+  > actuales). Límites efectivos de volumen comprobados antes de la revisión: `____`.
+  > Cada bloque se revisa con margen antes de que expire; un bloque que pudo
+  > truncarse no está cubierto. Bloques (ventana, recuentos, resultado): `____`. Los bloques cubren la
+  > ventana completa sin huecos: sí / no. La sesión es PASS solo si todos los bloques
+  > son PASS y la cubren entera. Cronología (F118-5): orden
+  > efectivo de la sesión y de T099: `____`; la medición de idempotencia incluye sus
+  > operaciones: sí / no. (T097 ya no va antes de declarar; decisión 31, precisión del 1 dic 2026.)
+  > No vale la corrida de `juntia-dev`. La revisión se repite durante la
+  > validación por uso real (30.6), fuera de esta checklist. *Constancia:* hasta el
+  > 27 de noviembre pedía una semana de uso en producción con actividad representativa
 
 ## Trasladadas (decisión 31)
 
@@ -170,7 +189,7 @@ destino, su condición y su responsable (maestro, decisión 31.5).
 
 | Verificación | Nivel | Condición | Responsable |
 | --- | --- | --- | --- |
-| T079 copia y V14 restauración real (FR-061, SC-009; T097). La copia posterior al borrado (T099a) quedó sin objeto | Antes del uso con datos reales | Antes del primer dato real en producción; hoy, precondición de T094 | El fundador con gpg y el gestor (decisión 31, precisión del 1 dic 2026) |
+| T079 copia y V14 restauración real (FR-061, SC-009; T097), con el SHA y el esquema vigentes al empezar el uso real (F131-8). La copia posterior al borrado (T099a) quedó sin objeto | Antes del uso con datos reales | Antes del primer dato real en producción; hoy, precondición de T094 | El fundador con gpg y el gestor (decisión 31, precisión del 1 dic 2026) |
 | V1 F02 (FR-032); V4 teclado y safe areas (FR-044); V6 back-swipe y V7 US-12 (FR-070, FR-055); V8 tema (FR-072) | B | En el periodo de la 30.6 | Los fundadores; el gestor registra |
 | V2 S1–S5 y `[P]` (FR-030, FR-033, FR-034; SC-010); V5 VoiceOver y contraste (FR-070); V9 CLS en iPhone con el Mac (FR-071); Android real | C | Si los fundadores deciden abrir Juntia | Los fundadores; el gestor prepara y registra |
 

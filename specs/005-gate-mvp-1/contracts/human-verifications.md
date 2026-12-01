@@ -283,7 +283,9 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 > **Precisión del 1 de diciembre de 2026 (maestro, decisión 31).** V14 sale del nivel A.
 > Se hace antes de que los fundadores metan datos reales en producción, hoy como
-> precondición de T094. Quién y cómo no cambian. No se marca como superada. *Constancia:* el encabezado
+> precondición de T094. Quién y cómo no cambian. Registra el **SHA y el esquema vigentes** cuando vaya
+> a empezar el uso real, que no tienen por qué ser los de `2a99a3e` (F131-8). Su salida va
+> a `evidence.md`, «Antes del uso con datos reales» (F131-9). No se marca como superada. *Constancia:* el encabezado
 > decía «tras el paso 6, antes de declarar (decisión 30.5)».
 
 > **Enmienda del 25 de noviembre de 2026 (decisión 30.5).** V14 es de la aceptación

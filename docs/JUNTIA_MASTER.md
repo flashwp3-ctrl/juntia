@@ -1742,8 +1742,8 @@ Queda así:
    - (a) hacer T079 igualmente antes de declarar, solo para esa comprobación;
    - (b) una comparación de solo lectura de las migraciones aplicadas con las del repositorio, con el procedimiento de migraciones.
 
-   Recomendación del redactor: (b). Mientras no se decida, FR-015 sigue exigida en el nivel A, sin método fijado, y no vuelve a exigir V14.
-2. **Las copias semanales** de FR-062, mientras producción no tiene datos reales. La regla escrita se queda en la checklist del nivel A. Falta precisar si su ejecución empieza con el uso con datos reales. Recomendación del redactor: sí.
+   Recomendación del redactor: (b). **Método recomendado por la revisión del PR #131 (F131-5), pendiente del «sí» de los fundadores:** una comparación de solo lectura de `supabase_migrations.schema_migrations` de producción con las migraciones del candidato y su etiqueta `db-prod-*` (005-T078a). `backup.sh` conserva su comprobación para cuando se haga una copia. Mientras no se decida, FR-015 sigue exigida en el nivel A, sin método fijado, y no vuelve a exigir V14.
+2. **Las copias semanales** de FR-062, mientras producción no tiene datos reales. La regla escrita se queda en la checklist del nivel A. Falta precisar si su ejecución empieza con el uso con datos reales. **Recomendado por la revisión del PR #131, pendiente del «sí» de los fundadores:** que las semanales empiecen con el uso con datos reales, y que la **copia previa a cada migración de producción siga siendo obligatoria** (FR-065), también la de las migraciones de Planes del #128.
 
 **Segunda precisión de los fundadores del 1 de diciembre de 2026: la sesión concentrada de FR-013, en `juntia-dev`.** El gestor les explicó que no puede crear cuentas ni iniciar sesión en producción, y les ofreció dos caminos: que la hicieran ellos con un guion, o hacerla en un entorno de prueba. La respuesta literal:
 
@@ -1753,7 +1753,7 @@ Queda así. Enmienda las notas del 27 de noviembre de 2026 y de la revisión del
 
 - **Dónde.** La sesión concentrada de FR-013 se hace en `juntia-dev`, con un **build de producción** de la app (`next build` y `next start`) contra `juntia-dev`.
 - **Quién y con qué cuentas.** Un agente, con dos cuentas de prueba que crea él mismo, como la corrida delegada del PR #104. Usa `juntia-dev` con sus guardias y con un solo agente a la vez (decisión 18).
-- **Qué se revisa.** Los **registros del servidor de la app**, la salida estándar del build de producción, por bloques mientras se ejecuta la sesión, con las mismas búsquedas: importes, comercios, notas y tokens.
+- **Qué se revisa.** Los **registros del servidor de la app**: stdout y stderr del proceso `next start` en ejecución, no la salida de `next build` (revisión del PR #131, F131-13), por bloques mientras se ejecuta la sesión, con las mismas búsquedas: importes, comercios, notas y tokens.
 - **Qué se registra.** El commit construido, la ventana de cada bloque y que cubren la sesión entera, las operaciones y los errores controlados, las búsquedas con sus recuentos y el resultado: **PASS, FAIL o NO VERIFICADO**. Nunca líneas sensibles.
 - **Precisión honesta.** Esta revisión **no cubre las líneas propias de la plataforma Vercel en producción**. Verifica qué escribe la app en sus registros, que es el objeto de FR-013. **No se presenta como una revisión de los registros de Vercel de producción.**
 - **Consecuencia.** Las cuentas de prueba ya no están en producción. Por eso **005-T099a**, su borrado con FR-067 y los custodios, **queda sin objeto**, y también la comprobación previa de los custodios. Se dejan como constancia. Esa comprobación ya se había hecho en solo lectura: el procedimiento no admitía custodios ni podía ejecutarse en producción. Ya no hace falta.
