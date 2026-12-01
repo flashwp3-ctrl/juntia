@@ -228,6 +228,10 @@ select pg_temp.private('h9','3000000','restaurants');
 select lives_ok(format('select public.tag_expenses(gen_random_uuid()::text,%L::uuid,array[%L::uuid,%L::uuid])',pg_temp.id('xc'),pg_temp.id('h8'),pg_temp.id('h9')),
   'H8 y H9 en el plan compartido');
 select lives_ok(format('select public.close_outing(gen_random_uuid()::text,%L::uuid,1)',pg_temp.id('xc')),'el plan compartido se cierra');
+-- 006 PR B · «Cerrado el {fecha}» se lee de updated_at: el relevo (Mover a Pareja y Deshacer) no puede tocarlo.
+reset role;
+select set_config('t.xc_closed',(select updated_at::text||'|'||version::text from juntia_data.outings where id=pg_temp.id('xc')),true);
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
 -- Mover a Pareja en un savepoint liberado: el sucesor entra en el plan cerrado por el relevo.
 savepoint m8;
 select set_config('t.m8',public.reclassify_to_shared('d0000000-0000-4000-8000-000000000008',pg_temp.id('h8'),1,'equal',null,
@@ -267,6 +271,8 @@ reset role;
 select is((select count(*)::int from juntia_data.transactions where restored_from_transaction_id=(current_setting('t.m8')::jsonb->'shared'->>'id')::uuid),1,
   'un solo restaurado: el Deshacer abortado no dejó nada');
 select is(pg_temp.plan_of((current_setting('t.u8')::jsonb->>'restored_private_id')::uuid),pg_temp.id('xc'),'R está en el plan cerrado');
+select is((select updated_at::text||'|'||version::text from juntia_data.outings where id=pg_temp.id('xc')),current_setting('t.xc_closed'),
+  'cerrado → Mover a Pareja y Deshacer por el relevo: el updated_at y la versión del plan no cambian («Cerrado el {fecha}»)');
 select is((select count(*)::int from juntia_data.audit_events where entity_type='outing_tag' and action='tag'
   and entity_id=(current_setting('t.u8')::jsonb->>'restored_private_id')::uuid and visible_to_user_id='11111111-1111-4111-8111-111111111111'),1,
   'el evento de R, clasificado para Sara');
