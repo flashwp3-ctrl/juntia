@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
-const db = vi.hoisted(() => ({ outingDetail: vi.fn(), outingExpenses: vi.fn(), expenseGoalFundingFor: vi.fn(async (_client: unknown, _ids: string[]) => [] as unknown[]) }));
+const db = vi.hoisted(() => ({ outingDetail: vi.fn(), outingExpenses: vi.fn(), expenseGoalFundingFor: vi.fn(async (...args: [unknown, string[]]) => (args.length ? [] : []) as unknown[]) }));
 vi.mock("@/lib/db/outings", async (original) => ({ ...(await original<object>()), outingDetail: db.outingDetail, outingExpenses: db.outingExpenses }));
 vi.mock("@/lib/db/goal-usage", () => ({ expenseGoalFundingFor: db.expenseGoalFundingFor }));
 const { loadOutingDetailPage } = await import("./load");

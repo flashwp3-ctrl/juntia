@@ -96,6 +96,15 @@ describe("La fila «Plan» en Anotar (06·5)", { timeout: 15000 }, () => {
     expect(vi.mocked(sharedActions.create).mock.calls[0]![0]).toMatchObject({ outingId: CARTAGENA.id });
   });
 
+  it("elegir el plan después de llenar el gasto también lo lleva (la hoja no guarda con un plan viejo)", async () => {
+    const { user, sharedActions } = setup();
+    await open(user);
+    await fill(user);
+    await user.click(await screen.findByRole("button", { name: copy.outings.picker.suggestion("Cartagena") }));
+    await save(user);
+    expect(vi.mocked(sharedActions.create).mock.calls[0]![0]).toMatchObject({ outingId: CARTAGENA.id });
+  });
+
   it("06·5c: en Nosotros la lista solo tiene los de la pareja, con «Crear plan» y la nota", async () => {
     const { user } = setup();
     await open(user);

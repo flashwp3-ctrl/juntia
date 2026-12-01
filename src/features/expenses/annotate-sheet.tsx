@@ -524,7 +524,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
       if (isAmbiguousError(result.error)) setLocked(true);
       setStatus({ kind: "error", error: result.error });
     }
-  }, [actions, contributors, draft, editWrite, editing, funds, goal, goalWrite, idempotencyKey, isDirty, members, mode, onSaved, onTrack, shared, sharedWrite, split, splitDirty, usage, withGoal]);
+  }, [actions, contributors, draft, editWrite, editing, funds, goal, goalWrite, idempotencyKey, isDirty, members, mode, onSaved, outing, onTrack, shared, sharedWrite, split, splitDirty, usage, withGoal]);
 
   const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void save(); };
 
