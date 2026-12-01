@@ -53,3 +53,11 @@ export async function listSharedExpenses(client:SupabaseClient,month?:string,opt
     return q.order("transaction_date",{ascending:false}).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(limit);
   },options);return rows.map(sharedTransaction);
 }
+
+/** 006 PR B (F130-7; FR-034): los gastos compartidos pedidos, de la misma vista y con la misma traducción que Actividad. */
+export async function sharedExpensesByIds(client:SupabaseClient,ids:readonly string[]):Promise<SharedTransaction[]> {
+  if(ids.length===0) return [];
+  await requireClaims(client);
+  const rows=await withRetry<SharedExpenseTransport[]>(()=>client.from("couple_expenses").select("*").in("id",[...ids]));
+  return rows.map(sharedTransaction);
+}

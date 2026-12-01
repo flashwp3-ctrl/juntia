@@ -5,7 +5,7 @@
 // DEC-R17), «En qué se fue», «Quién pagó» sin «debe» y con la meta como su propia línea (06·3h), y los gastos. A 390, una
 // columna con el héroe a sangre; desde lg, el héroe y las acciones a la izquierda y las cifras a la derecha (06·3f).
 import Link from "next/link";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,10 @@ import { budgetState } from "@/domain/budgets";
 import { overlineClass } from "@/features/goals/goal-card";
 import type { CoupleMemberView } from "@/features/home/couple-home-view";
 import { copy } from "@/lib/copy/es";
-import { shortDate } from "@/lib/format";
+import { dayLabel } from "@/lib/format";
+import { ExpenseRow as ActivityExpenseRow } from "@/components/ui/expense-row";
+import { todayInBogota } from "@/domain/transactions";
+import { SharedRow } from "@/features/shared/shared-row";
 import { cop, dateRange } from "./format";
 import type { DetailExpense, OutingDetailPage } from "./load";
 import { OutingFallback } from "./outing-card";
@@ -90,7 +93,7 @@ function OwnPrivate({ data, partner }: { data: OutingDetailPage; partner: string
         <p className="text-[length:var(--money-s-size)] font-semibold text-ink tabular-nums">{cop(data.ownPrivate.amountMinor)}</p>
       </div>
       <p className="-mt-2 text-[length:var(--label-s-size)] text-ink-secondary">{copy.outings.detail.privateNote(partner)}</p>
-      {rows.length > 0 ? <ul className="flex flex-col">{rows.map((e) => <ExpenseRow key={e.id} expense={e} people={[]} />)}</ul> : null}
+      {rows.length > 0 ? <ul className="flex flex-col">{rows.map((e) => <PlanExpenseRow key={e.id} expense={e} people={[]} />)}</ul> : null}
     </section>
   );
 }
@@ -217,25 +220,19 @@ function Figure({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ExpenseRow({ expense, people, className = "" }: { expense: DetailExpense; people: Person[]; className?: string }) {
-  const payer = people.find((p) => p.userId === expense.payerUserId);
-  const goal = expense.goal;
-  const paidPart = goal ? expense.amountMinor - goal.usedMinor : 0n;
-  const secondary: ReactNode = goal
-    ? (paidPart > 0n && payer ? copy.outings.detail.goalRowSplit(payer.name, cop(paidPart), cop(goal.usedMinor)) : copy.outings.detail.goalRowSource(goal.name))
-    : payer ? <><Avatar person={payer.order} initial={payer.name.charAt(0).toLocaleUpperCase("es-CO")} size={16} />{copy.outings.detail.paidBy(payer.name)}<span aria-hidden="true">·</span>{shortDate(expense.date)}</>
-      : shortDate(expense.date);
+/**
+ * F130-7 (FR-034): la fila de un gasto del plan es la de Actividad: SharedRow para un compartido y ExpenseRow para un
+ * privado, con su enlace al detalle del movimiento. La marca «Pagado con una meta» va por su `badge`.
+ */
+function PlanExpenseRow({ expense, people, className = "" }: { expense: DetailExpense; people: Person[]; className?: string }) {
+  const href = `/actividad/${expense.id}?mes=${expense.date.slice(0, 7)}`;
+  const dateLabel = dayLabel(expense.date, todayInBogota());
+  const badge = expense.goal ? { label: copy.outings.payers.goalRow, node: <span data-goal-badge="" className="text-[length:var(--label-s-size)] font-semibold text-saving">{copy.outings.payers.goalRow}</span> } : null;
+  const members = people.map((p) => ({ userId: p.userId, name: p.name, joinOrder: p.order, isMe: p.isMe }));
   return (
-    <li className={`flex min-h-[60px] items-center gap-3 py-2 ${className}`}>
-      <CategoryIcon kind="category" category={expense.categoryId as Category} size="sm" />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[length:var(--body-m-size)] font-semibold text-ink">{expense.description ?? copy.categories[expense.categoryId as Category]}</span>
-        <span className="flex items-center gap-1 truncate text-[length:var(--label-s-size)] text-ink-secondary">{secondary}</span>
-      </span>
-      <span className="flex shrink-0 flex-col items-end">
-        <span className="text-[length:var(--body-m-size)] font-semibold text-ink tabular-nums">{cop(expense.amountMinor)}</span>
-        {goal ? <span className="text-[length:var(--label-s-size)] font-semibold text-saving">{copy.outings.payers.goalRow}</span> : null}
-      </span>
+    <li className={className}>
+      {expense.shared ? <SharedRow row={expense.shared} members={members} href={href} dateLabel={dateLabel} badge={badge} />
+        : <ActivityExpenseRow transaction={expense.transaction} href={href} dateLabel={dateLabel} badge={badge} />}
     </li>
   );
 }
@@ -259,7 +256,7 @@ function Expenses({ data, people, onAdd }: { data: OutingDetailPage; people: Per
         </div>
       ) : (
         <ul className="mt-1 flex flex-col divide-y divide-border-subtle">{list.slice(0, visible).map((e, index) => (
-          <ExpenseRow key={e.id} expense={e} people={people} className={opened === 0 && index >= FIRST_ROWS ? "max-lg:hidden" : ""} />
+          <PlanExpenseRow key={e.id} expense={e} people={people} className={opened === 0 && index >= FIRST_ROWS ? "max-lg:hidden" : ""} />
         ))}</ul>
       )}
       {(opened === 0 ? leftSmall : left) > 0 ? (

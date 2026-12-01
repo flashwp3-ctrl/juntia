@@ -9,6 +9,8 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) 
 const db = vi.hoisted(() => ({ outingDetail: vi.fn(), outingExpenses: vi.fn(), expenseGoalFundingFor: vi.fn(async (...args: [unknown, string[]]) => (args.length ? [] : []) as unknown[]) }));
 vi.mock("@/lib/db/outings", async (original) => ({ ...(await original<object>()), outingDetail: db.outingDetail, outingExpenses: db.outingExpenses }));
 vi.mock("@/lib/db/goal-usage", () => ({ expenseGoalFundingFor: db.expenseGoalFundingFor }));
+const sharedDb = vi.hoisted(() => ({ sharedExpensesByIds: vi.fn(async (...args: [unknown, string[]]) => (args.length ? [] : []) as unknown[]) }));
+vi.mock("@/lib/db/shared-expenses", () => sharedDb);
 const { loadOutingDetailPage } = await import("./load");
 type Page = import("./load").OutingDetailPage;
 const valueOf = (loaded: Awaited<ReturnType<typeof loadOutingDetailPage>>) => (loaded as { ok: true; value: Page }).value;
@@ -49,6 +51,7 @@ describe("loadOutingDetailPage · F44-1", () => {
     expect(wire).not.toMatch(/own_private|"ownPrivate":true/);
     // Ni siquiera se pide el uso de metas del privado.
     expect(db.expenseGoalFundingFor.mock.calls[0]![1]).not.toContain(PRIVATE_ID);
+    expect(sharedDb.sharedExpensesByIds.mock.calls[0]![1]).not.toContain(PRIVATE_ID);
   });
 
   it("en Yo, la dueña recibe su línea aparte y la fila marcada como privada propia", async () => {

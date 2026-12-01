@@ -18,8 +18,18 @@ const TOMAS = "22222222-2222-4222-8222-222222222222";
 const couple = [{ userId: SARA, name: "Sara", joinOrder: 1 as const, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2 as const, isMe: false }];
 const members = [{ userId: SARA, joinOrder: 1 }, { userId: TOMAS, joinOrder: 2 }];
 const half = (amount: bigint) => [{ userId: SARA, amountMinor: amount / 2n }, { userId: TOMAS, amountMinor: amount / 2n }];
-const row = (over: Partial<DetailExpense> & { id: string; amountMinor: bigint }): DetailExpense =>
-  ({ date: "2026-12-08", categoryId: "restaurants", description: null, payerUserId: SARA, ownPrivate: false, goal: null, ...over });
+/** La fila del detalle con lo que necesitan las filas de Actividad (F130-7): un compartido lleva su SharedTransaction. */
+const row = (over: Partial<DetailExpense> & { id: string; amountMinor: bigint }): DetailExpense => {
+  const base = { date: "2026-12-08", categoryId: "restaurants", description: null, payerUserId: SARA as string | null, ownPrivate: false, goal: null, ...over };
+  const amount = { amountMinor: base.amountMinor, currency: "COP" as const };
+  const transaction = { id: base.id, type: "expense" as const, amount, categoryId: base.categoryId as "restaurants", transactionDate: base.date, description: base.description,
+    status: "active" as const, version: 1, createdAt: "2026-12-08T00:00:00Z", updatedAt: "2026-12-08T00:00:00Z" };
+  const sharedRow = base.payerUserId && !base.ownPrivate ? { id: base.id, transactionDate: base.date, createdAt: transaction.createdAt, updatedAt: transaction.updatedAt,
+    categoryId: "restaurants" as const, description: base.description, amount, payerUserId: base.payerUserId, splitMode: "equal" as const, splitPercents: null, version: 1,
+    createdBy: base.payerUserId, updatedBy: null, movedFromMe: false,
+    allocations: [{ userId: SARA, amount: { amountMinor: base.amountMinor / 2n, currency: "COP" as const } }, { userId: TOMAS, amount: { amountMinor: base.amountMinor / 2n, currency: "COP" as const } }] } : null;
+  return { shared: sharedRow as DetailExpense["shared"], transaction, ...base };
+};
 
 function shared(input: { budgetMinor: bigint | null; expenses: { payer: string; amount: bigint; goal?: bigint }[]; own?: bigint }): OutingDetailPage {
   const figures = computePlanFigures({
@@ -85,7 +95,8 @@ describe("Quién pagó con una meta (06·3h)", () => {
     expect(within(line).getByText(copy.outings.detail.goalUnassigned)).toBeTruthy();
     expect(within(line).getByText("$420.000")).toBeTruthy();
     expect(screen.getByText(copy.outings.detail.differenceText("Tomás", "$70.000", "Sara"))).toBeTruthy();
-    expect(screen.getByText(copy.outings.detail.goalRowSource("Regalos"))).toBeTruthy();
+    // F130-7: la fila es la de Actividad, con la marca «Pagado con una meta».
+    expect(document.querySelectorAll("[data-goal-badge]").length).toBe(1);
     expect(screen.getAllByText(copy.outings.payers.goalRow).length).toBeGreaterThan(0);
   });
 
@@ -94,7 +105,20 @@ describe("Quién pagó con una meta (06·3h)", () => {
     expect(screen.getByText(copy.outings.detail.goalPartOf("$400.000"))).toBeTruthy();
     expect(screen.getAllByText("$125.000")).toHaveLength(2);
     expect(screen.getByText(copy.outings.detail.differenceText("Sara", "$125.000", "Tomás"))).toBeTruthy();
-    expect(screen.getByText(copy.outings.detail.goalRowSplit("Sara", "$250.000", "$150.000"))).toBeTruthy();
+    expect(document.querySelectorAll("[data-goal-badge]").length).toBe(1);
+  });
+});
+
+describe("F130-7 · las filas del plan son las de Actividad (FR-034)", () => {
+  it("un compartido sale con SharedRow (quién pagó y el reparto) y un privado con ExpenseRow («Solo tú»), con enlace al movimiento", () => {
+    render(<OutingDetail context="me" couple={couple} data={shared({ budgetMinor: null, expenses: [{ payer: TOMAS, amount: 14000000n }], own: 15000000n })} />);
+    const sharedLink = screen.getByRole("link", { name: /Gasto 0/ });
+    expect(sharedLink.getAttribute("href")).toBe("/actividad/e0?mes=2026-12");
+    expect(sharedLink.textContent).toContain(copy.shared.row.meta("Tomás", copy.shared.mode.equal));
+    const own = document.querySelector<HTMLElement>("[data-own-private]")!;
+    const privateLink = within(own).getByRole("link");
+    expect(privateLink.getAttribute("href")).toBe("/actividad/p1?mes=2026-12");
+    expect(privateLink.textContent).toContain(copy.row.onlyYou);
   });
 });
 

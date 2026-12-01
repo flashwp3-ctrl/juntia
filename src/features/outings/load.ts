@@ -6,6 +6,9 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { planFigures, privatePlanFigures, type OutingDetailTransport, type PlanFigures, type PrivatePlanFigures } from "@/domain/outings/figures";
 import { expenseGoalFundingFor } from "@/lib/db/goal-usage";
+import { sharedExpensesByIds } from "@/lib/db/shared-expenses";
+import type { SharedTransaction } from "@/lib/db/types";
+import type { CategoryId, Transaction } from "@/domain/transactions";
 import { DbError, mapDbError } from "@/lib/db/errors";
 import { listOutings, outingCandidates, outingDeletePreview, outingDetail, outingExpenses, type OutingCandidateTransport,
   type OutingExpenseTransport, type OutingTransport } from "@/lib/db/outings";
@@ -84,6 +87,9 @@ export async function loadDeletePreview(id: string, volver: string): Promise<Loa
 export type DetailExpense = Readonly<{
   id: string; date: string; categoryId: string; description: string | null; amountMinor: bigint; payerUserId: string | null;
   ownPrivate: boolean; goal: { name: string; usedMinor: bigint } | null;
+  /** F130-7 (FR-034): la fila es la de Actividad: el gasto compartido (SharedRow) o el privado (ExpenseRow). */
+  shared: SharedTransaction | null;
+  transaction: Transaction;
 }>;
 export type OutingDetailPage = OutingDetailView & Readonly<{
   expenses: readonly DetailExpense[];
@@ -110,9 +116,13 @@ export async function loadOutingDetailPage(id: string, context: "me" | "us", vol
     const rows = (await outingExpenses(client, id)).filter((row) => context === "me" || !row.is_own_private);
     const funding = new Map((await expenseGoalFundingFor(client, rows.map((row) => row.id))).filter((f) => f.funded)
       .map((f) => [f.transaction_id, { name: f.goal_name, usedMinor: BigInt(f.used_minor) }]));
+    const shared = new Map((await sharedExpensesByIds(client, rows.filter((row) => row.context === "us").map((row) => row.id))).map((row) => [row.id, row]));
     const expenses = rows.map((row): DetailExpense => ({
       id: row.id, date: row.transaction_date, categoryId: row.category_id, description: row.description, amountMinor: BigInt(row.amount_minor),
       payerUserId: row.payer_user_id, ownPrivate: outing.scope === "couple" && row.is_own_private, goal: funding.get(row.id) ?? null,
+      shared: shared.get(row.id) ?? null,
+      transaction: { id: row.id, type: "expense", amount: { amountMinor: BigInt(row.amount_minor), currency: "COP" }, categoryId: row.category_id as CategoryId,
+        transactionDate: row.transaction_date, description: row.description, status: "active", version: row.version, createdAt: row.created_at, updatedAt: row.updated_at },
     }));
     return { outing, figures, ownPrivate, expenses, goalParts: goalParts(detail.payer_inputs),
       members: detail.members.map((m) => ({ userId: m.user_id, joinOrder: m.join_order })) };

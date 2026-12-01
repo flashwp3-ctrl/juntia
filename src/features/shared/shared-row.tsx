@@ -5,6 +5,7 @@
 // accesible completo; lo visible queda fuera del árbol accesible (WCAG 2.5.3, como ExpenseRow). La liquidación es otra
 // variante: ficha de contorno y «Liquidado · no es un gasto», sin enlace en el PR C (su detalle llega con el PR D).
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Avatar } from "@/components/ui/avatar";
 import { CategoryIcon } from "@/components/ui/category-icon";
@@ -21,12 +22,14 @@ import { PlanTag, planLabel, usePlanName } from "@/features/outings/expense-plan
 
 export type { MemberRef } from "./shared-format";
 
-type SharedRowProps = { row: SharedTransaction; members: readonly MemberRef[]; href: string; dateLabel: string; current?: boolean };
+/** `badge`: la marca de la fila, como en ExpenseRow; sin ella, la de la meta del contexto de Actividad. */
+type SharedRowProps = { row: SharedTransaction; members: readonly MemberRef[]; href: string; dateLabel: string; current?: boolean; badge?: { node: ReactNode; label: string } | null };
 
-export function SharedRow({ row, members, href, dateLabel, current = false }: SharedRowProps) {
+export function SharedRow({ row, members, href, dateLabel, current = false, badge }: SharedRowProps) {
   const highlightId = useHighlightId();
   // 004 PR D (T064; FR-071): CON META o PENDIENTE DE {nombre}, con su texto en el nombre accesible.
-  const funding = useFundingLookup()(row.id);
+  const lookup = useFundingLookup()(row.id);
+  const funding = badge === undefined ? lookup : badge;
   const plan = usePlanName(row.id);
   const payer = members.find((member) => member.userId === row.payerUserId);
   const title = row.description ?? copy.categories[row.categoryId];
