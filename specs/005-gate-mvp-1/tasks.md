@@ -116,7 +116,7 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
   - Evidencia: revisión (el merge del PR).
   - Terminado cuando: el PR está en `main` y `specs/004-presupuestos-y-metas/evidence.md` registra 004-T084 y 004-T085. **Enmienda (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31):** 004-T084 se registra como «TRASLADADA (decisión 31) — uso real (nivel B)».
 
-**Checkpoint**: con T001, el agente del PR A puede empezar en borrador. Con T002 y T003, el PR A puede marcarse listo (T050).
+**Checkpoint**: con T001, el agente del PR A puede empezar en borrador. Con T002 y T003, el PR A puede marcarse listo (T050). *(Histórico: el PR A se mergeó el 18 nov 2026, decisión 25.2. Desde el 1 dic 2026, T002 es del nivel B y FR-001 se cumple con T003; 004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24.)*
 
 ---
 
@@ -529,7 +529,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 - [ ] T050 **Humana (gestor)**: con **T002 y T003 cerrados** (FR-001; D1), marcar el PR A como listo (la única pasada del gate) y comprobar en el último commit: los cuatro jobs en verde; `a11y-session` **< 600 s**; `db` lejos de 600 s (si se acerca, la prueba de T039 pasa a `lab-interaction` antes del merge); `ci-workflow` y el comparador en verde; `states-matrix.md` sin celdas sin dueño. Pedir el merge a la dueña
   - Cumple: FR-001, FR-095; criterios de salida del PR A.
-  - Quién: gestor; merge, la dueña. Depende de: T002, T003, T042 (y su PR documental de respaldo, si hizo falta), T049.
+  - Quién: gestor; merge, la dueña. Depende de: T002, T003, T042 (y su PR documental de respaldo, si hizo falta), T049. *(Histórico: el PR A se mergeó el 18 nov 2026, decisión 25.2. La dependencia de T002 no rige desde el 1 dic 2026; 004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24.)*
   - Evidencia: CI (run del gate).
   - Terminado cuando: el PR A está en `main`.
 
@@ -1096,9 +1096,9 @@ Dos puntos del desglose obligaban a decidir algo que la spec, el plan y sus cont
 
 ### Phase Dependencies
 
-- **Phase 0**: T001 abre el borrador del PR A; T002 → T003 abren la marca de listo del PR A (T050).
+- **Phase 0**: T001 abre el borrador del PR A; T002 → T003 abren la marca de listo del PR A (T050). **Enmienda (004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24):** T002 pasa al nivel B y ya no forma parte de la cadena; T003 depende solo de T042 y registra el traslado de 004-T084. *Histórico:* T002 → T003.
 - **Phase 0b**: independiente del PR A; puede ir antes o a la vez (D1). Alimenta el PR B.
-- **Phase 1 (PR A)**: después de T001. Se mergea solo tras T002 y T003.
+- **Phase 1 (PR A)**: después de T001. Se mergea solo tras T002 y T003. *(Histórico: el PR A se mergeó el 18 nov 2026, antes de lo que decía D1, decisión 25.2; desde el 1 dic 2026, T002 es del nivel B.)*
 - **Phase 2**: después del merge del PR A. T053 puede hacerse en cualquier momento después.
 - **Phase 3 (PR B)**: después de las fases 0b y 2.
 - **Phase 4**: después del último PR de código. Sus tres runs, en serie.
@@ -1228,7 +1228,7 @@ Pasada hecha a mano en lugar de `speckit-analyze`: todo requisito y criterio tie
 
 | FR | Tareas |
 | --- | --- |
-| FR-001 | T001, T002, T003, T050 |
+| FR-001 | T001, T003, T050 (T002, al nivel B desde el 1 dic 2026; 004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24) |
 | FR-002 | T010, T017, T102, T103 |
 | FR-003 | T010, T017, T103, T107 |
 | FR-004 | T009 |

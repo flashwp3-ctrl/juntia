@@ -19,7 +19,7 @@ La crea el PR A (T012); la cierra el PR C (T103). Cada sección dice qué tarea 
 
 ## Entrada al gate (FR-001)
 
-Llenan T001, T002 y T003.
+Llenan T001, T002 y T003. Desde el 1 dic 2026, T002 es del nivel B (004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24): su fila queda trasladada y FR-001 se cierra con T001 y T003.
 
 | Requisito | Estado | Salida |
 | --- | --- | --- |
@@ -145,7 +145,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | 004-T041, T056 · revisiones visuales | necesita ejecución (falta el registro) | Los dos · T006 (paso 0b) y T082 (paso 6, FR-033); registro en T103 | 004 evidence §T083: «Pendiente de los fundadores». Se cierran en la revisión de S1–S5 |
 | 004-T069, T081 · revisiones visuales | salida real: aprobación de los fundadores del 11 nov 2026 registrada por el gestor | Nadie: hecha; T103 la pasa a la evidencia de la 004 | T069 aprobado con las dos desviaciones (la ficha «Cómo se pagó» y las metas logradas en B1); T081 aprobado (Análisis y PlanningNote) |
 | 004-T084 · salida interna de P0-3 | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31); antes, «necesita ejecución» | Los dos · T002 (paso 0) | 004 evidence §T083: pendiente. `docs/audits/2026-11-t084/` es la simulación y no cuenta (FR-001) |
-| 004-T085 · PR documental de cierre de P0-3 | necesita ejecución | Gestor · T003 (paso 0) | Sin PR. Depende de T002 y de T042 (N1) |
+| 004-T085 · PR documental de cierre de P0-3 | necesita ejecución | Gestor · T003 (paso 0) | Sin PR. Depende de T042 (N1). **Ya no depende de T002** (004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24): registra 004-T084 como trasladada al nivel B. *Histórico:* «Depende de T002 y de T042» |
 | Decisión 21.2 · barrido «antes de MVP-1» | necesita ejecución | Gestor · T051 (paso 2), T072 (paso 4) | FR-040 |
 | Decisión 16.16 · enumeración por la API de Auth | no aplica a MVP-1: pasa al lanzamiento público | Nadie en P0-4 (lo revisa el gestor al abrir el registro) | Q8 (a) en la spec 005; enmienda en la fila 16 de las contradicciones, que lleva T003 |
 | `specs/002` data-model · purga de la tabla de idempotencia | necesita ejecución (medir, sin purgar) | Gestor · T099 (paso 7); revisión en la lista de MVP-2, T101 | FR-068; Q12 (a) |

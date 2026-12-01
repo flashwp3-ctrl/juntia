@@ -134,7 +134,9 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   iPhone. No se presenta como inspección del tráfico nativo del iPhone, y FR-013 no se rebaja (F123-5, F124-9).
 - **Limitaciones, para los fundadores** (F131-23). No se dan por cubiertas:
   - el **guardado de un gasto desde el iPhone**, porque en el teléfono no se guarda nada; el guardado se comprueba en
-    el escritorio, y el teclado y el giro, sin guardar;
+    el escritorio, y el teclado y el giro, sin guardar. **Pendiente de la ratificación expresa de los fundadores**
+    (F131-25). Propuesta: «TRASLADADA (decisión 31) — uso real (nivel B)», comprobado al empezar el uso real, sin darlo
+    por superado;
   - sin Mac, **el tráfico de red de las operaciones del iPhone** (pasos 7 a 11).
 - **Comprobación funcional breve en el iPhone (decisión 31.2; nivel A):** son los pasos 9 y 10, y cubren lo que WebKit
   no ejecuta (FR-070). No sustituyen V4 ni V6, que se hacen completas en el nivel B.

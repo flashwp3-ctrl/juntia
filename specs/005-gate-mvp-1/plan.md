@@ -236,7 +236,7 @@ entrada (FR-001) y lo que cada paso necesita del anterior:
 
 | Paso | Qué | Quién | Necesita | Deja |
 | --- | --- | --- | --- | --- |
-| **0** | **Entrada al gate**: T084 real (salida interna de los fundadores con cuentas reales) y el PR documental T085 mergeado | Fundadores; gestor | — | FR-001 |
+| **0** | **Entrada al gate**: T084 real (salida interna de los fundadores con cuentas reales) y el PR documental T085 mergeado. **Desde el 1 dic 2026** (004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24): T084 es del nivel B; la entrada se cumple con T085 | Fundadores; gestor | — | FR-001 |
 | **0b** | **Mediciones en producción que alimentan el PR B**, sobre lo que ya está en producción: F02 (10 + 10 por fundador), primera pasada de S1–S5 con y sin movimiento, VoiceOver, contraste, teclado y safe areas, y comprobar 002-T097 (FR-004) | Fundadores; gestor | Producción con P0-3 | Hallazgos para B; FR-032 decidido |
 | **1** | **PR A** · pruebas, arneses y job `release` | Agente; revisión; gestor marca listo | Paso 0 para marcarlo listo y mergearlo; el borrador puede empezar antes (D1) | Gate verde; un run de `release` en su último commit (calibración del comparador) |
 | **2** | **Barrido y laboratorio sobre `main` con A**: `@sweep` a mano y `release` si A no lo cubrió | Gestor | PR A mergeado | Hallazgos para B |

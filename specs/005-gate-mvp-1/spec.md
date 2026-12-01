@@ -579,7 +579,12 @@ Cada requisito dice su **evidencia**:
 #### Smoke de release (Q3, opción a)
 
 - **FR-020**: Las cinco specs E2E corren **completas** sobre el commit candidato, lanzadas a mano: Chromium en el gate y **una vez en WebKit**, sin crear una sexta spec (Q3, opción a). **Evidencia:** CI.
-- **FR-021**: La **checklist de humo en producción** la recorren los dos fundadores, cada uno con su cuenta y su teléfono:
+- **FR-021**: La **checklist de humo en producción** la recorren los dos fundadores, cada uno con su cuenta y su teléfono. **Protocolo vigente (decisión 31; F131-23, F131-25):** se reparte entre el escritorio y el iPhone, con **un solo gasto exclusivamente ficticio** por fundador:
+  - **en el escritorio, con la inspección de red activa:** entrar, anotar, ver que persiste en Inicio y Actividad, editarlo, abrir el balance y una meta, y exportar; al final, eliminarlo y comprobar que no deja efectos activos;
+  - **en el iPhone, sin guardar nada:** entrar, ver el gasto en Inicio y Actividad, abrir el balance y una meta, comprobar el teclado nativo y el giro en Anotar cancelando el formulario, el gesto de la pila de metas y salir y volver a entrar;
+  - **el guardado de un gasto desde el iPhone** ya no se hace en el nivel A. **Pendiente de la ratificación expresa de los fundadores** (F131-25): la propuesta es que quede «TRASLADADA (decisión 31) — uso real (nivel B)» y se compruebe al empezar el uso real, sin darlo por superado. Hasta esa ratificación no se da por resuelta.
+
+  *Lista original, que queda como constancia:*
   - entrar;
   - anotar un gasto privado real (**precisión, ratificación de los fundadores del 1 dic 2026, decisión 31:** un gasto **exclusivamente ficticio, identificable como prueba**, que se comprueba que persiste, después se elimina y se comprueba que no deja efectos en saldos, totales ni registros financieros activos; la anulación conserva su auditoría);
   - ver Inicio y Actividad;
@@ -803,7 +808,7 @@ P0-4 no crea datos de producto. Sus entidades son registros de evidencia:
 
 ## Assumptions
 
-- **P0-1, P0-2 y P0-3 están en producción** (`juntia-alpha.vercel.app`) y los fundadores las usan con datos reales; P0-3 se acepta antes de empezar P0-4 (FR-001). **Nota (decisión 30):** el uso diario continuado con datos reales durante siete días es la validación aplazada (30.6). Esto no modifica las verificaciones individuales que requieren cuentas, dispositivos o movimientos reales para la aceptación técnica. FR-001 (004-T084 y T085) no cambia.
+- **P0-1, P0-2 y P0-3 están en producción** (`juntia-alpha.vercel.app`) y los fundadores las usan con datos reales; P0-3 se acepta antes de empezar P0-4 (FR-001). **Nota (decisión 30):** el uso diario continuado con datos reales durante siete días es la validación aplazada (30.6). Esto no modifica las verificaciones individuales que requieren cuentas, dispositivos o movimientos reales para la aceptación técnica. FR-001 (004-T084 y T085) no cambia. **Precisión (decisiones 31 del 1 dic 2026; F131-24), que sustituye a lo anterior donde difiera:** producción **no tiene todavía datos reales**, y no los tendrá antes de la copia y la restauración real (T079, V14). La aceptación técnica no exige movimientos reales: las salidas internas de las specs 002 a 004 (002-T103, 003-T073 y 004-T084) son del uso real (nivel B), y FR-001 se cumple con T085 fusionado, que registra el traslado de 004-T084. Las verificaciones del nivel A en producción usan cuentas reales con datos ficticios: V3 con un gasto de prueba eliminado.
 - **Los dos fundadores usan iPhone** y ninguno tiene Android (decisión 12); para el CLS en iPhone se consigue un Mac prestado (Q6, opción a). **Nota (decisión 31.4):** el Mac se pide para el gate de apertura al público, no antes de declarar.
 - **El catálogo, las pantallas y el dataset dorado** son los de la 004; P0-4 no añade pantallas.
 - **El job `e2e` partido en dos** lo entrega otra sesión antes del PR A; si no llega, la cláusula anticliquet sigue valiendo.
