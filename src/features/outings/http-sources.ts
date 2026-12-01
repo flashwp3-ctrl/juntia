@@ -12,10 +12,11 @@ const read = async <T>(url: string): Promise<({ ok: true } & T) | { ok: false }>
   }
 };
 
-export const httpPickerSource: OutingPickerSource = { load: () => read("/api/planes/activos") };
+export const httpPickerSource: OutingPickerSource = { load: (context) => read(`/api/planes/activos?contexto=${context}`) };
+const PURPOSE = { private: "privado", shared: "compartido", move: "mover" } as const;
 
 export const httpExpensePlanSource: ExpensePlanSource = {
-  load: ({ transactionId }) => read(`/api/planes/gasto/${encodeURIComponent(transactionId)}`),
+  load: ({ transactionId, purpose }) => read(`/api/planes/gasto/${encodeURIComponent(transactionId)}?para=${PURPOSE[purpose]}`),
   set: async (input) => (await import("./actions")).setExpenseOutingAction(input),
   check: async (input) => (await import("./actions")).outingWriteStatusAction(input),
 };

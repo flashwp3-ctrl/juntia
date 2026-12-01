@@ -93,7 +93,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
   const [planChanged, setPlanChanged] = useState(false);
   const readPlan = useCallback(async (): Promise<PlanRead> => {
     if (!planOf) return { state: "ready", plan: null };
-    const result = await planOf({ transactionId: transaction.id }).catch(() => ({ ok: false as const }));
+    const result = await planOf({ transactionId: transaction.id, purpose: "move" }).catch(() => ({ ok: false as const }));
     return result.ok ? { state: "ready", plan: result.current } : { state: "error" };
   }, [planOf, transaction.id]);
   const loadPlan = useCallback(async () => { setPlanRead({ state: "loading" }); setPlanRead(await readPlan()); }, [readPlan]);

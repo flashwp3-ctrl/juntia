@@ -281,7 +281,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
   // 006 PR B (T054; FR-050, FR-051): el plan de esta apertura; nunca preseleccionado. Solo al anotar un gasto nuevo.
   const [outing, setOuting] = useState<PickerPlan | null>(null);
   const [dropped, setDropped] = useState<{ plan: PickerPlan; from: ContextChoice } | null>(null);
-  const pickerPlans = usePickerPlans(outingPicker, open && mode.kind === "create");
+  const pickerPlans = usePickerPlans(outingPicker, open && mode.kind === "create", sheetContext);
   const editedId = !open ? null : mode.kind === "edit" ? mode.transaction.id : mode.kind === "editShared" ? mode.expense.id : null;
   const editPlan = useExpensePlan(expensePlan, editedId, mode.kind === "editShared" ? "shared" : "private");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -689,7 +689,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
       {/* F69-4: con un resultado desconocido de una escritura con «Reintentar» y «Comprobar estado» propios (gasto con meta,
           compartido o edición), Guardar no se habilita: solo siguen esas dos. La creación privada conserva su regla (decisión del
           fundador del 5 nov 2026): ahí Guardar es el mismo reintento con la misma clave. */}
-      <Button type="submit" size="lg" icon="check" loading={isSaving} loadingLabel={withGoal ? copy.goalExpense.submit.saving : copy.annotate.saving} disabled={!canSave || isSaving || isLocked} aria-describedby={splitInvalid ? splitStatusId : withGoal && fundingStatus && fundingStatus.kind !== "ok" ? fundingStatusId : undefined} className="w-full">
+      <Button type="submit" size="lg" icon="check" loading={isSaving} loadingLabel={withGoal ? copy.goalExpense.submit.saving : copy.annotate.saving} disabled={!canSave || isSaving || sharedWrite.locked || goalWrite.locked || editWrite.locked || editPlan.write.locked} aria-describedby={splitInvalid ? splitStatusId : withGoal && fundingStatus && fundingStatus.kind !== "ok" ? fundingStatusId : undefined} className="w-full">
         {label}
       </Button>
     </div>

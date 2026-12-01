@@ -1,7 +1,8 @@
 // 006 · T012–T015 · Integración de Planes contra la base (research R8, R18; contracts/dataset.md D-1 y D-3; ADR-015 V4 y V8).
 // En rojo hasta T030–T032. Importes en unidades menores (pesos × 100). Cifras hipotéticas.
 import { randomUUID } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { expense, rpc, setupCoupleFixtures, type Account } from "./support/couple";
 import { runnerSql } from "./support/sql";
 import { seedGoal, fundedArgs, type PlanningPair } from "./support/planning";
@@ -292,5 +293,37 @@ describe("006 PR B · F130-1 · respuesta perdida de un alta con plan: «Comprob
     expect((await writeStatus(p.sara.client, "create_expense_with_goal", goalInput.idempotencyKey)).state).toBe("not_found");
     expect((await createExpenseWithGoal(p.sara.client, goalInput)).id).toBe(funded.id);
     expect(runnerSql(`select count(*) from juntia_data.transactions where description='Respuesta perdida con meta' and created_by='${p.sara.id}'`)).toBe("1");
+  });
+});
+
+describe("006 PR B · F130-5 · los planes de Anotar, Editar y Mover a Pareja, filtrados en el servidor (3 cuentas)", { timeout: 90_000 }, () => {
+  it("en Yo solo los personales propios; en Nosotros solo los de la pareja; nada de otra cuenta; según la finalidad del gasto", async () => {
+    const { activePickerPlans, expensePlan } = await import("../../src/features/outings/picker-load");
+    const { createTransaction } = await import("../../src/lib/db/transactions");
+    const { moneyFromPesos } = await import("../../src/domain/money");
+    const p = await fixtures.couple();
+    const other = (await fixtures.couple()).sara; // tercera cuenta, de otra pareja
+    const ours = (await outing(p.sara, "couple", "Cartagena")).id;
+    const saraOwn = (await outing(p.sara, "me", "Ir al pueblo")).id;
+    const tomasOwn = (await outing(p.tomas, "me", "Bicicleta")).id;
+    const foreign = (await outing(other, "me", "Plan ajeno")).id;
+    const ids = (plans: { id: string }[]) => plans.map((plan) => plan.id).sort();
+    expect(ids(await activePickerPlans(p.sara.client, "me"))).toEqual([saraOwn]);
+    expect(ids(await activePickerPlans(p.sara.client, "us"))).toEqual([ours]);
+    expect(ids(await activePickerPlans(p.tomas.client, "me"))).toEqual([tomasOwn]);
+    expect(ids(await activePickerPlans(p.tomas.client, "us"))).toEqual([ours]);
+    expect(ids(await activePickerPlans(other.client, "me"))).toEqual([foreign]);
+    expect(await activePickerPlans(other.client, "us")).toEqual([]);
+    const draft = { type: "expense" as const, amount: moneyFromPesos(30_000n), categoryId: "market" as const, transactionDate: "2026-12-06", description: null };
+    const tx = await createTransaction(p.sara.client, { ...draft, idempotencyKey: randomUUID(), outingId: saraOwn });
+    const privateField = await expensePlan(p.sara.client, tx.id, "private");
+    expect(privateField.current?.id).toBe(saraOwn);
+    expect(ids(privateField.plans)).toEqual([ours, saraOwn].sort());
+    expect(ids((await expensePlan(p.sara.client, tx.id, "shared")).plans)).toEqual([ours]);
+    const move = await expensePlan(p.sara.client, tx.id, "move");
+    expect(move.current?.id).toBe(saraOwn);
+    expect(move.plans).toEqual([]);
+    // La RLS, defensa adicional: el gasto de Sara no tiene plan visible para la otra cuenta.
+    expect((await expensePlan(other.client, tx.id, "private")).current).toBeNull();
   });
 });

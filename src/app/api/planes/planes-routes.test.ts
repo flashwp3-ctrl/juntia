@@ -20,30 +20,40 @@ beforeEach(() => { vi.clearAllMocks(); session.getSessionClaims.mockResolvedValu
 describe("/api/planes", () => {
   it("sin sesión: 401 y sin cuerpo", async () => {
     session.getSessionClaims.mockResolvedValue(null);
-    const response = await activos();
+    const response = await activos(new Request("http://x/api/planes/activos?contexto=us"));
     expect(response.status).toBe(401);
     expect(await response.text()).toBe("");
-    expect((await gasto(new Request("http://x"), params(ID))).status).toBe(401);
+    expect((await gasto(new Request("http://x/api/planes/gasto/i?para=privado"), params(ID))).status).toBe(401);
   });
 
   it("activos: 200 con los planes y no-store", async () => {
     load.activePickerPlans.mockResolvedValue([plan]);
-    const response = await activos();
+    const response = await activos(new Request("http://x/api/planes/activos?contexto=us"));
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toEqual({ ok: true, plans: [plan] });
+    expect(load.activePickerPlans).toHaveBeenCalledWith(expect.anything(), "us");
+  });
+
+  it("400 sin un contexto o una finalidad válidos (tampoco claves del prototipo), sin leer nada", async () => {
+    expect((await activos(new Request("http://x/api/planes/activos"))).status).toBe(400);
+    expect((await activos(new Request("http://x/api/planes/activos?contexto=todos"))).status).toBe(400);
+    for (const para of ["", "todo", "constructor", "toString"]) expect((await gasto(new Request(`http://x/?para=${para}`), params(ID))).status).toBe(400);
+    expect(load.activePickerPlans).not.toHaveBeenCalled();
+    expect(load.expensePlan).not.toHaveBeenCalled();
   });
 
   it("gasto: 400 con un id no válido, sin leer nada", async () => {
-    expect((await gasto(new Request("http://x"), params("nope"))).status).toBe(400);
+    expect((await gasto(new Request("http://x/api/planes/gasto/i?para=privado"), params("nope"))).status).toBe(400);
     expect(load.expensePlan).not.toHaveBeenCalled();
   });
 
   it("gasto: 200 con el plan actual y los activos; 500 sin datos si la lectura falla", async () => {
     load.expensePlan.mockResolvedValueOnce({ current: plan, plans: [plan] });
-    expect(await (await gasto(new Request("http://x"), params(ID))).json()).toEqual({ ok: true, current: plan, plans: [plan] });
+    expect(await (await gasto(new Request("http://x/api/planes/gasto/i?para=privado"), params(ID))).json()).toEqual({ ok: true, current: plan, plans: [plan] });
+    expect(load.expensePlan).toHaveBeenCalledWith(expect.anything(), ID, "private");
     load.expensePlan.mockRejectedValueOnce(new Error("boom: detalle técnico"));
-    const failed = await gasto(new Request("http://x"), params(ID));
+    const failed = await gasto(new Request("http://x/api/planes/gasto/i?para=privado"), params(ID));
     expect(failed.status).toBe(500);
     expect(await failed.text()).toBe("");
   });

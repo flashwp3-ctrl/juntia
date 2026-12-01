@@ -16,7 +16,8 @@ import { pickerState, type PickerPlan, type ViewContext } from "./model";
 // La hoja de crear se carga al pedirla: Anotar no arrastra sus escrituras hasta que alguien crea un plan desde aquí.
 const OutingFormSheet = dynamic(() => import("./outing-form-sheet").then((m) => m.OutingFormSheet), { ssr: false });
 
-export type OutingPickerSource = { load: () => Promise<{ ok: true; plans: PickerPlan[] } | { ok: false }> };
+/** F130-5: los planes que Anotar ofrece en ese contexto (el servidor filtra). */
+export type OutingPickerSource = { load: (context: ViewContext) => Promise<{ ok: true; plans: PickerPlan[] } | { ok: false }> };
 
 const chip = "flex h-11 items-center gap-2 rounded-[14px] bg-sunken px-3 text-[0.875rem] font-medium text-ink shadow-[var(--comp-field-inset)]";
 
@@ -26,15 +27,15 @@ const NONE: PickerPlan[] = [];
  * Sin planes, la respuesta no vuelve a pintar la hoja: la hoja abierta no se mueve (routes.a11y, «rectángulos distintos del
  * aviso»: un repintado tras abrir la redondeaba 0,41 px). Con planes, la fila aparece, que es un cambio real.
  */
-export function usePickerPlans(source: OutingPickerSource | undefined, enabled: boolean) {
+export function usePickerPlans(source: OutingPickerSource | undefined, enabled: boolean, context: ViewContext) {
   const [plans, setPlans] = useState<PickerPlan[]>(NONE);
   useEffect(() => {
     if (!enabled || !source) return;
     let live = true;
     const settle = (next: PickerPlan[]) => { if (live) setPlans((current) => (current.length === 0 && next.length === 0 ? current : next)); };
-    void source.load().then((result) => settle(result.ok ? result.plans : NONE), () => settle(NONE));
+    void source.load(context).then((result) => settle(result.ok ? result.plans : NONE), () => settle(NONE));
     return () => { live = false; };
-  }, [enabled, source]);
+  }, [enabled, source, context]);
   return { plans, add: (plan: PickerPlan) => setPlans((current) => [...current, plan]) };
 }
 
@@ -128,7 +129,7 @@ export function PlanDropped({ plan, onUndo }: { plan: PickerPlan; onUndo: () => 
 }
 
 export type ExpensePlanSource = {
-  load: (input: { transactionId: string }) => Promise<{ ok: true; current: PickerPlan | null; plans: PickerPlan[] } | { ok: false }>;
+  load: (input: { transactionId: string; purpose: "private" | "shared" | "move" }) => Promise<{ ok: true; current: PickerPlan | null; plans: PickerPlan[] } | { ok: false }>;
   set: (input: { idempotencyKey: string; transactionId: string; outingId: string | null }) => Promise<WriteOutcome<{ transactionId: string; outingId: string | null }>>;
   check: (input: { action: string; idempotencyKey: string }) => Promise<WriteStatusOutcome<{ transactionId: string; outingId: string | null }>>;
 };
@@ -148,13 +149,13 @@ export function useExpensePlan(source: ExpensePlanSource | undefined, transactio
   useEffect(() => {
     if (!source || !transactionId) return;
     let live = true;
-    void source.load({ transactionId }).then((result) => {
+    void source.load({ transactionId, purpose: kind }).then((result) => {
       if (!live || !result.ok) return;
       setCurrent(result.current);
       setPlans(result.plans);
     }, () => undefined);
     return () => { live = false; };
-  }, [source, transactionId]);
+  }, [source, transactionId, kind]);
   const run = useCallback((payload: { idempotencyKey: string; transactionId: string; outingId: string | null }) => source!.set(payload), [source]);
   const check = useCallback((input: { action: string; idempotencyKey: string }) => source!.check(input), [source]);
   const onRejected = useCallback(() => setCurrent(before.current), []);

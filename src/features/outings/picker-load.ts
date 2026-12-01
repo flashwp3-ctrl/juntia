@@ -9,17 +9,29 @@ import type { PickerPlan } from "./model";
 
 const toPicker = (r: OutingTransport): PickerPlan => ({ id: r.id, scope: r.scope, name: r.name, startsOn: r.starts_on, endsOn: r.ends_on, status: r.status, createdAt: r.created_at });
 
-/** Los planes activos que quien anota ve; la hoja filtra por su contexto (FR-050). */
-export async function activePickerPlans(client: SupabaseClient): Promise<PickerPlan[]> {
-  return (await listOutings(client)).filter((r) => r.status === "active").map(toPicker);
+export type PickerContext = "me" | "us";
+/** Para qué se piden los planes de un gasto: su campo «Plan» (privado o compartido) o el aviso de Mover a Pareja. */
+export type ExpensePlanPurpose = "private" | "shared" | "move";
+const fitsContext = (scope: PickerPlan["scope"], context: PickerContext) => (context === "me" ? scope === "me" : scope === "couple");
+
+/**
+ * F130-5 (FR-050, F44-1): los planes activos que Anotar ofrece en ese contexto, filtrados en el servidor: en Yo, solo los
+ * personales propios; en Nosotros, solo los de la pareja. La RLS sigue siendo la defensa adicional, no el filtro.
+ */
+export async function activePickerPlans(client: SupabaseClient, context: PickerContext): Promise<PickerPlan[]> {
+  return (await listOutings(client)).filter((r) => r.status === "active" && fitsContext(r.scope, context)).map(toPicker);
 }
 
-/** El plan actual del gasto (aunque esté cerrado) y los planes activos (06·5f; FR-052). */
-export async function expensePlan(client: SupabaseClient, transactionId: string): Promise<{ current: PickerPlan | null; plans: PickerPlan[] }> {
+/**
+ * El plan actual del gasto (aunque esté cerrado) y los planes que admite según la finalidad (06·5f; FR-052; Q6): un privado,
+ * los personales propios y los de la pareja; un compartido, solo los de la pareja; Mover a Pareja, ninguno (solo el actual).
+ */
+export async function expensePlan(client: SupabaseClient, transactionId: string, purpose: ExpensePlanPurpose): Promise<{ current: PickerPlan | null; plans: PickerPlan[] }> {
   const [links, rows] = await Promise.all([expenseOutings(client, [transactionId]), listOutings(client)]);
   const plans = rows.map(toPicker);
   const link = links[0];
   const current = link ? plans.find((p) => p.id === link.outing_id)
     ?? { id: link.outing_id, scope: link.outing_scope, name: link.outing_name, startsOn: null, endsOn: null, status: link.outing_status, createdAt: "" } : null;
-  return { current, plans: plans.filter((p) => p.status === "active") };
+  const offered = purpose === "move" ? [] : plans.filter((p) => p.status === "active" && (purpose === "private" || p.scope === "couple"));
+  return { current, plans: offered };
 }
