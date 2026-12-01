@@ -64,7 +64,7 @@ export function useSingleUndo(notices: Notices, inFlight: Set<string>, fallbackC
     send({ type: "settle", intent, outcome });
     if (outcome.kind === "ok" || outcome.kind === "rejected") {
       if (outcome.kind === "ok") intent.onOk();
-      const result = outcome.kind === "ok" ? { tone: "success" as const, message: intent.done } : { tone: "error" as const, message: intent.rejected(outcome.error) };
+      const result = outcome.kind === "ok" ? { tone: "success" as const, message: typeof intent.done === "function" ? intent.done(outcome.value) : intent.done } : { tone: "error" as const, message: intent.rejected(outcome.error) };
       // Desde el aviso con «Deshacer», solo si nadie ocupó su lugar (una respuesta vieja no pisa un mensaje más nuevo).
       if (source === "pending") showRecovery(result);
       else if (asked === generation.current) notify(result);

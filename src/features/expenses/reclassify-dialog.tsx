@@ -9,7 +9,7 @@
 //   A4  lo hace el proveedor con `onDone`: pasa a Nosotros, resalta la fila «movido desde Yo» y avisa con «Deshacer».
 //   A5  rechazo confirmado: dice que no se movió y que sigue en Yo. Resultado desconocido: nunca lo afirma, conserva la clave
 //       y bloquea la intención; «Reintentar» idéntico y «Comprobar estado» (`write_status`); cerrar pregunta antes.
-import { useCallback, useId, useState, useSyncExternalStore } from "react";
+import { useCallback, useId, useState, useSyncExternalStore , useEffect } from "react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { DialogTitle, Modal } from "@/components/ui/modal";
@@ -25,6 +25,9 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { SplitEditor } from "./split-editor";
 import { evaluateSplit, initialSplit, splitPayload, type SplitDraft } from "./split-state";
 import type { MovePreviewBase, MoveResult, ReclassifyPayload, SharedActions, SheetMember } from "./shared-types";
+import Link from "next/link";
+import { outingRejection, type PickerPlan } from "@/features/outings/model";
+import type { ExpensePlanSource } from "@/features/outings/outing-picker";
 import type { SavedTransaction } from "./types";
 
 const WIDE = "(min-width: 768px)";
@@ -70,6 +73,8 @@ export function movePreview(base: MovePreviewBase, amount: Money, allocations: r
 }
 
 type MoveDialogProps = {
+  /** 006 PR B: el plan del gasto (expensePlanAction). Sin él, no se avisa ni se bloquea antes; el servidor decide igual. */
+  planOf?: ExpensePlanSource["load"];
   transaction: SavedTransaction;
   idempotencyKey: string;
   members: readonly SheetMember[];
@@ -78,7 +83,17 @@ type MoveDialogProps = {
   onDone: (result: MoveResult, message: string) => void;
 };
 
-export default function MoveDialog({ transaction, idempotencyKey, members, actions, onClose, onDone }: MoveDialogProps) {
+export default function MoveDialog({ transaction, idempotencyKey, members, actions, onClose, onDone, planOf }: MoveDialogProps) {
+  // 006 PR B (Q23; 06·9d): el plan del gasto. Uno personal cerrado bloquea la operación antes de empezar; uno personal
+  // activo se pierde (el compartido no lleva plan) y se dice; uno de la pareja pasa al compartido.
+  const [plan, setPlan] = useState<PickerPlan | null>(null);
+  useEffect(() => {
+    if (!planOf) return;
+    let live = true;
+    void planOf({ transactionId: transaction.id }).then((result) => { if (live && result.ok) setPlan(result.current); }, () => undefined);
+    return () => { live = false; };
+  }, [planOf, transaction.id]);
+  const blocked = plan !== null && plan.scope === "me" && plan.status === "closed";
   const wide = useSyncExternalStore(subscribeWide, readWide, () => false);
   const amount = parseAmountMinor(transaction.amountMinor);
   const pesos = Number(amount.amountMinor / 100n);
@@ -135,6 +150,22 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
     </div>
   );
 
+  const blockedView = plan ? (
+    <div className="flex flex-col gap-3" data-move-blocked="">
+      <p role="alert" className="rounded-[16px] bg-warning-subtle px-3.5 py-3 text-[0.875rem] font-medium text-ink">{outingRejection("outingClosed", { plan: plan.name, action: "move" })}</p>
+      <Button size="lg" variant="secondary" className="w-full" onClick={onClose}>{copy.outings.move.understood}</Button>
+      <Link href={`/actividad/planes/${plan.id}`} onClick={onClose} className="inline-flex min-h-11 items-center justify-center gap-2 text-[length:var(--label-m-size)] font-semibold text-ink underline-offset-4 hover:underline">
+        <AppIcon name="arrow-clockwise" size={16} />{copy.outings.move.reopen(plan.name)}
+      </Link>
+    </div>
+  ) : null;
+  const planNote = plan && !blocked ? (
+    <p className="flex items-start gap-2 rounded-[14px] bg-sunken px-3 py-2.5 text-[0.8125rem] font-medium text-ink" data-move-plan="">
+      <AppIcon name="bookmark-simple" size={16} className="mt-px shrink-0 text-ink-secondary" />
+      {plan.scope === "me" ? copy.outings.move.dropped(plan.name) : copy.outings.move.carried(plan.name)}
+    </p>
+  ) : null;
+
   const choose = (
     <>
       <p className="text-center text-[length:var(--body-s-size)] text-[var(--comp-field-muted-fg)]">{copy.move.lead}</p>
@@ -155,7 +186,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
       {rejectedShown && write.state.phase === "rejected" ? (
         <div role="alert" className="flex items-start gap-2.5 rounded-[16px] bg-danger-subtle px-3.5 py-3 text-[0.8125rem] leading-[1.45] font-medium text-ink">
           <AppIcon name="warning-circle" weight="bold" size={20} className="shrink-0 text-danger" />
-          <span>{copy.move.rejected(title)}</span>
+          <span>{write.state.error === "outingClosed" && plan ? outingRejection("outingClosed", { plan: plan.name, action: "move" }) : copy.move.rejected(title)}</span>
         </div>
       ) : null}
       {base.state === "loading" ? <p role="status" className="text-center text-[0.8125rem] text-[var(--comp-field-muted-fg)]">{copy.move.preview.loading}</p> : null}
@@ -182,6 +213,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
           </ul>
           <p className="text-[0.75rem] text-[var(--comp-field-muted-fg)]">{copy.move.preview.paidNote(me.name, formatMoney(amount), formatMoney(preview.myShare))}</p>
           <p className="flex items-start gap-2 rounded-[14px] bg-sunken px-3 py-2.5 text-[0.8125rem] font-medium text-ink"><AppIcon name="eye" size={16} className="mt-px shrink-0 text-ink-secondary" />{copy.move.preview.visibility(partner.name, title)}</p>
+          {planNote}
           <p className="text-[0.75rem] text-[var(--comp-field-muted-fg)]">{copy.move.preview.atomic}</p>
         </>
       ) : null}
@@ -204,7 +236,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
   const body = (
     <div className="flex flex-col gap-3.5">
       {header}
-      {step === "choose" ? choose : changePreview}
+      {blocked ? blockedView : step === "choose" ? choose : changePreview}
       <ConfirmDialog
         open={confirmingClose}
         onOpenChange={setConfirmingClose}

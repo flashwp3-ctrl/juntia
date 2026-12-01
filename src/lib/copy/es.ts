@@ -205,6 +205,12 @@ export const copy = {
     goalLine:(goal:string)=>`Pagado con la meta ${goal}`,goalRow:"Pagado con una meta"},
   ownPrivate:(amount:string)=>`Tus gastos privados en este plan · ${amount} · Solo tú lo ves`,
   rowPlan:(plan:string)=>`en ${plan}`,
+  // 06·9d y 06·5e aplicado a Mover a Pareja (comp 10b; Q23, D2).
+  move:{
+    blockedTitle:"Mover a Pareja",understood:"Entendido",reopen:(plan:string)=>`Reabrir ${plan}`,
+    dropped:(plan:string)=>`${plan} es personal; el gasto compartido no lleva plan.`,
+    carried:(plan:string)=>`El gasto compartido sigue en ${plan}.`,
+  },
   // 06·4 (comp 10a). En Nosotros, la nota del comp tal cual; en Yo, los privados propios van aparte (Q6; decisión del 1 dic 2026).
   add:{
     title:(plan:string)=>`Añadir a ${plan}`,search:"Buscar",searchPlaceholder:"Buscar por nombre o monto",

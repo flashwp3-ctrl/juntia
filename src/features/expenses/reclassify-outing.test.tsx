@@ -1,0 +1,88 @@
+// 006 PR B · T064 — capa: componentes (Vitest + RTL). Mover a Pareja con plan (Q23; D2; 06·9d): un plan personal cerrado
+// bloquea antes de empezar, con «Entendido» y «Reabrir {plan}»; uno personal activo se pierde y se dice; uno de la pareja
+// pasa al compartido. El Deshacer dice dónde quedó el gasto (contracts/ui.md, F125-18).
+import { configure, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { copy } from "@/lib/copy/es";
+import type { PickerPlan } from "@/features/outings/model";
+import type { ExpensePlanSource } from "@/features/outings/outing-picker";
+import { AnnotateProvider } from "./annotate-provider";
+import { MoveToCouple } from "./reclassify-move";
+import type { SavedTransaction } from "./types";
+import type { CoupleForSheet, MovePreviewBase, SavedShared, SharedActions } from "./shared-types";
+
+configure({ asyncUtilTimeout: 5000 });
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/actividad/x" }));
+
+const SARA = "11111111-1111-4111-8111-111111111111";
+const TOMAS = "22222222-2222-4222-8222-222222222222";
+const couple: CoupleForSheet = { members: [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }], last: null };
+const tx: SavedTransaction = { id: "5d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10", type: "expense", categoryId: "market", transactionDate: "2026-10-23", description: "Mercado para la finca", amountMinor: "12000000", version: 1 };
+const base: MovePreviewBase = { month: "2026-10", privateMinor: "41290000", sharedPartMinor: "150000000", coupleTotalMinor: "284000000", balance: [{ userId: SARA, netMinor: "0" }, { userId: TOMAS, netMinor: "0" }] };
+const moved: SavedShared = { id: "6d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10", categoryId: "market", transactionDate: "2026-10-23", description: "Mercado para la finca", amountMinor: "12000000",
+  payerUserId: SARA, splitMode: "equal", splitPercents: null, parts: { [SARA]: "6000000", [TOMAS]: "6000000" }, version: 1, createdBy: SARA, updatedBy: null, updatedAt: "2026-11-05T15:00:00.000Z", movedFromMe: true };
+const plan = (over: Partial<PickerPlan>): PickerPlan => ({ id: "c0000000-0000-4000-8000-000000000003", name: "Ir al pueblo", scope: "me", startsOn: null, endsOn: null, status: "active", createdAt: "", ...over });
+
+function setup(current: PickerPlan | null, undoValue: object = { restoredPrivateId: "8d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10" }) {
+  const user = userEvent.setup();
+  const shared = {
+    create: vi.fn(), update: vi.fn(), voidShared: vi.fn(), check: vi.fn(async () => ({ state: "not_found" as const })),
+    reclassify: vi.fn(async () => ({ status: "ok" as const, value: { voidedPrivateId: tx.id, shared: moved } })),
+    undoReclassify: vi.fn(async () => ({ status: "ok" as const, value: undoValue })),
+    previewMove: vi.fn(async () => ({ ok: true as const, value: base })),
+  } as unknown as SharedActions;
+  const expensePlan: ExpensePlanSource = { load: vi.fn(async () => ({ ok: true as const, current, plans: [] })), set: vi.fn(), check: vi.fn() };
+  render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }} sharedActions={shared} couple={couple} context="me" today="2026-11-05" expensePlan={expensePlan}>
+    <MoveToCouple transaction={tx} />
+  </AnnotateProvider>);
+  return { user, shared };
+}
+const open = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole("button", { name: copy.move.action }));
+  return screen.findByRole("dialog", { name: copy.move.action });
+};
+
+describe("Mover a Pareja con plan (06·9d; Q23)", { timeout: 15000 }, () => {
+  it("plan personal cerrado: bloquea antes de empezar, con «Entendido» y «Reabrir {plan}»", async () => {
+    const { user, shared } = setup(plan({ status: "closed" }));
+    const dialog = await open(user);
+    expect(await within(dialog).findByText(copy.outings.errors.outingClosedMove("Ir al pueblo"))).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: copy.outings.move.understood })).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: copy.outings.move.reopen("Ir al pueblo") }).getAttribute("href")).toBe("/actividad/planes/c0000000-0000-4000-8000-000000000003");
+    expect(within(dialog).queryByRole("button", { name: copy.move.review })).toBeNull();
+    expect(shared.reclassify).not.toHaveBeenCalled();
+  });
+
+  it("plan personal activo: la vista previa dice que el compartido no lleva plan", async () => {
+    const { user } = setup(plan({}));
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole("button", { name: copy.move.review }));
+    expect(await within(dialog).findByText(copy.outings.move.dropped("Ir al pueblo"))).toBeTruthy();
+  });
+
+  it("plan de la pareja: la vista previa dice que sigue en el plan", async () => {
+    const { user } = setup(plan({ name: "Cartagena", scope: "couple" }));
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole("button", { name: copy.move.review }));
+    expect(await within(dialog).findByText(copy.outings.move.carried("Cartagena"))).toBeTruthy();
+  });
+
+  it("el Deshacer dice dónde quedó el gasto (D2)", async () => {
+    const { user } = setup(plan({}), { restoredPrivateId: "8d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10", outing: { id: "c0000000-0000-4000-8000-000000000003", name: "Ir al pueblo" }, outingSkipped: null });
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole("button", { name: copy.move.review }));
+    await user.click(await within(dialog).findByRole("button", { name: copy.move.confirm }));
+    await user.click(await screen.findByRole("button", { name: copy.annotate.undo }));
+    expect(await screen.findByText(copy.outings.undo.inPlan("Ir al pueblo"))).toBeTruthy();
+  });
+
+  it("sin el plan en la respuesta, el Deshacer no inventa dónde quedó", async () => {
+    const { user } = setup(null);
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole("button", { name: copy.move.review }));
+    await user.click(await within(dialog).findByRole("button", { name: copy.move.confirm }));
+    await user.click(await screen.findByRole("button", { name: copy.annotate.undo }));
+    expect(await screen.findByText(copy.move.undone)).toBeTruthy();
+  });
+});

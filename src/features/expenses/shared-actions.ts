@@ -20,7 +20,7 @@ import { writeStatus } from "@/lib/db/write-status";
 import { createClient } from "@/lib/supabase/server";
 import { outingIdFrom } from "./payload";
 import { allocationsFor, parseReclassify, parseSharedCreate, parseSharedUpdate, parseSharedVoid, parseUndoReclassify, toSavedShared } from "./shared-payload";
-import type { MovePreviewBase, MoveResult, SavedShared } from "./shared-types";
+import type { MovePreviewBase, MoveResult, SavedShared , UndoMoveResult } from "./shared-types";
 
 const refresh = () => revalidatePath("/", "layout");
 /** La anulación de un compartido, igual en la respuesta y en «Comprobar estado» (F69-3). */
@@ -80,16 +80,19 @@ export async function reclassifyAction(input: unknown): Promise<WriteOutcome<Mov
     const split = allocationsFor(original.amount, payload, members);
     if (!split) throw new DbError("invalidSplit");
     const result = await reclassifyToShared(client, { idempotencyKey: payload.idempotencyKey, transactionId: payload.transactionId, expectedVersion: payload.expectedVersion, ...split });
-    return { voidedPrivateId: result.voided_private_id, shared: toSavedShared(result.shared) };
+    return { voidedPrivateId: result.voided_private_id, shared: toSavedShared(result.shared), outing: result.outing, outingDropped: result.outingDropped };
   });
   if (outcome.status === "ok") refresh();
   return outcome;
 }
 
-export async function undoReclassifyAction(input: unknown): Promise<WriteOutcome<{ restoredPrivateId: string }>> {
+export async function undoReclassifyAction(input: unknown): Promise<WriteOutcome<UndoMoveResult>> {
   const payload = parseUndoReclassify(input);
   if (!payload) return INVALID;
-  const outcome = await runWrite(async () => ({ restoredPrivateId: (await undoReclassifyToShared(await createClient(), payload)).restored_private_id }));
+  const outcome = await runWrite(async () => {
+    const result = await undoReclassifyToShared(await createClient(), payload);
+    return { restoredPrivateId: result.restored_private_id, outing: result.outing ?? null, outingSkipped: result.outing_skipped ?? null };
+  });
   if (outcome.status === "ok") refresh();
   return outcome;
 }
