@@ -18,6 +18,7 @@ import type { ReactivatedGoal, SettlementTransport, SharedExpenseTransport } fro
 import { savedFromTransport } from "@/features/balance/saved";
 import { writeStatus } from "@/lib/db/write-status";
 import { createClient } from "@/lib/supabase/server";
+import { outingIdFrom } from "./payload";
 import { allocationsFor, parseReclassify, parseSharedCreate, parseSharedUpdate, parseSharedVoid, parseUndoReclassify, toSavedShared } from "./shared-payload";
 import type { MovePreviewBase, MoveResult, SavedShared } from "./shared-types";
 
@@ -38,10 +39,11 @@ async function sharedArgs(client: Awaited<ReturnType<typeof createClient>>, payl
 
 export async function createSharedExpenseAction(input: unknown): Promise<WriteOutcome<SavedShared>> {
   const payload = parseSharedCreate(input);
-  if (!payload) return INVALID;
+  const outingId = outingIdFrom(input);
+  if (!payload || outingId === undefined) return INVALID;
   const outcome = await runWrite(async () => {
     const client = await createClient();
-    return toSavedShared(await createSharedExpense(client, { idempotencyKey: payload.idempotencyKey, ...(await sharedArgs(client, payload)) }));
+    return toSavedShared(await createSharedExpense(client, { idempotencyKey: payload.idempotencyKey, ...(await sharedArgs(client, payload)), outingId }));
   });
   if (outcome.status === "ok") refresh();
   return outcome;

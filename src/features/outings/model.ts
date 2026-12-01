@@ -27,8 +27,12 @@ export function groupOutings(plans: readonly OutingSummary[], context: ViewConte
   };
 }
 
-/** Compatibilidad de un plan con el contexto de la hoja (Q5, Q6): un gasto de Nosotros solo va en un plan de la pareja. */
-const compatible = (p: OutingSummary, context: ViewContext) => context === "me" || p.scope === "couple";
+/**
+ * Compatibilidad en Anotar (Q18; contracts/ui.md; comp 06·5c y 06·5e): en Yo, los planes personales; en Nosotros, los de la
+ * pareja. Un gasto privado en un plan de la pareja (Q6) se asocia desde «Añadir gastos» o Editar gasto, no desde Anotar:
+ * por eso pasar de Nosotros a Yo descarta un plan de la pareja con «{plan} es de la pareja; este gasto ya no lleva plan».
+ */
+const compatible = (p: OutingSummary, context: ViewContext) => (context === "me" ? p.scope === "me" : p.scope === "couple");
 
 /**
  * FR-050; Q18; D1(b): solo planes activos y compatibles; la sugerencia sale de pickSuggestedOuting con `today`, que el

@@ -222,3 +222,23 @@ describe("T015 · Compatibilidad de despliegue (research R18; F125-11)", { timeo
     expect(undone).toMatchObject({ restored_private_id: expect.any(String) });
   });
 });
+
+describe("006 PR B · adaptadores de alta con plan (src/lib/db; research R8)", { timeout: 60_000 }, () => {
+  it("con outingId, el alta va por la función compuesta y queda en el plan; sin él, por la de P0, sin plan", async () => {
+    const { createTransaction } = await import("../../src/lib/db/transactions");
+    const { createSharedExpense } = await import("../../src/lib/db/shared-expenses");
+    const { moneyFromPesos } = await import("../../src/domain/money");
+    const p = await fixtures.couple();
+    const plan = (await outing(p.sara, "couple")).id;
+    const draft = { type: "expense" as const, amount: moneyFromPesos(30_000n), categoryId: "market" as const, transactionDate: "2026-12-06", description: null };
+    const tagged = await createTransaction(p.sara.client, { ...draft, idempotencyKey: randomUUID(), outingId: plan });
+    const loose = await createTransaction(p.sara.client, { ...draft, idempotencyKey: randomUUID() });
+    const shared = await createSharedExpense(p.sara.client, { idempotencyKey: randomUUID(), amount: moneyFromPesos(40_000n), categoryId: "restaurants",
+      transactionDate: "2026-12-06", description: null, payerUserId: p.sara.id, splitMode: "equal", splitPercents: null,
+      allocations: [{ userId: p.sara.id, amount: moneyFromPesos(20_000n) }, { userId: p.tomas.id, amount: moneyFromPesos(20_000n) }], outingId: plan });
+    const planOf = (id: string) => runnerSql(`select coalesce((select outing_id::text from juntia_data.outing_transactions where transaction_id='${id}'),'')`);
+    expect(planOf(tagged.id)).toBe(plan);
+    expect(planOf(shared.id)).toBe(plan);
+    expect(planOf(loose.id)).toBe("");
+  });
+});

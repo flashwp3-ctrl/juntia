@@ -12,7 +12,8 @@ export type FundedExpense=(TransactionTransport|SharedExpenseTransport)&{goal_id
 export async function createExpenseWithGoal(c:SupabaseClient,i:FundedInput){
  await requireClaims(c);const split=i.context==="us"?{p_payer_user_id:i.payerUserId,...await sharedSplitArgs(c,i)}:{p_payer_user_id:null,p_split_mode:null,p_split_percents:null,p_parts:null};
  const args={p_idempotency_key:i.idempotencyKey,p_context:i.context,p_type:i.context==="me"?i.type:"expense",p_amount_minor:serializeAmountMinor(i.amount),p_category_id:i.categoryId,p_transaction_date:i.transactionDate,p_description:i.description,...split,p_goal_id:i.goalId,p_own_minor:serializeAmountMinor(i.own),p_requested_minor:serializeAmountMinor(i.requested)};
- return planningWrite<FundedExpense>(c,"create_expense_with_goal",args);
+ // 006: con plan, la función compuesta (research R8); sin él, la de P0 tal cual.
+ return i.outingId?planningWrite<FundedExpense>(c,"create_expense_with_goal_in_outing",{...args,p_outing_id:i.outingId}):planningWrite<FundedExpense>(c,"create_expense_with_goal",args);
 }
 export type RequestResult={request_id:string;status:"approved"|"rejected"|"cancelled";usage_entry_id?:string};
 export function approveUsageRequest(c:SupabaseClient,i:{idempotencyKey:string;requestId:string;expectedVersion:number}){return planningWrite<RequestResult>(c,"approve_usage_request",{p_idempotency_key:i.idempotencyKey,p_request_id:i.requestId,p_expected_version:i.expectedVersion});}

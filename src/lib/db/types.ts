@@ -6,7 +6,9 @@ export type CoupleTransport={group_id:string;status:"provisional"|"active";role:
  invitation_id:string|null;invitation_email:string|null;invitation_expires_at:string|null;invitation_expired:boolean|null};
 export type CoupleMemberTransport={user_id:string;display_name:string;role:"owner"|"member";join_order:1|2};
 export type SharedExpenseInput = { idempotencyKey:string; amount:Money; categoryId:CategoryId; transactionDate:string; description:string|null;
-  payerUserId:string; splitMode:SplitMode; splitPercents:readonly number[]|null; allocations:readonly Allocation[] };
+  payerUserId:string; splitMode:SplitMode; splitPercents:readonly number[]|null; allocations:readonly Allocation[];
+  /** 006: con plan, el alta va por la función compuesta (research R8); sin él, por la de P0, sin cambios. Solo en el alta. */
+  outingId?:string|null };
 export type SharedExpenseTransport = { id:string; transaction_date:string; created_at:string; updated_at:string; category_id:CategoryId; description:string|null;
  amount_minor:string; payer_user_id:string; split_mode:SplitMode; split_percents:number[]|null; parts:Record<string,string>; created_by:string; updated_by:string|null; version:number; moved_from_me:boolean };
 export type SharedTransaction = SharedExpense & { id:string; transactionDate:string; createdAt:string; updatedAt:string; categoryId:CategoryId; description:string|null;
@@ -17,8 +19,8 @@ export type TransactionTransport = {
   description: string | null; amount_minor: string; currency: "COP"; version: number;
   created_at: string; updated_at: string;
 };
-export type CreateTransactionInput = TransactionDraft & { idempotencyKey: string };
-export type UpdateTransactionInput = Omit<CreateTransactionInput, "type"> & { transactionId: string; expectedVersion: number };
+export type CreateTransactionInput = TransactionDraft & { idempotencyKey: string; /** 006: alta con plan (research R8). */ outingId?: string | null };
+export type UpdateTransactionInput = Omit<CreateTransactionInput, "type" | "outingId"> & { transactionId: string; expectedVersion: number };
 export type VoidTransactionInput = { idempotencyKey: string; transactionId: string; expectedVersion: number; reason: "delete" | "undo" };
 export type VoidResult = { id: string; status: "voided"; version: number; reactivated_goals?:ReactivatedGoal[] };
 export type Profile = { displayName: string; theme: "light" | "dark" | "system"; firstEntryCompleted: boolean };

@@ -38,11 +38,14 @@ describe("Selector de Anotar (FR-050; Q18; D1(b))", () => {
     plan({ id: "ours", scope: "couple", name: "Cartagena", startsOn: "2026-12-05", endsOn: "2026-12-09" }),
     plan({ id: "closed", scope: "couple", name: "Cerrado", status: "closed", startsOn: "2026-12-05" }),
   ];
-  it("en Yo: planes activos privados y de la pareja; nunca uno cerrado; la sugerencia no queda seleccionada", () => {
+  it("en Yo: solo los planes personales activos (06·5c); la sugerencia no queda seleccionada", () => {
     const s = pickerState(plans, "me", "2026-12-06");
-    expect(s.options.map((p) => p.id)).toEqual(["priv", "ours"]);
-    expect(s.suggestion?.id).toBe("ours");
+    expect(s.options.map((p) => p.id)).toEqual(["priv"]);
+    expect(s.suggestion?.id).toBe("priv");
     expect(s.selected).toBeNull();
+  });
+  it("en Nosotros, nunca un plan cerrado; la sugerencia es el plan de la pareja de hoy", () => {
+    expect(pickerState(plans, "us", "2026-12-06").suggestion?.id).toBe("ours");
   });
   it("en Nosotros: solo los de la pareja", () => {
     expect(pickerState(plans, "us", "2026-12-06").options.map((p) => p.id)).toEqual(["ours"]);
@@ -52,8 +55,9 @@ describe("Selector de Anotar (FR-050; Q18; D1(b))", () => {
     expect(pickerState([], "me", "2026-12-06")).toEqual({ options: [], suggestion: null, selected: null, minimal: true });
   });
   it("cambiar de contexto descarta un plan que deja de ser compatible y lo dice (FR-051)", () => {
+    expect(dropOnContextChange(plans[1], "me")).toEqual(plans[1]); // «Cartagena es de la pareja; este gasto ya no lleva plan»
     expect(dropOnContextChange(plans[0], "us")).toEqual(plans[0]);
-    expect(dropOnContextChange(plans[1], "me")).toBeNull();
+    expect(dropOnContextChange(plans[1], "us")).toBeNull();
     expect(dropOnContextChange(null, "us")).toBeNull();
   });
 });

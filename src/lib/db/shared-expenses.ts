@@ -36,7 +36,9 @@ async function args(client:SupabaseClient,input:SharedExpenseInput) {
     p_payer_user_id:input.payerUserId,...await sharedSplitArgs(client,input)};
 }
 export async function createSharedExpense(client:SupabaseClient,input:SharedExpenseInput) {
-  await requireClaims(client);const params=await args(client,input);return sharedTransaction(await withRetry<SharedExpenseTransport>(()=>client.rpc("create_shared_expense",params)));
+  // 006: con plan, la función compuesta (research R8); sin él, la de P0 tal cual.
+  await requireClaims(client);const params={...await args(client,input),...(input.outingId?{p_outing_id:input.outingId}:{})};
+  return sharedTransaction(await withRetry<SharedExpenseTransport>(()=>client.rpc(input.outingId?"create_shared_expense_in_outing":"create_shared_expense",params)));
 }
 export async function updateSharedExpense(client:SupabaseClient,input:SharedExpenseInput&{transactionId:string;expectedVersion:number}) {
   await requireClaims(client);const params=await args(client,input);return sharedTransaction(await withRetry<SharedExpenseTransport>(()=>client.rpc("update_shared_expense",{...params,p_transaction_id:input.transactionId,p_expected_version:input.expectedVersion})));
