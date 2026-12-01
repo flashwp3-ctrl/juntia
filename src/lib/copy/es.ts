@@ -161,18 +161,43 @@ export const copy = {
     outingSelectionChanged:"Uno de los gastos cambió. Revisa la selección.",
     outingRelayDenied:"No se pudo mover el gasto con su plan. Inténtalo de nuevo.",
     invalidOutingName:"Escribe un nombre de hasta 60 caracteres.",
-    invalidOutingDates:"Revisa las fechas: el fin no puede ser antes del inicio.",
+    // 06·2b (comp aprobado).
+    invalidOutingDates:"La fecha de fin no puede ser anterior a la de inicio",
   },
   // 006 PR B (T048): textos de las pantallas, literales de contracts/ui.md («Reglas de copy») y de tasks.md. Sin
   // «Total gastado», «te alcanza», «puedes gastar», «debe» ni «le debe» (GLOSSARY §9; DEC-R17; Q10) y sin copy de foto
   // (portadas trasladadas, P-1 d). Los que dependen de un comp que todavía no se ha leído (la confirmación de cerrar de
   // 06·8) no se escriben hasta verlo.
   segment:{movements:"Movimientos",outings:"Planes",label:"Actividad: movimientos o planes"},
+  // 06·1 y 06·6 (comp 10a/10b, aprobado el 25 nov 2026).
   list:{
-    title:"Planes",create:"Crear plan",history:"Histórico",ours:"De la pareja",
+    title:"Planes",create:"Crear plan",createHint:"Un viaje, una salida o un evento",active:"Activos",history:"Histórico",
+    historyHint:"Planes cerrados, del más reciente al más antiguo",historyEmpty:"Aquí quedan los planes que cierres, con lo que gastaron.",
+    mine:"Tuyos",mineHint:"Solo los ves tú",ours:"De la pareja",oursHint:"Los ven los dos",
+    emptyTitle:"Todavía no hay planes",
     empty:"Agrupa los gastos de un viaje o una salida. Siguen contando igual en Yo y Nosotros.",
+    spentLabel:{shared:"Gastaron",private:"Gastaste"},
     spent:(amount:string)=>`Gastaron ${amount}`,
+    budgetOf:(amount:string)=>`de ${amount}`,
+    rowScope:{mine:"tuyo",ours:"pareja"},
+    reopenedToday:"Reabierto hoy",
+    errorTitle:"No pudimos cargar los planes",errorBody:"Revisa tu conexión e inténtalo de nuevo. Tus gastos están a salvo.",retry:"Reintentar",
+    usUnavailableTitle:"Los planes de la pareja viven aquí",
+    usUnavailableBody:"Invita a tu pareja para crear planes juntos. Mientras tanto, puedes crear planes tuyos en Yo.",
+    invite:"Invitar a mi pareja",goToMe:"Ir a Yo",
+    card:(name:string,dates:string,spent:string)=>`${name}, ${dates}. ${spent}`,
   },
+  // 06·2 (comp 10a): crear y editar, sin el campo de foto (portadas trasladadas, P-1 d).
+  form:{
+    createTitle:"Crear plan",editTitle:"Editar plan",name:"Nombre",counter:(n:number)=>`${n}/60`,
+    scope:"De quién es",scopeMe:"Solo yo",scopeCouple:"La pareja",type:"Tipo · Opcional",
+    startsOn:"Inicio · Opcional",endsOn:"Fin · Opcional",budget:"Presupuesto · Opcional",budgetHelp:"Opcional. Sin presupuesto también funciona",
+    submitCreate:"Crear plan",submitEdit:"Guardar cambios",submitting:"Guardando…",rejected:"No se guardó.",
+    conflict:"Alguien cambió este plan mientras lo editabas. No se guardó nada: revisa lo vigente y vuelve a intentarlo.",
+    review:"Revisar",
+  },
+  dates:{none:"Sin fechas",since:(date:string)=>`Desde ${date}`,until:(date:string)=>`Hasta ${date}`},
+  types:{trip:"Viaje",outing:"Salida",event:"Evento",other:"Otro"},
   hero:{shared:(plan:string)=>`Gastaron en ${plan}`,private:(plan:string)=>`Gastaste en ${plan}`},
   budget:{remaining:(amount:string)=>`Quedan ${amount}`,near:"Cerca del límite",exceeded:(amount:string)=>`Se pasaron por ${amount}`},
   categories:{seeAll:"Ver todas"},

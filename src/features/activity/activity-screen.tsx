@@ -15,6 +15,7 @@ import type { CoupleMonthData } from "@/features/couple/shared-load";
 import { copy } from "@/lib/copy/es";
 import type { ContextChoice } from "@/lib/context-preference";
 import { AppIcon } from "@/components/ui/app-icon";
+import { ActivitySegment } from "./activity-segment";
 import { ActivityView } from "./activity-view";
 import { CoupleActivityView } from "./couple-activity-view";
 import type { MonthData } from "./load";
@@ -73,7 +74,8 @@ export function ActivityScreen({ server, data, today, selectedId, detail, mobile
   // 004 PR D (T063, T064): el uso de metas de los gastos del mes, para la fila CON META, el detalle y Mover a Pareja.
   return (
     <ExpenseFundingProvider byTransaction={goals?.funding ?? {}} people={couple?.members ?? goalPeople ?? []}>
-      <div className={opened ? "max-xl:hidden" : undefined}><PageHeader title={copy.nav.activity} /></div>
+      {/* 006 PR B (T052): «Movimientos · Planes» bajo el título; con un movimiento abierto en móvil manda su detalle. */}
+      <div className={opened ? "max-xl:hidden" : undefined}><PageHeader title={copy.nav.activity} /><ActivitySegment /></div>
       {mobileHeader}
       <ContextView
         server={server}

@@ -9,6 +9,8 @@ import { runWrite, type WriteOutcome } from "@/features/shared/write-result";
 import { closeOuting, createOuting, deleteOuting, reopenOuting, setExpenseOuting, tagExpenses, updateOuting, type OutingResult,
   type OutingScope, type OutingType } from "@/lib/db/outings";
 import { createClient } from "@/lib/supabase/server";
+import { writeStatus } from "@/lib/db/write-status";
+import type { WriteStatusOutcome } from "@/features/shared/write-result";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/;
@@ -97,4 +99,28 @@ export async function setExpenseOutingAction(input: unknown): Promise<WriteOutco
     const result = await setExpenseOuting(await createClient(), { idempotencyKey, transactionId, outingId });
     return { transactionId: result.transaction_id, outingId: result.outing_id };
   });
+}
+
+const STATUS_ACTIONS = ["create_outing", "update_outing", "close_outing", "reopen_outing", "delete_outing", "tag_expenses", "set_expense_outing"] as const;
+/** «Comprobar estado» (FR-093): lee write_status de la propia intención; nunca la repite. */
+export async function outingWriteStatusAction<T = unknown>(input: unknown): Promise<WriteStatusOutcome<T>> {
+  const raw = record(input);
+  if (!raw || typeof raw.action !== "string" || !(STATUS_ACTIONS as readonly string[]).includes(raw.action) || !isKey(raw.idempotencyKey)) return { state: "error" };
+  return (await readStatus(raw.action, raw.idempotencyKey)) as WriteStatusOutcome<T>;
+}
+async function readStatus(action: string, idempotencyKey: string): Promise<WriteStatusOutcome<unknown>> {
+  const raw = { action };
+  try {
+    const status = await writeStatus(await createClient(), action, idempotencyKey);
+    if (status.state === "not_found") return { state: "not_found" };
+    const result = status.result as Record<string, unknown>;
+    switch (raw.action as (typeof STATUS_ACTIONS)[number]) {
+      case "create_outing": case "update_outing": case "close_outing": case "reopen_outing": return { state: "completed", value: toSaved(result as unknown as OutingResult) };
+      case "delete_outing": return { state: "completed", value: { deleted: String(result.deleted) } };
+      case "tag_expenses": return { state: "completed", value: { outingId: String(result.outing_id), tagged: Number(result.tagged) } };
+      case "set_expense_outing": return { state: "completed", value: { transactionId: String(result.transaction_id), outingId: (result.outing_id as string | null) ?? null } };
+    }
+  } catch {
+    return { state: "error" };
+  }
 }

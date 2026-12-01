@@ -1,5 +1,9 @@
 // FR-008; DESIGN_SYSTEM.md §3; maestro §15.2: Phosphor con wrapper tipado e imports individuales (SSR).
 import { ArrowDownLeft } from "@phosphor-icons/react/dist/ssr/ArrowDownLeft";
+import { BookmarkSimple } from "@phosphor-icons/react/dist/ssr/BookmarkSimple";
+import { Confetti } from "@phosphor-icons/react/dist/ssr/Confetti";
+import { DotsThree } from "@phosphor-icons/react/dist/ssr/DotsThree";
+import { MapPin } from "@phosphor-icons/react/dist/ssr/MapPin";
 import { Copy } from "@phosphor-icons/react/dist/ssr/Copy";
 import { CurrencyCircleDollar } from "@phosphor-icons/react/dist/ssr/CurrencyCircleDollar";
 import { EnvelopeOpen } from "@phosphor-icons/react/dist/ssr/EnvelopeOpen";
@@ -164,6 +168,12 @@ const icons = {
   heart: Heart,
   "graduation-cap": GraduationCap,
   lifebuoy: Lifebuoy,
+  // 006 PR B: el fallback de Planes por tipo (comp 06·1: salida map-pin, evento confetti, otro dots-three; viaje reutiliza
+  // airplane-tilt) y la etiqueta del plan en la fila de Actividad (06·5g: bookmark).
+  "map-pin": MapPin,
+  confetti: Confetti,
+  "dots-three": DotsThree,
+  "bookmark-simple": BookmarkSimple,
 } as const satisfies Record<string, Icon>;
 
 export type AppIconName = keyof typeof icons;
