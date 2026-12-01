@@ -791,9 +791,15 @@ exploración.
 
 ### Versiones de migración aplicadas en `juntia-dev` (F131-7, F131-18)
 
-La consulta de solo lectura se hizo durante la sesión, el 1 dic 2026 a las 15:26:21 UTC:
-`select version, name from supabase_migrations.schema_migrations order by version`, con
-`default_transaction_read_only=on`. Dio **13 filas**, iguales fila por fila en versión y nombre a
+**Secuencia real (F131-31):**
+
+1. **Comprobación previa (antes del bloque A, 15:03:40 UTC).** Hubo un **reinicio único** con `npm run db:dev:reset` y
+   la guardia de destino, de 15:02:39 a 15:02:51 UTC. Aplicó exactamente las 13 migraciones del candidato («Applying
+   migration» × 13) más `supabase/seed.sql`, y su comprobación dio «13 migraciones; esquema tests: true».
+2. **Durante la sesión** no hubo ningún otro reinicio ni ninguna migración.
+3. **Confirmación posterior (15:26:21 UTC, después de la sesión y antes de devolver `juntia-dev` a Planes).** Una consulta
+   de solo lectura, `select version, name from supabase_migrations.schema_migrations order by version`, con
+   `default_transaction_read_only=on`, dio **13 filas**, iguales fila por fila en versión y nombre a
 `git ls-tree --name-only 2a99a3e supabase/migrations/`. No hay versiones solo en la base ni solo en el repositorio, ni
 ninguna de Planes. La lista sale de `git ls-tree` sobre `2a99a3e`; `juntia-dev` no se volvió a consultar, porque ya está
 con Planes.

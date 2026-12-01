@@ -160,7 +160,10 @@ cierre».
       - operaciones y errores provocados ejecutados: `____`;
       - búsquedas (importes, comercios, notas, correos y tokens) y sus recuentos: `____`;
       - resultado: PASS / FAIL / NO VERIFICADO. **PASS solo si todos los bloques son PASS**
-        (F131-18). Una captura vacía o un hueco dan NO VERIFICADO y esta casilla no se marca.
+        (F131-18). Una **captura fallida** (sin capturar, o con un hueco) da NO VERIFICADO y esta
+        casilla no se marca. Un **bloque sin líneas** con la captura funcionando, acreditada por el
+        arranque y por un error provocado de control, cuenta como 0 coincidencias (ratificado el
+        1 dic 2026, «Sí, PASS»; F131-33). Captura funcionando: arranque `____`, error de control `____`.
 
       No cubre las líneas propias de Vercel en producción; la revisión repetida de los 7 días
       sigue en producción (30.6), fuera de esta checklist.
