@@ -717,7 +717,7 @@ sistema, fecha y commit desplegado.
 Sesión del 1 dic 2026 sobre el commit `2a99a3e` (etiqueta `mvp-1-2026-11-29`), registrada desde la nota del gestor
 (F131-29). Horas en UTC. No se copian rutas locales, correos ni credenciales.
 
-**Resultado: PASS, con la salvedad de abajo.**
+**Resultado: PASS, ratificado por los fundadores** (1 dic 2026). A la pregunta «¿Dan por PASS FR-013, con los bloques sin líneas y la captura funcionando?», Alejandro respondió, literal, «Sí, PASS». La salvedad sobre los registros de Vercel en producción sigue en el nivel B.
 
 ### Montaje
 
@@ -783,9 +783,11 @@ exploración.
   hora, sin datos.
 - **Lo que esta sesión no prueba:** qué escribe Vercel en producción (rutas con su consulta y estado por petición). Eso
   queda para la revisión repetida durante los 7 días de la validación por uso real, en producción (nivel B).
-- **Valoración que es de los fundadores:** con los términos de T098, la nota lo da por PASS. Pero el protocolo dice que
-  «una captura vacía da NO VERIFICADO». Si los fundadores consideran que un bloque sin líneas equivale a una captura vacía,
-  el resultado sería NO VERIFICADO.
+- **Valoración de los fundadores, ya resuelta:** PASS, por ratificación expresa («Sí, PASS»). La regla «una captura vacía da NO
+  VERIFICADO» cubre que la captura no funcione. Aquí funcionó, y lo acreditan tres hechos: las 6 líneas de arranque, el
+  error provocado del bloque B registrado en su ventana y el proceso vivo y capturado de principio a fin. Los bloques sin
+  líneas son el resultado buscado: la app no escribió nada. *Constancia:* antes de la ratificación, esta línea decía que,
+  si un bloque sin líneas se consideraba una captura vacía, el resultado sería NO VERIFICADO.
 
 ### Versiones de migración aplicadas en `juntia-dev` (F131-7, F131-18)
 

@@ -1805,6 +1805,12 @@ En el nivel A, dentro de V3, cada fundador exporta JSON y CSV antes de eliminar 
 
 V3 ya no guarda ningún gasto desde el iPhone: el gasto ficticio se anota, se edita y se elimina en el escritorio, con la inspección de red activa, y en el iPhone el teclado y el giro se comprueban sin guardar. El guardado de un gasto desde el iPhone queda «TRASLADADA (decisión 31) — uso real (nivel B)»: se comprueba al empezar el uso real y no se da por superado.
 
+**FR-013: la sesión en `juntia-dev`, PASS por ratificación de los fundadores (1 de diciembre de 2026).** En la sesión de T098, seis de los siete bloques no tienen líneas en el registro del servidor. El gestor preguntó: «¿Dan por PASS FR-013, con los bloques sin líneas y la captura funcionando?». La respuesta literal:
+
+> «Sí, PASS»
+
+La regla de T098 «una captura vacía da NO VERIFICADO» cubre que la captura no funcione. Aquí la captura funcionó, y lo acreditan tres hechos: las 6 líneas de arranque, el error provocado del bloque B registrado en su ventana y el proceso vivo y capturado de principio a fin. Los bloques sin líneas son el resultado buscado: la app no escribió nada. El resultado de T098 es **PASS**. Sigue en el nivel B la salvedad sobre los registros de Vercel en producción, durante la revisión de los 7 días (`specs/005-gate-mvp-1/evidence.md`, «Sesión concentrada de FR-013 en `juntia-dev` (T098)»).
+
 **004-T084, al nivel B: resuelto el 1 de diciembre de 2026.** El gestor preguntó a los fundadores cómo tratarla, y Alejandro respondió, literal:
 
 > «Sí, al nivel B»
