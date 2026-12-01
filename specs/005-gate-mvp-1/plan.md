@@ -272,7 +272,8 @@ fallo no crítico va a la lista de MVP-2 (FR-083), sin despliegue.
 >   ejecuta completo.
 > - **Paso 7, partido en dos.**
 >   - **Antes de declarar**, después del paso 6: la copia y la **restauración real**
->     (FR-061, V14), los registros de Vercel de la sesión concentrada en producción
+>     (FR-061, V14; **trasladadas el 1 dic 2026 a antes del uso con datos reales**,
+>     decisión 31), los registros de Vercel de la sesión concentrada en producción
 >     (FR-013; versión, operaciones y búsquedas con sus coincidencias; no vale la
 >     corrida de `juntia-dev`) y la tabla de idempotencia (FR-068). **Enmienda del 27 de
 >     noviembre de 2026** (maestro, decisión 30): la semana de registros se sustituye,
@@ -313,6 +314,11 @@ fallo no crítico va a la lista de MVP-2 (FR-083), sin despliegue.
 >   back-swipe (V6), US-12 (V7) y el tema entre dispositivos (V8) pasan al **nivel B**.
 > - **Paso 7, antes de declarar.** Se añade el borrado de las cuentas de prueba de
 >   FR-013 con FR-067 completo y la copia cifrada nueva posterior (T099a).
+> - **Precisión del 1 dic 2026 (decisión 31).** La copia de T079, la restauración real
+>   (V14, T097) y la copia posterior al borrado salen del paso 7 y van **antes del uso con
+>   datos reales** (hoy, precondición de T094). El borrado de las cuentas sigue antes de
+>   declarar, con la copia del mismo día de su procedimiento. Cómo se acredita sin T079 la
+>   mitad de FR-015 sobre las migraciones queda pendiente de precisión.
 > - **Validación por uso real.** Incorpora V1, V4, V6, V7 y V8 completas (31.3 y la
 >   precisión del 29–30 nov 2026).
 > - **Gate de apertura al público** (nivel C), solo si los fundadores deciden abrir
@@ -489,7 +495,7 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 | Recuperación de acceso | FR-063 | Cada fundador | 6 | Fecha y resultado; límite de envío copiado del panel |
 | Vuelta atrás de un despliegue | FR-064 | Dueña de Vercel con el gestor | 6 | Identificadores de despliegue antes y después |
 | **7 días consecutivos de uso diario**, con despliegues congelados (D4) | FR-080, FR-081 | Los dos | Validación por uso real, aplazada (decisión 30.6); FR-080 según la 30.7 | Valoración de cada uno, por separado |
-| **Restauración real** de la copia con el esquema de P0-3 | FR-061 | Un fundador, en su equipo, con el gestor | Tras el paso 6, antes de declarar (decisión 30.5) | Manifiesto y log de `restore-plain.sh`, sin datos |
+| **Restauración real** de la copia con el esquema de P0-3 | FR-061 | Un fundador, en su equipo, con el gestor | Antes del uso con datos reales (decisión 31, precisión del 1 dic 2026; antes, tras el paso 6 y antes de declarar, decisión 30.5) | Manifiesto y log de `restore-plain.sh`, sin datos |
 | Registros de Vercel de la sesión concentrada en producción (decisión 30, nota del 27 nov 2026; antes, de una semana) | FR-013 | La sesión, un agente con dos cuentas de prueba dedicadas; la revisión, la dueña de Vercel, o el gestor con su «sí» y solo lectura | Tras el paso 6, antes de declarar (decisión 30.5); la revisión se repite en la validación por uso real (30.6) | Versión, operaciones y búsquedas hechas con su resultado, sin pegar líneas con datos |
 | Ensayo del borrado de cuenta | FR-067 | Gestor, en `juntia-dev` | Tras el PR A | Recuentos antes y después |
 
@@ -507,6 +513,9 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 >   2026;
 > - **nivel A, nueva fila:** el borrado de las cuentas de prueba de FR-013 con FR-067
 >   completo y la copia nueva posterior (T099a), tras T097–T099 y antes de declarar.
+>   **Precisión del 1 dic 2026 (decisión 31):** tras T098 y T099, con la copia del mismo
+>   día de su procedimiento; la copia posterior y la restauración real (V14) van antes
+>   del uso con datos reales.
 
 ## Dónde se mide cada criterio de éxito
 
@@ -520,7 +529,7 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 | SC-006 | Tramo `lab-interaction` (INP) | A; paso 4c |
 | SC-007 | iPhone de cada fundador | Paso 6 (decisión 30) |
 | SC-008 | Exportación real; red de la checklist de humo; registros de Vercel | Paso 6 y antes de declarar (decisión 30) |
-| SC-009 | Restauración real | Tras el paso 6, antes de declarar (decisión 30.5) |
+| SC-009 | Restauración real | Antes del uso con datos reales (decisión 31, precisión del 1 dic 2026; antes, tras el paso 6 y antes de declarar) |
 | SC-010 | Tabla S1–S5 | Pasos 0b y 6 |
 | SC-011 | Valoraciones de FR-081 | Validación por uso real, aplazada (decisión 30.6) |
 | SC-012 | Tabla de CWV (FR-056): «laboratorio» con mediana y máximo, nunca «p75» | C |

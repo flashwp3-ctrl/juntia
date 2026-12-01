@@ -10,6 +10,8 @@ Protocolos: [contracts/human-verifications.md](contracts/human-verifications.md)
 > es de la **aceptación técnica** de MVP-1, que es su declaración. Lo que se hacía en el
 > paso 7 (§5, restauración real, y §8) se hace tras el paso 6 y antes de declarar. Los 7
 > días de uso son la validación por uso real, aplazada (30.6), y no tienen casilla aquí.
+> **Precisión del 1 de diciembre de 2026 (decisión 31):** la restauración real de §5 ya no
+> es de esta checklist; va antes del uso con datos reales («Trasladadas»).
 
 > **Enmienda del 29 de noviembre de 2026 (maestro §15.10, decisión 31).** Esta checklist
 > es la del **nivel A**: la aceptación técnica para uso privado, no la apertura al
@@ -57,7 +59,9 @@ cierre».
 - [ ] Variables de producción: ninguna clave secreta con prefijo `NEXT_PUBLIC_` (solo
       nombres revisados) (FR-015)
 - [ ] Migraciones de producción = repositorio: la comprobación de `backup.sh` contra la
-      última `db-prod-*` pasa (FR-015)
+      última `db-prod-*` pasa (FR-015). **Precisión del 1 dic 2026 (decisión 31):** la
+      copia sale del nivel A; cómo se acredita esta comprobación sin ella está pendiente de
+      precisión. Método usado: `____`
 
 ## 3. Exportación y acceso (paso 6)
 
@@ -82,16 +86,16 @@ cierre».
 - [ ] **Regla escrita:** la vuelta atrás sin tocar la base solo vale entre despliegues sin
       migraciones intermedias; si hubo una, se decide antes (FR-064)
 
-## 5. Copias, restauración y migraciones (paso 6 y antes de declarar; decisión 30)
+## 5. Copias, restauración y migraciones (paso 6 y antes de declarar; decisión 30; la restauración real, antes del uso con datos reales desde el 1 dic 2026)
 
 - [ ] 002-T097: hubo copia antes del primer movimiento real, o se registró que no y se
       hizo de inmediato, informando a los fundadores (FR-004)
 - [ ] **Cadencia escrita:** copia semanal los `________` y una antes de cada migración de
       producción. **Pérdida máxima aceptada: 7 días** (decisión de los fundadores, Q9).
       Dueño: `________`. Recordatorio: evento semanal en su calendario (FR-062)
-- [ ] **Restauración real** de una copia hecha tras el paso 6 y antes de declarar (decisión 30.5; antes, «del final del periodo de uso»), con el esquema de
-      P0-3, en un PostgreSQL 17 limpio: invariantes verdes y manifiesto coincidente,
-      incluidas las seis tablas de P0-3 (FR-061)
+- **Restauración real (FR-061): trasladada, sin casilla aquí** (decisión 31, precisión del 1 dic 2026). Pasa a la
+      condición previa al uso con datos reales: ver «Trasladadas». *Constancia:* la casilla
+      pedía una restauración real tras el paso 6 y antes de declarar (decisión 30.5)
 - [ ] **Antes de cada migración de producción:** una copia y el «sí» de un fundador antes
       de cada paso de escritura (regla vigente, FR-065)
 
@@ -118,8 +122,10 @@ cierre».
       con su condición y su responsable, no que se hayan hecho (F123-6)
 - [ ] **Cuentas de prueba de la sesión concentrada de FR-013 eliminadas** con el
       procedimiento completo de [contracts/account-deletion.md](contracts/account-deletion.md),
-      tras T097, T098 y T099: estado `verified`, recuentos antes y después sin datos, y
-      **copia cifrada nueva** posterior hecha (maestro, decisiones 30 y 31.1; T099a)
+      tras T098 y T099: estado `verified`, recuentos antes y después sin datos, con la
+      copia del mismo día que exige su procedimiento (maestro, decisiones 30 y 31.1;
+      T099a). La copia cifrada posterior pasa a la condición previa al uso con datos reales
+      (decisión 31, precisión del 1 dic 2026)
 
 ## 8. Datos y registros (tras el paso 6, antes de declarar; decisión 30)
 
@@ -144,8 +150,8 @@ cierre».
       truncarse no está cubierto. Bloques (ventana, recuentos, resultado): `____`. Los bloques cubren la
       ventana completa sin huecos: sí / no. La sesión es PASS solo si todos los bloques
       son PASS y la cubren entera. Cronología (F118-5): orden
-      efectivo de la sesión, T097 y T099: `____`; la copia restaurada contiene los datos
-      de la sesión: sí / no; la medición de idempotencia incluye sus operaciones: sí / no.
+      efectivo de la sesión y de T099: `____`; la medición de idempotencia incluye sus
+      operaciones: sí / no. (T097 ya no va antes de declarar; decisión 31, precisión del 1 dic 2026.)
       No vale la corrida de `juntia-dev`. La revisión se repite durante la
       validación por uso real (30.6), fuera de esta checklist. *Constancia:* hasta el
       27 de noviembre pedía una semana de uso en producción con actividad representativa
@@ -157,6 +163,7 @@ destino, su condición y su responsable (maestro, decisión 31.5).
 
 | Verificación | Nivel | Condición | Responsable |
 | --- | --- | --- | --- |
+| T079 copia, V14 restauración real (FR-061, SC-009; T097) y copia posterior al borrado (T099a) | Antes del uso con datos reales | Antes del primer dato real en producción; hoy, precondición de T094 | El fundador con gpg y el gestor (decisión 31, precisión del 1 dic 2026) |
 | V1 F02 (FR-032); V4 teclado y safe areas (FR-044); V6 back-swipe y V7 US-12 (FR-070, FR-055); V8 tema (FR-072) | B | En el periodo de la 30.6 | Los fundadores; el gestor registra |
 | V2 S1–S5 y `[P]` (FR-030, FR-033, FR-034; SC-010); V5 VoiceOver y contraste (FR-070); V9 CLS en iPhone con el Mac (FR-071); Android real | C | Si los fundadores deciden abrir Juntia | Los fundadores; el gestor prepara y registra |
 

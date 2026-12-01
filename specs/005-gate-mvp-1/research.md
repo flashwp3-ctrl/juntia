@@ -339,7 +339,7 @@ primer movimiento real (fecha del manifiesto frente a la fecha del primer movimi
 consultada como recuento por fecha, sin datos). Si no existe, se registra tal cual y se
 hace la copia de inmediato.
 
-**Restauración real (FR-061):** en el paso 7, sobre la copia semanal del final del periodo
+**Restauración real (FR-061):** **precisión del 1 dic 2026 (decisión 31):** antes del uso con datos reales, no de declarar; lo que sigue es el método, que no cambia. En el paso 7, sobre la copia semanal del final del periodo
 de uso, para que incluya una semana de datos reales con el esquema completo de P0-3. Si
 un fundador usa Windows, la restauración corre en Git Bash con el PostgreSQL 17 de PGDG o
 de EDB; si no hay PostgreSQL 17 en ningún equipo, se instala ese día, antes de descifrar

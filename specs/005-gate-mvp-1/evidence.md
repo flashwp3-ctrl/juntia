@@ -104,6 +104,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 >
 > - **a B** (periodo de la 30.6, cada fundador): 002-T086 iPhone (completa; su comprobación
 >   breve va en V3, nivel A) y 002-T087;
+> - **antes del uso con datos reales** (decisión 31, precisión del 1 dic 2026): la restauración real de 002-T097 (T097, V14), con el estado «TRASLADADA · antes del uso con datos reales»; la comprobación de T009 (FR-004) no cambia;
 > - **a C** (si los fundadores deciden abrir Juntia): 002-T089 y 001-T073, 002-T091 y
 >   001-T075 VoiceOver, 002-T094, 002-T101 (aprobación de las pantallas), 004-T041 y
 >   004-T056. Las filas de Android siguen en EXCEPCIÓN APROBADA, y su revalidación es del
@@ -710,6 +711,9 @@ Llena T103.
 > **Enmienda del 29 de noviembre de 2026 (decisión 31).** SC-007 queda «TRASLADADO a B»
 > y SC-010, «TRASLADADO a C», con su condición y su responsable. De SC-005, la medición en
 > iPhone con el Mac (T088) es del nivel C. Ninguno se presenta como superado.
+>
+> **Precisión del 1 de diciembre de 2026 (decisión 31).** SC-009 queda «TRASLADADO · antes
+> del uso con datos reales» (V14, T097), nunca como superado.
 
 | SC | Run o salida | Estado |
 | --- | --- | --- |

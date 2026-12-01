@@ -11,7 +11,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 >
 > | Nivel | Verificaciones | Condición |
 > | --- | --- | --- |
-> | **A · aceptación técnica privada** | V3 (ampliada), V10, V11, V12, V14 y V15 | Antes de declarar MVP-1 (T109) |
+> | **A · aceptación técnica privada** | V3 (ampliada), V10, V11, V12 y V15 | Antes de declarar MVP-1 (T109) |
+> | **Antes del uso con datos reales** | V14 (decisión 31, precisión del 1 dic 2026) | Antes del primer dato real en producción; hoy, precondición de T094 |
 > | **B · validación por uso real** | V1, V4, V6, V7 y V8 completas, además de V13 | En el periodo de la 30.6 |
 > | **C · gate de apertura al público** | V2, V5 y V9, y Android real | Solo si los fundadores deciden abrir Juntia a terceros |
 
@@ -276,7 +277,13 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   (dinero, privacidad, pérdida de datos o accesibilidad básica) impide aprobar; los
   demás van a la lista de MVP-2 con dueño (FR-083).
 
-### V14 · Copia y restauración real (FR-061, FR-062, Q9) — tras el paso 6, antes de declarar (decisión 30.5)
+### V14 · Copia y restauración real (FR-061, FR-062, Q9) — antes del uso con datos reales (decisión 31, precisión del 1 dic 2026)
+
+> **Precisión del 1 de diciembre de 2026 (maestro, decisión 31).** V14 sale del nivel A.
+> Se hace antes de que los fundadores metan datos reales en producción, hoy como
+> precondición de T094, sobre una copia hecha después del borrado de las cuentas de
+> prueba. Quién y cómo no cambian. No se marca como superada. *Constancia:* el encabezado
+> decía «tras el paso 6, antes de declarar (decisión 30.5)».
 
 > **Enmienda del 25 de noviembre de 2026 (decisión 30.5).** V14 es de la aceptación
 > técnica: se hace después del paso 6 y antes de declarar, no al final del periodo de

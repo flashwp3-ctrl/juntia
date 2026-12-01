@@ -63,6 +63,16 @@
 > documental cambia el SHA de `main`, se acredita la equivalencia del despliegue (31.8;
 > FR-022).
 
+> **Precisión del 1 de diciembre de 2026 (maestro §15.10, decisión 31).** La copia con
+> gpg (T079), la **restauración real** (V14, T097; FR-061, SC-009) y la copia cifrada
+> posterior al borrado de las cuentas de prueba (T099a) **salen del nivel A**. Pasan a
+> una **condición previa al uso con datos reales**: antes de que los fundadores metan
+> datos reales en producción, que hoy coincide con el inicio de la validación por uso real
+> (30.6; precondición de T094). No se eliminan ni se marcan como superadas. No cambian el
+> ensayo de restauración en CI (paso 4), la copia del mismo día que exige el procedimiento
+> de borrado (FR-067), ni las reglas de FR-062 y FR-065. Queda pendiente de precisión cómo
+> se acredita, sin T079, la mitad de FR-015 sobre las migraciones (sigue en A).
+
 ### Fuentes que aplica
 
 | Fuente | Qué aporta a P0-4 |
@@ -652,7 +662,7 @@ Cada requisito dice su **evidencia**:
   - comprueba que no contiene nada privado del otro.
   - El contenido ya lo prueban la integración (`export`, `planning-export`) y la descarga, la spec E2E 1; aquí se confirma con datos reales.
   - **Evidencia:** CI más revisión humana.
-- **FR-061**: **Copia real y restauración** antes de declarar MVP-1 (Q9, opción a): una copia cifrada de producción con el esquema de P0-3, restaurada en un PostgreSQL 17 limpio del equipo de un fundador, con `check-invariants.sql` y el manifiesto de recuentos y huellas (`specs/002-cuentas-y-gastos-privados/quickstart.md` §4.1 a §4.3). Ningún agente ve la contraseña de producción (decisión 19.3). **Evidencia:** la salida de la restauración, sin datos.
+- **FR-061**: **Copia real y restauración** antes de declarar MVP-1 (Q9, opción a). **Enmienda (decisión 31, precisión del 1 dic 2026):** antes del **uso con datos reales**, no de declarar; no se marca como superada: una copia cifrada de producción con el esquema de P0-3, restaurada en un PostgreSQL 17 limpio del equipo de un fundador, con `check-invariants.sql` y el manifiesto de recuentos y huellas (`specs/002-cuentas-y-gastos-privados/quickstart.md` §4.1 a §4.3). Ningún agente ve la contraseña de producción (decisión 19.3). **Evidencia:** la salida de la restauración, sin datos.
 - **FR-062**: La **frecuencia de las copias y la pérdida máxima aceptada** quedan escritas en la checklist (Q9, opción a): copia semanal manual y una antes de cada migración de producción; pérdida máxima aceptada, 7 días. Con un dueño y un recordatorio. **Evidencia:** la checklist.
 - **FR-063**: **Recuperación de acceso** en producción con el correo de Supabase: la recuperación por enlace funciona para cada fundador. Se documentan el límite de envío y qué hacer si se alcanza. **Evidencia:** revisión humana.
 - **FR-064**: **Vuelta atrás de un despliegue:** un procedimiento escrito para volver al despliegue anterior en Vercel sin tocar la base de datos, ensayado una vez sobre un preview o un despliegue anterior. **Evidencia:** la salida del ensayo.
@@ -768,7 +778,7 @@ P0-4 no crea datos de producto. Sus entidades son registros de evidencia:
 - **SC-006**: **INP < 200 ms** al abrir Anotar y al guardar en sus tres variantes, en laboratorio.
 - **SC-007**: **Mediana < 10 s** en el iPhone de cada fundador para un gasto habitual (US-12). **Enmienda del 29 nov 2026 (decisión 31.3):** se mide en la validación por uso real (nivel B); en la tabla de T103 queda «TRASLADADO a B», nunca como superado.
 - **SC-008**: **Cero datos ajenos** en la exportación real de cada fundador y cero importes, notas o tokens en la telemetría, los errores y los registros revisados.
-- **SC-009**: La **restauración real** de una copia con el esquema de P0-3 pasa las invariantes y coincide con el manifiesto de recuentos y huellas.
+- **SC-009**: La **restauración real** de una copia con el esquema de P0-3 pasa las invariantes y coincide con el manifiesto de recuentos y huellas. **Enmienda (decisión 31, precisión del 1 dic 2026):** se mide antes del uso con datos reales; en la tabla de T103 queda «TRASLADADO · antes del uso con datos reales», nunca como superado.
 - **SC-010**: S1–S5 tienen su fila de revisión **aprobada por los dos fundadores** en iPhone y en 1440, con y sin movimiento reducido. **Enmienda del 29 nov 2026 (decisión 31.4):** pasa al gate de apertura al público (nivel C); en la tabla de T103 queda «TRASLADADO a C», nunca como superado.
 - **SC-011**: Los dos fundadores **aprueban por separado** uso diario, legibilidad, rapidez y carácter visual tras el periodo de uso de Q10, sin fallos críticos abiertos. **Enmienda del 25 nov 2026 (decisión 30):** se mide en la validación por uso real, aplazada (30.6), y no condiciona la declaración de MVP-1.
 - **SC-012**: La tabla de Core Web Vitals **no contiene ninguna cifra rotulada «p75»** que no venga de medición de campo.
