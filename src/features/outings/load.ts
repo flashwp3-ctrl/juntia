@@ -4,7 +4,8 @@ import "server-only";
 // `privatePlanFigures`). Una sesión que ya no vale lleva a Entrar con `volver`; un plan que no se ve es `null`, igual que
 // uno inexistente (contracts/db-api.md, regla 4); cualquier otro fallo es el estado de error con Reintentar.
 import { redirect } from "next/navigation";
-import { planFigures, privatePlanFigures, type PlanFigures, type PrivatePlanFigures } from "@/domain/outings/figures";
+import { planFigures, privatePlanFigures, type OutingDetailTransport, type PlanFigures, type PrivatePlanFigures } from "@/domain/outings/figures";
+import { expenseGoalFundingFor } from "@/lib/db/goal-usage";
 import { DbError, mapDbError } from "@/lib/db/errors";
 import { listOutings, outingCandidates, outingDeletePreview, outingDetail, outingExpenses, type OutingCandidateTransport,
   type OutingExpenseTransport, type OutingTransport } from "@/lib/db/outings";
@@ -78,4 +79,50 @@ export async function loadOutingCandidates(id: string, volver: string): Promise<
 /** El número de la confirmación de eliminar: los gastos activos que quien elimina ve (FR-044; Q14). */
 export async function loadDeletePreview(id: string, volver: string): Promise<Loaded<number | null>> {
   return orNull(() => guard(async () => (await outingDeletePreview(await createClient(), id)).visible_count, volver));
+}
+
+export type DetailExpense = Readonly<{
+  id: string; date: string; categoryId: string; description: string | null; amountMinor: bigint; payerUserId: string | null;
+  ownPrivate: boolean; goal: { name: string; usedMinor: bigint } | null;
+}>;
+export type OutingDetailPage = OutingDetailView & Readonly<{
+  expenses: readonly DetailExpense[];
+  /** Por meta: el importe del gasto si la meta pagó solo una parte de un único gasto (06·3h, parcial); si no, null. */
+  goalParts: Readonly<Record<string, bigint | null>>;
+  members: readonly Readonly<{ userId: string; joinOrder: number }>[];
+}>;
+
+/**
+ * 06·3 · lo que pinta el detalle. F44-1: en Nosotros un plan personal no existe (null) y no se pasa nada privado propio
+ * (ni la línea aparte ni sus filas); en Yo, la dueña ve sus privados aparte (Q6). La lista de gastos de un plan compartido
+ * es la de los compartidos: los privados propios van dentro de su bloque, nunca mezclados.
+ */
+export async function loadOutingDetailPage(id: string, context: "me" | "us", volver: string): Promise<Loaded<OutingDetailPage | null>> {
+  return orNull(() => guard(async () => {
+    const client = await createClient();
+    const detail = await outingDetail(client, id);
+    const raw = detail.outing as unknown as OutingTransport & { updated_at: string };
+    if (context === "us" && raw.scope !== "couple") throw new DbError("outingNotFound");
+    const outing = { ...toSummary({ ...raw, total_minor: detail.total_minor }), updatedAt: raw.updated_at };
+    const figures = outing.scope === "me" ? { kind: "private" as const, ...privatePlanFigures(detail) } : { kind: "shared" as const, ...planFigures(detail) };
+    const ownPrivate = context === "us" || detail.own_private_minor === null || !detail.own_private_count ? null
+      : { amountMinor: BigInt(detail.own_private_minor), count: detail.own_private_count };
+    const rows = (await outingExpenses(client, id)).filter((row) => context === "me" || !row.is_own_private);
+    const funding = new Map((await expenseGoalFundingFor(client, rows.map((row) => row.id))).filter((f) => f.funded)
+      .map((f) => [f.transaction_id, { name: f.goal_name, usedMinor: BigInt(f.used_minor) }]));
+    const expenses = rows.map((row): DetailExpense => ({
+      id: row.id, date: row.transaction_date, categoryId: row.category_id, description: row.description, amountMinor: BigInt(row.amount_minor),
+      payerUserId: row.payer_user_id, ownPrivate: outing.scope === "couple" && row.is_own_private, goal: funding.get(row.id) ?? null,
+    }));
+    return { outing, figures, ownPrivate, expenses, goalParts: goalParts(detail.payer_inputs),
+      members: detail.members.map((m) => ({ userId: m.user_id, joinOrder: m.join_order })) };
+  }, volver));
+}
+
+function goalParts(inputs: OutingDetailTransport["payer_inputs"]): Record<string, bigint | null> {
+  const byGoal = new Map<string, { amount: bigint; used: bigint }[]>();
+  for (const row of inputs) for (const usage of row.goal_usage) {
+    byGoal.set(usage.goal_id, [...(byGoal.get(usage.goal_id) ?? []), { amount: BigInt(row.amount_minor), used: BigInt(usage.used_minor) }]);
+  }
+  return Object.fromEntries([...byGoal].map(([goal, uses]) => [goal, uses.length === 1 && uses[0]!.used < uses[0]!.amount ? uses[0]!.amount : null]));
 }
