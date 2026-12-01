@@ -836,9 +836,10 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
                   <span className="truncate">{withGoal ? (goal?.name ?? copy.goalExpense.paidWith.goal) : copy.goalExpense.paidWith.month}</span>
                 </button>
               ) : null}
-              {/* 006 PR B (06·5b): la fila «Plan» en la misma fila de chips; baja entera si no cabe. */}
+              {/* 006 PR B (06·5b; F130-8): los chips de «Plan» son elementos de esta misma fila: a 390, «Hoy · Nosotros» arriba y
+                  «Dinero del mes» y «Plan» juntos debajo; la sugerencia, si la hay, baja sola. Sin planes, la fila es la de siempre. */}
               {offerPlan && (planPicker.options.length > 0 || outing) ? (
-                <PlanRow selected={outing} suggestion={planPicker.suggestion} onOpen={() => setView("plan")} onSuggest={setOuting} onClear={() => setOuting(null)} />
+                <PlanRow inline selected={outing} suggestion={planPicker.suggestion} onOpen={() => setView("plan")} onSuggest={setOuting} onClear={() => setOuting(null)} />
               ) : null}
             </div>
             {offerPlan && dropped ? <PlanDropped plan={dropped.plan} onUndo={undoDrop} /> : null}

@@ -43,11 +43,12 @@ export function usePicker(plans: readonly PickerPlan[], context: ViewContext) {
   return pickerState(plans, context, todayInBogota());
 }
 
-type RowProps = { selected: PickerPlan | null; suggestion: PickerPlan | null; onOpen: () => void; onSuggest: (plan: PickerPlan) => void; onClear: () => void; locked?: boolean };
+/** `inline`: sus chips entran en la fila de chips de Anotar como elementos propios (F130-8: 06·5b a 390). */
+type RowProps = { selected: PickerPlan | null; suggestion: PickerPlan | null; onOpen: () => void; onSuggest: (plan: PickerPlan) => void; onClear: () => void; locked?: boolean; inline?: boolean };
 
-export function PlanRow({ selected, suggestion, onOpen, onSuggest, onClear, locked = false }: RowProps) {
+export function PlanRow({ selected, suggestion, onOpen, onSuggest, onClear, locked = false, inline = false }: RowProps) {
   return (
-    <div className="flex min-w-0 max-w-full items-center gap-2" data-outing-row="">
+    <div className={inline ? "contents" : "flex min-w-0 max-w-full items-center gap-2"} data-outing-row="">
       <button type="button" onClick={onOpen} disabled={locked} aria-label={copy.outings.picker.rowLabel(selected?.name ?? null)} className={`${chip} min-w-0 max-w-full justify-start hover:bg-raised disabled:cursor-not-allowed`}>
         <AppIcon name="bookmark-simple" size={17} className="shrink-0 text-ink-secondary" />
         <span className="shrink-0 text-ink-secondary">{copy.outings.picker.label}</span>
