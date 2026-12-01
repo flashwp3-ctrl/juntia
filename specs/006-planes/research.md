@@ -418,10 +418,12 @@ pendiente** (maestro §15.9).
      espacio de claves de las funciones públicas de P0: una llamada ordinaria con esa
      clave podía hacer que P0 devolviera un gasto ajeno a la composición o, en
      concurrencia, cerrar un ciclo con P0, que toma su idempotencia antes que la
-     pareja. Con la clave acuñada, la compuesta nunca espera una clave de P0
-     mientras retiene un bloqueo que esa operación necesita, y el gasto que devuelve
-     P0 es nuevo por construcción: la procedencia la da el mecanismo, sin marcas de
-     tiempo ni `xmin`. La idempotencia del conjunto no cambia, porque la cubre el
+     pareja. La garantía práctica de la clave acuñada (F128-17) es que **se genera
+     dentro del servidor y no sale de datos del cliente**, y que la probabilidad de
+     que coincida con otra clave es despreciable. Con ella, la compuesta no espera la
+     clave de otra operación de P0 mientras retiene un bloqueo que esa operación
+     necesita, y el gasto que devuelve P0 es el que crea esta llamada: la procedencia
+     la da el mecanismo, sin marcas de tiempo ni `xmin`. La idempotencia del conjunto no cambia, porque la cubre el
      registro de la acción compuesta (paso 1): una repetición vuelve antes con lo
      guardado y un fallo revierte también el registro de P0. La etiqueta sigue con
      la derivada `md5(clave ‖ ':' ‖ acción ‖ ':tag')::uuid`, porque la función
@@ -480,7 +482,7 @@ pendiente** (maestro §15.9).
   | Etiquetar o quitar (`tag_expenses`, `set_expense_outing`) | ámbito → gastos por `id` (~~`for share`~~ **`for update`**: serializa la etiqueta de un gasto entre sesiones y ámbitos e impide una anulación a medias; F128-2) → plan o planes por `id` |
   | Reasignar de A a B | ámbito → gasto → A y B por `id`, nunca en el orden de la petición. Con un gasto **privado**, el ámbito es el advisory de su dueña **y después** la fila de su pareja activa, si la tiene, tomados siempre en ese orden y antes del gasto, sin depender del plan de origen leído antes de bloquear (F128-2); todo se revalida bajo los bloqueos |
   | Eliminar un plan | ámbito → `outings` → (la cascada borra filas de `outing_transactions`; borrar una fila hija no bloquea la fila del gasto) → con el PR C, `cover_photos` |
-  | Anotar con plan | idempotencia de la acción compuesta → ámbito del plan (advisory de la dueña o pareja), **antes** de la función de P0 (F128-11) → lo de la función de P0: su idempotencia **con la clave acuñada en la llamada** (que nadie más tiene ni espera, F128-15), el ámbito ya retenido, el gasto y, con `create_expense_with_goal`, la meta → gasto (`for update`) → `outings`. Ninguna espera de clave de P0 se hace reteniendo un bloqueo que esa operación de P0 necesite |
+  | Anotar con plan | idempotencia de la acción compuesta → ámbito del plan (advisory de la dueña o pareja), **antes** de la función de P0 (F128-11) → lo de la función de P0: su idempotencia **con la clave acuñada en la llamada** (generada en el servidor, no derivada de datos del cliente; colisión despreciable, F128-15 y F128-17), el ámbito ya retenido, el gasto y, con `create_expense_with_goal`, la meta → gasto (`for update`) → `outings`. Ninguna espera de clave de P0 se hace reteniendo un bloqueo que esa operación de P0 necesite |
   | Mover a Pareja y Deshacer | `groups` → gastos por `id` → `outings` (relevo o etiqueta interna) |
   | Portada de un plan · **Trasladado (P-1 d)** | ámbito → `outings` → `cover_photos` |
   | Portada de una meta · **Trasladado (P-1 d)** | ámbito → `savings_goals` → `cover_photos` |

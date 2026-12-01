@@ -577,10 +577,11 @@ grant execute on function juntia_private.derived_key(text,text,text) to juntia_w
 
 -- F128-15 y F128-16 (revisión del PR #128; research R8 y R9). La función de P0 se llama con una clave de idempotencia
 -- ACUÑADA en esta llamada (gen_random_uuid()), no con una derivada de la clave del cliente:
---  · ninguna otra operación puede tener ni esperar esa clave, así que la compuesta nunca espera una clave de P0 mientras
---    retiene el ámbito que esa operación de P0 necesitaría (no hay ciclo idempotencia ↔ pareja);
---  · el gasto que devuelve P0 es necesariamente nuevo: su procedencia la da el propio mecanismo (la clave acuñada aquí),
---    sin marcas de tiempo ni xmin;
+--  · la clave se genera dentro del servidor y no sale de datos del cliente; su probabilidad de colisión es despreciable
+--    (F128-17). Así la compuesta no espera la clave de otra operación de P0 mientras retiene el ámbito que esa operación
+--    necesitaría (sin ciclo idempotencia ↔ pareja);
+--  · el gasto que devuelve P0 es el que crea esta llamada: su procedencia la da el propio mecanismo (la clave acuñada
+--    aquí), sin marcas de tiempo ni xmin;
 --  · la idempotencia del conjunto no cambia: la clave del cliente la cubre el registro de la operación compuesta, que se
 --    toma primero; una repetición vuelve antes con lo guardado y un fallo revierte todo, también el registro de P0.
 -- start_in_outing toma el ámbito del plan antes de P0 (advisory de la dueña o fila de la pareja), en el orden de R9, y
