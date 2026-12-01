@@ -16,6 +16,7 @@ import { copy } from "@/lib/copy/es";
 import type { ContextChoice } from "@/lib/context-preference";
 import { AppIcon } from "@/components/ui/app-icon";
 import { ActivitySegment } from "./activity-segment";
+import { ExpensePlansProvider } from "@/features/outings/expense-plans";
 import { ActivityView } from "./activity-view";
 import { CoupleActivityView } from "./couple-activity-view";
 import type { MonthData } from "./load";
@@ -24,6 +25,8 @@ import { ExpenseFundingProvider } from "@/features/expenses/goal-funding/funding
 import { PendingRequests } from "@/features/expenses/goal-funding/usage-request-card";
 
 type ActivityScreenProps = {
+  /** 006 PR B (06·5g): el plan de cada gasto del mes que se enseña. */
+  plans?: Readonly<Record<string, string>>;
   server: ContextChoice | null;
   data: { ok: true; value: MonthData } | { ok: false } | null;
   today: string;
@@ -49,7 +52,7 @@ function PickPanel() {
   );
 }
 
-export function ActivityScreen({ server, data, today, selectedId, detail, mobileHeader, couple, goals, goalPeople, listMonth }: ActivityScreenProps) {
+export function ActivityScreen({ server, data, today, selectedId, detail, mobileHeader, couple, goals, goalPeople, listMonth, plans = {} }: ActivityScreenProps) {
   const opened = Boolean(detail);
   // PR #117, defecto A (maestro, decisión 30): tabla + panel de 400 solo con la ventana en `xl` (1280, como siempre) Y con el
   // contenedor de Actividad de al menos 59.5rem (el `main` a 1280 al 100 %). Con la raíz al 200 %, 59.5rem son 1904 px y Actividad
@@ -73,6 +76,7 @@ export function ActivityScreen({ server, data, today, selectedId, detail, mobile
     : <LoadError />);
   // 004 PR D (T063, T064): el uso de metas de los gastos del mes, para la fila CON META, el detalle y Mover a Pareja.
   return (
+    <ExpensePlansProvider byTransaction={plans}>
     <ExpenseFundingProvider byTransaction={goals?.funding ?? {}} people={couple?.members ?? goalPeople ?? []}>
       {/* 006 PR B (T052): «Movimientos · Planes» bajo el título; con un movimiento abierto en móvil manda su detalle. */}
       <div className={opened ? "max-xl:hidden" : undefined}><PageHeader title={copy.nav.activity} /><ActivitySegment /></div>
@@ -85,5 +89,6 @@ export function ActivityScreen({ server, data, today, selectedId, detail, mobile
         us={us}
       />
     </ExpenseFundingProvider>
+    </ExpensePlansProvider>
   );
 }

@@ -23,6 +23,7 @@ import type { PendingRow } from "@/features/expenses/types";
 import { excludingFilters, useActivityFilters, type ActivityFilters } from "./activity-filters";
 import { GoalEntryRow, entryTitle } from "@/features/goals/goal-entry-row";
 import { FundingRowBadge, useFundingLookup } from "@/features/expenses/goal-funding/funding-context";
+import { PlanTag, usePlanLookup, usePlanName } from "@/features/outings/expense-plans";
 import { cop } from "@/features/goals/format";
 import type { GoalEntryView, GoalPerson } from "@/features/goals/types";
 
@@ -165,6 +166,7 @@ function DayList({ rows, month, today, selectedId, pending, goals, people }: { r
   const highlightId = useHighlightId();
   // 004 PR D (T064; FR-071): CON META en un privado pagado con una meta personal.
   const funding = useFundingLookup();
+  const plans = usePlanLookup();
   return (
     <div className="flex flex-col gap-4 xl:@min-[59.5rem]/actividad:hidden">
       {days(rows, goals).map(({ date, transactions, goals: dayGoals }) => {
@@ -180,7 +182,7 @@ function DayList({ rows, month, today, selectedId, pending, goals, people }: { r
             <ul className="flex flex-col divide-y-[length:var(--border-hairline)] divide-border">
               {transactions.map((transaction) => (
                 <li key={transaction.id}>
-                  <ExpenseRow transaction={transaction} href={detailHref(transaction.id, month)} dateLabel={label} current={transaction.id === selectedId} isNew={transaction.id === highlightId} pending={savingOf(pending, transaction.id)} temporary={pending.get(transaction.id) === "confirmed"} badge={funding(transaction.id)} />
+                  <ExpenseRow transaction={transaction} href={detailHref(transaction.id, month)} dateLabel={label} current={transaction.id === selectedId} isNew={transaction.id === highlightId} pending={savingOf(pending, transaction.id)} temporary={pending.get(transaction.id) === "confirmed"} badge={funding(transaction.id)} plan={plans(transaction.id)} />
                 </li>
               ))}
               {dayGoals.map((entry) => <li key={entry.id}><GoalEntryRow entry={entry} people={people} dateLabel={label} variant="activity" /></li>)}
@@ -239,7 +241,7 @@ function Table({ rows, month, today, selectedId, pending, goals, people }: { row
                   </Link>
                 )}
               </td>
-              <td className={`${cell} font-mono text-[0.8125rem] ${current ? "text-ink" : "text-ink-secondary group-hover:text-ink group-data-[new]:text-ink"}`}>{dayLabel(transaction.transactionDate, today)}<FundingRowBadge transactionId={transaction.id} /></td>
+              <td className={`${cell} font-mono text-[0.8125rem] ${current ? "text-ink" : "text-ink-secondary group-hover:text-ink group-data-[new]:text-ink"}`}>{dayLabel(transaction.transactionDate, today)}<RowPlan transactionId={transaction.id} /><FundingRowBadge transactionId={transaction.id} /></td>
               <td className={`${cell} rounded-r-[14px] pr-3 text-right text-[0.9375rem] font-semibold whitespace-nowrap ${transaction.type === "income" ? "text-income" : "text-expense"}`}>{signedAmount(transaction)}</td>
             </tr>
           );
@@ -319,4 +321,10 @@ export function ActivityView({ rows, month, today, navigation, selectedId, goalE
       )}
     </div>
   );
+}
+
+/** 006 PR B (06·5g): el plan del gasto en la tabla de escritorio, junto a la fecha. */
+function RowPlan({ transactionId }: { transactionId: string }) {
+  const plan = usePlanName(transactionId);
+  return plan ? <span className="ml-1 inline-flex max-w-full align-bottom font-sans"><PlanTag name={plan} /></span> : null;
 }

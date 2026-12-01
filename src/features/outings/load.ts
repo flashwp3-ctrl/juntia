@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { planFigures, privatePlanFigures, type OutingDetailTransport, type PlanFigures, type PrivatePlanFigures } from "@/domain/outings/figures";
 import { expenseGoalFundingFor } from "@/lib/db/goal-usage";
 import { DbError, mapDbError } from "@/lib/db/errors";
-import { listOutings, outingCandidates, outingDeletePreview, outingDetail, outingExpenses, type OutingCandidateTransport,
+import { expenseOutings, listOutings, outingCandidates, outingDeletePreview, outingDetail, outingExpenses, type OutingCandidateTransport,
   type OutingExpenseTransport, type OutingTransport } from "@/lib/db/outings";
 import type { PageOptions } from "@/lib/db/paginate";
 import { createClient } from "@/lib/supabase/server";
@@ -79,6 +79,17 @@ export async function loadOutingCandidates(id: string, volver: string): Promise<
 /** El número de la confirmación de eliminar: los gastos activos que quien elimina ve (FR-044; Q14). */
 export async function loadDeletePreview(id: string, volver: string): Promise<Loaded<number | null>> {
   return orNull(() => guard(async () => (await outingDeletePreview(await createClient(), id)).visible_count, volver));
+}
+
+/** 06·5g: el plan de cada gasto pedido (con la RLS de quien lee). Un fallo no tumba Actividad: las filas salen sin plan. */
+export async function loadExpensePlans(transactionIds: readonly string[]): Promise<Record<string, string>> {
+  if (transactionIds.length === 0) return {};
+  try {
+    const links = await expenseOutings(await createClient(), transactionIds);
+    return Object.fromEntries(links.map((link) => [link.transaction_id, link.outing_name]));
+  } catch {
+    return {};
+  }
 }
 
 export type DetailExpense = Readonly<{

@@ -19,6 +19,7 @@ import { SettlementDetail } from "@/features/balance/settlement-detail";
 import { LoadError } from "@/features/context/load-error";
 import { copy } from "@/lib/copy/es";
 import { serverContext } from "@/lib/server-context";
+import { loadExpensePlans } from "@/features/outings/load";
 import { goalPeople, loadGoalActivity } from "@/features/goals/load";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -54,7 +55,8 @@ export default async function TransactionPage({ params, searchParams }: Props) {
     const title = settlement ? copy.balance.settlement.title : copy.detail.expense;
     // 004 PR C (T050): la lista de al lado conserva los asientos de metas compartidas del mes.
     const goals = data.ok ? await loadGoalActivity("us", data.value.month, back) : null;
-    return <ActivityScreen server="us" data={null} today={now} couple={{ data, members }} selectedId={expense?.id ?? settlement?.id} detail={detail} mobileHeader={<DetailHeader title={title} backHref={back} />} goals={goals?.ok ? goals.value : null} />;
+    const plans = await loadExpensePlans(data.ok ? data.value.expenses.map((row) => row.id) : []);
+    return <ActivityScreen plans={plans} server="us" data={null} today={now} couple={{ data, members }} selectedId={expense?.id ?? settlement?.id} detail={detail} mobileHeader={<DetailHeader title={title} backHref={back} />} goals={goals?.ok ? goals.value : null} />;
   }
   // F44-1: sin cookie o con una no válida, ni el movimiento ni el mes se leen.
   if (context !== "me") return <ActivityScreen server={context} data={null} today={now} />;
@@ -68,5 +70,6 @@ export default async function TransactionPage({ params, searchParams }: Props) {
   const title = transaction?.type === "income" ? copy.detail.income : copy.detail.expense;
   const detail = !loaded.ok ? <LoadError /> : transaction ? <TransactionDetail transaction={transaction} closeHref={back} /> : <NotFound back={back} />;
   const [goals, people] = data.ok ? await Promise.all([loadGoalActivity("me", month, back), goalPeople()]) : [null, []];
-  return <ActivityScreen server="me" data={data} today={now} selectedId={transaction?.id} detail={detail} mobileHeader={<DetailHeader title={title} backHref={back} />} goals={goals?.ok ? goals.value : null} goalPeople={people} />;
+  const plans = await loadExpensePlans(data.ok ? data.value.rows.filter((row) => row.type === "expense").map((row) => row.id) : []);
+  return <ActivityScreen plans={plans} server="me" data={data} today={now} selectedId={transaction?.id} detail={detail} mobileHeader={<DetailHeader title={title} backHref={back} />} goals={goals?.ok ? goals.value : null} goalPeople={people} />;
 }

@@ -34,6 +34,8 @@ type ExpenseRowProps = {
   /** Fila seleccionada en el panel de detalle de escritorio. */
   current?: boolean;
   className?: string;
+  /** 006 PR B (06·5g): el plan del gasto, en la línea secundaria; la fila mide lo mismo con y sin él. */
+  plan?: string | null;
   /** 004 PR D (T064; FR-071): la marca CON META de un gasto pagado con una meta, y su texto para el nombre accesible. */
   badge?: { node: ReactNode; label: string } | null;
 };
@@ -46,11 +48,11 @@ export function signedAmount(transaction: Transaction) {
   return `${transaction.type === "income" ? "+" : ""}${formatMoney(transaction.amount)}`;
 }
 
-export function ExpenseRow({ transaction, href, dateLabel, isNew = false, pending, temporary = false, current = false, className = "", badge = null }: ExpenseRowProps) {
+export function ExpenseRow({ transaction, href, dateLabel, isNew = false, pending, temporary = false, current = false, className = "", badge = null, plan = null }: ExpenseRowProps) {
   const income = transaction.type === "income";
   const title = rowTitle(transaction);
   const pendingLabel = pending ? copy.row.pending.saving : null;
-  const name = copy.row.accessibleName({ title, amount: pesos(transaction.amount), income, category: copy.categories[transaction.categoryId], date: dateLabel }) + (pendingLabel ? `, ${pendingLabel}` : "") + (badge ? `, ${badge.label}` : "");
+  const name = copy.row.accessibleName({ title, amount: pesos(transaction.amount), income, category: copy.categories[transaction.categoryId], date: dateLabel }) + (pendingLabel ? `, ${pendingLabel}` : "") + (plan ? `, ${copy.outings.rowPlan(plan)}` : "") + (badge ? `, ${badge.label}` : "");
   const content = (
     <>
       <span className="sr-only">{name}</span>
@@ -67,6 +69,11 @@ export function ExpenseRow({ transaction, href, dateLabel, isNew = false, pendin
           <AppIcon name="lock-simple" size={12} className="mr-1 shrink-0" />
           <span className="max-w-full">{copy.row.onlyYou}{"\u00a0"}</span>
           <span className="min-w-0 truncate">· {dateLabel}{pendingLabel ? " ·" : ""}</span>
+          {plan ? (
+            <span data-plan-tag="" className="ml-1 inline-flex min-w-0 items-center gap-1">
+              <span aria-hidden="true">·</span><AppIcon name="bookmark-simple" size={12} className="shrink-0" /><span className="truncate">{plan}</span>
+            </span>
+          ) : null}
           {pendingLabel ? (
             <span data-pending-label="" className="ml-1 flex shrink-0 items-center gap-1 font-semibold text-pending">
               <AppIcon name="hourglass-medium" size={12} className="shrink-0" />

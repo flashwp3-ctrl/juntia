@@ -204,6 +204,7 @@ export const copy = {
   payers:{paid:"Pagó",share:"Le corresponde",difference:"Diferencia en este plan",balance:"Ver el balance de la pareja",
     goalLine:(goal:string)=>`Pagado con la meta ${goal}`,goalRow:"Pagado con una meta"},
   ownPrivate:(amount:string)=>`Tus gastos privados en este plan · ${amount} · Solo tú lo ves`,
+  rowPlan:(plan:string)=>`en ${plan}`,
   // 06·4 (comp 10a). En Nosotros, la nota del comp tal cual; en Yo, los privados propios van aparte (Q6; decisión del 1 dic 2026).
   add:{
     title:(plan:string)=>`Añadir a ${plan}`,search:"Buscar",searchPlaceholder:"Buscar por nombre o monto",

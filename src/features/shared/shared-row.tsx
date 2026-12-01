@@ -17,6 +17,7 @@ import { pesos } from "@/lib/format";
 import type { SharedTransaction } from "@/lib/db/types";
 import { memberName, rowMode, type MemberRef } from "./shared-format";
 import { useFundingLookup } from "@/features/expenses/goal-funding/funding-context";
+import { PlanTag, planLabel, usePlanName } from "@/features/outings/expense-plans";
 
 export type { MemberRef } from "./shared-format";
 
@@ -26,11 +27,12 @@ export function SharedRow({ row, members, href, dateLabel, current = false }: Sh
   const highlightId = useHighlightId();
   // 004 PR D (T064; FR-071): CON META o PENDIENTE DE {nombre}, con su texto en el nombre accesible.
   const funding = useFundingLookup()(row.id);
+  const plan = usePlanName(row.id);
   const payer = members.find((member) => member.userId === row.payerUserId);
   const title = row.description ?? copy.categories[row.categoryId];
   const meta = copy.shared.row.meta(payer?.name ?? "", rowMode(row));
   const moved = row.movedFromMe ? ` · ${copy.move.movedFromMe}` : "";
-  const name = copy.shared.row.accessibleName({ title, amount: pesos(row.amount), category: copy.categories[row.categoryId], date: dateLabel, meta: meta + moved }) + (funding ? `, ${funding.label}` : "");
+  const name = copy.shared.row.accessibleName({ title, amount: pesos(row.amount), category: copy.categories[row.categoryId], date: dateLabel, meta: meta + moved }) + planLabel(plan) + (funding ? `, ${funding.label}` : "");
   return (
     <Link
       href={href}
@@ -46,6 +48,7 @@ export function SharedRow({ row, members, href, dateLabel, current = false }: Sh
         <span className="flex min-w-0 items-center gap-1.5 text-[0.75rem] leading-[1.35] text-ink-secondary group-hover:text-ink group-aria-[current=page]:text-ink group-data-[new]:text-ink">
           {payer ? <Avatar person={payer.joinOrder} initial={initialOf(payer.name)} size={16} /> : null}
           <span className="truncate"><span>{meta}</span>{` · ${dateLabel}`}</span>
+          {plan ? <PlanTag name={plan} /> : null}
         </span>
         {/* «movido desde Yo» en su propia línea: es la señal de A4 y no puede quedar cortada a 390. */}
         {row.movedFromMe ? <span className="text-[0.75rem] leading-[1.35] font-medium text-ink-secondary group-data-[new]:text-ink">{copy.move.movedFromMe}</span> : null}
