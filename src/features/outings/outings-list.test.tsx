@@ -47,7 +47,7 @@ describe("06·1 · lista e histórico", () => {
   });
   it("cada plan de la pareja lleva su total compartido, con «Gastaron»; uno personal, «Gastaste»", () => {
     render(<OutingsList plans={plans} context="me" />);
-    const card = screen.getByRole("link", { name: /Cartagena, 5–9 dic 2026/ });
+    const card = screen.getByRole("link", { name: /^Cartagena5–9 dic 2026/ });
     expect(within(card).getByText("Gastaron")).toBeTruthy();
     expect(within(card).getByText("$2.400.000")).toBeTruthy();
     expect(within(screen.getByRole("link", { name: /Ir al pueblo/ })).getByText("Gastaste")).toBeTruthy();

@@ -73,7 +73,7 @@ export function movePreview(base: MovePreviewBase, amount: Money, allocations: r
 }
 
 type MoveDialogProps = {
-  /** 006 PR B: el plan del gasto (expensePlanAction). Sin él, no se avisa ni se bloquea antes; el servidor decide igual. */
+  /** 006 PR B: el plan del gasto (GET /api/planes/gasto/{id}). Sin él, no se avisa ni se bloquea antes; el servidor decide igual. */
   planOf?: ExpensePlanSource["load"];
   transaction: SavedTransaction;
   idempotencyKey: string;

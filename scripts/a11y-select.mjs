@@ -66,7 +66,7 @@ const SHARED = [
   /^src\/domain\/goals\//, /^src\/lib\/db\/(?:goals|goal-usage|metrics|planning|export)\.ts$/, /^supabase\/migrations\/[^/]*_goal[^/]*\.sql$/,
   // 006 PR B: Planes en el layout (la fila «Plan» de Anotar y el campo de Editar gasto), en Actividad (el plan de cada fila)
   // y en Mover a Pareja, con lo que esos archivos importan (formato, hoja de crear, lecturas y escrituras, dominio).
-  /^src\/features\/outings\/(?:actions|expense-plans|plans-load|model|outing-picker|format|outing-form-sheet|outing-sheet-frame)\.tsx?$/,
+  /^src\/features\/outings\/(?:actions|expense-plans|plans-load|http-sources|model|outing-picker|format|outing-form-sheet|outing-sheet-frame)\.tsx?$/,
   /^src\/domain\/outings\/suggest\.ts$/, /^src\/lib\/db\/outings\.ts$/,
 ];
 
@@ -89,7 +89,7 @@ const AREAS = [
   // 006 PR B (T070; research R16): el área de Planes. Las cifras usan budgetState y displayedPercent (Q8) de presupuestos,
   // pero un cambio en src/domain/outings solo cambia Planes.
   { why: "área de Planes", files: ofArea("planes"), routes: ["planes"], rules: [
-    /^src\/app\/\(app\)\/actividad\/planes\//, /^src\/features\/outings\//, /^src\/domain\/outings\//, /^src\/lib\/db\/outings\.ts$/,
+    /^src\/app\/\(app\)\/actividad\/planes\//, /^src\/app\/api\/planes\//, /^src\/features\/outings\//, /^src\/domain\/outings\//, /^src\/lib\/db\/outings\.ts$/,
     /^supabase\/migrations\/[^/]*_outings[^/]*\.sql$/,
   ] },
   { why: "área de Balance", files: ofArea("balance"), routes: ["balance"], rules: [/^src\/app\/\(app\)\/balance\//, /^src\/features\/balance\//] },

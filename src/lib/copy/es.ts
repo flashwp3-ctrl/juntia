@@ -184,7 +184,6 @@ export const copy = {
     usUnavailableTitle:"Los planes de la pareja viven aquí",
     usUnavailableBody:"Invita a tu pareja para crear planes juntos. Mientras tanto, puedes crear planes tuyos en Yo.",
     invite:"Invitar a mi pareja",goToMe:"Ir a Yo",
-    card:(name:string,dates:string,spent:string)=>`${name}, ${dates}. ${spent}`,
   },
   // 06·2 (comp 10a): crear y editar, sin el campo de foto (portadas trasladadas, P-1 d).
   form:{

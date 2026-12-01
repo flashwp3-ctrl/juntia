@@ -60,7 +60,7 @@ function Hero({ data }: { data: OutingDetailPage }) {
           {outing.outingType ? <span className="rounded-full bg-raised/60 px-2 py-1 text-[length:var(--label-s-size)] font-semibold text-ink">{copy.outings.types[outing.outingType]}</span> : null}
         </p>
         <h1 id="plan-title" className="max-w-[16ch] font-serif text-[clamp(2.5rem,11vw,3.25rem)] leading-[1.02] font-medium tracking-[-0.02em] break-words text-balance">{outing.name}</h1>
-        <p className="font-mono text-[length:var(--label-m-size)] text-ink-secondary">{dateRange(outing.startsOn, outing.endsOn)}</p>
+        <p className="font-mono text-[length:var(--label-m-size)] text-ink">{dateRange(outing.startsOn, outing.endsOn)}</p>
       </div>
     </div>
   );
@@ -195,7 +195,7 @@ function Payers({ data, people }: { data: OutingDetailPage; people: Person[] }) 
         ))}
       </ul>
       <div className="flex flex-col gap-0.5 rounded-[14px] bg-sunken px-3.5 py-3">
-        <p className="text-[length:var(--label-s-size)] text-ink-secondary">{copy.outings.payers.difference}</p>
+        <p className="text-[length:var(--label-s-size)] text-ink">{copy.outings.payers.difference}</p>
         <p className="text-[length:var(--body-m-size)] font-semibold text-ink">{amount === 0n ? copy.outings.detail.even : copy.outings.detail.differenceText(over.name, cop(amount), under.name)}</p>
       </div>
       <p className="flex flex-wrap items-center justify-between gap-2">

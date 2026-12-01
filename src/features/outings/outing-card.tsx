@@ -18,7 +18,7 @@ export function OutingFallback({ plan, size }: { plan: Pick<OutingSummary, "name
   const type = plan.outingType ?? "none";
   return (
     <span data-outing-fallback="" data-goal-tint={outingTint[type]} aria-hidden="true" className="absolute inset-0 overflow-hidden bg-[var(--goal-tint-bg)]">
-      <span className={`pointer-events-none absolute font-serif leading-none font-medium text-[color:var(--goal-tint-initial)] select-none ${size === "card" ? "-right-2 -bottom-10 text-[180px]" : "-right-4 -bottom-16 text-[300px] lg:text-[380px]"}`}>
+      <span className={`pointer-events-none absolute font-serif leading-none font-medium text-[color:var(--goal-tint-initial)] select-none ${size === "card" ? "-right-2 -bottom-10 text-[11.25rem]" : "-right-4 -bottom-16 text-[18.75rem] lg:text-[23.75rem]"}`}>
         {initialOf(plan.name)}
       </span>
       <AppIcon name={outingIcon[type]} weight="regular" size={size === "card" ? 24 : 32} className={`absolute text-[color:var(--goal-tint-icon)] ${size === "card" ? "top-3.5 left-3.5" : "top-5 left-5"}`} />
@@ -57,7 +57,6 @@ export function OutingCard({ plan, className = "" }: { plan: OutingSummary; clas
   return (
     <Link
       href={`/actividad/planes/${plan.id}`}
-      aria-label={copy.outings.list.card(plan.name, dates, `${label} ${total}`)}
       className={`group flex flex-col overflow-hidden rounded-[var(--radius-xl)] bg-raised shadow-raised outline-offset-2 ${className}`}
     >
       <span className="relative block h-[116px] shrink-0"><OutingFallback plan={plan} size="card" /></span>

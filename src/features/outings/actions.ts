@@ -6,8 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { moneyFromPesos } from "@/domain/money";
 import { runWrite, type WriteOutcome } from "@/features/shared/write-result";
-import type { PickerPlan } from "./model";
-import { closeOuting, createOuting, expenseOutings, listOutings, outingCandidates, outingDeletePreview, type OutingCandidateTransport, deleteOuting, reopenOuting, setExpenseOuting, tagExpenses, updateOuting, type OutingResult,
+import { closeOuting, createOuting, outingCandidates, outingDeletePreview, type OutingCandidateTransport, deleteOuting, reopenOuting, setExpenseOuting, tagExpenses, updateOuting, type OutingResult,
   type OutingScope, type OutingType } from "@/lib/db/outings";
 import { createClient } from "@/lib/supabase/server";
 import { writeStatus } from "@/lib/db/write-status";
@@ -120,33 +119,6 @@ export async function candidatesAction(input: unknown): Promise<{ ok: true; rows
   try {
     const rows = await outingCandidates(await createClient(), raw.outingId);
     return { ok: true, rows: raw.context === "us" ? rows.filter((row) => row.context === "us") : rows };
-  } catch {
-    return { ok: false };
-  }
-}
-
-/** Campo «Plan» de Editar gasto (06·5f; FR-052): el plan actual del gasto y los activos que quien edita ve. */
-export async function expensePlanAction(input: unknown): Promise<{ ok: true; current: PickerPlan | null; plans: PickerPlan[] } | { ok: false }> {
-  const raw = record(input);
-  if (!raw || !isKey(raw.transactionId)) return { ok: false };
-  try {
-    const client = await createClient();
-    const [links, rows] = await Promise.all([expenseOutings(client, [raw.transactionId]), listOutings(client)]);
-    const link = links[0];
-    const plans = rows.map((r): PickerPlan => ({ id: r.id, scope: r.scope, name: r.name, startsOn: r.starts_on, endsOn: r.ends_on, status: r.status, createdAt: r.created_at }));
-    const current = link ? plans.find((p) => p.id === link.outing_id) ?? { id: link.outing_id, scope: link.outing_scope, name: link.outing_name, startsOn: null, endsOn: null, status: link.outing_status, createdAt: "" } : null;
-    return { ok: true, current, plans: plans.filter((p) => p.status === "active") };
-  } catch {
-    return { ok: false };
-  }
-}
-
-/** Selector de Anotar (FR-050): los planes activos que quien anota ve, sin cifras; la hoja filtra por su contexto. */
-export async function pickerOutingsAction(): Promise<{ ok: true; plans: PickerPlan[] } | { ok: false }> {
-  try {
-    const rows = await listOutings(await createClient());
-    return { ok: true, plans: rows.filter((r) => r.status === "active").map((r) => ({ id: r.id, scope: r.scope, name: r.name, startsOn: r.starts_on,
-      endsOn: r.ends_on, status: r.status, createdAt: r.created_at })) };
   } catch {
     return { ok: false };
   }
