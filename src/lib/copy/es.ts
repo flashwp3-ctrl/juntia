@@ -157,11 +157,36 @@ export const copy = {
     outingClosedMove:(plan:string)=>`${plan} está cerrado. Reábrelo para mover este gasto.`,
     outingClosedDelete:"Reábrelo para eliminarlo.",
     outingIncompatible:"Este gasto no puede ir en este plan.",
-    outingSelectionChanged:"Algunos gastos cambiaron mientras elegías. No se añadió ninguno; revisa la selección.",
+    // T060 (contracts/ui.md y tasks.md): texto literal de 06·4.
+    outingSelectionChanged:"Uno de los gastos cambió. Revisa la selección.",
     outingRelayDenied:"No se pudo mover el gasto con su plan. Inténtalo de nuevo.",
     invalidOutingName:"Escribe un nombre de hasta 60 caracteres.",
     invalidOutingDates:"Revisa las fechas: el fin no puede ser antes del inicio.",
-  }},
+  },
+  // 006 PR B (T048): textos de las pantallas, literales de contracts/ui.md («Reglas de copy») y de tasks.md. Sin
+  // «Total gastado», «te alcanza», «puedes gastar», «debe» ni «le debe» (GLOSSARY §9; DEC-R17; Q10) y sin copy de foto
+  // (portadas trasladadas, P-1 d). Los que dependen de un comp que todavía no se ha leído (la confirmación de cerrar de
+  // 06·8) no se escriben hasta verlo.
+  segment:{movements:"Movimientos",outings:"Planes",label:"Actividad: movimientos o planes"},
+  list:{
+    title:"Planes",create:"Crear plan",history:"Histórico",ours:"De la pareja",
+    empty:"Agrupa los gastos de un viaje o una salida. Siguen contando igual en Yo y Nosotros.",
+    spent:(amount:string)=>`Gastaron ${amount}`,
+  },
+  hero:{shared:(plan:string)=>`Gastaron en ${plan}`,private:(plan:string)=>`Gastaste en ${plan}`},
+  budget:{remaining:(amount:string)=>`Quedan ${amount}`,near:"Cerca del límite",exceeded:(amount:string)=>`Se pasaron por ${amount}`},
+  categories:{seeAll:"Ver todas"},
+  payers:{paid:"Pagó",share:"Le corresponde",difference:"Diferencia en este plan",balance:"Ver el balance de la pareja",
+    goalLine:(goal:string)=>`Pagado con la meta ${goal}`,goalRow:"Pagado con una meta"},
+  ownPrivate:(amount:string)=>`Tus gastos privados en este plan · ${amount} · Solo tú lo ves`,
+  actions:{addExpenses:"Añadir gastos",addN:(n:number)=>n===1?"Añadir 1 gasto":`Añadir ${n} gastos`,close:"Cerrar plan",reopen:"Reabrir",
+    edit:"Editar",delete:"Eliminar"},
+  deleteConfirm:(plan:string,n:number)=>`¿Eliminar ${plan}? Los ${n} gastos seguirán en Actividad, sin plan.`,
+  picker:{label:"Plan",none:"Sin plan",suggestion:(plan:string)=>`¿Es de ${plan}?`,create:"Crear plan",saveWithout:"Guardar sin plan",
+    contextChanged:(plan:string)=>`${plan} es de la pareja; este gasto ya no lleva plan`},
+  undo:{inPlan:(plan:string)=>`Gasto restaurado en Yo, en ${plan}`,skipped:(plan:string)=>`Gasto restaurado en Yo, sin plan. ${plan} está cerrado`,
+    noPlan:"Gasto restaurado en Yo, sin plan"},
+  },
   goalExpense: {errors:{
     exceedsExpense:"El uso de la meta no puede superar el monto del gasto.",
     requestGone:"Esta solicitud no está disponible.",resolved:"Esta solicitud ya se resolvió.",
