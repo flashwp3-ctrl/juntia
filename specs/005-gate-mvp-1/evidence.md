@@ -693,11 +693,36 @@ Llena T082. **Decisión 31.4:** el recorrido humano es del nivel C; la parte de 
 
 > **V10 dividida (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31).** A la pregunta «¿Dividen V10: exportar el gasto ficticio en A y la exportación con datos reales en B?», los fundadores respondieron, literal,
 > «Sí, dividir V10». En el nivel A, cada fundador registra aquí, dentro de V3, que JSON y CSV se descargan y traen su gasto
-> ficticio antes de eliminarlo. El resto del contenido lo acredita el bloque G de la sesión de FR-013 en `juntia-dev`.
+> ficticio antes de eliminarlo. El bloque G de la sesión de FR-013 en `juntia-dev` acredita solo lo que se dice abajo, y el
+> contenido por tipo lo cubren las pruebas automatizadas, salvo los dos huecos (F131-32).
 > La exportación completa con datos reales queda «TRASLADADA (decisión 31) — uso real (nivel B)» y no se da por superada.
 
 | Fundador | Descarga JSON y CSV | Trae el gasto ficticio | Fecha |
 | --- | --- | --- | --- |
+
+**Lo que acredita el bloque G de la sesión de FR-013 (F131-32).** Solo tres cosas:
+
+- las **4 exportaciones descargadas**, JSON y CSV de las dos cuentas de prueba: 11.316 y 5.217 bytes una, y 10.039 y 4.642
+  la otra;
+- **0 marcas privadas de la otra cuenta** en los 4 archivos;
+- la **búsqueda cruzada** en Actividad: «Nada coincide».
+
+Los archivos no se conservaron, porque la carpeta temporal se vació, así que no hay recuentos por tipo. **El bloque G no
+comprobó el contenido por tipo.**
+
+**El contenido por tipo, en las pruebas automatizadas de exportación** (corren en el CI del candidato, paso 4a):
+
+| Tipo | Prueba | Qué comprueba |
+| --- | --- | --- |
+| Movimientos privados: gastos e ingresos | `tests/integration/export.test.ts`, «JSON: la estructura del contrato, importes como texto y nada interno, anulado ni ajeno» y «CSV: RFC 4180 con BOM…» | Todos los movimientos activos propios, con sus campos, el ingreso «Reembolso EPS», sin anulados ni filas ajenas |
+| Exclusión de lo privado del otro | `export.test.ts`, «Tomás solo recibe lo suyo, nunca filas de Sara», y `planning-export.test.ts`, «T016» | Ninguna fila, meta ni presupuesto privado del otro |
+| Gastos compartidos | `tests/integration/planning-export.test.ts`, «T016: JSON/CSV globales, autorización bidireccional y sin duplicados» | El compartido aparece una vez, en contexto `us`, con sus dos partes, que suman el total |
+| Metas | `planning-export.test.ts`, «T016» | La compartida y la personal propia (2), y no la personal del otro |
+| Aportes | `planning-export.test.ts`, «T016» | `goal_entries` con los aportes sembrados (≥ 4) |
+| Solicitudes de fondos | `planning-export.test.ts`, «T016» | `usage_requests` con la solicitud pendiente (1) |
+| Presupuestos | `planning-export.test.ts`, «T016» | El presupuesto propio (1), y no el del otro |
+| **Liquidaciones** | **Hueco.** La colección `settlements` está en la estructura (`export.test.ts`) y se recorre sin ids (T016), pero ninguna prueba siembra una liquidación y comprueba su contenido exportado | Se cubre en la exportación con datos reales del nivel B |
+| **Retiros de meta** | **Hueco.** Ninguna prueba siembra un retiro y lo comprueba en la exportación | Se cubre en la exportación con datos reales del nivel B |
 
 ## Dispositivo
 

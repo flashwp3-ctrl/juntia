@@ -1797,7 +1797,7 @@ Queda así:
 
 > «Sí, dividir V10»
 
-En el nivel A, dentro de V3, cada fundador exporta JSON y CSV antes de eliminar su gasto ficticio y comprueba que se descargan y traen ese gasto. El resto del contenido lo acredita técnicamente el bloque G de la sesión de FR-013 en `juntia-dev`, y no se crea ningún dato adicional. La exportación completa con los datos reales de cada uno queda «TRASLADADA (decisión 31) — uso real (nivel B)»: se comprueba al empezar el uso real y no se da por superada.
+En el nivel A, dentro de V3, cada fundador exporta JSON y CSV antes de eliminar su gasto ficticio y comprueba que se descargan y traen ese gasto. No se crea ningún dato adicional. El bloque G de la sesión de FR-013 en `juntia-dev` acredita solo las 4 exportaciones descargadas, 0 marcas privadas de la otra cuenta y la búsqueda cruzada. El contenido por tipo lo cubren las pruebas automatizadas de exportación, salvo las liquidaciones y los retiros, que quedan como hueco explícito para el nivel B (revisión del PR #131, F131-32). La exportación completa con los datos reales de cada uno queda «TRASLADADA (decisión 31) — uso real (nivel B)»: se comprueba al empezar el uso real y no se da por superada.
 
 **El guardado desde el iPhone, al nivel B (1 de diciembre de 2026; F131-25).** El gestor preguntó: «¿Aprueban que el guardado desde el iPhone pase al nivel B (uso real)?». La respuesta literal:
 
