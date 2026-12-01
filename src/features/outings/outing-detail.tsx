@@ -5,7 +5,7 @@
 // DEC-R17), «En qué se fue», «Quién pagó» sin «debe» y con la meta como su propia línea (06·3h), y los gastos. A 390, una
 // columna con el héroe a sangre; desde lg, el héroe y las acciones a la izquierda y las cifras a la derecha (06·3f).
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type MouseEvent } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ import { dayLabel } from "@/lib/format";
 import { ExpenseRow as ActivityExpenseRow } from "@/components/ui/expense-row";
 import { todayInBogota } from "@/domain/transactions";
 import { SharedRow } from "@/features/shared/shared-row";
+import { useOptionalContextChoice } from "@/components/shell/context-selector";
+import { writeContextCookie } from "@/lib/context-preference";
 import { cop, dateRange } from "./format";
 import type { DetailExpense, OutingDetailPage } from "./load";
 import { OutingFallback } from "./outing-card";
@@ -224,20 +226,31 @@ function Figure({ label, value }: { label: string; value: string }) {
  * F130-7 (FR-034): la fila de un gasto del plan es la de Actividad: SharedRow para un compartido y ExpenseRow para un
  * privado, con su enlace al detalle del movimiento. La marca «Pagado con una meta» va por su `badge`.
  */
-function PlanExpenseRow({ expense, people, className = "" }: { expense: DetailExpense; people: Person[]; className?: string }) {
+function PlanExpenseRow({ expense, people, className = "", context = "us" }: { expense: DetailExpense; people: Person[]; className?: string; context?: "me" | "us" }) {
+  const router = useRouter();
+  const app = useOptionalContextChoice();
+  // F130-12: un compartido visto desde Yo se abre en Nosotros, que es donde vive su detalle, con la navegación contextual
+  // de la app (como al terminar Mover a Pareja): primero la cookie y el contexto, luego la ruta.
+  const openInUs = expense.shared && context === "me" ? (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    writeContextCookie("us");
+    app?.choose("us");
+    router.push(`/actividad/${expense.id}?mes=${expense.date.slice(0, 7)}`);
+  } : undefined;
   const href = `/actividad/${expense.id}?mes=${expense.date.slice(0, 7)}`;
   const dateLabel = dayLabel(expense.date, todayInBogota());
   const badge = expense.goal ? { label: copy.outings.payers.goalRow, node: <span data-goal-badge="" className="text-[length:var(--label-s-size)] font-semibold text-saving">{copy.outings.payers.goalRow}</span> } : null;
   const members = people.map((p) => ({ userId: p.userId, name: p.name, joinOrder: p.order, isMe: p.isMe }));
   return (
     <li className={className}>
-      {expense.shared ? <SharedRow row={expense.shared} members={members} href={href} dateLabel={dateLabel} badge={badge} />
+      {expense.shared ? <SharedRow row={expense.shared} members={members} href={href} dateLabel={dateLabel} badge={badge} onNavigate={openInUs} />
         : <ActivityExpenseRow transaction={expense.transaction} href={href} dateLabel={dateLabel} badge={badge} />}
     </li>
   );
 }
 
-function Expenses({ data, people, onAdd }: { data: OutingDetailPage; people: Person[]; onAdd: (() => void) | null }) {
+function Expenses({ data, people, onAdd, context }: { data: OutingDetailPage; people: Person[]; onAdd: (() => void) | null; context: "me" | "us" }) {
   const list = data.expenses.filter((e) => !e.ownPrivate);
   const [opened, setOpened] = useState(0);
   const visible = opened === 0 ? FIRST_ROWS_LG : opened;
@@ -256,7 +269,7 @@ function Expenses({ data, people, onAdd }: { data: OutingDetailPage; people: Per
         </div>
       ) : (
         <ul className="mt-1 flex flex-col divide-y divide-border-subtle">{list.slice(0, visible).map((e, index) => (
-          <PlanExpenseRow key={e.id} expense={e} people={people} className={opened === 0 && index >= FIRST_ROWS ? "max-lg:hidden" : ""} />
+          <PlanExpenseRow key={e.id} expense={e} people={people} context={context} className={opened === 0 && index >= FIRST_ROWS ? "max-lg:hidden" : ""} />
         ))}</ul>
       )}
       {(opened === 0 ? leftSmall : left) > 0 ? (
@@ -298,7 +311,7 @@ export function OutingDetail({ data, couple, context }: { data: OutingDetailPage
         <Budget totalMinor={data.outing.totalMinor} budgetMinor={data.outing.budgetMinor} />
         <Categories categories={data.figures.categories} />
         <Payers data={data} people={persons} />
-        <Expenses data={data} people={persons} onAdd={active ? () => setAdding(true) : null} />
+        <Expenses data={data} people={persons} context={context} onAdd={active ? () => setAdding(true) : null} />
         <div className="lg:hidden">{actions("row")}</div>
       </div>
       {adding && active ? (

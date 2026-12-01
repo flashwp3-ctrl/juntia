@@ -84,6 +84,15 @@ test("gasto compartido 50/50: Sara lo anota en 2 toques y el total de Nosotros s
   await expect(hero(sara.page)).toHaveAttribute("data-counting-amount", "$276.400");
   await sara.page.goto(`/actividad/planes/${plan.id}`);
   await expect(sara.page.getByRole("region", { name: copy.outings.hero.shared("Cartagena") })).toContainText("$90.000");
+  // F130-12: desde Yo, el gasto compartido del plan se abre en Nosotros, donde vive su detalle (navegación real).
+  const fromMe = await open(browser, baseURL!, pair.sara, "me");
+  await fromMe.page.goto(`/actividad/planes/${plan.id}`);
+  await fromMe.page.locator("[data-transaction-id]").filter({ hasText: "$90.000" }).filter({ visible: true }).first().click();
+  await expect(fromMe.page).toHaveURL(//actividad/[0-9a-f-]{36}?mes=/);
+  await expect(fromMe.page.getByText(copy.detail.notFound.title)).toHaveCount(0);
+  await expect(fromMe.page.getByText("$90.000").filter({ visible: true }).first()).toBeVisible();
+  expect((await fromMe.context.cookies()).find((cookie) => cookie.name === "juntia_context")?.value).toBe("us");
+  await fromMe.context.close();
   await Promise.all([sara.context.close(), tomas.context.close()]);
 });
 

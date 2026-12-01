@@ -7,7 +7,8 @@ import { computePlanFigures, computePrivatePlanFigures } from "@/domain/outings/
 import { copy } from "@/lib/copy/es";
 import type { DetailExpense, OutingDetailPage } from "./load";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/actividad/planes/x" }));
+const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/actividad/planes/x" }));
 vi.mock("@/features/account/account-context", () => ({ useAccount: () => ({ couple: "active" }) }));
 vi.mock("./actions", () => ({ createOutingAction: vi.fn(), updateOutingAction: vi.fn(), outingWriteStatusAction: vi.fn(), closeOutingAction: vi.fn(),
   reopenOutingAction: vi.fn(), deleteOutingAction: vi.fn(), deletePreviewAction: vi.fn(), candidatesAction: vi.fn(), tagExpensesAction: vi.fn() }));
@@ -110,6 +111,16 @@ describe("Quién pagó con una meta (06·3h)", () => {
 });
 
 describe("F130-7 · las filas del plan son las de Actividad (FR-034)", () => {
+  it("F130-12: desde Yo, un compartido se abre en Nosotros (cookie de contexto y luego la ruta); un privado, tal cual", async () => {
+    const { default: userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup();
+    document.cookie = "juntia_context=me; path=/";
+    render(<OutingDetail context="me" couple={couple} data={shared({ budgetMinor: null, expenses: [{ payer: TOMAS, amount: 14000000n }], own: 15000000n })} />);
+    await user.click(screen.getByRole("link", { name: /Gasto 0/ }));
+    expect(document.cookie).toContain("juntia_context=us");
+    expect(router.push).toHaveBeenCalledWith("/actividad/e0?mes=2026-12");
+  });
+
   it("un compartido sale con SharedRow (quién pagó y el reparto) y un privado con ExpenseRow («Solo tú»), con enlace al movimiento", () => {
     render(<OutingDetail context="me" couple={couple} data={shared({ budgetMinor: null, expenses: [{ payer: TOMAS, amount: 14000000n }], own: 15000000n })} />);
     const sharedLink = screen.getByRole("link", { name: /Gasto 0/ });
