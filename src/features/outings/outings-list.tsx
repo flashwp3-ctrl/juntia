@@ -7,6 +7,8 @@ import Link from "next/link";
 import { AppIcon } from "@/components/ui/app-icon";
 import { copy } from "@/lib/copy/es";
 import { cop, dateRange, outingIcon, outingTint } from "./format";
+import { pickSuggestedOuting } from "@/domain/outings/suggest";
+import { todayInBogota } from "@/domain/transactions";
 import { groupOutings, type OutingSummary, type ViewContext } from "./model";
 import { OutingCard } from "./outing-card";
 
@@ -63,7 +65,7 @@ function HistoryRow({ plan, context }: { plan: OutingSummary; context: ViewConte
     <li>
       <Link href={`/actividad/planes/${plan.id}`} className="flex min-h-14 items-center gap-3 py-2.5">
         <span aria-hidden="true" data-goal-tint={outingTint[type]} className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[var(--goal-tint-bg)] text-[color:var(--goal-tint-icon)]">
-          <AppIcon name={outingIcon[type]} weight="duotone" size={18} />
+          <AppIcon name={outingIcon[type]} weight="regular" size={18} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[length:var(--body-m-size)] font-semibold text-ink">{plan.name}</span>
@@ -80,6 +82,9 @@ function HistoryRow({ plan, context }: { plan: OutingSummary; context: ViewConte
 
 export function OutingsList({ plans, context, onCreate }: { plans: readonly OutingSummary[]; context: ViewContext; onCreate?: () => void }) {
   const groups = groupOutings(plans, context);
+  // 06·1 [P]: a 1440, la tarjeta ancha es la del plan en curso (el que sugeriría Anotar hoy, en Bogotá); si no hay, la más nueva.
+  const current = pickSuggestedOuting(groups.active.ours.map((p) => ({ ...p, compatible: true })), todayInBogota());
+  const ours = current ? [groups.active.ours.find((p) => p.id === current.id)!, ...groups.active.ours.filter((p) => p.id !== current.id)] : groups.active.ours;
   const nothing = groups.active.mine.length + groups.active.ours.length + groups.history.length === 0;
   if (nothing) {
     return (
@@ -107,7 +112,7 @@ export function OutingsList({ plans, context, onCreate }: { plans: readonly Outi
           </>
         ) : (
           <Section id="planes-activos" heading={copy.outings.list.active} action={create}>
-            <Cards plans={groups.active.ours} onCreate={onCreate} featured />
+            <Cards plans={ours} onCreate={onCreate} featured />
           </Section>
         )}
       </div>

@@ -4,6 +4,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { copy } from "@/lib/copy/es";
+import { todayInBogota } from "@/domain/transactions";
 import type { OutingSummary } from "./model";
 import { OutingsList } from "./outings-list";
 
@@ -19,6 +20,15 @@ const plans = [
 const headings = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
 
 describe("06·1 · lista e histórico", () => {
+  it("en Nosotros, la tarjeta ancha (la primera) es la del plan en curso aunque haya otro más nuevo (06·1 [P])", () => {
+    const today = todayInBogota();
+    const current = plan({ id: "ahora", name: "En curso", startsOn: today, endsOn: today, createdAt: "2026-01-01T12:00:00-05:00" });
+    const newer = plan({ id: "nuevo", name: "Más nuevo", createdAt: "2026-11-30T12:00:00-05:00" });
+    render(<OutingsList plans={[newer, current]} context="us" />);
+    const active = screen.getByRole("region", { name: copy.outings.list.active });
+    expect(within(active).getAllByRole("link")[0]!.getAttribute("href")).toBe("/actividad/planes/ahora");
+  });
+
   it("en Nosotros: activos de la pareja primero, después el Histórico; nada personal", () => {
     render(<OutingsList plans={plans} context="us" />);
     expect(headings()).toEqual([copy.outings.list.active, copy.outings.list.history]);

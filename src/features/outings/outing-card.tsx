@@ -21,7 +21,7 @@ export function OutingFallback({ plan, size }: { plan: Pick<OutingSummary, "name
       <span className={`pointer-events-none absolute font-serif leading-none font-medium text-[color:var(--goal-tint-initial)] select-none ${size === "card" ? "-right-2 -bottom-10 text-[180px]" : "-right-4 -bottom-16 text-[300px] lg:text-[380px]"}`}>
         {initialOf(plan.name)}
       </span>
-      <AppIcon name={outingIcon[type]} weight="duotone" size={size === "card" ? 24 : 32} className={`absolute text-[color:var(--goal-tint-icon)] ${size === "card" ? "top-3.5 left-3.5" : "top-5 left-5"}`} />
+      <AppIcon name={outingIcon[type]} weight="regular" size={size === "card" ? 24 : 32} className={`absolute text-[color:var(--goal-tint-icon)] ${size === "card" ? "top-3.5 left-3.5" : "top-5 left-5"}`} />
     </span>
   );
 }

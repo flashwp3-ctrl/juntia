@@ -95,7 +95,7 @@ export function OutingFormSheet({ mode, onClose, onDone }: { mode: Mode; onClose
             {TYPES.map((type) => (
               <label key={type} className="relative flex min-h-[64px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[14px] px-1 py-2 text-center text-[0.75rem] font-semibold text-ink shadow-[0_0_0_1.5px_var(--color-border-subtle)] has-[:checked]:shadow-[inset_0_0_0_2px_var(--color-text-primary)]">
                 <input type="checkbox" checked={outingType === type} onChange={() => setOutingType(outingType === type ? null : type)} className="absolute inset-0 m-0 cursor-pointer appearance-none rounded-[14px] opacity-0" aria-label={copy.outings.types[type]} />
-                <AppIcon name={outingIcon[type]} weight="duotone" size={22} />
+                <AppIcon name={outingIcon[type]} weight="regular" size={22} />
                 <span aria-hidden="true">{copy.outings.types[type]}</span>
               </label>
             ))}
