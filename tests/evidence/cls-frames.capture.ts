@@ -12,7 +12,7 @@
 import { rmSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { summarize } from "../../scripts/cls-frames/compare.mjs";
-import { CLS_OBSERVER, PUBLIC_ROUTES, RECORDER, SESSION_ROUTES, loadWithHold, publicContext, readFrames, record, seedReleaseCouple, sessionContext,
+import { CLS_OBSERVER, PUBLIC_ROUTES, RECORDER, SESSION_ROUTES, loadWithHold, sessionPath, publicContext, readFrames, record, seedReleaseCouple, sessionContext,
   themeLabel, type PublicRoute, type SessionRoute, type Theme } from "./release-support";
 import { seedMovements, seedUser, type SeededCouple } from "../support/seed";
 
@@ -81,7 +81,7 @@ async function sessionLoad(browser: Browser, baseURL: string, route: SessionRout
   const page = await context.newPage();
   await page.addInitScript(RECORDER);
   for (const script of init) await page.addInitScript(script);
-  await loadWithHold(page, spec.path, spec.table);
+  await loadWithHold(page, sessionPath(spec.path, owner as { outingId?: string }), spec.table);
   return page;
 }
 

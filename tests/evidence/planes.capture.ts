@@ -1,0 +1,62 @@
+// 006 PR B · T073 · Capturas de Planes para compararlas con los comps 10a y 10b (06·1–06·9), a 390 y 1440, en claro y
+// oscuro. Laboratorio, no gate: en juntia-dev es iteración (e2e:dev con este archivo); la evidencia del PR sale del CI.
+// Siembra una pareja con planes y gastos por las funciones reales (sesiones de Sara y Tomás), cifras hipotéticas.
+// Las capturas van a test-results/evidence/planes/{pantalla}--{ancho}--{claro|oscuro}.png.
+import { mkdir } from "node:fs/promises";
+import { test, type Browser, type Page } from "@playwright/test";
+import { seedPlans } from "../support/outings";
+import { seedCouple, type SeededUser } from "../support/seed";
+
+const OUT = "test-results/evidence/planes";
+const WIDTHS = [390, 1440] as const;
+const THEMES = ["light", "dark"] as const;
+async function contextFor(browser: Browser, baseURL: string, user: SeededUser, theme: "light" | "dark", width: number, view: "me" | "us") {
+  await user.client.rpc("set_theme", { p_theme: theme });
+  const context = await browser.newContext({ baseURL, viewport: { width, height: width === 390 ? 844 : 960 }, colorScheme: theme, reducedMotion: "reduce" });
+  const host = new URL(baseURL).hostname;
+  const cookie = (name: string, value: string) => ({ name, value, domain: host, path: "/", sameSite: "Lax" as const });
+  await context.addCookies([...user.cookies.map((c) => ({ ...c, domain: host })), cookie("juntia_theme", theme), cookie("juntia_context", view)]);
+  await context.addInitScript((value) => window.localStorage.setItem("juntia:context", value), view);
+  return context;
+}
+const shot = (page: Page, name: string, width: number, theme: string) =>
+  page.screenshot({ path: `${OUT}/${name}--${width}--${theme === "light" ? "claro" : "oscuro"}.png`, fullPage: true, animations: "disabled" });
+
+test("Planes · capturas a 390 y 1440, claro y oscuro (06·1–06·9)", async ({ browser, baseURL }) => {
+  test.setTimeout(900_000);
+  await mkdir(OUT, { recursive: true });
+  const pair = await seedCouple({ index: test.info().parallelIndex });
+  const ids = await seedPlans(pair);
+  const screens: { name: string; path: string; view: "me" | "us"; who?: "sara" | "tomas"; act?: (page: Page) => Promise<void> }[] = [
+    { name: "06-1-lista-nosotros", path: "/actividad/planes", view: "us" },
+    { name: "06-1-lista-yo", path: "/actividad/planes", view: "me" },
+    { name: "06-3-cartagena-yo-sara", path: `/actividad/planes/${ids.cartagena}`, view: "me" },
+    { name: "06-3-cartagena-nosotros", path: `/actividad/planes/${ids.cartagena}`, view: "us" },
+    { name: "06-3-cartagena-tomas", path: `/actividad/planes/${ids.cartagena}`, view: "us", who: "tomas" },
+    { name: "06-3c-boda-excedido", path: `/actividad/planes/${ids.boda}`, view: "us" },
+    { name: "06-3d-pueblo-personal", path: `/actividad/planes/${ids.pueblo}`, view: "me" },
+    { name: "06-9-santa-marta-cerrado", path: `/actividad/planes/${ids.santa}`, view: "us" },
+    { name: "06-2-crear-plan", path: "/actividad/planes", view: "us", act: async (page) => { await page.getByRole("button", { name: "Crear plan" }).first().click(); await page.getByRole("dialog").waitFor(); } },
+    { name: "06-4-anadir-gastos", path: `/actividad/planes/${ids.cartagena}`, view: "us", act: async (page) => { await page.getByRole("button", { name: "Añadir gastos" }).first().click(); await page.getByRole("dialog").getByText("Propinas").waitFor(); } },
+    { name: "06-8-cerrar", path: `/actividad/planes/${ids.cartagena}`, view: "us", act: async (page) => { await page.getByRole("button", { name: "Cerrar plan" }).first().click(); await page.getByRole("alertdialog").waitFor(); } },
+    { name: "06-5-anotar-sugerencia", path: "/actividad/planes", view: "us", act: async (page) => { await page.locator("body").focus(); await page.keyboard.press("n"); await page.getByRole("button", { name: /^¿Es de Cartagena\?/ }).waitFor(); } },
+    { name: "06-5g-actividad", path: "/actividad", view: "us" },
+  ];
+  for (const theme of THEMES) for (const width of WIDTHS) for (const screen of screens) {
+    const user = screen.who === "tomas" ? pair.tomas : pair.sara;
+    const context = await contextFor(browser, baseURL!, user, theme, width, screen.view);
+    const page = await context.newPage();
+    page.setDefaultTimeout(15_000);
+    try {
+      await page.goto(screen.path);
+      await page.waitForLoadState("networkidle");
+      if (screen.act) await screen.act(page);
+      await page.evaluate(() => document.fonts.ready);
+      await shot(page, screen.name, width, theme);
+    } catch (error) {
+      console.log(`no se capturó ${screen.name} ${width} ${theme}: ${(error as Error).message.split("\n")[0]}`);
+    } finally {
+      await context.close();
+    }
+  }
+});

@@ -9,7 +9,7 @@ import { loadMonth, monthParam, today } from "@/features/activity/load";
 import { activeCouple, loadCoupleMonth } from "@/features/couple/shared-load";
 import { serverContext } from "@/lib/server-context";
 import { goalPeople, loadGoalActivity } from "@/features/goals/load";
-import { loadExpensePlans } from "@/features/outings/load";
+import { loadExpensePlans } from "@/features/outings/plans-load";
 
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [context, query] = await Promise.all([serverContext(), searchParams]);

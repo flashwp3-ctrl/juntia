@@ -208,7 +208,7 @@ function Payers({ data, people }: { data: OutingDetailPage; people: Person[] }) 
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
-    <span className="flex w-[6.5rem] shrink-0 flex-col items-end">
+    <span className="flex w-[5.75rem] shrink-0 flex-col items-end">
       <span className="text-[length:var(--label-s-size)] text-ink-secondary">{label}</span>
       <span className="text-[length:var(--body-m-size)] font-semibold text-ink tabular-nums">{value}</span>
     </span>

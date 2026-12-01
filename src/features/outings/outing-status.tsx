@@ -7,6 +7,7 @@
 // lleva la versión leída y una clave propia; con un resultado desconocido, «Reintentar» y «Comprobar estado».
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
+import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
 import { todayInBogota } from "@/domain/transactions";
 import { ConfirmDialog } from "@/features/expenses/confirm-dialog";
@@ -101,7 +102,11 @@ export function OutingStatusControls({ outing, onEdit, layout }: { outing: Outin
         <Button variant="secondary" size="lg" icon="pencil-simple" onClick={onEdit} disabled={busy} className="w-full">{copy.outings.actions.edit}</Button>
         <Button variant="secondary" size="lg" icon="lock-simple" onClick={() => setConfirm("close")} disabled={busy} className="w-full">{copy.outings.actions.close}</Button>
       </div>
-      <Button variant="ghost" icon="trash" loading={counting} disabled={busy} onClick={() => void askDelete()} className="self-center text-[var(--comp-danger-text-fg)]">{copy.outings.detail.deletePlan}</Button>
+      {/* 06·3: «Eliminar plan» es un texto de peligro, sin el marco de un botón; el de peligro va en la confirmación. */}
+      <button type="button" disabled={busy || counting} aria-busy={counting || undefined} onClick={() => void askDelete()}
+        className="inline-flex min-h-11 items-center gap-1.5 self-center px-3 text-[length:var(--label-m-size)] font-semibold text-[var(--comp-danger-text-fg)] underline-offset-4 hover:underline disabled:opacity-50">
+        <AppIcon name="trash" size={16} />{copy.outings.detail.deletePlan}
+      </button>
       <ConfirmDialog
         open={confirm === "close"}
         onOpenChange={(open) => { if (!open && !close.pending) setConfirm(null); }}

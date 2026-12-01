@@ -19,7 +19,7 @@ import { SettlementDetail } from "@/features/balance/settlement-detail";
 import { LoadError } from "@/features/context/load-error";
 import { copy } from "@/lib/copy/es";
 import { serverContext } from "@/lib/server-context";
-import { loadExpensePlans } from "@/features/outings/load";
+import { loadExpensePlans } from "@/features/outings/plans-load";
 import { goalPeople, loadGoalActivity } from "@/features/goals/load";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };

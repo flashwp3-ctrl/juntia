@@ -25,6 +25,8 @@ export const FILES = {
   "tests/a11y/plan.a11y.ts": "presupuestos",
   // 004 PR E (T072): Análisis es del área de presupuestos (contracts/ci.md, «Selector de accesibilidad por área»).
   "tests/a11y/analysis.a11y.ts": "presupuestos",
+  // 006 PR B (T070; research R16): Planes, con su área.
+  "tests/a11y/outings.a11y.ts": "planes",
 };
 export const ROUTES_FILE = "tests/a11y/routes.a11y.ts";
 /**
@@ -32,7 +34,7 @@ export const ROUTES_FILE = "tests/a11y/routes.a11y.ts";
  * `A11Y_ROUTE_AREAS`. Opción C del gestor: los casos de /metas, /plan, /balance y /cuenta/pareja (e /invitacion) van con su
  * área; el núcleo (acceso, Inicio, Actividad, detalle, Anotar, /cuenta, exportación) solo con lo compartido o el núcleo.
  */
-export const ROUTE_AREAS = ["nucleo", "metas", "presupuestos", "balance", "pareja"];
+export const ROUTE_AREAS = ["nucleo", "metas", "presupuestos", "balance", "pareja", "planes"];
 const ALL = Object.keys(FILES);
 const ofArea = (...areas) => ALL.filter((file) => areas.includes(FILES[file]));
 
@@ -62,6 +64,10 @@ const SHARED = [
   // planning.ts, que la importa, también.
   /^src\/features\/goals\/(?:actions|goal-actions|format|goal-entry-row|goal-stack|goal-card|goal-journey|goal-ribbon|goal-sheet-frame|load|funding-load|members|types)\.tsx?$/,
   /^src\/domain\/goals\//, /^src\/lib\/db\/(?:goals|goal-usage|metrics|planning|export)\.ts$/, /^supabase\/migrations\/[^/]*_goal[^/]*\.sql$/,
+  // 006 PR B: Planes en el layout (la fila «Plan» de Anotar y el campo de Editar gasto), en Actividad (el plan de cada fila)
+  // y en Mover a Pareja, con lo que esos archivos importan (formato, hoja de crear, lecturas y escrituras, dominio).
+  /^src\/features\/outings\/(?:actions|expense-plans|plans-load|model|outing-picker|format|outing-form-sheet|outing-sheet-frame)\.tsx?$/,
+  /^src\/domain\/outings\/suggest\.ts$/, /^src\/lib\/db\/outings\.ts$/,
 ];
 
 /**
@@ -73,12 +79,18 @@ const AREAS = [
   { why: "métricas: metas y presupuestos", files: ofArea("metas", "gasto con meta", "presupuestos"), routes: ["metas", "presupuestos"],
     rules: [/^src\/domain\/metrics\//] },
   { why: "área de metas", files: ofArea("metas", "gasto con meta"), routes: ["metas"], rules: [/^src\/app\/\(app\)\/metas\//, /^src\/features\/goals\//] },
+  // 006 PR B: las cifras de Planes usan el estado del presupuesto (budgetState, displayedPercent; Q8): su dominio pide las dos.
+  { why: "estado del presupuesto: presupuestos y Planes", files: ofArea("presupuestos", "planes"), routes: ["presupuestos", "planes"],
+    rules: [/^src\/domain\/budgets\//] },
   { why: "área de presupuestos", files: ofArea("presupuestos"), routes: ["presupuestos"], rules: [
-    /^src\/app\/\(app\)\/plan\//, /^src\/features\/plan\//, /^src\/features\/analysis\//, /^src\/domain\/budgets\//,
+    /^src\/app\/\(app\)\/plan\//, /^src\/features\/plan\//, /^src\/features\/analysis\//,
     /^src\/domain\/analysis\//, /^src\/lib\/db\/budgets\.ts$/, /^supabase\/migrations\/[^/]*_budget[^/]*\.sql$/,
-    // 006 PR A: las cifras de Planes usan budgetState y displayedPercent (Q8). Sin interfaz todavía; el PR B crea el área
-    // `planes` (research R16) y lleva esta regla a esa área.
-    /^src\/domain\/outings\//,
+  ] },
+  // 006 PR B (T070; research R16): el área de Planes. Las cifras usan budgetState y displayedPercent (Q8) de presupuestos,
+  // pero un cambio en src/domain/outings solo cambia Planes.
+  { why: "área de Planes", files: ofArea("planes"), routes: ["planes"], rules: [
+    /^src\/app\/\(app\)\/actividad\/planes\//, /^src\/features\/outings\//, /^src\/domain\/outings\//, /^src\/lib\/db\/outings\.ts$/,
+    /^supabase\/migrations\/[^/]*_outings[^/]*\.sql$/,
   ] },
   { why: "área de Balance", files: ofArea("balance"), routes: ["balance"], rules: [/^src\/app\/\(app\)\/balance\//, /^src\/features\/balance\//] },
   { why: "área de pareja", files: ofArea("pareja"), routes: ["pareja"], rules: [

@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { compareLoad } from "../../scripts/cls-frames/compare.mjs";
 import { spawnRunnerSql } from "../integration/support/sql";
+import { seedPlans } from "../support/outings";
 import { seedCouple, seedMovements, seedSharedMovements, type SeededCouple } from "../support/seed";
 
 export const OUT = "test-results/evidence";
@@ -29,6 +30,9 @@ export const SESSION_ROUTES = {
   plan: { path: "/plan", context: "us", table: "budget_versions" },
   analisis: { path: "/plan/analisis", context: "us", table: "budget_versions" },
   metas: { path: "/metas", context: "us", table: "goal_ledger_entries" },
+  // 006 PR B (T071; SC-007): Planes. `{outing}` es Cartagena, el plan en curso que siembra seedReleaseCouple.
+  "actividad-planes": { path: "/actividad/planes", context: "us", table: "outings" },
+  "actividad-planes-detalle": { path: "/actividad/planes/{outing}", context: "us", table: "outings" },
 } as const;
 export type SessionRoute = keyof typeof SESSION_ROUTES;
 /** Sin sesión (A1, A2, A4): sin retención (contrato del comparador §6). */
@@ -42,12 +46,17 @@ export async function record(file: string, row: object) {
 }
 
 /** Pareja con el dataset dorado de P0-1 a P0-3 y movimientos en el mes en curso, para que cada ruta tenga contenido. */
-export async function seedReleaseCouple(index: number): Promise<SeededCouple> {
+export async function seedReleaseCouple(index: number): Promise<SeededCouple & { outingId: string }> {
   const pair = await seedCouple({ index, golden: true });
   await seedSharedMovements(pair, "recent");
   await seedMovements(pair.sara, "recent");
-  return pair;
+  // 006 PR B (T071): planes con gastos para /actividad/planes y su detalle.
+  const plans = await seedPlans(pair);
+  return { ...pair, outingId: plans.cartagena };
 }
+
+/** La URL de una ruta con sesión, con el plan sembrado en lugar de `{outing}`. */
+export const sessionPath = (path: string, pair: { outingId?: string }) => path.replace("{outing}", pair.outingId ?? "");
 
 /** Contexto de Sara con su sesión, el tema guardado y el contexto (Yo o Nosotros) de la ruta. */
 export async function sessionContext(browser: Browser, baseURL: string, pair: Pick<SeededCouple, "sara">, options: { theme: Theme; width: number; context: "me" | "us"; recordVideo?: boolean }) {
