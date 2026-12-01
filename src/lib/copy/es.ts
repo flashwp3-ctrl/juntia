@@ -208,6 +208,8 @@ export const copy = {
     blockedTitle:"Mover a Pareja",understood:"Entendido",reopen:(plan:string)=>`Reabrir ${plan}`,
     dropped:(plan:string)=>`${plan} es personal; el gasto compartido no lleva plan.`,
     carried:(plan:string)=>`El gasto compartido sigue en ${plan}.`,
+    loading:"Comprobando el plan del gasto…",readFailed:"No pudimos comprobar el plan del gasto. Sin eso no se puede mover.",retry:"Reintentar",
+    changed:"El plan del gasto cambió mientras tanto. Revisa lo que pasa ahora antes de mover.",
   },
   // 06·4 (comp 10a). En Nosotros, la nota del comp tal cual; en Yo, los privados propios van aparte (Q6; decisión del 1 dic 2026).
   add:{

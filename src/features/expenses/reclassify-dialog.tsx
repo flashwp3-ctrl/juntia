@@ -84,16 +84,28 @@ type MoveDialogProps = {
 };
 
 export default function MoveDialog({ transaction, idempotencyKey, members, actions, onClose, onDone, planOf }: MoveDialogProps) {
-  // 006 PR B (Q23; 06·9d): el plan del gasto. Uno personal cerrado bloquea la operación antes de empezar; uno personal
-  // activo se pierde (el compartido no lleva plan) y se dice; uno de la pareja pasa al compartido.
-  const [plan, setPlan] = useState<PickerPlan | null>(null);
-  useEffect(() => {
-    if (!planOf) return;
-    let live = true;
-    void planOf({ transactionId: transaction.id }).then((result) => { if (live && result.ok) setPlan(result.current); }, () => undefined);
-    return () => { live = false; };
+  // 006 PR B (Q23; 06·9d; F130-3): el plan del gasto, en cuatro estados: cargando, sin plan, con plan o error. Uno personal
+  // cerrado bloquea la operación antes de empezar; uno personal activo se pierde (el compartido no lleva plan) y se dice;
+  // uno de la pareja pasa al compartido. No se confirma sin una lectura válida, y al confirmar se vuelve a leer: si la
+  // asociación cambió, se dice y no se envía. El aviso final sale de lo que hizo el servidor (outing, outing_dropped).
+  type PlanRead = { state: "loading" } | { state: "ready"; plan: PickerPlan | null } | { state: "error" };
+  const [planRead, setPlanRead] = useState<PlanRead>(() => (planOf ? { state: "loading" } : { state: "ready", plan: null }));
+  const [planChanged, setPlanChanged] = useState(false);
+  const readPlan = useCallback(async (): Promise<PlanRead> => {
+    if (!planOf) return { state: "ready", plan: null };
+    const result = await planOf({ transactionId: transaction.id }).catch(() => ({ ok: false as const }));
+    return result.ok ? { state: "ready", plan: result.current } : { state: "error" };
   }, [planOf, transaction.id]);
+  const loadPlan = useCallback(async () => { setPlanRead({ state: "loading" }); setPlanRead(await readPlan()); }, [readPlan]);
+  useEffect(() => {
+    let live = true;
+    void readPlan().then((next) => { if (live) setPlanRead(next); });
+    return () => { live = false; };
+  }, [readPlan]);
+  const plan = planRead.state === "ready" ? planRead.plan : null;
+  const planReady = planRead.state === "ready";
   const blocked = plan !== null && plan.scope === "me" && plan.status === "closed";
+  const sameAssociation = (a: PickerPlan | null, b: PickerPlan | null) => (a?.id ?? null) === (b?.id ?? null) && a?.status === b?.status && a?.scope === b?.scope;
   const wide = useSyncExternalStore(subscribeWide, readWide, () => false);
   const amount = parseAmountMinor(transaction.amountMinor);
   const pesos = Number(amount.amountMinor / 100n);
@@ -112,7 +124,11 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
 
   const run = useCallback((input: ReclassifyPayload) => actions.reclassify!(input), [actions]);
   const check = useCallback((input: Parameters<SharedActions["check"]>[0]) => actions.check(input), [actions]);
-  const finish = (result: MoveResult) => onDone(result, preview?.done ?? copy.move.donePrefix);
+  const finish = (result: MoveResult) => {
+    const base = preview?.done ?? copy.move.donePrefix;
+    const note = result.outing ? copy.outings.move.carried(result.outing.name) : result.outingDropped && plan ? copy.outings.move.dropped(plan.name) : null;
+    onDone(result, note ? `${base}. ${note}` : base);
+  };
   const write = useWrite<ReclassifyPayload, MoveResult>({ action: "reclassify_to_shared", run, check, onOk: finish, onRejected: () => setRejectedShown(true) });
 
   const loadPreview = useCallback(async () => {
@@ -122,8 +138,13 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
   }, [actions, transaction.id]);
   const toPreview = () => { setStep("preview"); void loadPreview(); };
 
-  const confirm = () => {
-    if (!payload) return;
+  const confirm = async () => {
+    if (!payload || !planReady || blocked) return;
+    // F130-3: la asociación se vuelve a leer justo antes de enviar; si cambió (u falla la lectura), no se envía.
+    const latest = await readPlan();
+    if (latest.state !== "ready") { setPlanRead(latest); return; }
+    if (!sameAssociation(latest.plan, plan)) { setPlanRead(latest); setPlanChanged(true); return; }
+    setPlanChanged(false);
     const { payerUserId: _payer, ...rest } = payload;
     void _payer;
     void write.submit({ idempotencyKey, transactionId: transaction.id, expectedVersion: transaction.version, ...rest });
@@ -159,12 +180,24 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
       </Link>
     </div>
   ) : null;
-  const planNote = plan && !blocked ? (
-    <p className="flex items-start gap-2 rounded-[14px] bg-sunken px-3 py-2.5 text-[0.8125rem] font-medium text-ink" data-move-plan="">
-      <AppIcon name="bookmark-simple" size={16} className="mt-px shrink-0 text-ink-secondary" />
-      {plan.scope === "me" ? copy.outings.move.dropped(plan.name) : copy.outings.move.carried(plan.name)}
-    </p>
-  ) : null;
+  const planNote = planRead.state === "loading" ? (
+    <p role="status" className="text-[0.8125rem] text-[var(--comp-field-muted-fg)]" data-move-plan="loading">{copy.outings.move.loading}</p>
+  ) : planRead.state === "error" ? (
+    <div role="alert" className="flex flex-col gap-2 rounded-[16px] bg-warning-subtle px-3.5 py-3 text-[0.8125rem] font-medium text-ink" data-move-plan="error">
+      <span>{copy.outings.move.readFailed}</span>
+      <Button variant="secondary" icon="arrow-clockwise" onClick={() => void loadPlan()}>{copy.outings.move.retry}</Button>
+    </div>
+  ) : (
+    <>
+      {planChanged ? <p role="alert" className="rounded-[14px] bg-warning-subtle px-3 py-2.5 text-[0.8125rem] font-medium text-ink" data-move-plan="changed">{copy.outings.move.changed}</p> : null}
+      {plan && !blocked ? (
+        <p className="flex items-start gap-2 rounded-[14px] bg-sunken px-3 py-2.5 text-[0.8125rem] font-medium text-ink" data-move-plan="">
+          <AppIcon name="bookmark-simple" size={16} className="mt-px shrink-0 text-ink-secondary" />
+          {plan.scope === "me" ? copy.outings.move.dropped(plan.name) : copy.outings.move.carried(plan.name)}
+        </p>
+      ) : null}
+    </>
+  );
 
   const choose = (
     <>
@@ -225,7 +258,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
           <Button size="lg" variant="secondary" className="w-full" onClick={onClose}>{copy.annotate.close}</Button>
         ) : write.state.phase === "unknown" ? null : (
           <>
-            <Button size="lg" icon="users-three" className="w-full" disabled={!preview} loading={write.pending} loadingLabel={copy.move.moving} onClick={confirm}>{copy.move.confirm}</Button>
+            <Button size="lg" icon="users-three" className="w-full" disabled={!preview || !planReady} loading={write.pending} loadingLabel={copy.move.moving} onClick={() => void confirm()}>{copy.move.confirm}</Button>
             {locked ? null : <Button size="lg" variant="ghost" className="w-full" onClick={() => setStep("choose")}>{copy.move.back}</Button>}
           </>
         )}

@@ -36,7 +36,7 @@ function setup(current: PickerPlan | null, undoValue: object = { restoredPrivate
   render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }} sharedActions={shared} couple={couple} context="me" today="2026-11-05" expensePlan={expensePlan}>
     <MoveToCouple transaction={tx} />
   </AnnotateProvider>);
-  return { user, shared };
+  return { user, shared, expensePlan };
 }
 const open = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole("button", { name: copy.move.action }));
@@ -44,6 +44,41 @@ const open = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe("Mover a Pareja con plan (06·9d; Q23)", { timeout: 15000 }, () => {
+  it("F130-3: si la lectura del plan falla, no se puede confirmar; «Reintentar» la repite", async () => {
+    const { user, shared, expensePlan } = setup(plan({}));
+    vi.mocked(expensePlan.load).mockResolvedValueOnce({ ok: false });
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole("button", { name: copy.move.review }));
+    expect(await within(dialog).findByText(copy.outings.move.readFailed)).toBeTruthy();
+    const confirm = await within(dialog).findByRole("button", { name: copy.move.confirm });
+    expect(confirm.matches(":disabled") || confirm.getAttribute("aria-disabled") === "true").toBe(true);
+    await user.click(within(dialog).getByRole("button", { name: copy.outings.move.retry }));
+    expect(await within(dialog).findByText(copy.outings.move.dropped("Ir al pueblo"))).toBeTruthy();
+    expect(shared.reclassify).not.toHaveBeenCalled();
+  });
+
+  it("F130-3: si la asociación cambió al confirmar, se dice y no se envía; la segunda confirmación sí", async () => {
+    const { user, shared, expensePlan } = setup(null);
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole("button", { name: copy.move.review }));
+    vi.mocked(expensePlan.load).mockResolvedValue({ ok: true, current: plan({}), plans: [] });
+    await user.click(await within(dialog).findByRole("button", { name: copy.move.confirm }));
+    expect(await within(dialog).findByText(copy.outings.move.changed)).toBeTruthy();
+    expect(within(dialog).getByText(copy.outings.move.dropped("Ir al pueblo"))).toBeTruthy();
+    expect(shared.reclassify).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: copy.move.confirm }));
+    await vi.waitFor(() => expect(shared.reclassify).toHaveBeenCalledTimes(1));
+  });
+
+  it("F130-3: el aviso final dice lo que hizo el servidor con el plan", async () => {
+    const { user, shared } = setup(plan({ name: "Cartagena", scope: "couple" }));
+    vi.mocked(shared.reclassify!).mockResolvedValue({ status: "ok", value: { voidedPrivateId: tx.id, shared: moved, outing: { id: "c0000000-0000-4000-8000-000000000003", name: "Cartagena" }, outingDropped: false } });
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole("button", { name: copy.move.review }));
+    await user.click(await within(dialog).findByRole("button", { name: copy.move.confirm }));
+    expect(await screen.findByText(new RegExp(copy.outings.move.carried("Cartagena").replace(".", "\.")))).toBeTruthy();
+  });
+
   it("plan personal cerrado: bloquea antes de empezar, con «Entendido» y «Reabrir {plan}»", async () => {
     const { user, shared } = setup(plan({ status: "closed" }));
     const dialog = await open(user);
