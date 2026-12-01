@@ -1799,6 +1799,12 @@ Queda así:
 
 En el nivel A, dentro de V3, cada fundador exporta JSON y CSV antes de eliminar su gasto ficticio y comprueba que se descargan y traen ese gasto. El resto del contenido lo acredita técnicamente el bloque G de la sesión de FR-013 en `juntia-dev`, y no se crea ningún dato adicional. La exportación completa con los datos reales de cada uno queda «TRASLADADA (decisión 31) — uso real (nivel B)»: se comprueba al empezar el uso real y no se da por superada.
 
+**El guardado desde el iPhone, al nivel B (1 de diciembre de 2026; F131-25).** El gestor preguntó: «¿Aprueban que el guardado desde el iPhone pase al nivel B (uso real)?». La respuesta literal:
+
+> «Sí, al nivel B»
+
+V3 ya no guarda ningún gasto desde el iPhone: el gasto ficticio se anota, se edita y se elimina en el escritorio, con la inspección de red activa, y en el iPhone el teclado y el giro se comprueban sin guardar. El guardado de un gasto desde el iPhone queda «TRASLADADA (decisión 31) — uso real (nivel B)»: se comprueba al empezar el uso real y no se da por superado.
+
 **004-T084, al nivel B: resuelto el 1 de diciembre de 2026.** El gestor preguntó a los fundadores cómo tratarla, y Alejandro respondió, literal:
 
 > «Sí, al nivel B»

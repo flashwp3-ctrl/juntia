@@ -230,7 +230,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T080 | Gate del PR E | salida real (sin registrar) | Gestor · T103 (registro) | Runs 43045655895 (`app` y `e2e` en verde; `db` cancelado) y 43061973171 (completo sobre `main`, en verde) |
 | T081 | Aprobar Análisis y PlanningNote | salida real: aprobación de los fundadores del 11 nov 2026 registrada por el gestor | Nadie: hecha; registro en T103 | Aprobado (Análisis y PlanningNote) |
 | T082 | Barrido de cierre de P0-3 y cinco specs | salida real (sin registrar) | Gestor · T103 (registro) | Runs 43050756971 y 43061973171 |
-| T083 | Cerrar la tabla de `[V]` | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (004 evidence §T083), con filas pendientes. Se cierran con T023, T025 y T026 → T073; con T082 (revisión visual) y con T002 (salida interna) |
+| T083 | Cerrar la tabla de `[V]` | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (004 evidence §T083), con filas pendientes. Se cierran con T023, T025 y T026 → T073; con T082 (revisión visual) y con T002 (salida interna). **Precisión (decisión 31; F131-26):** T103 la cierra documentalmente en el nivel A, con cada fila en su estado. La fila «Salida interna» (004-T084, T002) queda «TRASLADADA (decisión 31) — uso real (nivel B)», sin ejecutarla ni darla por superada. La de la revisión visual (T082) queda «TRASLADADA (decisión 31) a C». Las de laboratorio se cierran con el paso 4 (T073). T103 copia esos estados en la tabla de la evidencia de la 004 |
 | T084 | Salida interna de P0-3 | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31) | Los dos · T002 (paso 0) | Pendiente; la simulación no cuenta |
 | T085 | PR documental de cierre de P0-3 | necesita ejecución | Gestor · T003 (paso 0) | Pendiente |
 
@@ -714,8 +714,78 @@ sistema, fecha y commit desplegado.
 
 ## Sesión concentrada de FR-013 en `juntia-dev` (T098)
 
-Sesión del 1 dic 2026 sobre el commit `2a99a3e`. El resto del registro de T098 (bloques, búsquedas y resultado) lo pasa
-aquí el gestor desde su nota de la sesión.
+Sesión del 1 dic 2026 sobre el commit `2a99a3e` (etiqueta `mvp-1-2026-11-29`), registrada desde la nota del gestor
+(F131-29). Horas en UTC. No se copian rutas locales, correos ni credenciales.
+
+**Resultado: PASS, con la salvedad de abajo.**
+
+### Montaje
+
+- **Base:** `juntia-dev` reiniciada una vez con el guardia de destino, con las 13 migraciones del candidato y la siembra
+  (lista de versiones, abajo).
+- **Build y servidor:** `next build` de producción y `next start` en local contra `juntia-dev`. El proceso no recibió la
+  clave secreta.
+- **Captura:** stdout y stderr completos del `next start` en ejecución, cada línea con su marca. Son 7 líneas, de
+  15:02:58Z a 15:06:22Z, y el proceso siguió vivo sin escribir más hasta pararlo después de 15:23:28Z.
+- **Cuentas:** dos cuentas de prueba creadas ya verificadas con la API de administración de dev, como en el #104. La pareja
+  se formó por la interfaz, y todas las operaciones fueron con sesiones normales de usuario, a 390 y 1440 px.
+
+### Bloques: ventana, operaciones y errores provocados
+
+| Bloque | Ventana | Operaciones | Errores provocados |
+| --- | --- | --- | --- |
+| A · Acceso y pareja | 15:03:40–15:04:58 | Entrar, primera entrada, invitación aceptada | Contraseña incorrecta, correo de invitación inválido o propio, enlace ya usado |
+| B · Yo | 15:05:32–15:07:08 | Gasto privado con nota y comercio ficticios, ingreso, Deshacer, editar, eliminar | Montos 0, desbordado y no numérico; doble toque; reenvío con la misma clave de idempotencia; recurso ajeno; sesión caducada |
+| C · Nosotros | 15:07:34–15:11:05 | 50/50, 70/30, por importe, edición y eliminación por la otra persona, Mover a Pareja con Deshacer | Porcentaje e importe que no suman; edición concurrente |
+| D · Balance | 15:11:18–15:11:58 | Liquidaciones parcial y completa, Deshacer, anulación | Importe mayor que el saldo; fecha futura |
+| E · Plan | 15:12:21–15:13:29 | Presupuestos personal y compartido, edición, desactivar, exceso | Límites 0 y fuera de rango; conflicto de edición |
+| F · Metas | 15:13:54–15:19:07 | Meta compartida y personales, aportes, retiro, gastos con meta: cancelar, rechazar y aprobar con doble toque | Retiros por encima de lo propio; recurso ajeno |
+| G · Cuenta y privacidad | 15:19:33–15:23:27 | Exportar JSON y CSV de las dos cuentas; 56 páginas sin marcas privadas del otro; perfil, tema, salir y entrar | Nombre vacío. En los 4 archivos exportados, 0 marcas privadas del otro |
+
+### Búsquedas y recuentos
+
+- **Qué se revisa:** el registro completo, en 15 tramos (los 7 bloques, los 7 huecos y el arranque), más un tramo de cierre
+  sin líneas. Cobertura: 7 de 7 líneas, sin huecos.
+- **17 búsquedas, todas con 0 coincidencias:**
+  - importes: `\$\s?\d`, `amount`, `_minor` y los 38 valores sembrados en 113 variantes;
+  - tokens: `eyJ`, `sb_secret`, `sb_publishable`, `Bearer`, y `#t=`, `token`, `password`, `contrase`, `cookie`, `sb-`;
+  - correos: el patrón genérico y los dos sembrados;
+  - las contraseñas sembradas y la incorrecta;
+  - notas y descripciones sembradas;
+  - comercios y categorías;
+  - nombres de las cuentas;
+  - ids de las cuentas, del gasto privado y de las metas;
+  - la referencia de proyecto.
+- **Control de patrones: 17 de 17.** Cada búsqueda detecta un ejemplo sintético de lo que busca.
+
+**Por tramo:**
+
+| Tramo | Líneas | Coincidencias |
+| --- | ---: | ---: |
+| Arranque | 6 | 0 |
+| B | 1 (el error provocado `expenses: idempotencyKeyReused`, sin datos) | 0 |
+| A, C, D, E, F y G | 0 | 0 |
+| Huecos y cierre | 0 | 0 |
+
+PASS en cada tramo y en el total.
+
+### Red del navegador
+
+**7.986 peticiones**, de 15:03:40Z a 15:23:27Z: 7.919 GET y 67 POST, **todas a `localhost:3400`**. No hubo ningún
+tercero, ni Supabase desde el navegador. Por bloque: A 335, B 639, C 1.118, D 231, E 322, F 1.717 y G 3.578, más 46 de
+exploración.
+
+### Salvedad
+
+- **Hay poco registro, y no es el de Vercel.** `next start` no registra las peticiones, y la app solo escribe en el
+  servidor con un `console.error`. Por eso seis de los siete bloques no tienen líneas.
+- **La captura está acreditada:** el proceso estuvo vivo toda la ventana y el error provocado del bloque B apareció a su
+  hora, sin datos.
+- **Lo que esta sesión no prueba:** qué escribe Vercel en producción (rutas con su consulta y estado por petición). Eso
+  queda para la revisión repetida durante los 7 días de la validación por uso real, en producción (nivel B).
+- **Valoración que es de los fundadores:** con los términos de T098, la nota lo da por PASS. Pero el protocolo dice que
+  «una captura vacía da NO VERIFICADO». Si los fundadores consideran que un bloque sin líneas equivale a una captura vacía,
+  el resultado sería NO VERIFICADO.
 
 ### Versiones de migración aplicadas en `juntia-dev` (F131-7, F131-18)
 
@@ -791,6 +861,11 @@ Llena T103.
 >
 > **Precisión del 1 de diciembre de 2026 (decisión 31).** SC-009 queda «TRASLADADO · antes
 > del uso con datos reales» (V14, T097), nunca como superado.
+>
+> **SC-008, en dos partes (F131-28).** Fila «SC-008 · parte A»: telemetría, errores y registros (T080, T098), la red de
+> V3 y la exportación del gasto ficticio con el bloque G de la sesión de FR-013; cierra la aceptación técnica. Fila
+> «SC-008 · parte B»: la exportación con datos reales de cada fundador, «TRASLADADA (decisión 31) — uso real (nivel B)»,
+> sin darse por superada.
 
 | SC | Run o salida | Estado |
 | --- | --- | --- |
