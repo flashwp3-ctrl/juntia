@@ -108,7 +108,7 @@ implementación de Planes.
 | --- | --- | --- |
 | Momento de inicio del periodo | **Decidido** el 26 nov 2026: cuando Planes (006), Recurrentes y calendario (007) y el Presupuesto integral v1 estén aceptados y en producción | Decisión 30.6 |
 | Escenario de §4 por los dos fundadores con sus datos reales | **Decidido** el 26 nov 2026: se ejecuta completo antes del periodo, como precondición de T094 | Decisión 30.7 |
-| Copia y restauración real antes del uso con datos reales | **Decidido** el 1 dic 2026: T079, V14 (T097) y la copia posterior al borrado de las cuentas de prueba, antes del primer dato real en producción; hoy, precondición de T094 | Decisión 31, precisión del 1 dic 2026 |
+| Copia y restauración real antes del uso con datos reales | **Decidido** el 1 dic 2026: T079 y V14 (T097), antes del primer dato real en producción (la copia posterior al borrado quedó sin objeto: la sesión de FR-013 se hace en `juntia-dev`); hoy, precondición de T094 | Decisión 31, precisión del 1 dic 2026 |
 | Verificaciones de dispositivo incorporadas al periodo | **Decidido** el 29 nov 2026: V4 (teclado y safe areas), V6 (back-swipe), V7 (US-12) y V8 (tema entre dispositivos), completas; y V1 (F02), por precisión del 29–30 nov 2026 | Decisión 31.3 y su precisión |
 | Gate de apertura al público | **Decidido** el 29 nov 2026: solo si los fundadores deciden abrir Juntia. V2 (S1–S5, SC-010), V5 (VoiceOver y contraste), V9 (CLS en iPhone con el Mac) y Android real, más los requisitos públicos que ya existían | Decisión 31.4 |
 

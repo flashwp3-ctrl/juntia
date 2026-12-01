@@ -369,7 +369,12 @@ nada.
   de producción de Vercel (sin valores), por la dueña en el panel o por el gestor con el
   conector de Vercel en solo lectura y su «sí». Esperado: ninguna clave secreta de
   Supabase con prefijo `NEXT_PUBLIC_`.
-- **Registros de Vercel (FR-013):** **enmendado el 27 de noviembre de 2026** (maestro,
+- **Registros de Vercel (FR-013):** **enmendado de nuevo el 1 dic 2026** (decisión 31, segunda precisión del 1 dic 2026): para
+  la aceptación técnica, la sesión concentrada se hace en `juntia-dev`, con un build de
+  producción (`next build` y `next start`), y se revisan los registros del servidor de la
+  app (salida estándar), por bloques, con las mismas búsquedas y el mismo resultado. No
+  cubre las líneas propias de Vercel en producción. La revisión repetida de los 7 días
+  sigue en producción, con lo que sigue sobre la retención. **Enmendado el 27 de noviembre de 2026** (maestro,
   decisión 30): para la aceptación técnica, los registros son los de la ventana de una
   sesión concentrada en producción que ejecuta un agente con dos cuentas de prueba
   dedicadas, y la revisión se repite durante la validación por uso real. Cada revisión

@@ -23,7 +23,9 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   **Única excepción (maestro, decisión 30, nota del 27 nov 2026; F118-1):** la sesión
   concentrada de FR-013 (T098), acotada a las dos cuentas de prueba dedicadas y a
   operaciones funcionales con sesiones normales de usuario. No es una autorización
-  general para escribir datos de prueba en producción.
+  general para escribir datos de prueba en producción. **Sin objeto desde el 1 dic 2026**
+  (decisión 31, segunda precisión del 1 dic 2026): la sesión se hace en `juntia-dev`, así que no hay ninguna excepción y en
+  producción no se escriben datos de prueba.
 - **Cada fila de dispositivo** registra: fecha, rol («fundador 1», «fundador 2», «la
   dueña», «el gestor»), modelo de iPhone, versión de iOS, navegador y su versión, commit
   desplegado (lo enseña el panel de Vercel o la etiqueta), resultado y evidencia.
@@ -281,8 +283,7 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 > **Precisión del 1 de diciembre de 2026 (maestro, decisión 31).** V14 sale del nivel A.
 > Se hace antes de que los fundadores metan datos reales en producción, hoy como
-> precondición de T094, sobre una copia hecha después del borrado de las cuentas de
-> prueba. Quién y cómo no cambian. No se marca como superada. *Constancia:* el encabezado
+> precondición de T094. Quién y cómo no cambian. No se marca como superada. *Constancia:* el encabezado
 > decía «tras el paso 6, antes de declarar (decisión 30.5)».
 
 > **Enmienda del 25 de noviembre de 2026 (decisión 30.5).** V14 es de la aceptación

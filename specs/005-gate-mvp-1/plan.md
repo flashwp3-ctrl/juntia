@@ -314,6 +314,10 @@ fallo no crítico va a la lista de MVP-2 (FR-083), sin despliegue.
 >   back-swipe (V6), US-12 (V7) y el tema entre dispositivos (V8) pasan al **nivel B**.
 > - **Paso 7, antes de declarar.** Se añade el borrado de las cuentas de prueba de
 >   FR-013 con FR-067 completo y la copia cifrada nueva posterior (T099a).
+> - **Segunda precisión del 1 dic 2026 (decisión 31).** La sesión concentrada de FR-013
+>   se hace en `juntia-dev` con un build de producción, y se revisan los registros del
+>   servidor de la app (no las líneas propias de Vercel en producción). T099a, el borrado
+>   de las cuentas de prueba, queda sin objeto.
 > - **Precisión del 1 dic 2026 (decisión 31).** La copia de T079, la restauración real
 >   (V14, T097) y la copia posterior al borrado salen del paso 7 y van **antes del uso con
 >   datos reales** (hoy, precondición de T094). El borrado de las cuentas sigue antes de
@@ -513,6 +517,8 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 >   2026;
 > - **nivel A, nueva fila:** el borrado de las cuentas de prueba de FR-013 con FR-067
 >   completo y la copia nueva posterior (T099a), tras T097–T099 y antes de declarar.
+>   **Sin objeto desde la segunda precisión del 1 dic 2026:** no hay cuentas de prueba en
+>   producción.
 >   **Precisión del 1 dic 2026 (decisión 31):** tras T098 y T099, con la copia del mismo
 >   día de su procedimiento; la copia posterior y la restauración real (V14) van antes
 >   del uso con datos reales.

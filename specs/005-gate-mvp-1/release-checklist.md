@@ -50,10 +50,11 @@ cierre».
 - [ ] Si un PR documental cambió el SHA de `main`: equivalencia del despliegue con
       `2a99a3e` acreditada; SHA desplegado: `________`; `git diff --name-only` solo lista
       documentos: `____` (decisión 31.8)
-- [ ] **SHA servido registrado antes de cada verificación en producción** (T081,
-      T089–T091, T097, T098) y equivalente a `2a99a3e`; **ningún merge en `main`** durante
-      la sesión de FR-013 con su revisión, la vuelta atrás ni la copia y restauración.
-      SHA por sesión: `____` (decisión 31.8; F123-7)
+- [ ] **SHA servido registrado antes de cada verificación en producción** de esta
+      checklist (T081 y T089–T091) y equivalente a `2a99a3e`; **ningún merge en `main`**
+      durante la vuelta atrás. SHA por sesión: `____` (decisión 31.8; F123-7). Desde las
+      precisiones del 1 dic 2026, T098 corre en `juntia-dev` (su commit construido va en §8)
+      y T097 va antes del uso con datos reales, donde se aplica la misma regla
 - [ ] Superficie interna: `/interno/primitivos` en producción devuelve 404 con el host
       propio y con uno no autorizado, sin el título interno en HTML ni RSC (FR-014)
 - [ ] Variables de producción: ninguna clave secreta con prefijo `NEXT_PUBLIC_` (solo
@@ -120,7 +121,8 @@ cierre».
       registro y cierre de la enumeración por la API de Auth. **Revisión legal antes de
       abrir la app a terceros.** Esta casilla acredita que el **traslado** está registrado
       con su condición y su responsable, no que se hayan hecho (F123-6)
-- [ ] **Cuentas de prueba de la sesión concentrada de FR-013 eliminadas** con el
+- **Sin objeto, sin casilla (decisión 31, segunda precisión del 1 dic 2026):** ya no hay cuentas de prueba en producción.
+      *Constancia:* **Cuentas de prueba de la sesión concentrada de FR-013 eliminadas** con el
       procedimiento completo de [contracts/account-deletion.md](contracts/account-deletion.md),
       tras T098 y T099: estado `verified`, recuentos antes y después sin datos, con la
       copia del mismo día que exige su procedimiento (maestro, decisiones 30 y 31.1;
@@ -131,7 +133,12 @@ cierre».
 
 - [ ] Tabla de idempotencia sin purga en MVP-1; tamaño medido: `____` filas, `____` MB; su
       revisión, en la lista de MVP-2 (FR-068, Q12)
-- [ ] Registros de ejecución de Vercel de la sesión concentrada en producción: cero
+- [ ] **Enmienda (decisión 31, segunda precisión del 1 dic 2026):** la sesión se hace en `juntia-dev`, con un build de
+      producción, y se revisan los registros del servidor de la app (salida estándar del
+      build), por bloques, con las mismas búsquedas y resultado. No cubre las líneas propias
+      de Vercel en producción, y no se presenta como tal. Commit construido: `____`.
+      Lo que sigue en esta casilla queda como constancia de lo que se pedía en producción.
+      Registros de ejecución de Vercel de la sesión concentrada en producción: cero
       coincidencias de importes, comercios, notas o tokens (se registran las búsquedas,
       no las líneas) (FR-013). **Decisión 30, nota del 27 de noviembre de 2026:** la
       sesión la ejecuta un agente con dos cuentas de prueba dedicadas, tras el paso 6, y
@@ -163,7 +170,7 @@ destino, su condición y su responsable (maestro, decisión 31.5).
 
 | Verificación | Nivel | Condición | Responsable |
 | --- | --- | --- | --- |
-| T079 copia, V14 restauración real (FR-061, SC-009; T097) y copia posterior al borrado (T099a) | Antes del uso con datos reales | Antes del primer dato real en producción; hoy, precondición de T094 | El fundador con gpg y el gestor (decisión 31, precisión del 1 dic 2026) |
+| T079 copia y V14 restauración real (FR-061, SC-009; T097). La copia posterior al borrado (T099a) quedó sin objeto | Antes del uso con datos reales | Antes del primer dato real en producción; hoy, precondición de T094 | El fundador con gpg y el gestor (decisión 31, precisión del 1 dic 2026) |
 | V1 F02 (FR-032); V4 teclado y safe areas (FR-044); V6 back-swipe y V7 US-12 (FR-070, FR-055); V8 tema (FR-072) | B | En el periodo de la 30.6 | Los fundadores; el gestor registra |
 | V2 S1–S5 y `[P]` (FR-030, FR-033, FR-034; SC-010); V5 VoiceOver y contraste (FR-070); V9 CLS en iPhone con el Mac (FR-071); Android real | C | Si los fundadores deciden abrir Juntia | Los fundadores; el gestor prepara y registra |
 
