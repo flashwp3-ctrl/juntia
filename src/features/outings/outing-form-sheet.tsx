@@ -22,7 +22,8 @@ import { outingRejection, type OutingError, type OutingSummary } from "./model";
 import { OutingSheetFrame } from "./outing-sheet-frame";
 
 const TYPES = ["trip", "outing", "event", "other"] as const;
-type Mode = { kind: "create"; scope: "me" | "couple" } | { kind: "edit"; outing: OutingSummary };
+/** `fixedScope`: al crear desde Anotar, el alcance es el del contexto de la hoja y no se elige (F130-6; FR-050). */
+type Mode = { kind: "create"; scope: "me" | "couple"; fixedScope?: boolean } | { kind: "edit"; outing: OutingSummary };
 type Payload = { idempotencyKey: string; name: string; startsOn: string | null; endsOn: string | null; budgetPesos: string | null;
   outingType: (typeof TYPES)[number] | null; scope?: "me" | "couple"; outingId?: string; expectedVersion?: number };
 
@@ -59,7 +60,8 @@ export function OutingFormSheet({ mode, onClose, onDone }: { mode: Mode; onClose
     if (datesError) { setInvalid(datesError); return; }
     setInvalid(null);
     const base = { idempotencyKey: key, name: trimmed, startsOn: startsOn || null, endsOn: endsOn || null, budgetPesos: budget === null ? null : String(budget), outingType };
-    void write.submit(editing ? { ...base, outingId: editing.id, expectedVersion: editing.version } : { ...base, scope });
+    void write.submit(editing ? { ...base, outingId: editing.id, expectedVersion: editing.version }
+      : { ...base, scope: mode.kind === "create" && mode.fixedScope ? mode.scope : scope });
   };
   // «Revisar» adopta lo vigente (la hoja recibe el plan releído) con una clave nueva; solo entonces se puede guardar.
   const review = () => {
@@ -72,10 +74,10 @@ export function OutingFormSheet({ mode, onClose, onDone }: { mode: Mode; onClose
 
   return (
     <OutingSheetFrame title={editing ? copy.outings.form.editTitle : copy.outings.form.createTitle} onClose={onClose} phase={phase} onRetry={() => void write.retry()}>
-      <form noValidate onSubmit={(event) => { event.preventDefault(); submit(); }} className="flex flex-col gap-4">
+      <form noValidate onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); submit(); }} className="flex flex-col gap-4">
         <Input label={copy.outings.form.name} value={name} maxLength={60} disabled={locked} help={copy.outings.form.counter([...name].length)}
           onChange={(event) => { setName(event.target.value); setInvalid(null); }} />
-        {editing ? null : (
+        {editing || (mode.kind === "create" && mode.fixedScope) ? null : (
           <fieldset disabled={locked} className="flex flex-col gap-2">
             <legend className="pb-2 text-[length:var(--label-m-size)] font-semibold text-ink">{copy.outings.form.scope}</legend>
             <div className="grid grid-cols-2 gap-2">

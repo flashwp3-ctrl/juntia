@@ -12,6 +12,9 @@ import type { ExpenseActions, SavedTransaction } from "./types";
 import type { CoupleForSheet, SavedShared, SharedActions } from "./shared-types";
 
 configure({ asyncUtilTimeout: 5000 });
+const outingActions = vi.hoisted(() => ({ createOutingAction: vi.fn(), updateOutingAction: vi.fn(), outingWriteStatusAction: vi.fn() }));
+vi.mock("@/features/outings/actions", () => outingActions);
+vi.mock("@/features/account/account-context", () => ({ useAccount: () => ({ couple: "active" }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/" }));
 
 const SARA = "11111111-1111-4111-8111-111111111111";
@@ -174,6 +177,26 @@ describe("La fila «Plan» en Anotar (06·5)", { timeout: 15000 }, () => {
     await save(user);
     await user.click(await screen.findByRole("button", { name: copy.writes.check }));
     expect(sharedActions.check).toHaveBeenCalledWith(expect.objectContaining({ action: "create_shared_expense" }));
+  });
+
+  it("F130-6: «Crear plan» desde Anotar no deja elegir el alcance; el plan nuevo queda puesto y el importe intacto", async () => {
+    outingActions.createOutingAction.mockResolvedValue({ status: "ok", value: { id: "c0000000-0000-4000-8000-000000000009", scope: "couple", name: "Finca", status: "active", version: 1 } });
+    const { user, sharedActions } = setup();
+    await open(user);
+    await fill(user);
+    await user.click(await screen.findByRole("button", { name: copy.outings.picker.rowLabel(null) }));
+    await user.click(screen.getByRole("button", { name: copy.outings.picker.create }));
+    const form = await screen.findByRole("dialog", { name: copy.outings.form.createTitle });
+    expect(within(form).queryByRole("radio", { name: copy.outings.form.scopeMe })).toBeNull();
+    await user.type(within(form).getByLabelText(copy.outings.form.name), "Finca");
+    await user.click(within(form).getByRole("button", { name: copy.outings.form.submitCreate }));
+    await vi.waitFor(() => expect(outingActions.createOutingAction).toHaveBeenCalled());
+    expect(outingActions.createOutingAction.mock.calls[0]![0]).toMatchObject({ scope: "couple" });
+
+    expect(await screen.findByRole("button", { name: copy.outings.picker.rowLabel("Finca") })).toBeTruthy();
+    expect((screen.getByRole("textbox", { name: copy.annotate.amount }) as HTMLInputElement).value).toBe("68.000");
+    await save(user);
+    expect(vi.mocked(sharedActions.create).mock.calls[0]![0]).toMatchObject({ outingId: "c0000000-0000-4000-8000-000000000009" });
   });
 
   it("un ingreso no tiene fila de plan", async () => {

@@ -110,8 +110,10 @@ export function PlanList({ context, options, suggestion, selected, onPick, onBac
       </button>
       <p className="text-[length:var(--label-s-size)] text-ink-secondary">{footer ?? copy.outings.picker.footer[context]}</p>
       {creating ? (
-        <OutingFormSheet mode={{ kind: "create", scope: context === "us" ? "couple" : "me" }} onClose={() => setCreating(false)}
-          onDone={(saved) => onCreated({ id: saved.id, scope: saved.scope, name: saved.name, startsOn: null, endsOn: null, status: saved.status, createdAt: new Date().toISOString() })} />
+        <OutingFormSheet mode={{ kind: "create", scope: context === "us" ? "couple" : "me", fixedScope: true }} onClose={() => setCreating(false)}
+          // F130-6: solo se asocia si el plan creado vale en el contexto de la hoja; si no (no debería, con el alcance fijo),
+          // se crea igual pero el gasto sigue sin plan, y el importe y lo escrito quedan intactos.
+          onDone={(saved) => (saved.scope === (context === "us" ? "couple" : "me")) && onCreated({ id: saved.id, scope: saved.scope, name: saved.name, startsOn: null, endsOn: null, status: saved.status, createdAt: new Date().toISOString() })} />
       ) : null}
     </div>
   );
