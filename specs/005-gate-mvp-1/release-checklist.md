@@ -69,9 +69,12 @@ cierre».
 
 ## 3. Exportación y acceso (paso 6)
 
-- [ ] Fundador 1: JSON y CSV descargan, abren, contienen lo suyo autorizado y nada
-      privado del otro (FR-060)
-- [ ] Fundador 2: ídem (FR-060)
+- [ ] Fundador 1, dentro de V3 y antes de eliminar el gasto ficticio: JSON y CSV se descargan
+      y traen ese gasto (FR-060, nivel A; decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31)
+- [ ] Fundador 2: ídem (FR-060, nivel A)
+- La exportación completa con datos reales (lo suyo autorizado y nada privado del otro):
+      **TRASLADADA (decisión 31) — uso real (nivel B)**, sin casilla aquí (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31). *Constancia:*
+      las casillas pedían «JSON y CSV descargan, abren, contienen lo suyo autorizado y nada privado del otro»
 - [ ] Recuperación de acceso por enlace en producción, fundador 1 (FR-063)
 - [ ] Recuperación de acceso por enlace en producción, fundador 2 (FR-063)
 - [ ] Límite de envío de correos de Auth copiado del panel: `____`; qué hacer si se
@@ -201,6 +204,7 @@ destino, su condición y su responsable (maestro, decisión 31.5).
 | Verificación | Nivel | Condición | Responsable |
 | --- | --- | --- | --- |
 | T079 copia y V14 restauración real (FR-061, SC-009; T097), con el SHA y el esquema vigentes al empezar el uso real (F131-8). La copia posterior al borrado (T099a) quedó sin objeto | Antes del uso con datos reales | Antes del primer dato real en producción; hoy, precondición de T094 | El fundador con gpg y el gestor (decisión 31, precisión del 1 dic 2026) |
+| V10 completa: exportación con datos reales (FR-060) | B | En el periodo de la 30.6 | Cada fundador (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31) |
 | V1 F02 (FR-032); V4 teclado y safe areas (FR-044); V6 back-swipe y V7 US-12 (FR-070, FR-055); V8 tema (FR-072) | B | En el periodo de la 30.6 | Los fundadores; el gestor registra |
 | V2 S1–S5 y `[P]` (FR-030, FR-033, FR-034; SC-010); V5 VoiceOver y contraste (FR-070); V9 CLS en iPhone con el Mac (FR-071); Android real | C | Si los fundadores deciden abrir Juntia | Los fundadores; el gestor prepara y registra |
 

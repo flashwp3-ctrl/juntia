@@ -1793,6 +1793,12 @@ Queda así:
 
 **Aplicación a las salidas internas heredadas** (revisión adversarial del PR #131, F131-22). Con la condición de no meter datos reales antes de V14, las salidas internas heredadas que exigen movimientos reales en producción son del uso real (nivel B), y no se exigen antes de T109: **002-T103** (SC-012 de la 002), con su dependencia en 002-T105, y **003-T073** (SC-012 de la 003), con su dependencia en 003-T074. No se declaran superadas ni cambian sus criterios. Su parte técnica, registrar, editar y eliminar movimientos, repartos y liquidaciones, queda cubierta en el nivel A por la corrida del PR #104 y la sesión concentrada de FR-013 en `juntia-dev`. El juicio humano, entenderlos sin ayuda, no queda cubierto; es del nivel B.
 
+**V10 dividida (1 de diciembre de 2026).** El gestor preguntó: «¿Dividen V10: exportar el gasto ficticio en A y la exportación con datos reales en B?». La respuesta literal:
+
+> «Sí, dividir V10»
+
+En el nivel A, dentro de V3, cada fundador exporta JSON y CSV antes de eliminar su gasto ficticio y comprueba que se descargan y traen ese gasto. El resto del contenido lo acredita técnicamente el bloque G de la sesión de FR-013 en `juntia-dev`, y no se crea ningún dato adicional. La exportación completa con los datos reales de cada uno queda «TRASLADADA (decisión 31) — uso real (nivel B)»: se comprueba al empezar el uso real y no se da por superada.
+
 **004-T084, al nivel B: resuelto el 1 de diciembre de 2026.** El gestor preguntó a los fundadores cómo tratarla, y Alejandro respondió, literal:
 
 > «Sí, al nivel B»

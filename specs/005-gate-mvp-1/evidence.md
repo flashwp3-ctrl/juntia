@@ -689,6 +689,16 @@ se llenan para declarar MVP-1.
 
 Llena T082. **Decisión 31.4:** el recorrido humano es del nivel C; la parte de CI ya está en el paso 4.
 
+## Exportación (FR-060, V10)
+
+> **V10 dividida (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31).** A la pregunta «¿Dividen V10: exportar el gasto ficticio en A y la exportación con datos reales en B?», los fundadores respondieron, literal,
+> «Sí, dividir V10». En el nivel A, cada fundador registra aquí, dentro de V3, que JSON y CSV se descargan y traen su gasto
+> ficticio antes de eliminarlo. El resto del contenido lo acredita el bloque G de la sesión de FR-013 en `juntia-dev`.
+> La exportación completa con datos reales queda «TRASLADADA (decisión 31) — uso real (nivel B)» y no se da por superada.
+
+| Fundador | Descarga JSON y CSV | Trae el gasto ficticio | Fecha |
+| --- | --- | --- | --- |
+
 ## Dispositivo
 
 Llenan T004, T007, T008 y las verificaciones del paso 6 (T083–T088, T093). Fila de dispositivo: modelo, versión del

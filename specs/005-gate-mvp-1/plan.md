@@ -496,7 +496,7 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 | US-12: mediana < 10 s con ≥ 10 gastos habituales | FR-055 | Cada fundador | 6 (antes de declarar; decisión 30) | Tabla de tiempos por grabación |
 | Tema entre dispositivos sin parpadeo | FR-072 | Un fundador | 6 | Nota con los dos dispositivos |
 | **CLS en iPhone con el Mac prestado** | FR-071 | Un fundador con el Mac; el gestor prepara el grabador | 6 | Salida del grabador por ruta (`.txt`) y captura de Timelines |
-| Exportación JSON y CSV con datos reales | FR-060 | Cada fundador | 6 | Recuentos por tipo, sin contenido |
+| Exportación JSON y CSV con datos reales | FR-060 | Cada fundador | 6; **dividida** (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31): en A, dentro de V3, que se descargan y traen el gasto ficticio; la exportación completa con datos reales, en B | Recuentos por tipo, sin contenido |
 | Recuperación de acceso | FR-063 | Cada fundador | 6 | Fecha y resultado; límite de envío copiado del panel |
 | Vuelta atrás de un despliegue | FR-064 | Dueña de Vercel con el gestor | 6 | Identificadores de despliegue antes y después |
 | **7 días consecutivos de uso diario**, con despliegues congelados (D4) | FR-080, FR-081 | Los dos | Validación por uso real, aplazada (decisión 30.6); FR-080 según la 30.7 | Valoración de cada uno, por separado |
@@ -535,7 +535,7 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 | SC-005 | Tramos `cls-*` (Chromium, 40 + 10 cargas por ruta), `webkit-cls-*` y `firefox-cls-*` (comparador) | A (arneses); paso 4c |
 | SC-006 | Tramo `lab-interaction` (INP) | A; paso 4c |
 | SC-007 | iPhone de cada fundador | Paso 6 (decisión 30) |
-| SC-008 | Exportación real; red de la checklist de humo; registros de Vercel | Paso 6 y antes de declarar (decisión 30) |
+| SC-008 | Exportación real; red de la checklist de humo; registros de Vercel | Paso 6 y antes de declarar (decisión 30). Desde el 1 dic 2026: en A, la exportación del gasto ficticio en V3 y el bloque G de la sesión de FR-013; la exportación con datos reales, en B (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31) |
 | SC-009 | Restauración real | Antes del uso con datos reales (decisión 31, precisión del 1 dic 2026; antes, tras el paso 6 y antes de declarar) |
 | SC-010 | Tabla S1–S5 | Pasos 0b y 6 |
 | SC-011 | Valoraciones de FR-081 | Validación por uso real, aplazada (decisión 30.6) |

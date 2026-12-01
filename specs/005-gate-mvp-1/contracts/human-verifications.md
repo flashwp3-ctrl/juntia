@@ -114,7 +114,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   3. ver Inicio y Actividad, con el gasto en la lista y en el total: **persiste**;
   4. **editar** el gasto de prueba;
   5. abrir el balance y una meta;
-  6. exportar JSON y CSV.
+  6. exportar JSON y CSV **antes de eliminar el gasto de prueba**, y comprobar que los dos archivos se descargan y traen
+     ese gasto: es la parte de V10 del nivel A (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31).
 - **Pasos en el iPhone, sin guardar nada:**
   7. entrar y ver Inicio y Actividad con el gasto de prueba: persiste también entre dispositivos;
   8. abrir el balance (desde Inicio) y una meta;
@@ -218,6 +219,14 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 - **Si sale distinto de 0:** defecto para B y otra sesión con el Mac.
 
 ### V10 · Exportación con datos reales (FR-060) — paso 6
+
+> **V10 dividida (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31).** Los fundadores respondieron, literal, «Sí, dividir V10» a la pregunta
+> «¿Dividen V10: exportar el gasto ficticio en A y la exportación con datos reales en B?».
+>
+> - **nivel A, dentro de V3:** cada fundador exporta JSON y CSV en producción **antes de eliminar su gasto ficticio** y comprueba que el archivo se descarga y que trae ese gasto; el resto del contenido ya está acreditado técnicamente por el bloque G de la sesión de FR-013 en `juntia-dev` (JSON y CSV de las dos cuentas, con todos los tipos de datos y 0 marcas privadas del otro en los 4 archivos); no se crea ningún dato adicional.
+> - **nivel B:** la exportación completa con los datos reales de cada uno (movimientos, metas, aportes, solicitudes y presupuestos, y nada privado del otro) queda «TRASLADADA (decisión 31) — uso real (nivel B)», se comprueba al empezar el uso real y no se da por superada.
+>
+> El protocolo de abajo es el del nivel B.
 
 - **Quién:** cada fundador.
 - **Pasos:** descargar JSON y CSV desde Mi cuenta → Privacidad; abrir los dos (el CSV en

@@ -857,10 +857,10 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Evidencia: dispositivo. La salida del comparador por ruta (`.txt`, solo cajas) en `specs/005-gate-mvp-1/evidence/`, la captura de Timelines y la fila de dispositivo con la versión de Safari del Mac.
   - Terminado cuando: CLS = 0 por fotogramas en cada ruta, o el defecto va a un PR B y hará falta otra sesión con el Mac.
 
-- [ ] T089 [P] [US6] **Humana (cada fundador)**: **V10 · exportación con datos reales**: JSON y CSV desde Mi cuenta → Privacidad; abrir los dos; están sus movimientos, metas, aportes, solicitudes y presupuestos, y nada privado del otro
+- [ ] T089 [P] [US6] **Humana (cada fundador)**: **V10 · exportación con datos reales**: JSON y CSV desde Mi cuenta → Privacidad; abrir los dos; están sus movimientos, metas, aportes, solicitudes y presupuestos, y nada privado del otro. **V10 dividida (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31; pregunta: «¿Dividen V10: exportar el gasto ficticio en A y la exportación con datos reales en B?»):** **nivel A, dentro de V3:** cada fundador exporta JSON y CSV en producción **antes de eliminar su gasto ficticio** y comprueba que el archivo se descarga y que trae ese gasto; el resto del contenido ya está acreditado técnicamente por el bloque G de la sesión de FR-013 en `juntia-dev` (JSON y CSV de las dos cuentas, con todos los tipos de datos y 0 marcas privadas del otro en los 4 archivos); no se crea ningún dato adicional, y por eso esta parte se hace en T081; **nivel B:** la exportación completa con los datos reales de cada uno (movimientos, metas, aportes, solicitudes y presupuestos, y nada privado del otro) queda «TRASLADADA (decisión 31) — uso real (nivel B)», se comprueba al empezar el uso real y no se da por superada
   - Cumple: FR-060; SC-008.
   - Quién: cada fundador. Depende de: T076.
-  - Evidencia: revisión (recuentos por tipo y «nada del otro: sí/no», sin contenido).
+  - Evidencia: revisión (recuentos por tipo y «nada del otro: sí/no», sin contenido). En el nivel A, «descarga JSON y CSV: sí/no» y «trae el gasto ficticio: sí/no».
   - Terminado cuando: las dos casillas de la checklist §3 están marcadas.
 
 - [ ] T090 [P] [US6] **Humana (cada fundador; la dueña copia el límite)**: **V11 · recuperación de acceso** en producción con el correo de Supabase. La dueña copia del panel el límite de envío de correos de Auth vigente
