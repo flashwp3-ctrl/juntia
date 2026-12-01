@@ -79,8 +79,11 @@ cierre».
 - [ ] Humo de release en producción, fundador 1 (entrar, anotar, Inicio y Actividad,
       balance, meta, exportar, salir y entrar), sin peticiones a terceros (FR-021, FR-013)
 - [ ] Humo de release en producción, fundador 2 (FR-021, FR-013)
-- [ ] Gasto de prueba de V3, por fundador: exclusivamente ficticio e identificable, persistió,
-      se eliminó y no dejó efectos en saldos, totales ni registros financieros activos:
+- [ ] Gasto de prueba de V3, por fundador: exclusivamente ficticio e identificable, anotado,
+      editado y eliminado **en el escritorio con la inspección de red activa** (F131-23), persistió
+      y no dejó efectos en saldos, totales ni registros financieros activos; en el iPhone, el
+      teclado y el giro se comprobaron sin guardar. Limitaciones, sin cubrir: el guardado desde
+      el iPhone y, sin Mac, la red del iPhone:
       fundador 1 sí / no; fundador 2 sí / no (ratificación de los fundadores del 1 dic 2026, decisión 31; F131-2)
 - [ ] Comprobación breve en el iPhone, fundador 1: teclado nativo al anotar, el importe
       sigue al girar el teléfono y el gesto de la pila de metas (decisión 31.2; FR-070)

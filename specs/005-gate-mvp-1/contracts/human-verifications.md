@@ -103,38 +103,43 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ### V3 · Humo de release en producción (FR-021, Q3) — paso 6
 
-- **Quién:** cada fundador, con su cuenta y su teléfono.
-- **Pasos:**
+- **Quién:** cada fundador, con su cuenta, su escritorio y su teléfono.
+- **Un solo gasto ficticio por fundador** (ratificación de los fundadores del 1 dic 2026, decisión 31; F131-2, F131-19,
+  F131-23): exclusivamente ficticio e identificable como prueba, por ejemplo con la nota «PRUEBA V3», en su propia
+  cuenta. Se anota, se edita y se elimina **en el escritorio**, con la inspección de red activa, para que FR-013 cubra
+  también las escrituras. En el iPhone no se guarda nada.
+- **Pasos en el escritorio, con la pestaña de red de Chrome, Edge o Firefox abierta contra producción:**
   1. entrar;
-  2. anotar un gasto **exclusivamente ficticio, identificable como prueba** (por ejemplo, con la
-     nota «PRUEBA V3») en su propia cuenta (ratificación de los fundadores del 1 dic 2026, decisión 31; F131-2; antes, «un gasto privado real»);
+  2. anotar el gasto de prueba;
   3. ver Inicio y Actividad, con el gasto en la lista y en el total: **persiste**;
-  4. abrir el balance (desde Inicio en el móvil);
-  5. abrir una meta;
-  6. exportar JSON y CSV;
-  7. salir y volver a entrar;
-  8. **eliminar el gasto de prueba** y comprobar que no deja efectos en saldos, totales ni
-     registros financieros activos. La anulación conserva su rastro de auditoría, que es lo
-     esperado.
-- **Red (FR-013):** con la pestaña de red del inspector o, sin Mac, con la de **Chrome,
-  Edge o Firefox de escritorio** contra producción, en la misma cuenta y **con el mismo gasto
-  de prueba** del paso 2 o solo con lecturas: no se crea un segundo gasto ni quedan borradores
-  o movimientos activos (F131-19). Con las mismas operaciones del humo:
-  ninguna petición a dominios de terceros (solo el de la app, Supabase y Vercel). Se
-  registra el navegador y su versión. No se presenta como inspección del tráfico nativo
-  del iPhone. FR-013 no se rebaja (F123-5, F124-9; antes decía «Safari de escritorio»,
-  que también exige un Mac).
-- **Comprobación funcional breve en el iPhone (decisión 31.2; nivel A).** Cada fundador,
-  en su iPhone y con el candidato desplegado, cubre lo que WebKit no ejecuta (FR-070):
-  - el gasto de prueba del paso 2 se anota con el **teclado nativo**: el campo activo y
-    Guardar a la vista. **Un solo gasto ficticio por fundador** (F131-19): el giro de abajo se
-    hace con su importe escrito, antes de guardarlo;
-  - con un importe escrito en Anotar, **girar el teléfono**: el importe sigue;
-  - el **gesto de la pila de metas**, el caso de `tests/e2e/goals.e2e.ts` que se salta
-    fuera de Chromium: un scroll vertical empezado sobre la tarjeta del frente mueve la
-    página, y deslizar a la izquierda trae la meta siguiente.
-  - No sustituye V4 ni V6, que se hacen completas en el nivel B.
-- **Evidencia:** la casilla de V3 en la checklist, con fecha, modelo e iOS, por persona.
+  4. **editar** el gasto de prueba;
+  5. abrir el balance y una meta;
+  6. exportar JSON y CSV.
+- **Pasos en el iPhone, sin guardar nada:**
+  7. entrar y ver Inicio y Actividad con el gasto de prueba: persiste también entre dispositivos;
+  8. abrir el balance (desde Inicio) y una meta;
+  9. en Anotar, escribir un importe con el **teclado nativo** (el campo activo y Guardar a la vista) y **girar el
+     teléfono** (el importe sigue). Después **cancelar el formulario sin guardar**: no queda ningún borrador ni
+     movimiento;
+  10. el **gesto de la pila de metas**, solo con lecturas: es el caso de `tests/e2e/goals.e2e.ts` que se salta fuera de
+      Chromium. Un scroll vertical empezado sobre la tarjeta del frente mueve la página, y deslizar a la izquierda trae
+      la meta siguiente;
+  11. salir y volver a entrar.
+- **Cierre, en el escritorio y con la red activa:**
+  12. **eliminar el gasto de prueba** y comprobar que no deja efectos en saldos, totales ni registros financieros
+      activos. La anulación conserva su rastro de auditoría, que es lo esperado;
+  13. salir y volver a entrar.
+- **Red (FR-013).** En los pasos 1 a 6, 12 y 13, ninguna petición a dominios de terceros: solo el de la app, Supabase y
+  Vercel. Se registran el navegador y su versión. Con un Mac, la pestaña de red del inspector puede observar además el
+  iPhone. No se presenta como inspección del tráfico nativo del iPhone, y FR-013 no se rebaja (F123-5, F124-9).
+- **Limitaciones, para los fundadores** (F131-23). No se dan por cubiertas:
+  - el **guardado de un gasto desde el iPhone**, porque en el teléfono no se guarda nada; el guardado se comprueba en
+    el escritorio, y el teclado y el giro, sin guardar;
+  - sin Mac, **el tráfico de red de las operaciones del iPhone** (pasos 7 a 11).
+- **Comprobación funcional breve en el iPhone (decisión 31.2; nivel A):** son los pasos 9 y 10, y cubren lo que WebKit
+  no ejecuta (FR-070). No sustituyen V4 ni V6, que se hacen completas en el nivel B.
+- **Evidencia:** la casilla de V3 en la checklist, con fecha, modelo e iOS, por persona. *Histórico:* hasta el 1 dic
+  2026, V3 anotaba un gasto privado real desde el teléfono, y la comprobación del teclado guardaba ese gasto.
 
 ### V4 · Teclado nativo y safe areas (FR-044) — 0b y 6
 

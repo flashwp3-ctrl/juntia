@@ -129,13 +129,13 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | 002-T097 · primera copia real y restauración | **TRASLADADA (decisión 31) — antes del uso real** (F131-6); antes, «necesita ejecución». La parte aplicable de FR-004 (T009) sigue en A | Gestor (solo lectura) y fundador con gpg · T009 (paso 0b), T079 (paso 5), T097 (paso 7) | 002 evidence §T097: «Pendiente · Humana» (19.3). Ninguna salida de copia en el repositorio |
 | 002-T036 · correo de verificación de la segunda fundadora | necesita ejecución | Segunda fundadora, con el gestor · **sin tarea en 005** (T090 solo cubre recuperación) → T011 | 002 evidence §T036: parcial; la cuenta del primer fundador hecha en dev y prod; falta la segunda fundadora en `juntia-dev` y en `juntia-prod` |
 | 002-T101 · descripción y revisión del PR D | necesita ejecución | Los dos · T082 (paso 6, S2 Anotar) | La revisión de código existe (PR #45 fusionado; 002 evidence «Revisión del PR #45»), pero falta la aprobación de las pantallas del PR D (002 evidence §T102, fila SC-001) |
-| 002-T103 · SC-012, salida interna de P0-1 | necesita ejecución | Los dos · **sin tarea en 005** (T095 la roza: no pide editar ni eliminar) → T011 | 002 evidence §T103: «Pendiente · Humana» |
-| 002-T105 · cierre de F0-b y aceptación de la 002 en el maestro | necesita ejecución | Gestor · **sin tarea en 005** → T011 | 002 evidence §T105: pendiente; maestro §15.1 sigue en «F0-b pendiente en implementación» (`docs/JUNTIA_MASTER.md:744`) |
+| 002-T103 · SC-012, salida interna de P0-1 | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución». Exige movimientos reales; la parte técnica está cubierta en A (ver la nota de F131-22) | Los dos · **sin tarea en 005** (T095 la roza: no pide editar ni eliminar) → T011 | 002 evidence §T103: «Pendiente · Humana» |
+| 002-T105 · cierre de F0-b y aceptación de la 002 en el maestro | necesita ejecución; **su dependencia de 002-T103 queda TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22). Su registro dice que SC-012 sigue pendiente del nivel B | Gestor · **sin tarea en 005** → T011 | 002 evidence §T105: pendiente; maestro §15.1 sigue en «F0-b pendiente en implementación» (`docs/JUNTIA_MASTER.md:744`) |
 | 003-T054 · INP de Anotar en Nosotros; CLS de Inicio y Actividad | necesita ejecución | Gestor · T023 y T025 (paso 1), T045 y T049, T073 (paso 4) | `specs/003-pareja-y-balances/evidence.md` «Pendiente para cerrar el slice» (línea 1685); T023 y T025 la consolidan |
 | 003-T068 · CLS de Balance | necesita ejecución | Gestor · T023 (paso 1), T073 (paso 4) | Mismo apartado de la 003 evidence |
 | 003-T072 · tabla de cierre de `[V]` de la 003 | necesita ejecución | Gestor · T103 (paso 8) | No existe la tabla. Salidas ya disponibles para llenarla: gates 42389653589 y 42403310781, barrido 42404714123 (003 evidence «Cierre del gestor de los PR C y D») |
-| 003-T073 · salida interna de P0-2 | necesita ejecución | Los dos · **sin tarea propia en 005** (T092 no tiene liquidaciones; T095 pide una) → T011 | 003 evidence línea 1687: pendiente |
-| 003-T074 · cierre de P0-2 | necesita ejecución | Gestor · **sin tarea en 005** → T011 | 003 evidence línea 1688: pendiente |
+| 003-T073 · salida interna de P0-2 | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución». Exige cuentas reales y movimientos en producción; la parte técnica está cubierta en A (ver la nota de F131-22) | Los dos · **sin tarea propia en 005** (T092 no tiene liquidaciones; T095 pide una) → T011 | 003 evidence línea 1687: pendiente |
+| 003-T074 · cierre de P0-2 | necesita ejecución; **su dependencia de 003-T073 queda TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22) | Gestor · **sin tarea en 005** → T011 | 003 evidence línea 1688: pendiente |
 | 004-T040 · CLS con esqueleto de Plan | necesita ejecución | Gestor · T023 (tramo de Plan, paso 1), T045, T073 (paso 4) | `specs/004-presupuestos-y-metas/evidence.md` §T083, fila «Umbrales de §15.7»: pendiente |
 | 004-T054 · GoalStack con 6 metas; CLS de Metas | necesita ejecución | Gestor · T026 y T023 (paso 1), T045, T073 (paso 4); si falla, T055 (paso 2) | 004 evidence §T083: «Pendiente del gestor»; la medición de iteración de la línea 751 no cuenta |
 | 004-T067 · INP de Anotar con meta | necesita ejecución | Gestor · T025 (paso 1), T073 (paso 4) | 004 evidence §T083: pendiente |
@@ -180,9 +180,9 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T093 | CLS = 0 en Firefox y WebKit | necesita ejecución | Gestor · T029–T034 (paso 1), T045 y T049, T073 (paso 4) | Aplazada (19.4) |
 | T097 | Primera copia real y su restauración | **TRASLADADA (decisión 31) — antes del uso real** (F131-6); antes, «necesita ejecución». La parte aplicable de FR-004 (T009) sigue en A | Gestor y fundador con gpg · T009 (paso 0b), T079 (paso 5), T097 (paso 7) | 002 evidence §T097: pendiente |
 | T101 | Descripción y revisión humana del PR D | necesita ejecución | Los dos · T082 (paso 6) | PR #45 fusionado con revisión F45-1/F45-2; falta la aprobación de las pantallas (SC-001) |
-| T102 | Tabla SC-001 a SC-011 de aceptación de la 002 | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (002 evidence §T102), pero SC-001, SC-003, SC-005, SC-010 y SC-012 siguen pendientes. Se cierran con T082, T093, T073 y T088, T097, y con 002-T103. **Precisión (decisión 31, precisiones y ratificación del 1 dic 2026; F131-17):** el criterio heredado **SC-010 de la 002** (la primera copia y su restauración, T097) queda «TRASLADADA (decisión 31) — antes del uso real». Los demás siguen con el nivel de la tarea que los cierra: en A, los que dependen de T073 y de 002-T103; en B o C, los que dependen de T093 (B), T082 y T088 (C) |
-| T103 | SC-012: salida interna de P0-1 con movimientos reales | necesita ejecución | Los dos · sin tarea → T011 | 002 evidence §T103: pendiente |
-| T105 | Cierre de F0-b y aceptación de la 002 en el maestro | necesita ejecución | Gestor · sin tarea → T011 | 002 evidence §T105: pendiente |
+| T102 | Tabla SC-001 a SC-011 de aceptación de la 002 | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (002 evidence §T102), pero SC-001, SC-003, SC-005, SC-010 y SC-012 siguen pendientes. Se cierran con T082, T093, T073 y T088, T097, y con 002-T103. **Precisión (decisión 31, precisiones y ratificación del 1 dic 2026; F131-17):** el criterio heredado **SC-010 de la 002** (la primera copia y su restauración, T097) queda «TRASLADADA (decisión 31) — antes del uso real». Los demás siguen con el nivel de la tarea que los cierra: en A, el que depende de 005-T073 (paso 4, ya en verde); en B, SC-012 de la 002, que depende de 002-T103 (F131-22), y los que dependen de 005-T093; en C, los que dependen de 005-T082 y T088 |
+| T103 | SC-012: salida interna de P0-1 con movimientos reales | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución» | Los dos · sin tarea → T011 | 002 evidence §T103: pendiente |
+| T105 | Cierre de F0-b y aceptación de la 002 en el maestro | necesita ejecución; su dependencia de T103 queda TRASLADADA (decisión 31) — uso real (nivel B) (F131-22) | Gestor · sin tarea → T011 | 002 evidence §T105: pendiente |
 
 #### 003 · `specs/003-pareja-y-balances/tasks.md` (5 tareas)
 
@@ -191,8 +191,8 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T054 | INP de Anotar en Nosotros; CLS de Inicio y Actividad | necesita ejecución | Gestor · T023, T025 (paso 1), T073 (paso 4) | 003 evidence línea 1685 |
 | T068 | CLS de la carga con esqueleto de Balance | necesita ejecución | Gestor · T023 (paso 1), T073 (paso 4) | 003 evidence línea 1685 |
 | T072 | Tabla de cierre de todos los `[V]` de la 003 | necesita ejecución | Gestor · T103 (paso 8) | No existe. Insumos: runs 42389653589, 42403310781 y 42404714123 |
-| T073 | Salida interna de P0-2 con cuentas reales | necesita ejecución | Los dos · sin tarea propia → T011 | 003 evidence línea 1687. T092 y T095 la cubren solo en parte: falta el reparto 70/30 o 55/45 y la liquidación parcial más la completa |
-| T074 | Cerrar el slice: evidencia, runs y aprobaciones | necesita ejecución | Gestor · sin tarea → T011 | 003 evidence línea 1688 |
+| T073 | Salida interna de P0-2 con cuentas reales | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución» | Los dos · sin tarea propia → T011 | 003 evidence línea 1687. T092 y T095 la cubren solo en parte: falta el reparto 70/30 o 55/45 y la liquidación parcial más la completa |
+| T074 | Cerrar el slice: evidencia, runs y aprobaciones | necesita ejecución; su dependencia de T073 queda TRASLADADA (decisión 31) — uso real (nivel B) (F131-22) | Gestor · sin tarea → T011 | 003 evidence línea 1688 |
 
 #### 004 · `specs/004-presupuestos-y-metas/tasks.md` (89 tareas, ninguna marcada)
 
@@ -237,6 +237,26 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 ---
 
 ### 3. Necesitan ejecución sin tarea en 005
+
+> **Nota de F131-22 (maestro, decisión 31; revisión del PR #131).** Las salidas internas heredadas que exigen
+> **datos o movimientos reales en producción** pertenecen al uso real (nivel B), y **no se exigen antes de T109**:
+>
+> - **002-T103** (SC-012 de la 002: registrar, editar y eliminar movimientos reales y entenderlos sin ayuda), con la
+>   dependencia de **002-T105**;
+> - **003-T073** (SC-012 de la 003: pareja, reparto 70/30 o 55/45, liquidación parcial y completa, explicar quién debe
+>   cuánto), con la dependencia de **003-T074**.
+>
+> No se declaran superadas y sus criterios no cambian. **Lo que sí queda cubierto en el nivel A es la parte técnica**, con
+> datos ficticios y en `juntia-dev`:
+>
+> - registrar, editar y eliminar movimientos privados y compartidos, repartos, liquidaciones parcial y completa, y Mover
+>   a Pareja: la corrida completa del PR #104 (`corrida-completa.md`) y la sesión concentrada de FR-013 (T098, bloques B
+>   a D);
+> - **no queda cubierto** el juicio humano: que los fundadores los entiendan sin ayuda. Eso es del nivel B.
+>
+> **004-T084** (SC-012 de la 004) también exige cuentas reales. **No se traslada aquí**: es la entrada al gate (FR-001,
+> T002), que la 30.7 conserva expresamente. Queda como pregunta para los fundadores (maestro, decisión 31, «Pendiente de
+> los fundadores»).
 
 Ninguno es un defecto de producto, así que ninguno va al PR B. Todos van a T011:
 

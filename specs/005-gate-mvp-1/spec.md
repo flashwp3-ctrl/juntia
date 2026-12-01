@@ -881,6 +881,8 @@ actualizan.
 > | 002-T094 | C (V9) | Un fundador con el Mac y el gestor, si deciden abrir Juntia |
 > | 002-T086 Android, T090, T092, T095 | C (ya «condición de abrir la app a un tercero») | Los dos; T102 registra la excepción en el nivel A |
 > | 002-T101 (aprobación de las pantallas del PR D), 004-T041 y T056 | C, con V2 | Los dos, si deciden abrir Juntia |
+> | 002-T103 (SC-012 de la 002) y 003-T073 (SC-012 de la 003), con las dependencias de 002-T105 y 003-T074 | B, uso real (F131-22) | Los dos, en el periodo de la 30.6. La parte técnica queda cubierta en A por la corrida del #104 y la sesión de FR-013; el juicio humano, no |
+> | 004-T084 (FR-001) | Sin cambio; pregunta abierta para los fundadores | La 30.7 la conserva como entrada al gate, pero exige cuentas reales antes de V14 |
 >
 > En la tabla de FR-002 quedan como «TRASLADADA (decisión 31) a B» o «… a C» (31.5).
 
