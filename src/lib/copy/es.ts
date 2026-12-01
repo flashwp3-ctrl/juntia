@@ -180,7 +180,6 @@ export const copy = {
     spent:(amount:string)=>`Gastaron ${amount}`,
     budgetOf:(amount:string)=>`de ${amount}`,
     rowScope:{mine:"tuyo",ours:"pareja"},
-    reopenedToday:"Reabierto hoy",
     errorTitle:"No pudimos cargar los planes",errorBody:"Revisa tu conexión e inténtalo de nuevo. Tus gastos están a salvo.",retry:"Reintentar",
     usUnavailableTitle:"Los planes de la pareja viven aquí",
     usUnavailableBody:"Invita a tu pareja para crear planes juntos. Mientras tanto, puedes crear planes tuyos en Yo.",
