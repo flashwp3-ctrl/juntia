@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { moneyFromPesos } from "@/domain/money";
 import { runWrite, type WriteOutcome } from "@/features/shared/write-result";
 import type { PickerPlan } from "./model";
-import { closeOuting, createOuting, listOutings, deleteOuting, reopenOuting, setExpenseOuting, tagExpenses, updateOuting, type OutingResult,
+import { closeOuting, createOuting, listOutings, outingDeletePreview, deleteOuting, reopenOuting, setExpenseOuting, tagExpenses, updateOuting, type OutingResult,
   type OutingScope, type OutingType } from "@/lib/db/outings";
 import { createClient } from "@/lib/supabase/server";
 import { writeStatus } from "@/lib/db/write-status";
@@ -100,6 +100,17 @@ export async function setExpenseOutingAction(input: unknown): Promise<WriteOutco
     const result = await setExpenseOuting(await createClient(), { idempotencyKey, transactionId, outingId });
     return { transactionId: result.transaction_id, outingId: result.outing_id };
   });
+}
+
+/** 06·8: el número de la confirmación de eliminar (los gastos activos que quien elimina ve; FR-044, Q14). */
+export async function deletePreviewAction(input: unknown): Promise<{ ok: true; count: number } | { ok: false }> {
+  const raw = record(input);
+  if (!raw || !isKey(raw.outingId)) return { ok: false };
+  try {
+    return { ok: true, count: (await outingDeletePreview(await createClient(), raw.outingId)).visible_count };
+  } catch {
+    return { ok: false };
+  }
 }
 
 /** Selector de Anotar (FR-050): los planes activos que quien anota ve, sin cifras; la hoja filtra por su contexto. */

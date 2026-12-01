@@ -9,7 +9,8 @@ import type { DetailExpense, OutingDetailPage } from "./load";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/actividad/planes/x" }));
 vi.mock("@/features/account/account-context", () => ({ useAccount: () => ({ couple: "active" }) }));
-vi.mock("./actions", () => ({ createOutingAction: vi.fn(), updateOutingAction: vi.fn(), outingWriteStatusAction: vi.fn() }));
+vi.mock("./actions", () => ({ createOutingAction: vi.fn(), updateOutingAction: vi.fn(), outingWriteStatusAction: vi.fn(), closeOutingAction: vi.fn(),
+  reopenOutingAction: vi.fn(), deleteOutingAction: vi.fn(), deletePreviewAction: vi.fn() }));
 const { OutingDetail } = await import("./outing-detail");
 
 const SARA = "11111111-1111-4111-8111-111111111111";

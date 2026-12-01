@@ -19,6 +19,7 @@ import { cop, dateRange } from "./format";
 import type { DetailExpense, OutingDetailPage } from "./load";
 import { OutingFallback } from "./outing-card";
 import { OutingFormSheet } from "./outing-form-sheet";
+import { OutingStatusControls } from "./outing-status";
 
 type Person = { userId: string; name: string; order: 1 | 2; isMe: boolean };
 const card = "rounded-[var(--radius-xl)] bg-raised p-4 shadow-raised lg:p-5";
@@ -50,6 +51,7 @@ function Hero({ data }: { data: OutingDetailPage }) {
             <AppIcon name={outing.scope === "couple" ? "users-three" : "lock-simple"} size={13} />
             {copy.outings.detail.scope[outing.scope]}
           </span>
+          {outing.status === "closed" ? <span className={`${overlineClass} rounded-full bg-ink px-2 py-1 text-canvas`}>{copy.outings.detail.closedBadge}</span> : null}
           {outing.outingType ? <span className="rounded-full bg-raised/60 px-2 py-1 text-[length:var(--label-s-size)] font-semibold text-ink">{copy.outings.types[outing.outingType]}</span> : null}
         </p>
         <h1 id="plan-title" className="max-w-[16ch] font-serif text-[clamp(2.5rem,11vw,3.25rem)] leading-[1.02] font-medium tracking-[-0.02em] break-words text-balance">{outing.name}</h1>
@@ -261,11 +263,7 @@ export function OutingDetail({ data, couple, context }: { data: OutingDetailPage
   const [editing, setEditing] = useState(false);
   const persons = data.outing.scope === "couple" ? people(data, couple) : [];
   const partner = persons.find((p) => !p.isMe && p.name !== copy.outings.detail.unknownPerson)?.name ?? null;
-  const actions = (
-    <div className="flex flex-col gap-3">
-      <Button variant="secondary" size="lg" icon="pencil-simple" onClick={() => setEditing(true)} className="w-full">{copy.outings.actions.edit}</Button>
-    </div>
-  );
+  const actions = (layout: "stack" | "row") => <OutingStatusControls outing={data.outing} onEdit={() => setEditing(true)} layout={layout} />;
   return (
     <article aria-labelledby="plan-title" data-context={context} className="-mx-4 flex flex-col sm:-mx-6 lg:mx-0 lg:grid lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:pt-6">
       <div className="flex flex-col gap-5 lg:sticky lg:top-8">
@@ -276,7 +274,7 @@ export function OutingDetail({ data, couple, context }: { data: OutingDetailPage
         <div className="relative -mt-7 flex flex-col gap-5 rounded-t-[28px] bg-canvas px-5 pt-6 lg:mt-0 lg:rounded-none lg:bg-transparent lg:px-0 lg:pt-0">
           <Total data={data} />
           <OwnPrivate data={data} partner={partner} />
-          <div className="hidden lg:block">{actions}</div>
+          <div className="hidden lg:block">{actions("stack")}</div>
         </div>
       </div>
       <div className="flex flex-col gap-4 bg-canvas px-5 pt-5 pb-10 lg:bg-transparent lg:px-0 lg:pt-0">
@@ -284,9 +282,9 @@ export function OutingDetail({ data, couple, context }: { data: OutingDetailPage
         <Categories categories={data.figures.categories} />
         <Payers data={data} people={persons} />
         <Expenses data={data} people={persons} />
-        <div className="lg:hidden">{actions}</div>
+        <div className="lg:hidden">{actions("row")}</div>
       </div>
-      {editing ? <OutingFormSheet mode={{ kind: "edit", outing: data.outing }} onClose={() => setEditing(false)} /> : null}
+      {editing && data.outing.status === "active" ? <OutingFormSheet mode={{ kind: "edit", outing: data.outing }} onClose={() => setEditing(false)} /> : null}
     </article>
   );
 }
