@@ -54,7 +54,7 @@
 >
 > | Nivel | Cuándo y quién | Requisitos de esta spec |
 > | --- | --- | --- |
-> | **A · Aceptación técnica privada** | Antes de T109. Los responsables que ya fija cada requisito | Todo lo automatizado (FR-010–FR-012, FR-020, FR-040–FR-043, FR-050–FR-054, FR-056, FR-090–FR-095; las partes de CI de FR-031, FR-034, FR-045 y FR-046), ya cerrado sobre el candidato en el paso 4; FR-001–FR-004; FR-013, incluida la sesión concentrada; FR-014, FR-015 y FR-022 (paso 5); FR-021 con **V3 ampliado** (31.2); FR-060–FR-069, incluidos el borrado de las cuentas de prueba de FR-013 y la copia nueva posterior; T102, el registro de la excepción de Android; FR-080 según la 30.7; FR-082; FR-083 |
+> | **A · Aceptación técnica privada** | Antes de T109. Los responsables que ya fija cada requisito | Todo lo automatizado (FR-010–FR-012, FR-020, FR-040–FR-043, FR-050–FR-054, FR-056, FR-090–FR-095; las partes de CI de FR-031, FR-034, FR-045 y FR-046), ya cerrado sobre el candidato en el paso 4; FR-001–FR-004; FR-013, incluida la sesión concentrada; FR-014, FR-015 y FR-022 (paso 5); FR-021 con **V3 ampliado** (31.2); FR-060–FR-069, incluido FR-015 con T078a (el borrado de las cuentas de prueba de FR-013 y sus copias quedaron sin objeto el 1 dic 2026, y T079 y V14 van antes del uso con datos reales); T102, el registro de la excepción de Android; FR-080 según la 30.7; FR-082; FR-083 |
 > | **B · Validación por uso real** | En el periodo de la 30.6. Los fundadores las ejecutan y el gestor las registra con el resultado del periodo | FR-032 (V1, F02; precisión de los fundadores del 29–30 nov 2026), FR-044 (V4), FR-055 y SC-007 (V7), FR-070 en su parte de back-swipe (V6), FR-072 (V8); además, lo que ya era de B: los 7 días con D4, FR-080 completo como precondición de T094, FR-081, SC-011 y la revisión repetida de FR-013 |
 > | **C · Gate de apertura al público** | Solo si los fundadores deciden abrir Juntia a terceros. Los fundadores las ejecutan; el gestor prepara y registra | FR-030, FR-033 y SC-010 (V2), con las partes humanas de FR-031, FR-034, FR-045 y FR-046; FR-070 en su parte de VoiceOver y contraste (V5); FR-071, el CLS en iPhone con el Mac (V9) y Android; los requisitos públicos de FR-067 y de «Fuera de alcance de MVP-1» |
 >
@@ -70,8 +70,18 @@
 > datos reales en producción, que hoy coincide con el inicio de la validación por uso real
 > (30.6; precondición de T094). No se eliminan ni se marcan como superadas. No cambian el
 > ensayo de restauración en CI (paso 4), la copia del mismo día que exige el procedimiento
-> de borrado (FR-067), ni las reglas de FR-062 y FR-065. Queda pendiente de precisión cómo
-> se acredita, sin T079, la mitad de FR-015 sobre las migraciones (sigue en A).
+> de borrado (FR-067), ni las reglas de FR-062 y FR-065.
+>
+> **Estado ratificado (1 dic 2026; F131-16), que sustituye a lo de arriba donde difiera:**
+>
+> - **T078a**, la consulta de solo lectura de FR-015 con coincidencia exacta, es
+>   **obligatoria en el nivel A**; una discrepancia bloquea.
+> - **T079 y V14 (T097)** van **antes del uso con datos reales**, que hoy es la
+>   precondición de T094.
+> - **T099a, su copia del mismo día y la copia posterior** quedan **sin objeto**, porque
+>   la sesión de FR-013 se hace en `juntia-dev` (precisión de abajo).
+> - Las copias semanales empiezan con el uso con datos reales. La copia previa a cada
+>   migración de producción sigue obligatoria (FR-065).
 >
 > **Segunda precisión del 1 de diciembre de 2026 (decisión 31).** La sesión concentrada de
 > FR-013 se hace en `juntia-dev`, con un build de producción de la app, y se revisan los
@@ -406,7 +416,7 @@ de humo de release (Q3, opción a), y el gestor corre las cinco specs E2E en Web
 
 **Acceptance Scenarios**:
 
-1. **Given** producción con el commit etiquetado, **When** cada fundador entra, anota un gasto real, ve Inicio y Actividad, abre Balance (escritorio) o el balance desde Inicio (móvil), abre una meta, exporta y sale, **Then** cada paso funciona sin error y la cifra que muestra coincide con lo registrado.
+1. **Given** producción con el commit etiquetado, **When** cada fundador entra, anota un gasto (desde el 1 dic 2026, exclusivamente ficticio e identificable, que después elimina sin efectos activos; decisión 31, ratificación), ve Inicio y Actividad, abre Balance (escritorio) o el balance desde Inicio (móvil), abre una meta, exporta y sale, **Then** cada paso funciona sin error y la cifra que muestra coincide con lo registrado.
 2. **Given** las cinco specs E2E, **When** se lanzan a mano en WebKit sobre el commit candidato, **Then** pasan; un fallo solo de WebKit es un defecto del gate (los dos usan Safari).
 
 ---
@@ -537,9 +547,9 @@ Cada requisito dice su **evidencia**:
   - T084, la salida interna real de los fundadores, con cuentas reales, no la simulación de `docs/audits/2026-11-t084/`;
   - el PR documental T085 fusionado.
   - **Evidencia:** las dos tareas con su salida en `specs/004-presupuestos-y-metas/evidence.md`.
-- **FR-002**: El gate **consolida en una sola tabla** las verificaciones que las specs 001 a 004 dejaron «antes de MVP-1» o sin cierre registrado («Inventario de verificaciones heredadas»). Cada fila termina en uno de cuatro estados: «salida real» (con su enlace), «EXCEPCIÓN APROBADA», «no aplica: motivo» o «abierta». **Evidencia:** la tabla en `evidence.md`, sin filas abiertas al declarar MVP-1. **Enmienda del 29 nov 2026 (decisión 31.5):** hay un quinto estado, **«TRASLADADA (decisión 31) a B»** o **«… a C»**, con su condición y su responsable. No cuenta como «abierta» para declarar, y tampoco como salida real.
+- **FR-002**: El gate **consolida en una sola tabla** las verificaciones que las specs 001 a 004 dejaron «antes de MVP-1» o sin cierre registrado («Inventario de verificaciones heredadas»). Cada fila termina en uno de cuatro estados: «salida real» (con su enlace), «EXCEPCIÓN APROBADA», «no aplica: motivo» o «abierta». **Evidencia:** la tabla en `evidence.md`, sin filas abiertas al declarar MVP-1. **Enmienda del 29 nov 2026 (decisión 31.5):** hay un quinto estado, **«TRASLADADA (decisión 31) a B»** o **«… a C»**, con su condición y su responsable. No cuenta como «abierta» para declarar, y tampoco como salida real. **Precisión del 1 dic 2026 (F131-20):** también es válido **«TRASLADADA (decisión 31) — antes del uso real»**, con la misma regla: no cuenta como abierta ni como superada.
 - **FR-003**: Las tareas que quedaron sin casilla marcada pese a estar hechas se registran con su salida y no se repiten. Las que no tienen salida se ejecutan. Es el caso de 004 (89 tareas sin marcar) y de 003-T072/T073/T074. **Evidencia:** el enlace a la salida o el run nuevo.
-- **FR-004**: Se comprueba y se registra si la **primera copia real y su restauración** (002-T097; decisión 19.3) se hicieron antes del primer movimiento real en producción. Si no se hicieron, se hacen de inmediato y se informa a los fundadores sin reescribir nada. **Evidencia:** revisión humana y la salida de la copia.
+- **FR-004**: Se comprueba y se registra si la **primera copia real y su restauración** (002-T097; decisión 19.3) se hicieron antes del primer movimiento real en producción. Si no se hicieron, se hacen de inmediato y se informa a los fundadores sin reescribir nada. **Evidencia:** revisión humana y la salida de la copia. **Precisión (decisión 31, precisiones y ratificación del 1 dic 2026; F131-14):** **sin datos reales en producción, no hay copia y es lo esperado**: se registra así y el requisito queda cumplido sin T079 ni V14, que son la condición previa al uso con datos reales. Si hubiera datos reales sin copia previa, sería un incumplimiento de la 19.3 y lo deciden los fundadores.
 
 #### Dinero y privacidad, incluido el ledger de metas
 

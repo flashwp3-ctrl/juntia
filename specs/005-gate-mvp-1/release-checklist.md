@@ -96,7 +96,9 @@ cierre».
 ## 5. Copias, restauración y migraciones (paso 6 y antes de declarar; decisión 30; la restauración real, antes del uso con datos reales desde el 1 dic 2026)
 
 - [ ] 002-T097: hubo copia antes del primer movimiento real, o se registró que no y se
-      hizo de inmediato, informando a los fundadores (FR-004)
+      hizo de inmediato, informando a los fundadores (FR-004). **Caso válido (decisión 31, precisiones y ratificación del 1 dic 2026;
+      F131-14):** sin datos reales en producción, «no hay copia y es lo esperado»; esta casilla
+      se cierra así, sin T079 ni V14
 - [ ] **Cadencia escrita:** copia semanal los `________` (**desde el uso con datos reales**;
       ratificación de los fundadores del 1 dic 2026, decisión 31) y una antes de cada migración de producción, **también la de
       Planes**. **Pérdida máxima aceptada: 7 días** (decisión de los fundadores, Q9).
@@ -144,14 +146,14 @@ cierre».
       Campos efectivos (F131-10):
       - commit construido: `____`;
       - migraciones de `juntia-dev` = las del candidato del MVP-1, sin las de Planes: sí / no
-        (F131-7);
+        (F131-7); versiones aplicadas: `____` (F131-18);
       - captura de stdout y stderr del `next start` en ejecución (F131-13);
       - bloques (inicio, fin, recuentos, resultado): `____`;
       - los bloques cubren la sesión entera, sin huecos: sí / no;
       - operaciones y errores provocados ejecutados: `____`;
       - búsquedas (importes, comercios, notas, correos y tokens) y sus recuentos: `____`;
-      - resultado: PASS / FAIL / NO VERIFICADO. Una captura vacía o un hueco dan NO VERIFICADO
-        y esta casilla no se marca.
+      - resultado: PASS / FAIL / NO VERIFICADO. **PASS solo si todos los bloques son PASS**
+        (F131-18). Una captura vacía o un hueco dan NO VERIFICADO y esta casilla no se marca.
 
       No cubre las líneas propias de Vercel en producción; la revisión repetida de los 7 días
       sigue en producción (30.6), fuera de esta checklist.

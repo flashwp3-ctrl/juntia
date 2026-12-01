@@ -20,14 +20,12 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 - **Dónde:** en producción, con las cuentas reales, salvo que la fila diga `juntia-dev`.
   Solo se escriben datos reales legítimos: nada de gastos de prueba en producción.
-  **Excepción acotada (ratificación de los fundadores del 1 dic 2026, decisión 31):** en V3, un gasto exclusivamente ficticio por
-  fundador, en su propia cuenta, eliminado en la misma sesión.
-  **Única excepción (maestro, decisión 30, nota del 27 nov 2026; F118-1):** la sesión
-  concentrada de FR-013 (T098), acotada a las dos cuentas de prueba dedicadas y a
-  operaciones funcionales con sesiones normales de usuario. No es una autorización
-  general para escribir datos de prueba en producción. **Sin objeto desde el 1 dic 2026**
-  (decisión 31, segunda precisión del 1 dic 2026): la sesión se hace en `juntia-dev`, así que no hay ninguna excepción y en
-  producción no se escriben datos de prueba.
+  **Única excepción vigente (decisión 31, precisiones y ratificación del 1 dic 2026; F131-15):** en V3, un gasto
+  exclusivamente ficticio e identificable por fundador, en su propia cuenta, eliminado en
+  la misma sesión. Ningún otro dato de prueba se escribe en producción.
+  *Histórico, sin objeto:* la excepción de la sesión concentrada de FR-013 (T098; decisión
+  30, nota del 27 nov 2026; F118-1), acotada a dos cuentas de prueba en producción, dejó
+  de existir el 1 dic 2026, porque la sesión se hace en `juntia-dev`.
 - **Cada fila de dispositivo** registra: fecha, rol («fundador 1», «fundador 2», «la
   dueña», «el gestor»), modelo de iPhone, versión de iOS, navegador y su versión, commit
   desplegado (lo enseña el panel de Vercel o la etiqueta), resultado y evidencia.
@@ -119,14 +117,18 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
      registros financieros activos. La anulación conserva su rastro de auditoría, que es lo
      esperado.
 - **Red (FR-013):** con la pestaña de red del inspector o, sin Mac, con la de **Chrome,
-  Edge o Firefox de escritorio** contra producción, con las mismas operaciones del humo:
+  Edge o Firefox de escritorio** contra producción, en la misma cuenta y **con el mismo gasto
+  de prueba** del paso 2 o solo con lecturas: no se crea un segundo gasto ni quedan borradores
+  o movimientos activos (F131-19). Con las mismas operaciones del humo:
   ninguna petición a dominios de terceros (solo el de la app, Supabase y Vercel). Se
   registra el navegador y su versión. No se presenta como inspección del tráfico nativo
   del iPhone. FR-013 no se rebaja (F123-5, F124-9; antes decía «Safari de escritorio»,
   que también exige un Mac).
 - **Comprobación funcional breve en el iPhone (decisión 31.2; nivel A).** Cada fundador,
   en su iPhone y con el candidato desplegado, cubre lo que WebKit no ejecuta (FR-070):
-  - anotar un gasto con el **teclado nativo**: el campo activo y Guardar a la vista;
+  - el gasto de prueba del paso 2 se anota con el **teclado nativo**: el campo activo y
+    Guardar a la vista. **Un solo gasto ficticio por fundador** (F131-19): el giro de abajo se
+    hace con su importe escrito, antes de guardarlo;
   - con un importe escrito en Anotar, **girar el teléfono**: el importe sigue;
   - el **gesto de la pila de metas**, el caso de `tests/e2e/goals.e2e.ts` que se salta
     fuera de Chromium: un scroll vertical empezado sobre la tarjeta del frente mueve la

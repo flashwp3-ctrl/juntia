@@ -337,7 +337,9 @@ contraseña de producción no puede salir de su equipo (decisión 19.3).
 **FR-004 (002-T097):** el gestor comprueba en el paso 0b si existe una copia anterior al
 primer movimiento real (fecha del manifiesto frente a la fecha del primer movimiento,
 consultada como recuento por fecha, sin datos). Si no existe, se registra tal cual y se
-hace la copia de inmediato.
+hace la copia de inmediato. **Precisión del 1 dic 2026 (decisión 31; F131-14):** sin datos
+reales en producción, que no exista es lo esperado y no obliga a ninguna copia antes de
+declarar; T079 y V14 son la condición previa al uso con datos reales.
 
 **Restauración real (FR-061):** **precisión del 1 dic 2026 (decisión 31):** antes del uso con datos reales, no de declarar; lo que sigue es el método, que no cambia. En el paso 7, sobre la copia semanal del final del periodo
 de uso, para que incluya una semana de datos reales con el esquema completo de P0-3. Si

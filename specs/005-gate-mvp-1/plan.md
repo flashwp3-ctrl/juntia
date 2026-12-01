@@ -312,17 +312,18 @@ fallo no crítico va a la lista de MVP-2 (FR-083), sin despliegue.
 >   vuelta atrás (V12). La revisión final de S1–S5 (V2), VoiceOver y contraste (V5) y
 >   el **Mac prestado** (V9) pasan al **nivel C**. El teclado y las safe areas (V4), el
 >   back-swipe (V6), US-12 (V7) y el tema entre dispositivos (V8) pasan al **nivel B**.
-> - **Paso 7, antes de declarar.** Se añade el borrado de las cuentas de prueba de
->   FR-013 con FR-067 completo y la copia cifrada nueva posterior (T099a).
+> - **Paso 7, antes de declarar** (estado ratificado el 1 dic 2026; F131-16): T098 en
+>   `juntia-dev` y T099. **T078a**, la consulta de solo lectura de FR-015, es obligatoria
+>   en el paso 5. **T099a y sus dos copias quedan sin objeto. T079 y V14** van antes del uso
+>   con datos reales. *Histórico:* se añadía el borrado de las cuentas de prueba de FR-013
+>   con FR-067 completo y la copia cifrada nueva posterior (T099a).
 > - **Segunda precisión del 1 dic 2026 (decisión 31).** La sesión concentrada de FR-013
 >   se hace en `juntia-dev` con un build de producción, y se revisan los registros del
 >   servidor de la app (no las líneas propias de Vercel en producción). T099a, el borrado
 >   de las cuentas de prueba, queda sin objeto.
-> - **Precisión del 1 dic 2026 (decisión 31).** La copia de T079, la restauración real
->   (V14, T097) y la copia posterior al borrado salen del paso 7 y van **antes del uso con
->   datos reales** (hoy, precondición de T094). El borrado de las cuentas sigue antes de
->   declarar, con la copia del mismo día de su procedimiento. Cómo se acredita sin T079 la
->   mitad de FR-015 sobre las migraciones queda pendiente de precisión.
+> - **Precisión del 1 dic 2026 (decisión 31).** La copia de T079 y la restauración real
+>   (V14, T097) salen del paso 7 y van **antes del uso con datos reales** (hoy, precondición
+>   de T094). FR-015 se acredita con T078a, ratificada (F131-16).
 > - **Validación por uso real.** Incorpora V1, V4, V6, V7 y V8 completas (31.3 y la
 >   precisión del 29–30 nov 2026).
 > - **Gate de apertura al público** (nivel C), solo si los fundadores deciden abrir
@@ -519,9 +520,9 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 >   completo y la copia nueva posterior (T099a), tras T097–T099 y antes de declarar.
 >   **Sin objeto desde la segunda precisión del 1 dic 2026:** no hay cuentas de prueba en
 >   producción.
->   **Precisión del 1 dic 2026 (decisión 31):** tras T098 y T099, con la copia del mismo
->   día de su procedimiento; la copia posterior y la restauración real (V14) van antes
->   del uso con datos reales.
+>   *(Histórico: la primera precisión del 1 dic 2026 lo había dejado tras T098 y T099, con la
+>   copia del mismo día; con la segunda, todo eso queda sin objeto. La restauración real,
+>   V14, va antes del uso con datos reales.)*
 
 ## Dónde se mide cada criterio de éxito
 

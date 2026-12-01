@@ -66,7 +66,7 @@ Se enuncian una vez. Una tarea que las incumpla no está terminada.
    - una captura de producción solo entra si el hallazgo no se reproduce con el dataset;
    - **nunca** clips `.mov` ni `.mp4` (lanzarían CI): fotogramas PNG y tablas de tiempos;
    - **nunca** contraseñas, tokens, correos ni los textos de las aprobaciones.
-9. **Producción.** Ningún agente ve la contraseña de producción ni escribe en producción (decisión 19.3). Solo se escriben datos reales legítimos: nada de gastos de prueba en producción. Una escritura del gestor en producción lleva el «sí» de un fundador antes de cada paso.
+9. **Producción.** Ningún agente ve la contraseña de producción ni escribe en producción (decisión 19.3). Solo se escriben datos reales legítimos: nada de gastos de prueba en producción, con **una única excepción vigente**: en V3 (T081), un gasto exclusivamente ficticio e identificable por fundador, en su propia cuenta, eliminado en la misma sesión (decisión 31, precisiones y ratificación del 1 dic 2026; F131-15). La antigua excepción de la sesión de FR-013 en producción ya no existe: T098 corre en `juntia-dev`. Una escritura del gestor en producción lleva el «sí» de un fundador antes de cada paso.
 10. **Copy**: toda cadena visible sale de `src/lib/copy/es.ts`, con las palabras prohibidas del glosario; la redacción la aprueban los fundadores en el PR que la cambia.
 11. **Los defectos se corrigen; las funcionalidades no entran** (spec, «Edge Cases»). Un hallazgo que pide una funcionalidad nueva va a la lista de MVP-2 (FR-083).
 12. **Git**: autoría honesta, mensajes de commit en inglés (`docs/CONVENTIONS.md` B.4), nunca `--no-verify`. Cada PR lleva la descripción de `AGENTS.md` 15.
@@ -804,7 +804,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 > F123-7). Desde la segunda precisión del 1 dic 2026, T098 corre en `juntia-dev`: en vez
 > del SHA servido, registra el commit construido.
 
-- [ ] T081 [P] [US2] **Humana (cada fundador)**: **V3 · humo de release**: entrar; anotar un gasto privado real (**precisión, ratificación de los fundadores del 1 dic 2026, decisión 31, F131-2:** un gasto **exclusivamente ficticio, identificable como prueba**, en su propia cuenta; comprobar que persiste; al terminar, eliminarlo y comprobar que no deja efectos en saldos, totales ni registros financieros activos; la anulación conserva su auditoría); ver Inicio y Actividad con el gasto en la lista y en el total; abrir el balance (desde Inicio en el móvil); abrir una meta; exportar JSON y CSV; salir y volver a entrar. **Red**: con la pestaña de red del inspector o, sin Mac, con la de Chrome, Edge o Firefox de escritorio contra producción, con las mismas operaciones, ninguna petición a terceros (solo la app, Supabase y Vercel); se registra el navegador y no se presenta como tráfico nativo del iPhone (F123-5, F124-9). **Ampliación (decisión 31.2):** en el iPhone, anotar con el **teclado nativo** (campo activo y Guardar a la vista), **girar el teléfono** con un importe escrito en Anotar (el importe sigue) y el **gesto de la pila de metas** (el caso de `goals.e2e.ts` que se salta fuera de Chromium). No sustituye T083 ni T085 (nivel B)
+- [ ] T081 [P] [US2] **Humana (cada fundador)**: **V3 · humo de release**: entrar; anotar un gasto privado real (**precisión, ratificación de los fundadores del 1 dic 2026, decisión 31, F131-2:** un gasto **exclusivamente ficticio, identificable como prueba**, en su propia cuenta; comprobar que persiste; al terminar, eliminarlo y comprobar que no deja efectos en saldos, totales ni registros financieros activos; la anulación conserva su auditoría); ver Inicio y Actividad con el gasto en la lista y en el total; abrir el balance (desde Inicio en el móvil); abrir una meta; exportar JSON y CSV; salir y volver a entrar. **Red**: con la pestaña de red del inspector o, sin Mac, con la de Chrome, Edge o Firefox de escritorio contra producción, con las mismas operaciones, ninguna petición a terceros (solo la app, Supabase y Vercel); se registra el navegador y no se presenta como tráfico nativo del iPhone (F123-5, F124-9). **Ampliación (decisión 31.2):** en el iPhone, anotar con el **teclado nativo** (campo activo y Guardar a la vista), **girar el teléfono** con un importe escrito en Anotar (el importe sigue) y el **gesto de la pila de metas** (el caso de `goals.e2e.ts` que se salta fuera de Chromium). No sustituye T083 ni T085 (nivel B). **Un solo gasto ficticio por fundador (F131-19):** el teclado nativo y el giro se hacen al anotar ese mismo gasto de prueba, que después se guarda; la red de escritorio usa ese mismo gasto o solo lecturas, sin crear un segundo gasto ni dejar borradores o movimientos activos
   - Cumple: FR-021, FR-013 (red); SC-008.
   - Quién: cada fundador, su cuenta y su teléfono. Depende de: T076.
   - Evidencia: dispositivo + revisión.
@@ -951,14 +951,14 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   2. **Build de producción** del candidato: `next build` y `next start` contra `juntia-dev`.
   3. **La sesión.** Un agente crea dos cuentas de prueba en `juntia-dev` que forman pareja, como la corrida del #104, y recorre todas las operaciones de la corrida completa, incluidos errores provocados.
   4. **Captura (F131-13).** Se capturan stdout y stderr del proceso `next start` **en ejecución**, no la salida de `next build`. La revisión va por bloques, mientras se ejecuta la sesión.
-  5. **Búsquedas, en cada bloque:** importes (`\$\s?\d`, `amount`, `_minor`), notas, correos y tokens (`eyJ`, `sb_secret`, `Bearer`). Se registran las búsquedas y su número de coincidencias, **nunca las líneas**.
+  5. **Búsquedas, en cada bloque:** importes (`\$\s?\d`, `amount`, `_minor`), **comercios** (los nombres de comercio usados en la sesión; F131-18), notas, correos y tokens (`eyJ`, `sb_secret`, `Bearer`). Se registran las búsquedas y su número de coincidencias, **nunca las líneas**.
   - **Registra:**
     - el commit construido;
-    - el resultado de la comprobación de migraciones;
+    - las **versiones de migración aplicadas** en `juntia-dev` y el resultado de su comparación con el candidato (F131-18);
     - el inicio y el fin de cada bloque, y que entre todos cubren la sesión entera, sin huecos;
     - las operaciones y los errores provocados ejecutados;
     - las búsquedas y sus recuentos;
-    - el resultado: **PASS**, **FAIL** o **NO VERIFICADO**.
+    - el resultado: **PASS**, **FAIL** o **NO VERIFICADO**. **La sesión es PASS solo si todos sus bloques son PASS** y entre ellos la cubren entera (F131-18).
 
     Una captura vacía o un hueco dan NO VERIFICADO y no marcan FR-013. Una coincidencia es un defecto de privacidad (PR B).
   - **Límite.** No cubre las líneas propias de la plataforma Vercel en producción, y no se presenta como revisión de los registros de Vercel de producción. Verifica qué escribe la app, que es el objeto de FR-013. La corrida del #104 sigue sin valer. La revisión repetida durante los 7 días de la validación por uso real (30.6) **sigue en producción**, con las reglas de retención de la decisión 30.
