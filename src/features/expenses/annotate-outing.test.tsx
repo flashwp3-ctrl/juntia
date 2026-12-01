@@ -155,6 +155,27 @@ describe("La fila «Plan» en Anotar (06·5)", { timeout: 15000 }, () => {
     expect(await screen.findByText(copy.outings.errors.outingClosed("Cartagena"))).toBeTruthy();
   });
 
+  it("F130-1: con un resultado desconocido, «Comprobar estado» pregunta por el alta con plan; sin plan, por la de siempre", async () => {
+    const unknown = vi.fn(async () => ({ status: "unknown" as const }));
+    const { user, sharedActions } = setup({ shared: { create: unknown } });
+    await open(user);
+    await user.click(await screen.findByRole("button", { name: copy.outings.picker.suggestion("Cartagena") }));
+    await fill(user);
+    await save(user);
+    await user.click(await screen.findByRole("button", { name: copy.writes.check }));
+    expect(sharedActions.check).toHaveBeenCalledWith(expect.objectContaining({ action: "create_shared_expense_in_outing" }));
+  });
+
+  it("F130-1: sin plan, «Comprobar estado» sigue preguntando por create_shared_expense", async () => {
+    const unknown = vi.fn(async () => ({ status: "unknown" as const }));
+    const { user, sharedActions } = setup({ shared: { create: unknown } });
+    await open(user);
+    await fill(user);
+    await save(user);
+    await user.click(await screen.findByRole("button", { name: copy.writes.check }));
+    expect(sharedActions.check).toHaveBeenCalledWith(expect.objectContaining({ action: "create_shared_expense" }));
+  });
+
   it("un ingreso no tiene fila de plan", async () => {
     const { user } = setup();
     await open(user);

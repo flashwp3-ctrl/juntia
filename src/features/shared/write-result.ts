@@ -36,7 +36,9 @@ export type WriteOutcome<T> = { status: "ok"; value: T } | { status: "rejected";
 export type WriteStatusOutcome<T> = { state: "completed"; value: T } | { state: "not_found" } | { state: "error" };
 /** Acciones de `idempotency_records` que el PR B consulta con `write_status`. El PR C añade las suyas. */
 export type WriteAction = "create_invitation" | "regenerate_invitation" | "cancel_invitation" | "accept_invitation"
-  | "create_shared_expense" | "update_shared_expense" | "void_shared_expense" | "reclassify_to_shared" | "undo_reclassify_to_shared"
+  | "create_shared_expense" | "update_shared_expense"
+  // 006 (F130-1): las altas con plan registran su intención con su propia acción.
+  | "create_shared_expense_in_outing" | "create_expense_with_goal_in_outing" | "void_shared_expense" | "reclassify_to_shared" | "undo_reclassify_to_shared"
   | "register_settlement" | "void_settlement"
   // 004 PR B (T034): crear, editar y desactivar presupuesto (contracts/server-actions.md §1).
   | "create_budget" | "update_budget"

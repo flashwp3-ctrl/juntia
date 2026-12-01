@@ -110,11 +110,12 @@ type AnnotateProviderProps = {
 
 /**
  * 006 PR B (D2; F125-18; contracts/ui.md): el aviso del Deshacer de Mover a Pareja dice dónde quedó el gasto, y siempre es
- * verdadero. Si la respuesta no trae el plan (p. ej., llegó por «Comprobar estado»), dice solo que volvió a Yo.
+ * verdadero, también cuando llega por «Comprobar estado» (F130-4: la recuperación trae el plan, normalizado igual que la
+ * respuesta directa). Solo una respuesta sin forma de resultado, que el contrato no da, cae en «Volvió a Yo.».
  */
 function undoMoveNotice(value: unknown) {
   const result = typeof value === "object" && value !== null ? (value as { outing?: unknown; outingSkipped?: unknown }) : {};
-  if (!("outing" in result) && !("outingSkipped" in result)) return copy.move.undone;
+  if (!("outing" in result) || !("outingSkipped" in result)) return copy.move.undone;
   const ref = (v: unknown) => (typeof v === "object" && v !== null && typeof (v as { name?: unknown }).name === "string" ? (v as { id: string; name: string }) : null);
   return undoNotice({ outing: ref(result.outing), outing_skipped: ref(result.outingSkipped) });
 }

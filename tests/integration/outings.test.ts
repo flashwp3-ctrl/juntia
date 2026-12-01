@@ -259,3 +259,38 @@ describe("006 PR B · «Añadir gastos»: JT305 llega con los ids que cambiaron 
     expect(runnerSql(`select count(*) from juntia_data.outing_transactions where outing_id='${first}'`)).toBe("0");
   });
 });
+
+describe("006 PR B · F130-1 · respuesta perdida de un alta con plan: «Comprobar estado» y el reintento", { timeout: 90_000 }, () => {
+  it("compartido y con meta: la intención consta como «…_in_outing», el reintento devuelve el mismo gasto y hay exactamente uno", async () => {
+    const { createSharedExpense } = await import("../../src/lib/db/shared-expenses");
+    const { createExpenseWithGoal } = await import("../../src/lib/db/goal-usage");
+    const { writeStatus } = await import("../../src/lib/db/write-status");
+    const { moneyFromPesos } = await import("../../src/domain/money");
+    const p = await fixtures.couple();
+    const plan = (await outing(p.sara, "couple")).id;
+    const half = [{ userId: p.sara.id, amount: moneyFromPesos(20_000n) }, { userId: p.tomas.id, amount: moneyFromPesos(20_000n) }];
+    const sharedInput = { idempotencyKey: randomUUID(), amount: moneyFromPesos(40_000n), categoryId: "restaurants" as const, transactionDate: "2026-12-06",
+      description: "Respuesta perdida", payerUserId: p.sara.id, splitMode: "equal" as const, splitPercents: null, allocations: half, outingId: plan };
+    // La escritura llega y se confirma; el navegador no ve la respuesta.
+    const first = await createSharedExpense(p.sara.client, sharedInput);
+    expect((await writeStatus(p.sara.client, "create_shared_expense_in_outing", sharedInput.idempotencyKey)).state).toBe("completed");
+    // La acción sin plan no la encuentra: el defecto de F130-1.
+    expect((await writeStatus(p.sara.client, "create_shared_expense", sharedInput.idempotencyKey)).state).toBe("not_found");
+    const again = await createSharedExpense(p.sara.client, sharedInput);
+    expect(again.id).toBe(first.id);
+    expect(runnerSql(`select count(*) from juntia_data.transactions where description='Respuesta perdida' and created_by='${p.sara.id}'`)).toBe("1");
+
+    const goal = seedGoal(p, false).id;
+    const goalInput = { context: "us" as const, idempotencyKey: randomUUID(), amount: moneyFromPesos(30_000n), categoryId: "transport" as const, transactionDate: "2026-12-06",
+      description: "Respuesta perdida con meta", payerUserId: p.sara.id, splitMode: "equal" as const, splitPercents: null,
+      allocations: [{ userId: p.sara.id, amount: moneyFromPesos(15_000n) }, { userId: p.tomas.id, amount: moneyFromPesos(15_000n) }],
+      goalId: goal, own: moneyFromPesos(10_000n), requested: moneyFromPesos(0n), outingId: plan };
+    const funded = await createExpenseWithGoal(p.sara.client, goalInput);
+    const status = await writeStatus(p.sara.client, "create_expense_with_goal_in_outing", goalInput.idempotencyKey);
+    expect(status.state).toBe("completed");
+    expect((status as { result: { id: string } }).result.id).toBe(funded.id);
+    expect((await writeStatus(p.sara.client, "create_expense_with_goal", goalInput.idempotencyKey)).state).toBe("not_found");
+    expect((await createExpenseWithGoal(p.sara.client, goalInput)).id).toBe(funded.id);
+    expect(runnerSql(`select count(*) from juntia_data.transactions where description='Respuesta perdida con meta' and created_by='${p.sara.id}'`)).toBe("1");
+  });
+});

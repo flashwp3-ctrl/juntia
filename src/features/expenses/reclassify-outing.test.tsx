@@ -77,6 +77,23 @@ describe("Mover a Pareja con plan (06·9d; Q23)", { timeout: 15000 }, () => {
     expect(await screen.findByText(copy.outings.undo.inPlan("Ir al pueblo"))).toBeTruthy();
   });
 
+  it.each([
+    ["en el plan", { outing: { id: "c0000000-0000-4000-8000-000000000003", name: "Ir al pueblo" }, outingSkipped: null }, copy.outings.undo.inPlan("Ir al pueblo")],
+    ["plan cerrado", { outing: null, outingSkipped: { id: "c0000000-0000-4000-8000-000000000003", name: "Ir al pueblo" } }, copy.outings.undo.skipped("Ir al pueblo")],
+    ["sin plan", { outing: null, outingSkipped: null }, copy.outings.undo.noPlan],
+  ])("F130-4: Deshacer con la respuesta perdida, recuperado por «Comprobar estado» · %s", async (_name, fields, notice) => {
+    const { user, shared } = setup(plan({}));
+    vi.mocked(shared.undoReclassify!).mockResolvedValue({ status: "unknown" });
+    vi.mocked(shared.check).mockResolvedValue({ state: "completed", value: { restoredPrivateId: "8d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10", ...fields } });
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole("button", { name: copy.move.review }));
+    await user.click(await within(dialog).findByRole("button", { name: copy.move.confirm }));
+    await user.click(await screen.findByRole("button", { name: copy.annotate.undo }));
+    await user.click(await screen.findByRole("button", { name: copy.writes.check }));
+    expect(await screen.findByText(notice)).toBeTruthy();
+    expect(shared.check).toHaveBeenCalledWith(expect.objectContaining({ action: "undo_reclassify_to_shared" }));
+  });
+
   it("sin el plan en la respuesta, el Deshacer no inventa dónde quedó", async () => {
     const { user } = setup(null);
     const dialog = await open(user);

@@ -152,7 +152,7 @@ export async function undoGoalExpenseAction(input: unknown): Promise<WriteOutcom
   return outcome;
 }
 
-const ACTIONS = ["create_expense_with_goal", "approve_usage_request", "reject_usage_request", "cancel_usage_request", "remove_goal_usage", "void_transaction", "void_shared_expense"] as const;
+const ACTIONS = ["create_expense_with_goal", "create_expense_with_goal_in_outing", "approve_usage_request", "reject_usage_request", "cancel_usage_request", "remove_goal_usage", "void_transaction", "void_shared_expense"] as const;
 type Action = (typeof ACTIONS)[number];
 
 /** «Comprobar estado» (FR-093): lee `write_status` de la propia intención; nunca la repite. */
@@ -164,7 +164,8 @@ export async function goalFundingWriteStatusAction(input: unknown): Promise<Writ
     if (status.state === "not_found") return { state: "not_found" };
     const result = status.result as Record<string, unknown>;
     switch (raw.action as Action) {
-      case "create_expense_with_goal": {
+      // 006 (F130-1): el alta con plan devuelve el mismo gasto, con su plan.
+      case "create_expense_with_goal": case "create_expense_with_goal_in_outing": {
         return { state: "completed", value: savedFrom(fundedContext(result), result as unknown as FundedExpense) };
       }
       case "approve_usage_request": case "reject_usage_request": case "cancel_usage_request":

@@ -312,12 +312,24 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
   const loadSeq = useRef(0);
 
   const shared = sheetContext === "us" && couple !== null && split !== null && sharedActions !== undefined;
-  const sharedRun = useCallback((payload: SharedCreatePayload | SharedUpdatePayload) => ("transactionId" in payload ? sharedActions!.update(payload) : sharedActions!.create(payload)), [sharedActions]);
-  const sharedCheck = useCallback((input: Parameters<SharedActions["check"]>[0]) => sharedActions!.check(input), [sharedActions]);
+  // 006 PR B (F130-1): un alta con plan registra su intención como «…_in_outing» (create_*_in_outing en la base), con la clave
+  // de quien anota; «Comprobar estado» pregunta por esa acción. La última carga enviada (o reenviada) dice si llevaba plan.
+  const sharedPlanned = useRef(false);
+  const goalPlanned = useRef(false);
+  const sharedRun = useCallback((payload: SharedCreatePayload | SharedUpdatePayload) => {
+    sharedPlanned.current = !("transactionId" in payload) && Boolean(payload.outingId);
+    return "transactionId" in payload ? sharedActions!.update(payload) : sharedActions!.create(payload);
+  }, [sharedActions]);
+  const sharedCheck = useCallback((input: Parameters<SharedActions["check"]>[0]) =>
+    sharedActions!.check(sharedPlanned.current && input.action === "create_shared_expense" ? { ...input, action: "create_shared_expense_in_outing" } : input), [sharedActions]);
   const sharedOk = useCallback((saved: SavedShared) => onSharedSaved?.(saved, editingShared ? "editShared" : "create"), [editingShared, onSharedSaved]);
   const sharedWrite = useWrite<SharedCreatePayload | SharedUpdatePayload, SavedShared>({ action: editingShared ? "update_shared_expense" : "create_shared_expense", run: sharedRun, check: sharedCheck, onOk: sharedOk });
-  const goalRun = useCallback((payload: GoalExpensePayload) => goalFunding!.create(payload), [goalFunding]);
-  const goalCheck = useCallback((input: Parameters<GoalFundingActions["check"]>[0]) => goalFunding!.check(input), [goalFunding]);
+  const goalRun = useCallback((payload: GoalExpensePayload) => {
+    goalPlanned.current = Boolean((payload as { outingId?: string }).outingId);
+    return goalFunding!.create(payload);
+  }, [goalFunding]);
+  const goalCheck = useCallback((input: Parameters<GoalFundingActions["check"]>[0]) =>
+    goalFunding!.check(goalPlanned.current && input.action === "create_expense_with_goal" ? { ...input, action: "create_expense_with_goal_in_outing" } : input), [goalFunding]);
   const goalNameRef = useRef("");
   const goalOk = useCallback((saved: SavedGoalExpense, payload: GoalExpensePayload) => {
     const asked = BigInt(payload.requestedPesos) > 0n;
