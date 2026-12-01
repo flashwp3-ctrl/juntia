@@ -6,10 +6,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
-const db = vi.hoisted(() => ({ outingDetail: vi.fn(), outingExpenses: vi.fn(), expenseGoalFundingFor: vi.fn(async () => []) }));
+const db = vi.hoisted(() => ({ outingDetail: vi.fn(), outingExpenses: vi.fn(), expenseGoalFundingFor: vi.fn(async (_client: unknown, _ids: string[]) => [] as unknown[]) }));
 vi.mock("@/lib/db/outings", async (original) => ({ ...(await original<object>()), outingDetail: db.outingDetail, outingExpenses: db.outingExpenses }));
 vi.mock("@/lib/db/goal-usage", () => ({ expenseGoalFundingFor: db.expenseGoalFundingFor }));
 const { loadOutingDetailPage } = await import("./load");
+type Page = import("./load").OutingDetailPage;
+const valueOf = (loaded: Awaited<ReturnType<typeof loadOutingDetailPage>>) => (loaded as { ok: true; value: Page }).value;
 
 const SARA = "11111111-1111-4111-8111-111111111111";
 const TOMAS = "22222222-2222-4222-8222-222222222222";
@@ -38,7 +40,7 @@ describe("loadOutingDetailPage · F44-1", () => {
   it("en Nosotros, la respuesta no contiene el total privado propio, su número ni sus filas", async () => {
     const loaded = await loadOutingDetailPage("o1", "us", "/actividad/planes/o1");
     expect(loaded.ok).toBe(true);
-    const value = (loaded as { ok: true; value: NonNullable<unknown> }).value as Record<string, unknown>;
+    const value = valueOf(loaded);
     expect(value.ownPrivate).toBeNull();
     const wire = JSON.stringify(value, (_key, v) => (typeof v === "bigint" ? v.toString() : v));
     expect(wire).not.toContain(PRIVATE_ID);
@@ -51,7 +53,7 @@ describe("loadOutingDetailPage · F44-1", () => {
 
   it("en Yo, la dueña recibe su línea aparte y la fila marcada como privada propia", async () => {
     const loaded = await loadOutingDetailPage("o1", "me", "/actividad/planes/o1");
-    const value = (loaded as { ok: true; value: { ownPrivate: unknown; expenses: { id: string; ownPrivate: boolean }[]; outing: { totalMinor: bigint } } }).value;
+    const value = valueOf(loaded);
     expect(value.ownPrivate).toEqual({ amountMinor: 15000000n, count: 1 });
     expect(value.expenses.find((e) => e.id === PRIVATE_ID)?.ownPrivate).toBe(true);
     expect(value.outing.totalMinor).toBe(24000000n); // el total compartido no suma el privado

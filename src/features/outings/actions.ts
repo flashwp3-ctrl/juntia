@@ -6,7 +6,8 @@
 import { revalidatePath } from "next/cache";
 import { moneyFromPesos } from "@/domain/money";
 import { runWrite, type WriteOutcome } from "@/features/shared/write-result";
-import { closeOuting, createOuting, deleteOuting, reopenOuting, setExpenseOuting, tagExpenses, updateOuting, type OutingResult,
+import type { PickerPlan } from "./model";
+import { closeOuting, createOuting, listOutings, deleteOuting, reopenOuting, setExpenseOuting, tagExpenses, updateOuting, type OutingResult,
   type OutingScope, type OutingType } from "@/lib/db/outings";
 import { createClient } from "@/lib/supabase/server";
 import { writeStatus } from "@/lib/db/write-status";
@@ -99,6 +100,17 @@ export async function setExpenseOutingAction(input: unknown): Promise<WriteOutco
     const result = await setExpenseOuting(await createClient(), { idempotencyKey, transactionId, outingId });
     return { transactionId: result.transaction_id, outingId: result.outing_id };
   });
+}
+
+/** Selector de Anotar (FR-050): los planes activos que quien anota ve, sin cifras; la hoja filtra por su contexto. */
+export async function pickerOutingsAction(): Promise<{ ok: true; plans: PickerPlan[] } | { ok: false }> {
+  try {
+    const rows = await listOutings(await createClient());
+    return { ok: true, plans: rows.filter((r) => r.status === "active").map((r) => ({ id: r.id, scope: r.scope, name: r.name, startsOn: r.starts_on,
+      endsOn: r.ends_on, status: r.status, createdAt: r.created_at })) };
+  } catch {
+    return { ok: false };
+  }
 }
 
 const STATUS_ACTIONS = ["create_outing", "update_outing", "close_outing", "reopen_outing", "delete_outing", "tag_expenses", "set_expense_outing"] as const;

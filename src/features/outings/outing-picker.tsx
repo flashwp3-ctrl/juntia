@@ -1,0 +1,120 @@
+"use client";
+// 006 PR B · T054 · El plan en Anotar (06·5; FR-050, FR-051; Q18). Una fila opcional bajo «Hoy · Nosotros», nunca un paso:
+// sin planes activos compatibles no aparece (cero costo para el gasto habitual); con un plan cuyas fechas incluyen hoy
+// (todayInBogota), «¿Es de {plan}?» va en la misma fila y no viene seleccionado. Tocar la fila abre «Plan del gasto» dentro
+// de la hoja, con «Crear plan» al final: crear vuelve a Anotar con el plan puesto y el monto intacto.
+import dynamic from "next/dynamic";
+import { useEffect, useId, useState } from "react";
+import { AppIcon } from "@/components/ui/app-icon";
+import { todayInBogota } from "@/domain/transactions";
+import { copy } from "@/lib/copy/es";
+import { dateRange } from "./format";
+import { pickerState, type PickerPlan, type ViewContext } from "./model";
+
+// La hoja de crear se carga al pedirla: Anotar no arrastra sus escrituras hasta que alguien crea un plan desde aquí.
+const OutingFormSheet = dynamic(() => import("./outing-form-sheet").then((m) => m.OutingFormSheet), { ssr: false });
+
+export type OutingPickerSource = { load: () => Promise<{ ok: true; plans: PickerPlan[] } | { ok: false }> };
+
+const chip = "flex h-11 items-center gap-2 rounded-[14px] bg-sunken px-3 text-[0.875rem] font-medium text-ink shadow-[var(--comp-field-inset)]";
+
+/** Los planes activos que quien anota ve, leídos al abrir la hoja; si la lectura falla, la fila no aparece. */
+export function usePickerPlans(source: OutingPickerSource | undefined, enabled: boolean) {
+  const [plans, setPlans] = useState<PickerPlan[] | null>(null);
+  useEffect(() => {
+    if (!enabled || !source) return;
+    let live = true;
+    void source.load().then((result) => { if (live) setPlans(result.ok ? result.plans : []); }, () => { if (live) setPlans([]); });
+    return () => { live = false; };
+  }, [enabled, source]);
+  return { plans: plans ?? [], add: (plan: PickerPlan) => setPlans((current) => [...(current ?? []), plan]) };
+}
+
+export function usePicker(plans: readonly PickerPlan[], context: ViewContext) {
+  return pickerState(plans, context, todayInBogota());
+}
+
+type RowProps = { selected: PickerPlan | null; suggestion: PickerPlan | null; onOpen: () => void; onSuggest: (plan: PickerPlan) => void; onClear: () => void };
+
+export function PlanRow({ selected, suggestion, onOpen, onSuggest, onClear }: RowProps) {
+  return (
+    <div className="flex min-w-0 items-center gap-2" data-outing-row="">
+      <button type="button" onClick={onOpen} aria-label={copy.outings.picker.rowLabel(selected?.name ?? null)} className={`${chip} min-w-0 flex-1 justify-start hover:bg-raised disabled:cursor-not-allowed`}>
+        <AppIcon name="bookmark-simple" size={17} className="shrink-0 text-ink-secondary" />
+        <span className="shrink-0 text-ink-secondary">{copy.outings.picker.label}</span>
+        <span aria-hidden="true" className="text-ink-secondary">·</span>
+        <span className={`truncate ${selected ? "font-semibold" : "text-ink-secondary"}`}>{selected?.name ?? copy.outings.picker.none}</span>
+        <AppIcon name="caret-right" size={14} className="ml-auto shrink-0 text-ink-secondary" />
+      </button>
+      {selected ? (
+        <button type="button" onClick={onClear} aria-label={copy.outings.picker.clear} className={`${chip} w-11 justify-center px-0 hover:bg-raised`}>
+          <AppIcon name="x" weight="bold" size={14} />
+        </button>
+      ) : suggestion ? (
+        <button type="button" onClick={() => onSuggest(suggestion)} className={`${chip} min-w-0 max-w-[55%] shrink bg-raised font-semibold shadow-raised hover:bg-sunken`}>
+          <span className="truncate">{copy.outings.picker.suggestion(suggestion.name)}</span>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+type ListProps = {
+  context: ViewContext; options: readonly PickerPlan[]; suggestion: PickerPlan | null; selected: PickerPlan | null;
+  onPick: (plan: PickerPlan | null) => void; onBack: () => void; onCreated: (plan: PickerPlan) => void;
+};
+
+/** 06·5c · «Plan del gasto»: Sin plan, los planes activos del contexto y «Crear plan» al final. */
+export function PlanList({ context, options, suggestion, selected, onPick, onBack, onCreated }: ListProps) {
+  const [creating, setCreating] = useState(false);
+  const name = useId();
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2">
+        <button type="button" onClick={onBack} aria-label={copy.outings.picker.back} className="grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken">
+          <AppIcon name="arrow-left" weight="bold" size={16} />
+        </button>
+        <h2 className="text-center font-serif text-[length:var(--title-m-size)] font-medium text-ink">{copy.outings.picker.listTitle}</h2>
+        <span />
+      </div>
+      <fieldset className="flex flex-col divide-y divide-border-subtle rounded-[var(--radius-lg)] bg-raised px-3 shadow-raised">
+        <legend className="sr-only">{copy.outings.picker.listTitle}</legend>
+        {[null, ...options].map((plan) => (
+          <label key={plan?.id ?? "none"} className="flex min-h-14 cursor-pointer items-center gap-3 py-2">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken text-ink-secondary">
+              <AppIcon name={plan ? (plan.scope === "couple" ? "users-three" : "lock-simple") : "minus"} size={15} />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[length:var(--body-m-size)] font-semibold text-ink">{plan?.name ?? copy.outings.picker.none}</span>
+              {plan ? (
+                <span className="truncate text-[length:var(--label-s-size)] text-ink-secondary">
+                  {dateRange(plan.startsOn, plan.endsOn)}{suggestion?.id === plan.id ? ` · ${copy.outings.picker.inDates}` : ""}
+                </span>
+              ) : null}
+            </span>
+            <input type="radio" name={name} checked={(selected?.id ?? null) === (plan?.id ?? null)} onChange={() => onPick(plan)} className="size-5 shrink-0 accent-[var(--color-text-primary)]" />
+          </label>
+        ))}
+      </fieldset>
+      <button type="button" onClick={() => setCreating(true)} className="inline-flex min-h-11 items-center gap-2 self-start px-1 text-[length:var(--label-m-size)] font-semibold text-ink">
+        <AppIcon name="plus" weight="bold" size={16} />{copy.outings.picker.create}
+      </button>
+      <p className="text-[length:var(--label-s-size)] text-ink-secondary">{copy.outings.picker.footer[context]}</p>
+      {creating ? (
+        <OutingFormSheet mode={{ kind: "create", scope: context === "us" ? "couple" : "me" }} onClose={() => setCreating(false)}
+          onDone={(saved) => onCreated({ id: saved.id, scope: saved.scope, name: saved.name, startsOn: null, endsOn: null, status: saved.status, createdAt: new Date().toISOString() })} />
+      ) : null}
+    </div>
+  );
+}
+
+/** 06·5e · Al pasar a un contexto donde el plan no vale, se quita y se avisa, con «Deshacer». */
+export function PlanDropped({ plan, onUndo }: { plan: PickerPlan; onUndo: () => void }) {
+  return (
+    <div role="status" className="flex items-start gap-2.5 rounded-[14px] bg-sunken px-3.5 py-2.5 text-[0.8125rem] font-medium text-ink">
+      <AppIcon name="info" size={17} className="mt-px shrink-0 text-ink-secondary" />
+      <span className="flex-1">{copy.outings.picker.contextChanged(plan.name)}</span>
+      <button type="button" onClick={onUndo} className="shrink-0 font-semibold underline underline-offset-2">{copy.outings.picker.undo}</button>
+    </div>
+  );
+}

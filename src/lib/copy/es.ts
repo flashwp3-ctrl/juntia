@@ -232,7 +232,11 @@ export const copy = {
     edit:"Editar",delete:"Eliminar"},
   deleteConfirm:(plan:string,n:number)=>`¿Eliminar ${plan}? Los ${n} gastos seguirán en Actividad, sin plan.`,
   picker:{label:"Plan",none:"Sin plan",suggestion:(plan:string)=>`¿Es de ${plan}?`,create:"Crear plan",saveWithout:"Guardar sin plan",
-    contextChanged:(plan:string)=>`${plan} es de la pareja; este gasto ya no lleva plan`},
+    contextChanged:(plan:string)=>`${plan} es de la pareja; este gasto ya no lleva plan`,
+    // 06·5 (comp 10b).
+    listTitle:"Plan del gasto",inDates:"hoy está dentro de las fechas",clear:"Quitar el plan",back:"Volver",undo:"Deshacer",
+    footer:{us:"Planes activos de la pareja. Los personales aparecen cuando anotas en Yo.",me:"Tus planes activos. Los de la pareja aparecen cuando anotas en Nosotros."},
+    rowLabel:(plan:string|null)=>`Plan: ${plan ?? "Sin plan"}`},
   undo:{inPlan:(plan:string)=>`Gasto restaurado en Yo, en ${plan}`,skipped:(plan:string)=>`Gasto restaurado en Yo, sin plan. ${plan} está cerrado`,
     noPlan:"Gasto restaurado en Yo, sin plan"},
   },

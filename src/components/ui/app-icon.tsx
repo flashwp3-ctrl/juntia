@@ -1,6 +1,8 @@
 // FR-008; DESIGN_SYSTEM.md §3; maestro §15.2: Phosphor con wrapper tipado e imports individuales (SSR).
 import { ArrowDownLeft } from "@phosphor-icons/react/dist/ssr/ArrowDownLeft";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/ssr/BookmarkSimple";
+import { Minus } from "@phosphor-icons/react/dist/ssr/Minus";
+import { ArrowLeft } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
 import { Confetti } from "@phosphor-icons/react/dist/ssr/Confetti";
 import { DotsThree } from "@phosphor-icons/react/dist/ssr/DotsThree";
 import { MapPin } from "@phosphor-icons/react/dist/ssr/MapPin";
@@ -174,6 +176,8 @@ const icons = {
   confetti: Confetti,
   "dots-three": DotsThree,
   "bookmark-simple": BookmarkSimple,
+  minus: Minus,
+  "arrow-left": ArrowLeft,
 } as const satisfies Record<string, Icon>;
 
 export type AppIconName = keyof typeof icons;

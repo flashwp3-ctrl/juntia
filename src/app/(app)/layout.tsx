@@ -19,6 +19,7 @@ import { loadCoupleForSheet } from "@/features/couple/shared-load";
 import { AnnotateProvider } from "@/features/expenses/annotate-provider";
 import { settleAction, voidSettlementAction } from "@/features/balance/actions";
 import { todayInBogota } from "@/domain/transactions";
+import { pickerOutingsAction } from "@/features/outings/actions";
 import { goalActions } from "@/features/goals/goal-actions";
 
 // 004 PR D (F69-1): editar y eliminar un privado, con «Comprobar estado».
@@ -31,6 +32,9 @@ const sharedActions = {
   settle: settleAction, voidSettlement: voidSettlementAction,
 };
 
+// 006 PR B (T054): la fila «Plan» de Anotar lee los planes activos al abrir la hoja.
+const outingPicker = { load: pickerOutingsAction };
+
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const [account, couple] = await Promise.all([loadAccount(), loadCoupleForShell()]);
   if (!account) redirect("/entrar");
@@ -41,7 +45,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <AccountProvider displayName={account.profile.displayName} theme={account.profile.theme} person={personOf(couple)} partnerName={partnerOf(couple)} couple={couple?.status ?? null}>
       <InvitationReturn />
       <ContextProvider>
-        <AnnotateProvider actions={actions} today={todayInBogota()} couple={sheetCouple} sharedActions={sharedActions} goalActions={goalActions}>
+        <AnnotateProvider actions={actions} today={todayInBogota()} couple={sheetCouple} sharedActions={sharedActions} goalActions={goalActions} outingPicker={outingPicker}>
           <AppShell>
             <main id="contenido">{children}</main>
           </AppShell>

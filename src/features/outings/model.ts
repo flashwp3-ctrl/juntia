@@ -10,6 +10,9 @@ export type OutingSummary = Readonly<{
   outingType: "trip" | "outing" | "event" | "other" | null; status: "active" | "closed"; version: number; totalMinor: bigint; createdAt: string;
 }>;
 
+/** Lo que el selector de Anotar necesita de un plan (sin cifras). */
+export type PickerPlan = Pick<OutingSummary, "id" | "scope" | "name" | "startsOn" | "endsOn" | "status" | "createdAt">;
+
 /** Fecha más reciente del plan, para el Histórico «del más reciente al más antiguo» (FR-040). */
 const recency = (p: OutingSummary) => p.endsOn ?? p.startsOn ?? p.createdAt.slice(0, 10);
 
@@ -32,20 +35,20 @@ export function groupOutings(plans: readonly OutingSummary[], context: ViewConte
  * pareja. Un gasto privado en un plan de la pareja (Q6) se asocia desde «Añadir gastos» o Editar gasto, no desde Anotar:
  * por eso pasar de Nosotros a Yo descarta un plan de la pareja con «{plan} es de la pareja; este gasto ya no lleva plan».
  */
-const compatible = (p: OutingSummary, context: ViewContext) => (context === "me" ? p.scope === "me" : p.scope === "couple");
+const compatible = (p: PickerPlan, context: ViewContext) => (context === "me" ? p.scope === "me" : p.scope === "couple");
 
 /**
  * FR-050; Q18; D1(b): solo planes activos y compatibles; la sugerencia sale de pickSuggestedOuting con `today`, que el
  * consumidor da siempre con todayInBogota() (research R19), y nunca queda seleccionada. Sin opciones, la fila mínima.
  */
-export function pickerState(plans: readonly OutingSummary[], context: ViewContext, today: string) {
+export function pickerState<T extends PickerPlan>(plans: readonly T[], context: ViewContext, today: string) {
   const options = plans.filter((p) => p.status === "active" && compatible(p, context));
   const suggestion = pickSuggestedOuting(options.map((p) => ({ ...p, compatible: true })), today);
-  return { options, suggestion: suggestion ? options.find((p) => p.id === suggestion.id)! : null, selected: null as OutingSummary | null, minimal: options.length === 0 };
+  return { options, suggestion: suggestion ? options.find((p) => p.id === suggestion.id)! : null, selected: null as T | null, minimal: options.length === 0 };
 }
 
 /** FR-051: el plan elegido que deja de ser compatible al cambiar de contexto se descarta; devuelve el descartado. */
-export function dropOnContextChange(selected: OutingSummary | null, next: ViewContext) {
+export function dropOnContextChange<T extends PickerPlan>(selected: T | null, next: ViewContext) {
   return selected && !compatible(selected, next) ? selected : null;
 }
 

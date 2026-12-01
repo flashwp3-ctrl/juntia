@@ -26,6 +26,7 @@ export type SharedSplitPayload = {
 };
 export type SharedCreatePayload = SharedSplitPayload & {
   idempotencyKey: string; amountPesos: string; categoryId: CategoryId; transactionDate: string; description: string | null;
+  outingId?: string;
 };
 export type SharedUpdatePayload = SharedCreatePayload & { transactionId: string; expectedVersion: number };
 export type SharedVoidPayload = { idempotencyKey: string; transactionId: string; expectedVersion: number; reason: "delete" | "undo" };

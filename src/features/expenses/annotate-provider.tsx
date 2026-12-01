@@ -24,6 +24,7 @@ import { newIdempotencyKey } from "./idempotency";
 import { lastFromSaved } from "./split-state";
 import type { GoalActions, SavedEntry } from "@/features/goals/types";
 import type { GoalFundingActions, SavedGoalExpense } from "./goal-funding/types";
+import type { OutingPickerSource } from "@/features/outings/outing-picker";
 import { AnnotateNotices } from "./annotate/annotate-notices";
 import { NO_FLIGHTS } from "./annotate/flights";
 import { initialSheet, isBusy, reduceSheet, type SheetMode } from "./annotate/sheet-machine";
@@ -96,6 +97,8 @@ type AnnotateProviderProps = {
   goalActions?: GoalActions;
   /** 004 PR D: el gasto con meta; por defecto, el que viaja con las de metas (`goalActions.funding`). */
   goalFunding?: GoalFundingActions;
+  /** 006 PR B: la lectura de planes activos para la fila «Plan» de Anotar. */
+  outingPicker?: OutingPickerSource;
   /** El contexto de la app; por defecto, el del selector (ContextProvider). Las pruebas lo fijan aquí. */
   context?: ContextChoice;
 };
@@ -107,7 +110,7 @@ function useLatest<T>(value: T) {
   return ref;
 }
 
-export function AnnotateProvider({ children, actions, today, couple = null, sharedActions, goalActions, goalFunding, context }: AnnotateProviderProps) {
+export function AnnotateProvider({ children, actions, today, couple = null, sharedActions, goalActions, goalFunding, context, outingPicker }: AnnotateProviderProps) {
   const funding = goalFunding ?? goalActions?.funding ?? null;
   const appContext = useOptionalContextChoice();
   const currentContext: ContextChoice = context ?? appContext?.value ?? "me";
@@ -360,6 +363,7 @@ export function AnnotateProvider({ children, actions, today, couple = null, shar
             openedWith={sheet.via}
             onSharedSaved={onSharedSaved}
             goalFunding={funding ?? undefined}
+            outingPicker={outingPicker}
             onGoalSaved={onGoalExpenseSaved}
             onMove={(transaction) => openMove(transaction, returnFocusTo.current)}
           />

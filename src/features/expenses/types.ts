@@ -13,6 +13,8 @@ export type SavedTransaction = {
 export type CreatePayload = {
   idempotencyKey: string; type: TransactionType; amountPesos: string; categoryId: CategoryId;
   transactionDate: string; description: string | null;
+  /** 006 PR B: el plan elegido en Anotar (solo al crear). */
+  outingId?: string;
 };
 /** Sin `type`: el tipo no cambia al editar (Q14). */
 export type UpdatePayload = Omit<CreatePayload, "type"> & { transactionId: string; expectedVersion: number };
