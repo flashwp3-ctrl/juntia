@@ -116,7 +116,10 @@ export async function loadOutingDetailPage(id: string, context: "me" | "us", vol
     const rows = (await outingExpenses(client, id)).filter((row) => context === "me" || !row.is_own_private);
     const funding = new Map((await expenseGoalFundingFor(client, rows.map((row) => row.id))).filter((f) => f.funded)
       .map((f) => [f.transaction_id, { name: f.goal_name, usedMinor: BigInt(f.used_minor) }]));
-    const shared = new Map((await sharedExpensesByIds(client, rows.filter((row) => row.context === "us").map((row) => row.id))).map((row) => [row.id, row]));
+    const sharedIds = rows.filter((row) => row.context === "us").map((row) => row.id);
+    const shared = new Map((await sharedExpensesByIds(client, sharedIds)).map((row) => [row.id, row]));
+    // F130-13: un compartido que no llegó es un error de lectura (estado de error con Reintentar), nunca una fila privada.
+    if (sharedIds.some((id) => !shared.has(id))) throw new DbError("unexpected");
     const expenses = rows.map((row): DetailExpense => ({
       id: row.id, date: row.transaction_date, categoryId: row.category_id, description: row.description, amountMinor: BigInt(row.amount_minor),
       payerUserId: row.payer_user_id, ownPrivate: outing.scope === "couple" && row.is_own_private, goal: funding.get(row.id) ?? null,

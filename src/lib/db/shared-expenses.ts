@@ -54,10 +54,20 @@ export async function listSharedExpenses(client:SupabaseClient,month?:string,opt
   },options);return rows.map(sharedTransaction);
 }
 
-/** 006 PR B (F130-7; FR-034): los gastos compartidos pedidos, de la misma vista y con la misma traducción que Actividad. */
+/** F130-13: lotes acotados del filtro `in` (la URL de PostgREST tiene límite); un plan puede tener cientos de gastos. */
+export const SHARED_IDS_BATCH=100;
+/**
+ * 006 PR B (F130-7, F130-13; FR-034): los gastos compartidos pedidos, de la misma vista y con la misma traducción que
+ * Actividad, en lotes de SHARED_IDS_BATCH. Devuelve los que la vista da; quien llama comprueba que llegaron todos.
+ */
 export async function sharedExpensesByIds(client:SupabaseClient,ids:readonly string[]):Promise<SharedTransaction[]> {
-  if(ids.length===0) return [];
+  const unique=[...new Set(ids)];
+  if(unique.length===0) return [];
   await requireClaims(client);
-  const rows=await withRetry<SharedExpenseTransport[]>(()=>client.from("couple_expenses").select("*").in("id",[...ids]));
+  const rows:SharedExpenseTransport[]=[];
+  for(let start=0;start<unique.length;start+=SHARED_IDS_BATCH){
+    const batch=unique.slice(start,start+SHARED_IDS_BATCH);
+    rows.push(...await withRetry<SharedExpenseTransport[]>(()=>client.from("couple_expenses").select("*").in("id",batch)));
+  }
   return rows.map(sharedTransaction);
 }

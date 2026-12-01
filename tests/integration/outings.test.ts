@@ -327,3 +327,27 @@ describe("006 PR B · F130-5 · los planes de Anotar, Editar y Mover a Pareja, f
     expect((await expensePlan(other.client, tx.id, "private")).current).toBeNull();
   });
 });
+
+describe("006 PR B · F130-13 · cientos de gastos compartidos en un plan", { timeout: 300_000 }, () => {
+  it("con 250 compartidos, el plan los lista todos y sharedExpensesByIds los lee todos en lotes", async () => {
+    const { outingExpenses } = await import("../../src/lib/db/outings");
+    const { sharedExpensesByIds, SHARED_IDS_BATCH } = await import("../../src/lib/db/shared-expenses");
+    const p = await fixtures.couple();
+    const plan = (await outing(p.sara, "couple", "Cientos")).id;
+    const total = 250;
+    // Por SQL, como la siembra de datos largos: el gasto, su reparto y su etiqueta (la escritura no se prueba aquí).
+    runnerSql(`begin;
+      insert into juntia_data.transactions(id,type,created_by,group_id,payer_user_id,amount_minor,category_id,transaction_date,description,split_mode)
+        select gen_random_uuid(),'expense','${p.sara.id}','${p.groupId}','${p.sara.id}',200000,'market','2026-12-06','Lote '||g,'equal' from generate_series(1,${total}) g;
+      insert into juntia_data.transaction_allocations(transaction_id,user_id,amount_minor)
+        select t.id,u.id,100000 from juntia_data.transactions t cross join (values('${p.sara.id}'::uuid),('${p.tomas.id}'::uuid)) u(id) where t.group_id='${p.groupId}' and t.description like 'Lote %';
+      insert into juntia_data.outing_transactions(outing_id,transaction_id,tagged_by)
+        select '${plan}',t.id,'${p.sara.id}' from juntia_data.transactions t where t.group_id='${p.groupId}' and t.description like 'Lote %';
+      commit;`);
+    const rows = await outingExpenses(p.sara.client, plan);
+    expect(rows).toHaveLength(total);
+    expect(total).toBeGreaterThan(SHARED_IDS_BATCH * 2);
+    const shared = await sharedExpensesByIds(p.sara.client, rows.map((row) => row.id));
+    expect(new Set(shared.map((row) => row.id))).toEqual(new Set(rows.map((row) => row.id)));
+  });
+});

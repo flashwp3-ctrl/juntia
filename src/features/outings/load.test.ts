@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) 
 const db = vi.hoisted(() => ({ outingDetail: vi.fn(), outingExpenses: vi.fn(), expenseGoalFundingFor: vi.fn(async (...args: [unknown, string[]]) => (args.length ? [] : []) as unknown[]) }));
 vi.mock("@/lib/db/outings", async (original) => ({ ...(await original<object>()), outingDetail: db.outingDetail, outingExpenses: db.outingExpenses }));
 vi.mock("@/lib/db/goal-usage", () => ({ expenseGoalFundingFor: db.expenseGoalFundingFor }));
-const sharedDb = vi.hoisted(() => ({ sharedExpensesByIds: vi.fn(async (...args: [unknown, string[]]) => (args.length ? [] : []) as unknown[]) }));
+const sharedDb = vi.hoisted(() => ({ sharedExpensesByIds: vi.fn(async (...args: [unknown, string[]]) => args[1].map((id) => ({ id })) as unknown[]) }));
 vi.mock("@/lib/db/shared-expenses", () => sharedDb);
 const { loadOutingDetailPage } = await import("./load");
 type Page = import("./load").OutingDetailPage;
@@ -60,6 +60,11 @@ describe("loadOutingDetailPage · F44-1", () => {
     expect(value.ownPrivate).toEqual({ amountMinor: 15000000n, count: 1 });
     expect(value.expenses.find((e) => e.id === PRIVATE_ID)?.ownPrivate).toBe(true);
     expect(value.outing.totalMinor).toBe(24000000n); // el total compartido no suma el privado
+  });
+
+  it("F130-13: si falta un compartido en la lectura, es un error (Reintentar), nunca una fila privada", async () => {
+    sharedDb.sharedExpensesByIds.mockResolvedValueOnce([]);
+    expect(await loadOutingDetailPage("o1", "us", "/actividad/planes/o1")).toEqual({ ok: false });
   });
 
   it("un plan personal pedido en Nosotros es «no encontrado» (null), sin leer sus gastos", async () => {
