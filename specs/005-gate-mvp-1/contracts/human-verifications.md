@@ -20,6 +20,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 - **Dónde:** en producción, con las cuentas reales, salvo que la fila diga `juntia-dev`.
   Solo se escriben datos reales legítimos: nada de gastos de prueba en producción.
+  **Excepción acotada (ratificación de los fundadores del 1 dic 2026, decisión 31):** en V3, un gasto exclusivamente ficticio por
+  fundador, en su propia cuenta, eliminado en la misma sesión.
   **Única excepción (maestro, decisión 30, nota del 27 nov 2026; F118-1):** la sesión
   concentrada de FR-013 (T098), acotada a las dos cuentas de prueba dedicadas y a
   operaciones funcionales con sesiones normales de usuario. No es una autorización
@@ -106,12 +108,16 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 - **Quién:** cada fundador, con su cuenta y su teléfono.
 - **Pasos:**
   1. entrar;
-  2. anotar un gasto privado real;
-  3. ver Inicio y Actividad, con el gasto en la lista y en el total;
+  2. anotar un gasto **exclusivamente ficticio, identificable como prueba** (por ejemplo, con la
+     nota «PRUEBA V3») en su propia cuenta (ratificación de los fundadores del 1 dic 2026, decisión 31; F131-2; antes, «un gasto privado real»);
+  3. ver Inicio y Actividad, con el gasto en la lista y en el total: **persiste**;
   4. abrir el balance (desde Inicio en el móvil);
   5. abrir una meta;
   6. exportar JSON y CSV;
-  7. salir y volver a entrar.
+  7. salir y volver a entrar;
+  8. **eliminar el gasto de prueba** y comprobar que no deja efectos en saldos, totales ni
+     registros financieros activos. La anulación conserva su rastro de auditoría, que es lo
+     esperado.
 - **Red (FR-013):** con la pestaña de red del inspector o, sin Mac, con la de **Chrome,
   Edge o Firefox de escritorio** contra producción, con las mismas operaciones del humo:
   ninguna petición a dominios de terceros (solo el de la app, Supabase y Vercel). Se

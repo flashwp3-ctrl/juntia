@@ -62,7 +62,8 @@ cierre».
 - [ ] Migraciones de producción = repositorio (FR-015; T078a): comparación **de solo lectura**
       de `supabase_migrations.schema_migrations` de producción con las migraciones del
       candidato y su etiqueta `db-prod-*`; coinciden una a una: sí / no (F131-5; método
-      recomendado, pendiente del «sí» de los fundadores). *Constancia:* antes, «la comprobación
+      ratificado por los fundadores el 1 dic 2026, «si las tres»). SHA: `____`. **Una
+      discrepancia bloquea la aceptación técnica**. *Constancia:* antes, «la comprobación
       de `backup.sh` contra la última `db-prod-*` pasa»; `backup.sh` la conserva para cuando
       se haga la copia
 
@@ -78,6 +79,9 @@ cierre».
 - [ ] Humo de release en producción, fundador 1 (entrar, anotar, Inicio y Actividad,
       balance, meta, exportar, salir y entrar), sin peticiones a terceros (FR-021, FR-013)
 - [ ] Humo de release en producción, fundador 2 (FR-021, FR-013)
+- [ ] Gasto de prueba de V3, por fundador: exclusivamente ficticio e identificable, persistió,
+      se eliminó y no dejó efectos en saldos, totales ni registros financieros activos:
+      fundador 1 sí / no; fundador 2 sí / no (ratificación de los fundadores del 1 dic 2026, decisión 31; F131-2)
 - [ ] Comprobación breve en el iPhone, fundador 1: teclado nativo al anotar, el importe
       sigue al girar el teléfono y el gesto de la pila de metas (decisión 31.2; FR-070)
 - [ ] Comprobación breve en el iPhone, fundador 2: ídem (decisión 31.2; FR-070)
@@ -93,8 +97,9 @@ cierre».
 
 - [ ] 002-T097: hubo copia antes del primer movimiento real, o se registró que no y se
       hizo de inmediato, informando a los fundadores (FR-004)
-- [ ] **Cadencia escrita:** copia semanal los `________` y una antes de cada migración de
-      producción. **Pérdida máxima aceptada: 7 días** (decisión de los fundadores, Q9).
+- [ ] **Cadencia escrita:** copia semanal los `________` (**desde el uso con datos reales**;
+      ratificación de los fundadores del 1 dic 2026, decisión 31) y una antes de cada migración de producción, **también la de
+      Planes**. **Pérdida máxima aceptada: 7 días** (decisión de los fundadores, Q9).
       Dueño: `________`. Recordatorio: evento semanal en su calendario (FR-062)
 - **Restauración real (FR-061): trasladada, sin casilla aquí** (decisión 31, precisión del 1 dic 2026). Pasa a la
       condición previa al uso con datos reales: ver «Trasladadas». *Constancia:* la casilla

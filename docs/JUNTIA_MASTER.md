@@ -1736,7 +1736,7 @@ Queda así:
 - la regla escrita de copias de la 24.9 y FR-062: semanal, una antes de cada migración y pérdida máxima de 7 días;
 - la guardia de FR-065: una copia y el «sí» de un fundador antes de cada migración de producción.
 
-**Pendiente de precisión (no decidido aquí).**
+**Pendiente de precisión.** *Resuelto por la ratificación de los fundadores del 1 de diciembre de 2026 (abajo); lo que sigue queda como constancia.*
 
 1. **La mitad de FR-015** sigue siendo del paso 5 (nivel A, 31.1): que las migraciones de producción coinciden una a una con las del repositorio. Hoy esa comprobación la hace `scripts/backup.sh` al empezar la copia de T079, y el repositorio no tiene otra comprobación de solo lectura. Con T079 fuera del nivel A, hace falta decidir cómo se acredita. Las opciones:
    - (a) hacer T079 igualmente antes de declarar, solo para esa comprobación;
@@ -1761,6 +1761,35 @@ Queda así. Enmienda las notas del 27 de noviembre de 2026 y de la revisión del
   - la revisión repetida de los registros durante los 7 días de la validación por uso real (30.6) **sigue en producción**, con las reglas de retención de la decisión 30;
   - V3, V10, V11 y V12 **siguen en producción**;
   - las otras dos partes de FR-013: sin analítica, y errores sin importes ni notas (T080 y la red de V3).
+
+**Ratificación de los fundadores del 1 de diciembre de 2026: FR-015, copias, V3 y FR-013 en `juntia-dev`.** La revisión adversarial del PR #131 dio el GO técnico a tres propuestas, sujeto a que los fundadores las ratificaran: FR-015 de solo lectura, las copias semanales con el uso real y V3 con un gasto de prueba borrado, con sus precisiones. El gestor les preguntó: «¿Ratifican las tres?». La respuesta literal:
+
+> «si las tres»
+
+Queda así:
+
+1. **FR-015, la mitad sobre las migraciones (005-T078a).**
+   - Una consulta **de solo lectura** demuestra que las migraciones aplicadas en producción (`supabase_migrations.schema_migrations`) **coinciden exactamente** con las del candidato y su etiqueta `db-prod-*`.
+   - Se registran el resultado y el SHA.
+   - **Una discrepancia bloquea la aceptación técnica.**
+   - No se aplica ninguna migración ni se hace ninguna copia. `backup.sh` conserva su comprobación para cuando se haga una copia.
+2. **Copias.**
+   - Las copias semanales (FR-062) **empiezan con el uso con datos reales**.
+   - Sigue obligatoria la **copia antes de cada migración de producción** (FR-065), también la de las migraciones de Planes.
+   - Sigue obligatoria la **copia cifrada con restauración real** (005-T079 y V14/T097) antes de los primeros datos reales.
+3. **V3, el humo de release (F131-2).**
+   - Cada fundador usa **su propia cuenta en producción** y anota un gasto **exclusivamente ficticio, identificable como prueba**.
+   - Se comprueba que persiste.
+   - Después **se elimina** y se comprueba que no deja efectos en saldos, totales ni registros financieros activos. En Juntia, eliminar un movimiento es una anulación (`voided`): lo excluye de los agregados y **conserva su rastro de auditoría**, que es lo esperado (`docs/GLOSSARY.md`, «Anulación»).
+   - Se mantienen las tres comprobaciones del iPhone de la 31.2: el teclado nativo, el giro con importe y el gesto de la pila de metas.
+   - Así V3 no mete datos reales en producción antes de V14. Es la única excepción a la regla de no escribir datos de prueba en producción: un gasto ficticio por fundador, en su propia cuenta, eliminado en la misma sesión.
+4. **FR-013 en `juntia-dev`** (segunda precisión).
+   - Se registran el **SHA exacto** construido y las **migraciones aplicadas** en `juntia-dev`, sin ninguna de Planes.
+   - El alcance y los criterios no cambian, salvo la excepción de entorno.
+   - La evidencia **no se presenta** como registros de la infraestructura de producción.
+   - La revisión durante los 7 días de uso real se mantiene, en producción.
+
+*Constancia:* hasta esta ratificación, el método de T078a y el inicio de las copias semanales figuraban como «pendiente de precisión», y V3 pedía «anotar un gasto privado real».
 
 **Lo que esta decisión no autoriza.** No declara MVP-1, no abre Juntia al público, no autoriza ningún merge de código ni despliegue de Planes antes de T109, ni código, migraciones o despliegues fuera de los que ya autorizan las decisiones 30 y 31. No cambia ningún umbral ni ninguna prueba automatizada. No cierra ningún `[V]` y no convierte en superada ninguna verificación trasladada.
 
