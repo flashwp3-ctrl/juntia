@@ -161,7 +161,8 @@ export function useExpensePlan(source: ExpensePlanSource | undefined, transactio
   const write = useWrite({ action: "set_expense_outing", run, check, onRejected });
   const options = (plans ?? []).filter((p) => p.status === "active" && (kind === "private" || p.scope === "couple"));
   const pick = (plan: PickerPlan | null) => {
-    if (!transactionId || (plan?.id ?? null) === (current?.id ?? null)) return;
+    // F130-2: con una escritura en curso o de resultado desconocido, no hay otra elección (ni cambio optimista).
+    if (!transactionId || write.pending || write.locked || (plan?.id ?? null) === (current?.id ?? null)) return;
     before.current = current;
     setPrevious(current);
     setCurrent(plan);

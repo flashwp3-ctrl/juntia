@@ -39,6 +39,27 @@ const openEdit = async (user: ReturnType<typeof userEvent.setup>) => {
 afterEach(() => vi.clearAllMocks());
 
 describe("Plan en Editar gasto (06·5f, 06·9b)", { timeout: 15000 }, () => {
+  it("F130-2: con un resultado desconocido, la hoja se bloquea (sin otro plan, sin guardar, cerrar pregunta) y Reintentar lleva la misma clave", async () => {
+    const { user, source } = setup(CARTAGENA);
+    vi.mocked(source.set).mockResolvedValue({ status: "unknown" });
+    const dialog = await openEdit(user);
+    await user.click(await screen.findByRole("button", { name: copy.outings.picker.rowLabel("Cartagena") }));
+    await user.click(within(screen.getByRole("group", { name: copy.outings.picker.listTitle })).getByRole("radio", { name: /Ir al pueblo/ }));
+    const retry = await screen.findByRole("button", { name: copy.writes.retry });
+    expect(retry.matches(":disabled")).toBe(false);
+    expect(screen.getByRole("button", { name: copy.writes.check }).matches(":disabled")).toBe(false);
+    expect(screen.getByRole("button", { name: /^Plan: / }).matches(":disabled")).toBe(true);
+    const saveButton = within(dialog).getByRole("button", { name: copy.annotate.saveChanges });
+    expect(saveButton.matches(":disabled") || saveButton.getAttribute("aria-disabled") === "true").toBe(true);
+    await user.keyboard("{Escape}");
+    expect(await screen.findByRole("alertdialog", { name: copy.annotate.uncertain.title })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: copy.annotate.uncertain.retry }));
+    const calls = vi.mocked(source.set).mock.calls.map(([payload]) => payload);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.idempotencyKey).toBe(calls[0]!.idempotencyKey);
+    expect(calls[1]!.outingId).toBe(PUEBLO.id);
+  });
+
   it("muestra el plan del gasto; un privado ve sus planes y los de la pareja (Q6); elegir guarda en el acto", async () => {
     const { user, source } = setup(CARTAGENA);
     await openEdit(user);

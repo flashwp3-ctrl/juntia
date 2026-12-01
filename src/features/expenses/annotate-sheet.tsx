@@ -344,8 +344,10 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
   const editWrite = useWrite<UpdatePayload, SavedTransaction>({ action: "update_transaction", run: editRun, check: editCheck, onOk: editOk });
 
   const { type, amount, categoryId, date, description } = draft;
-  const isSaving = status.kind === "saving" || sharedWrite.pending || goalWrite.pending || editWrite.pending;
-  const isLocked = locked || sharedWrite.locked || goalWrite.locked || editWrite.locked;
+  // 006 PR B (F130-2): la escritura del campo «Plan» participa del bloqueo de la hoja: mientras está en curso o su resultado
+  // es desconocido, no se elige otro plan, no se guarda nada más y cerrar pregunta antes (Reintentar sigue disponible).
+  const isSaving = status.kind === "saving" || sharedWrite.pending || goalWrite.pending || editWrite.pending || editPlan.write.pending;
+  const isLocked = locked || sharedWrite.locked || goalWrite.locked || editWrite.locked || editPlan.write.locked;
   const isDirty = useCallback((value: Draft) => (Object.keys(initial) as (keyof Draft)[]).some((key) => initial[key] !== value[key]), [initial]);
   // 004 PR D: la meta se ofrece solo al anotar un gasto, con sus escrituras; con meta, el gasto se guarda con ella.
   const offerGoal = !editing && type === "expense" && goalFunding !== undefined;
@@ -687,7 +689,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
       {/* F69-4: con un resultado desconocido de una escritura con «Reintentar» y «Comprobar estado» propios (gasto con meta,
           compartido o edición), Guardar no se habilita: solo siguen esas dos. La creación privada conserva su regla (decisión del
           fundador del 5 nov 2026): ahí Guardar es el mismo reintento con la misma clave. */}
-      <Button type="submit" size="lg" icon="check" loading={isSaving} loadingLabel={withGoal ? copy.goalExpense.submit.saving : copy.annotate.saving} disabled={!canSave || isSaving || sharedWrite.locked || goalWrite.locked || editWrite.locked} aria-describedby={splitInvalid ? splitStatusId : withGoal && fundingStatus && fundingStatus.kind !== "ok" ? fundingStatusId : undefined} className="w-full">
+      <Button type="submit" size="lg" icon="check" loading={isSaving} loadingLabel={withGoal ? copy.goalExpense.submit.saving : copy.annotate.saving} disabled={!canSave || isSaving || isLocked} aria-describedby={splitInvalid ? splitStatusId : withGoal && fundingStatus && fundingStatus.kind !== "ok" ? fundingStatusId : undefined} className="w-full">
         {label}
       </Button>
     </div>
@@ -846,13 +848,16 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
                 {editPlan.closed && editPlan.current ? <p className="text-[length:var(--label-s-size)] font-medium text-ink-secondary">{outingRejection("outingClosed", { plan: editPlan.current.name, action: "remove" })}</p> : null}
                 {editPlan.write.state.phase === "rejected" ? (
                   <p role="alert" className="text-[length:var(--label-s-size)] font-medium text-danger">{planRejection(editPlan.write.state.error, editPlan.previous?.name ?? editPlan.current?.name ?? "") ?? copy.errors.unexpected}</p>
-                ) : editPlan.write.state.phase === "unknown" ? (
-                  <WriteUnknown checking={editPlan.write.state.checking} notFound={editPlan.write.state.notFound} onRetry={() => void editPlan.write.retry()} onCheck={() => void editPlan.write.checkStatus()} />
                 ) : null}
               </div>
             ) : null}
             {dateInvalid ? <p id={dateErrorId} className="text-[length:var(--label-s-size)] text-danger">{copy.annotate.errors.date}</p> : null}
           </fieldset>
+          {editPlan.write.state.phase === "unknown" ? (
+            <div data-edit-plan-unknown="">
+              <WriteUnknown checking={editPlan.write.state.checking} notFound={editPlan.write.state.notFound} onRetry={() => void editPlan.write.retry()} onCheck={() => void editPlan.write.checkStatus()} />
+            </div>
+          ) : null}
           {/* 2a: la fila resumen de 60 px bajo «Hoy · Nosotros», siempre a la vista. */}
           {lines && split ? (
             <div ref={summaryRef}>
@@ -872,7 +877,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
           onOpenChange={setConfirming}
           title={copy.annotate.uncertain.title}
           description={copy.annotate.uncertain.description}
-          cancel={(ref) => <Button ref={ref} variant="ghost" icon="arrow-clockwise" onClick={() => { setConfirming(false); if (sharedWrite.locked) void sharedWrite.retry(); else if (goalWrite.locked) void goalWrite.retry(); else if (editWrite.locked) void editWrite.retry(); else void save(); }}>{copy.annotate.uncertain.retry}</Button>}
+          cancel={(ref) => <Button ref={ref} variant="ghost" icon="arrow-clockwise" onClick={() => { setConfirming(false); if (sharedWrite.locked) void sharedWrite.retry(); else if (goalWrite.locked) void goalWrite.retry(); else if (editWrite.locked) void editWrite.retry(); else if (editPlan.write.locked) void editPlan.write.retry(); else void save(); }}>{copy.annotate.uncertain.retry}</Button>}
           confirm={<Button variant="secondary" onClick={() => { setConfirming(false); onClose(); }}>{copy.annotate.uncertain.close}</Button>}
         />
       ) : (
