@@ -83,7 +83,8 @@ cierre».
       editado y eliminado **en el escritorio con la inspección de red activa** (F131-23), persistió
       y no dejó efectos en saldos, totales ni registros financieros activos; en el iPhone, el
       teclado y el giro se comprobaron sin guardar. Limitaciones, sin cubrir: el guardado desde
-      el iPhone y, sin Mac, la red del iPhone:
+      el iPhone (trasladado al nivel B, ratificado el 1 dic 2026, «Sí, al nivel B») y, sin Mac,
+      la red del iPhone:
       fundador 1 sí / no; fundador 2 sí / no (ratificación de los fundadores del 1 dic 2026, decisión 31; F131-2)
 - [ ] Comprobación breve en el iPhone, fundador 1: teclado nativo al anotar, el importe
       sigue al girar el teléfono y el gesto de la pila de metas (decisión 31.2; FR-070)

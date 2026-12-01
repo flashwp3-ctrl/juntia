@@ -582,7 +582,7 @@ Cada requisito dice su **evidencia**:
 - **FR-021**: La **checklist de humo en producción** la recorren los dos fundadores, cada uno con su cuenta y su teléfono. **Protocolo vigente (decisión 31; F131-23, F131-25):** se reparte entre el escritorio y el iPhone, con **un solo gasto exclusivamente ficticio** por fundador:
   - **en el escritorio, con la inspección de red activa:** entrar, anotar, ver que persiste en Inicio y Actividad, editarlo, abrir el balance y una meta, y exportar; al final, eliminarlo y comprobar que no deja efectos activos;
   - **en el iPhone, sin guardar nada:** entrar, ver el gasto en Inicio y Actividad, abrir el balance y una meta, comprobar el teclado nativo y el giro en Anotar cancelando el formulario, el gesto de la pila de metas y salir y volver a entrar;
-  - **el guardado de un gasto desde el iPhone** ya no se hace en el nivel A. **Pendiente de la ratificación expresa de los fundadores** (F131-25): la propuesta es que quede «TRASLADADA (decisión 31) — uso real (nivel B)» y se compruebe al empezar el uso real, sin darlo por superado. Hasta esa ratificación no se da por resuelta.
+  - **el guardado de un gasto desde el iPhone** queda **«TRASLADADA (decisión 31) — uso real (nivel B)»** (ratificado por los fundadores el 1 dic 2026, «Sí, al nivel B», a la pregunta «¿Aprueban que el guardado desde el iPhone pase al nivel B (uso real)?»; F131-25). Se comprueba al empezar el uso real y no se da por superado.
 
   *Lista original, que queda como constancia:*
   - entrar;

@@ -695,7 +695,10 @@ Llenan T004, T007, T008 y las verificaciones del paso 6 (T083–T088, T093). Fil
 sistema, fecha y commit desplegado.
 
 > **Enmienda del 29 de noviembre de 2026 (decisión 31).** Para declarar MVP-1 solo se llena aquí la comprobación breve
-> de V3 en el iPhone (T081). T007, T083, T085, T086 y T093 se llenan en el periodo de la validación por uso real
+> de V3 en el iPhone (T081). **Ratificación del 1 dic 2026 (F131-25):** el guardado de un gasto desde el iPhone queda
+> «TRASLADADA (decisión 31) — uso real (nivel B)». Los fundadores respondieron, literal, «Sí, al nivel B» a la pregunta «¿Aprueban
+> que el guardado desde el iPhone pase al nivel B (uso real)?». Se comprueba al empezar el uso real y no se da por
+> superado. T007, T083, T085, T086 y T093 se llenan en el periodo de la validación por uso real
 > (nivel B); T008, T084, T087 y T088, en el gate de apertura al público (nivel C). T004 (F02) también es del
 > nivel B (precisión de los fundadores del 29–30 nov 2026).
 
