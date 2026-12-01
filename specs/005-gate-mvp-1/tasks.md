@@ -100,7 +100,7 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
   - Evidencia: revisión.
   - Terminado cuando: `npm run db:dev:reset` funciona contra `juntia-dev`; la salida, sin claves, va a la descripción del PR A.
 
-- [ ] T002 **Humana (fundadores)**: **salida interna real de P0-3 (004-T084)**, con sus cuentas reales y no la simulación de `docs/audits/2026-11-t084/`: meta individual y compartida, aportes de los dos, un gasto con meta con una aprobación, un presupuesto creado y desactivado, y explicar sin ayuda la diferencia entre gasto y ahorro destinado
+- [ ] T002 **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31). No es entrada al gate ni condición de T109; no se declara superada y sus criterios no cambian. Su parte técnica queda cubierta en A por la corrida del #104 y la sesión de FR-013. *Texto de la tarea:* **Humana (fundadores)**: **salida interna real de P0-3 (004-T084)**, con sus cuentas reales y no la simulación de `docs/audits/2026-11-t084/`: meta individual y compartida, aportes de los dos, un gasto con meta con una aprobación, un presupuesto creado y desactivado, y explicar sin ayuda la diferencia entre gasto y ahorro destinado
   - Cumple: FR-001.
   - Quién: los dos. Depende de: —.
   - Evidencia: revisión, con su salida en `specs/004-presupuestos-y-metas/evidence.md`.
@@ -112,9 +112,9 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
   - 21 · periodo de uso con despliegues congelados (D4);
   - 22 · la única excepción a «los aportes no se borran» de ADR-010 (F85-8).
   - Cumple: FR-001.
-  - Quién: gestor; lo aprueban los fundadores. Depende de: T002; T042 (el resultado del caso 1 de T039, N1).
+  - Quién: gestor; lo aprueban los fundadores. Depende de: T002; T042 (el resultado del caso 1 de T039, N1). **Enmienda (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31):** ya no depende de T002, que pasa al nivel B.
   - Evidencia: revisión (el merge del PR).
-  - Terminado cuando: el PR está en `main` y `specs/004-presupuestos-y-metas/evidence.md` registra 004-T084 y 004-T085.
+  - Terminado cuando: el PR está en `main` y `specs/004-presupuestos-y-metas/evidence.md` registra 004-T084 y 004-T085. **Enmienda (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31):** 004-T084 se registra como «TRASLADADA (decisión 31) — uso real (nivel B)».
 
 **Checkpoint**: con T001, el agente del PR A puede empezar en borrador. Con T002 y T003, el PR A puede marcarse listo (T050).
 

@@ -24,7 +24,7 @@ Llenan T001, T002 y T003.
 | Requisito | Estado | Salida |
 | --- | --- | --- |
 | T001 · prerrequisitos técnicos | pendiente | |
-| T002 · salida interna real de P0-3 (004-T084) | pendiente | |
+| T002 · salida interna real de P0-3 (004-T084) | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31) | La parte técnica, cubierta en A por la corrida del #104 y la sesión de FR-013 |
 | T003 · PR documental de cierre de P0-3 (004-T085) | pendiente | |
 
 ## Paso 0b · Mediciones en producción
@@ -144,7 +144,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | 004-T082 · barrido de cierre de P0-3 y cinco specs | salida real (sin registrar) | Gestor · T103 (paso 8, registrarla); FR-040 lo repite en T072 (paso 4) | Barrido 43050756971 (`workflow_dispatch` sobre `main` `ac520b9`, success) y run completo 43061973171 (`e771330`, success) |
 | 004-T041, T056 · revisiones visuales | necesita ejecución (falta el registro) | Los dos · T006 (paso 0b) y T082 (paso 6, FR-033); registro en T103 | 004 evidence §T083: «Pendiente de los fundadores». Se cierran en la revisión de S1–S5 |
 | 004-T069, T081 · revisiones visuales | salida real: aprobación de los fundadores del 11 nov 2026 registrada por el gestor | Nadie: hecha; T103 la pasa a la evidencia de la 004 | T069 aprobado con las dos desviaciones (la ficha «Cómo se pagó» y las metas logradas en B1); T081 aprobado (Análisis y PlanningNote) |
-| 004-T084 · salida interna de P0-3 | necesita ejecución | Los dos · T002 (paso 0) | 004 evidence §T083: pendiente. `docs/audits/2026-11-t084/` es la simulación y no cuenta (FR-001) |
+| 004-T084 · salida interna de P0-3 | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31); antes, «necesita ejecución» | Los dos · T002 (paso 0) | 004 evidence §T083: pendiente. `docs/audits/2026-11-t084/` es la simulación y no cuenta (FR-001) |
 | 004-T085 · PR documental de cierre de P0-3 | necesita ejecución | Gestor · T003 (paso 0) | Sin PR. Depende de T002 y de T042 (N1) |
 | Decisión 21.2 · barrido «antes de MVP-1» | necesita ejecución | Gestor · T051 (paso 2), T072 (paso 4) | FR-040 |
 | Decisión 16.16 · enumeración por la API de Auth | no aplica a MVP-1: pasa al lanzamiento público | Nadie en P0-4 (lo revisa el gestor al abrir el registro) | Q8 (a) en la spec 005; enmienda en la fila 16 de las contradicciones, que lleva T003 |
@@ -231,7 +231,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T081 | Aprobar Análisis y PlanningNote | salida real: aprobación de los fundadores del 11 nov 2026 registrada por el gestor | Nadie: hecha; registro en T103 | Aprobado (Análisis y PlanningNote) |
 | T082 | Barrido de cierre de P0-3 y cinco specs | salida real (sin registrar) | Gestor · T103 (registro) | Runs 43050756971 y 43061973171 |
 | T083 | Cerrar la tabla de `[V]` | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (004 evidence §T083), con filas pendientes. Se cierran con T023, T025 y T026 → T073; con T082 (revisión visual) y con T002 (salida interna) |
-| T084 | Salida interna de P0-3 | necesita ejecución | Los dos · T002 (paso 0) | Pendiente; la simulación no cuenta |
+| T084 | Salida interna de P0-3 | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31) | Los dos · T002 (paso 0) | Pendiente; la simulación no cuenta |
 | T085 | PR documental de cierre de P0-3 | necesita ejecución | Gestor · T003 (paso 0) | Pendiente |
 
 ---
@@ -254,9 +254,10 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 >   a D);
 > - **no queda cubierto** el juicio humano: que los fundadores los entiendan sin ayuda. Eso es del nivel B.
 >
-> **004-T084** (SC-012 de la 004) también exige cuentas reales. **No se traslada aquí**: es la entrada al gate (FR-001,
-> T002), que la 30.7 conserva expresamente. Queda como pregunta para los fundadores (maestro, decisión 31, «Pendiente de
-> los fundadores»).
+> **004-T084** (SC-012 de la 004; T002) también exige cuentas reales. Los fundadores la trasladaron al nivel B el 1 dic
+> 2026, literal: «Sí, al nivel B». Se le aplica la misma regla: «TRASLADADA (decisión 31) — uso real (nivel B)», con la parte
+> técnica cubierta en A. La 30.7 la había dejado como entrada al gate (FR-001). *Constancia:* esta nota decía que no se
+> trasladaba aquí y que quedaba como pregunta para los fundadores.
 
 Ninguno es un defecto de producto, así que ninguno va al PR B. Todos van a T011:
 
