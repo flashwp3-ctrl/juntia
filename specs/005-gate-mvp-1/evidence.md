@@ -1067,6 +1067,8 @@ Hay que restaurarlas antes del despliegue de Planes y antes de V16 («Ensayo del
 > el Presupuesto integral v1 estén aceptados y en producción (30.6). Esta sección y «Valoraciones» se
 > llenan cuando ocurra, en un PR documental posterior; no condicionan la declaración de
 > MVP-1.
+>
+> **Enmienda del 2 dic 2026 (maestro, decisión 32):** el periodo y el uso con datos reales empiezan solo cuando estén aceptados y en producción Planes, Recurrentes y calendario, el Presupuesto integral v1, Créditos y deudas, Cuentas, activos y patrimonio, Flujo y liquidez, y Proyecciones y escenarios; ningún dato real antes.
 
 Llenan T094–T096.
 

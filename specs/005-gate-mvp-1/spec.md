@@ -39,6 +39,7 @@
 >   las demás verificaciones de esta spec, sin rebajar ninguna.
 > - **Validación por uso real**: los 7 días consecutivos de Q10, con D4, la
 >   valoración de FR-081 y SC-011. Se conserva, pero **se aplaza** (30.6).
+>   **Enmienda del 2 dic 2026 (maestro, decisión 32):** el periodo y el uso con datos reales empiezan solo cuando estén aceptados y en producción Planes, Recurrentes y calendario, el Presupuesto integral v1, Créditos y deudas, Cuentas, activos y patrimonio, Flujo y liquidez, y Proyecciones y escenarios; ningún dato real antes.
 >
 > Donde esta spec pide los 7 días, la valoración tras el periodo o la congelación de
 > D4 **antes de declarar MVP-1**, rige la decisión 30. La corrida delegada y FR-080 se
@@ -87,7 +88,8 @@
 > producción que quedaban en el nivel A pasan a «TRASLADADA (decisión 31) — antes del uso
 > real», sin darse por superadas: **V3** (T081, con la parte A de V10 y T089), **V11**
 > (T090, con el límite de correos de Auth) y **V12** (T091). Se hacen antes del primer dato
-> real, cuando Planes y la planeación estén en producción (30.6). También pasan a antes del
+> real, cuando Planes y la planeación estén en producción (30.6; desde el 2 dic 2026, con la condición de la
+> decisión 32). También pasan a antes del
 > uso real la cadencia semanal de copias (FR-062) y la casilla de «Mi cuenta → Privacidad»
 > en producción. T109 ya no depende de ellas.
 >

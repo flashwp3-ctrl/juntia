@@ -518,6 +518,11 @@ observación con datos reales depende del riesgo de cada spec:
 | P2, E | Según la evidencia de K | — |
 | S | Varios meses de historial real | DEC-R01-S lo exige (maestro §8.2) |
 
+> **Nota del 2 de diciembre de 2026 (maestro, decisión 32).** Los fundadores eligieron «Todo antes de datos reales»: las
+> observaciones con datos reales de P1 y K se sustituyen por pruebas con datos ficticios, como riesgo aceptado, y la
+> revalidación con datos reales de P1, K, P2 y E pasa al nivel B. S no cambia. Esta tabla queda como constancia; manda
+> la decisión 32.
+
 Nada de esto cambia el gate de MVP-1 (spec 005; decisión 25.5) ni permite
 saltarse las verificaciones humanas, las revisiones adversariales o los criterios
 de aceptación.
