@@ -541,7 +541,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 **Purpose**: los hallazgos que alimentan el PR B. Los runs, en serie (regla 4).
 
-- [x] T051 [US4] **Humana (gestor)**: **barrido `@sweep`** sobre `main` (`gh workflow run ci.yml --ref main -f a11y_sweep=true`). Medir su duración. El caso de la raíz al 200 % a 1440 falla, como se espera (I3) **Hecho por equivalencia (2 dic 2026; T107; decisión del gestor):** no hubo barrido sobre `main` justo después del PR A. Lo sustituyen barridos posteriores sobre commits que incluyen el PR A (#87, `d5c6cad`): el 46043800498, sobre `main` `64d2cb9` (27 nov 2026, paso 4b), cuyos fallos están en la nota del gestor `fallos-4b.md`, fuera del repositorio; y el 46200960499, en verde sobre `d99a71e` y acreditado para el candidato `2a99a3e` por la excepción del #121 (checklist §1).
+- [x] T051 [US4] **Humana (gestor)**: **barrido `@sweep`** sobre `main` (`gh workflow run ci.yml --ref main -f a11y_sweep=true`). Medir su duración. El caso de la raíz al 200 % a 1440 falla, como se espera (I3) **Hecho por equivalencia (2 dic 2026; T107; decisión del gestor):** no hubo barrido sobre `main` justo después del PR A. Lo sustituyen barridos posteriores sobre commits que incluyen el PR A (#87, `d5c6cad`): el 46043800498, sobre `main` `64d2cb9` (27 nov 2026, paso 4b), que terminó en fallo y quedó superado; y el 46200960499, en verde sobre `d99a71e` y acreditado para el candidato `2a99a3e` por la excepción del #121 (checklist §1).
   - Cumple: FR-040, FR-042, FR-046 (primera pasada).
   - Quién: gestor. Depende de: T050.
   - Evidencia: CI (run a mano).
