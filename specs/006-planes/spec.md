@@ -869,6 +869,7 @@ Sara sube una foto de la playa a «Cartagena».
 - **SC-004**: Eliminar un plan deja todos sus gastos con el mismo importe, reparto, contexto, categoría, fecha y versión.
 - **SC-005** (**Trasladado (P-1 d, 30 nov 2026).**): Ninguna foto guardada conserva EXIF, GPS ni XMP, y ninguna supera el límite de ADR-014.
 - **SC-006**: Los dos fundadores leen correctamente, sin ayuda, el total, el presupuesto y «quién pagó» de un plan real, y ninguno interpreta la diferencia del plan como una deuda.
+  - **Enmienda del 2 dic 2026 (maestro, decisión 32.5):** para aceptar la spec, los dos fundadores hacen esta prueba con un **escenario ficticio representativo**, porque ningún dato real entra en producción antes de los siete bloques (decisión 32.1). La prueba con un plan real pasa a la revalidación del nivel B (`specs/005-gate-mvp-1/evidence.md`, «Revalidación con datos reales (decisión 32.3)»). El criterio humano no cambia.
 - **SC-007**: Sin scroll horizontal en 360, 390, 430, 1024 y 1440; CLS = 0 en las cargas con skeleton (§15.7, con la excepción 26.1).
 
 ## Assumptions

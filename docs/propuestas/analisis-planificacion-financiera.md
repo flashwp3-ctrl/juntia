@@ -518,6 +518,19 @@ observación con datos reales depende del riesgo de cada spec:
 | P2, E | Según la evidencia de K | — |
 | S | Varios meses de historial real | DEC-R01-S lo exige (maestro §8.2) |
 
+> **Nota del 2 de diciembre de 2026 (maestro, decisión 32).** Los fundadores eligieron «Todo antes de datos reales». La
+> enmienda se limita a **P1 y K** y a sus revalidaciones:
+>
+> - sus observaciones con datos reales dejan de ser condición para avanzar y se sustituyen por pruebas con datos
+>   ficticios, como riesgo aceptado;
+> - la **observación longitudinal** se conserva con el criterio de esta tabla (P1, un ciclo mensual completo; K, un ciclo
+>   de actualización de saldos) y se hace con datos reales durante el uso, en el nivel B, distinta de la validación inicial
+>   de 7 días, que no se alarga; P2 y E, según la evidencia de K.
+>
+> **R, D y S no cambian:** R sin observación fija; D con el contraste con las referencias externas de Q15, fuera del
+> repositorio, antes de aceptarla; S con varios meses de historial real. Si esta tabla y la decisión 32 difieren, manda la
+> decisión 32.
+
 Nada de esto cambia el gate de MVP-1 (spec 005; decisión 25.5) ni permite
 saltarse las verificaciones humanas, las revisiones adversariales o los criterios
 de aceptación.
