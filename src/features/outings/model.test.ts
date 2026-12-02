@@ -2,7 +2,7 @@
 // contracts/ui.md). Las pruebas de componentes de T049–T066 se escriben con el comp; esto es lo que no depende de él.
 import { describe, expect, it } from "vitest";
 import { copy } from "@/lib/copy/es";
-import { dropOnContextChange, groupOutings, outingRejection, pickerState, undoNotice, type OutingSummary } from "./model";
+import { dropOnContextChange, groupOutings, homeSuggestion, outingRejection, pickerState, undoNotice, type OutingSummary } from "./model";
 
 const plan = (over: Partial<OutingSummary>): OutingSummary => ({ id: "p", scope: "me", name: "Plan", startsOn: null, endsOn: null,
   budgetMinor: null, outingType: null, status: "active", version: 1, totalMinor: 0n, createdAt: "2026-11-01T12:00:00-05:00", ...over });
@@ -59,6 +59,28 @@ describe("Selector de Anotar (FR-050; Q18; D1(b))", () => {
     expect(dropOnContextChange(plans[0], "us")).toEqual(plans[0]);
     expect(dropOnContextChange(plans[1], "us")).toBeNull();
     expect(dropOnContextChange(null, "us")).toBeNull();
+  });
+});
+
+describe("Tarjeta de Inicio (006-T068; FR-040a; D3)", () => {
+  const priv = plan({ id: "priv", scope: "me", name: "Ir a la finca", startsOn: "2026-11-28", endsOn: "2026-12-03" });
+  const ours = plan({ id: "ours", scope: "couple", name: "Cartagena", startsOn: "2026-12-01", endsOn: "2026-12-09" });
+  it("en Yo también es elegible un plan de la pareja, con el mismo desempate que Anotar (gana el de inicio más reciente)", () => {
+    expect(homeSuggestion([priv, ours], "me", "2026-12-02")?.id).toBe("ours");
+    expect(pickerState([priv, ours], "me", "2026-12-02").suggestion?.id).toBe("priv");
+  });
+  it("en Nosotros, nunca un plan personal", () => {
+    expect(homeSuggestion([priv], "us", "2026-12-02")).toBeNull();
+    expect(homeSuggestion([priv, ours], "us", "2026-12-02")?.id).toBe("ours");
+  });
+  it("sin plan elegible (sin planes, sin fechas, hoy fuera, cerrado), nada", () => {
+    expect(homeSuggestion([], "me", "2026-12-02")).toBeNull();
+    expect(homeSuggestion([plan({ id: "x", scope: "me", name: "Sin fechas" })], "me", "2026-12-02")).toBeNull();
+    expect(homeSuggestion([priv, ours], "me", "2026-12-10")).toBeNull();
+    expect(homeSuggestion([{ ...ours, status: "closed" }], "us", "2026-12-02")).toBeNull();
+  });
+  it("devuelve el plan completo que recibe (con su total, calculado en el servidor)", () => {
+    expect(homeSuggestion([priv], "me", "2026-12-02")).toBe(priv);
   });
 });
 

@@ -18,6 +18,8 @@ import { AnnotateCta, AnnotateFirst } from "./annotate-cta";
 import { HeroBreakdown, HomeEmpty, HomeHeroTotal, HomeScope, PendingHomeRows } from "./pending-home";
 import type { HomeGoals } from "@/features/goals/types";
 import { GoalsModule, SetAsideLine } from "./goals-home";
+import { HeroRow, HomePlanSlot } from "./outing-card";
+import type { OutingSummary } from "@/features/outings/model";
 
 const RECENT = 5;
 // El ancho de cada ficha del desglose crece con su importe (en pesos), como en 04·1.
@@ -42,7 +44,7 @@ export const categoryFg: Record<CategoryId, string> = {
 export type SharedPartRow = { id: string; transactionDate: string; categoryId: CategoryId; description: string | null; amount: Money; myPart: Money; payerUserId: string };
 export type MeSummary = { privateMinor: string; sharedPartMinor: string; consumptionMinor: string; byCategory?: Partial<Record<CategoryId, string>> };
 /** 004 PR C (T050; FR-070): `goals`, lo apartado del mes en Yo y las metas; `undefined` si la lectura falló. */
-type HomeViewProps = { rows: readonly Transaction[]; month: string; today: string; shared?: { parts: readonly SharedPartRow[]; summary: MeSummary }; goals?: HomeGoals };
+type HomeViewProps = { rows: readonly Transaction[]; month: string; today: string; shared?: { parts: readonly SharedPartRow[]; summary: MeSummary }; goals?: HomeGoals; plan?: OutingSummary | null };
 type RecentItem = { kind: "private"; row: Transaction } | { kind: "shared"; row: SharedPartRow };
 
 /** La fila de un gasto compartido en Yo: cuenta solo por la parte; el importe completo a la derecha (04·1 INICIO · YO). */
@@ -69,7 +71,7 @@ function SharedPartItem({ row, today }: { row: SharedPartRow; today: string }) {
   );
 }
 
-export function HomeView({ rows, month, today, shared, goals }: HomeViewProps) {
+export function HomeView({ rows, month, today, shared, goals, plan = null }: HomeViewProps) {
   const name = monthName(month);
   const summary = monthSummary(rows, month);
   // F69-6: Inicio de Yo con pareja pinta también tu parte de lo compartido; avisa de esos ids como de Nosotros, para que E5
@@ -85,6 +87,7 @@ export function HomeView({ rows, month, today, shared, goals }: HomeViewProps) {
       {scope}
       <HomeEmpty month={month} today={today} title={copy.home.spentIn(name)} breakdown={shared ? { privateMinor: shared.summary.privateMinor, sharedPartMinor: shared.summary.sharedPartMinor } : undefined} empty={
         <div className="flex flex-col gap-6 pt-2">
+          <HomePlanSlot plan={plan} context="me" position="empty" />
           <ExitState icon="receipt" title={copy.home.empty.title} description={copy.home.empty.description} actions={<AnnotateFirst label={copy.home.empty.action} />} />
           {goals && (goals.goals.length > 0 || BigInt(goals.setAsideMinor) > 0n) ? <div className="flex flex-col gap-6 lg:max-w-[560px]"><SetAsideLine goals={goals} context="me" /><GoalsModule goals={goals} context="me" today={today} /></div> : null}
         </div>
@@ -108,6 +111,8 @@ export function HomeView({ rows, month, today, shared, goals }: HomeViewProps) {
     // tarjeta de meta, cuyo título no se parte; no el abanico, que en Inicio no se usa.
     <div className="@container/home flex flex-col gap-6 pt-5 lg:gap-10 lg:pt-8">
       {scope}
+      {/* 006-T068 (comp 12): desde 1024, la tarjeta del plan en curso en la fila del héroe. */}
+      <HeroRow plan={plan} context="me">
       <section aria-labelledby="home-hero" className="flex flex-col gap-1.5 lg:gap-2.5">
         <p className="hidden text-[length:var(--body-s-size)] text-ink-secondary lg:block">{copy.home.dateLine(longDate(today), daysLeftInMonth(today))}</p>
         <HomeHeroTotal
@@ -119,9 +124,13 @@ export function HomeView({ rows, month, today, shared, goals }: HomeViewProps) {
         />
         {shared ? <HeroBreakdown privateMinor={shared.summary.privateMinor} sharedPartMinor={shared.summary.sharedPartMinor} month={month} knownIds={privateIds} /> : null}
       </section>
+      </HeroRow>
       {/* DEC-G04: el ahorro del mes, aparte del héroe y nunca sumado a él. */}
       {goals ? <div className="lg:-mt-4 lg:max-w-[560px]"><SetAsideLine goals={goals} context="me" /></div> : null}
+      {/* 006-T068 (comp 12): en móvil, antes de «Anotar gasto»; con menos de 740 px de alto, justo después. */}
+      <HomePlanSlot plan={plan} context="me" position="before" />
       <AnnotateCta />
+      <HomePlanSlot plan={plan} context="me" position="after" />
       <div className="flex flex-col gap-6 lg:@min-[55.75rem]/home:grid lg:@min-[55.75rem]/home:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:@min-[55.75rem]/home:items-start lg:@min-[55.75rem]/home:gap-10">
         <div className="flex flex-col gap-6 lg:@min-[55.75rem]/home:order-2">
         {spentBy.length > 0 ? (

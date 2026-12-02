@@ -226,3 +226,21 @@ describe("Contexto del servidor (FR-038, FR-039)", () => {
     expect(screen.getByText("secreto de Nosotros")).toBeTruthy();
   });
 });
+
+describe("006-T068 · la tarjeta del plan en curso en Inicio · Nosotros (comp 12)", () => {
+  const ctg = { id: "ctg", scope: "couple" as const, name: "Cartagena", startsOn: "2026-10-28", endsOn: "2026-11-02", budgetMinor: 300_000_000n,
+    outingType: "trip" as const, status: "active" as const, version: 1, totalMinor: 240_000_000n, createdAt: "2026-10-01T12:00:00-05:00" };
+  it("sin plan, Inicio queda como hoy", () => {
+    const { container } = wrap(<CoupleHomeView month="2026-10" today="2026-10-31" summary={summary} balance={balance} rows={goldenShared} members={members} />);
+    expect(container.querySelector("[data-home-plan], [data-home-hero-row]")).toBeNull();
+  });
+  it("con plan: después de la línea de saldo y antes de «Anotar gasto»; sin ícono de contexto; la línea de saldo, como hoy", () => {
+    const { container } = wrap(<CoupleHomeView month="2026-10" today="2026-10-31" summary={summary} balance={balance} rows={goldenShared} members={members} plan={ctg} />);
+    const before = container.querySelector("[data-home-plan=before]")!;
+    const annotate = screen.getAllByRole("button").find((b) => b.textContent?.includes(copy.nav.annotateBlock))!;
+    expect(before.previousElementSibling?.textContent).toContain("Ver balance"); // la línea de saldo de móvil, justo antes
+    expect(before.compareDocumentPosition(annotate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(before.querySelector("[role=img]")).toBeNull();
+    expect(container.querySelector("[data-home-hero-row] #couple-hero")).toBeTruthy();
+  });
+});

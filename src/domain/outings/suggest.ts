@@ -36,3 +36,16 @@ export function pickSuggestedOuting<T extends SuggestCandidate>(plans: readonly 
   });
   return ranked[0] ?? null;
 }
+
+/** Dónde se sugiere el plan: la fila «Plan» de Anotar o la tarjeta de Inicio. */
+export type SuggestSurface = "annotate" | "home";
+
+/**
+ * Elegibilidad por contexto (`compatible` de SuggestCandidate). Anotar (Q18; F130-5): en Yo, solo los personales; en
+ * Nosotros, solo los de la pareja. Inicio (FR-040a; D3 del 2 dic 2026): en Yo, los personales y los de la pareja; en
+ * Nosotros, solo los de la pareja. Las fechas y el desempate son siempre los de pickSuggestedOuting.
+ */
+export function outingFitsContext(scope: "me" | "couple", context: "me" | "us", surface: SuggestSurface): boolean {
+  if (context === "us") return scope === "couple";
+  return surface === "home" || scope === "me";
+}

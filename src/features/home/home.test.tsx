@@ -137,3 +137,22 @@ describe("US-13 · Inicio no exige presupuesto (005 T016)", () => {
     }
   });
 });
+
+describe("006-T068 · la tarjeta del plan en curso en Inicio · Yo (comp 12)", () => {
+  const finca = { id: "finca", scope: "me" as const, name: "Ir a la finca", startsOn: "2026-10-20", endsOn: "2026-10-26", budgetMinor: 50_000_000n,
+    outingType: "outing" as const, status: "active" as const, version: 1, totalMinor: 31_000_000n, createdAt: "2026-10-01T12:00:00-05:00" };
+  it("sin plan elegible, Inicio queda como hoy: ni tarjeta ni fila del héroe", () => {
+    const { container } = wrap(october());
+    expect(container.querySelector("[data-home-plan], [data-home-hero-row]")).toBeNull();
+  });
+  it("con plan: la fila del héroe a 1440 y, en móvil, antes de «Anotar gasto» (y después, solo en pantallas bajas)", () => {
+    const { container } = wrap(<HomeView rows={saraPrivateOctober2026} month="2026-10" today="2026-10-24" plan={finca} />);
+    const row = container.querySelector("[data-home-hero-row]")!;
+    expect(row.querySelector("#home-hero")).toBeTruthy();
+    expect(row.querySelector("[data-home-plan=lg]")).toBeTruthy();
+    const annotate = screen.getAllByRole("button").find((b) => b.textContent?.includes(copy.nav.annotateBlock))!;
+    const order = [...container.querySelectorAll("[data-home-plan], button")].filter((n) => n.hasAttribute("data-home-plan") || n === annotate)
+      .map((n) => n.getAttribute("data-home-plan") ?? "anotar");
+    expect(order).toEqual(["lg", "before", "anotar", "after"]);
+  });
+});

@@ -14,7 +14,9 @@ import { listOutings, outingCandidates, outingDeletePreview, outingDetail, outin
   type OutingExpenseTransport, type OutingTransport } from "@/lib/db/outings";
 import type { PageOptions } from "@/lib/db/paginate";
 import { createClient } from "@/lib/supabase/server";
-import type { OutingSummary } from "./model";
+import { toSummary, type OutingSummary } from "./model";
+
+export { toSummary };
 
 type Loaded<T> = { ok: true; value: T } | { ok: false };
 
@@ -38,11 +40,6 @@ async function orNull<T>(read: () => Promise<Loaded<T>>): Promise<Loaded<T | nul
   }
 }
 
-export const toSummary = (row: OutingTransport): OutingSummary => ({
-  id: row.id, scope: row.scope, name: row.name, startsOn: row.starts_on, endsOn: row.ends_on,
-  budgetMinor: row.budget_minor === null ? null : BigInt(row.budget_minor), outingType: row.outing_type, status: row.status,
-  version: row.version, totalMinor: BigInt(row.total_minor), createdAt: row.created_at,
-});
 
 /** Todos los planes que quien lee ve (la pantalla los agrupa con groupOutings, y Anotar con pickerState). */
 export async function loadOutings(volver: string): Promise<Loaded<OutingSummary[]>> {

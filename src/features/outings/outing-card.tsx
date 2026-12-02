@@ -3,15 +3,12 @@
 // y debajo el nombre en serif, las fechas en mono, «Gastaron»/«Gastaste» con el total y, si hay presupuesto, la barra con
 // «Quedan» o «Se pasaron por» (texto y forma, nunca solo color) y «de $límite». La tarjeta entera enlaza al detalle.
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { budgetState } from "@/domain/budgets";
 import { copy } from "@/lib/copy/es";
-import { cop, dateRange, initialOf, outingIcon, outingTint } from "./format";
+import { cop, dateRange, initialOf, outingIcon, outingTint, striped } from "./format";
 import type { OutingSummary } from "./model";
 
-/** Rayado coral del excedido, con los tokens de peligro (como BudgetIndicator). */
-const striped: CSSProperties = { backgroundImage: "repeating-linear-gradient(135deg, var(--color-status-danger) 0 4px, color-mix(in srgb, var(--color-status-danger) 55%, transparent) 4px 7px)" };
 
 /** Lo visible de un plan sin foto: lo comparten la tarjeta, la fila del histórico y el héroe del detalle. */
 export function OutingFallback({ plan, size }: { plan: Pick<OutingSummary, "name" | "outingType">; size: "card" | "hero" }) {

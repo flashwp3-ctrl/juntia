@@ -1,5 +1,6 @@
 // 006 PR B · cómo se dicen en pantalla las fechas, los importes y el fallback de un plan (comps 06·1–06·9). Las fechas son
 // días sin hora (AAAA-MM-DD) y los meses salen de la copy, como en src/lib/format.ts.
+import type { CSSProperties } from "react";
 import type { AppIconName } from "@/components/ui/app-icon";
 import { formatMoney } from "@/domain/money";
 import { copy } from "@/lib/copy/es";
@@ -33,4 +34,6 @@ export const outingTint: Record<NonNullable<OutingSummary["outingType"]> | "none
 export const outingIcon: Record<NonNullable<OutingSummary["outingType"]> | "none", AppIconName> = {
   trip: "airplane-tilt", outing: "map-pin", event: "confetti", other: "dots-three", none: "dots-three",
 };
+/** Rayado coral del excedido, con los tokens de peligro (como BudgetIndicator). Lo comparten la tarjeta de 06·1 y la de Inicio. */
+export const striped: CSSProperties = { backgroundImage: "repeating-linear-gradient(135deg, var(--color-status-danger) 0 4px, color-mix(in srgb, var(--color-status-danger) 55%, transparent) 4px 7px)" };
 export const initialOf = (name: string) => name.trim().charAt(0).toLocaleUpperCase("es-CO");

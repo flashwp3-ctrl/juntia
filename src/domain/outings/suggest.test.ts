@@ -1,7 +1,7 @@
 // 006 · T020 · Sugerencia de plan de Anotar y de la tarjeta de Inicio (FR-050, FR-040a; D1(b); research R19; F125-15).
 // Criterio literal: contracts/dataset.md D-10. En rojo hasta T033.
 import { todayInBogota } from "../transactions";
-import { pickSuggestedOuting, type SuggestCandidate } from "./suggest";
+import { outingFitsContext, pickSuggestedOuting, type SuggestCandidate } from "./suggest";
 import { D10 } from "../golden/outings-2026";
 
 const plans: SuggestCandidate[] = D10.plans.map((p) => ({ id: p.key, startsOn: p.startsOn, endsOn: p.endsOn, createdAt: p.createdAt,
@@ -40,5 +40,20 @@ describe("«Hoy» en America/Bogota cerca de medianoche (research R19)", () => {
     const starts: SuggestCandidate = { ...e7, id: "E8", startsOn: "2026-12-07", endsOn: null };
     expect(pickSuggestedOuting([starts], todayInBogota(new Date("2026-12-07T00:30:00Z")))).toBeNull();
     expect(pickSuggestedOuting([starts], todayInBogota(new Date("2026-12-07T05:00:00Z")))?.id).toBe("E8");
+  });
+});
+
+describe("006-T068 · elegibilidad por contexto y superficie (FR-040a; D3 del 2 dic 2026)", () => {
+  it("Anotar: en Yo, solo los personales; en Nosotros, solo los de la pareja (sin cambios)", () => {
+    expect(outingFitsContext("me", "me", "annotate")).toBe(true);
+    expect(outingFitsContext("couple", "me", "annotate")).toBe(false);
+    expect(outingFitsContext("couple", "us", "annotate")).toBe(true);
+    expect(outingFitsContext("me", "us", "annotate")).toBe(false);
+  });
+  it("Inicio: en Yo, los personales y los de la pareja; en Nosotros, solo los de la pareja", () => {
+    expect(outingFitsContext("me", "me", "home")).toBe(true);
+    expect(outingFitsContext("couple", "me", "home")).toBe(true);
+    expect(outingFitsContext("couple", "us", "home")).toBe(true);
+    expect(outingFitsContext("me", "us", "home")).toBe(false);
   });
 });

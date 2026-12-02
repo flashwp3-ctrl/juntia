@@ -65,6 +65,7 @@ import { SignOut } from "@phosphor-icons/react/dist/ssr/SignOut";
 import { Sun } from "@phosphor-icons/react/dist/ssr/Sun";
 import { User } from "@phosphor-icons/react/dist/ssr/User";
 import { UsersThree } from "@phosphor-icons/react/dist/ssr/UsersThree";
+import { Users } from "@phosphor-icons/react/dist/ssr/Users";
 import { WifiSlash } from "@phosphor-icons/react/dist/ssr/WifiSlash";
 import { X } from "@phosphor-icons/react/dist/ssr/X";
 import { ArrowClockwise } from "@phosphor-icons/react/dist/ssr/ArrowClockwise";
@@ -139,6 +140,7 @@ const icons = {
   "sign-out": SignOut,
   sun: Sun,
   user: User,
+  users: Users,
   "users-three": UsersThree,
   "wifi-slash": WifiSlash,
   x: X,
