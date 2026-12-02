@@ -81,7 +81,7 @@ cierre».
 
 - **Todo este apartado es «TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026). V3 con la parte A de V10 (T081, T089) y V11
       con el límite de correos (T090) se hacen antes del primer dato real; sin casilla en la checklist de
-      declaración; ver «Trasladadas». *Constancia de las casillas:*
+      declaración; ver «Trasladadas». Salida efectiva: [evidence.md](evidence.md), «Antes del uso con datos reales» (F132-3). *Constancia de las casillas:*
 
   > - [ ] Fundador 1, dentro de V3 y antes de eliminar el gasto ficticio: JSON y CSV se descargan
   > y traen ese gasto (FR-060, nivel A; decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31)
@@ -109,7 +109,7 @@ cierre».
 
 ## 4. Despliegue y recuperación (paso 6)
 
-- **Vuelta atrás ensayada (V12, T091): «TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026), sin casilla aquí. *Constancia:*
+- **Vuelta atrás ensayada (V12, T091): «TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026), sin casilla aquí. Salida efectiva: [evidence.md](evidence.md), «Antes del uso con datos reales», entre dos despliegues compatibles con el mismo esquema y nunca de vuelta a `2a99a3e` (F132-3, F132-4). *Constancia:*
   > Instant Rollback al despliegue anterior y vuelta al candidato, sin tocar la base de datos. Identificadores: `____` → `____` → `____` (FR-064)
 - [ ] **Regla escrita:** la vuelta atrás sin tocar la base solo vale entre despliegues sin
       migraciones intermedias; si hubo una, se decide antes (FR-064)
@@ -164,7 +164,7 @@ cierre».
 - [x] Tabla de idempotencia sin purga en MVP-1 (`juntia_data.idempotency_records`, T099, 2 dic 2026); tamaño medido: `15` filas, `0,03` MB (32.768 bytes); su
       revisión, en la lista de MVP-2 (FR-068, Q12)
 - [x] **Lista de MVP-2 con dueño (T101; FR-083)**, aceptada por los fundadores el 2 dic 2026 («Sí, las dos»); en [evidence.md](evidence.md), «Lista de MVP-2»
-- [x] **Excepción de Android prorrogada más allá de MVP-1 (T102; decisión 12)**: **EXCEPCIÓN APROBADA** por los fundadores el 2 dic 2026 («Sí, las dos»), con los cinco datos en [evidence.md](evidence.md). No es «verificado»: la revalidación con un Android real sigue en el nivel C
+- [ ] **Excepción de Android prorrogada más allá de MVP-1 (T102; decisión 12)**: **EXCEPCIÓN APROBADA** por los fundadores el 2 dic 2026 («Sí, las dos»), con los cinco datos en [evidence.md](evidence.md). No es «verificado»: la revalidación con un Android real sigue en el nivel C. **Sin marcar: cierre formal pendiente de T003** (F132-5)
 - [x] **Sesión concentrada de FR-013 en `juntia-dev` (T098; decisión 31, segunda precisión del 1 dic 2026).** PASS, ratificado por los fundadores el 1 dic 2026 («Sí, PASS»); detalle en [evidence.md](evidence.md).
       Campos efectivos (F131-10):
       - commit construido: `2a99a3e`;
@@ -222,7 +222,7 @@ destino, su condición y su responsable (maestro, decisión 31.5).
 
 | Verificación | Nivel | Condición | Responsable |
 | --- | --- | --- | --- |
-| V3 entero con la parte A de V10 (T081, T089), V11 con el límite de correos (T090), V12 (T091), la cadencia de copias y «Mi cuenta → Privacidad» | Antes del uso con datos reales | Antes del primer dato real, cuando Planes y la planeación estén en producción (30.6) | Los mismos responsables de cada tarea (decisión 31, precisión del 2 dic 2026) |
+| V3 entero con la parte A de V10 (T081, T089), V11 con el límite de correos (T090), V12 (T091), la cadencia de copias y «Mi cuenta → Privacidad»; V16, las siete celdas de FR-041 en `juntia-dev` (T104a). Salida: [evidence.md](evidence.md), «Antes del uso con datos reales» | Antes del uso con datos reales | Antes del primer dato real, cuando Planes y la planeación estén en producción (30.6) | Los mismos responsables de cada tarea (decisión 31, precisión del 2 dic 2026) |
 | T079 copia y V14 restauración real (FR-061, SC-009; T097), con el SHA y el esquema vigentes al empezar el uso real (F131-8). La copia posterior al borrado (T099a) quedó sin objeto | Antes del uso con datos reales | Antes del primer dato real en producción; hoy, precondición de T094 | El fundador con gpg y el gestor (decisión 31, precisión del 1 dic 2026) |
 | V10 completa: exportación con datos reales (FR-060) | B | En el periodo de la 30.6 | Cada fundador (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31) |
 | V1 F02 (FR-032); V4 teclado y safe areas (FR-044); V6 back-swipe y V7 US-12 (FR-070, FR-055); V8 tema (FR-072) | B | En el periodo de la 30.6 | Los fundadores; el gestor registra |

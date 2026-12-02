@@ -864,14 +864,27 @@ con Planes.
 | 12 | `20261110120000` | `goal_last_contribution` |
 | 13 | `20261122120000` | `categories_office_clothing` |
 
-## Antes del uso con datos reales (decisión 31, precisión del 1 dic 2026)
+## Antes del uso con datos reales (decisión 31, precisiones del 1 y del 2 dic 2026)
 
 **Pendiente.** Llenan T079 (la copia) y T097 (V14, la restauración real) antes del primer dato real en producción. Hoy
 son precondición de T094. Registran el **SHA y el esquema vigentes** en ese momento (F131-8), el manifiesto y el log de la
 restauración, sin datos. No es parte de la checklist de declaración (F131-9).
 
-| Salida | SHA y esquema vigentes | Fecha | Resultado |
-| --- | --- | --- | --- |
+**Desde el 2 dic 2026 (F132-3):** también V3 con la parte A de V10, V11, V12, la cadencia de copias, «Mi cuenta →
+Privacidad» y V16. Esta tabla es la salida efectiva de cada una; las casillas de la checklist §3, §4 y §7 son
+constancia. Cada fila registra el **SHA y el esquema vigentes** cuando se hace, con Planes y sus migraciones, no los de
+`2a99a3e` (F132-4). T094 exige todas las filas cerradas.
+
+| Verificación | Tarea | Condición de cierre | SHA y esquema vigentes | Fecha | Resultado |
+| --- | --- | --- | --- | --- | --- |
+| Copia cifrada | T079 | La copia existe y `backup.sh` pasa la comprobación de migraciones | | | pendiente |
+| V14 · restauración real | T097 | Restauración limpia, `check-invariants.sql` y manifiesto, sin datos | | | pendiente |
+| Cadencia semanal de copias | T097 (FR-062) | Lo que pide FR-062 desde el uso con datos reales | | | pendiente |
+| V3 · humo de release, con la parte A de V10 | T081, T089 | Cada fundador: los pasos de V3 en PASS, sin peticiones a terceros, JSON y CSV con el gasto ficticio, y el gasto eliminado sin efectos | | | pendiente |
+| «Mi cuenta → Privacidad» en producción | T081 (FR-067) | Lo que pedía la casilla trasladada de la checklist §7 | | | pendiente |
+| V11 · recuperación de acceso | T090 | Cada fundador en PASS y el límite de correos de Auth copiado | | | pendiente |
+| V12 · vuelta atrás | T091 | Ida y vuelta entre dos despliegues compatibles con el mismo esquema, con sus identificadores y horas; nunca a `2a99a3e` | | | pendiente |
+| V16 · estados extremos en `juntia-dev` | T104a | Las siete celdas en PASS o con su fallo registrado, con capturas a 390 y 1440 en los dos temas | SHA del despliegue para datos reales; migraciones de `juntia-dev` iguales a producción | | pendiente |
 
 ## Periodo de uso (D4)
 
@@ -921,7 +934,7 @@ de los fundadores».
 
 Estado: **«EXCEPCIÓN APROBADA»**, nunca «verificado» ni «superado». Aprobada por los fundadores el 2 de diciembre de
 2026, vía el gestor, en la misma respuesta que T101: «Sí, las dos». Ninguna de estas verificaciones se ejecutó; su
-revalidación sigue siendo condición del gate de apertura al público (nivel C, 31.4). *Constancia:* hasta esa fecha esta
+revalidación sigue siendo condición del gate de apertura al público (nivel C, 31.4). El **cierre formal de T102** queda pendiente de T003, que sigue abierta (F132-5). *Constancia:* hasta esa fecha esta
 sección era un borrador «pendiente de aprobación de los fundadores». Los cinco datos de la decisión 12:
 
 | Verificación que no se ejecutó | Motivo | Riesgo residual | Mitigación | Quién la revalida y cuándo |
