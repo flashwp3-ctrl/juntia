@@ -17,7 +17,7 @@ pantalla construida en el PR que la trae (FR-072; maestro §15.9).
 | hoja de Anotar | fila «Plan» bajo la rejilla de 4 × 3 | 06·5 | B |
 | hoja de Editar gasto | campo «Plan» | 06·5 | B |
 | fila de Actividad | etiqueta del plan, sin cambiar la altura a 390 `[P]` | 06·5 | B |
-| Inicio | tarjeta del plan activo: el plan de `pickSuggestedOuting` en ese contexto; en Yo, un plan de la pareja con su total compartido (D1(b); FR-040a) | **comp pendiente**: Inicio a 390 y 1440, claro y oscuro, aprobado antes de implementar | B si el comp llega a tiempo; si no, un PR propio |
+| Inicio | tarjeta del plan activo: el plan de `pickSuggestedOuting` con la elegibilidad de Inicio (Yo: personales y de la pareja, D3; Nosotros: de la pareja); en Yo, un plan de la pareja con su total compartido (D1(b); FR-040a) | **12** · «Juntia DS v1 - 12 Planes en Inicio», aprobado el 2 dic 2026; solo la tarjeta | PR propio (T068) |
 | diálogos | eliminar y cerrar | 06·8 | B |
 | ~~foto de portada~~ | **Trasladado (P-1 d)** | 06·7 | — |
 
@@ -66,7 +66,9 @@ alcanza», «puedes gastar», «debe» ni «le debe» (GLOSSARY §9; DEC-R17; Q1
   a igualdad, `created_at` más reciente; a igualdad, mayor `id` (D1(b), 30 nov
   2026; FR-050). Sin `starts_on`, detrás de los que lo tienen (decisión del plan;
   `dataset.md`, D-10). Lo calcula una sola función de dominio, `pickSuggestedOuting`, que
-  usan también Inicio y sus pruebas.
+  usan también Inicio y sus pruebas. Inicio le pasa otra elegibilidad por contexto
+  (en Yo, también los planes de la pareja; D3, 2 dic 2026), con las mismas fechas y
+  el mismo desempate.
 - La lista: planes **activos** y compatibles; «Crear plan» al final. Un plan
   cerrado nunca aparece (Q12).
 - Sin planes activos compatibles, la fila queda mínima, como en 06·5 `[P]`.

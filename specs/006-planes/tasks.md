@@ -559,8 +559,11 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 **Si la tarjeta no entra en el PR B** por falta de comp, **FR-040a queda pendiente**, y la spec no se declara aceptada del todo hasta implementarla o hasta un traslado autorizado expresamente por los fundadores (F127-12).
 
-- [ ] T067 (gestor) Pedir el comp a Claude Design, con las condiciones de D1(b): el plan de `pickSuggestedOuting` en el contexto de Inicio y, en Yo, un plan de la pareja con su total compartido. Registrarlo en `specs/006-planes/design-comps.md` en un PR documental. Cumple: FR-040a; D1(b).
+- [x] T067 (gestor) Pedir el comp a Claude Design, con las condiciones de D1(b): el plan de `pickSuggestedOuting` en el contexto de Inicio y, en Yo, un plan de la pareja con su total compartido. Registrarlo en `specs/006-planes/design-comps.md` en un PR documental. Cumple: FR-040a; D1(b). **Hecho:** comp «Juntia DS v1 - 12 Planes en Inicio», aprobado el 2 de diciembre de 2026 y registrado en `design-comps.md` (spec, «Session 2026-12-02»).
 - [ ] T068 [US1] (PR B · agente; si el comp T067 no está aprobado por los fundadores antes del gate de B, en un PR propio después) Primero, la prueba de componentes en rojo en `src/features/home/outing-card.test.tsx` (sin plan elegible, no hay tarjeta; en Yo, solo el total compartido). Después, la tarjeta en `src/features/home/`, con `pickSuggestedOuting(…, todayInBogota())` (research R19; F127-25). Depende de: la aprobación del comp por los fundadores (FR-072), T033. Cumple: FR-040a; D1(b); 27.5; F127-12.
+  - **Comp aprobado** el 2 dic 2026 (12; `design-comps.md`). Solo se adopta la tarjeta.
+  - `pickSuggestedOuting` recibe la elegibilidad por contexto (en Inicio · Yo, también los planes de la pareja, D3) sin una segunda lógica de fechas, y Anotar sigue igual.
+  - La variante de pantallas bajas (menos de 740 px de alto útil) se prueba con un viewport de 390×667, además de 390×844 y 1440, en claro y en oscuro. Las demás `[V]` del comp siguen pendientes.
 
 ---
 

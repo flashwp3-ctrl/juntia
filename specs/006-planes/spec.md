@@ -357,6 +357,46 @@ Lo que precisa:
    parada si falla. La prueba definitiva reproduce los roles, los permisos y el
    `auth.uid()` reales. Deja de ser una condición del merge del Plan.
 
+### Session 2026-12-02
+
+Los fundadores aprobaron el comp de la tarjeta de Inicio (006-T067) y decidieron
+las preguntas que salieron de él. El gestor transmitió sus respuestas, que van
+literales:
+
+#### D3 · En Inicio · Yo, también son elegibles los planes de la pareja (precisa D1(b))
+
+- **Pregunta:** si en Inicio · Yo también son elegibles los planes de la pareja.
+- **Respuesta literal:** «(a) Sí, también de la pareja (Recomendado)».
+- **Qué precisa:**
+  - en **Inicio · Yo** son elegibles los planes personales propios **y** los de la
+    pareja;
+  - en **Inicio · Nosotros**, solo los de la pareja;
+  - en **Anotar · Yo**, solo los personales. Eso no cambia (06·5; PR #130).
+- Las fechas, el estado activo y el desempate son los mismos de D1(b) y FR-050: los
+  calcula la misma función, `pickSuggestedOuting`, con la elegibilidad por
+  contexto como parámetro o variante, nunca con una segunda lógica de fechas.
+- En Yo, un plan de la pareja sigue mostrando solo su total compartido (27.5).
+
+#### Aprobación del comp «Juntia DS v1 - 12 Planes en Inicio»
+
+- **Alejandro, sobre el comp con sus notas:** «lo veo bien».
+- Con eso se aprueban las `[P]` del comp (ver `design-comps.md`), incluida la
+  variante de pantallas bajas: con menos de 740 px de alto útil, la tarjeta va justo
+  después de «Anotar gasto», con el mismo tamaño.
+- Las `[V]` siguen siendo verificaciones pendientes, no decisiones.
+
+#### Lo que el comp cambió fuera de la tarjeta: no se adopta
+
+- **La línea de saldo de Nosotros.** El comp cambió «Tomás le debe a Sara» por
+  «Saldo entre los dos $429.900», porque el prompt prohibía «le debe». Esa
+  prohibición era solo para la tarjeta.
+  - Pregunta del gestor: «¿Qué hacemos con esa línea?».
+  - Respuesta literal: «Queda como hoy (Recomendado)».
+  - Del comp 12 solo se adopta la tarjeta. No se adoptan el cambio de la línea de
+    saldo ni el del módulo de Balance a 1440.
+- **El ajuste de «Monto y categoría» en «Anotar gasto»** que menciona el comp
+  tampoco se adopta: está fuera del alcance.
+
 ### Preguntas de la etapa Specify
 
 Las Q1–Q20 se conservan tal como se plantearon. Las respuestas están en la tabla
@@ -747,7 +787,13 @@ Sara sube una foto de la playa a «Cartagena».
 #### Lista, histórico y navegación
 
 - **FR-040**: Planes vive donde diga Q3. Activos primero; cerrados en «Histórico», del más reciente al más antiguo, con nombre, fechas y total compartido.
-- **FR-040a**: Inicio muestra la tarjeta del plan activo según D1 (Session 2026-11-30): el plan que sugeriría Anotar en ese contexto (activo, compatible, con fechas que incluyen hoy), con el desempate determinista de FR-050; sin ninguno, no hay tarjeta. En Yo, un plan de la pareja muestra solo su total compartido (27.5). **No se implementa sin un comp aprobado** de Inicio a 390 y 1440, claro y oscuro; no bloquea las demás pantallas.
+- **FR-040a**: Inicio muestra la tarjeta del plan activo según D1 (Session 2026-11-30) y D3 (Session 2026-12-02):
+  - un plan activo, con fechas que incluyen hoy y el desempate determinista de FR-050, todo calculado por `pickSuggestedOuting`;
+  - elegible en el contexto de Inicio: en **Yo**, los personales propios **y** los de la pareja (D3); en **Nosotros**, solo los de la pareja (en Anotar · Yo, solo los personales);
+  - sin ninguno, no hay tarjeta ni hueco;
+  - en Yo, un plan de la pareja muestra solo su total compartido (27.5), calculado en el servidor.
+
+  **Comp aprobado** el 2 de diciembre de 2026: «Juntia DS v1 - 12 Planes en Inicio» (`design-comps.md`). Solo se adopta la tarjeta.
 - **FR-041**: En Yo se ven los planes privados propios y, aparte, los compartidos; en Nosotros, solo los compartidos (como 22.11). En Yo, la tarjeta de un plan de la pareja muestra su **total compartido**, el mismo que ven los dos; nunca suma los privados de quien mira, que siguen aparte en el detalle (Q6 y Q9), ni se suma con los planes personales (decisión de los fundadores del 25 de noviembre de 2026, decisión 27.5; `design-comps.md`).
 - **FR-042**: Cerrar y reabrir (según Q12): manual y reversible. En un plan compartido, lo puede hacer cualquiera de los dos. Es idempotente y queda auditado.
 - **FR-043**: Un plan cerrado **queda bloqueado** (según Q12):
