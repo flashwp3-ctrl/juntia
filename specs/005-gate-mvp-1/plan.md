@@ -284,7 +284,8 @@ fallo no crítico va a la lista de MVP-2 (FR-083), sin despliegue.
 >     la validación por uso real. Hasta entonces pedía una semana de uso en producción
 >     con actividad representativa.
 >   - **Validación por uso real**, aplazada (30.6) hasta que Planes, Recurrentes y
->     calendario y el Presupuesto integral v1 estén aceptados y en producción: los 7 días
+>     calendario y el Presupuesto integral v1 estén aceptados y en producción (desde el 2 dic
+>     2026, también Créditos y deudas, Cuentas, activos y patrimonio, Flujo y liquidez, y Proyecciones y escenarios; decisión 32): los 7 días
 >     con D4 y la valoración de FR-081, con el escenario humano completo de §4 como
 >     precondición (T094).
 > - **Paso 8 (PR C) y paso 9 (declaración)**, con lo de la aceptación técnica. No esperan

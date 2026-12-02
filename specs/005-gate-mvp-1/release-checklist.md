@@ -132,7 +132,11 @@ cierre».
       condición previa al uso con datos reales: ver «Trasladadas». *Constancia:* la casilla
       pedía una restauración real tras el paso 6 y antes de declarar (decisión 30.5)
 - [x] **Antes de cada migración de producción:** una copia y el «sí» de un fundador antes
-      de cada paso de escritura (regla vigente, FR-065). Ratificada el 1 dic 2026, también para las migraciones de Planes
+      de cada paso de escritura (regla vigente, FR-065). Ratificada el 1 dic 2026, también para las migraciones de Planes.
+      **Desde el 2 dic 2026 (maestro, decisión 32.4; F135-8):** mientras producción no tenga datos reales, cada migración
+      registra «no hay copia, lo esperado» (caso de 002-T097) tras **comprobar en solo lectura** que no hay datos reales, y
+      esa comprobación queda registrada en cada migración. Con el primer dato real, la copia es obligatoria. El «sí» de un
+      fundador antes de cada paso de escritura sigue igual
 
 ## 6. Plan Free de Supabase (FR-066)
 
@@ -231,7 +235,7 @@ destino, su condición y su responsable (maestro, decisión 31.5).
 
 | Verificación | Nivel | Condición | Responsable |
 | --- | --- | --- | --- |
-| V3 entero con la parte A de V10 (T081, T089), V11 con el límite de correos (T090), V12 (T091), la cadencia de copias y «Mi cuenta → Privacidad»; V16, las siete celdas de FR-041 en `juntia-dev` (T104a). Salida: [evidence.md](evidence.md), «Antes del uso con datos reales» | Antes del uso con datos reales | Antes del primer dato real, cuando Planes y la planeación estén en producción (30.6) | Los mismos responsables de cada tarea (decisión 31, precisión del 2 dic 2026) |
+| V3 entero con la parte A de V10 (T081, T089), V11 con el límite de correos (T090), V12 (T091), la cadencia de copias y «Mi cuenta → Privacidad»; V16, las siete celdas de FR-041 en `juntia-dev` (T104a). Salida: [evidence.md](evidence.md), «Antes del uso con datos reales» | Antes del uso con datos reales | Antes del primer dato real, cuando Planes y la planeación estén en producción (30.6; desde el 2 dic 2026, con la condición y la secuencia de la decisión 32) | Los mismos responsables de cada tarea (decisión 31, precisión del 2 dic 2026) |
 | T079 copia y V14 restauración real (FR-061, SC-009; T097), con el SHA y el esquema vigentes al empezar el uso real (F131-8). La copia posterior al borrado (T099a) quedó sin objeto | Antes del uso con datos reales | Antes del primer dato real en producción; hoy, precondición de T094 | El fundador con gpg y el gestor (decisión 31, precisión del 1 dic 2026) |
 | V10 completa: exportación con datos reales (FR-060) | B | En el periodo de la 30.6 | Cada fundador (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31) |
 | V1 F02 (FR-032); V4 teclado y safe areas (FR-044); V6 back-swipe y V7 US-12 (FR-070, FR-055); V8 tema (FR-072) | B | En el periodo de la 30.6 | Los fundadores; el gestor registra |

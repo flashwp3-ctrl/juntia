@@ -39,6 +39,7 @@
 >   las demás verificaciones de esta spec, sin rebajar ninguna.
 > - **Validación por uso real**: los 7 días consecutivos de Q10, con D4, la
 >   valoración de FR-081 y SC-011. Se conserva, pero **se aplaza** (30.6).
+>   **Enmienda del 2 dic 2026 (maestro, decisión 32):** el periodo y el uso con datos reales empiezan solo cuando estén aceptados y en producción Planes, Recurrentes y calendario, el Presupuesto integral v1, Créditos y deudas, Cuentas, activos y patrimonio, Flujo y liquidez, y Proyecciones y escenarios; ningún dato real antes.
 >
 > Donde esta spec pide los 7 días, la valoración tras el periodo o la congelación de
 > D4 **antes de declarar MVP-1**, rige la decisión 30. La corrida delegada y FR-080 se
@@ -87,7 +88,8 @@
 > producción que quedaban en el nivel A pasan a «TRASLADADA (decisión 31) — antes del uso
 > real», sin darse por superadas: **V3** (T081, con la parte A de V10 y T089), **V11**
 > (T090, con el límite de correos de Auth) y **V12** (T091). Se hacen antes del primer dato
-> real, cuando Planes y la planeación estén en producción (30.6). También pasan a antes del
+> real, cuando Planes y la planeación estén en producción (30.6; desde el 2 dic 2026, con la condición de la
+> decisión 32). También pasan a antes del
 > uso real la cadencia semanal de copias (FR-062) y la casilla de «Mi cuenta → Privacidad»
 > en producción. T109 ya no depende de ellas.
 >
@@ -702,7 +704,7 @@ Cada requisito dice su **evidencia**:
 - **FR-062**: La **frecuencia de las copias y la pérdida máxima aceptada** quedan escritas en la checklist (Q9, opción a): copia semanal manual y una antes de cada migración de producción; pérdida máxima aceptada, 7 días. Con un dueño y un recordatorio. **Evidencia:** la checklist. **Precisión (decisión 31, precisión del 2 dic 2026):** la regla está escrita; el día, el dueño y el recordatorio los fija T097, antes del uso real, y las copias semanales empiezan entonces. **Precisión (ratificación de los fundadores del 1 dic 2026, decisión 31):** las copias semanales empiezan con el uso con datos reales; la copia con restauración real (T079, V14) es obligatoria antes de los primeros datos reales.
 - **FR-063**: **Recuperación de acceso** en producción con el correo de Supabase: la recuperación por enlace funciona para cada fundador. Se documentan el límite de envío y qué hacer si se alcanza. **Evidencia:** revisión humana. **Precisión (decisión 31, precisión del 2 dic 2026):** «TRASLADADA (decisión 31) — antes del uso real» (V11, T090), sin darse por superada.
 - **FR-064**: **Vuelta atrás de un despliegue:** un procedimiento escrito para volver al despliegue anterior en Vercel sin tocar la base de datos, ensayado una vez sobre un preview o un despliegue anterior. **Evidencia:** la salida del ensayo. **Precisión (decisión 31, precisión del 2 dic 2026):** el ensayo (V12, T091) pasa a «TRASLADADA (decisión 31) — antes del uso real», sin darse por superado.
-- **FR-065**: **Migración de producción:** antes de cada una, una copia (Q9, opción a) y el «sí» de un fundador antes de cada paso de escritura. Es la regla vigente del gestor, que la checklist hace explícita. **Evidencia:** la checklist. **Precisión (ratificación de los fundadores del 1 dic 2026, decisión 31):** sigue obligatoria antes de cada migración de producción, también la de las migraciones de Planes.
+- **FR-065**: **Migración de producción:** antes de cada una, una copia (Q9, opción a) y el «sí» de un fundador antes de cada paso de escritura. Es la regla vigente del gestor, que la checklist hace explícita. **Evidencia:** la checklist. **Precisión (ratificación de los fundadores del 1 dic 2026, decisión 31):** sigue obligatoria antes de cada migración de producción, también la de las migraciones de Planes. **Precisión (decisión 32.4, de los fundadores, 2 dic 2026):** FR-065 sigue vigente; mientras producción no tenga datos reales, cada migración registra «no hay copia, lo esperado» (caso de 002-T097) tras comprobar en solo lectura que no hay datos reales, y esa comprobación consta en cada caso. Con el primer dato real, la copia es obligatoria.
 - **FR-066**: **Suspensión del plan Free** (§7.5): la checklist dice cómo detectar que el proyecto está pausado, cómo reactivarlo y que no se usa un «ping» como garantía. **Evidencia:** la checklist.
 - **FR-067**: **Eliminación de cuenta y pendientes de lanzamiento** (Q8, opción a): aplican al lanzamiento público, no a MVP-1. Para MVP-1, el procedimiento manual de eliminación escrito, ensayado en `juntia-dev` y con salida verificable, y la interfaz que sigue diciendo «no disponible» y explica cómo pedirlo. La revisión legal se exige antes de abrir la app a terceros. **Evidencia:** la salida del ensayo.
 - **FR-068**: **Tabla de idempotencia** (Q12, opción a): sin purga en MVP-1; su tamaño medido y registrado, y la revisión, en la lista de MVP-2. **Evidencia:** la consulta.

@@ -279,7 +279,7 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 > valoración se hacen cuando se cumpla esa condición y no condicionan la declaración de
 > MVP-1, que es su aceptación técnica (30.5). El periodo empieza cuando Planes,
 > Recurrentes y calendario y el Presupuesto integral v1 estén aceptados y en producción
-> (30.6, decidida el 26 nov 2026). «Antes del periodo» (FR-080) se rige por la 30.7,
+> (30.6, decidida el 26 nov 2026). **Enmienda del 2 dic 2026 (maestro, decisión 32):** el periodo y el uso con datos reales empiezan solo cuando estén aceptados y en producción Planes, Recurrentes y calendario, el Presupuesto integral v1, Créditos y deudas, Cuentas, activos y patrimonio, Flujo y liquidez, y Proyecciones y escenarios; ningún dato real antes. «Antes del periodo» (FR-080) se rige por la 30.7,
 > decidida ese mismo día: para la aceptación técnica, la sesión guiada la sustituyen la
 > corrida del PR #104 y la evidencia nueva de C-1–C-7, y el escenario humano completo se
 > hace aquí, antes del periodo, como precondición para abrirlo (T094). La congelación, los fallos críticos y el reinicio de

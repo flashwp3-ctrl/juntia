@@ -1072,6 +1072,25 @@ equivalencia del esquema de `juntia-dev` con producción.
 | V12 · vuelta atrás | T091 | Ida y vuelta entre dos despliegues compatibles con el mismo esquema, con sus identificadores y horas; nunca a `2a99a3e` | | | pendiente |
 | V16 · estados extremos en `juntia-dev` | T104a | Las siete celdas en PASS o con su fallo registrado, con capturas a 390 y 1440 en los dos temas. Un fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica; §12.4) impide empezar el uso real hasta corregirlo y repetir V16 en esa celda; los no críticos van, clasificados, a la lista de MVP-2 (F132-7) | SHA del despliegue para datos reales; migraciones de `juntia-dev` iguales a producción | | pendiente |
 
+## Revalidación con datos reales (decisión 32.3)
+
+*Desde el 2 dic 2026 incluye también SC-006 de la 006 y SC-005 de la 007 (decisión 32.5).*
+
+**Pendiente.** Empieza con el uso con datos reales (decisión 32.1). No es parte de los 7 días de D4 ni los alarga, y no se da por superada
+porque terminen. Los criterios son los del análisis §8.3. La hacen los dos fundadores con su uso, y la registra el gestor. Un fallo crítico
+dentro de los 7 días sigue con la 25.5 y T096. Uno que aparece después, en la observación longitudinal, deja la fila afectada pendiente
+hasta que se corrija y se verifique la corrección, sin reiniciar automáticamente D4 fuera de su periodo (F135-7). Lo no crítico va a la
+lista de MVP-2.
+
+| Spec | Criterio de cierre | Inicio | Cierre | Resultado |
+| --- | --- | --- | --- | --- |
+| P1 · Presupuesto integral v1 | Un ciclo mensual completo de la distribución mensual | | | pendiente |
+| K · Cuentas, activos y patrimonio | Un ciclo de actualización de saldos (umbrales de Q16) | | | pendiente |
+| P2 · Flujo y liquidez | Según la evidencia de K | | | pendiente |
+| E · Proyecciones y escenarios | Según la evidencia de K | | | pendiente |
+| 006 · SC-006 con un plan real (decisión 32.5) | Los dos leen sin ayuda el total, el presupuesto y «quién pagó» de un plan real, y ninguno interpreta la diferencia como deuda | | | pendiente |
+| 007 · SC-005 con sus propios datos (decisión 32.5) | Los dos distinguen sin ayuda lo previsto de lo real en el calendario, con sus propios datos, como dice SC-005 | | | pendiente |
+
 ## Periodo de uso (D4)
 
 > **Enmienda del 25 de noviembre de 2026 (maestro §15.10, decisión 30).** El periodo es
@@ -1079,6 +1098,8 @@ equivalencia del esquema de `juntia-dev` con producción.
 > el Presupuesto integral v1 estén aceptados y en producción (30.6). Esta sección y «Valoraciones» se
 > llenan cuando ocurra, en un PR documental posterior; no condicionan la declaración de
 > MVP-1.
+>
+> **Enmienda del 2 dic 2026 (maestro, decisión 32):** el periodo y el uso con datos reales empiezan solo cuando estén aceptados y en producción Planes, Recurrentes y calendario, el Presupuesto integral v1, Créditos y deudas, Cuentas, activos y patrimonio, Flujo y liquidez, y Proyecciones y escenarios; ningún dato real antes.
 
 Llenan T094–T096.
 

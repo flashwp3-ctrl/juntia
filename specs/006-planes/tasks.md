@@ -597,6 +597,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 - [ ] T076 (gestor) Lanzar a mano el job `release` solo con los tramos de CLS de las rutas nuevas (`release_legs`), una vez, después de T075. Depende de: T075. Cumple: SC-007.
 - [ ] T077 [P] (fundadores) SC-003: un fundador cronometra en su iPhone el gasto habitual sin plan (mediana < 10 s) y con plan (como mucho un toque más). Solo se registran los tiempos. Depende de: T075. Cumple: SC-003.
 - [ ] T078 [P] (fundadores) SC-006: cada fundador lee sin ayuda el total, el presupuesto y «Quién pagó» de un plan real, **y se comprueba que ninguno interpreta la «Diferencia en este plan» como una deuda** (F127-24). Solo se registran las respuestas, sin cifras. Depende de: T075. Cumple: SC-006.
+  - **Enmienda del 2 dic 2026 (maestro, decisión 32.5):** se hace con un **escenario ficticio representativo**, no con un plan real. La prueba con un plan real pasa a la revalidación del nivel B (005, `evidence.md`, «Revalidación con datos reales (decisión 32.3)»). El criterio no cambia.
 - [ ] T079 (agente, PR de cierre solo documental) `specs/006-planes/evidence.md`:
   - las `[V]` de ADR-015 V1–V8, con el run del gate de T045;
   - los resultados de T076–T078;
@@ -604,6 +605,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - la trazabilidad final del Anexo B.
 
   **La spec solo se declara aceptada si se cumplen SC-003, SC-006 y SC-007**, o con una excepción autorizada expresamente por los fundadores. Registrar un fallo **no** equivale a superarlo (F127-9). Solo `.md` y `.png`. Depende de: T076–T078. Cumple: plan, «Orden de ejecución», paso 6; F127-9, F127-12.
+  - **Enmienda del 2 dic 2026 (maestro, decisión 32.5):** SC-006 se cumple, para la aceptación, con el escenario ficticio de T078. La evidencia lo dice así, y la prueba con un plan real queda pendiente en la revalidación del nivel B.
 
 ---
 
