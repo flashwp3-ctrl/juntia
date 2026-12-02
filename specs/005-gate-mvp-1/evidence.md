@@ -609,6 +609,11 @@ Capturas PNG (datos sembrados) en el artefacto `release-lab-interaction`; las re
 oscuro): «OK, las capturas están bien» (los fundadores, 2 dic 2026, vía el gestor). **Desviación, tal cual:** las capturas son las del arnés del runner (T027), no de la app local contra
 `juntia-dev`. `seed-long-lists.mjs` no se ejecutó en `juntia-dev` y las PNG están en el artefacto del run, no en `evidence/`.
 
+**Ratificación de la equivalencia (F132-10):** el literal anterior acredita la revisión visual, no la sustitución del procedimiento.
+A la pregunta con el texto propuesto en la revisión, los fundadores respondieron el 2 dic 2026 «Sí, aprobamos». Texto aprobado:
+«Sí, aprobamos cerrar T054 por equivalencia con las doce capturas y las comprobaciones automáticas del runner del candidato, sin repetir la siembra ni las capturas contra juntia-dev. Registrar la desviación y mantener los criterios de FR-043.» Así, T054 se cierra por equivalencia aprobada: N2 contra `juntia-dev` no se ejecutó, como
+desviación registrada, y los criterios de FR-043 se mantienen.
+
 ### Lectura del punto de control (T049)
 
 Hechos del run 44349192421; las decisiones sobre ellos son del gestor y, si hace falta, de los fundadores (T047, T048, T055).
