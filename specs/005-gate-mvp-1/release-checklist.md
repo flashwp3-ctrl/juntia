@@ -241,10 +241,12 @@ la fecha; no se escribe ninguna firma antes:
 
 | Rol | Firmada (sí/no) | Fecha |
 | --- | --- | --- |
-| El gestor | | |
+| Gestor (Claude Code, sesión principal) | sí | 2 dic 2026 |
 | Fundador 1 | sí | 2 dic 2026 |
 | Fundador 2 | sí | 2 dic 2026 |
 
 **Evidencia (T108):** a la pregunta «¿ustedes firman la checklist del gate y aprueban el PR C para que la dueña lo mergee?», los
-fundadores respondieron el 2 dic 2026, literal: «Sí, firmamos y aprobamos» (vía el gestor). La fila del gestor queda sin rellenar:
-no consta su firma en esa respuesta.
+fundadores respondieron el 2 dic 2026, literal: «Sí, firmamos y aprobamos» (vía el gestor). **Evidencia de la firma del gestor:** el GO definitivo
+de la revisión adversarial de GPT en la ronda 5, sobre `52f5695`; el HEAD y los archivos verificados por el gestor con `gh pr view`
+y `gh pr diff` (solo `.md`); y las casillas comprobadas contra `evidence.md` en las rondas 1 a 5. *Constancia:* en `dbf07e1` esta
+fila estaba sin rellenar.
