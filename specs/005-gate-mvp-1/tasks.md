@@ -1064,7 +1064,8 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Quién: los dos; el gestor. Depende de: T103–T107 (evidencias de aceptación técnica).
   - Evidencia: revisión (el merge).
   - Terminado cuando: el PR C está en `main`.
-  - **Aprobación (2 dic 2026), sin marcar:** a la pregunta «¿ustedes firman la checklist del gate y aprueban el PR C para que la dueña lo mergee?», los fundadores respondieron «Sí, firmamos y aprobamos». Las firmas están en la [checklist](release-checklist.md), «Firmas». La casilla sigue sin marcar porque su criterio exige el merge: solo falta que la dueña lo haga. **Hecho (2 dic 2026; PR de T109):** el PR C (#132) está en `main`, merge `f99d99d`. GPT dio GO definitivo en la ronda 5 (`52f5695`; F132-1 a F132-10 cerrados).
+  - *Constancia histórica (antes del merge del PR C):* **Aprobación (2 dic 2026), sin marcar:** a la pregunta «¿ustedes firman la checklist del gate y aprueban el PR C para que la dueña lo mergee?», los fundadores respondieron «Sí, firmamos y aprobamos». Las firmas están en la [checklist](release-checklist.md), «Firmas». La casilla seguía sin marcar porque su criterio exige el merge. *Fin de la constancia.*
+  - **Hecho (2 dic 2026; PR de T109):** el PR C (#132) está en `main`, merge `f99d99d`. GPT dio GO definitivo en la ronda 5 (`52f5695`; F132-1 a F132-10 cerrados).
 
 ---
 
@@ -1075,6 +1076,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Quién: gestor; los dos. Depende de: T108 y las condiciones de la aceptación técnica (maestro, decisión 30.5).
   - Evidencia: revisión (el merge de ese PR).
   - Terminado cuando: el PR está en `main`.
+  - **Aprobación de los fundadores (2 dic 2026; F133-4):** a la pregunta «T109 pide que ustedes dos aprueben la declaración de MVP-1 (aceptación técnica, nivel A, para uso privado; nada de antes del uso real, B ni C se da por superado). ¿Aprueban declarar MVP-1?», respondieron, literal: «Sí, aprobamos». Es distinta de las firmas de T108 y de la revisión adversarial. La casilla sigue sin marcar hasta el merge de este PR.
 
 ---
 
