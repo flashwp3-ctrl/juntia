@@ -44,6 +44,19 @@ const open = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe("Mover a Pareja con plan (06·9d; Q23)", { timeout: 15000 }, () => {
+  it.each([
+    ["antes había un plan personal", plan({})],
+    ["antes no había plan", null],
+  ])("F130-14: con outing_dropped, el aviso final es genérico y cierto, sin nombrar un plan · %s", async (_name, before) => {
+    const { user, shared } = setup(before);
+    vi.mocked(shared.reclassify!).mockResolvedValue({ status: "ok", value: { voidedPrivateId: tx.id, shared: moved, outing: null, outingDropped: true } });
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole("button", { name: copy.move.review }));
+    await user.click(await within(dialog).findByRole("button", { name: copy.move.confirm }));
+    const notice = await screen.findByText(new RegExp(copy.outings.move.droppedDone.replace(".", "\.")));
+    expect(notice.textContent).not.toContain("Ir al pueblo");
+  });
+
   it("F130-10: una confirmación abandonada (el diálogo se desmonta durante la relectura) no envía nada al terminar", async () => {
     const { user, shared, expensePlan, unmount } = setup(null);
     const dialog = await open(user);

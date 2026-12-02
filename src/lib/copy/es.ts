@@ -208,6 +208,8 @@ export const copy = {
     blockedTitle:"Mover a Pareja",understood:"Entendido",reopen:(plan:string)=>`Reabrir ${plan}`,
     dropped:(plan:string)=>`${plan} es personal; el gasto compartido no lleva plan.`,
     carried:(plan:string)=>`El gasto compartido sigue en ${plan}.`,
+    // F130-14: el aviso final con outing_dropped no nombra un plan que el servidor no devolvió.
+    droppedDone:"El gasto compartido quedó sin plan.",
     loading:"Comprobando el plan del gasto…",readFailed:"No pudimos comprobar el plan del gasto. Sin eso no se puede mover.",retry:"Reintentar",
     changed:"El plan del gasto cambió mientras tanto. Revisa lo que pasa ahora antes de mover.",
   },

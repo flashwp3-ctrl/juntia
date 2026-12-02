@@ -126,7 +126,9 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
   const check = useCallback((input: Parameters<SharedActions["check"]>[0]) => actions.check(input), [actions]);
   const finish = (result: MoveResult) => {
     const base = preview?.done ?? copy.move.donePrefix;
-    const note = result.outing ? copy.outings.move.carried(result.outing.name) : result.outingDropped && plan ? copy.outings.move.dropped(plan.name) : null;
+    // F130-14: el aviso depende solo de lo que devolvió el servidor: el plan que conservó (con su nombre) o que quedó sin plan
+    // (sin nombre: outing_dropped no lo trae, y el de la lectura anterior puede ser otro dentro de la ventana de F130-11).
+    const note = result.outing ? copy.outings.move.carried(result.outing.name) : result.outingDropped ? copy.outings.move.droppedDone : null;
     onDone(result, note ? `${base}. ${note}` : base);
   };
   const write = useWrite<ReclassifyPayload, MoveResult>({ action: "reclassify_to_shared", run, check, onOk: finish, onRejected: () => setRejectedShown(true) });
