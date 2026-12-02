@@ -563,7 +563,18 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 - [ ] T068 [US1] (PR B · agente; si el comp T067 no está aprobado por los fundadores antes del gate de B, en un PR propio después) Primero, la prueba de componentes en rojo en `src/features/home/outing-card.test.tsx` (sin plan elegible, no hay tarjeta; en Yo, solo el total compartido). Después, la tarjeta en `src/features/home/`, con `pickSuggestedOuting(…, todayInBogota())` (research R19; F127-25). Depende de: la aprobación del comp por los fundadores (FR-072), T033. Cumple: FR-040a; D1(b); 27.5; F127-12.
   - **Comp aprobado** el 2 dic 2026 (12; `design-comps.md`). Solo se adopta la tarjeta.
   - `pickSuggestedOuting` recibe la elegibilidad por contexto (en Inicio · Yo, también los planes de la pareja, D3) sin una segunda lógica de fechas, y Anotar sigue igual.
-  - La variante de pantallas bajas (menos de 740 px de alto útil) se prueba con un viewport de 390×667, además de 390×844 y 1440, en claro y en oscuro. Las demás `[V]` del comp siguen pendientes.
+  - La variante de pantallas bajas (menos de 740 px de alto útil) se prueba con un viewport de 390×667, además de 390×844 y 1440, en claro y en oscuro. Las demás `[V]` del comp siguen pendientes, con la clasificación de `design-comps.md` («Comp 12»).
+  - **Pruebas que acreditan D3** (dataset D-10b en [contracts/dataset.md](contracts/dataset.md)):
+    - en Inicio · Yo, un plan personal propio y uno de la pareja elegibles compiten, y gana el del desempate común (el de `starts_on` más reciente);
+    - nunca sale un plan personal ajeno, ni en Yo ni en Nosotros;
+    - Inicio · Nosotros, solo los de la pareja;
+    - regresión: Anotar · Yo, solo los personales (con los mismos planes, Anotar sugiere el personal).
+  - **Criterio de privacidad** (Q6, Q9 y 27.5): con los $150.000 privados de Sara asociados al plan de la pareja, quedan fuera de la tarjeta en Yo y en Nosotros, del consumo del presupuesto, del porcentaje y de lo que queda del plan («Quedan»). Las dos tarjetas muestran el mismo total compartido.
+  - **Gate propio antes del merge** (T073 cubría la tarjeta solo si entraba en el PR B, cuyo gate ya pasó):
+    1. evidencia visual de las pantallas implementadas, a 390×844, 390×667 y 1440, en claro y en oscuro, comparada con el comp 12;
+    2. revisión adversarial de GPT con GO sobre el HEAD final;
+    3. **aprobación de los fundadores de las pantallas implementadas antes del merge**, no después (lección de T074);
+    4. CI en verde sobre ese HEAD final.
 
 ---
 
@@ -578,7 +589,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   Cumple: FR-071; SC-007.
 - [ ] T071 [P] (PR B · agente) Arnés de CLS: `actividad-planes` y `actividad-planes-detalle` en `CLS_ROUTES` de `scripts/release-leg.mjs` y en sus rutas de prueba, sin lanzar el job. Cumple: SC-007.
 - [ ] T072 (PR B · agente) **Precondición del gate de B:** auditar las tareas de test de B contra la matriz de capas (ADR-012 §4) y dejar constancia en la descripción del PR B. Cumple: ADR-012 §4; F127-8.
-- [ ] T073 (PR B · agente) Validación del quickstart, §2, contra `juntia-dev` (`npm run verify` y `npm run e2e:dev` completo una vez antes del push final), con capturas PNG a 390 y 1440 px, en claro y en oscuro, de 06·1–06·6, 06·8 y 06·9, siempre con el fallback. **Si T068 entra en el PR B**, la tarjeta de Inicio también se valida y se captura, comparada con su comp aprobado (F127-27). Solo informa (regla 2). Depende de: T048–T066, T069–T072 y, si entra, T068 (**solo tareas del PR B**). Cumple: [quickstart.md](quickstart.md) §2; FR-071; F127-5.
+- [ ] T073 (PR B · agente) Validación del quickstart, §2, contra `juntia-dev` (`npm run verify` y `npm run e2e:dev` completo una vez antes del push final), con capturas PNG a 390 y 1440 px, en claro y en oscuro, de 06·1–06·6, 06·8 y 06·9, siempre con el fallback. **Si T068 entra en el PR B**, la tarjeta de Inicio también se valida y se captura, comparada con su comp aprobado (F127-27). *No entró:* el comp se aprobó después del gate de B, y T068 lleva su propio gate (arriba). Solo informa (regla 2). Depende de: T048–T066, T069–T072 y, si entra, T068 (**solo tareas del PR B**). Cumple: [quickstart.md](quickstart.md) §2; FR-071; F127-5.
 - [x] T074 (fundadores) Aprobar, viendo las pantallas del PR B, las propuestas §15.9 de la tabla de `plan.md`: la navegación en Actividad, el selector, el tipo visual y sus íconos, la etiqueta en Actividad y la fila mínima del selector. Depende de: T073. Cumple: FR-072; maestro §15.9.
   - **Estado: aprobado posteriormente, con desviación del orden obligatorio (2 dic 2026).** La aprobación se hizo **después del merge del PR B** (`20c0511`), no antes, por un descuido del proceso. Es un **incumplimiento histórico** del orden que exige T075, no un cumplimiento. A la pregunta «006-T074 se nos pasó antes del merge del #130: ustedes debían aprobar, viendo las pantallas de Planes, cinco propuestas [P]: la navegación a Planes dentro de Actividad, el selector de plan en Anotar, el tipo visual con sus íconos, la etiqueta del plan en Actividad y la fila mínima del selector. Ya están en producción (Actividad → Planes). ¿Las aprueban?», los fundadores respondieron, literal: «Sí, aprobadas».
   - **Para los PR siguientes, la aprobación previa al merge sigue siendo requisito.**

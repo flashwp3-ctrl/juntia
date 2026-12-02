@@ -362,11 +362,20 @@ aparte. Se conservan debajo el contexto y las opciones como historia.
 
 ### D1 · La tarjeta del plan activo en Inicio · **decidida: (b)**
 
+> **Precisada por D3 (2 de diciembre de 2026; maestro, 27.17).** D1 queda como
+> antecedente: ya no es cierto que Inicio muestre siempre el plan que sugeriría Anotar.
+> Cambia solo la **elegibilidad por contexto**: en Inicio · Yo son elegibles los planes
+> personales propios **y** los de la pareja; en Inicio · Nosotros, solo los de la pareja;
+> en Anotar · Yo, solo los personales, sin cambios. Nunca un plan personal ajeno. Las
+> fechas y el desempate de abajo siguen siendo **reglas comunes**, en la misma función
+> (`pickSuggestedOuting`), que recibe la elegibilidad como parámetro. El comp 12 está
+> aprobado ([design-comps.md](design-comps.md), «Comp 12»).
+
 **Cómo la aplica el plan:**
 
-- **Criterio:** el mismo de la sugerencia de Anotar ([contracts/ui.md](contracts/ui.md)).
-  Es un plan activo, compatible con el contexto de Inicio (Yo o Nosotros) y cuyas
-  fechas incluyen hoy: si solo tiene inicio, hoy ≥ inicio; si solo tiene fin, hoy
+- **Criterio:** activo y con fechas que incluyen hoy, como la sugerencia de Anotar
+  ([contracts/ui.md](contracts/ui.md)); la elegibilidad por contexto es la de D3 (arriba).
+  Fechas: si solo tiene inicio, hoy ≥ inicio; si solo tiene fin, hoy
   ≤ fin; sin fechas, no es elegible. Sin ninguno, no hay tarjeta.
 - **Desempate determinista:** el de `starts_on` más reciente; a igualdad, el de
   `created_at` más reciente; a igualdad, el de mayor `id`. Un plan elegible sin
@@ -380,7 +389,9 @@ aparte. Se conservan debajo el contexto y las opciones como historia.
 - **Gate de diseño:** la tarjeta **no se implementa** hasta que exista un comp
   aprobado por los fundadores (Inicio a 390 y 1440, claro y oscuro). El PR B
   construye las demás pantallas sin esperar. Si el comp llega antes de su gate, la
-  tarjeta entra en el PR B; si no, en un PR propio después.
+  tarjeta entra en el PR B; si no, en un PR propio después. *Resultado:* el comp 12
+  se aprobó el 2 de diciembre de 2026, después del gate del PR B, así que la tarjeta
+  va en un PR propio (T068), con su propio gate antes del merge ([tasks.md](tasks.md), T068).
 
 **Historia de la pregunta:**
 

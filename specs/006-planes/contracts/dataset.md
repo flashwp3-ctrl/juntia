@@ -189,13 +189,40 @@ Esperado: entre E1, E2 y E3 gana el de `starts_on` más reciente. E1 y E2 empata
 (5 dic) y E3 no tiene inicio, así que queda detrás. Desempata `created_at`: gana
 **E2**. Con E1 y E2 iguales también en `created_at`, gana el de mayor `id`. Los
 planes sin inicio quedan detrás de cualquiera con inicio (decisión del plan para
-completar el orden). En Yo, la misma regla sobre los planes compatibles con Yo.
+completar el orden). En Yo, la misma regla sobre los planes elegibles en ese contexto
+y superficie (D-10b).
 
 **Cerca de medianoche (F125-15).** Con un plan E7 que termina el 6 dic y sin otro
 elegible: a las 23:59 del 6 dic en Bogotá (04:59 UTC del 7 dic) E7 todavía se
 sugiere; a las 00:00 y a las 00:01 del 7 dic en Bogotá (05:00 y 05:01 UTC) ya no.
 Un plan que empieza el 7 dic empieza a sugerirse a las 00:00 de Bogotá, no a las
 00:00 UTC.
+
+## D-10b · Elegibilidad por contexto: Inicio y Anotar (D3, 2 dic 2026; maestro, 27.17)
+
+Hoy = 6 dic 2026 en Bogotá. Mira **Sara**. Planes activos:
+
+| Plan | De quién | `starts_on` | `ends_on` | `created_at` |
+| --- | --- | --- | --- | --- |
+| F1 | personal de Sara | 4 dic | 8 dic | 1 nov |
+| F2 | de la pareja | 5 dic | 9 dic | 2 nov |
+| F3 | personal de **Tomás** | 6 dic | 7 dic | 3 nov |
+
+En F2 hay $2.400.000 de gastos compartidos y un gasto **privado** de Sara de $150.000 (Q6).
+Presupuesto de F2: $3.000.000.
+
+| Superficie y contexto (Sara) | Elegibles | Esperado |
+| --- | --- | --- |
+| Inicio · Yo | F1 y F2 | **F2** (inicio más reciente: 5 dic > 4 dic), con «Gastaron $2.400.000» y «Quedan $600.000» |
+| Inicio · Nosotros | F2 | **F2**, con las mismas cifras |
+| Anotar · Yo (regresión) | F1 | **F1** |
+| Anotar · Nosotros | F2 | **F2** |
+
+- **F3 nunca sale** para Sara, aunque su inicio sea el más reciente: un plan personal ajeno no llega a su lectura
+  (`outings_list` con la RLS de quien lee) y, aunque llegara, no es elegible.
+- **Privacidad (Q6, Q9 y 27.5):** los $150.000 privados de Sara no entran en el total de F2 en ninguna tarjeta, ni en el
+  consumo del presupuesto, ni en el porcentaje, ni en «Quedan». Su total sigue siendo $2.400.000.
+- Las fechas y el desempate son los de D-10.
 
 ## D-8 · Volumen
 

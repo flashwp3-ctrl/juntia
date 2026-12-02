@@ -126,6 +126,10 @@ oscuro. Sale del prompt de T067; manda la spec (FR-040a, D1(b), D3).
   No crea columnas; sin plan, el carril queda vacío, como hoy.
 - **Orden de tabulación.**
   - 390: selector Yo/Nosotros → (Ver balance) → tarjeta → «Anotar gasto» → resto.
+  - 390 con menos de 740 px de alto: selector Yo/Nosotros → (Ver balance) → «Anotar
+    gasto» → tarjeta → resto.
+  - El orden de foco sigue siempre al orden visual: en las dos variantes de 390, lo
+    que se ve antes se enfoca antes. No cambia el diseño.
   - 1440: barra lateral (con «Anotar gasto») → tarjeta → Metas y Balance
     (Nosotros) o En qué se fue y Recientes (Yo).
   - La tarjeta es un solo enlace.
@@ -160,25 +164,23 @@ oscuro. Sale del prompt de T067; manda la spec (FR-040a, D1(b), D3).
 ### Verificaciones `[V]` abiertas para la implementación (T068)
 
 Son verificaciones pendientes, no decisiones (CLAUDE.md §8). La aprobación del comp
-no las cierra:
+no las cierra. Cada una lleva su clase:
 
-- **Pantallas bajas.** En un iPhone SE (667 px), con la tarjeta antes, «Anotar
-  gasto» no cabe; con la variante de menos de 740 px va después.
-  - Se prueba en T068 con un viewport de 390×667.
-  - También en un SE real y con Dynamic Type.
-- **Una sola función.** Inicio usa `pickSuggestedOuting` con la elegibilidad por
-  contexto (Yo: personales y de la pareja; Anotar · Yo: solo personales): una
-  variante o un parámetro, nunca dos lógicas de fecha.
-- **Datos reales.** Sara, con $150.000 privados en Cartagena, ve en Yo «Gastaron
-  $2.400.000», igual que Tomás: el total sale del mismo cálculo compartido, no de
-  una suma en el cliente.
-- **Cambio de día.** A medianoche en Bogotá, con la app abierta, la tarjeta aparece
-  o se va al volver a Inicio, no en vivo.
-- **Lectores de pantalla.** Lectura completa con VoiceOver y TalkBack: el ícono de
-  contexto se lee una vez y la barra no se lee dos veces.
-- **Contraste no textual.** El ícono sobre el tinte, 3:1 como mínimo, en los cuatro
-  tipos y los dos temas (en especial Piedra en oscuro).
-- **Continuidad `plan-photo-{id}`.** De la franja de 72 × 146 al héroe de 390 ×
-  360, sin salto en el recorte de la inicial.
-- **Dos planes en curso.** Si las parejas esperan ver los dos. Hoy solo hay una
-  tarjeta, y el otro plan vive en Actividad › Planes.
+- **(I) Implementación:** se cierra con evidencia de T068 (pruebas o capturas sobre
+  `juntia-dev`, con datos de prueba).
+- **(D) Dispositivo físico:** necesita un teléfono real; va con las excepciones
+  vigentes del maestro (§15.1): las de iPhone, al nivel B, con V3 y V6; VoiceOver,
+  con V5, y Android real, al nivel C.
+- **(U) Observación de uso:** se anota durante el uso real del nivel B; no obliga a
+  cambiar el diseño.
+
+| `[V]` | Qué se verifica | Clase y cómo se cierra |
+| --- | --- | --- |
+| Pantallas bajas | En un iPhone SE (667 px), con la tarjeta antes, «Anotar gasto» no cabe; con la variante de menos de 740 px va después | **(I)** con un viewport de 390×667 (prueba de axe y capturas de T068), y **(D)** en un SE real con Dynamic Type, en el nivel B |
+| Una sola función | Inicio usa `pickSuggestedOuting` con la elegibilidad por contexto (Yo: personales y de la pareja; Anotar · Yo: solo personales): un parámetro, nunca dos lógicas de fecha | **(I)** con las pruebas de unidad de D-10 y D-10b ([contracts/dataset.md](contracts/dataset.md)) |
+| Total compartido, con datos de prueba | Sara, con $150.000 privados en Cartagena, ve en Yo «Gastaron $2.400.000», igual que Tomás: el total sale del mismo cálculo compartido, no de una suma en el cliente | **(I)** con datos de prueba en `juntia-dev` (D-10b), **nunca con datos reales en producción** antes de la condición de la decisión 32 |
+| Cambio de día | A medianoche en Bogotá, con la app abierta, la tarjeta aparece o se va al volver a Inicio, no en vivo | **(I)** con las pruebas de medianoche de D-10; la tarjeta se calcula en el servidor en cada visita a Inicio |
+| Lectores de pantalla | Lectura completa: el ícono de contexto se lee una vez y la barra no se lee dos veces | **(I)** el nombre accesible del enlace, en pruebas de componentes y de axe; **(D)** VoiceOver real con V5 y TalkBack con Android real, en el nivel C |
+| Contraste no textual | El ícono sobre el tinte, 3:1 como mínimo, en los cuatro tipos y los dos temas (en especial Piedra en oscuro) | **(I)** midiendo los colores de los tokens en T068 |
+| Continuidad `plan-photo-{id}` | De la franja de 72 × 146 al héroe de 390 × 360, sin salto en el recorte de la inicial | **(I)** cuando se implemente la continuidad, con una captura o prueba de la transición |
+| Dos planes en curso | Si las parejas esperan ver los dos. Hoy solo hay una tarjeta, y el otro plan vive en Actividad › Planes | **(U)** en el nivel B. **No obliga a una segunda tarjeta** |
