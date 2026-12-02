@@ -1,7 +1,8 @@
 // 006 PR B · T064 — capa: componentes (Vitest + RTL). Mover a Pareja con plan (Q23; D2; 06·9d): un plan personal cerrado
 // bloquea antes de empezar, con «Entendido» y «Reabrir {plan}»; uno personal activo se pierde y se dice; uno de la pareja
 // pasa al compartido. El Deshacer dice dónde quedó el gasto (contracts/ui.md, F125-18).
-import { configure, render, screen, within } from "@testing-library/react";
+import { act, configure, fireEvent, render, screen, within } from "@testing-library/react";
+import { WRITE_TIMEOUT_MS } from "@/features/shared/use-write";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { copy } from "@/lib/copy/es";
@@ -44,6 +45,24 @@ const open = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe("Mover a Pareja con plan (06·9d; Q23)", { timeout: 15000 }, () => {
+  it("F130-16: si la relectura al confirmar se cuelga, a los 15 s pasa al error recuperable y no envía nada", async () => {
+    const { user, shared, expensePlan } = setup(null);
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole("button", { name: copy.move.review }));
+    const confirm = await within(dialog).findByRole("button", { name: copy.move.confirm });
+    vi.mocked(expensePlan.load).mockImplementation(() => new Promise(() => {}));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.click(confirm);
+      await act(async () => { await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS + 100); });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await within(dialog).findByText(copy.outings.move.readFailed)).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: copy.outings.move.retry })).toBeTruthy();
+    expect(shared.reclassify).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["antes había un plan personal", plan({})],
     ["antes no había plan", null],

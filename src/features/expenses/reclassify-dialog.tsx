@@ -17,7 +17,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { computeBalance } from "@/domain/balances";
 import type { Allocation } from "@/domain/allocations";
 import { formatMoney, parseAmountMinor, type Money } from "@/domain/money";
-import { useWrite } from "@/features/shared/use-write";
+import { useWrite , TIMED_OUT, withTimeout } from "@/features/shared/use-write";
 import { WriteUnknown } from "@/features/shared/write-unknown";
 import { copy } from "@/lib/copy/es";
 import { monthName } from "@/lib/format";
@@ -93,8 +93,10 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
   const [planChanged, setPlanChanged] = useState(false);
   const readPlan = useCallback(async (): Promise<PlanRead> => {
     if (!planOf) return { state: "ready", plan: null };
-    const result = await planOf({ transactionId: transaction.id, purpose: "move" }).catch(() => ({ ok: false as const }));
-    return result.ok ? { state: "ready", plan: result.current } : { state: "error" };
+    // F130-16: con el mismo límite que las escrituras (WRITE_TIMEOUT_MS). Una lectura colgada termina en el estado de error
+    // recuperable (Reintentar) y su respuesta tardía ya no cuenta: la carrera la ganó el límite, y no se envía nada.
+    const result = await withTimeout(planOf({ transactionId: transaction.id, purpose: "move" }).catch(() => ({ ok: false as const })));
+    return result !== TIMED_OUT && result.ok ? { state: "ready", plan: result.current } : { state: "error" };
   }, [planOf, transaction.id]);
   const loadPlan = useCallback(async () => { setPlanRead({ state: "loading" }); setPlanRead(await readPlan()); }, [readPlan]);
   useEffect(() => {
