@@ -111,8 +111,9 @@ cierre».
 
 - **Vuelta atrás ensayada (V12, T091): «TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026), sin casilla aquí. Salida efectiva: [evidence.md](evidence.md), «Antes del uso con datos reales», entre dos despliegues compatibles con el mismo esquema y nunca de vuelta a `2a99a3e` (F132-3, F132-4). *Constancia:*
   > Instant Rollback al despliegue anterior y vuelta al candidato, sin tocar la base de datos. Identificadores: `____` → `____` → `____` (FR-064)
-- [ ] **Regla escrita:** la vuelta atrás sin tocar la base solo vale entre despliegues sin
-      migraciones intermedias; si hubo una, se decide antes (FR-064)
+- [x] **Regla escrita:** la vuelta atrás sin tocar la base solo vale entre despliegues sin
+      migraciones intermedias; si hubo una, se decide antes (FR-064). Escrita aquí y en V12, con dos despliegues compatibles
+      con el mismo esquema y nunca de vuelta a `2a99a3e` (F132-4)
 
 ## 5. Copias, restauración y migraciones (paso 6 y antes de declarar; decisión 30; la restauración real, antes del uso con datos reales desde el 1 dic 2026)
 
@@ -127,16 +128,16 @@ cierre».
 - **Restauración real (FR-061): trasladada, sin casilla aquí** (decisión 31, precisión del 1 dic 2026). Pasa a la
       condición previa al uso con datos reales: ver «Trasladadas». *Constancia:* la casilla
       pedía una restauración real tras el paso 6 y antes de declarar (decisión 30.5)
-- [ ] **Antes de cada migración de producción:** una copia y el «sí» de un fundador antes
-      de cada paso de escritura (regla vigente, FR-065)
+- [x] **Antes de cada migración de producción:** una copia y el «sí» de un fundador antes
+      de cada paso de escritura (regla vigente, FR-065). Ratificada el 1 dic 2026, también para las migraciones de Planes
 
 ## 6. Plan Free de Supabase (FR-066)
 
-- [ ] **Cómo se detecta una pausa:** el panel de Supabase marca el proyecto como pausado
-      y la app no puede leer; la dueña recibe el aviso por correo
-- [ ] **Cómo se reactiva:** la dueña, desde el panel («Restore project»); se comprueba la
-      app al terminar
-- [ ] **No se usa un «ping»** como garantía de que no se pause
+- [x] **Cómo se detecta una pausa:** el panel de Supabase marca el proyecto como pausado
+      y la app no puede leer; la dueña recibe el aviso por correo. Confirmado por los fundadores el 2 dic 2026 («Sí, confirmado»): la dueña conoce el procedimiento escrito (FR-066)
+- [x] **Cómo se reactiva:** la dueña, desde el panel («Restore project»); se comprueba la
+      app al terminar. Confirmado por los fundadores el 2 dic 2026 («Sí, confirmado»): la dueña conoce el procedimiento escrito (FR-066)
+- [x] **No se usa un «ping»** como garantía de que no se pause. Confirmado por los fundadores el 2 dic 2026 («Sí, confirmado»): la dueña conoce el procedimiento escrito (FR-066)
 
 ## 7. Eliminación de cuenta y pendientes de lanzamiento (FR-067, Q8)
 
@@ -146,11 +147,12 @@ cierre».
       exportaciones y hasta el estado `verified` (sin datos ni cuentas de Auth)
 - **Mi cuenta → Privacidad en producción: «TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026), con V3, sin casilla aquí. *Constancia:* Mi cuenta → Privacidad dice en producción que la eliminación no está disponible y
       cómo pedirla
-- [ ] **Trasladados al gate de apertura al público (nivel C; decisión 31.4), no a MVP-1:**
+- [x] **Trasladados al gate de apertura al público (nivel C; decisión 31.4), no a MVP-1:**
       eliminación en la interfaz, términos legales definitivos, correo propio, apertura del
       registro y cierre de la enumeración por la API de Auth. **Revisión legal antes de
       abrir la app a terceros.** Esta casilla acredita que el **traslado** está registrado
-      con su condición y su responsable, no que se hayan hecho (F123-6)
+      con su condición y su responsable, no que se hayan hecho (F123-6). Registrado en el maestro, 31.4: «Se suman a los
+      requisitos públicos que ya existían», con su condición (si los fundadores deciden abrir Juntia) y sus responsables
 - **Sin objeto, sin casilla (decisión 31, segunda precisión del 1 dic 2026):** ya no hay cuentas de prueba en producción.
       *Constancia:* **Cuentas de prueba de la sesión concentrada de FR-013 eliminadas** con el
       procedimiento completo de [contracts/account-deletion.md](contracts/account-deletion.md),
@@ -230,7 +232,8 @@ destino, su condición y su responsable (maestro, decisión 31.5).
 
 ## Firmas
 
-Las firmas se quedan con los fundadores (F85-6). Aquí solo consta que existen:
+Las firmas se quedan con los fundadores (F85-6). Aquí solo consta que existen. Las filas se rellenan en T108, con el rol y
+la fecha; no se escribe ninguna firma antes:
 
 | Rol | Firmada (sí/no) | Fecha |
 | --- | --- | --- |

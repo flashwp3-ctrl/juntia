@@ -135,39 +135,39 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 
 | Fila | Estado | Dueño y paso (de 005 tasks.md) | Salida o motivo |
 | --- | --- | --- | --- |
-| 002-T086 · teclado nativo, iPhone | necesita ejecución | Cada fundador · T007 (paso 0b), T083 (paso 6) | Aplazada (19.1): `specs/002-cuentas-y-gastos-privados/evidence.md` §T086 |
+| 002-T086 · teclado nativo, iPhone | **TRASLADADA (decisión 31) a B** (periodo de la 30.6; V4, T083); antes, «necesita ejecución» | Cada fundador · T083 (nivel B); la comprobación breve va en V3, antes del uso real | Aplazada (19.1): `specs/002-cuentas-y-gastos-privados/evidence.md` §T086 |
 | 002-T086 · teclado nativo, Android con teclado de terceros | EXCEPCIÓN APROBADA | Los dos · T102 (paso 7, registra la prórroga más allá de MVP-1; de la aceptación técnica según la decisión 30) | `specs/002-cuentas-y-gastos-privados/evidence.md` §T086 y §T096; `docs/JUNTIA_MASTER.md:1061` (19.2); Q6 (c) |
-| 002-T087 · US-12 < 10 s en teléfono | necesita ejecución | Cada fundador · T093 (paso 6, puede ir en el 7) | Aplazada (19.1): 002 evidence §T087 |
-| 002-T089 (001-T073) · contraste en iPhone | necesita ejecución | Fundadores · T008 (paso 0b), T084 (paso 6) | Aplazada (19.1): 002 evidence §T089 |
+| 002-T087 · US-12 < 10 s en teléfono | **TRASLADADA (decisión 31) a B** (periodo de la 30.6; V7, T093); antes, «necesita ejecución» | Cada fundador · T093 (nivel B) | Aplazada (19.1): 002 evidence §T087 |
+| 002-T089 (001-T073) · contraste en iPhone | **TRASLADADA (decisión 31) a C** (si los fundadores deciden abrir Juntia; V5, T084); antes, «necesita ejecución» | Fundadores · T084 (nivel C) | Aplazada (19.1): 002 evidence §T089 |
 | 002-T090 (001-T074) · sombras en Android | EXCEPCIÓN APROBADA | Los dos · T102 (paso 7) | 002 evidence §T090 (cinco datos, 6 nov 2026); maestro 19.2 |
-| 002-T091 (001-T075) · VoiceOver | necesita ejecución | Un fundador · T008 (paso 0b), T084 (paso 6) | Aplazada (19.1): 002 evidence §T091 |
+| 002-T091 (001-T075) · VoiceOver | **TRASLADADA (decisión 31) a C** (si los fundadores deciden abrir Juntia; V5, T084); antes, «necesita ejecución» | Un fundador · T084 (nivel C) | Aplazada (19.1): 002 evidence §T091 |
 | 002-T092 (001-T075) · TalkBack | EXCEPCIÓN APROBADA | Los dos · T102 (paso 7) | 002 evidence §T092; maestro 19.2 |
-| 002-T093 · CLS = 0 en Firefox y WebKit | necesita ejecución | Gestor (agente escribe los arneses) · T029–T034 (paso 1), T045 y T049 (punto de control), T073 (paso 4) | Aplazada (19.4): 002 evidence §T093; método de Q7 (a) |
-| 002-T094 · CLS en iPhone con el inspector de Safari | necesita ejecución | Fundador con el Mac y gestor · T075 (paso 4, pedir el Mac), T087 y T088 (paso 6) | Excepción 19.2 vigente (002 evidence §T094), pero Q6 (a) la devuelve a antes de MVP-1; no sirve como cierre |
+| 002-T093 · CLS = 0 en Firefox y WebKit | salida real, con una excepción aprobada (26.1); antes, «necesita ejecución» | Nadie: hecha (T073) | Run 46201658127 (paso 4c sobre `d99a71e`, reutilizado para `2a99a3e`): los `webkit-cls-*` en verde; los `firefox-cls-*` en verde salvo `firefox-cls-2a` (A2 a 390, 8/15), «rojo por excepción aprobada» (26.1) |
+| 002-T094 · CLS en iPhone con el inspector de Safari | **TRASLADADA (decisión 31) a C** (si los fundadores deciden abrir Juntia; V9, T087 y T088); antes, «necesita ejecución» | Fundador con el Mac y gestor · T087 y T088 (nivel C) | Excepción 19.2 vigente (002 evidence §T094); la medición pasa al nivel C (decisión 31.4) |
 | 002-T095 · respaldo de Onest en Android | EXCEPCIÓN APROBADA | Los dos · T102 (paso 7) | 002 evidence §T095; maestro 19.2 |
 | 002-T097 · primera copia real y restauración | **TRASLADADA (decisión 31) — antes del uso real** (F131-6); antes, «necesita ejecución». La parte aplicable de FR-004 (T009) sigue en A | Gestor (solo lectura) y fundador con gpg · T009 (paso 0b), T079 (paso 5), T097 (paso 7) | 002 evidence §T097: «Pendiente · Humana» (19.3). Ninguna salida de copia en el repositorio |
-| 002-T036 · correo de verificación de la segunda fundadora | necesita ejecución | Segunda fundadora, con el gestor · **sin tarea en 005** (T090 solo cubre recuperación) → T011 | 002 evidence §T036: parcial; la cuenta del primer fundador hecha en dev y prod; falta la segunda fundadora en `juntia-dev` y en `juntia-prod` |
+| 002-T036 · correo de verificación de la segunda fundadora | salida real: «Ya se hizo» (los fundadores, 2 dic 2026, vía el gestor); antes, «necesita ejecución» | Nadie: hecha | La evidencia es la palabra de los fundadores: no hay captura ni registro técnico. *Antes:* parcial (002 evidence §T036) |
 | 002-T101 · descripción y revisión del PR D | **TRASLADADA (decisión 31) a C** (con V2, T082; decisión 31, precisión del 2 dic 2026); antes, «necesita ejecución» | Los dos · T082 (paso 6, S2 Anotar) | La revisión de código existe (PR #45 fusionado; 002 evidence «Revisión del PR #45»), pero falta la aprobación de las pantallas del PR D (002 evidence §T102, fila SC-001) |
 | 002-T103 · SC-012, salida interna de P0-1 | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución». Exige movimientos reales; la parte técnica está cubierta en A (ver la nota de F131-22) | Los dos · **sin tarea en 005** (T095 la roza: no pide editar ni eliminar) → T011 | 002 evidence §T103: «Pendiente · Humana» |
 | 002-T105 · cierre de F0-b y aceptación de la 002 en el maestro | **cerrada documentalmente** (2 dic 2026; aplicación del precedente de 004-T085, F132-8): la aceptación humana queda en el nivel B y la línea de estado va en el PR de T109, sin darla por superada. *Histórico:* «necesita ejecución»; **su dependencia de 002-T103 queda TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22). Su registro dice que SC-012 sigue pendiente del nivel B | Gestor · **sin tarea en 005** → T011 | 002 evidence §T105: pendiente; maestro §15.1 sigue en «F0-b pendiente en implementación» (`docs/JUNTIA_MASTER.md:744`) |
-| 003-T054 · INP de Anotar en Nosotros; CLS de Inicio y Actividad | necesita ejecución | Gestor · T023 y T025 (paso 1), T045 y T049, T073 (paso 4) | `specs/003-pareja-y-balances/evidence.md` «Pendiente para cerrar el slice» (línea 1685); T023 y T025 la consolidan |
-| 003-T068 · CLS de Balance | necesita ejecución | Gestor · T023 (paso 1), T073 (paso 4) | Mismo apartado de la 003 evidence |
-| 003-T072 · tabla de cierre de `[V]` de la 003 | **tabla construida** (2 dic 2026; T103) en la evidencia de la 003, «Cierre de los `[V]` (003-T072)»: 16 con salida real, 1 trasladada a B y 1 pendiente del INP del candidato (SC-006); antes, «necesita ejecución» | Gestor · T103 (paso 8) | No existe la tabla. Salidas ya disponibles para llenarla: gates 42389653589 y 42403310781, barrido 42404714123 (003 evidence «Cierre del gestor de los PR C y D») |
+| 003-T054 · INP de Anotar en Nosotros; CLS de Inicio y Actividad | salida real; antes, «necesita ejecución» | Nadie: hecha (T073) | INP de Anotar compartido en el candidato: 128/56 ms a 390 y 144/64 ms a 1440 (abrir/guardar), < 200 ms (`inp-release.jsonl` del run 46201658127; «INP», candidato). CLS de Inicio y Actividad: sus tramos `cls-*` en verde en el mismo run |
+| 003-T068 · CLS de Balance | rojo por excepción aprobada (26.1); antes, «necesita ejecución» | Nadie (T073) | Run 46201658127, `cls-balance`: 4/50 cargas, después de la ventana del esqueleto («Paso 4c sobre `d99a71e`») |
+| 003-T072 · tabla de cierre de `[V]` de la 003 | **tabla construida** (2 dic 2026; T103) en la evidencia de la 003, «Cierre de los `[V]` (003-T072)»: 17 con salida real (una con excepción aprobada, 26.1) y 1 trasladada a B; cerrada con el INP del candidato (SC-006); antes, «necesita ejecución» | Gestor · T103 (paso 8) | No existe la tabla. Salidas ya disponibles para llenarla: gates 42389653589 y 42403310781, barrido 42404714123 (003 evidence «Cierre del gestor de los PR C y D») |
 | 003-T073 · salida interna de P0-2 | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución». Exige cuentas reales y movimientos en producción; la parte técnica está cubierta en A (ver la nota de F131-22) | Los dos · **sin tarea propia en 005** (T092 no tiene liquidaciones; T095 pide una) → T011 | 003 evidence línea 1687: pendiente |
 | 003-T074 · cierre de P0-2 | **cerrada documentalmente** (2 dic 2026; aplicación del precedente de 004-T085, F132-8): la aceptación humana queda en el nivel B y la línea de estado va en el PR de T109, sin darla por superada. *Histórico:* «necesita ejecución»; **su dependencia de 003-T073 queda TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22) | Gestor · **sin tarea en 005** → T011 | 003 evidence línea 1688: pendiente |
-| 004-T040 · CLS con esqueleto de Plan | necesita ejecución | Gestor · T023 (tramo de Plan, paso 1), T045, T073 (paso 4) | `specs/004-presupuestos-y-metas/evidence.md` §T083, fila «Umbrales de §15.7»: pendiente |
-| 004-T054 · GoalStack con 6 metas; CLS de Metas | necesita ejecución | Gestor · T026 y T023 (paso 1), T045, T073 (paso 4); si falla, T055 (paso 2) | 004 evidence §T083: «Pendiente del gestor»; la medición de iteración de la línea 751 no cuenta |
-| 004-T067 · INP de Anotar con meta | necesita ejecución | Gestor · T025 (paso 1), T073 (paso 4) | 004 evidence §T083: pendiente |
-| 004-T079 · CLS con esqueleto de Análisis | necesita ejecución | Gestor · T023 (paso 1), T073 (paso 4) | 004 evidence §T083: pendiente |
-| 004-T080 · gate del PR E | salida real (sin registrar) | Gestor · T103 (paso 8, registrarla) | Run 43045655895 sobre `383d23b` (head del PR #71): `app` y `e2e` en verde, `db` cancelado. Run 43061973171 completo sobre `main` `e771330`: los cuatro jobs en verde. El presupuesto de un solo job lo sustituye la partición del PR #83 (contradicción 11). El merge sin `db` no tiene registro en el repositorio (ver §3) |
-| 004-T082 · barrido de cierre de P0-3 y cinco specs | salida real (sin registrar) | Gestor · T103 (paso 8, registrarla); FR-040 lo repite en T072 (paso 4) | Barrido 43050756971 (`workflow_dispatch` sobre `main` `ac520b9`, success) y run completo 43061973171 (`e771330`, success) |
-| 004-T041, T056 · revisiones visuales | necesita ejecución (falta el registro) | Los dos · T006 (paso 0b) y T082 (paso 6, FR-033); registro en T103 | 004 evidence §T083: «Pendiente de los fundadores». Se cierran en la revisión de S1–S5 |
+| 004-T040 · CLS con esqueleto de Plan | rojo por excepción aprobada (26.1); antes, «necesita ejecución» | Nadie (T073) | Run 46201658127, `cls-plan`: 2/50, 0,025018, dentro del «≤ 0,025» confirmado por los fundadores (26.1) |
+| 004-T054 · GoalStack con 6 metas; CLS de Metas | **abierta: GoalStack**; CLS de Metas: rojo por excepción aprobada (26.1) | Gestor; decide el tratamiento con los fundadores | Run 46201658127: `cls-metas` 1/50 (excepción). GoalStack: 2 de 15 animaciones no cumplen D3. El primer deslizamiento a 390 lo cubre la EXCEPCIÓN APROBADA del 18 nov 2026; **el primer hover a 1440 no lo cubre ninguna** («GoalStack con 6 metas», candidato) |
+| 004-T067 · INP de Anotar con meta | salida real; antes, «necesita ejecución» | Nadie: hecha (T073) | Candidato: 128/56 ms a 390 y 184/72 ms a 1440 (abrir/guardar), < 200 ms (`inp-release.jsonl`, run 46201658127) |
+| 004-T079 · CLS con esqueleto de Análisis | salida real; antes, «necesita ejecución» | Nadie: hecha (T073) | Run 46201658127: los tramos `cls-*` de Análisis en verde |
+| 004-T080 · gate del PR E | salida real (registrada por T103) | Gestor · T103 (paso 8, registrarla) | Run 43045655895 sobre `383d23b` (head del PR #71): `app` y `e2e` en verde, `db` cancelado. Run 43061973171 completo sobre `main` `e771330`: los cuatro jobs en verde. El presupuesto de un solo job lo sustituye la partición del PR #83 (contradicción 11). El merge sin `db` no tiene registro en el repositorio (ver §3) |
+| 004-T082 · barrido de cierre de P0-3 y cinco specs | salida real (registrada por T103) | Gestor · T103 (paso 8, registrarla); FR-040 lo repite en T072 (paso 4) | Barrido 43050756971 (`workflow_dispatch` sobre `main` `ac520b9`, success) y run completo 43061973171 (`e771330`, success) |
+| 004-T041, T056 · revisiones visuales | **TRASLADADA (decisión 31) a C** (si los fundadores deciden abrir Juntia; V2, T082); antes, «necesita ejecución (falta el registro)» | Los dos · T082 (nivel C) | 004 evidence §T083, fila «Revisión visual» |
 | 004-T069, T081 · revisiones visuales | salida real: aprobación de los fundadores del 11 nov 2026 registrada por el gestor | Nadie: hecha; registrada en la evidencia de la 004 (§T083, fila «Revisión visual»; T103) | T069 aprobado con las dos desviaciones (la ficha «Cómo se pagó» y las metas logradas en B1); T081 aprobado (Análisis y PlanningNote) |
 | 004-T084 · salida interna de P0-3 | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31); antes, «necesita ejecución» | Los dos · T002 (paso 0) | 004 evidence §T083: pendiente. `docs/audits/2026-11-t084/` es la simulación y no cuenta (FR-001) |
 | 004-T085 · PR documental de cierre de P0-3 | **cerrada documentalmente** (2 dic 2026; F132-8) | Gestor · T003 (hecha) | PR #89 (merge `0ce6319`) y, en el #132, 004-T084 registrada como «TRASLADADA (decisión 31) — uso real (nivel B)». **No da por superada la aceptación humana de P0-3**, que sigue en el nivel B con 004-T084. La línea de estado de `AGENTS.md` y `CLAUDE.md` va en el PR de T109. *Histórico:* «necesita ejecución · Sin PR. Depende de T042 (N1). **Ya no depende de T002** (004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24): registra 004-T084 como trasladada al nivel B. *Histórico:* «Depende de T002 y de T042» |
-| Decisión 21.2 · barrido «antes de MVP-1» | necesita ejecución | Gestor · T051 (paso 2), T072 (paso 4) | FR-040 |
+| Decisión 21.2 · barrido «antes de MVP-1» | salida real; antes, «necesita ejecución» | Nadie: hecha (T072) | Barrido `@sweep` del run 46200960499, en verde, reutilizado para `2a99a3e` (excepción del #121) |
 | Decisión 16.16 · enumeración por la API de Auth | no aplica a MVP-1: pasa al lanzamiento público | Nadie en P0-4 (lo revisa el gestor al abrir el registro) | Q8 (a) en la spec 005; enmienda en la fila 16 de las contradicciones, que lleva T003 |
-| `specs/002` data-model · purga de la tabla de idempotencia | necesita ejecución (medir, sin purgar) | Gestor · T099 (paso 7); revisión en la lista de MVP-2, T101 | FR-068; Q12 (a) |
+| `specs/002` data-model · purga de la tabla de idempotencia | salida real (medida, sin purgar); antes, «necesita ejecución» | Nadie: hecha (T099); su revisión, en la lista de MVP-2 (T101, fila 1) | 15 filas y 32.768 bytes («Paso 5 y comprobaciones técnicas del nivel A») |
 
 ---
 
@@ -180,9 +180,9 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T024–T041 (18) | Primitivos, superficie interna, su comprobación HTTP y su paso de CI | salida real | Nadie: hecha | PR #17 (merge `cb14a9f`): commits `66e135d`, `03c7d63`, `d6692a7`, `b432829`, `c8c9854`, `e4be200`, `894b877`, `2e19e91`, `cd4236c`. Inventario de pruebas en 001 evidence §T069. El modal centrado de T035 lo sustituye el PR #81 (contradicción 4); eso no cambia que la tarea se hizo |
 | T042–T060 (19) | Selector, AppShell, rutas, estados, aviso de Anotar, 404 y axe | salida real | Nadie: hecha | PR #19 (merge `a3216c0`): commits `dbea173`, `1ed12f3`, `0daa555`, `324d4a9`, `abb0d2b`. El aviso de Anotar (T049, T056) lo retira después la 002 (002 evidence §T104) |
 | T072 | Superficie interna en Vercel: producción y preview | salida real | Nadie: hecha. La re-sonda de producción es T077 (paso 5) | 001 evidence §T072 (producción, 4 nov); 002 evidence §T056 (aislamiento en preview) y §T088 (funcionamiento en preview), los dos del 6 nov; `docs/JUNTIA_MASTER.md:1066` |
-| T073 | Contraste del shell en dispositivo, dos temas | necesita ejecución | Fundadores · T008 (paso 0b), T084 (paso 6) | Igual que 002-T089, aplazada (19.1) |
+| T073 | Contraste del shell en dispositivo, dos temas | **TRASLADADA (decisión 31) a C** (si los fundadores deciden abrir Juntia; V5, T084); antes, «necesita ejecución» | Fundadores · T084 (nivel C) | Igual que 002-T089 |
 | T074 | Sombras táctiles en Android de gama media | EXCEPCIÓN APROBADA | Los dos · T102 (paso 7) | 002 evidence §T090; maestro 19.2 |
-| T075 (VoiceOver) | Lector de pantalla iOS sobre el shell y Anotar | necesita ejecución | Un fundador · T008 (paso 0b), T084 (paso 6) | Igual que 002-T091, aplazada (19.1) |
+| T075 (VoiceOver) | Lector de pantalla iOS sobre el shell y Anotar | **TRASLADADA (decisión 31) a C** (si los fundadores deciden abrir Juntia; V5, T084); antes, «necesita ejecución» | Un fundador · T084 (nivel C) | Igual que 002-T091 |
 | T075 (TalkBack) | Lector de pantalla Android sobre el shell | EXCEPCIÓN APROBADA | Los dos · T102 (paso 7) | 002 evidence §T092; maestro 19.2 |
 
 #### 002 · `specs/002-cuentas-y-gastos-privados/tasks.md` (12 tareas; T086 en dos filas)
@@ -190,16 +190,16 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | Tarea | Qué era (≤ 12 palabras) | Estado | Dueño y paso | Salida o motivo |
 | --- | --- | --- | --- | --- |
 | T033 | Descripción del PR A y revisión humana del SQL | salida real | Nadie: hecha | PR #40 fusionado (`56d0dde`) después de la revisión F40-1 a F40-3 (002 evidence, «Revisión PR #40») |
-| T036 | Correo de verificación real de cada fundador | necesita ejecución | Segunda fundadora y gestor · sin tarea → T011 | 002 evidence §T036: falta la segunda fundadora en dev y prod |
-| T086 (iPhone) | Teclado nativo con la hoja de Anotar en iPhone | necesita ejecución | Cada fundador · T007 (paso 0b), T083 (paso 6) | Aplazada (19.1) |
+| T036 | Correo de verificación real de cada fundador | salida real: «Ya se hizo» (los fundadores, 2 dic 2026, vía el gestor); antes, «necesita ejecución» | Nadie: hecha | La palabra de los fundadores; sin captura ni registro técnico |
+| T086 (iPhone) | Teclado nativo con la hoja de Anotar en iPhone | **TRASLADADA (decisión 31) a B** (periodo de la 30.6; V4, T083); antes, «necesita ejecución» | Cada fundador · T083 (nivel B) | Aplazada (19.1) |
 | T086 (Android) | Teclado y máscara COP con teclado de terceros | EXCEPCIÓN APROBADA | Los dos · T102 (paso 7) | 002 evidence §T086 y §T096 |
-| T087 | Mediana de US-12 en teléfono real | necesita ejecución | Cada fundador · T093 (paso 6 o 7) | Aplazada (19.1) |
-| T089 | Contraste en iPhone (001-T073) | necesita ejecución | Fundadores · T008, T084 | Aplazada (19.1) |
-| T091 | VoiceOver con Anotar real (001-T075) | necesita ejecución | Un fundador · T008, T084 | Aplazada (19.1) |
-| T093 | CLS = 0 en Firefox y WebKit | necesita ejecución | Gestor · T029–T034 (paso 1), T045 y T049, T073 (paso 4) | Aplazada (19.4) |
+| T087 | Mediana de US-12 en teléfono real | **TRASLADADA (decisión 31) a B** (periodo de la 30.6; V7, T093); antes, «necesita ejecución» | Cada fundador · T093 (nivel B) | Aplazada (19.1) |
+| T089 | Contraste en iPhone (001-T073) | **TRASLADADA (decisión 31) a C** (si los fundadores deciden abrir Juntia; V5, T084); antes, «necesita ejecución» | Fundadores · T084 (nivel C) | Aplazada (19.1) |
+| T091 | VoiceOver con Anotar real (001-T075) | **TRASLADADA (decisión 31) a C** (si los fundadores deciden abrir Juntia; V5, T084); antes, «necesita ejecución» | Un fundador · T084 (nivel C) | Aplazada (19.1) |
+| T093 | CLS = 0 en Firefox y WebKit | salida real, con una excepción aprobada (26.1); antes, «necesita ejecución» | Nadie: hecha (T073) | Run 46201658127: `webkit-cls-*` en verde; `firefox-cls-2a` (A2), rojo por excepción aprobada |
 | T097 | Primera copia real y su restauración | **TRASLADADA (decisión 31) — antes del uso real** (F131-6); antes, «necesita ejecución». La parte aplicable de FR-004 (T009) sigue en A | Gestor y fundador con gpg · T009 (paso 0b), T079 (paso 5), T097 (paso 7) | 002 evidence §T097: pendiente |
 | T101 | Descripción y revisión humana del PR D | **TRASLADADA (decisión 31) a C** (con V2, T082); antes, «necesita ejecución» | Los dos · T082 (paso 6) | PR #45 fusionado con revisión F45-1/F45-2; falta la aprobación de las pantallas (SC-001) |
-| T102 | Tabla SC-001 a SC-011 de aceptación de la 002 | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (002 evidence §T102), pero SC-001, SC-003, SC-005, SC-010 y SC-012 siguen pendientes. Se cierran con T082, T093, T073 y T088, T097, y con 002-T103. **Precisión (decisión 31, precisiones y ratificación del 1 dic 2026; F131-17):** el criterio heredado **SC-010 de la 002** (la primera copia y su restauración, T097) queda «TRASLADADA (decisión 31) — antes del uso real». Los demás siguen con el nivel de la tarea que los cierra: en A, el que depende de 005-T073 (paso 4, ya en verde); en B, SC-012 de la 002, que depende de 002-T103 (F131-22), y los que dependen de 005-T093; en C, los que dependen de 005-T082 y T088 |
+| T102 | Tabla SC-001 a SC-011 de aceptación de la 002 | **cerrada documentalmente** (T103; F131-26), cada criterio con su estado; antes, «necesita ejecución» | Gestor · T103 | **Estados al cierre:** SC-001 (pantallas, T082), «TRASLADADA (decisión 31) a C»; SC-003 (US-12, T093), «… a B»; SC-005, laboratorio con salida real (T073, run 46201658127, con las excepciones 26.1) y el iPhone (T088), «… a C»; SC-010 (copia, T097), «… antes del uso real»; SC-012 (002-T103), «… uso real (nivel B)». La tabla existe (002 evidence §T102), pero SC-001, SC-003, SC-005, SC-010 y SC-012 siguen pendientes. Se cierran con T082, T093, T073 y T088, T097, y con 002-T103. **Precisión (decisión 31, precisiones y ratificación del 1 dic 2026; F131-17):** el criterio heredado **SC-010 de la 002** (la primera copia y su restauración, T097) queda «TRASLADADA (decisión 31) — antes del uso real». Los demás siguen con el nivel de la tarea que los cierra: en A, el que depende de 005-T073 (paso 4, ya en verde); en B, SC-012 de la 002, que depende de 002-T103 (F131-22), y los que dependen de 005-T093; en C, los que dependen de 005-T082 y T088 |
 | T103 | SC-012: salida interna de P0-1 con movimientos reales | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución» | Los dos · sin tarea → T011 | 002 evidence §T103: pendiente |
 | T105 | Cierre de F0-b y aceptación de la 002 en el maestro | **cerrada documentalmente** (2 dic 2026; aplicación del precedente de 004-T085, F132-8): la aceptación humana queda en el nivel B y la línea de estado va en el PR de T109, sin darla por superada. *Histórico:* «necesita ejecución»; su dependencia de T103 queda TRASLADADA (decisión 31) — uso real (nivel B) (F131-22) | Gestor · sin tarea → T011 | 002 evidence §T105: pendiente |
 
@@ -207,9 +207,9 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 
 | Tarea | Qué era (≤ 12 palabras) | Estado | Dueño y paso | Salida o motivo |
 | --- | --- | --- | --- | --- |
-| T054 | INP de Anotar en Nosotros; CLS de Inicio y Actividad | necesita ejecución | Gestor · T023, T025 (paso 1), T073 (paso 4) | 003 evidence línea 1685 |
-| T068 | CLS de la carga con esqueleto de Balance | necesita ejecución | Gestor · T023 (paso 1), T073 (paso 4) | 003 evidence línea 1685 |
-| T072 | Tabla de cierre de todos los `[V]` de la 003 | **tabla construida** (T103), con una fila pendiente del INP del candidato (SC-006); antes, «necesita ejecución» | Gestor · T103 (paso 8) | No existe. Insumos: runs 42389653589, 42403310781 y 42404714123 |
+| T054 | INP de Anotar en Nosotros; CLS de Inicio y Actividad | salida real; antes, «necesita ejecución» | Nadie: hecha (T073) | Run 46201658127: INP compartido < 200 ms; `cls-*` de Inicio y Actividad en verde |
+| T068 | CLS de la carga con esqueleto de Balance | rojo por excepción aprobada (26.1); antes, «necesita ejecución» | Nadie (T073) | Run 46201658127, `cls-balance` |
+| T072 | Tabla de cierre de todos los `[V]` de la 003 | **tabla construida y cerrada** (T103): 17 con salida real y 1 trasladada a B; antes, «necesita ejecución» | Gestor · T103 (paso 8) | No existe. Insumos: runs 42389653589, 42403310781 y 42404714123 |
 | T073 | Salida interna de P0-2 con cuentas reales | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución» | Los dos · sin tarea propia → T011 | 003 evidence línea 1687. T092 y T095 la cubren solo en parte: falta el reparto 70/30 o 55/45 y la liquidación parcial más la completa |
 | T074 | Cerrar el slice: evidencia, runs y aprobaciones | **cerrada documentalmente** (2 dic 2026; aplicación del precedente de 004-T085, F132-8): la aceptación humana queda en el nivel B y la línea de estado va en el PR de T109, sin darla por superada. *Histórico:* «necesita ejecución»; su dependencia de T073 queda TRASLADADA (decisión 31) — uso real (nivel B) (F131-22) | Gestor · sin tarea → T011 | 003 evidence línea 1688 |
 
@@ -230,26 +230,26 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T037 | Iterar a verde; e2e:dev y verify | salida real | Nadie: hecha | 004 evidence §«`e2e:dev` completo y `verify`» |
 | T038 | Capturas del PR B e Impeccable | salida real | Nadie: hecha | 004 evidence §T038 |
 | T039 | Barrido @sweep del PR B | salida real | Nadie: hecha | Run 42851485512 |
-| T040 | CLS = 0 con esqueleto de Plan | necesita ejecución | Gestor · T023 (paso 1), T045, T073 (paso 4) | Pendiente (004 evidence línea 508 y §T083) |
-| T041 | Aprobar Plan, BudgetIndicator, hoja y copy | necesita ejecución | Los dos · T006 (paso 0b), T082 (paso 6) | Sin registro de aprobación |
+| T040 | CLS = 0 con esqueleto de Plan | rojo por excepción aprobada (26.1); antes, «necesita ejecución» | Nadie (T073) | Run 46201658127, `cls-plan` |
+| T041 | Aprobar Plan, BudgetIndicator, hoja y copy | **TRASLADADA (decisión 31) a C** (si los fundadores deciden abrir Juntia; V2, T082); antes, «necesita ejecución» | Los dos · T082 (nivel C) | 004 evidence §T083, fila «Revisión visual» |
 | T042–T051, T044a (11) | Metas, hojas, aportes, historial, inmersiva, Inicio y Actividad | salida real | Nadie: hecha | PR #68 (merge `7b42b3a`); 004 evidence §PR C |
-| T052 | [V] View Transitions con App Router | salida real (cerrada para la apertura) | Nadie: hecha. Restos: back-swipe → T085 (paso 6); cierre sin View Transition → MVP-2 (Q11, T101) | 004 evidence §T052, verificación en Safari real del 10 nov. Falta la versión de iOS (→ T011) |
+| T052 | [V] View Transitions con App Router | salida real (cerrada para la apertura) | Nadie: hecha. Restos: back-swipe → T085 (paso 6); cierre sin View Transition → MVP-2 (Q11, T101) | 004 evidence §T052, verificación en Safari real del 10 nov. Versión de iOS: «TRASLADADA (decisión 31) — uso real (nivel B)», con V6 (los fundadores, 2 dic 2026: «Trasladar a B con V6») |
 | T053 | Capturas del PR C e Impeccable | salida real | Nadie: hecha | 004 evidence §T053 |
-| T054 | Rendimiento de GoalStack con 6 metas | necesita ejecución | Gestor · T026, T023 (paso 1), T045, T073 (paso 4) | Pendiente (004 evidence §T083) |
+| T054 | Rendimiento de GoalStack con 6 metas | **abierta** | Gestor; decide el tratamiento con los fundadores | Run 46201658127: el primer hover a 1440 (92,7 %) no lo cubre ninguna excepción; el primer deslizamiento a 390, la del 18 nov 2026 |
 | T055 | Barrido @sweep del PR C | salida real | Nadie: hecha | Run 42862623410 |
-| T056 | Aprobar GoalStack, tipos, personas y tinta | necesita ejecución | Los dos · T006, T082 | Sin registro de aprobación |
+| T056 | Aprobar GoalStack, tipos, personas y tinta | **TRASLADADA (decisión 31) a C** (si los fundadores deciden abrir Juntia; V2, T082); antes, «necesita ejecución» | Los dos · T082 (nivel C) | 004 evidence §T083, fila «Revisión visual» |
 | T057–T065, T059a (10) | Gasto con meta, FundingLedger, B1–B7, quitar uso, fila CON META | salida real | Nadie: hecha | PR #69 (merge `ff77a3d`); 004 evidence §PR D |
 | T066 | Capturas del PR D e Impeccable | salida real | Nadie: hecha | 004 evidence §T066 |
-| T067 | INP de Anotar con meta | necesita ejecución | Gestor · T025 (paso 1), T073 (paso 4) | Pendiente |
+| T067 | INP de Anotar con meta | salida real; antes, «necesita ejecución» | Nadie: hecha (T073) | Run 46201658127: máximo 184 ms (1440, abrir) |
 | T068 | Barrido @sweep del PR D | salida real | Nadie: hecha | Run 42951372008 (el fallido 42939346411 y su arreglo, en 004 evidence); gate 42958244114 |
 | T069 | Aprobar FundingLedger, ConfirmationBadge, B3 y copy | salida real: aprobación de los fundadores del 11 nov 2026 registrada por el gestor | Nadie: hecha; registrada en la evidencia de la 004 (§T083, fila «Revisión visual»; T103) | Aprobado con las dos desviaciones (la ficha «Cómo se pagó» y las metas logradas en B1) |
 | T070–T077, T072a (9) | Análisis, PlanningNote, accesos, exportación, spec 5 ampliada | salida real | Nadie: hecha | PR #71 (merge `ac520b9`); 004 evidence §PR E (T076 en §T076) |
 | T078 | Capturas del PR E e Impeccable | salida real | Nadie: hecha | 004 evidence §T078 |
-| T079 | CLS = 0 con esqueleto de Análisis | necesita ejecución | Gestor · T023 (paso 1), T073 (paso 4) | Pendiente |
-| T080 | Gate del PR E | salida real (sin registrar) | Gestor · T103 (registro) | Runs 43045655895 (`app` y `e2e` en verde; `db` cancelado) y 43061973171 (completo sobre `main`, en verde) |
+| T079 | CLS = 0 con esqueleto de Análisis | salida real; antes, «necesita ejecución» | Nadie: hecha (T073) | Run 46201658127: `cls-*` de Análisis en verde |
+| T080 | Gate del PR E | salida real (registrada por T103) | Gestor · T103 (registro) | Runs 43045655895 (`app` y `e2e` en verde; `db` cancelado) y 43061973171 (completo sobre `main`, en verde) |
 | T081 | Aprobar Análisis y PlanningNote | salida real: aprobación de los fundadores del 11 nov 2026 registrada por el gestor | Nadie: hecha; registrada en la evidencia de la 004 (§T083, fila «Revisión visual»; T103) | Aprobado (Análisis y PlanningNote) |
-| T082 | Barrido de cierre de P0-3 y cinco specs | salida real (sin registrar) | Gestor · T103 (registro) | Runs 43050756971 y 43061973171 |
-| T083 | Cerrar la tabla de `[V]` | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (004 evidence §T083), con filas pendientes. Se cierran con T023, T025 y T026 → T073; con T082 (revisión visual) y con T002 (salida interna). **Precisión (decisión 31; F131-26):** T103 la cierra documentalmente en el nivel A, con cada fila en su estado. La fila «Salida interna» (004-T084, T002) queda «TRASLADADA (decisión 31) — uso real (nivel B)», sin ejecutarla ni darla por superada. La de la revisión visual (T082) queda «TRASLADADA (decisión 31) a C». Las de laboratorio se cierran con el paso 4 (T073). T103 copia esos estados en la tabla de la evidencia de la 004 |
+| T082 | Barrido de cierre de P0-3 y cinco specs | salida real (registrada por T103) | Gestor · T103 (registro) | Runs 43050756971 y 43061973171 |
+| T083 | Cerrar la tabla de `[V]` | **cerrada documentalmente salvo GoalStack** (T103; los estados, en la tabla de §T083 de la 004); antes, «necesita ejecución» | Gestor · T103 (paso 8) | La tabla existe (004 evidence §T083), con filas pendientes. Se cierran con T023, T025 y T026 → T073; con T082 (revisión visual) y con T002 (salida interna). **Precisión (decisión 31; F131-26):** T103 la cierra documentalmente en el nivel A, con cada fila en su estado. La fila «Salida interna» (004-T084, T002) queda «TRASLADADA (decisión 31) — uso real (nivel B)», sin ejecutarla ni darla por superada. La de la revisión visual (T082) queda «TRASLADADA (decisión 31) a C». Las de laboratorio se cierran con el paso 4 (T073). T103 copia esos estados en la tabla de la evidencia de la 004 |
 | T084 | Salida interna de P0-3 | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31) | Los dos · T002 (paso 0) | Pendiente; la simulación no cuenta |
 | T085 | PR documental de cierre de P0-3 | **cerrada documentalmente** (2 dic 2026; F132-8); *histórico:* «necesita ejecución» | Gestor · T003 (hecha) | PR #89 y el traslado de 004-T084 al nivel B en el #132. La aceptación humana de P0-3 sigue en el nivel B |
 
@@ -280,17 +280,19 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 
 Ninguno es un defecto de producto, así que ninguno va al PR B. Todos van a T011:
 
-- **002-T036 · T011**: el correo de verificación de la segunda fundadora (en `juntia-dev` y `juntia-prod`) no lo cubre ninguna tarea. T090 prueba la recuperación de acceso, no la verificación. Hay que ampliar T090 o registrar «no aplica» con su motivo.
+- **002-T036 · T011**: el correo de verificación de la segunda fundadora (en `juntia-dev` y `juntia-prod`) no lo cubre ninguna tarea. T090 prueba la recuperación de acceso, no la verificación. Hay que ampliar T090 o registrar «no aplica» con su motivo. **Resuelto (2 dic 2026):** «Ya se hizo», según los fundadores; es la evidencia.
 - **002-T103 · T011**: SC-012 de la 002 (registrar, editar y eliminar movimientos reales y entenderlos sin ayuda). T081, T092 y T095 no piden editar ni eliminar.
 - **002-T105 · T011**: el cierre de F0-b y la aceptación de la 002 en el maestro §15.1 no tienen PR asignado. Podría entrar en T003 (004-T085) o en T109. **Resuelto (2 dic 2026):** cerrada documentalmente, como 004-T085; la aceptación humana queda en B y la línea de estado va en T109.
 - **003-T073 · T011**: la salida interna de P0-2 (pareja, reparto 70/30 o 55/45, liquidación parcial y completa, explicar quién debe cuánto). T092 no tiene liquidaciones y T095 pide solo una.
 - **003-T074 · T011**: el cierre de P0-2 (resumen de los cuatro PR, runs y aprobaciones, y el estado en el maestro) no tiene tarea. Podría ir con T003. **Resuelto (2 dic 2026):** cerrada documentalmente, como 004-T085; la aceptación humana (003-T073) queda en B, la tabla de `[V]` está en la evidencia de la 003 (003-T072) y la línea de estado va en T109.
-- **Excepción del merge del PR #71 sin job `db` · T011**: el run 43045655895 tiene `db` cancelado. La aprobación de los fundadores solo consta fuera del repositorio. Hay que registrarla como EXCEPCIÓN APROBADA, con fuente, o citar el run 43061973171 como cobertura.
-- **Versión de iOS de la verificación de 004-T052 · T011**: la evidencia dice «por confirmar».
+- **Excepción del merge del PR #71 sin job `db` · T011**: el run 43045655895 tiene `db` cancelado. La aprobación de los fundadores solo consta fuera del repositorio. Hay que registrarla como EXCEPCIÓN APROBADA, con fuente, o citar el run 43061973171 como cobertura. **Resuelto (T103):** el run 43061973171, completo sobre `main` `e771330`, tiene los cuatro jobs en verde, `db` incluido; cubre el merge.
+- **Versión de iOS de la verificación de 004-T052 · T011**: la evidencia dice «por confirmar». **Resuelto (2 dic 2026):** «TRASLADADA (decisión 31) — uso real (nivel B)», con V6 («Trasladar a B con V6»).
 
 ---
 
 ### 4. Recuentos por estado
+
+**Borrador de T010 (18 nov 2026)**, sin cambios:
 
 | Tabla | Salida real | Necesita ejecución | EXCEPCIÓN APROBADA | No aplica | Filas |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -302,7 +304,22 @@ Ninguno es un defecto de producto, así que ninguno va al PR B. Todos van a T011
 | **Tareas 001–004** | **119** | **27** | **3** | **0** | **149 filas / 147 tareas** |
 
 Sin tarea en 005: 7 puntos, todos para T011 y ninguno para el PR B.
-Registros pendientes en `evidence.md` (T103): 004-T080 y 004-T082 (runs sin registrar) y las aprobaciones de 004-T069 y T081 (11 nov 2026, registradas por el gestor el 18 nov 2026).
+Registros pendientes en `evidence.md` (T103): 004-T080 y 004-T082 (runs sin registrar) y las aprobaciones de 004-T069 y T081 (11 nov 2026, registradas por el gestor el 18 nov 2026). **Resuelto (T103):** los cuatro están registrados (§1 y §2, y la evidencia de la 004, §T083).
+
+**Al cierre de T103 (2 dic 2026).** Ninguna fila queda en «necesita ejecución». «Con excepción» es salida real con un tramo
+«rojo por excepción aprobada» (26.1). Las trasladadas no se dan por superadas (decisión 31).
+
+| Tabla | Salida real | Con excepción (26.1) | EXCEPCIÓN APROBADA | Trasladada: antes del uso real | Trasladada a B | Trasladada a C | Cerrada documentalmente | Abierta | No aplica | Filas |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Inventario de la spec (§1) | 10 | 3 | 4 | 1 | 5 | 5 | 3 | 1 | 1 | 33 |
+| 001 (41 tareas, 42 filas) | 38 | 0 | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 42 |
+| 002 (12 tareas, 13 filas) | 2 | 1 | 1 | 1 | 3 | 3 | 2 | 0 | 0 | 13 |
+| 003 (5 tareas) | 2 | 1 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 5 |
+| 004 (89 tareas) | 82 | 1 | 0 | 0 | 1 | 2 | 2 | 1 | 0 | 89 |
+| **Tareas 001–004** | **124** | **3** | **3** | **1** | **5** | **7** | **5** | **1** | **0** | **149 filas / 147 tareas** |
+
+La única abierta es GoalStack (004-T054, en §1 y en §2). 004-T083 cuenta como cerrada documentalmente, salvo su fila de
+GoalStack.
 
 ## PR A
 
@@ -473,6 +490,19 @@ Laboratorio · Chromium, CPU 4×. Por variante y ancho, la peor de 10 interaccio
 | con meta | 390 | 4× | 10 | 128 ms | 112 ms | sí | [44349192421](https://github.com/flashwp3-ctrl/juntia/actions/runs/44349192421) |
 | con meta | 1440 | 4× | 10 | 160 ms | 64 ms | sí | [44349192421](https://github.com/flashwp3-ctrl/juntia/actions/runs/44349192421) |
 
+**Sobre el candidato** (run [46201658127](https://github.com/flashwp3-ctrl/juntia/actions/runs/46201658127), tramo `lab-interaction`, `inp-release.jsonl` del artefacto `release-lab-interaction`; laboratorio · Chromium, CPU 4×, la peor de 10 interacciones). La tabla de arriba es la del punto de control.
+
+| Variante | Ancho | INP abrir | INP guardar | < 200 ms |
+| --- | --- | ---: | ---: | --- |
+| privado | 390 | 152 ms | 112 ms | sí |
+| privado | 1440 | 136 ms | 112 ms | sí |
+| compartido | 390 | 128 ms | 56 ms | sí |
+| compartido | 1440 | 144 ms | 64 ms | sí |
+| con meta | 390 | 128 ms | 56 ms | sí |
+| con meta | 1440 | 184 ms | 72 ms | sí |
+
+**SC-006: PASS** sobre el candidato, con un máximo de 184 ms (con meta a 1440, al abrir).
+
 ### LCP (FR-054)
 
 | Ruta | Ancho | Condiciones | Cargas | Mediana | Máximo | Rótulo | Run |
@@ -481,6 +511,17 @@ Laboratorio · Chromium, CPU 4×. Por variante y ancho, la peor de 10 interaccio
 | inicio | 1440 | sin emulación; CPU sin emulación | 10 | 434 ms | 520 ms | laboratorio · chromium 156.0.8078.4 | [44349192421](https://github.com/flashwp3-ctrl/juntia/actions/runs/44349192421) |
 | actividad | 390 | 4G emulado (150 ms, 1,6 Mbps / 750 kbps); CPU 4× | 10 | 920 ms | 1032 ms | laboratorio · chromium 156.0.8078.4 | [44349192421](https://github.com/flashwp3-ctrl/juntia/actions/runs/44349192421) |
 | actividad | 1440 | sin emulación; CPU sin emulación | 10 | 242 ms | 292 ms | laboratorio · chromium 156.0.8078.4 | [44349192421](https://github.com/flashwp3-ctrl/juntia/actions/runs/44349192421) |
+
+**Sobre el candidato** (run [46201658127](https://github.com/flashwp3-ctrl/juntia/actions/runs/46201658127), `release-lcp.jsonl`; laboratorio · chromium 156.0.8078.4, 10 cargas):
+
+| Ruta | Ancho | Condiciones | Mediana | Máximo |
+| --- | --- | --- | ---: | ---: |
+| inicio | 390 | 4G emulado (150 ms, 1,6 Mbps / 750 kbps); CPU 4× | 928 ms | 948 ms |
+| inicio | 1440 | sin emulación | 332 ms | 368 ms |
+| actividad | 390 | 4G emulado; CPU 4× | 892 ms | 924 ms |
+| actividad | 1440 | sin emulación | 152 ms | 184 ms |
+
+Todas las medianas ≤ 2,5 s.
 
 ### GoalStack con 6 metas (FR-053; D3)
 
@@ -518,6 +559,22 @@ precarga por viewport. Ningún `touchstart` ni `fetch` en él. Del segundo al se
 | teclado: Tab por la pila 2 | 390 | 100 % | 16,8 ms | sí | [44349192421](https://github.com/flashwp3-ctrl/juntia/actions/runs/44349192421) |
 | teclado: Tab por la pila 3 | 390 | 100 % | 16,8 ms | sí | [44349192421](https://github.com/flashwp3-ctrl/juntia/actions/runs/44349192421) |
 
+**Sobre el candidato** (run [46201658127](https://github.com/flashwp3-ctrl/juntia/actions/runs/46201658127), `release-goalstack.jsonl`; CPU 4×, chromium 156.0.8078.4). 13 de 15 animaciones cumplen D3; **2 no**:
+
+| Animación | Ancho | % en ≤ 18,2 ms | Fotograma más largo | Fotograma largo atribuido (LoAF) | Pasa |
+| --- | --- | ---: | ---: | --- | --- |
+| hover carta 1 | 1440 | 92,7 % | 49,9 ms | uno de 155 ms, 148 ms en `MessagePort.onmessage` | **no** |
+| deslizar con el dedo 1 | 390 | 93,9 % | 166,7 ms | uno de 184 ms, 163 ms en `#document.onpointerdown`; tarea larga de 169 ms | **no** |
+
+Las repeticiones 2 a 6 del deslizamiento, las cartas 2 y 3 del hover, el foco y el Tab cumplen.
+
+- **El primer deslizamiento a 390** es el caso de la EXCEPCIÓN APROBADA del 18 nov 2026 (arriba). Medía entonces un fotograma
+  de ~85 ms, y hoy de 166,7 ms. La excepción no fija una cifra, pero el valor casi se dobla.
+- **El primer hover a 1440 no lo cubre ninguna excepción.** El PR B lo había dejado en 100 % y 16,8 ms (run 44425161264); en
+  el candidato vuelve a no cumplir, por el porcentaje (92,7 % < 95 %), sin ningún fotograma de más de 50 ms en la medida del
+  arnés.
+- **Queda abierto** (004-T054): lo deciden el gestor y los fundadores. No se da por cerrado.
+
 ### Listas largas (FR-043)
 
 | Vista | Ancho | Tema | Filas | Solapes | Scroll horizontal | «Cargar más» y total | Run |
@@ -536,6 +593,8 @@ precarga por viewport. Ningún `touchstart` ni `fetch` en él. Del segundo al se
 | historial de presupuesto | 1440 | oscuro | 40 | 0 | no | 40 de 40 versiones | [44349192421](https://github.com/flashwp3-ctrl/juntia/actions/runs/44349192421) |
 
 Capturas PNG (datos sembrados) en el artefacto `release-lab-interaction`; las revisan los fundadores con las de T054 (N2).
+
+**Sobre el candidato** (run [46201658127](https://github.com/flashwp3-ctrl/juntia/actions/runs/46201658127), `release-long-lists.jsonl`): las mismas 12 filas, con 0 solapes y sin scroll horizontal. Actividad tiene 628 filas; el historial de aportes, 120, y el de presupuesto, 40.
 
 ### Lectura del punto de control (T049)
 
@@ -698,6 +757,11 @@ Llena T103. **Regla: ninguna cifra se rotula «p75».** Lo no medible dice «no 
 
 | Métrica | Qué | Dónde | Método | Rótulo |
 | --- | --- | --- | --- | --- |
+| LCP | Inicio y Actividad, a 390 y 1440, 10 cargas | Runner de CI, candidato (run 46201658127) | PerformanceObserver; a 390 con 4G emulado y CPU 4×, a 1440 sin emulación. Mediana y máximo: Inicio 928 y 948 ms (390), 332 y 368 ms (1440); Actividad 892 y 924 ms (390), 152 y 184 ms (1440) | laboratorio · chromium 156.0.8078.4 |
+| INP | Abrir Anotar y guardar, privado, compartido y con meta, a 390 y 1440 | Igual | La peor de 10 interacciones, CPU 4×; máximo 184 ms; todas < 200 ms | laboratorio · chromium 156.0.8078.4 |
+| CLS | Rutas clave con esqueleto | Igual | API de Layout Instability, 50 cargas por ruta, CPU 6× y red lenta: 0, salvo Balance, Plan y Metas, «rojo por excepción aprobada» (26.1) | laboratorio · chromium 156.0.8078.4 |
+| CLS | Las mismas rutas | Igual | Comparador por fotogramas: WebKit, todas en 0; Firefox, todas salvo A2 a 390 (8/15, excepción 26.1) | laboratorio · por fotogramas · firefox 157.0 y WebKit (la versión del motor de este run no está registrada; en el punto de control, webkit 27.2) |
+| LCP, INP y CLS en p75 real | — | — | — | no medible en p75 real: dos usuarios, sin medición de campo; RUM en MVP-2 (T101, fila 4) |
 
 ## S1–S5 (FR-030)
 
@@ -969,3 +1033,16 @@ Llena T103.
 
 | SC | Run o salida | Estado |
 | --- | --- | --- |
+| SC-001 | Run 46315090422 sobre `2a99a3e`: `app`, `db` (ensayo de restauración con N1–N11), `e2e` (las cinco specs) y `a11y-session`, en verde | salida real |
+| SC-002 | Run 46315830501 sobre `2a99a3e`: `webkit-e2e-1` y `webkit-e2e-2`, en verde, con una omisión declarada (`goals.e2e.ts:413`, solo Chromium) | salida real |
+| SC-003 | Inventario heredado, §1 y §2 | **abierta**: 004-T054 (GoalStack) |
+| SC-004 | Barrido del run 46200960499 (reutilizado de `d99a71e`, excepción del #121) | salida real |
+| SC-005 | Run 46201658127: Chromium, WebKit y Firefox («Tabla de CWV») | salida real con excepción aprobada (26.1) en Balance, Plan, Metas y A2 en Firefox; la parte del iPhone con el Mac (T088), «TRASLADADO a C» |
+| SC-006 | `inp-release.jsonl` del run 46201658127: máximo 184 ms | salida real |
+| SC-007 | — | TRASLADADO a B |
+| SC-008 · parte A | T080 y T098 (17 búsquedas, 0 coincidencias) y el bloque G de la sesión de FR-013 | salida real; la red de V3 y la exportación del gasto ficticio, «TRASLADADA (decisión 31) — antes del uso real» |
+| SC-008 · parte B | — | TRASLADADA (decisión 31) — uso real (nivel B) |
+| SC-009 | — | TRASLADADO · antes del uso con datos reales |
+| SC-010 | — | TRASLADADO a C |
+| SC-011 | — | Pendiente · validación por uso real (30.6) |
+| SC-012 | La «Tabla de CWV»: ninguna cifra rotulada «p75» | salida real |
