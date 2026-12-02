@@ -1353,7 +1353,7 @@ a las preguntas del PR #71). Lo que no tiene run ni salida queda pendiente, con 
 | Umbrales de §15.7 | **Pendiente del gestor** (T040, T054, T067, T079, laboratorio) | — |
 | Presupuesto del job `e2e` | **Cerrada hasta el PR D; PR E pendiente del gate (T080)** | T023: medición en «T022–T023». Gates: B 464 s, C 556 s, D 583 s, con el tope de 660 s de la decisión de los fundadores del 10 de noviembre de 2026 (el 517 s del run 42849936048 del PR B es el que llevó a esa decisión) |
 | Barrido completo de accesibilidad | **Hecho en los PR B, C y D; cierre de P0-3 pendiente del gestor (T082)** | B: 42851485512. C: 42862623410. D: 42951372008 |
-| Revisión visual de los elementos propuestos | **Pendiente de los fundadores** en este documento (T041, T056, T069, T081) | — |
+| Revisión visual de los elementos propuestos | **T069 y T081: aprobadas por los fundadores el 11 nov 2026** (registro del gestor del 18 nov 2026; 005-T103): T069 con las dos desviaciones (la ficha «Cómo se pagó» y las metas logradas en B1); T081, Análisis y PlanningNote. **T041 y T056: «TRASLADADA (decisión 31) a C»**, con V2 (005-T082), sin darse por superadas. *Constancia:* decía «Pendiente de los fundadores» para las cuatro | Evidencia de la 005, inventario heredado §1 y §2 |
 | Salida interna | **Pendiente de los fundadores** (T084) | — |
 
 ## Desviaciones

@@ -94,7 +94,7 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
 
 **Purpose**: FR-001 — P0-4 empieza con P0-3 aceptada. **D1, opción (a):** el borrador del PR A y el paso 0b pueden empezar antes; el PR A **no se marca listo ni se mergea** hasta que T002 y T003 estén cerrados.
 
-- [ ] T001 **Humana (gestor)**: prerrequisitos técnicos, que permiten empezar el borrador del PR A (D1): `main` contiene el plan (`f2a390b`), la partición del CI del PR #83 y este archivo mergeados; el `.env.test` del clon principal apunta a `juntia-dev` sin ninguna clave de producción; `psql` 17 disponible; `juntia-dev` libre (`npm run dev:unlock` no enseña dueño)
+- [x] T001 **Humana (gestor)**: prerrequisitos técnicos, que permiten empezar el borrador del PR A (D1): `main` contiene el plan (`f2a390b`), la partición del CI del PR #83 y este archivo mergeados; el `.env.test` del clon principal apunta a `juntia-dev` sin ninguna clave de producción; `psql` 17 disponible; `juntia-dev` libre (`npm run dev:unlock` no enseña dueño) **Hecho (2 dic 2026; T107):** acreditado por uso: el PR A corrió `test:integration:dev` y `e2e:dev` contra `juntia-dev`; `db:dev:reset` y `dev:unlock` no se repitieron para este registro; salida en `evidence.md`, «Entrada al gate».
   - Cumple: decisión 18; reglas 2 y 3.
   - Quién: gestor. Depende de: el merge de este archivo.
   - Evidencia: revisión.
@@ -1045,7 +1045,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Cumple: regla 8 (F85-6); `AGENTS.md` 15a.
   - Quién: agente; lo confirma el gestor. Depende de: T103–T105.
   - Evidencia: revisión.
-  - Terminado cuando: la comprobación está en la descripción del PR. **Excepciones documentales acotadas del #132 (F132-9):** `docs/JUNTIA_MASTER.md` (decisión 31 y el estado de P0-3), `specs/004-presupuestos-y-metas/evidence.md` (el bloque de 004-T084 y la nota de cierre de 004-T085) y `specs/004-presupuestos-y-metas/tasks.md` (la nota de 004-T085). Nada más fuera de la spec 005.
+  - Terminado cuando: la comprobación está en la descripción del PR. **Excepciones documentales acotadas del #132 (F132-9):** `docs/JUNTIA_MASTER.md` (decisión 31 y el estado de P0-3), `specs/004-presupuestos-y-metas/evidence.md` (el bloque de 004-T084 y la nota de cierre de 004-T085) y `specs/004-presupuestos-y-metas/tasks.md` (la nota de 004-T085). **Ampliación (005-T103, 2 dic 2026):** `specs/004-presupuestos-y-metas/evidence.md` (la fila «Revisión visual» de §T083, con 004-T069, T081, T041 y T056); `specs/003-pareja-y-balances/evidence.md` (la nota de cierre de T074 y la sección «Cierre de los `[V]` (003-T072)»); `specs/003-pareja-y-balances/tasks.md` (la nota de T074); `specs/002-cuentas-y-gastos-privados/evidence.md` y `tasks.md` (la nota de cierre de T105). Nada más fuera de la spec 005.
 
 - [ ] T107 [P] Marcar las casillas de **este** `tasks.md` que estén hechas, con su salida en `evidence.md` (la lección de la 004: 0 de 89 marcadas, fila 13 de la spec)
   - Cumple: FR-003.

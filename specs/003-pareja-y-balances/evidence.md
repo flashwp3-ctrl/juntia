@@ -1685,4 +1685,34 @@ El gate del PR #58 (run 42392865487) falló en una prueba de componentes del PR 
 - **T054 y T068:** mediciones de laboratorio de INP y CLS (gestor).
 - **T072:** tabla de cierre de todos los `[V]` (gestor).
 - **T073:** salida interna con cuentas reales. Exige antes la **copia completa de producción y su restauración** (decisión 16.11; T097 de la 002; T029 se aplicó sin copia por decisión de los fundadores).
-- **T074:** cierre del slice, cuando estén las anteriores.
+- **T074:** cierre del slice, cuando estén las anteriores. **Cierre documental (2 dic 2026; 005-T103, aplicación del precedente de 004-T085):** la salida interna (T073) queda «TRASLADADA (decisión 31) — uso real (nivel B)» (F131-22); T054 y T068 pasaron al laboratorio de la 005, y la tabla de `[V]` (T072) está en este archivo, «Cierre de los `[V]` (003-T072)». La línea de estado de P0-2 en el maestro va en el PR de 005-T109. No se da por superada la aceptación humana.
+
+## Cierre de los `[V]` (003-T072)
+
+Construida el 2 dic 2026 por 005-T103, en solo lectura, a partir de esta evidencia, de `research.md`, de `plan.md` y de la
+evidencia de la 005. Las 18 filas son las del «Inventario de `[V]` que toca P0-2» de la [spec](spec.md). Ninguna se da por
+verificada sin salida. Las rutas sin carpeta son de esta especificación.
+
+| `[V]` | Responsable | Cierre | Estado | Salida |
+| --- | --- | --- | --- | --- |
+| Auxiliar de membresía sin recursión | Implementador del plan | Antes de cerrar el plan | salida real | `research.md`, R1: runs 42233151689, 42233739213 y 42234176869; «Ninguna sonda dio `infinite recursion detected in policy`». `plan.md`: «Hecha». **Desviación:** corrió en un runner desechable de CI, no en `juntia-dev` (`research.md`, método) |
+| Bloqueo del grupo como raíz | Implementador del plan | Antes de cerrar el plan | salida real | `research.md`, R3: sondas 7, 10, 11, 12 y 13, en el mismo run de referencia |
+| Retorno tras el login con la intención | Implementador del plan | Antes de cerrar el plan | salida real | `research.md`, R5 (mecanismo); ejecutado en el job `e2e` con `@mail` del gate del PR #55, run 42338185106 |
+| Lectura consistente de totales y saldo | Implementador del plan | Antes de cerrar el plan | salida real | `research.md`, R4: sondas 6, 8 y 9 |
+| ADR-013 [V] 1, 2 y 7 sobre las tablas nuevas | CI (pgTAP) | Antes del merge del PR A | salida real | «Matriz de verificaciones cerrada por T027» (run 42295377639, sobre `e6b30b4`) y gate final del PR #52 sobre el commit fusionado: run 42306325124, `57bfae1`, app, db y e2e en verde, 723 SQL (descripción del PR #52) |
+| ADR-013 [V] 3, 4, 5 y 6 sobre las funciones nuevas | CI (pgTAP e integración) | Antes del merge del PR A | salida real | Matriz de T027 (V3 a V6), run 42295377639; gate final 42306325124 |
+| Ciclo de vida de la pareja y carreras de invitación | CI (pgTAP e integración) | Antes del merge del PR A (funciones) y del PR B (pantallas) | salida real | Funciones: matriz de T027 (47 casos de ciclo de pareja y 15 carreras de API), gate final 42306325124. Pantallas: `couple.test.tsx` M1–M7 y la E2E de invitación, gate 42338185106 |
+| Propiedades del reparto | CI (dominio) | Antes del merge del PR A | salida real | Matriz de T027 («Repartos/computeBalance/dorado», 42 tests de dominio); la corrección F52-1 (`13_split_validation`), en el gate final 42306325124 |
+| Tests de `computeBalance` | CI (dominio) | Antes del merge del PR A | salida real | Matriz de T027 (`beforeSettlement` y `afterSettlement`), run 42295377639; gate final 42306325124 |
+| Anulación de una liquidación | CI (pgTAP e integración) | Antes del merge del PR A (SQL) y del PR D (pantalla) | salida real | SQL: `11_shared_money`, gate final 42306325124. Pantalla: `settle.test.tsx` (axe de la confirmación y anulación con la misma clave), gate del PR D 42403310781 |
+| Conversión privado → compartido | CI (pgTAP e integración) | Antes del merge del PR A; el recorrido, antes del merge del PR C (spec 3) | salida real | SQL y carrera privado→compartido: gate final 42306325124. Recorrido: spec 3, «Mover a Pareja», gate del PR C 42389653589 |
+| Idempotencia de las escrituras que mueven dinero | CI | Antes del merge de cada PR que añade la escritura (A para SQL; B, C y D para su interfaz) | salida real | A: doble envío y `write_status`, gate final 42306325124. B: `write-result.test.tsx`, 42338185106. C: 42389653589. D: reintentos de `settle.test.tsx` con la misma clave, 42403310781 |
+| Versión esperada | CI (integración) | Antes del merge del PR A | salida real | Matriz de T027 (V5, carreras de edición con un ganador); gate final 42306325124 |
+| Privacidad por ámbito | CI (componentes y spec 3) | Antes del merge del PR C; se repite en el PR D | salida real | C: caso de privacidad de la spec 3 sobre HTML y RSC, gate 42389653589. D: `/balance` en HTML y RSC con cookie válida, ausente e inválida, gate 42403310781 |
+| Umbrales de §15.7 | Gestor (laboratorio) | Antes del merge del PR C (Anotar y Nosotros) y del PR D (Balance) | **pendiente: el INP del candidato (SC-006 de la 005)**. CLS de Inicio y Actividad: salida real. CLS de Balance: rojo por excepción aprobada (26.1). FR-054: salida real | 003-T054 y T068 pasaron al laboratorio de la 005. Run 46201658127 (paso 4c sobre `d99a71e`, reutilizado para `2a99a3e`): `cls-*` de Inicio y Actividad en verde; `cls-balance` rojo por excepción aprobada. Las únicas cifras de INP son del punto de control 44349192421, anterior al candidato. FR-054: barrido 42404714123 |
+| Presupuestos de tiempo | CI | Antes del merge del PR D (hito de Q17) | salida real | Gate del PR D 42403310781: `e2e` 420 s < 480 s. El gate da los totales por job, sin desglose de `verify` ni de SQL/RLS; el desglose del PR A está en su sección |
+| Revisión visual de los `[P]` | Fundadores | Antes del merge de los PR B, C y D | salida real | «Aprobaciones visuales de los fundadores»: T040 (PR B), T057 (PR C) y T071 (PR D), aprobadas por los dos el 7 nov 2026 sobre las capturas de cada PR (por PR, no `[P]` por `[P]`) |
+| Salida interna | Fundadores | Antes de aceptar P0-2 | **TRASLADADA (decisión 31) — uso real (nivel B)** | 003-T073 (F131-22; evidencia de la 005, inventario heredado) |
+
+**Estado de la tabla:** 16 filas con salida real, 1 trasladada al nivel B y 1 pendiente del INP del candidato. La tabla se
+cierra cuando SC-006 de la 005 tenga su resultado.

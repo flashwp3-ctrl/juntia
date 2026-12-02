@@ -467,6 +467,7 @@ No son decisiones: son lecturas necesarias para ejecutar una tarea donde el plan
   - Cumple: SC-012; maestro §11, «Salida interna» de P0-2; US-16.
 
 - [ ] T074 Cerrar el slice: `evidence.md` con el resumen de los cuatro PR, los runs de CI usados (puntos de control y gates) y las aprobaciones; actualizar el estado de P0-2 en el maestro §15 solo si los fundadores lo piden, en un PR documental
+  - **Cierre documental (2 dic 2026; 005-T103, aplicación del precedente de 004-T085):** la salida interna (T073) queda «TRASLADADA (decisión 31) — uso real (nivel B)» (F131-22); T054 y T068 pasaron al laboratorio de la 005, y la tabla de `[V]` (T072) está en este archivo, «Cierre de los `[V]` (003-T072)». La línea de estado de P0-2 en el maestro va en el PR de 005-T109. No se da por superada la aceptación humana. La casilla sigue sin marcar.
   - Prueba / terminado cuando: el resumen está en `evidence.md`.
 
 ---
