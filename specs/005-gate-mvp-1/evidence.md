@@ -897,9 +897,12 @@ Llena T100.
 
 Llenan T011, T055 y T101.
 
-### T101 · Borrador de la lista de MVP-2, **pendiente de aprobación de los fundadores**
+### T101 · Lista de MVP-2, **aceptada por los fundadores** (2 dic 2026)
 
-Cada fila tiene dueño. No se da por aceptada hasta que los dos la aprueben por escrito.
+Cada fila tiene dueño. **Aceptada por los fundadores el 2 de diciembre de 2026**, vía el gestor. A la pregunta «¿Aprueban
+la lista de MVP-2 (T101) y la excepción de Android (T102)?», con los dos borradores presentados tal como estaban aquí,
+la respuesta fue, literal: «Sí, las dos». *Constancia:* hasta esa fecha esta sección era un borrador «pendiente de aprobación
+de los fundadores».
 
 | # | Elemento | Origen | Dueño | Cuándo |
 | --- | --- | --- | --- | --- |
@@ -914,10 +917,12 @@ Cada fila tiene dueño. No se da por aceptada hasta que los dos la aprueben por 
 | 9 | `tests/app-port.test.ts` en Windows: falla «nombra el PID real del proceso que escucha (Windows)» también en la base; el CI de Linux lo salta | Revisiones de los PR #128 y #130 | El gestor | MVP-2 |
 | 10 | Los fallos no críticos de la validación por uso real | FR-083 | Los fundadores | Se añaden cuando ocurra (30.6) |
 
-### T102 · Borrador de la excepción de Android, **pendiente de aprobación de los fundadores**
+### T102 · Excepción de Android: **EXCEPCIÓN APROBADA** (2 dic 2026)
 
-Estado: **«EXCEPCIÓN APROBADA»** cuando la aprueben los dos; nunca «verificado» ni «superado». Los cinco datos de la
-decisión 12:
+Estado: **«EXCEPCIÓN APROBADA»**, nunca «verificado» ni «superado». Aprobada por los fundadores el 2 de diciembre de
+2026, vía el gestor, en la misma respuesta que T101: «Sí, las dos». Ninguna de estas verificaciones se ejecutó; su
+revalidación sigue siendo condición del gate de apertura al público (nivel C, 31.4). *Constancia:* hasta esa fecha esta
+sección era un borrador «pendiente de aprobación de los fundadores». Los cinco datos de la decisión 12:
 
 | Verificación que no se ejecutó | Motivo | Riesgo residual | Mitigación | Quién la revalida y cuándo |
 | --- | --- | --- | --- | --- |
