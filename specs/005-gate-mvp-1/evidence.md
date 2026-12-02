@@ -10,17 +10,21 @@
 > **Qué es evidencia** (regla 7): lo automatizado, el CI sobre el commit que se fusiona o el candidato, con su número de
 > run; lo de laboratorio y lo humano, una salida reproducible aquí. Lo que corre contra `juntia-dev` es iteración, no
 > evidencia. Nada se marca «verificado» sin salida.
+>
+> **Excepción expresa (maestro, decisión 31, segunda precisión del 1 dic 2026; F131-4):** la sesión concentrada de FR-013
+> (T098) se hace en `juntia-dev` y **sí es evidencia** de la aceptación técnica, con su protocolo (build de producción del
+> candidato, migraciones comprobadas, registros del servidor de la app por bloques). La excepción vale solo para T098.
 
 La crea el PR A (T012); la cierra el PR C (T103). Cada sección dice qué tarea la llena.
 
 ## Entrada al gate (FR-001)
 
-Llenan T001, T002 y T003.
+Llenan T001, T002 y T003. Desde el 1 dic 2026, T002 es del nivel B (004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24): su fila queda trasladada y FR-001 se cierra con T001 y T003.
 
 | Requisito | Estado | Salida |
 | --- | --- | --- |
 | T001 · prerrequisitos técnicos | pendiente | |
-| T002 · salida interna real de P0-3 (004-T084) | pendiente | |
+| T002 · salida interna real de P0-3 (004-T084) | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31) | La parte técnica, cubierta en A por la corrida del #104 y la sesión de FR-013 |
 | T003 · PR documental de cierre de P0-3 (004-T085) | pendiente | |
 
 ## Paso 0b · Mediciones en producción
@@ -104,6 +108,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 >
 > - **a B** (periodo de la 30.6, cada fundador): 002-T086 iPhone (completa; su comprobación
 >   breve va en V3, nivel A) y 002-T087;
+> - **antes del uso con datos reales** (decisión 31, precisión del 1 dic 2026): la restauración real de 002-T097 (T097, V14), con el estado «TRASLADADA · antes del uso con datos reales»; la comprobación de T009 (FR-004) no cambia;
 > - **a C** (si los fundadores deciden abrir Juntia): 002-T089 y 001-T073, 002-T091 y
 >   001-T075 VoiceOver, 002-T094, 002-T101 (aprobación de las pantallas), 004-T041 y
 >   004-T056. Las filas de Android siguen en EXCEPCIÓN APROBADA, y su revalidación es del
@@ -121,16 +126,16 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | 002-T093 · CLS = 0 en Firefox y WebKit | necesita ejecución | Gestor (agente escribe los arneses) · T029–T034 (paso 1), T045 y T049 (punto de control), T073 (paso 4) | Aplazada (19.4): 002 evidence §T093; método de Q7 (a) |
 | 002-T094 · CLS en iPhone con el inspector de Safari | necesita ejecución | Fundador con el Mac y gestor · T075 (paso 4, pedir el Mac), T087 y T088 (paso 6) | Excepción 19.2 vigente (002 evidence §T094), pero Q6 (a) la devuelve a antes de MVP-1; no sirve como cierre |
 | 002-T095 · respaldo de Onest en Android | EXCEPCIÓN APROBADA | Los dos · T102 (paso 7) | 002 evidence §T095; maestro 19.2 |
-| 002-T097 · primera copia real y restauración | necesita ejecución | Gestor (solo lectura) y fundador con gpg · T009 (paso 0b), T079 (paso 5), T097 (paso 7) | 002 evidence §T097: «Pendiente · Humana» (19.3). Ninguna salida de copia en el repositorio |
+| 002-T097 · primera copia real y restauración | **TRASLADADA (decisión 31) — antes del uso real** (F131-6); antes, «necesita ejecución». La parte aplicable de FR-004 (T009) sigue en A | Gestor (solo lectura) y fundador con gpg · T009 (paso 0b), T079 (paso 5), T097 (paso 7) | 002 evidence §T097: «Pendiente · Humana» (19.3). Ninguna salida de copia en el repositorio |
 | 002-T036 · correo de verificación de la segunda fundadora | necesita ejecución | Segunda fundadora, con el gestor · **sin tarea en 005** (T090 solo cubre recuperación) → T011 | 002 evidence §T036: parcial; la cuenta del primer fundador hecha en dev y prod; falta la segunda fundadora en `juntia-dev` y en `juntia-prod` |
 | 002-T101 · descripción y revisión del PR D | necesita ejecución | Los dos · T082 (paso 6, S2 Anotar) | La revisión de código existe (PR #45 fusionado; 002 evidence «Revisión del PR #45»), pero falta la aprobación de las pantallas del PR D (002 evidence §T102, fila SC-001) |
-| 002-T103 · SC-012, salida interna de P0-1 | necesita ejecución | Los dos · **sin tarea en 005** (T095 la roza: no pide editar ni eliminar) → T011 | 002 evidence §T103: «Pendiente · Humana» |
-| 002-T105 · cierre de F0-b y aceptación de la 002 en el maestro | necesita ejecución | Gestor · **sin tarea en 005** → T011 | 002 evidence §T105: pendiente; maestro §15.1 sigue en «F0-b pendiente en implementación» (`docs/JUNTIA_MASTER.md:744`) |
+| 002-T103 · SC-012, salida interna de P0-1 | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución». Exige movimientos reales; la parte técnica está cubierta en A (ver la nota de F131-22) | Los dos · **sin tarea en 005** (T095 la roza: no pide editar ni eliminar) → T011 | 002 evidence §T103: «Pendiente · Humana» |
+| 002-T105 · cierre de F0-b y aceptación de la 002 en el maestro | necesita ejecución; **su dependencia de 002-T103 queda TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22). Su registro dice que SC-012 sigue pendiente del nivel B | Gestor · **sin tarea en 005** → T011 | 002 evidence §T105: pendiente; maestro §15.1 sigue en «F0-b pendiente en implementación» (`docs/JUNTIA_MASTER.md:744`) |
 | 003-T054 · INP de Anotar en Nosotros; CLS de Inicio y Actividad | necesita ejecución | Gestor · T023 y T025 (paso 1), T045 y T049, T073 (paso 4) | `specs/003-pareja-y-balances/evidence.md` «Pendiente para cerrar el slice» (línea 1685); T023 y T025 la consolidan |
 | 003-T068 · CLS de Balance | necesita ejecución | Gestor · T023 (paso 1), T073 (paso 4) | Mismo apartado de la 003 evidence |
 | 003-T072 · tabla de cierre de `[V]` de la 003 | necesita ejecución | Gestor · T103 (paso 8) | No existe la tabla. Salidas ya disponibles para llenarla: gates 42389653589 y 42403310781, barrido 42404714123 (003 evidence «Cierre del gestor de los PR C y D») |
-| 003-T073 · salida interna de P0-2 | necesita ejecución | Los dos · **sin tarea propia en 005** (T092 no tiene liquidaciones; T095 pide una) → T011 | 003 evidence línea 1687: pendiente |
-| 003-T074 · cierre de P0-2 | necesita ejecución | Gestor · **sin tarea en 005** → T011 | 003 evidence línea 1688: pendiente |
+| 003-T073 · salida interna de P0-2 | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución». Exige cuentas reales y movimientos en producción; la parte técnica está cubierta en A (ver la nota de F131-22) | Los dos · **sin tarea propia en 005** (T092 no tiene liquidaciones; T095 pide una) → T011 | 003 evidence línea 1687: pendiente |
+| 003-T074 · cierre de P0-2 | necesita ejecución; **su dependencia de 003-T073 queda TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22) | Gestor · **sin tarea en 005** → T011 | 003 evidence línea 1688: pendiente |
 | 004-T040 · CLS con esqueleto de Plan | necesita ejecución | Gestor · T023 (tramo de Plan, paso 1), T045, T073 (paso 4) | `specs/004-presupuestos-y-metas/evidence.md` §T083, fila «Umbrales de §15.7»: pendiente |
 | 004-T054 · GoalStack con 6 metas; CLS de Metas | necesita ejecución | Gestor · T026 y T023 (paso 1), T045, T073 (paso 4); si falla, T055 (paso 2) | 004 evidence §T083: «Pendiente del gestor»; la medición de iteración de la línea 751 no cuenta |
 | 004-T067 · INP de Anotar con meta | necesita ejecución | Gestor · T025 (paso 1), T073 (paso 4) | 004 evidence §T083: pendiente |
@@ -139,8 +144,8 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | 004-T082 · barrido de cierre de P0-3 y cinco specs | salida real (sin registrar) | Gestor · T103 (paso 8, registrarla); FR-040 lo repite en T072 (paso 4) | Barrido 43050756971 (`workflow_dispatch` sobre `main` `ac520b9`, success) y run completo 43061973171 (`e771330`, success) |
 | 004-T041, T056 · revisiones visuales | necesita ejecución (falta el registro) | Los dos · T006 (paso 0b) y T082 (paso 6, FR-033); registro en T103 | 004 evidence §T083: «Pendiente de los fundadores». Se cierran en la revisión de S1–S5 |
 | 004-T069, T081 · revisiones visuales | salida real: aprobación de los fundadores del 11 nov 2026 registrada por el gestor | Nadie: hecha; T103 la pasa a la evidencia de la 004 | T069 aprobado con las dos desviaciones (la ficha «Cómo se pagó» y las metas logradas en B1); T081 aprobado (Análisis y PlanningNote) |
-| 004-T084 · salida interna de P0-3 | necesita ejecución | Los dos · T002 (paso 0) | 004 evidence §T083: pendiente. `docs/audits/2026-11-t084/` es la simulación y no cuenta (FR-001) |
-| 004-T085 · PR documental de cierre de P0-3 | necesita ejecución | Gestor · T003 (paso 0) | Sin PR. Depende de T002 y de T042 (N1) |
+| 004-T084 · salida interna de P0-3 | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31); antes, «necesita ejecución» | Los dos · T002 (paso 0) | 004 evidence §T083: pendiente. `docs/audits/2026-11-t084/` es la simulación y no cuenta (FR-001) |
+| 004-T085 · PR documental de cierre de P0-3 | necesita ejecución | Gestor · T003 (paso 0) | Sin PR. Depende de T042 (N1). **Ya no depende de T002** (004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24): registra 004-T084 como trasladada al nivel B. *Histórico:* «Depende de T002 y de T042» |
 | Decisión 21.2 · barrido «antes de MVP-1» | necesita ejecución | Gestor · T051 (paso 2), T072 (paso 4) | FR-040 |
 | Decisión 16.16 · enumeración por la API de Auth | no aplica a MVP-1: pasa al lanzamiento público | Nadie en P0-4 (lo revisa el gestor al abrir el registro) | Q8 (a) en la spec 005; enmienda en la fila 16 de las contradicciones, que lleva T003 |
 | `specs/002` data-model · purga de la tabla de idempotencia | necesita ejecución (medir, sin purgar) | Gestor · T099 (paso 7); revisión en la lista de MVP-2, T101 | FR-068; Q12 (a) |
@@ -173,11 +178,11 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T089 | Contraste en iPhone (001-T073) | necesita ejecución | Fundadores · T008, T084 | Aplazada (19.1) |
 | T091 | VoiceOver con Anotar real (001-T075) | necesita ejecución | Un fundador · T008, T084 | Aplazada (19.1) |
 | T093 | CLS = 0 en Firefox y WebKit | necesita ejecución | Gestor · T029–T034 (paso 1), T045 y T049, T073 (paso 4) | Aplazada (19.4) |
-| T097 | Primera copia real y su restauración | necesita ejecución | Gestor y fundador con gpg · T009 (paso 0b), T079 (paso 5), T097 (paso 7) | 002 evidence §T097: pendiente |
+| T097 | Primera copia real y su restauración | **TRASLADADA (decisión 31) — antes del uso real** (F131-6); antes, «necesita ejecución». La parte aplicable de FR-004 (T009) sigue en A | Gestor y fundador con gpg · T009 (paso 0b), T079 (paso 5), T097 (paso 7) | 002 evidence §T097: pendiente |
 | T101 | Descripción y revisión humana del PR D | necesita ejecución | Los dos · T082 (paso 6) | PR #45 fusionado con revisión F45-1/F45-2; falta la aprobación de las pantallas (SC-001) |
-| T102 | Tabla SC-001 a SC-011 de aceptación de la 002 | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (002 evidence §T102), pero SC-001, SC-003, SC-005, SC-010 y SC-012 siguen pendientes. Se cierran con T082, T093, T073 y T088, T097, y con 002-T103 |
-| T103 | SC-012: salida interna de P0-1 con movimientos reales | necesita ejecución | Los dos · sin tarea → T011 | 002 evidence §T103: pendiente |
-| T105 | Cierre de F0-b y aceptación de la 002 en el maestro | necesita ejecución | Gestor · sin tarea → T011 | 002 evidence §T105: pendiente |
+| T102 | Tabla SC-001 a SC-011 de aceptación de la 002 | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (002 evidence §T102), pero SC-001, SC-003, SC-005, SC-010 y SC-012 siguen pendientes. Se cierran con T082, T093, T073 y T088, T097, y con 002-T103. **Precisión (decisión 31, precisiones y ratificación del 1 dic 2026; F131-17):** el criterio heredado **SC-010 de la 002** (la primera copia y su restauración, T097) queda «TRASLADADA (decisión 31) — antes del uso real». Los demás siguen con el nivel de la tarea que los cierra: en A, el que depende de 005-T073 (paso 4, ya en verde); en B, SC-012 de la 002, que depende de 002-T103 (F131-22), y los que dependen de 005-T093; en C, los que dependen de 005-T082 y T088 |
+| T103 | SC-012: salida interna de P0-1 con movimientos reales | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución» | Los dos · sin tarea → T011 | 002 evidence §T103: pendiente |
+| T105 | Cierre de F0-b y aceptación de la 002 en el maestro | necesita ejecución; su dependencia de T103 queda TRASLADADA (decisión 31) — uso real (nivel B) (F131-22) | Gestor · sin tarea → T011 | 002 evidence §T105: pendiente |
 
 #### 003 · `specs/003-pareja-y-balances/tasks.md` (5 tareas)
 
@@ -186,8 +191,8 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T054 | INP de Anotar en Nosotros; CLS de Inicio y Actividad | necesita ejecución | Gestor · T023, T025 (paso 1), T073 (paso 4) | 003 evidence línea 1685 |
 | T068 | CLS de la carga con esqueleto de Balance | necesita ejecución | Gestor · T023 (paso 1), T073 (paso 4) | 003 evidence línea 1685 |
 | T072 | Tabla de cierre de todos los `[V]` de la 003 | necesita ejecución | Gestor · T103 (paso 8) | No existe. Insumos: runs 42389653589, 42403310781 y 42404714123 |
-| T073 | Salida interna de P0-2 con cuentas reales | necesita ejecución | Los dos · sin tarea propia → T011 | 003 evidence línea 1687. T092 y T095 la cubren solo en parte: falta el reparto 70/30 o 55/45 y la liquidación parcial más la completa |
-| T074 | Cerrar el slice: evidencia, runs y aprobaciones | necesita ejecución | Gestor · sin tarea → T011 | 003 evidence línea 1688 |
+| T073 | Salida interna de P0-2 con cuentas reales | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución» | Los dos · sin tarea propia → T011 | 003 evidence línea 1687. T092 y T095 la cubren solo en parte: falta el reparto 70/30 o 55/45 y la liquidación parcial más la completa |
+| T074 | Cerrar el slice: evidencia, runs y aprobaciones | necesita ejecución; su dependencia de T073 queda TRASLADADA (decisión 31) — uso real (nivel B) (F131-22) | Gestor · sin tarea → T011 | 003 evidence línea 1688 |
 
 #### 004 · `specs/004-presupuestos-y-metas/tasks.md` (89 tareas, ninguna marcada)
 
@@ -225,13 +230,34 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T080 | Gate del PR E | salida real (sin registrar) | Gestor · T103 (registro) | Runs 43045655895 (`app` y `e2e` en verde; `db` cancelado) y 43061973171 (completo sobre `main`, en verde) |
 | T081 | Aprobar Análisis y PlanningNote | salida real: aprobación de los fundadores del 11 nov 2026 registrada por el gestor | Nadie: hecha; registro en T103 | Aprobado (Análisis y PlanningNote) |
 | T082 | Barrido de cierre de P0-3 y cinco specs | salida real (sin registrar) | Gestor · T103 (registro) | Runs 43050756971 y 43061973171 |
-| T083 | Cerrar la tabla de `[V]` | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (004 evidence §T083), con filas pendientes. Se cierran con T023, T025 y T026 → T073; con T082 (revisión visual) y con T002 (salida interna) |
-| T084 | Salida interna de P0-3 | necesita ejecución | Los dos · T002 (paso 0) | Pendiente; la simulación no cuenta |
+| T083 | Cerrar la tabla de `[V]` | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (004 evidence §T083), con filas pendientes. Se cierran con T023, T025 y T026 → T073; con T082 (revisión visual) y con T002 (salida interna). **Precisión (decisión 31; F131-26):** T103 la cierra documentalmente en el nivel A, con cada fila en su estado. La fila «Salida interna» (004-T084, T002) queda «TRASLADADA (decisión 31) — uso real (nivel B)», sin ejecutarla ni darla por superada. La de la revisión visual (T082) queda «TRASLADADA (decisión 31) a C». Las de laboratorio se cierran con el paso 4 (T073). T103 copia esos estados en la tabla de la evidencia de la 004 |
+| T084 | Salida interna de P0-3 | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31) | Los dos · T002 (paso 0) | Pendiente; la simulación no cuenta |
 | T085 | PR documental de cierre de P0-3 | necesita ejecución | Gestor · T003 (paso 0) | Pendiente |
 
 ---
 
 ### 3. Necesitan ejecución sin tarea en 005
+
+> **Nota de F131-22 (maestro, decisión 31; revisión del PR #131).** Las salidas internas heredadas que exigen
+> **datos o movimientos reales en producción** pertenecen al uso real (nivel B), y **no se exigen antes de T109**:
+>
+> - **002-T103** (SC-012 de la 002: registrar, editar y eliminar movimientos reales y entenderlos sin ayuda), con la
+>   dependencia de **002-T105**;
+> - **003-T073** (SC-012 de la 003: pareja, reparto 70/30 o 55/45, liquidación parcial y completa, explicar quién debe
+>   cuánto), con la dependencia de **003-T074**.
+>
+> No se declaran superadas y sus criterios no cambian. **Lo que sí queda cubierto en el nivel A es la parte técnica**, con
+> datos ficticios y en `juntia-dev`:
+>
+> - registrar, editar y eliminar movimientos privados y compartidos, repartos, liquidaciones parcial y completa, y Mover
+>   a Pareja: la corrida completa del PR #104 (`corrida-completa.md`) y la sesión concentrada de FR-013 (T098, bloques B
+>   a D);
+> - **no queda cubierto** el juicio humano: que los fundadores los entiendan sin ayuda. Eso es del nivel B.
+>
+> **004-T084** (SC-012 de la 004; T002) también exige cuentas reales. Los fundadores la trasladaron al nivel B el 1 dic
+> 2026, literal: «Sí, al nivel B». Se le aplica la misma regla: «TRASLADADA (decisión 31) — uso real (nivel B)», con la parte
+> técnica cubierta en A. La 30.7 la había dejado como entrada al gate (FR-001). *Constancia:* esta nota decía que no se
+> trasladaba aquí y que quedaba como pregunta para los fundadores.
 
 Ninguno es un defecto de producto, así que ninguno va al PR B. Todos van a T011:
 
@@ -663,15 +689,170 @@ se llenan para declarar MVP-1.
 
 Llena T082. **Decisión 31.4:** el recorrido humano es del nivel C; la parte de CI ya está en el paso 4.
 
+## Exportación (FR-060, V10)
+
+> **V10 dividida (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31).** A la pregunta «¿Dividen V10: exportar el gasto ficticio en A y la exportación con datos reales en B?», los fundadores respondieron, literal,
+> «Sí, dividir V10». En el nivel A, cada fundador registra aquí, dentro de V3, que JSON y CSV se descargan y traen su gasto
+> ficticio antes de eliminarlo. El bloque G de la sesión de FR-013 en `juntia-dev` acredita solo lo que se dice abajo, y el
+> contenido por tipo lo cubren las pruebas automatizadas, salvo los dos huecos (F131-32).
+> La exportación completa con datos reales queda «TRASLADADA (decisión 31) — uso real (nivel B)» y no se da por superada.
+
+| Fundador | Descarga JSON y CSV | Trae el gasto ficticio | Fecha |
+| --- | --- | --- | --- |
+
+**Lo que acredita el bloque G de la sesión de FR-013 (F131-32).** Solo tres cosas:
+
+- las **4 exportaciones descargadas**, JSON y CSV de las dos cuentas de prueba: 11.316 y 5.217 bytes una, y 10.039 y 4.642
+  la otra;
+- **0 marcas privadas de la otra cuenta** en los 4 archivos;
+- la **búsqueda cruzada** en Actividad: «Nada coincide».
+
+Los archivos no se conservaron, porque la carpeta temporal se vació, así que no hay recuentos por tipo. **El bloque G no
+comprobó el contenido por tipo.**
+
+**El contenido por tipo, en las pruebas automatizadas de exportación** (corren en el CI del candidato, paso 4a):
+
+| Tipo | Prueba | Qué comprueba |
+| --- | --- | --- |
+| Movimientos privados: gastos e ingresos | `tests/integration/export.test.ts`, «JSON: la estructura del contrato, importes como texto y nada interno, anulado ni ajeno» y «CSV: RFC 4180 con BOM…» | Todos los movimientos activos propios, con sus campos, el ingreso «Reembolso EPS», sin anulados ni filas ajenas |
+| Exclusión de lo privado del otro | `export.test.ts`, «Tomás solo recibe lo suyo, nunca filas de Sara», y `planning-export.test.ts`, «T016» | Ninguna fila, meta ni presupuesto privado del otro |
+| Gastos compartidos | `tests/integration/planning-export.test.ts`, «T016: JSON/CSV globales, autorización bidireccional y sin duplicados» | El compartido aparece una vez, en contexto `us`, con sus dos partes, que suman el total |
+| Metas | `planning-export.test.ts`, «T016» | La compartida y la personal propia (2), y no la personal del otro |
+| Aportes | `planning-export.test.ts`, «T016» | `goal_entries` con los aportes sembrados (≥ 4) |
+| Solicitudes de fondos | `planning-export.test.ts`, «T016» | `usage_requests` con la solicitud pendiente (1) |
+| Presupuestos | `planning-export.test.ts`, «T016» | El presupuesto propio (1), y no el del otro |
+| **Liquidaciones** | **Hueco.** La colección `settlements` está en la estructura (`export.test.ts`) y se recorre sin ids (T016), pero ninguna prueba siembra una liquidación y comprueba su contenido exportado | Se cubre en la exportación con datos reales del nivel B |
+| **Retiros de meta** | **Hueco.** Ninguna prueba siembra un retiro y lo comprueba en la exportación | Se cubre en la exportación con datos reales del nivel B |
+
 ## Dispositivo
 
 Llenan T004, T007, T008 y las verificaciones del paso 6 (T083–T088, T093). Fila de dispositivo: modelo, versión del
 sistema, fecha y commit desplegado.
 
 > **Enmienda del 29 de noviembre de 2026 (decisión 31).** Para declarar MVP-1 solo se llena aquí la comprobación breve
-> de V3 en el iPhone (T081). T007, T083, T085, T086 y T093 se llenan en el periodo de la validación por uso real
+> de V3 en el iPhone (T081). **Ratificación del 1 dic 2026 (F131-25):** el guardado de un gasto desde el iPhone queda
+> «TRASLADADA (decisión 31) — uso real (nivel B)». Los fundadores respondieron, literal, «Sí, al nivel B» a la pregunta «¿Aprueban
+> que el guardado desde el iPhone pase al nivel B (uso real)?». Se comprueba al empezar el uso real y no se da por
+> superado. T007, T083, T085, T086 y T093 se llenan en el periodo de la validación por uso real
 > (nivel B); T008, T084, T087 y T088, en el gate de apertura al público (nivel C). T004 (F02) también es del
 > nivel B (precisión de los fundadores del 29–30 nov 2026).
+
+## Sesión concentrada de FR-013 en `juntia-dev` (T098)
+
+Sesión del 1 dic 2026 sobre el commit `2a99a3e` (etiqueta `mvp-1-2026-11-29`), registrada desde la nota del gestor
+(F131-29). Horas en UTC. No se copian rutas locales, correos ni credenciales.
+
+**Resultado: PASS, ratificado por los fundadores** (1 dic 2026). A la pregunta «¿Dan por PASS FR-013, con los bloques sin líneas y la captura funcionando?», Alejandro respondió, literal, «Sí, PASS». La salvedad sobre los registros de Vercel en producción sigue en el nivel B.
+
+### Montaje
+
+- **Base:** `juntia-dev` reiniciada una vez con el guardia de destino, con las 13 migraciones del candidato y la siembra
+  (lista de versiones, abajo).
+- **Build y servidor:** `next build` de producción y `next start` en local contra `juntia-dev`. El proceso no recibió la
+  clave secreta.
+- **Captura:** stdout y stderr completos del `next start` en ejecución, cada línea con su marca. Son 7 líneas, de
+  15:02:58Z a 15:06:22Z, y el proceso siguió vivo sin escribir más hasta pararlo después de 15:23:28Z.
+- **Cuentas:** dos cuentas de prueba creadas ya verificadas con la API de administración de dev, como en el #104. La pareja
+  se formó por la interfaz, y todas las operaciones fueron con sesiones normales de usuario, a 390 y 1440 px.
+
+### Bloques: ventana, operaciones y errores provocados
+
+| Bloque | Ventana | Operaciones | Errores provocados |
+| --- | --- | --- | --- |
+| A · Acceso y pareja | 15:03:40–15:04:58 | Entrar, primera entrada, invitación aceptada | Contraseña incorrecta, correo de invitación inválido o propio, enlace ya usado |
+| B · Yo | 15:05:32–15:07:08 | Gasto privado con nota y comercio ficticios, ingreso, Deshacer, editar, eliminar | Montos 0, desbordado y no numérico; doble toque; reenvío con la misma clave de idempotencia; recurso ajeno; sesión caducada |
+| C · Nosotros | 15:07:34–15:11:05 | 50/50, 70/30, por importe, edición y eliminación por la otra persona, Mover a Pareja con Deshacer | Porcentaje e importe que no suman; edición concurrente |
+| D · Balance | 15:11:18–15:11:58 | Liquidaciones parcial y completa, Deshacer, anulación | Importe mayor que el saldo; fecha futura |
+| E · Plan | 15:12:21–15:13:29 | Presupuestos personal y compartido, edición, desactivar, exceso | Límites 0 y fuera de rango; conflicto de edición |
+| F · Metas | 15:13:54–15:19:07 | Meta compartida y personales, aportes, retiro, gastos con meta: cancelar, rechazar y aprobar con doble toque | Retiros por encima de lo propio; recurso ajeno |
+| G · Cuenta y privacidad | 15:19:33–15:23:27 | Exportar JSON y CSV de las dos cuentas; 56 páginas sin marcas privadas del otro; perfil, tema, salir y entrar | Nombre vacío. En los 4 archivos exportados, 0 marcas privadas del otro |
+
+### Búsquedas y recuentos
+
+- **Qué se revisa:** el registro completo, en 15 tramos (los 7 bloques, los 7 huecos y el arranque), más un tramo de cierre
+  sin líneas. Cobertura: 7 de 7 líneas, sin huecos.
+- **17 búsquedas, todas con 0 coincidencias:**
+  - importes: `\$\s?\d`, `amount`, `_minor` y los 38 valores sembrados en 113 variantes;
+  - tokens: `eyJ`, `sb_secret`, `sb_publishable`, `Bearer`, y `#t=`, `token`, `password`, `contrase`, `cookie`, `sb-`;
+  - correos: el patrón genérico y los dos sembrados;
+  - las contraseñas sembradas y la incorrecta;
+  - notas y descripciones sembradas;
+  - comercios y categorías;
+  - nombres de las cuentas;
+  - ids de las cuentas, del gasto privado y de las metas;
+  - la referencia de proyecto.
+- **Control de patrones: 17 de 17.** Cada búsqueda detecta un ejemplo sintético de lo que busca.
+
+**Por tramo:**
+
+| Tramo | Líneas | Coincidencias |
+| --- | ---: | ---: |
+| Arranque | 6 | 0 |
+| B | 1 (el error provocado `expenses: idempotencyKeyReused`, sin datos) | 0 |
+| A, C, D, E, F y G | 0 | 0 |
+| Huecos y cierre | 0 | 0 |
+
+PASS en cada tramo y en el total.
+
+### Red del navegador
+
+**7.986 peticiones**, de 15:03:40Z a 15:23:27Z: 7.919 GET y 67 POST, **todas a `localhost:3400`**. No hubo ningún
+tercero, ni Supabase desde el navegador. Por bloque: A 335, B 639, C 1.118, D 231, E 322, F 1.717 y G 3.578, más 46 de
+exploración.
+
+### Salvedad
+
+- **Hay poco registro, y no es el de Vercel.** `next start` no registra las peticiones, y la app solo escribe en el
+  servidor con un `console.error`. Por eso seis de los siete bloques no tienen líneas.
+- **La captura está acreditada:** el proceso estuvo vivo toda la ventana y el error provocado del bloque B apareció a su
+  hora, sin datos.
+- **Lo que esta sesión no prueba:** qué escribe Vercel en producción (rutas con su consulta y estado por petición). Eso
+  queda para la revisión repetida durante los 7 días de la validación por uso real, en producción (nivel B).
+- **Valoración de los fundadores, ya resuelta:** PASS, por ratificación expresa («Sí, PASS»). La regla «una captura vacía da NO
+  VERIFICADO» cubre que la captura no funcione. Aquí funcionó, y lo acreditan tres hechos: las 6 líneas de arranque, el
+  error provocado del bloque B registrado en su ventana y el proceso vivo y capturado de principio a fin. Los bloques sin
+  líneas son el resultado buscado: la app no escribió nada. *Constancia:* antes de la ratificación, esta línea decía que,
+  si un bloque sin líneas se consideraba una captura vacía, el resultado sería NO VERIFICADO.
+
+### Versiones de migración aplicadas en `juntia-dev` (F131-7, F131-18)
+
+**Secuencia real (F131-31):**
+
+1. **Comprobación previa (antes del bloque A, 15:03:40 UTC).** Hubo un **reinicio único** con `npm run db:dev:reset` y
+   la guardia de destino, de 15:02:39 a 15:02:51 UTC. Aplicó exactamente las 13 migraciones del candidato («Applying
+   migration» × 13) más `supabase/seed.sql`, y su comprobación dio «13 migraciones; esquema tests: true».
+2. **Durante la sesión** no hubo ningún otro reinicio ni ninguna migración.
+3. **Confirmación posterior (15:26:21 UTC, después de la sesión y antes de devolver `juntia-dev` a Planes).** Una consulta
+   de solo lectura, `select version, name from supabase_migrations.schema_migrations order by version`, con
+   `default_transaction_read_only=on`, dio **13 filas**, iguales fila por fila en versión y nombre a
+`git ls-tree --name-only 2a99a3e supabase/migrations/`. No hay versiones solo en la base ni solo en el repositorio, ni
+ninguna de Planes. La lista sale de `git ls-tree` sobre `2a99a3e`; `juntia-dev` no se volvió a consultar, porque ya está
+con Planes.
+
+| # | Versión | Nombre |
+| --- | --- | --- |
+| 1 | `20261105000100` | `foundation` |
+| 2 | `20261105000200` | `controlled_tables` |
+| 3 | `20261105000300` | `money_functions` |
+| 4 | `20261106000100` | `couple_foundation` |
+| 5 | `20261106000200` | `shared_money_tables` |
+| 6 | `20261106000300` | `couple_functions` |
+| 7 | `20261106000400` | `shared_money_functions` |
+| 8 | `20261107221547` | `budgets` |
+| 9 | `20261107221552` | `goals_tables` |
+| 10 | `20261107225953` | `goal_functions` |
+| 11 | `20261107230952` | `goal_funding` |
+| 12 | `20261110120000` | `goal_last_contribution` |
+| 13 | `20261122120000` | `categories_office_clothing` |
+
+## Antes del uso con datos reales (decisión 31, precisión del 1 dic 2026)
+
+**Pendiente.** Llenan T079 (la copia) y T097 (V14, la restauración real) antes del primer dato real en producción. Hoy
+son precondición de T094. Registran el **SHA y el esquema vigentes** en ese momento (F131-8), el manifiesto y el log de la
+restauración, sin datos. No es parte de la checklist de declaración (F131-9).
+
+| Salida | SHA y esquema vigentes | Fecha | Resultado |
+| --- | --- | --- | --- |
 
 ## Periodo de uso (D4)
 
@@ -710,6 +891,14 @@ Llena T103.
 > **Enmienda del 29 de noviembre de 2026 (decisión 31).** SC-007 queda «TRASLADADO a B»
 > y SC-010, «TRASLADADO a C», con su condición y su responsable. De SC-005, la medición en
 > iPhone con el Mac (T088) es del nivel C. Ninguno se presenta como superado.
+>
+> **Precisión del 1 de diciembre de 2026 (decisión 31).** SC-009 queda «TRASLADADO · antes
+> del uso con datos reales» (V14, T097), nunca como superado.
+>
+> **SC-008, en dos partes (F131-28).** Fila «SC-008 · parte A»: telemetría, errores y registros (T080, T098), la red de
+> V3 y la exportación del gasto ficticio con el bloque G de la sesión de FR-013; cierra la aceptación técnica. Fila
+> «SC-008 · parte B»: la exportación con datos reales de cada fundador, «TRASLADADA (decisión 31) — uso real (nivel B)»,
+> sin darse por superada.
 
 | SC | Run o salida | Estado |
 | --- | --- | --- |

@@ -11,7 +11,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 >
 > | Nivel | Verificaciones | Condición |
 > | --- | --- | --- |
-> | **A · aceptación técnica privada** | V3 (ampliada), V10, V11, V12, V14 y V15 | Antes de declarar MVP-1 (T109) |
+> | **A · aceptación técnica privada** | V3 (ampliada), V10, V11, V12 y V15 | Antes de declarar MVP-1 (T109) |
+> | **Antes del uso con datos reales** | V14 (decisión 31, precisión del 1 dic 2026) | Antes del primer dato real en producción; hoy, precondición de T094 |
 > | **B · validación por uso real** | V1, V4, V6, V7 y V8 completas, además de V13 | En el periodo de la 30.6 |
 > | **C · gate de apertura al público** | V2, V5 y V9, y Android real | Solo si los fundadores deciden abrir Juntia a terceros |
 
@@ -19,10 +20,12 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 - **Dónde:** en producción, con las cuentas reales, salvo que la fila diga `juntia-dev`.
   Solo se escriben datos reales legítimos: nada de gastos de prueba en producción.
-  **Única excepción (maestro, decisión 30, nota del 27 nov 2026; F118-1):** la sesión
-  concentrada de FR-013 (T098), acotada a las dos cuentas de prueba dedicadas y a
-  operaciones funcionales con sesiones normales de usuario. No es una autorización
-  general para escribir datos de prueba en producción.
+  **Única excepción vigente (decisión 31, precisiones y ratificación del 1 dic 2026; F131-15):** en V3, un gasto
+  exclusivamente ficticio e identificable por fundador, en su propia cuenta, eliminado en
+  la misma sesión. Ningún otro dato de prueba se escribe en producción.
+  *Histórico, sin objeto:* la excepción de la sesión concentrada de FR-013 (T098; decisión
+  30, nota del 27 nov 2026; F118-1), acotada a dos cuentas de prueba en producción, dejó
+  de existir el 1 dic 2026, porque la sesión se hace en `juntia-dev`.
 - **Cada fila de dispositivo** registra: fecha, rol («fundador 1», «fundador 2», «la
   dueña», «el gestor»), modelo de iPhone, versión de iOS, navegador y su versión, commit
   desplegado (lo enseña el panel de Vercel o la etiqueta), resultado y evidencia.
@@ -100,30 +103,45 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ### V3 · Humo de release en producción (FR-021, Q3) — paso 6
 
-- **Quién:** cada fundador, con su cuenta y su teléfono.
-- **Pasos:**
+- **Quién:** cada fundador, con su cuenta, su escritorio y su teléfono.
+- **Un solo gasto ficticio por fundador** (ratificación de los fundadores del 1 dic 2026, decisión 31; F131-2, F131-19,
+  F131-23): exclusivamente ficticio e identificable como prueba, por ejemplo con la nota «PRUEBA V3», en su propia
+  cuenta. Se anota, se edita y se elimina **en el escritorio**, con la inspección de red activa, para que FR-013 cubra
+  también las escrituras. En el iPhone no se guarda nada.
+- **Pasos en el escritorio, con la pestaña de red de Chrome, Edge o Firefox abierta contra producción:**
   1. entrar;
-  2. anotar un gasto privado real;
-  3. ver Inicio y Actividad, con el gasto en la lista y en el total;
-  4. abrir el balance (desde Inicio en el móvil);
-  5. abrir una meta;
-  6. exportar JSON y CSV;
-  7. salir y volver a entrar.
-- **Red (FR-013):** con la pestaña de red del inspector o, sin Mac, con la de **Chrome,
-  Edge o Firefox de escritorio** contra producción, con las mismas operaciones del humo:
-  ninguna petición a dominios de terceros (solo el de la app, Supabase y Vercel). Se
-  registra el navegador y su versión. No se presenta como inspección del tráfico nativo
-  del iPhone. FR-013 no se rebaja (F123-5, F124-9; antes decía «Safari de escritorio»,
-  que también exige un Mac).
-- **Comprobación funcional breve en el iPhone (decisión 31.2; nivel A).** Cada fundador,
-  en su iPhone y con el candidato desplegado, cubre lo que WebKit no ejecuta (FR-070):
-  - anotar un gasto con el **teclado nativo**: el campo activo y Guardar a la vista;
-  - con un importe escrito en Anotar, **girar el teléfono**: el importe sigue;
-  - el **gesto de la pila de metas**, el caso de `tests/e2e/goals.e2e.ts` que se salta
-    fuera de Chromium: un scroll vertical empezado sobre la tarjeta del frente mueve la
-    página, y deslizar a la izquierda trae la meta siguiente.
-  - No sustituye V4 ni V6, que se hacen completas en el nivel B.
-- **Evidencia:** la casilla de V3 en la checklist, con fecha, modelo e iOS, por persona.
+  2. anotar el gasto de prueba;
+  3. ver Inicio y Actividad, con el gasto en la lista y en el total: **persiste**;
+  4. **editar** el gasto de prueba;
+  5. abrir el balance y una meta;
+  6. exportar JSON y CSV **antes de eliminar el gasto de prueba**, y comprobar que los dos archivos se descargan y traen
+     ese gasto: es la parte de V10 del nivel A (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31).
+- **Pasos en el iPhone, sin guardar nada:**
+  7. entrar y ver Inicio y Actividad con el gasto de prueba: persiste también entre dispositivos;
+  8. abrir el balance (desde Inicio) y una meta;
+  9. en Anotar, escribir un importe con el **teclado nativo** (el campo activo y Guardar a la vista) y **girar el
+     teléfono** (el importe sigue). Después **cancelar el formulario sin guardar**: no queda ningún borrador ni
+     movimiento;
+  10. el **gesto de la pila de metas**, solo con lecturas: es el caso de `tests/e2e/goals.e2e.ts` que se salta fuera de
+      Chromium. Un scroll vertical empezado sobre la tarjeta del frente mueve la página, y deslizar a la izquierda trae
+      la meta siguiente;
+  11. salir y volver a entrar.
+- **Cierre, en el escritorio y con la red activa:**
+  12. **eliminar el gasto de prueba** y comprobar que no deja efectos en saldos, totales ni registros financieros
+      activos. La anulación conserva su rastro de auditoría, que es lo esperado;
+  13. salir y volver a entrar.
+- **Red (FR-013).** En los pasos 1 a 6, 12 y 13, ninguna petición a dominios de terceros: solo el de la app, Supabase y
+  Vercel. Se registran el navegador y su versión. Con un Mac, la pestaña de red del inspector puede observar además el
+  iPhone. No se presenta como inspección del tráfico nativo del iPhone, y FR-013 no se rebaja (F123-5, F124-9).
+- **Limitaciones, para los fundadores** (F131-23). No se dan por cubiertas:
+  - el **guardado de un gasto desde el iPhone**, porque en el teléfono no se guarda nada; el guardado se comprueba en
+    el escritorio, y el teclado y el giro, sin guardar. **«TRASLADADA (decisión 31) — uso real (nivel B)»** (ratificado por los fundadores el 1 dic 2026, «Sí, al nivel B», a la pregunta «¿Aprueban que el guardado desde el iPhone pase al nivel B (uso real)?»; F131-25):
+    se comprueba al empezar el uso real, sin darlo por superado;
+  - sin Mac, **el tráfico de red de las operaciones del iPhone** (pasos 7 a 11).
+- **Comprobación funcional breve en el iPhone (decisión 31.2; nivel A):** son los pasos 9 y 10, y cubren lo que WebKit
+  no ejecuta (FR-070). No sustituyen V4 ni V6, que se hacen completas en el nivel B.
+- **Evidencia:** la casilla de V3 en la checklist, con fecha, modelo e iOS, por persona. *Histórico:* hasta el 1 dic
+  2026, V3 anotaba un gasto privado real desde el teléfono, y la comprobación del teclado guardaba ese gasto.
 
 ### V4 · Teclado nativo y safe areas (FR-044) — 0b y 6
 
@@ -202,10 +220,18 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ### V10 · Exportación con datos reales (FR-060) — paso 6
 
+> **V10 dividida (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31).** Los fundadores respondieron, literal, «Sí, dividir V10» a la pregunta
+> «¿Dividen V10: exportar el gasto ficticio en A y la exportación con datos reales en B?».
+>
+> - **nivel A, dentro de V3:** cada fundador exporta JSON y CSV en producción **antes de eliminar su gasto ficticio** y comprueba que el archivo se descarga y que trae ese gasto; el bloque G de la sesión de FR-013 en `juntia-dev` acredita **solo** tres cosas: las 4 exportaciones descargadas (JSON y CSV de las dos cuentas de prueba, de 11.316 y 5.217 bytes una y de 10.039 y 4.642 la otra), 0 marcas privadas de la otra cuenta en los 4 archivos y la búsqueda cruzada en Actividad («Nada coincide»). **No comprobó el contenido por tipo.** Ese contenido lo cubren las pruebas automatizadas de exportación (`tests/integration/export.test.ts` y `tests/integration/planning-export.test.ts`; detalle en `evidence.md`, «Exportación»), salvo dos huecos explícitos, las liquidaciones y los retiros, que cubrirá la exportación con datos reales del nivel B (F131-32); no se crea ningún dato adicional.
+> - **nivel B:** la exportación completa con los datos reales de cada uno (movimientos, metas, aportes, solicitudes y presupuestos, y nada privado del otro) queda «TRASLADADA (decisión 31) — uso real (nivel B)», se comprueba al empezar el uso real y no se da por superada.
+>
+> El protocolo de abajo es el del nivel B.
+
 - **Quién:** cada fundador.
 - **Pasos:** descargar JSON y CSV desde Mi cuenta → Privacidad; abrir los dos (el CSV en
-  Números o Excel); comprobar que están sus movimientos, metas, aportes, solicitudes y
-  presupuestos, y que no hay nada privado del otro (sus gastos de Yo, sus metas
+  Números o Excel); comprobar que están sus movimientos, metas, aportes, solicitudes,
+  presupuestos, **liquidaciones y retiros de metas** (los dos huecos de las pruebas, F131-34), y que no hay nada privado del otro (sus gastos de Yo, sus metas
   personales, sus presupuestos personales).
 - **Evidencia:** recuentos por tipo y «nada del otro: sí/no», sin pegar el contenido.
 
@@ -276,7 +302,14 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   (dinero, privacidad, pérdida de datos o accesibilidad básica) impide aprobar; los
   demás van a la lista de MVP-2 con dueño (FR-083).
 
-### V14 · Copia y restauración real (FR-061, FR-062, Q9) — tras el paso 6, antes de declarar (decisión 30.5)
+### V14 · Copia y restauración real (FR-061, FR-062, Q9) — antes del uso con datos reales (decisión 31, precisión del 1 dic 2026)
+
+> **Precisión del 1 de diciembre de 2026 (maestro, decisión 31).** V14 sale del nivel A.
+> Se hace antes de que los fundadores metan datos reales en producción, hoy como
+> precondición de T094. Quién y cómo no cambian. Registra el **SHA y el esquema vigentes** cuando vaya
+> a empezar el uso real, que no tienen por qué ser los de `2a99a3e` (F131-8). Su salida va
+> a `evidence.md`, «Antes del uso con datos reales» (F131-9). No se marca como superada. *Constancia:* el encabezado
+> decía «tras el paso 6, antes de declarar (decisión 30.5)».
 
 > **Enmienda del 25 de noviembre de 2026 (decisión 30.5).** V14 es de la aceptación
 > técnica: se hace después del paso 6 y antes de declarar, no al final del periodo de

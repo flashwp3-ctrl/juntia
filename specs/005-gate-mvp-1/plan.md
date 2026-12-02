@@ -236,7 +236,7 @@ entrada (FR-001) y lo que cada paso necesita del anterior:
 
 | Paso | Qué | Quién | Necesita | Deja |
 | --- | --- | --- | --- | --- |
-| **0** | **Entrada al gate**: T084 real (salida interna de los fundadores con cuentas reales) y el PR documental T085 mergeado | Fundadores; gestor | — | FR-001 |
+| **0** | **Entrada al gate**: T084 real (salida interna de los fundadores con cuentas reales) y el PR documental T085 mergeado. **Desde el 1 dic 2026** (004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24): T084 es del nivel B; la entrada se cumple con T085 | Fundadores; gestor | — | FR-001 |
 | **0b** | **Mediciones en producción que alimentan el PR B**, sobre lo que ya está en producción: F02 (10 + 10 por fundador), primera pasada de S1–S5 con y sin movimiento, VoiceOver, contraste, teclado y safe areas, y comprobar 002-T097 (FR-004) | Fundadores; gestor | Producción con P0-3 | Hallazgos para B; FR-032 decidido |
 | **1** | **PR A** · pruebas, arneses y job `release` | Agente; revisión; gestor marca listo | Paso 0 para marcarlo listo y mergearlo; el borrador puede empezar antes (D1) | Gate verde; un run de `release` en su último commit (calibración del comparador) |
 | **2** | **Barrido y laboratorio sobre `main` con A**: `@sweep` a mano y `release` si A no lo cubrió | Gestor | PR A mergeado | Hallazgos para B |
@@ -272,7 +272,8 @@ fallo no crítico va a la lista de MVP-2 (FR-083), sin despliegue.
 >   ejecuta completo.
 > - **Paso 7, partido en dos.**
 >   - **Antes de declarar**, después del paso 6: la copia y la **restauración real**
->     (FR-061, V14), los registros de Vercel de la sesión concentrada en producción
+>     (FR-061, V14; **trasladadas el 1 dic 2026 a antes del uso con datos reales**,
+>     decisión 31), los registros de Vercel de la sesión concentrada en producción
 >     (FR-013; versión, operaciones y búsquedas con sus coincidencias; no vale la
 >     corrida de `juntia-dev`) y la tabla de idempotencia (FR-068). **Enmienda del 27 de
 >     noviembre de 2026** (maestro, decisión 30): la semana de registros se sustituye,
@@ -311,8 +312,18 @@ fallo no crítico va a la lista de MVP-2 (FR-083), sin despliegue.
 >   vuelta atrás (V12). La revisión final de S1–S5 (V2), VoiceOver y contraste (V5) y
 >   el **Mac prestado** (V9) pasan al **nivel C**. El teclado y las safe areas (V4), el
 >   back-swipe (V6), US-12 (V7) y el tema entre dispositivos (V8) pasan al **nivel B**.
-> - **Paso 7, antes de declarar.** Se añade el borrado de las cuentas de prueba de
->   FR-013 con FR-067 completo y la copia cifrada nueva posterior (T099a).
+> - **Paso 7, antes de declarar** (estado ratificado el 1 dic 2026; F131-16): T098 en
+>   `juntia-dev` y T099. **T078a**, la consulta de solo lectura de FR-015, es obligatoria
+>   en el paso 5. **T099a y sus dos copias quedan sin objeto. T079 y V14** van antes del uso
+>   con datos reales. *Histórico:* se añadía el borrado de las cuentas de prueba de FR-013
+>   con FR-067 completo y la copia cifrada nueva posterior (T099a).
+> - **Segunda precisión del 1 dic 2026 (decisión 31).** La sesión concentrada de FR-013
+>   se hace en `juntia-dev` con un build de producción, y se revisan los registros del
+>   servidor de la app (no las líneas propias de Vercel en producción). T099a, el borrado
+>   de las cuentas de prueba, queda sin objeto.
+> - **Precisión del 1 dic 2026 (decisión 31).** La copia de T079 y la restauración real
+>   (V14, T097) salen del paso 7 y van **antes del uso con datos reales** (hoy, precondición
+>   de T094). FR-015 se acredita con T078a, ratificada (F131-16).
 > - **Validación por uso real.** Incorpora V1, V4, V6, V7 y V8 completas (31.3 y la
 >   precisión del 29–30 nov 2026).
 > - **Gate de apertura al público** (nivel C), solo si los fundadores deciden abrir
@@ -485,11 +496,11 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 | US-12: mediana < 10 s con ≥ 10 gastos habituales | FR-055 | Cada fundador | 6 (antes de declarar; decisión 30) | Tabla de tiempos por grabación |
 | Tema entre dispositivos sin parpadeo | FR-072 | Un fundador | 6 | Nota con los dos dispositivos |
 | **CLS en iPhone con el Mac prestado** | FR-071 | Un fundador con el Mac; el gestor prepara el grabador | 6 | Salida del grabador por ruta (`.txt`) y captura de Timelines |
-| Exportación JSON y CSV con datos reales | FR-060 | Cada fundador | 6 | Recuentos por tipo, sin contenido |
+| Exportación JSON y CSV con datos reales | FR-060 | Cada fundador | 6; **dividida** (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31): en A, dentro de V3, que se descargan y traen el gasto ficticio; la exportación completa con datos reales, en B | Recuentos por tipo, sin contenido |
 | Recuperación de acceso | FR-063 | Cada fundador | 6 | Fecha y resultado; límite de envío copiado del panel |
 | Vuelta atrás de un despliegue | FR-064 | Dueña de Vercel con el gestor | 6 | Identificadores de despliegue antes y después |
 | **7 días consecutivos de uso diario**, con despliegues congelados (D4) | FR-080, FR-081 | Los dos | Validación por uso real, aplazada (decisión 30.6); FR-080 según la 30.7 | Valoración de cada uno, por separado |
-| **Restauración real** de la copia con el esquema de P0-3 | FR-061 | Un fundador, en su equipo, con el gestor | Tras el paso 6, antes de declarar (decisión 30.5) | Manifiesto y log de `restore-plain.sh`, sin datos |
+| **Restauración real** de la copia con el esquema de P0-3 | FR-061 | Un fundador, en su equipo, con el gestor | Antes del uso con datos reales (decisión 31, precisión del 1 dic 2026; antes, tras el paso 6 y antes de declarar, decisión 30.5) | Manifiesto y log de `restore-plain.sh`, sin datos |
 | Registros de Vercel de la sesión concentrada en producción (decisión 30, nota del 27 nov 2026; antes, de una semana) | FR-013 | La sesión, un agente con dos cuentas de prueba dedicadas; la revisión, la dueña de Vercel, o el gestor con su «sí» y solo lectura | Tras el paso 6, antes de declarar (decisión 30.5); la revisión se repite en la validación por uso real (30.6) | Versión, operaciones y búsquedas hechas con su resultado, sin pegar líneas con datos |
 | Ensayo del borrado de cuenta | FR-067 | Gestor, en `juntia-dev` | Tras el PR A | Recuentos antes y después |
 
@@ -507,6 +518,11 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 >   2026;
 > - **nivel A, nueva fila:** el borrado de las cuentas de prueba de FR-013 con FR-067
 >   completo y la copia nueva posterior (T099a), tras T097–T099 y antes de declarar.
+>   **Sin objeto desde la segunda precisión del 1 dic 2026:** no hay cuentas de prueba en
+>   producción.
+>   *(Histórico: la primera precisión del 1 dic 2026 lo había dejado tras T098 y T099, con la
+>   copia del mismo día; con la segunda, todo eso queda sin objeto. La restauración real,
+>   V14, va antes del uso con datos reales.)*
 
 ## Dónde se mide cada criterio de éxito
 
@@ -519,8 +535,8 @@ está en [contracts/human-verifications.md](contracts/human-verifications.md).
 | SC-005 | Tramos `cls-*` (Chromium, 40 + 10 cargas por ruta), `webkit-cls-*` y `firefox-cls-*` (comparador) | A (arneses); paso 4c |
 | SC-006 | Tramo `lab-interaction` (INP) | A; paso 4c |
 | SC-007 | iPhone de cada fundador | Paso 6 (decisión 30) |
-| SC-008 | Exportación real; red de la checklist de humo; registros de Vercel | Paso 6 y antes de declarar (decisión 30) |
-| SC-009 | Restauración real | Tras el paso 6, antes de declarar (decisión 30.5) |
+| SC-008 | Exportación real; red de la checklist de humo; registros de Vercel | Paso 6 y antes de declarar (decisión 30). Desde el 1 dic 2026: en A, la exportación del gasto ficticio en V3 y el bloque G de la sesión de FR-013; la exportación con datos reales, en B (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31) |
+| SC-009 | Restauración real | Antes del uso con datos reales (decisión 31, precisión del 1 dic 2026; antes, tras el paso 6 y antes de declarar) |
 | SC-010 | Tabla S1–S5 | Pasos 0b y 6 |
 | SC-011 | Valoraciones de FR-081 | Validación por uso real, aplazada (decisión 30.6) |
 | SC-012 | Tabla de CWV (FR-056): «laboratorio» con mediana y máximo, nunca «p75» | C |

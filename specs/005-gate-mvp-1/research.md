@@ -337,9 +337,11 @@ contraseña de producción no puede salir de su equipo (decisión 19.3).
 **FR-004 (002-T097):** el gestor comprueba en el paso 0b si existe una copia anterior al
 primer movimiento real (fecha del manifiesto frente a la fecha del primer movimiento,
 consultada como recuento por fecha, sin datos). Si no existe, se registra tal cual y se
-hace la copia de inmediato.
+hace la copia de inmediato. **Precisión del 1 dic 2026 (decisión 31; F131-14):** sin datos
+reales en producción, que no exista es lo esperado y no obliga a ninguna copia antes de
+declarar; T079 y V14 son la condición previa al uso con datos reales.
 
-**Restauración real (FR-061):** en el paso 7, sobre la copia semanal del final del periodo
+**Restauración real (FR-061):** **precisión del 1 dic 2026 (decisión 31):** antes del uso con datos reales, no de declarar; lo que sigue es el método, que no cambia. En el paso 7, sobre la copia semanal del final del periodo
 de uso, para que incluya una semana de datos reales con el esquema completo de P0-3. Si
 un fundador usa Windows, la restauración corre en Git Bash con el PostgreSQL 17 de PGDG o
 de EDB; si no hay PostgreSQL 17 en ningún equipo, se instala ese día, antes de descifrar
@@ -369,7 +371,13 @@ nada.
   de producción de Vercel (sin valores), por la dueña en el panel o por el gestor con el
   conector de Vercel en solo lectura y su «sí». Esperado: ninguna clave secreta de
   Supabase con prefijo `NEXT_PUBLIC_`.
-- **Registros de Vercel (FR-013):** **enmendado el 27 de noviembre de 2026** (maestro,
+- **Registros de Vercel (FR-013):** **enmendado de nuevo el 1 dic 2026** (decisión 31, segunda precisión del 1 dic 2026): para
+  la aceptación técnica, la sesión concentrada se hace en `juntia-dev`, con un build de
+  producción (`next build` y `next start`), y se revisan los registros del servidor de la
+  app: stdout y stderr del proceso `next start` en ejecución, no la salida de `next build`
+  (F131-13), por bloques, con las mismas búsquedas y el mismo resultado. No
+  cubre las líneas propias de Vercel en producción. La revisión repetida de los 7 días
+  sigue en producción, con lo que sigue sobre la retención. **Enmendado el 27 de noviembre de 2026** (maestro,
   decisión 30): para la aceptación técnica, los registros son los de la ventana de una
   sesión concentrada en producción que ejecuta un agente con dos cuentas de prueba
   dedicadas, y la revisión se repite durante la validación por uso real. Cada revisión
