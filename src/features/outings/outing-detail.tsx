@@ -231,6 +231,9 @@ function PlanExpenseRow({ expense, people, className = "", context = "us" }: { e
   const app = useOptionalContextChoice();
   // F130-12: un compartido visto desde Yo se abre en Nosotros, que es donde vive su detalle, con la navegación contextual
   // de la app (como al terminar Mover a Pareja): primero la cookie y el contexto, luego la ruta.
+  // F130-17 (limitación documentada): abrirla en otra pestaña (Ctrl/Cmd, Mayús o clic central) no pasa por aquí; esa pestaña
+  // usa la cookie de contexto del dispositivo, que en Yo lleva a «No encontramos este movimiento». La ruta del movimiento no
+  // admite el contexto en la URL (lo decide la cookie, F44-1) y no se cambia el contexto global por una pestaña nueva.
   const openInUs = expense.shared && context === "me" ? (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
