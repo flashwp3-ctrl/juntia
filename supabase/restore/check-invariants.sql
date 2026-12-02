@@ -57,6 +57,17 @@ begin
   ) select 1 from ancestry where cycle)
  then raise exception 'RESTORE_INVARIANTS: ciclo de restauraciones'; end if;
 
+ -- 006 · T041: equivalente estructural del trigger de compatibilidad suspendido durante la carga (el de plan cerrado
+ -- protege la historia y no tiene equivalente sobre el snapshot). Admite gastos anulados (Q22) y, para un privado en un
+ -- plan compartido, una integrante que fue de la pareja aunque hoy esté liberada.
+ if exists(select 1 from juntia_data.outing_transactions ot join juntia_data.transactions t on t.id=ot.transaction_id
+   join juntia_data.outings o on o.id=ot.outing_id
+   where t.type<>'expense' or ot.private_owner_user_id is distinct from (case when t.group_id is null then t.owner_user_id end)
+    or (o.group_id is null and (t.group_id is not null or t.owner_user_id<>o.owner_user_id))
+    or (o.group_id is not null and t.group_id is not null and t.group_id<>o.group_id)
+    or (o.group_id is not null and t.group_id is null and not exists(select 1 from juntia_data.group_members m where m.group_id=o.group_id and m.user_id=t.owner_user_id)))
+ then raise exception 'RESTORE_INVARIANTS: outing-tag';end if;
+
  -- P0-3: equivalentes de los cuatro triggers suspendidos durante la carga.
  -- No se consulta una vista filtrada por auth.uid(): se valida el snapshot completo.
  if exists(select 1 from juntia_data.budgets b left join juntia_data.categories c on c.id=b.category_id and c.kind=b.category_kind

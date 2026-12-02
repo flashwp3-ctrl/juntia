@@ -6,6 +6,9 @@ const kinds = {
   JT217: "withdrawalReasonRequired", JT218: "budgetNotFound", JT219: "budgetAlreadyExists", JT220: "goalNegative",
   JT221: "invalidBudget", JT222: "appendOnly", JT223: "invalidUsageAllocation", JT224: "oneGoalPerExpense",
   JT225: "goalUndoNotAvailable", JT226: "nothingToRemove",
+  // 006 Planes (migración 20261130120000_outings.sql).
+  JT301: "outingNotFound", JT302: "outingClosed", JT303: "invalidOutingName", JT304: "invalidOutingDates",
+  JT305: "outingSelectionChanged", JT306: "outingIncompatible", JT307: "outingRelayDenied",
   JT101: "alreadyInCouple", JT102: "invitationNotFound", JT103: "invitationAlreadyAccepted", JT104: "invitationInvalid",
   JT105: "coupleNotActive", JT106: "nothingToSettle", JT107: "settlementExceedsPending", JT108: "invalidEmail",
   JT109: "invalidTokenHash", JT110: "invalidSplit", JT111: "notCoupleMember", JT112: "settlementNotFound",

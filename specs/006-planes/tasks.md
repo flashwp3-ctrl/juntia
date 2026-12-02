@@ -245,7 +245,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
   Cumple: F125-17, F125-19, F125-23, F127-11.
 - [ ] T018 [P] (PR A · agente) Exportación en `tests/integration/export.test.ts`, según research R14:
-  - en JSON, la colección `outings` (sin portada) y `outing_id` por movimiento;
+  - en JSON, la colección `outings` (sin portada) y ~~`outing_id`~~ `outing_ref` por movimiento, propio del archivo (opción (b) de los fundadores, 30 nov 2026; research R14);
   - en CSV, la columna final `outing_name`;
   - un gasto privado ajeno no se exporta, ni su etiqueta.
 

@@ -507,3 +507,157 @@ describe("borrado manual · bloqueos de la fase 1", { timeout: 180_000 }, () => 
     expect(result.counts_before).toEqual(before);
   });
 });
+
+// 006 · T017 · Borrado administrativo con Planes (research R15; F125-17, F125-19, F125-23; F127-11). En rojo hasta T037 y
+// T038. El procedimiento corre como dueño de las tablas y sin usuario: suspende por nombre los dos triggers de Planes y
+// borra también la auditoría clasificada para las personas del alcance. Cifras hipotéticas, en unidades menores.
+describe("borrado manual · Planes (006)", { timeout: 240_000 }, () => {
+  const PLAN_TRIGGERS = ["outing_tags_cascade_audit", "outing_tags_closed_guard"];
+  const planTriggersEnabled = () => runnerSql(`select string_agg(tgname||'='||tgenabled::text,',' order by tgname) from pg_trigger where tgname in(${PLAN_TRIGGERS.map((t) => `'${t}'`).join(",")})`);
+  const planTriggersOn = PLAN_TRIGGERS.slice().sort().map((t) => `${t}=O`).join(",");
+  const outing = async (who: SeededUser, scope: "me" | "couple", name: string) =>
+    (await call(who, "create_outing", { p_idempotency_key: randomUUID(), p_scope: scope, p_name: name, p_starts_on: null, p_ends_on: null, p_budget: null, p_outing_type: null })) as { id: string };
+  const privateTx = async (who: SeededUser) =>
+    (await call(who, "create_transaction", { p_idempotency_key: randomUUID(), p_type: "expense", p_amount_minor: "15000000", p_category_id: "shopping", p_transaction_date: "2026-12-06", p_description: null })) as { id: string };
+  const tag = (who: SeededUser, plan: string, ids: string[]) => call(who, "tag_expenses", { p_idempotency_key: randomUUID(), p_outing_id: plan, p_transaction_ids: ids });
+  const planRows = (users: string[], groupId: string) => {
+    const list = users.map((u) => `'${u}'`).join(",");
+    return Number(runnerSql(`select (select count(*) from juntia_data.outings where group_id='${groupId}' or owner_user_id in(${list}) or created_by in(${list}))
+      + (select count(*) from juntia_data.outing_transactions where tagged_by in(${list}) or private_owner_user_id in(${list}))
+      + (select count(*) from juntia_data.audit_events where actor_user_id in(${list}) or visible_to_user_id in(${list}))`));
+  };
+
+  /** Pareja de couple() con: un plan compartido activo y otro cerrado, gastos compartidos y un privado de Sara en el compartido,
+   * un plan privado de cada uno y un plan eliminado antes por Tomás que dejó un evento con actor Tomás y visible_to = Sara. */
+  async function withPlans() {
+    const pair = await couple();
+    const active = await outing(pair.sara, "couple", "Cartagena"), closed = await outing(pair.tomas, "couple", "Cartagena 2024");
+    const shared = (await call(pair.sara, "create_shared_expense", { p_idempotency_key: randomUUID(), p_amount_minor: "18000000", p_category_id: "restaurants",
+      p_transaction_date: "2026-12-06", p_description: null, p_payer_user_id: pair.sara.id, p_split_mode: "equal", p_split_percents: null,
+      p_parts: { [pair.sara.id]: "9000000", [pair.tomas.id]: "9000000" } })) as { id: string };
+    const priv = await privateTx(pair.sara);
+    await tag(pair.sara, active.id, [shared.id, priv.id]);
+    await tag(pair.sara, closed.id, [(await privateTx(pair.sara)).id]);
+    await call(pair.tomas, "close_outing", { p_idempotency_key: randomUUID(), p_outing_id: closed.id, p_expected_version: 1 });
+    await outing(pair.sara, "me", "Ir al pueblo");
+    await outing(pair.tomas, "me", "Finca");
+    const gone = await outing(pair.sara, "couple", "Plan eliminado");
+    await tag(pair.sara, gone.id, [(await privateTx(pair.sara)).id]);
+    await call(pair.tomas, "delete_outing", { p_idempotency_key: randomUUID(), p_outing_id: gone.id, p_expected_version: 1 });
+    expect(Number(runnerSql(`select count(*) from juntia_data.audit_events where actor_user_id='${pair.tomas.id}' and visible_to_user_id='${pair.sara.id}'`))).toBeGreaterThan(0);
+    return { pair, active, closed };
+  }
+
+  it("positivo: cero filas de Planes del alcance, sin eventos sin actor, triggers activos y la tercera persona intacta", async () => {
+    const { pair } = await withPlans();
+    const third = await loner();
+    const thirdBefore = counts([third.id]);
+    const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+    const result = await runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(planRows([pair.sara.id, pair.tomas.id], pair.groupId)).toBe(0);
+    expect(Number(runnerSql(`select count(*) from juntia_data.audit_events where actor_user_id is null`))).toBe(0);
+    expect(planTriggersEnabled()).toBe(planTriggersOn);
+    expect(triggersEnabled()).toBe(allEnabled);
+    expect(counts([third.id])).toEqual(thirdBefore);
+  });
+
+  it("negativo · ids distintos ANTES de la fase 1 (mismos recuentos): se detiene por cambio de alcance, sin borrar", async () => {
+    const { pair, active } = await withPlans();
+    const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+    let swapped = false;
+    // Entre el plan y la fase 1 (el bloqueo de Auth va en medio): un plan del alcance se cambia por otro, mismos recuentos.
+    const { auth } = testAuth(fakeClock(), { ban: () => {
+      if (!swapped) {
+        swapped = true;
+        const fresh = randomUUID();
+        runnerSql(`begin; set local session_replication_role='replica';
+          insert into juntia_data.outings(id,group_id,name,status,version,created_by,updated_by) select '${fresh}',group_id,name,status,version,created_by,updated_by from juntia_data.outings where id='${active.id}';
+          update juntia_data.outing_transactions set outing_id='${fresh}' where outing_id='${active.id}';
+          delete from juntia_data.outings where id='${active.id}'; commit;`);
+      }
+      return false;
+    } });
+    await expect(runDeletion({ manifestPath: path, auth, db, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/^phase1: el alcance cambió desde el plan \(identificadores distintos\)/);
+    expect(planRows([pair.sara.id, pair.tomas.id], pair.groupId)).toBeGreaterThan(0);
+  });
+
+  it("negativo · ids distintos al conciliar una fase 1 interrumpida: indeterminate, sin borrar", async () => {
+    const { pair } = await withPlans();
+    const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+    const stopBefore = { query: (sql: string) => db.query(sql), files: (files: string[], vars: Record<string, string>) => {
+      if (files.some((f) => f.endsWith("delete-account.sql"))) throw new Error("parada antes de la fase 1");
+      return db.files(files, vars);
+    } };
+    await expect(runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db: stopBefore, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/parada antes/);
+    expect(state(path)).toMatchObject({ phase: "locked", phase1_started: expect.any(String) });
+    // Aparece un plan del alcance que no estaba en el plan del borrado.
+    runnerSql(`begin; set local session_replication_role='replica'; insert into juntia_data.outings(group_id,name,status,version,created_by,updated_by)
+      values('${pair.groupId}','Tardío','active',1,'${pair.sara.id}','${pair.sara.id}'); commit;`);
+    await expect(runDeletion({ manifestPath: path, mode: "resume", auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/^indeterminate:/);
+    expect(planRows([pair.sara.id, pair.tomas.id], pair.groupId)).toBeGreaterThan(0);
+  });
+
+  it.each(["actor", "clasificación"] as const)("negativo · referencia externa por %s: ACCOUNT_DELETION_CLOSURE antes de cualquier delete", async (kind) => {
+    const { pair, active } = await withPlans();
+    const third = await loner();
+    const event = randomUUID();
+    const values = kind === "actor" ? `'outing','${active.id}','update',null` : `'outing_tag','${randomUUID()}','untag','${pair.sara.id}'`;
+    runnerSql(`insert into juntia_data.audit_events(id,actor_user_id,entity_type,entity_id,action,visible_to_user_id) values('${event}','${third.id}',${values})`);
+    try {
+      const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+      const before = planRows([pair.sara.id, pair.tomas.id], pair.groupId);
+      const { auth, calls } = testAuth(fakeClock());
+      await expect(runDeletion({ manifestPath: path, auth, db, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/ACCOUNT_DELETION_CLOSURE: audit_events/);
+      expect(calls).toEqual([]);
+      expect(planRows([pair.sara.id, pair.tomas.id], pair.groupId)).toBe(before);
+    } finally {
+      runnerSql(`begin; set local session_replication_role='replica'; delete from juntia_data.audit_events where id='${event}'; commit;`);
+    }
+  });
+
+  it("negativo · fallo intermedio en la fase 1: se revierte todo, con las mismas filas y los triggers activos", async () => {
+    const { pair } = await withPlans();
+    const before = planRows([pair.sara.id, pair.tomas.id], pair.groupId);
+    const fail = join(work, "fail-after-plan-deletes.sql");
+    writeFileSync(fail, "do $$ begin raise exception 'fallo provocado después de borrar etiquetas y planes'; end $$;\n");
+    const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+    await expect(runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev", extraSqlFiles: [fail] })).rejects.toThrow(/fallo provocado/);
+    expect(state(path).phase).toBe("locked");
+    expect(planRows([pair.sara.id, pair.tomas.id], pair.groupId)).toBe(before);
+    expect(planTriggersEnabled()).toBe(planTriggersOn);
+    await runDeletion({ manifestPath: path, mode: "resume", auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+  });
+
+  const lateRow = (branch: string, late: string, pair: { sara: SeededUser; groupId: string }) => ({
+    "outings": `insert into juntia_data.outings(id,owner_user_id,name,status,version,created_by,updated_by) values('${late}','${pair.sara.id}','Tardío','active',1,'${pair.sara.id}','${pair.sara.id}');`,
+    "outing_transactions": `insert into juntia_data.outing_transactions(transaction_id,outing_id,tagged_by,tagged_at,private_owner_user_id) values('${late}','${randomUUID()}','${pair.sara.id}',now(),'${pair.sara.id}');`,
+    "audit_events.visible_to_user_id": `insert into juntia_data.audit_events(id,actor_user_id,entity_type,entity_id,action,visible_to_user_id) values('${late}','${randomUUID()}','outing_tag','${randomUUID()}','untag','${pair.sara.id}');`,
+    "outings de la pareja": `insert into juntia_data.outings(id,group_id,name,status,version,created_by,updated_by) values('${late}','${pair.groupId}','Tardío','active',1,'${randomUUID()}','${randomUUID()}');`,
+  } as Record<string, string>)[branch];
+
+  it.each(["outings", "outing_transactions", "audit_events.visible_to_user_id", "outings de la pareja"])(
+    "negativo · fila tardía en %s después de la fase 1: la verificación de la fase 3 se para con «quedan filas»", async (branch) => {
+      const pair = await couple();
+      const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+      const base = testAuth(fakeClock()).auth;
+      let inserted = false;
+      const late = randomUUID();
+      const auth: Auth = { ...base, async getUser(id) {
+        const user = await base.getUser(id);
+        if (!user.exists && !inserted) {
+          inserted = true;
+          // Ya borradas en Auth: la fila tardía entra sin claves (replica), como un resto que la fase 1 no vio.
+          runnerSql(`begin; set local session_replication_role='replica'; ${lateRow(branch, late, pair)} commit;`);
+        }
+        return user;
+      } };
+      try {
+        await expect(runDeletion({ manifestPath: path, auth, db, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/^verify: quedan filas/);
+        expect(inserted).toBe(true);
+      } finally {
+        runnerSql(`begin; set local session_replication_role='replica'; delete from juntia_data.outing_transactions where transaction_id='${late}';
+          delete from juntia_data.outings where id='${late}'; delete from juntia_data.audit_events where id='${late}'; commit;`);
+      }
+    });
+});

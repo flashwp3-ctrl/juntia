@@ -286,3 +286,47 @@ la app. Nada se borra sin que lo confirmes.» (`src/lib/copy/es.ts`, `deleteDesc
 (a quién se pide y que la ejecuta el gestor tras confirmar), con su prueba de componentes;
 el texto exacto lo aprueban los fundadores en la revisión del PR B. La checklist comprueba
 el texto en producción.
+
+## 9. Planes (spec 006, PR A; F125-17, F125-19, F125-23)
+
+La 006 añade dos tablas, `outings` y `outing_transactions`, y la columna
+`audit_events.visible_to_user_id`. Las tres claves foráneas nuevas hacia `auth.users`
+(`outings.owner_user_id`, `created_by` y `updated_by`; `outing_transactions.tagged_by` y
+`private_owner_user_id`; `audit_events.visible_to_user_id`) **no tienen `on delete`**, como
+el resto (§1). El procedimiento las borra explícitamente, en el orden de
+`specs/006-planes/research.md` R15. Sin Storage: las portadas están trasladadas (P-1 d).
+
+1. **Bloqueo** (`delete-account.sql`, paso 0): `outing_transactions` y `outings` entran en
+   el `lock table`, antes de `transaction_allocations`.
+2. **Alcance** (`scope.sql`): `del_outings` (dueña, autora o última editora del alcance, o
+   `group_id` en `del_groups`), `del_outing_tags` (etiquetas de esos planes, de gastos del
+   alcance o con `tagged_by` o `private_owner_user_id` del alcance; clave `transaction_id`)
+   y `del_audit_classified` (eventos con `visible_to_user_id` del alcance).
+3. **`del_entities`** suma los planes y los `transaction_id` de las etiquetas, porque un
+   evento `outing_tag` usa ese id como `entity_id`.
+4. **Cierre, antes de cualquier `delete`:** una etiqueta de fuera que apunta a un plan o a un
+   gasto del alcance; un plan de fuera con etiquetas del alcance; un plan del alcance con
+   `group_id` de fuera; una etiqueta del alcance cuyo gasto o plan no se borra; y **F87-1
+   ampliada**: un evento de un actor de fuera sobre una entidad del alcance **o** clasificado
+   para una persona del alcance. Todas paran con `ACCOUNT_DELETION_CLOSURE: <tabla> <id>`.
+5. **`del_counts` y `del_ids`** ganan `outings` (ids), `outing_transactions`
+   (`transaction_id:outing_id`) y, en `audit_events`, la unión por actor y por
+   clasificación. `ids_at_plan` los guarda sin cambios en `run.mjs`.
+6. **Triggers suspendidos por nombre** (paso 2) y reactivados (paso 5):
+   `outing_tags_cascade_audit`, que falla sin usuario en la petición, y
+   `outing_tags_closed_guard`, que rechazaría borrar las etiquetas de un plan cerrado.
+7. **Borrado** (paso 4): `outing_transactions` y después `outings`, antes de
+   `transaction_allocations` y `transactions`; la auditoría, por actor o por clasificación.
+8. **Restos** (paso 7): ninguna fila de `outings`, `outing_transactions` ni `audit_events`
+   nombra a las personas, también por `visible_to_user_id`, `tagged_by` y
+   `private_owner_user_id`.
+9. **Una sola transacción**, como hoy.
+10. **Fase 3 de `run.mjs`:** su consulta propia suma las ramas de `outings`,
+    `outing_transactions` y `audit_events.visible_to_user_id`, y una clave
+    `outings_group` con los planes del `group_id` del manifiesto. Si alguna da filas, la
+    fase se para con `quedan filas`.
+
+Las pruebas están en `tests/integration/account-deletion.test.ts`, bloque «borrado manual ·
+Planes (006)». Esta sección se mergea con el PR A de la 006, **después de 005-T109**.
+Mientras A.1 está aplicado y el PR A no, el borrado administrativo queda suspendido
+(F125-20; research R15, «Guardia operativa»).

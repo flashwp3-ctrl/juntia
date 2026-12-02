@@ -224,12 +224,31 @@ pendiente** (maestro §15.9).
          migración**: `pg_auth_members` no tiene ninguna fila con `roleid =
          juntia_outing_relay`. Durante la migración, el migrador lo es de forma
          temporal (punto 3), y esa membresía no sobrevive al commit.
+
+         **Precisión de la plataforma, aprobada por el gestor (PR A, 30 nov 2026).**
+         En `juntia-dev` (PostgreSQL 17.11) el catálogo muestra que, al crear un rol,
+         PostgreSQL ≥ 16 da al creador no superusuario (`postgres`) una membresía
+         automática con `grantor = supabase_admin`, `admin_option` verdadero e
+         `inherit_option` y `set_option` falsos. `postgres` no puede revocar una
+         concesión de `supabase_admin`. Es la misma fila que tiene `juntia_membership`
+         desde la 003. Por eso «sin miembros» significa: **ninguna fila con `roleid =
+         juntia_outing_relay` salvo esa automática, exacta**, y ningún rol de la app
+         como miembro. Sin `inherit` ni `set`, `postgres` no hereda los privilegios del
+         rol ni puede asumirlo. Matiz de la revisión del PR #128: con `ADMIN`,
+         `postgres` sí puede volver a concederse `SET` (14c lo hace dentro de una
+         transacción con rollback para probar los negativos estructurales del
+         relevo), pero **ningún rol de la app tiene ese camino**. Su `ADMIN` solo le permitiría concederlo, y eso queda
+         dentro del **límite ya declarado arriba**: quien controla las migraciones (el
+         dueño del esquema) puede saltarse esta frontera, y se controla revisando las
+         migraciones. `14c_outings_move.test.sql` afirma la fila exacta, y falla si
+         cambia cualquier atributo.
       5. **Comprobaciones de catálogo, en pgTAP:**
          - **rol:** `rolcanlogin`, `rolbypassrls`, `rolsuper`, `rolcreatedb`,
            `rolcreaterole` y `rolreplication` en falso;
          - **membresías:** la única es `juntia_outing_relay ∈ juntia_writer`, con
            `inherit_option` verdadero y `admin_option` falso, y no hay ninguna fila
-           con `roleid = juntia_outing_relay`;
+           con `roleid = juntia_outing_relay` salvo la automática de la plataforma
+           (precisión del punto 4);
          - **propietarios:** `pg_proc.proowner` de las dos funciones es
            `juntia_outing_relay`, y no es dueño de ningún otro objeto
            (`pg_class`, `pg_proc` y `pg_namespace`);
@@ -392,11 +411,23 @@ pendiente** (maestro §15.9).
      `p_outing_id`. Si la clave ya está completa con el mismo fingerprint, se
      devuelve el resultado guardado sin escribir nada. Si es la misma clave con otro
      cuerpo (por ejemplo, otro plan), `idempotencyKeyReused`.
-  2. **Claves internas derivadas, con ámbitos distintos:** `md5(clave ‖ ':' ‖
-     acción ‖ ':expense')::uuid` para la función de P0 y `md5(clave ‖ ':' ‖ acción
-     ‖ ':tag')::uuid` para la etiqueta. Son deterministas, sin extensión, y no
-     coinciden entre sí ni con la clave externa. La función de P0 se llama **tal
-     cual, sin cambiar su firma**, con su clave derivada.
+  2. **Claves internas.** ~~`md5(clave ‖ ':' ‖ acción ‖ ':expense')::uuid` para la
+     función de P0~~ **Precisión del PR A (F128-15 y F128-16, revisión del #128):**
+     la función de P0 se llama **tal cual, sin cambiar su firma**, con una clave
+     **acuñada en la llamada** (`gen_random_uuid()`). La derivada compartía el
+     espacio de claves de las funciones públicas de P0: una llamada ordinaria con esa
+     clave podía hacer que P0 devolviera un gasto ajeno a la composición o, en
+     concurrencia, cerrar un ciclo con P0, que toma su idempotencia antes que la
+     pareja. La garantía práctica de la clave acuñada (F128-17) es que **se genera
+     dentro del servidor y no sale de datos del cliente**, y que la probabilidad de
+     que coincida con otra clave es despreciable. Con ella, la compuesta no espera la
+     clave de otra operación de P0 mientras retiene un bloqueo que esa operación
+     necesita, y el gasto que devuelve P0 es el que crea esta llamada: la procedencia
+     la da el mecanismo, sin marcas de tiempo ni `xmin`. La idempotencia del conjunto no cambia, porque la cubre el
+     registro de la acción compuesta (paso 1): una repetición vuelve antes con lo
+     guardado y un fallo revierte también el registro de P0. La etiqueta sigue con
+     la derivada `md5(clave ‖ ':' ‖ acción ‖ ':tag')::uuid`, porque la función
+     interna no tiene envoltorio público y nadie más puede usar esa acción.
   3. La etiqueta la pone la función interna de etiquetar (no la pública), con su
      clave derivada.
   4. **Al final:** `finish_write` de la acción compuesta con el **resultado
@@ -448,10 +479,10 @@ pendiente** (maestro §15.9).
   | --- | --- |
   | Crear, editar, cerrar, reabrir un plan compartido | `groups` → `outings` |
   | Lo mismo en un plan privado | advisory del usuario → `outings` |
-  | Etiquetar o quitar (`tag_expenses`, `set_expense_outing`) | ámbito → gastos por `id` (`for share`, impide una anulación a medias) → plan o planes por `id` |
-  | Reasignar de A a B | ámbito → gasto → A y B por `id`, nunca en el orden de la petición |
-  | Eliminar un plan | ámbito → `outings` → (la cascada borra filas de `outing_transactions`; su FK solo toma `for key share` sobre `transactions`, compatible con `for share`) → con el PR C, `cover_photos` |
-  | Anotar con plan | lo de la función de P0 (incluida la meta con `create_expense_with_goal`) → `outings` |
+  | Etiquetar o quitar (`tag_expenses`, `set_expense_outing`) | ámbito → gastos por `id` (~~`for share`~~ **`for update`**: serializa la etiqueta de un gasto entre sesiones y ámbitos e impide una anulación a medias; F128-2) → plan o planes por `id` |
+  | Reasignar de A a B | ámbito → gasto → A y B por `id`, nunca en el orden de la petición. Con un gasto **privado**, el ámbito es el advisory de su dueña **y después** la fila de su pareja activa, si la tiene, tomados siempre en ese orden y antes del gasto, sin depender del plan de origen leído antes de bloquear (F128-2); todo se revalida bajo los bloqueos |
+  | Eliminar un plan | ámbito → `outings` → (la cascada borra filas de `outing_transactions`; borrar una fila hija no bloquea la fila del gasto) → con el PR C, `cover_photos` |
+  | Anotar con plan | idempotencia de la acción compuesta → ámbito del plan (advisory de la dueña o pareja), **antes** de la función de P0 (F128-11) → lo de la función de P0: su idempotencia **con la clave acuñada en la llamada** (generada en el servidor, no derivada de datos del cliente; colisión despreciable, F128-15 y F128-17), el ámbito ya retenido, el gasto y, con `create_expense_with_goal`, la meta → gasto (`for update`) → `outings`. Ninguna espera de clave de P0 se hace reteniendo un bloqueo que esa operación de P0 necesite |
   | Mover a Pareja y Deshacer | `groups` → gastos por `id` → `outings` (relevo o etiqueta interna) |
   | Portada de un plan · **Trasladado (P-1 d)** | ámbito → `outings` → `cover_photos` |
   | Portada de una meta · **Trasladado (P-1 d)** | ámbito → `savings_goals` → `cover_photos` |
@@ -775,8 +806,16 @@ pendiente** (maestro §15.9).
 
 - **Decisión del plan.**
   - **JSON:** una colección nueva `outings` con los planes que quien exporta ve, y
-    `outing_id` en cada movimiento exportado.
+    ~~`outing_id`~~ `outing_ref` en cada movimiento exportado.
   - **CSV:** una columna nueva al final, `outing_name`, vacía si no hay plan.
+- **Precisión de los fundadores (opción (b), 30 nov 2026; literal de Alejandro: «si a las 3»).**
+  El `outing_id` contradecía el contrato de exportación de la 002, que no saca
+  identificadores internos. Queda así: cada movimiento exportado lleva un `outing_ref`
+  propio del archivo (`1`, `2`, …), `null` si no tiene plan, que lo une con la colección
+  `outings` del mismo archivo, sin exponer ningún id de la base. Cada plan de `outings`
+  lleva su `outing_ref`. La numeración sigue el orden de la colección (`created_at` y,
+  a igualdad, el id, que ordena pero no sale) y solo vale dentro de ese archivo. El CSV
+  usa `outing_name` y no lleva `outing_ref`. El gestor la traslada al maestro.
 - **Trasladado (P-1 d).** ~~**Metadatos de las portadas (F125-10; ADR-014 §5).** Desde el PR C, cada plan y
   cada meta exportados llevan `cover`: `null`, u `{ width, height, focal_x,
   focal_y, full_bytes, thumb_bytes, created_at }`. Nunca las rutas internas, los
@@ -793,6 +832,27 @@ pendiente** (maestro §15.9).
 
 - **PR A.** `12_restore_schema.test.sql` y el inventario de restauración incluyen
   las tablas nuevas.
+- **Precisión autorizada: protocolo de restauración de Planes (AGENTS §17; fundadores,
+  30 nov 2026, literal de Alejandro: «autoriza»).** Añadir las tablas no basta: la carga
+  rechazaría filas históricas legítimas, como la etiqueta de un gasto anulado (Q22) o la
+  de un plan cerrado. Por eso, con el mismo patrón que las metas:
+  - `scripts/order-restore-data.mjs` carga `outings` y `outing_transactions` después de
+    los gastos y antes de `audit_events`;
+  - solo si el respaldo trae etiquetas, `supabase/restore/outings-load-start.sql`
+    comprueba que los dos triggers existen activos y suspende por nombre
+    `outing_tags_compatible` y `outing_tags_closed_guard`, **dentro de la transacción de
+    carga** (`psql -1`); `outings-load-end.sql` los reactiva y comprueba que quedan
+    activos. Si algo falla, el rollback revierte también la suspensión;
+  - las etiquetas se cargan tal cual, sin la excepción del relevo ni eventos nuevos
+    (`outing_tags_cascade_audit` solo actúa al borrar y no se toca);
+  - `check-invariants.sql` gana el invariante `outing-tag`, equivalente estructural del
+    trigger de compatibilidad;
+  - el ensayo (`restore-drill.sh`) exige recuento y huella de las dos tablas.
+
+  Pruebas: `tests/restore-data.test.ts`, `12_restore_schema.test.sql` y
+  `tests/integration/restore-outings.test.ts` (carga real en `juntia-dev` con
+  rollback, positiva y negativa). La restauración real de MVP-1 (V14) sigue con el
+  protocolo actual: este cambio no llega a producción antes de 005-T109.
 - **Borrado administrativo de cuentas (F125-17 y F125-19).** El procedimiento de la
   005 corre como **dueño de las tablas**, sin sesión de usuario, así que
   `auth.uid()` es nulo. Lo lanza `run.mjs` y tiene estas piezas:

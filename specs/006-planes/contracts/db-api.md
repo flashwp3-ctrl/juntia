@@ -76,8 +76,9 @@ libre siguiente a las de metas, y se listan en su migración.
    El fingerprint cubre todos los parámetros, incluido `p_outing_id`. Si la clave
    ya está completa, devuelve el resultado guardado; si es la misma clave con otro
    cuerpo, `idempotencyKeyReused`;
-2. llama a la función de P0 **sin cambiar su firma**, con la clave derivada
-   `md5(clave ‖ ':' ‖ acción ‖ ':expense')::uuid`;
+2. llama a la función de P0 **sin cambiar su firma**, con una clave acuñada en la
+   llamada (`gen_random_uuid()`; precisión del PR A, F128-15 y F128-16, research R8),
+   después de tomar el ámbito del plan;
 3. etiqueta con la función interna y la clave derivada `md5(clave ‖ ':' ‖ acción ‖
    ':tag')::uuid`;
 4. cierra con `finish_write` y el resultado completo: el del gasto y `outing: {
@@ -135,6 +136,12 @@ Las reglas de cada caso están en research R7.
 | `expense_outings` | vista | `transaction_id`, `outing_id`, `outing_name`, `outing_status`, `outing_scope` | etiqueta visible (gasto y plan visibles) |
 | `outing_candidates(p_outing_id)` | función `stable`, `security invoker` | filas de gasto, con `in_dates` | compatibles con el plan, activos y **sin plan**; primero los de las fechas. Un gasto que ya está en otro plan se cambia desde Editar gasto (decisión del plan: «Añadir gastos» nunca saca un gasto de otro plan sin decirlo) |
 | `outing_delete_preview(p_outing_id)` | función `stable`, `security invoker` | `{ visible_count }` | gastos activos del plan que **quien elimina** ve, incluidos sus privados; se lee de las tablas, nunca de `audit_events` (FR-005) |
+
+**Precisión del PR A (implementación, sin cambio de alcance).** Las tres funciones de lectura tienen cuerpo SQL
+estándar, resuelto al crearse como las vistas, porque `authenticated` no tiene `USAGE` en `juntia_data` ([V7] de
+`01_privileges.test.sql`). Por eso no lanzan errores: con un plan que quien lee no ve, `outing_detail` y
+`outing_delete_preview` devuelven `null` y `outing_candidates` no da filas, exactamente igual que con un plan
+inexistente (regla 4). El adaptador (`src/lib/db/outings.ts`) convierte ese `null` en `outingNotFound`.
 
 **Prueba de que las cifras compartidas no dependen de quién lee** (ADR-015 V6;
 US-3, escenario 5): `outings_list.total_minor` y todas las cifras de
