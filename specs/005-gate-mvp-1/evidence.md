@@ -1062,9 +1062,13 @@ Hay que restaurarlas antes del despliegue de Planes y antes de V16 («Ensayo del
 
 ## Revalidación con datos reales (decisión 32.3)
 
+*Desde el 2 dic 2026 incluye también SC-006 de la 006 y SC-005 de la 007 (decisión 32.5).*
+
 **Pendiente.** Empieza con el uso con datos reales (decisión 32.1). No es parte de los 7 días de D4 ni los alarga, y no se da por superada
 porque terminen. Los criterios son los del análisis §8.3. La hacen los dos fundadores con su uso, y la registra el gestor. Un fallo crítico
-se trata con la 25.5 (T096 si ocurre dentro de los 7 días); lo no crítico va a la lista de MVP-2.
+dentro de los 7 días sigue con la 25.5 y T096. Uno que aparece después, en la observación longitudinal, deja la fila afectada pendiente
+hasta que se corrija y se verifique la corrección, sin reiniciar automáticamente D4 fuera de su periodo (F135-7). Lo no crítico va a la
+lista de MVP-2.
 
 | Spec | Criterio de cierre | Inicio | Cierre | Resultado |
 | --- | --- | --- | --- | --- |
@@ -1072,6 +1076,8 @@ se trata con la 25.5 (T096 si ocurre dentro de los 7 días); lo no crítico va a
 | K · Cuentas, activos y patrimonio | Un ciclo de actualización de saldos (umbrales de Q16) | | | pendiente |
 | P2 · Flujo y liquidez | Según la evidencia de K | | | pendiente |
 | E · Proyecciones y escenarios | Según la evidencia de K | | | pendiente |
+| 006 · SC-006 con un plan real (decisión 32.5) | Los dos leen sin ayuda el total, el presupuesto y «quién pagó» de un plan real, y ninguno interpreta la diferencia como deuda | | | pendiente |
+| 007 · SC-005 con sus propios datos (decisión 32.5) | Los dos distinguen sin ayuda lo previsto de lo real en el calendario, con sus propios datos, como dice SC-005 | | | pendiente |
 
 ## Periodo de uso (D4)
 

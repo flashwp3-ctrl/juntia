@@ -132,7 +132,11 @@ cierre».
       condición previa al uso con datos reales: ver «Trasladadas». *Constancia:* la casilla
       pedía una restauración real tras el paso 6 y antes de declarar (decisión 30.5)
 - [x] **Antes de cada migración de producción:** una copia y el «sí» de un fundador antes
-      de cada paso de escritura (regla vigente, FR-065). Ratificada el 1 dic 2026, también para las migraciones de Planes
+      de cada paso de escritura (regla vigente, FR-065). Ratificada el 1 dic 2026, también para las migraciones de Planes.
+      **Desde el 2 dic 2026 (maestro, decisión 32.4; F135-8):** mientras producción no tenga datos reales, cada migración
+      registra «no hay copia, lo esperado» (caso de 002-T097) tras **comprobar en solo lectura** que no hay datos reales, y
+      esa comprobación queda registrada en cada migración. Con el primer dato real, la copia es obligatoria. El «sí» de un
+      fundador antes de cada paso de escritura sigue igual
 
 ## 6. Plan Free de Supabase (FR-066)
 

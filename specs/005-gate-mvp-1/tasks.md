@@ -928,12 +928,13 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Terminado cuando: la fila del periodo existe.
 
 - [ ] T095 [US7] **Humana (los dos)**: **7 días consecutivos de uso diario real** en producción, con al menos un fin de semana y una liquidación
-  - **Enmienda del 2 dic 2026 (maestro, decisión 32):** empieza con T094, cuando se cumpla la condición de la decisión 32; ningún dato real antes.
+  - **Enmienda del 2 dic 2026 (maestro, decisión 32):** empieza con T094, cuando se cumpla la condición de la decisión 32. Ningún dato real entra antes de completar los pasos 1 y 2 de la secuencia de la 32.1 (los siete bloques en producción y las verificaciones de «Antes del uso con datos reales»; F135-10).
   - **Revalidación con datos reales de P1, K, P2 y E (decisión 32.3; F135-2, F135-3):** empieza con el uso real y **no es parte de los 7 días** ni los alarga.
     - Criterios del análisis §8.3: P1, un ciclo mensual completo; K, un ciclo de actualización de saldos; P2 y E, según la evidencia de K.
+    - **También (decisión 32.5):** SC-006 de la 006 con un plan real y SC-005 de la 007 con sus propios datos, con sus criterios originales.
     - Quién: la hacen los dos fundadores con su uso, y la registra el gestor.
     - Salida: `evidence.md`, «Revalidación con datos reales (decisión 32.3)».
-    - Clasificación: un fallo crítico, con la 25.5 (T096 si ocurre dentro de los 7 días); lo no crítico, a la lista de MVP-2.
+    - Clasificación: un fallo crítico dentro de los 7 días sigue con la 25.5 y T096. Uno que aparece después, en la observación longitudinal, deja la revalidación afectada pendiente hasta que se corrija y se verifique la corrección, sin reiniciar automáticamente D4 fuera de su periodo (F135-7). Lo no crítico, a la lista de MVP-2.
     - No se da por superada porque terminen los 7 días: cada fila se cierra cuando se cumple su criterio.
   - Cumple: FR-080; Q10.
   - Quién: los dos. Depende de: T094.
