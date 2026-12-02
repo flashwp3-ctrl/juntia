@@ -242,4 +242,9 @@ la fecha; no se escribe ninguna firma antes:
 | Rol | Firmada (sí/no) | Fecha |
 | --- | --- | --- |
 | El gestor | | |
-| Un fundador (fundador 1 o fundador 2) | | |
+| Fundador 1 | sí | 2 dic 2026 |
+| Fundador 2 | sí | 2 dic 2026 |
+
+**Evidencia (T108):** a la pregunta «¿ustedes firman la checklist del gate y aprueban el PR C para que la dueña lo mergee?», los
+fundadores respondieron el 2 dic 2026, literal: «Sí, firmamos y aprobamos» (vía el gestor). La fila del gestor queda sin rellenar:
+no consta su firma en esa respuesta.

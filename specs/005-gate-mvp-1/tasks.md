@@ -1064,6 +1064,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Quién: los dos; el gestor. Depende de: T103–T107 (evidencias de aceptación técnica).
   - Evidencia: revisión (el merge).
   - Terminado cuando: el PR C está en `main`.
+  - **Aprobación (2 dic 2026), sin marcar:** a la pregunta «¿ustedes firman la checklist del gate y aprueban el PR C para que la dueña lo mergee?», los fundadores respondieron «Sí, firmamos y aprobamos». Las firmas están en la [checklist](release-checklist.md), «Firmas». La casilla sigue sin marcar porque su criterio exige el merge: solo falta que la dueña lo haga. GPT dio GO definitivo en la ronda 5 (`52f5695`; F132-1 a F132-10 cerrados).
 
 ---
 
