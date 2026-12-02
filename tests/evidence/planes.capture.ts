@@ -39,7 +39,14 @@ test("Planes · capturas a 390 y 1440, claro y oscuro (06·1–06·9)", async ({
     { name: "06-2-crear-plan", path: "/actividad/planes", view: "us", act: async (page) => { await page.getByRole("button", { name: "Crear plan" }).first().click(); await page.getByRole("dialog").waitFor(); } },
     { name: "06-4-anadir-gastos", path: `/actividad/planes/${ids.cartagena}`, view: "us", act: async (page) => { await page.getByRole("button", { name: "Añadir gastos" }).first().click(); await page.getByRole("dialog").getByText("Propinas").waitFor(); } },
     { name: "06-8-cerrar", path: `/actividad/planes/${ids.cartagena}`, view: "us", act: async (page) => { await page.getByRole("button", { name: "Cerrar plan" }).first().click(); await page.getByRole("alertdialog").waitFor(); } },
-    { name: "06-5-anotar-sugerencia", path: "/actividad/planes", view: "us", act: async (page) => { await page.locator("body").focus(); await page.keyboard.press("n"); await page.getByRole("button", { name: /^¿Es de Cartagena\?/ }).waitFor(); } },
+    { name: "06-5-anotar-sugerencia", path: "/actividad/planes", view: "us", act: async (page) => {
+      await page.locator("body").focus(); await page.keyboard.press("n");
+      const suggestion = page.getByRole("button", { name: /^¿Es de Cartagena\?/ }); await suggestion.waitFor();
+      // F130-8: en la vista inicial, sin foco, la sugerencia debe quedar entera visible o entera fuera, nunca a medias.
+      const [chip, save] = await Promise.all([suggestion.boundingBox(), page.getByRole("button", { name: /^Guardar/ }).boundingBox()]);
+      const footerTop = await page.getByRole("button", { name: /^Guardar/ }).evaluate((node) => (node.closest("form > div:last-child") ?? node).getBoundingClientRect().top);
+      console.log(`F130-8 ${page.viewportSize()?.width}px: sugerencia ${Math.round(chip!.y)}–${Math.round(chip!.y + chip!.height)}, pie desde ${Math.round(footerTop)}, Guardar desde ${Math.round(save!.y)}`);
+    } },
     { name: "06-5g-actividad", path: "/actividad", view: "us" },
     // F130-8: Anotar a 390 con los chips de «Plan» en la fila de «Dinero del mes»; en Yo (un plan personal, sin sugerencia) y
     // sin planes compatibles (Tomás en Yo no tiene planes personales: Anotar exactamente como hoy).
