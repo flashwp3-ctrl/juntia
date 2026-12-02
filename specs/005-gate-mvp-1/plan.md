@@ -307,6 +307,9 @@ fallo no crítico va a la lista de MVP-2 (FR-083), sin despliegue.
 >   del despliegue (31.8). Antes de cada verificación en producción se registra el SHA
 >   servido, y no se mergea nada durante la sesión de FR-013, la vuelta atrás ni la
 >   restauración (F123-7).
+> - **Paso 6, precisión del 2 dic 2026:** V3 (con la parte A de V10), V11 y V12 pasan a
+>   **antes del uso real**; el paso 6 ya no tiene verificaciones humanas del nivel A, salvo la
+>   parte A de T092 (la corrida del #104 y C-1–C-7). *Histórico:*
 > - **Paso 6.** Quedan en él (nivel A): el humo de release con la comprobación breve
 >   en el iPhone (V3 ampliada, 31.2), la exportación (V10), la recuperación (V11) y la
 >   vuelta atrás (V12). La revisión final de S1–S5 (V2), VoiceOver y contraste (V5) y

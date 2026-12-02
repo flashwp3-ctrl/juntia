@@ -28,7 +28,7 @@ cierre».
 - Aquí se escribe solo el rol («fundador 1», «fundador 2», «la dueña», «el gestor») y la
   fecha.
 
-**Commit candidato:** `2a99a3e` · **Etiqueta:** `mvp-1-____-__-__` · **Despliegue de Vercel:** `________`
+**Commit candidato:** `2a99a3e` · **Etiqueta:** `mvp-1-2026-11-29` · **Despliegue de Vercel:** `________` (pendiente: identificador que confirma la dueña)
 
 ## 1. Antes de etiquetar (paso 4)
 
@@ -51,62 +51,69 @@ cierre».
       `2a99a3e` acreditada; SHA desplegado: `________`; `git diff --name-only` solo lista
       documentos: `____` (decisión 31.8)
 - [ ] **SHA servido registrado antes de cada verificación en producción** de esta
-      checklist (T081 y T089–T091) y equivalente a `2a99a3e`; **ningún merge en `main`**
-      durante la vuelta atrás. SHA por sesión: `____` (decisión 31.8; F123-7). Desde las
+      checklist (desde el 2 dic 2026, solo lecturas: T077, T078, T078a y T099; decisión 31, precisión del 2 dic 2026) y
+      equivalente a `2a99a3e`. La regla de no mergear durante la vuelta atrás se aplica a V12,
+      antes del uso real. SHA por sesión: `____` (decisión 31.8; F123-7). Desde las
       precisiones del 1 dic 2026, T098 corre en `juntia-dev` (su commit construido va en §8)
       y T097 va antes del uso con datos reales, donde se aplica la misma regla
 - [ ] Superficie interna: `/interno/primitivos` en producción devuelve 404 con el host
       propio y con uno no autorizado, sin el título interno en HTML ni RSC (FR-014)
-- [ ] Variables de producción: ninguna clave secreta con prefijo `NEXT_PUBLIC_` (solo
-      nombres revisados) (FR-015)
-- [ ] Migraciones de producción = repositorio (FR-015; T078a): comparación **de solo lectura**
+- [x] Variables de producción: ninguna clave secreta con prefijo `NEXT_PUBLIC_` (solo
+      nombres revisados) (FR-015). T078, PASS (2 dic 2026): en Project, `SITE_URL`,
+      `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; en Shared, «No shared
+      variables linked» ([evidence.md](evidence.md), «Paso 5»)
+- [x] Migraciones de producción = repositorio (FR-015; T078a): comparación **de solo lectura**
       de `supabase_migrations.schema_migrations` de producción con las migraciones del
-      candidato y su etiqueta `db-prod-*`; coinciden una a una: sí / no (F131-5; método
-      ratificado por los fundadores el 1 dic 2026, «si las tres»). SHA: `____`. **Una
+      candidato y su etiqueta `db-prod-*`; coinciden una a una: **sí** (T078a, 2 dic 2026: 13 de 13) (F131-5; método
+      ratificado por los fundadores el 1 dic 2026, «si las tres»). SHA: `2a99a3e` (y `db-prod-2026-11-23`). **Una
       discrepancia bloquea la aceptación técnica**. *Constancia:* antes, «la comprobación
       de `backup.sh` contra la última `db-prod-*` pasa»; `backup.sh` la conserva para cuando
       se haga la copia
 
 ## 3. Exportación y acceso (paso 6)
 
-- [ ] Fundador 1, dentro de V3 y antes de eliminar el gasto ficticio: JSON y CSV se descargan
-      y traen ese gasto (FR-060, nivel A; decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31)
-- [ ] Fundador 2: ídem (FR-060, nivel A)
-- La exportación completa con datos reales (lo suyo autorizado y nada privado del otro):
-      **TRASLADADA (decisión 31) — uso real (nivel B)**, sin casilla aquí (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31). *Constancia:*
-      las casillas pedían «JSON y CSV descargan, abren, contienen lo suyo autorizado y nada privado del otro»
-- [ ] Recuperación de acceso por enlace en producción, fundador 1 (FR-063)
-- [ ] Recuperación de acceso por enlace en producción, fundador 2 (FR-063)
-- [ ] Límite de envío de correos de Auth copiado del panel: `____`; qué hacer si se
-      alcanza: esperar la ventana o restablecer desde el panel (la dueña) (FR-063)
-- [ ] Humo de release en producción, fundador 1 (entrar, anotar, Inicio y Actividad,
-      balance, meta, exportar, salir y entrar), sin peticiones a terceros (FR-021, FR-013)
-- [ ] Humo de release en producción, fundador 2 (FR-021, FR-013)
-- [ ] Gasto de prueba de V3, por fundador: exclusivamente ficticio e identificable, anotado,
-      editado y eliminado **en el escritorio con la inspección de red activa** (F131-23), persistió
-      y no dejó efectos en saldos, totales ni registros financieros activos; en el iPhone, el
-      teclado y el giro se comprobaron sin guardar. Limitaciones, sin cubrir: el guardado desde
-      el iPhone (trasladado al nivel B, ratificado el 1 dic 2026, «Sí, al nivel B») y, sin Mac,
-      la red del iPhone:
-      fundador 1 sí / no; fundador 2 sí / no (ratificación de los fundadores del 1 dic 2026, decisión 31; F131-2)
-- [ ] Comprobación breve en el iPhone, fundador 1: teclado nativo al anotar, el importe
-      sigue al girar el teléfono y el gesto de la pila de metas (decisión 31.2; FR-070)
-- [ ] Comprobación breve en el iPhone, fundador 2: ídem (decisión 31.2; FR-070)
+- **Todo este apartado es «TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026). V3 con la parte A de V10 (T081, T089) y V11
+      con el límite de correos (T090) se hacen antes del primer dato real; sin casilla en la checklist de
+      declaración; ver «Trasladadas». *Constancia de las casillas:*
+
+  > - [ ] Fundador 1, dentro de V3 y antes de eliminar el gasto ficticio: JSON y CSV se descargan
+  > y traen ese gasto (FR-060, nivel A; decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31)
+  > - [ ] Fundador 2: ídem (FR-060, nivel A)
+  > - La exportación completa con datos reales (lo suyo autorizado y nada privado del otro):
+  > **TRASLADADA (decisión 31) — uso real (nivel B)**, sin casilla aquí (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31). *Constancia:*
+  > las casillas pedían «JSON y CSV descargan, abren, contienen lo suyo autorizado y nada privado del otro»
+  > - [ ] Recuperación de acceso por enlace en producción, fundador 1 (FR-063)
+  > - [ ] Recuperación de acceso por enlace en producción, fundador 2 (FR-063)
+  > - [ ] Límite de envío de correos de Auth copiado del panel: `____`; qué hacer si se
+  > alcanza: esperar la ventana o restablecer desde el panel (la dueña) (FR-063)
+  > - [ ] Humo de release en producción, fundador 1 (entrar, anotar, Inicio y Actividad,
+  > balance, meta, exportar, salir y entrar), sin peticiones a terceros (FR-021, FR-013)
+  > - [ ] Humo de release en producción, fundador 2 (FR-021, FR-013)
+  > - [ ] Gasto de prueba de V3, por fundador: exclusivamente ficticio e identificable, anotado,
+  > editado y eliminado **en el escritorio con la inspección de red activa** (F131-23), persistió
+  > y no dejó efectos en saldos, totales ni registros financieros activos; en el iPhone, el
+  > teclado y el giro se comprobaron sin guardar. Limitaciones, sin cubrir: el guardado desde
+  > el iPhone (trasladado al nivel B, ratificado el 1 dic 2026, «Sí, al nivel B») y, sin Mac,
+  > la red del iPhone:
+  > fundador 1 sí / no; fundador 2 sí / no (ratificación de los fundadores del 1 dic 2026, decisión 31; F131-2)
+  > - [ ] Comprobación breve en el iPhone, fundador 1: teclado nativo al anotar, el importe
+  > sigue al girar el teléfono y el gesto de la pila de metas (decisión 31.2; FR-070)
+  > - [ ] Comprobación breve en el iPhone, fundador 2: ídem (decisión 31.2; FR-070)
 
 ## 4. Despliegue y recuperación (paso 6)
 
-- [ ] **Vuelta atrás ensayada:** Instant Rollback al despliegue anterior y vuelta al
-      candidato, sin tocar la base de datos. Identificadores: `____` → `____` → `____` (FR-064)
+- **Vuelta atrás ensayada (V12, T091): «TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026), sin casilla aquí. *Constancia:*
+  > Instant Rollback al despliegue anterior y vuelta al candidato, sin tocar la base de datos. Identificadores: `____` → `____` → `____` (FR-064)
 - [ ] **Regla escrita:** la vuelta atrás sin tocar la base solo vale entre despliegues sin
       migraciones intermedias; si hubo una, se decide antes (FR-064)
 
 ## 5. Copias, restauración y migraciones (paso 6 y antes de declarar; decisión 30; la restauración real, antes del uso con datos reales desde el 1 dic 2026)
 
-- [ ] 002-T097: hubo copia antes del primer movimiento real, o se registró que no y se
+- [x] 002-T097 (2 dic 2026: **no hay copia, lo esperado**, porque producción no tiene datos reales): hubo copia antes del primer movimiento real, o se registró que no y se
       hizo de inmediato, informando a los fundadores (FR-004). **Caso válido (decisión 31, precisiones y ratificación del 1 dic 2026;
       F131-14):** sin datos reales en producción, «no hay copia y es lo esperado»; esta casilla
       se cierra así, sin T079 ni V14
-- [ ] **Cadencia escrita:** copia semanal los `________` (**desde el uso con datos reales**;
+- **Cadencia: «TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026; la escribe T097), sin casilla aquí. *Constancia:* **Cadencia escrita:** copia semanal los `________` (**desde el uso con datos reales**;
       ratificación de los fundadores del 1 dic 2026, decisión 31) y una antes de cada migración de producción, **también la de
       Planes**. **Pérdida máxima aceptada: 7 días** (decisión de los fundadores, Q9).
       Dueño: `________`. Recordatorio: evento semanal en su calendario (FR-062)
@@ -130,7 +137,7 @@ cierre».
       ensayado en `juntia-dev`, con recuentos antes y después, en los dos casos de D2
       (opción a: sin pareja y con pareja), cada uno con su manifiesto de aprobaciones y
       exportaciones y hasta el estado `verified` (sin datos ni cuentas de Auth)
-- [ ] Mi cuenta → Privacidad dice en producción que la eliminación no está disponible y
+- **Mi cuenta → Privacidad en producción: «TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026), con V3, sin casilla aquí. *Constancia:* Mi cuenta → Privacidad dice en producción que la eliminación no está disponible y
       cómo pedirla
 - [ ] **Trasladados al gate de apertura al público (nivel C; decisión 31.4), no a MVP-1:**
       eliminación en la interfaz, términos legales definitivos, correo propio, apertura del
@@ -147,23 +154,23 @@ cierre».
 
 ## 8. Datos y registros (tras el paso 6, antes de declarar; decisión 30)
 
-- [ ] Tabla de idempotencia sin purga en MVP-1; tamaño medido: `____` filas, `____` MB; su
+- [x] Tabla de idempotencia sin purga en MVP-1 (`juntia_data.idempotency_records`, T099, 2 dic 2026); tamaño medido: `15` filas, `0,03` MB (32.768 bytes); su
       revisión, en la lista de MVP-2 (FR-068, Q12)
-- [ ] **Sesión concentrada de FR-013 en `juntia-dev` (T098; decisión 31, segunda precisión del 1 dic 2026).**
+- [x] **Sesión concentrada de FR-013 en `juntia-dev` (T098; decisión 31, segunda precisión del 1 dic 2026).** PASS, ratificado por los fundadores el 1 dic 2026 («Sí, PASS»); detalle en [evidence.md](evidence.md).
       Campos efectivos (F131-10):
-      - commit construido: `____`;
-      - migraciones de `juntia-dev` = las del candidato del MVP-1, sin las de Planes: sí / no
-        (F131-7); versiones aplicadas: `____` (F131-18);
+      - commit construido: `2a99a3e`;
+      - migraciones de `juntia-dev` = las del candidato del MVP-1, sin las de Planes: **sí**
+        (F131-7); versiones aplicadas: las 13 de `evidence.md` (F131-18);
       - captura de stdout y stderr del `next start` en ejecución (F131-13);
-      - bloques (inicio, fin, recuentos, resultado): `____`;
-      - los bloques cubren la sesión entera, sin huecos: sí / no;
-      - operaciones y errores provocados ejecutados: `____`;
-      - búsquedas (importes, comercios, notas, correos y tokens) y sus recuentos: `____`;
+      - bloques (inicio, fin, recuentos, resultado): los 7 bloques y los 15 tramos de `evidence.md`, todos con 0 y PASS;
+      - los bloques cubren la sesión entera, sin huecos: **sí**;
+      - operaciones y errores provocados ejecutados: la tabla de bloques de `evidence.md`;
+      - búsquedas (importes, comercios, notas, correos y tokens) y sus recuentos: 17 búsquedas, 0 coincidencias; control 17 de 17;
       - resultado: PASS / FAIL / NO VERIFICADO. **PASS solo si todos los bloques son PASS**
         (F131-18). Una **captura fallida** (sin capturar, o con un hueco) da NO VERIFICADO y esta
         casilla no se marca. Un **bloque sin líneas** con la captura funcionando, acreditada por el
         arranque y por un error provocado de control, cuenta como 0 coincidencias (ratificado el
-        1 dic 2026, «Sí, PASS»; F131-33). Captura funcionando: arranque `____`, error de control `____`.
+        1 dic 2026, «Sí, PASS»; F131-33). Captura funcionando: arranque 6 líneas, error de control `expenses: idempotencyKeyReused` a las 15:06:22Z.
 
       No cubre las líneas propias de Vercel en producción; la revisión repetida de los 7 días
       sigue en producción (30.6), fuera de esta checklist.
@@ -206,6 +213,7 @@ destino, su condición y su responsable (maestro, decisión 31.5).
 
 | Verificación | Nivel | Condición | Responsable |
 | --- | --- | --- | --- |
+| V3 entero con la parte A de V10 (T081, T089), V11 con el límite de correos (T090), V12 (T091), la cadencia de copias y «Mi cuenta → Privacidad» | Antes del uso con datos reales | Antes del primer dato real, cuando Planes y la planeación estén en producción (30.6) | Los mismos responsables de cada tarea (decisión 31, precisión del 2 dic 2026) |
 | T079 copia y V14 restauración real (FR-061, SC-009; T097), con el SHA y el esquema vigentes al empezar el uso real (F131-8). La copia posterior al borrado (T099a) quedó sin objeto | Antes del uso con datos reales | Antes del primer dato real en producción; hoy, precondición de T094 | El fundador con gpg y el gestor (decisión 31, precisión del 1 dic 2026) |
 | V10 completa: exportación con datos reales (FR-060) | B | En el periodo de la 30.6 | Cada fundador (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31) |
 | V1 F02 (FR-032); V4 teclado y safe areas (FR-044); V6 back-swipe y V7 US-12 (FR-070, FR-055); V8 tema (FR-072) | B | En el periodo de la 30.6 | Los fundadores; el gestor registra |

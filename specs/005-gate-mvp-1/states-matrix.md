@@ -52,11 +52,11 @@ también esa captura, salvo en Plan y Balance.
 |---|---|---|
 | Acceso (A1–A6) | R «A6» (cuenta nueva, sin movimientos). A1–A5: sin sesión no hay movimientos | prueba |
 | Inicio · Yo | R «Inicio vacío»; componentes `src/features/home/home.test.tsx` «vacío: el estado diseñado con la invitación a Anotar, nunca «$0»» | prueba |
-| Inicio · Nosotros | Componentes `src/features/home/home-couple.test.tsx` «sin gastos compartidos en el mes: el estado vacío de 04·6 con «Anotar el primero», sin «Al día $0»»; axe con pareja y sin gastos compartidos: alta 1 | se añade en T019 |
+| Inicio · Nosotros | Componentes `src/features/home/home-couple.test.tsx` «sin gastos compartidos en el mes: el estado vacío de 04·6 con «Anotar el primero», sin «Al día $0»»; axe con pareja y sin gastos compartidos: alta 1 | prueba (alta de T019, en el registro; T071 y T072) |
 | Actividad | R «Actividad mes vacío»; componentes `src/features/activity/activity.test.tsx` «mes vacío: texto de contexto privado, no el compartido» | prueba |
 | Detalle / Edición | No aplica: sin movimientos no hay detalle que abrir; la URL de uno inexistente es «Detalle no encontrado» (ver «Permisos denegados») | no aplica |
 | Anotar (incl. con meta) | R «Anotar E1 gasto», «Anotar E2 detalles», «Anotar E4 guardando», «Anotar error de guardado» (cuenta sin movimientos: las recientes salen del catálogo, comentario del registro, PR D) | prueba |
-| Balance | Componentes `src/features/balance/shared-balance.test.tsx` «SharedBalance · sin gastos compartidos (US-5.4)» › «estado vacío con explicación; nunca «Al día $0»»; axe con pareja y sin gastos: alta 2 | se añade en T019 |
+| Balance | Componentes `src/features/balance/shared-balance.test.tsx` «SharedBalance · sin gastos compartidos (US-5.4)» › «estado vacío con explicación; nunca «Al día $0»»; axe con pareja y sin gastos: alta 2 | prueba (alta de T019, en el registro; T071 y T072) |
 | Plan | R «Plan» (cuenta sin movimientos ni presupuestos) | prueba |
 | Análisis | R «Análisis sin datos» | prueba |
 | Metas (lista, pila, abanico) | No aplica: Metas no lista movimientos; su vacío es «sin metas» | no aplica |
@@ -78,7 +78,7 @@ también esa captura, salvo en Plan y Balance.
 | Plan | R «Plan» (cuenta sola) | prueba |
 | Análisis | R «Análisis sin datos» (cuenta sola) | prueba |
 | Metas (lista, pila, abanico) | R «Metas», «Metas Nosotros» (cuenta sola) | prueba |
-| Meta inmersiva + hojas | R «Meta no encontrada» (cuenta sola). La inmersiva personal con datos, sin pareja: alta 5 (meta personal de una cuenta sola) | se añade en T019 |
+| Meta inmersiva + hojas | R «Meta no encontrada» (cuenta sola). La inmersiva personal con datos, sin pareja: alta 5 (meta personal de una cuenta sola) | prueba (alta de T019, en el registro; T071 y T072) |
 | Mi cuenta | R «C1», «P1», «T1», «G1», «D1» (cuenta sola) | prueba |
 | Mi pareja + Invitación | R «M2 sin pareja», «M3 crear invitación», «M3b enlace listo»; componentes `src/features/couple/couple.test.tsx` «M2: SOLO TÚ, «Juntia también funciona solo» e «Invitar a mi pareja»» | prueba |
 
@@ -141,7 +141,7 @@ también esa captura, salvo en Plan y Balance.
 | Pantalla | Cobertura (claro y oscuro) | Tipo |
 |---|---|---|
 | Acceso (A1–A6) | No aplica: sin sesión no hay metas | no aplica |
-| Inicio · Yo | Componentes `home-goals.test.tsx` «Yo de Sara: el héroe es el gasto y «Apartaste $500.000 para metas» va aparte, sin destinado neto»; axe: alta 3 | se añade en T019 |
+| Inicio · Yo | Componentes `home-goals.test.tsx` «Yo de Sara: el héroe es el gasto y «Apartaste $500.000 para metas» va aparte, sin destinado neto»; axe: alta 3 | prueba (alta de T019, en el registro; T071 y T072) |
 | Inicio · Nosotros | GE «B5 · solicitud en Inicio de quien aprueba» (pareja con Japón); `@sweep` `goals.a11y.ts` «320 px y 200 %: el título y el contenido de las tarjetas de meta de Inicio de Nosotros caben sin cortarse · con sesión» (los dos temas) | prueba |
 | Actividad | GE «B4 · tarjeta pendiente en Actividad»; componentes `src/features/activity/activity-goals.test.tsx` | prueba |
 | Detalle / Edición | GE «B7 · detalle con la solicitud rechazada», «LimitNote de Mover a Pareja y CON META», «confirmación de quitar el uso» | prueba |
@@ -159,7 +159,7 @@ también esa captura, salvo en Plan y Balance.
 | Pantalla | Cobertura (claro y oscuro) | Tipo |
 |---|---|---|
 | Acceso (A1–A6) | No aplica: sin sesión no hay metas | no aplica |
-| Inicio · Yo | Componentes `goals.test.tsx` «meta lograda: `flag-checkered` y LOGRADA, con la cinta llena» (la misma GoalCard); axe: alta 3 | se añade en T019 |
+| Inicio · Yo | Componentes `goals.test.tsx` «meta lograda: `flag-checkered` y LOGRADA, con la cinta llena» (la misma GoalCard); axe: alta 3 | prueba (alta de T019, en el registro; T071 y T072) |
 | Inicio · Nosotros | Componentes `goals.test.tsx` «meta lograda: `flag-checkered` y LOGRADA, con la cinta llena» y «1 · una compartida lograda sin fondos de nadie sigue con la cinta llena aunque ahora traiga a los dos en $0»; la tarjeta es la misma que audita la alta 3 en los dos temas | prueba |
 | Actividad | No aplica: Actividad lista asientos, no el estado de la meta | no aplica |
 | Detalle / Edición | No aplica: el detalle no muestra el estado de la meta | no aplica |
@@ -167,8 +167,8 @@ también esa captura, salvo en Plan y Balance.
 | Balance | No aplica: Balance no muestra metas | no aplica |
 | Plan | No aplica: Plan no muestra metas | no aplica |
 | Análisis | No aplica: Análisis suma lo apartado, no el estado de cada meta | no aplica |
-| Metas (lista, pila, abanico) | Componentes `goals.test.tsx` «meta lograda: `flag-checkered` y LOGRADA, con la cinta llena» y «saldo ≥ objetivo: «Lo lograron» como sugerencia y el excedente neutro; el estado no cambia solo (Q15)»; axe del saldo igual al objetivo: alta 4 | se añade en T019 |
-| Meta inmersiva + hojas | Componentes `goals.test.tsx` «meta lograda: no admite aportes (FR-032)»; axe: alta 5 | se añade en T019 |
+| Metas (lista, pila, abanico) | Componentes `goals.test.tsx` «meta lograda: `flag-checkered` y LOGRADA, con la cinta llena» y «saldo ≥ objetivo: «Lo lograron» como sugerencia y el excedente neutro; el estado no cambia solo (Q15)»; axe del saldo igual al objetivo: alta 4 | prueba (alta de T019, en el registro; T071 y T072) |
+| Meta inmersiva + hojas | Componentes `goals.test.tsx` «meta lograda: no admite aportes (FR-032)»; axe: alta 5 | prueba (alta de T019, en el registro; T071 y T072) |
 | Mi cuenta | No aplica: Mi cuenta no muestra metas | no aplica |
 | Mi pareja + Invitación | No aplica: no muestra metas | no aplica |
 
@@ -205,7 +205,7 @@ Exceso = presupuesto sobrepasado (S3) y, en los formularios, un importe por enci
 | Balance | B «hoja con el máximo» (900.000 sobre un saldo de 329.900: «exceedsPending»); componentes `src/features/balance/settle.test.tsx` ««Otro» por encima del saldo: no se envía y el error dice el máximo (§5.1, US-6.3)» | prueba |
 | Plan | P «Plan en Nosotros con presupuesto» (el dataset de octubre lleva Servicios 360.000 sobre 340.000); componentes `plan.test.tsx` «excedido: barra rayada, `warning-circle`, EXCEDIDO y «Se pasaron por 20.000», nunca solo color» y «en Yo el excedido se dice en segunda persona» | prueba |
 | Análisis | AN «Análisis en Nosotros con presupuesto» (afirma `copy.plan.over.us("$20.000", 105)` antes de auditar) | prueba |
-| Metas (lista, pila, abanico) | Componentes `goals.test.tsx` «saldo ≥ objetivo: «Lo lograron» como sugerencia y el excedente neutro»; axe: alta 4 | se añade en T019 |
+| Metas (lista, pila, abanico) | Componentes `goals.test.tsx` «saldo ≥ objetivo: «Lo lograron» como sugerencia y el excedente neutro»; axe: alta 4 | prueba (alta de T019, en el registro; T071 y T072) |
 | Meta inmersiva + hojas | G «hoja de retiro con el máximo» | prueba |
 | Mi cuenta | No aplica: no hay importes | no aplica |
 | Mi pareja + Invitación | No aplica: no hay importes | no aplica |
@@ -217,10 +217,10 @@ Importes en el tope (999.999.999, `MAX_COP_PESOS`) y fechas en los límites del 
 | Pantalla | Cobertura (claro y oscuro) | Tipo |
 |---|---|---|
 | Acceso (A1–A6) | No aplica: no hay importes | no aplica |
-| Inicio · Yo | Dominio `src/domain/money/money.test.ts` (`MAX_COP_PESOS` = 999999999n); axe y geometría: alta 6 | se añade en T019 |
+| Inicio · Yo | Dominio `src/domain/money/money.test.ts` (`MAX_COP_PESOS` = 999999999n); axe y geometría: alta 6 | prueba (alta de T019, en el registro; T071 y T072) |
 | Inicio · Nosotros | Necesita una pareja sembrada con importes en el tope, que el registro no tiene | solo @sweep |
-| Actividad | Dominio `src/domain/transactions/transactions.test.ts` (meses 0001-01 y 9999-12 en la navegación); axe: alta 7 | se añade en T019 |
-| Detalle / Edición | Axe: alta 8 | se añade en T019 |
+| Actividad | Dominio `src/domain/transactions/transactions.test.ts` (meses 0001-01 y 9999-12 en la navegación); axe: alta 7 | prueba (alta de T019, en el registro; T071 y T072) |
+| Detalle / Edición | Axe: alta 8 | prueba (alta de T019, en el registro; T071 y T072) |
 | Anotar (incl. con meta) | R «superficie interna» (`/interno/primitivos`: AmountInput «Tope 999.999.999» e «Importe largo en espacio angosto», dígitos entre 28 y 40 px sin cortar); componentes `src/components/ui/amount-input.test.tsx` «no acepta un décimo dígito: el tope es 999.999.999» y `src/features/expenses/annotate-sheet.test.tsx` «FR-008: el importe sale como texto de dígitos, nunca como number» | prueba |
 | Balance | Necesita una pareja con importes en el tope | solo @sweep |
 | Plan | Necesita presupuestos y gasto en el tope | solo @sweep |
@@ -349,16 +349,16 @@ FR-043 lo exige en Actividad, el historial de aportes y el de presupuestos.
 | Pantalla | Cobertura (claro y oscuro) | Tipo |
 |---|---|---|
 | Acceso (A1–A6) | Dominio `src/domain/account/account.test.ts` «rechaza el vacío, más de 60 y los saltos de línea» (el nombre que se escribe en A2 tiene tope); el texto al 200 % en A1–A6 es T020 (a) | prueba |
-| Inicio · Yo | Componentes `src/components/shell/app-shell.test.tsx` «un título largo junto al selector escala por debajo de 1024 y se trunca, sin cambiar el tamaño de escritorio»; axe y geometría con nombre de 60 y descripción de 140: alta 6 | se añade en T019 |
+| Inicio · Yo | Componentes `src/components/shell/app-shell.test.tsx` «un título largo junto al selector escala por debajo de 1024 y se trunca, sin cambiar el tamaño de escritorio»; axe y geometría con nombre de 60 y descripción de 140: alta 6 | prueba (alta de T019, en el registro; T071 y T072) |
 | Inicio · Nosotros | `@sweep` `goals.a11y.ts` «320 px y 200 %: el título y el contenido de las tarjetas de meta de Inicio de Nosotros caben sin cortarse · con sesión» (los dos temas); nombres largos de la pareja necesitan siembra | solo @sweep |
-| Actividad | Axe y geometría con descripción de 140 caracteres: alta 7 | se añade en T019 |
-| Detalle / Edición | Axe y geometría con descripción de 140 caracteres: alta 8 | se añade en T019 |
+| Actividad | Axe y geometría con descripción de 140 caracteres: alta 7 | prueba (alta de T019, en el registro; T071 y T072) |
+| Detalle / Edición | Axe y geometría con descripción de 140 caracteres: alta 8 | prueba (alta de T019, en el registro; T071 y T072) |
 | Anotar (incl. con meta) | Dominio `transactions.test.ts` «valida tipo, pesos enteros, máximo, categoría, fecha y descripción» (tope de 140); R «superficie interna» («Importe largo en espacio angosto») | prueba |
 | Balance | Componentes `shared-balance.test.tsx` ««Pagó · reparto»: el nombre se puede partir y solo el modo va unido; sin anchos mínimos en las celdas de texto»; la geometría con nombres largos necesita una pareja sembrada | solo @sweep |
 | Plan | No aplica: las categorías son del catálogo; el único texto de la persona es su nombre en «Último cambio», con tope de 60 | no aplica |
 | Análisis | No aplica: solo categorías del catálogo y nombres con tope de 60 | no aplica |
 | Metas (lista, pila, abanico) | G «hoja de nueva meta» (los siete tipos en dos filas, sin cortar, a 390 y 1440, en los dos temas); componentes `goals.test.tsx` «usa la palabra más larga del nombre»; nombre de meta largo: alta 4 | prueba |
-| Meta inmersiva + hojas | Nombre de meta largo en el título de la inmersiva: alta 5 | se añade en T019 |
+| Meta inmersiva + hojas | Nombre de meta largo en el título de la inmersiva: alta 5 | prueba (alta de T019, en el registro; T071 y T072) |
 | Mi cuenta | Componentes `profile-form.test.tsx` «P2: un nombre vacío o con más de 60 no se envía y explica cómo corregirlo» y `app-shell.test.tsx` «un título largo junto al selector …»; tema: R «P1» | prueba |
 | Mi pareja + Invitación | R «M3b enlace listo» (el enlace largo en su campo, claro y oscuro) | prueba |
 
@@ -407,3 +407,18 @@ Los dos que encontró el borrador quedan resueltos en este PR:
   `release-long-lists.capture.ts` corre en claro y en oscuro, a 390 y 1440, y nombra el PNG con el tema.
 - **Carga de la meta inmersiva:** no se añade al laboratorio. Las rutas de carga medidas las fija la spec (FR-050,
   FR-051) y la inmersiva no está entre ellas; añadirla ampliaría el alcance. La celda es «no aplica».
+
+## Cierre (T104, 2 dic 2026)
+
+- **Las ocho altas de T019 están en el registro** (`tests/a11y/route-registry.ts`): «Nosotros sin gastos compartidos»,
+  «Balance sin gastos compartidos», «Inicio con meta lograda», «Metas con meta lograda», «Meta lograda», «Inicio con datos
+  extremos», «Actividad con datos extremos» y «Detalle con datos extremos». Corren en el nivel ligero y en el barrido del
+  candidato: T071 (run 46315090422) y T072 (run 46200960499, reutilizado de `d99a71e` con la equivalencia del #121). Las
+  15 celdas que decían «se añade en T019» pasan a «prueba».
+- **Las celdas «solo @sweep» no se dan por cubiertas aquí.** La matriz dice que, si T019 no ampliaba `seedCouple`,
+  «quedan como comprobación del barrido manual (pasos 2 y 4)», y no hay registro de esa comprobación. Son: datos extremos en
+  Inicio · Nosotros, Balance, Plan, Metas y la meta inmersiva, y textos largos en Inicio · Nosotros y Balance. Análisis
+  tiene su caso `@sweep` (`analysis.a11y.ts`, «cifras exactas con seis meses y agregados extremos…»), y Actividad en
+  Nosotros también (`routes.a11y.ts`, «Actividad en Nosotros con datos extremos…» y «…aportes a metas extremos…»).
+- **Por eso T104 no se cierra en este PR.** Falta decidir el destino de esas celdas: la comprobación manual, una siembra en
+  el barrido o un traslado.

@@ -11,8 +11,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 >
 > | Nivel | Verificaciones | Condición |
 > | --- | --- | --- |
-> | **A · aceptación técnica privada** | V3 (ampliada), V10, V11, V12 y V15 | Antes de declarar MVP-1 (T109) |
-> | **Antes del uso con datos reales** | V14 (decisión 31, precisión del 1 dic 2026) | Antes del primer dato real en producción; hoy, precondición de T094 |
+> | **A · aceptación técnica privada** | V15 | Antes de declarar MVP-1 (T109) |
+> | **Antes del uso con datos reales** | V14 (decisión 31, precisión del 1 dic 2026); V3, V10 parte A, V11 y V12 (decisión 31, precisión del 2 dic 2026) | Antes del primer dato real en producción; hoy, precondición de T094 |
 > | **B · validación por uso real** | V1, V4, V6, V7 y V8 completas, además de V13 | En el periodo de la 30.6 |
 > | **C · gate de apertura al público** | V2, V5 y V9, y Android real | Solo si los fundadores deciden abrir Juntia a terceros |
 
@@ -102,6 +102,9 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   captura PNG por experiencia y ancho.
 
 ### V3 · Humo de release en producción (FR-021, Q3) — paso 6
+
+> **«TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026). Se hace antes del primer dato real, cuando Planes y la planeación estén
+> en producción; no es condición de T109 y no se da por superada. El protocolo no cambia.
 
 - **Quién:** cada fundador, con su cuenta, su escritorio y su teléfono.
 - **Un solo gasto ficticio por fundador** (ratificación de los fundadores del 1 dic 2026, decisión 31; F131-2, F131-19,
@@ -220,6 +223,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ### V10 · Exportación con datos reales (FR-060) — paso 6
 
+> **Parte A, «TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026), con V3. La parte completa sigue en el nivel B.
+
 > **V10 dividida (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31).** Los fundadores respondieron, literal, «Sí, dividir V10» a la pregunta
 > «¿Dividen V10: exportar el gasto ficticio en A y la exportación con datos reales en B?».
 >
@@ -237,6 +242,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ### V11 · Recuperación de acceso (FR-063) — paso 6
 
+> **«TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026), con la copia del límite de correos de Auth.
+
 - **Quién:** cada fundador.
 - **Pasos:** «¿Olvidaste tu contraseña?» en producción, el correo de Supabase, el enlace,
   una contraseña nueva y volver a entrar.
@@ -246,6 +253,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 - **Evidencia:** fecha y resultado por persona; el límite copiado.
 
 ### V12 · Vuelta atrás de un despliegue (FR-064) — paso 6
+
+> **«TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026).
 
 - **Quién:** la dueña, con el gestor.
 - **Pasos:** en Vercel, «Instant Rollback» al despliegue de producción anterior (sin
