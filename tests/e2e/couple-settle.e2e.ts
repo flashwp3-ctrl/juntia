@@ -14,6 +14,7 @@ import { getCoupleBalance, getCoupleMonthSummary } from "../../src/lib/db/couple
 import { listSettlements } from "../../src/lib/db/settlements";
 import { listSharedExpenses } from "../../src/lib/db/shared-expenses";
 import { createTransaction, listTransactions } from "../../src/lib/db/transactions";
+import { createOuting } from "../../src/lib/db/outings";
 import { captureRsc } from "../support/rsc-capture";
 import { seedCouple, seedMovements, seedSharedMovements, type SeededUser } from "../support/seed";
 import { expect, test } from "./fixtures";
@@ -65,6 +66,33 @@ test("gasto compartido 50/50: Sara lo anota en 2 toques y el total de Nosotros s
   await tomas.page.goto("/");
   await expect(hero(tomas.page)).toHaveAttribute("data-counting-amount", "$186.400");
   await expect(tomas.page.locator("[data-balance-line]:visible")).toContainText([copy.couple.home.owes("Tomás", "Sara"), "$93.200"].join(""));
+
+  // 006 PR B (T069; Q20, FR-082): con un plan de la pareja en curso, Sara anota otro gasto compartido, elige la sugerencia
+  // «¿Es de Cartagena?» y el total del plan lo cuenta; el total de Nosotros sigue siendo el de todos sus gastos.
+  const plan = await createOuting(pair.sara.client, { idempotencyKey: randomUUID(), scope: "couple", name: "Cartagena", startsOn: todayInBogota(),
+    endsOn: todayInBogota(), budget: null, outingType: "trip" });
+  await sara.page.goto("/");
+  await sara.page.locator("body").focus();
+  await sara.page.keyboard.press("n");
+  await expect(sheet.getByRole("textbox", { name: copy.annotate.amount })).toBeFocused();
+  await sara.page.keyboard.type("90000");
+  await sheet.getByRole("radio", { name: copy.categories.restaurants }).click();
+  await sheet.getByRole("button", { name: copy.outings.picker.suggestion("Cartagena") }).click();
+  await expect(sheet.getByRole("button", { name: copy.outings.picker.rowLabel("Cartagena") })).toBeVisible();
+  await sheet.getByRole("button", { name: /^Guardar/ }).click();
+  await expect(sheet).toBeHidden();
+  await expect(hero(sara.page)).toHaveAttribute("data-counting-amount", "$276.400");
+  await sara.page.goto(`/actividad/planes/${plan.id}`);
+  await expect(sara.page.getByRole("region", { name: copy.outings.hero.shared("Cartagena") })).toContainText("$90.000");
+  // F130-12: desde Yo, el gasto compartido del plan se abre en Nosotros, donde vive su detalle (navegación real).
+  const fromMe = await open(browser, baseURL!, pair.sara, "me");
+  await fromMe.page.goto(`/actividad/planes/${plan.id}`);
+  await fromMe.page.locator("[data-transaction-id]").filter({ hasText: "$90.000" }).filter({ visible: true }).first().click();
+  await expect(fromMe.page).toHaveURL(/\/actividad\/[0-9a-f-]{36}\?mes=/);
+  await expect(fromMe.page.getByText(copy.detail.notFound.title)).toHaveCount(0);
+  await expect(fromMe.page.getByText("$90.000").filter({ visible: true }).first()).toBeVisible();
+  expect((await fromMe.context.cookies()).find((cookie) => cookie.name === "juntia_context")?.value).toBe("us");
+  await fromMe.context.close();
   await Promise.all([sara.context.close(), tomas.context.close()]);
 });
 

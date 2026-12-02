@@ -13,6 +13,8 @@ export type SavedTransaction = {
 export type CreatePayload = {
   idempotencyKey: string; type: TransactionType; amountPesos: string; categoryId: CategoryId;
   transactionDate: string; description: string | null;
+  /** 006 PR B: el plan elegido en Anotar (solo al crear). */
+  outingId?: string;
 };
 /** Sin `type`: el tipo no cambia al editar (Q14). */
 export type UpdatePayload = Omit<CreatePayload, "type"> & { transactionId: string; expectedVersion: number };
@@ -24,7 +26,9 @@ export type VoidPayload = { idempotencyKey: string; transactionId: string; expec
  */
 export type ExpenseActionError = "sessionExpired" | "saveFailed" | "network" | "invalid" | "versionConflict" | "alreadyDeleted" | "notFound" | "unexpected"
   /** 004 PR D (T063; Q17, JT213): bajar el monto de un gasto con meta por debajo de lo ya usado. */
-  | "belowGoalUsage";
+  | "belowGoalUsage"
+  /** 006: el alta con plan falló por el plan (cerrado, incompatible o ya no visible); la hoja ofrece «Guardar sin plan». */
+  | "outingClosed" | "outingIncompatible" | "outingNotFound";
 /** Lo que devuelve anular un movimiento; `reactivatedGoals`, si devolvió fondos a una meta archivada (F64-1). */
 export type VoidedTransaction = { id: string; version: number; reactivatedGoals?: { goalId: string; name: string; returnedMinor: string }[] };
 export type ActionResult<T> = { ok: true; value: T } | { ok: false; error: ExpenseActionError };

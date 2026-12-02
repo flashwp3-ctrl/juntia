@@ -18,8 +18,9 @@ import type { ReactivatedGoal, SettlementTransport, SharedExpenseTransport } fro
 import { savedFromTransport } from "@/features/balance/saved";
 import { writeStatus } from "@/lib/db/write-status";
 import { createClient } from "@/lib/supabase/server";
+import { outingIdFrom } from "./payload";
 import { allocationsFor, parseReclassify, parseSharedCreate, parseSharedUpdate, parseSharedVoid, parseUndoReclassify, toSavedShared } from "./shared-payload";
-import type { MovePreviewBase, MoveResult, SavedShared } from "./shared-types";
+import type { MovePreviewBase, MoveResult, SavedShared , UndoMoveResult } from "./shared-types";
 
 const refresh = () => revalidatePath("/", "layout");
 /** La anulación de un compartido, igual en la respuesta y en «Comprobar estado» (F69-3). */
@@ -38,10 +39,11 @@ async function sharedArgs(client: Awaited<ReturnType<typeof createClient>>, payl
 
 export async function createSharedExpenseAction(input: unknown): Promise<WriteOutcome<SavedShared>> {
   const payload = parseSharedCreate(input);
-  if (!payload) return INVALID;
+  const outingId = outingIdFrom(input);
+  if (!payload || outingId === undefined) return INVALID;
   const outcome = await runWrite(async () => {
     const client = await createClient();
-    return toSavedShared(await createSharedExpense(client, { idempotencyKey: payload.idempotencyKey, ...(await sharedArgs(client, payload)) }));
+    return toSavedShared(await createSharedExpense(client, { idempotencyKey: payload.idempotencyKey, ...(await sharedArgs(client, payload)), outingId }));
   });
   if (outcome.status === "ok") refresh();
   return outcome;
@@ -78,22 +80,30 @@ export async function reclassifyAction(input: unknown): Promise<WriteOutcome<Mov
     const split = allocationsFor(original.amount, payload, members);
     if (!split) throw new DbError("invalidSplit");
     const result = await reclassifyToShared(client, { idempotencyKey: payload.idempotencyKey, transactionId: payload.transactionId, expectedVersion: payload.expectedVersion, ...split });
-    return { voidedPrivateId: result.voided_private_id, shared: toSavedShared(result.shared) };
+    return { voidedPrivateId: result.voided_private_id, shared: toSavedShared(result.shared), outing: outingRef(result.outing), outingDropped: result.outingDropped };
   });
   if (outcome.status === "ok") refresh();
   return outcome;
 }
 
-export async function undoReclassifyAction(input: unknown): Promise<WriteOutcome<{ restoredPrivateId: string }>> {
+export async function undoReclassifyAction(input: unknown): Promise<WriteOutcome<UndoMoveResult>> {
   const payload = parseUndoReclassify(input);
   if (!payload) return INVALID;
-  const outcome = await runWrite(async () => ({ restoredPrivateId: (await undoReclassifyToShared(await createClient(), payload)).restored_private_id }));
+  const outcome = await runWrite(async () => {
+    const result = await undoReclassifyToShared(await createClient(), payload);
+    return { restoredPrivateId: result.restored_private_id, outing: outingRef(result.outing), outingSkipped: outingRef(result.outing_skipped) };
+  });
   if (outcome.status === "ok") refresh();
   return outcome;
 }
 
 // PR D (T062): también las liquidaciones; «Comprobar estado» devuelve lo mismo que el reintento.
-const ACTIONS = ["create_shared_expense", "update_shared_expense", "void_shared_expense", "reclassify_to_shared", "undo_reclassify_to_shared", "register_settlement", "void_settlement"] as const;
+/** El plan de una respuesta de Mover a Pareja o de su Deshacer (`{ id, name }` o null). */
+const outingRef = (value: unknown): { id: string; name: string } | null =>
+  typeof value === "object" && value !== null && typeof (value as { id?: unknown }).id === "string" && typeof (value as { name?: unknown }).name === "string"
+    ? { id: (value as { id: string }).id, name: (value as { name: string }).name } : null;
+
+const ACTIONS = ["create_shared_expense", "create_shared_expense_in_outing", "update_shared_expense", "void_shared_expense", "reclassify_to_shared", "undo_reclassify_to_shared", "register_settlement", "void_settlement"] as const;
 type Action = (typeof ACTIONS)[number];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -111,7 +121,8 @@ export async function sharedWriteStatusAction(input: unknown): Promise<WriteStat
     if (status.state === "not_found") return { state: "not_found" };
     const result = status.result as Record<string, unknown>;
     switch (action as Action) {
-      case "create_shared_expense": case "update_shared_expense":
+      // 006 (F130-1): el alta con plan devuelve el mismo gasto, con su plan; se traduce igual que el alta directa.
+      case "create_shared_expense": case "create_shared_expense_in_outing": case "update_shared_expense":
         return { state: "completed", value: toSavedShared(sharedTransaction(result as unknown as SharedExpenseTransport)) };
       case "register_settlement":
         return { state: "completed", value: savedFromTransport(result as unknown as SettlementTransport) };
@@ -120,10 +131,12 @@ export async function sharedWriteStatusAction(input: unknown): Promise<WriteStat
       // F69-3 (revisión del PR #69): lo recuperado trae lo mismo que la respuesta normal, también las metas reactivadas (F64-1).
       case "void_shared_expense":
         return { state: "completed", value: voidedShared(result as unknown as { id: string; version: number; reactivated_goals?: ReactivatedGoal[] }) };
+      // 006 (F130-4; F125-18): lo recuperado se normaliza igual que la respuesta directa, con el plan.
       case "reclassify_to_shared":
-        return { state: "completed", value: { voidedPrivateId: String(result.voided_private_id), shared: toSavedShared(sharedTransaction(result.shared as SharedExpenseTransport)) } satisfies MoveResult };
+        return { state: "completed", value: { voidedPrivateId: String(result.voided_private_id), shared: toSavedShared(sharedTransaction(result.shared as SharedExpenseTransport)),
+          outing: outingRef(result.outing), outingDropped: result.outing_dropped === true } satisfies MoveResult };
       case "undo_reclassify_to_shared":
-        return { state: "completed", value: { restoredPrivateId: String(result.restored_private_id) } };
+        return { state: "completed", value: { restoredPrivateId: String(result.restored_private_id), outing: outingRef(result.outing), outingSkipped: outingRef(result.outing_skipped) } satisfies UndoMoveResult };
     }
   } catch {
     return { state: "error" };

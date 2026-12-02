@@ -62,6 +62,8 @@ import { evaluateFunding, proposeFunds, type Funds, type SplitShares } from "./g
 import { GoalPicker, type PickerState } from "./goal-funding/goal-picker";
 import type { Contributor, FundingGoal, GoalExpensePayload, GoalFundingActions, SavedGoalExpense } from "./goal-funding/types";
 import { cop } from "@/features/goals/format";
+import { dropOnContextChange, outingRejection, type PickerPlan } from "@/features/outings/model";
+import { PlanDropped, PlanList, PlanRow, useExpensePlan, usePicker, usePickerPlans, type ExpensePlanSource, type OutingPickerSource } from "@/features/outings/outing-picker";
 
 const MAX_PESOS = 999_999_999;
 const pesosOf = (amountMinor: string) => Number(BigInt(amountMinor) / 100n);
@@ -93,12 +95,23 @@ type AnnotateSheetProps = {
   /** 004 PR D: el gasto con meta. Sin estas escrituras, «Cómo se pagó» no se ofrece. */
   goalFunding?: GoalFundingActions;
   onGoalSaved?: (saved: SavedGoalExpense, message: string) => void;
+  /** 006 PR B: los planes activos para la fila «Plan». Sin ella, la fila no se ofrece. */
+  outingPicker?: OutingPickerSource;
+  /** 006 PR B: el campo «Plan» de Editar gasto (06·5f). Sin él, no se ofrece. */
+  expensePlan?: ExpensePlanSource;
 };
 
 type PaidWith = "month" | "goal";
 
+const OUTING_REJECTIONS = ["outingClosed", "outingIncompatible", "outingNotFound"] as const;
+/** 006 PR B: el plan elegido se cerró, se eliminó o ya no vale mientras se anotaba (JT302, JT301, JT305). */
+const planRejection = (error: string, plan: string) =>
+  (OUTING_REJECTIONS as readonly string[]).includes(error) ? outingRejection(error as (typeof OUTING_REJECTIONS)[number], { plan }) : null;
+
 /** Lo que dice la hoja ante un rechazo confirmado del gasto con meta (contracts/errors.md). */
-function goalRejection(error: WriteError) {
+function goalRejection(error: WriteError, plan = "") {
+  const outing = planRejection(error, plan);
+  if (outing) return outing;
   switch (error) {
     case "insufficientFunds": case "allocation": return copy.goalExpense.errors.allocation;
     case "usageExceedsExpense": return copy.goalExpense.errors.exceedsExpense;
@@ -238,7 +251,9 @@ function DateChip({ value, today, invalid, errorId, onChange }: { value: string;
 
 
 /** PR C: lo que dice la hoja ante un rechazo confirmado de una escritura compartida (contracts/errors.md). */
-function sharedRejection(error: WriteError) {
+function sharedRejection(error: WriteError, plan = "") {
+  const outing = planRejection(error, plan);
+  if (outing) return outing;
   switch (error) {
     case "invalidSplit": return copy.annotate.split.errors.invalid;
     case "versionConflict": return copy.shared.errors.versionConflict;
@@ -251,7 +266,7 @@ function sharedRejection(error: WriteError) {
   }
 }
 
-export default function AnnotateSheet({ open, mode, idempotencyKey, today, actions, onClose, onSaved, onTrack, returnFocusTo, couple = null, sharedActions, initialContext = "me", openedWith = "keyboard", onSharedSaved, onMove, goalFunding, onGoalSaved }: AnnotateSheetProps) {
+export default function AnnotateSheet({ open, mode, idempotencyKey, today, actions, onClose, onSaved, onTrack, returnFocusTo, couple = null, sharedActions, initialContext = "me", openedWith = "keyboard", onSharedSaved, onMove, goalFunding, onGoalSaved, outingPicker, expensePlan }: AnnotateSheetProps) {
   const editing = mode.kind === "edit" || mode.kind === "editShared";
   const editingShared = mode.kind === "editShared";
   const members = useMemo(() => couple?.members ?? [], [couple]);
@@ -262,7 +277,13 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
   const [sheetContext, setSheetContext] = useState<ContextChoice>(() => (editingShared ? "us" : mode.kind === "edit" || !couple ? "me" : initialContext));
   const [initialSplitDraft] = useState<SplitDraft | null>(() => (!couple ? null : mode.kind === "editShared" ? splitFromSaved(mode.expense, couple.members) : initialSplit(couple.members, couple.last)));
   const [split, setSplit] = useState<SplitDraft | null>(initialSplitDraft);
-  const [view, setView] = useState<"main" | "split" | "goal">("main");
+  const [view, setView] = useState<"main" | "split" | "goal" | "plan">("main");
+  // 006 PR B (T054; FR-050, FR-051): el plan de esta apertura; nunca preseleccionado. Solo al anotar un gasto nuevo.
+  const [outing, setOuting] = useState<PickerPlan | null>(null);
+  const [dropped, setDropped] = useState<{ plan: PickerPlan; from: ContextChoice } | null>(null);
+  const pickerPlans = usePickerPlans(outingPicker, open && mode.kind === "create", sheetContext);
+  const editedId = !open ? null : mode.kind === "edit" ? mode.transaction.id : mode.kind === "editShared" ? mode.expense.id : null;
+  const editPlan = useExpensePlan(expensePlan, editedId, mode.kind === "editShared" ? "shared" : "private");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [confirming, setConfirming] = useState(false);
   const [confirmingMove, setConfirmingMove] = useState(false);
@@ -291,12 +312,24 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
   const loadSeq = useRef(0);
 
   const shared = sheetContext === "us" && couple !== null && split !== null && sharedActions !== undefined;
-  const sharedRun = useCallback((payload: SharedCreatePayload | SharedUpdatePayload) => ("transactionId" in payload ? sharedActions!.update(payload) : sharedActions!.create(payload)), [sharedActions]);
-  const sharedCheck = useCallback((input: Parameters<SharedActions["check"]>[0]) => sharedActions!.check(input), [sharedActions]);
+  // 006 PR B (F130-1): un alta con plan registra su intención como «…_in_outing» (create_*_in_outing en la base), con la clave
+  // de quien anota; «Comprobar estado» pregunta por esa acción. La última carga enviada (o reenviada) dice si llevaba plan.
+  const sharedPlanned = useRef(false);
+  const goalPlanned = useRef(false);
+  const sharedRun = useCallback((payload: SharedCreatePayload | SharedUpdatePayload) => {
+    sharedPlanned.current = !("transactionId" in payload) && Boolean(payload.outingId);
+    return "transactionId" in payload ? sharedActions!.update(payload) : sharedActions!.create(payload);
+  }, [sharedActions]);
+  const sharedCheck = useCallback((input: Parameters<SharedActions["check"]>[0]) =>
+    sharedActions!.check(sharedPlanned.current && input.action === "create_shared_expense" ? { ...input, action: "create_shared_expense_in_outing" } : input), [sharedActions]);
   const sharedOk = useCallback((saved: SavedShared) => onSharedSaved?.(saved, editingShared ? "editShared" : "create"), [editingShared, onSharedSaved]);
   const sharedWrite = useWrite<SharedCreatePayload | SharedUpdatePayload, SavedShared>({ action: editingShared ? "update_shared_expense" : "create_shared_expense", run: sharedRun, check: sharedCheck, onOk: sharedOk });
-  const goalRun = useCallback((payload: GoalExpensePayload) => goalFunding!.create(payload), [goalFunding]);
-  const goalCheck = useCallback((input: Parameters<GoalFundingActions["check"]>[0]) => goalFunding!.check(input), [goalFunding]);
+  const goalRun = useCallback((payload: GoalExpensePayload) => {
+    goalPlanned.current = Boolean((payload as { outingId?: string }).outingId);
+    return goalFunding!.create(payload);
+  }, [goalFunding]);
+  const goalCheck = useCallback((input: Parameters<GoalFundingActions["check"]>[0]) =>
+    goalFunding!.check(goalPlanned.current && input.action === "create_expense_with_goal" ? { ...input, action: "create_expense_with_goal_in_outing" } : input), [goalFunding]);
   const goalNameRef = useRef("");
   const goalOk = useCallback((saved: SavedGoalExpense, payload: GoalExpensePayload) => {
     const asked = BigInt(payload.requestedPesos) > 0n;
@@ -311,11 +344,15 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
   const editWrite = useWrite<UpdatePayload, SavedTransaction>({ action: "update_transaction", run: editRun, check: editCheck, onOk: editOk });
 
   const { type, amount, categoryId, date, description } = draft;
-  const isSaving = status.kind === "saving" || sharedWrite.pending || goalWrite.pending || editWrite.pending;
-  const isLocked = locked || sharedWrite.locked || goalWrite.locked || editWrite.locked;
+  // 006 PR B (F130-2): la escritura del campo «Plan» participa del bloqueo de la hoja: mientras está en curso o su resultado
+  // es desconocido, no se elige otro plan, no se guarda nada más y cerrar pregunta antes (Reintentar sigue disponible).
+  const isSaving = status.kind === "saving" || sharedWrite.pending || goalWrite.pending || editWrite.pending || editPlan.write.pending;
+  const isLocked = locked || sharedWrite.locked || goalWrite.locked || editWrite.locked || editPlan.write.locked;
   const isDirty = useCallback((value: Draft) => (Object.keys(initial) as (keyof Draft)[]).some((key) => initial[key] !== value[key]), [initial]);
   // 004 PR D: la meta se ofrece solo al anotar un gasto, con sus escrituras; con meta, el gasto se guarda con ella.
   const offerGoal = !editing && type === "expense" && goalFunding !== undefined;
+  const offerPlan = mode.kind === "create" && type === "expense";
+  const planPicker = usePicker(pickerPlans.plans, sheetContext);
   const withGoal = offerGoal && paidWith === "goal";
   const goals = picker?.kind === "ready" ? picker.goals : [];
   const goal: FundingGoal | null = goals.find((item) => item.id === goalId) ?? null;
@@ -373,8 +410,17 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
       else onMove?.(mode.transaction);
       return;
     }
+    // FR-051 (06·5e): un plan que no vale en el nuevo contexto se quita y se avisa, con «Deshacer».
+    const lost = dropOnContextChange(outing, next);
+    if (lost) { setOuting(null); setDropped({ plan: lost, from: sheetContext }); } else setDropped(null);
     setSheetContext(next);
     forgetGoal();
+  };
+  const undoDrop = () => {
+    if (!dropped) return;
+    setSheetContext(dropped.from);
+    setOuting(dropped.plan);
+    setDropped(null);
   };
 
   // 004 PR D (T060): B1 pide al servidor las metas del contexto de la hoja. Una respuesta de un contexto anterior se ignora.
@@ -442,7 +488,8 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
   const save = useCallback(async (patch: Partial<Draft> = {}) => {
     const value = { ...draft, ...patch };
     if (saving.current || !isComplete(value) || (editing && !isDirty(value) && !splitDirty) || value.amount === null || value.categoryId === null) return;
-    const common = { idempotencyKey, amountPesos: toPayloadPesos(value.amount), categoryId: value.categoryId, transactionDate: value.date, description: normalizeDescription(value.description) };
+    const common = { idempotencyKey, amountPesos: toPayloadPesos(value.amount), categoryId: value.categoryId, transactionDate: value.date, description: normalizeDescription(value.description),
+      ...(mode.kind === "create" && value.type === "expense" && outing ? { outingId: outing.id } : {}) };
     if (withGoal) {
       // 004 PR D (T061; FR-052, FR-090): solo lo decidido —meta, fondos propios y pedidos—; el servidor recalcula y valida.
       const funding = goal ? evaluateFunding({ expensePesos: value.amount, usagePesos: usage, funds, contributors }) : null;
@@ -495,7 +542,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
       if (isAmbiguousError(result.error)) setLocked(true);
       setStatus({ kind: "error", error: result.error });
     }
-  }, [actions, contributors, draft, editWrite, editing, funds, goal, goalWrite, idempotencyKey, isDirty, members, mode, onSaved, onTrack, shared, sharedWrite, split, splitDirty, usage, withGoal]);
+  }, [actions, contributors, draft, editWrite, editing, funds, goal, goalWrite, idempotencyKey, isDirty, members, mode, onSaved, outing, onTrack, shared, sharedWrite, split, splitDirty, usage, withGoal]);
 
   const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void save(); };
 
@@ -510,7 +557,9 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
 
   // Con cambios sin guardar (o tras un resultado desconocido) se confirma antes de cerrar.
   const closeSheet = () => {
-    if (saving.current || (sharedWrite.pending && !sharedWrite.locked) || (goalWrite.pending && !goalWrite.locked) || (editWrite.pending && !editWrite.locked)) return;
+    // F130-9: también mientras se guarda solo el plan del gasto: cerrar no puede perder el seguimiento de esa escritura.
+    if (saving.current || (sharedWrite.pending && !sharedWrite.locked) || (goalWrite.pending && !goalWrite.locked) || (editWrite.pending && !editWrite.locked)
+      || (editPlan.write.pending && !editPlan.write.locked)) return;
     if (dirty || isLocked) setConfirming(true);
     else onClose();
   };
@@ -559,6 +608,8 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
       // 004 PR D (Q17, JT213): sin «Reintentar», que repetiría el mismo rechazo; primero se quita el uso o se usa menos.
       case "belowGoalUsage": return <Toast tone="error" message={copy.goalExpense.errors.removeUsageFirst} />;
       case "notFound": return <Toast tone="error" message={copy.transaction.errors.notFound} />;
+      case "outingClosed": case "outingIncompatible": case "outingNotFound":
+        return <Toast tone="error" message={planRejection(status.error, outing?.name ?? "")} />;
       case "network": return <Toast tone="error" message={copy.errors.network} action={retry} />;
       case "saveFailed": return <Toast tone="error" message={copy.errors.saveFailed} action={retry} />;
       default: return <Toast tone="error" message={copy.errors.unexpected} action={retry} />;
@@ -581,7 +632,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
     <WriteUnknown checking={editWrite.state.checking} notFound={editWrite.state.notFound} onRetry={() => void editWrite.retry()} onCheck={() => void editWrite.checkStatus()} />
   ) : null;
   const sharedNotice = sharedWrite.state.phase === "rejected" ? (
-    <Toast tone="error" message={sharedRejection(sharedWrite.state.error)}
+    <Toast tone="error" message={sharedRejection(sharedWrite.state.error, outing?.name)}
       action={sharedWrite.state.error === "versionConflict" && mode.kind === "editShared" ? { label: copy.annotate.reload, onAction: () => { onClose(); mode.onReload(); } } : undefined} />
   ) : sharedWrite.state.phase === "unknown" ? (
     <WriteUnknown checking={sharedWrite.state.checking} notFound={sharedWrite.state.notFound} onRetry={() => void sharedWrite.retry()} onCheck={() => void sharedWrite.checkStatus()} />
@@ -619,7 +670,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
   const goalNotice = goalWrite.state.phase === "rejected" ? (
     <div role="alert" className="flex flex-col gap-2 rounded-[16px] bg-danger-subtle px-3.5 py-3 text-[0.8125rem] leading-[1.45] font-medium text-ink">
       <span className="flex flex-wrap items-center gap-2"><ConfirmationBadge state="failed" />{copy.goalExpense.failed}</span>
-      <span>{goalRejection(goalWrite.state.error)}</span>
+      <span>{goalRejection(goalWrite.state.error, outing?.name)}</span>
     </div>
   ) : goalWrite.state.phase === "unknown" ? (
     <WriteUnknown checking={goalWrite.state.checking} notFound={goalWrite.state.notFound} onRetry={() => void goalWrite.retry()} onCheck={() => void goalWrite.checkStatus()} />
@@ -640,7 +691,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
       {/* F69-4: con un resultado desconocido de una escritura con «Reintentar» y «Comprobar estado» propios (gasto con meta,
           compartido o edición), Guardar no se habilita: solo siguen esas dos. La creación privada conserva su regla (decisión del
           fundador del 5 nov 2026): ahí Guardar es el mismo reintento con la misma clave. */}
-      <Button type="submit" size="lg" icon="check" loading={isSaving} loadingLabel={withGoal ? copy.goalExpense.submit.saving : copy.annotate.saving} disabled={!canSave || isSaving || sharedWrite.locked || goalWrite.locked || editWrite.locked} aria-describedby={splitInvalid ? splitStatusId : withGoal && fundingStatus && fundingStatus.kind !== "ok" ? fundingStatusId : undefined} className="w-full">
+      <Button type="submit" size="lg" icon="check" loading={isSaving} loadingLabel={withGoal ? copy.goalExpense.submit.saving : copy.annotate.saving} disabled={!canSave || isSaving || sharedWrite.locked || goalWrite.locked || editWrite.locked || editPlan.write.locked} aria-describedby={splitInvalid ? splitStatusId : withGoal && fundingStatus && fundingStatus.kind !== "ok" ? fundingStatusId : undefined} className="w-full">
         {label}
       </Button>
     </div>
@@ -701,7 +752,16 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
 
   const body = (
     <form noValidate onSubmit={submit} className="flex grow flex-col gap-3.5">
-      {view === "split" && splitView ? splitView : view === "goal" && goalView ? goalView : (
+      {view === "split" && splitView ? splitView : view === "goal" && goalView ? goalView : view === "plan" && editing ? (
+        <PlanList context={sheetContext} options={editPlan.options} suggestion={null} selected={editPlan.current}
+          footer={copy.outings.picker.editFooter[mode.kind === "editShared" ? "shared" : "private"]}
+          onPick={(plan) => { editPlan.pick(plan); setView("main"); }} onBack={() => setView("main")}
+          onCreated={(plan) => { editPlan.pick(plan); setView("main"); }} />
+      ) : view === "plan" ? (
+        <PlanList context={sheetContext} options={planPicker.options} suggestion={planPicker.suggestion} selected={outing}
+          onPick={(plan) => { setOuting(plan); setDropped(null); setView("main"); }} onBack={() => setView("main")}
+          onCreated={(plan) => { pickerPlans.add(plan); setOuting(plan); setDropped(null); setView("main"); }} />
+      ) : (
         <>
           {/* 02·5 con la × a la DERECHA: decisión de los fundadores (UX lote 1) que sustituye a la comp 02·5, que la ponía a la
               izquierda. Título serif al centro; la columna izquierda equilibra el encabezado. */}
@@ -778,9 +838,29 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
                   <span className="truncate">{withGoal ? (goal?.name ?? copy.goalExpense.paidWith.goal) : copy.goalExpense.paidWith.month}</span>
                 </button>
               ) : null}
+              {/* 006 PR B (06·5b; F130-8): los chips de «Plan» son elementos de esta misma fila: a 390, «Hoy · Nosotros» arriba y
+                  «Dinero del mes» y «Plan» juntos debajo; la sugerencia, si la hay, baja sola. Sin planes, la fila es la de siempre. */}
+              {offerPlan && (planPicker.options.length > 0 || outing) ? (
+                <PlanRow inline selected={outing} suggestion={planPicker.suggestion} onOpen={() => setView("plan")} onSuggest={setOuting} onClear={() => setOuting(null)} />
+              ) : null}
             </div>
+            {offerPlan && dropped ? <PlanDropped plan={dropped.plan} onUndo={undoDrop} /> : null}
+            {editing && type === "expense" && editPlan.ready && (editPlan.options.length > 0 || editPlan.current) ? (
+              <div className="flex flex-col gap-2" data-edit-plan="">
+                <PlanRow selected={editPlan.current} suggestion={null} locked={editPlan.closed || editPlan.write.pending} onOpen={() => setView("plan")} onSuggest={editPlan.pick} onClear={() => editPlan.pick(null)} />
+                {editPlan.closed && editPlan.current ? <p className="text-[length:var(--label-s-size)] font-medium text-ink-secondary">{outingRejection("outingClosed", { plan: editPlan.current.name, action: "remove" })}</p> : null}
+                {editPlan.write.state.phase === "rejected" ? (
+                  <p role="alert" className="text-[length:var(--label-s-size)] font-medium text-danger">{planRejection(editPlan.write.state.error, editPlan.previous?.name ?? editPlan.current?.name ?? "") ?? copy.errors.unexpected}</p>
+                ) : null}
+              </div>
+            ) : null}
             {dateInvalid ? <p id={dateErrorId} className="text-[length:var(--label-s-size)] text-danger">{copy.annotate.errors.date}</p> : null}
           </fieldset>
+          {editPlan.write.state.phase === "unknown" ? (
+            <div data-edit-plan-unknown="">
+              <WriteUnknown checking={editPlan.write.state.checking} notFound={editPlan.write.state.notFound} onRetry={() => void editPlan.write.retry()} onCheck={() => void editPlan.write.checkStatus()} />
+            </div>
+          ) : null}
           {/* 2a: la fila resumen de 60 px bajo «Hoy · Nosotros», siempre a la vista. */}
           {lines && split ? (
             <div ref={summaryRef}>
@@ -800,7 +880,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today, actio
           onOpenChange={setConfirming}
           title={copy.annotate.uncertain.title}
           description={copy.annotate.uncertain.description}
-          cancel={(ref) => <Button ref={ref} variant="ghost" icon="arrow-clockwise" onClick={() => { setConfirming(false); if (sharedWrite.locked) void sharedWrite.retry(); else if (goalWrite.locked) void goalWrite.retry(); else if (editWrite.locked) void editWrite.retry(); else void save(); }}>{copy.annotate.uncertain.retry}</Button>}
+          cancel={(ref) => <Button ref={ref} variant="ghost" icon="arrow-clockwise" onClick={() => { setConfirming(false); if (sharedWrite.locked) void sharedWrite.retry(); else if (goalWrite.locked) void goalWrite.retry(); else if (editWrite.locked) void editWrite.retry(); else if (editPlan.write.locked) void editPlan.write.retry(); else void save(); }}>{copy.annotate.uncertain.retry}</Button>}
           confirm={<Button variant="secondary" onClick={() => { setConfirming(false); onClose(); }}>{copy.annotate.uncertain.close}</Button>}
         />
       ) : (

@@ -13,7 +13,8 @@ export type UndoIntent = {
   id: string;
   idempotencyKey: string;
   send: () => Promise<WriteOutcome<unknown>>;
-  done: string;
+  /** El aviso de éxito; puede depender de lo que devolvió el servidor (D2: dónde quedó el gasto). */
+  done: string | ((value: unknown) => string);
   rejected: (error: WriteError) => string;
   onOk: () => void;
   /** 004 PR C: «Comprobar estado» propio (las metas existen también sin pareja, sin las escrituras compartidas). */
@@ -23,7 +24,7 @@ export type UndoIntent = {
 export type UndoReservation = { intent: UndoIntent; phase: "running" | "unknown" | "notFound"; checking: boolean };
 export type UndoState = UndoReservation | null;
 
-export type UndoOutcome = { kind: "ok" } | { kind: "rejected"; error: WriteError } | { kind: "unknown" } | { kind: "notFound" };
+export type UndoOutcome = { kind: "ok"; value?: unknown } | { kind: "rejected"; error: WriteError } | { kind: "unknown" } | { kind: "notFound" };
 
 export type UndoEvent =
   /** Un envío o un «Comprobar estado» empieza. Con otra intención reservada no cambia nada (ver `mayRun`). */
@@ -58,11 +59,13 @@ export const blocksUndo = (state: UndoState, undoId: string | undefined) => Bool
 /** Lo que significa la respuesta de un envío: cada intento espera como mucho 15 s y después es desconocido. */
 export function sendOutcome(result: WriteOutcome<unknown> | typeof TIMED_OUT): UndoOutcome {
   if (result === TIMED_OUT || result.status === "unknown") return { kind: "unknown" };
-  return result.status === "ok" ? { kind: "ok" } : { kind: "rejected", error: result.error };
+  if (result.status === "ok") return result.value == null ? { kind: "ok" } : { kind: "ok", value: result.value };
+  return { kind: "rejected", error: result.error };
 }
 
 /** Lo que significa «Comprobar estado» (`write_status`, que no reejecuta nada). */
 export function checkOutcome(result: WriteStatusOutcome<unknown> | typeof TIMED_OUT): UndoOutcome {
   if (result === TIMED_OUT || result.state === "error") return { kind: "unknown" };
-  return result.state === "completed" ? { kind: "ok" } : { kind: "notFound" };
+  if (result.state !== "completed") return { kind: "notFound" };
+  return result.value == null ? { kind: "ok" } : { kind: "ok", value: result.value };
 }

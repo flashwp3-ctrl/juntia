@@ -48,3 +48,11 @@ it("JT204 conserva el disponible vigente del detail; un detail raro o ausente no
   expect(mapDbError({ code: "JT204", message: "insufficientMemberFunds" }).detail).toBeUndefined();
   expect(mapDbError({ code: "JT202", message: "goalNotOpen", details: '{"available_minor":"1"}' }).detail).toBeUndefined();
 });
+
+// 006 PR B (06·4): JT305 trae en `detail` los ids de los gastos que cambiaron (contracts/db-api.md); solo ids válidos.
+it("JT305 conserva los ids del detail; un detail raro o ausente no inventa ninguno", () => {
+  const ids = ["e0000000-0000-4000-8000-000000000002"];
+  expect(mapDbError({ code: "JT305", message: "outingSelectionChanged", details: JSON.stringify(ids) })).toMatchObject({ kind: "outingSelectionChanged", detail: { transactionIds: ids } });
+  expect(mapDbError({ code: "JT305", message: "outingSelectionChanged", details: "[\"nope\"]" }).detail).toBeUndefined();
+  expect(mapDbError({ code: "JT305", message: "outingSelectionChanged" }).detail).toBeUndefined();
+});

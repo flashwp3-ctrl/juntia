@@ -1,7 +1,12 @@
 // 006 · T012–T015 · Integración de Planes contra la base (research R8, R18; contracts/dataset.md D-1 y D-3; ADR-015 V4 y V8).
 // En rojo hasta T030–T032. Importes en unidades menores (pesos × 100). Cifras hipotéticas.
 import { randomUUID } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+// F130-15: el cargador completo del detalle (loadOutingDetailPage) con el cliente de la sesión de la prueba.
+const requestClient = vi.hoisted(() => ({ current: null as unknown }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => requestClient.current }));
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 import { expense, rpc, setupCoupleFixtures, type Account } from "./support/couple";
 import { runnerSql } from "./support/sql";
 import { seedGoal, fundedArgs, type PlanningPair } from "./support/planning";
@@ -220,5 +225,145 @@ describe("T015 · Compatibilidad de despliegue (research R18; F125-11)", { timeo
     const undone = await rpc(p.sara.client, "undo_reclassify_to_shared", { p_idempotency_key: randomUUID(), p_shared_transaction_id: moved.shared.id,
       p_expected_version: 1 });
     expect(undone).toMatchObject({ restored_private_id: expect.any(String) });
+  });
+});
+
+describe("006 PR B · adaptadores de alta con plan (src/lib/db; research R8)", { timeout: 60_000 }, () => {
+  it("con outingId, el alta va por la función compuesta y queda en el plan; sin él, por la de P0, sin plan", async () => {
+    const { createTransaction } = await import("../../src/lib/db/transactions");
+    const { createSharedExpense } = await import("../../src/lib/db/shared-expenses");
+    const { moneyFromPesos } = await import("../../src/domain/money");
+    const p = await fixtures.couple();
+    const plan = (await outing(p.sara, "couple")).id;
+    const draft = { type: "expense" as const, amount: moneyFromPesos(30_000n), categoryId: "market" as const, transactionDate: "2026-12-06", description: null };
+    const tagged = await createTransaction(p.sara.client, { ...draft, idempotencyKey: randomUUID(), outingId: plan });
+    const loose = await createTransaction(p.sara.client, { ...draft, idempotencyKey: randomUUID() });
+    const shared = await createSharedExpense(p.sara.client, { idempotencyKey: randomUUID(), amount: moneyFromPesos(40_000n), categoryId: "restaurants",
+      transactionDate: "2026-12-06", description: null, payerUserId: p.sara.id, splitMode: "equal", splitPercents: null,
+      allocations: [{ userId: p.sara.id, amount: moneyFromPesos(20_000n) }, { userId: p.tomas.id, amount: moneyFromPesos(20_000n) }], outingId: plan });
+    const planOf = (id: string) => runnerSql(`select coalesce((select outing_id::text from juntia_data.outing_transactions where transaction_id='${id}'),'')`);
+    expect(planOf(tagged.id)).toBe(plan);
+    expect(planOf(shared.id)).toBe(plan);
+    expect(planOf(loose.id)).toBe("");
+  });
+});
+
+describe("006 PR B · «Añadir gastos»: JT305 llega con los ids que cambiaron (06·4; contracts/db-api.md)", { timeout: 60_000 }, () => {
+  it("con un gasto ya en otro plan, tagExpenses no aplica ninguno y el error trae su id", async () => {
+    const { createTransaction } = await import("../../src/lib/db/transactions");
+    const { tagExpenses } = await import("../../src/lib/db/outings");
+    const { mapDbError } = await import("../../src/lib/db/errors");
+    const { moneyFromPesos } = await import("../../src/domain/money");
+    const p = await fixtures.couple();
+    const [first, other] = [(await outing(p.sara, "me", "Finca")).id, (await outing(p.sara, "me", "Pueblo")).id];
+    const draft = { type: "expense" as const, amount: moneyFromPesos(30_000n), categoryId: "market" as const, transactionDate: "2026-12-06", description: null };
+    const free = await createTransaction(p.sara.client, { ...draft, idempotencyKey: randomUUID() });
+    const taken = await createTransaction(p.sara.client, { ...draft, idempotencyKey: randomUUID(), outingId: other });
+    const error = await tagExpenses(p.sara.client, { idempotencyKey: randomUUID(), outingId: first, transactionIds: [free.id, taken.id] }).then(() => null, (e: unknown) => mapDbError(e));
+    expect(error).toMatchObject({ kind: "outingSelectionChanged", detail: { transactionIds: [taken.id] } });
+    expect(runnerSql(`select count(*) from juntia_data.outing_transactions where outing_id='${first}'`)).toBe("0");
+  });
+});
+
+describe("006 PR B · F130-1 · respuesta perdida de un alta con plan: «Comprobar estado» y el reintento", { timeout: 90_000 }, () => {
+  it("compartido y con meta: la intención consta como «…_in_outing», el reintento devuelve el mismo gasto y hay exactamente uno", async () => {
+    const { createSharedExpense } = await import("../../src/lib/db/shared-expenses");
+    const { createExpenseWithGoal } = await import("../../src/lib/db/goal-usage");
+    const { writeStatus } = await import("../../src/lib/db/write-status");
+    const { moneyFromPesos } = await import("../../src/domain/money");
+    const p = await fixtures.couple();
+    const plan = (await outing(p.sara, "couple")).id;
+    const half = [{ userId: p.sara.id, amount: moneyFromPesos(20_000n) }, { userId: p.tomas.id, amount: moneyFromPesos(20_000n) }];
+    const sharedInput = { idempotencyKey: randomUUID(), amount: moneyFromPesos(40_000n), categoryId: "restaurants" as const, transactionDate: "2026-12-06",
+      description: "Respuesta perdida", payerUserId: p.sara.id, splitMode: "equal" as const, splitPercents: null, allocations: half, outingId: plan };
+    // La escritura llega y se confirma; el navegador no ve la respuesta.
+    const first = await createSharedExpense(p.sara.client, sharedInput);
+    expect((await writeStatus(p.sara.client, "create_shared_expense_in_outing", sharedInput.idempotencyKey)).state).toBe("completed");
+    // La acción sin plan no la encuentra: el defecto de F130-1.
+    expect((await writeStatus(p.sara.client, "create_shared_expense", sharedInput.idempotencyKey)).state).toBe("not_found");
+    const again = await createSharedExpense(p.sara.client, sharedInput);
+    expect(again.id).toBe(first.id);
+    expect(runnerSql(`select count(*) from juntia_data.transactions where description='Respuesta perdida' and created_by='${p.sara.id}'`)).toBe("1");
+
+    const goal = seedGoal(p, false).id;
+    const goalInput = { context: "us" as const, idempotencyKey: randomUUID(), amount: moneyFromPesos(30_000n), categoryId: "transport" as const, transactionDate: "2026-12-06",
+      description: "Respuesta perdida con meta", payerUserId: p.sara.id, splitMode: "equal" as const, splitPercents: null,
+      allocations: [{ userId: p.sara.id, amount: moneyFromPesos(15_000n) }, { userId: p.tomas.id, amount: moneyFromPesos(15_000n) }],
+      goalId: goal, own: moneyFromPesos(10_000n), requested: moneyFromPesos(0n), outingId: plan };
+    const funded = await createExpenseWithGoal(p.sara.client, goalInput);
+    const status = await writeStatus(p.sara.client, "create_expense_with_goal_in_outing", goalInput.idempotencyKey);
+    expect(status.state).toBe("completed");
+    expect((status as { result: { id: string } }).result.id).toBe(funded.id);
+    expect((await writeStatus(p.sara.client, "create_expense_with_goal", goalInput.idempotencyKey)).state).toBe("not_found");
+    expect((await createExpenseWithGoal(p.sara.client, goalInput)).id).toBe(funded.id);
+    expect(runnerSql(`select count(*) from juntia_data.transactions where description='Respuesta perdida con meta' and created_by='${p.sara.id}'`)).toBe("1");
+  });
+});
+
+describe("006 PR B · F130-5 · los planes de Anotar, Editar y Mover a Pareja, filtrados en el servidor (3 cuentas)", { timeout: 90_000 }, () => {
+  it("en Yo solo los personales propios; en Nosotros solo los de la pareja; nada de otra cuenta; según la finalidad del gasto", async () => {
+    const { activePickerPlans, expensePlan } = await import("../../src/features/outings/picker-load");
+    const { createTransaction } = await import("../../src/lib/db/transactions");
+    const { moneyFromPesos } = await import("../../src/domain/money");
+    const p = await fixtures.couple();
+    const other = (await fixtures.couple()).sara; // tercera cuenta, de otra pareja
+    const ours = (await outing(p.sara, "couple", "Cartagena")).id;
+    const saraOwn = (await outing(p.sara, "me", "Ir al pueblo")).id;
+    const tomasOwn = (await outing(p.tomas, "me", "Bicicleta")).id;
+    const foreign = (await outing(other, "me", "Plan ajeno")).id;
+    const ids = (plans: { id: string }[]) => plans.map((plan) => plan.id).sort();
+    expect(ids(await activePickerPlans(p.sara.client, "me"))).toEqual([saraOwn]);
+    expect(ids(await activePickerPlans(p.sara.client, "us"))).toEqual([ours]);
+    expect(ids(await activePickerPlans(p.tomas.client, "me"))).toEqual([tomasOwn]);
+    expect(ids(await activePickerPlans(p.tomas.client, "us"))).toEqual([ours]);
+    expect(ids(await activePickerPlans(other.client, "me"))).toEqual([foreign]);
+    expect(await activePickerPlans(other.client, "us")).toEqual([]);
+    const draft = { type: "expense" as const, amount: moneyFromPesos(30_000n), categoryId: "market" as const, transactionDate: "2026-12-06", description: null };
+    const tx = await createTransaction(p.sara.client, { ...draft, idempotencyKey: randomUUID(), outingId: saraOwn });
+    const privateField = await expensePlan(p.sara.client, tx.id, "private");
+    expect(privateField.current?.id).toBe(saraOwn);
+    expect(ids(privateField.plans)).toEqual([ours, saraOwn].sort());
+    expect(ids((await expensePlan(p.sara.client, tx.id, "shared")).plans)).toEqual([ours]);
+    const move = await expensePlan(p.sara.client, tx.id, "move");
+    expect(move.current?.id).toBe(saraOwn);
+    expect(move.plans).toEqual([]);
+    // La RLS, defensa adicional: el gasto de Sara no tiene plan visible para la otra cuenta.
+    expect((await expensePlan(other.client, tx.id, "private")).current).toBeNull();
+  });
+});
+
+describe("006 PR B · F130-13 y F130-15 · cientos de gastos compartidos en un plan", { timeout: 300_000 }, () => {
+  it("con 250 compartidos, el plan los lista todos y sharedExpensesByIds los lee todos en lotes", async () => {
+    const { outingExpenses } = await import("../../src/lib/db/outings");
+    const { sharedExpensesByIds, SHARED_IDS_BATCH } = await import("../../src/lib/db/shared-expenses");
+    const p = await fixtures.couple();
+    const plan = (await outing(p.sara, "couple", "Cientos")).id;
+    const total = 250;
+    // Por SQL, como la siembra de datos largos: el gasto, su reparto y su etiqueta (la escritura no se prueba aquí).
+    runnerSql(`begin;
+      insert into juntia_data.transactions(id,type,created_by,group_id,payer_user_id,amount_minor,category_id,transaction_date,description,split_mode)
+        select gen_random_uuid(),'expense','${p.sara.id}','${p.groupId}','${p.sara.id}',200000,'market','2026-12-06','Lote '||g,'equal' from generate_series(1,${total}) g;
+      insert into juntia_data.transaction_allocations(transaction_id,user_id,amount_minor)
+        select t.id,u.id,100000 from juntia_data.transactions t cross join (values('${p.sara.id}'::uuid),('${p.tomas.id}'::uuid)) u(id) where t.group_id='${p.groupId}' and t.description like 'Lote %';
+      insert into juntia_data.outing_transactions(outing_id,transaction_id,tagged_by)
+        select '${plan}',t.id,'${p.sara.id}' from juntia_data.transactions t where t.group_id='${p.groupId}' and t.description like 'Lote %';
+      commit;`);
+    const rows = await outingExpenses(p.sara.client, plan);
+    expect(rows).toHaveLength(total);
+    expect(total).toBeGreaterThan(SHARED_IDS_BATCH * 2);
+    const shared = await sharedExpensesByIds(p.sara.client, rows.map((row) => row.id));
+    expect(new Set(shared.map((row) => row.id))).toEqual(new Set(rows.map((row) => row.id)));
+    // F130-15: el cargador completo del detalle (gastos por cursor, uso de metas y compartidos, los dos en lotes) los da
+    // todos, como compartidos, sin error: en Nosotros y en Yo.
+    const { loadOutingDetailPage } = await import("../../src/features/outings/load");
+    requestClient.current = p.sara.client;
+    for (const context of ["us", "me"] as const) {
+      const loaded = await loadOutingDetailPage(plan, context, "/actividad/planes/x");
+      expect(loaded.ok).toBe(true);
+      const page = (loaded as unknown as { ok: true; value: { expenses: { shared: unknown; ownPrivate: boolean }[]; outing: { totalMinor: bigint } } }).value;
+      expect(page.expenses).toHaveLength(total);
+      expect(page.expenses.every((expense) => expense.shared !== null && !expense.ownPrivate)).toBe(true);
+      expect(page.outing.totalMinor).toBe(BigInt(total) * 200000n);
+    }
   });
 });

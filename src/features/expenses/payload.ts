@@ -33,6 +33,12 @@ function draftFrom(input: Record<string, unknown>, type: unknown): TransactionDr
   return validateDraft(draft).length === 0 ? draft : null;
 }
 
+/** 006: el plan del alta, opcional: ausente o null es sin plan; cualquier otra cosa que no sea un UUID no es válida. */
+export function outingIdFrom(input: unknown): string | null | undefined {
+  if (!isObject(input) || input.outingId === undefined || input.outingId === null) return null;
+  return isUuid(input.outingId) ? input.outingId : undefined;
+}
+
 export function parseCreatePayload(input: unknown): (TransactionDraft & { idempotencyKey: string }) | null {
   if (!isObject(input) || !isUuid(input.idempotencyKey)) return null;
   const draft = draftFrom(input, input.type);

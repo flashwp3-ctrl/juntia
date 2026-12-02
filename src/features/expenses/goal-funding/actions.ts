@@ -19,7 +19,7 @@ import { voidTransaction } from "@/lib/db/transactions";
 import type { ReactivatedGoal, SharedExpenseTransport, TransactionTransport } from "@/lib/db/types";
 import { writeStatus } from "@/lib/db/write-status";
 import { createClient } from "@/lib/supabase/server";
-import { isUuid, parseCreatePayload } from "../payload";
+import { isUuid, outingIdFrom, parseCreatePayload } from "../payload";
 import { allocationsFor, parseSharedCreate, toSavedShared } from "../shared-payload";
 import { fundedContext } from "./funded-context";
 import type { FundingGoal, FundingGoalsResult, ReactivatedGoalView, RemoveUsageResult, RequestResult, SavedGoalExpense, VoidedExpense } from "./types";
@@ -75,7 +75,8 @@ function savedFrom(context: "me" | "us", row: FundedExpense): SavedGoalExpense {
 export async function createExpenseWithGoalAction(input: unknown): Promise<WriteOutcome<SavedGoalExpense>> {
   const raw = record(input);
   const funding = raw ? parseFunding(raw) : null;
-  if (!raw || !funding) return INVALID;
+  const outingId = outingIdFrom(input);
+  if (!raw || !funding || outingId === undefined) return INVALID;
   if (raw.context === "us") {
     const payload = parseSharedCreate(raw);
     if (!payload) return INVALID;
@@ -87,7 +88,7 @@ export async function createExpenseWithGoalAction(input: unknown): Promise<Write
       if (!split || !members.some((member) => member.user_id === payload.payerUserId)) throw new DbError("invalidSplit");
       const row = await createExpenseWithGoal(client, {
         context: "us", idempotencyKey: payload.idempotencyKey, amount, categoryId: payload.categoryId, transactionDate: payload.transactionDate,
-        description: payload.description, payerUserId: payload.payerUserId, ...split, ...funding,
+        description: payload.description, payerUserId: payload.payerUserId, ...split, ...funding, outingId,
       });
       return savedFrom("us", row);
     });
@@ -98,7 +99,7 @@ export async function createExpenseWithGoalAction(input: unknown): Promise<Write
   if (raw.context !== "me" || funding.requested.amountMinor !== 0n) return INVALID;
   const draft = parseCreatePayload({ idempotencyKey: raw.idempotencyKey, type: "expense", amountPesos: raw.amountPesos, categoryId: raw.categoryId, transactionDate: raw.transactionDate, description: raw.description });
   if (!draft || draft.type !== "expense") return INVALID;
-  const outcome = await runWrite(async () => savedFrom("me", await createExpenseWithGoal(await createClient(), { context: "me", ...draft, ...funding })));
+  const outcome = await runWrite(async () => savedFrom("me", await createExpenseWithGoal(await createClient(), { context: "me", ...draft, ...funding, outingId })));
   if (outcome.status === "ok") refresh();
   return outcome;
 }
@@ -151,7 +152,7 @@ export async function undoGoalExpenseAction(input: unknown): Promise<WriteOutcom
   return outcome;
 }
 
-const ACTIONS = ["create_expense_with_goal", "approve_usage_request", "reject_usage_request", "cancel_usage_request", "remove_goal_usage", "void_transaction", "void_shared_expense"] as const;
+const ACTIONS = ["create_expense_with_goal", "create_expense_with_goal_in_outing", "approve_usage_request", "reject_usage_request", "cancel_usage_request", "remove_goal_usage", "void_transaction", "void_shared_expense"] as const;
 type Action = (typeof ACTIONS)[number];
 
 /** «Comprobar estado» (FR-093): lee `write_status` de la propia intención; nunca la repite. */
@@ -163,7 +164,8 @@ export async function goalFundingWriteStatusAction(input: unknown): Promise<Writ
     if (status.state === "not_found") return { state: "not_found" };
     const result = status.result as Record<string, unknown>;
     switch (raw.action as Action) {
-      case "create_expense_with_goal": {
+      // 006 (F130-1): el alta con plan devuelve el mismo gasto, con su plan.
+      case "create_expense_with_goal": case "create_expense_with_goal_in_outing": {
         return { state: "completed", value: savedFrom(fundedContext(result), result as unknown as FundedExpense) };
       }
       case "approve_usage_request": case "reject_usage_request": case "cancel_usage_request":

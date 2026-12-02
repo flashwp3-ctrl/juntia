@@ -18,8 +18,9 @@ function args(input: CreateTransactionInput | UpdateTransactionInput) {
 }
 export async function createTransaction(client: SupabaseClient, input: CreateTransactionInput): Promise<Transaction> {
   await requireClaims(client);
-  const params = { ...args(input), p_type: input.type };
-  return transaction(await withRetry<TransactionTransport>(() => client.rpc("create_transaction", params)));
+  // 006: con plan, la función compuesta (mismo resultado más `outing`); sin él, la de P0 tal cual (research R8).
+  const params = { ...args(input), p_type: input.type, ...(input.outingId ? { p_outing_id: input.outingId } : {}) };
+  return transaction(await withRetry<TransactionTransport>(() => client.rpc(input.outingId ? "create_transaction_in_outing" : "create_transaction", params)));
 }
 export async function updateTransaction(client: SupabaseClient, input: UpdateTransactionInput): Promise<Transaction> {
   await requireClaims(client);

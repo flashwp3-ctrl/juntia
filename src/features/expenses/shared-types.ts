@@ -26,6 +26,7 @@ export type SharedSplitPayload = {
 };
 export type SharedCreatePayload = SharedSplitPayload & {
   idempotencyKey: string; amountPesos: string; categoryId: CategoryId; transactionDate: string; description: string | null;
+  outingId?: string;
 };
 export type SharedUpdatePayload = SharedCreatePayload & { transactionId: string; expectedVersion: number };
 export type SharedVoidPayload = { idempotencyKey: string; transactionId: string; expectedVersion: number; reason: "delete" | "undo" };
@@ -38,7 +39,9 @@ export type SavedShared = {
   payerUserId: string; splitMode: SplitMode; splitPercents: readonly number[] | null; parts: Record<string, string>;
   version: number; createdBy: string; updatedBy: string | null; updatedAt: string; movedFromMe: boolean;
 };
-export type MoveResult = { voidedPrivateId: string; shared: SavedShared };
+export type MoveResult = { voidedPrivateId: string; shared: SavedShared; outing?: { id: string; name: string } | null; outingDropped?: boolean };
+/** 006 (D2; F125-18): dónde quedó el gasto restaurado. Sin estos campos (p. ej., «Comprobar estado»), el aviso no dice plan. */
+export type UndoMoveResult = { restoredPrivateId: string; outing?: { id: string; name: string } | null; outingSkipped?: { id: string; name: string } | null };
 
 /**
  * ChangePreview (A3; decisión 20.3, FR-041): las cifras de antes, solo de quien mira, leídas por una Server Action al
@@ -56,7 +59,7 @@ export type SharedActions = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- cada acción devuelve su propio resultado guardado.
   check: (input: { action: WriteAction; idempotencyKey: string }) => Promise<WriteStatusOutcome<any>>;
   reclassify?: (payload: ReclassifyPayload) => Promise<WriteOutcome<MoveResult>>;
-  undoReclassify?: (payload: UndoReclassifyPayload) => Promise<WriteOutcome<{ restoredPrivateId: string }>>;
+  undoReclassify?: (payload: UndoReclassifyPayload) => Promise<WriteOutcome<UndoMoveResult>>;
   previewMove?: (input: { transactionId: string }) => Promise<{ ok: true; value: MovePreviewBase } | { ok: false }>;
   /** PR D (T062): registrar y anular una liquidación. */
   settle?: (payload: SettlePayload) => Promise<WriteOutcome<SavedSettlement>>;

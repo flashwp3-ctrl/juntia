@@ -9,7 +9,7 @@ import { DbError, mapDbError } from "@/lib/db/errors";
 import { createTransaction, updateTransaction, voidTransaction } from "@/lib/db/transactions";
 import { createClient } from "@/lib/supabase/server";
 import { toSavedTransaction as saved } from "./saved";
-import { parseCreatePayload, parseUpdatePayload, parseVoidPayload } from "./payload";
+import { outingIdFrom, parseCreatePayload, parseUpdatePayload, parseVoidPayload } from "./payload";
 import type { ActionResult, ExpenseActionError, SavedTransaction, VoidedTransaction } from "./types";
 import { runWrite, type WriteOutcome, type WriteStatusOutcome } from "@/features/shared/write-result";
 import { writeStatus } from "@/lib/db/write-status";
@@ -29,6 +29,9 @@ function toActionError(error: unknown): ExpenseActionError {
     case "network": return "network";
     case "retryable": case "retryExhausted": return "saveFailed";
     case "amountBelowGoalUsage": return "belowGoalUsage";
+    case "outingClosed": return "outingClosed";
+    case "outingIncompatible": return "outingIncompatible";
+    case "outingNotFound": return "outingNotFound";
     case "invalidAmount": case "amountOutOfRange": case "invalidCategory": case "invalidDate": case "descriptionTooLong": return "invalid";
     case "idempotencyKeyReused": case "invalidIdempotencyKey":
       // Indica un bug del cliente: se registra sin datos de la persona (contracts/errors.md, JT008/JT009).
@@ -42,9 +45,10 @@ const refresh = () => revalidatePath("/", "layout");
 
 export async function createTransactionAction(input: unknown): Promise<ActionResult<SavedTransaction>> {
   const payload = parseCreatePayload(input);
-  if (!payload) return { ok: false, error: "invalid" };
+  const outingId = outingIdFrom(input);
+  if (!payload || outingId === undefined) return { ok: false, error: "invalid" };
   try {
-    const transaction = await createTransaction(await createClient(), payload);
+    const transaction = await createTransaction(await createClient(), { ...payload, outingId });
     refresh();
     return { ok: true, value: saved(transaction) };
   } catch (error) {

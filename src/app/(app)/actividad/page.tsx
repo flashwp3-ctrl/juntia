@@ -9,6 +9,7 @@ import { loadMonth, monthParam, today } from "@/features/activity/load";
 import { activeCouple, loadCoupleMonth } from "@/features/couple/shared-load";
 import { serverContext } from "@/lib/server-context";
 import { goalPeople, loadGoalActivity } from "@/features/goals/load";
+import { loadExpensePlans } from "@/features/outings/plans-load";
 
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [context, query] = await Promise.all([serverContext(), searchParams]);
@@ -26,5 +27,8 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   const goalsContext = context === "me" ? "me" : members ? "us" : null;
   // Los nombres para las filas de metas solo hacen falta en Yo: en Nosotros la vista usa la pareja que ya leyó.
   const [goals, people] = goalsContext && shownMonth ? await Promise.all([loadGoalActivity(goalsContext, shownMonth, volver), goalsContext === "me" ? goalPeople() : []]) : [null, []];
-  return <ActivityScreen server={context} data={data} today={now} couple={members && coupleData ? { data: coupleData, members } : null} goals={goals?.ok ? goals.value : null} goalPeople={people} listMonth={month} />;
+  // 006 PR B (06·5g): el plan de cada gasto del mes. F44-1: en Nosotros solo se piden los compartidos.
+  const expenseIds = data?.ok ? data.value.rows.filter((row) => row.type === "expense").map((row) => row.id) : coupleData?.ok ? coupleData.value.expenses.map((row) => row.id) : [];
+  const plans = await loadExpensePlans(expenseIds);
+  return <ActivityScreen plans={plans} server={context} data={data} today={now} couple={members && coupleData ? { data: coupleData, members } : null} goals={goals?.ok ? goals.value : null} goalPeople={people} listMonth={month} />;
 }

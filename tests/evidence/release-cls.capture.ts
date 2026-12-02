@@ -1,5 +1,5 @@
 // 005 · T023 (FR-050, SC-005; research R6). CLS de laboratorio en Chromium, una ruta por tramo del job `release`
-// (RELEASE_CLS_ROUTE: inicio-yo, inicio-nosotros, actividad, balance, plan, analisis o metas). Generaliza el observador de
+// (RELEASE_CLS_ROUTE: inicio-yo, inicio-nosotros, actividad, balance, plan, analisis, metas, actividad-planes o actividad-planes-detalle). Generaliza el observador de
 // theme-cls.capture.ts y home-states.capture.ts: 40 cargas en claro y 10 en oscuro, alternando 390 y 1440, con CPU 6× y red
 // lenta por CDP; CLS de la API sin redondear por carga, con las fuentes de cada desplazamiento. El grabador del comparador
 // corre a la vez (control 7, concordancia con la API; contracts/cls-comparator.md §5). Consolida 003-T054, 003-T068,
@@ -7,7 +7,7 @@
 // cls-frames.jsonl (el resultado del comparador de las mismas cargas). RELEASE_CLS_LOADS reduce las cargas en local.
 import { rmSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { CLS_OBSERVER, RECORDER, SESSION_ROUTES, readFrames, record, seedReleaseCouple, sessionContext, themeLabel, type SessionRoute, type Theme } from "./release-support";
+import { CLS_OBSERVER, RECORDER, SESSION_ROUTES, readFrames, record, seedReleaseCouple, sessionContext, sessionPath, themeLabel, type SessionRoute, type Theme } from "./release-support";
 
 const ROUTE = (process.env.RELEASE_CLS_ROUTE ?? "inicio-yo") as SessionRoute;
 const LOCAL = Number(process.env.RELEASE_CLS_LOADS ?? 0) || null;
@@ -46,7 +46,7 @@ test(`@release CLS de 40 cargas · ${ROUTE}`, async ({ browser, baseURL, browser
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
     await cdp.send("Network.enable");
     await cdp.send("Network.emulateNetworkConditions", NETWORK);
-    await page.goto(spec.path, { waitUntil: "commit" });
+    await page.goto(sessionPath(spec.path, pair), { waitUntil: "commit" });
     await expect(page.locator("main").first()).toBeVisible({ timeout: 60_000 });
     await expect(page.locator("[data-skeleton]")).toHaveCount(0, { timeout: 60_000 });
     const meta = { ruta: ROUTE, motor, tema: themeLabel(theme), ancho: width, carga: index + 1 };

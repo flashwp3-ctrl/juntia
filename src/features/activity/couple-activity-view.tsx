@@ -28,6 +28,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { GoalEntryRow, entryTitle } from "@/features/goals/goal-entry-row";
 import { GoalEntryCells } from "./goal-entry-cells";
 import { FundingRowBadge } from "@/features/expenses/goal-funding/funding-context";
+import { PlanTag, usePlanName } from "@/features/outings/expense-plans";
 import { cop } from "@/features/goals/format";
 import type { GoalEntryView } from "@/features/goals/types";
 import { excludingFilters, useActivityFilters } from "./activity-filters";
@@ -223,6 +224,7 @@ export function CoupleActivityView({ expenses, settlements, month, today, naviga
                     </td>
                     <td className={`${cell} text-[0.8125rem] ${current ? "text-ink" : "text-ink-secondary group-hover:text-ink"}`}>
                       {copy.shared.row.table(memberName(members, row.payerUserId), rowMode(row))}{row.movedFromMe ? ` · ${copy.move.movedFromMe}` : ""}
+                      <TablePlan transactionId={row.id} />
                       <FundingRowBadge transactionId={row.id} />
                     </td>
                     <td className={`${cell} font-mono text-[0.8125rem] ${current ? "text-ink" : "text-ink-secondary group-hover:text-ink"}`}>{dayLabel(row.transactionDate, today)}</td>
@@ -236,4 +238,10 @@ export function CoupleActivityView({ expenses, settlements, month, today, naviga
       )}
     </div>
   );
+}
+
+/** 006 PR B (06·5g): el plan del gasto compartido en la tabla de escritorio. */
+function TablePlan({ transactionId }: { transactionId: string }) {
+  const plan = usePlanName(transactionId);
+  return plan ? <span className="ml-1 inline-flex max-w-full align-bottom"><PlanTag name={plan} /></span> : null;
 }

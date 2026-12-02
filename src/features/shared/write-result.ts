@@ -23,9 +23,11 @@ export type WriteError =
   | "goalNotFound" | "goalNotOpen" | "insufficientFunds" | "entryNotFound" | "entryAlreadyVoided" | "entryNotVoidable" | "entryDate"
   | "goalTransition" | "invalidGoal" | "reasonRequired" | "goalUndoNotAvailable"
   // 004 PR D (T061–T063): gasto con meta, solicitudes y quitar el uso (contracts/errors.md, JT209–JT213, JT223, JT226).
-  | "usageExceedsExpense" | "requestGone" | "requestResolved" | "belowGoalUsage" | "allocation" | "nothingToRemove";
+  | "usageExceedsExpense" | "requestGone" | "requestResolved" | "belowGoalUsage" | "allocation" | "nothingToRemove"
+  // 006 PR B: Planes (JT301–JT307; src/features/outings/model.ts dice su texto).
+  | "outingNotFound" | "outingClosed" | "outingIncompatible" | "outingSelectionChanged" | "invalidOutingName" | "invalidOutingDates" | "outingRelayDenied";
 /** 004 PR C: `detail` lleva lo que el servidor dijo del rechazo (JT204: el disponible vigente, en unidades menores). */
-export type WriteRejectionDetail = { availableMinor?: string };
+export type WriteRejectionDetail = { availableMinor?: string; transactionIds?: string[] };
 export type WriteOutcome<T> = { status: "ok"; value: T } | { status: "rejected"; error: WriteError; detail?: WriteRejectionDetail } | { status: "unknown" };
 /**
  * Lo que devuelve «Comprobar estado», ya normalizado por la Server Action. `error`: no se pudo comprobar (red); el
@@ -34,7 +36,9 @@ export type WriteOutcome<T> = { status: "ok"; value: T } | { status: "rejected";
 export type WriteStatusOutcome<T> = { state: "completed"; value: T } | { state: "not_found" } | { state: "error" };
 /** Acciones de `idempotency_records` que el PR B consulta con `write_status`. El PR C añade las suyas. */
 export type WriteAction = "create_invitation" | "regenerate_invitation" | "cancel_invitation" | "accept_invitation"
-  | "create_shared_expense" | "update_shared_expense" | "void_shared_expense" | "reclassify_to_shared" | "undo_reclassify_to_shared"
+  | "create_shared_expense" | "update_shared_expense"
+  // 006 (F130-1): las altas con plan registran su intención con su propia acción.
+  | "create_shared_expense_in_outing" | "create_expense_with_goal_in_outing" | "void_shared_expense" | "reclassify_to_shared" | "undo_reclassify_to_shared"
   | "register_settlement" | "void_settlement"
   // 004 PR B (T034): crear, editar y desactivar presupuesto (contracts/server-actions.md §1).
   | "create_budget" | "update_budget"
@@ -43,7 +47,10 @@ export type WriteAction = "create_invitation" | "regenerate_invitation" | "cance
   // 004 PR D (T061–T063): gasto con meta, solicitudes, quitar el uso y el «Deshacer» de un gasto privado con meta.
   | "create_expense_with_goal" | "approve_usage_request" | "reject_usage_request" | "cancel_usage_request" | "remove_goal_usage" | "void_transaction"
   // 004 PR D (F69-1): editar un movimiento privado.
-  | "update_transaction";
+  | "update_transaction"
+  // 006 PR B: las escrituras de Planes que «Comprobar estado» consulta.
+  | "create_outing" | "update_outing" | "close_outing" | "reopen_outing" | "delete_outing" | "tag_expenses" | "set_expense_outing"
+  | "create_transaction_in_outing" | "create_shared_expense_in_outing" | "create_expense_with_goal_in_outing";
 /** T045: las escrituras del PR C que «Comprobar estado» consulta (las de `idempotency_records`). */
 export const SHARED_WRITE_ACTIONS = ["create_shared_expense", "update_shared_expense", "void_shared_expense", "reclassify_to_shared", "undo_reclassify_to_shared"] as const satisfies readonly WriteAction[];
 
@@ -103,6 +110,14 @@ const REJECTED: Partial<Record<DbErrorKind, WriteError>> = {
   amountBelowGoalUsage: "belowGoalUsage",
   invalidUsageAllocation: "allocation",
   nothingToRemove: "nothingToRemove",
+  // 006 PR B: Planes. Rechazos confirmados: no se escribió nada.
+  outingNotFound: "outingNotFound",
+  outingClosed: "outingClosed",
+  outingIncompatible: "outingIncompatible",
+  outingSelectionChanged: "outingSelectionChanged",
+  invalidOutingName: "invalidOutingName",
+  invalidOutingDates: "invalidOutingDates",
+  outingRelayDenied: "outingRelayDenied",
 };
 
 /**

@@ -98,6 +98,9 @@ export const registry: readonly RouteEntry[] = [
   // 004 PR C (T044): la meta inmersiva con una cuenta sola solo tiene el estado «no encontrada»; con metas sembradas de
   // una pareja se audita en tests/a11y/goals.a11y.ts.
   { route: "/metas/[id]", state: "Meta no encontrada", path: "/metas/00000000-0000-4000-8000-000000000000", session: "user" },
+  // 006 PR B (T070): Planes de una cuenta sin planes; la lista con planes, el detalle y sus hojas van en outings.a11y.ts.
+  { route: "/actividad/planes", state: "Planes vacío en Yo", path: "/actividad/planes", session: "user" },
+  { route: "/actividad/planes/[id]", state: "Plan no encontrado", path: "/actividad/planes/00000000-0000-4000-8000-000000000000", session: "user" },
   { route: "/plan", state: "Plan", path: "/plan", session: "user" },
   // 005 T019 (FR-041; specs/005-gate-mvp-1/states-matrix.md, «Altas propuestas para T019»): estados de la matriz que no tenían
   // axe en ningún tema. Nivel ligero: cada uno una vez, a 390, en los dos temas.
@@ -149,11 +152,12 @@ export const e2eEntries = registry.filter((entry) => !appEntries.includes(entry)
  * el área de cada ruta del registro, para que el nivel ligero del job e2e corra solo las del área del PR. scripts/a11y-select.mjs
  * usa los mismos nombres (tests/a11y-select.test.ts lo comprueba). Una ruta que este mapa no clasifica cuenta como núcleo.
  */
-export const ROUTE_AREAS = ["nucleo", "metas", "presupuestos", "balance", "pareja"] as const;
+export const ROUTE_AREAS = ["nucleo", "metas", "presupuestos", "balance", "pareja", "planes"] as const;
 export type RouteArea = (typeof ROUTE_AREAS)[number];
 export function routeArea(route: string): RouteArea {
   if (/^\/metas(?:\/|$)/.test(route)) return "metas";
   if (/^\/plan(?:\/|$)/.test(route)) return "presupuestos";
+  if (/^\/actividad\/planes(?:\/|$)/.test(route)) return "planes";
   if (/^\/balance(?:\/|$)/.test(route)) return "balance";
   if (/^\/cuenta\/pareja(?:\/|$)/.test(route) || /^\/invitacion(?:\/|$)/.test(route)) return "pareja";
   return "nucleo";

@@ -35,7 +35,7 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
   // [nombre, archivos cambiados, archivos a11y esperados, áreas del registro (null = completo)]
   it.each([
     ["PR típico de metas (con es.ts)", GOALS_PR, a("routes", "goals", "goal-expense"), ["metas"]],
-    ["PR típico de plan (con es.ts)", PLAN_PR, a("routes", "plan", "analysis"), ["presupuestos"]],
+    ["PR típico de plan (con es.ts)", PLAN_PR, a("routes", "plan", "analysis", "outings"), ["presupuestos", "planes"]],
     ["PR típico de análisis (métricas del dominio, sin exportación)", ANALYSIS_PR, a("routes", "goals", "goal-expense", "plan", "analysis"), ["metas", "presupuestos"]],
     ["PR de análisis que toca la exportación: todos", [...ANALYSIS_PR, "src/lib/db/export.ts"], ALL, null],
     ["PR de metas que toca su capa de datos o su dominio: todos (Inicio y Actividad los cargan)", [...GOALS_PR, "src/lib/db/goals.ts", "src/domain/goals/index.ts"], ALL, null],
@@ -62,7 +62,7 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
     ["migración de presupuestos", ["supabase/migrations/20261120000100_budget_fix.sql"], a("routes", "plan", "analysis"), ["presupuestos"]],
     ["un archivo a11y de área cambiado corre solo ese archivo", ["tests/a11y/balance.a11y.ts"], a("balance"), null],
     ["routes.a11y.ts cambiado: el registro completo", ["tests/a11y/routes.a11y.ts"], a("routes"), null],
-    ["dos áreas suman sus archivos y sus áreas del registro", [...GOALS_PR, ...PLAN_PR], a("routes", "goals", "goal-expense", "plan", "analysis"), ["metas", "presupuestos"]],
+    ["dos áreas suman sus archivos y sus áreas del registro", [...GOALS_PR, ...PLAN_PR], a("routes", "goals", "goal-expense", "plan", "analysis", "outings"), ["metas", "presupuestos", "planes"]],
     ["src/components/ es compartido", [...GOALS_PR, "src/components/ui/button.tsx"], ALL, null],
     ["el shell es compartido", ["src/app/(app)/layout.tsx"], ALL, null],
     ["globals.css es compartido", ["src/app/globals.css"], ALL, null],

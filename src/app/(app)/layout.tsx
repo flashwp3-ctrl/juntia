@@ -41,7 +41,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <AccountProvider displayName={account.profile.displayName} theme={account.profile.theme} person={personOf(couple)} partnerName={partnerOf(couple)} couple={couple?.status ?? null}>
       <InvitationReturn />
       <ContextProvider>
-        <AnnotateProvider actions={actions} today={todayInBogota()} couple={sheetCouple} sharedActions={sharedActions} goalActions={goalActions}>
+        <AnnotateProvider actions={actions} today={todayInBogota()} couple={sheetCouple} sharedActions={sharedActions} goalActions={goalActions} plans>
           <AppShell>
             <main id="contenido">{children}</main>
           </AppShell>

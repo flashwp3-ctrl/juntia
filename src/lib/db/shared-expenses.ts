@@ -36,7 +36,9 @@ async function args(client:SupabaseClient,input:SharedExpenseInput) {
     p_payer_user_id:input.payerUserId,...await sharedSplitArgs(client,input)};
 }
 export async function createSharedExpense(client:SupabaseClient,input:SharedExpenseInput) {
-  await requireClaims(client);const params=await args(client,input);return sharedTransaction(await withRetry<SharedExpenseTransport>(()=>client.rpc("create_shared_expense",params)));
+  // 006: con plan, la función compuesta (research R8); sin él, la de P0 tal cual.
+  await requireClaims(client);const params={...await args(client,input),...(input.outingId?{p_outing_id:input.outingId}:{})};
+  return sharedTransaction(await withRetry<SharedExpenseTransport>(()=>client.rpc(input.outingId?"create_shared_expense_in_outing":"create_shared_expense",params)));
 }
 export async function updateSharedExpense(client:SupabaseClient,input:SharedExpenseInput&{transactionId:string;expectedVersion:number}) {
   await requireClaims(client);const params=await args(client,input);return sharedTransaction(await withRetry<SharedExpenseTransport>(()=>client.rpc("update_shared_expense",{...params,p_transaction_id:input.transactionId,p_expected_version:input.expectedVersion})));
@@ -50,4 +52,22 @@ export async function listSharedExpenses(client:SupabaseClient,month?:string,opt
     let q=client.from("couple_expenses").select("*");if(range) q=q.gte("transaction_date",range[0]).lt("transaction_date",range[1]);if(after) q=q.or(afterFilter(after,"desc"));
     return q.order("transaction_date",{ascending:false}).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(limit);
   },options);return rows.map(sharedTransaction);
+}
+
+/** F130-13: lotes acotados del filtro `in` (la URL de PostgREST tiene límite); un plan puede tener cientos de gastos. */
+export const SHARED_IDS_BATCH=100;
+/**
+ * 006 PR B (F130-7, F130-13; FR-034): los gastos compartidos pedidos, de la misma vista y con la misma traducción que
+ * Actividad, en lotes de SHARED_IDS_BATCH. Devuelve los que la vista da; quien llama comprueba que llegaron todos.
+ */
+export async function sharedExpensesByIds(client:SupabaseClient,ids:readonly string[]):Promise<SharedTransaction[]> {
+  const unique=[...new Set(ids)];
+  if(unique.length===0) return [];
+  await requireClaims(client);
+  const rows:SharedExpenseTransport[]=[];
+  for(let start=0;start<unique.length;start+=SHARED_IDS_BATCH){
+    const batch=unique.slice(start,start+SHARED_IDS_BATCH);
+    rows.push(...await withRetry<SharedExpenseTransport[]>(()=>client.from("couple_expenses").select("*").in("id",batch)));
+  }
+  return rows.map(sharedTransaction);
 }
