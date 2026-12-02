@@ -92,6 +92,14 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"expense_outings": {
+                  Row: {
+                    "outing_id": string | null,"outing_name": string | null,"outing_scope": string | null,"outing_status": string | null,"transaction_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"goal_activity": {
                   Row: {
                     "amount_minor": string | null,"context": string | null,"created_at": string | null,"created_by": string | null,"effective_date": string | null,"funding_mode": string | null,"goal_id": string | null,"id": string | null,"kind": string | null,"member_user_id": string | null,"month": string | null,"reason": string | null,"transaction_description": string | null,"transaction_id": string | null,"voided": boolean | null,"voided_reason": string | null
@@ -208,6 +216,28 @@ export type Database = {
                         Relationships: [
                     
                   ]
+                },"outing_expenses": {
+                  Row: {
+                    "amount_minor": string | null,"category_id": string | null,"context": string | null,"created_at": string | null,"currency": string | null,"description": string | null,"id": string | null,"is_own_private": boolean | null,"outing_id": string | null,"payer_user_id": string | null,"transaction_date": string | null,"type": string | null,"updated_at": string | null,"version": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"outings_list": {
+                  Row: {
+                    "budget_minor": string | null,"created_at": string | null,"ends_on": string | null,"id": string | null,"name": string | null,"outing_type": string | null,"scope": string | null,"starts_on": string | null,"status": string | null,"total_minor": string | null,"version": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "budget_minor"?: never,"created_at"?: string | null,"ends_on"?: string | null,"id"?: string | null,"name"?: string | null,"outing_type"?: string | null,"scope"?: never,"starts_on"?: string | null,"status"?: string | null,"total_minor"?: never,"version"?: number | null
+                         }
+                        Update: {
+                           "budget_minor"?: never,"created_at"?: string | null,"ends_on"?: string | null,"id"?: string | null,"name"?: string | null,"outing_type"?: string | null,"scope"?: never,"starts_on"?: string | null,"status"?: string | null,"total_minor"?: never,"version"?: number | null
+                         }
+                        Relationships: [
+                    
+                  ]
                 },"usage_requests": {
                   Row: {
                     "amount_minor": string | null,"created_at": string | null,"goal_id": string | null,"goal_name": string | null,"id": string | null,"member_user_id": string | null,"requested_by": string | null,"resolved_at": string | null,"status": string | null,"transaction_amount_minor": string | null,"transaction_description": string | null,"transaction_id": string | null,"version": number | null
@@ -234,6 +264,9 @@ export type Database = {
 "cancel_usage_request":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_request_id": string }; Returns: Json
                            },
+"close_outing":
+{ Args: { "p_expected_version": number,"p_idempotency_key": string,"p_outing_id": string }; Returns: Json
+                           },
 "complete_first_entry":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -249,20 +282,46 @@ export type Database = {
 "create_expense_with_goal":
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_context": string,"p_description": string,"p_goal_id": string,"p_idempotency_key": string,"p_own_minor": string,"p_parts": Json,"p_payer_user_id": string,"p_requested_minor": string,"p_split_mode": string,"p_split_percents": (number)[],"p_transaction_date": string,"p_type"?: string }; Returns: Json
                            },
+"create_expense_with_goal_in_outing":
+{ Args: { "p_amount_minor": string,"p_category_id": string,"p_context": string,"p_description": string,"p_goal_id": string,"p_idempotency_key": string,"p_outing_id": string,"p_own_minor": string,"p_parts": Json,"p_payer_user_id": string,"p_requested_minor": string,"p_split_mode": string,"p_split_percents": (number)[],"p_transaction_date": string,"p_type"?: string }; Returns: Json
+                           },
 "create_goal":
 { Args: { "p_context": string,"p_goal_type": string,"p_idempotency_key": string,"p_name": string,"p_target_minor": string,"p_target_month": string }; Returns: Json
                            },
 "create_invitation":
 { Args: { "p_email": string,"p_idempotency_key": string,"p_token_hash": string }; Returns: Json
                            },
+"create_outing":
+{ Args: { "p_budget": string,"p_ends_on": string,"p_idempotency_key": string,"p_name": string,"p_outing_type": string,"p_scope": string,"p_starts_on": string }; Returns: Json
+                           },
 "create_shared_expense":
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_description": string,"p_idempotency_key": string,"p_parts": Json,"p_payer_user_id": string,"p_split_mode": string,"p_split_percents": (number)[],"p_transaction_date": string }; Returns: Json
+                           },
+"create_shared_expense_in_outing":
+{ Args: { "p_amount_minor": string,"p_category_id": string,"p_description": string,"p_idempotency_key": string,"p_outing_id": string,"p_parts": Json,"p_payer_user_id": string,"p_split_mode": string,"p_split_percents": (number)[],"p_transaction_date": string }; Returns: Json
                            },
 "create_transaction":
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_description": string,"p_idempotency_key": string,"p_transaction_date": string,"p_type": string }; Returns: Json
                            },
+"create_transaction_in_outing":
+{ Args: { "p_amount_minor": string,"p_category_id": string,"p_description": string,"p_idempotency_key": string,"p_outing_id": string,"p_transaction_date": string,"p_type": string }; Returns: Json
+                           },
+"delete_outing":
+{ Args: { "p_expected_version": number,"p_idempotency_key": string,"p_outing_id": string }; Returns: Json
+                           },
 "ensure_profile":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"outing_candidates":
+{ Args: { "p_outing_id": string }; Returns: {
+              "amount_minor": string,"category_id": string,"context": string,"created_at": string,"description": string,"id": string,"in_dates": boolean,"payer_user_id": string,"transaction_date": string
+            }[]
+                           },
+"outing_delete_preview":
+{ Args: { "p_outing_id": string }; Returns: Json
+                           },
+"outing_detail":
+{ Args: { "p_outing_id": string }; Returns: Json
                            },
 "preview_invitation":
 { Args: { "p_token_hash": string }; Returns: Json
@@ -282,8 +341,17 @@ export type Database = {
 "remove_goal_usage":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_transaction_id": string }; Returns: Json
                            },
+"reopen_outing":
+{ Args: { "p_expected_version": number,"p_idempotency_key": string,"p_outing_id": string }; Returns: Json
+                           },
+"set_expense_outing":
+{ Args: { "p_idempotency_key": string,"p_outing_id": string,"p_transaction_id": string }; Returns: Json
+                           },
 "set_theme":
 { Args: { "p_theme": string }; Returns: Json
+                           },
+"tag_expenses":
+{ Args: { "p_idempotency_key": string,"p_outing_id": string,"p_transaction_ids": (string)[] }; Returns: Json
                            },
 "undo_reclassify_to_shared":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_shared_transaction_id": string }; Returns: Json
@@ -296,6 +364,9 @@ export type Database = {
                            },
 "update_goal":
 { Args: { "p_expected_version": number,"p_goal_id": string,"p_goal_type": string,"p_idempotency_key": string,"p_name": string,"p_target_minor": string,"p_target_month": string }; Returns: Json
+                           },
+"update_outing":
+{ Args: { "p_budget": string,"p_ends_on": string,"p_expected_version": number,"p_idempotency_key": string,"p_name": string,"p_outing_id": string,"p_outing_type": string,"p_starts_on": string }; Returns: Json
                            },
 "update_shared_expense":
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_description": string,"p_expected_version": number,"p_idempotency_key": string,"p_parts": Json,"p_payer_user_id": string,"p_split_mode": string,"p_split_percents": (number)[],"p_transaction_date": string,"p_transaction_id": string }; Returns: Json
