@@ -25,7 +25,7 @@ Llenan T001, T002 y T003. Desde el 1 dic 2026, T002 es del nivel B (004-T084 en 
 | --- | --- | --- |
 | T001 · prerrequisitos técnicos | pendiente | |
 | T002 · salida interna real de P0-3 (004-T084) | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31) | La parte técnica, cubierta en A por la corrida del #104 y la sesión de FR-013 |
-| T003 · PR documental de cierre de P0-3 (004-T085) | pendiente | |
+| T003 · PR documental de cierre de P0-3 (004-T085) | **hecha** (2 dic 2026) | PR #89 (merge `0ce6319`): filas 1–22, con la nota de ADR-007 y ADR-013 sobre `allocations_check_sum` (fila 19) y la enmienda de la 19.2 del maestro. Este PR registra 004-T084 en la evidencia de la 004 como «TRASLADADA (decisión 31) — uso real (nivel B)» («Sí, al nivel B», 1 dic 2026) |
 
 ## Paso 0b · Mediciones en producción
 
@@ -934,7 +934,7 @@ de los fundadores».
 
 Estado: **«EXCEPCIÓN APROBADA»**, nunca «verificado» ni «superado». Aprobada por los fundadores el 2 de diciembre de
 2026, vía el gestor, en la misma respuesta que T101: «Sí, las dos». Ninguna de estas verificaciones se ejecutó; su
-revalidación sigue siendo condición del gate de apertura al público (nivel C, 31.4). El **cierre formal de T102** queda pendiente de T003, que sigue abierta (F132-5). *Constancia:* hasta esa fecha esta
+revalidación sigue siendo condición del gate de apertura al público (nivel C, 31.4). T003 queda hecha en este mismo PR, así que T102 queda cerrada (F132-5). *Constancia:* hasta esa fecha esta
 sección era un borrador «pendiente de aprobación de los fundadores». Los cinco datos de la decisión 12:
 
 | Verificación que no se ejecutó | Motivo | Riesgo residual | Mitigación | Quién la revalida y cuándo |

@@ -1481,8 +1481,11 @@ a las preguntas del PR #71). Lo que no tiene run ni salida queda pendiente, con 
 
 ### 004-T084 · salida interna de los fundadores
 
-**`[PENDIENTE T084]`** Los fundadores todavía no la han hecho. Se completa en este mismo PR documental cuando el
-gestor pase sus notas, con este formato y sin datos reales (solo fechas, quién y el resultado de cada paso):
+**«TRASLADADA (decisión 31) — uso real (nivel B)»** (decisión de los fundadores del 1 dic 2026; maestro §15.10, decisión 31,
+«004-T084, al nivel B»). Alejandro respondió, literal: «Sí, al nivel B». No se declara superada y sus criterios no cambian.
+La parte técnica queda cubierta en el nivel A por la corrida del PR #104 y la sesión concentrada de FR-013 (005-T098).
+*Constancia:* hasta el 2 dic 2026 decía «[PENDIENTE T084]». Cuando se haga en el nivel B, se registra con este formato y
+sin datos reales (solo fechas, quién y el resultado de cada paso):
 
 - Fecha y dispositivos: ___
 - Pasos de la guía (quickstart §2–§7): meta individual y compartida, aporte de cada uno, gasto con meta con una

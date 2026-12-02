@@ -164,7 +164,7 @@ cierre».
 - [x] Tabla de idempotencia sin purga en MVP-1 (`juntia_data.idempotency_records`, T099, 2 dic 2026); tamaño medido: `15` filas, `0,03` MB (32.768 bytes); su
       revisión, en la lista de MVP-2 (FR-068, Q12)
 - [x] **Lista de MVP-2 con dueño (T101; FR-083)**, aceptada por los fundadores el 2 dic 2026 («Sí, las dos»); en [evidence.md](evidence.md), «Lista de MVP-2»
-- [ ] **Excepción de Android prorrogada más allá de MVP-1 (T102; decisión 12)**: **EXCEPCIÓN APROBADA** por los fundadores el 2 dic 2026 («Sí, las dos»), con los cinco datos en [evidence.md](evidence.md). No es «verificado»: la revalidación con un Android real sigue en el nivel C. **Sin marcar: cierre formal pendiente de T003** (F132-5)
+- [x] **Excepción de Android prorrogada más allá de MVP-1 (T102; decisión 12)**: **EXCEPCIÓN APROBADA** por los fundadores el 2 dic 2026 («Sí, las dos»), con los cinco datos en [evidence.md](evidence.md). No es «verificado»: la revalidación con un Android real sigue en el nivel C. T003 hecha (F132-5)
 - [x] **Sesión concentrada de FR-013 en `juntia-dev` (T098; decisión 31, segunda precisión del 1 dic 2026).** PASS, ratificado por los fundadores el 1 dic 2026 («Sí, PASS»); detalle en [evidence.md](evidence.md).
       Campos efectivos (F131-10):
       - commit construido: `2a99a3e`;
