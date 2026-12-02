@@ -53,7 +53,10 @@ cierre».
       `2a99a3e` acreditada; SHA desplegado: `3535a3d`; `git diff --name-only 2a99a3e 3535a3d` solo lista
       documentos: **22 archivos, todos `.md`, `.png` o `.txt`**, sin código, configuración, migraciones
       ni pruebas: `docs/BACKLOG_MVP2.md`, `docs/JUNTIA_MASTER.md`, `docs/adr/ADR-014-fotos-de-portada.md`, `specs/005-gate-mvp-1/contracts/human-verifications.md`, `specs/005-gate-mvp-1/evidence.md`, `specs/005-gate-mvp-1/plan.md`, `specs/005-gate-mvp-1/release-checklist.md`, `specs/005-gate-mvp-1/research.md`, `specs/005-gate-mvp-1/spec.md`, `specs/005-gate-mvp-1/tasks.md`, `specs/006-planes/contracts/ci.md`, `specs/006-planes/contracts/covers-api.md`, `specs/006-planes/contracts/dataset.md`, `specs/006-planes/contracts/db-api.md`, `specs/006-planes/contracts/ui.md`, `specs/006-planes/data-model.md`, `specs/006-planes/design-comps.md`, `specs/006-planes/plan.md`, `specs/006-planes/quickstart.md`, `specs/006-planes/research.md`, `specs/006-planes/spec.md`, `specs/006-planes/tasks.md` (decisión 31.8). Cuando se mergee este PR el SHA desplegado cambia otra vez: la
-      equivalencia se vuelve a acreditar con el mismo comando en el PR de T109
+      equivalencia se vuelve a acreditar con el mismo comando en el PR de T109. **Reacreditada en el PR de T109 (2 dic 2026):**
+      `git diff --name-only 2a99a3e f99d99d` (el merge del PR C) lista **29 archivos, todos `.md`**: los 22 de arriba más
+      `specs/002-cuentas-y-gastos-privados/evidence.md` y `tasks.md`, `specs/003-pareja-y-balances/evidence.md` y `tasks.md`,
+      `specs/004-presupuestos-y-metas/evidence.md` y `tasks.md` y `specs/005-gate-mvp-1/states-matrix.md`
 - [x] **SHA servido registrado antes de cada verificación en producción** de esta
       checklist (desde el 2 dic 2026, solo lecturas: T077, T078, T078a y T099; decisión 31, precisión del 2 dic 2026) y
       equivalente a `2a99a3e`. La regla de no mergear durante la vuelta atrás se aplica a V12,

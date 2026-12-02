@@ -1059,12 +1059,12 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Terminado cuando: las casillas coinciden con la evidencia.
   - **Hecho (2 dic 2026):** 48 casillas de T010–T069 marcadas, más T001, T053 y T105 en este PR, cada una con su salida. Las condicionales sin activar (T047, T048, T064 y T066) llevan su nota y quedan sin marcar. Las trasladadas por la decisión 31 (T002, T004–T008, T058, T062, T063, T070, T075 y las de los niveles B, C y «antes del uso real») quedan sin marcar. T051 y T052 se marcaron por equivalencia y T067 con la aprobación de los fundadores (2 dic 2026). T054, con la revisión de los fundadores («OK, las capturas están bien»). **Sin marcar:** T108 y T109.
 
-- [ ] T108 **Humana (fundadores)**: aprobar el PR C; el gestor pide el merge a la dueña. No lanza CI
+- [x] T108 **Humana (fundadores)**: aprobar el PR C; el gestor pide el merge a la dueña. No lanza CI
   - Cumple: FR-069. **Enmienda (decisión 30):** FR-081 pasa a la validación por uso real.
   - Quién: los dos; el gestor. Depende de: T103–T107 (evidencias de aceptación técnica).
   - Evidencia: revisión (el merge).
   - Terminado cuando: el PR C está en `main`.
-  - **Aprobación (2 dic 2026), sin marcar:** a la pregunta «¿ustedes firman la checklist del gate y aprueban el PR C para que la dueña lo mergee?», los fundadores respondieron «Sí, firmamos y aprobamos». Las firmas están en la [checklist](release-checklist.md), «Firmas». La casilla sigue sin marcar porque su criterio exige el merge: solo falta que la dueña lo haga. GPT dio GO definitivo en la ronda 5 (`52f5695`; F132-1 a F132-10 cerrados).
+  - **Aprobación (2 dic 2026), sin marcar:** a la pregunta «¿ustedes firman la checklist del gate y aprueban el PR C para que la dueña lo mergee?», los fundadores respondieron «Sí, firmamos y aprobamos». Las firmas están en la [checklist](release-checklist.md), «Firmas». La casilla sigue sin marcar porque su criterio exige el merge: solo falta que la dueña lo haga. **Hecho (2 dic 2026; PR de T109):** el PR C (#132) está en `main`, merge `f99d99d`. GPT dio GO definitivo en la ronda 5 (`52f5695`; F132-1 a F132-10 cerrados).
 
 ---
 

@@ -757,6 +757,38 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
 - **Fase actual: P0.** Las reglas de `AGENTS.md` y `CLAUDE.md` que congelaban el trabajo en F0-a quedan actualizadas en consecuencia. `prompts/F0-A.md` se conserva en `prompts/archive/` como registro histórico y **no es ejecutable**.
 - **Pendiente real:** la especificación **001 quedó aceptada el 4 de noviembre de 2026** (decisión 12; `specs/001-frontend-foundation/evidence.md`, «Aceptación de la 001»). El scaffold, el app shell con navegación y selector de contexto y los primitivos ya existen. Para cerrar F0-b falta lo que va a P0-1: el Expense Flow conectado al servidor, las fixtures tipadas y las verificaciones heredadas de la decisión 12. Mientras tanto vale la frase de arriba, sin escribir «F0-b cerrada» a secas.
 - **P0-3 implementada y en producción; su aceptación espera la salida interna de los fundadores (004-T084).** Los cinco PR de la especificación 004 (#66, #67, #68, #69 y #71) y los ajustes posteriores (#77 a #82, decisión 23) están en `main` y en producción. El PR documental de cierre (004-T085) reconcilia los documentos con las decisiones 23 a 25. **`[PENDIENTE T084]`** Texto de aceptación preparado, **sin marcar** hasta que los fundadores hagan la salida interna: «**P0-3 quedó aceptada el ___ de noviembre de 2026** (salida interna de los dos fundadores con sus cuentas reales, 004-T084: ___; `specs/004-presupuestos-y-metas/evidence.md`, «Cierre de P0-3»). Lo siguiente es P0-4, el gate privado conjunto de MVP-1 (especificación 005).» Mientras no se complete, P0-3 **no** está aceptada y P0-4 no la da por cumplida (FR-001 de la 005). **Cierre documental del 2 de diciembre de 2026 (005-T003; F132-8):** 004-T084 queda «TRASLADADA (decisión 31) — uso real (nivel B)» («Sí, al nivel B», 1 de diciembre de 2026) y 004-T085 se cierra documentalmente con ese traslado. **La aceptación humana de P0-3 no se da por superada:** sigue en el nivel B, y el texto de aceptación de arriba sigue sin marcar hasta la salida interna. Desde el 1 de diciembre de 2026, FR-001 de la 005 se cumple con 005-T001 y 005-T003 (decisión 31).
+- **P0-1 (especificación 002) y P0-2 (especificación 003): cerradas documentalmente el 2 de diciembre de 2026** (005-T103; aplicación del precedente de 004-T085, F132-8). Su implementación está en `main` y en producción, y sus verificaciones técnicas tienen salida en sus `evidence.md` y en la de la 005. **La aceptación humana de cada una no se da por superada:** la de P0-1 (002-T103, SC-012) y la de P0-2 (003-T073) quedan «TRASLADADA (decisión 31) — uso real (nivel B)» (F131-22). Por eso **F0-b sigue sin escribirse «cerrada» a secas**: se cierra cuando la especificación de P0-1 esté aceptada, y su aceptación humana es del nivel B. Lo mismo vale para P0-3 (arriba).
+- **MVP-1 declarado (aceptación técnica, nivel A) el 2 de diciembre de 2026** (la fecha de la aprobación; la declaración rige con el merge de este PR, 005-T109). Etiqueta `mvp-1-2026-11-29`, SHA candidato **`2a99a3e`** (005-T076). La checklist de release de la 005 está firmada por los dos fundadores y por el gestor el 2 de diciembre de 2026 (005-T108; PR #132, merge `f99d99d`). **Qué significa** (30.5, 31.1 y 31.6): una **aceptación técnica para uso privado** de los dos fundadores. **No autoriza a abrir Juntia al público:** eso exige el nivel C completo y una decisión expresa de los fundadores. Las verificaciones trasladadas **no se dan por superadas** (31.5).
+  - **Equivalencia del despliegue (31.8):** `git diff --name-only 2a99a3e f99d99d` lista 29 archivos, todos `.md`, sin código, configuración, migraciones ni pruebas. Este PR también cambia solo documentos, así que la equivalencia se mantiene al mergearlo.
+  - **La sesión de FR-013** se hizo en `juntia-dev`, con un build de producción, revisando los registros del servidor de la app. Las líneas propias de Vercel en producción se revisan en la repetición de los 7 días (decisión 31, segunda precisión del 1 de diciembre de 2026).
+  - **Pendiente antes del uso con datos reales** (precondición de 005-T094; nada de esto está superado; salida en `specs/005-gate-mvp-1/evidence.md`, «Antes del uso con datos reales»):
+    - la copia cifrada de producción (T079) y la **restauración real** (V14, T097);
+    - la cadencia semanal de copias (FR-062);
+    - V3, el humo de release, con la parte A de V10, la exportación con un gasto ficticio (T081, T089);
+    - «Mi cuenta → Privacidad» en producción (FR-067);
+    - V11, la recuperación de acceso, con el límite de correos de Auth (T090);
+    - V12, la vuelta atrás entre dos despliegues compatibles con el mismo esquema, nunca a `2a99a3e` (T091);
+    - V16, los estados extremos en `juntia-dev` (T104a);
+    - restaurar en `juntia-dev` las migraciones de Planes, que quedaron fuera tras el ensayo del borrado (V15), antes del despliegue de Planes y de V16.
+  - **Pendiente en el nivel B**, la validación por uso real (30.6 y 31.3). **Condición de inicio:** que Planes, Recurrentes y calendario y el Presupuesto integral v1 estén aceptados y en producción, y que las filas de «Antes del uso con datos reales» estén cerradas. Incluye:
+    - los 7 días de uso diario (T095) y las valoraciones (V13, T100);
+    - el escenario humano completo de §4 (T092);
+    - las salidas internas y aceptaciones humanas de P0-1, P0-2 y P0-3 (002-T103, 003-T073 y 004-T084);
+    - V1 (F02, T004, T005 y T070), V4, V6, V7 y V8, incluida la versión de iOS de 004-T052;
+    - la repetición de la revisión de registros de FR-013;
+    - la parte B de SC-008 (la exportación con datos reales).
+  - **Pendiente en el nivel C**, el gate de apertura al público (31.4), **solo si los fundadores deciden abrir Juntia**:
+    - V2 (la matriz final de S1–S5), con los `[P]`, los criterios del handoff y las revisiones visuales 002-T101, 004-T041 y 004-T056;
+    - V5 (VoiceOver y contraste);
+    - V9 (CLS en iPhone con el Mac);
+    - Android real;
+    - el teclado físico y el foco a 1440;
+    - los requisitos públicos: la eliminación de cuenta en la interfaz, los términos y la revisión legal, el correo propio, la apertura del registro y la enumeración por la API de Auth.
+  - **Excepciones aprobadas vigentes** (`specs/005-gate-mvp-1/evidence.md`):
+    - el CLS por fuentes tardías (26.1);
+    - la primera interacción con la pila de metas mientras la página termina de hidratarse (2 de diciembre de 2026, con su fila en la lista de MVP-2);
+    - Android (005-T102).
+  - **Lo siguiente es Planes** (spec 006), con sus PR de código #128 → #129 → #130. Con este merge pueden mergearse y desplegarse (31.7). Antes del merge que lleva migraciones van la copia de seguridad y las migraciones de producción, con el «sí» de un fundador antes de cada paso de escritura (FR-065; ratificado el 1 de diciembre de 2026).
 
 ### 15.2 Iconografía (cierra DEC-V03)
 
