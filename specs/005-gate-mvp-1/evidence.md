@@ -1029,9 +1029,12 @@ registro provocado). El gestor borró el registro provocado y el recuento final 
 - *Constancia:* **Precondición pendiente:** `juntia-dev` queda **sin las migraciones de Planes**, porque el reinicio se hizo con el código
   candidato. Hay que restaurarlas antes del despliegue de Planes y antes de V16 (T104a), que exige `juntia-dev` con las
   mismas migraciones que producción.
-- **Precondición cumplida (2 dic 2026):** el gestor aplicó en `juntia-dev` `20261130120000_outings` y
+- **Estado actual (2 dic 2026):** el gestor aplicó en `juntia-dev` `20261130120000_outings` y
   `20261130120100_outings_move_to_pair`. `juntia-dev` queda con 15 migraciones, las mismas que producción, con las tablas,
   las vistas y la firma de `reclassify_to_shared` verificadas.
+- **Desviación temporal:** la precondición pedía restaurarlas **antes** del despliegue de Planes, y se hizo **después** del
+  merge del PR B (#130), el mismo 2 dic 2026. El estado actual es el correcto. Antes de V16 (T104a) se vuelve a comprobar que
+  el esquema de `juntia-dev` es equivalente al de producción.
 
 ### No verificado o fuera de alcance
 
@@ -1052,9 +1055,11 @@ constancia. Cada fila registra el **SHA y el esquema vigentes** cuando se hace, 
 *Constancia:* **Precondición (2 dic 2026, tras V15):** `juntia-dev` quedó con las 13 migraciones del candidato, **sin las de Planes**.
 Hay que restaurarlas antes del despliegue de Planes y antes de V16 («Ensayo del borrado de cuenta en `juntia-dev`»).
 
-**Precondición cumplida (2 dic 2026):** el gestor aplicó en `juntia-dev` `20261130120000_outings` y
+**Estado actual (2 dic 2026):** el gestor aplicó en `juntia-dev` `20261130120000_outings` y
 `20261130120100_outings_move_to_pair`: 15 migraciones, las mismas que producción, con las tablas, las vistas y la firma de
-`reclassify_to_shared` verificadas. V16 sigue pendiente, en su fila.
+`reclassify_to_shared` verificadas. **Desviación temporal:** se hizo después del merge del PR B (#130), no antes del
+despliegue de Planes, como pedía la precondición. V16 sigue pendiente, en su fila, y antes de hacerla se vuelve a comprobar la
+equivalencia del esquema de `juntia-dev` con producción.
 
 | Verificación | Tarea | Condición de cierre | SHA y esquema vigentes | Fecha | Resultado |
 | --- | --- | --- | --- | --- | --- |

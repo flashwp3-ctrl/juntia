@@ -377,7 +377,11 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
   Cumple: `AGENTS.md` 15.
 - [x] T045 (gestor) Revisión adversarial del PR A en borrador. Con el **GO sobre el HEAD final**, marcarlo listo: el **gate completo, sobre ese mismo HEAD**, es la evidencia definitiva de ADR-015 V1–V8 (T001, T003–T017). Si el gate falla, no hay A.1. Depende de: T042, T044. Cumple: regla 3; F127-6, F127-14.
-  - **Hecho (2 dic 2026; comentario de A.1 en el PR A, #128):** GO definitivo de la revisión adversarial en `f69dbc5`. Después solo entraron F128-17, la corrección menor pedida en ese GO (comentarios), y `database.types.ts`, generado del artefacto del runner. Gate completo en verde sobre el HEAD final `7a5146c` (run 46813178156). Que el GO conste sobre `f69dbc5` y no sobre `7a5146c` queda escrito así en el PR.
+  - **Estado: hecho por equivalencia aprobada, con desviación temporal registrada (2 dic 2026; comentario de A.1 en el PR A, #128).**
+    - El GO definitivo de la revisión adversarial fue sobre `f69dbc5`; el gate completo, en verde, sobre el HEAD final `7a5146c` (run 46813178156). **Son SHA distintos:** el criterio pedía el GO sobre el HEAD final, y no se cumplió así.
+    - Entre los dos solo entraron F128-17, la corrección menor pedida en ese GO, y `database.types.ts`, generado del artefacto del runner.
+    - **La equivalencia técnica la acreditó GPT en la revisión del PR #134, después del despliegue:** revisó `f69dbc5..7a5146c` (F128-17 en `research.md`, solo comentarios en `20261130120000_outings.sql` y 71 líneas de `database.types.ts`). Esa acreditación posterior **no convierte el GO original en una aprobación previa sobre el HEAD final**.
+    - Cierre: la ratificación de los fundadores del 2 dic 2026 (bloque literal en T074 y T075).
 - [x] T046 (gestor, con el «sí» de Alejandro) **Paso A.1.** Solo empieza si todas estas precondiciones son ciertas a la vez:
   1. GO adversarial sobre el HEAD del PR A;
   2. gate completo **en verde** sobre ese mismo HEAD (T045);
@@ -391,16 +395,18 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - la firma intacta de `reclassify_to_shared`.
 
   La salida se pega en el PR A. El merge no empieza sin esa verificación. Cumple: research R18; FR-065 (005); F125-11, F125-20, F127-6.
-  - **Hecho (2 dic 2026; comentario de A.1 en el PR A, #128).** Lo aplicó el gestor con el «sí, aplícalas» de Alejandro, desde `7a5146c`.
-    - Precondiciones 1 a 3: las de T045, y 005-T109 mergeado (#133).
-    - **Precondición 4, sin copia:** los fundadores decidieron el 2 dic 2026 «Sí, sin copia», por el caso válido de 002-T097 (decisión 31, F131-14): producción no tenía ningún dato real (2 cuentas y 7 gastos de prueba, sin metas ni presupuestos). La regla de copia antes de cada migración vuelve a regir en cuanto haya datos reales.
+  - **Estado: ejecutado con excepción expresa, limitada a esas dos migraciones (2 dic 2026; comentario de A.1 en el PR A, #128).** Lo aplicó el gestor con el «sí, aplícalas» de Alejandro, desde `7a5146c`.
+    - Precondiciones 1 y 2: con la desviación de T045 (el GO sobre `f69dbc5` y el gate sobre `7a5146c`, con la equivalencia acreditada después del despliegue). Precondición 3: 005-T109 mergeado (#133).
+    - **Precondición 4, sin copia:** los fundadores decidieron el 2 dic 2026 «Sí, sin copia», por el caso válido de 002-T097 (decisión 31, F131-14): producción no tenía ningún dato real (2 cuentas y 7 gastos de prueba, sin metas ni presupuestos). **Ese literal autoriza solo esta excepción**, para las dos migraciones de Planes ya ejecutadas: `20261130120000_outings` y `20261130120100_outings_move_to_pair`.
+    - **Las migraciones siguientes** se rigen por la regla general de los fundadores, la decisión 32.4 (PR #135), no por ese literal.
+    - Cierre: la ratificación de los fundadores del 2 dic 2026 (bloque literal en T074 y T075).
     - Precondición 5: guardia de F125-20 activa desde antes de la primera escritura.
     - **Verificación:** `supabase migration list` con 15 de 15 coincidentes (de `20261105000100` a `20261130120100`); las tablas, las vistas, las funciones y los roles de Planes; la firma intacta de `reclassify_to_shared` y de `undo_reclassify_to_shared`.
     - Etiqueta `db-prod-2026-12-02`, sobre `7a5146c`.
 - [x] T047 (gestor) **Paso A.2:** con A.1 verificado, merge del PR A (despliegue automático) y una prueba de la exportación en producción con la cuenta de un fundador. **La guardia de F125-20 se levanta** solo cuando se cumplen las dos cosas: el ensayo de borrado está en verde en el gate (T045) y `closure.sql` se ha ejecutado en solo lectura contra producción, sin ninguna parada. Depende de: T046. Cumple: research R15, R18; F125-20.
-  - **Hecho (2 dic 2026; comentarios de A.2 y de la exportación en el PR A, #128).**
+  - **Estado: hecho, con el alcance de la prueba de exportación precisado (2 dic 2026; comentarios de A.2 y de la exportación en el PR A, #128).**
     - Merge `1a14a38`, desplegado en producción con estado `success`.
-    - **Exportación probada** en producción por un fundador con su cuenta: el JSON lleva la colección `outings` (vacía) sin ids internos, y el CSV termina en `outing_name` (27.11).
+    - **Exportación probada** en producción por un fundador con su cuenta. **Acredita solo la estructura:** la cuenta no tenía movimientos ni planes. El JSON lleva la colección `outings: []`, sin ids internos, y el CSV termina en `outing_name` (27.11).
     - **Guardia de F125-20 levantada:** el ensayo de borrado pasó en verde en el gate (run 46813178156) y `closure.sql` se corrió en solo lectura contra producción, dentro de `begin … rollback`, sin ninguna parada.
 
 ---
@@ -571,10 +577,18 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 - [ ] T072 (PR B · agente) **Precondición del gate de B:** auditar las tareas de test de B contra la matriz de capas (ADR-012 §4) y dejar constancia en la descripción del PR B. Cumple: ADR-012 §4; F127-8.
 - [ ] T073 (PR B · agente) Validación del quickstart, §2, contra `juntia-dev` (`npm run verify` y `npm run e2e:dev` completo una vez antes del push final), con capturas PNG a 390 y 1440 px, en claro y en oscuro, de 06·1–06·6, 06·8 y 06·9, siempre con el fallback. **Si T068 entra en el PR B**, la tarjeta de Inicio también se valida y se captura, comparada con su comp aprobado (F127-27). Solo informa (regla 2). Depende de: T048–T066, T069–T072 y, si entra, T068 (**solo tareas del PR B**). Cumple: [quickstart.md](quickstart.md) §2; FR-071; F127-5.
 - [x] T074 (fundadores) Aprobar, viendo las pantallas del PR B, las propuestas §15.9 de la tabla de `plan.md`: la navegación en Actividad, el selector, el tipo visual y sus íconos, la etiqueta en Actividad y la fila mínima del selector. Depende de: T073. Cumple: FR-072; maestro §15.9.
-  - **Hecho (2 dic 2026), con desviación:** la aprobación se hizo **después del merge del PR B** (`20c0511`), no antes, por un descuido del proceso. A la pregunta «006-T074 se nos pasó antes del merge del #130: ustedes debían aprobar, viendo las pantallas de Planes, cinco propuestas [P]: la navegación a Planes dentro de Actividad, el selector de plan en Anotar, el tipo visual con sus íconos, la etiqueta del plan en Actividad y la fila mínima del selector. Ya están en producción (Actividad → Planes). ¿Las aprueban?», los fundadores respondieron, literal: «Sí, aprobadas».
+  - **Estado: aprobado posteriormente, con desviación del orden obligatorio (2 dic 2026).** La aprobación se hizo **después del merge del PR B** (`20c0511`), no antes, por un descuido del proceso. Es un **incumplimiento histórico** del orden que exige T075, no un cumplimiento. A la pregunta «006-T074 se nos pasó antes del merge del #130: ustedes debían aprobar, viendo las pantallas de Planes, cinco propuestas [P]: la navegación a Planes dentro de Actividad, el selector de plan en Anotar, el tipo visual con sus íconos, la etiqueta del plan en Actividad y la fila mínima del selector. Ya están en producción (Actividad → Planes). ¿Las aprueban?», los fundadores respondieron, literal: «Sí, aprobadas».
+  - **Para los PR siguientes, la aprobación previa al merge sigue siendo requisito.**
 - [x] T075 (gestor) Revisión adversarial del PR B. Con el GO sobre el HEAD final y T074, marcarlo listo. **Merge solo con todos los checks obligatorios en verde sobre ese HEAD**, y después de A.2 (sin migraciones). Depende de: T047, T072, T074. Cumple: research R18; regla 3; F127-6.
-  - **Hecho (2 dic 2026):** GPT dio el **GO definitivo en la ronda 4**, con los 17 hallazgos cerrados (F130-1 a F130-17), sobre `a4b59fa`, el HEAD final. El GO se pegó en el chat y no quedó como comentario en GitHub. El gestor lo marcó listo, la CI pasó en verde sobre `a4b59fa` (run 46813703770) y se mergeó en `20c0511`, después de A.2 (T047).
-  - **Desviación:** la dependencia de T074 se cumplió **después del merge**, no antes (T074, arriba).
+  - **Estado: ejecutado con desviación de proceso, cerrada por la ratificación de los fundadores (2 dic 2026).** GPT dio el **GO definitivo en la ronda 4**, con los 17 hallazgos resueltos o aceptados (F130-1 a F130-17; F130-11 es un riesgo residual aceptado y F130-17, una limitación documentada), sobre `a4b59fa`, el HEAD final. El GO se pegó en el chat y no quedó como comentario en GitHub. El gestor lo marcó listo, la CI pasó en verde sobre `a4b59fa` (run 46813703770) y se mergeó en `20c0511`, después de A.2 (T047).
+  - **Desviación:** la dependencia de T074 se cumplió **después del merge**, no antes (T074, arriba). Es un incumplimiento histórico del orden exigido, que no se da por cumplimiento.
+  - **Ratificación de los fundadores (2 dic 2026), transmitida por el gestor.** A la pregunta:
+
+    > «¿ratifican el cierre de T045, T046, T074 y T075 con estas desviaciones escritas? T045: el GO fue sobre f69dbc5 y el despliegue sobre 7a5146c; GPT ya acreditó que son equivalentes (solo comentarios, docs y tipos). T046: el «Sí, sin copia» vale solo para las dos migraciones de Planes; las siguientes se rigen por su regla general de la 32.4, no por ese literal. T074 y T075: aprobaron las propuestas después del merge del #130; se acepta como excepción de ese PR y, desde ahora, la aprobación va antes del merge.»
+
+    Respuesta literal:
+
+    > «Sí, ratificamos»
 
 ---
 

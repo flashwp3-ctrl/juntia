@@ -769,7 +769,7 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
     - V11, la recuperación de acceso, con el límite de correos de Auth (T090);
     - V12, la vuelta atrás entre dos despliegues compatibles con el mismo esquema, nunca a `2a99a3e` (T091);
     - V16, los estados extremos en `juntia-dev` (T104a);
-    - restaurar en `juntia-dev` las migraciones de Planes, que quedaron fuera tras el ensayo del borrado (V15), antes del despliegue de Planes y de V16. **Cumplida el 2 de diciembre de 2026:** el gestor aplicó en `juntia-dev` `20261130120000_outings` y `20261130120100_outings_move_to_pair`, y quedó con 15 migraciones, las mismas que producción (`specs/005-gate-mvp-1/evidence.md`, «Antes del uso con datos reales»).
+    - restaurar en `juntia-dev` las migraciones de Planes, que quedaron fuera tras el ensayo del borrado (V15), antes del despliegue de Planes y de V16. **Estado actual (2 de diciembre de 2026):** el gestor aplicó en `juntia-dev` `20261130120000_outings` y `20261130120100_outings_move_to_pair`, y quedó con 15 migraciones, las mismas que producción. **Desviación temporal:** se hizo después del merge del PR B (#130), no antes del despliegue de Planes. Antes de V16 se vuelve a comprobar la equivalencia del esquema con producción (`specs/005-gate-mvp-1/evidence.md`, «Antes del uso con datos reales»).
   - **Pendiente en el nivel B**, la validación por uso real (30.6 y 31.3). **Condición de inicio:** que Planes, Recurrentes y calendario y el Presupuesto integral v1 estén aceptados y en producción (30.6); que las filas de «Antes del uso con datos reales» estén cerradas; y que el **escenario humano completo de §4 (T092)** esté hecho, porque T094 depende de él (30.6 y 30.7; no está superado). Incluye:
     - los 7 días de uso diario (T095) y las valoraciones (V13, T100);
     - al empezar el uso real (T095, F131-27): la exportación completa de V10 con datos reales (T089, parte B; la parte B de SC-008) y el **guardado de un gasto desde el iPhone** (V3, parte B; F131-25);
@@ -1343,6 +1343,8 @@ Según el gestor, que hizo las tres preguntas de ese «sí» (R14 no las enumera
 La 27.16, punto 9 (F130-17), es una limitación documentada en la revisión del PR B, sin decisión propia de los fundadores.
 
 **La tarjeta de Yo de un plan de la pareja** (decisión visual del 25 de noviembre de 2026; total compartido, nunca la suma de los privados de quien mira) ya consta en la 27.5 y no cambia.
+
+**Desviaciones del despliegue de Planes, ratificadas por los fundadores el 2 de diciembre de 2026** («Sí, ratificamos»; texto en `specs/006-planes/tasks.md`, T074 y T075): el GO del PR A sobre `f69dbc5` y el despliegue sobre `7a5146c`, con la equivalencia acreditada después (006-T045); el «Sí, sin copia», limitado a las dos migraciones de Planes (006-T046), y las siguientes con la regla general de la decisión 32.4 (PR #135); y la aprobación de las cinco propuestas `[P]` después del merge del PR B (006-T074 y T075), aceptada como excepción de ese PR. Desde entonces, la aprobación va antes del merge.
 
 Las filas 27.6 a 27.16 no cambian la 27.1 a la 27.5 salvo lo dicho en la 27.9 sobre el momento de ADR-014, ni las decisiones 30 y 31: los merges de código y los despliegues de Planes siguen esperando a la declaración técnica (005-T109; 31.7). *Constancia:* hasta este PR, la frase decía «Las filas 27.6 a 27.13»; la declaración técnica se hizo el 2 de diciembre de 2026 (§15.1), y los PR A y B de Planes están en `main` y en producción desde ese día.
 
