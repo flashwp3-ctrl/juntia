@@ -605,6 +605,10 @@ Capturas PNG (datos sembrados) en el artefacto `release-lab-interaction`; las re
 
 **Sobre el candidato** (run [46201658127](https://github.com/flashwp3-ctrl/juntia/actions/runs/46201658127), `release-long-lists.jsonl`): las mismas 12 filas, con 0 solapes y sin scroll horizontal. Actividad tiene 628 filas; el historial de aportes, 120, y el de presupuesto, 40.
 
+**Revisión de los fundadores (T054):** revisaron las 12 capturas de ese artefacto (`release-long-lists`, 390 y 1440 px, claro y
+oscuro): «OK, las capturas están bien» (los fundadores, 2 dic 2026, vía el gestor). **Desviación, tal cual:** las capturas son las del arnés del runner (T027), no de la app local contra
+`juntia-dev`. `seed-long-lists.mjs` no se ejecutó en `juntia-dev` y las PNG están en el artefacto del run, no en `evidence/`.
+
 ### Lectura del punto de control (T049)
 
 Hechos del run 44349192421; las decisiones sobre ellos son del gestor y, si hace falta, de los fundadores (T047, T048, T055).
