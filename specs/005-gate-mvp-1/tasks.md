@@ -1009,7 +1009,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 **Purpose**: solo documentos (`.md`, `.png` y `.txt` bajo `specs/`). **No lanza CI.** Si una salida exige un cambio de código, ese cambio va en un PR B adicional, no en el C.
 
-- [ ] T103 Completar `specs/005-gate-mvp-1/evidence.md`:
+- [x] T103 Completar `specs/005-gate-mvp-1/evidence.md`:
   - **FR-002**, el inventario heredado sin filas «abiertas» (salida real, EXCEPCIÓN APROBADA o no aplica con motivo), incluidos el cierre de Q11 con las salidas de R8 y la excepción de T102;
   - **FR-003**, las salidas de las tareas antiguas sin casilla;
   - **FR-011**, la tabla de cobertura final;
@@ -1022,7 +1022,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Cumple: FR-002, FR-003, FR-011, FR-030, FR-034, FR-056, FR-083; SC-003, SC-012 y todos los SC salvo SC-011 (aplazado). FR-081 y SC-011 se cumplen en la validación por uso real. **Enmienda (F123-3, F131-11):** tampoco SC-007 (trasladado a B), SC-010 (trasladado a C), la parte de SC-005 en iPhone con el Mac (trasladada a C) ni SC-009 (trasladado a antes del uso con datos reales). Quedan visibles con su estado, fuera de lo que debe estar superado para cerrar este PR.
   - Quién: agente del PR C, con las salidas que da el gestor. Depende de: T097–T099, T101 y T102 (evidencias de aceptación técnica). **Enmienda (decisión 31, precisión del 1 dic 2026):** de T098, T099, T101 y T102; T097 no, y T099a queda sin objeto (decisión 31, segunda precisión del 1 dic 2026). SC-009 queda «TRASLADADO · antes del uso con datos reales».
   - Evidencia: revisión.
-  - **Estado (2 dic 2026): abierta solo por GoalStack D3.** Todo lo demás tiene su salida o su estado en `evidence.md` (inventario, CWV, SC y recuento §4, sin «necesita ejecución»). Queda abierta 004-T054 (y con ella SC-003 y la fila de GoalStack de la 004): los fundadores decidieron «Corregirlo antes» (2 dic 2026), y lo corrige un PR de código aparte (pendiente). Esta casilla se marca cuando ese PR esté fusionado y el laboratorio del nuevo candidato dé su salida.
+  - **Hecho (2 dic 2026; T107):** inventario, CWV, SC y recuento §4 sin filas abiertas ni «necesita ejecución». GoalStack D3 (004-T054, SC-003 y la fila de la 004) queda cerrada con la EXCEPCIÓN APROBADA del 2 dic 2026 («Excepción + MVP-2 (Recomendado)») y su fila en la lista de MVP-2. *Constancia:* el mismo día decía «abierta solo por GoalStack D3», con «Corregirlo antes» y un PR de código pendiente; los fundadores sustituyeron esa decisión.
   - Terminado cuando: ninguna fila queda abierta ni sin salida, salvo SC-011 con su estado «Pendiente · validación por uso real (30.6)», SC-007, SC-010 y la parte de SC-005 en iPhone con su estado «TRASLADADO a B» o «… a C» (F123-3), y SC-009 con «TRASLADADO · antes del uso con datos reales» (F131-11). Las filas de 002-T097 quedan «TRASLADADA (decisión 31) — antes del uso real», con la parte aplicable de FR-004 (T009) resuelta (F131-6). FR-002 y SC-003 sin filas abiertas.
 
 - [x] T104 [P] `states-matrix.md` **final**: cada celda con su prueba en verde en el candidato (T071, T072) o su captura, y los «no aplica» con motivo. **Enmienda (decisión 31, precisión del 2 dic 2026; F132-1):** o «TRASLADADA (decisión 31) — antes del uso real», con su procedimiento V16 (T104a). **Hecho (2 dic 2026; T107):** las 15 celdas «se añade en T019», prueba; de las 8 «solo @sweep», 1 «prueba (sweep)» (Análisis con datos extremos, run 46200960499) y 7 trasladadas a V16; salida en `states-matrix.md`, «Cierre (T104)»
@@ -1056,7 +1056,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Quién: agente. Depende de: T103.
   - Evidencia: revisión.
   - Terminado cuando: las casillas coinciden con la evidencia.
-  - **Hecho (2 dic 2026):** 48 casillas de T010–T069 marcadas, más T001, T053 y T105 en este PR, cada una con su salida. Las condicionales sin activar (T047, T048, T064 y T066) llevan su nota y quedan sin marcar. Las trasladadas por la decisión 31 (T002, T004–T008, T058, T062, T063, T070, T075 y las de los niveles B, C y «antes del uso real») quedan sin marcar. T051 y T052 se marcaron por equivalencia y T067 con la aprobación de los fundadores (2 dic 2026). **Sin marcar:** T054, hasta que llegue la revisión escrita de los fundadores; T103, abierta por GoalStack D3; T108 y T109.
+  - **Hecho (2 dic 2026):** 48 casillas de T010–T069 marcadas, más T001, T053 y T105 en este PR, cada una con su salida. Las condicionales sin activar (T047, T048, T064 y T066) llevan su nota y quedan sin marcar. Las trasladadas por la decisión 31 (T002, T004–T008, T058, T062, T063, T070, T075 y las de los niveles B, C y «antes del uso real») quedan sin marcar. T051 y T052 se marcaron por equivalencia y T067 con la aprobación de los fundadores (2 dic 2026). **Sin marcar:** T054, hasta que llegue la revisión escrita de los fundadores; T108 y T109.
 
 - [ ] T108 **Humana (fundadores)**: aprobar el PR C; el gestor pide el merge a la dueña. No lanza CI
   - Cumple: FR-069. **Enmienda (decisión 30):** FR-081 pasa a la validación por uso real.

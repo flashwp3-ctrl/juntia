@@ -156,7 +156,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | 003-T073 · salida interna de P0-2 | **TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22); antes, «necesita ejecución». Exige cuentas reales y movimientos en producción; la parte técnica está cubierta en A (ver la nota de F131-22) | Los dos · **sin tarea propia en 005** (T092 no tiene liquidaciones; T095 pide una) → T011 | 003 evidence línea 1687: pendiente |
 | 003-T074 · cierre de P0-2 | **cerrada documentalmente** (2 dic 2026; aplicación del precedente de 004-T085, F132-8): la aceptación humana queda en el nivel B y la línea de estado va en el PR de T109, sin darla por superada. *Histórico:* «necesita ejecución»; **su dependencia de 003-T073 queda TRASLADADA (decisión 31) — uso real (nivel B)** (F131-22) | Gestor · **sin tarea en 005** → T011 | 003 evidence línea 1688: pendiente |
 | 004-T040 · CLS con esqueleto de Plan | rojo por excepción aprobada (26.1); antes, «necesita ejecución» | Nadie (T073) | Run 46201658127, `cls-plan`: 2/50, 0,025018, dentro del «≤ 0,025» confirmado por los fundadores (26.1) |
-| 004-T054 · GoalStack con 6 metas; CLS de Metas | **abierta: GoalStack** (decisión de los fundadores (2 dic 2026): «Corregirlo antes»; corrección en PR de código (pendiente)); CLS de Metas: rojo por excepción aprobada (26.1) | PR de código aparte (pendiente) | Run 46201658127: `cls-metas` 1/50 (excepción). GoalStack: 2 de 15 animaciones no cumplen D3. El primer deslizamiento a 390 lo cubre la EXCEPCIÓN APROBADA del 18 nov 2026; **el primer hover a 1440 no lo cubre ninguna** («GoalStack con 6 metas», candidato) |
+| 004-T054 · GoalStack con 6 metas; CLS de Metas | salida real con excepción aprobada: GoalStack, EXCEPCIÓN APROBADA del 2 dic 2026 («Primera interacción con la pila de metas mientras la página termina de hidratarse»); CLS de Metas, rojo por excepción aprobada (26.1). *Constancia:* antes, «abierta» con la decisión «Corregirlo antes» (2 dic 2026), que los fundadores sustituyeron el mismo día por «Excepción + MVP-2 (Recomendado)» | Nadie: hecha (T073) | Run 46201658127: 13 de 15 animaciones cumplen D3; las dos que no (el primer hover a 1440 y el primer deslizamiento a 390) las cubre la excepción («Excepciones aprobadas de §15.7»). `cls-metas` 1/50 (26.1) |
 | 004-T067 · INP de Anotar con meta | salida real; antes, «necesita ejecución» | Nadie: hecha (T073) | Candidato: 128/56 ms a 390 y 184/72 ms a 1440 (abrir/guardar), < 200 ms (`inp-release.jsonl`, run 46201658127) |
 | 004-T079 · CLS con esqueleto de Análisis | salida real; antes, «necesita ejecución» | Nadie: hecha (T073) | Run 46201658127: los tramos `cls-*` de Análisis en verde |
 | 004-T080 · gate del PR E | salida real (registrada por T103) | Gestor · T103 (paso 8, registrarla) | Run 43045655895 sobre `383d23b` (head del PR #71): `app` y `e2e` en verde, `db` cancelado. Run 43061973171 completo sobre `main` `e771330`: los cuatro jobs en verde. El presupuesto de un solo job lo sustituye la partición del PR #83 (contradicción 11). El merge sin `db` no tiene registro en el repositorio (ver §3) |
@@ -235,7 +235,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T042–T051, T044a (11) | Metas, hojas, aportes, historial, inmersiva, Inicio y Actividad | salida real | Nadie: hecha | PR #68 (merge `7b42b3a`); 004 evidence §PR C |
 | T052 | [V] View Transitions con App Router | salida real (cerrada para la apertura) | Nadie: hecha. Restos: back-swipe → T085 (paso 6); cierre sin View Transition → MVP-2 (Q11, T101) | 004 evidence §T052, verificación en Safari real del 10 nov. Versión de iOS: «TRASLADADA (decisión 31) — uso real (nivel B)», con V6 (los fundadores, 2 dic 2026: «Trasladar a B con V6») |
 | T053 | Capturas del PR C e Impeccable | salida real | Nadie: hecha | 004 evidence §T053 |
-| T054 | Rendimiento de GoalStack con 6 metas | **abierta** (decisión de los fundadores (2 dic 2026): «Corregirlo antes»; corrección en PR de código (pendiente)) | PR de código aparte (pendiente) | Run 46201658127: el primer hover a 1440 (92,7 %) no lo cubre ninguna excepción; el primer deslizamiento a 390, la del 18 nov 2026 |
+| T054 | Rendimiento de GoalStack con 6 metas | salida real con excepción aprobada (EXCEPCIÓN APROBADA del 2 dic 2026 («Primera interacción con la pila de metas mientras la página termina de hidratarse»)). *Constancia:* antes, «abierta» con la decisión «Corregirlo antes» (2 dic 2026), que los fundadores sustituyeron el mismo día por «Excepción + MVP-2 (Recomendado)» | Nadie: hecha (T073) | Run 46201658127; «GoalStack con 6 metas» y «Excepciones aprobadas de §15.7» |
 | T055 | Barrido @sweep del PR C | salida real | Nadie: hecha | Run 42862623410 |
 | T056 | Aprobar GoalStack, tipos, personas y tinta | **TRASLADADA (decisión 31) a C** (si los fundadores deciden abrir Juntia; V2, T082); antes, «necesita ejecución» | Los dos · T082 (nivel C) | 004 evidence §T083, fila «Revisión visual» |
 | T057–T065, T059a (10) | Gasto con meta, FundingLedger, B1–B7, quitar uso, fila CON META | salida real | Nadie: hecha | PR #69 (merge `ff77a3d`); 004 evidence §PR D |
@@ -249,7 +249,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T080 | Gate del PR E | salida real (registrada por T103) | Gestor · T103 (registro) | Runs 43045655895 (`app` y `e2e` en verde; `db` cancelado) y 43061973171 (completo sobre `main`, en verde) |
 | T081 | Aprobar Análisis y PlanningNote | salida real: aprobación de los fundadores del 11 nov 2026 registrada por el gestor | Nadie: hecha; registrada en la evidencia de la 004 (§T083, fila «Revisión visual»; T103) | Aprobado (Análisis y PlanningNote) |
 | T082 | Barrido de cierre de P0-3 y cinco specs | salida real (registrada por T103) | Gestor · T103 (registro) | Runs 43050756971 y 43061973171 |
-| T083 | Cerrar la tabla de `[V]` | **cerrada documentalmente salvo GoalStack** (T103; los estados, en la tabla de §T083 de la 004); antes, «necesita ejecución» | Gestor · T103 (paso 8) | La tabla existe (004 evidence §T083), con filas pendientes. Se cierran con T023, T025 y T026 → T073; con T082 (revisión visual) y con T002 (salida interna). **Precisión (decisión 31; F131-26):** T103 la cierra documentalmente en el nivel A, con cada fila en su estado. La fila «Salida interna» (004-T084, T002) queda «TRASLADADA (decisión 31) — uso real (nivel B)», sin ejecutarla ni darla por superada. La de la revisión visual (T082) queda «TRASLADADA (decisión 31) a C». Las de laboratorio se cierran con el paso 4 (T073). T103 copia esos estados en la tabla de la evidencia de la 004 |
+| T083 | Cerrar la tabla de `[V]` | **cerrada documentalmente** (T103; los estados, en la tabla de §T083 de la 004; GoalStack, con la excepción aprobada del 2 dic 2026); antes, «necesita ejecución» | Gestor · T103 (paso 8) | La tabla existe (004 evidence §T083), con filas pendientes. Se cierran con T023, T025 y T026 → T073; con T082 (revisión visual) y con T002 (salida interna). **Precisión (decisión 31; F131-26):** T103 la cierra documentalmente en el nivel A, con cada fila en su estado. La fila «Salida interna» (004-T084, T002) queda «TRASLADADA (decisión 31) — uso real (nivel B)», sin ejecutarla ni darla por superada. La de la revisión visual (T082) queda «TRASLADADA (decisión 31) a C». Las de laboratorio se cierran con el paso 4 (T073). T103 copia esos estados en la tabla de la evidencia de la 004 |
 | T084 | Salida interna de P0-3 | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31) | Los dos · T002 (paso 0) | Pendiente; la simulación no cuenta |
 | T085 | PR documental de cierre de P0-3 | **cerrada documentalmente** (2 dic 2026; F132-8); *histórico:* «necesita ejecución» | Gestor · T003 (hecha) | PR #89 y el traslado de 004-T084 al nivel B en el #132. La aceptación humana de P0-3 sigue en el nivel B |
 
@@ -307,19 +307,19 @@ Sin tarea en 005: 7 puntos, todos para T011 y ninguno para el PR B.
 Registros pendientes en `evidence.md` (T103): 004-T080 y 004-T082 (runs sin registrar) y las aprobaciones de 004-T069 y T081 (11 nov 2026, registradas por el gestor el 18 nov 2026). **Resuelto (T103):** los cuatro están registrados (§1 y §2, y la evidencia de la 004, §T083).
 
 **Al cierre de T103 (2 dic 2026).** Ninguna fila queda en «necesita ejecución». «Con excepción» es salida real con un tramo
-«rojo por excepción aprobada» (26.1). Las trasladadas no se dan por superadas (decisión 31).
+«rojo por excepción aprobada» (26.1 o la de D3 del 2 dic 2026). Las trasladadas no se dan por superadas (decisión 31).
 
 | Tabla | Salida real | Con excepción (26.1) | EXCEPCIÓN APROBADA | Trasladada: antes del uso real | Trasladada a B | Trasladada a C | Cerrada documentalmente | Abierta | No aplica | Filas |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Inventario de la spec (§1) | 10 | 3 | 4 | 1 | 5 | 5 | 3 | 1 | 1 | 33 |
+| Inventario de la spec (§1) | 10 | 4 | 4 | 1 | 5 | 5 | 3 | 0 | 1 | 33 |
 | 001 (41 tareas, 42 filas) | 38 | 0 | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 42 |
 | 002 (12 tareas, 13 filas) | 2 | 1 | 1 | 1 | 3 | 3 | 2 | 0 | 0 | 13 |
 | 003 (5 tareas) | 2 | 1 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 5 |
-| 004 (89 tareas) | 82 | 1 | 0 | 0 | 1 | 2 | 2 | 1 | 0 | 89 |
-| **Tareas 001–004** | **124** | **3** | **3** | **1** | **5** | **7** | **5** | **1** | **0** | **149 filas / 147 tareas** |
+| 004 (89 tareas) | 82 | 2 | 0 | 0 | 1 | 2 | 2 | 0 | 0 | 89 |
+| **Tareas 001–004** | **124** | **4** | **3** | **1** | **5** | **7** | **5** | **0** | **0** | **149 filas / 147 tareas** |
 
-La única abierta es GoalStack (004-T054, en §1 y en §2). 004-T083 cuenta como cerrada documentalmente, salvo su fila de
-GoalStack.
+Ninguna fila queda abierta: GoalStack (004-T054, en §1 y §2) cuenta como «con excepción», con la del 2 dic 2026. *Constancia:* el
+recuento del 2 dic tenía una abierta (004-T054), cerrada el mismo día con esa excepción.
 
 ## PR A
 
@@ -569,13 +569,20 @@ precarga por viewport. Ningún `touchstart` ni `fetch` en él. Del segundo al se
 Las repeticiones 2 a 6 del deslizamiento, las cartas 2 y 3 del hover, el foco y el Tab cumplen.
 
 - **El primer deslizamiento a 390** es el caso de la EXCEPCIÓN APROBADA del 18 nov 2026 (arriba). Medía entonces un fotograma
-  de ~85 ms, y hoy de 166,7 ms. La excepción no fija una cifra, pero el valor casi se dobla. Sigue cubierto por ella; el PR de la corrección también lo investiga.
-- **El primer hover a 1440 no lo cubre ninguna excepción.** El PR B lo había dejado en 100 % y 16,8 ms (run 44425161264); en
-  el candidato vuelve a no cumplir, por el porcentaje (92,7 % < 95 %), sin ningún fotograma de más de 50 ms en la medida del
+  de ~85 ms, y hoy de 166,7 ms: el valor casi se dobla. La causa es la misma que la del hover (abajo), y lo cubre también la
+  excepción del 2 dic 2026.
+- **El primer hover a 1440** no lo cubría la excepción del 18 nov. El PR B lo había dejado en 100 % y 16,8 ms (run 44425161264);
+  en el candidato vuelve a no cumplir, por el porcentaje (92,7 % < 95 %), sin ningún fotograma de más de 50 ms en la medida del
   arnés.
-- **Queda abierto** (004-T054). Los fundadores (2 dic 2026): «Corregirlo antes». No hay excepción: lo corrige un PR de código aparte
-  (pendiente). Como cambia el código, habrá un candidato nuevo, y con él se repiten el laboratorio de release y la
-  reacreditación de T076 y T077, que coordina el gestor cuando ese PR esté fusionado.
+- **Causa (sesión de diagnóstico del gestor, 2 dic 2026; iteración local contra `juntia-dev`, no evidencia de gate):** la primera
+  interacción del arnés llega antes de que termine la hidratación de la página, que con CPU 4× ocurre entre 150 y 400 ms después
+  de pintar. React 19 la fuerza con un render síncrono de unos 170–250 ms, y eso explica los 148 ms en `MessagePort.onmessage`
+  y los 163 ms en `#document.onpointerdown`. Con la página ya hidratada, el mismo hover no tiene ninguna tarea larga. No hay
+  corrección en la app sin tocar el diseño: Suspense por carta empeora los deslizamientos.
+- **Cerrado con excepción aprobada** (004-T054): los fundadores, el 2 dic 2026, ante la pregunta «¿excepción y MVP-2, o cambiar el
+  método de prueba?», respondieron «Excepción + MVP-2 (Recomendado)». La excepción está en «Excepciones aprobadas de §15.7» y la
+  hidratación, en la lista de MVP-2 (T101, fila 11). El candidato sigue siendo `2a99a3e`. *Constancia:* decía «Queda abierto»,
+  con «Corregirlo antes» y una corrección en un PR de código, decisión que los fundadores sustituyeron el mismo día.
 
 ### Listas largas (FR-043)
 
@@ -739,12 +746,13 @@ De cada workflow nuevo se registra su **`head_sha` efectivo** (`gh run view <run
 
 ## Excepciones aprobadas de §15.7 (umbrales del gate)
 
-Las dos son de los fundadores y valen para **MVP-1**; se revisan después. Ninguna cambia un umbral ni una aserción: el
+Son de los fundadores y valen para **MVP-1**; se revisan después. La tercera (2 dic 2026) se añadió en el PR C. Ninguna cambia un umbral ni una aserción: el
 laboratorio sigue midiendo y el tramo afectado queda **«rojo por excepción aprobada»**.
 
 | Umbral (§15.7) | Qué no cumple | Medida (laboratorio) | Causa | Decisión | Se revisa |
 | --- | --- | --- | --- | --- | --- |
 | GoalStack ≥ 55 fps (D3; FR-053) | El primer deslizamiento de la pila a 390 | 97,7 %, un fotograma de ~85 ms ([44437546506](https://github.com/flashwp3-ctrl/juntia/actions/runs/44437546506)); el resto de animaciones cumple | 71 ms de render de React + el `IntersectionObserver` de la precarga por viewport del `<Link>` (LoAF) | Excepción MVP-1, 18 nov 2026; la pila **no** pasa a lista | Con F02 (precarga) |
+| GoalStack ≥ 55 fps (D3; FR-053) | «Primera interacción con la pila de metas mientras la página termina de hidratarse»: el primer hover de la carta 1 a 1440 (92,7 %; LoAF de 155 ms, 148 ms en `MessagePort.onmessage`) y el primer deslizamiento a 390 (93,9 %; fotograma de 166,7 ms, antes ~85 ms, con la misma causa) | Run [46201658127](https://github.com/flashwp3-ctrl/juntia/actions/runs/46201658127) (`release-goalstack.jsonl`), CPU 4× | **Motivo:** la hidratación pendiente, no la animación. **Riesgo:** una interacción en los primeros 0,4 s con CPU lenta. **Mitigación:** las repeticiones cumplen D3 (cartas 2 y 3 al 100 %; deslizamientos 2 a 6, entre el 95 % y el 100 %) | **EXCEPCIÓN APROBADA** por los fundadores el 2 dic 2026: «Excepción + MVP-2 (Recomendado)». Los cinco datos de la decisión 12: la verificación (D3, run 46201658127), el motivo, el riesgo, la mitigación y quién y cuándo (los fundadores, 2 dic 2026) | MVP-2 (T101, fila 11) |
 | CLS = 0 con esqueleto (FR-050, FR-051) | Fuentes que llegan tarde: texto libre que cambia de corte o de ancho al llegar Onest o Brygada | **Chromium**, CPU 6× y red lenta, 50 cargas por ruta ([44445684478](https://github.com/flashwp3-ctrl/juntia/actions/runs/44445684478)): Plan 4/50, CLS máx. 0,025 (el párrafo «Los presupuestos son opcionales…» a 390); Metas 3/50, 0,0023 (el título de la tarjeta de meta, en Brygada); Balance 3/50, 0,0026 (filas de liquidaciones y fichas). Todo después de la ventana del esqueleto, a ~20–210 ms del primer fotograma final. **Firefox**, por fotogramas ([44451461265](https://github.com/flashwp3-ctrl/juntia/actions/runs/44451461265)): A2 `/crear-cuenta` a 390, 8/15 cargas, el formulario sube 16 px y la etiqueta de aceptación 34 px en el primer pintado | Los respaldos de D-01 igualan el ancho medio, no el de cada cadena; en Firefox, además, el primer fotograma se pinta antes de cargar la fuente y su respaldo local | Excepción MVP-1, 19 nov 2026; **D-01 no cambia** | Después de MVP-1 |
 
 Lo que el PR B sí corrigió de CLS (antes en el punto de control, 23–28 de 50 cargas por ruta en Chromium y 8/15 en Firefox): el
@@ -1087,6 +1095,7 @@ de los fundadores».
 | 8 | Pruebas de exportación de **liquidaciones** y **retiros de meta**, el hueco de F131-32 | Revisión del PR #131 | El gestor | MVP-2; mientras tanto, lo cubre la exportación con datos reales del nivel B |
 | 9 | `tests/app-port.test.ts` en Windows: falla «nombra el PID real del proceso que escucha (Windows)» también en la base; el CI de Linux lo salta | Revisiones de los PR #128 y #130 | El gestor | MVP-2 |
 | 10 | Los fallos no críticos de la validación por uso real | FR-083 | Los fundadores | Se añaden cuando ocurra (30.6) |
+| 11 | La hidratación de la pila de metas: primera interacción en frío (la excepción de D3 del 2 dic 2026) | 004-T054; decisión de los fundadores del 2 dic 2026, «Excepción + MVP-2 (Recomendado)» | El gestor, con diseño | MVP-2 |
 
 ### T102 · Excepción de Android: **EXCEPCIÓN APROBADA** (2 dic 2026)
 
@@ -1129,7 +1138,7 @@ Llena T103.
 | --- | --- | --- |
 | SC-001 | Run 46315090422 sobre `2a99a3e`: `app`, `db` (ensayo de restauración con N1–N11), `e2e` (las cinco specs) y `a11y-session`, en verde | salida real |
 | SC-002 | Run 46315830501 sobre `2a99a3e`: `webkit-e2e-1` y `webkit-e2e-2`, en verde, con una omisión declarada (`goals.e2e.ts:413`, solo Chromium) | salida real |
-| SC-003 | Inventario heredado, §1 y §2 | **abierta**: 004-T054 (GoalStack; «Corregirlo antes», corrección en PR de código, pendiente) |
+| SC-003 | Inventario heredado, §1 y §2 | salida real: §1 y §2 sin filas abiertas; 004-T054, con la excepción aprobada de D3 del 2 dic 2026. *Constancia:* antes, «abierta» por 004-T054 |
 | SC-004 | Barrido del run 46200960499 (reutilizado de `d99a71e`, excepción del #121) | salida real |
 | SC-005 | Run 46201658127: Chromium, WebKit y Firefox («Tabla de CWV») | salida real con excepción aprobada (26.1) en Balance, Plan, Metas y A2 en Firefox; la parte del iPhone con el Mac (T088), «TRASLADADO a C» |
 | SC-006 | `inp-release.jsonl` del run 46201658127: máximo 184 ms | salida real |
