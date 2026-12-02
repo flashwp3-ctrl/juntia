@@ -1060,6 +1060,19 @@ Hay que restaurarlas antes del despliegue de Planes y antes de V16 («Ensayo del
 | V12 · vuelta atrás | T091 | Ida y vuelta entre dos despliegues compatibles con el mismo esquema, con sus identificadores y horas; nunca a `2a99a3e` | | | pendiente |
 | V16 · estados extremos en `juntia-dev` | T104a | Las siete celdas en PASS o con su fallo registrado, con capturas a 390 y 1440 en los dos temas. Un fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica; §12.4) impide empezar el uso real hasta corregirlo y repetir V16 en esa celda; los no críticos van, clasificados, a la lista de MVP-2 (F132-7) | SHA del despliegue para datos reales; migraciones de `juntia-dev` iguales a producción | | pendiente |
 
+## Revalidación con datos reales (decisión 32.3)
+
+**Pendiente.** Empieza con el uso con datos reales (decisión 32.1). No es parte de los 7 días de D4 ni los alarga, y no se da por superada
+porque terminen. Los criterios son los del análisis §8.3. La hacen los dos fundadores con su uso, y la registra el gestor. Un fallo crítico
+se trata con la 25.5 (T096 si ocurre dentro de los 7 días); lo no crítico va a la lista de MVP-2.
+
+| Spec | Criterio de cierre | Inicio | Cierre | Resultado |
+| --- | --- | --- | --- | --- |
+| P1 · Presupuesto integral v1 | Un ciclo mensual completo de la distribución mensual | | | pendiente |
+| K · Cuentas, activos y patrimonio | Un ciclo de actualización de saldos (umbrales de Q16) | | | pendiente |
+| P2 · Flujo y liquidez | Según la evidencia de K | | | pendiente |
+| E · Proyecciones y escenarios | Según la evidencia de K | | | pendiente |
+
 ## Periodo de uso (D4)
 
 > **Enmienda del 25 de noviembre de 2026 (maestro §15.10, decisión 30).** El periodo es
