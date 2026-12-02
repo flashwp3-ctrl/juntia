@@ -23,7 +23,7 @@ Llenan T001, T002 y T003. Desde el 1 dic 2026, T002 es del nivel B (004-T084 en 
 
 | Requisito | Estado | Salida |
 | --- | --- | --- |
-| T001 · prerrequisitos técnicos | **hecha** (2 dic 2026) | `main` contiene el plan (`f2a390b`, merge del #85) y la partición del CI del #83 (`d9c6721`, 18 nov 2026). El `.env.test` del clon principal tiene 2 referencias a `juntia-dev` y 0 a producción (solo se contaron, sin leer claves). `psql` 17 instalado. Acreditado por uso: el PR A corrió `test:integration:dev` y `e2e:dev` contra `juntia-dev` (sin run de CI: son los comandos locales de «PR A», «Comandos locales»); `db:dev:reset` y `dev:unlock` no se repitieron para este registro |
+| T001 · prerrequisitos técnicos | **hecha** (2 dic 2026) | `main` contiene el plan (`f2a390b`, merge del #85) y la partición del CI del #83 (`d9c6721`, 18 nov 2026). El `.env.test` del clon principal tiene 2 referencias a `juntia-dev` y 0 a producción (solo se contaron, sin leer claves). `psql` 17 instalado. Acreditado por uso: el PR A corrió `test:integration:dev` y `e2e:dev` contra `juntia-dev` (sin run de CI: son los comandos locales de «PR A», «Comandos locales»); y, el 2 dic 2026, en V15 (T053): `db:dev:reset` pasó (17:14Z, 10,56 s, 13 migraciones) y `dev:unlock` (18:19Z) dijo «No hay bloqueo de juntia-dev» («Ensayo del borrado de cuenta en `juntia-dev`») |
 | T002 · salida interna real de P0-3 (004-T084) | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31) | La parte técnica, cubierta en A por la corrida del #104 y la sesión de FR-013 |
 | T003 · PR documental de cierre de P0-3 (004-T085) | **hecha** (2 dic 2026) | PR #89 (merge `0ce6319`): filas 1–22, con la nota de ADR-007 y ADR-013 sobre `allocations_check_sum` (fila 19) y la enmienda de la 19.2 del maestro. Este PR registra 004-T084 en la evidencia de la 004 como «TRASLADADA (decisión 31) — uso real (nivel B)» («Sí, al nivel B», 1 dic 2026) |
 
@@ -930,6 +930,94 @@ con Planes.
 | 12 | `20261110120000` | `goal_last_contribution` |
 | 13 | `20261122120000` | `categories_office_clothing` |
 
+## Ensayo del borrado de cuenta en `juntia-dev` (V15, T053)
+
+Resultados del gestor del 2 dic 2026, desde su nota, sin claves, correos, rutas locales ni el identificador del proyecto.
+Solo `juntia-dev`, siempre a través del guardia de destino; **producción no se tocó**. Datos ficticios (`@seed.test`). Las
+personas aparecen con el hash corto de `run.mjs`: los 8 primeros caracteres hexadecimales del sha256 del UUID. Sin push,
+PR ni CI: según ADR-011 §9.8 es una revisión humana del procedimiento (contrato [account-deletion.md](contracts/account-deletion.md) §7), no evidencia de
+CI.
+
+**Resultado: las tres corridas dan lo que exige T053.** Las dos personas de la pareja y la persona sola terminan en
+`verified`, el manifiesto sin confirmaciones se rechaza y `--abort` desde `locked` deja a su persona desbloqueada y con
+sus datos intactos. Hay una desviación en la espera de los tokens, aprobada por los fundadores (abajo).
+
+### Código, reinicio y migraciones
+
+- **Código:** `2a99a3e` (etiqueta `mvp-1-2026-11-29`). `src/`, `supabase/`, `scripts/` y `package.json`, idénticos a
+  `main` (`3535a3d`).
+- **`db:dev:reset`**, una vez, de 17:14:18Z a 17:14:30Z: `supabase db reset` (CLI 2.121.0; migraciones y
+  `supabase/seed.sql`) pasó en 9,35 s; la comprobación posterior pasó en 0,88 s (13 migraciones); total, 10,56 s.
+- **Migraciones de `juntia-dev`:** las 13 de `supabase_migrations.schema_migrations`, iguales a las del candidato (la lista,
+  en «Versiones de migración aplicadas en `juntia-dev`»).
+- **`access_token_lifetime_s` real:** 3600 s (exp − iat del JWT de acceso de un usuario temporal de `juntia-dev`;
+  `expires_in` = 3600). El usuario de medida se borró de Auth en el mismo paso.
+
+### Siembra y recuentos antes
+
+Pareja `1ab64150` + `96a01a28` con el conjunto dorado (un gasto con meta cuya solicitud de uso aprobó la pareja, un void de
+aporte y un gasto movido a la pareja); persona sola `5a570bfd`; tercera persona para `--abort`, `fded357a`.
+
+| Alcance | Total | Detalle distinto de cero |
+| --- | ---: | --- |
+| pareja | 125 | groups 1, budgets 3, profiles 2, audit_events 25, transactions 18, group_members 2, savings_goals 2, budget_versions 4, group_invitations 1, goal_ledger_entries 27, idempotency_records 21, goal_usage_allocations 2, transaction_allocations 16, goal_usage_confirmations 1 |
+| sola | 28 | profiles 1, audit_events 9, transactions 9, idempotency_records 9 |
+| abort | 28 | profiles 1, audit_events 9, transactions 9, idempotency_records 9 |
+
+`auth.users`: 4. `check-invariants.sql` antes de las corridas: `check-invariants: ok`.
+
+### Corridas
+
+| Corrida | `request_id` | Personas | Secuencia de estados | Recuentos después | Salida |
+| --- | --- | --- | --- | --- | --- |
+| Manifiesto con huellas válidas **sin confirmaciones** | `f9996e53` | la pareja | ninguna | sin cambios (la pareja corrió después sobre los mismos 125) | 17:15:27Z: «manifest: falta confirmations[]», exit 1; sin estado, sin ban ni lock |
+| Pareja, espera real de 3600 s | `47100144` | `1ab64150`, `96a01a28` | `planned` 17:15:47Z → espera de 3600 s → `locked` 18:15:50Z → `data_deleted` 18:16:01Z → `auth_deleted` 18:16:02Z → `verified` 18:16:03Z | 0 en las 16 tablas | exit 0; `check-invariants.sql` corre dentro de la fase 1, que pasó |
+| Persona sola, espera de 60 s (desviación) | `db5ecf84` | `5a570bfd` | `planned` 18:16:10Z → espera de 60 s → `locked` 18:17:11Z → `data_deleted` 18:17:20Z → `auth_deleted` 18:17:21Z → `verified` 18:17:22Z | 0 en las 16 tablas | exit 0 |
+| `--abort` desde `locked`, espera de 60 s (desviación) | `c67673ed` | `fded357a` | `planned` 18:17:28Z → `locked` 18:18:29Z → `aborted` 18:18:34Z | `null` (el abort no toca datos); la persona conserva sus 28 filas | `--abort`, exit 0 |
+
+**Cómo se llegó a `locked` por la CLI**, tal cual: durante la espera de los tokens (el estado ya tenía
+`tokens_wait_until`), a las 18:17:30Z el gestor insertó en `juntia-dev` un registro de idempotencia pendiente de esa persona
+(`action='create_transaction'`, `request_fingerprint='v15-cambio-durante-locked'`), que simula una escritura iniciada
+durante el bloqueo. En la fase 1, `run.mjs` comparó el alcance con el plan y se detuvo **antes** de la fase 1, sin marcar
+`phase1_started` («phase1: el alcance cambió desde el plan (recuentos distintos): se detiene antes de la fase 1»; exit 1 a
+las 18:18:33Z), con el estado en disco en `locked`. Después del abort, la persona tenía 29 filas (las 28 sembradas y el
+registro provocado). El gestor borró el registro provocado y el recuento final volvió a 28, el sembrado.
+
+### Comprobación de Auth (`auth.admin.getUserById`, tras las tres corridas)
+
+| Persona | Resultado |
+| --- | --- |
+| pareja `1ab64150` | ausente (404) |
+| pareja `96a01a28` | ausente (404) |
+| sola `5a570bfd` | ausente (404) |
+| abort `fded357a` | existe; `banned_until`, ninguno (desbloqueada) |
+
+`auth.users`: 4 → 1, queda solo la persona del abort. `check-invariants.sql` después: `check-invariants: ok`.
+
+### Desviación aprobada por los fundadores: espera de 60 s en «sola» y «abort»
+
+- **Literal de los fundadores** (2 dic 2026, vía el gestor): «pero para q esperar ese token si nadie lo va a usar solo una
+  tarea de sanidad despues pero esta bloqueando el desarillo casi 3 horas».
+- **Qué cambió:** `access_token_lifetime_s = 60` en los manifiestos de «sola» y «abort», antes de su primera corrida (sin
+  archivo de estado, así que no se alteró ningún plan fijado). La pareja esperó los 3600 s reales sin interrupción.
+- **Por qué:** datos ficticios y sin uso concurrente; ningún token de esas personas estaba en uso, y la espera solo cubre
+  tokens ya emitidos.
+- **Alcance:** solo este ensayo en `juntia-dev`. **No cambia el contrato:** un borrado real espera la vida real del token.
+
+### Cierre y estado de `juntia-dev`
+
+- **`dev:unlock`** a las 18:19:20Z: «No hay bloqueo de juntia-dev» (ningún `run.mjs` dejó el lock tomado).
+- **Estado final:** el esquema del candidato (13 migraciones, **sin las de Planes**), `supabase/seed.sql` y la persona del
+  abort con sus 28 filas, en Auth y sin ban.
+- **Precondición pendiente:** `juntia-dev` queda **sin las migraciones de Planes**, porque el reinicio se hizo con el código
+  candidato. Hay que restaurarlas antes del despliegue de Planes y antes de V16 (T104a), que exige `juntia-dev` con las
+  mismas migraciones que producción.
+
+### No verificado o fuera de alcance
+
+- El respaldo previo al borrado: en `juntia-dev`, `backup: null`.
+- La espera real de 3600 s para la persona sola y para el abort (desviación aprobada).
+
 ## Antes del uso con datos reales (decisión 31, precisiones del 1 y del 2 dic 2026)
 
 **Pendiente.** Llenan T079 (la copia) y T097 (V14, la restauración real) antes del primer dato real en producción. Hoy
@@ -940,6 +1028,9 @@ restauración, sin datos. No es parte de la checklist de declaración (F131-9).
 Privacidad» y V16. Esta tabla es la salida efectiva de cada una; las casillas de la checklist §3, §4 y §7 son
 constancia. Cada fila registra el **SHA y el esquema vigentes** cuando se hace, con Planes y sus migraciones, no los de
 `2a99a3e` (F132-4). T094 exige todas las filas cerradas.
+
+**Precondición (2 dic 2026, tras V15):** `juntia-dev` quedó con las 13 migraciones del candidato, **sin las de Planes**.
+Hay que restaurarlas antes del despliegue de Planes y antes de V16 («Ensayo del borrado de cuenta en `juntia-dev`»).
 
 | Verificación | Tarea | Condición de cierre | SHA y esquema vigentes | Fecha | Resultado |
 | --- | --- | --- | --- | --- | --- |
@@ -1042,7 +1133,7 @@ Llena T103.
 | SC-005 | Run 46201658127: Chromium, WebKit y Firefox («Tabla de CWV») | salida real con excepción aprobada (26.1) en Balance, Plan, Metas y A2 en Firefox; la parte del iPhone con el Mac (T088), «TRASLADADO a C» |
 | SC-006 | `inp-release.jsonl` del run 46201658127: máximo 184 ms | salida real |
 | SC-007 | — | TRASLADADO a B |
-| SC-008 · parte A | T080 y T098 (17 búsquedas, 0 coincidencias) y el bloque G de la sesión de FR-013 | salida real; la red de V3 y la exportación del gasto ficticio, «TRASLADADA (decisión 31) — antes del uso real» |
+| SC-008 · parte A | T080 y T098 (17 búsquedas, 0 coincidencias), el bloque G de la sesión de FR-013 y, para el procedimiento, V15 (T053) | salida real; la red de V3 y la exportación del gasto ficticio, «TRASLADADA (decisión 31) — antes del uso real» |
 | SC-008 · parte B | — | TRASLADADA (decisión 31) — uso real (nivel B) |
 | SC-009 | — | TRASLADADO · antes del uso con datos reales |
 | SC-010 | — | TRASLADADO a C |

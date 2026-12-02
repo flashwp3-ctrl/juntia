@@ -141,10 +141,14 @@ cierre».
 
 ## 7. Eliminación de cuenta y pendientes de lanzamiento (FR-067, Q8)
 
-- [ ] Procedimiento manual de [contracts/account-deletion.md](contracts/account-deletion.md)
+- [x] Procedimiento manual de [contracts/account-deletion.md](contracts/account-deletion.md)
       ensayado en `juntia-dev`, con recuentos antes y después, en los dos casos de D2
       (opción a: sin pareja y con pareja), cada uno con su manifiesto de aprobaciones y
-      exportaciones y hasta el estado `verified` (sin datos ni cuentas de Auth)
+      exportaciones y hasta el estado `verified` (sin datos ni cuentas de Auth). V15 (T053), 2 dic 2026, sobre `2a99a3e`:
+      pareja `47100144` (125 → 0, `verified`, espera real de 3600 s) y sola `db5ecf84` (28 → 0, `verified`); sin
+      confirmaciones `f9996e53`, rechazado; `--abort` desde `locked` `c67673ed`, persona desbloqueada y con sus datos; Auth
+      4 → 1; `check-invariants: ok` antes y después. Desviación aprobada por los fundadores: espera de 60 s en «sola» y
+      «abort». Detalle en [evidence.md](evidence.md), «Ensayo del borrado de cuenta en `juntia-dev` (V15, T053)»
 - **Mi cuenta → Privacidad en producción: «TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026), con V3, sin casilla aquí. *Constancia:* Mi cuenta → Privacidad dice en producción que la eliminación no está disponible y
       cómo pedirla
 - [x] **Trasladados al gate de apertura al público (nivel C; decisión 31.4), no a MVP-1:**

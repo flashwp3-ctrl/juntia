@@ -94,7 +94,7 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
 
 **Purpose**: FR-001 — P0-4 empieza con P0-3 aceptada. **D1, opción (a):** el borrador del PR A y el paso 0b pueden empezar antes; el PR A **no se marca listo ni se mergea** hasta que T002 y T003 estén cerrados.
 
-- [x] T001 **Humana (gestor)**: prerrequisitos técnicos, que permiten empezar el borrador del PR A (D1): `main` contiene el plan (`f2a390b`), la partición del CI del PR #83 y este archivo mergeados; el `.env.test` del clon principal apunta a `juntia-dev` sin ninguna clave de producción; `psql` 17 disponible; `juntia-dev` libre (`npm run dev:unlock` no enseña dueño) **Hecho (2 dic 2026; T107):** acreditado por uso: el PR A corrió `test:integration:dev` y `e2e:dev` contra `juntia-dev`; `db:dev:reset` y `dev:unlock` no se repitieron para este registro; salida en `evidence.md`, «Entrada al gate».
+- [x] T001 **Humana (gestor)**: prerrequisitos técnicos, que permiten empezar el borrador del PR A (D1): `main` contiene el plan (`f2a390b`), la partición del CI del PR #83 y este archivo mergeados; el `.env.test` del clon principal apunta a `juntia-dev` sin ninguna clave de producción; `psql` 17 disponible; `juntia-dev` libre (`npm run dev:unlock` no enseña dueño) **Hecho (2 dic 2026; T107):** acreditado por uso: el PR A corrió `test:integration:dev` y `e2e:dev` contra `juntia-dev`, y el 2 dic 2026, en V15 (T053): `db:dev:reset` pasó (17:14Z, 10,56 s, 13 migraciones) y `dev:unlock` (18:19Z) dijo «No hay bloqueo de juntia-dev»; salida en `evidence.md`, «Entrada al gate».
   - Cumple: decisión 18; reglas 2 y 3.
   - Quién: gestor. Depende de: el merge de este archivo.
   - Evidencia: revisión.
@@ -171,13 +171,13 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
   - Evidencia: revisión, más la salida de la copia si se hace.
   - Terminado cuando: la casilla de 002-T097 de la [checklist](release-checklist.md) §5 tiene su respuesta (sin datos reales: «no hay copia, lo esperado»).
 
-- [ ] T010 [P] **Gestor (lo puede preparar un agente, solo lectura)**: **clasificar el inventario heredado** (FR-002, FR-003; interpretación I7). Para cada fila de «Inventario de verificaciones heredadas» de la spec y cada tarea sin casilla de las specs 001–004 (las 89 de la 004 y 003-T072/T073/T074, entre otras): «salida real» con su enlace, «necesita ejecución» con dueño y paso de este archivo, «EXCEPCIÓN APROBADA» o «no aplica: motivo». Las de «necesita ejecución» que no tengan tarea aquí se añaden a la lista de hallazgos (T011)
+- [x] T010 [P] **Gestor (lo puede preparar un agente, solo lectura)**: **clasificar el inventario heredado** (FR-002, FR-003; interpretación I7). Para cada fila de «Inventario de verificaciones heredadas» de la spec y cada tarea sin casilla de las specs 001–004 (las 89 de la 004 y 003-T072/T073/T074, entre otras): «salida real» con su enlace, «necesita ejecución» con dueño y paso de este archivo, «EXCEPCIÓN APROBADA» o «no aplica: motivo». Las de «necesita ejecución» que no tengan tarea aquí se añaden a la lista de hallazgos (T011) **Hecho (2 dic 2026; T107):** inventario clasificado en el PR A (#87, merge `d5c6cad`); ninguna fila sin estado ni dueño; `evidence.md`, «Inventario heredado» (§1–§4).
   - Cumple: FR-002, FR-003; SC-003.
   - Quién: gestor. Depende de: —.
   - Evidencia: revisión (la tabla borrador).
   - Terminado cuando: ninguna fila queda sin estado ni dueño; la tabla entra en `evidence.md` con T017.
 
-- [ ] T011 **Humana (gestor)**: **primera lista de hallazgos para el PR B**, con lo que salga de T005–T010: cada uno clasificado como defecto (va a B, con su capa de prueba), funcionalidad nueva (MVP-2) o fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica)
+- [x] T011 **Humana (gestor)**: **primera lista de hallazgos para el PR B**, con lo que salga de T005–T010: cada uno clasificado como defecto (va a B, con su capa de prueba), funcionalidad nueva (MVP-2) o fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica) **Hecho (2 dic 2026; T107):** siete puntos sin tarea, ninguno defecto de producto, resueltos o trasladados; hallazgos clasificados con destino; `evidence.md`, «Inventario heredado» §3 y «Hallazgos del PR A para el PR B».
   - Cumple: FR-030–FR-032, FR-044, FR-070, FR-083; interpretación I9.
   - Quién: gestor. Depende de: T009 y T010, las comprobaciones del nivel A (decisión 31; F123-1, F124-7). Lo que salga de T004–T008 se registra en su nivel: B con el periodo (T095) y C en el gate de apertura. *Histórico:* antes dependía de T005–T010.
   - Evidencia: revisión.
@@ -195,37 +195,37 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
 
 ### Grupo 1A — pruebas de dinero y privacidad (T012, T013, T015 y T016 `[P]`; T014 usa `juntia-dev`; T017 al final)
 
-- [ ] T012 [P] Crear `specs/005-gate-mvp-1/evidence.md` con sus secciones vacías y sus tablas con cabecera: Entrada al gate (FR-001); Paso 0b; Cobertura (FR-011, I5); Inventario heredado (FR-002, FR-003); PR A (salidas de los arneses y del punto de control); Barrido; Laboratorio por arnés (CLS Chromium, comparador por motor y control, INP, LCP, GoalStack, listas largas); Tabla de CWV (FR-056) con las columnas «métrica · qué · dónde · método · rótulo» y la regla «nunca p75»; S1–S5 (FR-030); Criterios del handoff (FR-034); Dispositivo; Periodo de uso (D4); Valoraciones (FR-081); Lista de MVP-2 (FR-083); SC-001 a SC-012. Encabezado con la regla de privacidad (regla 8)
+- [x] T012 [P] Crear `specs/005-gate-mvp-1/evidence.md` con sus secciones vacías y sus tablas con cabecera: Entrada al gate (FR-001); Paso 0b; Cobertura (FR-011, I5); Inventario heredado (FR-002, FR-003); PR A (salidas de los arneses y del punto de control); Barrido; Laboratorio por arnés (CLS Chromium, comparador por motor y control, INP, LCP, GoalStack, listas largas); Tabla de CWV (FR-056) con las columnas «métrica · qué · dónde · método · rótulo» y la regla «nunca p75»; S1–S5 (FR-030); Criterios del handoff (FR-034); Dispositivo; Periodo de uso (D4); Valoraciones (FR-081); Lista de MVP-2 (FR-083); SC-001 a SC-012. Encabezado con la regla de privacidad (regla 8) **Hecho (2 dic 2026; T107):** `evidence.md` creada en el PR A (#87, merge `d5c6cad`), con sus secciones y la regla de privacidad.
   - Cumple: plan, «Project Structure» («`evidence.md`: la crea el PR A; la cierra el PR C»).
   - Quién: agente del PR A. Depende de: T001.
   - Evidencia: revisión.
   - Terminado cuando: el archivo existe y cada sección dice qué tarea la llena.
 
-- [ ] T013 [P] [US1] Test de **dominio** en `src/domain/allocations/allocations.test.ts` (el módulo que calcula el 50/50): **US-08 literal**, «gasto grupal 400.000 al 50/50 → 400.000 del grupo, 200.000 a cada persona, nunca 800.000». Afirma el total del grupo, la parte de cada persona y que la suma de las partes es el total
+- [x] T013 [P] [US1] Test de **dominio** en `src/domain/allocations/allocations.test.ts` (el módulo que calcula el 50/50): **US-08 literal**, «gasto grupal 400.000 al 50/50 → 400.000 del grupo, 200.000 a cada persona, nunca 800.000». Afirma el total del grupo, la parte de cada persona y que la suma de las partes es el total **Hecho (2 dic 2026; T107):** US-08 en dominio (PR #87); falla al romper el 50/50 en local; `app` verde en el gate 44410173648 (`42e2575`); `evidence.md`, «Cobertura de dinero y privacidad».
   - Cumple: FR-012 (US-08); SC-001; interpretación I8.
   - Quién: agente. Depende de: T001.
   - Evidencia: CI (job `app`).
   - Terminado cuando: pasa, y falla si se rompe el reparto a propósito en local (regla 1).
 
-- [ ] T014 [US1] Test de **integración** en `tests/integration/money-us08.test.ts`: el mismo caso sembrado en el Supabase del runner y leído de **la vista en una sola sentencia**: el total del grupo (400.000) y el de cada persona (200.000). La vista es la que ya lee Inicio · Nosotros; el agente la nombra al leer `src/lib/db/`. Itera con `npm run test:integration:dev -- money-us08`
+- [x] T014 [US1] Test de **integración** en `tests/integration/money-us08.test.ts`: el mismo caso sembrado en el Supabase del runner y leído de **la vista en una sola sentencia**: el total del grupo (400.000) y el de cada persona (200.000). La vista es la que ya lee Inicio · Nosotros; el agente la nombra al leer `src/lib/db/`. Itera con `npm run test:integration:dev -- money-us08` **Hecho (2 dic 2026; T107):** US-08 en la vista (PR #87); pasa en `juntia-dev` y en `db` del gate 44410173648; `evidence.md`, «Cobertura de dinero y privacidad».
   - Cumple: FR-012 (US-08); SC-001.
   - Quién: agente, con el lock de `juntia-dev`. Depende de: T001.
   - Evidencia: CI (job `db`, +1–3 s).
   - Terminado cuando: pasa en `juntia-dev`; la evidencia es el gate.
 
-- [ ] T015 [P] [US1] Test de **componentes** en `src/features/goals/goals.test.tsx` (o el archivo de pruebas del componente que pinta el modo del aporte): **US-21**, «Apartado en Juntia» y «Transferencia declarada» se pintan tal cual salen de `es.ts` (`modes.reserved`, `modes.transferred_declared`) y ningún texto de la fila, la hoja ni la ayuda presenta el dinero como verificado por un banco (las palabras prohibidas del glosario)
+- [x] T015 [P] [US1] Test de **componentes** en `src/features/goals/goals.test.tsx` (o el archivo de pruebas del componente que pinta el modo del aporte): **US-21**, «Apartado en Juntia» y «Transferencia declarada» se pintan tal cual salen de `es.ts` (`modes.reserved`, `modes.transferred_declared`) y ningún texto de la fila, la hoja ni la ayuda presenta el dinero como verificado por un banco (las palabras prohibidas del glosario) **Hecho (2 dic 2026; T107):** US-21 en componentes (PR #87); falla al cambiar la etiqueta; `app` verde en el gate 44410173648; `evidence.md`, «Cobertura de dinero y privacidad».
   - Cumple: FR-012 (US-21).
   - Quién: agente. Depende de: T001.
   - Evidencia: CI (job `app`).
   - Terminado cuando: pasa y falla si se cambia la etiqueta a propósito en local.
 
-- [ ] T016 [P] [US1] Tests de **componentes** en `src/features/{auth,expenses,home,couple}/*.test.tsx` (en los archivos existentes de cada pantalla): **US-13**, ni el registro, ni Anotar, ni Inicio, ni la invitación a la pareja exigen crear un presupuesto. Cada pantalla se renderiza **sin ningún presupuesto**; el flujo principal se completa (o su control principal está habilitado) y no aparece ningún aviso ni bloqueo que pida crearlo. **Sin E2E nueva**. US-11 no recibe prueba: la cubre la lista exacta de funciones de `supabase/tests/01_privileges` y la tabla de cobertura lo cita (T017)
+- [x] T016 [P] [US1] Tests de **componentes** en `src/features/{auth,expenses,home,couple}/*.test.tsx` (en los archivos existentes de cada pantalla): **US-13**, ni el registro, ni Anotar, ni Inicio, ni la invitación a la pareja exigen crear un presupuesto. Cada pantalla se renderiza **sin ningún presupuesto**; el flujo principal se completa (o su control principal está habilitado) y no aparece ningún aviso ni bloqueo que pida crearlo. **Sin E2E nueva**. US-11 no recibe prueba: la cubre la lista exacta de funciones de `supabase/tests/01_privileges` y la tabla de cobertura lo cita (T017) **Hecho (2 dic 2026; T107):** US-13 en registro, Anotar, Inicio e invitación (PR #87); cada caso falla al exigir presupuesto; `evidence.md`, «Cobertura de dinero y privacidad».
   - Cumple: FR-012 (US-13, US-11).
   - Quién: agente. Depende de: T001.
   - Evidencia: CI (job `app`).
   - Terminado cuando: las cuatro pantallas tienen su caso y cada uno falla si se exige un presupuesto a propósito en local.
 
-- [ ] T017 [US1] Actualizar en `evidence.md` la **tabla de cobertura de dinero y privacidad** (FR-011, I5): las filas US-08, US-13 y US-21 con sus pruebas nuevas; US-11 con la cita de `01_privileges`; US-07 «no aplica»; ninguna prueba duplicada en otra capa. Pegar la tabla borrador del inventario heredado de T010
+- [x] T017 [US1] Actualizar en `evidence.md` la **tabla de cobertura de dinero y privacidad** (FR-011, I5): las filas US-08, US-13 y US-21 con sus pruebas nuevas; US-11 con la cita de `01_privileges`; US-07 «no aplica»; ninguna prueba duplicada en otra capa. Pegar la tabla borrador del inventario heredado de T010 **Hecho (2 dic 2026; T107):** tabla de cobertura con US-01–US-23 y los siete puntos de §15.6.3, más el borrador de T010; `evidence.md`, «Cobertura de dinero y privacidad».
   - Cumple: FR-011; FR-002, FR-003 (borrador).
   - Quién: agente; la revisa el gestor. Depende de: T010, T012–T016.
   - Evidencia: revisión.
@@ -233,19 +233,19 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
 
 ### Grupo 1B — matriz de estados y accesibilidad (T018 y T021 `[P]`; T019 → T020 en serie)
 
-- [ ] T018 [P] [US4] Crear `specs/005-gate-mvp-1/states-matrix.md`: la matriz **estados × pantallas** de FR-041. Estados: sin movimientos, sin pareja, sin presupuesto, con presupuesto, sin metas, con metas, meta completada, retiro rechazado, exceso, datos extremos, error, carga, latencia, movimiento reducido, oscuro, muchos movimientos, textos largos y permisos denegados. En cada celda y para los dos temas: la prueba que lo cubre (archivo y caso), la captura, «no aplica: motivo», o «se añade en T019». Ninguna celda sin dueño
+- [x] T018 [P] [US4] Crear `specs/005-gate-mvp-1/states-matrix.md`: la matriz **estados × pantallas** de FR-041. Estados: sin movimientos, sin pareja, sin presupuesto, con presupuesto, sin metas, con metas, meta completada, retiro rechazado, exceso, datos extremos, error, carga, latencia, movimiento reducido, oscuro, muchos movimientos, textos largos y permisos denegados. En cada celda y para los dos temas: la prueba que lo cubre (archivo y caso), la captura, «no aplica: motivo», o «se añade en T019». Ninguna celda sin dueño **Hecho (2 dic 2026; T107):** `states-matrix.md` en el PR A (#87): 234 celdas, ninguna sin dueño.
   - Cumple: FR-041, FR-045.
   - Quién: agente. Depende de: T001.
   - Evidencia: revisión (más CI de las pruebas citadas).
   - Terminado cuando: no queda ninguna celda vacía.
 
-- [ ] T019 [US4] Añadir a `tests/a11y/route-registry.ts` los estados que la matriz marca «se añade»: **nivel ligero** (cada estado una vez, 390 px, los dos temas en el mismo contexto) mientras `a11y-session` quede por debajo de **560 s estimados** (~4–5 s por estado nuevo, research R2); los que no quepan, **solo `@sweep`**. Actualizar `tests/a11y/route-registry.test.ts` si lo exige. Sin archivo `*.a11y.ts` nuevo (si hiciera falta uno, entra en el mapa de `a11y-select` en este PR, [contracts/ci.md](contracts/ci.md))
+- [x] T019 [US4] Añadir a `tests/a11y/route-registry.ts` los estados que la matriz marca «se añade»: **nivel ligero** (cada estado una vez, 390 px, los dos temas en el mismo contexto) mientras `a11y-session` quede por debajo de **560 s estimados** (~4–5 s por estado nuevo, research R2); los que no quepan, **solo `@sweep`**. Actualizar `tests/a11y/route-registry.test.ts` si lo exige. Sin archivo `*.a11y.ts` nuevo (si hiciera falta uno, entra en el mapa de `a11y-select` en este PR, [contracts/ci.md](contracts/ci.md)) **Hecho (2 dic 2026; T107):** ocho estados de nivel ligero (PR #87); `a11y-session` 282 s en el gate 44410173648; la matriz los enlaza.
   - Cumple: FR-041; FR-095; regla 5.
   - Quién: agente, con el lock de `juntia-dev` para iterar. Depende de: T018.
   - Evidencia: CI (job `a11y-session`, +40–80 s estimados).
   - Terminado cuando: los estados nuevos pasan en `juntia-dev` con `-g`; la matriz enlaza cada uno.
 
-- [ ] T020 [US4] Casos **`@sweep`** nuevos en `tests/a11y/routes.a11y.ts`:
+- [x] T020 [US4] Casos **`@sweep`** nuevos en `tests/a11y/routes.a11y.ts`: **Hecho (2 dic 2026; T107):** casos `@sweep` (a)–(d) en el PR A (#87); (a) en verde tras el PR B (#90); barrido 46200960499 en verde; `evidence.md`, «Hallazgos del PR A para el PR B».
   - (a) **texto al 200 %** en hojas, diálogos, acceso A1–A6 e invitación (FR-042);
   - (b) **raíz al 200 % a 1440** en Inicio · Yo y en Metas: sin scroll horizontal. **Falla en `main` hasta el PR B** (interpretación I3);
   - (c) **Anotar con un monto escrito, de 390 a 1024 px y vuelta**: el monto sigue en el campo (research R8; Q11);
@@ -255,7 +255,7 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
   - Evidencia: CI lanzado a mano (barrido, pasos 2 y 4).
   - Terminado cuando: (a), (c) y (d) pasan en local contra `juntia-dev` con `-g`; (b) falla con la medida de 1.447 px, que es lo esperado. La salida local no es evidencia.
 
-- [ ] T021 [P] [US2] En `tests/e2e/goals.e2e.ts`, el caso del gesto que usa `Input.dispatchTouchEvent` (CDP) se salta fuera de Chromium con `test.skip(browserName !== "chromium", …)` y un motivo que nombra la verificación que lo cubre: el gesto en el iPhone de los fundadores (FR-070). No se reescribe con otro mecanismo
+- [x] T021 [P] [US2] En `tests/e2e/goals.e2e.ts`, el caso del gesto que usa `Input.dispatchTouchEvent` (CDP) se salta fuera de Chromium con `test.skip(browserName !== "chromium", …)` y un motivo que nombra la verificación que lo cubre: el gesto en el iPhone de los fundadores (FR-070). No se reescribe con otro mecanismo **Hecho (2 dic 2026; T107):** `skip` del gesto CDP fuera de Chromium (PR #87); en Chromium corre igual; `evidence.md`, «Paso 4 tras el #121» (omisión declarada).
   - Cumple: FR-020, FR-090; research R3.
   - Quién: agente. Depende de: T001.
   - Evidencia: CI (sin coste: el gate es Chromium).
@@ -263,7 +263,7 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
 
 ### Grupo 1C — Playwright y arneses de laboratorio (T022 primero; T024–T028 `[P]` entre sí; T023 después de T031)
 
-- [ ] T022 `playwright.config.ts`: tres proyectos nuevos, **ninguno** en `test:e2e:smoke` ni en `test:a11y`:
+- [x] T022 `playwright.config.ts`: tres proyectos nuevos, **ninguno** en `test:e2e:smoke` ni en `test:a11y`: **Hecho (2 dic 2026; T107):** proyectos `e2e-webkit`, `evidence-webkit` y `evidence-firefox` (PR #87), fuera de smoke y de a11y; prueba de configuración en verde en el gate 44410173648.
   - `e2e-webkit`: `devices["Desktop Safari"]`, `testDir` de `e2e`, `reducedMotion: "reduce"`;
   - `evidence-webkit` y `evidence-firefox`: solo `tests/evidence/cls-frames.capture.ts`.
   - Una prueba nueva en `tests/playwright-projects.test.ts` (no en `tests/ci-command.test.ts`, que es de T037; F86-3) afirma que los comandos del gate siguen fijando sus proyectos de Chromium y que ningún proyecto nuevo entra en `test:e2e:smoke` ni en `test:a11y`.
@@ -272,7 +272,7 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
   - Evidencia: CI (job `app`, la prueba de config).
   - Terminado cuando: `npm run verify` pasa y `test:e2e:smoke` no lista ningún proyecto nuevo.
 
-- [ ] T023 [US5] `tests/evidence/release-cls.capture.ts`: **CLS de 40 cargas en Chromium** (FR-050), generalizando el observador de `theme-cls.capture.ts` y `home-states.capture.ts`:
+- [x] T023 [US5] `tests/evidence/release-cls.capture.ts`: **CLS de 40 cargas en Chromium** (FR-050), generalizando el observador de `theme-cls.capture.ts` y `home-states.capture.ts`: **Hecho (2 dic 2026; T107):** arnés `release-cls` (PR #87); primera salida en el run 44349192421; `evidence.md`, «CLS en Chromium (FR-050)».
   - **una ruta por tramo**, elegida por variable de entorno (Inicio en Yo, Inicio en Nosotros, Actividad, Balance, Plan, Análisis, Metas);
   - **40 cargas en claro y 10 en oscuro**, alternando 390 y 1440;
   - CPU 6× y red lenta por CDP (R6);
@@ -284,31 +284,31 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
   - Evidencia: laboratorio (tramos `cls-*` del job `release`).
   - Terminado cuando: corre en local con una ruta y pocas cargas y escribe sus dos `.jsonl`; la medición vale solo en `release`.
 
-- [ ] T024 [P] [US5] `tests/evidence/release-lcp.capture.ts`: **LCP de laboratorio** con `PerformanceObserver` (`largest-contentful-paint`) en Inicio y Actividad: a **390** con 4G emulado (150 ms de latencia, 1,6 Mbps de bajada, 750 kbps de subida) y CPU 4×; a **1440** sin emulación de red; **10 cargas** por ruta y ancho. Escribe **mediana y máximo** con el rótulo «laboratorio» y **nunca «p75»**; una mediana > 2,5 s se marca «hallazgo para los fundadores», no fallo
+- [x] T024 [P] [US5] `tests/evidence/release-lcp.capture.ts`: **LCP de laboratorio** con `PerformanceObserver` (`largest-contentful-paint`) en Inicio y Actividad: a **390** con 4G emulado (150 ms de latencia, 1,6 Mbps de bajada, 750 kbps de subida) y CPU 4×; a **1440** sin emulación de red; **10 cargas** por ruta y ancho. Escribe **mediana y máximo** con el rótulo «laboratorio» y **nunca «p75»**; una mediana > 2,5 s se marca «hallazgo para los fundadores», no fallo **Hecho (2 dic 2026; T107):** arnés de LCP (PR #87); medianas y máximos, sin «p75», en 44349192421 y 46201658127; `evidence.md`, «LCP (FR-054)».
   - Cumple: FR-054; SC-012; Q5, opción c; research R7.
   - Quién: agente. Depende de: T022.
   - Evidencia: laboratorio (tramo `lab-interaction`).
   - Terminado cuando: corre en local y su salida no contiene la cadena «p75».
 
-- [ ] T025 [P] [US5] Ampliar `tests/evidence/inp.capture.ts`: **INP al abrir Anotar y al guardar**, en las tres variantes (**privado, compartido y con meta**), **10 interacciones por variante**, CPU 4×, a 390 y 1440, con el umbral < 200 ms escrito en la salida
+- [x] T025 [P] [US5] Ampliar `tests/evidence/inp.capture.ts`: **INP al abrir Anotar y al guardar**, en las tres variantes (**privado, compartido y con meta**), **10 interacciones por variante**, CPU 4×, a 390 y 1440, con el umbral < 200 ms escrito en la salida **Hecho (2 dic 2026; T107):** INP en tres variantes (PR #87); salidas en 44349192421 y 46201658127; `evidence.md`, «INP (FR-052)».
   - Cumple: FR-052; SC-006; consolida 003-T054 y 004-T067.
   - Quién: agente. Depende de: T022.
   - Evidencia: laboratorio (tramo `lab-interaction`, `--workers 1`).
   - Terminado cuando: las tres variantes corren en local.
 
-- [ ] T026 [P] [US5] `tests/evidence/release-goalstack.capture.ts`: **abanico de GoalStack con 6 metas** sembradas en el runner. A **1440**, hover y foco de cada carta del abanico; a **390**, deslizamiento de la pila por teclado y por puntero; CPU 4×. Mide los intervalos entre `requestAnimationFrame` durante cada animación y las tareas largas (`longtask`). Por animación escribe: el % de fotogramas en ≤ 18,2 ms, el fotograma más largo y si **pasa: ≥ 95 % en ≤ 18,2 ms y ninguno > 50 ms** (D3, opción a). Declara CPU, red y versión del navegador
+- [x] T026 [P] [US5] `tests/evidence/release-goalstack.capture.ts`: **abanico de GoalStack con 6 metas** sembradas en el runner. A **1440**, hover y foco de cada carta del abanico; a **390**, deslizamiento de la pila por teclado y por puntero; CPU 4×. Mide los intervalos entre `requestAnimationFrame` durante cada animación y las tareas largas (`longtask`). Por animación escribe: el % de fotogramas en ≤ 18,2 ms, el fotograma más largo y si **pasa: ≥ 95 % en ≤ 18,2 ms y ninguno > 50 ms** (D3, opción a). Declara CPU, red y versión del navegador **Hecho (2 dic 2026; T107):** arnés de GoalStack (PR #87); 15 animaciones, una fila cada una, en 44349192421 y 46201658127; `evidence.md`, «GoalStack con 6 metas».
   - Cumple: FR-053; D3; consolida 004-T054.
   - Quién: agente. Depende de: T022.
   - Evidencia: laboratorio (tramo `lab-interaction`).
   - Terminado cuando: corre en local y su salida tiene una fila por animación.
 
-- [ ] T027 [P] [US4] `tests/evidence/release-long-lists.capture.ts`: siembra en el runner una cuenta con **600 movimientos en un mes, 120 aportes y 40 versiones de presupuesto**, y comprueba a 390 y 1440, en Actividad, el historial de aportes y el de presupuestos: «cargar más» no cambia el total; las cajas de las filas son disjuntas (nada se solapa); no hay scroll horizontal. Capturas PNG con los datos sembrados, que **revisan los fundadores** junto a las de T054 (N2, opción a). No duplica la integración de más de 500 filas del paginador (004, F64-4)
+- [x] T027 [P] [US4] `tests/evidence/release-long-lists.capture.ts`: siembra en el runner una cuenta con **600 movimientos en un mes, 120 aportes y 40 versiones de presupuesto**, y comprueba a 390 y 1440, en Actividad, el historial de aportes y el de presupuestos: «cargar más» no cambia el total; las cajas de las filas son disjuntas (nada se solapa); no hay scroll horizontal. Capturas PNG con los datos sembrados, que **revisan los fundadores** junto a las de T054 (N2, opción a). No duplica la integración de más de 500 filas del paginador (004, F64-4) **Hecho (2 dic 2026; T107):** arnés de listas largas (PR #87); 12 vistas sin solapes ni scroll en 44349192421 y 46201658127; `evidence.md`, «Listas largas».
   - Cumple: FR-043; research R7.
   - Quién: agente. Depende de: T022.
   - Evidencia: laboratorio (tramo `lab-interaction`) más capturas.
   - Terminado cuando: corre en local y deja sus capturas en `test-results/`.
 
-- [ ] T028 [P] [US4] `scripts/dev-target/seed-long-lists.mjs`: la misma cuenta de T027 en `juntia-dev`, **con el guardia de destino** (`scripts/dev-target/guard.mjs`), una cuenta propia, idempotente (si existe, no duplica). Prueba en `tests/dev-target-tools.test.ts`: con otro destino, se niega antes de escribir
+- [x] T028 [P] [US4] `scripts/dev-target/seed-long-lists.mjs`: la misma cuenta de T027 en `juntia-dev`, **con el guardia de destino** (`scripts/dev-target/guard.mjs`), una cuenta propia, idempotente (si existe, no duplica). Prueba en `tests/dev-target-tools.test.ts`: con otro destino, se niega antes de escribir **Hecho (2 dic 2026; T107):** `seed-long-lists.mjs` con el guardia probado (PR #87; `app` verde en 44410173648); no se ejecutó contra `juntia-dev` (eso es T054).
   - Cumple: FR-043; decisión 18.
   - Quién: agente (escribe la herramienta; la ejecuta el gestor en T054). Depende de: T001.
   - Evidencia: CI (job `app`, la prueba del guardia).
@@ -318,7 +318,7 @@ No son decisiones: son lecturas necesarias para ejecutar donde el plan no fija e
 
 El contrato completo es [contracts/cls-comparator.md](contracts/cls-comparator.md); estas tareas no lo reinterpretan.
 
-- [ ] T029 [P] [US5] Test **primero y en rojo** en `tests/cls-frames.test.ts` (proyecto `components`, interpretación I2), con fotogramas sintéticos en el formato de §3.4:
+- [x] T029 [P] [US5] Test **primero y en rojo** en `tests/cls-frames.test.ts` (proyecto `components`, interpretación I2), con fotogramas sintéticos en el formato de §3.4: **Hecho (2 dic 2026; T107):** pruebas del comparador escritas primero (PR #87); en verde en `app` del gate 44410173648.
   - un bloque normal que se mueve **1 px** entre dos fotogramas se detecta (§4);
   - uno que **aparece o desaparece** no cuenta;
   - uno que **solo cambia de tamaño** con la esquina superior izquierda fija no cuenta, y los bloques que empuja sí;
@@ -332,13 +332,13 @@ El contrato completo es [contracts/cls-comparator.md](contracts/cls-comparator.m
   - Evidencia: CI (job `app`).
   - Terminado cuando: los casos fallan sin `compare.mjs`.
 
-- [ ] T030 [US5] `scripts/cls-frames/compare.mjs`: el comparador **puro y sin E/S** de §4. Entrada: la salida del grabador de una carga; salida: el resultado por carga, con la ruta del nodo como `etiqueta.clase` de sus antepasados, sin texto. Una función de resumen por ruta y motor
+- [x] T030 [US5] `scripts/cls-frames/compare.mjs`: el comparador **puro y sin E/S** de §4. Entrada: la salida del grabador de una carga; salida: el resultado por carga, con la ruta del nodo como `etiqueta.clase` de sus antepasados, sin texto. Una función de resumen por ruta y motor **Hecho (2 dic 2026; T107):** comparador puro (PR #87); T029 en verde en el gate 44410173648.
   - Cumple: FR-051.
   - Quién: agente. Depende de: T029.
   - Evidencia: CI (T029 en verde).
   - Terminado cuando: T029 pasa.
 
-- [ ] T031 [P] [US5] `scripts/cls-frames/recorder.js`: el grabador de §3, **un script autónomo sin imports** (para que sirva como `addInitScript` y como «Inspector Bootstrap Script» de Safari, R11):
+- [x] T031 [P] [US5] `scripts/cls-frames/recorder.js`: el grabador de §3, **un script autónomo sin imports** (para que sirva como `addInitScript` y como «Inspector Bootstrap Script» de Safari, R11): **Hecho (2 dic 2026; T107):** grabador autónomo (PR #87); llena `window.__clsFrames` en los tres motores (run 44349192421); `evidence.md`, «Comparador por fotogramas».
   - en cada `requestAnimationFrame` desde el primer fotograma;
   - identidad por nodo con un `WeakMap` (§3.1); `HTMLElement` visibles en el viewport con caja no vacía, hasta 12 niveles bajo `body`; excluye `script`, `style`, `display: contents`, SVG y los `aria-hidden` dentro de un esqueleto;
   - **posición de layout por la suma de `offsetLeft` y `offsetTop` por la cadena de `offsetParent`, más `clientLeft` y `clientTop` de cada antepasado** (§3.2; F85-11). No escribe nada en la página;
@@ -352,7 +352,7 @@ El contrato completo es [contracts/cls-comparator.md](contracts/cls-comparator.m
   - Evidencia: laboratorio (controles de T033).
   - Terminado cuando: corre pegado en la consola de un navegador sin errores y llena `window.__clsFrames`.
 
-- [ ] T032 [US5] `tests/evidence/cls-frames.capture.ts`: el arnés del comparador, en los proyectos `evidence` (Chromium), `evidence-webkit` y `evidence-firefox`:
+- [x] T032 [US5] `tests/evidence/cls-frames.capture.ts`: el arnés del comparador, en los proyectos `evidence` (Chromium), `evidence-webkit` y `evidence-firefox`: **Hecho (2 dic 2026; T107):** arnés del comparador (PR #87); rutas por motor en 44349192421; `evidence.md`, «Comparador por fotogramas».
   - **rutas con sesión** de FR-050 con el dataset sembrado en el runner; el esqueleto se fuerza **reteniendo la lectura en el servidor 1,5 s** con `lock table … in access exclusive mode` desde una sesión de `psql`, como `home-states.capture.ts` (R5). **Cada ruta nombra su tabla**, fijada leyendo qué vista consulta cada `page.tsx` (orientativo: Inicio y Actividad, `transactions`; Balance, liquidaciones; Plan y Análisis, `budget_versions`; Metas, `goal_ledger_entries`);
   - **rutas sin sesión**: entrar (A1), crear cuenta (A2) y recuperar (A4), sin retención;
   - fuera de Chromium, **10 cargas en claro y 5 en oscuro** por ruta y motor, alternando 390 y 1440, sin emulación de CPU ni de red (§6);
@@ -363,7 +363,7 @@ El contrato completo es [contracts/cls-comparator.md](contracts/cls-comparator.m
   - Evidencia: laboratorio (tramos `webkit-cls-*` y `firefox-cls-*`).
   - Terminado cuando: corre en local en Chromium con una ruta y pocas cargas. **WebKit en Windows no es evidencia** (el port de Playwright se cae; research R3).
 
-- [ ] T033 [US5] Los **controles 1 a 6** del contrato §5 en el arnés, cada uno con su propio `addInitScript`, **solo en el arnés y nunca en la app**, con 10 cargas por control y motor, más el **resumen de fiabilidad por motor**:
+- [x] T033 [US5] Los **controles 1 a 6** del contrato §5 en el arnés, cada uno con su propio `addInitScript`, **solo en el arnés y nunca en la app**, con 10 cargas por control y motor, más el **resumen de fiabilidad por motor**: **Hecho (2 dic 2026; T107):** controles 1–6 con su resumen por motor (PR #87); fiable en los tres motores (44349192421 y 44355668184); `evidence.md`, «Comparador por fotogramas».
   - **1 · positivo:** 300 ms después del primer fotograma con esqueleto, inserta un bloque de 40 px encima de `main` → desplazamiento de `main` y de lo de debajo con `dy` de 40 ± 1, **10 de 10**;
   - **2 · resolución:** mueve `main` 1 px con `margin-top` → detectado **10 de 10**; y otras 10 cargas con 0,5 px, en las que **solo se registra** cuántas veces se vio;
   - **3 · ruta quieta:** A1 sin esqueleto ni cambios → cero, 10 de 10;
@@ -377,7 +377,7 @@ El contrato completo es [contracts/cls-comparator.md](contracts/cls-comparator.m
   - Evidencia: laboratorio (tramos `cls-controls-chromium`, `webkit-cls-1` y `firefox-cls-1`).
   - Terminado cuando: los seis controles corren en local en Chromium y el resumen sale; la calibración vale solo en `release` (T045).
 
-- [ ] T034 [US5] **Sin texto, sobre una salida real** (contrato §3.6): guardar como fixture una salida del grabador de una carga con el dataset de prueba (en `tests/fixtures/cls-frames/`) y añadir a `tests/cls-frames.test.ts` la afirmación de que **ningún valor tiene letras**, salvo los nombres de las claves y de las clases de bloque
+- [x] T034 [US5] **Sin texto, sobre una salida real** (contrato §3.6): guardar como fixture una salida del grabador de una carga con el dataset de prueba (en `tests/fixtures/cls-frames/`) y añadir a `tests/cls-frames.test.ts` la afirmación de que **ningún valor tiene letras**, salvo los nombres de las claves y de las clases de bloque **Hecho (2 dic 2026; T107):** fixture real y prueba «sin texto» (PR #87); en verde en `app` del gate 44410173648.
   - Cumple: FR-051, FR-071; research R11 («nada personal sale del teléfono»).
   - Quién: agente. Depende de: T031, T032.
   - Evidencia: CI (job `app`).
@@ -387,7 +387,7 @@ El contrato completo es [contracts/cls-comparator.md](contracts/cls-comparator.m
 
 El contrato completo es [contracts/ci.md](contracts/ci.md).
 
-- [ ] T035 Test **primero y en rojo** en `tests/ci-workflow.test.ts` (F85-4, F85-9). **No se conforma con buscar textos en el YAML**:
+- [x] T035 Test **primero y en rojo** en `tests/ci-workflow.test.ts` (F85-4, F85-9). **No se conforma con buscar textos en el YAML**: **Hecho (2 dic 2026; T107):** `ci-workflow.test.ts` con evaluador y `needs`, roja contra `main` (30 casos) (PR #87); en verde en el gate 44410173648.
   - **evaluador mínimo** de las expresiones `if` que usa el workflow: `&&`, `||`, `!`, `==`, `inputs.*`, `github.event_name` y `github.event.pull_request.draft`. **Una expresión que no conoce hace fallar la prueba**, no se adivina;
   - **simulación de `needs`** con las reglas de GitHub: un job cuyo `if` es falso se omite; un `if` sin función de estado añade `success()`, así que el job se omite si una dependencia no terminó bien; un paso que falla hace fallar su job (el paso de validación de `inputs-guard` se simula con su condición);
   - **casos**: las **16 combinaciones** de `release_lab`, `capture_evidence`, `a11y_sweep` y `measure_workers` en `workflow_dispatch`, más `pull_request` en borrador y no en borrador. El resultado es **exactamente** la tabla de «Entradas a mano» del contrato;
@@ -400,7 +400,7 @@ El contrato completo es [contracts/ci.md](contracts/ci.md).
   - Evidencia: CI (job `app`).
   - Terminado cuando: los casos nuevos fallan contra el `ci.yml` de `main`.
 
-- [ ] T036 `.github/workflows/ci.yml`:
+- [x] T036 `.github/workflows/ci.yml`: **Hecho (2 dic 2026; T107):** `inputs-guard` y el job `release` (PR #87); T035 en verde; ejercido en el run 44349192421.
   - **entradas nuevas** de `workflow_dispatch`: `release_lab` (booleano) y `release_legs` (texto; vacío = todos; nombres o prefijos separados por comas);
   - **job `inputs-guard`** con la condición `github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)`; su paso de validación lleva `if: github.event_name == 'workflow_dispatch'` y falla con `::error` («`release_lab` no se combina con otras entradas»); en `pull_request` termina bien sin validar;
   - **`app`, `db`, `e2e`, `a11y-session` y `evidence`** ganan `needs: inputs-guard` y `&& !inputs.release_lab`;
@@ -415,13 +415,13 @@ El contrato completo es [contracts/ci.md](contracts/ci.md).
   - Evidencia: CI (T035 en verde en el gate; el job se ejerce en T045).
   - Terminado cuando: T035 pasa y `actionlint` (o la validación que use el repositorio) no da errores.
 
-- [ ] T037 `scripts/ci.mjs`: `jobBudget` devuelve **600 s sin bloquear** para `release` (avisa si un tramo pasa de 600 s; el tope duro es `timeout-minutes`). Prueba en `tests/ci-command.test.ts`; los presupuestos de los demás jobs no cambian
+- [x] T037 `scripts/ci.mjs`: `jobBudget` devuelve **600 s sin bloquear** para `release` (avisa si un tramo pasa de 600 s; el tope duro es `timeout-minutes`). Prueba en `tests/ci-command.test.ts`; los presupuestos de los demás jobs no cambian **Hecho (2 dic 2026; T107):** `jobBudget` de `release`, 600 s sin bloquear (PR #87); prueba en `ci-command.test.ts`, en verde en el gate 44410173648.
   - Cumple: FR-095; contrato, «Presupuesto».
   - Quién: agente. Depende de: T036.
   - Evidencia: CI (job `app`).
   - Terminado cuando: la prueba nueva pasa y las existentes siguen igual.
 
-- [ ] T038 [P] `docs/TESTING.md` §3 y §9: el job `release` (solo a mano, nunca en un PR, no es del gate), sus entradas `release_lab` y `release_legs`, la exclusión mutua con las demás entradas, sus 17 tramos, su tope de 20 min y el aviso a 600 s. **No toca el texto del «Nivel 2»**, que enmienda 004-T085 (fila 17 de la spec)
+- [x] T038 [P] `docs/TESTING.md` §3 y §9: el job `release` (solo a mano, nunca en un PR, no es del gate), sus entradas `release_lab` y `release_legs`, la exclusión mutua con las demás entradas, sus 17 tramos, su tope de 20 min y el aviso a 600 s. **No toca el texto del «Nivel 2»**, que enmienda 004-T085 (fila 17 de la spec) **Hecho (2 dic 2026; T107):** `docs/TESTING.md` §3 y §9 describen `release`, sus entradas y sus tramos, sin presentarlo como nivel 2 (PR #87).
   - Cumple: FR-093; plan, «Conflictos entre documentos superiores».
   - Quién: agente. Depende de: T001.
   - Evidencia: revisión.
@@ -431,7 +431,7 @@ El contrato completo es [contracts/ci.md](contracts/ci.md).
 
 El contrato completo es [contracts/account-deletion.md](contracts/account-deletion.md) (D2, opción a). **Nada de este grupo se ejecuta contra producción.**
 
-- [ ] T039 [US6] Test de **integración primero y en rojo** en `tests/integration/account-deletion.test.ts`, con **los once casos** del contrato §6 (interpretación I1). `run.mjs` recibe por inyección un **cliente de Auth del runner que se puede hacer fallar** y un **reloj**:
+- [x] T039 [US6] Test de **integración primero y en rojo** en `tests/integration/account-deletion.test.ts`, con **los once casos** del contrato §6 (interpretación I1). `run.mjs` recibe por inyección un **cliente de Auth del runner que se puede hacer fallar** y un **reloj**: **Hecho (2 dic 2026; T107):** los once casos del contrato, más los de F87 (PR #87); en verde en `juntia-dev` y en `db` del gate 44410173648.
   1. **Ciclo real (F85-1):** pareja sembrada con el dataset dorado de P0-1 a P0-3, con un gasto con meta cuya solicitud fue aprobada (`confirmation_id` y `usage_entry_id` apuntándose de verdad), un `void` de aporte y un gasto movido a la pareja; más una tercera persona sin pareja. Se borra la pareja: no queda nada de las dos; la tercera, intacta recuento a recuento; los triggers suspendidos vuelven a estar activos (un `delete` directo sobre `audit_events` vuelve a fallar); las invariantes pasan;
   2. **persona sola:** se borra la tercera; la pareja, resembrada, intacta;
   3. **fallo dentro de la fase 1** después de los `delete`: todo como antes (recuentos, `confirmation_id`, triggers activos) y estado en `locked`;
@@ -449,7 +449,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - **El caso 1 se escribe y se corre primero, pronto, contra `juntia-dev`**, con el PR A en borrador (D1), para que T042 comunique su resultado antes de redactar 004-T085 (N1, opción a).
   - Terminado cuando: los once casos fallan sin el procedimiento.
 
-- [ ] T040 [US6] `scripts/account-deletion/delete-account.sql`: la fase 1 del contrato §4, en **una transacción** (`psql -1`, `ON_ERROR_STOP`) como dueño de las tablas:
+- [x] T040 [US6] `scripts/account-deletion/delete-account.sql`: la fase 1 del contrato §4, en **una transacción** (`psql -1`, `ON_ERROR_STOP`) como dueño de las tablas: **Hecho (2 dic 2026; T107):** fase 1 en una transacción (PR #87); casos 1–3 de T039 en verde en el gate 44410173648.
   1. recuento previo por tabla;
   2. suspende **por nombre** `audit_events_append_only`, `budget_versions_append_only`, `goal_ledger_append_only`, `goal_allocations_append_only` y `settlements_guard` (no los `*_no_truncate`; no usa `truncate`), más `allocations_check_sum` **solo si** T039 demuestra que rechaza el borrado completo (T042);
   3. `update goal_ledger_entries set confirmation_id = null` en las metas del alcance (rompe el ciclo, F85-1; el otro lado no admite `NULL` en una solicitud aprobada);
@@ -463,7 +463,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Evidencia: CI (T039).
   - Terminado cuando: los casos 1–3 de T039 pasan.
 
-- [ ] T041 [US6] `scripts/account-deletion/run.mjs`: el orquestador en fases (programa de Node, no `bash`, para poder inyectar el cliente de Auth y el reloj):
+- [x] T041 [US6] `scripts/account-deletion/run.mjs`: el orquestador en fases (programa de Node, no `bash`, para poder inyectar el cliente de Auth y el reloj): **Hecho (2 dic 2026; T107):** orquestador por fases (PR #87); los once casos en verde en el gate 44410173648; ensayado en V15 (T053).
   - **manifiesto** `deletion-<id>.json` fuera del repositorio, validado entero antes de tocar nada (§3): `request_id`, `target` (coincide con el guardia de `juntia-dev` o con el proyecto enlazado), `users` (existen en `auth.users` y `profiles`), `group_id` (con dos UUID, exactamente los dos miembros activos; con uno, sin pareja activa), `approvals[]`, `exports[]`, **`confirmations[]`** (canales distintos, `request_id`, alcance y huella de la aprobación iguales a los del manifiesto, F85-12) y `backup` (en producción, la copia del día; en `juntia-dev`, `null`). Un campo que falta → se detiene sin escribir;
   - **cierre del alcance**: si una fila de fuera apunta a una de dentro, se detiene y la nombra por tabla e id, sin datos;
   - **estado** `deletion-<id>.state.json`, escrito de forma atómica (temporal y renombrado) **después de cada paso que cambia algo fuera del archivo**: cada bloqueo, cada cierre de sesiones, cada renovación, el `commit` de la fase 1 y cada borrado de Auth (F85-10). Fases `planned → locked → data_deleted → auth_deleted → verified` (y `aborted`);
@@ -477,7 +477,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Evidencia: CI (T039).
   - Terminado cuando: los once casos de T039 pasan en `juntia-dev` y en el gate.
 
-- [ ] T042 [US6] **Resultado del caso 1 de T039 (N1, decidido: opción a con b de respaldo)**: el agente comunica al gestor si `allocations_check_sum` rechaza un borrado completo en el que el gasto también desaparece. **Si lo rechaza**, se añade **por nombre** a la lista de triggers suspendidos de T040. El gestor escribe la lista resultante (con o sin ese trigger) en la fila 19 de 004-T085 (T003). **Si 004-T085 ya se mergeó** sin ella, un PR documental corto añade el nombre a la nota de ADR-007 y ADR-013 **antes de marcar listo el PR A** (T050); el PR A no edita la nota
+- [x] T042 [US6] **Resultado del caso 1 de T039 (N1, decidido: opción a con b de respaldo)**: el agente comunica al gestor si `allocations_check_sum` rechaza un borrado completo en el que el gasto también desaparece. **Si lo rechaza**, se añade **por nombre** a la lista de triggers suspendidos de T040. El gestor escribe la lista resultante (con o sin ese trigger) en la fila 19 de 004-T085 (T003). **Si 004-T085 ya se mergeó** sin ella, un PR documental corto añade el nombre a la nota de ADR-007 y ADR-013 **antes de marcar listo el PR A** (T050); el PR A no edita la nota **Hecho (2 dic 2026; T107):** N1: `allocations_check_sum` no se suspende; comunicado en el PR #87 y registrado en la fila 19 de 004-T085 (PR #89).
   - Cumple: FR-067; contrato §1 («Triggers de restricción diferidos»).
   - Quién: agente (resultado y T040); gestor (la nota en 004-T085 o el PR documental de respaldo). Depende de: el caso 1 de T039.
   - Evidencia: CI (T039).
@@ -485,49 +485,49 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 ### Grupo 1G — evidencia, punto de control y salida del PR A (en serie)
 
-- [ ] T043 `evidence.md`, sección «PR A»: qué añade el PR, los comandos locales y su resultado (no son evidencia, regla 2), y la preparación del punto de control (qué tramo corre qué)
+- [x] T043 `evidence.md`, sección «PR A»: qué añade el PR, los comandos locales y su resultado (no son evidencia, regla 2), y la preparación del punto de control (qué tramo corre qué) **Hecho (2 dic 2026; T107):** sección «PR A» de `evidence.md`: qué añade, comandos locales y preparación del punto de control.
   - Cumple: regla 7.
   - Quién: agente. Depende de: T012–T042.
   - Evidencia: revisión.
   - Terminado cuando: la sección existe.
 
-- [ ] T044 `npm run verify` y, cuando el gestor lo pida, `npm run e2e:dev` **completo una vez**, justo antes del push final; PR en **borrador** sobre `main` con la descripción de `AGENTS.md` 15 (objetivo, archivos, decisiones, comandos y resultados, riesgos, pendientes) y revisión con el PR en borrador
+- [x] T044 `npm run verify` y, cuando el gestor lo pida, `npm run e2e:dev` **completo una vez**, justo antes del push final; PR en **borrador** sobre `main` con la descripción de `AGENTS.md` 15 (objetivo, archivos, decisiones, comandos y resultados, riesgos, pendientes) y revisión con el PR en borrador **Hecho (2 dic 2026; T107):** `verify` y `e2e:dev` completo (39/39); revisión en borrador F87-1–F87-11 (PR #87); `evidence.md`, «Comandos locales».
   - Cumple: reglas 2 y 3.
   - Quién: agente. Depende de: T043.
   - Evidencia: revisión (salidas en el PR).
   - Terminado cuando: la revisión da el visto bueno, en un solo push por ronda.
 
-- [ ] T045 **Humana (gestor)**: **punto de control del PR A**: un run completo de `release` (`gh workflow run ci.yml --ref <rama del PR A> -f release_lab=true`, sola) sobre el último commit del PR, antes de marcarlo listo. Mide la duración real de cada tramo, **calibra el comparador motor a motor** (§5 del contrato) y deja la primera salida de cada arnés
+- [x] T045 **Humana (gestor)**: **punto de control del PR A**: un run completo de `release` (`gh workflow run ci.yml --ref <rama del PR A> -f release_lab=true`, sola) sobre el último commit del PR, antes de marcarlo listo. Mide la duración real de cada tramo, **calibra el comparador motor a motor** (§5 del contrato) y deja la primera salida de cada arnés **Hecho (2 dic 2026; T107):** punto de control, run 44349192421 sobre `4ddd9e9`; los 17 tramos terminaron; `evidence.md`, «Duración por tramo».
   - Cumple: FR-020 (primera vez en WebKit), FR-050–FR-054; plan, «Punto de control».
   - Quién: gestor. Depende de: T044.
   - Evidencia: CI + laboratorio (número de run; artefactos `release-<tramo>`).
   - Terminado cuando: los 17 tramos terminaron. **Un arnés que registra un fallo de producto no es un fallo del PR**: es un hallazgo para el PR B (T055).
 
-- [ ] T046 **Condicional**: si un tramo midió **más de 600 s**, partirlo en dos en el mismo PR (por ejemplo, `webkit-cls-3` en `-3a` y `-3b`), sin quitar cargas, y actualizar la matriz de T036 y la tabla de T035. Los tramos nuevos se miden en el paso 2 (T052, I6)
+- [x] T046 **Condicional**: si un tramo midió **más de 600 s**, partirlo en dos en el mismo PR (por ejemplo, `webkit-cls-3` en `-3a` y `-3b`), sin quitar cargas, y actualizar la matriz de T036 y la tabla de T035. Los tramos nuevos se miden en el paso 2 (T052, I6) **Hecho (2 dic 2026; T107):** los tramos de más de 600 s, partidos sin quitar cargas, de 17 a 25 (PR #87); `evidence.md`, «Lectura del punto de control».
   - Cumple: regla 5; F85-7.
   - Quién: agente. Depende de: T045.
   - Evidencia: CI (T035 en el gate).
   - Terminado cuando: ningún tramo tiene más trabajo que el que cabía en ~600 s según su medida.
 
-- [ ] T047 **Condicional**: si el comparador **no cumple** las siete condiciones en un motor (porque `offsetTop` no es coherente con su layout en los controles 4 a 6), probar en ese motor la **alternativa documentada** del contrato §3.2: pausar las animaciones con `document.getAnimations()` durante la medida, leer `getBoundingClientRect()` sin transformaciones y fraccionario, y reanudarlas. Su elección por motor se registra en la evidencia
+- [ ] T047 **Condicional**: si el comparador **no cumple** las siete condiciones en un motor (porque `offsetTop` no es coherente con su layout en los controles 4 a 6), probar en ese motor la **alternativa documentada** del contrato §3.2: pausar las animaciones con `document.getAnimations()` durante la medida, leer `getBoundingClientRect()` sin transformaciones y fraccionario, y reanudarlas. Su elección por motor se registra en la evidencia **Sin activar (2 dic 2026; T107):** el comparador es fiable en los tres motores; lo de Firefox no era el caso de `offsetTop` (decisión del gestor, 18 nov 2026; «Lectura del punto de control»). La casilla queda sin marcar: no es una tarea hecha.
   - Cumple: FR-051; contrato §3.2 y §5.
   - Quién: agente; el gestor relanza **solo los tramos de ese motor** con `release_legs`. Depende de: T045.
   - Evidencia: laboratorio.
   - Terminado cuando: el motor cumple las siete condiciones con la alternativa, o queda escrito que tampoco.
 
-- [ ] T048 **Humana (fundadores), condicional**: si el comparador **tampoco** es fiable con la alternativa en algún motor, la decisión **vuelve a los fundadores** con la opción (c) de Q7 («solo WebKit», que exige enmendar la 19.4) o la que corresponda al motor que falle. **Nada se marca como medido** en ese motor. El resto del PR A sigue
+- [ ] T048 **Humana (fundadores), condicional**: si el comparador **tampoco** es fiable con la alternativa en algún motor, la decisión **vuelve a los fundadores** con la opción (c) de Q7 («solo WebKit», que exige enmendar la 19.4) o la que corresponda al motor que falle. **Nada se marca como medido** en ese motor. El resto del PR A sigue **Sin activar (2 dic 2026; T107):** no hizo falta la alternativa de T047; ningún motor quedó no fiable. La casilla queda sin marcar: no es una tarea hecha.
   - Cumple: FR-051; Q7.
   - Quién: los dos; el gestor presenta las salidas. Depende de: T047.
   - Evidencia: revisión (la decisión escrita).
   - Terminado cuando: hay decisión escrita; si exige enmienda, va a un PR documental, no a este.
 
-- [ ] T049 `evidence.md`: resultados del punto de control: duración por tramo, calibración por motor y control («x de 10»), el método que usó cada motor (§3.2), la concordancia del control 7 con los avisos de más listados, y la primera salida de cada arnés (CLS, LCP, INP, GoalStack, listas largas) rotulada «laboratorio»
+- [x] T049 `evidence.md`: resultados del punto de control: duración por tramo, calibración por motor y control («x de 10»), el método que usó cada motor (§3.2), la concordancia del control 7 con los avisos de más listados, y la primera salida de cada arnés (CLS, LCP, INP, GoalStack, listas largas) rotulada «laboratorio» **Hecho (2 dic 2026; T107):** resultados del punto de control por tramo, con la calibración y el control 7 (44349192421 y 44355668184); `evidence.md`, «Laboratorio por arnés».
   - Cumple: FR-050–FR-054 (primera salida); contrato §7.
   - Quién: agente, con el run que da el gestor. Depende de: T045–T048.
   - Evidencia: laboratorio.
   - Terminado cuando: cada tramo tiene su fila con el número de run.
 
-- [ ] T050 **Humana (gestor)**: con **T002 y T003 cerrados** (FR-001; D1), marcar el PR A como listo (la única pasada del gate) y comprobar en el último commit: los cuatro jobs en verde; `a11y-session` **< 600 s**; `db` lejos de 600 s (si se acerca, la prueba de T039 pasa a `lab-interaction` antes del merge); `ci-workflow` y el comparador en verde; `states-matrix.md` sin celdas sin dueño. Pedir el merge a la dueña
+- [x] T050 **Humana (gestor)**: con **T002 y T003 cerrados** (FR-001; D1), marcar el PR A como listo (la única pasada del gate) y comprobar en el último commit: los cuatro jobs en verde; `a11y-session` **< 600 s**; `db` lejos de 600 s (si se acerca, la prueba de T039 pasa a `lab-interaction` antes del merge); `ci-workflow` y el comparador en verde; `states-matrix.md` sin celdas sin dueño. Pedir el merge a la dueña **Hecho (2 dic 2026; T107):** PR A (#87) en `main` (`d5c6cad`, 18 nov 2026; decisión 25.2); gate 44410173648 en verde, `a11y-session` 282 s y `db` 326 s.
   - Cumple: FR-001, FR-095; criterios de salida del PR A.
   - Quién: gestor; merge, la dueña. Depende de: T002, T003, T042 (y su PR documental de respaldo, si hizo falta), T049. *(Histórico: el PR A se mergeó el 18 nov 2026, decisión 25.2. La dependencia de T002 no rige desde el 1 dic 2026; 004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24.)*
   - Evidencia: CI (run del gate).
@@ -553,7 +553,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Evidencia: CI + laboratorio.
   - Terminado cuando: se lanzó y terminó, o consta por qué no hacía falta.
 
-- [ ] T053 [US6] **Humana (gestor)**: **V15 · ensayo del borrado en `juntia-dev`** (contrato §7), con el guardia de destino, un solo agente y la clave de administración de `juntia-dev`. Siembra con `db:dev:reset` una pareja (con una solicitud aprobada) y una persona sola, escribe los dos manifiestos con aprobaciones, exportaciones y confirmaciones de prueba, y ejecuta **tres corridas**:
+- [x] T053 [US6] **Humana (gestor)**: **V15 · ensayo del borrado en `juntia-dev`** (contrato §7), con el guardia de destino, un solo agente y la clave de administración de `juntia-dev`. Siembra con `db:dev:reset` una pareja (con una solicitud aprobada) y una persona sola, escribe los dos manifiestos con aprobaciones, exportaciones y confirmaciones de prueba, y ejecuta **tres corridas**:
   - los dos casos completos, hasta `verified`;
   - un manifiesto con huellas válidas **sin confirmaciones**, que tiene que ser rechazado (F85-12);
   - un `--abort` desde `locked`, que deja las cuentas desbloqueadas.
@@ -561,6 +561,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Quién: gestor. Depende de: T050. Puede hacerse en cualquier momento después del PR A.
   - Evidencia: revisión. El `request_id` y las huellas cortas de los UUID; recuentos por tabla antes y después; la secuencia de estados; la salida de `check-invariants.sql`; la comprobación de Auth.
   - Terminado cuando: la casilla del ensayo de la [checklist](release-checklist.md) §7 tiene su evidencia.
+  - **Hecho (2 dic 2026; T107):** las tres corridas dan lo exigido: pareja `47100144` y persona sola `db5ecf84` en `verified` (125 → 0 y 28 → 0); el manifiesto sin confirmaciones `f9996e53`, rechazado; `--abort` desde `locked` `c67673ed`, persona desbloqueada y con sus datos. Desviación aprobada por los fundadores: espera de 60 s en «sola» y «abort» (la pareja, 3600 s reales). `locked` se alcanzó provocando un cambio de alcance durante la espera. Salida en `evidence.md`, «Ensayo del borrado de cuenta en `juntia-dev` (V15, T053)».
 
 - [ ] T054 [US4] **Humana (gestor)**: ejecutar `scripts/dev-target/seed-long-lists.mjs` en `juntia-dev` con el lock (la cuenta no se borra al resetear sin avisar), y hacer las **capturas PNG a 390 y 1440** de Actividad, el historial de aportes y el de presupuestos con la app local contra `juntia-dev`. **N2, decidido (opción a):** los fundadores no la recorren en el teléfono; **revisan estas capturas y las del arnés del runner (T027)**
   - Cumple: FR-043.
@@ -568,7 +569,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Evidencia: capturas (datos de prueba) más la integración de más de 500 filas existente y T027.
   - Terminado cuando: las capturas están en `specs/005-gate-mvp-1/evidence/` y los dos dejaron su revisión escrita (lo que vean defectuoso va a T055).
 
-- [ ] T055 **Humana (gestor)**: **lista final de hallazgos para el PR B**: T011 más el PR A (T045, T049), T051–T054 y las revisiones. Cada uno: defecto (con su capa de prueba), funcionalidad nueva (MVP-2, FR-083) o fallo crítico. Si el abanico **falla D3** en T045 o T052, la pantalla cae a la lista y **vuelve a los fundadores** (decisión 22.2) antes de entrar en B. Las salidas pendientes del paso 0b entran en `evidence.md` (I9)
+- [x] T055 **Humana (gestor)**: **lista final de hallazgos para el PR B**: T011 más el PR A (T045, T049), T051–T054 y las revisiones. Cada uno: defecto (con su capa de prueba), funcionalidad nueva (MVP-2, FR-083) o fallo crítico. Si el abanico **falla D3** en T045 o T052, la pantalla cae a la lista y **vuelve a los fundadores** (decisión 22.2) antes de entrar en B. Las salidas pendientes del paso 0b entran en `evidence.md` (I9) **Hecho (2 dic 2026; T107):** cada hallazgo con su destino, recogidos en el PR B (#90); la GoalStack, a los fundadores (excepción del 18 nov 2026); `evidence.md`, «Hallazgos del PR A para el PR B». *Salvedad:* T051, T052 y T054 no alimentaron la lista.
   - Cumple: FR-053, FR-083, FR-094; spec, «Edge Cases».
   - Quién: gestor; los fundadores, si hay decisión. Depende de: T051–T054.
   - Evidencia: revisión.
@@ -606,13 +607,13 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 ### Grupo 3A — pruebas primero (T056–T058 `[P]` al escribirlas; T059 sin `[P]` hasta conocer sus archivos, F86-3)
 
-- [ ] T056 [P] [US4] **Residuo de F13**: la prueba es el caso `@sweep` (b) de T020, que hoy falla. Si la corrección cambia la lógica de presentación del abanico (cuándo se presenta abanico o pila), un test de **componentes** en `src/features/goals/` que lo afirme. jsdom no calcula diseño: la geometría solo la ve el barrido (research R9)
+- [x] T056 [P] [US4] **Residuo de F13**: la prueba es el caso `@sweep` (b) de T020, que hoy falla. Si la corrección cambia la lógica de presentación del abanico (cuándo se presenta abanico o pila), un test de **componentes** en `src/features/goals/` que lo afirme. jsdom no calcula diseño: la geometría solo la ve el barrido (research R9) **Hecho (2 dic 2026; T107):** la prueba es el `@sweep` (b), roja antes (1.447 px) y en verde con el PR B (#90); barrido 46200960499.
   - Cumple: FR-042; Q11.
   - Quién: agente del PR B. Depende de: T050.
   - Evidencia: CI (barrido del candidato, T072).
   - Terminado cuando: la prueba existe y falla antes de T060.
 
-- [ ] T057 [P] [US6] Test de **componentes** de la pantalla Mi cuenta → Privacidad: además de «no disponible», dice **cómo pedir la eliminación** (a quién se pide y que la ejecuta el gestor tras confirmar), con el texto de `es.ts`
+- [x] T057 [P] [US6] Test de **componentes** de la pantalla Mi cuenta → Privacidad: además de «no disponible», dice **cómo pedir la eliminación** (a quién se pide y que la ejecuta el gestor tras confirmar), con el texto de `es.ts` **Hecho (2 dic 2026; T107):** prueba de Privacidad, «cómo pedir la eliminación» (PR #90, merge `381f380`); gate 44545316954 en verde.
   - Cumple: FR-067; contrato §8.
   - Quién: agente. Depende de: T050.
   - Evidencia: CI (job `app`).
@@ -624,7 +625,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Evidencia: CI.
   - Terminado cuando: los casos fallan antes de T062 y T063.
 
-- [ ] T059 Una prueba por **cada hallazgo** de T055 que sea defecto, en la capa más baja que detecta su fallo, con el criterio literal copiado
+- [x] T059 Una prueba por **cada hallazgo** de T055 que sea defecto, en la capa más baja que detecta su fallo, con el criterio literal copiado **Hecho (2 dic 2026; T107):** una prueba por defecto, en la capa más baja y vista en rojo (PR #90, «Estado por corrección»); gate 44545316954.
   - Cumple: FR-094.
   - Quién: agente. Depende de: T055. Sin `[P]` (F86-3): sus archivos destino solo se conocen con los hallazgos; puede ir a la vez que T056–T058 solo si no comparte ninguno.
   - Evidencia: CI.
@@ -632,13 +633,13 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 ### Grupo 3B — correcciones (en serie: comparten `es.ts` y componentes)
 
-- [ ] T060 [US4] **Corregir el residuo de F13** en `src/features/goals/` (GoalStack): el abanico se activa con una **consulta de contenedor en `rem`** sobre el bloque de metas (el ancho mínimo que necesita, en `rem`) y su geometría pasa a `rem`. A la escala normal no cambia nada (mismo umbral en px); con la raíz al 200 %, el contenedor no llega y se presenta la pila
+- [x] T060 [US4] **Corregir el residuo de F13** en `src/features/goals/` (GoalStack): el abanico se activa con una **consulta de contenedor en `rem`** sobre el bloque de metas (el ancho mínimo que necesita, en `rem`) y su geometría pasa a `rem`. A la escala normal no cambia nada (mismo umbral en px); con la raíz al 200 %, el contenedor no llega y se presenta la pila **Hecho (2 dic 2026; T107):** residuo de F13 corregido en la rejilla de Inicio, no en el abanico (PR #90); (b) mide 1.440/1.440; barrido 46200960499 en verde.
   - Cumple: FR-042; Q11; research R9.
   - Quién: agente. Depende de: T056.
   - Evidencia: CI (barrido del candidato) más capturas.
   - Terminado cuando: el caso (b) de T020 pasa en local contra `juntia-dev` con `-g` y nada cambia a 1440 al 100 %.
 
-- [ ] T061 [US6] Añadir a `src/lib/copy/es.ts` (junto a `deleteDescription`) la frase que explica **cómo pedir la eliminación**; el texto exacto lo aprueban los fundadores en T067
+- [x] T061 [US6] Añadir a `src/lib/copy/es.ts` (junto a `deleteDescription`) la frase que explica **cómo pedir la eliminación**; el texto exacto lo aprueban los fundadores en T067 **Hecho (2 dic 2026; T107):** `account.privacy.deleteHowTo` en `src/lib/copy/es.ts` (PR #90); T057 en verde; texto aprobado el 19 nov 2026 (`evidence.md`, «Aprobaciones de los fundadores en el PR B»).
   - Cumple: FR-067; contrato §8.
   - Quién: agente. Depende de: T057.
   - Evidencia: CI (T057).
@@ -656,19 +657,19 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Evidencia: CI y T070.
   - Terminado cuando: T058 pasa y ningún fotograma muestra números del contexto anterior con el título nuevo.
 
-- [ ] T064 [US4] **Condicional**: monto perdido al cruzar 768 px y marco de foco del monto: **sin código**, salvo que el caso `@sweep` (c) de T020, T007 o T006 lo reproduzcan. Si se reproduce, la corrección y su prueba de componentes junto a `src/features/expenses/annotate-presentation.test.tsx`
+- [ ] T064 [US4] **Condicional**: monto perdido al cruzar 768 px y marco de foco del monto: **sin código**, salvo que el caso `@sweep` (c) de T020, T007 o T006 lo reproduzcan. Si se reproduce, la corrección y su prueba de componentes junto a `src/features/expenses/annotate-presentation.test.tsx` **Sin activar (2 dic 2026; T107):** el `@sweep` (c) no reprodujo la pérdida del monto (PR #87; barrido 46200960499 en verde). T007 (B) y T006 (C) aún podrían activarla. La casilla queda sin marcar: no es una tarea hecha.
   - Cumple: Q11; research R8.
   - Quién: agente. Depende de: T051, T055.
   - Evidencia: CI.
   - Terminado cuando: consta en la descripción del PR B que no se reprodujo (con sus salidas), o la corrección pasa.
 
-- [ ] T065 Corregir **cada hallazgo** de T055 que sea defecto, incluida la caída a la lista del abanico si los fundadores la confirmaron (T055)
+- [x] T065 Corregir **cada hallazgo** de T055 que sea defecto, incluida la caída a la lista del abanico si los fundadores la confirmaron (T055) **Hecho (2 dic 2026; T107):** los defectos de T055, corregidos en el PR B (#90, `381f380`), cada uno con su prueba; el resto, en excepción aprobada (26.1, 18 nov 2026); `evidence.md`, «Excepciones aprobadas de §15.7».
   - Cumple: FR-094; los FR de cada hallazgo.
   - Quién: agente. Depende de: T059.
   - Evidencia: CI.
   - Terminado cuando: cada prueba de T059 pasa.
 
-- [ ] T066 **Condicional (T051 midió más de 600 s)**: en `.github/workflows/ci.yml`, `a11y-session` en modo barrido corre como matriz de **dos tramos con `--shard`**, **solo cuando `a11y_sweep` es verdadero**; el nivel ligero del gate no cambia. Actualizar `tests/ci-workflow.test.ts` (el evaluador cubre la matriz y la tabla sigue cumpliéndose)
+- [ ] T066 **Condicional (T051 midió más de 600 s)**: en `.github/workflows/ci.yml`, `a11y-session` en modo barrido corre como matriz de **dos tramos con `--shard`**, **solo cuando `a11y_sweep` es verdadero**; el nivel ligero del gate no cambia. Actualizar `tests/ci-workflow.test.ts` (el evaluador cubre la matriz y la tabla sigue cumpliéndose) **Sin activar (2 dic 2026; T107):** ningún barrido pasó de 600 s (máximo 459 s, run 46098875205). La casilla queda sin marcar: no es una tarea hecha.
   - Cumple: regla 5; [contracts/ci.md](contracts/ci.md), «Barrido `@sweep`» (decisión del plan condicionada a la medición).
   - Quién: agente. Depende de: T051.
   - Evidencia: CI.
@@ -682,13 +683,13 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Evidencia: revisión (más las capturas PNG en `specs/005-gate-mvp-1/evidence/`).
   - Terminado cuando: aprobado por escrito.
 
-- [ ] T068 `npm run verify` y `npm run e2e:dev` completo una vez antes del push final; PR en borrador con la descripción de `AGENTS.md` 15; revisión en borrador
+- [x] T068 `npm run verify` y `npm run e2e:dev` completo una vez antes del push final; PR en borrador con la descripción de `AGENTS.md` 15; revisión en borrador **Hecho (2 dic 2026; T107):** `verify` y `e2e:dev` completo (39/39) antes del push; PR B (#90) en borrador y mergeado (`381f380`).
   - Cumple: reglas 2 y 3.
   - Quién: agente. Depende de: T067.
   - Evidencia: revisión.
   - Terminado cuando: visto bueno de la revisión.
 
-- [ ] T069 **Humana (gestor)**: marcar el PR B (o cada uno, si se partió) como listo: gate verde. Si tocó rendimiento o esqueletos, **un run parcial de `release`** con los tramos afectados (`release_legs`, I10). Pedir el merge a la dueña
+- [x] T069 **Humana (gestor)**: marcar el PR B (o cada uno, si se partió) como listo: gate verde. Si tocó rendimiento o esqueletos, **un run parcial de `release`** con los tramos afectados (`release_legs`, I10). Pedir el merge a la dueña **Hecho (2 dic 2026; T107):** PR B (#90) mergeado (`381f380`) con el gate 44545316954 en verde; parciales de `release` en `evidence.md`, «GoalStack con 6 metas» y «Excepciones aprobadas de §15.7».
   - Cumple: FR-094, FR-095; criterios de salida del PR B.
   - Quién: gestor; merge, la dueña. Depende de: T068.
   - Evidencia: CI.
@@ -1021,6 +1022,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Cumple: FR-002, FR-003, FR-011, FR-030, FR-034, FR-056, FR-083; SC-003, SC-012 y todos los SC salvo SC-011 (aplazado). FR-081 y SC-011 se cumplen en la validación por uso real. **Enmienda (F123-3, F131-11):** tampoco SC-007 (trasladado a B), SC-010 (trasladado a C), la parte de SC-005 en iPhone con el Mac (trasladada a C) ni SC-009 (trasladado a antes del uso con datos reales). Quedan visibles con su estado, fuera de lo que debe estar superado para cerrar este PR.
   - Quién: agente del PR C, con las salidas que da el gestor. Depende de: T097–T099, T101 y T102 (evidencias de aceptación técnica). **Enmienda (decisión 31, precisión del 1 dic 2026):** de T098, T099, T101 y T102; T097 no, y T099a queda sin objeto (decisión 31, segunda precisión del 1 dic 2026). SC-009 queda «TRASLADADO · antes del uso con datos reales».
   - Evidencia: revisión.
+  - **Estado (2 dic 2026): abierta solo por GoalStack D3.** Todo lo demás tiene su salida o su estado en `evidence.md` (inventario, CWV, SC y recuento §4, sin «necesita ejecución»). Queda abierta 004-T054 (y con ella SC-003 y la fila de GoalStack de la 004): los fundadores decidieron «Corregirlo antes» (2 dic 2026), y lo corrige un PR de código aparte (pendiente). Esta casilla se marca cuando ese PR esté fusionado y el laboratorio del nuevo candidato dé su salida.
   - Terminado cuando: ninguna fila queda abierta ni sin salida, salvo SC-011 con su estado «Pendiente · validación por uso real (30.6)», SC-007, SC-010 y la parte de SC-005 en iPhone con su estado «TRASLADADO a B» o «… a C» (F123-3), y SC-009 con «TRASLADADO · antes del uso con datos reales» (F131-11). Las filas de 002-T097 quedan «TRASLADADA (decisión 31) — antes del uso real», con la parte aplicable de FR-004 (T009) resuelta (F131-6). FR-002 y SC-003 sin filas abiertas.
 
 - [x] T104 [P] `states-matrix.md` **final**: cada celda con su prueba en verde en el candidato (T071, T072) o su captura, y los «no aplica» con motivo. **Enmienda (decisión 31, precisión del 2 dic 2026; F132-1):** o «TRASLADADA (decisión 31) — antes del uso real», con su procedimiento V16 (T104a). **Hecho (2 dic 2026; T107):** las 15 celdas «se añade en T019», prueba; de las 8 «solo @sweep», 1 «prueba (sweep)» (Análisis con datos extremos, run 46200960499) y 7 trasladadas a V16; salida en `states-matrix.md`, «Cierre (T104)»
@@ -1035,23 +1037,26 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Evidencia: capturas PNG por celda a 390 y 1440 px, en claro y en oscuro, con el SHA y las migraciones de `juntia-dev`.
   - Terminado cuando: cada una de las siete celdas está en PASS o con su fallo registrado, en la fila V16 de `evidence.md`, «Antes del uso con datos reales». Es precondición de T094. Un **fallo crítico** —«un defecto de dinero, privacidad, pérdida de datos o accesibilidad básica» (spec, Q10; maestro §12.4)— **impide empezar el uso real**: T094 no se cumple hasta que se corrija y V16 se repita en esa celda. Los **no críticos** se clasifican con las reglas existentes (defecto o funcionalidad nueva, como en T011) y se registran en la lista de MVP-2 (T101), que los recibe «cuando ocurra» (F132-7).
 
-- [ ] T105 [P] [release-checklist.md](release-checklist.md) con **todas las casillas marcadas** y su evidencia (enlace a `evidence.md`, a `evidence/` o la salida resumida), la cabecera llena (commit, etiqueta, despliegue) y la tabla de firmas con rol y fecha. Las firmas se quedan con los fundadores
+- [x] T105 [P] [release-checklist.md](release-checklist.md) con **todas las casillas marcadas** y su evidencia (enlace a `evidence.md`, a `evidence/` o la salida resumida), la cabecera llena (commit, etiqueta, despliegue) y la tabla de firmas con rol y fecha. Las firmas se quedan con los fundadores
   - Cumple: FR-062, FR-065, FR-066, FR-067, FR-069.
   - Quién: agente; firman el gestor y un fundador. Depende de: T097–T099 y T099a. **Enmienda (decisión 31, precisión del 1 dic 2026):** de T098 y T099; T099a queda sin objeto (decisión 31, segunda precisión del 1 dic 2026) y la restauración real ya no es una casilla de la checklist.
   - Evidencia: revisión.
   - Terminado cuando: no queda ninguna casilla vacía. **Enmienda (F123-6):** la casilla de los requisitos públicos de §7 acredita su **traslado al nivel C**, con condición y responsable, no su ejecución.
+  - **Hecho (2 dic 2026; T107):** ninguna casilla vacía: §1, §2, §4, §5, §6, §7 y §8 marcadas con su evidencia; §3 y las casillas trasladadas quedan como constancia, «TRASLADADA (decisión 31)», sin marcar como superadas. Cabecera llena (`2a99a3e`, `mvp-1-2026-11-29`, despliegue de T076). Firmas preparadas con rol y fecha, que se rellenan en T108.
 
-- [ ] T106 **Comprobación de privacidad y formato** (regla 8): `git diff --name-only main` del PR solo lista `.md`, `.png` y `.txt` bajo `specs/005-gate-mvp-1/`; ninguna captura de producción sin anonimizar; ningún `.mov`, `.mp4`, nombre identificable, correo, token ni texto de aprobación
+- [x] T106 **Comprobación de privacidad y formato** (regla 8): `git diff --name-only main` del PR solo lista `.md`, `.png` y `.txt` bajo `specs/005-gate-mvp-1/`; ninguna captura de producción sin anonimizar; ningún `.mov`, `.mp4`, nombre identificable, correo, token ni texto de aprobación
   - Cumple: regla 8 (F85-6); `AGENTS.md` 15a.
   - Quién: agente; lo confirma el gestor. Depende de: T103–T105.
   - Evidencia: revisión.
   - Terminado cuando: la comprobación está en la descripción del PR. **Excepciones documentales acotadas del #132 (F132-9):** `docs/JUNTIA_MASTER.md` (decisión 31 y el estado de P0-3), `specs/004-presupuestos-y-metas/evidence.md` (el bloque de 004-T084 y la nota de cierre de 004-T085) y `specs/004-presupuestos-y-metas/tasks.md` (la nota de 004-T085). **Ampliación (005-T103, 2 dic 2026):** `specs/004-presupuestos-y-metas/evidence.md` (las filas de la tabla de §T083: GoalStack, privacidad, umbrales, presupuesto de `e2e`, barrido, revisión visual y salida interna); `specs/003-pareja-y-balances/evidence.md` (la nota de cierre de T074 y la sección «Cierre de los `[V]` (003-T072)»); `specs/003-pareja-y-balances/tasks.md` (la nota de T074); `specs/002-cuentas-y-gastos-privados/evidence.md` y `tasks.md` (la nota de cierre de T105). Nada más fuera de la spec 005.
+  - **Hecho (2 dic 2026; T107):** `git diff --name-only main` lista 14 archivos, todos `.md`: los de la spec 005 y las excepciones acotadas de arriba. Sin capturas, rutas locales, correos, tokens, identificadores de proyecto ni URL de despliegue (búsqueda sobre las líneas añadidas). La comprobación está en la descripción del PR.
 
-- [ ] T107 [P] Marcar las casillas de **este** `tasks.md` que estén hechas, con su salida en `evidence.md` (la lección de la 004: 0 de 89 marcadas, fila 13 de la spec)
+- [x] T107 [P] Marcar las casillas de **este** `tasks.md` que estén hechas, con su salida en `evidence.md` (la lección de la 004: 0 de 89 marcadas, fila 13 de la spec)
   - Cumple: FR-003.
   - Quién: agente. Depende de: T103.
   - Evidencia: revisión.
   - Terminado cuando: las casillas coinciden con la evidencia.
+  - **Hecho (2 dic 2026):** 48 casillas de T010–T069 marcadas, más T001, T053 y T105 en este PR, cada una con su salida. Las condicionales sin activar (T047, T048, T064 y T066) llevan su nota y quedan sin marcar. Las trasladadas por la decisión 31 (T002, T004–T008, T058, T062, T063, T070, T075 y las de los niveles B, C y «antes del uso real») quedan sin marcar. **Sin salida en `evidence.md`, sin marcar:** T051 y T052 (los runs del paso 2 sobre `main`), T054 (siembra, capturas y revisión de las listas largas en `juntia-dev`) y T067 (aprobación visual escrita del PR B); T103, abierta por GoalStack D3; T106, T108 y T109.
 
 - [ ] T108 **Humana (fundadores)**: aprobar el PR C; el gestor pide el merge a la dueña. No lanza CI
   - Cumple: FR-069. **Enmienda (decisión 30):** FR-081 pasa a la validación por uso real.
