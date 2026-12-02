@@ -1026,9 +1026,12 @@ registro provocado). El gestor borró el registro provocado y el recuento final 
 - **`dev:unlock`** a las 18:19:20Z: «No hay bloqueo de juntia-dev» (ningún `run.mjs` dejó el lock tomado).
 - **Estado final:** el esquema del candidato (13 migraciones, **sin las de Planes**), `supabase/seed.sql` y la persona del
   abort con sus 28 filas, en Auth y sin ban.
-- **Precondición pendiente:** `juntia-dev` queda **sin las migraciones de Planes**, porque el reinicio se hizo con el código
+- *Constancia:* **Precondición pendiente:** `juntia-dev` queda **sin las migraciones de Planes**, porque el reinicio se hizo con el código
   candidato. Hay que restaurarlas antes del despliegue de Planes y antes de V16 (T104a), que exige `juntia-dev` con las
   mismas migraciones que producción.
+- **Precondición cumplida (2 dic 2026):** el gestor aplicó en `juntia-dev` `20261130120000_outings` y
+  `20261130120100_outings_move_to_pair`. `juntia-dev` queda con 15 migraciones, las mismas que producción, con las tablas,
+  las vistas y la firma de `reclassify_to_shared` verificadas.
 
 ### No verificado o fuera de alcance
 
@@ -1046,8 +1049,12 @@ Privacidad» y V16. Esta tabla es la salida efectiva de cada una; las casillas d
 constancia. Cada fila registra el **SHA y el esquema vigentes** cuando se hace, con Planes y sus migraciones, no los de
 `2a99a3e` (F132-4). T094 exige todas las filas cerradas.
 
-**Precondición (2 dic 2026, tras V15):** `juntia-dev` quedó con las 13 migraciones del candidato, **sin las de Planes**.
+*Constancia:* **Precondición (2 dic 2026, tras V15):** `juntia-dev` quedó con las 13 migraciones del candidato, **sin las de Planes**.
 Hay que restaurarlas antes del despliegue de Planes y antes de V16 («Ensayo del borrado de cuenta en `juntia-dev`»).
+
+**Precondición cumplida (2 dic 2026):** el gestor aplicó en `juntia-dev` `20261130120000_outings` y
+`20261130120100_outings_move_to_pair`: 15 migraciones, las mismas que producción, con las tablas, las vistas y la firma de
+`reclassify_to_shared` verificadas. V16 sigue pendiente, en su fila.
 
 | Verificación | Tarea | Condición de cierre | SHA y esquema vigentes | Fecha | Resultado |
 | --- | --- | --- | --- | --- | --- |
