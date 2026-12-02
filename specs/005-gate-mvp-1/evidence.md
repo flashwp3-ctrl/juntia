@@ -41,6 +41,8 @@ producción.
 
 | Tarea | Resultado | Salida |
 | --- | --- | --- |
+| **T076** · etiqueta y despliegue (FR-022) | **PASS** | `mvp-1-2026-11-29` es una etiqueta **anotada** (`git cat-file -t` → `tag`) sobre `2a99a3e`. El HEAD de `main`, `3535a3d` (el merge del #131), tiene como autor la cuenta de la dueña. Su despliegue de producción, con el estado «Vercel success» del commit: `BeF5A63VyguxoESjJWjiPbi5vS55`. Equivalencia: `git diff --name-only 2a99a3e 3535a3d` da 22 archivos, todos `.md`, `.png` o `.txt` (lista en la checklist §2). Al mergear este PR, el SHA desplegado cambia otra vez, y la equivalencia se vuelve a acreditar con el mismo comando en el PR de T109 |
+| **T077** · sonda de la superficie interna (FR-014) | **PASS** | 2 dic 2026, 05:08 UTC, `curl` de `/interno/primitivos` en el dominio de producción. HTML con el host propio: 404, 19.132 bytes, sin «Superficie interna». Con un host no autorizado: 404, 107 bytes, sin el título. RSC (`RSC: 1`): 200, 13.285 bytes, con la carga `notFound` y sin el título; es el comportamiento ya aceptado en el paso 5 del 29 nov |
 | **T078** · variables de producción (FR-015, primera mitad) | **PASS** | En Project: `SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, sin ninguna clave secreta (ya revisadas). En Settings → Environment Variables → Shared: «No shared variables linked» (captura del fundador) |
 | **T078a** · migraciones de producción = repositorio (FR-015, segunda mitad) | **PASS** | `select version, name from supabase_migrations.schema_migrations order by version` con `supabase db query --linked`, en la secuencia `link` → consulta → `unlink` → `link` de vuelta a dev. **13 filas**, idénticas en versión y nombre a `supabase/migrations/` de `2a99a3e` (etiqueta `mvp-1-2026-11-29`) y a `db-prod-2026-11-23` (`git diff db-prod-2026-11-23 2a99a3e -- supabase/migrations/` vacío). **Coinciden exactamente: sí** |
 | **T080** · sin analítica (primera parte) | **PASS** | No hay ningún SDK de analítica (`package.json`) |
@@ -49,8 +51,7 @@ producción.
 | **T092**, parte A (30.7) | **Cubierta** | La corrida delegada del PR #104 (`corrida-completa.md`) y la evidencia nueva de C-1–C-7 (`correcciones-c1-c7.md`). El escenario humano completo es precondición de T094 (B) |
 | **002-T097** (FR-004; T009) | **No hay copia, lo esperado** | Producción no tiene datos reales; la casilla de la checklist §5 se cierra así (F131-14) |
 
-**Pendiente del paso 5, sin resultado en este PR:** T076 (la autoría de la dueña en el HEAD y el identificador del
-despliegue) y T077 (la sonda de la superficie interna). La etiqueta `mvp-1-2026-11-29` existe y apunta a `2a99a3e`.
+El paso 5 queda completo: T076, T077, T078 y T078a dan PASS.
 
 ## Cobertura de dinero y privacidad (FR-011, I5)
 

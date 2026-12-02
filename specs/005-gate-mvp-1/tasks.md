@@ -744,13 +744,13 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 ## Phase 5: Despliegue, etiqueta y sondas (paso 5)
 
-- [ ] T076 [US2] **Humana (la dueña, o el gestor con su «sí»)**: **etiqueta anotada `mvp-1-YYYY-MM-DD`** en el commit candidato (I4); comprobar que producción sirve ese commit y que Vercel muestra a la dueña como autora del HEAD de `main` (decisión 13, regla 2). **Enmienda (decisión 31.8):** el candidato es `2a99a3e`. Si un PR documental cambió el SHA de `main`, se acredita la equivalencia del despliegue: `git diff --name-only 2a99a3e <SHA desplegado>` solo lista documentos, sin código, configuración, migraciones ni pruebas, y la lista se registra en la checklist §2
+- [x] T076 [US2] **Humana (la dueña, o el gestor con su «sí»)**: **etiqueta anotada `mvp-1-YYYY-MM-DD`** en el commit candidato (I4); comprobar que producción sirve ese commit y que Vercel muestra a la dueña como autora del HEAD de `main` (decisión 13, regla 2). **Enmienda (decisión 31.8):** el candidato es `2a99a3e`. Si un PR documental cambió el SHA de `main`, se acredita la equivalencia del despliegue: `git diff --name-only 2a99a3e <SHA desplegado>` solo lista documentos, sin código, configuración, migraciones ni pruebas, y la lista se registra en la checklist §2 **Hecho (2 dic 2026; T107):** PASS: etiqueta anotada sobre `2a99a3e`; HEAD `3535a3d` con la cuenta de la dueña; despliegue `BeF5A63VyguxoESjJWjiPbi5vS55`; equivalencia acreditada; salida en `evidence.md`.
   - Cumple: FR-022.
   - Quién: la dueña o el gestor con su «sí». Depende de: T074.
   - Evidencia: revisión (etiqueta e identificador del despliegue).
   - Terminado cuando: la cabecera y la casilla de la [checklist](release-checklist.md) §2 están llenas.
 
-- [ ] T077 [P] [US1] **Humana (gestor)**: **sonda de la superficie interna** en producción: `curl` de solo lectura a `/interno/primitivos` con el host propio y con un host no autorizado → 404, sin el título interno en el HTML ni en el RSC
+- [x] T077 [P] [US1] **Humana (gestor)**: **sonda de la superficie interna** en producción: `curl` de solo lectura a `/interno/primitivos` con el host propio y con un host no autorizado → 404, sin el título interno en el HTML ni en el RSC **Hecho (2 dic 2026; T107):** PASS: 404 con el host propio y con uno no autorizado, sin el título; RSC 200 con `notFound`, sin el título; salida en `evidence.md`.
   - Cumple: FR-014 (001-T072, partes 1 y 2); decisión 12 (sin excepción).
   - Quién: gestor. Depende de: T076.
   - Evidencia: revisión (código, longitud y si aparece el título).

@@ -218,15 +218,15 @@ Importes en el tope (999.999.999, `MAX_COP_PESOS`) y fechas en los límites del 
 |---|---|---|
 | Acceso (A1–A6) | No aplica: no hay importes | no aplica |
 | Inicio · Yo | Dominio `src/domain/money/money.test.ts` (`MAX_COP_PESOS` = 999999999n); axe y geometría: alta 6 | prueba (alta de T019, en el registro; T071 y T072) |
-| Inicio · Nosotros | Necesita una pareja sembrada con importes en el tope, que el registro no tiene | solo @sweep |
+| Inicio · Nosotros | Necesita una pareja sembrada con importes en el tope, que el registro no tiene | TRASLADADA (decisión 31) — antes del uso real (con V3; ningún caso `@sweep` del candidato la cubre) |
 | Actividad | Dominio `src/domain/transactions/transactions.test.ts` (meses 0001-01 y 9999-12 en la navegación); axe: alta 7 | prueba (alta de T019, en el registro; T071 y T072) |
 | Detalle / Edición | Axe: alta 8 | prueba (alta de T019, en el registro; T071 y T072) |
 | Anotar (incl. con meta) | R «superficie interna» (`/interno/primitivos`: AmountInput «Tope 999.999.999» e «Importe largo en espacio angosto», dígitos entre 28 y 40 px sin cortar); componentes `src/components/ui/amount-input.test.tsx` «no acepta un décimo dígito: el tope es 999.999.999» y `src/features/expenses/annotate-sheet.test.tsx` «FR-008: el importe sale como texto de dígitos, nunca como number» | prueba |
-| Balance | Necesita una pareja con importes en el tope | solo @sweep |
-| Plan | Necesita presupuestos y gasto en el tope | solo @sweep |
-| Análisis | Componentes `analysis.test.tsx` «la etiqueta corta del Chart redondea: $2.990.000 es «3 M», $2.840.000 «2,8 M» y $640.400 «640 mil»»; la geometría con importes en el tope necesita siembra | solo @sweep |
-| Metas (lista, pila, abanico) | Necesita una meta con objetivo en el tope | solo @sweep |
-| Meta inmersiva + hojas | Igual que Metas | solo @sweep |
+| Balance | Necesita una pareja con importes en el tope | TRASLADADA (decisión 31) — antes del uso real (con V3; ningún caso `@sweep` del candidato la cubre) |
+| Plan | Necesita presupuestos y gasto en el tope | TRASLADADA (decisión 31) — antes del uso real (con V3; ningún caso `@sweep` del candidato la cubre) |
+| Análisis | Componentes `analysis.test.tsx` «la etiqueta corta del Chart redondea: $2.990.000 es «3 M», $2.840.000 «2,8 M» y $640.400 «640 mil»»; la geometría con importes en el tope necesita siembra; `@sweep` `analysis.a11y.ts` «cifras exactas con seis meses y agregados extremos: cada mes y su importe enteros en los 7 anchos y al 200 %, y la tabla cerrada se oculta · con sesión» | prueba (sweep; run 46200960499) |
+| Metas (lista, pila, abanico) | Necesita una meta con objetivo en el tope | TRASLADADA (decisión 31) — antes del uso real (con V3; ningún caso `@sweep` del candidato la cubre) |
+| Meta inmersiva + hojas | Igual que Metas | TRASLADADA (decisión 31) — antes del uso real (con V3; ningún caso `@sweep` del candidato la cubre) |
 | Mi cuenta | No aplica: no muestra importes | no aplica |
 | Mi pareja + Invitación | No aplica: no muestra importes | no aplica |
 
@@ -350,11 +350,11 @@ FR-043 lo exige en Actividad, el historial de aportes y el de presupuestos.
 |---|---|---|
 | Acceso (A1–A6) | Dominio `src/domain/account/account.test.ts` «rechaza el vacío, más de 60 y los saltos de línea» (el nombre que se escribe en A2 tiene tope); el texto al 200 % en A1–A6 es T020 (a) | prueba |
 | Inicio · Yo | Componentes `src/components/shell/app-shell.test.tsx` «un título largo junto al selector escala por debajo de 1024 y se trunca, sin cambiar el tamaño de escritorio»; axe y geometría con nombre de 60 y descripción de 140: alta 6 | prueba (alta de T019, en el registro; T071 y T072) |
-| Inicio · Nosotros | `@sweep` `goals.a11y.ts` «320 px y 200 %: el título y el contenido de las tarjetas de meta de Inicio de Nosotros caben sin cortarse · con sesión» (los dos temas); nombres largos de la pareja necesitan siembra | solo @sweep |
+| Inicio · Nosotros | `@sweep` `goals.a11y.ts` «320 px y 200 %: el título y el contenido de las tarjetas de meta de Inicio de Nosotros caben sin cortarse · con sesión» (los dos temas); nombres largos de la pareja necesitan siembra | TRASLADADA (decisión 31) — antes del uso real (con V3; el caso `@sweep` citado cubre las tarjetas de meta, no los nombres largos de la pareja) |
 | Actividad | Axe y geometría con descripción de 140 caracteres: alta 7 | prueba (alta de T019, en el registro; T071 y T072) |
 | Detalle / Edición | Axe y geometría con descripción de 140 caracteres: alta 8 | prueba (alta de T019, en el registro; T071 y T072) |
 | Anotar (incl. con meta) | Dominio `transactions.test.ts` «valida tipo, pesos enteros, máximo, categoría, fecha y descripción» (tope de 140); R «superficie interna» («Importe largo en espacio angosto») | prueba |
-| Balance | Componentes `shared-balance.test.tsx` ««Pagó · reparto»: el nombre se puede partir y solo el modo va unido; sin anchos mínimos en las celdas de texto»; la geometría con nombres largos necesita una pareja sembrada | solo @sweep |
+| Balance | Componentes `shared-balance.test.tsx` ««Pagó · reparto»: el nombre se puede partir y solo el modo va unido; sin anchos mínimos en las celdas de texto»; la geometría con nombres largos necesita una pareja sembrada | TRASLADADA (decisión 31) — antes del uso real (con V3; ningún caso `@sweep` del candidato la cubre) |
 | Plan | No aplica: las categorías son del catálogo; el único texto de la persona es su nombre en «Último cambio», con tope de 60 | no aplica |
 | Análisis | No aplica: solo categorías del catálogo y nombres con tope de 60 | no aplica |
 | Metas (lista, pila, abanico) | G «hoja de nueva meta» (los siete tipos en dos filas, sin cortar, a 390 y 1440, en los dos temas); componentes `goals.test.tsx` «usa la palabra más larga del nombre»; nombre de meta largo: alta 4 | prueba |
@@ -415,10 +415,19 @@ Los dos que encontró el borrador quedan resueltos en este PR:
   extremos», «Actividad con datos extremos» y «Detalle con datos extremos». Corren en el nivel ligero y en el barrido del
   candidato: T071 (run 46315090422) y T072 (run 46200960499, reutilizado de `d99a71e` con la equivalencia del #121). Las
   15 celdas que decían «se añade en T019» pasan a «prueba».
-- **Las celdas «solo @sweep» no se dan por cubiertas aquí.** La matriz dice que, si T019 no ampliaba `seedCouple`,
+- *Histórico de este cierre, sustituido por el punto siguiente:* **Las celdas «solo @sweep» no se dan por cubiertas aquí.** La matriz dice que, si T019 no ampliaba `seedCouple`,
   «quedan como comprobación del barrido manual (pasos 2 y 4)», y no hay registro de esa comprobación. Son: datos extremos en
   Inicio · Nosotros, Balance, Plan, Metas y la meta inmersiva, y textos largos en Inicio · Nosotros y Balance. Análisis
   tiene su caso `@sweep` (`analysis.a11y.ts`, «cifras exactas con seis meses y agregados extremos…»), y Actividad en
   Nosotros también (`routes.a11y.ts`, «Actividad en Nosotros con datos extremos…» y «…aportes a metas extremos…»).
-- **Por eso T104 no se cierra en este PR.** Falta decidir el destino de esas celdas: la comprobación manual, una siembra en
-  el barrido o un traslado.
+- *(Histórico:)* Por eso T104 no se cerraba. Faltaba decidir el destino de esas celdas.
+- **Las ocho celdas «solo @sweep», contrastadas con los casos `@sweep` del candidato** (barrido del paso 4b, run
+  46200960499, verde, reutilizado de `d99a71e`):
+  - **Análisis con datos extremos:** cubierta por `analysis.a11y.ts`, «cifras exactas con seis meses y agregados
+    extremos…». Pasa a «prueba (sweep)».
+  - **Las otras siete:** datos extremos en Inicio · Nosotros, Balance, Plan, Metas y la meta inmersiva, y textos largos
+    en Inicio · Nosotros y Balance. **Ningún caso del barrido las cubre.** Por la decisión del 2 dic (decisión 31), pasan
+    a «TRASLADADA (decisión 31) — antes del uso real», con V3. No se dan por cerradas y no se inventa ninguna
+    comprobación manual.
+- **Estado:** ninguna celda queda sin dueño. Cada una tiene su prueba, su captura, «no aplica» con motivo o «TRASLADADA
+  — antes del uso real».
