@@ -3,6 +3,10 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
+// F130-15: el cargador completo del detalle (loadOutingDetailPage) con el cliente de la sesión de la prueba.
+const requestClient = vi.hoisted(() => ({ current: null as unknown }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => requestClient.current }));
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 import { expense, rpc, setupCoupleFixtures, type Account } from "./support/couple";
 import { runnerSql } from "./support/sql";
 import { seedGoal, fundedArgs, type PlanningPair } from "./support/planning";
@@ -328,7 +332,7 @@ describe("006 PR B · F130-5 · los planes de Anotar, Editar y Mover a Pareja, f
   });
 });
 
-describe("006 PR B · F130-13 · cientos de gastos compartidos en un plan", { timeout: 300_000 }, () => {
+describe("006 PR B · F130-13 y F130-15 · cientos de gastos compartidos en un plan", { timeout: 300_000 }, () => {
   it("con 250 compartidos, el plan los lista todos y sharedExpensesByIds los lee todos en lotes", async () => {
     const { outingExpenses } = await import("../../src/lib/db/outings");
     const { sharedExpensesByIds, SHARED_IDS_BATCH } = await import("../../src/lib/db/shared-expenses");
@@ -349,5 +353,17 @@ describe("006 PR B · F130-13 · cientos de gastos compartidos en un plan", { ti
     expect(total).toBeGreaterThan(SHARED_IDS_BATCH * 2);
     const shared = await sharedExpensesByIds(p.sara.client, rows.map((row) => row.id));
     expect(new Set(shared.map((row) => row.id))).toEqual(new Set(rows.map((row) => row.id)));
+    // F130-15: el cargador completo del detalle (gastos por cursor, uso de metas y compartidos, los dos en lotes) los da
+    // todos, como compartidos, sin error: en Nosotros y en Yo.
+    const { loadOutingDetailPage } = await import("../../src/features/outings/load");
+    requestClient.current = p.sara.client;
+    for (const context of ["us", "me"] as const) {
+      const loaded = await loadOutingDetailPage(plan, context, "/actividad/planes/x");
+      expect(loaded.ok).toBe(true);
+      const page = (loaded as unknown as { ok: true; value: { expenses: { shared: unknown; ownPrivate: boolean }[]; outing: { totalMinor: bigint } } }).value;
+      expect(page.expenses).toHaveLength(total);
+      expect(page.expenses.every((expense) => expense.shared !== null && !expense.ownPrivate)).toBe(true);
+      expect(page.outing.totalMinor).toBe(BigInt(total) * 200000n);
+    }
   });
 });
