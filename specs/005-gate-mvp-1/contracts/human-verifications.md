@@ -230,8 +230,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 - **Quién:** cada fundador.
 - **Pasos:** descargar JSON y CSV desde Mi cuenta → Privacidad; abrir los dos (el CSV en
-  Números o Excel); comprobar que están sus movimientos, metas, aportes, solicitudes y
-  presupuestos, y que no hay nada privado del otro (sus gastos de Yo, sus metas
+  Números o Excel); comprobar que están sus movimientos, metas, aportes, solicitudes,
+  presupuestos, **liquidaciones y retiros de metas** (los dos huecos de las pruebas, F131-34), y que no hay nada privado del otro (sus gastos de Yo, sus metas
   personales, sus presupuestos personales).
 - **Evidencia:** recuentos por tipo y «nada del otro: sí/no», sin pegar el contenido.
 
