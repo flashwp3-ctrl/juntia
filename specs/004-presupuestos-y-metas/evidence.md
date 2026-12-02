@@ -1505,6 +1505,11 @@ las filas 19 a 22 de su plan. La lista de cada reconciliación, con su documento
 texto de aceptación de P0-3 del maestro §15.1 y la casilla de T085 en [tasks.md](tasks.md) quedan preparados y
 **sin marcar** hasta la salida interna.
 
+**Cierre documental (2 dic 2026; 005-T003, F132-8).** Con 004-T084 trasladada al nivel B (arriba), 004-T085 queda
+cerrada documentalmente: el #89 y este registro. **No da por superada la aceptación humana de P0-3**: la salida
+interna sigue en el nivel B, y el texto de aceptación del maestro §15.1 sigue sin marcar hasta entonces. La línea de
+estado de `AGENTS.md` y `CLAUDE.md` va en el PR de 005-T109.
+
 Los runs de cierre de P0-3 que todavía no estaban en este archivo (004-T080 y 004-T082) los registra la tarea
 T103 de la 005; su referencia está en `specs/005-gate-mvp-1/evidence.md`, inventario de verificaciones heredadas.
 

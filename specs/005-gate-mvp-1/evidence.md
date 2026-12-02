@@ -164,7 +164,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | 004-T041, T056 · revisiones visuales | necesita ejecución (falta el registro) | Los dos · T006 (paso 0b) y T082 (paso 6, FR-033); registro en T103 | 004 evidence §T083: «Pendiente de los fundadores». Se cierran en la revisión de S1–S5 |
 | 004-T069, T081 · revisiones visuales | salida real: aprobación de los fundadores del 11 nov 2026 registrada por el gestor | Nadie: hecha; T103 la pasa a la evidencia de la 004 | T069 aprobado con las dos desviaciones (la ficha «Cómo se pagó» y las metas logradas en B1); T081 aprobado (Análisis y PlanningNote) |
 | 004-T084 · salida interna de P0-3 | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31); antes, «necesita ejecución» | Los dos · T002 (paso 0) | 004 evidence §T083: pendiente. `docs/audits/2026-11-t084/` es la simulación y no cuenta (FR-001) |
-| 004-T085 · PR documental de cierre de P0-3 | necesita ejecución | Gestor · T003 (paso 0) | Sin PR. Depende de T042 (N1). **Ya no depende de T002** (004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24): registra 004-T084 como trasladada al nivel B. *Histórico:* «Depende de T002 y de T042» |
+| 004-T085 · PR documental de cierre de P0-3 | **cerrada documentalmente** (2 dic 2026; F132-8) | Gestor · T003 (hecha) | PR #89 (merge `0ce6319`) y, en el #132, 004-T084 registrada como «TRASLADADA (decisión 31) — uso real (nivel B)». **No da por superada la aceptación humana de P0-3**, que sigue en el nivel B con 004-T084. La línea de estado de `AGENTS.md` y `CLAUDE.md` va en el PR de T109. *Histórico:* «necesita ejecución · Sin PR. Depende de T042 (N1). **Ya no depende de T002** (004-T084 en el nivel B, decisión de los fundadores del 1 dic 2026; F131-24): registra 004-T084 como trasladada al nivel B. *Histórico:* «Depende de T002 y de T042» |
 | Decisión 21.2 · barrido «antes de MVP-1» | necesita ejecución | Gestor · T051 (paso 2), T072 (paso 4) | FR-040 |
 | Decisión 16.16 · enumeración por la API de Auth | no aplica a MVP-1: pasa al lanzamiento público | Nadie en P0-4 (lo revisa el gestor al abrir el registro) | Q8 (a) en la spec 005; enmienda en la fila 16 de las contradicciones, que lleva T003 |
 | `specs/002` data-model · purga de la tabla de idempotencia | necesita ejecución (medir, sin purgar) | Gestor · T099 (paso 7); revisión en la lista de MVP-2, T101 | FR-068; Q12 (a) |
@@ -251,7 +251,7 @@ Las filas que la spec agrupa con estados distintos se separan (002-T086, 002-T10
 | T082 | Barrido de cierre de P0-3 y cinco specs | salida real (sin registrar) | Gestor · T103 (registro) | Runs 43050756971 y 43061973171 |
 | T083 | Cerrar la tabla de `[V]` | necesita ejecución | Gestor · T103 (paso 8) | La tabla existe (004 evidence §T083), con filas pendientes. Se cierran con T023, T025 y T026 → T073; con T082 (revisión visual) y con T002 (salida interna). **Precisión (decisión 31; F131-26):** T103 la cierra documentalmente en el nivel A, con cada fila en su estado. La fila «Salida interna» (004-T084, T002) queda «TRASLADADA (decisión 31) — uso real (nivel B)», sin ejecutarla ni darla por superada. La de la revisión visual (T082) queda «TRASLADADA (decisión 31) a C». Las de laboratorio se cierran con el paso 4 (T073). T103 copia esos estados en la tabla de la evidencia de la 004 |
 | T084 | Salida interna de P0-3 | **TRASLADADA (decisión 31) — uso real (nivel B)** (decisión de los fundadores del 1 dic 2026, «Sí, al nivel B»; decisión 31) | Los dos · T002 (paso 0) | Pendiente; la simulación no cuenta |
-| T085 | PR documental de cierre de P0-3 | necesita ejecución | Gestor · T003 (paso 0) | Pendiente |
+| T085 | PR documental de cierre de P0-3 | **cerrada documentalmente** (2 dic 2026; F132-8); *histórico:* «necesita ejecución» | Gestor · T003 (hecha) | PR #89 y el traslado de 004-T084 al nivel B en el #132. La aceptación humana de P0-3 sigue en el nivel B |
 
 ---
 
@@ -884,7 +884,7 @@ constancia. Cada fila registra el **SHA y el esquema vigentes** cuando se hace, 
 | «Mi cuenta → Privacidad» en producción | T081 (FR-067) | Lo que pedía la casilla trasladada de la checklist §7 | | | pendiente |
 | V11 · recuperación de acceso | T090 | Cada fundador en PASS y el límite de correos de Auth copiado | | | pendiente |
 | V12 · vuelta atrás | T091 | Ida y vuelta entre dos despliegues compatibles con el mismo esquema, con sus identificadores y horas; nunca a `2a99a3e` | | | pendiente |
-| V16 · estados extremos en `juntia-dev` | T104a | Las siete celdas en PASS o con su fallo registrado, con capturas a 390 y 1440 en los dos temas | SHA del despliegue para datos reales; migraciones de `juntia-dev` iguales a producción | | pendiente |
+| V16 · estados extremos en `juntia-dev` | T104a | Las siete celdas en PASS o con su fallo registrado, con capturas a 390 y 1440 en los dos temas. Un fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica; §12.4) impide empezar el uso real hasta corregirlo y repetir V16 en esa celda; los no críticos van, clasificados, a la lista de MVP-2 (F132-7) | SHA del despliegue para datos reales; migraciones de `juntia-dev` iguales a producción | | pendiente |
 
 ## Periodo de uso (D4)
 

@@ -1033,7 +1033,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Cumple: FR-041.
   - Quién: un agente ejecuta; el gestor revisa y registra. Depende de: el despliegue que se vaya a usar con datos reales, con Planes y sus migraciones (30.6), y `juntia-dev` con las mismas migraciones que producción.
   - Evidencia: capturas PNG por celda a 390 y 1440 px, en claro y en oscuro, con el SHA y las migraciones de `juntia-dev`.
-  - Terminado cuando: cada una de las siete celdas está en PASS o con su fallo registrado, en la fila V16 de `evidence.md`, «Antes del uso con datos reales». Es precondición de T094.
+  - Terminado cuando: cada una de las siete celdas está en PASS o con su fallo registrado, en la fila V16 de `evidence.md`, «Antes del uso con datos reales». Es precondición de T094. Un **fallo crítico** —«un defecto de dinero, privacidad, pérdida de datos o accesibilidad básica» (spec, Q10; maestro §12.4)— **impide empezar el uso real**: T094 no se cumple hasta que se corrija y V16 se repita en esa celda. Los **no críticos** se clasifican con las reglas existentes (defecto o funcionalidad nueva, como en T011) y se registran en la lista de MVP-2 (T101), que los recibe «cuando ocurra» (F132-7).
 
 - [ ] T105 [P] [release-checklist.md](release-checklist.md) con **todas las casillas marcadas** y su evidencia (enlace a `evidence.md`, a `evidence/` o la salida resumida), la cabecera llena (commit, etiqueta, despliegue) y la tabla de firmas con rol y fecha. Las firmas se quedan con los fundadores
   - Cumple: FR-062, FR-065, FR-066, FR-067, FR-069.
@@ -1045,7 +1045,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Cumple: regla 8 (F85-6); `AGENTS.md` 15a.
   - Quién: agente; lo confirma el gestor. Depende de: T103–T105.
   - Evidencia: revisión.
-  - Terminado cuando: la comprobación está en la descripción del PR.
+  - Terminado cuando: la comprobación está en la descripción del PR. **Excepciones documentales acotadas del #132 (F132-9):** `docs/JUNTIA_MASTER.md` (decisión 31 y el estado de P0-3), `specs/004-presupuestos-y-metas/evidence.md` (el bloque de 004-T084 y la nota de cierre de 004-T085) y `specs/004-presupuestos-y-metas/tasks.md` (la nota de 004-T085). Nada más fuera de la spec 005.
 
 - [ ] T107 [P] Marcar las casillas de **este** `tasks.md` que estén hechas, con su salida en `evidence.md` (la lección de la 004: 0 de 89 marcadas, fila 13 de la spec)
   - Cumple: FR-003.

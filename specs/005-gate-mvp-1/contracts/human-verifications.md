@@ -367,3 +367,4 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 - **Evidencia:** capturas PNG por celda, ancho y tema (datos de prueba de `juntia-dev`, según la regla común), el SHA
   y la lista de migraciones de `juntia-dev`, en la fila V16 de `evidence.md`, «Antes del uso con datos reales».
 - **Cierre:** cada celda en PASS o con su fallo registrado tal cual. Es precondición de T094 (T104a).
+- **Gravedad de un fallo:** Un **fallo crítico** —«un defecto de dinero, privacidad, pérdida de datos o accesibilidad básica» (spec, Q10; maestro §12.4)— **impide empezar el uso real**: T094 no se cumple hasta que se corrija y V16 se repita en esa celda. Los **no críticos** se clasifican con las reglas existentes (defecto o funcionalidad nueva, como en T011) y se registran en la lista de MVP-2 (T101), que los recibe «cuando ocurra» (F132-7).
