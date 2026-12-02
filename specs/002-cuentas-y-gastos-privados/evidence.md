@@ -2146,3 +2146,5 @@ con el anexo vienen de los PR B y C (`context-preference`, `paginate`, `confirm`
 ### T105
 
 **Pendiente · gestor**, en un commit documental posterior a T102 y T103: cierre de F0-b y aceptación de la 002 en el maestro §15.1.
+
+**Cierre documental (2 dic 2026; 005-T103, aplicación del precedente de 004-T085):** su dependencia humana, 002-T103 (SC-012), queda «TRASLADADA (decisión 31) — uso real (nivel B)» (F131-22). El registro del cierre de F0-b y de la aceptación de la 002 en el maestro §15.1 va en el PR de 005-T109. No se da por superada la aceptación humana.

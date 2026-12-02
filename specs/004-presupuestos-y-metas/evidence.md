@@ -1347,14 +1347,14 @@ a las preguntas del PR #71). Lo que no tiene run ni salida queda pendiente, con 
 | `transaction_goal_funded` conectado | **Cerrada** | Función: PR A, 42508573805. Pantalla: gate del PR D, 42958244114 |
 | Dataset dorado en orden cronológico | **Cerrada** | PR A: 42508573805 (dominio) |
 | View Transitions con App Router | **Cerrada para la apertura** | Chromium: la View Transition anima al abrir una meta. El respaldo de Motion (`layoutId`), en Chromium y en el WebKit de Playwright sin la API. La API nativa en el WebKit de Playwright para Windows (build 2370) hace caer el proceso de la página: es una limitación de ese port, no de la app. Safari real del iPhone del fundador, el 10 de noviembre de 2026: anima bien y no se cae (versión de iOS **pendiente**). Salidas en la sección T052. El back-swipe de iPhone, **aplazado por decisión 19.1** |
-| Rendimiento de GoalStack y del abanico | **Pendiente del gestor** (T054, laboratorio) | — |
+| Rendimiento de GoalStack y del abanico | **Cerrada con excepción aprobada** (005-T103): en el candidato (run 46201658127), 13 de 15 animaciones cumplen D3. Las dos que no, el primer hover a 1440 y el primer deslizamiento a 390 (de ~85 a 166,7 ms, con la misma causa), las cubre la EXCEPCIÓN APROBADA del 2 dic 2026 («Primera interacción con la pila de metas mientras la página termina de hidratarse»): los fundadores, «Excepción + MVP-2 (Recomendado)». La causa es la hidratación pendiente, no la animación. *Constancia:* antes, «abierta» con la decisión «Corregirlo antes» (2 dic 2026), que los fundadores sustituyeron el mismo día por «Excepción + MVP-2 (Recomendado)» | Evidencia de la 005, «GoalStack con 6 metas» y «Excepciones aprobadas de §15.7»; lista de MVP-2, fila 11 |
 | Luminancia del scrim de fotos | **No aplica** (decisión 22.6) | — |
-| Privacidad por ámbito | **Cerrada hasta el PR D; PR E pendiente del gate (T080)** | Gates de los PR B (42853507482), C (42862640227) y D (42958244114). PR E: verde contra `juntia-dev`, con una mutación que la hace fallar (arriba) |
-| Umbrales de §15.7 | **Pendiente del gestor** (T040, T054, T067, T079, laboratorio) | — |
-| Presupuesto del job `e2e` | **Cerrada hasta el PR D; PR E pendiente del gate (T080)** | T023: medición en «T022–T023». Gates: B 464 s, C 556 s, D 583 s, con el tope de 660 s de la decisión de los fundadores del 10 de noviembre de 2026 (el 517 s del run 42849936048 del PR B es el que llevó a esa decisión) |
-| Barrido completo de accesibilidad | **Hecho en los PR B, C y D; cierre de P0-3 pendiente del gestor (T082)** | B: 42851485512. C: 42862623410. D: 42951372008 |
-| Revisión visual de los elementos propuestos | **Pendiente de los fundadores** en este documento (T041, T056, T069, T081) | — |
-| Salida interna | **Pendiente de los fundadores** (T084) | — |
+| Privacidad por ámbito | **Cerrada** (005-T103) | Gates de los PR B (42853507482), C (42862640227) y D (42958244114). PR E: run 43045655895 (`app` y `e2e` en verde; `db` cancelado) y run 43061973171, completo sobre `main` `e771330`, con los cuatro jobs en verde. *Constancia:* «Cerrada hasta el PR D; PR E pendiente del gate (T080)» |
+| Umbrales de §15.7 | **Cerrada** (005-T103): T067 (INP con meta), en verde en el candidato; T079 (CLS de Análisis), en verde; T040 (CLS de Plan), «rojo por excepción aprobada» (26.1); T054, con la excepción aprobada de D3 del 2 dic 2026 (fila de GoalStack). *Constancia:* «Pendiente del gestor» | Evidencia de la 005, «Paso 4c sobre `d99a71e`» e «INP» (run 46201658127) |
+| Presupuesto del job `e2e` | **Cerrada** (005-T103) | T023: medición en «T022–T023». Gates: B 464 s, C 556 s, D 583 s; PR E 535 s (run 43045655895) y 610 s sobre `main` (run 43061973171), con el tope de 660 s de la decisión de los fundadores del 10 de noviembre de 2026 (el 517 s del run 42849936048 del PR B es el que llevó a esa decisión). *Constancia:* «Cerrada hasta el PR D; PR E pendiente del gate (T080)» |
+| Barrido completo de accesibilidad | **Cerrada** (005-T103) | B: 42851485512. C: 42862623410. D: 42951372008. Cierre de P0-3 (T082): barrido 43050756971 sobre `main` `ac520b9` y run completo 43061973171. *Constancia:* «cierre de P0-3 pendiente del gestor (T082)» |
+| Revisión visual de los elementos propuestos | **T069 y T081: aprobadas por los fundadores el 11 nov 2026** (registro del gestor del 18 nov 2026; 005-T103): T069 con las dos desviaciones (la ficha «Cómo se pagó» y las metas logradas en B1); T081, Análisis y PlanningNote. **T041 y T056: «TRASLADADA (decisión 31) a C»**, con V2 (005-T082), sin darse por superadas. *Constancia:* decía «Pendiente de los fundadores» para las cuatro | Evidencia de la 005, inventario heredado §1 y §2 |
+| Salida interna | **«TRASLADADA (decisión 31) — uso real (nivel B)»** (T084; «Sí, al nivel B», 1 dic 2026). *Constancia:* «Pendiente de los fundadores» | — |
 
 ## Desviaciones
 
@@ -1481,8 +1481,11 @@ a las preguntas del PR #71). Lo que no tiene run ni salida queda pendiente, con 
 
 ### 004-T084 · salida interna de los fundadores
 
-**`[PENDIENTE T084]`** Los fundadores todavía no la han hecho. Se completa en este mismo PR documental cuando el
-gestor pase sus notas, con este formato y sin datos reales (solo fechas, quién y el resultado de cada paso):
+**«TRASLADADA (decisión 31) — uso real (nivel B)»** (decisión de los fundadores del 1 dic 2026; maestro §15.10, decisión 31,
+«004-T084, al nivel B»). Alejandro respondió, literal: «Sí, al nivel B». No se declara superada y sus criterios no cambian.
+La parte técnica queda cubierta en el nivel A por la corrida del PR #104 y la sesión concentrada de FR-013 (005-T098).
+*Constancia:* hasta el 2 dic 2026 decía «[PENDIENTE T084]». Cuando se haga en el nivel B, se registra con este formato y
+sin datos reales (solo fechas, quién y el resultado de cada paso):
 
 - Fecha y dispositivos: ___
 - Pasos de la guía (quickstart §2–§7): meta individual y compartida, aporte de cada uno, gasto con meta con una
@@ -1501,6 +1504,11 @@ Este PR reconcilia los documentos con las decisiones de los fundadores posterior
 las filas 19 a 22 de su plan. La lista de cada reconciliación, con su documento, está en la descripción del PR. El
 texto de aceptación de P0-3 del maestro §15.1 y la casilla de T085 en [tasks.md](tasks.md) quedan preparados y
 **sin marcar** hasta la salida interna.
+
+**Cierre documental (2 dic 2026; 005-T003, F132-8).** Con 004-T084 trasladada al nivel B (arriba), 004-T085 queda
+cerrada documentalmente: el #89 y este registro. **No da por superada la aceptación humana de P0-3**: la salida
+interna sigue en el nivel B, y el texto de aceptación del maestro §15.1 sigue sin marcar hasta entonces. La línea de
+estado de `AGENTS.md` y `CLAUDE.md` va en el PR de 005-T109.
 
 Los runs de cierre de P0-3 que todavía no estaban en este archivo (004-T080 y 004-T082) los registra la tarea
 T103 de la 005; su referencia está en `specs/005-gate-mvp-1/evidence.md`, inventario de verificaciones heredadas.

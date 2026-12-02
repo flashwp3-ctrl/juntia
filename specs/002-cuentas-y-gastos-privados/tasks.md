@@ -602,6 +602,7 @@ Copiadas de la tabla de la spec (y del plan). Ninguna se presenta como superada 
   - Terminado cuando: cada comando y su salida están en `evidence.md`.
 
 - [ ] T105 Registrar el **cierre de F0-b** en el maestro §15.1 («F0-b se cierra cuando la 001 y la especificación de P0-1 estén aceptadas») y la aceptación de la 002 en su estado, en un commit documental del gestor, solo después de T102 y T103
+  - **Cierre documental (2 dic 2026; 005-T103, aplicación del precedente de 004-T085):** su dependencia humana, 002-T103 (SC-012), queda «TRASLADADA (decisión 31) — uso real (nivel B)» (F131-22). El registro del cierre de F0-b y de la aceptación de la 002 en el maestro §15.1 va en el PR de 005-T109. No se da por superada la aceptación humana. La casilla sigue sin marcar.
   - Terminado cuando: §15.1 dice que la 002 está aceptada con fecha y enlace a `evidence.md`.
 
 ---

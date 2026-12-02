@@ -11,8 +11,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 >
 > | Nivel | Verificaciones | Condición |
 > | --- | --- | --- |
-> | **A · aceptación técnica privada** | V3 (ampliada), V10, V11, V12 y V15 | Antes de declarar MVP-1 (T109) |
-> | **Antes del uso con datos reales** | V14 (decisión 31, precisión del 1 dic 2026) | Antes del primer dato real en producción; hoy, precondición de T094 |
+> | **A · aceptación técnica privada** | V15 | Antes de declarar MVP-1 (T109) |
+> | **Antes del uso con datos reales** | V14 (decisión 31, precisión del 1 dic 2026); V3, V10 parte A, V11 y V12 (decisión 31, precisión del 2 dic 2026); V16, las siete celdas de FR-041, por aplicación del mismo literal (F132-2) | Antes del primer dato real en producción; hoy, precondición de T094 |
 > | **B · validación por uso real** | V1, V4, V6, V7 y V8 completas, además de V13 | En el periodo de la 30.6 |
 > | **C · gate de apertura al público** | V2, V5 y V9, y Android real | Solo si los fundadores deciden abrir Juntia a terceros |
 
@@ -102,6 +102,12 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   captura PNG por experiencia y ancho.
 
 ### V3 · Humo de release en producción (FR-021, Q3) — paso 6
+
+> **«TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026). Se hace antes del primer dato real, cuando Planes y la planeación estén
+> en producción; no es condición de T109 y no se da por superada. El protocolo no cambia.
+> **SHA y esquema (F132-4):** registra el SHA y el esquema vigentes en ese momento, con Planes y sus migraciones, que no
+> son los de `2a99a3e` ni los del candidato de T076. **Salida (F132-3):** su fila en `evidence.md`, «Antes del uso con
+> datos reales»; las casillas de la checklist §3 son constancia.
 
 - **Quién:** cada fundador, con su cuenta, su escritorio y su teléfono.
 - **Un solo gasto ficticio por fundador** (ratificación de los fundadores del 1 dic 2026, decisión 31; F131-2, F131-19,
@@ -220,6 +226,8 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ### V10 · Exportación con datos reales (FR-060) — paso 6
 
+> **Parte A, «TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026), con V3. La parte completa sigue en el nivel B. Salida de la parte A: la fila de V3 en `evidence.md`, «Antes del uso con datos reales» (F132-3).
+
 > **V10 dividida (decisión de los fundadores del 1 dic 2026, «Sí, dividir V10»; decisión 31).** Los fundadores respondieron, literal, «Sí, dividir V10» a la pregunta
 > «¿Dividen V10: exportar el gasto ficticio en A y la exportación con datos reales en B?».
 >
@@ -237,6 +245,9 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 
 ### V11 · Recuperación de acceso (FR-063) — paso 6
 
+> **«TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026), con la copia del límite de correos de Auth.
+> Salida: su fila en `evidence.md`, «Antes del uso con datos reales» (F132-3).
+
 - **Quién:** cada fundador.
 - **Pasos:** «¿Olvidaste tu contraseña?» en producción, el correo de Supabase, el enlace,
   una contraseña nueva y volver a entrar.
@@ -246,6 +257,14 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 - **Evidencia:** fecha y resultado por persona; el límite copiado.
 
 ### V12 · Vuelta atrás de un despliegue (FR-064) — paso 6
+
+> **«TRASLADADA (decisión 31) — antes del uso real»** (decisión 31, precisión del 2 dic 2026).
+>
+> **Despliegues (F132-4).** Se hace después de desplegar Planes y sus migraciones. La dueña y el gestor eligen **dos
+> despliegues de producción compatibles con el mismo esquema**, sin migraciones entre los dos, y registran el SHA y el
+> esquema de cada uno. **Nunca** se vuelve automáticamente al candidato anterior a Planes (`2a99a3e`), que tiene otro
+> esquema. En los pasos, «el anterior» y «el candidato» son esos dos despliegues. Salida: su fila en `evidence.md`,
+> «Antes del uso con datos reales» (F132-3).
 
 - **Quién:** la dueña, con el gestor.
 - **Pasos:** en Vercel, «Instant Rollback» al despliegue de producción anterior (sin
@@ -331,3 +350,21 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
 - **Quién:** el gestor, en `juntia-dev`, con el guardia de destino.
 - **Cómo:** [account-deletion.md](account-deletion.md).
 - **Evidencia:** recuentos antes y después, y la comprobación de Auth.
+
+### V16 · Estados extremos en `juntia-dev` (FR-041) — antes del uso con datos reales (decisión 31, precisión del 2 dic 2026)
+
+> Las siete celdas de la matriz de estados que ningún caso `@sweep` del candidato cubre (T104): datos extremos en Inicio · Nosotros, Balance, Plan, Metas y la meta inmersiva, y textos largos en Inicio · Nosotros y Balance. Pasan
+> a «TRASLADADA (decisión 31) — antes del uso real» como aplicación del literal del 2 dic («todas esas comprobaciones»),
+> sin darse por superadas. No van dentro de V3, que solo permite un gasto ficticio por fundador en producción (F132-2).
+
+- **Dónde:** en `juntia-dev`, **nunca en producción**, con datos ficticios sembrados: importes en el tope,
+  presupuestos y metas con objetivo y gasto en el tope, gastos compartidos y nombres largos de la pareja. En ese
+  momento, las migraciones de `juntia-dev` son iguales a las de producción.
+- **Quién:** un agente ejecuta; el gestor revisa y registra.
+- **Qué build:** el SHA del despliegue que se vaya a usar con datos reales, con Planes y sus migraciones (30.6).
+- **Pasos:** sembrar; por cada celda, abrir la pantalla a 390 y 1440 px, en claro y en oscuro, y comprobarla con los
+  criterios del barrido (FR-040): sin scroll horizontal ni fallos de geometría, con las cifras enteras; capturar.
+- **Evidencia:** capturas PNG por celda, ancho y tema (datos de prueba de `juntia-dev`, según la regla común), el SHA
+  y la lista de migraciones de `juntia-dev`, en la fila V16 de `evidence.md`, «Antes del uso con datos reales».
+- **Cierre:** cada celda en PASS o con su fallo registrado tal cual. Es precondición de T094 (T104a).
+- **Gravedad de un fallo:** Un **fallo crítico** —«un defecto de dinero, privacidad, pérdida de datos o accesibilidad básica» (spec, Q10; maestro §12.4)— **impide empezar el uso real**: T094 no se cumple hasta que se corrija y V16 se repita en esa celda. Los **no críticos** se clasifican con las reglas existentes (defecto o funcionalidad nueva, como en T011) y se registran en la lista de MVP-2 (T101), que los recibe «cuando ocurra» (F132-7).
