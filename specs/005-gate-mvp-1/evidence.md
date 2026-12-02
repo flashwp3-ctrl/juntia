@@ -1058,6 +1058,7 @@ Llenan T094–T096.
 | Qué | Requisito | Texto o alcance | Aprobado | Dónde |
 | --- | --- | --- | --- | --- |
 | Cómo pedir la eliminación de la cuenta (Mi cuenta → Privacidad) | FR-067; contrato de borrado §8; T057, T061 | «Para pedirla, escribe a quien administra Juntia. Te pedirá que confirmes por escrito y solo después la hará a mano; si compartes datos con tu pareja, cada persona confirma por su cuenta.» | Fundadores, 19 nov 2026, vía el gestor | `src/lib/copy/es.ts` (`account.privacy.deleteHowTo`), PR B |
+| Lo visual del PR B: las capturas a 390 y 1440 en los dos temas | T067 | «¿Aprobáis lo visual del PR B?» | Los dos, el 2 dic 2026: «Sí, aprobado» (vía el gestor) | `evidence/pr-b-*.png` |
 
 ## Valoraciones (FR-081)
 

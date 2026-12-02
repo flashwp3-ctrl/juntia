@@ -541,13 +541,13 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 **Purpose**: los hallazgos que alimentan el PR B. Los runs, en serie (regla 4).
 
-- [ ] T051 [US4] **Humana (gestor)**: **barrido `@sweep`** sobre `main` (`gh workflow run ci.yml --ref main -f a11y_sweep=true`). Medir su duración. El caso de la raíz al 200 % a 1440 falla, como se espera (I3)
+- [x] T051 [US4] **Humana (gestor)**: **barrido `@sweep`** sobre `main` (`gh workflow run ci.yml --ref main -f a11y_sweep=true`). Medir su duración. El caso de la raíz al 200 % a 1440 falla, como se espera (I3) **Hecho por equivalencia (2 dic 2026; T107; decisión del gestor):** no hubo barrido sobre `main` justo después del PR A. Lo sustituyen barridos posteriores sobre commits que incluyen el PR A (#87, `d5c6cad`): el 46043800498, sobre `main` `64d2cb9` (27 nov 2026, paso 4b), cuyos fallos están en la nota del gestor `fallos-4b.md`, fuera del repositorio; y el 46200960499, en verde sobre `d99a71e` y acreditado para el candidato `2a99a3e` por la excepción del #121 (checklist §1).
   - Cumple: FR-040, FR-042, FR-046 (primera pasada).
   - Quién: gestor. Depende de: T050.
   - Evidencia: CI (run a mano).
   - Terminado cuando: el run terminó y sus fallos están en la lista de hallazgos. Si el barrido mide **más de 600 s**, se activa T066.
 
-- [ ] T052 **Humana (gestor)**: **`release` sobre `main`**, solo si el commit mergeado no es el del punto de control, y **solo con los tramos que cambiaron** después (`release_legs`, I6)
+- [x] T052 **Humana (gestor)**: **`release` sobre `main`**, solo si el commit mergeado no es el del punto de control, y **solo con los tramos que cambiaron** después (`release_legs`, I6) **Hecho por equivalencia (2 dic 2026; T107; decisión del gestor):** no hubo `release` sobre `main` justo después del PR A, aunque el commit mergeado (`42e2575`) no era el del punto de control (`4ddd9e9`). Lo cubre el paso 4c completo de T073: el run 46201658127, sobre `d99a71e`, que incluye el PR A, reutilizado para `2a99a3e` por la excepción del #121 (checklist §1).
   - Cumple: FR-050–FR-054; plan, paso 2.
   - Quién: gestor. Depende de: T050, T051 (en serie).
   - Evidencia: CI + laboratorio.
@@ -677,7 +677,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 ### Grupo 3C — salida del PR B
 
-- [ ] T067 **Humana (fundadores)**: **aprobación visual** de lo que cambió, con **capturas a 390 y 1440 en los dos temas** hechas con el dataset de prueba, y del **texto de cómo pedir la eliminación** (T061)
+- [x] T067 **Humana (fundadores)**: **aprobación visual** de lo que cambió, con **capturas a 390 y 1440 en los dos temas** hechas con el dataset de prueba, y del **texto de cómo pedir la eliminación** (T061) **Hecho (2 dic 2026; T107):** los fundadores aprobaron lo visual del PR B. A «¿Aprobáis lo visual del PR B?» respondieron «Sí, aprobado» (2 dic 2026, vía el gestor). Capturas `evidence/pr-b-*.png`; registro en `evidence.md`, «Aprobaciones de los fundadores en el PR B (T067)».
   - Cumple: FR-067; criterios de salida del PR B; reglas 8 y 10.
   - Quién: los dos; capturas, el agente. Depende de: T060–T065.
   - Evidencia: revisión (más las capturas PNG en `specs/005-gate-mvp-1/evidence/`).
@@ -1056,7 +1056,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Quién: agente. Depende de: T103.
   - Evidencia: revisión.
   - Terminado cuando: las casillas coinciden con la evidencia.
-  - **Hecho (2 dic 2026):** 48 casillas de T010–T069 marcadas, más T001, T053 y T105 en este PR, cada una con su salida. Las condicionales sin activar (T047, T048, T064 y T066) llevan su nota y quedan sin marcar. Las trasladadas por la decisión 31 (T002, T004–T008, T058, T062, T063, T070, T075 y las de los niveles B, C y «antes del uso real») quedan sin marcar. **Sin salida en `evidence.md`, sin marcar:** T051 y T052 (los runs del paso 2 sobre `main`), T054 (siembra, capturas y revisión de las listas largas en `juntia-dev`) y T067 (aprobación visual escrita del PR B); T103, abierta por GoalStack D3; T106, T108 y T109.
+  - **Hecho (2 dic 2026):** 48 casillas de T010–T069 marcadas, más T001, T053 y T105 en este PR, cada una con su salida. Las condicionales sin activar (T047, T048, T064 y T066) llevan su nota y quedan sin marcar. Las trasladadas por la decisión 31 (T002, T004–T008, T058, T062, T063, T070, T075 y las de los niveles B, C y «antes del uso real») quedan sin marcar. T051 y T052 se marcaron por equivalencia y T067 con la aprobación de los fundadores (2 dic 2026). **Sin marcar:** T054, hasta que llegue la revisión escrita de los fundadores; T103, abierta por GoalStack D3; T108 y T109.
 
 - [ ] T108 **Humana (fundadores)**: aprobar el PR C; el gestor pide el merge a la dueña. No lanza CI
   - Cumple: FR-069. **Enmienda (decisión 30):** FR-081 pasa a la validación por uso real.
