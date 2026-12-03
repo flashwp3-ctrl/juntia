@@ -641,7 +641,9 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 - [x] T076 (gestor) Lanzar a mano el job `release` solo con los tramos de CLS de las rutas nuevas (`release_legs`), una vez, después de T075. Depende de: T075. Cumple: SC-007.
   - **Hecha (3 dic 2026): rojo por excepción aprobada.**
-    - Run 47121554989, sobre `main` `6829d27`.
+    - Run 47121554989, sobre `main` `6829d27`, con `release_legs`.
+    - Midió solo 9 tramos, los de Inicio, Actividad y Planes: 6 pasaron y 3 fallaron.
+    - Los otros 18 jobs terminaron como «no pedido», sin medir. No medido no equivale a pasado.
     - Fallaron `cls-actividad-planes` y `cls-actividad-planes-detalle`, en 50 de 50 cargas, y `cls-actividad-1`, en 1 de 50. Todos por el intercambio tardío de Onest, muy por debajo de 0,025.
     - Los fundadores ampliaron la 26.1 a las dos rutas de Planes y a Actividad («Ampliar la 26.1 (Recomendado)» y «Sí, incluir Actividad (Recomendado)»). Está en el maestro, §15.1 y §15.10.
     - No medido en WebKit ni Firefox para Planes.
@@ -689,7 +691,9 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
     - SC-007, rojo por excepción aprobada (la ampliación de la 26.1).
     - FR-040a, implementada (#137).
 
-    Este PR registra los resultados. La declaración de aceptación de la spec no está en él.
+  - **Declaración (3 dic 2026): Planes, aceptada con salvedades.**
+    - Los fundadores respondieron, literalmente: «Sí, aceptada con salvedades (Recomendado)». Decidieron con las cifras correctas de T076.
+    - Salvedades: SC-006 no fue a ciegas, y la prueba con datos reales queda en el nivel B (32.5); SC-007 se cumple por excepción (la ampliación de la 26.1); las `[V]` (D) siguen en los niveles B y C.
 
 ---
 

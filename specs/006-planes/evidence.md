@@ -42,8 +42,21 @@ Registrar un fallo no equivale a superarlo (F127-9): cada fila dice qué pasó y
 
 ### T076 · CLS de las rutas nuevas (SC-007) · **rojo por excepción aprobada**
 
-- **Corrida:** el gestor lanzó a mano el laboratorio (`release_lab`) sobre `main` `6829d27`: run 47121554989 **(CI)**, con los tramos de CLS de Planes y los de Inicio y Actividad, por el cambio de esqueletos de D6.
-- **Resultado:** 25 de 28 tramos pasaron. Fallaron tres, todos por `expect.soft(api.cls).toBe(0)` en `tests/evidence/release-cls.capture.ts`:
+- **Corrida:** el gestor lanzó a mano el laboratorio (`release_lab`) sobre `main` `6829d27`, con `release_legs`: run 47121554989 **(CI)**. Solo pidió los tramos de CLS de Planes y los de Inicio y Actividad, por el cambio de esqueletos de D6.
+- **Qué midió:** **9 tramos**:
+  - `cls-inicio-yo-1`, `-2` y `-3`;
+  - `cls-inicio-nosotros`;
+  - `cls-actividad-1`, `-2` y `-3`;
+  - `cls-actividad-planes`;
+  - `cls-actividad-planes-detalle`.
+- **Qué no midió:** los otros 18 jobs del run terminaron en 11 a 32 s como «no pedido», sin medir nada:
+  - `cls-plan`, metas, balance y análisis;
+  - los controles;
+  - `webkit-*` y `firefox-*`;
+  - `lab-interaction`.
+
+  **No medido no equivale a pasado:** este run no dice nada de esas rutas ni de esos navegadores.
+- **Resultado de los 9 tramos medidos:** 6 pasaron y 3 fallaron, todos por `expect.soft(api.cls).toBe(0)` en `tests/evidence/release-cls.capture.ts`:
 
   | Tramo | Cargas con CLS > 0 | CLS por carga |
   | --- | --- | --- |
@@ -55,7 +68,7 @@ Registrar un fallo no equivale a superarlo (F127-9): cada fila dice qué pasó y
 - **Mecanismo** (es el de la 26.1): Onest llega tarde con `font-display: swap` (D-01). Los textos alineados a la derecha cambian de ancho al llegar la fuente y se mueven de 3 a 11 px en horizontal (dy = 0). Son «Crear plan», la columna «Gastaron» del Histórico, y las cifras y rótulos de «Quién pagó», del desglose y de la píldora del héroe.
   - Chromium no cuenta lo que se mueve menos de 3 px. Todas las fuentes de desplazamiento del run miden 3 px o más; en Windows, el mismo cambio es de 0,1 a 2,5 px.
   - **Por qué Planes falla en todas las cargas:** sus dos rutas no tienen esqueleto propio. Su HTML llega entero antes que las fuentes, así que el primer pintado ya es el contenido. En Inicio y Actividad, el primer pintado es el esqueleto, y el contenido suele llegar después de las fuentes. `cls-actividad-1` es esa misma carrera, perdida una vez (pasó en los runs 46315830501 y 46201658127).
-- **WebKit y Firefox: no medidos en las rutas de Planes.** Sus tramos (`webkit-cls-*` y `firefox-cls-*`, en `cls-frames.capture.ts`) solo cubren a1, a2, a4, Inicio, Actividad, Balance, Plan, Análisis, Metas y los controles.
+- **WebKit y Firefox: no medidos en las rutas de Planes.** Sus tramos (`webkit-cls-*` y `firefox-cls-*`, en `cls-frames.capture.ts`) solo cubren a1, a2, a4, Inicio, Actividad, Balance, Plan, Análisis, Metas y los controles. Además, en este run no se pidieron, así que WebKit y Firefox tampoco midieron las demás rutas.
 - **Origen:** no se puede atribuir al #137. Los tramos de Planes nunca se habían medido: el run anterior, 46315830501, no los tenía.
   - Los nodos y el mecanismo son del PR B.
   - Es posible que D6 (#137), al quitar `(app)/loading.tsx`, haya adelantado el primer pintado de Planes, pero no se separó.
@@ -73,7 +86,7 @@ Registrar un fallo no equivale a superarlo (F127-9): cada fila dice qué pasó y
 
 ### T077 · SC-003 · **pasa, según lo reportado**
 
-- **Cuándo y dónde:** 3 dic 2026. Un fundador lo hizo en su iPhone, con la build de `main` `6829d27` contra `juntia-dev`, servida en la red local por HTTPS (`https://192.168.78.183:3543`). El escenario fue ficticio (decisión 32).
+- **Cuándo y dónde:** 3 dic 2026. Un fundador lo hizo en su iPhone, con la build de `main` `6829d27` contra `juntia-dev`, servida en la red local por HTTPS, con un certificado de prueba. El escenario fue ficticio (decisión 32).
 - **Respuesta literal de los fundadores:**
 
   > «ya hicimos la T077, mediana 7 s»
@@ -93,7 +106,7 @@ La medición contra `juntia-dev` tiene algo más de latencia que producción. La
 
 ### T078 · SC-006 (enmienda 32.5) · **pasa, con salvedad: no a ciegas**
 
-- **Cuándo y dónde:** 3 dic 2026, en iPhone, por la misma dirección local. Escenario ficticio «Cartagena»: presupuesto, gastos de los dos, un gasto pagado por completo con la meta compartida «Viajes» (Q24) y una «Diferencia en este plan» distinta de cero.
+- **Cuándo y dónde:** 3 dic 2026, en iPhone, con la misma build servida en la red local. Escenario ficticio «Cartagena»: presupuesto, gastos de los dos, un gasto pagado por completo con la meta compartida «Viajes» (Q24) y una «Diferencia en este plan» distinta de cero.
 - **Respuesta literal de Alejandro, por los dos fundadores:**
 
   > «todo sí, la diferencia es informativa, no deuda, no a ciegas»
@@ -172,7 +185,7 @@ Esta medición es de la prueba E2E, sin la red lenta del laboratorio. El CLS de 
 | SC-004 | T008 | Pasa (V5 en el gate de T045, CI) |
 | SC-005 | — | **Trasladado** (P-1 d) |
 | SC-006 | T078, T079 | **Pasa con salvedad: no a ciegas.** Escenario ficticio (32.5). La prueba a ciegas con datos reales queda en el nivel B |
-| SC-007 | T070, T071, T076, T079 | **Rojo por excepción aprobada**: la ampliación de la 26.1 a Planes y a Actividad (3 dic 2026). No medido en WebKit ni Firefox para Planes |
+| SC-007 | T070, T071, T076, T079 | **Rojo por excepción aprobada**: la ampliación de la 26.1 a Planes y a Actividad (3 dic 2026). De 9 tramos medidos, 6 pasaron y 3 fallaron. No medido en WebKit ni Firefox |
 | FR-040a | T067, T068 | **Implementada** (#137, `1122895`) |
 | ADR-015 V1–V8 | T001, T005, T007–T009, T011, T013, T014; evidencia definitiva T045 | Pasan en el gate (run 46813178156), con la desviación de T045 ratificada |
 
@@ -182,7 +195,17 @@ Esta medición es de la prueba E2E, sin la red lenta del laboratorio. El CLS de 
 - **Con salvedad:** SC-006 (no a ciegas).
 - **Por excepción expresa:** SC-007 (la ampliación de la 26.1).
 
-Este PR registra los resultados tal cual. La declaración de aceptación de Planes la hace el gestor, con este registro.
+### Declaración de aceptación · **Planes, aceptada con salvedades (3 dic 2026)**
+
+Los fundadores la declararon con las cifras correctas de T076: 9 tramos medidos, 6 pasaron y 3 fallaron. Su respuesta literal:
+
+> «Sí, aceptada con salvedades (Recomendado)»
+
+Las salvedades:
+
+- **SC-006 no fue a ciegas.** La prueba con datos reales queda en el nivel B (32.5).
+- **SC-007 se cumple por excepción:** la ampliación de la 26.1 a Planes y a Actividad.
+- **Las `[V]` (D) del comp 12 siguen pendientes,** en los niveles B y C.
 
 **Sigue pendiente, fuera de esta spec:**
 
