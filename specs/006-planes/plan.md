@@ -138,7 +138,7 @@ Del inventario del maestro §15.9 y de las `[P]` propias de la spec y de los com
 | Tipo visual `outing_type` y sus íconos (FR-001; 06·2) | No | Sí: se aprueba viendo la pantalla (FR-072) | Revisión del PR B | No |
 | Etiqueta del plan en la fila de Actividad sin cambiar su altura (FR-053) | No | Sí, viendo la pantalla | Revisión del PR B | No |
 | Fila mínima del selector sin planes (06·5, «propón») | No | Sí, viendo la pantalla | Revisión del PR B | No |
-| **Tarjeta del plan activo en Inicio** (Q3; FR-040a) | Sí — 006 | **Sí:** la regla está decidida (D1(b), 30 nov 2026; precisada por D3) y el **comp 12** está aprobado (2 dic 2026, `design-comps.md`) | Se implementa en T068, en un PR propio (#137), con su gate: los fundadores aprueban las pantallas implementadas **antes del merge**. D4 (continuidad desde Inicio y desde la lista) y D5 (antes del vacío) van en el mismo PR | No |
+| **Tarjeta del plan activo en Inicio** (Q3; FR-040a) | Sí — 006 | **Sí:** la regla está decidida (D1(b), 30 nov 2026; precisada por D3) y el **comp 12** está aprobado (2 dic 2026, `design-comps.md`) | **Implementada** en T068, en un PR propio (#137, merge `1122895`, 3 dic 2026), con su gate cumplido: los fundadores aprobaron las pantallas implementadas **antes del merge**. D4 (continuidad desde Inicio y desde la lista) y D5 (antes del vacío) fueron en el mismo PR | No |
 | Enlace entre un plan y una meta (spec, «Fuera de alcance») | — | — | Fuera de alcance | No |
 
 ### Verificaciones `[V]` que toca el slice
@@ -208,7 +208,7 @@ PR que las trae. **Ninguna se marca resuelta sin salida.**
   bloqueante del PR A (30 nov 2026): ninguna de las dos bloquea ya este merge.
 
 - **Lo que no bloquea este merge, pero sí trabajo posterior:**
-  - la tarjeta de Inicio espera a su comp aprobado (D1);
+  - la tarjeta de Inicio espera a su comp aprobado (D1). **Cumplido:** el comp 12 se aprobó y la tarjeta se implementó en T068 (#137, merge `1122895`, 3 dic 2026);
   - la sonda de ADR-015 V1 bloquea el resto del PR A hasta que pase.
 
 ## Orden de ejecución y reparto
