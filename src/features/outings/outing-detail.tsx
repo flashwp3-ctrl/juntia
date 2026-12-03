@@ -23,6 +23,7 @@ import { writeContextCookie } from "@/lib/context-preference";
 import { cop, dateRange } from "./format";
 import type { DetailExpense, OutingDetailPage } from "./load";
 import { OutingFallback } from "./outing-card";
+import { PlanMorph } from "./plan-morph";
 import { OutingFormSheet } from "./outing-form-sheet";
 import { OutingStatusControls } from "./outing-status";
 import { OutingExpensePicker } from "./outing-expense-picker";
@@ -50,6 +51,8 @@ function people(data: OutingDetailPage, couple: readonly CoupleMemberView[] | nu
 function Hero({ data }: { data: OutingDetailPage }) {
   const { outing } = data;
   return (
+    // D4: el héroe es el destino de la continuidad `plan-photo-{id}` desde la tarjeta de Inicio y desde la de la lista.
+    <PlanMorph id={outing.id}>
     <div className="relative isolate flex min-h-[300px] flex-col justify-end overflow-hidden px-5 pt-[max(72px,env(safe-area-inset-top))] pb-10 text-ink lg:aspect-[4/5] lg:min-h-0 lg:rounded-[var(--radius-xl)] lg:px-6 lg:pb-6">
       <OutingFallback plan={outing} size="hero" />
       <Link href="/actividad/planes" aria-label={copy.outings.detail.back} className="absolute top-[max(16px,env(safe-area-inset-top))] left-4 z-10 grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken lg:hidden">
@@ -68,6 +71,7 @@ function Hero({ data }: { data: OutingDetailPage }) {
         <p className="font-mono text-[length:var(--label-m-size)] text-ink">{dateRange(outing.startsOn, outing.endsOn)}</p>
       </div>
     </div>
+    </PlanMorph>
   );
 }
 

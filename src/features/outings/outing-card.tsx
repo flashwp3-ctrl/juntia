@@ -7,6 +7,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { budgetState } from "@/domain/budgets";
 import { copy } from "@/lib/copy/es";
 import { cop, dateRange, initialOf, outingIcon, outingTint, striped } from "./format";
+import { PlanMorph } from "./plan-morph";
 import type { OutingSummary } from "./model";
 
 
@@ -56,7 +57,8 @@ export function OutingCard({ plan, className = "" }: { plan: OutingSummary; clas
       href={`/actividad/planes/${plan.id}`}
       className={`group flex flex-col overflow-hidden rounded-[var(--radius-xl)] bg-raised shadow-raised outline-offset-2 ${className}`}
     >
-      <span className="relative block h-[116px] shrink-0"><OutingFallback plan={plan} size="card" /></span>
+      {/* D4: la portada (el fallback mientras las portadas sigan aplazadas) crece hasta el héroe del detalle. */}
+      <PlanMorph id={plan.id}><span className="relative block h-[116px] shrink-0"><OutingFallback plan={plan} size="card" /></span></PlanMorph>
       <span className="flex flex-col px-3.5 pt-3 pb-3.5">
         <span className="flex items-start justify-between gap-3">
           <span className="flex min-w-0 flex-col">

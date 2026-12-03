@@ -250,9 +250,16 @@ html[data-context="us"] [data-context-selector]:not([data-hydrated]) [data-value
 }
 ::view-transition-group(.goal-morph) { animation-duration: 560ms; animation-timing-function: cubic-bezier(.3, 0, 0, 1); }
 ::view-transition-image-pair(.goal-morph) { isolation: isolate; }
+/* 006 · D4 («Hacerla ya aquí», 2 dic 2026): la franja de tinte de un plan (`plan-photo-{id}`, desde la tarjeta de Inicio o de
+   la lista) crece hasta el héroe del detalle con el spring `card`, y vuelve al volver. Las dos capturas llenan el grupo y se
+   recortan (cover), así la inicial no se estira ni sale del marco. Con movimiento reducido, un fundido de 120 ms sin escala. */
+::view-transition-group(.plan-morph) { animation-duration: 580ms; animation-timing-function: var(--spring-card-linear); overflow: clip; }
+::view-transition-image-pair(.plan-morph) { isolation: isolate; }
+::view-transition-old(.plan-morph), ::view-transition-new(.plan-morph) { block-size: 100%; object-fit: cover; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*) { animation: none !important; }
   ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 200ms !important; animation-timing-function: linear !important; }
+  ::view-transition-old(.plan-morph), ::view-transition-new(.plan-morph) { animation-duration: 120ms !important; }
 }
 
 /* 004 PR C, decisión del fundador del 10 de noviembre de 2026 (BRAND_FOUNDATION: «tinte de la categoría de la meta»):

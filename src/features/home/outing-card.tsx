@@ -14,6 +14,7 @@ import { budgetState } from "@/domain/budgets";
 import { copy } from "@/lib/copy/es";
 import { cop, dateRange, initialOf, outingIcon, outingTint, striped } from "@/features/outings/format";
 import type { OutingSummary, ViewContext } from "@/features/outings/model";
+import { HomePlanMorph, PlanOpening, type HomeSlot } from "@/features/outings/plan-morph";
 
 type Size = "m" | "l";
 
@@ -54,7 +55,8 @@ function Budget({ totalMinor, budgetMinor }: { totalMinor: bigint; budgetMinor: 
   );
 }
 
-export function HomePlanCard({ plan, context, size }: { plan: OutingSummary; context: ViewContext; size: Size }) {
+/** `slot`: en qué sitio de Inicio está la copia; solo la visible lleva el nombre de la continuidad (D4). */
+export function HomePlanCard({ plan, context, size, slot = "empty" }: { plan: OutingSummary; context: ViewContext; size: Size; slot?: HomeSlot }) {
   const scope = plan.scope === "me" ? "me" : "couple";
   const hasBudget = plan.budgetMinor !== null;
   const height = size === "l" ? (hasBudget ? "min-h-[158px]" : "min-h-[116px]") : hasBudget ? "min-h-[146px]" : "min-h-[104px]";
@@ -62,14 +64,14 @@ export function HomePlanCard({ plan, context, size }: { plan: OutingSummary; con
     <Link
       href={`/actividad/planes/${plan.id}`}
       data-budget={hasBudget ? "set" : "none"}
-      className={`flex overflow-hidden rounded-[var(--radius-xl)] bg-raised shadow-raised outline-offset-2 motion-safe:transition-transform motion-safe:duration-[80ms] motion-safe:active:scale-[.98] ${height}`}
+      className={`flex overflow-hidden rounded-[var(--radius-xl)] bg-raised shadow-raised outline-offset-2 motion-safe:transition-transform motion-safe:duration-[80ms] motion-safe:active:scale-[.98] has-[[data-plan-opening]]:scale-[.98] ${height}`}
     >
-      <Stripe plan={plan} size={size} />
+      <HomePlanMorph id={plan.id} slot={slot}><Stripe plan={plan} size={size} /></HomePlanMorph>
       <span className={`@container/plan flex min-w-0 flex-1 flex-col justify-center ${size === "l" ? "px-5 pt-[18px] pb-5" : "px-4 pt-3 pb-3.5"}`}>
         <span className="flex items-center gap-2">
           <span className={`min-w-0 flex-1 truncate font-serif leading-[1.1] font-medium text-ink @max-[13rem]/plan:line-clamp-2 @max-[13rem]/plan:whitespace-normal ${size === "l" ? "text-[1.5rem]" : "text-[1.25rem]"}`}>{plan.name}</span>{" "}
           {context === "me" ? <AppIcon name={scope === "me" ? "user" : "users"} weight="bold" size={16} label={copy.outings.home.scope[scope]} className="shrink-0 text-ink-secondary" /> : null}{" "}
-          <AppIcon name="caret-right" size={16} className="shrink-0 text-ink-secondary" />
+          <PlanOpening name={plan.name} />
         </span>{" "}
         <span className="mt-1 font-mono text-[length:var(--label-s-size)] leading-4 text-ink-secondary">
           <span className="font-semibold text-ink">{copy.outings.home.inProgress}</span>{` · ${dateRange(plan.startsOn, plan.endsOn)}`}
@@ -99,7 +101,7 @@ export function HomePlanSlot({ plan, context, position }: { plan: OutingSummary 
     lg: "hidden lg:block lg:@min-[55.75rem]/home:col-span-5 lg:@min-[55.75rem]/home:col-start-8 lg:@min-[55.75rem]/home:self-end",
     empty: "lg:max-w-[560px]",
   }[position];
-  return <div data-home-plan={position} className={where}><HomePlanCard plan={plan} context={context} size={position === "lg" ? "l" : "m"} /></div>;
+  return <div data-home-plan={position} className={where}><HomePlanCard plan={plan} context={context} size={position === "lg" ? "l" : "m"} slot={position} /></div>;
 }
 
 /**

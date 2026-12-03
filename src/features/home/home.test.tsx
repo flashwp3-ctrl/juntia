@@ -156,3 +156,19 @@ describe("006-T068 · la tarjeta del plan en curso en Inicio · Yo (comp 12)", (
     expect(order).toEqual(["lg", "before", "anotar", "after"]);
   });
 });
+
+describe("006 · D5 · Inicio sin movimientos del mes con un plan en curso · Yo", () => {
+  const finca = { id: "finca", scope: "me" as const, name: "Ir a la finca", startsOn: "2026-11-28", endsOn: "2026-12-03", budgetMinor: null,
+    outingType: "outing" as const, status: "active" as const, version: 1, totalMinor: 31_000_000n, createdAt: "2026-11-01T12:00:00-05:00" };
+  it("la tarjeta va en un solo sitio, antes del estado vacío («Sí, antes del vacío»)", () => {
+    const { container } = wrap(<HomeView rows={[]} month="2026-12" today="2026-12-01" plan={finca} />);
+    const slots = container.querySelectorAll("[data-home-plan]");
+    expect([...slots].map((n) => n.getAttribute("data-home-plan"))).toEqual(["empty"]);
+    const empty = screen.getByText(copy.home.empty.title);
+    expect(slots[0]!.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("sin plan, el vacío queda como hoy", () => {
+    const { container } = wrap(<HomeView rows={[]} month="2026-12" today="2026-12-01" />);
+    expect(container.querySelector("[data-home-plan]")).toBeNull();
+  });
+});

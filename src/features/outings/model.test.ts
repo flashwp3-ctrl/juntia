@@ -79,6 +79,15 @@ describe("Tarjeta de Inicio (006-T068; FR-040a; D3)", () => {
     expect(homeSuggestion([priv, ours], "me", "2026-12-10")).toBeNull();
     expect(homeSuggestion([{ ...ours, status: "closed" }], "us", "2026-12-02")).toBeNull();
   });
+  it("D-10b (contracts/dataset.md): F1 personal y F2 de la pareja compiten; Inicio · Yo y Nosotros → F2; Anotar · Yo → F1; Anotar · Nosotros → F2", () => {
+    const f1 = plan({ id: "F1", scope: "me", startsOn: "2026-12-04", endsOn: "2026-12-08", createdAt: "2026-11-01T12:00:00-05:00" });
+    const f2 = plan({ id: "F2", scope: "couple", startsOn: "2026-12-05", endsOn: "2026-12-09", createdAt: "2026-11-02T12:00:00-05:00", totalMinor: 240_000_000n, budgetMinor: 300_000_000n });
+    expect(homeSuggestion([f1, f2], "me", "2026-12-06")?.id).toBe("F2");
+    expect(homeSuggestion([f1, f2], "us", "2026-12-06")?.id).toBe("F2");
+    expect(pickerState([f1, f2], "me", "2026-12-06").suggestion?.id).toBe("F1");
+    expect(pickerState([f1, f2], "us", "2026-12-06").suggestion?.id).toBe("F2");
+    // F3 (personal de Tomás) no llega a la lectura de Sara (RLS de outings_list); lo prueba home-plan.a11y.ts con sesión.
+  });
   it("devuelve el plan completo que recibe (con su total, calculado en el servidor)", () => {
     expect(homeSuggestion([priv], "me", "2026-12-02")).toBe(priv);
   });

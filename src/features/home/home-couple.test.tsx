@@ -244,3 +244,20 @@ describe("006-T068 · la tarjeta del plan en curso en Inicio · Nosotros (comp 1
     expect(container.querySelector("[data-home-hero-row] #couple-hero")).toBeTruthy();
   });
 });
+
+describe("006 · D5 · Inicio sin nada aún con un plan en curso · Nosotros", () => {
+  const ctg = { id: "ctg", scope: "couple" as const, name: "Cartagena", startsOn: "2026-11-28", endsOn: "2026-12-03", budgetMinor: null,
+    outingType: "trip" as const, status: "active" as const, version: 1, totalMinor: 0n, createdAt: "2026-11-01T12:00:00-05:00" };
+  it("la tarjeta va antes del estado vacío, sin ícono de contexto", () => {
+    const { container } = wrap(<CoupleHomeView month="2026-12" today="2026-12-01" summary={null} balance={[]} rows={[]} members={members} plan={ctg} />);
+    const slots = container.querySelectorAll("[data-home-plan]");
+    expect([...slots].map((n) => n.getAttribute("data-home-plan"))).toEqual(["empty"]);
+    expect(slots[0]!.querySelector("[role=img]")).toBeNull();
+    const empty = screen.getByText(copy.couple.home.empty.title);
+    expect(slots[0]!.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("sin plan, el vacío queda como hoy", () => {
+    const { container } = wrap(<CoupleHomeView month="2026-12" today="2026-12-01" summary={null} balance={[]} rows={[]} members={members} />);
+    expect(container.querySelector("[data-home-plan]")).toBeNull();
+  });
+});

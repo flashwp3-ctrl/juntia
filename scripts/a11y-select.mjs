@@ -73,6 +73,8 @@ const SHARED = [
   // 006-T068 (FR-040a): la tarjeta del plan en curso en Inicio, con su carga y el estado del presupuesto que pinta (como el
   // dominio de metas, que pinta la pila de Inicio).
   /^src\/features\/outings\/home-load\.ts$/, /^src\/domain\/budgets\//,
+  // D4: la continuidad `plan-photo-{id}`, que también envuelve la franja de la tarjeta de Inicio.
+  /^src\/features\/outings\/plan-morph\.tsx$/,
 ];
 
 /**
