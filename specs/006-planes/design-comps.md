@@ -184,14 +184,16 @@ no las cierra. Cada una lleva su clase:
 - **(I) Implementación:** se cierra con evidencia de T068 (pruebas o capturas sobre
   `juntia-dev`, con datos de prueba).
 - **(D) Dispositivo físico:** necesita un teléfono real; va con las excepciones
-  vigentes del maestro (§15.1): las de iPhone, al nivel B, con V3 y V6; VoiceOver,
-  con V5, y Android real, al nivel C.
+  vigentes del maestro (§15.1): las de iPhone, al nivel B; VoiceOver, con V5, y
+  Android real, al nivel C. **Decisión D8 (2 dic 2026, «Ambas con V4 en B»):** la
+  pantalla baja y la letra grande del sistema en iPhone real se suman a V4 en el
+  nivel B (005, `contracts/human-verifications.md`).
 - **(U) Observación de uso:** se anota durante el uso real del nivel B; no obliga a
   cambiar el diseño.
 
 | `[V]` | Qué se verifica | Clase y cómo se cierra |
 | --- | --- | --- |
-| Pantallas bajas | En un iPhone SE (667 px), con la tarjeta antes, «Anotar gasto» no cabe; con la variante de menos de 740 px va después | **(I)** con un viewport de 390×667 (prueba de axe y capturas de T068), y **(D)** en un SE real con Dynamic Type, en el nivel B |
+| Pantallas bajas | En un iPhone SE (667 px), con la tarjeta antes, «Anotar gasto» no cabe; con la variante de menos de 740 px va después | **(I)** con un viewport de 390×667 (prueba de axe y capturas de T068), y **(D)** en un iPhone de pantalla baja (tipo SE) con la letra grande del sistema (Dynamic Type), con V4 en el nivel B (D8, ampliación de V4) |
 | Una sola función | Inicio usa `pickSuggestedOuting` con la elegibilidad por contexto (Yo: personales y de la pareja; Anotar · Yo: solo personales): un parámetro, nunca dos lógicas de fecha | **(I)** con las pruebas de unidad de D-10 y D-10b, y con D-10c para los dos ([contracts/dataset.md](contracts/dataset.md)) |
 | Total compartido, con datos de prueba | Sara, con $150.000 privados en Cartagena, ve en Yo «Gastaron $2.400.000», igual que Tomás: el total sale del mismo cálculo compartido, no de una suma en el cliente | **(I)** con datos de prueba en `juntia-dev` (D-10b y D-10c, con la respuesta del servidor de cada uno sin datos privados del otro), **nunca con datos reales en producción** antes de la condición de la decisión 32 |
 | Cambio de día | A medianoche en Bogotá, con la app abierta, la tarjeta aparece o se va al volver a Inicio, no en vivo | **(I)** con las pruebas de medianoche de D-10; la tarjeta se calcula en el servidor en cada visita a Inicio |

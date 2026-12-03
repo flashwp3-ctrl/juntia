@@ -409,6 +409,12 @@ literales:
 - **Respuesta literal:** «Aceptarlo (Recomendado)».
 - **Qué precisa:** es una **limitación aceptada**, no una verificación pendiente. «Volver la devuelve a su sitio» (D4) se cumple con el «Volver» de la app. Con el «atrás» del navegador o con el gesto, la navegación es normal, sin animación, sin salto y sin cambio de layout. No se intercepta `popstate` ni la Navigation API, y no hay ADR.
 
+#### D8 · La tarjeta en un iPhone de pantalla baja y con la letra grande, con V4 en el nivel B
+
+- **Pregunta:** «GPT pide decir dónde se prueba en un teléfono real la tarjeta en pantallas bajas (tipo iPhone SE) y con la letra grande del sistema. Ninguna verificación actual lo cubre. ¿Dónde lo ponemos?». Opciones: «Pantalla baja con V4 (Recomendado)», «Ambas con V4 en B» y «Pantalla baja en B, letra en C».
+- **Respuesta literal:** «Ambas con V4 en B».
+- **Qué precisa:** las dos comprobaciones (la pantalla baja tipo SE y la letra grande del sistema, Dynamic Type) se hacen en un iPhone real con **V4, en el nivel B**, como ampliación de su alcance (005, `contracts/human-verifications.md`, V4). No cambian V3, V5 ni el resto de V4. En T068 se cierra la parte de implementación (390×667 y el texto al 200 %, automatizados).
+
 #### Lo que el comp cambió fuera de la tarjeta: no se adopta
 
 - **La línea de saldo de Nosotros.** El comp cambió «Tomás le debe a Sara» por
