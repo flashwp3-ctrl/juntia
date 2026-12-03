@@ -75,6 +75,8 @@ const SHARED = [
   /^src\/features\/outings\/home-load\.ts$/, /^src\/domain\/budgets\//,
   // D4: la continuidad `plan-photo-{id}`, que también envuelve la franja de la tarjeta de Inicio.
   /^src\/features\/outings\/plan-morph\.tsx$/,
+  // D9: el origen recordado de la tarjeta de Inicio (su enlace) y el «Volver» del detalle.
+  /^src\/features\/outings\/plan-journey\.tsx$/,
 ];
 
 /**

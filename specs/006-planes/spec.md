@@ -413,6 +413,15 @@ literales:
 - **Respuesta literal:** «Aceptarlo (Recomendado)».
 - **Qué precisa:** es una **limitación aceptada**, no una verificación pendiente. «Volver la devuelve a su sitio» (D4) se cumple con el «Volver» de la app. Con el «atrás» del navegador o con el gesto, la navegación es normal, sin animación, sin salto y sin cambio de layout. No se intercepta `popstate` ni la Navigation API, y no hay ADR.
 
+#### D9 · «Volver» a Inicio: atrás instantáneo, sin animación (limitación aceptada)
+
+- **Pregunta:** «"Volver" desde el detalle de un plan ya regresa a Inicio si entraron desde la tarjeta, pero la animación de regreso no funciona: Next pinta primero el esqueleto de Inicio. ¿Cómo quieren el regreso?». Opciones: «Atrás instantáneo (Recomendado)», «Ir a Inicio sin animación» y «Caché de Inicio para animar» (`staleTimes`, un umbral nuevo).
+- **Respuesta literal:** «Atrás instantáneo (Recomendado)».
+- **Qué precisa:**
+  - si se llegó al detalle desde la tarjeta de Inicio en esta visita, «Volver» es el atrás del historial (`router.back()`), con el origen recordado en memoria como `rememberOrigin` de goal-journey. Inicio vuelve al instante, con el mismo scroll y sin esqueleto, sin una entrada nueva en el historial y sin salir del sitio;
+  - sin ese origen (un enlace directo o la recarga del detalle), «Volver» usa el enlace de respaldo: `?desde=inicio`, validado contra una lista cerrada, lleva a Inicio; cualquier otro valor, o ninguno, lleva a la lista de Planes. Nunca una URL libre;
+  - la vuelta a Inicio **no anima**: es una **limitación aceptada**, junto a D7, no una verificación pendiente. Desde la lista, «Volver» sigue animando (D4). Sin caché ni umbral nuevos y sin ADR.
+
 #### D8 · La tarjeta en un iPhone de pantalla baja y con la letra grande, con V4 en el nivel B
 
 - **Pregunta:** «GPT pide decir dónde se prueba en un teléfono real la tarjeta en pantallas bajas (tipo iPhone SE) y con la letra grande del sistema. Ninguna verificación actual lo cubre. ¿Dónde lo ponemos?». Opciones: «Pantalla baja con V4 (Recomendado)», «Ambas con V4 en B» y «Pantalla baja en B, letra en C».

@@ -319,14 +319,13 @@ if (JOB === "e2e") test.describe("Planes · continuidad plan-photo hasta el deta
         await page.getByRole("link", { name: /^Cartagena / }).filter({ visible: true }).click();
         await expect(page.getByRole("heading", { level: 1, name: "Cartagena" })).toBeVisible();
         await expectMorph(`Inicio → detalle a ${size.width}×${size.height}`);
-        // F137-1: «Volver» de la app la devuelve a su sitio (Inicio, por `?desde=inicio`). La vuelta animada a la tarjeta está
-        // pendiente de decisión: al navegar a «/», Next pinta primero el esqueleto de Inicio y no hay View Transition. Aquí se
-        // comprueba el destino y se anota si animó, sin darlo por hecho.
+        // D9 («Atrás instantáneo»): desde la tarjeta, «Volver» es el atrás del historial, que vuelve a Inicio sin animación (como
+        // D7, limitación aceptada). Aquí se comprueba el destino y se anota si animó; el resto de D9, en su propia prueba.
         await page.evaluate(() => { (window as unknown as { __vt: unknown[] }).__vt = []; });
         await page.getByRole("link", { name: copy.outings.detail.back }).filter({ visible: true }).first().click();
         await expect(page).toHaveURL(/\/$/);
         await expect(page.getByRole("link", { name: /^Cartagena / }).filter({ visible: true })).toBeVisible();
-        testInfo.annotations.push({ type: "F137-1", description: `detalle → Inicio con «Volver» a ${size.width}×${size.height}: ${(await recorded(page)).some((entry) => entry.names.includes(name)) ? "animó" : "sin animación"}` });
+        testInfo.annotations.push({ type: "D9", description: `detalle → Inicio con «Volver» a ${size.width}×${size.height}: ${(await recorded(page)).some((entry) => entry.names.includes(name)) ? "animó" : "sin animación"}` });
       }
       await us.context.close();
     });
@@ -583,5 +582,62 @@ if (JOB === "e2e") test.describe("Inicio · la espera al navegar y las salidas d
       await expect(page.getByText(copy.states.errorDescription), `Inicio → ${label}: sin pantalla de error`).toHaveCount(0);
     }
     await me.context.close();
+  });
+});
+
+// D9 («Atrás instantáneo», fundadores, 2 dic 2026): desde la tarjeta de Inicio, «Volver» es el atrás del historial: Inicio
+// vuelve al instante, con el mismo scroll, sin esqueleto, sin una entrada nueva y sin salir del sitio. Sin animación, como
+// D7 (limitación aceptada). Sin origen recordado, el enlace de respaldo: un enlace directo al detalle vuelve a la lista;
+// `?desde=inicio` (por ejemplo, al recargar el detalle) vuelve a Inicio; un valor inválido, a la lista.
+if (JOB === "e2e") test.describe("Planes · «Volver» del detalle a su origen (D9)", () => {
+  test("desde la tarjeta, atrás instantáneo; sin origen, el respaldo validado · con sesión", async ({ browser, baseURL }, testInfo) => {
+    test.slow();
+    const pair = await seedCouple({ index: testInfo.parallelIndex });
+    const ids = await seedPlans(pair);
+    const detail = `/actividad/planes/${ids.cartagena}`;
+    const us = await signedContext(browser, baseURL!, pair.sara, "light", "us");
+    await us.context.addInitScript(BUSY_RECORDER);
+    const page = us.page;
+    const back = () => page.getByRole("link", { name: copy.outings.detail.back }).filter({ visible: true }).first();
+    const busy = () => page.evaluate(() => (window as unknown as { __busy: string[] }).__busy);
+
+    for (const size of [{ width: 390, height: 667 }, { width: 1440, height: 900 }]) {
+      const at = `${size.width}×${size.height}`;
+      await page.setViewportSize(size);
+      await page.goto("/");
+      await expect(cards(page)).toHaveCount(1);
+      // Inicio con scroll: la tarjeta sigue a la vista.
+      await page.evaluate(() => window.scrollTo(0, 80));
+      await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), `${at}: Inicio con scroll`).toBeGreaterThan(0);
+      const scrolled = await page.evaluate(() => Math.round(window.scrollY));
+      const before = await page.evaluate(() => history.length);
+      await cards(page).first().click();
+      await expect(page.getByRole("heading", { level: 1, name: "Cartagena" })).toBeVisible();
+      await page.evaluate(() => { (window as unknown as { __busy: string[] }).__busy = []; });
+      await back().click();
+      await expect(page, `${at}: «Volver» da Inicio`).toHaveURL(new RegExp(`^${new URL(baseURL!).origin}/$`));
+      await expect(cards(page)).toHaveCount(1);
+      expect(await busy(), `${at}: sin esqueleto al volver`).toEqual([]);
+      expect(await page.evaluate(() => Math.round(window.scrollY)), `${at}: el mismo scroll`).toBe(scrolled);
+      expect(await page.evaluate(() => history.length), `${at}: sin entradas nuevas en el historial`).toBe(before + 1);
+      // El detalle sigue adelante en el historial (fue un atrás, no una navegación nueva).
+      await page.goForward();
+      await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).search, `${at}: adelante, el detalle`).toBe(`${detail}?desde=inicio`);
+    }
+
+    // Sin origen recordado: el enlace de respaldo, validado contra una lista cerrada.
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [label, url, expected] of [
+      ["enlace directo", detail, /\/actividad\/planes$/],
+      ["?desde=inicio sin origen (recarga)", `${detail}?desde=inicio`, new RegExp(`^${new URL(baseURL!).origin}/$`)],
+      ["valor inválido", `${detail}?desde=https%3A%2F%2Fejemplo.com`, /\/actividad\/planes$/],
+    ] as const) {
+      await page.goto(url);
+      await expect(page.getByRole("heading", { level: 1, name: "Cartagena" })).toBeVisible();
+      await back().click();
+      await expect(page, `${label}: «Volver»`).toHaveURL(expected);
+      expect(new URL(page.url()).origin, `${label}: sin salir del sitio`).toBe(new URL(baseURL!).origin);
+    }
+    await us.context.close();
   });
 });

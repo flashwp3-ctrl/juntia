@@ -166,6 +166,11 @@ oscuro. Sale del prompt de T067; manda la spec (FR-040a, D1(b), D3).
   - **Decisión D7 (2 dic 2026, «Aceptarlo (Recomendado)»):** con el «atrás» del
     navegador o con el gesto, la vuelta no anima. Es una **limitación aceptada**, no
     una `[V]`: «volver la devuelve a su sitio» se cumple con el «Volver» de la app.
+  - **Decisión D9 (2 dic 2026, «Atrás instantáneo (Recomendado)»):** desde la
+    tarjeta de Inicio, «Volver» es el atrás del historial: Inicio vuelve al instante,
+    con el mismo scroll y sin esqueleto, pero **sin animación**, como D7. Es una
+    limitación aceptada, no una `[V]`. Sin origen recordado, `?desde=inicio`
+    validado lleva a Inicio y, si no, a la lista. Desde la lista, «Volver» anima (D4).
 - **Inicio sin movimientos del mes** (no lo cubre el comp). **Decisión D5 (2 dic
   2026, «Sí, antes del vacío (Recomendado)»):** con un plan en curso, la tarjeta va
   en un solo sitio, antes del estado vacío, en Yo y en Nosotros.

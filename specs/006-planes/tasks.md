@@ -574,6 +574,11 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - **D4 (spec, «Session 2026-12-02»):** la continuidad `plan-photo-{id}` hasta el héroe del detalle, desde la tarjeta de Inicio y desde la de la lista (06·1), con `spring.card`; con movimiento reducido, un fundido de 120 ms; sin cambio de layout, con INP y CLS medidos en Inicio, la lista y el detalle.
   - **D6:** la lista de movimientos y su esqueleto pasan a `actividad/(movimientos)/`, sin cambiar las URL. Hay que comprobar que `/actividad`, `/actividad/[id]`, `/actividad/planes` y `/actividad/planes/[id]` no pierden ni duplican sus estados de carga ni de error, y que el CLS y el INP no empeoran. Pruebas: Inicio → detalle anima, también con movimiento reducido. Si la espera al servidor empeora claramente el tiempo hasta ver el detalle, se avisa al gestor antes del push. **Ampliada** («Sí, ampliar D6 (Recomendado)»): Inicio y su esqueleto pasan también a `(app)/(inicio)/`. Pruebas: recargar Inicio sigue mostrando su esqueleto; las rutas con esqueleto propio no cambian. Se verifica la meta que crece desde la pila de Inicio y se reporta el resultado, sin darlo por hecho.
   - **D7 (limitación aceptada):** con el «atrás» del navegador o con el gesto, la vuelta no anima. «Volver la devuelve a su sitio» se prueba con el «Volver» de la app, y el «atrás» del navegador, sin salto ni cambio de layout.
+  - **D9 («Atrás instantáneo (Recomendado)»; limitación aceptada, junto a D7):** desde la tarjeta de Inicio, «Volver» es el atrás del historial, con el origen recordado como `rememberOrigin` de goal-journey; sin origen, el respaldo `?desde=inicio` validado contra una lista cerrada. Pruebas:
+    - tarjeta → detalle → «Volver» da Inicio con el mismo scroll y sin esqueleto, sin historial duplicado ni salida del sitio;
+    - un enlace directo al detalle → «Volver» da la lista;
+    - `?desde=inicio` sin origen recordado da Inicio;
+    - un valor inválido da la lista.
   - **D5:** sin movimientos del mes y con un plan en curso, la tarjeta antes del estado vacío, con pruebas en Yo y en Nosotros.
   - **Gate propio antes del merge** (T073 cubría la tarjeta solo si entraba en el PR B, cuyo gate ya pasó):
     1. evidencia visual de las pantallas implementadas, a 390×844, 390×667 y 1440, en claro y en oscuro, comparada con el comp 12;

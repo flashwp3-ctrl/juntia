@@ -8,13 +8,13 @@
 // los privados de quien mira no aparecen aquí. Toda la tarjeta es un solo enlace al detalle; su nombre accesible es su texto
 // visible (la barra, que repite lo que dicen «Quedan» o «Se pasaron por», no lo alarga). En Yo, el ícono de una o dos
 // personas distingue un plan personal de uno de la pareja, sin texto de privacidad.
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { budgetState } from "@/domain/budgets";
 import { copy } from "@/lib/copy/es";
 import { cop, dateRange, initialOf, outingIcon, outingTint, planHref, striped } from "@/features/outings/format";
 import type { OutingSummary, ViewContext } from "@/features/outings/model";
+import { HomePlanLink } from "@/features/outings/plan-journey";
 import { HomePlanMorph, PlanOpening, type HomeSlot } from "@/features/outings/plan-morph";
 
 type Size = "m" | "l";
@@ -62,7 +62,8 @@ export function HomePlanCard({ plan, context, size, slot = "empty" }: { plan: Ou
   const hasBudget = plan.budgetMinor !== null;
   const height = size === "l" ? (hasBudget ? "min-h-[158px]" : "min-h-[116px]") : hasBudget ? "min-h-[146px]" : "min-h-[104px]";
   return (
-    <Link
+    <HomePlanLink
+      planId={plan.id}
       href={planHref(plan.id, "inicio")}
       data-budget={hasBudget ? "set" : "none"}
       className={`flex overflow-hidden rounded-[var(--radius-xl)] bg-raised shadow-raised outline-offset-2 motion-safe:transition-transform motion-safe:duration-[80ms] motion-safe:active:scale-[.98] motion-safe:has-[[data-plan-opening]]:scale-[.98] ${height}`}
@@ -83,7 +84,7 @@ export function HomePlanCard({ plan, context, size, slot = "empty" }: { plan: Ou
         </span>{" "}
         {plan.budgetMinor !== null ? <Budget totalMinor={plan.totalMinor} budgetMinor={plan.budgetMinor} /> : null}
       </span>
-    </Link>
+    </HomePlanLink>
   );
 }
 
