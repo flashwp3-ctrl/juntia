@@ -12,7 +12,7 @@ description: "Lista de tareas de la especificación 007 · Recurrentes y calenda
 
 **Input**: `specs/007-recurrentes-calendario/`:
 - [spec.md](spec.md), con Q1–Q19 y D1–D7 de la revisión F101, y los comps aprobados con P-1 a P-14 y C-1 a C-8 (29.14; [design-comps.md](design-comps.md));
-- [plan.md](plan.md), [research.md](research.md) (R1–R20), [data-model.md](data-model.md), [quickstart.md](quickstart.md) y [contracts/](contracts/): PR #141, mergeado en `0b1fb13` con el GO de la revisión adversarial F141 (rondas 1 a 5), y D1–D7 del Plan resueltas por los fundadores el 3 de diciembre de 2026;
+- [plan.md](plan.md), [research.md](research.md) (R1–R20), [data-model.md](data-model.md), [quickstart.md](quickstart.md) y [contracts/](contracts/): PR #141, mergeado en `0b1fb13` con el GO de la revisión adversarial F141 en la **ronda 6** (las correcciones, en las rondas 1 a 5; F142-12), y D1–D7 del Plan resueltas por los fundadores el 3 de diciembre de 2026;
 - ADR-016, ADR-017 y ADR-018, aceptados (29.11 a 29.13).
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md y contracts/.
@@ -21,11 +21,11 @@ description: "Lista de tareas de la especificación 007 · Recurrentes y calenda
 
 **Cómo se escribió.** A mano, por encargo del gestor, con la estructura y el nivel de detalle de `specs/006-planes/tasks.md`, porque `/speckit-tasks` no se puede invocar desde un agente (`disable-model-invocation`). Por eso no aplica el procedimiento `speckit_identity`/`speckit_check` de `AGENTS.md` 14b. El paso 1 de «Orden de ejecución» del plan decía «invocado por una persona con `/speckit-tasks`»: el contenido es el mismo y la diferencia es solo de herramienta.
 
-**Los ID siguen el orden de ejecución efectivo.** Cada prueba va antes de la implementación que la pone en verde, y las escrituras de cada migración van juntas, para poder ejecutarla completa.
+**Los ID siguen el orden de ejecución efectivo.** Cada prueba va antes de la implementación que la pone en verde, y las escrituras de cada migración van juntas, para poder ejecutarla completa. Los ID con letra (T077a, T092a, T110a) se añadieron en la revisión F142 para no renumerar: van justo después de la tarea cuyo número llevan.
 - El **PR A1** (base de datos, seguridad y dominio) no se organiza por historias, sino por capas: la sonda C1–C3, las pruebas en rojo, las tres migraciones completas y en orden, el dominio, los adaptadores, los scripts y la validación. Cada tarea lleva la etiqueta `[USn]` de la historia que sirve.
 - El **PR A2** (pantallas del núcleo, apilado sobre A1) va por historias, en orden de prioridad, con las pruebas de componentes antes que cada componente.
 - El **PR B** (calendario y avisos, apilado sobre A2) lleva su migración (`home_dismissals`, D4) y después US3 y US8.
-- El **PR C** (Atajos, sobre A1) empieza solo con el ADR de los Atajos aceptado (D5).
+- El **PR C** (Atajos, sobre A1) empieza solo con el ADR de los Atajos aceptado (D5). Se puede desarrollar en paralelo con A2 y B, pero su producción va la última, después de B.2 (F142-7).
 
 **Quién**: cada tarea nombra a su responsable.
 
@@ -58,7 +58,9 @@ auditoría está en el [Anexo A](#anexo-a--auditoría-de-las-tareas-de-test-adr-
 ## Reglas que aplican a todas las tareas
 
 1. **Prueba primero y en rojo** (`docs/TESTING.md` §4 y §6). Cada test copia como comentario el criterio literal que cubre, con su referencia. Las pruebas de comportamiento que ya existe (regresión de MVP-1, exportación actual) pasan desde el principio; su capacidad de detectar el fallo se demuestra rompiendo el código a propósito en local, sin commitearlo, y se dice en la descripción del PR.
-2. **Cada PR pasa por `juntia-dev` antes de cada push** (decisión 18): mientras se itera, solo las pruebas afectadas (`npm run test:db:dev`, `test:integration:dev`, `e2e:dev -- <archivo>`), y **`npm run e2e:dev` completo antes de cada push**, con su guardia y un solo agente a la vez. **Su salida no es evidencia**: sirve para decidir si se sigue. La evidencia es el gate de CI sobre el HEAD final.
+2. **Cada PR pasa por `juntia-dev` antes de cada push** (decisión 18): mientras se itera, solo las pruebas afectadas (`npm run test:db:dev`, `test:integration:dev`, `e2e:dev -- <archivo>`), y **`npm run e2e:dev` completo antes de cada push**, con su guardia y un solo agente a la vez. **La salida de esa iteración no es evidencia**: sirve para decidir si se sigue. Hay dos clases de evidencia, y ninguna sustituye a la otra (F142-12):
+   - **la que acredita la CI**, sobre el HEAD final con GO: pgTAP, integración, dominio, componentes, E2E, accesibilidad, borrado y restauración. Es la evidencia definitiva de C1–C3 y de las `[V]` automatizables;
+   - **las evidencias locales exigidas**, que la CI no puede producir y que se pegan en la descripción del PR antes del GO: la salida de las sondas C1–C3 (T001–T003, que deciden cómo se construye; su PASS definitivo sigue siendo el gate, T007 y T010); el ensayo real de medianoche (T046); las capturas comparadas con los comps y las verificaciones visuales (T079, T095, T112); y el rendimiento de laboratorio (T093). Sin ellas el GO no se pide, aunque la CI esté en verde. Las salidas de producción (T049, T098, T115) también son locales y exigidas, pero van después del GO y del gate, y se pegan en el PR antes del merge.
 3. **Cada PR va por GPT → GO → listo.** El PR se abre en borrador y se revisa en borrador con la revisión adversarial de GPT. Con el GO sobre el HEAD final, el gestor lo marca listo, lo que lanza **una** pasada del gate. Las correcciones de una ronda van en **un solo push**.
 4. **Ningún agente de implementación lanza CI** (`AGENTS.md` 15a). El gestor sí: marca cada PR como listo y lanza a mano los runs que este archivo nombra.
 5. **Presupuestos que no se mueven** (`AGENTS.md` 13a): `e2e` y `a11y-session` < 660 s; ninguna prueba nueva lleva un job por encima de ~600 s. Si el `db` pasa de ~570 s, los archivos `15*` y las integraciones nuevas pasan a un segundo job sin quitar casos ([contracts/ci.md](contracts/ci.md)).
@@ -86,14 +88,22 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 **⚠️ CRITICAL**: si T001, T002 o T003 fallan, **el PR A1 se para**, se vuelve a los fundadores y se revisa ADR-016 (nota de compatibilidad de §12) antes de seguir. No se escribe ninguna otra tarea del PR A1 antes de su resultado local, y su salida se pega en el PR A1 **antes** que cualquier otra cosa.
 
-- [ ] T001 (PR A1 · agente) **C1 · borrado y triggers** (ADR-016 C1; research R2). Se escribe la migración 1, `supabase/migrations/<ts>_recurring_tables.sql`, con las cinco tablas, sus `check` y sus triggers de data-model §1–§5 (el contenido completo lo cierran T024–T026), se aplica en `juntia-dev` y se ejecutan los cinco casos, **una transacción por caso**, en la sección «C1» de `supabase/tests/15a_recurring_tables.test.sql`:
+- [ ] T001 (PR A1 · agente) **C1 · borrado y triggers** (ADR-016 C1; research R2; F142-1). Las funciones de recurrencias no existen hasta T031, y los scripts de borrado no conocen las tablas nuevas hasta T039–T040. Por eso T001 define todo lo que la sonda necesita para correr **los cinco casos antes del checkpoint**, sin diferir ninguno:
+  - **migración 1 en borrador:** `supabase/migrations/<ts>_recurring_tables.sql`, con las cinco tablas, sus `check`, su RLS y sus triggers de data-model §1–§5 (el contenido completo lo cierran T024–T026), aplicada en `juntia-dev` con `npm run db:dev:reset`;
+  - **fixtures, como dueño:** Sara y Tomás en pareja y Ana aparte; una regla privada de Sara **con historia** (una versión, una pausa cerrada, una instancia omitida y una confirmada con su vínculo a un gasto privado activo) y otra **sin historia** (solo su versión 1 y una pausa); una regla compartida con un vínculo a un gasto compartido. Se insertan directamente, porque las escrituras todavía no existen;
+  - **prototipo de la eliminación (caso 3):** una función `c1_probe.delete_rule_without_history(rule_id)`, en un esquema desechable `c1_probe`, `security definer` y **propiedad de `juntia_writer`**, que comprueba que la regla no tiene historia y la borra, como hará `delete_recurring_rule` (T031). Su envoltorio de prueba es `security invoker`, con `execute` solo para `authenticated`;
+  - **ampliación mínima del borrado (casos 4 y 5):** un bloque de prueba que reproduce, dentro de la misma transacción, los pasos de `scripts/account-deletion/delete-account.sql` sobre el alcance de Sara, **sin cambiar el script**, más el borrado de las cinco tablas nuevas en el orden que fijará T039 (vínculos → instancias → pausas → versiones → reglas), como el dueño con el que corre el borrado administrativo y sin suspender ningún trigger nuevo;
+  - **permisos:** los `grant create` temporales sobre `c1_probe` que exige el cambio de dueño, revocados antes de seguir (regla 11);
+  - **limpieza:** cada caso corre en su propia transacción y termina en `rollback`; al final se borra `c1_probe` y se comprueba en el catálogo que no queda ningún objeto ni permiso de la sonda.
+
+  Los cinco casos, en la sección «C1» de `supabase/tests/15a_recurring_tables.test.sql`:
   1. `juntia_writer` (con `set role`) borra directamente un vínculo: **rechazado**;
   2. `juntia_writer` borra por SQL directo una regla con historia: **rechazado** por la protección en la raíz, antes de la cascada;
-  3. la función borra una regla sin historia: **permitido**, y la cascada borra sus versiones y pausas (dentro de la cascada, `current_user` es el dueño de la tabla y los triggers hijos lo dejan pasar);
-  4. el borrado administrativo de cuenta, con reglas, instancias, vínculos y pausas en el alcance: **permitido**, sin suspender ningún trigger nuevo. Se ejecuta con el orden de borrado de `scripts/account-deletion/`, como dueño, sobre un alcance de prueba;
-  5. un fallo forzado a mitad del borrado de cuenta: **reversión completa**, incluida la reactivación de los triggers.
+  3. el prototipo borra, por su envoltorio y como Sara, la regla sin historia: **permitido**, y la cascada borra sus versiones y pausas (dentro de la cascada, `current_user` es el dueño de la tabla y los triggers hijos lo dejan pasar);
+  4. el bloque de borrado administrativo, con reglas, instancias, vínculos y pausas en el alcance: **permitido**, cero filas de Sara en las cinco tablas, los datos de Ana intactos y **ningún trigger nuevo suspendido**;
+  5. el mismo bloque con un fallo forzado después de borrar los vínculos: **reversión completa**, con todas las filas de vuelta y los triggers que el script suspende por nombre otra vez activos.
 
-  **Salida:** la tabla de cinco filas con «rechazado», «permitido» o «revertido» y el `sqlstate` de cada caso. **Si el caso 3 o el 4 necesitan suspender un trigger nuevo: parada**, con la nota de compatibilidad de ADR-016 §12 y de ADR-007, ADR-010 y ADR-013 antes de seguir. La prueba definitiva del caso 4 y del 5, con el script real ampliado, es T020. Cumple: ADR-016 C1; research R2; D2.
+  **Salida:** la tabla de cinco filas con «rechazado», «permitido» o «revertido» y el `sqlstate` de cada caso. **Si el caso 3 o el 4 necesitan suspender un trigger nuevo: parada**, con la nota de compatibilidad de ADR-016 §12 y de ADR-007, ADR-010 y ADR-013 antes de seguir. Las pruebas definitivas, con la función real (T031) y el script real ampliado (T039–T040), son T005 y T020. Cumple: ADR-016 C1; research R2; D2; F142-1.
 - [ ] T002 (PR A1 · agente) **C2 · llamada anidada** (ADR-016 C2; research R6, «Sonda de C2»), en la sección «sonda C2» de `tests/integration/recurrences.test.ts` (el archivo que [contracts/ci.md](contracts/ci.md) da a C2), contra `juntia-dev`, con dos clientes. Las funciones exteriores de confirmar todavía no existen, así que la sonda crea, como dueño y solo en `juntia-dev`, un esquema desechable `c2_probe` con una función exterior de prueba por cada acción interior, `security definer` y **propiedad de `juntia_writer`**. Cada una sigue el **orden de nueve pasos** de research R6 (F141-34): idempotencia exterior → autorización → bloqueos (R16) → elegibilidad y precondición → comprobación previa → escritura interior con la clave derivada → comprobación posterior (`xmin`) → hecho, vínculo y auditoría → `finish_write`. La comprobación previa y la posterior son un prototipo de `assert_fresh_inner_write`, sin ningún bloque `EXCEPTION` alrededor de la interior. Llaman a las **cuatro** interiores reales de MVP-1 sin redefinirlas: `create_transaction`, `create_shared_expense`, `create_expense_with_goal` y `contribute_to_goal`. Los `grant create` temporales se revocan y el esquema se borra al terminar (regla 11). Los nueve puntos:
   1. `current_uid()` dentro de la interior es el de quien llama;
   2. la interior ve lo que la RLS deja;
@@ -109,11 +119,15 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
   **Si C2 demuestra que hace falta redefinir alguna función de MVP-1, o que algún `insert` de idempotencia de las interiores corre en una subtransacción: parada.** La prueba definitiva, con las funciones reales de confirmar, es T015. Cumple: ADR-016 C2; research R6; F141-19, F141-27, F141-31, F141-34; D2.
 - [ ] T003 (PR A1 · agente) **C3 · lecturas sin `usage`** (ADR-016 C3; research R3, «Sonda de C3»), en la sección «C3» de `supabase/tests/15b_recurring_privacy.test.sql`, como `authenticated` con un JWT de prueba, sobre la migración 1 de T001. El caso que Planes no cubre es el decisivo: una lectura de `public` con cuerpo SQL estándar que llama a una función `immutable` de `juntia_private` (el prototipo de `recurring_positions`) y a otra lectura de `public`. Se comprueba:
-  1. el `select` de esa lectura y de una vista `security_invoker` sobre las tablas nuevas;
-  2. `has_schema_privilege('authenticated', 'juntia_data', 'usage')` es `false` antes y después;
-  3. la llamada encadenada de esa lectura a la función `immutable` y a la otra lectura de `public`.
+  1. **antes del prototipo**, una foto de los privilegios efectivos de `authenticated` y de `juntia_writer` (`has_schema_privilege`, `has_table_privilege` y `has_function_privilege` sobre `juntia_data`, `juntia_private` y `public`);
+  2. el `select` de esa lectura y de una vista `security_invoker` sobre las tablas nuevas;
+  3. `has_schema_privilege('authenticated', 'juntia_data', 'usage')` es `false` antes y después;
+  4. la llamada encadenada de esa lectura a la función `immutable` y a la otra lectura de `public`;
+  5. **después de borrar el prototipo**, la misma foto, idéntica a la del punto 1, y ningún objeto del prototipo en el catálogo.
 
-  El inventario exacto de `execute` y la dependencia de `today_bogota()` (puntos 4 a 6 de la sonda) necesitan la migración 3 y se cierran en T007. **Si falla: parada.** Cumple: ADR-016 C3; research R3; D2.
+  Los prototipos solo reciben el `execute` que el inventario de R3 ya prevé (`recurring_positions` para `authenticated`). **No se amplía ningún privilegio para que la sonda pase**: si solo pasa así, es un fallo de C3 (F142-4).
+
+  **Qué cierra T003 y qué no** (F142-4). T003 es el PASS **de construcción**: demuestra que el patrón sirve sin `usage`. La comprobación **definitiva**, sobre las lecturas reales y con el inventario exacto de `execute` y la dependencia de `today_bogota()` (puntos 4 a 6 de la sonda de R3), necesita la migración 3, y está en T007 (inventario) y T010 (lecturas con tres cuentas). **Si T003 falla: parada.** Cumple: ADR-016 C3; research R3; D2; F142-4.
 
 **Checkpoint**: T001–T003 en verde en local y su salida pegada en el PR A1. Solo entonces empieza la fase 2.
 
@@ -123,7 +137,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 **Purpose**: todas las pruebas del PR A1, antes del código que las pone en verde.
 
-- [ ] T004 [P] (PR A1 · agente) Dataset fijo en `tests/fixtures/recurrences/dataset.ts`: D-1 a D-8 de [contracts/dataset.md](contracts/dataset.md), con Sara (`join_order` 1), Tomás (2) y Ana (tercera cuenta), los importes en pesos y en `bigint`, y las fechas **relativas al día real de la base** para SQL e integración (research R18). La tabla de casos del calendario, `tests/fixtures/recurrences/calendar-cases.json`, con todas las filas de ADR-016 `[V]` P2. Cumple: FR-090; research R4, R18; regla 9.
+- [ ] T004 (PR A1 · agente) Dataset fijo en `tests/fixtures/recurrences/dataset.ts`: D-1 a D-8 de [contracts/dataset.md](contracts/dataset.md), con Sara (`join_order` 1), Tomás (2) y Ana (tercera cuenta), los importes en pesos y en `bigint`, y las fechas **relativas al día real de la base** para SQL e integración (research R18). La tabla de casos del calendario, `tests/fixtures/recurrences/calendar-cases.json`, con todas las filas de ADR-016 `[V]` P2. Cumple: FR-090; research R4, R18; regla 9.
 - [ ] T005 (PR A1 · agente) pgTAP de tablas en `supabase/tests/15a_recurring_tables.test.sql`, sección «tablas»:
   - columnas y `check` de data-model §1–§5, también por SQL directo: el XOR de contexto, `group_id` solo en `expense`, `goal_id` sí y solo sí `goal_contribution`, `end_date` XOR `occurrence_count`, los nombres de 1–60, y los contratos de importe de ADR-017 §1 (ADR-017 `[V]` 5) y de ADR-018 §1 (solo `fixed` en aportes; ADR-018 `[V]` 7);
   - triggers: inmutabilidad del contexto y de la rejilla; transición de `lifecycle` sin vuelta; protección en la raíz; compatibilidad de la versión con el `kind`; transiciones de `recurring_occurrences` (omitir, deshacer con la precedencia de §6.4, cancelar sin vuelta), con `unskipped_at` y `unskipped_by` permitidas solo en el deshacer (D7); `recurring_occurrence_links` de solo inserción, salvo `superseded_at` una vez;
@@ -160,6 +174,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
   Cumple: FR-012–FR-018a, FR-021, FR-030–FR-031, SC-004 (la parte del servidor), SC-006; ADR-016 §5, §6.4, §7, P8; ADR-018 `[V]` 6, 8; research R6, R7, R8; F141-13, F141-25.
 - [ ] T010 [P] [US4] (PR A1 · agente) pgTAP de privacidad en `supabase/tests/15b_recurring_privacy.test.sql`, con Sara, Tomás y Ana, sobre **cada** vista y función de lectura, llamadas también sin filtros de cliente:
+  - **C3 definitiva sobre las lecturas reales** (F142-4): cada una de las once lecturas responde como `authenticated` sin `usage` sobre `juntia_data`, también la llamada de `public.recurring_occurrences_between` a `recurring_positions` (punto 1 de la sonda de R3);
   - lo privado de Sara no aparece para Tomás ni para Ana en ninguna lectura, recuento, error, sugerencia ni `max(created_at)`; lo ajeno da `recurrenceNotFound`, igual que lo inexistente;
   - `recurring_pending_counts` es igual al número de filas de recorrer entera, página a página, la lista de `recurring_pending`, con D-1 a D-7 (R10);
   - el enlace de Actividad (`occurrence_links`) solo para quien tiene autorización (FR-019);
@@ -212,7 +227,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - **orden de bloqueo de la reanudación** (R20; F141-28): con la meta o la pareja bloqueadas, la reanudación, por la RPC pública o por invocación directa, **espera de verdad** (se ve en `pg_locks`); si la otra sesión logra la meta y confirma, falla con `goalNotOpen` sin cambios; si revierte, termina con la versión leída después de la espera.
 
   Cumple: FR-034, FR-091; ADR-016 P9, §14; ADR-018 `[V]` 5; research R16, R20.
-- [ ] T017 [P] [US3] (PR A1 · agente) Calendario gemelo en `tests/integration/recurrences-calendar-twin.test.ts`: recorre `calendar-cases.json` (T004), llama a `juntia_private.recurring_positions` con la conexión de `tests/integration/support/sql.ts` y compara fila a fila con el dominio. Cumple: FR-009; ADR-016 P2; research R4.
+- [ ] T017 [P] [US3] (PR A1 · agente) Calendario gemelo en `tests/integration/recurrences-calendar-twin.test.ts`: recorre `calendar-cases.json` (T004), llama a `juntia_private.recurring_positions` con la conexión de `tests/integration/support/sql.ts` y compara fila a fila con el dominio. Depende de: T004 (F142-13). Cumple: FR-009, FR-009a, FR-009b; ADR-016 P2; research R4.
 - [ ] T018 [P] [US6] (PR A1 · agente) `tests/integration/goal-races.test.ts` ampliado con los órdenes de ADR-018 §4 (pareja → meta → regla → instancias), sin tocar los casos que ya existen. Cumple: ADR-018 §4; plan, requisito 4.
 - [ ] T019 [P] (PR A1 · agente) Exportación en `tests/integration/export.test.ts` y `tests/integration/planning-export.test.ts`, según research R14:
   - `planningMoney` gana al final `recurrences`, `recurrence_pauses` (con la pausa `goal_inactive` derivada abierta, `ended_on` vacío y `derived: true`), `recurrence_occurrences` (con la fecha y la versión fijadas, también tras una omisión deshecha, y `movement_ref` al movimiento efectivo autorizado) y `recurrence_link_history` (con «anulado en este contexto» y los vínculos con `superseded_at`);
@@ -240,7 +255,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - la vista previa de C-8 (D-3 da **4**, con hasta seis fechas) y la de R19;
   - «hoy» en `America/Bogota` a las 23:59, 00:00 y 00:01.
 
-  Cumple: FR-009, FR-035–FR-038, FR-090, SC-006; ADR-016 P2, P8; ADR-017 `[V]` 4; research R4, R5, R10, R19.
+  Depende de: T004 (`calendar-cases.json` y D-3; F142-13). Cumple: FR-009, FR-009a, FR-009b, FR-012a, FR-014a, FR-035–FR-038, FR-090, SC-006; ADR-016 P2, P8; ADR-017 `[V]` 4; research R4, R5, R10, R19.
 - [ ] T023 [P] (PR A1 · agente) `src/lib/db/errors.test.ts`: los códigos nuevos del rango `JT4xx` (los de research R7, con `confirmKeyCollision` como error genérico de reintento en la pantalla) y la regresión de `40P01` → `retryable`. Cumple: research R7; F141-31.
 
 **Checkpoint**: todas las pruebas de A1 existen y están en rojo, salvo las que cubren un comportamiento que ya existe (regresión de MVP-1, `13_goals`, la exportación actual), que pasan y no se fuerzan a fallar (regla 1).
@@ -259,17 +274,19 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 ## Phase 4: PR A1 · migración 2, `supabase/migrations/<ts>_goal_status_events.sql` (completa)
 
-- [ ] T027 [US6] (PR A1 · agente) La migración entera, en este orden (research R20):
-  1. la tabla `goal_status_events` de solo inserción (data-model §6), con RLS y la política `for insert to juntia_goal_history with check (true)`;
-  2. `create role juntia_goal_history nologin nobypassrls`, sin concederle `juntia_writer`;
-  3. **permisos temporales** para transferir la propiedad (el `create` sobre `juntia_private` y la membresía del migrador);
-  4. `juntia_private.record_goal_status_event()`, `security definer`, `search_path=''`, `revoke all … from public` y ningún `grant`; `alter function … owner to juntia_goal_history`;
-  5. el trigger `after update of status on savings_goals`;
-  6. el trigger nuevo `goals_guard_version`, independiente de `goals_guard_transition`, que no se toca;
-  7. el trigger que rechaza `update` y `delete` en la tabla salvo para su dueño;
-  8. los permisos mínimos de R20, todos explícitos;
-  9. **revocación en la misma migración** de los permisos temporales;
-  10. la **siembra** de las metas ya `completed` o `archived`.
+- [ ] T027 [US6] (PR A1 · agente) La migración entera, en este orden (research R20; F142-2: el rol existe antes que la política que lo nombra):
+  1. `create role juntia_goal_history nologin nobypassrls`, sin concederle `juntia_writer`;
+  2. la tabla `goal_status_events` de solo inserción (data-model §6);
+  3. `alter table … enable row level security`;
+  4. la política `for insert to juntia_goal_history with check (true)`, la única para ese rol;
+  5. los permisos mínimos de R20, todos explícitos (`usage` sobre los dos esquemas e `insert` sobre la tabla);
+  6. el trigger que rechaza `update` y `delete` en la tabla salvo para su dueño;
+  7. **permisos temporales** para transferir la propiedad (el `create` sobre `juntia_private` y la membresía del migrador);
+  8. `juntia_private.record_goal_status_event()`, `security definer`, `search_path=''`, `revoke all … from public` y ningún `grant`; `alter function … owner to juntia_goal_history`;
+  9. el trigger `after update of status on savings_goals`;
+  10. el trigger nuevo `goals_guard_version`, independiente de `goals_guard_transition`, que no se toca;
+  11. la **siembra** de las metas ya `completed` o `archived`, como dueño de la tabla;
+  12. **revocación en la misma migración** de los permisos temporales.
 
   Pone en verde T012 y la parte de T006 sobre este rol. Cumple: ADR-018 §3.1; research R2, R20; regla 11.
 
@@ -279,7 +296,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 - [ ] T028 (PR A1 · agente) Auxiliares: `juntia_private.recurring_positions(...)` `immutable`, con `execute` para `juntia_writer` y `authenticated` (ADR-016 §2); `today_bogota()` solo para `juntia_writer`; `lock_recurring_rule(p_rule_id)` (R16); el recorrido de la cadena con el límite de 64 pasos; `assert_fresh_inner_write(action, key, phase)`, solo para `juntia_writer`, con la comprobación previa y la posterior por `xmin`; y los errores nuevos `JT4xx`. Cumple: ADR-016 §2, §8, §14; research R3, R4, R5, R6, R7, R16, R18.
 - [ ] T029 (PR A1 · agente) Las once lecturas de [contracts/db-api.md](contracts/db-api.md), vistas `security_invoker` o funciones `language sql stable security invoker` con cuerpo estándar y filtros de contexto explícitos. La precedencia de estados se escribe **una sola vez**, en `public.recurring_occurrences_between`, y las demás la llaman. Ninguna llama a `today_bogota()`: escriben la expresión canónica. `recurring_pending_counts` es `count(*)` sobre la misma consulta que `recurring_pending`. Pone en verde T003, T010, T011, T013 y la parte de lectura de T007. Cumple: FR-040–FR-047, FR-050, FR-051, FR-061; ADR-016 §5, §11; ADR-017 §4; research R3, R5, R10, R12.
-- [ ] T030 [US6] (PR A1 · agente) La reanudación protegida (research R20): `create role juntia_recurring_anchor nologin nobypassrls`, sin `juntia_writer`; `juntia_private.lock_goal_resume(rule_id)`, `security definer` de `juntia_writer`, con `execute` solo para el rol del ancla, que bloquea pareja (si la meta es compartida), meta (`lock_planning_goal`), regla e instancias en ese orden, no escribe nada y devuelve el estado y la versión de la meta leídos después del bloqueo; `juntia_private.resume_goal_contribution(rule_id)`, `security definer` del rol del ancla, con `execute` solo para `juntia_writer`, que empieza siempre por `lock_goal_resume`, exige la meta `active` y algo que reanudar, cierra la pausa manual o materializa y cierra la derivada, y pone el ancla en la versión leída; los permisos mínimos del rol; la revocación de los temporales. Pone en verde T006. Cumple: ADR-018 §3.1, §3.2; research R20; F141-21, F141-28.
+- [ ] T030 [US6] (PR A1 · agente) La reanudación protegida (research R20), con el mismo orden que T027 (F142-2): primero `create role juntia_recurring_anchor nologin nobypassrls`, sin `juntia_writer`; después sus permisos mínimos y sus políticas de RLS propias en las cuatro tablas de R20, que lo nombran; después los permisos temporales y las funciones; `juntia_private.lock_goal_resume(rule_id)`, `security definer` de `juntia_writer`, con `execute` solo para el rol del ancla, que bloquea pareja (si la meta es compartida), meta (`lock_planning_goal`), regla e instancias en ese orden, no escribe nada y devuelve el estado y la versión de la meta leídos después del bloqueo; `juntia_private.resume_goal_contribution(rule_id)`, `security definer` del rol del ancla, con `execute` solo para `juntia_writer`, que empieza siempre por `lock_goal_resume`, exige la meta `active` y algo que reanudar, cierra la pausa manual o materializa y cierra la derivada, y pone el ancla en la versión leída; los permisos mínimos del rol; la revocación de los temporales. Pone en verde T006. Cumple: ADR-018 §3.1, §3.2; research R20; F141-21, F141-28.
 - [ ] T031 [US1] (PR A1 · agente) Las siete escrituras de la regla, con `begin_write` y `finish_write`, el orden de bloqueo de R16 y su auditoría: `create_recurring_rule` (con el recuento de C-8 por `count(*)` sobre `recurring_positions` y el ancla en el `insert` de un aporte), `update_recurring_rule`, `change_recurring_frequency` (R19), `pause_recurring_rule`, `resume_recurring_rule` (en aporte, por `resume_goal_contribution`), `end_recurring_rule` y `delete_recurring_rule`. Pone en verde T008. Cumple: FR-001–FR-007, FR-034, FR-036, FR-038, FR-076; ADR-016 §3, §6; research R7, R10, R16, R19.
 - [ ] T032 [US2] (PR A1 · agente) Las tres funciones de confirmar, con el **orden de nueve pasos** de research R6 (F141-34): 1. idempotencia exterior; 2. autorización de la regla; 3. bloqueos (R16); 4. elegibilidad y precondición, con la fecha efectiva ≤ hoy; 5. comprobación previa (`assert_fresh_inner_write(…, 'before')`); 6. escritura interior con la clave derivada (`create_transaction`, `create_shared_expense`, `create_expense_with_goal` o `contribute_to_goal`, sin redefinirlas); 7. comprobación posterior (`assert_fresh_inner_write(…, 'after')`, `xmin`); 8. hecho con la operación única de §5, sustitución del vínculo y auditoría `recurring_occurrence / confirm`; 9. `finish_write`. **Sin bloques `EXCEPTION` alrededor de la interior.** El toque único y el borrador con su lista blanca, como T009. Pone en verde la parte de confirmar de T009, T014 y T015. Cumple: FR-012–FR-013, FR-019, FR-021, FR-031; ADR-016 §7.2, §7.3; research R6; F141-13, F141-19, F141-25, F141-27, F141-34.
 - [ ] T033 [US2] (PR A1 · agente) `link_occurrence` (filtro duro de §7.4, cadena solo para un gasto privado, sustitución atómica, aporte histórico con ADR-018 §6), `skip_occurrence` y `unskip_occurrence` (precedencia de §6.4; escribe `unskipped_at` y `unskipped_by`, D7). Completa T009, T011, T014 y T016. Cumple: FR-014–FR-018; ADR-016 §6.4, §7.4–§7.6; ADR-018 §6; research R8, R11; D7.
@@ -298,7 +315,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 - [ ] T039 (PR A1 · agente) Borrado administrativo en `scripts/account-deletion/scope.sql`, `delete-account.sql` y `closure.sql`: la tabla de ADR-016 §13 más `goal_status_events` (por `goal_id`), con alcance y recuento, cierre antes de cualquier `delete`, bloqueos con `lock_timeout`, orden de borrado, columnas que nombran personas y una sola transacción, **sin suspender ningún trigger nuevo**. Cumple: FR-078; ADR-016 §13; research R14.
 - [ ] T040 (PR A1 · agente) Fase 3 de `scripts/account-deletion/run.mjs`: las ramas independientes de las seis tablas. Junto con T039, pone T020 en verde. Cumple: research R14; F141-12.
 - [ ] T041 (PR A1 · agente) Contrato `specs/005-gate-mvp-1/contracts/account-deletion.md` con los pasos de T039 y T040. Cumple: ADR-016 §13; research R14.
-- [ ] T042 (PR A1 · agente) Restaurador: `scripts/order-restore-data.mjs` con las seis tablas en el orden de R14; `supabase/restore/recurring-load-start.sql`, nuevo, con `set_config('juntia.restore_load', 'on', true)`; `supabase/restore/check-invariants.sql` con los invariantes de R14 (un vínculo vigente por instancia, uno por movimiento, compatibilidad estática, una pausa abierta por regla, el ancla ≤ la versión de su meta, ninguna regla de aporte sin ancla, las versiones de los eventos ≤ la de su meta, ningún evento de una meta inexistente y el indicador ya inactivo al terminar); el ensayo de `scripts/restore-drill.sh` con recuento y huella de las tablas nuevas. Si el ensayo demuestra que hace falta suspender algún trigger nuevo: **parada** y autorización expresa de los fundadores (`AGENTS.md` §17). Pone T021 en verde. Cumple: research R14; F141-5, F141-20.
+- [ ] T042 (PR A1 · agente) Restaurador: `scripts/order-restore-data.mjs` con las seis tablas en el orden de R14; `supabase/restore/recurring-load-start.sql`, nuevo, con `set_config('juntia.restore_load', 'on', true)`, **integrado en la transacción real de la carga** (F142-5): el ordenador lo emite dentro del mismo `psql -1` que carga los datos, antes de `recurring_rules`, como hace con `planning-load-start.sql`, en los dos caminos (`scripts/restore-drill.sh` y `scripts/restore-plain.sh`); un paso de cierre, `supabase/restore/recurring-load-end.sql`, como `planning-load-end.sql`, **desactiva el indicador antes de `check-invariants.sql`**, dentro de la misma transacción; `supabase/restore/check-invariants.sql` con los invariantes de R14 (un vínculo vigente por instancia, uno por movimiento, compatibilidad estática, una pausa abierta por regla, el ancla ≤ la versión de su meta, ninguna regla de aporte sin ancla, las versiones de los eventos ≤ la de su meta, ningún evento de una meta inexistente y el indicador ya inactivo al terminar); el ensayo de `scripts/restore-drill.sh` con recuento y huella de las tablas nuevas. Si el ensayo demuestra que hace falta suspender algún trigger nuevo: **parada** y autorización expresa de los fundadores (`AGENTS.md` §17). Pone T021 en verde. Cumple: research R14; F141-5, F141-20.
 - [ ] T043 [P] (PR A1 · agente) Script del ensayo real de medianoche, `tests/rehearsals/resume-midnight.ts` (research R18; F141-29, F141-32, F141-33), con sus **tres variantes**, sin reloj artificial y fuera de la CI:
   - A bloquea la meta a las 23:59 de Bogotá, como dueño y con `for update`, con la conexión de `tests/integration/support/sql.ts`; B llama a la RPC pública de reanudar y **espera de verdad** (comprobado en `pg_locks`); A suelta el bloqueo pasada la medianoche;
   - **sin cambios:** la pausa se cierra en la fecha nueva y el ancla toma la versión leída tras la espera;
@@ -321,9 +338,12 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   2. sin datos reales, se anota «no hay copia, lo esperado» con esa salida; **con datos reales, la copia es obligatoria** y su verificación va en el PR antes de seguir;
   3. el **«sí» de un fundador antes de cada paso de escritura**. El «Sí, sin copia» de Planes **no se reutiliza**;
   4. la **guardia operativa** activa antes de la primera escritura: el borrado administrativo de cuentas queda suspendido;
-  5. aplicar y verificar: `supabase migration list` y las comprobaciones de catálogo de T006 y T007 (roles, inventario de `execute`, triggers y ausencia de reloj de sustitución).
+  5. aplicar y verificar con `supabase migration list` y la comprobación **del estado intermedio que corresponde** (F142-6). Los estados intermedios son esperados: el inventario completo de T006 y T007 no se exige hasta la migración 3:
+     - **tras la migración 1** (`recurring_tables`): las seis tablas, sus `check`, sus triggers de transición y de la raíz, la RLS activa, las restricciones de auditoría y el índice; ninguna escritura nueva expuesta a `authenticated`; el código de `main` sigue funcionando (las rutas existentes responden), y la guardia operativa sigue activa;
+     - **tras la migración 2** (`goal_status_events`): el rol `juntia_goal_history` y el dueño de `record_goal_status_event()`; los triggers de `savings_goals` (el de la historia y `goals_guard_version`); el recuento de la siembra igual al número de metas inactivas, con una consulta de solo lectura;
+     - **tras la migración 3** (`recurring_functions`): el **inventario completo** de T006 y T007 (roles, inventario exacto de `execute`, triggers, ancla, ausencia de reloj de sustitución).
 
-  La salida se pega en el PR A1. El merge no empieza sin esa verificación. Cumple: research R15; FR-065 (005); decisión 32.4; F141-6.
+  La salida de cada paso se pega en el PR A1. El merge no empieza sin esa verificación. Cumple: research R15; FR-065 (005); decisión 32.4; F141-6.
 - [ ] T050 (gestor) **Paso A1.2:** con A1.1 verificado, merge del PR A1 (despliegue automático) y una prueba de la exportación en producción con la cuenta de un fundador. **La guardia operativa se levanta** solo cuando el PR está mergeado, el ensayo de borrado está en verde en el gate (T048) y `closure.sql` se ha ejecutado en solo lectura contra producción, sin ninguna parada. Depende de: T049. Cumple: research R14, R15; plan, paso 7.
 
 ---
@@ -344,13 +364,13 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 ### Tests for User Story 1 — por capas ⚠️
 
-- [ ] T054 [P] [US1] (PR A2 · agente) Componentes de la lista (07·1) en `src/features/recurrences/recurrences-list.test.tsx`: el segmentado «Calendario · Recurrentes» (P-7), con el selector Yo/Nosotros de P0; estados derivados; «7 de 24» solo con N; la ausencia en Nosotros dicha como ausencia, nunca $0. Cumple: FR-002, FR-040, FR-062; P-7.
+- [ ] T054 [P] [US1] (PR A2 · agente) Componentes de la lista (07·1) en `src/features/recurrences/recurrences-list.test.tsx`: **sin el segmentado «Calendario · Recurrentes»** ni enlaces a «Por confirmar» o al calendario, que llegan con B (F142-9): A2 no despliega entradas a funciones que todavía no existen; el selector Yo/Nosotros de P0; estados derivados; «7 de 24» solo con N; la ausencia en Nosotros dicha como ausencia, nunca $0. Cumple: FR-002, FR-040, FR-062; P-7.
 - [ ] T055 [P] [US1] (PR A2 · agente) Componentes de crear (07·2) en `src/features/recurrences/recurrence-form.test.tsx`: frecuencias de FR-009; fecha final XOR N; con fecha inicial pasada, el aviso exacto de C-8 (D-3 da **4**, con hasta seis fechas; con más, el número y la primera y la última); si el servidor devuelve otro número, la pantalla de éxito enseña el del servidor. Cumple: FR-001, FR-009; C-8; research R10.
 - [ ] T056 [P] [US1] (PR A2 · agente) Componentes del detalle, editar y «Cambiar frecuencia» (07·3–07·5) en `src/features/recurrences/recurrence-detail.test.tsx`: lo editable de ADR-016 §3.4; la unidad, el intervalo y el origen solo por «Cambiar frecuencia»; la vista previa con la lista exacta, lo que la anterior conserva y N′; c = 0 y N′ = 0 (R19); el conflicto de versión. Cumple: FR-004, FR-005; ADR-016 §3.4; research R19.
 
 ### Implementation for User Story 1
 
-- [ ] T057 [US1] (PR A2 · agente) La ruta `src/app/(app)/plan/recurrentes/page.tsx` con el segmento «Recurrentes» (07·1) y la tarjeta «Recurrentes» en `/plan` (07·7), **solo el enlace**, sin recuento en la pestaña (C-7). Pone T054 en verde. Cumple: FR-040; P-7; C-7; 07·1, 07·7.
+- [ ] T057 [US1] (PR A2 · agente) La ruta `src/app/(app)/plan/recurrentes/page.tsx` con la lista (07·1), **todavía sin el segmentado** (F142-9), y la tarjeta «Recurrentes» en `/plan` (07·7), **solo el enlace a la lista**, sin recuento en la pestaña (C-7) y sin enlace a «Por confirmar». Pone T054 en verde. Cumple: FR-040; P-7 (parcial, se completa en T087); C-7; 07·1, 07·7; F142-9.
 - [ ] T058 [US1] (PR A2 · agente) Crear (07·2) en `src/app/(app)/plan/recurrentes/nueva/` y `src/features/recurrences/recurrence-form.tsx`. Pone T055 en verde. Cumple: FR-001, FR-009; C-8; 07·2.
 - [ ] T059 [US1] (PR A2 · agente) Detalle (07·3), editar (07·4) y «Cambiar frecuencia» (07·5) en `src/app/(app)/plan/recurrentes/[id]/` y `[id]/editar/`. Una regla que no se ve da «No encontramos esta recurrencia», igual para lo ajeno y lo inexistente. Pone T056 en verde. Cumple: FR-004, FR-005; 07·3–07·5.
 
@@ -405,8 +425,20 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 - [ ] T075 [US2] (PR A2 · agente) El enlace en `/actividad/[id]` (07·13), unido por la capa de servidor, sin columnas nuevas en las vistas de Actividad. Pone T074 en verde. Cumple: FR-019; ADR-016 §11.1; 07·13.
 - [ ] T076 [P] (PR A2 · agente) Estados de 07·15 que tocan a A2 (vacío en Yo y en Nosotros sin «$0», sin pareja, carga con skeleton, error de red distinto de vacío, nombre de 60, condición de 140, rango y desconocido, regla archivada con pendientes, reabierta por D1) y la prueba que recorre las claves de copy nuevas contra las palabras prohibidas. Cumple: FR-080, FR-081; contracts/ui.md.
 - [ ] T077 [P] (PR A2 · agente) Accesibilidad: el área `recurrentes` en `tests/a11y/route-registry.ts`, y `tests/a11y/recurrences.a11y.ts` con la lista, crear y el detalle, en claro y en oscuro; WCAG AA, también el contorno punteado y el importe secundario; texto al 200 % sin romper filas a 390; movimiento reducido; sin scroll horizontal a 360, 390, 430, 1024 y 1440. Cumple: FR-081, SC-008.
+- [ ] T077a (PR A2 · agente) **Selector de accesibilidad** (F142-3), primero la prueba y después el mapa:
+  - en `tests/a11y-select.test.ts` (en rojo), fixtures para cada archivo nuevo de A2: `src/app/(app)/plan/recurrentes/**`, `src/features/recurrences/**`, `src/domain/recurrences/**`, `src/lib/db/recurrences.ts`, `tests/a11y/recurrences.a11y.ts` y las migraciones y pruebas `*_recurring*` y `*goal_status_events*`. Cada una debe pedir `tests/a11y/recurrences.a11y.ts` y el área `recurrentes` del registro;
+  - en `scripts/a11y-select.mjs`: `tests/a11y/recurrences.a11y.ts` en `FILES` con el área `recurrentes`, `recurrentes` en `ROUTE_AREAS` (igual que en `tests/a11y/route-registry.ts`) y las reglas del área. **`src/app/(app)/plan/recurrentes/` va antes que la regla de presupuestos**, que hoy se lleva todo `plan/`;
+  - **dependencias compartidas:** lo que importen Actividad (el enlace de 07·13, T075) y la tarjeta de `/plan` (T057) entra en `SHARED`, para que un cambio ahí corra todo. La guardia de imports de `tests/a11y-select.test.ts` lo exige.
+
+  Sin esto, el gate puede salir verde sin correr las pruebas nuevas. Cumple: FR-081, SC-008; F142-3.
 - [ ] T078 (PR A2 · agente) **Precondición del gate de A2:** auditar las tareas de test de A2 contra la matriz de capas (ADR-012 §4) y dejar constancia en la descripción del PR A2. Cumple: ADR-012 §4.
-- [ ] T079 (PR A2 · agente) Validación del quickstart, §2, contra `juntia-dev` (`npm run verify`, `npm run e2e:dev -- tests/a11y/recurrences.a11y.ts` y `npm run e2e:dev` completo antes del push), con capturas PNG a 390 y 1440 px, en claro y en oscuro, de 07·1–07·5 y 07·8–07·13, comparadas con sus comps; el Deshacer de 6 s en gasto, ingreso y aporte, y su fallo honesto en los casos de research R9. Las `[V]` de los comps que tocan a A2 llevan su salida. Solo informa (regla 2). Depende de: T051–T077 (**solo tareas del PR A2**). Cumple: [quickstart.md](quickstart.md) §2; FR-081.
+- [ ] T079 (PR A2 · agente) Validación del quickstart, §2, contra `juntia-dev` (`npm run verify`, `npm run e2e:dev -- tests/a11y/recurrences.a11y.ts` y `npm run e2e:dev` completo antes del push), con capturas PNG a 390 y 1440 px, en claro y en oscuro, de 07·1–07·5 y 07·8–07·13, comparadas con sus comps; el Deshacer de 6 s en gasto, ingreso y aporte, y su fallo honesto en los casos de research R9. **Las verificaciones de los comps que tocan a A2** (`docs/design/design-comps.md`, «Verificación pendiente»; F142-8), cada una con su salida o su captura:
+  - **Tomás, con y sin las programaciones privadas de Sara**, en 07·12 y 07·13: las dos capturas de Tomás son idénticas (y la tarjeta «Recurrentes» de `/plan`, 07·7, no cambia);
+  - la revisión en oscuro de 07·1, 07·3, 07·4, 07·10, 07·12 y 07·13, con el contraste AA de los estados nuevos (contorno punteado, importe secundario, estimado);
+  - las palabras prohibidas en el copy visible de A2 (T076);
+  - la iconografía con `AppIcon` y Phosphor (DEC-V03), sin iconos sueltos.
+
+  Solo informa (regla 2). Depende de: T051–T077a (**solo tareas del PR A2**). Cumple: [quickstart.md](quickstart.md) §2; FR-081.
 - [ ] T080 (fundadores) Comprobar, viendo las pantallas implementadas del PR A2 **antes del merge**, que lo implementado es lo aprobado (P-5, P-7, P-8, P-9, P-12, P-13 y P-14). Depende de: T079. Cumple: FR-082; maestro §15.9; plan, «Verificaciones humanas».
 - [ ] T081 (gestor) Revisión adversarial de GPT del PR A2. Con el GO sobre el HEAD final y T080, marcarlo listo. **Merge solo con todos los checks obligatorios en verde sobre ese HEAD** y después de A1.2 (A2 no tiene migraciones). Depende de: T050, T078, T080. Cumple: reglas 3 y 4.
 
@@ -417,21 +449,21 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 - [ ] T082 (PR B · agente) pgTAP en `supabase/tests/15f_home_dismissals.test.sql` (en rojo): el conjunto reconocido; una entrada ajena o inventada se descarta sin error y sin revelar nada; tres cuentas, con el módulo de Tomás idéntico con y sin las programaciones privadas de Sara en Yo y en Nosotros; deshacer una omisión y una regla retroactiva hacen reaparecer el módulo; el **caso E de D-7**, pasos 1 a 5 (al omitir y deshacer antes de la fecha, el módulo reaparece), comprobando que `entered_at` nunca es una fecha futura. **El PR B empieza en borrador, apilado sobre el HEAD del PR A2 con GO** (T081). Cumple: FR-050, FR-051; C-4; research R11; D4, D7; F141-7, F141-23.
 - [ ] T083 [P] (PR B · agente) `tests/integration/account-deletion.test.ts` y el restaurador (`12_restore_schema.test.sql`, `restore-planning.test.ts`) ampliados con `home_dismissals` (en rojo), con los mismos elementos que el gate de borrado de A1. Cumple: research R14; F141-12.
 - [ ] T084 (PR B · agente) Migración `supabase/migrations/<ts>_home_dismissals.sql`: la tabla de data-model §8, con RLS solo de su dueña; `dismiss_home_pending(context, entries)`, `security definer`, con upsert de la intersección y sin idempotencia (repetir da el mismo resultado); `home_pending_module(context)`, con `{own, couple, entries, show}`; el inventario de `execute` ampliado con `dismiss_home_pending`. Pone T082 en verde. Cumple: FR-050; data-model §8; research R3, R11.
-- [ ] T085 (PR B · agente) Borrado administrativo completo para `home_dismissals` (`scope.sql`, `delete-account.sql`, `closure.sql`, la fase 3 de `run.mjs` y el contrato de la 005) y restaurador (`order-restore-data.mjs`, después de `profiles`; `check-invariants.sql`). La tabla queda fuera de la exportación financiera. Pone T083 en verde. Cumple: research R14; F141-12.
+- [ ] T085 (PR B · agente) Borrado administrativo completo para `home_dismissals` (`scope.sql`, `delete-account.sql`, `closure.sql`, la fase 3 de `run.mjs` y el contrato de la 005) y restaurador (`order-restore-data.mjs`, después de `profiles`; `check-invariants.sql`), con el **ensayo de `scripts/restore-drill.sh`** sobre un respaldo con `home_dismissals`: el recuento de filas y la huella de la tabla, antes y después, iguales (F142-5). La tabla queda fuera de la exportación financiera. Pone T083 en verde. Cumple: research R14; F141-12.
 
 ---
 
 ## Phase 17: User Story 3 - Calendario de lo previsto (Priority: P1) · PR B
 
 - [ ] T086 [P] [US3] (PR B · agente) Componentes del calendario (07·6) en `src/features/recurrences/calendar/calendar.test.tsx` y `expense-total-card.test.tsx`: en móvil, lista por fecha con flechas de mes, sin cuadrícula; en escritorio, lista ancha con panel (P-6); el mes actual y el siguiente por defecto; `?vista=calendario&mes=AAAA-MM`; el total b2 con fijos y estimados por separado, el rótulo y las notas literales de P-3 en Yo y en Nosotros, y la ausencia sin cifra (ADR-017 `[V]` 3); las cifras de D-6 (antes $160.000, vinculado $95.000, deshecho $160.000; estimados $180.000–$240.000); el copy del total sin palabras prohibidas (ADR-017 `[V]` 7); el calendario no muestra movimientos reales sin instancia. Cumple: FR-040–FR-047; ADR-017 `[V]` 3, 7; P-1–P-3, P-6.
-- [ ] T087 [US3] (PR B · agente) El segmento «Calendario» de `/plan/recurrentes` (07·6), con `ExpenseTotalCard` en `src/features/recurrences/calendar/`, y confirmar, vincular u omitir desde el calendario con las hojas de A2. Pone T086 en verde. Cumple: FR-040–FR-047; 07·6.
+- [ ] T087 [US3] (PR B · agente) **El segmentado «Calendario · Recurrentes»** de `/plan/recurrentes` (P-7), que llega aquí y no en A2 (F142-9), con el segmento «Calendario» (07·6), `ExpenseTotalCard` en `src/features/recurrences/calendar/`, y confirmar, vincular u omitir desde el calendario con las hojas de A2. La prueba del segmentado se añade a `recurrences-list.test.tsx` (en rojo) antes. Pone T086 en verde. Cumple: FR-040–FR-047; P-7; 07·6; F142-9.
 
 ---
 
 ## Phase 18: User Story 8 - Avisos dentro de la app (Priority: P2) · PR B
 
 - [ ] T088 [P] [US8] (PR B · agente) Componentes de «Por confirmar» y del módulo de Inicio en `src/features/recurrences/pending-list.test.tsx` y `src/features/home/home-pending-module.test.tsx`: la lista con cursor en páginas de 30, «Todo confirmado» sin culpa y 30 por confirmar; el módulo solo con recuentos y sin importes (P3 (a)), «Revisar» lleva a «Por confirmar» y desde Inicio no se confirma (C-1); el descarte devuelve la lista opaca de entradas y el módulo reaparece ante cualquier entrada nueva. Cumple: FR-050, FR-051; C-1, C-4; P-10.
-- [ ] T089 [US8] (PR B · agente) La ruta `/plan/recurrentes/por-confirmar` (07·7). Cumple: FR-050; 07·7.
+- [ ] T089 [US8] (PR B · agente) La ruta `/plan/recurrentes/por-confirmar` (07·7) y **su entrada dentro de Recurrentes** (F142-9): el acceso desde el segmentado y desde la tarjeta de `/plan`, con el recuento autorizado de `recurring_pending_counts` (FR-050), **sin badge en la pestaña Plan** (C-7). La prueba de la entrada y del recuento se añade a `pending-list.test.tsx` (T088). Cumple: FR-050; C-7; 07·7; F142-9.
 - [ ] T090 [US8] (PR B · agente) `HomePendingModule` en `src/features/home/` (07·7), con `home_pending_module` y `dismiss_home_pending`. Junto con T089, pone T088 en verde. Cumple: FR-050; C-1, C-4; P-10; 07·7.
 
 ---
@@ -439,10 +471,25 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 ## Phase 19: PR B · transversal, gate, producción y merge
 
 - [ ] T091 (PR B · agente) **Spec E2E nueva `tests/e2e/recurrences.e2e.ts`** (D3; el sexto hueco, tope 6 de 6): crear una recurrencia mensual de gasto fijo con fecha inicial pasada, confirmarla en un toque desde «Por confirmar», ver el gasto en Actividad y deshacer (C-3). Con fechas relativas al día real (research R18). Depende de: T063, T089. Cumple: FR-093; Q19; D3; 28.13.
-- [ ] T092 [P] (PR B · agente) Accesibilidad y CLS: el calendario y «Por confirmar» en `tests/a11y/recurrences.a11y.ts` y en `tests/a11y/route-registry.ts`, en claro y en oscuro, sin scroll horizontal a 360, 390, 430, 1024 y 1440; las rutas nuevas en `CLS_ROUTES` de `scripts/release-leg.mjs` y en sus rutas de prueba, sin lanzar el job. Cumple: FR-081, SC-008.
+- [ ] T092 [P] (PR B · agente) Accesibilidad y CLS: el calendario y «Por confirmar» en `tests/a11y/recurrences.a11y.ts` y en `tests/a11y/route-registry.ts`, en claro y en oscuro, con el texto al 200 % sin cortar importes ni fechas (F142-8), sin scroll horizontal a 360, 390, 430, 1024 y 1440; las rutas nuevas en `CLS_ROUTES` de `scripts/release-leg.mjs` y en sus rutas de prueba, sin lanzar el job. Cumple: FR-081, SC-008.
+- [ ] T092a (PR B · agente) **Selectores de E2E y de accesibilidad** (F142-3), primero la prueba y después el mapa:
+  - en `tests/e2e-select.test.ts` (en rojo), los fixtures de la spec 6: un cambio en el área de Recurrentes pide `tests/e2e/recurrences.e2e.ts` (y las specs 1–3, que corren siempre); lo compartido, lo desconocido o un fallo piden las **seis**;
+  - en `scripts/e2e-select.mjs`: la spec 6 en `SPECS`, `ALL` con las seis y una regla de área para `src/app/(app)/plan/recurrentes/**`, `src/features/recurrences/**`, `src/domain/recurrences/**`, `src/lib/db/recurrences.ts`, las migraciones `*_recurring*` y `*_home_dismissals*` y la propia spec, **antes que la regla de presupuestos**;
+  - **dependencias compartidas con Inicio y Actividad:** el módulo de Inicio (`src/features/home/` y su carga) y el enlace de Actividad piden también la spec 6, porque la spec pasa por los dos;
+  - en `tests/a11y-select.test.ts` y `scripts/a11y-select.mjs`: el calendario, «Por confirmar» y el módulo de Inicio (`HomePendingModule` y su carga entran en `SHARED`, porque los importa Inicio).
+
+  Cumple: FR-093, SC-008; F142-3.
 - [ ] T093 (PR B · agente) **Rendimiento** contra `juntia-dev`, con el volumen D-8 y D-3 diaria: el calendario de dos meses, «Por confirmar», Inicio y el total del mes dentro de los umbrales de §15.7 (ADR-016 P7; ADR-017 `[V]` 8); y la **medición del `jsonb`**: el tamaño en bytes del conjunto guardado en `home_dismissals` y el de la respuesta de `home_pending_module`, con su tiempo. Es una medición, no un tope nuevo. Es laboratorio en la rama y se reporta así, no como p75. Los resultados van a la descripción del PR B. Cumple: ADR-016 P7; ADR-017 `[V]` 8; research R11; F141-23.
 - [ ] T094 (PR B · agente) **Precondición del gate de B:** auditar las tareas de test de B contra la matriz de capas (ADR-012 §4), con «Las specs E2E nuevas son 1 (D3)», y dejar constancia en la descripción del PR B. Cumple: ADR-012 §4.
-- [ ] T095 (PR B · agente) Validación del quickstart, §3, contra `juntia-dev`: `npm run e2e:dev -- tests/e2e/recurrences.e2e.ts` y después `npm run e2e:dev` completo antes del push; el total b2 cuadra con D-6; el módulo de Inicio no muestra importes y reaparece solo con una entrada nueva; capturas PNG a 390 y 1440 px, en claro y en oscuro, de 07·6 (b2), 07·7 y 07·15, comparadas con sus comps; el ensayo de borrado y de restauración en verde. Solo informa (regla 2). Depende de: T082–T094 (**solo tareas del PR B**). Cumple: [quickstart.md](quickstart.md) §3; FR-081.
+- [ ] T095 (PR B · agente) Validación del quickstart, §3, contra `juntia-dev`: `npm run e2e:dev -- tests/e2e/recurrences.e2e.ts` y después `npm run e2e:dev` completo antes del push; el total b2 cuadra con D-6; el módulo de Inicio no muestra importes y reaparece solo con una entrada nueva; capturas PNG a 390 y 1440 px, en claro y en oscuro, de 07·6 (b2), 07·7 y 07·15, comparadas con sus comps; el ensayo de borrado y de restauración en verde. **Las verificaciones de los comps que tocan a B** (`docs/design/design-comps.md`, «Verificación pendiente»; F142-8), cada una con su salida o su captura:
+  - **Tomás, con y sin las programaciones privadas de Sara**, en 07·7 (el módulo de Inicio y «Por confirmar») y en el calendario: las capturas de Tomás son idénticas;
+  - **las cifras y la ausencia según el contexto** (D-6): en Nosotros, las cifras de b2; en Yo de Tomás sin programaciones, ninguna cifra, la ausencia dicha como ausencia;
+  - la **variante sin total** (Q15 (a)) completa y usable por sí sola, sin depender de la tarjeta del total;
+  - el **texto al 200 %** en el calendario y en «Por confirmar», sin cortar importes ni fechas (también en T092);
+  - la revisión en oscuro de 07·6, 07·7 y 07·15, con el contraste AA;
+  - la iconografía con `AppIcon` y Phosphor (DEC-V03).
+
+  Solo informa (regla 2). Depende de: T082–T094 (**solo tareas del PR B**). Cumple: [quickstart.md](quickstart.md) §3; FR-081.
 - [ ] T096 (fundadores) Comprobar, viendo las pantallas implementadas del PR B **antes del merge**, que lo implementado es lo aprobado (P-1 a P-3, P-6, P-10 y C-4). Depende de: T095. Cumple: FR-082; maestro §15.9.
 - [ ] T097 (gestor) Revisión adversarial de GPT del PR B. Con el GO sobre el HEAD final y T096, marcarlo listo; gate completo sobre ese HEAD. Depende de: T081, T094, T096. Cumple: reglas 3 y 4.
 - [ ] T098 (gestor, con el «sí» de un fundador) **Paso B.1:** el protocolo de T049 para la migración de `home_dismissals` (consulta de solo lectura, copia si hay datos reales, «sí» antes de cada escritura, guardia operativa activa), aplicarla y verificarla con `supabase migration list` y el catálogo. Depende de: T097. Cumple: research R15; FR-065 (005); decisión 32.4.
@@ -459,23 +506,29 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 ## Phase 21: User Story 9 - Presets de captura (Priority: P3) · PR C
 
-**El PR C empieza en borrador sobre `main` con A1 mergeado** (no depende de A2 ni de B; plan, «Orden de ejecución», paso 5), con el ADR de T101 aceptado.
+**El PR C empieza en borrador sobre `main` con A1 mergeado** (su desarrollo no depende de A2 ni de B; plan, «Orden de ejecución», paso 5), con el ADR de T101 aceptado. **Su producción sí va después de B.2** (T115; F142-7).
 
 - [ ] T102 [P] [US9] (PR C · agente) pgTAP en `supabase/tests/16_capture_presets.test.sql` (en rojo): RLS con Sara, Tomás y Ana; privado XOR compartido; ingreso solo privado; el tope del ADR (D-9: el undécimo privado, rechazado); el inventario de `execute` ampliado con las cuatro escrituras. Cumple: FR-073–FR-075, FR-092; D-9.
-- [ ] T103 [P] [US9] (PR C · agente) Integración en `tests/integration/presets.test.ts` (en rojo): dos altas simultáneas no superan el tope; crear desde un movimiento copia solo los campos permitidos, nunca vínculos, liquidaciones, usos de metas ni datos de una instancia; la exportación con `capture_presets`; el ensayo de borrado y de restauración con la tabla. Cumple: FR-073, FR-075, FR-078; research R13, R14.
-- [ ] T104 [P] [US9] (PR C · agente) Dominio en `src/domain/presets/*.test.ts`: rellenar el borrador de Anotar desde un atajo, sin guardar nada. Cumple: FR-070, FR-071.
+- [ ] T103 [P] [US9] (PR C · agente) Integración en `tests/integration/presets.test.ts` (en rojo): dos altas simultáneas no superan el tope; crear desde un movimiento copia solo los campos permitidos, nunca vínculos, liquidaciones, usos de metas ni datos de una instancia; la exportación con `capture_presets`; el ensayo de borrado y de restauración con la tabla. Además (F142-10):
+  - **SC-001 con y sin presets:** los saldos, las liquidaciones y los movimientos son idénticos con atajos creados y sin ellos, porque un atajo no es dinero;
+  - **la equivalencia con el movimiento manual** (FR-071): un movimiento guardado desde un borrador rellenado con un atajo es igual, campo por campo, al mismo movimiento anotado a mano;
+  - **ninguna fuga de datos privados ajenos** (SC-003, FR-061): con Sara, Tomás y Ana, los atajos privados de Sara no aparecen en la exportación de Tomás, ni en los errores (un atajo ajeno o inventado responde igual que uno inexistente) ni en los metadatos (recuentos, tope restante).
+
+  Sin otra spec E2E: el tope sigue en 6 de 6. Cumple: FR-061, FR-071, FR-073, FR-075, FR-078; SC-001, SC-003; research R13, R14; F142-10.
+- [ ] T104 [P] [US9] (PR C · agente) Dominio en `src/domain/presets/*.test.ts`: rellenar el borrador de Anotar desde un atajo, sin guardar nada; el borrador rellenado produce la misma entrada de guardado que el borrador escrito a mano con los mismos valores (FR-071; F142-10). Cumple: FR-070, FR-071; F142-10.
 - [ ] T105 [P] [US9] (PR C · agente) Componentes de `PresetRow` en `src/features/expenses/preset-row.test.tsx`: rellena el borrador, nunca guarda; sin atajos, la fila no existe y el flujo E1–E5 no cambia (US-12); los atajos no aparecen en el calendario, los avisos ni el total. Cumple: FR-070–FR-072; P-11.
 - [ ] T106 (PR C · agente) Migración `supabase/migrations/<ts>_capture_presets.sql`: la tabla de data-model §9 con el tope del ADR, las cuatro escrituras (`create_capture_preset`, `create_capture_preset_from_transaction`, `update_capture_preset`, `delete_capture_preset`) con versión y borrado físico, y la vista `capture_presets_list`. Pone T102 en verde. Cumple: FR-073–FR-075; data-model §9.
 - [ ] T107 [P] [US9] (PR C · agente) `src/domain/presets/`. Pone T104 en verde. Cumple: FR-070, FR-071.
 - [ ] T108 (PR C · agente) Adaptadores en `src/lib/db/presets.ts` y la colección `capture_presets` en `src/lib/db/export.ts`. Cumple: FR-078.
-- [ ] T109 (PR C · agente) Borrado administrativo completo para `capture_presets` (`scope.sql`, `delete-account.sql`, `closure.sql`, la fase 3 de `run.mjs` y el contrato de la 005) y restaurador (`order-restore-data.mjs`, después de `categories` y de `groups`; `check-invariants.sql`; `12_restore_schema.test.sql`). Junto con T108, pone T103 en verde. Cumple: FR-078; research R14; F141-12.
+- [ ] T109 (PR C · agente) Borrado administrativo completo para `capture_presets` (`scope.sql`, `delete-account.sql`, `closure.sql`, la fase 3 de `run.mjs` y el contrato de la 005) y restaurador (`order-restore-data.mjs`, después de `categories` y de `groups`; `check-invariants.sql`; `12_restore_schema.test.sql`), con el **ensayo de `scripts/restore-drill.sh`** sobre un respaldo con `capture_presets`: el recuento de filas y la huella de la tabla, antes y después, iguales (F142-5). Junto con T108, pone T103 en verde. Cumple: FR-078; research R14; F141-12.
 - [ ] T110 [US9] (PR C · agente) La fila de Atajos en Anotar (07·14), cargada con la hoja, y la creación a mano o desde un movimiento. Pone T105 en verde. Cumple: FR-070–FR-074; P-11; 07·14.
+- [ ] T110a (PR C · agente) **Selectores** (F142-3): fixtures en `tests/e2e-select.test.ts` y `tests/a11y-select.test.ts` (en rojo) y reglas en los dos scripts para `src/domain/presets/**`, `src/lib/db/presets.ts`, la fila de Atajos y la migración `*_capture_presets*`. La fila vive en Anotar, que es compartida: un cambio ahí corre la spec de Anotar (que corre siempre) y el registro completo de accesibilidad. Cumple: SC-008; F142-3.
 - [ ] T111 (PR C · agente) **Precondición del gate de C:** auditar las tareas de test de C contra la matriz de capas (ADR-012 §4) y dejar constancia en la descripción del PR C. Cumple: ADR-012 §4.
 - [ ] T112 (PR C · agente) Validación del quickstart, §4, contra `juntia-dev`: `npm run test:db:dev` y `npm run test:integration:dev` con `16_capture_presets.test.sql` y `presets.test.ts`, y `npm run e2e:dev` completo antes del push; captura de 07·14 a 390 y 1440 px, en claro y en oscuro; el ensayo de borrado y de restauración en verde. Solo informa (regla 2). Depende de: T102–T111 (**solo tareas del PR C**). Cumple: [quickstart.md](quickstart.md) §4.
 - [ ] T113 (fundadores) Comprobar, viendo la pantalla implementada del PR C **antes del merge**, que la fila de Atajos es la aprobada (P-11). Depende de: T112. Cumple: FR-082.
 - [ ] T114 (gestor) Revisión adversarial de GPT del PR C; con el GO sobre el HEAD final y T113, marcarlo listo; gate completo sobre ese HEAD. Depende de: T101, T111, T113. Cumple: reglas 3 y 4.
-- [ ] T115 (gestor, con el «sí» de un fundador) **Paso C.1:** el protocolo de T049 para la migración de `capture_presets`; aplicarla y verificarla. Depende de: T114. Cumple: research R15; FR-065 (005); decisión 32.4.
-- [ ] T116 (gestor) **Paso C.2:** merge del PR C, después de A1.2 y, si ya están, de A2 y B. La guardia operativa se levanta como en B. Depende de: T115. Cumple: research R14, R15.
+- [ ] T115 (gestor, con el «sí» de un fundador) **Paso C.1**, solo **después de B.2** (T099; F142-7): antes, la rama del PR C se actualiza con `main` por merge (sin rebase) y el GO de GPT y el gate en verde se verifican **sobre ese HEAD actualizado**, no sobre uno anterior; después, el protocolo de T049 para la migración de `capture_presets`, con la comprobación de su catálogo (tabla, tope, RLS, las cuatro escrituras en el inventario de `execute` y la vista); aplicarla y verificarla. Depende de: T099, T114. Cumple: research R15; FR-065 (005); decisión 32.4; F142-7.
+- [ ] T116 (gestor) **Paso C.2:** merge del PR C, el último de los cuatro (A1 → A2 → B → C). La guardia operativa se levanta como en B. Depende de: T115. Cumple: research R14, R15; F142-7.
 
 ---
 
@@ -492,9 +545,22 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - los resultados de T093 y T117–T120;
   - P7 (a), solo citada: ya está reconciliada en spec FR-004 y en el maestro 29.3 (F141-17);
   - las filas de identificadores de `docs/GLOSSARY.md` que no hayan entrado con su PR;
-  - la trazabilidad final del Anexo B.
+  - la trazabilidad final del Anexo B;
+  - **los ocho criterios de éxito, SC-001 a SC-008, cada uno con su fuente** (F142-11):
+    - SC-001: el gate de A1 (T014) y el de C para los presets (T103);
+    - SC-002: el gate de A1 (T014, T015);
+    - SC-003: el gate de A1 (T010), el de B (T082) y el de C (T102, T103);
+    - SC-004: el gate de A1 (T009, la parte del servidor) y el de A2 (T060, la de la interfaz), y la prueba humana de T118;
+    - SC-005: T119;
+    - SC-006: el gate de A1 (T009, T022);
+    - SC-007: el gate de A1 (T011, T014);
+    - SC-008: los gates de A2 y B (T077, T092) y el tramo de CLS de T117.
 
-  **La spec solo se declara aceptada si se cumplen SC-004, SC-005 y SC-008**, o con una excepción autorizada expresamente por los fundadores. Registrar un fallo **no** equivale a superarlo. Solo `.md` y `.png`. Depende de: T117–T119 (y T120 si C ya está en producción; si no, C cierra después con su propia adenda). Cumple: plan, «Orden de ejecución», paso 8; quickstart §6.
+  **Dos aceptaciones separadas** (F142-11):
+  - **el núcleo (A1, A2 y B)** se declara aceptado solo si se cumplen SC-001 a SC-008 en lo que le toca, con SC-004, SC-005 y SC-008 explícitos, o con una excepción autorizada expresamente por los fundadores;
+  - **el cierre de C** (presets) es una **adenda** de `evidence.md`, con T120 (US-12; FR-075) y la parte de SC-001 y SC-003 que dan los presets; mientras C no esté en producción, la adenda lista sus tareas abiertas y el núcleo no espera por ella.
+
+  Registrar un fallo **no** equivale a superarlo. Solo `.md` y `.png`. Depende de: T117–T119 para el núcleo; T120 para la adenda de C. Cumple: SC-001–SC-008; FR-075; plan, «Orden de ejecución», paso 8; quickstart §6; F142-11.
 
 ---
 
@@ -514,29 +580,31 @@ Los ID son el orden de ejecución.
 2. **PR A2**, en borrador, apilado sobre el **HEAD del PR A1 con GO** (T048), sin esperar a A1.2; su merge (T081) va después de A1.2 (T050): la base, T051–T053; US1, US2, US4, US5, US6 y US7, T054–T073 (en cada historia, la prueba antes que el componente); Actividad, lo transversal, el gate y el merge, T074–T081.
 3. **PR B**, en borrador, apilado sobre el **HEAD del PR A2 con GO** (T081): la migración, el borrado y el restaurador, T082–T085; US3, T086–T087; US8, T088–T090; lo transversal, el gate, la producción y el merge, T091–T099.
 4. **ADR de los Atajos**, T100–T101, en cualquier momento antes del PR C (no bloquea A1, A2 ni B).
-5. **PR C**, sobre `main` con A1 mergeado y el ADR aceptado: T102–T116.
+5. **PR C**, desarrollado en borrador sobre `main` con A1 mergeado y el ADR aceptado, en paralelo con A2 y B si conviene: T102–T114. Su **producción va al final** (F142-7): C.1 (T115) solo después de B.2 (T099), sobre el HEAD de C actualizado con `main` por merge y con el GO y el gate en verde sobre ese HEAD; después C.2 (T116).
 6. **Cierre:** T117–T121.
 
 ### Dependencias que no se deducen solas del orden
 
+- **El dataset primero** (F142-13): T004 → T008–T011, T014, T016, T017, T021 y T022, que usan D-1 a D-8 o `calendar-cases.json`. T004 se escribe antes que ellas y no es paralelo con ellas.
 - **Cada prueba antes de su implementación:**
   - T005 → T024–T026; T006 → T025, T027, T030; T007 → T028, T029, T032; T008 → T031; T009 → T032, T033; T010, T011 y T013 → T029; T012 → T027; T014 y T015 → T032, T033; T016 → T030–T033; T017 y T022 → T034; T019 → T038; T020 → T039–T040; T021 → T042; T023 → T035;
   - en A2: T052 → T053, T054 → T057, T055 → T058, T056 → T059, T060 → T063, T061 → T064, T062 → T065, T066 → T067, T068 → T069, T070 → T071, T072 → T073, T074 → T075;
   - en B: T082 → T084, T083 → T085, T086 → T087, T088 → T089 y T090;
   - en C: T102 → T106, T103 → T108 y T109, T104 → T107, T105 → T110.
+- **Los selectores** (F142-3): T077a después de T057, T075 y T077; T092a después de T089–T092; T110a después de T110. Cada uno, antes de la validación de su PR (T079, T095, T112).
 - **La reanudación protegida** (T030) existe antes de las escrituras de la regla (T031), porque `resume_recurring_rule` la llama.
 - **Los auxiliares** (T028) existen antes de las lecturas y escrituras (T029–T033), y las lecturas (T029) antes de las escrituras que las llaman bajo bloqueo.
 - **Los adaptadores** (T035) van después de todas las funciones que adaptan (T028–T033).
 - **El ensayo de medianoche** (T046) necesita el script (T043) y la validación local (T045), y va antes del gate (T048).
 - **Validaciones:** T045 depende solo de tareas de A1; T079, solo de A2; T095, solo de B; T112, solo de C.
 - **Auditorías de capas:** T044 es precondición de T048; T078, de T081; T094, de T097; T111, de T114.
-- **Producción:** cada paso .1 exige el GO de GPT y el gate en verde sobre el mismo HEAD, y el protocolo de copia y «sí»; cada paso .2 exige su paso .1 verificado. El orden de merges es A1 → A2 → B, y C después de A1.
+- **Producción:** cada paso .1 exige el GO de GPT y el gate en verde sobre el mismo HEAD, y el protocolo de copia y «sí»; cada paso .2 exige su paso .1 verificado. El orden de producción y de merges es **A1 → A2 → B → C**, sin excepciones: C.1 depende de B.2 (T115 → T099; F142-7).
 
 ### Parallel Opportunities
 
-- En la fase 2: T004, T010, T011, T012, T013, T016, T017, T018, T019, T020, T021, T022 y T023 entre sí (archivos distintos). **No** entre sí T005–T007 (`15a_recurring_tables.test.sql`), T008–T009 (`15_recurring.test.sql`) ni T002, T014 y T015 (`recurrences.test.ts`): se escriben en serie, por secciones.
+- En la fase 2, **después de T004** (el dataset): T010, T011, T012, T013, T016, T017, T018, T019, T020, T021, T022 y T023 entre sí (archivos distintos). **No** entre sí T005–T007 (`15a_recurring_tables.test.sql`), T008–T009 (`15_recurring.test.sql`) ni T002, T014 y T015 (`recurrences.test.ts`): se escriben en serie, por secciones.
 - En la fase 6: T034, T036, T037, T038 y T043 entre sí.
-- En A2, B y C, las pruebas `[P]` de cada historia entre sí, y T076–T077 y T092.
+- En A2, B y C, las pruebas `[P]` de cada historia entre sí, y T076–T077 y T092. Los selectores (T077a, T092a, T110a) no son `[P]`: tocan `scripts/a11y-select.mjs` y `scripts/e2e-select.mjs`, compartidos, y van después de las rutas y archivos que mapean.
 - El ADR de los Atajos (T100) en paralelo con A1, A2 o B: es otro PR y otros archivos.
 - **Nunca en paralelo:** las tareas de una misma migración, las que usan `juntia-dev` (T001–T003, T045, T046, T079, T093, T095 y T112), las que tocan `scripts/account-deletion/` o el restaurador en PR distintos sin estar apilados, y las del gestor que lanzan CI.
 
@@ -564,15 +632,15 @@ Task: "T022 Dominio en src/domain/recurrences/*.test.ts"
 
 ### Entrega incremental
 
-1. **PR A1** → GPT → GO → gate → ensayo de medianoche → **A1.1 y A1.2**, con el protocolo de copia y «sí» y la guardia operativa.
-2. **PR A2** → GPT → GO → aprobación de lo implementado → gate → merge.
-3. **PR B** → GPT → GO → aprobación → gate → **B.1 y B.2**.
-4. **ADR de los Atajos** → **PR C** → GPT → GO → aprobación → gate → **C.1 y C.2**.
+1. **PR A1** → validación local (T045) → **ensayo de medianoche** (T046), con su salida en el PR → GPT → GO → gate → **A1.1 y A1.2**, con el protocolo de copia y «sí» y la guardia operativa. El ensayo va **antes** del GO y del gate (F142-12), porque T048 depende de T046.
+2. **PR A2** → validación local con capturas → aprobación de lo implementado → GPT → GO → gate → merge.
+3. **PR B** → validación local, rendimiento y capturas → aprobación → GPT → GO → gate → **B.1 y B.2**.
+4. **ADR de los Atajos** → **PR C** (desarrollado en paralelo si conviene) → validación local → aprobación → GPT → GO → **después de B.2**, merge de `main` en la rama y gate sobre ese HEAD → **C.1 y C.2**.
 5. El cierre documental, con SC-004, SC-005 y SC-008 cumplidos o con una excepción autorizada.
 
 ### Estrategia con varias sesiones
 
-Un solo agente por PR, en su worktree, sin dos escritores sobre los mismos archivos (`AGENTS.md` 14b). El PR C toca `scripts/account-deletion/`, el restaurador y `export.ts`, igual que A1 y B: si se trabaja a la vez que B, el segundo en mergearse actualiza su rama con `main` por merge, sin rebase. El gestor coordina las revisiones, los gates y la producción.
+Un solo agente por PR, en su worktree, sin dos escritores sobre los mismos archivos (`AGENTS.md` 14b). El PR C toca `scripts/account-deletion/`, el restaurador y `export.ts`, igual que A1 y B: si se trabaja a la vez que B, C se mergea después (F142-7) y antes de C.1 actualiza su rama con `main` por merge, sin rebase, y repite el gate sobre ese HEAD. El gestor coordina las revisiones, los gates y la producción.
 
 ---
 
@@ -613,18 +681,24 @@ No hay ningún contract test por endpoint. La duplicación entre capas que hay l
 | --- | --- |
 | FR-001–FR-008 | T005, T008, T024, T031, T054–T059, T066, T067, T072, T073 |
 | FR-009 | T004, T017, T022, T028, T034, T055, T058 |
+| FR-009a · FR-009b (fin de mes; quincenal sin dos instancias el mismo día) | T004, T017, T022, T028, T034, T055 (las dos) |
 | FR-010–FR-019 · FR-012b · FR-018a | T009, T011, T014, T015, T032, T033, T060–T065, T074, T075 · T009 · T011, T014 |
+| FR-012a (los datos de la versión de la instancia) | T009, T022, T032 |
+| FR-013a (Deshacer de 6 s) | T060, T063, T091 |
+| FR-014a (compatibilidad por tipo y contexto) | T009, T011, T022, T025, T033 |
 | FR-020–FR-023 | T009, T068, T069 |
 | FR-030–FR-034 | T009, T012, T016, T027, T030, T070, T071 |
+| FR-034a (meta no activa: sin confirmar) | T009, T033, T070 |
 | FR-035–FR-038 | T008, T022, T031, T052, T072, T073 |
+| FR-038a (explicar antes de pausar un compromiso) | T072, T073 |
 | FR-040–FR-047 | T010, T013, T029, T054, T057, T086, T087 |
 | FR-050–FR-051 | T010, T082, T084, T088–T090 |
 | FR-060–FR-062 | T010, T054, T066, T067 |
-| FR-070–FR-075 | T100–T110 |
+| FR-070–FR-075 | T100–T110, T110a, T120 |
 | FR-076–FR-078 | T008, T019, T020, T031, T038–T041, T072, T073, T085, T103, T108, T109 (FR-077: sin tareas; sigue bloqueada por ADR-003) |
 | FR-080–FR-082 | T036, T037, T051, T076, T077, T079, T080, T096, T113 |
 | FR-090–FR-093 | T014–T017, T022 · T010, T102 · T091 |
-| SC-001 · SC-002 · SC-003 · SC-004 · SC-005 · SC-006 · SC-007 · SC-008 | T014 · T014, T015, T016 · T010, T019, T082 · T009, T060, T118 · T119 · T009, T022 · T011, T014 · T077, T092, T117 |
+| SC-001 · SC-002 · SC-003 · SC-004 · SC-005 · SC-006 · SC-007 · SC-008 | T014, T103 · T014, T015, T016 · T010, T019, T082, T102, T103 · T009, T060, T118 · T119 · T009, T022 · T011, T014 · T077, T077a, T092, T092a, T110a, T117 |
 | ADR-016 C1 · C2 · C3 | T001, T005, T020 · T002, T015 · T003, T007 |
 | ADR-016 P1–P10 | P1: T013, T014; P2: T017, T022; P3: T014; P4: T014, T019; P5: T011, T014; P6: T008; P7: T093; P8: T009, T022; P9: T016; P10: T011 |
 | ADR-017 `[V]` 1–8 | 1, 2, 5, 6: T010, T013; 3, 7: T086; 4: T022; 8: T093 |
@@ -635,7 +709,13 @@ No hay ningún contract test por endpoint. La duplicación entre capas que hay l
 | F141-21 · F141-24 · F141-28 · F141-29 · F141-30 | T006, T027, T030 · T007 · T006, T016, T030 · T043, T046 · T007, T013 |
 | F141-32 · F141-33 | T043, T046 |
 | F141-7 · F141-23 | T082, T084, T093 |
-| F141-1–F141-34 restantes | ver research.md y los briefs de las rondas 1 a 5 del #141 |
+| F141-1 · F141-2 · F141-3 · F141-4 | T002, T015, T032 · T011 · T011, T022 · T009, T011, T032 |
+| F141-8 · F141-9 · F141-10 · F141-11 | T012, T027 · T007 · T010, T022, T055 · T019 |
+| F141-13 · F141-14 · F141-15 · F141-16 · F141-17 | T009, T032 · T118 · T007 · T086 · T121 |
+| F141-18 · F141-22 · F141-25 · F141-26 | T001–T003 · T007 · T009, T015 · T118, T119 |
+| F142-1 · F142-2 · F142-3 · F142-4 | T001 · T027, T030 · T077a, T092a, T110a · T003, T007, T010 |
+| F142-5 · F142-6 · F142-7 · F142-8 · F142-9 | T042, T085, T109 · T049 · T115, T116 y «Orden efectivo» · T079, T092, T095 · T054, T057, T087, T089 |
+| F142-10 · F142-11 · F142-12 · F142-13 | T103, T104 · T121 · cabecera, regla 2 y «Entrega incremental» · este anexo y las dependencias de T017 y T022 |
 
 ## Notes
 
