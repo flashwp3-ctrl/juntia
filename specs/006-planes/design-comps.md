@@ -184,6 +184,12 @@ oscuro. Sale del prompt de T067; manda la spec (FR-040a, D1(b), D3).
 
 ### Verificaciones `[V]` abiertas para la implementación (T068)
 
+> **Estado al cierre (T079, 3 dic 2026; F138-1):** T068 se implementó en el PR #137
+> (merge `1122895`). Las `[V]` (I) de esta lista quedaron cerradas con datos de prueba,
+> con la evidencia y su fuente en [evidence.md](evidence.md), §4. Siguen pendientes las
+> (D), en los niveles B y C, y la (U). El texto de abajo se conserva como se escribió
+> antes de implementar.
+
 Son verificaciones pendientes, no decisiones (CLAUDE.md §8). La aprobación del comp
 no las cierra. Cada una lleva su clase:
 

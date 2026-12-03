@@ -787,9 +787,23 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
     - los requisitos públicos: la eliminación de cuenta en la interfaz, los términos y la revisión legal, el correo propio, la apertura del registro y la enumeración por la API de Auth.
   - **Excepciones aprobadas vigentes** (`specs/005-gate-mvp-1/evidence.md`):
     - el CLS por fuentes tardías (26.1);
+    - **la ampliación de la 26.1 a Planes y a Actividad** (3 de diciembre de 2026; fundadores: «Ampliar la 26.1 (Recomendado)» y «Sí, incluir Actividad (Recomendado)»; `specs/006-planes/evidence.md`):
+      - Las rutas `/actividad/planes` y su detalle entran en el residuo de fuentes tardías, por el mismo mecanismo: Onest llega tarde con `font-display: swap`, y los textos alineados a la derecha se mueven de 3 a 11 px en horizontal.
+      - En Chromium, con CPU y red lentas (run 47121554989), se desplazan 50 de 50 cargas. La lista tiene un CLS de 0,0000480 a 0,000358 y el detalle, de 0,000131 a 0,000157, muy por debajo del tope de 0,025.
+      - No se midió en WebKit ni en Firefox.
+      - Entra también Actividad: 1 de 50 cargas (oscuro, a 390), con un CLS de 0,000221 y el mismo mecanismo.
+      - **Alcance numérico:** en las dos rutas de Planes y en Actividad, la excepción cubre un CLS ≤ 0,0004, la cifra de la opción que aprobaron los fundadores. Cubre solo el mecanismo de fuentes tardías. El tope de 0,025 de la 26.1 **no** se extiende a estas rutas: por encima de 0,0004, o con otro mecanismo, CLS = 0 vuelve a bloquear.
+      - Con esto, T076 queda en rojo por excepción aprobada. Se revisa con D-01 después de MVP-1, igual que la 26.1;
     - la primera interacción con la pila de metas mientras la página termina de hidratarse (2 de diciembre de 2026, con su fila en la lista de MVP-2);
     - Android (005-T102).
-  - **Lo siguiente es Planes** (spec 006), con sus PR de código #128 → #129 → #130. Con este merge pueden mergearse y desplegarse (31.7). Antes del merge que lleva migraciones van la copia de seguridad y las migraciones de producción, con el «sí» de un fundador antes de cada paso de escritura (FR-065; ratificado el 1 de diciembre de 2026).
+  - **Planes (spec 006): aceptada con salvedades el 3 de diciembre de 2026.**
+    - Los fundadores respondieron, literalmente: «Sí, aceptada con salvedades (Recomendado)».
+    - Las salvedades:
+      - SC-006 no fue a ciegas, y la prueba con datos reales queda en el nivel B (32.5);
+      - SC-007 se cumple por excepción, con la ampliación de la 26.1;
+      - las `[V]` (D) del comp 12 siguen en los niveles B y C.
+    - La evidencia está en `specs/006-planes/evidence.md`.
+  - **Lo siguiente es Recurrentes** (spec 007).
 
 ### 15.2 Iconografía (cierra DEC-V03)
 
@@ -1253,6 +1267,7 @@ Tomada por los fundadores el 19 de noviembre de 2026, con las mediciones del PR 
 | # | Tema | Elección |
 | --- | --- | --- |
 | 26.1 | CLS = 0 de §15.7 con fuentes que llegan tarde | **Excepción para MVP-1.** Cubre solo este residuo:<br>- **Chromium**, con CPU y red lentas: en Plan, Metas y Balance, 3–4 de cada 50 cargas tienen un CLS ≤ 0,025. Es texto libre que cambia de ancho cuando llegan Onest o Brygada 1918.<br>- **Firefox**: en `/crear-cuenta` a 390, 8 de 15 cargas se desplazan 16–34 px en el primer pintado, antes de que haya fuentes.<br>- **Safari** da 0 en todas las pantallas.<br>D-01, el respaldo calibrado de la 001 (`specs/001-frontend-foundation/evidence.md`), no cambia. La excepción se revisa después de MVP-1. El umbral no se mueve: fuera de este residuo, CLS = 0 sigue bloqueando |
+| 26.1 · ampliación (Planes y Actividad) | CLS = 0 de §15.7 en `/actividad/planes`, su detalle y `/actividad` | **Decidida por los fundadores el 3 de diciembre de 2026** («Ampliar la 26.1 (Recomendado)»). Las dos rutas de Planes entran en el residuo de fuentes tardías de la 26.1.<br>- **Mecanismo:** el de la 26.1. Onest llega tarde con `font-display: swap`. Los textos alineados a la derecha, como «Crear plan», la columna «Gastaron» del Histórico y las cifras y rótulos de «Quién pagó» y del desglose, cambian de ancho y se mueven de 3 a 11 px en horizontal (dy = 0). Chromium no cuenta lo que se mueve menos de 3 px; en Windows el mismo cambio es de 0,1 a 2,5 px.<br>- **Por qué Planes falla en todas las cargas:** sus dos rutas no tienen esqueleto propio. Su HTML llega entero antes que las fuentes, así que el primer pintado ya es el contenido. En Inicio y Actividad, el primer pintado es el esqueleto, y el contenido suele llegar después de las fuentes.<br>- **Cifras** (run 47121554989, `main` 6829d27, Chromium con CPU 6× y red lenta, 50 cargas por ruta): la lista, 50 de 50 cargas, con CLS de 0,0000480 a 0,000358; el detalle, 50 de 50 cargas, con CLS de 0,000131 a 0,000157. Todas muy por debajo del tope de 0,025.<br>- **Qué midió el run:** solo 9 tramos, los de Inicio, Actividad y Planes, pedidos con `release_legs`. Pasaron 6 y fallaron 3. Los otros 18 jobs terminaron como «no pedido», sin medir nada. No medido no equivale a pasado.<br>- **WebKit y Firefox:** no medidos. Sus tramos no incluyen las rutas de Planes, y en este run tampoco midieron las demás rutas.<br>- **Origen:** no se puede atribuir al #137. Los tramos de Planes nunca se habían medido. Los nodos y el mecanismo son del PR B, y es posible que D6 (#137) haya adelantado el primer pintado, pero no se separó.<br>- **Actividad:** `cls-actividad-1` falló en 1 de 50 cargas (oscuro, 390), con CLS 0,000221 y el mismo mecanismo; pasó en los runs 46315830501 y 46201658127. **Entra también en la ampliación** (fundadores, 3 dic 2026: «Sí, incluir Actividad (Recomendado)»), como residuo esporádico del mismo mecanismo.<br>- **Estado de T076:** rojo por excepción aprobada (`specs/006-planes/evidence.md`).<br>- **Alcance numérico:** en las dos rutas de Planes y en Actividad, la excepción cubre un CLS ≤ 0,0004 (la opción aprobada decía «con su cifra (≤ 0,0004)»), y solo por el mecanismo de fuentes tardías. **El tope de 0,025 de la 26.1 no se extiende a estas rutas.**<br>- **Revisión:** con D-01, después de MVP-1, igual que la 26.1. Por encima de 0,0004, o con otro mecanismo, CLS = 0 vuelve a bloquear en estas rutas |
 | 26.2 | Calibración de D-01 para las cifras | **Afinado**, hecho en el PR B de P0-4 (18 de noviembre de 2026): una cara de respaldo **solo para dígitos**, con `unicode-range` U+0030–0039 sobre Verdana y `size-adjust` de 105,71 % / 94,67 %. Donde no hay Verdana, el respaldo es el de siempre |
 
 #### Decisión 27: Planes, primera funcionalidad de MVP-2

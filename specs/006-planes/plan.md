@@ -261,6 +261,12 @@ a mano. Las rondas de revisión van en borrador y no se presupuestan.
 | SC-003 · gasto habitual sin plan con mediana < 10 s en iPhone | un fundador | tras el PR B en producción | tiempos, sin datos de los gastos |
 | SC-006 · lectura sin ayuda del total, el presupuesto y «Quién pagó» de un plan real | los dos fundadores | tras el PR B en producción | respuesta de cada uno, sin cifras reales |
 
+*Al cierre (T079, 3 dic 2026).* La tabla se conserva como antecedente.
+
+- SC-006 se hizo con un escenario ficticio, por la enmienda 32.5 del maestro. La prueba con un plan real queda en el nivel B.
+- El CLS de las rutas nuevas quedó bajo la ampliación de la 26.1: CLS ≤ 0,0004, solo por fuentes tardías (maestro §15.1 y §15.10).
+- Los resultados están en [evidence.md](evidence.md).
+
 ## Riesgos y mitigaciones
 
 | Riesgo | Mitigación |
@@ -392,6 +398,8 @@ aparte. Se conservan debajo el contexto y las opciones como historia.
   tarjeta entra en el PR B; si no, en un PR propio después. *Resultado:* el comp 12
   se aprobó el 2 de diciembre de 2026, después del gate del PR B, así que la tarjeta
   va en un PR propio (T068), con su propio gate antes del merge ([tasks.md](tasks.md), T068).
+  *Cierre (F138-1):* se implementó en el PR #137 (merge `1122895`, 3 dic 2026), con
+  su gate cumplido ([evidence.md](evidence.md), §3).
 
 **Historia de la pregunta:**
 

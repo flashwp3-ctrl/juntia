@@ -78,3 +78,11 @@ en el paso 2.
   PR de cierre documental, sin cifras reales.
 - CLS = 0 en las rutas nuevas con el job `release` lanzado a mano
   ([contracts/ci.md](contracts/ci.md)).
+
+> **Al cierre (T079, 3 dic 2026).** Los criterios de arriba se conservan como antecedente.
+>
+> - **SC-006:** se hizo con un escenario ficticio, por la enmienda 32.5. La prueba con un
+>   plan real queda en el nivel B.
+> - **CLS = 0:** las rutas de Planes y Actividad quedan bajo la ampliación de la 26.1:
+>   CLS ≤ 0,0004, solo por fuentes tardías (maestro §15.1 y §15.10).
+> - Los resultados están en [evidence.md](evidence.md).
