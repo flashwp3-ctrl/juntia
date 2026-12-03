@@ -357,6 +357,80 @@ Lo que precisa:
    parada si falla. La prueba definitiva reproduce los roles, los permisos y el
    `auth.uid()` reales. Deja de ser una condición del merge del Plan.
 
+### Session 2026-12-02
+
+Los fundadores aprobaron el comp de la tarjeta de Inicio (006-T067) y decidieron
+las preguntas que salieron de él. El gestor transmitió sus respuestas, que van
+literales:
+
+#### D3 · En Inicio · Yo, también son elegibles los planes de la pareja (precisa D1(b))
+
+- **Pregunta:** si en Inicio · Yo también son elegibles los planes de la pareja.
+- **Respuesta literal:** «(a) Sí, también de la pareja (Recomendado)».
+- **Qué precisa:**
+  - en **Inicio · Yo** son elegibles los planes personales propios **y** los de la
+    pareja;
+  - en **Inicio · Nosotros**, solo los de la pareja;
+  - en **Anotar · Yo**, solo los personales. Eso no cambia (06·5; PR #130).
+- Las fechas, el estado activo y el desempate son los mismos de D1(b) y FR-050: los
+  calcula la misma función, `pickSuggestedOuting`, con la elegibilidad por
+  contexto como parámetro o variante, nunca con una segunda lógica de fechas.
+- En Yo, un plan de la pareja sigue mostrando solo su total compartido (27.5).
+
+#### Aprobación del comp «Juntia DS v1 - 12 Planes en Inicio»
+
+- **Alejandro, sobre el comp con sus notas:** «lo veo bien».
+- Con eso se aprueban las `[P]` del comp (ver `design-comps.md`), incluida la
+  variante de pantallas bajas: con menos de 740 px de alto útil, la tarjeta va justo
+  después de «Anotar gasto», con el mismo tamaño.
+- Las `[V]` siguen siendo verificaciones pendientes, no decisiones.
+
+#### D4 · La continuidad de la franja con el héroe del detalle se hace ya, también desde la lista
+
+- **Pregunta:** «Tarjeta de Planes en Inicio (PR #137): el comp aprobado pide que, al tocar la tarjeta, su franja de color crezca hasta la cabecera del detalle del plan, «igual que desde la lista en 06·3». Pero esa animación tampoco existe hoy desde la lista de Planes: no entró en el PR B. ¿Qué hacemos?». Opciones: «Para después (Recomendado)» y «Hacerla ya aquí».
+- **Respuesta literal:** «Hacerla ya aquí».
+- **Qué precisa:** va en el PR de T068 (#137). La franja de tinte (`plan-photo-{id}`) crece hasta el héroe del detalle (06·3) **desde la tarjeta de Inicio y desde la tarjeta de la lista (06·1)**, con `spring.card` y el sistema de movimiento del proyecto, sin salto en el recorte de la inicial; volver la devuelve a su sitio. Con movimiento reducido, un fundido de 120 ms. Mientras las portadas sigan aplazadas, la franja de tinte hace de foto. Sin cambio de layout, y con INP y CLS medidos en Inicio, la lista y el detalle.
+
+#### D5 · Inicio sin movimientos del mes y con un plan en curso: la tarjeta va antes del vacío
+
+- **Pregunta:** «El comp no cubre este caso: Inicio todavía sin gastos en el mes (por ejemplo, el 1 de diciembre), pero con un plan en curso que empezó el 28 de noviembre. ¿Se muestra la tarjeta?».
+- **Respuesta literal:** «Sí, antes del vacío (Recomendado)».
+- **Qué precisa:** en Yo y en Nosotros, sin movimientos del mes y con un plan elegible, la tarjeta va en un solo sitio, antes del estado vacío. Sin plan elegible, el estado vacío queda como hoy.
+
+#### D6 · Para la continuidad desde Inicio se reorganiza la ruta de Actividad
+
+- **Pregunta:** «La animación de la tarjeta (D4) ya funciona desde la lista de Planes, pero desde Inicio no: al abrir el detalle aparece primero el esqueleto de Movimientos y la franja no encuentra a dónde crecer. ¿Cómo lo resolvemos?». Opciones: «A: reorganizar la ruta (Recomendado)», con el grupo `actividad/(movimientos)/` como `metas/(lista)/`, el detalle de un movimiento y el de un plan esperando al servidor como `/metas/[id]`, y rutas del núcleo tocadas, con el CI completo; y «B: sin animación desde Inicio».
+- **Respuesta literal:** «A: reorganizar la ruta (Recomendado)».
+- **Qué precisa:** va en el PR de T068 (#137). La lista de movimientos (`/actividad`) y su esqueleto pasan a `actividad/(movimientos)/`, sin cambiar ninguna URL. `/actividad/[id]`, `/actividad/planes` y `/actividad/planes/[id]` dejan de mostrar el esqueleto de Movimientos, que no era el suyo, y esperan al servidor como `/metas/[id]`. Ninguna de las cuatro rutas pierde ni duplica sus estados de carga o de error. El CLS y el INP no empeoran (se miden, T068). Si la espera al servidor empeora claramente el tiempo hasta ver el detalle, se avisa antes del push.
+- **Ampliación de D6 (2 dic 2026).** Al implementarla, se vio que no bastaba: el esqueleto de Inicio también corta la continuidad.
+  - **Pregunta:** «Para que la tarjeta anime desde Inicio, no basta con reorganizar Movimientos: hay que separar también el esqueleto de Inicio en su propio grupo (sin cambiar URLs). Efecto: al salir de Inicio hacia un detalle (movimiento, plan, meta) o a Cuenta, ya no aparece al instante el esqueleto de Inicio; la app se queda en Inicio con la tarjeta presionada hasta que llega el detalle. Medido en juntia-dev, el tiempo hasta ver el detalle es el mismo: entre 0,9 y 1,5 s. ¿Lo aprueban?». Opciones: «Sí, ampliar D6 (Recomendado)» y «No, sin animación desde Inicio».
+  - **Respuesta literal:** «Sí, ampliar D6 (Recomendado)».
+  - **Qué precisa:** Inicio y su esqueleto pasan también a un grupo, `(app)/(inicio)/`, sin cambiar las URL. Recargar Inicio sigue mostrando su esqueleto, y las rutas con esqueleto propio (Actividad, Balance, Metas, Plan y Análisis) no cambian. Las rutas sin esqueleto propio esperan al servidor al salir de Inicio. Se verifica, sin darla por hecha, la meta que crece desde la pila de Inicio.
+
+#### D7 · El «atrás» del navegador y el gesto del teléfono no animan: limitación aceptada
+
+- **Pregunta:** «Al volver con el botón «atrás» del navegador o con el gesto del teléfono, Next 16 no anima: solo anima el «Volver» de la propia app. ¿Qué hacemos?». Opciones: «Aceptarlo (Recomendado)» y «Mecanismo nuevo con ADR».
+- **Respuesta literal:** «Aceptarlo (Recomendado)».
+- **Qué precisa:** es una **limitación aceptada**, no una verificación pendiente. «Volver la devuelve a su sitio» (D4) se cumple con el «Volver» de la app. Con el «atrás» del navegador o con el gesto, la navegación es normal, sin animación, sin salto y sin cambio de layout. No se intercepta `popstate` ni la Navigation API, y no hay ADR.
+
+#### D8 · La tarjeta en un iPhone de pantalla baja y con la letra grande, con V4 en el nivel B
+
+- **Pregunta:** «GPT pide decir dónde se prueba en un teléfono real la tarjeta en pantallas bajas (tipo iPhone SE) y con la letra grande del sistema. Ninguna verificación actual lo cubre. ¿Dónde lo ponemos?». Opciones: «Pantalla baja con V4 (Recomendado)», «Ambas con V4 en B» y «Pantalla baja en B, letra en C».
+- **Respuesta literal:** «Ambas con V4 en B».
+- **Qué precisa:** las dos comprobaciones (la pantalla baja tipo SE y la letra grande del sistema, Dynamic Type) se hacen en un iPhone real con **V4, en el nivel B**, como ampliación de su alcance (005, `contracts/human-verifications.md`, V4). No cambian V3, V5 ni el resto de V4. En T068 se cierra la parte de implementación (390×667 y el texto al 200 %, automatizados).
+
+#### Lo que el comp cambió fuera de la tarjeta: no se adopta
+
+- **La línea de saldo de Nosotros.** El comp cambió «Tomás le debe a Sara» por
+  «Saldo entre los dos $429.900», porque el prompt prohibía «le debe». Esa
+  prohibición era solo para la tarjeta.
+  - Pregunta del gestor: «¿Qué hacemos con esa línea?».
+  - Respuesta literal: «Queda como hoy (Recomendado)».
+  - Del comp 12 solo se adopta la tarjeta. No se adoptan el cambio de la línea de
+    saldo ni el del módulo de Balance a 1440.
+- **El ajuste de «Monto y categoría» en «Anotar gasto»** que menciona el comp
+  tampoco se adopta: está fuera del alcance.
+
 ### Preguntas de la etapa Specify
 
 Las Q1–Q20 se conservan tal como se plantearon. Las respuestas están en la tabla
@@ -747,7 +821,13 @@ Sara sube una foto de la playa a «Cartagena».
 #### Lista, histórico y navegación
 
 - **FR-040**: Planes vive donde diga Q3. Activos primero; cerrados en «Histórico», del más reciente al más antiguo, con nombre, fechas y total compartido.
-- **FR-040a**: Inicio muestra la tarjeta del plan activo según D1 (Session 2026-11-30): el plan que sugeriría Anotar en ese contexto (activo, compatible, con fechas que incluyen hoy), con el desempate determinista de FR-050; sin ninguno, no hay tarjeta. En Yo, un plan de la pareja muestra solo su total compartido (27.5). **No se implementa sin un comp aprobado** de Inicio a 390 y 1440, claro y oscuro; no bloquea las demás pantallas.
+- **FR-040a**: Inicio muestra la tarjeta del plan activo según D1 (Session 2026-11-30) y D3 (Session 2026-12-02):
+  - un plan activo, con fechas que incluyen hoy y el desempate determinista de FR-050, todo calculado por `pickSuggestedOuting`;
+  - elegible en el contexto de Inicio: en **Yo**, los personales propios **y** los de la pareja (D3); en **Nosotros**, solo los de la pareja (en Anotar · Yo, solo los personales);
+  - sin ninguno, no hay tarjeta ni hueco;
+  - en Yo, un plan de la pareja muestra solo su total compartido (27.5), calculado en el servidor.
+
+  **Comp aprobado** el 2 de diciembre de 2026: «Juntia DS v1 - 12 Planes en Inicio» (`design-comps.md`). Solo se adopta la tarjeta. Sin movimientos del mes, la tarjeta va antes del estado vacío (D5), y su franja continúa hasta el héroe del detalle, también desde la lista (D4), con la ruta de Actividad reorganizada (D6) y sin animación con el «atrás» del navegador (D7, limitación aceptada).
 - **FR-041**: En Yo se ven los planes privados propios y, aparte, los compartidos; en Nosotros, solo los compartidos (como 22.11). En Yo, la tarjeta de un plan de la pareja muestra su **total compartido**, el mismo que ven los dos; nunca suma los privados de quien mira, que siguen aparte en el detalle (Q6 y Q9), ni se suma con los planes personales (decisión de los fundadores del 25 de noviembre de 2026, decisión 27.5; `design-comps.md`).
 - **FR-042**: Cerrar y reabrir (según Q12): manual y reversible. En un plan compartido, lo puede hacer cualquiera de los dos. Es idempotente y queda auditado.
 - **FR-043**: Un plan cerrado **queda bloqueado** (según Q12):

@@ -78,3 +78,127 @@ de esta spec:
   en claro y en oscuro (BRAND §5; ADR-014).
 - **Licencia de las fotos de muestra:** vienen de Unsplash y solo sirven para los
   comps. No se publican ni entran al repositorio sin revisar la licencia.
+
+## Comp 12 · Planes en Inicio (006-T067): aprobado el 2 de diciembre de 2026
+
+**Archivo:** «Juntia DS v1 - 12 Planes en Inicio», en el mismo proyecto de Claude
+Design. Frames: 12·1 Yo personal · 12·2 Nosotros · 12·3 Yo con un plan de la
+pareja · 12·4 Sin plan · 12·5 Casos límite · 12·6 Desempate, todos en claro y en
+oscuro. Sale del prompt de T067; manda la spec (FR-040a, D1(b), D3).
+
+**Aprobación y decisiones** (literales transmitidos por el gestor; spec,
+«Session 2026-12-02»):
+
+- **Inicio en Yo.** Pregunta: si en Yo también son elegibles los planes de la
+  pareja. Respuesta: «(a) Sí, también de la pareja (Recomendado)». En Nosotros solo
+  cuentan los de la pareja; en Anotar · Yo, solo los personales (eso no cambia).
+- **El comp.** Alejandro, sobre el comp con sus notas: «lo veo bien». Con eso se
+  aprueban las `[P]` de abajo, incluida la variante de pantallas bajas.
+- **La línea de saldo de Nosotros.** El comp la cambió por «Saldo entre los dos
+  $429.900», porque el prompt prohibía «le debe»; esa prohibición era solo para la
+  tarjeta. Pregunta: «¿Qué hacemos con esa línea?». Respuesta: «Queda como hoy
+  (Recomendado)».
+
+**Qué se adopta: solo la tarjeta.** No se adoptan:
+- el cambio de la línea de saldo de Nosotros;
+- el del módulo de Balance a 1440;
+- el ajuste de «Monto y categoría» en «Anotar gasto» que menciona el comp, que está
+  fuera del alcance.
+
+### Lo que propone el comp (`[P]`, aprobadas)
+
+- **Sitio a 390.**
+  - Yo: cabecera → héroe → línea de lo apartado → **tarjeta** → «Anotar gasto» →
+    En qué se fue → Recientes.
+  - Nosotros: héroe → apartado → línea de saldo → **tarjeta** → «Anotar gasto» →
+    metas.
+  - Va debajo del héroe, nunca encima.
+- **Pantallas bajas.** Con menos de 740 px de alto útil, la tarjeta va justo
+  **después** de «Anotar gasto», con el mismo tamaño.
+- **Medidas a 390 × 844.**
+  - Márgenes de 14 px a los lados y 12 px arriba y abajo.
+  - Yo: tarjeta de 360 a 506 px y «Anotar gasto» de 518 a 613 px.
+  - Nosotros: tarjeta de 329 a 475 px y «Anotar gasto» de 487 a 582 px.
+  - Sin tarjeta, «Anotar gasto» sube 158 px (con presupuesto) o 116 px (sin él), y
+    nada más se mueve.
+- **Sitio a 1440.** En la fila del héroe, en las columnas 8–12 de la rejilla de 12
+  (el carril de 5/12 de las filas de abajo), alineada abajo con la cifra del mes.
+  No crea columnas; sin plan, el carril queda vacío, como hoy.
+- **Orden de tabulación.**
+  - 390: selector Yo/Nosotros → (Ver balance) → tarjeta → «Anotar gasto» → resto.
+  - 390 con menos de 740 px de alto: selector Yo/Nosotros → (Ver balance) → «Anotar
+    gasto» → tarjeta → resto.
+  - El orden de foco sigue siempre al orden visual: en las dos variantes de 390, lo
+    que se ve antes se enfoca antes. No cambia el diseño.
+  - 1440: barra lateral (con «Anotar gasto») → tarjeta → Metas y Balance
+    (Nosotros) o En qué se fue y Recientes (Yo).
+  - La tarjeta es un solo enlace.
+- **Forma horizontal compacta,** no la tarjeta de 06·1.
+  - Alto: 146 px con presupuesto y 104 sin él; a 1440, 158 y 116.
+  - Conserva lo de 06·1: nombre en serif, fechas en mono, «Gastaron» o «Gastaste»
+    con el total, la barra, «Quedan» y «de $X».
+- **Fallback.**
+  - Una franja de 72 px (104 a 1440) con el tinte del tipo, la inicial en serif
+    recortada y el ícono Phosphor.
+  - Es decorativa, sin texto encima.
+- **Etiqueta.**
+  - «En curso» antes de las fechas, en la misma línea mono.
+  - En Yo, junto al nombre, el ícono de una persona (personal) o de dos (de la
+    pareja), con el texto oculto «Plan personal» o «Plan de la pareja».
+  - En Nosotros, sin ícono.
+- **Nombre** en una línea con puntos suspensivos; completo en VoiceOver y en el
+  detalle.
+- **Microinteracción.**
+  - Al presionar, escala .98 en 80 ms.
+  - Al soltar, la franja de tinte (`plan-photo-{id}`) crece hasta el héroe del
+    detalle, como desde la lista en 06·3.
+  - Con movimiento reducido, solo un fundido de 120 ms.
+  - **Decisión D4 (2 dic 2026, «Hacerla ya aquí»):** esa continuidad no existía
+    desde la lista (no entró en el PR B). Se hace en el PR de T068 desde la tarjeta
+    de Inicio **y** desde la de la lista (06·1), con `spring.card`; volver la
+    devuelve a su sitio. Mientras las portadas sigan aplazadas, la franja de tinte
+    hace de foto.
+  - **Decisión D6 (2 dic 2026, «A: reorganizar la ruta (Recomendado)»):** para que
+    funcione desde Inicio, la lista de movimientos y su esqueleto pasan al grupo
+    `actividad/(movimientos)/`, sin cambiar las URL; el detalle del plan espera al
+    servidor, como `/metas/[id]`. **Ampliada** el mismo día («Sí, ampliar D6
+    (Recomendado)»): Inicio y su esqueleto pasan también a `(app)/(inicio)/`.
+  - **Decisión D7 (2 dic 2026, «Aceptarlo (Recomendado)»):** con el «atrás» del
+    navegador o con el gesto, la vuelta no anima. Es una **limitación aceptada**, no
+    una `[V]`: «volver la devuelve a su sitio» se cumple con el «Volver» de la app.
+- **Inicio sin movimientos del mes** (no lo cubre el comp). **Decisión D5 (2 dic
+  2026, «Sí, antes del vacío (Recomendado)»):** con un plan en curso, la tarjeta va
+  en un solo sitio, antes del estado vacío, en Yo y en Nosotros.
+- **Carga.**
+  - Se pinta en el mismo lote que el héroe del mes.
+  - Si hay un esqueleto, reserva el alto exacto.
+  - Si la lectura llega tarde sin caché, la tarjeta no aparece en esa visita: nunca
+    empuja «Anotar gasto».
+- **Texto al 200 %.** La tarjeta crece en alto; el nombre pasa a dos líneas y la
+  cifra baja.
+
+### Verificaciones `[V]` abiertas para la implementación (T068)
+
+Son verificaciones pendientes, no decisiones (CLAUDE.md §8). La aprobación del comp
+no las cierra. Cada una lleva su clase:
+
+- **(I) Implementación:** se cierra con evidencia de T068 (pruebas o capturas sobre
+  `juntia-dev`, con datos de prueba).
+- **(D) Dispositivo físico:** necesita un teléfono real; va con las excepciones
+  vigentes del maestro (§15.1): las de iPhone, al nivel B; VoiceOver, con V5, y
+  Android real, al nivel C. **Decisión D8 (2 dic 2026, «Ambas con V4 en B»):** la
+  pantalla baja y la letra grande del sistema en iPhone real se suman a V4 en el
+  nivel B (005, `contracts/human-verifications.md`).
+- **(U) Observación de uso:** se anota durante el uso real del nivel B; no obliga a
+  cambiar el diseño.
+
+| `[V]` | Qué se verifica | Clase y cómo se cierra |
+| --- | --- | --- |
+| Pantallas bajas | En un iPhone SE (667 px), con la tarjeta antes, «Anotar gasto» no cabe; con la variante de menos de 740 px va después | **(I)** con un viewport de 390×667 (prueba de axe y capturas de T068), y **(D)** en un iPhone de pantalla baja (tipo SE) con la letra grande del sistema (Dynamic Type), con V4 en el nivel B (D8, ampliación de V4) |
+| Una sola función | Inicio usa `pickSuggestedOuting` con la elegibilidad por contexto (Yo: personales y de la pareja; Anotar · Yo: solo personales): un parámetro, nunca dos lógicas de fecha | **(I)** con las pruebas de unidad de D-10 y D-10b, y con D-10c para los dos ([contracts/dataset.md](contracts/dataset.md)) |
+| Total compartido, con datos de prueba | Sara, con $150.000 privados en Cartagena, ve en Yo «Gastaron $2.400.000», igual que Tomás: el total sale del mismo cálculo compartido, no de una suma en el cliente | **(I)** con datos de prueba en `juntia-dev` (D-10b y D-10c, con la respuesta del servidor de cada uno sin datos privados del otro), **nunca con datos reales en producción** antes de la condición de la decisión 32 |
+| Cambio de día | A medianoche en Bogotá, con la app abierta, la tarjeta aparece o se va al volver a Inicio, no en vivo | **(I)** con las pruebas de medianoche de D-10; la tarjeta se calcula en el servidor en cada visita a Inicio |
+| Lectores de pantalla | Lectura completa: el ícono de contexto se lee una vez y la barra no se lee dos veces | **(I)** el nombre accesible del enlace, en pruebas de componentes y de axe; **(D)** VoiceOver real con V5 y TalkBack con Android real, en el nivel C |
+| Contraste no textual | El ícono sobre el tinte, 3:1 como mínimo, en los cuatro tipos y los dos temas (en especial Piedra en oscuro) | **(I)** midiendo los colores de los tokens en T068 |
+| Continuidad `plan-photo-{id}` | De la franja de 72 × 146 al héroe de 390 × 360, sin salto en el recorte de la inicial | **(I)** en T068 (D4), con una prueba de la transición desde Inicio (con la ruta de D6) y desde la lista, también con movimiento reducido. El «atrás» del navegador no anima: es una limitación aceptada (D7), no una `[V]` |
+| Dos planes en curso | Si las parejas esperan ver los dos. Hoy solo hay una tarjeta, y el otro plan vive en Actividad › Planes | **(U)** en el nivel B. **No obliga a una segunda tarjeta** |
