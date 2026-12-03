@@ -161,6 +161,11 @@ respuestas Q4, Q6, Q9 y Q10. Los pasos (0b, 6, 7) son los del orden de ejecució
   - en horizontal, nada queda detrás de la muesca;
   - **girar el teléfono con un monto escrito en Anotar:** el monto sigue (cierra en
     dispositivo el punto de 768 px, research R8).
+  - **Ampliación del 2 dic 2026 (006, D8, «Ambas con V4 en B»; maestro, 27.17):** la
+    tarjeta del plan en curso de Inicio (comp 12) en un iPhone de pantalla baja (tipo
+    SE, 667 px) y con la letra grande del sistema (Dynamic Type): «Anotar gasto» entero
+    en la primera pantalla y la tarjeta justo después; con la letra grande, la tarjeta
+    crece en alto sin recortar el nombre ni las cifras.
 - **Evidencia:** capturas PNG en vertical y horizontal; fila de dispositivo.
 
 ### V5 · VoiceOver y contraste (FR-070) — 0b y 6

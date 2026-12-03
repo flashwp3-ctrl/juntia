@@ -189,13 +189,80 @@ Esperado: entre E1, E2 y E3 gana el de `starts_on` más reciente. E1 y E2 empata
 (5 dic) y E3 no tiene inicio, así que queda detrás. Desempata `created_at`: gana
 **E2**. Con E1 y E2 iguales también en `created_at`, gana el de mayor `id`. Los
 planes sin inicio quedan detrás de cualquiera con inicio (decisión del plan para
-completar el orden). En Yo, la misma regla sobre los planes compatibles con Yo.
+completar el orden). En Yo, la misma regla sobre los planes elegibles en ese contexto
+y superficie (D-10b).
 
 **Cerca de medianoche (F125-15).** Con un plan E7 que termina el 6 dic y sin otro
 elegible: a las 23:59 del 6 dic en Bogotá (04:59 UTC del 7 dic) E7 todavía se
 sugiere; a las 00:00 y a las 00:01 del 7 dic en Bogotá (05:00 y 05:01 UTC) ya no.
 Un plan que empieza el 7 dic empieza a sugerirse a las 00:00 de Bogotá, no a las
 00:00 UTC.
+
+## D-10b · Elegibilidad por contexto: Inicio y Anotar (D3, 2 dic 2026; maestro, 27.17)
+
+Hoy = 6 dic 2026 en Bogotá. Mira **Sara**. Planes activos:
+
+| Plan | De quién | `starts_on` | `ends_on` | `created_at` |
+| --- | --- | --- | --- | --- |
+| F1 | personal de Sara | 4 dic | 8 dic | 1 nov |
+| F2 | de la pareja | 5 dic | 9 dic | 2 nov |
+| F3 | personal de **Tomás** | 6 dic | 7 dic | 3 nov |
+
+En F2 hay $2.400.000 de gastos compartidos y un gasto **privado** de Sara de $150.000 (Q6).
+Presupuesto de F2: $3.000.000.
+
+| Superficie y contexto (Sara) | Elegibles | Esperado |
+| --- | --- | --- |
+| Inicio · Yo | F1 y F2 | **F2** (inicio más reciente: 5 dic > 4 dic), con «Gastaron $2.400.000» y «Quedan $600.000» |
+| Inicio · Nosotros | F2 | **F2**, con las mismas cifras |
+| Anotar · Yo (regresión) | F1 | **F1** |
+| Anotar · Nosotros | F2 | **F2** |
+
+- **F3 nunca sale** para Sara, aunque su inicio sea el más reciente: un plan personal ajeno no llega a su lectura
+  (`outings_list` con la RLS de quien lee) y, aunque llegara, no es elegible.
+- **Privacidad (Q6, Q9 y 27.5):** los $150.000 privados de Sara no entran en el total de F2 en ninguna tarjeta, ni en el
+  consumo del presupuesto, ni en el porcentaje, ni en «Quedan». Su total sigue siendo $2.400.000.
+- Las fechas y el desempate son los de D-10.
+
+## D-10c · La misma tarjeta de la pareja para los dos (D3; revisión del #136, F136-7)
+
+D-10b solo mira a Sara. En Inicio · Yo de **Tomás**, F3 ganaría por su inicio (6 dic), así que D-10b no acredita que los
+dos vean la misma tarjeta. D-10b se queda como está. Esta variante pone el plan de la pareja como ganador para los dos.
+
+Hoy = 6 dic 2026 en Bogotá. Planes activos:
+
+| Plan | De quién | `starts_on` | `ends_on` | `created_at` |
+| --- | --- | --- | --- | --- |
+| G1 | personal de Sara | 4 dic | 8 dic | 1 nov |
+| G2 | de la pareja | 5 dic | 9 dic | 2 nov |
+| G3 | personal de Tomás | 3 dic | 7 dic | 3 nov |
+
+En G2 hay $2.400.000 de gastos compartidos, un gasto **privado** de Sara de $150.000 y uno **privado** de Tomás de
+$90.000 (Q6). Presupuesto de G2: $3.000.000.
+
+| Quién · superficie y contexto | Elegibles | Esperado |
+| --- | --- | --- |
+| Sara · Inicio · Yo | G1 y G2 | **G2** (5 dic > 4 dic) |
+| Sara · Inicio · Nosotros | G2 | **G2** |
+| Tomás · Inicio · Yo | G3 y G2 | **G2** (5 dic > 3 dic) |
+| Tomás · Inicio · Nosotros | G2 | **G2** |
+
+En las cuatro tarjetas:
+
+- «Gastaron $2.400.000»;
+- consumo del presupuesto: **80 %**;
+- «Quedan $600.000».
+
+Ni los $150.000 de Sara ni los $90.000 de Tomás entran en el total, el consumo, el porcentaje ni en «Quedan».
+
+**Lo que trae el servidor (privacidad, Q6, Q9 y 27.5).** La respuesta de Inicio, con el HTML y la carga RSC, no trae
+datos privados de la otra persona, en ninguna de las dos direcciones:
+
+- la de Sara no trae G3 (ni su id ni su nombre) ni el gasto privado de Tomás (ni su importe ni su descripción);
+- la de Tomás no trae G1 ni el gasto privado de Sara.
+
+Lo propio de cada uno puede venir en su respuesta. Se comprueba con las dos sesiones contra `juntia-dev`, con datos de
+prueba.
 
 ## D-8 · Volumen
 
