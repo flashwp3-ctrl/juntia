@@ -188,6 +188,7 @@ Esta medición es de la prueba E2E, sin la red lenta del laboratorio. El CLS de 
 | SC-007 | T070, T071, T076, T079 | **Rojo por excepción aprobada**: la ampliación de la 26.1 a Planes y a Actividad (3 dic 2026). De 9 tramos medidos, 6 pasaron y 3 fallaron. No medido en WebKit ni Firefox |
 | FR-040a | T067, T068 | **Implementada** (#137, `1122895`) |
 | ADR-015 V1–V8 | T001, T005, T007–T009, T011, T013, T014; evidencia definitiva T045 | Pasan en el gate (run 46813178156), con la desviación de T045 ratificada |
+| Validación del quickstart §2 (FR-071) | T073 | **Hecha, con salvedad de evidencia.** Se validó sobre `1db28eb` (commit 20 de 39 del #130): `verify`, `e2e:dev` completo con 41/41 y axe 131/131, y 52 capturas comparadas con los comps 10a y 10b. Sobre el HEAD final `a4b59fa` no consta ni un `e2e:dev` completo ni una recaptura; lo mergeado lo cubre la CI del gate de T075 (run 46813703770), con las suites E2E y axe completas. Las capturas posteriores a F130-8…17 no se rehicieron; los fundadores recorrieron las pantallas de Planes en `main` en T078. No es una salvedad de la aceptación |
 
 **Condición de T079.** La spec se declara aceptada si se cumplen SC-003, SC-006 y SC-007, o con una excepción autorizada expresamente por los fundadores.
 
