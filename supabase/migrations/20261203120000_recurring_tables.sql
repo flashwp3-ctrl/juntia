@@ -1,11 +1,9 @@
 -- 007 · Recurrentes y calendario · migración 1 (PR A1). ADR-016 §2–§7, §11, §12; ADR-017 §1; ADR-018 §1 y §3.2;
 -- specs/007-recurrentes-calendario/data-model.md §1–§5 y §7; research R2, R14, R20.
 --
--- BORRADOR DE T001 (sonda C1–C3, primera tarea bloqueante del PR A1, D2). Es lo que necesitan las sondas para correr:
--- las cinco tablas, sus `check`, su RLS, sus triggers y las ampliaciones de data-model §7. Su contenido completo lo
--- cierran T024–T026, contrastado línea por línea con ADR-016, ADR-017 y ADR-018, y la sección «tablas» de
--- 15a_recurring_tables.test.sql (T005). Los códigos de error JT4xx los fija T035 (research R7): mientras tanto, los
--- triggers usan códigos que ya existen (JT013 immutableField, JT222 appendOnly) o SQLSTATE estándar (23514, 42501).
+-- T001 la dejó en borrador para las sondas C1–C3; T024–T026 la cierran, contrastada con ADR-016, ADR-017 y ADR-018 y con la
+-- sección «tablas» de 15a_recurring_tables.test.sql (T005). Códigos de error JT4xx de research R7 (fijados en T035):
+-- JT405 linkNotAllowed y JT407 recurrenceInvalid; además JT013 immutableField, JT222 appendOnly y 42501.
 -- No toca ninguna función de MVP-1 ni de Planes (regla 7) ni añade columnas a tablas o vistas existentes (regla 8).
 
 -- =====================================================================================================================
@@ -41,6 +39,8 @@ create table juntia_data.recurring_rules (
  check(end_date is null or occurrence_count is null),
  check(end_date is null or end_date>=start_date),
  check(unit<>'once' or (end_date is null and occurrence_count is null)),
+ -- Quincenal y una sola fecha solo admiten intervalo 1 (§3.2).
+ check(unit not in ('once','semimonth') or "interval"=1),
  check(lifecycle<>'open' or (ended_on is null and ended_by is null and archived_at is null)),
  check(lifecycle<>'ended_manual' or (ended_on is not null and ended_by is not null and archived_at is null)),
  check(lifecycle<>'archived' or archived_at is not null),
@@ -157,7 +157,7 @@ grant select on juntia_data.recurring_rules,juntia_data.recurring_rule_versions,
 grant select,insert on juntia_data.recurring_rules,juntia_data.recurring_rule_versions,juntia_data.recurring_rule_pauses,
  juntia_data.recurring_occurrences,juntia_data.recurring_occurrence_links to juntia_writer;
 -- update por columnas (ADR-016 §12): nunca el contexto, la rejilla, el ancla (R20), planned_date ni rule_version_no.
-grant update(lifecycle,ended_on,ended_by,archived_at,version,updated_by,updated_at) on juntia_data.recurring_rules to juntia_writer;
+grant update(end_date,occurrence_count,lifecycle,ended_on,ended_by,archived_at,version,updated_by,updated_at) on juntia_data.recurring_rules to juntia_writer;
 grant update(ended_on,ended_by) on juntia_data.recurring_rule_pauses to juntia_writer;
 grant update(skipped_at,skipped_by,cancelled_at,cancelled_by,unskipped_at,unskipped_by) on juntia_data.recurring_occurrences to juntia_writer;
 grant update(superseded_at) on juntia_data.recurring_occurrence_links to juntia_writer;
@@ -210,10 +210,8 @@ create policy recurring_links_update on juntia_data.recurring_occurrence_links f
 -- (PostgreSQL ejecuta la acción referencial como dueño de la tabla que referencia) y en el borrado administrativo de
 -- cuentas, que corre como dueño. Lo demuestra la sonda C1 (T001).
 -- =====================================================================================================================
-create function juntia_private.recurring_is_table_owner(p_relid oid) returns boolean language sql stable security invoker set search_path=''
- return current_user=(select pg_catalog.pg_get_userbyid(c.relowner) from pg_catalog.pg_class c where c.oid=p_relid);
-revoke all on function juntia_private.recurring_is_table_owner(oid) from public,anon,authenticated;
-grant execute on function juntia_private.recurring_is_table_owner(oid) to juntia_writer;
+-- La comprobación del dueño va en línea, con el catálogo: dentro de un trigger, toda función que se llama exige execute a
+-- current_user, y el rol del ancla solo tiene el de R20.
 
 -- 1. La regla: inmutabilidad del contexto y de la rejilla; transición de lifecycle sin vuelta.
 create function juntia_private.recurring_rules_guard() returns trigger language plpgsql security invoker set search_path='' as $$
@@ -233,7 +231,7 @@ create trigger recurring_rules_guard before update on juntia_data.recurring_rule
 --    y por tanto en recurring_occurrence_links) no se borra salvo como dueño de la tabla. Se para antes de la cascada.
 create function juntia_private.recurring_rules_root_guard() returns trigger language plpgsql security invoker set search_path='' as $$
 begin
- if juntia_private.recurring_is_table_owner(tg_relid) then return old; end if;
+ if current_user=(select pg_catalog.pg_get_userbyid(c.relowner) from pg_catalog.pg_class c where c.oid=tg_relid) then return old; end if;
  if exists(select 1 from juntia_data.recurring_occurrences o where o.rule_id=old.id) then
   raise exception using errcode='42501',message='recurrenceHasHistory';
  end if;
@@ -245,16 +243,17 @@ create trigger recurring_rules_root_guard before delete on juntia_data.recurring
 --    activa; después no retrocede, no supera la versión de la meta, no cambia con la meta no activa ni con una pausa
 --    abierta. Excepción: la carga de restauración, como dueño y con juntia.restore_load (R14; F141-20). T025 lo cierra.
 create function juntia_private.recurring_rules_anchor() returns trigger language plpgsql security invoker set search_path='' as $$
-declare g juntia_data.savings_goals;
+declare g_status text; g_version integer;
 begin
  if new.goal_ack_version is null or (tg_op='UPDATE' and new.goal_ack_version is not distinct from old.goal_ack_version) then return new; end if;
- if juntia_private.recurring_is_table_owner(tg_relid) and coalesce(current_setting('juntia.restore_load',true),'')='on' then return new; end if;
- select * into g from juntia_data.savings_goals where id=new.goal_id;
- if not found or g.status<>'active' or new.goal_ack_version>g.version
-  or (tg_op='INSERT' and new.goal_ack_version<>g.version)
+ if tg_op='INSERT' and current_user=(select pg_catalog.pg_get_userbyid(c.relowner) from pg_catalog.pg_class c where c.oid=tg_relid) and coalesce(current_setting('juntia.restore_load',true),'')='on' then return new; end if;
+ -- Solo las columnas que R20 concede al rol del ancla.
+ select g.status,g.version into g_status,g_version from juntia_data.savings_goals g where g.id=new.goal_id;
+ if not found or new.kind<>'goal_contribution' or g_status<>'active' or new.goal_ack_version>g_version
+  or (tg_op='INSERT' and new.goal_ack_version<>g_version)
   or (tg_op='UPDATE' and (new.goal_ack_version<old.goal_ack_version
    or exists(select 1 from juntia_data.recurring_rule_pauses p where p.rule_id=new.id and p.ended_on is null))) then
-  raise exception using errcode='23514',message='recurrenceInvalid';
+  raise exception using errcode='JT407',message='recurrenceInvalid';
  end if;
  return new;
 end $$;
@@ -263,7 +262,7 @@ create trigger recurring_rules_anchor before insert or update on juntia_data.rec
 -- 4. Las hijas: ningún update fuera de sus transiciones y ningún delete, salvo como dueño de la tabla.
 create function juntia_private.recurring_child_guard() returns trigger language plpgsql security invoker set search_path='' as $$
 begin
- if juntia_private.recurring_is_table_owner(tg_relid) then return case when tg_op='DELETE' then old else new end; end if;
+ if current_user=(select pg_catalog.pg_get_userbyid(c.relowner) from pg_catalog.pg_class c where c.oid=tg_relid) then return case when tg_op='DELETE' then old else new end; end if;
  if tg_op='DELETE' or tg_table_name='recurring_rule_versions' then raise exception using errcode='JT222',message='appendOnly'; end if;
  if tg_table_name='recurring_rule_pauses' then
   -- Solo ended_on y ended_by, una vez.
@@ -312,8 +311,13 @@ create function juntia_private.recurring_versions_compatible() returns trigger l
 declare r juntia_data.recurring_rules;
 begin
  select * into r from juntia_data.recurring_rules where id=new.rule_id;
- if not found then raise exception using errcode='23514',message='recurrenceInvalid'; end if;
+ if not found then raise exception using errcode='JT407',message='recurrenceInvalid'; end if;
  if (r.kind='income')<>(new.income_type is not null)
+  -- ADR-017 §1: gasto fixed o range; ingreso fijo → fixed, estimado → range, condicional → cualquiera; aporte fixed.
+  or (r.kind='expense' and new.amount_kind not in ('fixed','range'))
+  or (r.kind='income' and new.certainty='fixed' and new.amount_kind<>'fixed')
+  or (r.kind='income' and new.certainty='estimated' and new.amount_kind<>'range')
+  or (r.group_id is null and (new.payer_user_id is not null or new.split_mode is not null or new.split_percents is not null or new.parts is not null))
   or (r.kind='goal_contribution')<>(new.funding_mode is not null)
   or (r.kind='goal_contribution' and new.amount_kind<>'fixed')
   or (r.kind='expense')<>(new.category_id is not null)
@@ -322,7 +326,7 @@ begin
   or (r.unit='month')<>(new.ref_day is not null)
   or (r.unit='semimonth')<>(new.semimonth_days is not null)
   or (r.unit='once')<>(new.once_date is not null) then
-  raise exception using errcode='23514',message='recurrenceInvalid';
+  raise exception using errcode='JT407',message='recurrenceInvalid';
  end if;
  return new;
 end $$;
@@ -335,7 +339,7 @@ create function juntia_private.recurring_links_compatible() returns trigger lang
 declare r juntia_data.recurring_rules; t juntia_data.transactions; e juntia_data.goal_ledger_entries; ok boolean;
 begin
  select rr.* into r from juntia_data.recurring_occurrences o join juntia_data.recurring_rules rr on rr.id=o.rule_id where o.id=new.occurrence_id;
- if not found then raise exception using errcode='23514',message='linkNotAllowed'; end if;
+ if not found then raise exception using errcode='JT405',message='linkNotAllowed'; end if;
  if r.kind='goal_contribution' then
   select * into e from juntia_data.goal_ledger_entries where id=new.goal_entry_id;
   ok:=found and e.kind='contribution' and e.goal_id=r.goal_id and e.member_user_id=r.owner_user_id;
@@ -344,7 +348,7 @@ begin
   ok:=found and t.type=r.kind and t.currency='COP'
    and ((r.group_id is null and t.group_id is null and t.owner_user_id=r.owner_user_id) or (r.group_id is not null and t.group_id=r.group_id));
  end if;
- if not coalesce(ok,false) then raise exception using errcode='23514',message='linkNotAllowed'; end if;
+ if not coalesce(ok,false) then raise exception using errcode='JT405',message='linkNotAllowed'; end if;
  return new;
 end $$;
 create trigger recurring_links_compatible before insert on juntia_data.recurring_occurrence_links for each row execute function juntia_private.recurring_links_compatible();
