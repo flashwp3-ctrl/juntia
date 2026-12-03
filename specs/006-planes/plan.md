@@ -392,6 +392,8 @@ aparte. Se conservan debajo el contexto y las opciones como historia.
   tarjeta entra en el PR B; si no, en un PR propio después. *Resultado:* el comp 12
   se aprobó el 2 de diciembre de 2026, después del gate del PR B, así que la tarjeta
   va en un PR propio (T068), con su propio gate antes del merge ([tasks.md](tasks.md), T068).
+  *Cierre (F138-1):* se implementó en el PR #137 (merge `1122895`, 3 dic 2026), con
+  su gate cumplido ([evidence.md](evidence.md), §3).
 
 **Historia de la pregunta:**
 

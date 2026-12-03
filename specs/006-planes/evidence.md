@@ -1,0 +1,191 @@
+# Evidencia · 006 Planes (T079)
+
+**PR de cierre documental, 3 de diciembre de 2026.** Recoge lo que pide T079 (`tasks.md`, Phase 16) en cinco apartados:
+
+- las `[V]` de ADR-015;
+- los resultados de T076–T078;
+- el estado de FR-040a;
+- el cierre de T068;
+- la trazabilidad del Anexo B.
+
+Registrar un fallo no equivale a superarlo (F127-9): cada fila dice qué pasó y con qué salvedad.
+
+**Fuentes de la evidencia** (F138-2). Cada fila dice de cuál sale:
+
+- **(CI)** salida de la CI sobre un commit;
+- **(local)** prueba o medición a mano contra `juntia-dev`, con datos de prueba. Es iteración, no gate (ADR-011 §9.8);
+- **(cálculo)** cifra calculada fuera de la CI a partir del código, sin ejecutar la app;
+- **(fundadores)** prueba humana, con su respuesta literal.
+
+## 1. ADR-015 V1–V8 (gate de T045)
+
+**Evidencia definitiva:** el gate completo, en verde, del PR A (#128) sobre el HEAD final `7a5146c`, run 46813178156 **(CI)**.
+
+**Desviación registrada en T045:**
+
+- el GO de la revisión adversarial fue sobre `f69dbc5`, no sobre el HEAD final;
+- GPT acreditó después la equivalencia de los dos commits (PR #134);
+- los fundadores la ratificaron el 2 dic 2026 («Sí, ratificamos»; T074 y T075).
+
+| `[V]` | Qué comprueba | Tareas y archivo | Estado |
+| --- | --- | --- | --- |
+| V1 | La cascada borra etiquetas de privados ajenos y dispara la auditoría con `OLD` completo | T001 (sonda, `14_v1_cascade_probe.test.sql`) y T008 (prueba definitiva, «eliminar») | Pasa en el gate (CI) |
+| V2 | Vistas con tres cuentas, sin recuentos ni fechas de privados ajenos | T009 (`14b_outings_privacy.test.sql`) | Pasa en el gate (CI) |
+| V3 | Bloqueo del plan cerrado por llamada directa, y su excepción | T007 («bloqueo») y T011 («casos») | Pasa en el gate (CI) |
+| V4 | Cifras canónicas idénticas con y sin etiquetas (SC-001) | T013 («invariancia») | Pasa en el gate (CI) |
+| V5 | Eliminar sin filtrar privados (D-7) | T008 | Pasa en el gate (CI) |
+| V6 | Cifras compartidas sin privados propios | T009 | Pasa en el gate (CI) |
+| V7 | Auditoría ampliada de las cinco operaciones | T005 («crear y editar») | Pasa en el gate (CI) |
+| V8 | Matriz de Q24, con las dos comparaciones | T014 («Q24») | Pasa en el gate (CI) |
+
+## 2. Resultados de T076–T078
+
+### T076 · CLS de las rutas nuevas (SC-007) · **rojo por excepción aprobada**
+
+- **Corrida:** el gestor lanzó a mano el laboratorio (`release_lab`) sobre `main` `6829d27`: run 47121554989 **(CI)**, con los tramos de CLS de Planes y los de Inicio y Actividad, por el cambio de esqueletos de D6.
+- **Resultado:** 25 de 28 tramos pasaron. Fallaron tres, todos por `expect.soft(api.cls).toBe(0)` en `tests/evidence/release-cls.capture.ts`:
+
+  | Tramo | Cargas con CLS > 0 | CLS por carga |
+  | --- | --- | --- |
+  | `cls-actividad-planes` | 50 de 50 | de 0,0000480 a 0,000358 (24 × 0,000230, 25 × 0,0000480 y 1 × 0,000358) |
+  | `cls-actividad-planes-detalle` | 50 de 50 | de 0,000131 a 0,000157 (25 × 0,000131, 20 × 0,000156 y 5 × 0,000157) |
+  | `cls-actividad-1` | 1 de 50 (oscuro, 390, carga 43) | 0,000221 |
+
+  Todo muy por debajo del tope de 0,025 de la 26.1.
+- **Mecanismo** (es el de la 26.1): Onest llega tarde con `font-display: swap` (D-01). Los textos alineados a la derecha cambian de ancho al llegar la fuente y se mueven de 3 a 11 px en horizontal (dy = 0). Son «Crear plan», la columna «Gastaron» del Histórico, y las cifras y rótulos de «Quién pagó», del desglose y de la píldora del héroe.
+  - Chromium no cuenta lo que se mueve menos de 3 px. Todas las fuentes de desplazamiento del run miden 3 px o más; en Windows, el mismo cambio es de 0,1 a 2,5 px.
+  - **Por qué Planes falla en todas las cargas:** sus dos rutas no tienen esqueleto propio. Su HTML llega entero antes que las fuentes, así que el primer pintado ya es el contenido. En Inicio y Actividad, el primer pintado es el esqueleto, y el contenido suele llegar después de las fuentes. `cls-actividad-1` es esa misma carrera, perdida una vez (pasó en los runs 46315830501 y 46201658127).
+- **WebKit y Firefox: no medidos en las rutas de Planes.** Sus tramos (`webkit-cls-*` y `firefox-cls-*`, en `cls-frames.capture.ts`) solo cubren a1, a2, a4, Inicio, Actividad, Balance, Plan, Análisis, Metas y los controles.
+- **Origen:** no se puede atribuir al #137. Los tramos de Planes nunca se habían medido: el run anterior, 46315830501, no los tenía.
+  - Los nodos y el mecanismo son del PR B.
+  - Es posible que D6 (#137), al quitar `(app)/loading.tsx`, haya adelantado el primer pintado de Planes, pero no se separó.
+- **Decisión de los fundadores (3 dic 2026),** transmitida por el gestor:
+  - Para las dos rutas de Planes:
+
+    > «Ampliar la 26.1 (Recomendado)»
+
+    Descartaron las correcciones de código: anchos estables, anclar a la izquierda, esperar a las fuentes.
+  - Para Actividad:
+
+    > «Sí, incluir Actividad (Recomendado)»
+
+  - La ampliación está en el maestro: §15.1, «Excepciones aprobadas vigentes», y §15.10, junto a la 26.1. Se revisa con D-01 después de MVP-1.
+
+### T077 · SC-003 · **pasa, según lo reportado**
+
+- **Cuándo y dónde:** 3 dic 2026. Un fundador lo hizo en su iPhone, con la build de `main` `6829d27` contra `juntia-dev`, servida en la red local por HTTPS (`https://192.168.78.183:3543`). El escenario fue ficticio (decisión 32).
+- **Respuesta literal de los fundadores:**
+
+  > «ya hicimos la T077, mediana 7 s»
+
+  A la pregunta del gestor de si es la mediana de los 10 gastos sin plan, y cuántos toques de más lleva el gasto con plan:
+
+  > «Sí, y 1 toque más»
+
+| Criterio | Resultado |
+| --- | --- |
+| Sin plan: mediana < 10 s | **7 s**: pasa |
+| Con plan: como mucho un toque más | **1 toque más**: pasa |
+
+**Solo se registró lo que reportaron.** No mandaron los 15 tiempos uno por uno ni la mediana con plan: aquí no hay más cifras que esas.
+
+La medición contra `juntia-dev` tiene algo más de latencia que producción. La mediana < 10 s de US-12 con uso real sigue en el nivel B (FR-055 de la 005; decisión 31.3).
+
+### T078 · SC-006 (enmienda 32.5) · **pasa, con salvedad: no a ciegas**
+
+- **Cuándo y dónde:** 3 dic 2026, en iPhone, por la misma dirección local. Escenario ficticio «Cartagena»: presupuesto, gastos de los dos, un gasto pagado por completo con la meta compartida «Viajes» (Q24) y una «Diferencia en este plan» distinta de cero.
+- **Respuesta literal de Alejandro, por los dos fundadores:**
+
+  > «todo sí, la diferencia es informativa, no deuda, no a ciegas»
+
+| Pregunta | Resultado |
+| --- | --- |
+| 1. El total | Bien, los dos |
+| 2. El presupuesto | Bien, los dos |
+| 3. «Quién pagó», con la línea «Pagado con la meta Viajes» | Bien, los dos |
+| 4. La «Diferencia en este plan» | Bien. La leyeron como informativa, no como una deuda: F127-24 no se activa |
+
+- **Salvedad: no a ciegas.** Habían recorrido la app antes de responder. SC-006 pasa con esa salvedad.
+- La prueba a ciegas con un plan real queda en la revalidación del nivel B (decisión 32.5; 005, `evidence.md`, «Revalidación con datos reales (decisión 32.3)»).
+- Sin cifras.
+
+## 3. FR-040a · **implementada**
+
+- **Qué:** la tarjeta del plan en curso en Inicio, con D1 y D3.
+- **Dónde:** T068, PR #137, merge `1122895` (3 dic 2026).
+- **Gate:**
+  - GO definitivo de GPT en la ronda 3, sobre `15b550f` (se transmitió en el chat);
+  - la aprobación de los fundadores de las pantallas antes del merge («Sí, aprobadas»);
+  - CI en verde: run 47045254704 **(CI)**.
+
+## 4. Cierre de T068 (F136-9)
+
+### `[V]` (I) del comp 12 (`design-comps.md`)
+
+Todas quedan cerradas, con datos de prueba.
+
+| `[V]` | Evidencia | Fuente |
+| --- | --- | --- |
+| Pantallas bajas | La prueba de axe y de posición a 390×667 (`tests/a11y/home-plan.a11y.ts`) | (CI) run 47045254704 |
+| | Las 12 capturas de T068 | (local) |
+| | La parte (D) sigue con V4 en el nivel B (D8) | — |
+| Una sola función | `suggest.test.ts` y `model.test.ts` (D-10 y D-10b), y la prueba D-10c de `home-plan.a11y.ts`, con las dos sesiones | (CI) |
+| Total compartido | D-10b y D-10c. La prueba revisa los cuerpos **originales** de las respuestas de Inicio (HTML y RSC) de Sara y de Tomás, en Yo y en Nosotros: en ninguna aparecen el plan personal, el gasto privado, sus ids ni su importe del otro | (CI) |
+| Cambio de día | Las pruebas de medianoche de D-10 (`suggest.test.ts`, research R19). La tarjeta se calcula en el servidor en cada visita | (CI) |
+| Lectores de pantalla | El nombre accesible igual al texto visible, en `outing-card.test.tsx` y `home-plan.a11y.ts` | (CI) |
+| | VoiceOver y TalkBack siguen en (D), con V5 y en el nivel C | — |
+| Contraste no textual | El ícono sobre el tinte, con los valores de `src/styles/tokens.css`. En claro: 5,66 (Agua), 5,22 (Adobe), 5,77 (Malva polvo) y 5,46 (Piedra). En oscuro: 7,23, 6,95, 7,60 y 7,09. Todos ≥ 3:1 | **(cálculo)**, al cerrar T068 y fuera de la CI. En el #137 no se registró ninguna medición |
+| Continuidad `plan-photo-{id}` | La prueba D4 de `home-plan.a11y.ts`, desde Inicio (a 390×844, 390×667 y 1440) y desde la lista, con y sin movimiento reducido (580 ms y 120 ms) | (CI) |
+| | Las vueltas con el «atrás» del navegador (D7) y con «Volver» a Inicio (D9) no animan: son limitaciones aceptadas, no `[V]` | — |
+
+El texto al 200 % de la tarjeta («crece en alto, el nombre en dos líneas y las cifras completas») es una prueba `@sweep`. Por la decisión 21, no corre en la pasada del PR: se corrió **a mano, contra `juntia-dev` (local)**, y no está en el run 47045254704.
+
+### INP y CLS de Inicio, la lista y el detalle
+
+- **Fuentes:** la prueba «CLS = 0 en las cargas y en las navegaciones; INP ≤ 200 ms» de `home-plan.a11y.ts` pasa en el run 47045254704 **(CI)**. Las cifras de esta tabla son de la misma prueba, corrida **a mano contra `juntia-dev`** (local, 2 dic 2026), con y sin los grupos de D6. Es **laboratorio, no p75**.
+- **Método del INP (F137-6):** cada toque tiene que dejar al menos una entrada `event` con `interactionId` > 0. Si no deja ninguna, tiene que constar como interacción, y se anota «< 16 ms» (el mínimo de `durationThreshold`). Entre paréntesis: entradas `event` válidas / interacciones que contó el navegador.
+
+| Paso | CLS con grupos | INP con grupos | CLS sin grupos | INP sin grupos |
+| --- | --- | --- | --- | --- |
+| Inicio · carga · 390×844 | 0 | — | 0 | — |
+| Inicio → detalle · 390×844 | 0 | 16 ms (3/1) | 0 | 24 ms (3/1) |
+| lista · carga · 390×844 | 0 | — | 0 | — |
+| lista → detalle · 390×844 | 0 | 16 ms (3/1) | 0 | 24 ms (3/1) |
+| detalle · carga · 390×844 | 0 | — | 0 | — |
+| Inicio · carga · 1440×900 | 0 | — | 0 | — |
+| Inicio → detalle · 1440×900 | 0 | 16 ms (3/1) | 0 | 24 ms (3/1) |
+| lista · carga · 1440×900 | 0 | — | 0 | — |
+| lista → detalle · 1440×900 | 0 | < 16 ms (0/1) | 0 | 16 ms (3/1) |
+| detalle · carga · 1440×900 | 0 | — | 0 | — |
+
+Umbrales: CLS = 0 (maestro §15.7) e INP ≤ 200 ms (DEC-V04). Todo dentro.
+
+Esta medición es de la prueba E2E, sin la red lenta del laboratorio. El CLS de las mismas rutas con CPU 6× y red lenta es el de T076, arriba.
+
+## 5. Trazabilidad final (Anexo B)
+
+| Criterio | Tareas | Estado |
+| --- | --- | --- |
+| SC-001 | T013 | Pasa (V4 en el gate de T045, CI) |
+| SC-002 | T009 | Pasa (V2 y V6 en el gate de T045, CI) |
+| SC-003 | T077, T079 | **Pasa según lo reportado**: mediana 7 s sin plan y 1 toque más con plan. Solo esas cifras |
+| SC-004 | T008 | Pasa (V5 en el gate de T045, CI) |
+| SC-005 | — | **Trasladado** (P-1 d) |
+| SC-006 | T078, T079 | **Pasa con salvedad: no a ciegas.** Escenario ficticio (32.5). La prueba a ciegas con datos reales queda en el nivel B |
+| SC-007 | T070, T071, T076, T079 | **Rojo por excepción aprobada**: la ampliación de la 26.1 a Planes y a Actividad (3 dic 2026). No medido en WebKit ni Firefox para Planes |
+| FR-040a | T067, T068 | **Implementada** (#137, `1122895`) |
+| ADR-015 V1–V8 | T001, T005, T007–T009, T011, T013, T014; evidencia definitiva T045 | Pasan en el gate (run 46813178156), con la desviación de T045 ratificada |
+
+**Condición de T079.** La spec se declara aceptada si se cumplen SC-003, SC-006 y SC-007, o con una excepción autorizada expresamente por los fundadores.
+
+- **Sin salvedad:** SC-003, según lo reportado.
+- **Con salvedad:** SC-006 (no a ciegas).
+- **Por excepción expresa:** SC-007 (la ampliación de la 26.1).
+
+Este PR registra los resultados tal cual. La declaración de aceptación de Planes la hace el gestor, con este registro.
+
+**Sigue pendiente, fuera de esta spec:**
+
+- las `[V]` (D) del comp 12 (V4 en el nivel B; V5 y Android en el nivel C);
+- la revalidación de SC-006 con datos reales en el nivel B (32.5);
+- la revisión de la 26.1 y su ampliación con D-01, después de MVP-1.

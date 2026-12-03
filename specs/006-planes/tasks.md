@@ -559,11 +559,13 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 **Si la tarjeta no entra en el PR B** por falta de comp, **FR-040a queda pendiente**, y la spec no se declara aceptada del todo hasta implementarla o hasta un traslado autorizado expresamente por los fundadores (F127-12).
 
+> **Nota de cierre (T079, 3 dic 2026; F138-1):** este párrafo ya no aplica. La tarjeta se implementó en T068, en el PR #137 (merge `1122895`), y FR-040a está implementada ([evidence.md](evidence.md), §3).
+
 - [x] T067 (gestor) Pedir el comp a Claude Design, con las condiciones de D1(b): el plan de `pickSuggestedOuting` en el contexto de Inicio y, en Yo, un plan de la pareja con su total compartido. Registrarlo en `specs/006-planes/design-comps.md` en un PR documental. Cumple: FR-040a; D1(b). **Hecho:** comp «Juntia DS v1 - 12 Planes en Inicio», aprobado el 2 de diciembre de 2026 y registrado en `design-comps.md` (spec, «Session 2026-12-02»).
 - [x] T068 [US1] (PR B · agente; si el comp T067 no está aprobado por los fundadores antes del gate de B, en un PR propio después) Primero, la prueba de componentes en rojo en `src/features/home/outing-card.test.tsx` (sin plan elegible, no hay tarjeta; en Yo, solo el total compartido). Después, la tarjeta en `src/features/home/`, con `pickSuggestedOuting(…, todayInBogota())` (research R19; F127-25). Depende de: la aprobación del comp por los fundadores (FR-072), T033. Cumple: FR-040a; D1(b); 27.5; F127-12.
   - **Comp aprobado** el 2 dic 2026 (12; `design-comps.md`). Solo se adopta la tarjeta.
   - `pickSuggestedOuting` recibe la elegibilidad por contexto (en Inicio · Yo, también los planes de la pareja, D3) sin una segunda lógica de fechas, y Anotar sigue igual.
-  - La variante de pantallas bajas (menos de 740 px de alto útil) se prueba con un viewport de 390×667, además de 390×844 y 1440, en claro y en oscuro. Las demás `[V]` del comp siguen pendientes, con la clasificación de `design-comps.md` («Comp 12»).
+  - La variante de pantallas bajas (menos de 740 px de alto útil) se prueba con un viewport de 390×667, además de 390×844 y 1440, en claro y en oscuro. Las demás `[V]` del comp siguen pendientes, con la clasificación de `design-comps.md` («Comp 12»). **Al cerrar T068 (F138-1):** las `[V]` (I) quedaron cerradas. Siguen pendientes las (D), en los niveles B y C ([evidence.md](evidence.md), §4).
   - **Pruebas que acreditan D3** (dataset D-10b en [contracts/dataset.md](contracts/dataset.md)):
     - en Inicio · Yo, un plan personal propio y uno de la pareja elegibles compiten, y gana el del desempate común (el de `starts_on` más reciente);
     - nunca sale un plan personal ajeno, ni en Yo ni en Nosotros;
@@ -637,16 +639,38 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 ## Phase 16: Cierre
 
-- [ ] T076 (gestor) Lanzar a mano el job `release` solo con los tramos de CLS de las rutas nuevas (`release_legs`), una vez, después de T075. Depende de: T075. Cumple: SC-007.
-- [ ] T077 [P] (fundadores) SC-003: un fundador cronometra en su iPhone el gasto habitual sin plan (mediana < 10 s) y con plan (como mucho un toque más). Solo se registran los tiempos. Depende de: T075. Cumple: SC-003.
-- [ ] T078 [P] (fundadores) SC-006: cada fundador lee sin ayuda el total, el presupuesto y «Quién pagó» de un plan real, **y se comprueba que ninguno interpreta la «Diferencia en este plan» como una deuda** (F127-24). Solo se registran las respuestas, sin cifras. Depende de: T075. Cumple: SC-006.
+- [x] T076 (gestor) Lanzar a mano el job `release` solo con los tramos de CLS de las rutas nuevas (`release_legs`), una vez, después de T075. Depende de: T075. Cumple: SC-007.
+  - **Hecha (3 dic 2026): rojo por excepción aprobada.**
+    - Run 47121554989, sobre `main` `6829d27`.
+    - Fallaron `cls-actividad-planes` y `cls-actividad-planes-detalle`, en 50 de 50 cargas, y `cls-actividad-1`, en 1 de 50. Todos por el intercambio tardío de Onest, muy por debajo de 0,025.
+    - Los fundadores ampliaron la 26.1 a las dos rutas de Planes y a Actividad («Ampliar la 26.1 (Recomendado)» y «Sí, incluir Actividad (Recomendado)»). Está en el maestro, §15.1 y §15.10.
+    - No medido en WebKit ni Firefox para Planes.
+    - Las cifras están en [evidence.md](evidence.md), §2.
+- [x] T077 [P] (fundadores) SC-003: un fundador cronometra en su iPhone el gasto habitual sin plan (mediana < 10 s) y con plan (como mucho un toque más). Solo se registran los tiempos. Depende de: T075. Cumple: SC-003.
+  - **Hecha (3 dic 2026): pasa, según lo reportado.**
+    - Sin plan: mediana de 7 s.
+    - Con plan: 1 toque más.
+    - Respuestas literales: «ya hicimos la T077, mediana 7 s» y «Sí, y 1 toque más».
+    - No mandaron los 15 tiempos uno por uno ni la mediana con plan: solo se registró lo que reportaron ([evidence.md](evidence.md), §2).
+- [x] T078 [P] (fundadores) SC-006: cada fundador lee sin ayuda el total, el presupuesto y «Quién pagó» de un plan real, **y se comprueba que ninguno interpreta la «Diferencia en este plan» como una deuda** (F127-24). Solo se registran las respuestas, sin cifras. Depende de: T075. Cumple: SC-006.
   - **Enmienda del 2 dic 2026 (maestro, decisión 32.5):** se hace con un **escenario ficticio representativo**, no con un plan real. La prueba con un plan real pasa a la revalidación del nivel B (005, `evidence.md`, «Revalidación con datos reales (decisión 32.3)»). El criterio no cambia.
-- [ ] T079 (agente, PR de cierre solo documental) `specs/006-planes/evidence.md`:
+  - **Hecha (3 dic 2026): pasa, con la salvedad de que no fue a ciegas.**
+    - Respuesta literal: «todo sí, la diferencia es informativa, no deuda, no a ciegas».
+    - Las cuatro preguntas, bien para los dos. La diferencia se leyó como informativa: F127-24 no se activa.
+    - Los fundadores habían recorrido la app antes de responder.
+    - Sin cifras ([evidence.md](evidence.md), §2).
+- [x] T079 (agente, PR de cierre solo documental) `specs/006-planes/evidence.md`:
   - las `[V]` de ADR-015 V1–V8, con el run del gate de T045;
   - los resultados de T076–T078;
   - el estado de FR-040a (implementado, pendiente o trasladado con autorización expresa);
   - de T068 (F136-9): el cierre de las `[V]` (I) del comp 12, con su evidencia, y los resultados de INP y CLS en Inicio, la lista y el detalle frente a sus umbrales (maestro §15.7 y DEC-V04);
-    - **Estado al cerrar T068 (3 dic 2026), para recoger en `evidence.md`.** Las `[V]` (I) del comp 12 (`design-comps.md`) quedan cerradas así, todo con datos de prueba en `juntia-dev` y en la CI del #137 (run 47045254704 sobre `15b550f`):
+    - **Estado al cerrar T068 (3 dic 2026), para recoger en `evidence.md`.** Las `[V]` (I) del comp 12 (`design-comps.md`) quedan cerradas así, todo con datos de prueba. **Fuentes, por separado (F138-2):**
+      - la CI del #137, run 47045254704 sobre `15b550f`: las pruebas de abajo, salvo las dos excepciones que siguen;
+      - el contraste, calculado a partir de los tokens fuera de la CI;
+      - la prueba del texto al 200 % (etiqueta `@sweep`, decisión 21), que no corre en la pasada del PR: se corrió a mano contra `juntia-dev`;
+      - las capturas de T068, hechas a mano contra `juntia-dev`.
+
+      Cada `[V]`:
       - **pantallas bajas:** la prueba de axe y de posición a 390×667 (`tests/a11y/home-plan.a11y.ts`) y las capturas de T068; la parte (D) sigue con V4 en el nivel B (D8);
       - **una sola función:** `suggest.test.ts` y `model.test.ts` (D-10 y D-10b) y la prueba D-10c de `home-plan.a11y.ts` con las dos sesiones;
       - **total compartido:** D-10b y D-10c. La prueba revisa los cuerpos **originales** de las respuestas de Inicio (HTML y RSC) de Sara y de Tomás, en Yo y en Nosotros, y en ninguna aparecen el plan personal, el gasto privado, sus ids ni su importe del otro;
@@ -654,11 +678,18 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
       - **lectores de pantalla:** el nombre accesible igual al texto visible, en `outing-card.test.tsx` y en `home-plan.a11y.ts`; VoiceOver y TalkBack siguen en (D), con V5 y en el nivel C;
       - **contraste no textual:** el ícono sobre el tinte, medido con los valores de los tokens (`src/styles/tokens.css`): en claro, 5,66 (Agua), 5,22 (Adobe), 5,77 (Malva polvo) y 5,46 (Piedra); en oscuro, 7,23, 6,95, 7,60 y 7,09. Todos ≥ 3:1. La medición se hizo al cerrar T068, a partir de los tokens: en el PR no se registró ninguna;
       - **continuidad `plan-photo-{id}`:** la prueba D4 de `home-plan.a11y.ts` desde Inicio (a 390×844, 390×667 y 1440) y desde la lista, con y sin movimiento reducido (580 ms y 120 ms). Las vueltas con el «atrás» del navegador (D7) y con «Volver» a Inicio (D9) no animan: son limitaciones aceptadas, no `[V]`.
-    - **INP y CLS (laboratorio en `juntia-dev`, no p75).** CLS = 0 en todas las cargas (Inicio, la lista y el detalle) y en las navegaciones, a 390×844 y 1440×900. El INP de los toques que navegan desde las dos tarjetas es de 16 ms o < 16 ms (bajo `durationThreshold`), frente a ≤ 200 ms (DEC-V04). Sin los grupos de D6, la comparación da 16–24 ms y también CLS 0. La tabla completa y el método (cada toque deja una entrada `event` válida o consta como interacción) están en el cuerpo del PR #137 y en la nota de la revisión «t068-inp-cls-con-y-sin-grupos», que se copia a `evidence.md`.
+    - **INP y CLS (laboratorio en `juntia-dev`, no p75).** Las cifras son de la prueba de rendimiento de `home-plan.a11y.ts`, corrida a mano contra `juntia-dev` el 2 dic 2026. En la CI (run 47045254704), la misma prueba solo consta como pasada, sin cifras registradas (F138-2). CLS = 0 en todas las cargas (Inicio, la lista y el detalle) y en las navegaciones, a 390×844 y 1440×900. El INP de los toques que navegan desde las dos tarjetas es de 16 ms o < 16 ms (bajo `durationThreshold`), frente a ≤ 200 ms (DEC-V04). Sin los grupos de D6, la comparación da 16–24 ms y también CLS 0. La tabla completa y el método (cada toque deja una entrada `event` válida o consta como interacción) están en el cuerpo del PR #137 y en la nota de la revisión «t068-inp-cls-con-y-sin-grupos», que se copia a `evidence.md`.
   - la trazabilidad final del Anexo B.
 
   **La spec solo se declara aceptada si se cumplen SC-003, SC-006 y SC-007**, o con una excepción autorizada expresamente por los fundadores. Registrar un fallo **no** equivale a superarlo (F127-9). Solo `.md` y `.png`. Depende de: T076–T078. Cumple: plan, «Orden de ejecución», paso 6; F127-9, F127-12.
   - **Enmienda del 2 dic 2026 (maestro, decisión 32.5):** SC-006 se cumple, para la aceptación, con el escenario ficticio de T078. La evidencia lo dice así, y la prueba con un plan real queda pendiente en la revalidación del nivel B.
+  - **Hecha (3 dic 2026): [evidence.md](evidence.md).**
+    - SC-003 pasa, según lo reportado.
+    - SC-006 pasa, con la salvedad de que no fue a ciegas.
+    - SC-007, rojo por excepción aprobada (la ampliación de la 26.1).
+    - FR-040a, implementada (#137).
+
+    Este PR registra los resultados. La declaración de aceptación de la spec no está en él.
 
 ---
 
@@ -724,7 +755,7 @@ Task: "T020 Dominio de la sugerencia en src/domain/outings/suggest.test.ts"
 
 1. **PR A** → revisión → gate → **A.1 y A.2 después de 005-T109**, con la guardia de F125-20. El **PR B** se trabaja en borrador desde el GO de A, apilado sobre su HEAD.
 2. **PR B** → revisión → aprobación de las propuestas §15.9 → gate con todos los checks en verde → merge.
-3. La tarjeta de Inicio, cuando su comp esté aprobado (si no, FR-040a queda pendiente).
+3. La tarjeta de Inicio, cuando su comp esté aprobado (si no, FR-040a queda pendiente). **Hecho (F138-1):** se implementó en T068, en el #137 (`1122895`).
 4. El cierre documental, con SC-003, SC-006 y SC-007 cumplidos o con una excepción autorizada.
 
 ### Estrategia con varias sesiones
