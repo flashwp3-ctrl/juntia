@@ -47,14 +47,16 @@ existentes (por ejemplo, ampliando `budgets.e2e.ts`), porque no queda hueco.
   lograda falla sin cambios (R20; F141-28).
 - **Ensayo de medianoche, fuera de la CI:** `tests/rehearsals/resume-midnight.ts`,
   lanzado a mano en `juntia-dev` antes de las 00:00 de Bogotá, con su salida en
-  el PR A1 (R18; ADR-018 `[V]` 4; F141-29).
+  el PR A1, con sus tres variantes: sin cambios, meta lograda y el contraejemplo
+  de F110-10, en el que la meta se inactiva y se reactiva cruzando la medianoche
+  (R18; ADR-018 `[V]` 4; F141-29, F141-32).
 - **`15b`:** que `recurring_pending_counts` sea igual a la lista paginada completa
   (R10).
 - **`15c`:**
   - la cadena de 65 pasos, que rechaza la lectura y la escritura;
   - la opción C con P6, con la privada confirmada y la compartida pendiente;
   - la sustitución atómica del vínculo vigente (R5 y R6).
-- **`recurrences.test.ts`:** la colisión deliberada de C2, puntos 7 a 9, en secuencia, concurrente y con la procedencia por `xmin`, en las cuatro acciones interiores (F141-27):
+- **`recurrences.test.ts`:** la colisión deliberada de C2, puntos 7 a 9, en secuencia, concurrente en los dos órdenes de bloqueo (con el interbloqueo `40P01` y su reintento seguro; F141-31) y con la procedencia por `xmin`, en las cuatro acciones interiores (F141-27):
   confirmar nunca reutiliza un movimiento manual y aborta sin efectos (R6; F141-19). También las listas permitidas del borrador, el importe mostrado
   del ingreso fijo y el rechazo del toque único con una sugerencia compatible
   pendiente, en gasto, ingreso y aporte (F141-25).
