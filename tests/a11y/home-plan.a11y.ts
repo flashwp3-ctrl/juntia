@@ -197,19 +197,32 @@ if (JOB === "e2e") test.describe("Inicio · la misma tarjeta de la pareja para l
       for (const context of ["me", "us"] as const) {
         const signed = await signedContext(browser, baseURL!, pair[who], "light", context);
         const page = signed.page;
-        // Las respuestas de Inicio («/»): el documento HTML (con la carga RSC) y la carga RSC de una navegación cliente. Se
-        // registran todas (estado, content-type y la petición exacta). El navegador puede descartar el cuerpo de una respuesta
-        // ya consumida, así que el cuerpo se obtiene repitiendo esa misma petición (URL y cabeceras, con la sesión) y se exige
-        // que también sea válida (200, su content-type y no vacía). Nada se busca antes de tenerlas todas.
-        type Seen = { kind: "html" | "rsc"; status: number; contentType: string; url: string; headers: Promise<Record<string, string>> };
-        const seen: Seen[] = [];
-        page.on("response", (response) => {
-          const url = new URL(response.url());
-          const type = response.request().resourceType();
-          if (url.origin !== new URL(baseURL!).origin || url.pathname !== "/" || !["document", "fetch"].includes(type)) return;
-          seen.push({ kind: type === "document" ? "html" : "rsc", status: response.status(), contentType: response.headers()["content-type"] ?? "", url: response.url(), headers: response.request().allHeaders() });
+        // Las respuestas de Inicio («/»): el documento HTML (con la carga RSC) y la carga RSC de una navegación cliente.
+        // F137-9: se revisa el cuerpo **original**, el mismo que recibe el navegador. Cada petición de «/» pasa por `page.route`:
+        // `route.fetch()` la hace al servidor y `route.fulfill()` entrega al navegador esa misma respuesta, sin tocarla, así
+        // que el cuerpo guardado es exactamente el servido (con `planIfReady`, dos peticiones a «/» pueden traer cosas
+        // distintas). Sin un HTML y una carga RSC originales capturados, la prueba falla. Las peticiones repetidas quedan solo
+        // como comprobación complementaria.
+        type Original = { kind: "html" | "rsc"; status: number; contentType: string; url: string; headers: Record<string, string>; body: string };
+        const originals: Original[] = [];
+        const isHome = (url: URL) => url.origin === new URL(baseURL!).origin && url.pathname === "/";
+        await page.route(isHome, async (route) => {
+          const type = route.request().resourceType();
+          if (!["document", "fetch"].includes(type)) return route.continue();
+          const response = await route.fetch();
+          const body = await response.text();
+          const original: Original = { kind: type === "document" ? "html" : "rsc", status: response.status(), contentType: response.headers()["content-type"] ?? "", url: route.request().url(), headers: await route.request().allHeaders(), body };
+          // Solo cuenta lo que el navegador recibió: si canceló la petición mientras tanto (una precarga abandonada), la
+          // respuesta no llegó a la página y no es evidencia. Cualquier otro error sí hace fallar la prueba.
+          try {
+            await route.fulfill({ response, body });
+          } catch (error) {
+            if (error instanceof Error && error.message.includes("Route is already handled")) return;
+            throw error;
+          }
+          originals.push(original);
         });
-        const contentTypeOf = (kind: Seen["kind"]) => (kind === "html" ? "text/html" : "text/x-component");
+        const contentTypeOf = (kind: Original["kind"]) => (kind === "html" ? "text/html" : "text/x-component");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto("/");
         const card = cards(page).first();
@@ -221,30 +234,33 @@ if (JOB === "e2e") test.describe("Inicio · la misma tarjeta de la pareja para l
         await expect(card).not.toContainText(/2\.550\.000|2\.490\.000|2\.640\.000/);
         // La carga RSC de una navegación cliente a Inicio (desde la lista de Planes y de vuelta).
         await page.goto("/actividad/planes");
-        const fromList = seen.length;
+        const fromList = originals.length;
         await page.getByRole("link", { name: copy.nav.home }).filter({ visible: true }).first().click();
         await expect(cards(page)).toHaveCount(1);
-        await expect.poll(() => seen.slice(fromList).some((entry) => entry.kind === "rsc"), `${who} · ${context}: la navegación a Inicio trajo su carga RSC`).toBe(true);
-        expect(seen.some((entry) => entry.kind === "html"), `${who} · ${context}: el HTML de Inicio`).toBe(true);
-        const bodies: string[] = [];
-        for (const entry of seen) {
-          const label = `${who} · ${context}: ${entry.kind} de Inicio (${entry.url})`;
+        await expect.poll(() => originals.slice(fromList).some((entry) => entry.kind === "rsc"), `${who} · ${context}: la navegación a Inicio trajo su carga RSC original`).toBe(true);
+        expect(originals.some((entry) => entry.kind === "html"), `${who} · ${context}: el HTML original de Inicio`).toBe(true);
+        for (const entry of originals) {
+          const label = `${who} · ${context}: ${entry.kind} original de Inicio (${entry.url})`;
           expect(entry.status, `${label} con 200`).toBe(200);
           expect(entry.contentType, `${label}: content-type`).toContain(contentTypeOf(entry.kind));
-          const headers = Object.fromEntries(Object.entries(await entry.headers).filter(([key]) => !key.startsWith(":") && key !== "cookie"));
+          expect(entry.body.length, `${label}: con cuerpo`).toBeGreaterThan(0);
+        }
+        // Complementario: la misma petición repetida (URL y cabeceras, con la sesión) y una carga RSC directa.
+        const replays: string[] = [];
+        for (const entry of originals) {
+          const headers = Object.fromEntries(Object.entries(entry.headers).filter(([key]) => !key.startsWith(":") && key !== "cookie"));
           const replay = await page.request.get(entry.url, { headers });
-          expect(replay.status(), `${label}: la misma petición, con 200`).toBe(200);
-          expect(replay.headers()["content-type"], `${label}: la misma petición, content-type`).toContain(contentTypeOf(entry.kind));
-          const body = await replay.text();
-          expect(body.length, `${label}: con cuerpo`).toBeGreaterThan(0);
-          bodies.push(body);
+          expect(replay.status(), `${who} · ${context}: repetida, con 200`).toBe(200);
+          replays.push(await replay.text());
         }
         const raw = await page.request.get("/", { headers: { RSC: "1" } });
         expect(raw.status(), `${who} · ${context}: RSC directo con 200`).toBe(200);
         expect(raw.headers()["content-type"]).toContain("text/x-component");
         const rawBody = await raw.text();
         expect(rawBody.length).toBeGreaterThan(0);
-        const all = [...bodies, rawBody, await page.content()].join("\n");
+        // Primero los originales, cada uno por separado (la evidencia); después lo complementario y la página pintada.
+        for (const entry of originals) for (const needle of others[who].needles) expect(entry.body.includes(needle), `${who} · ${context}: el ${entry.kind} original no trae «${needle}» (${others[who].label})`).toBe(false);
+        const all = [...replays, rawBody, await page.content()].join("\n");
         for (const needle of others[who].needles) expect(all.includes(needle), `${who} · ${context}: la respuesta no trae «${needle}» (${others[who].label})`).toBe(false);
         await signed.context.close();
       }
@@ -597,6 +613,7 @@ if (JOB === "e2e") test.describe("Planes · «Volver» del detalle a su origen (
     const detail = `/actividad/planes/${ids.cartagena}`;
     const us = await signedContext(browser, baseURL!, pair.sara, "light", "us");
     await us.context.addInitScript(BUSY_RECORDER);
+    await us.context.addInitScript(RECORDER);
     const page = us.page;
     const back = () => page.getByRole("link", { name: copy.outings.detail.back }).filter({ visible: true }).first();
     const busy = () => page.evaluate(() => (window as unknown as { __busy: string[] }).__busy);
@@ -624,6 +641,44 @@ if (JOB === "e2e") test.describe("Planes · «Volver» del detalle a su origen (
       await page.goForward();
       await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).search, `${at}: adelante, el detalle`).toBe(`${detail}?desde=inicio`);
     }
+
+    // F137-8: un origen viejo no sobrevive a una salida por el historial. Inicio → detalle → atrás del navegador → lista
+    // (navegación cliente, sin recargar: la memoria del módulo sigue viva) → el mismo detalle → «Volver» va a la lista, con su
+    // animación (D4), no al atrás del historial.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(cards(page)).toHaveCount(1);
+    await page.evaluate(() => { (window as unknown as { __sameDocument: boolean }).__sameDocument = true; });
+    await cards(page).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: "Cartagena" })).toBeVisible();
+    await page.goBack();
+    await expect(cards(page)).toHaveCount(1);
+    await page.getByRole("link", { name: copy.nav.activity }).filter({ visible: true }).first().click();
+    await page.getByRole("tab", { name: copy.outings.segment.outings }).click();
+    await expect(page).toHaveURL(/\/actividad\/planes$/);
+    await page.locator(`a[href="${detail}"]`).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: "Cartagena" })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __sameDocument?: boolean }).__sameDocument), "sin recargar: el origen viejo seguiría en memoria").toBe(true);
+    await page.evaluate(() => { (window as unknown as { __vt: unknown[] }).__vt = []; });
+    await back().click();
+    await expect(page, "lista → detalle → «Volver»: la lista").toHaveURL(/\/actividad\/planes$/);
+    await expect(page.getByRole("heading", { name: copy.outings.list.active })).toBeVisible();
+    await expect.poll(async () => (await recorded(page)).some((entry) => entry.names.includes(`plan-photo-${ids.cartagena}`)), "la vuelta a la lista anima (D4)").toBe(true);
+
+    // F137-8: tras editar el plan, el atrás instantáneo a Inicio no deja cifras viejas de la caché del historial.
+    await page.goto("/");
+    await expect(cards(page).first()).toContainText("de $3.000.000");
+    await cards(page).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: "Cartagena" })).toBeVisible();
+    await page.getByRole("button", { name: copy.outings.actions.edit }).filter({ visible: true }).first().click();
+    const sheet = page.getByRole("dialog", { name: copy.outings.form.editTitle });
+    await sheet.getByLabel(copy.outings.form.budget).fill("4000000");
+    await sheet.getByRole("button", { name: copy.outings.form.submitEdit }).click();
+    await expect(sheet).toHaveCount(0);
+    await back().click();
+    await expect(page).toHaveURL(new RegExp(`^${new URL(baseURL!).origin}/$`));
+    await expect(cards(page).first(), "Inicio, tras editar: el presupuesto nuevo").toContainText("de $4.000.000");
+    await expect(cards(page).first(), "Inicio, tras editar: lo que queda, recalculado").toContainText("Quedan $1.600.000");
 
     // Sin origen recordado: el enlace de respaldo, validado contra una lista cerrada.
     await page.setViewportSize({ width: 390, height: 844 });

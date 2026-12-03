@@ -584,6 +584,11 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
     1. evidencia visual de las pantallas implementadas, a 390×844, 390×667 y 1440, en claro y en oscuro, comparada con el comp 12;
     2. revisión adversarial de GPT con GO sobre el HEAD final;
     3. **aprobación de los fundadores de las pantallas implementadas antes del merge**, no después (lección de T074);
+
+       > **Aprobación de las pantallas implementadas (3 dic 2026, transmitida por el gestor, antes del merge).** A la pregunta «¿Aprueban las pantallas implementadas de la tarjeta (las 12 capturas)?», sobre las 12 capturas de `t068-capturas/` (HEAD `5ca801b`; sin cambio visible al 100 % hasta `fc10a29`), la respuesta literal:
+       >
+       > > Sí, aprobadas
+
     4. CI en verde sobre ese HEAD final.
   - **Condiciones de cierre de T068** (F136-9), además del gate:
     - **Las `[V]` de implementación, clase (I), del comp 12** (`design-comps.md`, «Comp 12») están cerradas con su evidencia: pruebas o capturas sobre `juntia-dev`, con datos de prueba. Las de clase (D) y (U) siguen con su destino y no bloquean.

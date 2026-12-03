@@ -51,3 +51,39 @@ describe("«Volver» del detalle (D9)", () => {
     expect(takePlanOrigin("ctg")).toBe(true);
   });
 });
+
+// F137-8 (revisión del #137): el origen vale solo para la visita que abrió la tarjeta.
+describe("El origen se descarta fuera de su visita (F137-8)", () => {
+  it("el detalle montado sin la URL de la tarjeta (desde la lista) lo descarta", () => {
+    rememberPlanOrigin("ctg");
+    fireEvent.click(link("/actividad/planes"));
+    expect(router.back).not.toHaveBeenCalled();
+    expect(takePlanOrigin("ctg")).toBe(false);
+  });
+  it("al desmontarse sin «Volver» (atrás del navegador, otro enlace) se descarta", () => {
+    vi.useFakeTimers();
+    try {
+      rememberPlanOrigin("ctg");
+      const { unmount } = render(<PlanBackLink planId="ctg" href="/" aria-label="Volver">Volver</PlanBackLink>);
+      unmount();
+      vi.runAllTimers();
+      expect(takePlanOrigin("ctg")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("un desmontaje y montaje inmediatos (el doble montaje de desarrollo, o los dos «Volver») lo conservan", () => {
+    vi.useFakeTimers();
+    try {
+      rememberPlanOrigin("ctg");
+      const first = render(<PlanBackLink planId="ctg" href="/" aria-label="Volver">Volver</PlanBackLink>);
+      render(<PlanBackLink planId="ctg" href="/" aria-label="Volver arriba">Volver</PlanBackLink>);
+      first.unmount();
+      vi.runAllTimers();
+      fireEvent.click(screen.getByRole("link", { name: "Volver arriba" }));
+      expect(router.back).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
