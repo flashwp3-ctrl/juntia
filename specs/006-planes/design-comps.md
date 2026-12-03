@@ -153,6 +153,14 @@ oscuro. Sale del prompt de T067; manda la spec (FR-040a, D1(b), D3).
   - Al soltar, la franja de tinte (`plan-photo-{id}`) crece hasta el héroe del
     detalle, como desde la lista en 06·3.
   - Con movimiento reducido, solo un fundido de 120 ms.
+  - **Decisión D4 (2 dic 2026, «Hacerla ya aquí»):** esa continuidad no existía
+    desde la lista (no entró en el PR B). Se hace en el PR de T068 desde la tarjeta
+    de Inicio **y** desde la de la lista (06·1), con `spring.card`; volver la
+    devuelve a su sitio. Mientras las portadas sigan aplazadas, la franja de tinte
+    hace de foto.
+- **Inicio sin movimientos del mes** (no lo cubre el comp). **Decisión D5 (2 dic
+  2026, «Sí, antes del vacío (Recomendado)»):** con un plan en curso, la tarjeta va
+  en un solo sitio, antes del estado vacío, en Yo y en Nosotros.
 - **Carga.**
   - Se pinta en el mismo lote que el héroe del mes.
   - Si hay un esqueleto, reserva el alto exacto.
@@ -182,5 +190,5 @@ no las cierra. Cada una lleva su clase:
 | Cambio de día | A medianoche en Bogotá, con la app abierta, la tarjeta aparece o se va al volver a Inicio, no en vivo | **(I)** con las pruebas de medianoche de D-10; la tarjeta se calcula en el servidor en cada visita a Inicio |
 | Lectores de pantalla | Lectura completa: el ícono de contexto se lee una vez y la barra no se lee dos veces | **(I)** el nombre accesible del enlace, en pruebas de componentes y de axe; **(D)** VoiceOver real con V5 y TalkBack con Android real, en el nivel C |
 | Contraste no textual | El ícono sobre el tinte, 3:1 como mínimo, en los cuatro tipos y los dos temas (en especial Piedra en oscuro) | **(I)** midiendo los colores de los tokens en T068 |
-| Continuidad `plan-photo-{id}` | De la franja de 72 × 146 al héroe de 390 × 360, sin salto en el recorte de la inicial | **(I)** cuando se implemente la continuidad, con una captura o prueba de la transición |
+| Continuidad `plan-photo-{id}` | De la franja de 72 × 146 al héroe de 390 × 360, sin salto en el recorte de la inicial | **(I)** en T068 (D4), con una prueba de la transición desde Inicio y desde la lista, también con movimiento reducido |
 | Dos planes en curso | Si las parejas esperan ver los dos. Hoy solo hay una tarjeta, y el otro plan vive en Actividad › Planes | **(U)** en el nivel B. **No obliga a una segunda tarjeta** |

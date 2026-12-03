@@ -385,6 +385,18 @@ literales:
   después de «Anotar gasto», con el mismo tamaño.
 - Las `[V]` siguen siendo verificaciones pendientes, no decisiones.
 
+#### D4 · La continuidad de la franja con el héroe del detalle se hace ya, también desde la lista
+
+- **Pregunta:** «Tarjeta de Planes en Inicio (PR #137): el comp aprobado pide que, al tocar la tarjeta, su franja de color crezca hasta la cabecera del detalle del plan, «igual que desde la lista en 06·3». Pero esa animación tampoco existe hoy desde la lista de Planes: no entró en el PR B. ¿Qué hacemos?». Opciones: «Para después (Recomendado)» y «Hacerla ya aquí».
+- **Respuesta literal:** «Hacerla ya aquí».
+- **Qué precisa:** va en el PR de T068 (#137). La franja de tinte (`plan-photo-{id}`) crece hasta el héroe del detalle (06·3) **desde la tarjeta de Inicio y desde la tarjeta de la lista (06·1)**, con `spring.card` y el sistema de movimiento del proyecto, sin salto en el recorte de la inicial; volver la devuelve a su sitio. Con movimiento reducido, un fundido de 120 ms. Mientras las portadas sigan aplazadas, la franja de tinte hace de foto. Sin cambio de layout, y con INP y CLS medidos en Inicio, la lista y el detalle.
+
+#### D5 · Inicio sin movimientos del mes y con un plan en curso: la tarjeta va antes del vacío
+
+- **Pregunta:** «El comp no cubre este caso: Inicio todavía sin gastos en el mes (por ejemplo, el 1 de diciembre), pero con un plan en curso que empezó el 28 de noviembre. ¿Se muestra la tarjeta?».
+- **Respuesta literal:** «Sí, antes del vacío (Recomendado)».
+- **Qué precisa:** en Yo y en Nosotros, sin movimientos del mes y con un plan elegible, la tarjeta va en un solo sitio, antes del estado vacío. Sin plan elegible, el estado vacío queda como hoy.
+
 #### Lo que el comp cambió fuera de la tarjeta: no se adopta
 
 - **La línea de saldo de Nosotros.** El comp cambió «Tomás le debe a Sara» por
@@ -793,7 +805,7 @@ Sara sube una foto de la playa a «Cartagena».
   - sin ninguno, no hay tarjeta ni hueco;
   - en Yo, un plan de la pareja muestra solo su total compartido (27.5), calculado en el servidor.
 
-  **Comp aprobado** el 2 de diciembre de 2026: «Juntia DS v1 - 12 Planes en Inicio» (`design-comps.md`). Solo se adopta la tarjeta.
+  **Comp aprobado** el 2 de diciembre de 2026: «Juntia DS v1 - 12 Planes en Inicio» (`design-comps.md`). Solo se adopta la tarjeta. Sin movimientos del mes, la tarjeta va antes del estado vacío (D5), y su franja continúa hasta el héroe del detalle, también desde la lista (D4).
 - **FR-041**: En Yo se ven los planes privados propios y, aparte, los compartidos; en Nosotros, solo los compartidos (como 22.11). En Yo, la tarjeta de un plan de la pareja muestra su **total compartido**, el mismo que ven los dos; nunca suma los privados de quien mira, que siguen aparte en el detalle (Q6 y Q9), ni se suma con los planes personales (decisión de los fundadores del 25 de noviembre de 2026, decisión 27.5; `design-comps.md`).
 - **FR-042**: Cerrar y reabrir (según Q12): manual y reversible. En un plan compartido, lo puede hacer cualquiera de los dos. Es idempotente y queda auditado.
 - **FR-043**: Un plan cerrado **queda bloqueado** (según Q12):

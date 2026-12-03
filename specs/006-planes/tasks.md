@@ -570,6 +570,8 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
     - Inicio · Nosotros, solo los de la pareja;
     - regresión: Anotar · Yo, solo los personales (con los mismos planes, Anotar sugiere el personal).
   - **Criterio de privacidad** (Q6, Q9 y 27.5): con los $150.000 privados de Sara asociados al plan de la pareja, quedan fuera de la tarjeta en Yo y en Nosotros, del consumo del presupuesto, del porcentaje y de lo que queda del plan («Quedan»). Las dos tarjetas muestran el mismo total compartido.
+  - **D4 (spec, «Session 2026-12-02»):** la continuidad `plan-photo-{id}` hasta el héroe del detalle, desde la tarjeta de Inicio y desde la de la lista (06·1), con `spring.card`; con movimiento reducido, un fundido de 120 ms; sin cambio de layout, con INP y CLS medidos en Inicio, la lista y el detalle.
+  - **D5:** sin movimientos del mes y con un plan en curso, la tarjeta antes del estado vacío, con pruebas en Yo y en Nosotros.
   - **Gate propio antes del merge** (T073 cubría la tarjeta solo si entraba en el PR B, cuyo gate ya pasó):
     1. evidencia visual de las pantallas implementadas, a 390×844, 390×667 y 1440, en claro y en oscuro, comparada con el comp 12;
     2. revisión adversarial de GPT con GO sobre el HEAD final;
