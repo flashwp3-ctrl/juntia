@@ -42,7 +42,7 @@ están aprobados, 29.14).
 | `occurrence_count` | `integer` null | N ≥ 1 |
 | `lifecycle` | `text` | `open` · `ended_manual` · `archived` |
 | `ended_on`, `ended_by`, `archived_at` | | coherentes con `lifecycle` (`check`) |
-| `goal_ack_version` | `integer` null | obligatoria en `goal_contribution`, nula en las demás; solo la escriben crear y reanudar (ADR-018 §3.2) |
+| `goal_ack_version` | `integer` null | obligatoria en `goal_contribution`, nula en las demás; avanza solo por `juntia_private.advance_goal_ack`, llamada por crear, reanudar y cambiar la frecuencia; nunca retrocede ni supera la versión de la meta (ADR-018 §3.2; research R20) |
 | `version` | `integer` | control optimista (ADR-013 §3.5) |
 | `created_by`, `created_at`, `updated_by`, `updated_at` | | |
 
@@ -81,34 +81,74 @@ abierta por regla**. Intervalo de consumo: `started_on < d < ended_on` (§6.2). 
 
 ## 4. `recurring_occurrences` — hechos de omisión y cancelación (A1)
 
-`rule_id`, `position` (pk compuesta), `planned_date date` y `rule_version_no`
-(**fijados al insertar**, nunca se actualizan, P7 (a)), `skipped_at`, `skipped_by`,
-`cancelled_at`, `cancelled_by`, `created_by`, `created_at`. Transiciones permitidas
-por trigger: omitir (nulo → valor), deshacer omisión (valor → nulo, con la
-precedencia de §6.4), cancelar (nulo → valor, sin vuelta). Una fila se inserta con
-el primer hecho (omisión, cancelación o vínculo) por la operación única de §5.
+`id` (pk), `rule_id`, `position` (único compuesto), `planned_date date` y
+`rule_version_no` (**fijados al insertar**, nunca se actualizan, P7 (a)),
+`skipped_at`, `skipped_by`, `cancelled_at`, `cancelled_by`, `created_by`,
+`created_at`. Si D7 es (a), además `unskipped_at` y `unskipped_by`, que solo escribe
+`unskip_occurrence` (research R11). Transiciones permitidas por trigger: omitir (nulo
+→ valor), deshacer omisión (valor → nulo, con la precedencia de §6.4), cancelar
+(nulo → valor, sin vuelta). Una fila se inserta con el primer hecho (omisión,
+cancelación o vínculo) por la operación única de §5; el vínculo la necesita porque
+apunta a `occurrence_id`.
 
 ## 5. `recurring_occurrence_links` — vínculos ordinarios (A1, solo inserción)
 
-`id`, `rule_id`, `position`, `transaction_id uuid null` XOR `goal_entry_id uuid
-null`, `via` (`confirm` · `link`), `superseded_at null`, `created_by`,
-`created_at`. Únicos parciales: **un vínculo vigente** (`superseded_at is null`)
-por `(rule_id, position)`; **un vínculo ordinario en toda la historia** por
-`transaction_id` y por `goal_entry_id` (§7.5), y por contexto (P5: Ana no vincula
-T3 a otra instancia privada suya). Trigger de compatibilidad (§7.4 b y c: tipo,
-contexto, meta y aportante) que repite la tabla de la spec aunque se llame por SQL
-directo (SC-007, P10). Solo `superseded_at` se actualiza, una vez.
+Las columnas de ADR-016 §7.5: `id`, `occurrence_id`, `transaction_id uuid null`
+XOR `goal_entry_id uuid null`, `mode` (`created` · `linked`), `created_by`,
+`created_at` y `superseded_at null`.
+
+- `unique (transaction_id)` y `unique (goal_entry_id)`: un vínculo ordinario por
+  movimiento en toda su historia.
+- Índice único parcial `(occurrence_id) where superseded_at is null`: un vínculo
+  vigente por instancia.
+- **Sustitución** (F141-4): cuando una instancia reabierta (D1 o P6) se vuelve a
+  confirmar o vincular, la misma transacción marca el vigente con `superseded_at` y
+  después inserta el nuevo (research R6). Solo `superseded_at` se actualiza, una vez.
+- Unicidad por contexto del movimiento efectivo (ADR-016 §9): la garantizan estas
+  claves y el recorrido de la cadena bajo bloqueo de §7.4 (e).
+- Trigger de compatibilidad **estática** (§7.4 b y c: tipo, contexto, meta y
+  aportante), que actúa también por SQL directo (SC-007, P10). Que el movimiento
+  esté activo y tenga fecha ≤ hoy lo comprueban las funciones. Por eso la
+  restauración puede cargar vínculos históricos (research R14).
 
 ## 6. `goal_status_events` — historia de estados de la meta (A1, ADR-018 §3.1)
 
-`goal_id`, `goal_version` (pk compuesta, cursor), `from_status`, `to_status`,
-`occurred_at`, `occurred_on date` (Bogotá), `actor_user_id`. Insertada por un trigger
-`after update of status on savings_goals` cuando el estado cambia de verdad, en la
-misma transacción (también la reactivación de `goal_void_reactivate`). Rechaza una
-transición sin incremento de `version` o que retrocede. `authenticated` y
-`juntia_writer` no la escriben ni la borran; el dueño sí, para el borrado de
-cuenta. Siembra: un evento por meta ya `completed` o `archived` al aplicar la
-migración. **El trigger no lee ni escribe recurrencias** (ADR-016 §11.2).
+Las columnas de ADR-018 §3.1: `goal_id`, `goal_version` (pk compuesta, cursor),
+`status` (`active` · `completed` · `archived`) y `occurred_at`. La fecha civil en
+Bogotá se deriva de `occurred_at`.
+
+- **Vía de escritura protegida** (F141-8; research R20): la función de trigger
+  `juntia_private.record_goal_status_event()`.
+  - Es `security definer` y su dueño es el rol `juntia_goal_history`, que es
+    `NOLOGIN`, no tiene miembros y solo tiene `insert` en esta tabla.
+  - No tiene `execute` para nadie.
+  - Inserta un evento cuando `OLD.status is distinct from NEW.status`, también en
+    la reactivación de `goal_void_reactivate`.
+- **Trigger `goals_guard_version`** (`before update` sobre `savings_goals`, nuevo):
+  - rechaza que `version` retroceda en cualquier actualización;
+  - rechaza un cambio de estado sin incremento de `version`.
+- `authenticated`, `juntia_writer` y `juntia_goal_history` no tienen `update`,
+  `delete` ni `truncate`. Un trigger rechaza `update` y `delete` salvo para el
+  dueño de la tabla, en el borrado de cuenta.
+- **Siembra:** un evento por cada meta ya `completed` o `archived` al aplicar la
+  migración.
+- **Ni la función ni los triggers leen o escriben recurrencias** (ADR-016 §11.2).
+
+## 6b. Ancla y reloj (A1)
+
+- **`recurring_rules.goal_ack_version`** (research R20):
+  - `juntia_writer` no tiene `update` sobre la columna;
+  - avanza solo `juntia_private.advance_goal_ack`, una función `security definer`
+    cuyo dueño es el rol `juntia_recurring_anchor` y que solo `juntia_writer`
+    puede ejecutar;
+  - un trigger `before insert or update` rechaza que retroceda, que supere la
+    versión de la meta, que aparezca en una regla que no es de aporte o que cambie
+    con la meta no activa.
+- **`juntia_private.test_clock`** (research R18): una fila opcional con la fecha
+  de pruebas.
+  - Ningún rol de la app tiene privilegios sobre ella.
+  - En producción, cero filas, exigido por la verificación de cada migración y por
+    `check-invariants.sql`.
 
 ## 7. Ampliaciones de tablas existentes (A1)
 
@@ -122,9 +162,17 @@ migración. **El trigger no lee ni escribe recurrencias** (ADR-016 §11.2).
 
 ## 8. `home_dismissals` (B; D4, resuelta el 3 dic 2026)
 
-`user_id`, `context` (`me` · `us`) (pk compuesta), `pending_since_max timestamptz`,
-`dismissed_at`. RLS: solo su dueña lee; escribe una función `security definer`
-(upsert). Fuera de la exportación financiera; dentro del borrado de cuenta.
+Columnas: `user_id` y `context` (`me` · `us`), que forman la clave primaria
+compuesta; `acknowledged jsonb`; y `dismissed_at`.
+
+- `acknowledged` es el conjunto de entradas reconocidas
+  `[{rule_id, position, entered_at}]`, que es la intersección de lo que la persona
+  vio con lo que el servidor ve (research R11; F141-7).
+- RLS: solo su dueña lee la fila.
+- Escribe solo `dismiss_home_pending`, una función `security definer`, con un
+  upsert.
+- La tabla queda fuera de la exportación financiera y dentro del borrado de cuenta y
+  del restaurador (research R14).
 
 ## 9. `capture_presets` (C; la recoge el ADR corto de los Atajos, D5)
 
@@ -143,9 +191,10 @@ Inventario y firmas: [contracts/db-api.md](contracts/db-api.md).
 | Función | Qué devuelve | Gemela en SQL |
 | --- | --- | --- |
 | `positions(calendar, from, toDate)` | posiciones, periodos y fechas | `juntia_private.recurring_positions` |
-| `countPositionsThrough(calendar, date)` | recuento aritmético (C-8) | `juntia_private.recurring_count_through` |
+| `pastPositionsCount(calendar, today)` | aviso previo de C-8, contando las posiciones enumeradas (no es el recuento de pendientes, R10) | `count(*)` sobre `recurring_positions` en `create_recurring_rule` |
 | `versionForPosition(versions, p)` | datos y día de la posición | parte de las lecturas |
-| `deriveOccurrenceState(facts, pauses, calendar, today)` | estado con la precedencia de §5 | `juntia_private.occurrence_state` |
+| `deriveOccurrenceState(facts, pauses, chain, calendar, today)` | estado con la precedencia de §5 y el movimiento efectivo según el tipo del vínculo (R5) | escrito una vez en `public.recurring_occurrences_between` |
+| `effectiveMovement(link, chain)` | cadena solo para un gasto privado; si no, el propio vínculo; error si pasa de 64 pasos | parte de `recurring_occurrences_between` |
 | `isLinkCompatible(rule, movement)` | tabla de compatibilidad | trigger de §5 |
 | `rankSuggestions(instance, candidates, today)` | hasta 3, orden determinista | `public.recurring_link_suggestions` |
 | `expenseTotal(instances, month)` | estructura de ADR-017 §4 | `public.recurring_expense_total` |

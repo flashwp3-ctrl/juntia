@@ -43,7 +43,13 @@ Listo cuando:
 5. la exportación de Tomás es idéntica byte a byte con y sin las programaciones
    privadas de Sara (P4);
 6. el ensayo de borrado de cuenta deja cero filas del alcance en las seis tablas;
-7. las `[V]` de A1 (plan.md) llevan su salida en el PR.
+7. el restaurador (`scripts/order-restore-data.mjs`, `check-invariants.sql`,
+   `restore-planning.test.ts`, `12_restore_schema.test.sql` y el ensayo de
+   `restore-drill.sh`) conoce las tablas nuevas y restaura las historias
+   protegidas sin suspender un trigger nuevo (research R14; F141-5);
+8. el reloj de pruebas no se puede fijar desde ninguna RPC pública y
+   `juntia_private.test_clock` tiene cero filas en producción (research R18);
+9. las `[V]` de A1 (plan.md) llevan su salida en el PR.
 
 ## 2. Pantallas del núcleo (PR A2)
 
@@ -74,8 +80,30 @@ del contexto; SC-008 y CLS medidos.
 `16_capture_presets.test.sql` y `presets.test.ts`; captura de 07·14; el gasto
 habitual sin atajo mantiene su tiempo (US-12).
 
-## 5. Aceptación
+## 5. Migraciones en producción (A1, B y C)
 
-- Verificaciones humanas de plan.md (SC-004, SC-005 con escenario ficticio, US-12).
-- PR de cierre documental con `evidence.md`, las `[V]` cerradas con salida y la
-  reconciliación de P7 (a) con 29.3.
+Las aplica el gestor, nunca un agente de código, con el protocolo de research R15
+(FR-065 y decisión 32.4; F141-6). Para cada una de las cinco migraciones:
+
+1. Una consulta de solo lectura comprueba si hay datos reales.
+2. Si no los hay, se anota «no hay copia, lo esperado» con la salida de la consulta.
+3. Si los hay, la copia es obligatoria y se anota su verificación.
+4. Alejandro da su «sí» antes de cada paso de escritura. El «Sí, sin copia» de
+   Planes no se reutiliza.
+
+## 6. Aceptación
+
+- Verificaciones humanas de plan.md, con los criterios completos (F141-14):
+  - **SC-004:**
+    - mediana < 10 s en un teléfono real para confirmar en un toque;
+    - el toque único solo se ofrece si no hay un movimiento compatible sugerido
+      por resolver;
+    - el gasto habitual sin recurrencia ni atajo sigue en mediana < 10 s en un
+      teléfono real.
+  - **SC-005:** nadie lee un aporte programado ni el total como dinero recibido,
+    reservado o disponible. Se mide con escenarios ficticios (enmienda 32.5), que
+    no rebajan el criterio.
+  - **US-12.**
+- PR de cierre documental con `evidence.md` y las `[V]` cerradas con su salida.
+  P7 (a) ya está reconciliada en spec FR-004 y en el maestro 29.3 (F141-17); el
+  cierre solo la cita.

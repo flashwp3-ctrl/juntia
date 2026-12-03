@@ -21,7 +21,7 @@ P-1 a P-14 y las respuestas C-1 a C-8 (29.14; [design-comps.md](design-comps.md)
 > revisor la pueda objetar. Lo que obliga a decidir y no cabe en la spec ni en un
 > ADR va a los fundadores como `[NECESITA DECISIÓN]`, en «Para los fundadores», al
 > final, con opciones y recomendación. Las cinco que hubo, D1 a D5, las
-> decidieron el 3 de diciembre de 2026, y el plan las aplica. En este archivo, `[P]` significa
+> decidieron el 3 de diciembre de 2026, y el plan las aplica; D6 y D7, de la ronda F141, están pendientes. En este archivo, `[P]` significa
 > **propuesta** y `[V]`, **verificación pendiente** (maestro §15.9).
 >
 > **Cómo se escribió.** A mano, con la estructura del Plan de la 006, porque
@@ -45,9 +45,11 @@ P-1 a P-14 y las respuestas C-1 a C-8 (29.14; [design-comps.md](design-comps.md)
   trasladarlas a la primera tarea bloqueante del PR A1** («Primera tarea del código
   (Recomendado)»; **D2** de «Para los fundadores»). Es una decisión de los
   fundadores que **difiere del texto de ADR-016** («Verificación pendiente», «De
-  construcción, antes de cerrar el Plan»), como pasó con ADR-015 V1 en la 006. Este
-  PR añade al ADR una nota de enmienda que registra el traslado sin cambiar las
-  `[V]`.
+  construcción, antes de cerrar el Plan»). D2 se sostiene por su propia
+  ratificación. ADR-015 V1 en la 006 fue solo un **precedente operativo**: aquel ADR
+  no tenía una obligación de momento explícita, así que no hubo un texto que
+  enmendar (F141-18). Este PR añade a ADR-016 una nota de enmienda que registra el
+  traslado sin cambiar las `[V]`.
 - **Planes ya no es la única spec en implementación** (N-8 cumplida con su
   aceptación). Recurrentes es la siguiente; el Presupuesto integral no empieza
   antes (28.17).
@@ -77,8 +79,9 @@ PR, como la 006 partió base y pantallas (**D1**, resuelta: «Sí, cuatro PR»):
   trigger y su siembra); y las funciones de escritura y de lectura, incluida la
   función pura de calendario y la del total. El dominio `src/domain/recurrences`
   repite el calendario, el estado derivado, las versiones, la compatibilidad, las
-  sugerencias y el total, contra la misma tabla de casos. La exportación y el
-  borrado de cuenta aprenden de las cinco tablas. Sin pantallas.
+  sugerencias y el total, contra la misma tabla de casos. La exportación, el
+  borrado de cuenta y el restaurador aprenden de las cinco tablas y de la historia
+  de estados (research R14). Sin pantallas.
 - **PR A2 · pantallas del núcleo.** Lista, crear (con el aviso exacto de C-8),
   detalle, editar, cambiar frecuencia, confirmar (con el Deshacer de 6 s de C-3),
   vincular, omitir y deshacer, ciclo de vida, aportes programados (sin tocar
@@ -91,9 +94,10 @@ PR, como la 006 partió base y pantallas (**D1**, resuelta: «Sí, cuatro PR»):
 - **PR C · Atajos.** La tabla propia de atajos, su RLS, su tope (FR-075), la fila de
   Anotar y la creación a mano o desde un movimiento (07·14). Nunca bloquea A1, A2
   ni B (FR-075). Antes de su código, un ADR corto de los Atajos (**D5**).
-- **PR de cierre documental.** La evidencia, las `[V]` cerradas con su salida, la
-  reconciliación de P7 (a) con la decisión 29.3 y las filas de identificadores en
-  `docs/GLOSSARY.md` que no hayan entrado con su PR.
+- **PR de cierre documental.** La evidencia, las `[V]` cerradas con su salida y las
+  filas de identificadores en `docs/GLOSSARY.md` que no hayan entrado con su PR.
+  P7 (a) ya está reconciliada en spec FR-004 y en el maestro 29.3; el cierre solo
+  cita esa reconciliación (F141-17).
 
 ## Technical Context
 
@@ -113,7 +117,7 @@ PR, como la 006 partió base y pantallas (**D1**, resuelta: «Sí, cuatro PR»):
 
 **Constraints**: ningún job del gate por encima de ~600 s (presupuesto de 660 s en `e2e` y `a11y-session`); 2.000 min de Actions al mes; tope de specs E2E de P0 (4 a 6; hoy 5) sin aumentarlo (Q19; 28.13); privacidad de la existencia de lo privado (ADR-016 §11; F101-2); ninguna función de MVP-1 o de Planes lee las tablas nuevas (ADR-016 §11.2; ADR-018 §3); ningún agente lanza CI ni ve contraseñas de producción; migraciones de producción las aplica el gestor con el «sí» de Alejandro; sin cifras ni datos reales en el repositorio.
 
-**Scale/Scope**: 2 personas y una pareja. 3 migraciones en A1 (más 1 en B por D4 y 1 en C); 6 tablas nuevas en A1 (las cinco de ADR-016 y `goal_status_events`), 1 en B (D4) y 1 en C; 1 trigger nuevo sobre una tabla de MVP-1 (`savings_goals`, ADR-018) y 1 índice nuevo en `transactions`; 13 funciones de escritura y 11 lecturas nuevas en A1 (inventario en [contracts/db-api.md](contracts/db-api.md)); **ninguna función de MVP-1 redefinida**. Rutas: `plan/recurrentes`, `plan/recurrentes/por-confirmar`, `plan/recurrentes/[id]` y sus hojas; 15 comps. 6 archivos pgTAP nuevos, 3 de integración nuevos y 3 ampliados, 1 módulo de dominio, 1 spec E2E nueva (D3; tope 6 de 6).
+**Scale/Scope**: 2 personas y una pareja. 3 migraciones en A1 (más 1 en B por D4 y 1 en C); 6 tablas nuevas en A1 (las cinco de ADR-016 y `goal_status_events`), 1 en B (D4) y 1 en C; 2 triggers nuevos sobre una tabla de MVP-1 (`savings_goals`: el de la historia de estados de ADR-018 y `goals_guard_version`, research R20) y 1 índice nuevo en `transactions`; 2 roles nuevos sin login (`juntia_goal_history` y `juntia_recurring_anchor`) y la tabla `juntia_private.test_clock` (R18); 13 funciones de escritura y 11 lecturas nuevas en A1 (inventario en [contracts/db-api.md](contracts/db-api.md)); **ninguna función de MVP-1 redefinida**. Rutas: `plan/recurrentes`, `plan/recurrentes/por-confirmar`, `plan/recurrentes/[id]` y sus hojas; 15 comps. 6 archivos pgTAP nuevos, 3 de integración nuevos y 3 ampliados, 1 módulo de dominio, 1 spec E2E nueva (D3; tope 6 de 6).
 
 ## Constitution Check — comprobación de jerarquía
 
@@ -186,10 +190,13 @@ su salida va al PR que las trae. **Ninguna se marca resuelta sin salida.**
 
 | Conflicto | Documentos | Qué dice la jerarquía (`AGENTS.md` §2) | PR de reconciliación | ¿Bloquea el plan? |
 | --- | --- | --- | --- | --- |
-| P7 (a): una omisión deshecha conserva fecha y versión aunque una edición posterior cambie las previstas; Q6, FR-004 y la decisión 29.3 dicen que una edición cambia **todas** las previstas | ADR-016 §4 y §6.4 («Consecuencias»); spec FR-004; maestro 29.3 | Manda el ADR aceptado con P7 (a), que ya obliga a reconciliar | El ADR lo deja a la spec y al maestro. **Propuesta:** el PR de cierre documental, con una línea en FR-004 y una nota en 29.3. Si el gestor prefiere hacerlo antes de A1, es un PR documental aparte | No |
 | ADR-016 escribe las `[V]` C1–C3 «antes de cerrar el Plan» y el encargo de este PR prohíbe tocar `juntia-dev` | ADR-016 «Verificación pendiente»; encargo del gestor | Manda el ADR | **Resuelto por D2** (3 dic 2026): C1–C3 pasan a la primera tarea bloqueante de A1. Nota de enmienda en ADR-016 en este mismo PR, sin cambiar las `[V]` | No |
-| El borrado administrativo de cuentas de la 005 no conoce las tablas nuevas ni `goal_status_events` | spec 005; ADR-016 §13; ADR-018 «Consecuencias» | Los ADR ya prevén el cambio; es su consecuencia aceptada | **PR A1** (research R14) | No |
+| El borrado administrativo de cuentas de la 005 y el restaurador no conocen las tablas nuevas ni `goal_status_events` (`order-restore-data.mjs` rechaza una tabla desconocida) | spec 005; ADR-016 §13; ADR-018 «Consecuencias» | Los ADR ya prevén el cambio; es su consecuencia aceptada | **PR A1**, y B y C con sus tablas (research R14) | No |
 | Ninguna vista existente gana columnas (ADR-016 §11.1), pero Actividad debe enseñar el enlace a la instancia (FR-019) | ADR-016; spec | El ADR ya lo resuelve: vista aparte `occurrence_links` que la capa de servidor une | PR A1 (lectura) y A2 (pantalla) | No |
+
+**P7 (a) no es un conflicto abierto.** Ya está reconciliada en spec FR-004
+(`spec.md`, línea 1043) y en el maestro 29.3 (línea 1453). Ningún PR de este slice
+tiene que reconciliarla; el cierre documental solo la cita (F141-17).
 
 **Resultado del gate**:
 
@@ -198,9 +205,9 @@ su salida va al PR que las trae. **Ninguna se marca resuelta sin salida.**
   diseño de research R6 y R14 cambia y el plan vuelve al ADR (nota de
   compatibilidad de §12), como el propio ADR manda.
 - **Autorización efectiva para mergear este PR:** **todavía no.** Falta el GO de
-  la revisión adversarial. D1 a D5 están **resueltas** (3 dic 2026, «Para los
-  fundadores»), y C1–C3 ya no bloquean este merge: bloquean todo lo demás del PR A1
-  hasta que pasen (D2).
+  la revisión adversarial y **D6 y D7**, dos preguntas nuevas de la ronda F141
+  («Para los fundadores»). D1 a D5 están **resueltas** (3 dic 2026). C1–C3 ya no
+  bloquean este merge: bloquean todo lo demás del PR A1 hasta que pasen (D2).
 - **Lo que no bloquea este merge, pero sí trabajo posterior:**
   - C1–C3, primera tarea bloqueante de A1; si alguna falla, A1 se para y se vuelve
     a los fundadores;
@@ -211,24 +218,24 @@ su salida va al PR que las trae. **Ninguna se marca resuelta sin salida.**
 
 | Paso | Qué | Quién | Condición |
 | --- | --- | --- | --- |
-| 0 | Merge de este PR de Plan | fundadores | GO de la revisión adversarial (D1–D5 resueltas el 3 dic 2026) |
+| 0 | Merge de este PR de Plan | fundadores | GO de la revisión adversarial y D6 y D7 decididas (D1–D5 resueltas el 3 dic 2026) |
 | 1 | PR de Tasks (`tasks.md`), invocado por una persona con `/speckit-tasks` | gestor y agente | merge del paso 0 (ADR-012 §3.1) |
 | 2 | **PR A1**, en borrador, iterando contra `juntia-dev`. Su **primera tarea bloqueante** es C1–C3 de ADR-016 (D2); si alguna falla, se para y se vuelve a los fundadores | agente | merge de Tasks |
 | 3 | **PR A2**, en borrador, apilado sobre A1 | agente | A1 con GO |
 | 4 | **PR B**, en borrador, apilado sobre A2 | agente | A2 con GO |
 | 5 | **PR C**, en borrador, sobre A1 (no depende de A2 ni de B) | agente | A1 con GO y el ADR de los Atajos aceptado (D5) |
 | 6 | Gate de CI de cada PR, uno por uno, al marcarlo como listo | gestor | GO de cada uno |
-| 7 | **Migraciones primero, después el merge** (research R15), en orden A1 → A2 → B → C | gestor, con el «sí» de Alejandro antes de cada paso de escritura | A1.1: aplicar las tres migraciones de A1 en producción y verificarlas; A1.2: merge de A1. A2: merge sin migraciones. B: su migración (`home_dismissals`, D4) y después el merge. C: su migración y después el merge. Antes de cada merge con migración se pega la salida de `supabase migration list` de producción. **Guardia operativa:** el borrado administrativo de cuentas queda suspendido desde A1.1 hasta que A1 está mergeado, su ensayo de borrado en verde y `closure.sql` ejecutado en producción sin paradas; lo mismo en B y C con sus tablas |
+| 7 | **Migraciones primero, después el merge** (research R15), en orden A1 → A2 → B → C | gestor, con el «sí» de Alejandro antes de cada paso de escritura | **Protocolo de copia de cada una de las cinco migraciones** (FR-065 y decisión 32.4; F141-6): antes de cada una, una consulta de solo lectura comprueba si hay datos reales. Si no los hay, se anota «no hay copia, lo esperado» con la salida de la consulta. Si los hay, la copia es obligatoria y se verifica antes de seguir. El «sí» se pide para cada paso de escritura, y el «Sí, sin copia» de Planes no se reutiliza. A1.1: aplicar las tres migraciones de A1 en producción y verificarlas; A1.2: merge de A1. A2: merge sin migraciones. B: su migración (`home_dismissals`, D4) y después el merge. C: su migración y después el merge. Antes de cada merge con migración se pega la salida de `supabase migration list` de producción. **Guardia operativa:** el borrado administrativo de cuentas queda suspendido desde A1.1 hasta que A1 está mergeado, su ensayo de borrado en verde y `closure.sql` ejecutado en producción sin paradas; lo mismo en B y C con sus tablas |
 | 8 | Verificaciones humanas y PR de cierre documental | fundadores y gestor | A1, A2 y B en producción (C puede cerrar después) |
 
 **Qué toca cada PR:**
 
 | PR | Archivos principales | Dice que está listo cuando |
 | --- | --- | --- |
-| A1 | `supabase/migrations/<ts>_recurring_tables.sql`, `<ts>_goal_status_events.sql`, `<ts>_recurring_functions.sql`; `supabase/tests/15*.test.sql`; `src/domain/recurrences/`; `src/lib/db/recurrences.ts`; `src/lib/db/export.ts`; `src/lib/db/errors.ts`; `tests/fixtures/recurrences/`; `tests/integration/recurrences*.test.ts`, `export.test.ts`, `planning-export.test.ts`, `account-deletion.test.ts`, `goal-races.test.ts`; `scripts/account-deletion/` (`scope.sql`, `delete-account.sql`, `closure.sql`, `run.mjs`) y `specs/005-gate-mvp-1/contracts/account-deletion.md`; `src/lib/copy/es.ts` (solo errores); `docs/GLOSSARY.md` (identificadores) | ADR-016 P1–P6, P8–P10, ADR-017 `[V]` 1, 2, 4, 5, 6, ADR-018 `[V]` 1–8 con su salida en el PR; C1–C3 con su salida, antes que cualquier otra tarea (D2) |
+| A1 | `supabase/migrations/<ts>_recurring_tables.sql`, `<ts>_goal_status_events.sql`, `<ts>_recurring_functions.sql`; `supabase/tests/15*.test.sql`; `src/domain/recurrences/`; `src/lib/db/recurrences.ts`; `src/lib/db/export.ts`; `src/lib/db/errors.ts`; `tests/fixtures/recurrences/`; `tests/integration/recurrences*.test.ts`, `export.test.ts`, `planning-export.test.ts`, `account-deletion.test.ts`, `goal-races.test.ts`; `scripts/account-deletion/` (`scope.sql`, `delete-account.sql`, `closure.sql`, `run.mjs`) y `specs/005-gate-mvp-1/contracts/account-deletion.md`; restaurador: `scripts/order-restore-data.mjs`, `supabase/restore/check-invariants.sql`, `tests/integration/restore-planning.test.ts`, `supabase/tests/12_restore_schema.test.sql` y el ensayo de `restore-drill.sh`; `src/lib/copy/es.ts` (solo errores); `docs/GLOSSARY.md` (identificadores) | ADR-016 P1–P6, P8–P10, ADR-017 `[V]` 1, 2, 4, 5, 6, ADR-018 `[V]` 1–8 con su salida en el PR; C1–C3 con su salida, antes que cualquier otra tarea (D2) |
 | A2 | `src/app/(app)/plan/recurrentes/` (salvo `por-confirmar`); `src/features/recurrences/`; `src/features/activity/` (enlace de FR-019); `src/features/plan/` (tarjeta de entrada, solo el enlace); `src/lib/copy/es.ts`; `tests/a11y/route-registry.ts` | capturas a 390 y 1440 px, claro y oscuro, de 07·1–07·5 y 07·8–07·13; las `[V]` de los comps que les tocan |
-| B | `src/app/(app)/plan/recurrentes/` (calendario, `por-confirmar`); `src/features/recurrences/calendar/`; `src/features/home/` (módulo); migración `home_dismissals` (D4); `tests/e2e/recurrences.e2e.ts` (D3); `tests/a11y/route-registry.ts`; registro del arnés de CLS | capturas de 07·6 (b2), 07·7 y 07·15; ADR-017 `[V]` 3 y 7; ADR-016 P7 y ADR-017 `[V]` 8 medidos |
-| C | `supabase/migrations/<ts>_capture_presets.sql`; `supabase/tests/16_capture_presets.test.sql`; `src/domain/presets/`; `src/lib/db/presets.ts`; `src/features/expenses/` (fila de Atajos); `src/lib/db/export.ts`; `scripts/account-deletion/`; `tests/integration/presets.test.ts` | capturas de 07·14; RLS con tres cuentas; tope; exportación y borrado |
+| B | `src/app/(app)/plan/recurrentes/` (calendario, `por-confirmar`); `src/features/recurrences/calendar/`; `src/features/home/` (módulo); migración `home_dismissals` (D4); `tests/e2e/recurrences.e2e.ts` (D3); `tests/a11y/route-registry.ts`; registro del arnés de CLS; borrado administrativo completo para `home_dismissals` (`scope.sql`, `delete-account.sql`, `closure.sql`, `run.mjs`, contrato de la 005 y `account-deletion.test.ts`); restaurador (`order-restore-data.mjs`, `check-invariants.sql`, `12_restore_schema.test.sql`) | capturas de 07·6 (b2), 07·7 y 07·15; ADR-017 `[V]` 3 y 7; ADR-016 P7 y ADR-017 `[V]` 8 medidos; ensayo de borrado y de restauración en verde |
+| C | `supabase/migrations/<ts>_capture_presets.sql`; `supabase/tests/16_capture_presets.test.sql`; `src/domain/presets/`; `src/lib/db/presets.ts`; `src/features/expenses/` (fila de Atajos); `src/lib/db/export.ts`; borrado administrativo completo para `capture_presets` (`scope.sql`, `delete-account.sql`, `closure.sql`, `run.mjs`, contrato de la 005 y `account-deletion.test.ts`); restaurador (`order-restore-data.mjs`, `check-invariants.sql`, `12_restore_schema.test.sql`); `tests/integration/presets.test.ts` | capturas de 07·14; RLS con tres cuentas; tope; exportación; ensayo de borrado y de restauración en verde |
 
 **Requisitos que las Tasks del PR A1 deben incorporar** (research R2, R6, R14):
 
@@ -243,6 +250,19 @@ su salida va al PR que las trae. **Ninguna se marca resuelta sin salida.**
 4. **Regresión de MVP-1 sin cambios:** `08_money_functions`, `11_shared_money`,
    `13_goals` y `14c_outings_move` pasan sin tocarlos; `goal-races.test.ts` gana los
    órdenes de ADR-018 §4.
+5. **Restauración** (F141-5): `order-restore-data.mjs` aprende las seis tablas en
+   orden de dependencias. Las historias protegidas (vínculos, sustituciones y
+   `goal_status_events`) se cargan solo con inserciones, sin suspender un trigger
+   nuevo (research R14). `check-invariants.sql` comprueba sus invariantes antes del
+   COMMIT. Si el ensayo demuestra que hace falta suspender alguno, se para y se
+   pide autorización a los fundadores (`AGENTS.md` §17).
+6. **Rutas protegidas nuevas** (research R20): el rol `juntia_goal_history` con
+   `juntia_private.record_goal_status_event()`, el trigger `goals_guard_version` y
+   el rol `juntia_recurring_anchor` con `advance_goal_ack`.
+7. **Reloj de pruebas** (research R18): `juntia_private.test_clock`, sin privilegios
+   para los roles de la app, inalcanzable desde las RPC públicas y con cero filas
+   en producción.
+8. **Migraciones:** el protocolo de copia y «sí» del paso 7 para cada una (F141-6).
 
 **Coste de CI:** [contracts/ci.md](contracts/ci.md). Un gate por PR de código, unos
 40 min facturados en total para A1, A2, B y C, más el laboratorio de CLS lanzado a
@@ -253,8 +273,8 @@ mano. Las rondas de revisión van en borrador y no se presupuestan.
 | Verificación | Quién | Cuándo | Evidencia |
 | --- | --- | --- | --- |
 | `[P]` ya decididas: comprobar que lo implementado es lo aprobado | los dos fundadores | revisión de A2, B y C | aprobación en el PR |
-| SC-004 · confirmar en un toque desde el calendario o «Por confirmar», solo con importe fijo (y certeza fija en ingresos) | un fundador | tras B en producción | sí o no por caso, sin cifras |
-| SC-005 · distinguir lo previsto de lo real en el calendario y no leer un ingreso previsto como recibido | los dos fundadores | tras B en producción | con un **escenario ficticio** (enmienda 32.5); la prueba con datos propios queda en el nivel B |
+| SC-004 completo (F141-14): (1) confirmar en un toque desde el calendario o «Por confirmar» en **mediana < 10 s en un teléfono real**; (2) el toque único solo aparece con importe fijo (y certeza fija en ingresos) **y sin un movimiento compatible sugerido por resolver**; (3) el gasto habitual sin recurrencia ni atajo sigue en mediana < 10 s en un teléfono real | un fundador | tras B en producción | tiempos medidos y sí o no por caso, sin cifras de dinero |
+| SC-005 completo (F141-14): distinguir lo previsto de lo real; **nadie lee un aporte programado ni el total como dinero recibido, reservado o disponible**, ni un ingreso previsto como recibido | los dos fundadores | tras B en producción | con un **escenario ficticio** (enmienda 32.5), que no rebaja el criterio; la prueba con datos propios queda en el nivel B |
 | US-12 · el gasto habitual sin atajo no se vuelve más lento | un fundador | tras C en producción | tiempos, sin datos de los gastos |
 
 ## Riesgos y mitigaciones
@@ -268,7 +288,11 @@ mano. Las rondas de revisión van en borrador y no se presupuestan.
 | Interbloqueo entre confirmar un aporte y lograr o archivar la meta | Orden pareja → meta → regla → instancia en toda operación que depende de la meta (ADR-016 §14 con la nota de ADR-018); integración con espera real |
 | El trigger de `goal_status_events` rompe Metas en producción | Migración propia; `13_goals` sin cambios; `[V]` 1 de ADR-018 con pruebas negativas del cursor |
 | Un Deshacer de 6 s que deja la instancia en un estado distinto del que ve la persona | El estado es derivado: tras la anulación, D1 la reabre sin escribir nada; si la anulación falla, el toast dice el error y la fila se recarga (research R9) |
-| Una fecha inicial antigua genera cientos de «Por confirmar» | Sin límite funcional (C-8); recuento aritmético, lista paginada y aviso previo con el número exacto (research R10) |
+| Una fecha inicial antigua genera cientos de «Por confirmar» | Sin límite funcional (C-8); lista paginada, recuento igual a la lista (pgTAP) y aviso previo con el número exacto de posiciones enumeradas (research R10) |
+| Una cadena de Mover a Pareja muy larga se trunca y da un estado o un total falso | El límite de 64 pasos **rechaza** con `occurrenceChainTooLong` en lecturas y escrituras; nunca se calcula sobre una cadena truncada; prueba con 65 pasos (research R5) |
+| El reloj de pruebas se fija desde la app o queda activo en producción | Tabla `juntia_private.test_clock` sin privilegios para los roles de la app; cero filas exigidas en producción por la verificación de la migración y por `check-invariants.sql`; prueba desde las RPC públicas (research R18) |
+| La historia de estados o el ancla se escriben o retroceden por una vía no prevista | Roles dedicados sin login ni miembros, `goals_guard_version` y trigger del ancla (research R20) |
+| El módulo de Inicio no reaparece con una regla retroactiva o al deshacer una omisión | Conjunto de entradas reconocidas en lugar de una marca de tiempo (research R11; D7) |
 | El `db` del gate pasa de ~600 s | Repartir los archivos 15 en un segundo shard sin quitar casos; lo decide la medición del primer gate |
 | Código desplegado contra una migración no aplicada | Migraciones aditivas, aplicadas y verificadas antes del merge que las usa (research R15) |
 
@@ -284,7 +308,7 @@ specs/007-recurrentes-calendario/
 ├── comps/               # No cambia
 ├── checklists/          # No cambia
 ├── plan.md              # Este archivo
-├── research.md          # R1–R19: decisiones del plan con alternativas
+├── research.md          # R1–R20: decisiones del plan con alternativas
 ├── data-model.md        # Identificadores, tablas, triggers, auditoría, funciones y cifras derivadas
 ├── quickstart.md        # Cómo se valida cada PR
 ├── contracts/
@@ -353,9 +377,10 @@ para no chocar con `src/features/plan`. Sin paquetes, capas ni dependencias nuev
 
 ## Para los fundadores
 
-Estado de esta sección: **D1 a D5 están resueltas.** No queda nada pendiente de
-los fundadores. (Son las decisiones del Plan; no se confunden con D1–D7 de la
-revisión F101 de la spec.)
+Estado de esta sección: **D1 a D5 están resueltas. D6 y D7 están pendientes**:
+salieron de la ronda 1 de la revisión adversarial (F141) y se responden antes del
+merge. (Son las decisiones del Plan; no se confunden con D1–D7 de la revisión F101
+de la spec.)
 
 El plan dejó cinco preguntas que no respondían la spec, Q1–Q19, los comps ni los
 tres ADR. **Los fundadores las decidieron el 3 de diciembre de 2026**, todas con la
@@ -364,7 +389,7 @@ opción recomendada. Estas son sus respuestas literales, tal como las transmiti�
 | Decisión | Respuesta literal | Qué aplica el plan |
 | --- | --- | --- |
 | D1 | «Sí, cuatro PR (Recomendado)» | A1, A2, B y C, más el PR de cierre documental |
-| D2 | «Primera tarea del código (Recomendado)» | C1–C3 de ADR-016 son la primera tarea bloqueante de A1; si alguna falla, se para y se vuelve a los fundadores, como con ADR-015 V1 en la 006. **Difiere del texto de ADR-016** («antes de cerrar el Plan»): este PR añade al ADR una nota de enmienda, sin cambiar las `[V]` |
+| D2 | «Primera tarea del código (Recomendado)» | C1–C3 de ADR-016 son la primera tarea bloqueante de A1; si alguna falla, se para y se vuelve a los fundadores. Se sostiene por su propia ratificación; ADR-015 V1 en la 006 fue solo un precedente operativo, sin obligación de momento explícita (F141-18). **Difiere del texto de ADR-016** («antes de cerrar el Plan»): este PR añade al ADR una nota de enmienda, sin cambiar las `[V]` |
 | D3 | «Sí, las dos (Recomendado)», respuesta conjunta a D3 y D5 | `tests/e2e/recurrences.e2e.ts` en el PR B, en el sexto hueco: tope 6 de 6. **El Presupuesto integral tendrá que caber en las suites existentes** (28.13) |
 | D4 | «En la base, privado (Recomendado)» | Tabla privada por persona `home_dismissals`, con una marca opaca; sin `localStorage` |
 | D5 | «Sí, las dos (Recomendado)», respuesta conjunta a D3 y D5 | ADR corto de los Atajos antes del código del PR C; no bloquea A1, A2 ni B. El tope de research R13 es la propuesta que ese ADR confirma o cambia |
@@ -396,15 +421,15 @@ como historia, el contexto, las opciones y la recomendación de cada pregunta.
   (lecturas sin `usage`) «se ensayan en `juntia-dev` antes de cerrar el Plan», y
   que si alguna falla el Plan vuelve al ADR. Este PR, por encargo, no toca
   `juntia-dev`. En la 006, con la sonda de ADR-015 V1, los fundadores eligieron
-  pasarla a la primera tarea bloqueante del PR A (30 de noviembre de 2026).
+  pasarla a la primera tarea bloqueante del PR A (30 de noviembre de 2026). Aquel ADR no tenía una obligación de momento explícita, así que fue solo un precedente operativo, no una enmienda equivalente (F141-18).
 - **Opciones.**
   - **(a)** El gestor (o un agente con su encargo) ejecuta en `juntia-dev`, antes
     del merge de este PR, las sondas de research R2, R3 y R6, y pega su salida aquí.
     Cumple el texto del ADR.
   - **(b)** Pasan a la **primera tarea bloqueante del PR A1**, con parada si
     alguna falla y vuelta al ADR-016 (nota de compatibilidad de §12) antes de
-    seguir. Se aparta del texto del ADR, como en la 006.
-- **Recomendación: (b).** Es el precedente aprobado y la prueba definitiva necesita
+    seguir. Se aparta del texto del ADR; la decisión se sostiene por su propia ratificación.
+- **Recomendación: (b).** Sigue un precedente operativo (la 006) y la prueba definitiva necesita
   las tablas, los triggers y los roles reales, que solo existen al escribir la
   migración de A1. Si falla, solo se pierde el trabajo de esa primera tarea. Con
   (b), la nota del ADR-016 que recoge el cambio de momento va en el mismo PR
@@ -468,3 +493,49 @@ como historia, el contexto, las opciones y la recomendación de cada pregunta.
   ADR evita reabrir la frontera atajo–recurrencia (28.6) en la revisión del PR C.
   Los valores del tope son una propuesta del plan y los fundadores pueden
   cambiarlos al decidir D5.
+
+### D6 · ¿Se exporta la historia de estados de la meta? · **[NECESITA DECISIÓN]**
+
+- **Contexto.** La ronda F141 (F141-11) pide exportar la historia efectiva de
+  pausas, incluida la pausa derivada abierta, y la referencia al movimiento
+  efectivo autorizado. Las dos cosas ya están en research R14. Lo que no decide un
+  documento superior es si `goal_status_events` (ADR-018 §3.1), que es la fuente
+  de esa pausa derivada, sale además como colección propia de la exportación.
+  ADR-016 §13 y ADR-018 no lo dicen.
+- **Opciones.**
+  - **(a)** No se exporta como colección propia. Lo que la persona necesita para
+    entender sus datos ya sale: el estado actual de la meta, que ya exporta MVP-1, y
+    la historia efectiva de pausas de cada aporte programado, con la derivada
+    marcada `derived: true`. La tabla es un mecanismo interno del cálculo.
+  - **(b)** Se exporta como colección `goal_status_history`, con
+    `(goal_id, goal_version, status, occurred_at)`, para las metas visibles de quien
+    exporta. Una meta compartida aparece igual para los dos miembros.
+- **Recomendación: (a).** Evita una colección que repite lo que ya cuentan el
+  estado de la meta y las pausas, y no añade un caso a la prueba byte a byte de
+  Tomás. Si los fundadores eligen (b), va en A1 con su prueba de exportación y no
+  cambia nada más del plan.
+
+### D7 · ¿Deshacer una omisión hace reaparecer el módulo de Inicio? · **[NECESITA DECISIÓN]**
+
+- **Contexto.** F141-7 pide que el descarte del módulo de Inicio (C-4) vuelva a
+  mostrarse ante **toda** entrada nueva en «Por confirmar», también al deshacer una
+  omisión. Research R11 lo resuelve con un conjunto de entradas reconocidas: cada
+  entrada es `(rule_id, position, entered_at)`. Para que una omisión deshecha
+  cuente como entrada nueva, `entered_at` necesita la hora en que se deshizo.
+  Hoy, deshacer una omisión pone `skipped_at` a nulo y no deja rastro. Guardar esa
+  hora exige dos columnas nuevas en `recurring_occurrences` (`unskipped_at` y
+  `unskipped_by`). Esas columnas **amplían la lista de columnas actualizables de
+  ADR-016 §12**, así que necesitan una nota de compatibilidad en el ADR. No es una
+  decisión local del plan.
+- **Opciones.**
+  - **(a)** Añadir `unskipped_at` y `unskipped_by`. Solo las escribe
+    `unskip_occurrence`, y un trigger las permite solo en esa transición. Este PR
+    añadiría la nota de compatibilidad a ADR-016 §12 tras la respuesta. Una
+    omisión deshecha vuelve a mostrar el módulo, como pide C-4.
+  - **(b)** Sin columnas nuevas. Una instancia ya reconocida que se omite y se
+    deshace **no** vuelve a mostrar el módulo, porque su entrada es la misma. Las
+    demás entradas nuevas (regla retroactiva, Deshacer de una confirmación, P6)
+    sí lo muestran.
+- **Recomendación: (a).** Es la única que cumple C-4 sin excepción. El coste son
+  dos columnas y una nota en el ADR, sin cambiar ninguna decisión aceptada. Con (b),
+  el plan anota la excepción en contracts/ui.md y en las pruebas de `15f`.

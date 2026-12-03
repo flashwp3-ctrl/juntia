@@ -23,8 +23,34 @@ existentes (por ejemplo, ampliando `budgets.e2e.ts`), porque no queda hueco.
 | --- | --- | --- | --- | --- | --- |
 | **A1** | `15_recurring` (escrituras, transiciones de la tabla de estados, P8, idempotencia, auditoría con `visible_to_user_id`, P6); `15a_recurring_tables` (columnas, `check` de ADR-017 `[V]` 5 y ADR-018 `[V]` 7, triggers de transición y de la raíz, permisos, **C1**, primera tarea bloqueante, D2); `15b_recurring_privacy` (tres cuentas en cada vista y función, recuentos, errores, sugerencias, enlace de Actividad, C3); `15c_recurring_chain` (P5, P10, compatibilidad por SQL directo); `15d_goal_status_events` (ADR-018 `[V]` 1, 2, 4 y 7); `15e_recurring_total` (ADR-017 `[V]` 1, 2 y 5; `pg_depend` y `prosrc` de P1) | `src/domain/recurrences`: tabla de casos del calendario (P2), estado (P8), versiones, compatibilidad, sugerencias, total (ADR-017 `[V]` 4), vista previa de C-8 y R19, «hoy» cerca de medianoche | `recurrences.test.ts` (confirmación idempotente, C2, vínculo 1:1, D1, P3, P4 y la equivalencia de F101-2, SC-001); `recurrences-races.test.ts` (P9 y ADR-018 `[V]` 5); `recurrences-calendar-twin.test.ts` (P2 contra la función SQL); `export.test.ts` y `planning-export.test.ts` ampliados (byte a byte para Tomás); `account-deletion.test.ts` ampliado (ensayo con las seis tablas, C1 caso 4 y 5); `goal-races.test.ts` ampliado | — | — |
 | **A2** | — | — | ampliaciones de lectura que salgan de las pantallas | hojas de confirmar, vincular, omitir; `UndoToast`; estados de 07·15; copy prohibido | área `recurrentes` (lista, detalle, crear) |
-| **B** | `15f_home_dismissals` (D4) | marca de R11 | — | calendario, total b2, módulo de Inicio | calendario y «Por confirmar» |
-| **C** | `16_capture_presets` (RLS con tres cuentas, tope) | `src/domain/presets` | `presets.test.ts` (tope con carrera, exportación, borrado) | fila de Atajos | — |
+| **B** | `15f_home_dismissals` (D4: conjunto reconocido, una entrada ajena descartada, tres cuentas, deshacer una omisión y regla retroactiva reaparecen) | marca de R11 | `account-deletion.test.ts` y el restaurador ampliados con `home_dismissals` | calendario, total b2, módulo de Inicio | calendario y «Por confirmar» |
+| **C** | `16_capture_presets` (RLS con tres cuentas, tope) | `src/domain/presets` | `presets.test.ts` (tope con carrera, exportación); `account-deletion.test.ts` y el restaurador ampliados con `capture_presets` | fila de Atajos | — |
+
+**Lo que añade la ronda F141 a A1**, en los archivos de arriba:
+
+- **`15a`:**
+  - el rol `juntia_goal_history` y la función `juntia_private.record_goal_status_event()`;
+  - el trigger `goals_guard_version`, que rechaza que `version` retroceda;
+  - el rol `juntia_recurring_anchor` y `advance_goal_ack` (R20);
+  - el reloj de pruebas: sin privilegios para los roles de la app, inalcanzable
+    desde las RPC públicas y con cero filas exigidas (R18);
+  - el inventario de `execute`, en el que solo `recurring_positions` es ejecutable
+    por `authenticated` (C3; R3).
+- **`15b`:** que `recurring_pending_counts` sea igual a la lista paginada completa
+  (R10).
+- **`15c`:**
+  - la cadena de 65 pasos, que rechaza la lectura y la escritura;
+  - la opción C con P6, con la privada confirmada y la compartida pendiente;
+  - la sustitución atómica del vínculo vigente (R5 y R6).
+- **`recurrences.test.ts`:** la clave derivada es estable y es un uuid válido (C2,
+  punto 6, R6). También las listas permitidas del borrador, el importe mostrado
+  del ingreso fijo y el rechazo del toque único sin elegibilidad.
+- **Restauración:**
+  - `restore-planning.test.ts` y `12_restore_schema.test.sql`, ampliados con las
+    seis tablas;
+  - `check-invariants.sql`, con los invariantes de los vínculos, de la historia
+    de estados y del reloj;
+  - el ensayo de `restore-drill.sh` (R14; F141-5).
 
 ## Estimación por job
 

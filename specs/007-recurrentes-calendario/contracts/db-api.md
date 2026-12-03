@@ -40,10 +40,10 @@ Ninguna función de MVP-1 ni de Planes se redefine.
 
 | Función | Parámetros (además de clave y precondición) | Hace | Errores propios |
 | --- | --- | --- | --- |
-| `confirm_expense_occurrence` | `effective_date`, `draft jsonb` (importe, categoría, pagador, reparto, descripción; vacío en toque único) | Llama a `create_transaction`, `create_shared_expense` o `create_expense_with_goal` con clave derivada; registra el hecho y el vínculo (research R6) | `occurrenceAlreadyResolved`, `occurrenceNotEligible`, `occurrenceDateInFuture`, `occurrenceChanged` y los de la interior |
-| `confirm_income_occurrence` | `effective_date`, `draft jsonb` (importe obligatorio salvo fijo con certeza fija) | `create_transaction` con `p_type = 'income'` | ídem |
-| `confirm_contribution_occurrence` | `effective_date`, `funding_mode` | `contribute_to_goal`; meta activa bajo bloqueo; solo la dueña | ídem y `goalNotOpen` |
-| `link_occurrence` | `transaction_id` o `goal_entry_id` | Vínculo ordinario tras el filtro duro de §7.4 y el recorrido de la cadena; aporte histórico a meta inactiva con ADR-018 §6 | `linkNotAllowed`, `occurrenceChainTooLong` |
+| `confirm_expense_occurrence` | `effective_date`, `draft jsonb null`. `null` = toque único: el servidor comprueba que es elegible (importe fijo y sin sugerencia compatible por resolver). Si no es elegible, `occurrenceNotEligible`. Campos permitidos del borrador: importe, categoría, pagador, reparto, descripción; con meta, `goal_id`, `own_minor` y `requested_minor`, que nunca salen de la regla. Un gasto con meta va siempre por borrador | Llama a `create_transaction`, `create_shared_expense` o `create_expense_with_goal` con clave derivada (research R6). Registra el hecho, marca `superseded_at` en el vínculo anterior si la instancia estaba reabierta e inserta el nuevo | `occurrenceAlreadyResolved`, `occurrenceNotEligible`, `occurrenceDateInFuture`, `occurrenceChanged`, `recurrenceInvalid` (un campo fuera de la lista) y los de la interior |
+| `confirm_income_occurrence` | `effective_date`, `draft jsonb null`, `shown_amount_minor bigint null`. El toque único solo vale para un importe fijo con certeza fija y exige `shown_amount_minor`, que debe ser igual al importe de la versión en el servidor; si no, `occurrenceChanged` (ADR-016 §7.2). Con borrador, el importe es obligatorio | `create_transaction` con `p_type = 'income'` | ídem |
+| `confirm_contribution_occurrence` | `effective_date`, `funding_mode` (el único campo además de la precondición) | `contribute_to_goal`; meta activa bajo bloqueo; solo la dueña | ídem y `goalNotOpen` |
+| `link_occurrence` | `transaction_id` o `goal_entry_id` | Vínculo ordinario tras el filtro duro de §7.4 y el recorrido de la cadena (solo si el movimiento es un gasto privado); sustitución atómica del vigente; aporte histórico a meta inactiva con ADR-018 §6 | `linkNotAllowed`, `occurrenceChainTooLong` |
 | `skip_occurrence` | — | Omisión, también por adelantado (D3) | `occurrenceNotEligible` |
 | `unskip_occurrence` | — | Deshace con la precedencia de §6.4 (casos A–D) | `skipNotReversible` |
 
@@ -58,7 +58,7 @@ El **Deshacer de 6 s** no tiene función propia: usa `void_transaction`,
 | `recurring_rule_detail(rule_id)` | función → `jsonb` | regla, versiones, pausas, posiciones consumidas, terminó sola o finalizada |
 | `recurring_occurrences_between(from, to, context)` | función → `setof` | instancias del rango con estado, importe de su versión, fecha, «n de N» y referencia al movimiento efectivo autorizado |
 | `recurring_pending(context, cursor, limit)` | función → `setof` | «Por confirmar», cursor `(planned_date, rule_id, position)`, incluidas las reabiertas por D1 y las de reglas archivadas (P5) |
-| `recurring_pending_counts(context)` | función → `jsonb` | `{own, couple}` para la entrada y el módulo de Inicio; en Nosotros solo `couple` |
+| `recurring_pending_counts(context)` | función → `jsonb` | `{own, couple}` para la entrada y el módulo de Inicio; en Nosotros solo `couple`. Es `count(*)` sobre la misma consulta que `recurring_pending`. Una prueba pgTAP exige que sea igual a la lista paginada completa (R10). No es el aviso previo de C-8 |
 | `recurring_expense_total(month, context)` | función → `jsonb` | estructura de ADR-017 §4 (research R12) |
 | `recurring_end_preview(rule_id, mode, new_rule)` | función → `jsonb` | lista exacta a cancelar, lo que desaparece sin historia, c y N′ (R19) |
 | `recurring_link_suggestions(rule_id, position)` | función → `setof` | hasta 3, ventana y orden de ADR-016 §7.6 |
@@ -66,16 +66,28 @@ El **Deshacer de 6 s** no tiene función propia: usa `void_transaction`,
 | `occurrence_links` | vista | enlaces de quien consulta (FR-019), que la capa de servidor une a Actividad |
 | `recurring_link_history` | vista | colección histórica de la exportación (ADR-016 §13) |
 
-`juntia_private.recurring_positions`, `recurring_count_through` y
-`occurrence_state` son auxiliares; solo `recurring_positions` y
-`recurring_count_through` (puras, `immutable`) tienen `execute` para
-`authenticated`.
+**Inventario de `execute` (ADR-016 §11; F141-9):**
+
+- Solo `juntia_private.recurring_positions`, que es pura e `immutable`, tiene
+  `execute` para `authenticated`.
+- La precedencia de estados está escrita una sola vez, dentro de
+  `public.recurring_occurrences_between`.
+- Las demás lecturas (`recurring_pending`, recuentos, total, detalle) la llaman.
+  Las escrituras llaman a esa misma lectura bajo bloqueo.
+- No hay `occurrence_state` ni `recurring_count_through`.
+- La sonda C3 comprueba en el catálogo que ninguna otra función de
+  `juntia_private` tiene `execute` para `authenticated`.
+
+**Cadena:** toda lectura que resuelve el movimiento efectivo de un vínculo a un
+gasto privado falla con `occurrenceChainTooLong` si la cadena pasa de 64 pasos.
+Nunca devuelve un estado, un pendiente ni un total con la cadena truncada (R5;
+F141-2).
 
 ## B y C
 
 | PR | Función | Hace |
 | --- | --- | --- |
-| B (D4) | `dismiss_home_pending(context)` | Upsert de la marca calculada en el servidor (research R11); sin idempotencia, es idempotente por naturaleza |
-| B (D4) | `home_pending_module(context)` | `{own, couple, dismissed}` |
+| B (D4) | `dismiss_home_pending(context, entries jsonb)` | Guarda la intersección de `entries` con las entradas visibles hoy para quien llama (research R11). Una entrada ajena o inventada se descarta sin error y sin revelar nada. No usa idempotencia: repetir la llamada da el mismo resultado |
+| B (D4) | `home_pending_module(context)` | `{own, couple, entries, show}`. `entries` son las entradas `(rule_id, position, entered_at)` visibles para quien llama. `show` es verdadero si alguna no está en el conjunto reconocido |
 | C | `create_capture_preset`, `create_capture_preset_from_transaction`, `update_capture_preset`, `delete_capture_preset` | con tope y versión; borrado físico (un atajo no es un movimiento) |
 | C | vista `capture_presets_list` | los atajos visibles por contexto |

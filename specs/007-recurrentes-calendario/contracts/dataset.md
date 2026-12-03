@@ -29,7 +29,7 @@ Nosotros, recuentos sin privados.
 
 Regla mensual del día 12 que empieza el 12 de agosto de 2026, con hoy 14 de
 noviembre de 2026: el aviso dice **4** (12 ago, 12 sep, 12 oct, 12 nov). Variante:
-diaria desde hace 400 días, para el recuento aritmético y la paginación.
+diaria desde hace 400 días, para el aviso previo (que cuenta las posiciones enumeradas) y para la igualdad entre `recurring_pending_counts` y la lista paginada (R10).
 
 ## D-4 · Ingresos
 
@@ -48,12 +48,38 @@ manual (F101-2).
 
 ## D-6 · Cadena de P6 y opción C
 
-Recurrencia privada de Sara vinculada a T1; Mover a Pareja → T2; Tomás vincula T2 a
-la compartida «Internet»; Deshacer de Sara → T3; anulación económica de T3. Momentos
-y cifras del total de Nosotros en b2 (design-comps, `[V]`): antes $160.000 fijos y
-$180.000–$240.000 estimados; vinculado $95.000 y el mismo rango; deshecho $160.000 y
-el mismo rango. Variante con varias conversiones y una cadena de 65 pasos
-sintética para el límite de 64.
+La secuencia:
+
+1. Una recurrencia privada de Sara se vincula a T1.
+2. Mover a Pareja produce T2.
+3. Tomás vincula T2 a la compartida **«Plan de celular» ($65.000)**.
+4. El Deshacer de Sara produce T3.
+5. Se anula económicamente T3.
+
+Las cifras del total de Nosotros salen de b2 (design-comps, `[V]`). Los fijos
+compartidos de D-2 suman $160.000 (Internet $95.000 + Plan de celular $65.000):
+
+| Momento | Fijos | Estimados |
+| --- | --- | --- |
+| Antes | $160.000 | $180.000–$240.000 |
+| Vinculado | $95.000 | $180.000–$240.000 |
+| Deshecho | $160.000 | $180.000–$240.000 |
+
+Al vincular el Plan de celular, queda Internet: $95.000. Si se vinculara Internet,
+quedarían $65.000, que no es la cifra de los comps (F141-16).
+
+Lo que comprueba la opción C de ADR-016 §9:
+
+- tras el Deshacer, la instancia privada sigue confirmada con T3, por la cadena;
+- la compartida vuelve a «Por confirmar», porque T2 no tiene cadena;
+- ninguna lectura de Tomás inspecciona T3.
+
+Variantes:
+
+- varias conversiones;
+- una cadena sintética de 65 pasos, para comprobar que el límite de 64 rechaza la
+  lectura y la escritura con `occurrenceChainTooLong` y que nunca trunca la cadena
+  (F141-2).
 
 ## D-7 · Omisiones y pausas (ADR-016 §6.4, casos A–D)
 

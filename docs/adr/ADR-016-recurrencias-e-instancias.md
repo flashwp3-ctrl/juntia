@@ -1504,8 +1504,10 @@ implementación. Son trece: C1 a C3 y P1 a P10.
 Los fundadores decidieron que C1, C2 y C3 se ejecuten como **primera tarea
 bloqueante del PR A1** del Plan de la 007, y no antes de cerrar el Plan («Primera
 tarea del código (Recomendado)»; `specs/007-recurrentes-calendario/plan.md`,
-«Para los fundadores», D2). Es el mismo traslado que aprobaron para ADR-015 V1 en
-la 006. El contenido de C1 a C3 no cambia, y la consecuencia de un fallo tampoco:
+«Para los fundadores», D2). La decisión se sostiene por su propia ratificación. En
+la 006, ADR-015 V1 se ejecutó como primera tarea del PR A, pero aquel ADR no tenía
+una obligación de momento explícita: es solo un precedente operativo, no una
+enmienda equivalente a esta. El contenido de C1 a C3 no cambia, y la consecuencia de un fallo tampoco:
 si alguna falla, el PR A1 se para, se vuelve a los fundadores y se revisa este ADR
 (la nota de compatibilidad de §12) antes de seguir. El título de abajo se conserva
 como registro.

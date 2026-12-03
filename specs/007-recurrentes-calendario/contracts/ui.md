@@ -37,7 +37,7 @@ error), igual para lo ajeno y lo inexistente.
 | `LinkSheet` | ídem | Hasta 3 sugerencias y búsqueda manual; sin vínculo automático |
 | `EndPreview` | ídem | La lista exacta de lo que se cancela (FR-007, FR-076) y la vista previa de la pausa de un compromiso finito (P-9) |
 | `ExpenseTotalCard` | `src/features/recurrences/calendar/` | b2: fijos y estimados por separado; rótulo y notas de P-3; ausencia sin cifra |
-| `HomePendingModule` | `src/features/home/` | Solo recuentos; «Revisar» lleva a «Por confirmar»; descarte por persona y contexto |
+| `HomePendingModule` | `src/features/home/` | Solo recuentos; «Revisar» lleva a «Por confirmar»; descarte por persona y contexto, como conjunto de entradas reconocidas que el servidor devuelve y recibe opaco (research R11); reaparece ante cualquier entrada nueva |
 | `PresetRow` | `src/features/expenses/` | Rellena el borrador; nunca guarda |
 
 ## Copy (FR-080)
