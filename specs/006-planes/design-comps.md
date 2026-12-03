@@ -161,7 +161,8 @@ oscuro. Sale del prompt de T067; manda la spec (FR-040a, D1(b), D3).
   - **Decisión D6 (2 dic 2026, «A: reorganizar la ruta (Recomendado)»):** para que
     funcione desde Inicio, la lista de movimientos y su esqueleto pasan al grupo
     `actividad/(movimientos)/`, sin cambiar las URL; el detalle del plan espera al
-    servidor, como `/metas/[id]`.
+    servidor, como `/metas/[id]`. **Ampliada** el mismo día («Sí, ampliar D6
+    (Recomendado)»): Inicio y su esqueleto pasan también a `(app)/(inicio)/`.
   - **Decisión D7 (2 dic 2026, «Aceptarlo (Recomendado)»):** con el «atrás» del
     navegador o con el gesto, la vuelta no anima. Es una **limitación aceptada**, no
     una `[V]`: «volver la devuelve a su sitio» se cumple con el «Volver» de la app.
