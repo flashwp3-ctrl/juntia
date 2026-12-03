@@ -5,7 +5,7 @@ ADR-018 y las respuestas C-1 a C-8 dejan a la etapa Plan, la **decisión del pla
 por qué y qué se descartó. Una «decisión del plan» es local y reversible: no cambia
 la spec, Q1–Q19, D1–D7, la decisión 29 ni un ADR aceptado, y el revisor la puede
 objetar. Lo que no cabe en esa definición no se decide aquí: va a los fundadores
-como `[NECESITA DECISIÓN]` en `plan.md` («Para los fundadores»: D1 a D5, resueltas por los fundadores el 3 de diciembre de 2026; D6 y D7, pendientes, de la ronda F141).
+como `[NECESITA DECISIÓN]` en `plan.md` («Para los fundadores»: D1 a D5, resueltas por los fundadores el 3 de diciembre de 2026; D6 y D7, de la ronda F141, resueltas el mismo día).
 
 Fuentes leídas en `main` (`f50c37c`): las 15 migraciones de
 `supabase/migrations/` (en especial `20261105000300_money_functions.sql`,
@@ -436,7 +436,7 @@ necesidad).
   momentos que se apliquen:
   - el inicio de su día previsto en Bogotá (llegó su fecha);
   - el `created_at` de su regla (una regla creada con fechas pasadas);
-  - el momento en que se deshizo su última omisión (necesita **D7**);
+  - el momento en que se deshizo su última omisión, `unskipped_at` (**D7, resuelta**: «Sí, que reaparezca (Recomendado)», 3 dic 2026);
   - el `voided_at` del movimiento efectivo cuya anulación la reabrió (D1), o del
     compartido vinculado cuyo Deshacer de Mover a Pareja la reabrió (P6). En las
     dos, el movimiento es uno que quien consulta ya ve.
@@ -540,8 +540,8 @@ final. Las existentes no cambian: ni sus filas, ni su orden (F103-18).
   contexto» para lo que quien exporta no puede clasificar, y los vínculos con
   `superseded_at` (R6).
 
-Más adelante, `capture_presets` en el PR C. **Si `goal_status_events` se exporta o
-no lo deciden los fundadores (D6).** El plan recomienda no exportarlo (plan.md, D6).
+Más adelante, `capture_presets` en el PR C. **`goal_status_events` no se exporta como
+colección propia (D6, resuelta: «No (Recomendado)», 3 dic 2026).** El estado de la meta y la historia efectiva de pausas ya salen (plan.md, D6).
 
 **Borrado administrativo**: la tabla de ADR-016 §13, más `goal_status_events` (con
 `goal_id`) y, en sus PR, `home_dismissals` y `capture_presets`. Ninguno de los

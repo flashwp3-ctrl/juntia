@@ -21,7 +21,7 @@ P-1 a P-14 y las respuestas C-1 a C-8 (29.14; [design-comps.md](design-comps.md)
 > revisor la pueda objetar. Lo que obliga a decidir y no cabe en la spec ni en un
 > ADR va a los fundadores como `[NECESITA DECISIÓN]`, en «Para los fundadores», al
 > final, con opciones y recomendación. Las cinco que hubo, D1 a D5, las
-> decidieron el 3 de diciembre de 2026, y el plan las aplica; D6 y D7, de la ronda F141, están pendientes. En este archivo, `[P]` significa
+> decidieron el 3 de diciembre de 2026, y el plan las aplica; D6 y D7, de la ronda F141, también están resueltas (3 dic 2026). En este archivo, `[P]` significa
 > **propuesta** y `[V]`, **verificación pendiente** (maestro §15.9).
 >
 > **Cómo se escribió.** A mano, con la estructura del Plan de la 006, porque
@@ -54,9 +54,10 @@ P-1 a P-14 y las respuestas C-1 a C-8 (29.14; [design-comps.md](design-comps.md)
   aceptación). Recurrentes es la siguiente; el Presupuesto integral no empieza
   antes (28.17).
 - **Este PR no toca** ninguna otra spec, ni el maestro, ni `docs/GLOSSARY.md`, ni
-  ningún ADR salvo una nota de enmienda en ADR-016 («Verificación pendiente»,
-  nota del 3 de diciembre de 2026) que registra el traslado de C1–C3 (D2), sin
-  cambiar las `[V]`. Las reconciliaciones que el plan detecta van en la tabla de
+  ningún ADR salvo dos notas fechadas el 3 de diciembre de 2026 en ADR-016: una de
+  enmienda en «Verificación pendiente», que registra el traslado de C1–C3 (D2) sin
+  cambiar las `[V]`, y una de compatibilidad en §12, que añade `unskipped_at` y
+  `unskipped_by` a las columnas actualizables (D7). Las reconciliaciones que el plan detecta van en la tabla de
   conflictos con el PR donde se harán.
 
 ## Summary
@@ -205,9 +206,9 @@ tiene que reconciliarla; el cierre documental solo la cita (F141-17).
   diseño de research R6 y R14 cambia y el plan vuelve al ADR (nota de
   compatibilidad de §12), como el propio ADR manda.
 - **Autorización efectiva para mergear este PR:** **todavía no.** Falta el GO de
-  la revisión adversarial y **D6 y D7**, dos preguntas nuevas de la ronda F141
-  («Para los fundadores»). D1 a D5 están **resueltas** (3 dic 2026). C1–C3 ya no
-  bloquean este merge: bloquean todo lo demás del PR A1 hasta que pasen (D2).
+  la revisión adversarial. D1 a D7 están **resueltas** (3 dic 2026, «Para los
+  fundadores»). C1–C3 ya no bloquean este merge: bloquean todo lo demás del PR A1
+  hasta que pasen (D2).
 - **Lo que no bloquea este merge, pero sí trabajo posterior:**
   - C1–C3, primera tarea bloqueante de A1; si alguna falla, A1 se para y se vuelve
     a los fundadores;
@@ -218,7 +219,7 @@ tiene que reconciliarla; el cierre documental solo la cita (F141-17).
 
 | Paso | Qué | Quién | Condición |
 | --- | --- | --- | --- |
-| 0 | Merge de este PR de Plan | fundadores | GO de la revisión adversarial y D6 y D7 decididas (D1–D5 resueltas el 3 dic 2026) |
+| 0 | Merge de este PR de Plan | fundadores | GO de la revisión adversarial (D1–D7 resueltas el 3 dic 2026) |
 | 1 | PR de Tasks (`tasks.md`), invocado por una persona con `/speckit-tasks` | gestor y agente | merge del paso 0 (ADR-012 §3.1) |
 | 2 | **PR A1**, en borrador, iterando contra `juntia-dev`. Su **primera tarea bloqueante** es C1–C3 de ADR-016 (D2); si alguna falla, se para y se vuelve a los fundadores | agente | merge de Tasks |
 | 3 | **PR A2**, en borrador, apilado sobre A1 | agente | A1 con GO |
@@ -377,22 +378,26 @@ para no chocar con `src/features/plan`. Sin paquetes, capas ni dependencias nuev
 
 ## Para los fundadores
 
-Estado de esta sección: **D1 a D5 están resueltas. D6 y D7 están pendientes**:
-salieron de la ronda 1 de la revisión adversarial (F141) y se responden antes del
-merge. (Son las decisiones del Plan; no se confunden con D1–D7 de la revisión F101
-de la spec.)
+Estado de esta sección: **D1 a D7 están resueltas.** D6 y D7 salieron de la ronda 1
+de la revisión adversarial (F141) y los fundadores las decidieron el 3 de diciembre
+de 2026. No queda nada pendiente de los fundadores. (Son las decisiones del Plan; no
+se confunden con D1–D7 de la revisión F101 de la spec.)
 
 El plan dejó cinco preguntas que no respondían la spec, Q1–Q19, los comps ni los
 tres ADR. **Los fundadores las decidieron el 3 de diciembre de 2026**, todas con la
-opción recomendada. Estas son sus respuestas literales, tal como las transmitió el gestor:
+opción recomendada. La ronda F141 añadió D6 y D7, que decidieron el mismo día,
+también con la recomendada. Estas son sus respuestas literales, tal como las
+transmitió el gestor:
 
 | Decisión | Respuesta literal | Qué aplica el plan |
 | --- | --- | --- |
 | D1 | «Sí, cuatro PR (Recomendado)» | A1, A2, B y C, más el PR de cierre documental |
 | D2 | «Primera tarea del código (Recomendado)» | C1–C3 de ADR-016 son la primera tarea bloqueante de A1; si alguna falla, se para y se vuelve a los fundadores. Se sostiene por su propia ratificación; ADR-015 V1 en la 006 fue solo un precedente operativo, sin obligación de momento explícita (F141-18). **Difiere del texto de ADR-016** («antes de cerrar el Plan»): este PR añade al ADR una nota de enmienda, sin cambiar las `[V]` |
 | D3 | «Sí, las dos (Recomendado)», respuesta conjunta a D3 y D5 | `tests/e2e/recurrences.e2e.ts` en el PR B, en el sexto hueco: tope 6 de 6. **El Presupuesto integral tendrá que caber en las suites existentes** (28.13) |
-| D4 | «En la base, privado (Recomendado)» | Tabla privada por persona `home_dismissals`, con una marca opaca; sin `localStorage` |
+| D4 | «En la base, privado (Recomendado)» | Tabla privada por persona `home_dismissals`, con el conjunto de entradas reconocidas (research R11, tras F141-7); sin `localStorage` |
 | D5 | «Sí, las dos (Recomendado)», respuesta conjunta a D3 y D5 | ADR corto de los Atajos antes del código del PR C; no bloquea A1, A2 ni B. El tope de research R13 es la propuesta que ese ADR confirma o cambia |
+| D6 | «No (Recomendado)» | `goal_status_events` no se exporta como colección propia; salen el estado de la meta y la historia efectiva de pausas (research R14) |
+| D7 | «Sí, que reaparezca (Recomendado)» | `recurring_occurrences` gana `unskipped_at` y `unskipped_by`; deshacer una omisión cuenta como entrada nueva para el módulo de Inicio (research R11). Este PR añade la nota de compatibilidad a ADR-016 §12 (columnas actualizables) |
 
 Las demás elecciones del plan son locales y reversibles, y están en
 [research.md](research.md) para que el revisor las objete. Debajo se conservan,
@@ -494,7 +499,7 @@ como historia, el contexto, las opciones y la recomendación de cada pregunta.
   Los valores del tope son una propuesta del plan y los fundadores pueden
   cambiarlos al decidir D5.
 
-### D6 · ¿Se exporta la historia de estados de la meta? · **[NECESITA DECISIÓN]**
+### D6 · ¿Se exporta la historia de estados de la meta? · **resuelta: (a)**, «No (Recomendado)»
 
 - **Contexto.** La ronda F141 (F141-11) pide exportar la historia efectiva de
   pausas, incluida la pausa derivada abierta, y la referencia al movimiento
@@ -515,7 +520,7 @@ como historia, el contexto, las opciones y la recomendación de cada pregunta.
   Tomás. Si los fundadores eligen (b), va en A1 con su prueba de exportación y no
   cambia nada más del plan.
 
-### D7 · ¿Deshacer una omisión hace reaparecer el módulo de Inicio? · **[NECESITA DECISIÓN]**
+### D7 · ¿Deshacer una omisión hace reaparecer el módulo de Inicio? · **resuelta: (a)**, «Sí, que reaparezca (Recomendado)»
 
 - **Contexto.** F141-7 pide que el descarte del módulo de Inicio (C-4) vuelva a
   mostrarse ante **toda** entrada nueva en «Por confirmar», también al deshacer una
@@ -530,7 +535,7 @@ como historia, el contexto, las opciones y la recomendación de cada pregunta.
 - **Opciones.**
   - **(a)** Añadir `unskipped_at` y `unskipped_by`. Solo las escribe
     `unskip_occurrence`, y un trigger las permite solo en esa transición. Este PR
-    añadiría la nota de compatibilidad a ADR-016 §12 tras la respuesta. Una
+    añade la nota de compatibilidad a ADR-016 §12. Una
     omisión deshecha vuelve a mostrar el módulo, como pide C-4.
   - **(b)** Sin columnas nuevas. Una instancia ya reconocida que se omite y se
     deshace **no** vuelve a mostrar el módulo, porque su entrada es la misma. Las

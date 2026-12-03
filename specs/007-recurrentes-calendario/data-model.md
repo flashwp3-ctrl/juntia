@@ -84,8 +84,8 @@ abierta por regla**. Intervalo de consumo: `started_on < d < ended_on` (§6.2). 
 `id` (pk), `rule_id`, `position` (único compuesto), `planned_date date` y
 `rule_version_no` (**fijados al insertar**, nunca se actualizan, P7 (a)),
 `skipped_at`, `skipped_by`, `cancelled_at`, `cancelled_by`, `created_by`,
-`created_at`. Si D7 es (a), además `unskipped_at` y `unskipped_by`, que solo escribe
-`unskip_occurrence` (research R11). Transiciones permitidas por trigger: omitir (nulo
+`created_at`, `unskipped_at` y `unskipped_by` (**D7, resuelta**: «Sí, que reaparezca (Recomendado)», 3 dic 2026). Las dos últimas solo las escribe
+`unskip_occurrence`, y un trigger las permite solo en esa transición; amplían las columnas actualizables de ADR-016 §12 con su nota de compatibilidad (research R11). Transiciones permitidas por trigger: omitir (nulo
 → valor), deshacer omisión (valor → nulo, con la precedencia de §6.4), cancelar
 (nulo → valor, sin vuelta). Una fila se inserta con el primer hecho (omisión,
 cancelación o vínculo) por la operación única de §5; el vínculo la necesita porque

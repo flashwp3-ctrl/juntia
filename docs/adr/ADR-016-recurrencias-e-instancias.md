@@ -1242,6 +1242,19 @@ eso:
   `rule_version_id`, que se escriben solo al insertar la fila (P7 (a));
   `superseded_at` de un vínculo); **`delete` solo sobre `recurring_rules`**; ningún
   `delete` sobre las otras cuatro.
+
+  **Nota de compatibilidad del 3 de diciembre de 2026.** Los fundadores eligieron
+  la opción **D7 (a)**, «Sí, que reaparezca (Recomendado)»
+  (`specs/007-recurrentes-calendario/plan.md`, «Para los fundadores», D7). Tras
+  ella, la lista de columnas actualizables de una instancia gana `unskipped_at` y
+  `unskipped_by`.
+  - Solo las escribe la transición «deshacer omisión», en la misma operación que
+    pone `skipped_*` a nulo.
+  - El trigger de transición las rechaza en cualquier otra transición.
+  - Sirven para que una omisión deshecha cuente como entrada nueva en «Por
+    confirmar» para el aviso de Inicio (C-4; research R11 del Plan).
+  - No cambian la precedencia de §6.4, P7 (a), ni que `planned_date` y
+    `rule_version_id` se fijen al insertar.
 - **Triggers de transición** en las cuatro tablas hijas: rechazan cualquier
   `update` fuera de las transiciones permitidas (versiones: ninguna; pausas:
   `ended_on` una vez; vínculos: `superseded_at` una vez; instancias: §5) y
