@@ -47,8 +47,9 @@ Listo cuando:
    `restore-planning.test.ts`, `12_restore_schema.test.sql` y el ensayo de
    `restore-drill.sh`) conoce las tablas nuevas y restaura las historias
    protegidas sin suspender un trigger nuevo (research R14; F141-5);
-8. el reloj de pruebas no se puede fijar desde ninguna RPC pública y
-   `juntia_private.test_clock` tiene cero filas en producción (research R18);
+8. no existe ninguna sustitución del reloj en la base, y `today_bogota()` y las
+   lecturas usan la expresión canónica (research R18; F141-24); el ancla histórica
+   se restaura por la vía administrativa (research R14; F141-20);
 9. las `[V]` de A1 (plan.md) llevan su salida en el PR.
 
 ## 2. Pantallas del núcleo (PR A2)
@@ -93,16 +94,21 @@ Las aplica el gestor, nunca un agente de código, con el protocolo de research R
 
 ## 6. Aceptación
 
-- Verificaciones humanas de plan.md, con los criterios completos (F141-14):
-  - **SC-004:**
-    - mediana < 10 s en un teléfono real para confirmar en un toque;
-    - el toque único solo se ofrece si no hay un movimiento compatible sugerido
-      por resolver;
-    - el gasto habitual sin recurrencia ni atajo sigue en mediana < 10 s en un
-      teléfono real.
-  - **SC-005:** nadie lee un aporte programado ni el total como dinero recibido,
-    reservado o disponible. Se mide con escenarios ficticios (enmienda 32.5), que
-    no rebajan el criterio.
+- Verificaciones humanas de plan.md, con los criterios aprobados **tal cual**, sin
+  ampliarlos ni reducirlos (F141-14, F141-26):
+  - **SC-004** (spec, literal): «Confirmar cuesta un toque desde el calendario o
+    desde «Por confirmar» en Recurrentes (el aviso; el módulo de Inicio solo lleva
+    allí, C-1) **solo** cuando la instancia es de importe fijo (en ingresos,
+    además, de certeza fija; F101-17), nada cambió y no hay un movimiento
+    compatible sugerido por resolver; el gasto habitual sin recurrencia ni preset
+    sigue en mediana < 10 s en teléfono real (US-12).» La mediana < 10 s es del
+    **gasto habitual**, no de confirmar una recurrencia;
+  - **SC-005** (spec, literal): «Los dos fundadores distinguen sin ayuda, en una
+    prueba con sus propios datos, lo previsto de lo real en el calendario, y
+    ninguno interpreta un ingreso previsto, un aporte programado o el total de
+    previstos, si existe, como dinero recibido, reservado o disponible.» Por la
+    enmienda 32.5, la prueba de este slice usa un escenario ficticio, sin rebajar
+    nada más del criterio. La prueba con datos propios queda en el nivel B;
   - **US-12.**
 - PR de cierre documental con `evidence.md` y las `[V]` cerradas con su salida.
   P7 (a) ya está reconciliada en spec FR-004 y en el maestro 29.3 (F141-17); el

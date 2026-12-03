@@ -42,7 +42,7 @@ están aprobados, 29.14).
 | `occurrence_count` | `integer` null | N ≥ 1 |
 | `lifecycle` | `text` | `open` · `ended_manual` · `archived` |
 | `ended_on`, `ended_by`, `archived_at` | | coherentes con `lifecycle` (`check`) |
-| `goal_ack_version` | `integer` null | obligatoria en `goal_contribution`, nula en las demás; avanza solo por `juntia_private.advance_goal_ack`, llamada por crear, reanudar y cambiar la frecuencia; nunca retrocede ni supera la versión de la meta (ADR-018 §3.2; research R20) |
+| `goal_ack_version` | `integer` null | obligatoria en `goal_contribution`, nula en las demás; al crear va en el `insert` (igual a la versión de la meta activa); al reanudar la mueve solo `juntia_private.resume_goal_contribution`, que cierra la pausa en la misma transacción; nunca retrocede ni supera la versión de la meta (ADR-018 §3.2; research R20) |
 | `version` | `integer` | control optimista (ADR-013 §3.5) |
 | `created_by`, `created_at`, `updated_by`, `updated_at` | | |
 
@@ -120,7 +120,9 @@ Bogotá se deriva de `occurred_at`.
 - **Vía de escritura protegida** (F141-8; research R20): la función de trigger
   `juntia_private.record_goal_status_event()`.
   - Es `security definer` y su dueño es el rol `juntia_goal_history`, que es
-    `NOLOGIN`, no tiene miembros y solo tiene `insert` en esta tabla.
+    `NOLOGIN`, no tiene miembros, no hereda `juntia_writer` y solo tiene `usage`
+    sobre los esquemas, `insert` en esta tabla y su política de RLS de inserción
+    (research R20; F141-21).
   - No tiene `execute` para nadie.
   - Inserta un evento cuando `OLD.status is distinct from NEW.status`, también en
     la reactivación de `goal_void_reactivate`.
@@ -136,19 +138,24 @@ Bogotá se deriva de `occurred_at`.
 
 ## 6b. Ancla y reloj (A1)
 
-- **`recurring_rules.goal_ack_version`** (research R20):
+- **`recurring_rules.goal_ack_version`** (research R20; F141-21):
   - `juntia_writer` no tiene `update` sobre la columna;
-  - avanza solo `juntia_private.advance_goal_ack`, una función `security definer`
-    cuyo dueño es el rol `juntia_recurring_anchor` y que solo `juntia_writer`
-    puede ejecutar;
-  - un trigger `before insert or update` rechaza que retroceda, que supere la
-    versión de la meta, que aparezca en una regla que no es de aporte o que cambie
-    con la meta no activa.
-- **`juntia_private.test_clock`** (research R18): una fila opcional con la fecha
-  de pruebas.
-  - Ningún rol de la app tiene privilegios sobre ella.
-  - En producción, cero filas, exigido por la verificación de cada migración y por
-    `check-invariants.sql`.
+  - **al crear**, va en el propio `insert`. Un trigger exige que la meta esté
+    `active` y que el ancla sea igual a su versión actual;
+  - **al reanudar**, la mueve solo `juntia_private.resume_goal_contribution(rule_id)`.
+    Es `security definer`, su dueño es el rol `juntia_recurring_anchor`, que no
+    hereda `juntia_writer`, y solo `juntia_writer` la puede ejecutar. En la misma
+    transacción cierra la pausa (o materializa la derivada) y pone el ancla en la
+    versión actual de la meta;
+  - el trigger `before insert or update` rechaza que el ancla retroceda, que
+    supere la versión de la meta, que aparezca en una regla que no es de aporte,
+    que cambie con la meta no activa o que cambie con una pausa abierta;
+  - **única excepción:** la carga de restauración, como dueño de la tabla y con el
+    indicador `juntia.restore_load` (research R14; F141-20).
+- **Reloj** (research R18; F141-24): **no hay tabla ni parámetro de sustitución.**
+  `juntia_private.today_bogota()`, solo para `juntia_writer`, y las lecturas usan
+  la misma expresión sobre `clock_timestamp()`. Las pruebas controlan las fechas
+  con datos relativos al día real de la base.
 
 ## 7. Ampliaciones de tablas existentes (A1)
 

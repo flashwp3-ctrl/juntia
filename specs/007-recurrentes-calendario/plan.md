@@ -118,7 +118,7 @@ PR, como la 006 partió base y pantallas (**D1**, resuelta: «Sí, cuatro PR»):
 
 **Constraints**: ningún job del gate por encima de ~600 s (presupuesto de 660 s en `e2e` y `a11y-session`); 2.000 min de Actions al mes; tope de specs E2E de P0 (4 a 6; hoy 5) sin aumentarlo (Q19; 28.13); privacidad de la existencia de lo privado (ADR-016 §11; F101-2); ninguna función de MVP-1 o de Planes lee las tablas nuevas (ADR-016 §11.2; ADR-018 §3); ningún agente lanza CI ni ve contraseñas de producción; migraciones de producción las aplica el gestor con el «sí» de Alejandro; sin cifras ni datos reales en el repositorio.
 
-**Scale/Scope**: 2 personas y una pareja. 3 migraciones en A1 (más 1 en B por D4 y 1 en C); 6 tablas nuevas en A1 (las cinco de ADR-016 y `goal_status_events`), 1 en B (D4) y 1 en C; 2 triggers nuevos sobre una tabla de MVP-1 (`savings_goals`: el de la historia de estados de ADR-018 y `goals_guard_version`, research R20) y 1 índice nuevo en `transactions`; 2 roles nuevos sin login (`juntia_goal_history` y `juntia_recurring_anchor`) y la tabla `juntia_private.test_clock` (R18); 13 funciones de escritura y 11 lecturas nuevas en A1 (inventario en [contracts/db-api.md](contracts/db-api.md)); **ninguna función de MVP-1 redefinida**. Rutas: `plan/recurrentes`, `plan/recurrentes/por-confirmar`, `plan/recurrentes/[id]` y sus hojas; 15 comps. 6 archivos pgTAP nuevos, 3 de integración nuevos y 3 ampliados, 1 módulo de dominio, 1 spec E2E nueva (D3; tope 6 de 6).
+**Scale/Scope**: 2 personas y una pareja. 3 migraciones en A1 (más 1 en B por D4 y 1 en C); 6 tablas nuevas en A1 (las cinco de ADR-016 y `goal_status_events`), 1 en B (D4) y 1 en C; 2 triggers nuevos sobre una tabla de MVP-1 (`savings_goals`: el de la historia de estados de ADR-018 y `goals_guard_version`, research R20) y 1 índice nuevo en `transactions`; 2 roles nuevos sin login (`juntia_goal_history` y `juntia_recurring_anchor`), ninguno de los dos miembro de `juntia_writer` (R20); sin tabla de reloj de pruebas (R18); 13 funciones de escritura y 11 lecturas nuevas en A1 (inventario en [contracts/db-api.md](contracts/db-api.md)); **ninguna función de MVP-1 redefinida**. Rutas: `plan/recurrentes`, `plan/recurrentes/por-confirmar`, `plan/recurrentes/[id]` y sus hojas; 15 comps. 6 archivos pgTAP nuevos, 3 de integración nuevos y 3 ampliados, 1 módulo de dominio, 1 spec E2E nueva (D3; tope 6 de 6).
 
 ## Constitution Check — comprobación de jerarquía
 
@@ -259,11 +259,19 @@ tiene que reconciliarla; el cierre documental solo la cita (F141-17).
    pide autorización a los fundadores (`AGENTS.md` §17).
 6. **Rutas protegidas nuevas** (research R20): el rol `juntia_goal_history` con
    `juntia_private.record_goal_status_event()`, el trigger `goals_guard_version` y
-   el rol `juntia_recurring_anchor` con `advance_goal_ack`.
-7. **Reloj de pruebas** (research R18): `juntia_private.test_clock`, sin privilegios
-   para los roles de la app, inalcanzable desde las RPC públicas y con cero filas
-   en producción.
-8. **Migraciones:** el protocolo de copia y «sí» del paso 7 para cada una (F141-6).
+   el rol `juntia_recurring_anchor` con `resume_goal_contribution`, que cierra la
+   pausa y mueve el ancla en la misma transacción. Ninguno de los dos roles hereda
+   `juntia_writer`, y sus permisos mínimos están en research R20 (F141-21).
+7. **Reloj** (research R18; F141-24): sin ninguna sustitución en la base. Las
+   pruebas controlan las fechas con datos relativos al día real de la base y, en
+   los casos de medianoche, con el `occurred_at` de los eventos insertados como
+   dueño.
+8. **Confirmar** (research R6; F141-19): clave interior derivada, con las
+   comprobaciones previa y posterior de `assert_fresh_inner_write` y la colisión
+   deliberada, en secuencia y concurrente, de C2.
+9. **Ancla histórica en la restauración** (research R14; F141-20):
+   `recurring-load-start.sql` y su ensayo con una regla de aporte de D-5.
+10. **Migraciones:** el protocolo de copia y «sí» del paso 7 para cada una (F141-6).
 
 **Coste de CI:** [contracts/ci.md](contracts/ci.md). Un gate por PR de código, unos
 40 min facturados en total para A1, A2, B y C, más el laboratorio de CLS lanzado a
@@ -274,8 +282,8 @@ mano. Las rondas de revisión van en borrador y no se presupuestan.
 | Verificación | Quién | Cuándo | Evidencia |
 | --- | --- | --- | --- |
 | `[P]` ya decididas: comprobar que lo implementado es lo aprobado | los dos fundadores | revisión de A2, B y C | aprobación en el PR |
-| SC-004 completo (F141-14): (1) confirmar en un toque desde el calendario o «Por confirmar» en **mediana < 10 s en un teléfono real**; (2) el toque único solo aparece con importe fijo (y certeza fija en ingresos) **y sin un movimiento compatible sugerido por resolver**; (3) el gasto habitual sin recurrencia ni atajo sigue en mediana < 10 s en un teléfono real | un fundador | tras B en producción | tiempos medidos y sí o no por caso, sin cifras de dinero |
-| SC-005 completo (F141-14): distinguir lo previsto de lo real; **nadie lee un aporte programado ni el total como dinero recibido, reservado o disponible**, ni un ingreso previsto como recibido | los dos fundadores | tras B en producción | con un **escenario ficticio** (enmienda 32.5), que no rebaja el criterio; la prueba con datos propios queda en el nivel B |
+| SC-004, tal como lo aprobó la spec (F141-26): confirmar cuesta un toque desde el calendario o desde «Por confirmar» **solo** cuando la instancia es de importe fijo (en ingresos, además, de certeza fija), nada cambió y no hay un movimiento compatible sugerido por resolver; y **el gasto habitual sin recurrencia ni preset sigue en mediana < 10 s en teléfono real** (US-12). La mediana es del gasto habitual, no de confirmar una recurrencia | un fundador | tras B en producción | sí o no por caso para el toque único; tiempos del gasto habitual; sin cifras de dinero |
+| SC-005, tal como lo aprobó la spec (F141-26): los dos fundadores distinguen **sin ayuda** lo previsto de lo real en el calendario, y ninguno interpreta un ingreso previsto, un aporte programado o el total de previstos, si existe, como dinero recibido, reservado o disponible | los dos fundadores | tras B en producción | con un **escenario ficticio** en lugar de sus propios datos (enmienda 32.5), sin cambiar nada más del criterio; la prueba con datos propios queda en el nivel B |
 | US-12 · el gasto habitual sin atajo no se vuelve más lento | un fundador | tras C en producción | tiempos, sin datos de los gastos |
 
 ## Riesgos y mitigaciones
@@ -291,8 +299,9 @@ mano. Las rondas de revisión van en borrador y no se presupuestan.
 | Un Deshacer de 6 s que deja la instancia en un estado distinto del que ve la persona | El estado es derivado: tras la anulación, D1 la reabre sin escribir nada; si la anulación falla, el toast dice el error y la fila se recarga (research R9) |
 | Una fecha inicial antigua genera cientos de «Por confirmar» | Sin límite funcional (C-8); lista paginada, recuento igual a la lista (pgTAP) y aviso previo con el número exacto de posiciones enumeradas (research R10) |
 | Una cadena de Mover a Pareja muy larga se trunca y da un estado o un total falso | El límite de 64 pasos **rechaza** con `occurrenceChainTooLong` en lecturas y escrituras; nunca se calcula sobre una cadena truncada; prueba con 65 pasos (research R5) |
-| El reloj de pruebas se fija desde la app o queda activo en producción | Tabla `juntia_private.test_clock` sin privilegios para los roles de la app; cero filas exigidas en producción por la verificación de la migración y por `check-invariants.sql`; prueba desde las RPC públicas (research R18) |
-| La historia de estados o el ancla se escriben o retroceden por una vía no prevista | Roles dedicados sin login ni miembros, `goals_guard_version` y trigger del ancla (research R20) |
+| El reloj de pruebas se fija desde la app o queda activo en producción | No existe sustitución del reloj en la base: ni tabla ni parámetro. Las pruebas controlan fechas con datos; `prosrc` y catálogo lo comprueban (research R18) |
+| La historia de estados o el ancla se escriben o retroceden por una vía no prevista | Roles dedicados sin login ni miembros y sin heredar `juntia_writer`; `goals_guard_version`; el ancla solo se mueve con la reanudación completa, y su trigger impide moverla con una pausa abierta (research R20) |
+| Confirmar devuelve un movimiento que creó el cliente a mano con la clave derivada | Comprobaciones previa y posterior: si la fila de idempotencia interior no nació en esta transacción, aborta sin efectos (research R6) |
 | El módulo de Inicio no reaparece con una regla retroactiva o al deshacer una omisión | Conjunto de entradas reconocidas en lugar de una marca de tiempo (research R11; D7) |
 | El `db` del gate pasa de ~600 s | Repartir los archivos 15 en un segundo shard sin quitar casos; lo decide la medición del primer gate |
 | Código desplegado contra una migración no aplicada | Migraciones aditivas, aplicadas y verificadas antes del merge que las usa (research R15) |

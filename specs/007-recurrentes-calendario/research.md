@@ -87,10 +87,39 @@ y posición) son **funciones `language sql stable security invoker` con cuerpo S
 estándar** (`begin atomic … end` o `return`), que se resuelven al crearlas. Así lo
 hace Planes (`outing_detail`, `outing_delete_preview`) y nada concede `usage`.
 
-**Inventario de `execute` (F141-9), conciliado con ADR-016 §11.** La única función
-nueva de `juntia_private` con `execute` para `authenticated` es la pura de
-calendario, `juntia_private.recurring_positions(...)`, como dice el ADR. **No hay
-ninguna otra**:
+**Inventario exacto de `execute` en `juntia_private` (F141-9, F141-22),
+conciliado con ADR-016 §11.** Hay tres grupos, y C3 los compara uno por uno con el
+catálogo.
+
+1. **Escrituras autorizadas** (`security definer`, dueño `juntia_writer`). Tienen
+   `execute` para `authenticated` porque su envoltorio `public.<nombre>` es
+   `security invoker` y las llama como quien llama. Es el patrón de P0 para cada
+   escritura, y ADR-016 §11 no lo cambia: el ADR habla de los auxiliares de
+   lectura.
+   - En A1 son trece: `create_recurring_rule`, `update_recurring_rule`,
+     `change_recurring_frequency`, `pause_recurring_rule`,
+     `resume_recurring_rule`, `end_recurring_rule`, `delete_recurring_rule`,
+     `confirm_expense_occurrence`, `confirm_income_occurrence`,
+     `confirm_contribution_occurrence`, `link_occurrence`, `skip_occurrence` y
+     `unskip_occurrence`.
+   - En B, una: `dismiss_home_pending`.
+   - En C, cuatro: las de `capture_presets`.
+2. **Auxiliares de lectura con `execute` para `authenticated`:** solo
+   `recurring_positions`, que es pura e `immutable`, como dice el ADR. Las
+   auxiliares que ya lo tenían antes, como `current_uid`, no cambian.
+3. **Auxiliares internos, sin `execute` para `authenticated`:**
+   - para `juntia_writer`: `today_bogota()`, el recorrido de la cadena,
+     `assert_fresh_inner_write` (R6) y `resume_goal_contribution` (R20);
+   - para nadie: `record_goal_status_event()`, que solo invoca su trigger (R20).
+
+**El reloj en las lecturas, sin privilegios nuevos** (F141-22, F141-24). Las
+lecturas de `public` no llaman a `today_bogota()`. Escriben en su propio cuerpo la
+expresión canónica, `(clock_timestamp() at time zone 'America/Bogota')::date`,
+que no lee tablas ni necesita `execute` sobre nada. `today_bogota()` devuelve esa
+misma expresión, y una prueba pgTAP comprueba que todos los cuerpos usan la misma
+(`prosrc`). El reloj de producción no lee ningún valor de sustitución (R18).
+
+Además:
 
 - el recuento se hace con `count(*)` sobre las posiciones enumeradas (R10), no con
   una función aritmética aparte;
@@ -111,9 +140,12 @@ ninguna otra**:
    después;
 3. el caso nuevo frente a Planes: la llamada desde un cuerpo estándar de `public` a
    la función `immutable` de `juntia_private` y a otra lectura de `public`;
-4. una consulta de catálogo que lista **todas** las funciones de `juntia_private` con
-   `execute` para `authenticated` y la compara con la lista de antes de la migración
-   más `recurring_positions`: ninguna otra.
+4. una consulta de catálogo lista **todas** las funciones de `juntia_private` con
+   `execute` para `authenticated` y la compara con este inventario exacto: la
+   lista de antes de la migración, más las escrituras del grupo 1 de ese PR, más
+   `recurring_positions`. Ni una más ni una menos;
+5. la misma consulta para `juntia_writer`, comparada con los grupos 1 y 3;
+6. ninguna lectura de `public` depende de `today_bogota()` (`pg_depend`).
 
 **Por qué.** Es el patrón ya probado; el cuerpo estándar fija las dependencias al
 crear la función, así que `pg_depend` sirve para ADR-016 P1 y ADR-017 `[V]` 1.
@@ -214,24 +246,52 @@ reescribirla en cada anulación de MVP-1, que no puede leer estas tablas).
   `create_shared_expense` y `create_expense_with_goal` (28.10); la de ingreso llama
   a `create_transaction` con `p_type = 'income'`; la de aporte, a
   `contribute_to_goal`. Las firmas de MVP-1 no cambian.
-- **Clave derivada: un UUID determinista con separación de dominio** (F141-1). Las
-  funciones de MVP-1 convierten la clave a `uuid` y rechazan otra cosa con
-  `invalidIdempotencyKey`, así que la clave interior tiene que ser un UUID. Se
-  calcula, sin redefinir nada de MVP-1, como
-  `md5('juntia:recurring-confirm:v1|' || <acción interior> || '|' ||
-  p_idempotency_key::uuid::text)::uuid`: la exterior se normaliza primero a su
-  forma canónica (minúsculas, con guiones), el prefijo con versión separa el
-  dominio de cualquier clave generada por un cliente y la acción interior separa
-  las tres funciones. `idempotency_records` tiene clave primaria
-  `(actor_user_id, action, idempotency_key)`, así que un choque exigiría que la
-  misma persona hubiera enviado a mano, para la misma acción, exactamente ese UUID.
-  `md5` es nativo de PostgreSQL; no hace falta ninguna extensión.
-- **Reintentos.** Un reintento de la exterior con la misma clave devuelve su
-  resultado guardado sin llegar a la interior. Si la exterior falló y revirtió, la
-  interior también revirtió (misma transacción), y el reintento vuelve a derivar la
-  misma clave interior con la misma carga útil (los datos de la versión fijada o
-  los del borrador, que forman parte de la carga útil de la exterior): no hay
-  `idempotencyKeyReused`.
+- **Clave interior: derivada de forma determinista (ADR-016 §7.3, paso 6), y
+  protegida contra una escritura ajena** (F141-1, F141-19). Las funciones de
+  MVP-1 convierten la clave a `uuid` y rechazan otra cosa con
+  `invalidIdempotencyKey`, así que la clave interior tiene que ser un UUID.
+  - **La derivación.** Se calcula, sin redefinir nada de MVP-1, como
+    `md5('juntia:recurring-confirm:v1|' || <acción interior> || '|' ||
+    p_idempotency_key::uuid::text)::uuid`. Primero la exterior se normaliza a su
+    forma canónica. El prefijo con versión separa el dominio, y la acción
+    interior separa las tres funciones. `md5` es nativo de PostgreSQL.
+  - **El problema** (F141-19). La fórmula es pública. Un cliente puede llamar
+    antes, a mano, a `create_transaction` con ese mismo UUID y la misma carga.
+    Entonces `begin_write` de MVP-1 devolvería, dentro de la confirmación, el
+    movimiento que creó el cliente (`create_transaction`, líneas 137–142), y
+    Confirmar vincularía un movimiento que no creó, sin que nadie eligiera
+    Vincular. Ocultar la fórmula no resuelve nada, y una clave aleatoria
+    rompería el paso 6 de §7.3, que pide determinismo. Por eso se mantiene la
+    derivación y se cierra el hueco con dos comprobaciones.
+  - **Comprobación previa, sin efectos.** Antes de llamar a la interior, la
+    exterior comprueba en `idempotency_records` que no existe ninguna fila
+    `(quien llama, acción interior, clave derivada)`. Si existe, aborta con el
+    error interno `confirmKeyCollision`. Toda la transacción revierte, y no se
+    crea, vincula ni audita nada.
+  - **Comprobación posterior, para la concurrencia.** Puede que la llamada manual
+    del cliente vaya en paralelo y todavía no esté confirmada. En ese caso, el
+    `insert` de `begin_write` espera a que termine. Si esa llamada se confirma,
+    `begin_write` devuelve su resultado. Por eso, tras la llamada, la exterior
+    comprueba que la fila de idempotencia de la interior cumple dos condiciones:
+    - está `completed`;
+    - su `created_at` es igual a `now()`, el instante de inicio de esta
+      transacción, que es el valor por defecto de la columna. Eso prueba que
+      `begin_write` la insertó en esta transacción y no devolvió otra anterior.
+
+    Si alguna falla, aborta con `confirmKeyCollision`, sin efectos.
+  - Las dos comprobaciones viven en un auxiliar,
+    `juntia_private.assert_fresh_inner_write(action, key, phase)`, que solo
+    puede ejecutar `juntia_writer`.
+  - **Alcance del abuso.** La clave interior es por persona
+    (`actor_user_id`), así que solo quien confirma puede provocar el choque. Lo
+    peor que consigue es que su propia confirmación falle sin efectos; con otra
+    clave exterior, la siguiente funciona.
+  - No se redefine ninguna función de MVP-1.
+- **Reintentos.** Un reintento de la exterior con la misma clave devuelve el
+  resultado guardado y no llega a la interior. Si la exterior falló y revirtió,
+  la interior y su fila de idempotencia también revirtieron (misma transacción).
+  El reintento vuelve a derivar la misma clave interior sobre una tabla sin esa
+  fila, así que no hay `idempotencyKeyReused` ni `confirmKeyCollision`.
 - **Orden del cuerpo**: idempotencia exterior → autorización de la regla → bloqueos
   (R16) → elegibilidad y precondición (R7) → fecha efectiva ≤ hoy (R18) → llamada
   interior → registro del hecho con la operación única de §5 → **sustitución del
@@ -250,35 +310,68 @@ reescribirla en cada anulación de MVP-1, que no puede leer estas tablas).
   `movement` para el Deshacer de R9.
 - **Toque único, borrador y campos permitidos** (ADR-016 §7.2; F141-13). El
   servidor decide la elegibilidad del toque único; la pantalla solo la anticipa:
-  - **toque único** = `p_draft` nulo. Se acepta solo si la versión de la instancia
-    es `fixed` y, en ingresos, de certeza fija. En un **ingreso fijo**, además,
-    `p_shown_amount_minor` es obligatorio y tiene que coincidir con el importe de
-    la versión (confirmación explícita, Q4); si no coincide, `occurrenceChanged`.
-    En cualquier otro caso, `p_draft` nulo da `occurrenceNotEligible`;
+  - **toque único** = `p_draft` nulo, en las **tres** funciones (gasto, ingreso y
+    aporte; F141-25). El servidor lo acepta solo si se cumplen las condiciones
+    de SC-004:
+    - la versión de la instancia es `fixed` y, en ingresos, además de certeza
+      fija;
+    - nada cambió: la precondición de R7 coincide;
+    - **no hay un movimiento compatible sugerido por resolver**. El servidor
+      ejecuta, bajo el mismo bloqueo, la misma consulta que
+      `recurring_link_suggestions` (ADR-016 §7.6) y exige que no devuelva nada.
+
+    En un **ingreso fijo**, además, `p_shown_amount_minor` es obligatorio y tiene
+    que coincidir con el importe de la versión (confirmación explícita, Q4); si no
+    coincide, `occurrenceChanged`. Si falla cualquier otra condición, `p_draft`
+    nulo da `occurrenceNotEligible`;
+  - **crear en vez de vincular**: hay sugerencias, la persona las ve y elige
+    crear. La pantalla envía entonces un borrador, que puede llevar solo los
+    valores de la versión. El borrador **no exige** que no haya sugerencias: es
+    la elección explícita que SC-004 conserva. Vale igual para gasto, ingreso y
+    aporte;
   - **borrador** = `p_draft` con una **lista blanca de campos por tipo**:
     gasto privado (`amount_minor`, `category_id`, `description`); gasto compartido
     (además `payer_user_id`, `split_mode`, `split_percents`, `parts`); gasto con
     meta (además `goal_id`, `own_minor`, `requested_minor`, que son los parámetros
     de `create_expense_with_goal`; la financiación **nunca** se rellena desde la
     regla, porque la versión no la guarda, así que un gasto con meta siempre va por
-    borrador); ingreso (`amount_minor`, `description`); aporte (`funding_mode`,
+    borrador); ingreso (`amount_minor`, `description`); aporte (solo `funding_mode`,
     que puede cambiar el de la versión, ADR-018 `[V]` 6). Un campo fuera de la
     lista, o el contexto, el tipo, la meta de un aporte o la fecha prevista, da
     `recurrenceInvalid`. La fecha efectiva va aparte (`p_effective_date`);
   - la validación de importes, repartos y fondos es la de la función interior de
     MVP-1, que recibe los valores ya resueltos.
 
-**Sonda de C2** (primera tarea bloqueante de A1, D2). En `juntia-dev`, desde dos clientes:
-(1) `current_uid()` dentro de la interior es el de quien llama; (2) la interior ve
-lo que la RLS deja; (3) volver a bloquear pareja o meta ya bloqueadas no espera,
-con un aporte privado a una meta compartida y un gasto con meta compartida;
-(4) un reintento de la exterior no duplica; (5) un fallo forzado al insertar el
-vínculo revierte el movimiento y **las dos** idempotencias, y un reintento con la
-misma clave crea el movimiento una vez; (6) la **clave derivada** (F141-1) es
-estable (la misma exterior da siempre el mismo UUID, también con la exterior en
-mayúsculas), es un `uuid` válido para las tres funciones interiores, es distinta
-para cada acción interior y no coincide con la exterior; y una clave de cliente
-aleatoria nunca colisiona con una derivada en la tabla de casos.
+**Sonda de C2** (primera tarea bloqueante de A1, D2). En `juntia-dev`, desde dos
+clientes:
+
+1. `current_uid()` dentro de la interior es el de quien llama.
+2. La interior ve lo que la RLS deja.
+3. Volver a bloquear pareja o meta ya bloqueadas no espera, con un aporte privado
+   a una meta compartida y con un gasto con meta compartida.
+4. Un reintento de la exterior no duplica.
+5. Un fallo forzado al insertar el vínculo revierte el movimiento y **las dos**
+   idempotencias, y un reintento con la misma clave crea el movimiento una vez.
+6. La **clave derivada** es estable: la misma exterior da siempre el mismo UUID,
+   también escrita en mayúsculas. Es un `uuid` válido para las tres interiores, es
+   distinta para cada acción interior y no coincide con la exterior.
+7. **Colisión deliberada, en secuencia** (F141-19). El cliente calcula la clave
+   derivada y llama antes, a mano, a `create_transaction`,
+   `create_shared_expense` o `contribute_to_goal` con esa clave y la misma carga.
+   Después confirma con la exterior correspondiente. La confirmación aborta con
+   `confirmKeyCollision` **sin ningún efecto**: cero movimientos, vínculos,
+   hechos, auditorías y filas de idempotencia exterior nuevos. El movimiento
+   manual queda intacto y sin vincular. Un reintento con otra clave exterior
+   confirma normalmente.
+8. **Colisión deliberada, concurrente.** El cliente A abre una transacción, hace
+   la llamada manual con la clave derivada y no confirma. El cliente B confirma con
+   esa exterior y queda esperando en el `insert` de `begin_write`. Se prueban los
+   dos finales:
+   - A confirma: B recibe el resultado de A, la comprobación posterior lo detecta
+     y B aborta sin efectos;
+   - A revierte: B crea su propio movimiento.
+
+   En ningún caso B vincula el movimiento de A.
 
 **Por qué.** El movimiento, su auditoría y su efecto en las cifras son idénticos a
 los manuales (F101-2, ADR-016 P4) sin tocar MVP-1.
@@ -432,16 +525,40 @@ necesidad).
   el 2 de diciembre, crea una mensual que empieza en agosto y aparecen cuatro
   pendientes con fechas anteriores a la marca, y el módulo seguía oculto.
 - **Entrada a Por confirmar.** Cada instancia pendiente tiene una **entrada**
-  `(rule_id, position, entered_at)`, donde `entered_at` es el mayor de estos
-  momentos que se apliquen:
-  - el inicio de su día previsto en Bogotá (llegó su fecha);
-  - el `created_at` de su regla (una regla creada con fechas pasadas);
-  - el momento en que se deshizo su última omisión, `unskipped_at` (**D7, resuelta**: «Sí, que reaparezca (Recomendado)», 3 dic 2026);
-  - el `voided_at` del movimiento efectivo cuya anulación la reabrió (D1), o del
-    compartido vinculado cuyo Deshacer de Mover a Pareja la reabrió (P6). En las
-    dos, el movimiento es uno que quien consulta ya ve.
-  Una misma instancia que sale de «Por confirmar» y vuelve a entrar tiene otra
-  `entered_at`, así que cuenta como entrada nueva.
+  `(rule_id, position, entered_at)`. `entered_at` es el último momento **ya
+  ocurrido** en que la instancia pasó a «Por confirmar» (F141-23). **Nunca es una
+  fecha prevista que todavía no llegó.** Se calcula así:
+  1. **Base**, según por qué está pendiente:
+     - **pendiente por D1 o P6** (tiene un vínculo vigente con el movimiento
+       efectivo anulado): el `voided_at` de ese movimiento, o el del compartido
+       vinculado cuyo Deshacer de Mover a Pareja la reabrió. En los dos casos, el
+       movimiento es uno que quien consulta ya ve. Vale aunque su fecha prevista
+       sea futura, porque la precedencia de R5 la pone en «Por confirmar» desde la
+       anulación;
+     - **pendiente porque llegó su fecha**: el mayor entre el inicio de su día
+       previsto en Bogotá, que ya llegó porque si no estaría «prevista», y el
+       `created_at` de su regla (una regla creada con fechas pasadas).
+  2. **Omisión deshecha:** si `unskipped_at` existe y es posterior a la base,
+     `entered_at` toma ese valor (**D7, resuelta**: «Sí, que reaparezca
+     (Recomendado)», 3 dic 2026).
+
+  Todos los candidatos son momentos pasados: `voided_at`, `created_at` y
+  `unskipped_at` se escriben con el reloj, y el inicio del día previsto solo
+  cuenta si ya llegó. Una misma instancia que sale de «Por confirmar» y vuelve a
+  entrar tiene otra `entered_at`, así que cuenta como entrada nueva.
+
+  **El contraejemplo de F141-23**, que entra en el dataset (D-7, caso E):
+  1. una instancia con fecha futura se confirma antes de tiempo;
+  2. su movimiento se anula y D1 la reabre, con `entered_at` igual al
+     `voided_at`;
+  3. Sara descarta el módulo;
+  4. omite la instancia y deshace la omisión antes de su fecha. `entered_at`
+     pasa a `unskipped_at`, el módulo reaparece;
+  5. cuando llega la fecha, la instancia sigue pendiente por D1 y su base no
+     cambia, así que el módulo no reaparece otra vez.
+
+  Con el máximo anterior, `entered_at` quedaba en la fecha futura y el paso 4 no
+  reactivaba el módulo.
 - **Descartar.** `home_pending_module(context)` devuelve los recuentos y la lista
   de entradas visibles en ese momento, opaca para la interfaz. Al descartar, la
   pantalla devuelve esa lista a `dismiss_home_pending(context, entries)`, que guarda
@@ -459,7 +576,12 @@ necesidad).
   cambia el resultado. Pruebas pgTAP con tres cuentas: el módulo de Tomás es
   idéntico con y sin las programaciones privadas de Sara, en los dos contextos.
 - **Tamaño.** El conjunto está acotado por las pendientes visibles en el momento
-  del descarte (con D-3 diaria, unas 400 entradas).
+  del descarte (con D-3 diaria, unas 400 entradas). C-8 no pone un límite a las
+  pendientes, así que **la verificación de rendimiento del PR B mide** el tamaño
+  del `jsonb` guardado en `home_dismissals` y el de la respuesta de
+  `home_pending_module`, con D-3 diaria y con el volumen D-8. Anota los bytes y el
+  tiempo junto con ADR-016 P7 y ADR-017 `[V]` 8. Es una medición, no un tope
+  nuevo (F141-23).
 
 **Por qué.** Es la regla literal de C-4 («hasta que otra instancia autorizada del
 contexto pase a Por confirmar»), y resiste el contraejemplo de F141-7.
@@ -591,6 +713,39 @@ con sus tablas.
     - la tabla solo exige la clave `(goal_id, goal_version)`; el crecimiento
       estricto se comprueba en la función que registra el evento, no en la carga,
       y no hace falta ordenar las filas.
+- **Vía administrativa para el ancla histórica** (F141-20). El trigger del ancla
+  (R20) exige, al insertar una regla, que la meta esté `active` y que el ancla sea
+  igual a su versión actual. Una regla de aporte restaurada no cumple eso si su
+  meta ya está lograda o archivada, o si la meta avanzó después de la última
+  reanudación. Por eso:
+  - **`supabase/restore/recurring-load-start.sql`**, nuevo, igual que
+    `planning-load-start.sql`. Fija en la transacción de la carga el indicador
+    local `juntia.restore_load = 'on'` con `set_config(..., true)`;
+  - el trigger acepta el ancla histórica **solo si se cumplen las dos
+    condiciones**:
+    - `current_user` es el dueño de la tabla, que la app no puede asumir (ningún
+      rol de la app es miembro);
+    - el indicador está activo.
+
+    Aun así, sigue exigiendo lo que vale siempre: el ancla solo en reglas de
+    aporte y nunca mayor que la versión de la meta;
+  - **no es una suspensión**: el trigger sigue activo y aplica todas sus reglas
+    fuera de esa carga. Un `set_config` desde la app no sirve, porque la app
+    nunca corre como dueño. Las programaciones nuevas sobre una meta inactiva se
+    siguen rechazando;
+  - `check-invariants.sql` comprueba, antes del COMMIT:
+    - el ancla ≤ la versión de su meta;
+    - ninguna regla de aporte sin ancla;
+    - el indicador ya no está activo al terminar.
+  - **Ensayo con una regla de aporte real del dataset** (D-5): la meta «Viaje»
+    lograda después de dos aportes confirmados, y otra meta archivada y
+    reactivada con `goal_void_reactivate`. El ensayo:
+    1. hace el respaldo, borra y restaura;
+    2. comprueba que el ancla, las pausas, la pausa derivada abierta, «Por
+       confirmar» y el calendario de esas reglas son idénticos a los de antes;
+    3. comprueba que, después de la carga, `create_recurring_rule` sobre la meta
+       lograda sigue fallando con `goalNotOpen`, y que un `insert` directo como
+       `juntia_writer` con el indicador activo también falla.
 - **Invariantes.** `check-invariants.sql` gana estos:
   - un vínculo vigente por instancia;
   - un vínculo por movimiento;
@@ -680,51 +835,72 @@ manual de Sara y el mismo aporte confirmado desde su programación privada.
 
 ## R18 · «Hoy» y la zona horaria
 
-**Decisión del plan.** En SQL, todas las funciones llaman a un auxiliar
-`juntia_private.today_bogota()`, que devuelve `(clock_timestamp() at time zone
-'America/Bogota')::date`.
+**Decisión del plan.**
 
-**Reloj de pruebas sin parámetro de sesión** (F141-15). La primera versión leía
-`juntia.test_today` según `current_user`. Dentro de una función `security definer`,
-`current_user` es el dueño de la función, y cualquier sesión puede fijar un
-parámetro personalizado. Se descarta. En su lugar:
+- **Escrituras.** Las funciones de escritura llaman a un auxiliar
+  `juntia_private.today_bogota()`, que solo ejecuta `juntia_writer`. Devuelve
+  `(clock_timestamp() at time zone 'America/Bogota')::date`.
+- **Lecturas.** Las lecturas de `public` escriben esa misma expresión en su cuerpo
+  y no llaman al auxiliar, así que no hace falta ningún `execute` nuevo (R3).
 
-- **La sustitución vive en una tabla**, `juntia_private.test_clock` (una fila
-  opcional con la fecha).
-  - Ningún rol de la app tiene privilegios sobre ella: ni `authenticated`, ni
-    `anon`, ni `juntia_writer`, ni los demás roles de la app. `today_bogota()` la
-    lee como dueño.
-  - Solo el dueño de las tablas puede escribirla. En `juntia-dev` y en CI lo hacen
-    las pruebas, con la conexión de `tests/integration/support/sql.ts`.
-- **En producción la tabla está vacía y lo seguirá.** La verificación de cada
-  migración y `check-invariants.sql` exigen cero filas. Ninguna RPC ni ningún rol
-  de la app pueden escribirla.
-- **Prueba desde las RPC públicas**, no solo llamando al auxiliar. En pgTAP, como
-  `authenticated`:
-  1. `set juntia.test_today = '2030-01-01'` y `set_config(...)` no cambian lo que
-     devuelven `confirm_expense_occurrence` (fecha efectiva futura) ni
-     `recurring_pending`;
-  2. `insert`/`update` sobre `test_clock` se rechazan como `authenticated` y como
-     `juntia_writer`;
-  3. una consulta de catálogo confirma que ningún rol de la app tiene privilegios
-     sobre la tabla.
-- Las pruebas que la usan corren en serie dentro del job `db` (ya es así) y la
-  vacían al terminar.
+**El reloj de producción no lee ninguna sustitución** (F141-15, F141-24).
 
-En TypeScript, `todayInBogota()` y las funciones puras reciben `today` como
-argumento, como `src/domain/outings/suggest.ts`.
+- Versiones anteriores, descartadas:
+  - la primera leía el parámetro de sesión `juntia.test_today`. Cualquier sesión
+    puede fijar un parámetro personalizado;
+  - la segunda leía una tabla `juntia_private.test_clock`. Pero su dueño puede
+    insertar en ella, así que nada garantiza físicamente que siga vacía en
+    producción.
+- **Ahora no hay sustitución en la base.** Ni la tabla ni el parámetro existen.
+  Ninguna función lee nada más que `clock_timestamp()`. Una prueba pgTAP compara
+  el `prosrc` de `today_bogota()` y de cada lectura con la expresión canónica.
+- **El arnés controla las fechas con datos, no con el reloj.**
+  - Los fixtures de SQL e integración se construyen **relativos al día real** de
+    la base. El arnés lee `today_bogota()` una vez al empezar, como dueño, y
+    calcula desde ahí las fechas previstas, efectivas y de inicio, por ejemplo
+    «hoy + 1» para una fecha efectiva futura.
+  - Si al terminar el día de la base cambió (la prueba cruzó la medianoche de
+    Bogotá), la prueba falla con un mensaje explícito y se repite. No da un falso
+    verde.
+  - El dominio en TypeScript recibe `today` como argumento, como
+    `src/domain/outings/suggest.ts`. Ahí se prueban todos los casos de calendario
+    con fechas fijas, incluidos los bisiestos.
+- **Cómo se controla `occurred_at` en los casos de medianoche** (ADR-018 `[V]` 4).
+  `clock_timestamp()` no lo controla ninguna fecha inyectada, así que las pruebas
+  no cambian el reloj: fijan los **datos**.
+  - El arnés, como dueño de la tabla, inserta en `goal_status_events` los eventos
+    de la meta con el `occurred_at` exacto que necesita el caso:
+    - 23:59:59.999 de ayer en Bogotá;
+    - 00:00:00.000 de hoy;
+    - 00:00:00.001 de hoy.
+  - Esas inserciones usan la vía del borrado y la restauración, como dueño, que no
+    está abierta a la app.
+  - Después, la prueba llama a la RPC pública de reanudar y comprueba en qué día
+    empieza la pausa derivada y qué posiciones consume.
+  - El evento que genera el trigger en uso normal se prueba aparte. Se comprueba
+    que su `occurred_at` está entre dos lecturas de `clock_timestamp()` tomadas
+    antes y después.
+- **Prueba desde las RPC públicas.** En pgTAP, como `authenticated`:
+  - `set juntia.test_today = '2030-01-01'` y `set_config(...)` no cambian lo que
+    devuelven `confirm_expense_occurrence` (con una fecha efectiva futura) ni
+    `recurring_pending`;
+  - no existe ninguna tabla ni función de sustitución del reloj (catálogo).
 
 **Por qué.** FR-012b, la ventana de sugerencias, R10 y los casos de medianoche de
-ADR-018 `[V]` 4 dependen del día civil.
+ADR-018 `[V]` 4 dependen del día civil. Así, la producción no tiene ninguna vía para
+cambiarlo.
 
-**Descartado.** `current_date` (zona del servidor); falsear el reloj del sistema en
-CI.
+**Descartado.**
+- `current_date`: usa la zona del servidor.
+- Falsear el reloj del sistema en CI.
+- Sustituir el reloj con una tabla o un parámetro de la base (versiones anteriores).
+- Que el arnés reemplace `today_bogota()` con `create or replace`: dejaría
+  `juntia-dev` con un reloj distinto si una prueba no lo restaura, y las lecturas
+  no lo usan.
 
-> **Para el revisor:** el reloj de pruebas es lo único de este plan que podría
-> afectar a producción si se implementa mal. Lo protegen tres cosas:
-> - ningún privilegio de la app sobre `test_clock`;
-> - cero filas exigidas en producción;
-> - la prueba pgTAP desde las RPC públicas.
+> **Para el revisor:** el reloj ya no tiene ninguna parte que pueda afectar a
+> producción. No hay sustitución en la base. Las pruebas lo comprueban con
+> `prosrc` y con el catálogo.
 
 ## R19 · Lo que ADR-016 deja «pendiente para el Plan»
 
@@ -751,17 +927,26 @@ eligió sin decírselo).
 ## R20 · Escritura protegida de la historia de la meta y del ancla (ADR-018 §3.1; F141-8)
 
 **Decisión del plan.** ADR-018 fija las garantías; esto es el mecanismo físico.
-Sigue el patrón de `juntia_outing_relay` de la 006: un rol sin login dueño de una
-sola función.
+Toma de `juntia_outing_relay` (la 006) la idea de un rol sin login dueño de una sola función, pero **sin heredar `juntia_writer`**: cada rol tiene solo los permisos que se listan aquí (F141-21).
 
 **Historia de estados (`goal_status_events`).**
 
 - **Rol `juntia_goal_history`.**
   - Es `NOLOGIN`, `NOBYPASSRLS` y no tiene miembros en el estado final. El
-    migrador solo es miembro el tiempo de transferir la propiedad, dentro de la
-    misma migración.
-  - Su único privilegio es `insert` sobre `goal_status_events`, más la lectura de
-    `savings_goals` que necesite. No tiene nada sobre `recurring_*`.
+    migrador solo es miembro mientras transfiere la propiedad, dentro de la misma
+    migración.
+  - **No hereda `juntia_writer`**: no se le concede como miembro, a diferencia de
+    `juntia_outing_relay` en la 006 (F141-21).
+  - **Permisos mínimos, todos explícitos:**
+    - `usage` sobre `juntia_data` y sobre `juntia_private`. El `create` sobre
+      `juntia_private` solo dura lo que la transferencia de la propiedad, y se
+      revoca en la misma migración;
+    - `insert` sobre `goal_status_events`, y nada más. No lee `savings_goals`:
+      la función usa `NEW` y `OLD`, que le da el trigger;
+    - RLS en `goal_status_events`: una política
+      `for insert to juntia_goal_history with check (true)`, la única para ese
+      rol. El trigger ya restringe qué fila se inserta;
+    - nada sobre `recurring_*` ni sobre otra tabla.
 - **Función de trigger `juntia_private.record_goal_status_event()`.**
   - Es `security definer`, propiedad de ese rol, con `set search_path = ''`.
   - No tiene `execute` para nadie: `revoke all … from public`, y ningún `grant`.
@@ -788,26 +973,81 @@ sola función.
   - catálogo del rol, de sus membresías y de quién tiene `execute` sobre la
     función.
 
-**Ancla (`recurring_rules.goal_ack_version`).**
+**Ancla (`recurring_rules.goal_ack_version`; F141-21).**
 
-- **Rol `juntia_recurring_anchor`**, con las mismas condiciones. Su único privilegio
-  es `update (goal_ack_version)` sobre `recurring_rules`. **`juntia_writer` no
-  tiene `update` sobre esa columna.**
-- **Función `juntia_private.advance_goal_ack(rule_id, new_version)`.**
-  - Es `security definer`, propiedad de ese rol, con `execute` solo para
-    `juntia_writer`.
-  - La llaman solo `create_recurring_rule` (al insertar, el ancla va en el propio
-    `insert`), `resume_recurring_rule` y `change_recurring_frequency`.
-- **Trigger `before insert or update` sobre `recurring_rules`.** Rechaza un ancla que:
-  - retrocede;
-  - supera la versión actual de la meta (que la operación ya bloqueó, R16);
-  - aparece en una regla que no es de aporte;
-  - cambia sin que la meta esté `active`.
+- **Sin función que solo «avance» el ancla.** La primera versión exponía
+  `advance_goal_ack(rule_id, new_version)` a `juntia_writer`. Así se podía avanzar
+  el ancla sin cerrar la pausa, y revisar `pg_proc.prosrc` no impide nada en
+  ejecución. Se sustituye por una sola operación completa.
+- **En la creación**, el ancla va en el propio `insert` de la regla. Eso vale para
+  `create_recurring_rule` y para la regla nueva de `change_recurring_frequency`.
+  El trigger exige, al insertar, que la meta esté `active` y que el ancla sea
+  **igual** a su versión actual. Así una regla nueva no puede nacer con un ancla
+  inventada (ADR-018 §3.1, punto 3).
+- **En la reanudación**, la operación es
+  `juntia_private.resume_goal_contribution(rule_id)`:
+  - es `security definer`, propiedad del rol `juntia_recurring_anchor`, con
+    `set search_path = ''`, y `execute` solo para `juntia_writer`. Solo la llama
+    `resume_recurring_rule`;
+  - **hace todo lo de ADR-018 §3.1, punto 4, en la misma transacción**:
+    1. bloquea la regla y sus pausas con `for update`, que le permiten sus
+       privilegios de columna. La pareja y la meta las bloquea antes
+       `resume_recurring_rule`, en el orden de R16. El rol del ancla no tiene
+       `update` sobre `savings_goals`, así que no puede bloquearla, y tampoco lo
+       necesita. Si alguien la invoca directamente sin el bloqueo de la meta y la
+       meta se logra a la vez, el ancla queda con la versión que leyó. El evento
+       nuevo tiene una versión mayor y vuelve a derivar la pausa (§3.2). El
+       resultado sigue siendo correcto;
+    2. exige que la regla sea de aporte, que la meta esté `active` y que haya
+       algo que reanudar: una pausa manual abierta o una pausa `goal_inactive`
+       derivada abierta. Si no, rechaza con `recurrenceNotEditable` y no cambia
+       nada;
+    3. cierra la pausa manual abierta, o materializa la derivada con su
+       `started_on` (§3.2) y la cierra hoy;
+    4. pone `goal_ack_version` igual a la versión actual de la meta, leída
+       después de bloquearla.
+  - No recibe la versión como parámetro, así que no hay valor que falsificar.
+- **Trigger `before insert or update` sobre `recurring_rules`.** Es la defensa en
+  ejecución, y no depende de quién llama. Rechaza que el ancla:
+  - retroceda;
+  - supere la versión actual de la meta;
+  - aparezca en una regla que no es de aporte;
+  - cambie sin que la meta esté `active`;
+  - cambie mientras la regla siga teniendo una pausa abierta. La función cierra
+    la pausa **antes** de mover el ancla, en la misma transacción. Por eso el
+    trigger impone que no se puede avanzar sin cerrar.
+  - **Única excepción:** al insertar, en la carga de restauración como dueño de
+    la tabla y con el indicador `juntia.restore_load`, acepta un ancla histórica
+    con la meta inactiva (R14, F141-20).
+- **Rol `juntia_recurring_anchor`.** Es `NOLOGIN` y `NOBYPASSRLS`, no tiene
+  miembros en el estado final y **no hereda `juntia_writer`**. Sus permisos
+  mínimos, todos explícitos:
+  - `usage` sobre `juntia_data` y `juntia_private`. El `create`, solo durante la
+    transferencia de la propiedad;
+  - `select (id, group_id, owner_user_id, status, version)` sobre `savings_goals`,
+    sin ningún privilegio de escritura;
+  - `select (goal_id, goal_version, status, occurred_at)` sobre
+    `goal_status_events`;
+  - `select` sobre `recurring_rules`, y `update (goal_ack_version)` como único
+    privilegio de escritura sobre esa tabla;
+  - `select` e `insert` sobre `recurring_rule_pauses`, y
+    `update (ended_on, ended_by)`;
+  - `execute` sobre `juntia_private.current_uid()` y `today_bogota()`;
+  - RLS: políticas propias en esas cuatro tablas, del mismo alcance que las de
+    `juntia_writer`: las filas de quien llama o de su pareja activa.
+- **`juntia_writer` no tiene `update` sobre `goal_ack_version`.**
 - **Pruebas** (`15a_recurring_tables`):
   - `update` directo del ancla como `juntia_writer`: rechazado por privilegios;
-  - las cuatro escrituras incorrectas: rechazadas sin alterar el historial;
-  - una búsqueda en `pg_proc.prosrc` confirma que ninguna otra función llama a
-    `advance_goal_ack`.
+  - **invocación directa** de `resume_goal_contribution` como `juntia_writer`
+    (prueba negativa). Sin pausa que reanudar, se rechaza sin cambios. Con
+    pausa, el resultado es siempre la reanudación completa: pausa cerrada y
+    ancla igual a la versión de la meta. Nunca queda el ancla avanzada con la
+    pausa abierta;
+  - `authenticated` no puede ejecutarla;
+  - las cinco escrituras incorrectas del trigger se rechazan sin alterar el
+    historial, también como dueño del rol del ancla;
+  - consulta del catálogo: los dos roles no son miembros de `juntia_writer` ni
+    de nadie, y sus privilegios coinciden exactamente con la lista de arriba.
 
 **Por qué.** ADR-018 §3.1 pide privilegio mínimo y prohíbe que un dueño sin
 restricciones o `juntia_writer` escriban la historia. Un trigger `after update of
@@ -818,6 +1058,11 @@ la meta.
 - Dar `insert` sobre `goal_status_events` a `juntia_writer`: cualquier función
   expuesta podría fabricar eventos.
 - Una variable de sesión que autorice el ancla: es falsificable.
+- Una función `advance_goal_ack(rule_id, new_version)` para `juntia_writer`: avanza
+  el ancla sin cerrar la pausa, y comprobar `prosrc` no impide nada en ejecución
+  (F141-21).
+- Que los roles nuevos hereden `juntia_writer`, como `juntia_outing_relay`: les
+  daría todos sus privilegios.
 
 ## Lo que no necesita investigación
 

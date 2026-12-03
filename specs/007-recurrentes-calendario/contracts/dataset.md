@@ -3,7 +3,7 @@
 Escenarios **ficticios** (el repositorio es público, 25.1): personas Sara y Tomás
 (la pareja) y Ana (tercera cuenta, sin pareja con ellos), como la 006. Importes en
 pesos enteros inventados. Vive en `tests/fixtures/recurrences/` (PR A1) y lo usan
-dominio, integración y la spec E2E `recurrences.e2e.ts` (D3). «Hoy» se inyecta (research R18).
+dominio, integración y la spec E2E `recurrences.e2e.ts` (D3). En el dominio, «hoy» se inyecta. En SQL e integración, las fechas son relativas al día real de la base (research R18).
 
 ## D-1 · Gastos privados de Sara
 
@@ -81,12 +81,28 @@ Variantes:
   lectura y la escritura con `occurrenceChainTooLong` y que nunca trunca la cadena
   (F141-2).
 
-## D-7 · Omisiones y pausas (ADR-016 §6.4, casos A–D)
+## D-7 · Omisiones y pausas (ADR-016 §6.4, casos A–D; caso E del módulo de Inicio)
 
 A: dos pausas; B: terminación automática durante una pausa; C: edición durante una
 omisión (P7 (a)); D: omisión de la última posición. Con P7: omitir el 10 de febrero
 (versión 1, $100.000), deshacer, editar al día 20 ($150.000) y confirmar → 10 de
 febrero, versión 1, $100.000.
+
+**Caso E · entrada a «Por confirmar» con fecha futura** (R11; F141-23). Es una
+mensual privada de Sara con fecha prevista dentro de 10 días:
+
+1. Sara la confirma hoy, antes de su fecha.
+2. Anula el movimiento, y D1 la reabre.
+3. Descarta el módulo de Inicio.
+4. La omite y deshace la omisión, todavía antes de la fecha: el módulo **reaparece**.
+5. Descarta otra vez.
+6. Llega la fecha prevista: el
+   módulo **no reaparece**, porque la instancia ya estaba en «Por confirmar».
+
+Las fechas se construyen desde el día real de la base (R18). La base no sustituye
+el reloj, así que SQL e integración prueban los pasos 1 a 5 y comprueban que
+`entered_at` no depende de la fecha prevista. El paso 6 se prueba en el dominio,
+con `today` inyectado.
 
 ## D-8 · Volumen
 

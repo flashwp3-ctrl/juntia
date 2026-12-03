@@ -31,26 +31,36 @@ existentes (por ejemplo, ampliando `budgets.e2e.ts`), porque no queda hueco.
 - **`15a`:**
   - el rol `juntia_goal_history` y la función `juntia_private.record_goal_status_event()`;
   - el trigger `goals_guard_version`, que rechaza que `version` retroceda;
-  - el rol `juntia_recurring_anchor` y `advance_goal_ack` (R20);
-  - el reloj de pruebas: sin privilegios para los roles de la app, inalcanzable
-    desde las RPC públicas y con cero filas exigidas (R18);
-  - el inventario de `execute`, en el que solo `recurring_positions` es ejecutable
-    por `authenticated` (C3; R3).
+  - el rol `juntia_recurring_anchor` y `resume_goal_contribution`, con la prueba
+    negativa de invocación directa y el catálogo de permisos mínimos de los dos
+    roles, que no heredan `juntia_writer` (R20; F141-21);
+  - el reloj: no existe tabla ni parámetro de sustitución, y `prosrc` de
+    `today_bogota()` y de las lecturas usa la expresión canónica (R18; F141-24);
+  - el inventario exacto de `execute`: las escrituras autorizadas, solo
+    `recurring_positions` entre los auxiliares de lectura, y los auxiliares
+    internos sin `execute` para `authenticated` (C3; R3; F141-22);
 - **`15b`:** que `recurring_pending_counts` sea igual a la lista paginada completa
   (R10).
 - **`15c`:**
   - la cadena de 65 pasos, que rechaza la lectura y la escritura;
   - la opción C con P6, con la privada confirmada y la compartida pendiente;
   - la sustitución atómica del vínculo vigente (R5 y R6).
-- **`recurrences.test.ts`:** la clave derivada es estable y es un uuid válido (C2,
-  punto 6, R6). También las listas permitidas del borrador, el importe mostrado
-  del ingreso fijo y el rechazo del toque único sin elegibilidad.
+- **`recurrences.test.ts`:** la colisión deliberada de C2, puntos 7 y 8, en secuencia y concurrente:
+  confirmar nunca reutiliza un movimiento manual y aborta sin efectos (R6; F141-19). También las listas permitidas del borrador, el importe mostrado
+  del ingreso fijo y el rechazo del toque único con una sugerencia compatible
+  pendiente, en gasto, ingreso y aporte (F141-25).
 - **Restauración:**
   - `restore-planning.test.ts` y `12_restore_schema.test.sql`, ampliados con las
     seis tablas;
   - `check-invariants.sql`, con los invariantes de los vínculos, de la historia
-    de estados y del reloj;
-  - el ensayo de `restore-drill.sh` (R14; F141-5).
+    de estados y del ancla;
+  - el ensayo de `restore-drill.sh` (R14; F141-5);
+  - la vía administrativa del ancla histórica, con una regla de aporte de D-5
+    sobre una meta lograda y otra archivada, y el rechazo posterior de una regla
+    nueva sobre una meta inactiva (R14; F141-20).
+- **`15f` (B):** el caso E de D-7, en el que una omisión deshecha de una
+  instancia reabierta con fecha futura vuelve a mostrar el módulo (R11; F141-23).
+  La medición del tamaño del `jsonb` y de la respuesta va con el rendimiento de B.
 
 ## Estimación por job
 
