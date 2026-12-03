@@ -5,7 +5,7 @@ ADR-018 y las respuestas C-1 a C-8 dejan a la etapa Plan, la **decisión del pla
 por qué y qué se descartó. Una «decisión del plan» es local y reversible: no cambia
 la spec, Q1–Q19, D1–D7, la decisión 29 ni un ADR aceptado, y el revisor la puede
 objetar. Lo que no cabe en esa definición no se decide aquí: va a los fundadores
-como `[NECESITA DECISIÓN]` en `plan.md` («Para los fundadores», D1 a D5).
+como `[NECESITA DECISIÓN]` en `plan.md` («Para los fundadores», D1 a D5, resueltas por los fundadores el 3 de diciembre de 2026).
 
 Fuentes leídas en `main` (`f50c37c`): las 15 migraciones de
 `supabase/migrations/` (en especial `20261105000300_money_functions.sql`,
@@ -61,7 +61,11 @@ nuevos sin ganar aislamiento; ADR-016 dice `juntia_data`.
 3. `<ts>_recurring_functions.sql`: la función pura de calendario, los auxiliares de
    bloqueo y de estado, las trece funciones de escritura y las once lecturas.
 
-**C1 (si D2 es (b), primera tarea de A1).** La sonda crea la migración 1 en
+**C1 (primera tarea bloqueante de A1, D2).** Los fundadores trasladaron C1–C3 a
+la primera tarea del código («Primera tarea del código (Recomendado)», 3 dic
+2026), lo que **difiere del texto de ADR-016** («De construcción, antes de cerrar
+el Plan»); la nota de enmienda del ADR lo registra sin cambiar las `[V]`. Si
+alguna falla, A1 se para y se vuelve a los fundadores. La sonda crea la migración 1 en
 `juntia-dev` y ejecuta los cinco casos de ADR-016 C1 en una transacción por caso,
 como `juntia_writer` (con `set role`), como dueño de la tabla y con el script real
 de `scripts/account-deletion/` sobre un alcance de prueba. Salida: la tabla de
@@ -86,7 +90,7 @@ La generación de posiciones se hace con `cross join lateral
 juntia_private.recurring_positions(...)`, que es la única función de
 `juntia_private` nueva con `execute` para `authenticated` (ADR-016 §11).
 
-**Sonda de C3.** En `juntia-dev`, como `authenticated` con un JWT de prueba:
+**Sonda de C3** (primera tarea bloqueante de A1, D2). En `juntia-dev`, como `authenticated` con un JWT de prueba:
 `select` de cada lectura nueva, y `has_schema_privilege('authenticated',
 'juntia_data', 'usage')` = `false` antes y después. El caso nuevo frente a Planes es
 la llamada a la función `immutable` de `juntia_private` desde un cuerpo estándar
@@ -189,7 +193,7 @@ reescribirla en cada anulación de MVP-1, que no puede leer estas tablas).
   transaction_id, version} | {kind: 'goal_entry', entry_id}}`. La pantalla usa
   `movement` para el Deshacer de R9.
 
-**Sonda de C2** (con D2). En `juntia-dev`, desde dos clientes:
+**Sonda de C2** (primera tarea bloqueante de A1, D2). En `juntia-dev`, desde dos clientes:
 (1) `current_uid()` dentro de la interior es el de quien llama; (2) la interior ve
 lo que la RLS deja; (3) volver a bloquear pareja o meta ya bloqueadas no espera,
 con un aporte privado a una meta compartida y un gasto con meta compartida;
@@ -370,7 +374,8 @@ el cálculo a desajustes de paginación).
 
 ## R13 · Atajos: entidad, tope y campos (28.6; FR-070 a FR-075)
 
-**Decisión del plan** (sujeta a **D5**).
+**Decisión del plan**, que recogerá el ADR corto de los Atajos antes del PR C (D5,
+resuelta el 3 dic 2026). Ese ADR puede cambiar el tope.
 
 - **Entidad propia** `juntia_data.capture_presets`: no comparte tabla ni
   funciones con las recurrencias. Un atajo no tiene calendario, estado ni
@@ -407,7 +412,7 @@ conceptos que la spec separa); sin tope (FR-075 lo exige).
   `movement_ref` al movimiento de la misma exportación, como `outing_ref` en la
   006: sin UUID internos. Más adelante, `capture_presets` en el PR C.
 - **Borrado administrativo**: la tabla de ADR-016 §13, más `goal_status_events`
-  (con `goal_id` y el actor) y, si D4 es (a), `home_dismissals`. Ninguno de los
+  (con `goal_id` y el actor) y `home_dismissals` (D4). Ninguno de los
   triggers nuevos se suspende si C1 lo confirma.
 
 **Por qué.** Es lo que ADR-016 §13 y ADR-018 «Consecuencias» piden.
@@ -455,7 +460,7 @@ lecturas `for update` de otras funciones).
 **Decisión del plan.** Las capas de [contracts/ci.md](contracts/ci.md). Cada
 invariante va a su capa (ADR-011): fechas y estados en el dominio; privacidad en
 pgTAP con tres cuentas (Sara, Tomás y Ana, como la 006); idempotencia,
-concurrencia y equivalencia en integración. La spec E2E depende de **D3**.
+concurrencia y equivalencia en integración. La spec E2E es `recurrences.e2e.ts`, en el sexto hueco (D3, resuelta).
 
 **Prueba de equivalencia de F101-2** (nota de la spec para el Plan): en
 integración, `recurrences.test.ts` compara para Tomás (vistas, exportación byte a

@@ -1500,6 +1500,16 @@ se ensayan en `juntia-dev` **antes de cerrar el Plan**: si alguna falla, el Plan
 vuelve a este ADR. Las **de producto** (P) verifican el comportamiento durante la
 implementación. Son trece: C1 a C3 y P1 a P10.
 
+**Nota del 3 de diciembre de 2026 (enmienda de momento, sin cambiar las `[V]`).**
+Los fundadores decidieron que C1, C2 y C3 se ejecuten como **primera tarea
+bloqueante del PR A1** del Plan de la 007, y no antes de cerrar el Plan («Primera
+tarea del código (Recomendado)»; `specs/007-recurrentes-calendario/plan.md`,
+«Para los fundadores», D2). Es el mismo traslado que aprobaron para ADR-015 V1 en
+la 006. El contenido de C1 a C3 no cambia, y la consecuencia de un fallo tampoco:
+si alguna falla, el PR A1 se para, se vuelve a los fundadores y se revisa este ADR
+(la nota de compatibilidad de §12) antes de seguir. El título de abajo se conserva
+como registro.
+
 ### De construcción, antes de cerrar el Plan
 
 - **C1. Borrado y triggers** (§12, §13). En PostgreSQL 17, en `juntia-dev`, cinco

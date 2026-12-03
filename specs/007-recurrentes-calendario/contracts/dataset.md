@@ -3,7 +3,7 @@
 Escenarios **ficticios** (el repositorio es público, 25.1): personas Sara y Tomás
 (la pareja) y Ana (tercera cuenta, sin pareja con ellos), como la 006. Importes en
 pesos enteros inventados. Vive en `tests/fixtures/recurrences/` (PR A1) y lo usan
-dominio, integración y, si D3 es (a), la spec E2E. «Hoy» se inyecta (research R18).
+dominio, integración y la spec E2E `recurrences.e2e.ts` (D3). «Hoy» se inyecta (research R18).
 
 ## D-1 · Gastos privados de Sara
 

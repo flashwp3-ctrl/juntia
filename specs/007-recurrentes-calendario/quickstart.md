@@ -33,7 +33,7 @@ npm run verify
 
 Listo cuando:
 
-1. si D2 es (b), la salida de C1, C2 y C3 está pegada en el PR **antes** de
+1. la salida de C1, C2 y C3 (primera tarea bloqueante, D2) está pegada en el PR **antes** de
    cualquier otra tarea, y ninguna falló;
 2. los archivos `15*.test.sql` pasan, y `08_money_functions`, `11_shared_money`,
    `13_goals` y `14c_outings_move` pasan **sin cambios**;
@@ -61,7 +61,7 @@ honestamente en los casos de concurrencia de research R9.
 npm run e2e:dev -- tests/e2e/recurrences.e2e.ts
 ```
 
-(solo si D3 es (a); si no, el paso de `budgets.e2e.ts`). Después, `npm run e2e:dev`
+(la spec del sexto hueco, D3). Después, `npm run e2e:dev`
 completo antes del push.
 
 Listo cuando el total b2 cuadra con D-6 de [contracts/dataset.md](contracts/dataset.md);

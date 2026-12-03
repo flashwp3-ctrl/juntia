@@ -75,7 +75,7 @@ El **Deshacer de 6 s** no tiene función propia: usa `void_transaction`,
 
 | PR | Función | Hace |
 | --- | --- | --- |
-| B (D4 (a)) | `dismiss_home_pending(context)` | Upsert de la marca calculada en el servidor (research R11); sin idempotencia, es idempotente por naturaleza |
-| B (D4 (a)) | `home_pending_module(context)` | `{own, couple, dismissed}` |
+| B (D4) | `dismiss_home_pending(context)` | Upsert de la marca calculada en el servidor (research R11); sin idempotencia, es idempotente por naturaleza |
+| B (D4) | `home_pending_module(context)` | `{own, couple, dismissed}` |
 | C | `create_capture_preset`, `create_capture_preset_from_transaction`, `update_capture_preset`, `delete_capture_preset` | con tope y versión; borrado físico (un atajo no es un movimiento) |
 | C | vista `capture_presets_list` | los atajos visibles por contexto |

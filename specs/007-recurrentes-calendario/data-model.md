@@ -120,13 +120,13 @@ migración. **El trigger no lee ni escribe recurrencias** (ADR-016 §11.2).
 - Índice `transactions(restored_from_transaction_id) where … is not null`.
 - **Nada más**: ninguna columna nueva en tablas ni vistas existentes.
 
-## 8. `home_dismissals` (B, solo si D4 es (a))
+## 8. `home_dismissals` (B; D4, resuelta el 3 dic 2026)
 
 `user_id`, `context` (`me` · `us`) (pk compuesta), `pending_since_max timestamptz`,
 `dismissed_at`. RLS: solo su dueña lee; escribe una función `security definer`
 (upsert). Fuera de la exportación financiera; dentro del borrado de cuenta.
 
-## 9. `capture_presets` (C; sujeta a D5)
+## 9. `capture_presets` (C; la recoge el ADR corto de los Atajos, D5)
 
 `id`, `owner_user_id` XOR `group_id`, `kind` (`expense` · `income`; ingreso solo
 privado), `name` (1–40), `category_id`, `amount_minor null`, `payer_user_id`,
