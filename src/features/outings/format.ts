@@ -1,5 +1,6 @@
 // 006 PR B · cómo se dicen en pantalla las fechas, los importes y el fallback de un plan (comps 06·1–06·9). Las fechas son
 // días sin hora (AAAA-MM-DD) y los meses salen de la copy, como en src/lib/format.ts.
+import type { CSSProperties } from "react";
 import type { AppIconName } from "@/components/ui/app-icon";
 import { formatMoney } from "@/domain/money";
 import { copy } from "@/lib/copy/es";
@@ -7,6 +8,15 @@ import { shortDate } from "@/lib/format";
 import type { OutingSummary } from "./model";
 
 export const cop = (minor: bigint) => formatMoney({ amountMinor: minor, currency: "COP" });
+
+/**
+ * F137-1 (revisión del #137): «Volver la devuelve a su sitio» (comp 12). El origen del detalle viaja en `?desde=`, validado
+ * contra una lista cerrada: solo `inicio` vuelve a Inicio; cualquier otro valor, o ninguno, vuelve a la lista de Planes (el
+ * destino de los accesos directos). Nunca una URL libre: no hay redirección abierta.
+ */
+export type PlanOrigin = "inicio";
+export const planHref = (id: string, origin?: PlanOrigin) => `/actividad/planes/${id}${origin ? `?desde=${origin}` : ""}`;
+export const planBackHref = (desde: unknown) => (desde === "inicio" ? "/" : "/actividad/planes");
 
 const ymd = (date: string) => date.split("-").map(Number) as [number, number, number];
 const withYear = (date: string) => `${shortDate(date)} ${ymd(date)[0]}`;
@@ -33,4 +43,6 @@ export const outingTint: Record<NonNullable<OutingSummary["outingType"]> | "none
 export const outingIcon: Record<NonNullable<OutingSummary["outingType"]> | "none", AppIconName> = {
   trip: "airplane-tilt", outing: "map-pin", event: "confetti", other: "dots-three", none: "dots-three",
 };
+/** Rayado coral del excedido, con los tokens de peligro (como BudgetIndicator). Lo comparten la tarjeta de 06·1 y la de Inicio. */
+export const striped: CSSProperties = { backgroundImage: "repeating-linear-gradient(135deg, var(--color-status-danger) 0 4px, color-mix(in srgb, var(--color-status-danger) 55%, transparent) 4px 7px)" };
 export const initialOf = (name: string) => name.trim().charAt(0).toLocaleUpperCase("es-CO");

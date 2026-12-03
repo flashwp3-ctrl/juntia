@@ -3,15 +3,13 @@
 // y debajo el nombre en serif, las fechas en mono, «Gastaron»/«Gastaste» con el total y, si hay presupuesto, la barra con
 // «Quedan» o «Se pasaron por» (texto y forma, nunca solo color) y «de $límite». La tarjeta entera enlaza al detalle.
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { budgetState } from "@/domain/budgets";
 import { copy } from "@/lib/copy/es";
-import { cop, dateRange, initialOf, outingIcon, outingTint } from "./format";
+import { cop, dateRange, initialOf, outingIcon, outingTint, striped } from "./format";
+import { PlanMorph } from "./plan-morph";
 import type { OutingSummary } from "./model";
 
-/** Rayado coral del excedido, con los tokens de peligro (como BudgetIndicator). */
-const striped: CSSProperties = { backgroundImage: "repeating-linear-gradient(135deg, var(--color-status-danger) 0 4px, color-mix(in srgb, var(--color-status-danger) 55%, transparent) 4px 7px)" };
 
 /** Lo visible de un plan sin foto: lo comparten la tarjeta, la fila del histórico y el héroe del detalle. */
 export function OutingFallback({ plan, size }: { plan: Pick<OutingSummary, "name" | "outingType">; size: "card" | "hero" }) {
@@ -59,7 +57,8 @@ export function OutingCard({ plan, className = "" }: { plan: OutingSummary; clas
       href={`/actividad/planes/${plan.id}`}
       className={`group flex flex-col overflow-hidden rounded-[var(--radius-xl)] bg-raised shadow-raised outline-offset-2 ${className}`}
     >
-      <span className="relative block h-[116px] shrink-0"><OutingFallback plan={plan} size="card" /></span>
+      {/* D4: la portada (el fallback mientras las portadas sigan aplazadas) crece hasta el héroe del detalle. */}
+      <PlanMorph id={plan.id}><span className="relative block h-[116px] shrink-0"><OutingFallback plan={plan} size="card" /></span></PlanMorph>
       <span className="flex flex-col px-3.5 pt-3 pb-3.5">
         <span className="flex items-start justify-between gap-3">
           <span className="flex min-w-0 flex-col">

@@ -18,11 +18,15 @@ import { HomeSkeleton } from "@/features/home/home-skeleton";
 import { HomeView } from "@/features/home/home-view";
 import { serverContext } from "@/lib/server-context";
 import { goalPeople, loadHomeGoals } from "@/features/goals/load";
+import { loadHomePlan, planIfReady } from "@/features/outings/home-load";
 
 export default async function HomePage() {
   const context = await serverContext();
   const now = today();
   const month = now.slice(0, 7);
+  // 006-T068 (FR-040a; F137-3): el plan en curso se lee desde ya, en paralelo con todo Inicio, y nunca lo retrasa: entra
+  // solo si su lectura terminó cuando el resto está listo (planIfReady). En Nosotros sin pareja activa se descarta.
+  const planRead = context === null ? null : loadHomePlan(context);
   const members = context === null ? null : await activeCouple();
   const goalsContext = context === "me" || (context === "us" && members) ? context : null;
   const [rows, shared, couple, homeGoals] = await Promise.all([
@@ -32,10 +36,11 @@ export default async function HomePage() {
     // Quién aparece en las metas y las metas del contexto, en paralelo con el resto de Inicio.
     goalsContext ? goalPeople().then((people) => loadHomeGoals(goalsContext, month, people, "/")) : null,
   ]);
+  const plan = goalsContext && planRead ? await planIfReady(planRead) : null;
   const goals = homeGoals?.ok ? homeGoals.value : undefined;
-  const me = rows ? (rows.ok && (!shared || shared.ok) ? <HomeView rows={rows.value} month={month} today={now} shared={shared?.ok ? shared.value : undefined} goals={goals} /> : <LoadError />) : null;
+  const me = rows ? (rows.ok && (!shared || shared.ok) ? <HomeView rows={rows.value} month={month} today={now} shared={shared?.ok ? shared.value : undefined} goals={goals} plan={plan} /> : <LoadError />) : null;
   const us = context !== "us" ? undefined : !members || !couple ? <UsUnavailable />
-    : couple.ok ? <CoupleHomeView month={month} today={now} summary={couple.value.summary} balance={couple.value.balance} rows={couple.value.rows} members={members} goals={goals} /> : <LoadError />;
+    : couple.ok ? <CoupleHomeView month={month} today={now} summary={couple.value.summary} balance={couple.value.balance} rows={couple.value.rows} members={members} goals={goals} plan={plan} /> : <LoadError />;
   return (
     <>
       <HomeHeader />

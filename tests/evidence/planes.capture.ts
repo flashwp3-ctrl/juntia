@@ -10,24 +10,30 @@ import { seedCouple, type SeededUser } from "../support/seed";
 const OUT = "test-results/evidence/planes";
 const WIDTHS = [390, 1440] as const;
 const THEMES = ["light", "dark"] as const;
-async function contextFor(browser: Browser, baseURL: string, user: SeededUser, theme: "light" | "dark", width: number, view: "me" | "us") {
+async function contextFor(browser: Browser, baseURL: string, user: SeededUser, theme: "light" | "dark", width: number, view: "me" | "us", height?: number) {
   await user.client.rpc("set_theme", { p_theme: theme });
-  const context = await browser.newContext({ baseURL, viewport: { width, height: width === 390 ? 844 : 960 }, colorScheme: theme, reducedMotion: "reduce" });
+  const context = await browser.newContext({ baseURL, viewport: { width, height: height ?? (width === 390 ? 844 : 960) }, colorScheme: theme, reducedMotion: "reduce" });
   const host = new URL(baseURL).hostname;
   const cookie = (name: string, value: string) => ({ name, value, domain: host, path: "/", sameSite: "Lax" as const });
   await context.addCookies([...user.cookies.map((c) => ({ ...c, domain: host })), cookie("juntia_theme", theme), cookie("juntia_context", view)]);
   await context.addInitScript((value) => window.localStorage.setItem("juntia:context", value), view);
   return context;
 }
-const shot = (page: Page, name: string, width: number, theme: string) =>
-  page.screenshot({ path: `${OUT}/${name}--${width}--${theme === "light" ? "claro" : "oscuro"}.png`, fullPage: true, animations: "disabled" });
+const shot = (page: Page, name: string, width: number, theme: string, fullPage = true) =>
+  page.screenshot({ path: `${OUT}/${name}--${width}--${theme === "light" ? "claro" : "oscuro"}.png`, fullPage, animations: "disabled" });
 
 test("Planes · capturas a 390 y 1440, claro y oscuro (06·1–06·9)", async ({ browser, baseURL }) => {
   test.setTimeout(900_000);
   await mkdir(OUT, { recursive: true });
   const pair = await seedCouple({ index: test.info().parallelIndex });
   const ids = await seedPlans(pair);
-  const screens: { name: string; path: string; view: "me" | "us"; who?: "sara" | "tomas"; act?: (page: Page) => Promise<void> }[] = [
+  const screens: { name: string; path: string; view: "me" | "us"; who?: "sara" | "tomas"; height?: number; fullPage?: boolean; act?: (page: Page) => Promise<void> }[] = [
+    // 006-T068 (comp 12): Inicio con «Cartagena» en curso; en Yo, solo su total compartido. A 390×667, la variante de menos de
+    // 740 px de alto (la [V] del comp), capturada solo la primera pantalla.
+    { name: "12-2-inicio-nosotros", path: "/", view: "us" },
+    { name: "12-3-inicio-yo", path: "/", view: "me" },
+    { name: "12-inicio-nosotros-667", path: "/", view: "us", height: 667, fullPage: false },
+    { name: "12-inicio-yo-667", path: "/", view: "me", height: 667, fullPage: false },
     { name: "06-1-lista-nosotros", path: "/actividad/planes", view: "us" },
     { name: "06-1-lista-yo", path: "/actividad/planes", view: "me" },
     { name: "06-3-cartagena-yo-sara", path: `/actividad/planes/${ids.cartagena}`, view: "me" },
@@ -60,7 +66,8 @@ test("Planes · capturas a 390 y 1440, claro y oscuro (06·1–06·9)", async ({
   ];
   for (const theme of THEMES) for (const width of WIDTHS) for (const screen of screens) {
     const user = screen.who === "tomas" ? pair.tomas : pair.sara;
-    const context = await contextFor(browser, baseURL!, user, theme, width, screen.view);
+    if (screen.height && width !== 390) continue;
+    const context = await contextFor(browser, baseURL!, user, theme, width, screen.view, screen.height);
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     try {
@@ -68,7 +75,7 @@ test("Planes · capturas a 390 y 1440, claro y oscuro (06·1–06·9)", async ({
       await page.waitForLoadState("networkidle");
       if (screen.act) await screen.act(page);
       await page.evaluate(() => document.fonts.ready);
-      await shot(page, screen.name, width, theme);
+      await shot(page, screen.name, width, theme, screen.fullPage);
     } catch (error) {
       console.log(`no se capturó ${screen.name} ${width} ${theme}: ${(error as Error).message.split("\n")[0]}`);
     } finally {

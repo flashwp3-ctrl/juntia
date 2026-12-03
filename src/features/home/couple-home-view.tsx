@@ -22,16 +22,18 @@ import { BalancePanel } from "@/features/balance/balance-panel";
 import { categoryFg, tileBg } from "./home-view";
 import type { HomeGoals } from "@/features/goals/types";
 import { GoalsModule, SetAsideLine } from "./goals-home";
+import { HeroRow, HomePlanSlot } from "./outing-card";
+import type { OutingSummary } from "@/features/outings/model";
 
 export { BalanceLine } from "./balance-line";
 export type CoupleMemberView = { userId: string; name: string; joinOrder: 1 | 2; isMe: boolean };
 export type CoupleMonthSummary = { totalMinor: string; count: number; byCategory: Partial<Record<CategoryId, string>> };
 /** 004 PR C (T050; FR-070): lo apartado del mes y las metas compartidas; `undefined` mientras la lectura no existe o falló. */
-type Props = { month: string; today: string; summary: CoupleMonthSummary | null; balance: readonly MemberBalance[]; rows: readonly SharedTransaction[]; members: readonly CoupleMemberView[]; goals?: HomeGoals };
+type Props = { month: string; today: string; summary: CoupleMonthSummary | null; balance: readonly MemberBalance[]; rows: readonly SharedTransaction[]; members: readonly CoupleMemberView[]; goals?: HomeGoals; plan?: OutingSummary | null };
 
 const RECENT = 5;
 
-export function CoupleHomeView({ month, today, summary, balance, rows, members, goals }: Props) {
+export function CoupleHomeView({ month, today, summary, balance, rows, members, goals, plan = null }: Props) {
   const name = monthName(month);
   const recent = groupByDay(rows).flatMap(({ transactions }) => transactions).slice(0, RECENT);
   // Sin ningún gasto compartido en la pareja (saldo sin movimiento y mes vacío): 04·6, nunca «Al día $0».
@@ -43,6 +45,7 @@ export function CoupleHomeView({ month, today, summary, balance, rows, members, 
     return (
       <div className="flex flex-col gap-6 pt-2">
         {scope}
+        <HomePlanSlot plan={plan} context="us" position="empty" />
         <ExitState icon="users-three" title={copy.couple.home.empty.title} description={copy.couple.home.empty.description} actions={<AnnotateFirst label={copy.couple.home.empty.action} />} />
         {/* 004 PR C: sin gastos compartidos, las metas siguen aquí (el ahorro no depende del gasto). */}
         {goals ? <div className="flex flex-col gap-6 lg:max-w-[560px]"><SetAsideLine goals={goals} context="us" /><GoalsModule goals={goals} context="us" today={today} /></div> : null}
@@ -54,8 +57,10 @@ export function CoupleHomeView({ month, today, summary, balance, rows, members, 
     .sort(([, a], [, b]) => (b > a ? 1 : b < a ? -1 : 0));
   const total = summary ? BigInt(summary.totalMinor) : 0n;
   return (
-    <div className="flex flex-col gap-6 pt-5 lg:gap-10 lg:pt-8">
+    <div className="@container/home flex flex-col gap-6 pt-5 lg:gap-10 lg:pt-8">
       {scope}
+      {/* 006-T068 (comp 12): desde 1024, la tarjeta del plan en curso en la fila del héroe. */}
+      <HeroRow plan={plan} context="us">
       <section aria-labelledby="couple-hero" className="flex flex-col gap-1.5 lg:gap-2.5">
         <p className="hidden text-[length:var(--body-s-size)] text-ink-secondary lg:block">{copy.home.dateLine(longDate(today), daysLeftInMonth(today))}</p>
         <h2 id="couple-hero" className="font-serif text-balance text-[length:var(--title-l-size)] leading-[var(--title-l-line)] font-medium tracking-[var(--title-l-tracking)] text-ink lg:text-[length:var(--display-l-size)] lg:leading-[var(--display-l-line)] lg:tracking-[var(--display-l-tracking)]">
@@ -63,6 +68,7 @@ export function CoupleHomeView({ month, today, summary, balance, rows, members, 
         </h2>
         <CountingAmount amountMinor={total.toString()} className="text-[length:var(--money-l-fit)] leading-[var(--money-l-line)] font-semibold tracking-[var(--money-l-tracking)] text-ink lg:text-[length:var(--money-xl-size)] lg:tracking-[var(--money-xl-tracking)]" />
       </section>
+      </HeroRow>
       {/* DEC-G04: el ahorro del mes, aparte del héroe y nunca sumado a él. */}
       {goals ? <div className="lg:-mt-4 lg:max-w-[560px]"><SetAsideLine goals={goals} context="us" /></div> : null}
       {/* F03 (auditoría de Impeccable; comp 04·7 y RESPONSIVE md/lg, «Meta 7/12 · balance + Anotar 5/12»): en móvil, una
@@ -72,7 +78,10 @@ export function CoupleHomeView({ month, today, summary, balance, rows, members, 
         {/* PR D (T061; 04·7, RESPONSIVE «Shared Balance»): por debajo de 1024, la línea de saldo con «Ver balance»; desde
             1024, el módulo con barras de 16 px, «Desglose» y «Registrar liquidación». */}
         <div className="lg:hidden"><BalanceLine balance={balance} members={members} /></div>
+        {/* 006-T068 (comp 12): en móvil, después de la línea de saldo y antes de «Anotar gasto»; con menos de 740 px de alto, justo después. */}
+        <HomePlanSlot plan={plan} context="us" position="before" />
         <AnnotateCta />
+        <HomePlanSlot plan={plan} context="us" position="after" />
         {goals ? <div data-home-cell="goals" className="lg:col-start-1 lg:row-start-1"><GoalsModule goals={goals} context="us" today={today} /></div> : null}
         {/* F77-1 (revisión del gestor del PR #77): el módulo de Balance va DESPUÉS de las metas en el DOM, para que la fila 1
             de escritorio se lea y se tabule metas → balance (WCAG 1.3.2, 2.4.3). En móvil está oculto y la línea de saldo

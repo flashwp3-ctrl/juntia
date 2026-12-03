@@ -21,7 +21,7 @@ export function RowsSkeleton({ count }: { count: number }) {
 
 export function HomeSkeleton() {
   return (
-    <SkeletonGroup label={copy.home.loading} className="flex flex-col gap-6 pt-5 lg:gap-10 lg:pt-8">
+    <SkeletonGroup label={copy.home.loading} of="inicio" className="flex flex-col gap-6 pt-5 lg:gap-10 lg:pt-8">
       <div className="flex flex-col gap-1.5 lg:gap-2.5">
         <Skeleton width={260} height={19} className="hidden lg:block" />
         <Skeleton width="58%" height={28} className="lg:!h-10 lg:!w-[420px]" />
@@ -38,7 +38,7 @@ export function HomeSkeleton() {
 
 export function ActivitySkeleton() {
   return (
-    <SkeletonGroup label={copy.activity.loading} className="flex flex-col gap-4 pt-5 lg:gap-5 lg:pt-8">
+    <SkeletonGroup label={copy.activity.loading} of="movimientos" className="flex flex-col gap-4 pt-5 lg:gap-5 lg:pt-8">
       <div className="flex items-center gap-2"><Skeleton width={44} height={44} radius="var(--radius-md)" /><Skeleton width={152} height={24} /><Skeleton width={44} height={44} radius="var(--radius-md)" /></div>
       <Skeleton height={48} radius="var(--radius-md)" />
       <Skeleton height={124} radius="var(--radius-xl)" />

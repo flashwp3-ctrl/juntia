@@ -203,6 +203,8 @@ export const copy = {
     goalLine:(goal:string)=>`Pagado con la meta ${goal}`,goalRow:"Pagado con una meta"},
   ownPrivate:(amount:string)=>`Tus gastos privados en este plan · ${amount} · Solo tú lo ves`,
   rowPlan:(plan:string)=>`en ${plan}`,
+  // 006-T068 (comp 12, aprobado el 2 dic 2026): la tarjeta del plan en curso en Inicio. El ícono de contexto, solo en Yo.
+  home:{inProgress:"En curso",opening:(name:string)=>`Abriendo ${name}…`,scope:{me:"Plan personal",couple:"Plan de la pareja"}},
   // 06·9d y 06·5e aplicado a Mover a Pareja (comp 10b; Q23, D2).
   move:{
     blockedTitle:"Mover a Pareja",understood:"Entendido",reopen:(plan:string)=>`Reabrir ${plan}`,

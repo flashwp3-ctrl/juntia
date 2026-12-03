@@ -39,6 +39,6 @@ export async function seedPlans(pair: SeededCouple) {
   for (const [pesos, text, cat] of [[120_000n, "Mercado para la finca", "shopping"], [68_000n, "Bus a Jardín", "transport"]] as const)
     await createTransaction(sara.client, { idempotencyKey: randomUUID(), type: "expense", amount: moneyFromPesos(pesos), categoryId: cat, transactionDate: day(-20), description: text, outingId: pueblo.id });
   await closeOuting(tomas.client, { idempotencyKey: randomUUID(), outingId: santa.id, expectedVersion: santa.version });
-  return { cartagena: cartagena.id, boda: boda.id, pueblo: pueblo.id, santa: santa.id };
+  return { cartagena: cartagena.id, boda: boda.id, pueblo: pueblo.id, santa: santa.id, vestido: vestido.id };
 }
 

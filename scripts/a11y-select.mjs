@@ -27,6 +27,8 @@ export const FILES = {
   "tests/a11y/analysis.a11y.ts": "presupuestos",
   // 006 PR B (T070; research R16): Planes, con su área.
   "tests/a11y/outings.a11y.ts": "planes",
+  // 006-T068 (FR-040a): la tarjeta del plan en curso en Inicio, del área de planes.
+  "tests/a11y/home-plan.a11y.ts": "planes",
 };
 export const ROUTES_FILE = "tests/a11y/routes.a11y.ts";
 /**
@@ -68,6 +70,13 @@ const SHARED = [
   // y en Mover a Pareja, con lo que esos archivos importan (formato, hoja de crear, lecturas y escrituras, dominio).
   /^src\/features\/outings\/(?:actions|expense-plans|plans-load|http-sources|model|outing-picker|format|outing-form-sheet|outing-sheet-frame)\.tsx?$/,
   /^src\/domain\/outings\/suggest\.ts$/, /^src\/lib\/db\/outings\.ts$/,
+  // 006-T068 (FR-040a): la tarjeta del plan en curso en Inicio, con su carga y el estado del presupuesto que pinta (como el
+  // dominio de metas, que pinta la pila de Inicio).
+  /^src\/features\/outings\/home-load\.ts$/, /^src\/domain\/budgets\//,
+  // D4: la continuidad `plan-photo-{id}`, que también envuelve la franja de la tarjeta de Inicio.
+  /^src\/features\/outings\/plan-morph\.tsx$/,
+  // D9: el origen recordado de la tarjeta de Inicio (su enlace) y el «Volver» del detalle.
+  /^src\/features\/outings\/plan-journey\.tsx$/,
 ];
 
 /**

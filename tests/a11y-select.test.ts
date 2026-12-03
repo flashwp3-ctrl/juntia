@@ -26,7 +26,9 @@ const ordered = (files: string[]) => ALL.filter((file) => files.includes(file));
 // el típico de pantallas y hojas de Metas sigue en su área.
 const GOALS_PR = ["src/app/(app)/metas/(lista)/page.tsx", "src/app/(app)/metas/[id]/page.tsx", "src/features/goals/goals-screen.tsx",
   "src/features/goals/goal-immersive.tsx", "src/features/goals/contribute-sheet.tsx", "src/lib/copy/es.ts", "tests/e2e/goals.e2e.ts", "tests/a11y/goals.a11y.ts"];
-const PLAN_PR = ["src/app/(app)/plan/(resumen)/page.tsx", "src/features/plan/plan-screen.tsx", "src/features/plan/budget-sheet.tsx", "src/domain/budgets/index.ts",
+// 006-T068: el dominio de presupuestos ya no va en el PR típico de plan: Inicio pinta el estado del presupuesto de un plan en
+// curso, así que un cambio en él corre todo (caso de abajo), como el dominio de metas.
+const PLAN_PR = ["src/app/(app)/plan/(resumen)/page.tsx", "src/features/plan/plan-screen.tsx", "src/features/plan/budget-sheet.tsx",
   "src/lib/db/budgets.ts", "src/lib/copy/es.ts", "tests/e2e/budgets.e2e.ts", "tests/a11y/plan.a11y.ts"];
 const ANALYSIS_PR = ["src/app/(app)/plan/analisis/page.tsx", "src/features/analysis/analysis-screen.tsx", "src/domain/analysis/index.ts",
   "src/domain/metrics/index.ts", "src/lib/copy/es.ts", "tests/e2e/budgets.e2e.ts"];
@@ -35,7 +37,8 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
   // [nombre, archivos cambiados, archivos a11y esperados, áreas del registro (null = completo)]
   it.each([
     ["PR típico de metas (con es.ts)", GOALS_PR, a("routes", "goals", "goal-expense"), ["metas"]],
-    ["PR típico de plan (con es.ts)", PLAN_PR, a("routes", "plan", "analysis", "outings"), ["presupuestos", "planes"]],
+    ["PR típico de plan (con es.ts)", PLAN_PR, a("routes", "plan", "analysis"), ["presupuestos"]],
+    ["006-T068: PR de plan que toca el dominio de presupuestos: todos (Inicio pinta el estado del presupuesto de un plan)", [...PLAN_PR, "src/domain/budgets/index.ts"], ALL, null],
     ["PR típico de análisis (métricas del dominio, sin exportación)", ANALYSIS_PR, a("routes", "goals", "goal-expense", "plan", "analysis"), ["metas", "presupuestos"]],
     ["PR de análisis que toca la exportación: todos", [...ANALYSIS_PR, "src/lib/db/export.ts"], ALL, null],
     ["PR de metas que toca su capa de datos o su dominio: todos (Inicio y Actividad los cargan)", [...GOALS_PR, "src/lib/db/goals.ts", "src/domain/goals/index.ts"], ALL, null],
@@ -62,7 +65,7 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
     ["migración de presupuestos", ["supabase/migrations/20261120000100_budget_fix.sql"], a("routes", "plan", "analysis"), ["presupuestos"]],
     ["un archivo a11y de área cambiado corre solo ese archivo", ["tests/a11y/balance.a11y.ts"], a("balance"), null],
     ["routes.a11y.ts cambiado: el registro completo", ["tests/a11y/routes.a11y.ts"], a("routes"), null],
-    ["dos áreas suman sus archivos y sus áreas del registro", [...GOALS_PR, ...PLAN_PR], a("routes", "goals", "goal-expense", "plan", "analysis", "outings"), ["metas", "presupuestos", "planes"]],
+    ["dos áreas suman sus archivos y sus áreas del registro", [...GOALS_PR, ...PLAN_PR], a("routes", "goals", "goal-expense", "plan", "analysis"), ["metas", "presupuestos"]],
     ["src/components/ es compartido", [...GOALS_PR, "src/components/ui/button.tsx"], ALL, null],
     ["el shell es compartido", ["src/app/(app)/layout.tsx"], ALL, null],
     ["globals.css es compartido", ["src/app/globals.css"], ALL, null],

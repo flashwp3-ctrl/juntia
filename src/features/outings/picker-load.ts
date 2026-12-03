@@ -4,6 +4,7 @@ import "server-only";
 // que el router trata como una escritura y que puede refrescar la página; leer los planes al abrir la hoja no debe
 // mover la hoja ni competir con la escritura del gasto (hallazgo del e2e:dev del PR B).
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { outingFitsContext } from "@/domain/outings/suggest";
 import { expenseOutings, listOutings, type OutingTransport } from "@/lib/db/outings";
 import type { PickerPlan } from "./model";
 
@@ -12,7 +13,7 @@ const toPicker = (r: OutingTransport): PickerPlan => ({ id: r.id, scope: r.scope
 export type PickerContext = "me" | "us";
 /** Para qué se piden los planes de un gasto: su campo «Plan» (privado o compartido) o el aviso de Mover a Pareja. */
 export type ExpensePlanPurpose = "private" | "shared" | "move";
-const fitsContext = (scope: PickerPlan["scope"], context: PickerContext) => (context === "me" ? scope === "me" : scope === "couple");
+const fitsContext = (scope: PickerPlan["scope"], context: PickerContext) => outingFitsContext(scope, context, "annotate");
 
 /**
  * F130-5 (FR-050, F44-1): los planes activos que Anotar ofrece en ese contexto, filtrados en el servidor: en Yo, solo los
