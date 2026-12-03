@@ -2,7 +2,8 @@
 // Horizontal: franja con el fallback del tipo (tinte, inicial en serif recortada e ícono Phosphor; nunca foto ni el verde de
 // ahorro) y, al lado, el nombre en serif, «En curso · {fechas}» en mono, «Gastaron»/«Gastaste» con el total del plan y, solo
 // si tiene presupuesto, la barra con «Quedan» o «Se pasaron por» y «de $X» (texto y forma, nunca solo color). 146 px con
-// presupuesto y 104 sin él (158/116 a 1440); crece con el texto al 200 % y el nombre pasa a dos líneas.
+// presupuesto y 104 sin él (158/116 a 1440); crece con el texto al 200 % y el nombre pasa a dos líneas (en la columna
+// estrecha puede partirse dentro de la palabra: a 390 y 200 % ni «Cartagena» cabe en una línea; F137-5).
 // El total es el de `outings_list`, calculado en el servidor: en un plan de la pareja, el compartido (27.5), también en Yo;
 // los privados de quien mira no aparecen aquí. Toda la tarjeta es un solo enlace al detalle; su nombre accesible es su texto
 // visible (la barra, que repite lo que dicen «Quedan» o «Se pasaron por», no lo alarga). En Yo, el ícono de una o dos
@@ -12,7 +13,7 @@ import type { ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { budgetState } from "@/domain/budgets";
 import { copy } from "@/lib/copy/es";
-import { cop, dateRange, initialOf, outingIcon, outingTint, striped } from "@/features/outings/format";
+import { cop, dateRange, initialOf, outingIcon, outingTint, planHref, striped } from "@/features/outings/format";
 import type { OutingSummary, ViewContext } from "@/features/outings/model";
 import { HomePlanMorph, PlanOpening, type HomeSlot } from "@/features/outings/plan-morph";
 
@@ -62,14 +63,14 @@ export function HomePlanCard({ plan, context, size, slot = "empty" }: { plan: Ou
   const height = size === "l" ? (hasBudget ? "min-h-[158px]" : "min-h-[116px]") : hasBudget ? "min-h-[146px]" : "min-h-[104px]";
   return (
     <Link
-      href={`/actividad/planes/${plan.id}`}
+      href={planHref(plan.id, "inicio")}
       data-budget={hasBudget ? "set" : "none"}
-      className={`flex overflow-hidden rounded-[var(--radius-xl)] bg-raised shadow-raised outline-offset-2 motion-safe:transition-transform motion-safe:duration-[80ms] motion-safe:active:scale-[.98] has-[[data-plan-opening]]:scale-[.98] ${height}`}
+      className={`flex overflow-hidden rounded-[var(--radius-xl)] bg-raised shadow-raised outline-offset-2 motion-safe:transition-transform motion-safe:duration-[80ms] motion-safe:active:scale-[.98] motion-safe:has-[[data-plan-opening]]:scale-[.98] ${height}`}
     >
       <HomePlanMorph id={plan.id} slot={slot}><Stripe plan={plan} size={size} /></HomePlanMorph>
       <span className={`@container/plan flex min-w-0 flex-1 flex-col justify-center ${size === "l" ? "px-5 pt-[18px] pb-5" : "px-4 pt-3 pb-3.5"}`}>
         <span className="flex items-center gap-2">
-          <span className={`min-w-0 flex-1 truncate font-serif leading-[1.1] font-medium text-ink @max-[13rem]/plan:line-clamp-2 @max-[13rem]/plan:whitespace-normal ${size === "l" ? "text-[1.5rem]" : "text-[1.25rem]"}`}>{plan.name}</span>{" "}
+          <span className={`min-w-0 flex-1 truncate font-serif leading-[1.1] font-medium text-ink @max-[13rem]/plan:line-clamp-2 @max-[13rem]/plan:whitespace-normal @max-[13rem]/plan:hyphens-auto @max-[13rem]/plan:[overflow-wrap:anywhere] ${size === "l" ? "text-[1.5rem]" : "text-[1.25rem]"}`}>{plan.name}</span>{" "}
           {context === "me" ? <AppIcon name={scope === "me" ? "user" : "users"} weight="bold" size={16} label={copy.outings.home.scope[scope]} className="shrink-0 text-ink-secondary" /> : null}{" "}
           <PlanOpening name={plan.name} />
         </span>{" "}

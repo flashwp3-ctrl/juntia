@@ -16,7 +16,7 @@ describe("12·1–12·3 · la tarjeta", () => {
     render(<HomePlanCard plan={plan({})} context="us" size="m" />);
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(1);
-    expect(links[0]!.getAttribute("href")).toBe("/actividad/planes/ctg");
+    expect(links[0]!.getAttribute("href")).toBe("/actividad/planes/ctg?desde=inicio");
     expect(screen.getByRole("link", { name: "Cartagena En curso · 5–9 dic 2026 Gastaron $2.400.000 Quedan $600.000 de $3.000.000" })).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
   });

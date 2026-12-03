@@ -48,14 +48,14 @@ function people(data: OutingDetailPage, couple: readonly CoupleMemberView[] | nu
   });
 }
 
-function Hero({ data }: { data: OutingDetailPage }) {
+function Hero({ data, back }: { data: OutingDetailPage; back: string }) {
   const { outing } = data;
   return (
     // D4: el héroe es el destino de la continuidad `plan-photo-{id}` desde la tarjeta de Inicio y desde la de la lista.
     <PlanMorph id={outing.id}>
     <div className="relative isolate flex min-h-[300px] flex-col justify-end overflow-hidden px-5 pt-[max(72px,env(safe-area-inset-top))] pb-10 text-ink lg:aspect-[4/5] lg:min-h-0 lg:rounded-[var(--radius-xl)] lg:px-6 lg:pb-6">
       <OutingFallback plan={outing} size="hero" />
-      <Link href="/actividad/planes" aria-label={copy.outings.detail.back} className="absolute top-[max(16px,env(safe-area-inset-top))] left-4 z-10 grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken lg:hidden">
+      <Link href={back} aria-label={copy.outings.detail.back} className="absolute top-[max(16px,env(safe-area-inset-top))] left-4 z-10 grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken lg:hidden">
         <AppIcon name="caret-left" weight="bold" size={18} />
       </Link>
       <div className="relative flex flex-col gap-2">
@@ -288,7 +288,7 @@ function Expenses({ data, people, onAdd, context }: { data: OutingDetailPage; pe
   );
 }
 
-export function OutingDetail({ data, couple, context }: { data: OutingDetailPage; couple: readonly CoupleMemberView[] | null; context: "me" | "us" }) {
+export function OutingDetail({ data, couple, context, back = "/actividad/planes" }: { data: OutingDetailPage; couple: readonly CoupleMemberView[] | null; context: "me" | "us"; /** F137-1: adónde lleva «Volver» (format.ts, `planBackHref`). */ back?: string }) {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const router = useRouter();
@@ -301,10 +301,10 @@ export function OutingDetail({ data, couple, context }: { data: OutingDetailPage
   return (
     <article aria-labelledby="plan-title" data-context={context} className="-mx-4 flex flex-col sm:-mx-6 lg:mx-0 lg:grid lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:pt-6">
       <div className="flex flex-col gap-5 lg:sticky lg:top-8">
-        <Link href="/actividad/planes" className="hidden min-h-11 items-center gap-1 self-start text-[length:var(--label-m-size)] font-semibold text-ink lg:inline-flex">
+        <Link href={back} className="hidden min-h-11 items-center gap-1 self-start text-[length:var(--label-m-size)] font-semibold text-ink lg:inline-flex">
           <AppIcon name="caret-left" weight="bold" size={15} />{copy.outings.detail.back}
         </Link>
-        <Hero data={data} />
+        <Hero data={data} back={back} />
         <div className="relative -mt-7 flex flex-col gap-5 rounded-t-[28px] bg-canvas px-5 pt-6 lg:mt-0 lg:rounded-none lg:bg-transparent lg:px-0 lg:pt-0">
           <Total data={data} />
           <OwnPrivate data={data} partner={partner} />

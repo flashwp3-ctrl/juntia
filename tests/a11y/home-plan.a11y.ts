@@ -4,7 +4,7 @@
 // útil, la [V] del comp), justo después; a 1440, en la fila del héroe. En Yo, solo el total compartido. Un solo enlace por
 // pantalla, con nombre accesible igual a su texto visible; sin movimiento con movimiento reducido. Axe en claro y oscuro.
 // Necesita la pareja sembrada por las funciones reales: va con A11Y_JOB=e2e, y cada título termina en «con sesión».
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { copy } from "../../src/lib/copy/es";
 import { axe, overflow, signedContext, tabTo } from "../support/a11y";
 import { randomUUID } from "node:crypto";
@@ -48,7 +48,7 @@ if (JOB === "e2e") test.describe("Inicio · tarjeta del plan en curso (T068 de l
       await page.goto("/");
       await expect(cards(page)).toHaveCount(1);
       const card = cards(page).first();
-      await expect(card).toHaveAttribute("href", `/actividad/planes/${ids.cartagena}`);
+      await expect(card).toHaveAttribute("href", `/actividad/planes/${ids.cartagena}?desde=inicio`);
       // El nombre accesible es el texto visible (sin ícono de contexto en Nosotros). La inicial gigante de la franja es
       // decorativa (aria-hidden), como en la tarjeta de 06·1: no cuenta como texto.
       const name = await card.evaluate((node) => {
@@ -126,6 +126,50 @@ if (JOB === "e2e") test.describe("Inicio · tarjeta del plan en curso (T068 de l
   }
 });
 
+// F137-5 (T068; comp 12): con el texto al 200 % la tarjeta crece en alto (tiene `min-height`, no un alto fijo), el nombre pasa
+// a dos líneas y las cifras salen completas, sin recortes y sin scroll horizontal. A 390 la columna del texto mide unos 142 px
+// con la letra de 40 px: ni «Cartagena» cabe en una línea, así que el nombre puede partirse dentro de la palabra (solo en esa
+// columna estrecha) y sigue limitado a dos líneas. Un plan de la pareja que empieza hoy (gana la sugerencia), con presupuesto.
+if (JOB === "e2e") test.describe("Inicio · la tarjeta del plan con el texto al 200 % (F137-5)", () => {
+  // Decisión 21: el texto al 200 % es del barrido completo (@sweep), fuera de la pasada del PR; corre con A11Y_LEVEL=sweep.
+  test("crece en alto, el nombre en dos líneas y las cifras completas · con sesión", { tag: "@sweep" }, async ({ browser, baseURL }, testInfo) => {
+    test.slow();
+    const pair = await seedCouple({ index: testInfo.parallelIndex });
+    const today = todayInBogota();
+    await createOuting(pair.sara.client, { idempotencyKey: randomUUID(), scope: "couple", name: "Cartagena", startsOn: today, endsOn: today, budget: moneyFromPesos(3_000_000n), outingType: "trip" });
+    const us = await signedContext(browser, baseURL!, pair.sara, "light", "us");
+    const page = us.page;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(cards(page)).toHaveCount(1);
+    const card = cards(page).first();
+    // El nombre (la serif fuera de la franja decorativa): sus líneas y si se recorta.
+    const nameBox = () => card.evaluate((node) => {
+      const name = [...node.querySelectorAll<HTMLElement>(".font-serif")].find((el) => !el.closest("[aria-hidden=true]"))!;
+      const style = getComputedStyle(name);
+      return { lines: Math.round(name.getBoundingClientRect().height / parseFloat(style.lineHeight)), clipped: name.scrollHeight > name.clientHeight + 1 || name.scrollWidth > name.clientWidth + 1 };
+    });
+    const base = (await card.boundingBox())!.height;
+    expect(base, "146 px con presupuesto al 100 %").toBeCloseTo(146, -1);
+    expect((await nameBox()).lines, "una línea al 100 %").toBe(1);
+
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    await expect.poll(async () => (await card.boundingBox())!.height, "la tarjeta crece en alto al 200 %").toBeGreaterThan(base);
+    expect(await nameBox(), "al 200 %: el nombre en dos líneas, sin recortar").toEqual({ lines: 2, clipped: false });
+    await expect(card).toContainText("Gastaron $0");
+    await expect(card).toContainText("Quedan $3.000.000");
+    await expect(card).toContainText("de $3.000.000");
+    // Ningún texto de la tarjeta recortado (fuera la franja decorativa), y la tarjeta entera, sin contenido escondido.
+    const cut = await card.evaluate((node) => [...node.querySelectorAll<HTMLElement>("span")]
+      .filter((el) => !el.closest("[aria-hidden=true]") && el.getClientRects().length > 0 && el.getBoundingClientRect().width > 1 && (el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > node.getBoundingClientRect().right + 1))
+      .map((el) => (el.textContent ?? "").trim().slice(0, 40)));
+    expect(cut, "al 200 %: ningún texto recortado ni fuera de la tarjeta").toEqual([]);
+    expect(await card.evaluate((node) => node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1), "al 200 %: la tarjeta no esconde contenido").toBe(true);
+    await noHorizontalScroll(page, "al 200 %");
+    await us.context.close();
+  });
+});
+
 // D-10c (contracts/dataset.md; F136-7): con el plan de la pareja como ganador para los dos (los personales de cada uno
 // empiezan antes), Sara y Tomás ven la misma tarjeta en Yo y en Nosotros: $2.400.000, 80 % del presupuesto y «Quedan
 // $600.000», sin los privados de ninguno. Y la respuesta del servidor de Inicio (HTML con la carga RSC, y la carga RSC de una
@@ -142,35 +186,65 @@ if (JOB === "e2e") test.describe("Inicio · la misma tarjeta de la pareja para l
     // El privado de Tomás en Cartagena (Q6); el de Sara ($150.000, «Vestido de baño») ya lo siembra seedPlans.
     const gafas = await createTransaction(pair.tomas.client, { idempotencyKey: randomUUID(), type: "expense", amount: moneyFromPesos(90_000n), categoryId: "clothing", transactionDate: day(-1), description: "Gafas de sol" });
     await tagExpenses(pair.tomas.client, { idempotencyKey: randomUUID(), outingId: ids.cartagena, transactionIds: [gafas.id] });
+    // F137-4: el plan personal (nombre e id), el gasto privado (descripción e id) y su importe ($150.000 de Sara, $90.000 de
+    // Tomás), formateado. En unidades menores no sirve: la parte de Sara de «Lancha a Barú» (compartido, legítimo) también es
+    // 9000000, así que esa aguja daría un falso positivo.
     const others = {
-      sara: { label: "de Tomás", needles: ["Pesca de Tomás", g3.id, "Gafas de sol", gafas.id] },
-      tomas: { label: "de Sara", needles: ["Finca de Sara", g1.id, "Vestido de baño"] },
+      sara: { label: "de Tomás", needles: ["Pesca de Tomás", g3.id, "Gafas de sol", gafas.id, "$90.000"] },
+      tomas: { label: "de Sara", needles: ["Finca de Sara", g1.id, "Vestido de baño", ids.vestido, "$150.000"] },
     };
     for (const who of ["sara", "tomas"] as const) {
       for (const context of ["me", "us"] as const) {
         const signed = await signedContext(browser, baseURL!, pair[who], "light", context);
         const page = signed.page;
-        const bodies: string[] = [];
-        page.on("response", async (response) => {
+        // Las respuestas de Inicio («/»): el documento HTML (con la carga RSC) y la carga RSC de una navegación cliente. Se
+        // registran todas (estado, content-type y la petición exacta). El navegador puede descartar el cuerpo de una respuesta
+        // ya consumida, así que el cuerpo se obtiene repitiendo esa misma petición (URL y cabeceras, con la sesión) y se exige
+        // que también sea válida (200, su content-type y no vacía). Nada se busca antes de tenerlas todas.
+        type Seen = { kind: "html" | "rsc"; status: number; contentType: string; url: string; headers: Promise<Record<string, string>> };
+        const seen: Seen[] = [];
+        page.on("response", (response) => {
           const url = new URL(response.url());
-          if (url.origin === new URL(baseURL!).origin && ["document", "fetch"].includes(response.request().resourceType())) bodies.push(await response.text().catch(() => ""));
+          const type = response.request().resourceType();
+          if (url.origin !== new URL(baseURL!).origin || url.pathname !== "/" || !["document", "fetch"].includes(type)) return;
+          seen.push({ kind: type === "document" ? "html" : "rsc", status: response.status(), contentType: response.headers()["content-type"] ?? "", url: response.url(), headers: response.request().allHeaders() });
         });
+        const contentTypeOf = (kind: Seen["kind"]) => (kind === "html" ? "text/html" : "text/x-component");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto("/");
         const card = cards(page).first();
         await expect(cards(page)).toHaveCount(1);
-        await expect(card).toHaveAttribute("href", `/actividad/planes/${ids.cartagena}`);
+        await expect(card).toHaveAttribute("href", `/actividad/planes/${ids.cartagena}?desde=inicio`);
         await expect(card).toContainText("Gastaron $2.400.000");
         await expect(card).toContainText("Quedan $600.000");
         expect(await card.locator("[data-budget-state] [aria-hidden=true] span[style]").first().evaluate((node) => (node as HTMLElement).style.width), `${who} · ${context}: 80 % del presupuesto`).toBe("80%");
         await expect(card).not.toContainText(/2\.550\.000|2\.490\.000|2\.640\.000/);
-        // La carga RSC de una navegación cliente a Inicio (desde Actividad y de vuelta).
+        // La carga RSC de una navegación cliente a Inicio (desde la lista de Planes y de vuelta).
         await page.goto("/actividad/planes");
+        const fromList = seen.length;
         await page.getByRole("link", { name: copy.nav.home }).filter({ visible: true }).first().click();
         await expect(cards(page)).toHaveCount(1);
+        await expect.poll(() => seen.slice(fromList).some((entry) => entry.kind === "rsc"), `${who} · ${context}: la navegación a Inicio trajo su carga RSC`).toBe(true);
+        expect(seen.some((entry) => entry.kind === "html"), `${who} · ${context}: el HTML de Inicio`).toBe(true);
+        const bodies: string[] = [];
+        for (const entry of seen) {
+          const label = `${who} · ${context}: ${entry.kind} de Inicio (${entry.url})`;
+          expect(entry.status, `${label} con 200`).toBe(200);
+          expect(entry.contentType, `${label}: content-type`).toContain(contentTypeOf(entry.kind));
+          const headers = Object.fromEntries(Object.entries(await entry.headers).filter(([key]) => !key.startsWith(":") && key !== "cookie"));
+          const replay = await page.request.get(entry.url, { headers });
+          expect(replay.status(), `${label}: la misma petición, con 200`).toBe(200);
+          expect(replay.headers()["content-type"], `${label}: la misma petición, content-type`).toContain(contentTypeOf(entry.kind));
+          const body = await replay.text();
+          expect(body.length, `${label}: con cuerpo`).toBeGreaterThan(0);
+          bodies.push(body);
+        }
         const raw = await page.request.get("/", { headers: { RSC: "1" } });
-        bodies.push(await raw.text(), await page.content());
-        const all = bodies.join("\n");
+        expect(raw.status(), `${who} · ${context}: RSC directo con 200`).toBe(200);
+        expect(raw.headers()["content-type"]).toContain("text/x-component");
+        const rawBody = await raw.text();
+        expect(rawBody.length).toBeGreaterThan(0);
+        const all = [...bodies, rawBody, await page.content()].join("\n");
         for (const needle of others[who].needles) expect(all.includes(needle), `${who} · ${context}: la respuesta no trae «${needle}» (${others[who].label})`).toBe(false);
         await signed.context.close();
       }
@@ -245,8 +319,14 @@ if (JOB === "e2e") test.describe("Planes · continuidad plan-photo hasta el deta
         await page.getByRole("link", { name: /^Cartagena / }).filter({ visible: true }).click();
         await expect(page.getByRole("heading", { level: 1, name: "Cartagena" })).toBeVisible();
         await expectMorph(`Inicio → detalle a ${size.width}×${size.height}`);
-        await page.goBack();
+        // F137-1: «Volver» de la app la devuelve a su sitio (Inicio, por `?desde=inicio`). La vuelta animada a la tarjeta está
+        // pendiente de decisión: al navegar a «/», Next pinta primero el esqueleto de Inicio y no hay View Transition. Aquí se
+        // comprueba el destino y se anota si animó, sin darlo por hecho.
+        await page.evaluate(() => { (window as unknown as { __vt: unknown[] }).__vt = []; });
+        await page.getByRole("link", { name: copy.outings.detail.back }).filter({ visible: true }).first().click();
+        await expect(page).toHaveURL(/\/$/);
         await expect(page.getByRole("link", { name: /^Cartagena / }).filter({ visible: true })).toBeVisible();
+        testInfo.annotations.push({ type: "F137-1", description: `detalle → Inicio con «Volver» a ${size.width}×${size.height}: ${(await recorded(page)).some((entry) => entry.names.includes(name)) ? "animó" : "sin animación"}` });
       }
       await us.context.close();
     });
@@ -257,19 +337,41 @@ if (JOB === "e2e") test.describe("Planes · continuidad plan-photo hasta el deta
 // (maestro §15.7; SC-007) e INP ≤ 200 ms (DEC-V04). Laboratorio en `juntia-dev`, no p75: CLS con `layout-shift` (sin las de
 // entrada reciente, como la métrica) desde la carga hasta 1,5 s después; INP como la mayor duración de evento con
 // `interactionId` del toque que navega, con la transición incluida.
+// F137-6: el INP no parte de 0 ms. Cada toque tiene que dejar al menos una entrada `event` válida (`interactionId` > 0) o,
+// si no deja ninguna, constar como interacción (`performance.interactionCount` sube) por debajo de `durationThreshold`
+// (16 ms, el mínimo que admite el navegador): entonces se anota «< 16 ms» y no un 0 inventado.
+type Perf = { cls: number; inp: number | null; events: number; interactions: number };
 const PERF = () => {
-  const w = window as unknown as { __perf: { cls: number; inp: number } };
-  w.__perf = { cls: 0, inp: 0 };
+  const w = window as unknown as { __perf: Perf; __base: number };
+  const count = () => (performance as Performance & { interactionCount?: number }).interactionCount ?? 0;
+  w.__perf = { cls: 0, inp: null, events: 0, interactions: 0 };
+  w.__base = count();
   new PerformanceObserver((list) => { for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!entry.hadRecentInput) w.__perf.cls += entry.value; }).observe({ type: "layout-shift", buffered: true });
-  new PerformanceObserver((list) => { for (const entry of list.getEntries() as (PerformanceEntry & { interactionId?: number })[]) if (entry.interactionId) w.__perf.inp = Math.max(w.__perf.inp, entry.duration); }).observe({ type: "event", buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries() as (PerformanceEntry & { interactionId?: number })[]) {
+      if (!entry.interactionId) continue;
+      w.__perf.events += 1;
+      w.__perf.inp = Math.max(w.__perf.inp ?? 0, entry.duration);
+    }
+  }).observe({ type: "event", buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
 };
 const takePerf = async (page: Page) => {
   // Ventana de medición en la página (no una espera de sincronización): las fuentes cargadas y 1,5 s de observación.
   return page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise((resolve) => window.setTimeout(resolve, 1500));
-    const w = window as unknown as { __perf: { cls: number; inp: number } }; const value = { ...w.__perf }; w.__perf = { cls: 0, inp: 0 }; return value; });
+    const w = window as unknown as { __perf: Perf; __base: number };
+    const count = (performance as Performance & { interactionCount?: number }).interactionCount ?? 0;
+    const value = { ...w.__perf, interactions: count - w.__base };
+    w.__perf = { cls: 0, inp: null, events: 0, interactions: 0 };
+    w.__base = count;
+    return value;
+  });
 };
+// Una fila de la tabla: en las cargas no hay toque; en las navegaciones, el INP medido o «< 16 ms» si quedó bajo el umbral.
+type Row = { paso: string; cls: number; inp: string; events: number; interactions: number; tap: boolean; raw: number | null };
+const row = (paso: string, perf: Perf, tap: boolean): Row => ({ paso, cls: perf.cls, events: perf.events, interactions: perf.interactions, tap, raw: perf.inp,
+  inp: !tap ? "—" : perf.inp !== null ? `${perf.inp} ms` : perf.interactions > 0 ? "< 16 ms (bajo durationThreshold)" : "sin medir" });
 
 if (JOB === "e2e") test.describe("Rendimiento de D4 y D6: INP y CLS en Inicio, la lista y el detalle (F136-9)", () => {
   test("CLS = 0 en las cargas y en las navegaciones; INP ≤ 200 ms al tocar las tarjetas · con sesión", async ({ browser, baseURL }, testInfo) => {
@@ -281,31 +383,34 @@ if (JOB === "e2e") test.describe("Rendimiento de D4 y D6: INP y CLS en Inicio, l
     await us.context.addInitScript(PERF);
     const page = us.page;
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    const results: { paso: string; cls: number; inp: number | null }[] = [];
+    const results: Row[] = [];
     for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
       await page.setViewportSize(size);
       const at = `${size.width}×${size.height}`;
       await page.goto("/");
       await expect(cards(page)).toHaveCount(1);
-      results.push({ paso: `Inicio · carga · ${at}`, ...(await takePerf(page)), inp: null });
+      results.push(row(`Inicio · carga · ${at}`, await takePerf(page), false));
       await cards(page).first().click();
       await expect(page.getByRole("heading", { level: 1, name: "Cartagena" })).toBeVisible();
-      results.push({ paso: `Inicio → detalle · ${at}`, ...(await takePerf(page)) });
+      results.push(row(`Inicio → detalle · ${at}`, await takePerf(page), true));
       await page.goto("/actividad/planes");
       await expect(page.locator(`a[href="${detail}"]`).first()).toBeVisible();
-      results.push({ paso: `lista · carga · ${at}`, ...(await takePerf(page)), inp: null });
+      results.push(row(`lista · carga · ${at}`, await takePerf(page), false));
       await page.locator(`a[href="${detail}"]`).first().click();
       await expect(page.getByRole("heading", { level: 1, name: "Cartagena" })).toBeVisible();
-      results.push({ paso: `lista → detalle · ${at}`, ...(await takePerf(page)) });
+      results.push(row(`lista → detalle · ${at}`, await takePerf(page), true));
       await page.goto(detail);
       await expect(page.getByRole("heading", { level: 1, name: "Cartagena" })).toBeVisible();
-      results.push({ paso: `detalle · carga · ${at}`, ...(await takePerf(page)), inp: null });
+      results.push(row(`detalle · carga · ${at}`, await takePerf(page), false));
     }
     console.table(results);
     await testInfo.attach("d4-perf.json", { body: JSON.stringify(results, null, 2), contentType: "application/json" });
-    for (const { paso, cls, inp } of results) {
+    for (const { paso, cls, raw, events, interactions, tap } of results) {
       expect(cls, `${paso}: CLS = 0`).toBe(0);
-      if (inp !== null) expect(inp, `${paso}: INP ≤ 200 ms`).toBeLessThanOrEqual(200);
+      if (!tap) continue;
+      // El toque se midió: con una entrada válida, o como interacción por debajo del umbral de 16 ms.
+      expect(events > 0 || interactions > 0, `${paso}: el toque dejó una entrada event o una interacción`).toBe(true);
+      if (events > 0) expect(raw!, `${paso}: INP ≤ 200 ms`).toBeLessThanOrEqual(200);
     }
     await us.context.close();
   });
@@ -316,16 +421,17 @@ if (JOB === "e2e") test.describe("Rendimiento de D4 y D6: INP y CLS en Inicio, l
 // mostrando el suyo, las rutas con esqueleto propio no cambian, y los detalles y Cuenta no pintan uno ajeno. Al salir de
 // Inicio hacia el detalle de un plan no aparece ningún esqueleto: la navegación espera al servidor y anima la franja.
 const skeletonLabel = (label: string) => `<span class="sr-only">${label}</span>`;
-// Hoy los dos esqueletos se anuncian igual («Cargando movimientos»): la prueba no los distingue entre sí, pero sí que no
-// aparezca ninguno donde no le toca.
-const MOVED = [copy.home.loading, copy.activity.loading];
+// Los dos esqueletos que movió D6 se anuncian igual («Cargando movimientos»); F137-7: cada uno lleva su identificador
+// (`data-skeleton-of`), así que la prueba los distingue sin cambiar la copia.
+const MOVED = ["inicio", "movimientos"] as const;
+const skeletonOf = (of: string) => `data-skeleton-of="${of}"`;
 const BUSY_RECORDER = () => {
   const w = window as unknown as { __busy: string[] };
   w.__busy = [];
   new MutationObserver((records) => {
     for (const record of records) for (const node of record.addedNodes) {
       if (!(node instanceof HTMLElement)) continue;
-      for (const busy of [node, ...node.querySelectorAll("[aria-busy=true]")]) if (busy.matches?.("[aria-busy=true]")) w.__busy.push(busy.querySelector(".sr-only")?.textContent ?? "");
+      for (const busy of [node, ...node.querySelectorAll("[aria-busy=true]")]) if (busy.matches?.("[aria-busy=true]")) w.__busy.push(busy.getAttribute("data-skeleton-of") ?? busy.querySelector(".sr-only")?.textContent ?? "");
     }
   }).observe(document, { childList: true, subtree: true });
 };
@@ -340,18 +446,43 @@ if (JOB === "e2e") test.describe("Rutas y esqueletos tras D6 (Inicio y Actividad
     const me = await signedContext(browser, baseURL!, pair.sara, "light", "me");
     // `/actividad/[id]` pinta la lista de Actividad detrás del detalle (`ActivityScreen`), y su `ContextView` trae el esqueleto de
     // Movimientos como estado propio mientras resuelve el contexto: es el de su pantalla, no el límite de carga de la ruta.
+    // Cada ruta: el esqueleto propio (por su identificador si es uno de los movidos; si no, por su etiqueta) o ninguno.
     const routes: [string, string | null][] = [
-      ["/", copy.home.loading], ["/actividad", copy.activity.loading], ["/balance", copy.balance.loading], ["/metas", copy.goals.loading],
+      ["/", "inicio"], ["/actividad", "movimientos"], ["/balance", copy.balance.loading], ["/metas", copy.goals.loading],
       ["/plan", copy.plan.loading], ["/plan/analisis", copy.analysis.loading], ["/actividad/planes", null], [`/actividad/planes/${ids.cartagena}`, null],
-      [`/actividad/${movement.id}`, copy.activity.loading], [`/metas/${japan.id}`, null], ["/cuenta", null],
+      [`/actividad/${movement.id}`, "movimientos"], [`/metas/${japan.id}`, null], ["/cuenta", null],
     ];
     for (const [path, own] of routes) {
       const response = await me.page.request.get(path);
       expect(response.status(), `${path} responde`).toBe(200);
       const html = await response.text();
-      if (own) expect(html.includes(skeletonLabel(own)), `${path}: trae su esqueleto`).toBe(true);
-      // Los dos que movió D6: el de Inicio y el de Movimientos, solo en sus rutas.
-      for (const label of MOVED) if (label !== own) expect(html.includes(skeletonLabel(label)), `${path}: no trae «${label}»`).toBe(false);
+      if (own) expect(html.includes((MOVED as readonly string[]).includes(own) ? skeletonOf(own) : skeletonLabel(own)), `${path}: trae su esqueleto`).toBe(true);
+      // Los dos que movió D6: el de Inicio y el de Movimientos, cada uno solo en sus rutas.
+      for (const of of MOVED) if (of !== own) expect(html.includes(skeletonOf(of)), `${path}: no trae el esqueleto «${of}»`).toBe(false);
+    }
+
+    // F137-7: una lectura que falla en el navegador (la carga RSC de una navegación, con 500) en las rutas que tocó D6. Next no
+    // pinta un estado roto ni un esqueleto ajeno: hace la navegación completa del navegador y la ruta llega con su pantalla.
+    // `page.route` solo alcanza las peticiones del navegador; un error de render del servidor cae en `(app)/error.tsx`
+    // (error-boundary.test.ts y error.test.tsx).
+    const failing = me.page;
+    for (const [from, link, arrived] of [
+      ["/actividad/planes", () => failing.getByRole("link", { name: copy.nav.home }).filter({ visible: true }).first(), () => expect(cards(failing)).toHaveCount(1)],
+      ["/", () => failing.getByRole("link", { name: copy.nav.activity }).filter({ visible: true }).first(), () => expect(failing).toHaveURL(/\/actividad$/)],
+      ["/", () => cards(failing).first(), () => expect(failing.getByRole("heading", { level: 1, name: "Cartagena" })).toBeVisible()],
+    ] as const) {
+      await failing.goto(from);
+      const target = new URL((await link().getAttribute("href"))!, baseURL).pathname;
+      let failed = 0;
+      await failing.route((url) => url.pathname === target, async (route) => {
+        if (route.request().headers()["rsc"]) { failed += 1; await route.fulfill({ status: 500, contentType: "text/x-component", body: "" }); }
+        else await route.continue();
+      });
+      await link().click();
+      await arrived();
+      expect(failed, `${from} → ${target}: la carga RSC falló`).toBeGreaterThan(0);
+      await expect(failing.getByText(copy.states.errorDescription), `${from} → ${target}: sin pantalla de error`).toHaveCount(0);
+      await failing.unrouteAll({ behavior: "ignoreErrors" });
     }
     await me.context.close();
 
@@ -390,8 +521,30 @@ if (JOB === "e2e") test.describe("Inicio · la espera al navegar y las salidas d
     const movement = await createTransaction(pair.sara.client, { idempotencyKey: randomUUID(), type: "expense", amount: moneyFromPesos(42_000n), categoryId: "restaurants", transactionDate: todayInBogota(), description: "Almuerzo de prueba" });
     const me = await signedContext(browser, baseURL!, pair.sara, "light", "me");
     const page = me.page;
-    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.setViewportSize({ width: 390, height: 844 });
+    // Lo que se ve de la tarjeta durante la espera: su `scale`, su `transform` y su ancho real en pantalla.
+    const pressed = (card: Locator) => card.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { scale: style.scale, transform: style.transform, ratio: Math.round((node.getBoundingClientRect().width / (node as HTMLElement).offsetWidth) * 100) / 100 };
+    });
+
+    // F137-2: con movimiento reducido, la espera es solo el indicador y el anuncio; la tarjeta no se encoge.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(cards(page)).toHaveCount(1);
+    let releaseReduced!: () => void;
+    const heldReduced = new Promise<void>((resolve) => { releaseReduced = resolve; });
+    await page.route(`**/actividad/planes/${ids.cartagena}*`, async (route) => { await heldReduced; await route.continue(); });
+    const still = cards(page).first();
+    await still.click();
+    await expect(still.locator("[data-plan-opening]")).toBeVisible();
+    await expect(still.getByRole("status")).toHaveText(copy.outings.home.opening("Cartagena"));
+    expect(await pressed(still), "movimiento reducido: sin escala durante la espera").toEqual({ scale: "none", transform: "none", ratio: 1 });
+    releaseReduced();
+    await expect(page.getByRole("heading", { level: 1, name: "Cartagena" })).toBeVisible();
+    await page.unroute(`**/actividad/planes/${ids.cartagena}*`);
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/");
     await expect(cards(page)).toHaveCount(1);
     // El servidor tarda: la respuesta del detalle se retiene hasta que se comprueba la espera.
@@ -403,7 +556,7 @@ if (JOB === "e2e") test.describe("Inicio · la espera al navegar y las salidas d
     await card.click();
     await expect(card.locator("[data-plan-opening]")).toBeVisible();
     await expect(card.getByRole("status")).toHaveText(copy.outings.home.opening("Cartagena"));
-    await expect.poll(() => card.evaluate((node) => getComputedStyle(node).scale), "la tarjeta sigue presionada").toBe("0.98");
+    await expect.poll(() => pressed(card), "la tarjeta sigue presionada").toEqual({ scale: "0.98", transform: "none", ratio: 0.98 });
     await card.click({ force: true });
     await card.click({ force: true });
     release();

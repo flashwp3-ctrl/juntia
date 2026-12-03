@@ -12,7 +12,8 @@ import { copy } from "@/lib/copy/es";
 
 /**
  * D6 ampliada («la app se queda en Inicio con la tarjeta presionada hasta que llega el detalle»): mientras el enlace espera
- * al servidor (`useLinkStatus`, sin espera fija), la tarjeta sigue presionada (el enlace lo lee con `:has`), la flecha pasa a
+ * al servidor (`useLinkStatus`, sin espera fija), la tarjeta sigue presionada (el enlace lo lee con `:has`; solo sin movimiento
+ * reducido, F137-2: con él quedan el indicador y el anuncio), la flecha pasa a
  * un indicador de carga (sin giro con movimiento reducido) y se anuncia «Abriendo {plan}…», como la meta de la pila. Un
  * segundo toque durante la espera no lanza otra navegación (el router no duplica la misma URL; lo vigila home-plan.a11y.ts).
  * Va dentro del `<Link>` de la tarjeta.

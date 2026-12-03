@@ -17,3 +17,15 @@ export async function loadHomePlan(context: ViewContext): Promise<OutingSummary 
     return null;
   }
 }
+
+const NOT_YET = Symbol("planes-sin-terminar");
+/**
+ * F137-3 (revisión del #137; regla del comp 12): si la lectura de Planes llega después de que Inicio pinta, la tarjeta no
+ * aparece en esa visita y nunca empuja «Anotar gasto». Inicio lanza la lectura en paralelo y, cuando el resto ya está listo,
+ * toma su resultado solo si ya terminó; si no, sigue sin tarjeta, sin esperarla. Sin umbral de tiempo ni caché: la carrera
+ * es contra una promesa ya resuelta, así que solo gana una lectura que terminó antes.
+ */
+export async function planIfReady(read: Promise<OutingSummary | null>): Promise<OutingSummary | null> {
+  const value = await Promise.race([read, Promise.resolve(NOT_YET)]);
+  return value === NOT_YET ? null : value;
+}

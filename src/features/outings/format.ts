@@ -9,6 +9,15 @@ import type { OutingSummary } from "./model";
 
 export const cop = (minor: bigint) => formatMoney({ amountMinor: minor, currency: "COP" });
 
+/**
+ * F137-1 (revisión del #137): «Volver la devuelve a su sitio» (comp 12). El origen del detalle viaja en `?desde=`, validado
+ * contra una lista cerrada: solo `inicio` vuelve a Inicio; cualquier otro valor, o ninguno, vuelve a la lista de Planes (el
+ * destino de los accesos directos). Nunca una URL libre: no hay redirección abierta.
+ */
+export type PlanOrigin = "inicio";
+export const planHref = (id: string, origin?: PlanOrigin) => `/actividad/planes/${id}${origin ? `?desde=${origin}` : ""}`;
+export const planBackHref = (desde: unknown) => (desde === "inicio" ? "/" : "/actividad/planes");
+
 const ymd = (date: string) => date.split("-").map(Number) as [number, number, number];
 const withYear = (date: string) => `${shortDate(date)} ${ymd(date)[0]}`;
 

@@ -7,19 +7,21 @@ const APPEAR_AFTER_MS = 300; // MOTION_SYSTEM.md §6: solo aparece si la carga p
 type SkeletonGroupProps = {
   /** Texto oculto de carga, del catálogo («Cargando movimientos»). */
   label: string;
+  /** De qué pantalla es (`data-skeleton-of`), para distinguir dos esqueletos con la misma etiqueta sin cambiar la copia (F137-7). */
+  of?: string;
   children: ReactNode;
   className?: string;
 };
 
 // Contenedor `aria-busy`: reserva la geometría desde el primer cuadro (sin CLS) y muestra los bloques pasados 300 ms.
-export function SkeletonGroup({ label, children, className = "" }: SkeletonGroupProps) {
+export function SkeletonGroup({ label, of, children, className = "" }: SkeletonGroupProps) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setVisible(true), APPEAR_AFTER_MS);
     return () => window.clearTimeout(timer);
   }, []);
   return (
-    <div aria-busy="true" data-skeleton-visible={visible || undefined}>
+    <div aria-busy="true" data-skeleton-of={of} data-skeleton-visible={visible || undefined}>
       <span className="sr-only">{label}</span>
       <div aria-hidden="true" className={`${visible ? "" : "invisible"} ${className}`}>{children}</div>
     </div>
