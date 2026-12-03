@@ -48,8 +48,9 @@ existentes (por ejemplo, ampliando `budgets.e2e.ts`), porque no queda hueco.
 - **Ensayo de medianoche, fuera de la CI:** `tests/rehearsals/resume-midnight.ts`,
   lanzado a mano en `juntia-dev` antes de las 00:00 de Bogotá, con su salida en
   el PR A1, con sus tres variantes: sin cambios, meta lograda y el contraejemplo
-  de F110-10, en el que la meta se inactiva y se reactiva cruzando la medianoche
-  (R18; ADR-018 `[V]` 4; F141-29, F141-32).
+  de F110-10, en el que, pasada la medianoche, la meta se archiva y se reactiva
+  al anular un asiento `usage`, solo con transiciones de MVP-1 (R18; ADR-018
+  `[V]` 4; F141-29, F141-32, F141-33).
 - **`15b`:** que `recurring_pending_counts` sea igual a la lista paginada completa
   (R10).
 - **`15c`:**

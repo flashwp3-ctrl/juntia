@@ -315,11 +315,19 @@ reescribirla en cada anulación de MVP-1, que no puede leer estas tablas).
   la interior y su fila de idempotencia también revirtieron (misma transacción).
   El reintento vuelve a derivar la misma clave interior sobre una tabla sin esa
   fila, así que no hay `idempotencyKeyReused` ni `confirmKeyCollision`.
-- **Orden del cuerpo**: idempotencia exterior → autorización de la regla → bloqueos
-  (R16) → elegibilidad y precondición (R7) → fecha efectiva ≤ hoy (R18) → llamada
-  interior → registro del hecho con la operación única de §5 → **sustitución del
-  vínculo** → auditoría `recurring_occurrence / confirm` (privada si la regla lo
-  es) → `finish_write`.
+- **Orden del cuerpo** (F141-34), en este orden y sin pasos intermedios:
+  1. idempotencia exterior (`begin_write` de la acción de confirmar);
+  2. autorización de la regla;
+  3. bloqueos (R16);
+  4. elegibilidad y precondición (R7), con la fecha efectiva ≤ hoy (R18);
+  5. comprobación previa: `assert_fresh_inner_write(acción interior, clave
+     derivada, 'before')`, que exige que no exista la fila interior;
+  6. escritura interior, con la clave derivada;
+  7. comprobación posterior: `assert_fresh_inner_write(…, 'after')`, que exige la
+     fila interior `completed` con `xmin = pg_current_xact_id()::xid`;
+  8. registro del hecho con la operación única de §5, **sustitución del vínculo**
+     y auditoría `recurring_occurrence / confirm` (privada si la regla lo es);
+  9. `finish_write` de la exterior.
 - **Sustitución atómica del vínculo** (ADR-016 §7.5; F141-4). Si la instancia
   tiene un vínculo vigente (porque D1 o P6 la reabrieron), la misma transacción lo
   marca con `superseded_at = clock_timestamp()` **antes** de insertar el nuevo, bajo
@@ -382,39 +390,52 @@ clientes:
    derivada y llama antes, a mano, a `create_transaction`,
    `create_shared_expense`, `create_expense_with_goal` o `contribute_to_goal` (las
    cuatro acciones interiores; F141-27) con esa clave y la misma carga.
-   Después confirma con la exterior correspondiente. La confirmación aborta con
+   Después confirma con la exterior correspondiente, **con un borrador que elige
+   crear** (F141-34): el movimiento manual queda como sugerencia compatible, y
+   un toque único fallaría antes con `occurrenceNotEligible` y ocultaría la
+   colisión. La confirmación aborta con
    `confirmKeyCollision` **sin ningún efecto**: cero movimientos, vínculos,
    hechos, auditorías y filas de idempotencia exterior nuevos. El movimiento
    manual queda intacto y sin vincular. Un reintento con otra clave exterior
    confirma normalmente.
 8. **Colisión deliberada, concurrente, en los dos órdenes de bloqueo** (F141-31).
-   Las escrituras manuales compartidas, con meta y de aportes reservan su clave
+   Las escrituras manuales con raíz común (abajo) reservan su clave
    en `begin_write` y después bloquean la pareja o la meta. La confirmación hace
    lo contrario: primero bloquea pareja, meta y regla (R16) y después llama a la
    interior, que reserva la clave. Por eso C2 prueba los dos órdenes con la
    llamada manual del cliente A y la confirmación del cliente B, que usa esa
-   exterior:
-   - **A primero.** A reserva la clave y bloquea la pareja o la meta, y no
-     confirma. B se queda esperando **antes** de llegar a la interior, en su
-     bloqueo de pareja o meta. Si A confirma, B obtiene el bloqueo, su
-     comprobación previa ve la fila de A y aborta con `confirmKeyCollision`, sin
-     efectos. Si A revierte, B crea su propio movimiento.
-   - **B primero (orden inverso).** B bloquea pareja o meta. A reserva la clave y
-     espera el bloqueo de B. B llama a la interior y espera la clave de A. Es un
-     **interbloqueo**, y PostgreSQL aborta una de las dos con `40P01`:
-     - si aborta B, toda la confirmación revierte: no queda movimiento, vínculo,
-       hecho, auditoría ni fila de idempotencia, ni exterior ni interior. La
-       función de cliente recibe `40P01`, que `src/lib/db/errors.ts` ya
-       traduce a `retryable`, y la pantalla ofrece reintentar. El reintento
-       con la misma clave exterior es seguro: si A confirmó, la comprobación
-       previa da `confirmKeyCollision` sin efectos; si A revirtió, confirma
-       normalmente;
-     - si aborta A, la escritura manual revierte entera, como en MVP-1 ante
-       cualquier interbloqueo, y A recibe `retryable`. B sigue, inserta su
-       propia fila y confirma con `xmin` propio.
-   - **Gasto privado** (`create_transaction`, sin bloqueo de pareja). B espera en
-     el `insert` de la clave. Si A confirma, la comprobación posterior lo detecta
-     y B aborta sin efectos; si A revierte, B crea su propio movimiento.
+   exterior. Como en el punto 7, B confirma **con un borrador que elige crear**,
+   para que la sugerencia compatible que deja A no oculte la colisión con
+   `occurrenceNotEligible`. Las variantes se separan por si A y B comparten un
+   bloqueo raíz:
+   - **Con raíz común**: gasto compartido (la pareja), gasto con meta compartida
+     y aporte (la meta). A y B bloquean la misma fila: A después de reservar la
+     clave y B antes de la interior. Se dan dos casos:
+     - **A primero.** A reserva la clave y bloquea la pareja o la meta, y no
+       confirma. B se queda esperando **antes** de llegar a la interior, en su
+       bloqueo de pareja o meta. Si A confirma, B obtiene el bloqueo, su
+       comprobación previa ve la fila de A y aborta con `confirmKeyCollision`, sin
+       efectos. Si A revierte, B crea su propio movimiento.
+     - **B primero (orden inverso).** B bloquea pareja o meta. A reserva la clave y
+       espera el bloqueo de B. B llama a la interior y espera la clave de A. Es un
+       **interbloqueo**, y PostgreSQL aborta una de las dos con `40P01`:
+       - si aborta B, toda la confirmación revierte: no queda movimiento, vínculo,
+         hecho, auditoría ni fila de idempotencia, ni exterior ni interior. La
+         función de cliente recibe `40P01`, que `src/lib/db/errors.ts` ya
+         traduce a `retryable`, y la pantalla ofrece reintentar. El reintento
+         con la misma clave exterior es seguro: si A confirmó, la comprobación
+         previa da `confirmKeyCollision` sin efectos; si A revirtió, confirma
+         normalmente;
+       - si aborta A, la escritura manual revierte entera, como en MVP-1 ante
+         cualquier interbloqueo, y A recibe `retryable`. B sigue, inserta su
+         propia fila y confirma con `xmin` propio.
+   - **Sin raíz común**: el gasto privado (`create_transaction`, sin bloqueo de
+     pareja) y el gasto con meta privada (`create_expense_with_goal`), en el que
+     ADR-016 no exige bloquear la meta antes de la interior, así que A y B no
+     comparten un bloqueo previo a la clave. No hay interbloqueo: B espera en
+     el `insert` de la clave. Si A confirma, la comprobación posterior lo
+     detecta y B aborta sin efectos; si A revierte, B crea su propio
+     movimiento.
 
    En ningún caso B vincula el movimiento de A ni queda un efecto parcial. Los
    casos se repiten con las cuatro acciones interiores. No se redefine MVP-1 ni
@@ -950,9 +971,10 @@ manual de Sara y el mismo aporte confirmado desde su programación privada.
     `tests/rehearsals/resume-midnight.ts`. No corre en la CI, porque depende de
     la hora real.
   - **Qué hace, sin reloj artificial:**
-    1. la sesión A bloquea la meta a las 23:59 de Bogotá. En las dos primeras
-       variantes lo hace como dueño, con `for update`, sobre una regla de aporte
-       pausada. En la tercera, el bloqueo lo toma el aporte de A (ver abajo);
+    1. la sesión A bloquea la meta a las 23:59 de Bogotá, como dueño y con
+       `for update`. En las dos primeras variantes la regla de aporte está
+       pausada; en la tercera no tiene pausa manual, y A llama además, en esa
+       misma transacción, a las RPC públicas de MVP-1 (ver abajo);
     2. la sesión B llama a la RPC pública de reanudar y **espera de verdad**,
        comprobado en `pg_locks`;
     3. A mantiene el bloqueo hasta pasada la medianoche y después lo suelta. Hay
@@ -960,15 +982,27 @@ manual de Sara y el mismo aporte confirmado desde su programación privada.
        - sin cambios;
        - A logra la meta;
        - **el contraejemplo de F110-10** (ADR-018, «la medianoche con espera
-         real»; F141-32), que es una regla de aporte sin pausa manual:
-         1. A abre la transacción y, antes de las 00:00, logra la meta con un
-            aporte que alcanza el objetivo. Eso deja el evento `completed` con
-            `occurred_at` del día anterior y la versión v + 1;
-         2. A mantiene el bloqueo hasta pasada la medianoche;
-         3. A anula ese aporte (`void_goal_entry`, motivo `void`).
-            `goal_void_reactivate` reactiva la meta, con el
-            evento `active`, `occurred_at` del día nuevo y la versión v + 2;
-         4. A confirma.
+         real»; F141-32, F141-33). Solo usa transiciones que MVP-1 ya tiene:
+         aportar no completa una meta (`goal_entry_write`), completar exige
+         `complete_goal` (`goal_write`), y `goal_void_reactivate` solo reactiva
+         una meta **archivada** cuando se anula un asiento `usage`. El recorrido:
+         1. punto de partida: meta activa en la versión v, con saldo consumido por
+            un gasto financiado con la meta (asiento `usage`) y una regla de aporte
+            vigente, sin pausa manual, con el ancla en v;
+         2. antes de las 00:00, A abre una transacción con la conexión de pruebas
+            de `tests/integration/support/sql.ts`. Como dueño toma el bloqueo de la
+            meta con `select … for update`, y en la misma transacción pasa al rol
+            `authenticated` con la identidad de la dueña para llamar a las RPC
+            públicas de MVP-1;
+         3. B pide reanudar antes de la medianoche y queda esperando el bloqueo;
+         4. pasada la medianoche, A **archiva** la meta: evento `archived`, versión
+            v + 1, con `occurred_at` del día nuevo;
+         5. A anula el gasto financiado. Se anula el `usage`, y
+            `goal_void_reactivate` reactiva la meta: evento `active`, versión
+            v + 2;
+         6. A confirma. B obtiene el bloqueo, lee el estado **después** de
+            obtenerlo, encuentra la pausa `goal_inactive` derivada abierta por el
+            evento v + 1, la materializa y la cierra, y pone el ancla en v + 2.
     4. B termina.
   - **Lo que debe salir:**
     - sin cambios, la pausa se cierra en la **fecha nueva** y el ancla toma la
@@ -976,20 +1010,16 @@ manual de Sara y el mismo aporte confirmado desde su programación privada.
     - con la meta lograda, B falla con `goalNotOpen` y no cambia nada;
     - la fecha de cierre de la pausa y la de inicio del día leído son las del día
       nuevo, posteriores a la medianoche;
-    - en el contraejemplo de F110-10, B lee después de la espera. Encuentra la
-      meta activa y la pausa `goal_inactive` derivada abierta por el evento
-      v + 1, y la materializa y la cierra:
-      - el `occurred_at` del evento `completed` es anterior a la medianoche, y el
-        del evento `active` es posterior;
-      - `started_on` es la fecha civil del evento `completed` en Bogotá, el día
-        anterior;
-      - `ended_on` es el día nuevo, y `ended_on ≥ started_on`;
+    - en el contraejemplo de F110-10:
+      - los dos eventos, `archived` (v + 1) y `active` (v + 2), tienen
+        `occurred_at` posterior a la medianoche, y B empezó a esperar antes;
+      - `started_on = ended_on` = el día nuevo: una pausa de duración cero, como
+        en el ejemplo de ADR-018 §3.2, que no consume posiciones;
       - el ancla queda en v + 2, la versión leída después del bloqueo, y no en v
         ni en v + 1;
-      - ninguna posición prevista entre `started_on` y `ended_on` reaparece
-        como pendiente. Ninguna anterior que ya estaba resuelta o pendiente
-        cambia de estado. La lista de «Por confirmar» y el calendario de la regla
-        se capturan antes y después, y la diferencia es solo la esperada.
+      - ninguna posición cambia de estado por error. La lista de «Por
+        confirmar» y el calendario de la regla se capturan antes y después, y no
+        hay diferencia salvo la pausa materializada.
   - **Evidencia:** la salida, con las horas de bloqueo, espera y fin, va pegada
     en el PR A1. Sin esa salida, ADR-018 `[V]` 4 no se cierra.
   - **En producción no hay ningún reloj artificial.** El ensayo usa la hora real
