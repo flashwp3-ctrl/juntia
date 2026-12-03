@@ -158,6 +158,13 @@ oscuro. Sale del prompt de T067; manda la spec (FR-040a, D1(b), D3).
     de Inicio **y** desde la de la lista (06·1), con `spring.card`; volver la
     devuelve a su sitio. Mientras las portadas sigan aplazadas, la franja de tinte
     hace de foto.
+  - **Decisión D6 (2 dic 2026, «A: reorganizar la ruta (Recomendado)»):** para que
+    funcione desde Inicio, la lista de movimientos y su esqueleto pasan al grupo
+    `actividad/(movimientos)/`, sin cambiar las URL; el detalle del plan espera al
+    servidor, como `/metas/[id]`.
+  - **Decisión D7 (2 dic 2026, «Aceptarlo (Recomendado)»):** con el «atrás» del
+    navegador o con el gesto, la vuelta no anima. Es una **limitación aceptada**, no
+    una `[V]`: «volver la devuelve a su sitio» se cumple con el «Volver» de la app.
 - **Inicio sin movimientos del mes** (no lo cubre el comp). **Decisión D5 (2 dic
   2026, «Sí, antes del vacío (Recomendado)»):** con un plan en curso, la tarjeta va
   en un solo sitio, antes del estado vacío, en Yo y en Nosotros.
@@ -185,10 +192,10 @@ no las cierra. Cada una lleva su clase:
 | `[V]` | Qué se verifica | Clase y cómo se cierra |
 | --- | --- | --- |
 | Pantallas bajas | En un iPhone SE (667 px), con la tarjeta antes, «Anotar gasto» no cabe; con la variante de menos de 740 px va después | **(I)** con un viewport de 390×667 (prueba de axe y capturas de T068), y **(D)** en un SE real con Dynamic Type, en el nivel B |
-| Una sola función | Inicio usa `pickSuggestedOuting` con la elegibilidad por contexto (Yo: personales y de la pareja; Anotar · Yo: solo personales): un parámetro, nunca dos lógicas de fecha | **(I)** con las pruebas de unidad de D-10 y D-10b ([contracts/dataset.md](contracts/dataset.md)) |
-| Total compartido, con datos de prueba | Sara, con $150.000 privados en Cartagena, ve en Yo «Gastaron $2.400.000», igual que Tomás: el total sale del mismo cálculo compartido, no de una suma en el cliente | **(I)** con datos de prueba en `juntia-dev` (D-10b), **nunca con datos reales en producción** antes de la condición de la decisión 32 |
+| Una sola función | Inicio usa `pickSuggestedOuting` con la elegibilidad por contexto (Yo: personales y de la pareja; Anotar · Yo: solo personales): un parámetro, nunca dos lógicas de fecha | **(I)** con las pruebas de unidad de D-10 y D-10b, y con D-10c para los dos ([contracts/dataset.md](contracts/dataset.md)) |
+| Total compartido, con datos de prueba | Sara, con $150.000 privados en Cartagena, ve en Yo «Gastaron $2.400.000», igual que Tomás: el total sale del mismo cálculo compartido, no de una suma en el cliente | **(I)** con datos de prueba en `juntia-dev` (D-10b y D-10c, con la respuesta del servidor de cada uno sin datos privados del otro), **nunca con datos reales en producción** antes de la condición de la decisión 32 |
 | Cambio de día | A medianoche en Bogotá, con la app abierta, la tarjeta aparece o se va al volver a Inicio, no en vivo | **(I)** con las pruebas de medianoche de D-10; la tarjeta se calcula en el servidor en cada visita a Inicio |
 | Lectores de pantalla | Lectura completa: el ícono de contexto se lee una vez y la barra no se lee dos veces | **(I)** el nombre accesible del enlace, en pruebas de componentes y de axe; **(D)** VoiceOver real con V5 y TalkBack con Android real, en el nivel C |
 | Contraste no textual | El ícono sobre el tinte, 3:1 como mínimo, en los cuatro tipos y los dos temas (en especial Piedra en oscuro) | **(I)** midiendo los colores de los tokens en T068 |
-| Continuidad `plan-photo-{id}` | De la franja de 72 × 146 al héroe de 390 × 360, sin salto en el recorte de la inicial | **(I)** en T068 (D4), con una prueba de la transición desde Inicio y desde la lista, también con movimiento reducido |
+| Continuidad `plan-photo-{id}` | De la franja de 72 × 146 al héroe de 390 × 360, sin salto en el recorte de la inicial | **(I)** en T068 (D4), con una prueba de la transición desde Inicio (con la ruta de D6) y desde la lista, también con movimiento reducido. El «atrás» del navegador no anima: es una limitación aceptada (D7), no una `[V]` |
 | Dos planes en curso | Si las parejas esperan ver los dos. Hoy solo hay una tarjeta, y el otro plan vive en Actividad › Planes | **(U)** en el nivel B. **No obliga a una segunda tarjeta** |

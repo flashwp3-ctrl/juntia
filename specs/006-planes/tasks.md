@@ -553,7 +553,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 ---
 
-## Phase 14: Tarjeta del plan activo en Inicio (FR-040a; D1) — bloqueada por su comp
+## Phase 14: Tarjeta del plan activo en Inicio (FR-040a; D1) — comp 12 aprobado el 2 dic 2026 (hasta entonces, bloqueada por su comp)
 
 **Purpose**: la tarjeta de D1(b). **No se implementa sin un comp aprobado** (Inicio a 390 y 1440, claro y oscuro). No bloquea el merge del resto del PR B.
 
@@ -568,15 +568,25 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
     - en Inicio · Yo, un plan personal propio y uno de la pareja elegibles compiten, y gana el del desempate común (el de `starts_on` más reciente);
     - nunca sale un plan personal ajeno, ni en Yo ni en Nosotros;
     - Inicio · Nosotros, solo los de la pareja;
-    - regresión: Anotar · Yo, solo los personales (con los mismos planes, Anotar sugiere el personal).
+    - regresión: Anotar · Yo, solo los personales (con los mismos planes, Anotar sugiere el personal);
+    - **D-10c** (F136-7): con el plan de la pareja como ganador para los dos, Sara y Tomás ven, en Yo y en Nosotros, la misma tarjeta, con «Gastaron $2.400.000», un consumo del 80 % y «Quedan $600.000». La respuesta de Inicio de cada uno (HTML y carga RSC) no trae el plan personal ni el gasto privado del otro, ni de Sara a Tomás ni de Tomás a Sara. Se prueba con las dos sesiones contra `juntia-dev`.
   - **Criterio de privacidad** (Q6, Q9 y 27.5): con los $150.000 privados de Sara asociados al plan de la pareja, quedan fuera de la tarjeta en Yo y en Nosotros, del consumo del presupuesto, del porcentaje y de lo que queda del plan («Quedan»). Las dos tarjetas muestran el mismo total compartido.
   - **D4 (spec, «Session 2026-12-02»):** la continuidad `plan-photo-{id}` hasta el héroe del detalle, desde la tarjeta de Inicio y desde la de la lista (06·1), con `spring.card`; con movimiento reducido, un fundido de 120 ms; sin cambio de layout, con INP y CLS medidos en Inicio, la lista y el detalle.
+  - **D6:** la lista de movimientos y su esqueleto pasan a `actividad/(movimientos)/`, sin cambiar las URL. Hay que comprobar que `/actividad`, `/actividad/[id]`, `/actividad/planes` y `/actividad/planes/[id]` no pierden ni duplican sus estados de carga ni de error, y que el CLS y el INP no empeoran. Pruebas: Inicio → detalle anima, también con movimiento reducido. Si la espera al servidor empeora claramente el tiempo hasta ver el detalle, se avisa al gestor antes del push.
+  - **D7 (limitación aceptada):** con el «atrás» del navegador o con el gesto, la vuelta no anima. «Volver la devuelve a su sitio» se prueba con el «Volver» de la app, y el «atrás» del navegador, sin salto ni cambio de layout.
   - **D5:** sin movimientos del mes y con un plan en curso, la tarjeta antes del estado vacío, con pruebas en Yo y en Nosotros.
   - **Gate propio antes del merge** (T073 cubría la tarjeta solo si entraba en el PR B, cuyo gate ya pasó):
     1. evidencia visual de las pantallas implementadas, a 390×844, 390×667 y 1440, en claro y en oscuro, comparada con el comp 12;
     2. revisión adversarial de GPT con GO sobre el HEAD final;
     3. **aprobación de los fundadores de las pantallas implementadas antes del merge**, no después (lección de T074);
     4. CI en verde sobre ese HEAD final.
+  - **Condiciones de cierre de T068** (F136-9), además del gate:
+    - **Las `[V]` de implementación, clase (I), del comp 12** (`design-comps.md`, «Comp 12») están cerradas con su evidencia: pruebas o capturas sobre `juntia-dev`, con datos de prueba. Las de clase (D) y (U) siguen con su destino y no bloquean.
+    - **Rendimiento de D4**, medido en Inicio, en la lista y en el detalle, con los umbrales que ya existen:
+      - CLS = 0 en las cargas con esqueleto: maestro §15.7 y SC-007 de esta spec, con la excepción 26.1 solo para su residuo de fuentes;
+      - INP ≤ 200 ms: DEC-V04 (maestro §6, «Core Web Vitals»); §15.7 lo fija en < 200 ms para abrir Anotar y guardar, y aquí se aplica al toque que navega desde las dos tarjetas.
+    - Es medición de laboratorio en la rama, y se reporta así, no como p75 medido (maestro §6). No sustituye ni repite los tramos de CLS de T071 y T076.
+    - Los resultados van a la descripción del PR de T068 y a `evidence.md` en T079.
 
 ---
 
@@ -618,6 +628,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - las `[V]` de ADR-015 V1–V8, con el run del gate de T045;
   - los resultados de T076–T078;
   - el estado de FR-040a (implementado, pendiente o trasladado con autorización expresa);
+  - de T068 (F136-9): el cierre de las `[V]` (I) del comp 12, con su evidencia, y los resultados de INP y CLS en Inicio, la lista y el detalle frente a sus umbrales (maestro §15.7 y DEC-V04);
   - la trazabilidad final del Anexo B.
 
   **La spec solo se declara aceptada si se cumplen SC-003, SC-006 y SC-007**, o con una excepción autorizada expresamente por los fundadores. Registrar un fallo **no** equivale a superarlo (F127-9). Solo `.md` y `.png`. Depende de: T076–T078. Cumple: plan, «Orden de ejecución», paso 6; F127-9, F127-12.

@@ -224,6 +224,46 @@ Presupuesto de F2: $3.000.000.
   consumo del presupuesto, ni en el porcentaje, ni en «Quedan». Su total sigue siendo $2.400.000.
 - Las fechas y el desempate son los de D-10.
 
+## D-10c · La misma tarjeta de la pareja para los dos (D3; revisión del #136, F136-7)
+
+D-10b solo mira a Sara. En Inicio · Yo de **Tomás**, F3 ganaría por su inicio (6 dic), así que D-10b no acredita que los
+dos vean la misma tarjeta. D-10b se queda como está. Esta variante pone el plan de la pareja como ganador para los dos.
+
+Hoy = 6 dic 2026 en Bogotá. Planes activos:
+
+| Plan | De quién | `starts_on` | `ends_on` | `created_at` |
+| --- | --- | --- | --- | --- |
+| G1 | personal de Sara | 4 dic | 8 dic | 1 nov |
+| G2 | de la pareja | 5 dic | 9 dic | 2 nov |
+| G3 | personal de Tomás | 3 dic | 7 dic | 3 nov |
+
+En G2 hay $2.400.000 de gastos compartidos, un gasto **privado** de Sara de $150.000 y uno **privado** de Tomás de
+$90.000 (Q6). Presupuesto de G2: $3.000.000.
+
+| Quién · superficie y contexto | Elegibles | Esperado |
+| --- | --- | --- |
+| Sara · Inicio · Yo | G1 y G2 | **G2** (5 dic > 4 dic) |
+| Sara · Inicio · Nosotros | G2 | **G2** |
+| Tomás · Inicio · Yo | G3 y G2 | **G2** (5 dic > 3 dic) |
+| Tomás · Inicio · Nosotros | G2 | **G2** |
+
+En las cuatro tarjetas:
+
+- «Gastaron $2.400.000»;
+- consumo del presupuesto: **80 %**;
+- «Quedan $600.000».
+
+Ni los $150.000 de Sara ni los $90.000 de Tomás entran en el total, el consumo, el porcentaje ni en «Quedan».
+
+**Lo que trae el servidor (privacidad, Q6, Q9 y 27.5).** La respuesta de Inicio, con el HTML y la carga RSC, no trae
+datos privados de la otra persona, en ninguna de las dos direcciones:
+
+- la de Sara no trae G3 (ni su id ni su nombre) ni el gasto privado de Tomás (ni su importe ni su descripción);
+- la de Tomás no trae G1 ni el gasto privado de Sara.
+
+Lo propio de cada uno puede venir en su respuesta. Se comprueba con las dos sesiones contra `juntia-dev`, con datos de
+prueba.
+
 ## D-8 · Volumen
 
 Un plan compartido con 200 gastos compartidos de 10.000 cada uno (total 2.000.000),

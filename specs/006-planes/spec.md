@@ -397,6 +397,18 @@ literales:
 - **Respuesta literal:** «Sí, antes del vacío (Recomendado)».
 - **Qué precisa:** en Yo y en Nosotros, sin movimientos del mes y con un plan elegible, la tarjeta va en un solo sitio, antes del estado vacío. Sin plan elegible, el estado vacío queda como hoy.
 
+#### D6 · Para la continuidad desde Inicio se reorganiza la ruta de Actividad
+
+- **Pregunta:** «La animación de la tarjeta (D4) ya funciona desde la lista de Planes, pero desde Inicio no: al abrir el detalle aparece primero el esqueleto de Movimientos y la franja no encuentra a dónde crecer. ¿Cómo lo resolvemos?». Opciones: «A: reorganizar la ruta (Recomendado)», con el grupo `actividad/(movimientos)/` como `metas/(lista)/`, el detalle de un movimiento y el de un plan esperando al servidor como `/metas/[id]`, y rutas del núcleo tocadas, con el CI completo; y «B: sin animación desde Inicio».
+- **Respuesta literal:** «A: reorganizar la ruta (Recomendado)».
+- **Qué precisa:** va en el PR de T068 (#137). La lista de movimientos (`/actividad`) y su esqueleto pasan a `actividad/(movimientos)/`, sin cambiar ninguna URL. `/actividad/[id]`, `/actividad/planes` y `/actividad/planes/[id]` dejan de mostrar el esqueleto de Movimientos, que no era el suyo, y esperan al servidor como `/metas/[id]`. Ninguna de las cuatro rutas pierde ni duplica sus estados de carga o de error. El CLS y el INP no empeoran (se miden, T068). Si la espera al servidor empeora claramente el tiempo hasta ver el detalle, se avisa antes del push.
+
+#### D7 · El «atrás» del navegador y el gesto del teléfono no animan: limitación aceptada
+
+- **Pregunta:** «Al volver con el botón «atrás» del navegador o con el gesto del teléfono, Next 16 no anima: solo anima el «Volver» de la propia app. ¿Qué hacemos?». Opciones: «Aceptarlo (Recomendado)» y «Mecanismo nuevo con ADR».
+- **Respuesta literal:** «Aceptarlo (Recomendado)».
+- **Qué precisa:** es una **limitación aceptada**, no una verificación pendiente. «Volver la devuelve a su sitio» (D4) se cumple con el «Volver» de la app. Con el «atrás» del navegador o con el gesto, la navegación es normal, sin animación, sin salto y sin cambio de layout. No se intercepta `popstate` ni la Navigation API, y no hay ADR.
+
 #### Lo que el comp cambió fuera de la tarjeta: no se adopta
 
 - **La línea de saldo de Nosotros.** El comp cambió «Tomás le debe a Sara» por
@@ -805,7 +817,7 @@ Sara sube una foto de la playa a «Cartagena».
   - sin ninguno, no hay tarjeta ni hueco;
   - en Yo, un plan de la pareja muestra solo su total compartido (27.5), calculado en el servidor.
 
-  **Comp aprobado** el 2 de diciembre de 2026: «Juntia DS v1 - 12 Planes en Inicio» (`design-comps.md`). Solo se adopta la tarjeta. Sin movimientos del mes, la tarjeta va antes del estado vacío (D5), y su franja continúa hasta el héroe del detalle, también desde la lista (D4).
+  **Comp aprobado** el 2 de diciembre de 2026: «Juntia DS v1 - 12 Planes en Inicio» (`design-comps.md`). Solo se adopta la tarjeta. Sin movimientos del mes, la tarjeta va antes del estado vacío (D5), y su franja continúa hasta el héroe del detalle, también desde la lista (D4), con la ruta de Actividad reorganizada (D6) y sin animación con el «atrás» del navegador (D7, limitación aceptada).
 - **FR-041**: En Yo se ven los planes privados propios y, aparte, los compartidos; en Nosotros, solo los compartidos (como 22.11). En Yo, la tarjeta de un plan de la pareja muestra su **total compartido**, el mismo que ven los dos; nunca suma los privados de quien mira, que siguen aparte en el detalle (Q6 y Q9), ni se suma con los planes personales (decisión de los fundadores del 25 de noviembre de 2026, decisión 27.5; `design-comps.md`).
 - **FR-042**: Cerrar y reabrir (según Q12): manual y reversible. En un plan compartido, lo puede hacer cualquiera de los dos. Es idempotente y queda auditado.
 - **FR-043**: Un plan cerrado **queda bloqueado** (según Q12):
