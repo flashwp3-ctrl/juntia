@@ -560,7 +560,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 **Si la tarjeta no entra en el PR B** por falta de comp, **FR-040a queda pendiente**, y la spec no se declara aceptada del todo hasta implementarla o hasta un traslado autorizado expresamente por los fundadores (F127-12).
 
 - [x] T067 (gestor) Pedir el comp a Claude Design, con las condiciones de D1(b): el plan de `pickSuggestedOuting` en el contexto de Inicio y, en Yo, un plan de la pareja con su total compartido. Registrarlo en `specs/006-planes/design-comps.md` en un PR documental. Cumple: FR-040a; D1(b). **Hecho:** comp «Juntia DS v1 - 12 Planes en Inicio», aprobado el 2 de diciembre de 2026 y registrado en `design-comps.md` (spec, «Session 2026-12-02»).
-- [ ] T068 [US1] (PR B · agente; si el comp T067 no está aprobado por los fundadores antes del gate de B, en un PR propio después) Primero, la prueba de componentes en rojo en `src/features/home/outing-card.test.tsx` (sin plan elegible, no hay tarjeta; en Yo, solo el total compartido). Después, la tarjeta en `src/features/home/`, con `pickSuggestedOuting(…, todayInBogota())` (research R19; F127-25). Depende de: la aprobación del comp por los fundadores (FR-072), T033. Cumple: FR-040a; D1(b); 27.5; F127-12.
+- [x] T068 [US1] (PR B · agente; si el comp T067 no está aprobado por los fundadores antes del gate de B, en un PR propio después) Primero, la prueba de componentes en rojo en `src/features/home/outing-card.test.tsx` (sin plan elegible, no hay tarjeta; en Yo, solo el total compartido). Después, la tarjeta en `src/features/home/`, con `pickSuggestedOuting(…, todayInBogota())` (research R19; F127-25). Depende de: la aprobación del comp por los fundadores (FR-072), T033. Cumple: FR-040a; D1(b); 27.5; F127-12.
   - **Comp aprobado** el 2 dic 2026 (12; `design-comps.md`). Solo se adopta la tarjeta.
   - `pickSuggestedOuting` recibe la elegibilidad por contexto (en Inicio · Yo, también los planes de la pareja, D3) sin una segunda lógica de fechas, y Anotar sigue igual.
   - La variante de pantallas bajas (menos de 740 px de alto útil) se prueba con un viewport de 390×667, además de 390×844 y 1440, en claro y en oscuro. Las demás `[V]` del comp siguen pendientes, con la clasificación de `design-comps.md` («Comp 12»).
@@ -597,6 +597,13 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
       - INP ≤ 200 ms: DEC-V04 (maestro §6, «Core Web Vitals»); §15.7 lo fija en < 200 ms para abrir Anotar y guardar, y aquí se aplica al toque que navega desde las dos tarjetas.
     - Es medición de laboratorio en la rama, y se reporta así, no como p75 medido (maestro §6). No sustituye ni repite los tramos de CLS de T071 y T076.
     - Los resultados van a la descripción del PR de T068 y a `evidence.md` en T079.
+  - **Cerrada el 3 dic 2026**, con el gate cumplido:
+    1. evidencia visual: las 12 capturas a 390×844, 390×667 y 1440, en claro y en oscuro, comparadas con el comp 12 (HEAD `5ca801b`; sin cambio visible al 100 % hasta `15b550f`);
+    2. **GO definitivo de GPT** en la ronda 3 de la revisión adversarial, sobre `15b550f` (F137-1 a F137-9 cerrados; el GO se transmitió en el chat, no como comentario en GitHub);
+    3. la aprobación de los fundadores de las pantallas implementadas, antes del merge (bloque literal del punto 3, arriba);
+    4. CI en verde sobre ese HEAD: run 47045254704, «Frontend foundation», success.
+
+    Merge del PR #137: `1122895` (`11228951c839ab8ba4bb5a61906dddd835d25094`). Las condiciones de cierre (F136-9) tienen su evidencia en T079.
 
 ---
 
@@ -639,6 +646,15 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - los resultados de T076–T078;
   - el estado de FR-040a (implementado, pendiente o trasladado con autorización expresa);
   - de T068 (F136-9): el cierre de las `[V]` (I) del comp 12, con su evidencia, y los resultados de INP y CLS en Inicio, la lista y el detalle frente a sus umbrales (maestro §15.7 y DEC-V04);
+    - **Estado al cerrar T068 (3 dic 2026), para recoger en `evidence.md`.** Las `[V]` (I) del comp 12 (`design-comps.md`) quedan cerradas así, todo con datos de prueba en `juntia-dev` y en la CI del #137 (run 47045254704 sobre `15b550f`):
+      - **pantallas bajas:** la prueba de axe y de posición a 390×667 (`tests/a11y/home-plan.a11y.ts`) y las capturas de T068; la parte (D) sigue con V4 en el nivel B (D8);
+      - **una sola función:** `suggest.test.ts` y `model.test.ts` (D-10 y D-10b) y la prueba D-10c de `home-plan.a11y.ts` con las dos sesiones;
+      - **total compartido:** D-10b y D-10c. La prueba revisa los cuerpos **originales** de las respuestas de Inicio (HTML y RSC) de Sara y de Tomás, en Yo y en Nosotros, y en ninguna aparecen el plan personal, el gasto privado, sus ids ni su importe del otro;
+      - **cambio de día:** las pruebas de medianoche de D-10 (`suggest.test.ts`, research R19); la tarjeta se calcula en el servidor en cada visita;
+      - **lectores de pantalla:** el nombre accesible igual al texto visible, en `outing-card.test.tsx` y en `home-plan.a11y.ts`; VoiceOver y TalkBack siguen en (D), con V5 y en el nivel C;
+      - **contraste no textual:** el ícono sobre el tinte, medido con los valores de los tokens (`src/styles/tokens.css`): en claro, 5,66 (Agua), 5,22 (Adobe), 5,77 (Malva polvo) y 5,46 (Piedra); en oscuro, 7,23, 6,95, 7,60 y 7,09. Todos ≥ 3:1. La medición se hizo al cerrar T068, a partir de los tokens: en el PR no se registró ninguna;
+      - **continuidad `plan-photo-{id}`:** la prueba D4 de `home-plan.a11y.ts` desde Inicio (a 390×844, 390×667 y 1440) y desde la lista, con y sin movimiento reducido (580 ms y 120 ms). Las vueltas con el «atrás» del navegador (D7) y con «Volver» a Inicio (D9) no animan: son limitaciones aceptadas, no `[V]`.
+    - **INP y CLS (laboratorio en `juntia-dev`, no p75).** CLS = 0 en todas las cargas (Inicio, la lista y el detalle) y en las navegaciones, a 390×844 y 1440×900. El INP de los toques que navegan desde las dos tarjetas es de 16 ms o < 16 ms (bajo `durationThreshold`), frente a ≤ 200 ms (DEC-V04). Sin los grupos de D6, la comparación da 16–24 ms y también CLS 0. La tabla completa y el método (cada toque deja una entrada `event` válida o consta como interacción) están en el cuerpo del PR #137 y en la nota de la revisión «t068-inp-cls-con-y-sin-grupos», que se copia a `evidence.md`.
   - la trazabilidad final del Anexo B.
 
   **La spec solo se declara aceptada si se cumplen SC-003, SC-006 y SC-007**, o con una excepción autorizada expresamente por los fundadores. Registrar un fallo **no** equivale a superarlo (F127-9). Solo `.md` y `.png`. Depende de: T076–T078. Cumple: plan, «Orden de ejecución», paso 6; F127-9, F127-12.
