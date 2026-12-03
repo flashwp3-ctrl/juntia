@@ -83,6 +83,10 @@ Registrar un fallo no equivale a superarlo (F127-9): cada fila dice qué pasó y
     > «Sí, incluir Actividad (Recomendado)»
 
   - La ampliación está en el maestro: §15.1, «Excepciones aprobadas vigentes», y §15.10, junto a la 26.1. Se revisa con D-01 después de MVP-1.
+  - **Alcance numérico de la ampliación:** la opción aprobada decía «con su cifra (≤ 0,0004)».
+    - En las dos rutas de Planes y en Actividad, la excepción cubre un CLS ≤ 0,0004, y solo por el mecanismo de fuentes tardías.
+    - El tope de 0,025 de la 26.1 **no** se extiende a estas rutas.
+    - Por encima de 0,0004, o con otro mecanismo, CLS = 0 vuelve a bloquear.
 
 ### T077 · SC-003 · **pasa, según lo reportado**
 
@@ -185,16 +189,18 @@ Esta medición es de la prueba E2E, sin la red lenta del laboratorio. El CLS de 
 | SC-004 | T008 | Pasa (V5 en el gate de T045, CI) |
 | SC-005 | — | **Trasladado** (P-1 d) |
 | SC-006 | T078, T079 | **Pasa con salvedad: no a ciegas.** Escenario ficticio (32.5). La prueba a ciegas con datos reales queda en el nivel B |
-| SC-007 | T070, T071, T076, T079 | **Rojo por excepción aprobada**: la ampliación de la 26.1 a Planes y a Actividad (3 dic 2026). De 9 tramos medidos, 6 pasaron y 3 fallaron. No medido en WebKit ni Firefox |
+| SC-007 · sin scroll horizontal | T070 | **Pasa.** `noHorizontalScroll` (`tests/a11y/outings.a11y.ts:14-23`) a 360, 390, 430, 1024 y 1440, sobre la lista, el detalle y sus estados, en claro y en oscuro: job `a11y-session` del run 46813703770 sobre `a4b59fa` (gate de T075, CI), 131 pasaron |
+| SC-007 · CLS = 0 | T071, T076, T079 | **Rojo por excepción aprobada**, solo en este componente: la ampliación de la 26.1 a Planes y a Actividad (3 dic 2026), con CLS ≤ 0,0004 y solo por fuentes tardías. De 9 tramos medidos, 6 pasaron y 3 fallaron. No medido en WebKit ni Firefox |
 | FR-040a | T067, T068 | **Implementada** (#137, `1122895`) |
 | ADR-015 V1–V8 | T001, T005, T007–T009, T011, T013, T014; evidencia definitiva T045 | Pasan en el gate (run 46813178156), con la desviación de T045 ratificada |
-| Validación del quickstart §2 (FR-071) | T073 | **Hecha, con salvedad de evidencia.** Se validó sobre `1db28eb` (commit 20 de 39 del #130): `verify`, `e2e:dev` completo con 41/41 y axe 131/131, y 52 capturas comparadas con los comps 10a y 10b. Sobre el HEAD final `a4b59fa` no consta ni un `e2e:dev` completo ni una recaptura; lo mergeado lo cubre la CI del gate de T075 (run 46813703770), con las suites E2E y axe completas. Las capturas posteriores a F130-8…17 no se rehicieron; los fundadores recorrieron las pantallas de Planes en `main` en T078. No es una salvedad de la aceptación |
+| Validación del quickstart §2 (FR-071) | T073 | **Hecha, con salvedad de evidencia.** Se validó sobre `1db28eb` (commit 20 de 39 del #130): `verify`, `e2e:dev` completo con 41/41 y axe 131/131, y 52 capturas comparadas con los comps 10a y 10b. Sobre el HEAD final `a4b59fa` no consta ni un `e2e:dev` completo ni una recaptura; lo mergeado lo cubre la CI del gate de T075 (run 46813703770), en verde: `e2e` con 45 pruebas y `a11y-session` con 131, elegidas por área (`contracts/ci.md`). Las capturas posteriores a F130-8…17 no se rehicieron; los fundadores recorrieron las pantallas de Planes en `main` en T078. **Ratificado por los fundadores (3 dic 2026): «Ratificar equivalencia (Recomendado)»**: la CI final y ese recorrido equivalen a la validación sobre el HEAD final, sin recapturar |
+| Validación del quickstart §1 | T043 | **Hecha por equivalencia ratificada.** Consta en el #128, sección «Validación local contra `juntia-dev` (T043…)», pero sin el conjunto completo en verde que exige la tarea: la integración completa dio 194 pasadas y 10 fallidas, y tras el arreglo solo se repitieron `outings` y `concurrency` (29/29). El gate de T045 (run 46813178156) sí pasó entero. **Ratificado por los fundadores (3 dic 2026): «Ratificar equivalencia (Recomendado)»**: el gate completo equivale a la validación local, sin repetirla |
 
 **Condición de T079.** La spec se declara aceptada si se cumplen SC-003, SC-006 y SC-007, o con una excepción autorizada expresamente por los fundadores.
 
 - **Sin salvedad:** SC-003, según lo reportado.
 - **Con salvedad:** SC-006 (no a ciegas).
-- **Por excepción expresa:** SC-007 (la ampliación de la 26.1).
+- **Por excepción expresa:** SC-007, solo en su componente de CLS (la ampliación de la 26.1, CLS ≤ 0,0004). La parte de SC-007 sin scroll horizontal pasa sin excepción (T070).
 
 ### Declaración de aceptación · **Planes, aceptada con salvedades (3 dic 2026)**
 
@@ -211,5 +217,6 @@ Las salvedades:
 **Sigue pendiente, fuera de esta spec:**
 
 - las `[V]` (D) del comp 12 (V4 en el nivel B; V5 y Android en el nivel C);
+- la observación (U) del comp 12, «Dos planes en curso» (`design-comps.md`): si las parejas esperan ver los dos. Queda para el nivel B, **sin obligación de implementar una segunda tarjeta**;
 - la revalidación de SC-006 con datos reales en el nivel B (32.5);
 - la revisión de la 26.1 y su ampliación con D-01, después de MVP-1.
