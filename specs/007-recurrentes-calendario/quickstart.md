@@ -50,7 +50,9 @@ Listo cuando:
 8. no existe ninguna sustitución del reloj en la base, y `today_bogota()` y las
    lecturas usan la expresión canónica (research R18; F141-24); el ancla histórica
    se restaura por la vía administrativa (research R14; F141-20);
-9. las `[V]` de A1 (plan.md) llevan su salida en el PR.
+9. el ensayo real de medianoche de la reanudación tiene su salida en el PR
+   (research R18; F141-29);
+10. las `[V]` de A1 (plan.md) llevan su salida en el PR.
 
 ## 2. Pantallas del núcleo (PR A2)
 

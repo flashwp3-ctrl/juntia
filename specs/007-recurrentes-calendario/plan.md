@@ -261,14 +261,18 @@ tiene que reconciliarla; el cierre documental solo la cita (F141-17).
    `juntia_private.record_goal_status_event()`, el trigger `goals_guard_version` y
    el rol `juntia_recurring_anchor` con `resume_goal_contribution`, que cierra la
    pausa y mueve el ancla en la misma transacción. Ninguno de los dos roles hereda
-   `juntia_writer`, y sus permisos mínimos están en research R20 (F141-21).
+   `juntia_writer`, y sus permisos mínimos están en research R20 (F141-21). La
+   reanudación empieza siempre por `lock_goal_resume`, que bloquea pareja, meta,
+   regla e instancias en ese orden y no escribe nada; la función del trigger del
+   ancla es `security invoker` (F141-28).
 7. **Reloj** (research R18; F141-24): sin ninguna sustitución en la base. Las
    pruebas controlan las fechas con datos relativos al día real de la base y, en
    los casos de medianoche, con el `occurred_at` de los eventos insertados como
-   dueño.
-8. **Confirmar** (research R6; F141-19): clave interior derivada, con las
-   comprobaciones previa y posterior de `assert_fresh_inner_write` y la colisión
-   deliberada, en secuencia y concurrente, de C2.
+   dueño. Además, el ensayo real de medianoche en `juntia-dev`, fuera de la CI,
+   con su salida en el PR (ADR-018 `[V]` 4; F141-29).
+8. **Confirmar** (research R6; F141-19): clave interior derivada, con la
+   comprobación previa y la de procedencia por `xmin` de `assert_fresh_inner_write`, sin bloques `EXCEPTION` alrededor de la interior (F141-27), y la colisión
+   deliberada, en secuencia y concurrente, de C2 con las cuatro acciones interiores.
 9. **Ancla histórica en la restauración** (research R14; F141-20):
    `recurring-load-start.sql` y su ensayo con una regla de aporte de D-5.
 10. **Migraciones:** el protocolo de copia y «sí» del paso 7 para cada una (F141-6).
@@ -290,7 +294,7 @@ mano. Las rondas de revisión van en borrador y no se presupuestan.
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Una cifra real cambia por lo previsto | Tablas aparte; ninguna función de métricas lee `recurring_*` (`pg_depend` y `prosrc`, ADR-016 P1); SC-001 con instancias en todos los estados |
+| Una cifra real cambia por lo previsto | Tablas aparte; ninguna función de métricas lee `recurring_*` (`pg_depend`, `pg_get_functiondef()` y `pg_get_viewdef()`, ADR-016 P1); SC-001 con instancias en todos los estados |
 | Duplicados al confirmar (dos cuentas, reintentos, respuesta perdida) | Bloqueo de la regla, `occurrenceAlreadyResolved`, clave derivada e idempotencia interior (research R6, R7); integración con dos clientes |
 | El calendario SQL y el de TypeScript divergen | Una sola tabla de casos en `tests/fixtures/recurrences/calendar-cases.json`, que recorren el dominio y una prueba de integración contra la función SQL (research R4) |
 | Fuga de la existencia de una programación privada (recuentos, errores, `max(created_at)`, exportación) | Ninguna vista existente gana columnas; filtros explícitos de contexto; pgTAP con tres cuentas; exportación de Beto byte a byte con y sin la de Ana (ADR-016 P4) |
@@ -299,7 +303,7 @@ mano. Las rondas de revisión van en borrador y no se presupuestan.
 | Un Deshacer de 6 s que deja la instancia en un estado distinto del que ve la persona | El estado es derivado: tras la anulación, D1 la reabre sin escribir nada; si la anulación falla, el toast dice el error y la fila se recarga (research R9) |
 | Una fecha inicial antigua genera cientos de «Por confirmar» | Sin límite funcional (C-8); lista paginada, recuento igual a la lista (pgTAP) y aviso previo con el número exacto de posiciones enumeradas (research R10) |
 | Una cadena de Mover a Pareja muy larga se trunca y da un estado o un total falso | El límite de 64 pasos **rechaza** con `occurrenceChainTooLong` en lecturas y escrituras; nunca se calcula sobre una cadena truncada; prueba con 65 pasos (research R5) |
-| El reloj de pruebas se fija desde la app o queda activo en producción | No existe sustitución del reloj en la base: ni tabla ni parámetro. Las pruebas controlan fechas con datos; `prosrc` y catálogo lo comprueban (research R18) |
+| El reloj de pruebas se fija desde la app o queda activo en producción | No existe sustitución del reloj en la base: ni tabla ni parámetro. Las pruebas controlan fechas con datos; `pg_get_functiondef()` y el catálogo lo comprueban (research R18) |
 | La historia de estados o el ancla se escriben o retroceden por una vía no prevista | Roles dedicados sin login ni miembros y sin heredar `juntia_writer`; `goals_guard_version`; el ancla solo se mueve con la reanudación completa, y su trigger impide moverla con una pausa abierta (research R20) |
 | Confirmar devuelve un movimiento que creó el cliente a mano con la clave derivada | Comprobaciones previa y posterior: si la fila de idempotencia interior no nació en esta transacción, aborta sin efectos (research R6) |
 | El módulo de Inicio no reaparece con una regla retroactiva o al deshacer una omisión | Conjunto de entradas reconocidas en lugar de una marca de tiempo (research R11; D7) |

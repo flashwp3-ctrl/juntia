@@ -21,7 +21,7 @@ existentes (por ejemplo, ampliando `budgets.e2e.ts`), porque no queda hueco.
 
 | PR | pgTAP (`supabase/tests/`) | Dominio | Integración (`tests/integration/`) | Componentes | a11y |
 | --- | --- | --- | --- | --- | --- |
-| **A1** | `15_recurring` (escrituras, transiciones de la tabla de estados, P8, idempotencia, auditoría con `visible_to_user_id`, P6); `15a_recurring_tables` (columnas, `check` de ADR-017 `[V]` 5 y ADR-018 `[V]` 7, triggers de transición y de la raíz, permisos, **C1**, primera tarea bloqueante, D2); `15b_recurring_privacy` (tres cuentas en cada vista y función, recuentos, errores, sugerencias, enlace de Actividad, C3); `15c_recurring_chain` (P5, P10, compatibilidad por SQL directo); `15d_goal_status_events` (ADR-018 `[V]` 1, 2, 4 y 7); `15e_recurring_total` (ADR-017 `[V]` 1, 2 y 5; `pg_depend` y `prosrc` de P1) | `src/domain/recurrences`: tabla de casos del calendario (P2), estado (P8), versiones, compatibilidad, sugerencias, total (ADR-017 `[V]` 4), vista previa de C-8 y R19, «hoy» cerca de medianoche | `recurrences.test.ts` (confirmación idempotente, C2, vínculo 1:1, D1, P3, P4 y la equivalencia de F101-2, SC-001); `recurrences-races.test.ts` (P9 y ADR-018 `[V]` 5); `recurrences-calendar-twin.test.ts` (P2 contra la función SQL); `export.test.ts` y `planning-export.test.ts` ampliados (byte a byte para Tomás); `account-deletion.test.ts` ampliado (ensayo con las seis tablas, C1 caso 4 y 5); `goal-races.test.ts` ampliado | — | — |
+| **A1** | `15_recurring` (escrituras, transiciones de la tabla de estados, P8, idempotencia, auditoría con `visible_to_user_id`, P6); `15a_recurring_tables` (columnas, `check` de ADR-017 `[V]` 5 y ADR-018 `[V]` 7, triggers de transición y de la raíz, permisos, **C1**, primera tarea bloqueante, D2); `15b_recurring_privacy` (tres cuentas en cada vista y función, recuentos, errores, sugerencias, enlace de Actividad, C3); `15c_recurring_chain` (P5, P10, compatibilidad por SQL directo); `15d_goal_status_events` (ADR-018 `[V]` 1, 2, 4 y 7); `15e_recurring_total` (ADR-017 `[V]` 1, 2 y 5; `pg_depend`, `pg_get_functiondef()` y `pg_get_viewdef()` de P1; F141-30) | `src/domain/recurrences`: tabla de casos del calendario (P2), estado (P8), versiones, compatibilidad, sugerencias, total (ADR-017 `[V]` 4), vista previa de C-8 y R19, «hoy» cerca de medianoche | `recurrences.test.ts` (confirmación idempotente, C2, vínculo 1:1, D1, P3, P4 y la equivalencia de F101-2, SC-001); `recurrences-races.test.ts` (P9 y ADR-018 `[V]` 5); `recurrences-calendar-twin.test.ts` (P2 contra la función SQL); `export.test.ts` y `planning-export.test.ts` ampliados (byte a byte para Tomás); `account-deletion.test.ts` ampliado (ensayo con las seis tablas, C1 caso 4 y 5); `goal-races.test.ts` ampliado | — | — |
 | **A2** | — | — | ampliaciones de lectura que salgan de las pantallas | hojas de confirmar, vincular, omitir; `UndoToast`; estados de 07·15; copy prohibido | área `recurrentes` (lista, detalle, crear) |
 | **B** | `15f_home_dismissals` (D4: conjunto reconocido, una entrada ajena descartada, tres cuentas, deshacer una omisión y regla retroactiva reaparecen) | marca de R11 | `account-deletion.test.ts` y el restaurador ampliados con `home_dismissals` | calendario, total b2, módulo de Inicio | calendario y «Por confirmar» |
 | **C** | `16_capture_presets` (RLS con tres cuentas, tope) | `src/domain/presets` | `presets.test.ts` (tope con carrera, exportación); `account-deletion.test.ts` y el restaurador ampliados con `capture_presets` | fila de Atajos | — |
@@ -33,19 +33,28 @@ existentes (por ejemplo, ampliando `budgets.e2e.ts`), porque no queda hueco.
   - el trigger `goals_guard_version`, que rechaza que `version` retroceda;
   - el rol `juntia_recurring_anchor` y `resume_goal_contribution`, con la prueba
     negativa de invocación directa y el catálogo de permisos mínimos de los dos
-    roles, que no heredan `juntia_writer` (R20; F141-21);
-  - el reloj: no existe tabla ni parámetro de sustitución, y `prosrc` de
-    `today_bogota()` y de las lecturas usa la expresión canónica (R18; F141-24);
+    roles, que no heredan `juntia_writer` (R20; F141-21); `lock_goal_resume` sin
+    escrituras y la función del trigger del ancla como `security invoker`
+    (F141-28);
+  - el reloj: no existe tabla ni parámetro de sustitución, y la definición de
+    `today_bogota()` y de las lecturas, leída con `pg_get_functiondef()` y
+    `pg_get_viewdef()`, usa la expresión canónica (R18; F141-24, F141-30);
   - el inventario exacto de `execute`: las escrituras autorizadas, solo
     `recurring_positions` entre los auxiliares de lectura, y los auxiliares
     internos sin `execute` para `authenticated` (C3; R3; F141-22);
+- **`recurrences-races.test.ts`:** el orden de bloqueo de la reanudación: con la
+  meta o la pareja bloqueadas, la reanudación espera de verdad, y con la meta
+  lograda falla sin cambios (R20; F141-28).
+- **Ensayo de medianoche, fuera de la CI:** `tests/rehearsals/resume-midnight.ts`,
+  lanzado a mano en `juntia-dev` antes de las 00:00 de Bogotá, con su salida en
+  el PR A1 (R18; ADR-018 `[V]` 4; F141-29).
 - **`15b`:** que `recurring_pending_counts` sea igual a la lista paginada completa
   (R10).
 - **`15c`:**
   - la cadena de 65 pasos, que rechaza la lectura y la escritura;
   - la opción C con P6, con la privada confirmada y la compartida pendiente;
   - la sustitución atómica del vínculo vigente (R5 y R6).
-- **`recurrences.test.ts`:** la colisión deliberada de C2, puntos 7 y 8, en secuencia y concurrente:
+- **`recurrences.test.ts`:** la colisión deliberada de C2, puntos 7 a 9, en secuencia, concurrente y con la procedencia por `xmin`, en las cuatro acciones interiores (F141-27):
   confirmar nunca reutiliza un movimiento manual y aborta sin efectos (R6; F141-19). También las listas permitidas del borrador, el importe mostrado
   del ingreso fijo y el rechazo del toque único con una sugerencia compatible
   pendiente, en gasto, ingreso y aporte (F141-25).

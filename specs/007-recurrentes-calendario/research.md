@@ -110,6 +110,7 @@ catálogo.
 3. **Auxiliares internos, sin `execute` para `authenticated`:**
    - para `juntia_writer`: `today_bogota()`, el recorrido de la cadena,
      `assert_fresh_inner_write` (R6) y `resume_goal_contribution` (R20);
+   - para `juntia_recurring_anchor`: `lock_goal_resume` (R20; F141-28);
    - para nadie: `record_goal_status_event()`, que solo invoca su trigger (R20).
 
 **El reloj en las lecturas, sin privilegios nuevos** (F141-22, F141-24). Las
@@ -117,7 +118,7 @@ lecturas de `public` no llaman a `today_bogota()`. Escriben en su propio cuerpo 
 expresión canónica, `(clock_timestamp() at time zone 'America/Bogota')::date`,
 que no lee tablas ni necesita `execute` sobre nada. `today_bogota()` devuelve esa
 misma expresión, y una prueba pgTAP comprueba que todos los cuerpos usan la misma
-(`prosrc`). El reloj de producción no lee ningún valor de sustitución (R18).
+(con `pg_get_functiondef()` para las funciones y `pg_get_viewdef()` para las vistas: las de cuerpo SQL estándar guardan su definición en `prosqlbody` y dejan `prosrc` vacío; F141-30). El reloj de producción no lee ningún valor de sustitución (R18).
 
 Además:
 
@@ -254,7 +255,7 @@ reescribirla en cada anulación de MVP-1, que no puede leer estas tablas).
     `md5('juntia:recurring-confirm:v1|' || <acción interior> || '|' ||
     p_idempotency_key::uuid::text)::uuid`. Primero la exterior se normaliza a su
     forma canónica. El prefijo con versión separa el dominio, y la acción
-    interior separa las tres funciones. `md5` es nativo de PostgreSQL.
+    interior separa las cuatro acciones interiores. `md5` es nativo de PostgreSQL.
   - **El problema** (F141-19). La fórmula es pública. Un cliente puede llamar
     antes, a mano, a `create_transaction` con ese mismo UUID y la misma carga.
     Entonces `begin_write` de MVP-1 devolvería, dentro de la confirmación, el
@@ -274,11 +275,33 @@ reescribirla en cada anulación de MVP-1, que no puede leer estas tablas).
     `begin_write` devuelve su resultado. Por eso, tras la llamada, la exterior
     comprueba que la fila de idempotencia de la interior cumple dos condiciones:
     - está `completed`;
-    - su `created_at` es igual a `now()`, el instante de inicio de esta
-      transacción, que es el valor por defecto de la columna. Eso prueba que
-      `begin_write` la insertó en esta transacción y no devolvió otra anterior.
+    - **la escribió esta transacción**: su `xmin` es igual a
+      `pg_current_xact_id()::xid`, el identificador de la transacción
+      principal (F141-27). La marca de tiempo no sirve para esto: `now()` es el
+      inicio de la transacción, no su identificador, y dos transacciones pueden
+      compartirla. El `xmin`, en cambio, es único entre las transacciones vivas o
+      recientes. La comprobación previa ya descartó cualquier fila antigua con esa
+      clave, así que la vuelta del contador de 32 bits no puede dar un falso
+      positivo.
 
     Si alguna falla, aborta con `confirmKeyCollision`, sin efectos.
+  - **Subtransacciones** (F141-27). Si el `insert` de la fila corre dentro de una
+    subtransacción, su `xmin` es el de la subtransacción y no coincide con el de
+    la transacción principal. Se resuelve así:
+    - **en las funciones de confirmar no hay ningún bloque `EXCEPTION`** que
+      envuelva la llamada interior. Cualquier error se propaga y revierte la
+      transacción entera, que es lo que pide ADR-016 §7.3. La revisión de A1 lo
+      comprueba con `pg_get_functiondef()`;
+    - **en las cuatro interiores de MVP-1 el `insert` no corre en una
+      subtransacción.** Son `create_transaction`, `create_shared_expense`,
+      `create_expense_with_goal` y `contribute_to_goal` (por `goal_entry_write`). Sus bloques
+      `EXCEPTION` solo envuelven conversiones de la clave o de la fecha, nunca el `insert` de
+      `idempotency_records`, directo o por `begin_write` (leído en `20261107230952_goal_funding.sql` y
+      `20261107225953_goal_functions.sql`). C2 lo confirma en ejecución;
+    - **si el cliente llama a la RPC dentro de un `SAVEPOINT` propio**, la
+      comprobación falla y la confirmación **aborta sin efectos**. Es un fallo
+      cerrado: nunca acepta una fila ajena. PostgREST no abre puntos de
+      guardado, así que esto solo afecta a una sesión SQL manual.
   - Las dos comprobaciones viven en un auxiliar,
     `juntia_private.assert_fresh_inner_write(action, key, phase)`, que solo
     puede ejecutar `juntia_writer`.
@@ -353,11 +376,12 @@ clientes:
 5. Un fallo forzado al insertar el vínculo revierte el movimiento y **las dos**
    idempotencias, y un reintento con la misma clave crea el movimiento una vez.
 6. La **clave derivada** es estable: la misma exterior da siempre el mismo UUID,
-   también escrita en mayúsculas. Es un `uuid` válido para las tres interiores, es
+   también escrita en mayúsculas. Es un `uuid` válido para las **cuatro** acciones interiores, es
    distinta para cada acción interior y no coincide con la exterior.
 7. **Colisión deliberada, en secuencia** (F141-19). El cliente calcula la clave
    derivada y llama antes, a mano, a `create_transaction`,
-   `create_shared_expense` o `contribute_to_goal` con esa clave y la misma carga.
+   `create_shared_expense`, `create_expense_with_goal` o `contribute_to_goal` (las
+   cuatro acciones interiores; F141-27) con esa clave y la misma carga.
    Después confirma con la exterior correspondiente. La confirmación aborta con
    `confirmKeyCollision` **sin ningún efecto**: cero movimientos, vínculos,
    hechos, auditorías y filas de idempotencia exterior nuevos. El movimiento
@@ -371,7 +395,13 @@ clientes:
      y B aborta sin efectos;
    - A revierte: B crea su propio movimiento.
 
-   En ningún caso B vincula el movimiento de A.
+   En ningún caso B vincula el movimiento de A. Los dos casos se repiten con las
+   cuatro acciones interiores.
+9. **Procedencia por `xmin`** (F141-27). En una confirmación normal, la fila de
+   idempotencia interior tiene `xmin = pg_current_xact_id()::xid`, también con
+   las cuatro interiores, lo que confirma que ningún `insert` corre en una
+   subtransacción. Llamada dentro de un `SAVEPOINT` de la sesión, la confirmación
+   aborta con `confirmKeyCollision`, sin efectos (fallo cerrado).
 
 **Por qué.** El movimiento, su auditoría y su efecto en las cifras son idénticos a
 los manuales (F101-2, ADR-016 P4) sin tocar MVP-1.
@@ -399,7 +429,10 @@ validaciones de MVP-1 y rompe la equivalencia); una sola función genérica con
   `linkNotAllowed`, `recurrenceNotEditable`, `recurrenceInvalid` (los `check` de
   ADR-017 §1 y ADR-018 §1 traducidos), `frequencyChangeEmpty` (N′ ≤ 0 sin
   confirmación, R19), `occurrenceChainTooLong` (R5) y `skipNotReversible`
-  (los casos de §6.4 que no se deshacen). Se reutilizan `goalNotOpen` y
+  (los casos de §6.4 que no se deshacen), y el interno `confirmKeyCollision`
+  (R6: la confirmación encontró una escritura con su clave interior que no nació
+  en su transacción; aborta sin efectos y la pantalla lo muestra como error
+  genérico de reintento). Se reutilizan `goalNotOpen` y
   `versionConflict`. Una fecha efectiva futura se rechaza en la función exterior
   con `occurrenceDateInFuture`, del rango nuevo, antes de llamar a la interior
   (las de MVP-1 solo conocen `invalidDate` e `invalidEntryDate`).
@@ -814,7 +847,8 @@ una de B y una de C):
 - Pruebas en `tests/integration/recurrences-races.test.ts` con
   `tests/integration/support/locked-race.ts`: las de ADR-016 P9 y ADR-018 `[V]` 5,
   incluida la reanudación que espera de verdad el bloqueo de la meta alrededor de
-  la medianoche de Bogotá (con la hora inyectada por R18).
+  la medianoche de Bogotá. Esa prueba no inyecta ninguna hora (R18): es el ensayo
+  real de A1 en `juntia-dev` descrito en R18 (F141-29).
 
 **Por qué.** El ADR fija los órdenes; el plan solo nombra el auxiliar.
 
@@ -853,7 +887,8 @@ manual de Sara y el mismo aporte confirmado desde su programación privada.
     producción.
 - **Ahora no hay sustitución en la base.** Ni la tabla ni el parámetro existen.
   Ninguna función lee nada más que `clock_timestamp()`. Una prueba pgTAP compara
-  el `prosrc` de `today_bogota()` y de cada lectura con la expresión canónica.
+  la definición de `today_bogota()` y de cada lectura con la expresión canónica,
+  leída con `pg_get_functiondef()` y `pg_get_viewdef()`, no con `prosrc` (F141-30).
 - **El arnés controla las fechas con datos, no con el reloj.**
   - Los fixtures de SQL e integración se construyen **relativos al día real** de
     la base. El arnés lee `today_bogota()` una vez al empezar, como dueño, y
@@ -880,6 +915,34 @@ manual de Sara y el mismo aporte confirmado desde su programación privada.
   - El evento que genera el trigger en uso normal se prueba aparte. Se comprueba
     que su `occurred_at` está entre dos lecturas de `clock_timestamp()` tomadas
     antes y después.
+- **Ensayo real de medianoche en `juntia-dev`** (ADR-018 `[V]` 4, F110-10;
+  F141-29). Fijar el `occurred_at` de los eventos no demuestra que la RPC lea el
+  reloj **después** de obtener el bloqueo de la meta. Por eso A1 conserva las dos
+  comprobaciones: la de datos, en la CI ordinaria, y un ensayo específico, aparte
+  de la CI.
+  - **Quién y cuándo:** el gestor lo lanza a mano en `juntia-dev`, unos minutos
+    antes de las 00:00 de Bogotá, con el script del PR A1
+    `tests/rehearsals/resume-midnight.ts`. No corre en la CI, porque depende de
+    la hora real.
+  - **Qué hace, sin reloj artificial:**
+    1. la sesión A, como dueño, bloquea con `for update` la meta de una regla de
+       aporte pausada, a las 23:59 de
+       Bogotá;
+    2. la sesión B llama a la RPC pública de reanudar y **espera de verdad**,
+       comprobado en `pg_locks`;
+    3. A mantiene el bloqueo hasta pasada la medianoche y después lo suelta, en
+       una variante sin cambios y en otra que logra la meta;
+    4. B termina.
+  - **Lo que debe salir:**
+    - sin cambios, la pausa se cierra en la **fecha nueva** y el ancla toma la
+      versión leída tras la espera;
+    - con la meta lograda, B falla con `goalNotOpen` y no cambia nada;
+    - la fecha de cierre de la pausa y la de inicio del día leído son las del día
+      nuevo, posteriores a la medianoche.
+  - **Evidencia:** la salida, con las horas de bloqueo, espera y fin, va pegada
+    en el PR A1. Sin esa salida, ADR-018 `[V]` 4 no se cierra.
+  - **En producción no hay ningún reloj artificial.** El ensayo usa la hora real
+    de `juntia-dev`.
 - **Prueba desde las RPC públicas.** En pgTAP, como `authenticated`:
   - `set juntia.test_today = '2030-01-01'` y `set_config(...)` no cambian lo que
     devuelven `confirm_expense_occurrence` (con una fecha efectiva futura) ni
@@ -900,7 +963,7 @@ cambiarlo.
 
 > **Para el revisor:** el reloj ya no tiene ninguna parte que pueda afectar a
 > producción. No hay sustitución en la base. Las pruebas lo comprueban con
-> `prosrc` y con el catálogo.
+> `pg_get_functiondef()`, `pg_get_viewdef()` y el catálogo.
 
 ## R19 · Lo que ADR-016 deja «pendiente para el Plan»
 
@@ -990,25 +1053,40 @@ Toma de `juntia_outing_relay` (la 006) la idea de un rol sin login dueño de una
     `set search_path = ''`, y `execute` solo para `juntia_writer`. Solo la llama
     `resume_recurring_rule`;
   - **hace todo lo de ADR-018 §3.1, punto 4, en la misma transacción**:
-    1. bloquea la regla y sus pausas con `for update`, que le permiten sus
-       privilegios de columna. La pareja y la meta las bloquea antes
-       `resume_recurring_rule`, en el orden de R16. El rol del ancla no tiene
-       `update` sobre `savings_goals`, así que no puede bloquearla, y tampoco lo
-       necesita. Si alguien la invoca directamente sin el bloqueo de la meta y la
-       meta se logra a la vez, el ancla queda con la versión que leyó. El evento
-       nuevo tiene una versión mayor y vuelve a derivar la pausa (§3.2). El
-       resultado sigue siendo correcto;
-    2. exige que la regla sea de aporte, que la meta esté `active` y que haya
-       algo que reanudar: una pausa manual abierta o una pausa `goal_inactive`
-       derivada abierta. Si no, rechaza con `recurrenceNotEditable` y no cambia
-       nada;
+    1. **toma los bloqueos por una vía protegida, siempre, antes de leer nada**
+       (F141-28). Llama a `juntia_private.lock_goal_resume(rule_id)`, un
+       auxiliar nuevo:
+       - es `security definer`, propiedad de `juntia_writer`, que ya tiene los
+         privilegios para bloquear;
+       - su único `execute` es para `juntia_recurring_anchor`;
+       - **no escribe nada**: solo bloquea en el orden de ADR-018 §3.1 y R16:
+         pareja si la meta es compartida, meta, regla e instancias. Para pareja
+         y meta reutiliza `lock_planning_goal`, después `lock_recurring_rule`, y
+         las instancias y las pausas van por posición creciente;
+       - devuelve `status` y `version` de la meta, **leídos después** de obtener
+         su bloqueo.
+
+       Así el rol del ancla no recibe ningún privilegio de escritura sobre
+       `savings_goals`, y nadie puede reanudar sin ese orden. Ni siquiera una
+       invocación directa: la función empieza siempre por ese auxiliar. Si
+       `resume_recurring_rule` ya tenía los bloqueos, volver a tomarlos en la
+       misma transacción no espera;
+    2. exige, **con la meta ya bloqueada**, que la regla sea de aporte, que la meta
+       esté `active` y que haya algo que reanudar: una pausa manual abierta o una
+       pausa `goal_inactive` derivada abierta. Si no, rechaza (`goalNotOpen` o
+       `recurrenceNotEditable`) sin cambiar nada;
     3. cierra la pausa manual abierta, o materializa la derivada con su
        `started_on` (§3.2) y la cierra hoy;
     4. pone `goal_ack_version` igual a la versión actual de la meta, leída
        después de bloquearla.
   - No recibe la versión como parámetro, así que no hay valor que falsificar.
 - **Trigger `before insert or update` sobre `recurring_rules`.** Es la defensa en
-  ejecución, y no depende de quién llama. Rechaza que el ancla:
+  ejecución y no depende de quién llama. Su función es **`security invoker`**:
+  conserva el contexto de quien llama. Si fuera `security definer` del dueño,
+  `current_user` siempre sería el dueño y la excepción de restauración (F141-20)
+  se abriría a cualquiera. A1 lo comprueba en el catálogo (`prosecdef = false`)
+  y con la prueba de que un `insert` como `juntia_writer` con el indicador activo
+  falla (F141-28). Rechaza que el ancla:
   - retroceda;
   - supere la versión actual de la meta;
   - aparezca en una regla que no es de aporte;
@@ -1032,7 +1110,8 @@ Toma de `juntia_outing_relay` (la 006) la idea de un rol sin login dueño de una
     privilegio de escritura sobre esa tabla;
   - `select` e `insert` sobre `recurring_rule_pauses`, y
     `update (ended_on, ended_by)`;
-  - `execute` sobre `juntia_private.current_uid()` y `today_bogota()`;
+  - `execute` sobre `juntia_private.current_uid()`, `today_bogota()` y
+    `lock_goal_resume` (F141-28). Ninguno de esos tres escribe;
   - RLS: políticas propias en esas cuatro tablas, del mismo alcance que las de
     `juntia_writer`: las filas de quien llama o de su pareja activa.
 - **`juntia_writer` no tiene `update` sobre `goal_ack_version`.**
@@ -1044,6 +1123,16 @@ Toma de `juntia_outing_relay` (la 006) la idea de un rol sin login dueño de una
     ancla igual a la versión de la meta. Nunca queda el ancla avanzada con la
     pausa abierta;
   - `authenticated` no puede ejecutarla;
+  - **orden de bloqueo** (F141-28; `recurrences-races.test.ts`). Una sesión tiene
+    bloqueada la meta y la reanudación, por la RPC pública o por invocación
+    directa, **espera de verdad** (se ve en `pg_locks`). Si la otra sesión logra
+    la meta y confirma, la reanudación falla con `goalNotOpen` y sin cambios. Si
+    revierte, la reanudación termina con la versión leída después de la espera.
+    Lo mismo pasa con la pareja bloqueada. Ninguna reanudación avanza sin haber
+    obtenido pareja, meta, regla e instancias en ese orden;
+  - `lock_goal_resume` solo la pueden ejecutar `juntia_recurring_anchor` y su
+    dueño, y no escribe nada: el recuento de filas no cambia;
+  - la función del trigger del ancla es `security invoker` (catálogo);
   - las cinco escrituras incorrectas del trigger se rechazan sin alterar el
     historial, también como dueño del rol del ancla;
   - consulta del catálogo: los dos roles no son miembros de `juntia_writer` ni

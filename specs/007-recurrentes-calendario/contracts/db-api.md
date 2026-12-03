@@ -91,6 +91,8 @@ R3; F141-9, F141-22). La sonda C3 lo compara con el catálogo, uno por uno:
 3. **Auxiliares internos sin `execute` para `authenticated`:**
    - para `juntia_writer`: `today_bogota()`, la cadena,
      `assert_fresh_inner_write` y `resume_goal_contribution`;
+   - para `juntia_recurring_anchor`: `lock_goal_resume`, que solo bloquea en
+     orden y no escribe (research R20; F141-28);
    - para nadie: `record_goal_status_event()`.
 
 Reglas de las lecturas:
