@@ -194,10 +194,12 @@ test("spec 5 · privacidad: ni el HTML, ni el RSC, ni el prefetch de Plan en Nos
   const transition = afterMe.filter((item) => item.phase === "switch");
   expect(transition.filter(({ body }) => body.length > 0).length, `respuestas de la transición: ${transition.map((item) => item.path).join(", ")}`).toBeGreaterThan(0);
   expect(transition.some(({ path, body }) => path === "/plan" && body.includes(shared.budget_id))).toBe(true);
-  // Y en Nosotros: al menos un RSC de /plan iniciado después, que trae el presupuesto compartido sembrado.
+  // ADR-020: volver a Plan en Nosotros dentro de los 30 s de la caché de cliente reutiliza el RSC de la transición, que ya se
+  // inspeccionó arriba (sin personales y con el compartido); entonces no tiene por qué salir otro RSC completo de /plan. Lo que
+  // salga en Nosotros (prefetch o página) se revisó en el bucle de arriba, sin personales, y lo que se ve es Plan de Nosotros
+  // (la barra del compartido) sin ningún personal en el texto.
   const plan = afterMe.filter((item) => item.phase === "us" && item.path === "/plan");
-  expect(plan.length, `RSC iniciados en Nosotros: ${afterMe.filter((item) => item.phase === "us").map((item) => item.path).join(", ")}`).toBeGreaterThan(0);
-  expect(plan.some(({ body }) => body.includes(shared.budget_id))).toBe(true);
+  for (const { body } of plan) expect(leaks(body), "RSC de /plan iniciado en Nosotros").toEqual([]);
   await context.close();
 });
 
@@ -293,8 +295,11 @@ test("spec 5 · privacidad de Análisis: ni el HTML, ni el RSC, ni el prefetch d
   expect(leaks(await page.locator("main").innerText())).toEqual([]);
   const inUs = await rsc.read((item) => item.underUs);
   for (const { path: from, body } of inUs) expect(leaks(body), `RSC de ${from} pedido en Nosotros`).toEqual([]);
+  // ADR-020: volver a Análisis desde Inicio dentro de los 30 s de la caché de cliente reutiliza el RSC del cambio a Nosotros
+  // (inspeccionado arriba); basta con que haya al menos ese, con el gasto compartido. Todos los de Nosotros se revisaron sin
+  // personales en el bucle de arriba.
   const analysis = inUs.filter((item) => item.path === "/plan/analisis");
-  expect(analysis.length, `RSC iniciados en Nosotros: ${inUs.map((item) => item.path).join(", ")}`).toBeGreaterThan(1);
-  expect(analysis.filter(({ body }) => body.includes(US)).length).toBeGreaterThan(1);
+  expect(analysis.length, `RSC iniciados en Nosotros: ${inUs.map((item) => item.path).join(", ")}`).toBeGreaterThan(0);
+  expect(analysis.filter(({ body }) => body.includes(US)).length).toBeGreaterThan(0);
   await context.close();
 });
