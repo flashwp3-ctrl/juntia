@@ -40,6 +40,16 @@ export function setupCoupleFixtures(slots=1) {
       do $$ begin
         -- 004: limpiar primero los agregados nuevos del propio archivo. replica
         -- es solo preparación de fixtures; las RPC bajo prueba conservan triggers/RLS.
+        -- 007: las recurrencias del propio archivo y la historia de estados de sus metas, antes que las metas y los
+        -- movimientos a los que apuntan (en replica no hay FK ni los triggers de solo inserción).
+        if to_regclass('juntia_data.recurring_rules') is not null then
+          delete from juntia_data.recurring_occurrence_links where occurrence_id in(select o.id from juntia_data.recurring_occurrences o join juntia_data.recurring_rules r on r.id=o.rule_id where r.created_by=any(${actors}));
+          delete from juntia_data.recurring_occurrences where rule_id in(select id from juntia_data.recurring_rules where created_by=any(${actors}));
+          delete from juntia_data.recurring_rule_pauses where rule_id in(select id from juntia_data.recurring_rules where created_by=any(${actors}));
+          delete from juntia_data.recurring_rule_versions where rule_id in(select id from juntia_data.recurring_rules where created_by=any(${actors}));
+          delete from juntia_data.recurring_rules where created_by=any(${actors});
+          delete from juntia_data.goal_status_events where goal_id in(select id from juntia_data.savings_goals where created_by=any(${actors}));
+        end if;
         if to_regclass('juntia_data.savings_goals') is not null then
           delete from juntia_data.goal_usage_allocations where entry_id in(select id from juntia_data.goal_ledger_entries where goal_id in(select id from juntia_data.savings_goals where created_by=any(${actors})));
           delete from juntia_data.goal_usage_confirmations where goal_id in(select id from juntia_data.savings_goals where created_by=any(${actors}));
