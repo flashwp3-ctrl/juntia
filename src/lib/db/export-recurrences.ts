@@ -78,12 +78,34 @@ async function linkHistory(client: SupabaseClient) {
   }
 }
 
+export type RecurrenceReads = { rules: RuleRow[]; details: Detail[]; occurrences: OccurrenceRow[]; links: LinkRow[]; horizon: string };
+
+/**
+ * Las lecturas de Recurrentes, sin el armado. export.ts la arranca al principio, en paralelo con el resto del archivo,
+ * para no sumar idas y vueltas en serie: el historial de vínculos va junto con las reglas, y los detalles junto con las
+ * instancias (que solo necesitan la última fecha con hechos de las reglas).
+ */
+export async function readRecurrences(client: SupabaseClient, today: string, options: PageOptions = {}): Promise<RecurrenceReads> {
+  const [unsorted, links] = await Promise.all([planningPages<RuleRow>(client, "recurring_rules_overview", {}, ["created_at"], options), linkHistory(client)]);
+  const rules = unsorted.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+  // Las de fecha ≤ exportación, las previstas hasta el horizonte y todas las que tienen hechos, aunque caigan después.
+  const horizon = exportHorizon(today);
+  const lastFact = rules.reduce((max, r) => (r.last_fact_date && r.last_fact_date > max ? r.last_fact_date : max), horizon);
+  const [details, occurrences] = await Promise.all([
+    Promise.all(rules.map((r) => withRetry<Detail>(() => client.rpc("recurring_rule_detail", { p_rule_id: r.id })))),
+    occurrencesUntil(client, lastFact),
+  ]);
+  return { rules, details, occurrences, links, horizon };
+}
+
 export async function exportRecurrences(client: SupabaseClient, today: string, ctx: RecurrenceExportContext, options: PageOptions = {}) {
-  const rules = (await planningPages<RuleRow>(client, "recurring_rules_overview", {}, ["created_at"], options))
-    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+  return buildRecurrences(await readRecurrences(client, today, options), ctx);
+}
+
+/** Las cuatro colecciones a partir de las lecturas; sin ninguna llamada a la base. */
+export function buildRecurrences({ rules, details, occurrences: read, links, horizon }: RecurrenceReads, ctx: RecurrenceExportContext) {
   const ref = new Map(rules.map((r, index) => [r.id, index + 1]));
   const refOf = (id: string) => { const value = ref.get(id); if (value === undefined) throw new DbError("unexpected"); return value; };
-  const details = await Promise.all(rules.map((r) => withRetry<Detail>(() => client.rpc("recurring_rule_detail", { p_rule_id: r.id }))));
 
   const recurrences = rules.map((r, index) => {
     const detail = details[index];
@@ -108,13 +130,9 @@ export async function exportRecurrences(client: SupabaseClient, today: string, c
     recurrence_ref: refOf(r.id), reason: p.reason, started_on: p.started_on, ended_on: p.ended_on, derived: p.derived,
   })));
 
-  // Las de fecha ≤ exportación, las previstas hasta el horizonte y todas las que tienen hechos, aunque caigan después.
-  const horizon = exportHorizon(today);
-  const lastFact = rules.reduce((max, r) => (r.last_fact_date && r.last_fact_date > max ? r.last_fact_date : max), horizon);
-  const occurrences = (await occurrencesUntil(client, lastFact)).filter((o) => o.planned_date <= horizon || o.occurrence_id !== null)
+  const occurrences = read.filter((o) => o.planned_date <= horizon || o.occurrence_id !== null)
     .sort((a, b) => refOf(a.rule_id) - refOf(b.rule_id) || a.position - b.position);
 
-  const links = await linkHistory(client);
   // Un vínculo vigente cuyo movimiento efectivo sigue activo está en `transactions` o en `goal_entries`; el resto (los
   // sustituidos y los de las instancias reabiertas por D1) va a la colección histórica aparte (F103-9).
   const effectiveRef = (o: OccurrenceRow) => {
