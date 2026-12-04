@@ -368,7 +368,9 @@ export async function runDeletion({ manifestPath, mode = "run", auth, db, clock 
     for (const uuid of manifest.users) if ((await auth.getUser(uuid)).exists) stop("verify", `la persona ${manifest.users.indexOf(uuid) + 1} sigue en Auth`);
     const ids = manifest.users.map((id) => `'${id}'::uuid`).join(",");
     // 006 (research R15, punto 10; F125-23): ramas de Planes y `outings_group`, para que ningún plan compartido de la
-    // pareja quede huérfano. No dependen de scope.sql.
+    // pareja quede huérfano. 007 (research R14; F141-12): las ramas de las seis tablas de Recurrentes, con `recurring_group`
+    // para las programaciones compartidas y `goal_events_orphan` para la historia de estados, que no nombra a nadie.
+    // No dependen de scope.sql.
     const left = JSON.parse(db.query(`select jsonb_build_object(
       'rows',(select count(*) from (
         select 1 from juntia_data.profiles where user_id in(${ids})
@@ -387,11 +389,19 @@ export async function runDeletion({ manifestPath, mode = "run", auth, db, clock 
         union all select 1 from juntia_data.idempotency_records where actor_user_id in(${ids})
         union all select 1 from juntia_data.outings where owner_user_id in(${ids}) or created_by in(${ids}) or updated_by in(${ids})
         union all select 1 from juntia_data.outing_transactions where tagged_by in(${ids}) or private_owner_user_id in(${ids})
+        union all select 1 from juntia_data.recurring_rules where owner_user_id in(${ids}) or created_by in(${ids}) or updated_by in(${ids}) or ended_by in(${ids})
+        union all select 1 from juntia_data.recurring_rule_versions where created_by in(${ids}) or payer_user_id in(${ids}) or responsible_user_id in(${ids})
+          or parts ?| array[${manifest.users.map((id) => `'${id}'`).join(",")}]
+        union all select 1 from juntia_data.recurring_rule_pauses where created_by in(${ids}) or ended_by in(${ids})
+        union all select 1 from juntia_data.recurring_occurrences where created_by in(${ids}) or skipped_by in(${ids}) or cancelled_by in(${ids}) or unskipped_by in(${ids})
+        union all select 1 from juntia_data.recurring_occurrence_links where created_by in(${ids})
         union all select 1 from juntia_data.audit_events where actor_user_id in(${ids}) or visible_to_user_id in(${ids})) r),
       'allowlist',(select count(*) from juntia_data.signup_allowlist where encode(sha256(convert_to(email,'UTF8')),'hex') = any(array[${(state.email_sha256 ?? []).map((h) => `'${h}'`).join(",") || "''"}])),
       'group',${manifest.group_id ? `(select count(*) from juntia_data.groups where id='${manifest.group_id}')` : "0"},
-      'outings_group',${manifest.group_id ? `(select count(*) from juntia_data.outings where group_id='${manifest.group_id}')` : "0"})::text`));
-    if (left.rows || left.allowlist || left.group || left.outings_group) stop("verify", `quedan filas: ${JSON.stringify(left)}`);
+      'outings_group',${manifest.group_id ? `(select count(*) from juntia_data.outings where group_id='${manifest.group_id}')` : "0"},
+      'recurring_group',${manifest.group_id ? `(select count(*) from juntia_data.recurring_rules where group_id='${manifest.group_id}')` : "0"},
+      'goal_events_orphan',(select count(*) from juntia_data.goal_status_events e where not exists(select 1 from juntia_data.savings_goals g where g.id=e.goal_id)))::text`));
+    if (left.rows || left.allowlist || left.group || left.outings_group || left.recurring_group || left.goal_events_orphan) stop("verify", `quedan filas: ${JSON.stringify(left)}`);
     enter("verified");
   }
   return state;

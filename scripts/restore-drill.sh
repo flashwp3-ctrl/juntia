@@ -49,7 +49,10 @@ restore_quiet_step unpack.decrypt "$WORK/decrypt.log" gpg --batch --pinentry-mod
 restore_step unpack.tar tar -xf "$WORK/copy.tar" -C "$WORK"
 # El manifiesto dinámico debe cubrir recuento y huella de las seis tablas nuevas.
 restore_mark manifest.tables
-for table in budgets budget_versions savings_goals goal_ledger_entries goal_usage_allocations goal_usage_confirmations outings outing_transactions; do
+# 007 (research R14): también las seis tablas de Recurrentes; la semilla no trae programaciones, así que admiten cero filas.
+# El caso con datos (ancla histórica, pausas y eventos) es tests/integration/restore-planning.test.ts.
+for table in budgets budget_versions savings_goals goal_ledger_entries goal_usage_allocations goal_usage_confirmations outings outing_transactions \
+  goal_status_events recurring_rules recurring_rule_versions recurring_rule_pauses recurring_occurrences recurring_occurrence_links; do
   grep -Eq "^table=juntia_data[.]$table[|][0-9]+[|][0-9a-f]{32}$" "$WORK/manifest.txt"
 done
 # 006 · F128-3: la semilla trae planes y etiquetas; el manifiesto no admite cero filas en esas dos tablas. Los dos caminos

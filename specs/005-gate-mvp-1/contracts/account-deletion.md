@@ -330,3 +330,60 @@ Las pruebas están en `tests/integration/account-deletion.test.ts`, bloque «bor
 Planes (006)». Esta sección se mergea con el PR A de la 006, **después de 005-T109**.
 Mientras A.1 está aplicado y el PR A no, el borrado administrativo queda suspendido
 (F125-20; research R15, «Guardia operativa»).
+
+## 10. Recurrentes (spec 007, PR A1; ADR-016 §13, C1; research R14; F141-12)
+
+La 007 añade seis tablas: las cinco de recurrencias (`recurring_rules`,
+`recurring_rule_versions`, `recurring_rule_pauses`, `recurring_occurrences` y
+`recurring_occurrence_links`) y `goal_status_events`, la historia de estados de las metas
+(ADR-018). Sus claves foráneas hacia `auth.users` **no tienen `on delete`**, como el resto
+(§1): `recurring_rules.owner_user_id`, `created_by`, `updated_by` y `ended_by`;
+`recurring_rule_versions.created_by`, `payer_user_id` y `responsible_user_id`;
+`recurring_rule_pauses.created_by` y `ended_by`; `recurring_occurrences.created_by`,
+`skipped_by`, `cancelled_by` y `unskipped_by`; `recurring_occurrence_links.created_by`.
+Además, las claves de `recurring_rule_versions.parts` (el reparto de una versión
+compartida) nombran personas. `goal_status_events` no nombra a nadie: entra por su meta.
+
+1. **Bloqueo** (`delete-account.sql`, paso 0): las seis tablas entran en el `lock table`,
+   al principio y en el orden del borrado, con el mismo `lock_timeout`.
+2. **Alcance** (`scope.sql`): `del_rec_rules` (las reglas de una persona o un grupo del
+   alcance, de una meta del alcance o con una columna de persona del alcance),
+   `del_rec_versions` (las de esas reglas, o con una columna de persona o una clave de
+   `parts` del alcance; clave `rule_id:version_no`), `del_rec_pauses`, `del_rec_occurrences`
+   (por regla o por columna de persona), `del_rec_links` (por instancia, movimiento, asiento
+   o autora del alcance) y `del_goal_events` (por `goal_id` en `del_goals`; clave
+   `goal_id:goal_version`).
+3. **`del_entities`** suma las reglas, las pausas, las instancias y los vínculos, porque un
+   evento de auditoría puede nombrarlos por `entity_id`.
+4. **Cierre, antes de cualquier `delete`:** una regla del alcance con `group_id` o `goal_id`
+   de fuera; una versión, una pausa o una instancia del alcance cuya regla no se borra; y un
+   vínculo del alcance cuya instancia, movimiento o asiento no se borra. Todas paran con
+   `ACCOUNT_DELETION_CLOSURE: <tabla> <id>`. Fuera → dentro no puede ocurrir: el alcance ya
+   recoge todo lo que apunta a una regla, una instancia, un movimiento o un asiento de dentro.
+5. **`del_counts` y `del_ids`** ganan las seis tablas. `ids_at_plan` las guarda sin cambios
+   en `run.mjs`.
+6. **Ningún trigger nuevo se suspende** (ADR-016 C1, casos 4 y 5). Las guardias de las seis
+   tablas dejan borrar al dueño de las tablas, que es quien corre el script; la regla se
+   borra después de sus hijas, así que su guardia raíz no la rechaza. Si un ensayo
+   demostrara que hace falta suspender alguno: **parada** y autorización expresa de los
+   fundadores (`AGENTS.md` §17).
+7. **Borrado** (paso 4), al principio: vínculos → instancias → pausas → versiones → reglas, y
+   después `goal_status_events`, antes de los movimientos, los asientos, las metas y los
+   grupos a los que apuntan.
+8. **Restos** (paso 7): ninguna fila de las seis tablas nombra a las personas, tampoco por
+   las claves de `parts`, y ningún evento de `goal_status_events` queda de una meta del
+   alcance.
+9. **Una sola transacción**, como hoy.
+10. **Fase 3 de `run.mjs`:** su consulta propia, que no depende de `scope.sql`, suma las
+    ramas de las cinco tablas de recurrencias por sus columnas de persona (y `parts`), una
+    clave `recurring_group` con las programaciones del `group_id` del manifiesto y una clave
+    `goal_events_orphan` con los eventos de `goal_status_events` sin meta. Si alguna da filas,
+    la fase se para con `quedan filas`.
+
+Las pruebas están en `tests/integration/account-deletion.test.ts`, bloque «borrado manual ·
+Recurrentes (007)»: el positivo (C1, caso 4), el fallo intermedio con reversión completa
+(C1, caso 5), los identificadores distintos antes de la fase 1 y al conciliar una fase 1
+interrumpida, la referencia externa y una fila tardía en cada rama nueva de la fase 3. Esta
+sección se mergea con el PR A1 de la 007. Mientras alguna migración de A1 está aplicada y el
+PR A1 no, el borrado administrativo queda suspendido (guardia operativa del plan de la 007,
+paso 7).
