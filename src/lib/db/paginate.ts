@@ -74,3 +74,26 @@ export function monthBounds(month?:string):[string,string]|null {
   const [year,part]=month.split("-").map(Number);
   return [`${month}-01`,`${part===12?String(year+1).padStart(4,"0"):String(year).padStart(4,"0")}-${part===12?"01":String(part+1).padStart(2,"0")}-01`];
 }
+
+/**
+ * 007 (research R7, R8, R10): páginas de una función de lectura con cursor propio en sus argumentos (`recurring_pending`,
+ * `recurring_link_search`). Cada página pide lo estrictamente posterior a la última fila, hasta una página más corta que
+ * el tope. Mismas garantías que `readByCursor`: si una página falla, falla la lectura entera.
+ */
+export async function readRpcPages<T>(
+  page: (after: T | null, limit: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  { pageSize = PAGE_SIZE, onPage }: Pick<PageOptions, "pageSize" | "onPage"> = {},
+): Promise<T[]> {
+  if (!Number.isInteger(pageSize) || pageSize < 1) throw new DbError("unexpected");
+  const rows: T[] = [];
+  let after: T | null = null;
+  for (let index = 0; ; index++) {
+    if (index > 0 && onPage) await onPage(index);
+    const { data, error } = await page(after, pageSize);
+    if (error) throw mapDbError(error);
+    if (!Array.isArray(data)) throw new DbError("unexpected");
+    rows.push(...data);
+    if (data.length < pageSize) return rows;
+    after = data[data.length - 1];
+  }
+}

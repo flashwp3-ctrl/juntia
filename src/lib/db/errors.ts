@@ -9,6 +9,11 @@ const kinds = {
   // 006 Planes (migración 20261130120000_outings.sql).
   JT301: "outingNotFound", JT302: "outingClosed", JT303: "invalidOutingName", JT304: "invalidOutingDates",
   JT305: "outingSelectionChanged", JT306: "outingIncompatible", JT307: "outingRelayDenied",
+  // 007 Recurrentes (research R7; migración 20261203120200_recurring_functions.sql). confirmKeyCollision es interno: la
+  // pantalla lo muestra como el error genérico de reintento.
+  JT401: "recurrenceNotFound", JT402: "occurrenceChanged", JT403: "occurrenceAlreadyResolved", JT404: "occurrenceNotEligible",
+  JT405: "linkNotAllowed", JT406: "recurrenceNotEditable", JT407: "recurrenceInvalid", JT408: "frequencyChangeEmpty",
+  JT409: "occurrenceChainTooLong", JT410: "skipNotReversible", JT411: "occurrenceDateInFuture", JT412: "confirmKeyCollision",
   JT101: "alreadyInCouple", JT102: "invitationNotFound", JT103: "invitationAlreadyAccepted", JT104: "invitationInvalid",
   JT105: "coupleNotActive", JT106: "nothingToSettle", JT107: "settlementExceedsPending", JT108: "invalidEmail",
   JT109: "invalidTokenHash", JT110: "invalidSplit", JT111: "notCoupleMember", JT112: "settlementNotFound",
@@ -60,6 +65,10 @@ export function mapDbError(error: unknown): DbError {
       if (/unique constraint "budgets_one_per_key"/.test(error.message)) return new DbError("budgetAlreadyExists");
       if (/unique constraint "goal_usage_confirmations_one_pending"/.test(error.message)) return new DbError("requestResolved");
     }
+    // 007 (research R5): una lectura que recorre una cadena de más de 64 pasos falla con el dominio recurring_chain_steps,
+    // cuya restricción se llama occurrenceChainTooLong (23514); las escrituras dan JT409, el mismo error.
+    if ("code" in error && error.code === "23514" && "message" in error && typeof error.message === "string"
+      && /"occurrenceChainTooLong"/.test(error.message)) return new DbError("occurrenceChainTooLong");
     if ("code" in error && error.code === "23505" && "message" in error && typeof error.message === "string"
       && /unique constraint "(?:group_members_one_couple_per_person|group_invitations_one_pending)"/.test(error.message)) return new DbError("alreadyInCouple");
     if ("code" in error && typeof error.code === "string" && Object.hasOwn(kinds, error.code)) return new DbError(kinds[error.code as keyof typeof kinds], error.code === "JT204" ? detailOf(error) : error.code === "JT305" ? selectionDetail(error) : undefined);

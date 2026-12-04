@@ -221,7 +221,8 @@ begin atomic
  order by i.planned_date,i.rule_id,i."position";
 end;
 
--- Las reglas visibles con su versión vigente, su estado derivado (ADR-016 §6.1), la siguiente prevista y «n de N».
+-- Las reglas visibles con su versión vigente, su estado derivado (ADR-016 §6.1), la siguiente prevista, «n de N» y la fecha
+-- de su última instancia con hechos.
 create view public.recurring_rules_overview with (security_invoker=true) as
 select r.id,r.kind,case when r.group_id is null then 'me' else 'us' end as context,r.goal_id,r.unit,r."interval",r.start_date,r.end_date,
  r.occurrence_count,r.lifecycle,r.ended_on,r.archived_at,r.version,r.created_at,v.version_no as current_version_no,v.name,v.amount_kind,
@@ -235,7 +236,9 @@ select r.id,r.kind,case when r.group_id is null then 'me' else 'us' end as conte
   when exists(select 1 from juntia_data.recurring_rule_pauses p where p.rule_id=r.id and p.ended_on is null) or dp.started_on is not null then 'paused'
   else 'active'
  end as state,
- nx.planned_date as next_date,nx."position" as next_position
+ nx.planned_date as next_date,nx."position" as next_position,
+ -- La fecha más lejana con hechos (omisión, vínculo, cancelación): la exportación extiende su rango hasta ella (R14).
+ (select max(o.planned_date) from juntia_data.recurring_occurrences o where o.rule_id=r.id) as last_fact_date
 from juntia_data.recurring_rules r
 cross join lateral (select (clock_timestamp() at time zone 'America/Bogota')::date as today) t
 cross join lateral (select * from juntia_data.recurring_rule_versions vv where vv.rule_id=r.id order by vv.version_no desc limit 1) v
@@ -425,13 +428,22 @@ join juntia_data.recurring_occurrences o on o.id=l.occurrence_id
 join juntia_data.recurring_rules r on r.id=o.rule_id
 where l.superseded_at is null and (r.owner_user_id=(select auth.uid()) or (r.group_id is not null and juntia_private.is_couple_member(r.group_id)));
 
--- La colección histórica de la exportación (ADR-016 §13): todos los vínculos, también los sustituidos.
+-- La colección histórica de la exportación (ADR-016 §13): todos los vínculos, también los sustituidos. Con lo necesario
+-- para entender el vínculo cuyo movimiento ya no está activo: tipo, fecha efectiva, importe como texto y si sigue activo.
+-- Solo el movimiento vinculado, nunca sus sucesores de la cadena, y con la RLS de quien lee (left join: lo que no ve, nulo).
 create view public.recurring_link_history with (security_invoker=true) as
 select l.id as link_id,o.rule_id,o."position",o.planned_date,o.rule_version_no as version_no,l.transaction_id,l.goal_entry_id,l.mode,
- l.created_at,l.superseded_at,case when r.group_id is null then 'me' else 'us' end as context
+ l.created_at,l.superseded_at,case when r.group_id is null then 'me' else 'us' end as context,
+ coalesce(t.type,case when e.id is not null then 'goal_contribution' end) as movement_type,
+ coalesce(t.transaction_date,e.entry_date) as movement_date,
+ coalesce(t.amount_minor,e.amount_minor)::text as movement_amount_minor,
+ case when t.id is not null then t.status='active'
+  when e.id is not null then not exists(select 1 from juntia_data.goal_ledger_entries vd where vd.voids_entry_id=e.id) end as movement_active
 from juntia_data.recurring_occurrence_links l
 join juntia_data.recurring_occurrences o on o.id=l.occurrence_id
 join juntia_data.recurring_rules r on r.id=o.rule_id
+left join juntia_data.transactions t on t.id=l.transaction_id
+left join juntia_data.goal_ledger_entries e on e.id=l.goal_entry_id
 where r.owner_user_id=(select auth.uid()) or (r.group_id is not null and juntia_private.is_couple_member(r.group_id));
 
 revoke all on public.recurring_rules_overview,public.occurrence_links,public.recurring_link_history from public,anon,authenticated;
