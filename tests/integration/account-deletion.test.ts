@@ -786,10 +786,11 @@ end $c1_fault$;
     const faulty = { ...db, files: (files: string[], vars: Record<string, string>) => {
       if (!files.some((file) => file.endsWith("delete-account.sql"))) return db.files(files, vars);
       before = { ids: ids(), content: fingerprint(), counts: counts(users, pair.groupId), triggers: recTriggers() };
-      return db.files(files.map((file) => (file.endsWith("delete-account.sql") ? faultPath : file)), vars);
+      // VERBOSITY es una variable de presentación de psql, solo en esta ejecución: el error trae su SQLSTATE delante.
+      return db.files(files.map((file) => (file.endsWith("delete-account.sql") ? faultPath : file)), { ...vars, VERBOSITY: "verbose" });
     } };
     await expect(runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db: faulty, sleep: noSleep, target: "juntia-dev" }))
-      .rejects.toThrow(/C1_FORCED_AFTER_RECURRING_DELETES in_scope_after_delete=0$/);
+      .rejects.toThrow(/(?:^|\s)P0C15: C1_FORCED_AFTER_RECURRING_DELETES in_scope_after_delete=0$/);
     expect(before).not.toBeNull();
     for (const table of REC_TABLES) expect(before!.counts[table], table).toBeGreaterThan(0);
     // Desde otra sesión: los mismos identificadores, recuentos y contenido, y los triggers activos.

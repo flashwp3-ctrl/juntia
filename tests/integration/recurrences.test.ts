@@ -347,6 +347,64 @@ describe("confirmar y vincular (T014)", { timeout: 240_000 }, () => {
     }
   });
 
+  it("F143-11: de un compromiso con N a una sola fecha, por la RPC: N′ = 0 pide la confirmación, N′ = 1 crea la fecha sin N y N′ >= 2 se rechaza sin efectos", async () => {
+    await a.as(ids.sara);
+    const version = { name: "Clases de piano", amount_kind: "fixed", amount_minor: "800000", category_id: "other" };
+    const tomorrow = runnerSql(`select '${today}'::date+1;`);
+    const once = { unit: "once", interval: 1, start_date: tomorrow, version };
+    const footprint = () => runnerSql(`select jsonb_build_object(
+ 'rules',(select count(*) from juntia_data.recurring_rules where owner_user_id='${ids.sara}'),
+ 'lifecycles',(select string_agg(lifecycle,',' order by id) from juntia_data.recurring_rules where owner_user_id='${ids.sara}'),
+ 'versions',(select count(*) from juntia_data.recurring_rule_versions v join juntia_data.recurring_rules r on r.id=v.rule_id where r.owner_user_id='${ids.sara}'),
+ 'occurrences',(select count(*) from juntia_data.recurring_occurrences o join juntia_data.recurring_rules r on r.id=o.rule_id where r.owner_user_id='${ids.sara}'),
+ 'audit',(select count(*) from juntia_data.audit_events where actor_user_id='${ids.sara}'),
+ 'keys',(select count(*) from juntia_data.idempotency_records where actor_user_id='${ids.sara}'))::text;`);
+    // Diaria desde hace dos días: c = 3 (anteayer, ayer y hoy). Con N = 3, 4 y 5, N′ = 0, 1 y 2.
+    const prepare = async (count: number, nPrime: number) => {
+      const rule = await createRule(a, "expense", "me", null, daysAgo(2), version, { count });
+      const preview = await a.json(`select public.recurring_end_preview('${rule}','change',${qj(once)})::text;`);
+      expect([Number(preview.c), Number(preview.n_prime)], `N = ${count}`).toEqual([3, nPrime]);
+      return { rule, preview };
+    };
+    const change = (rule: string, preview: { expected: unknown }, key: string, allow = false) =>
+      a.run(`select public.change_recurring_frequency(${q(key)},'${rule}',1,${qj(preview.expected)},${qj(once)},${allow})::text;`);
+
+    // N′ = 0: sin la confirmación, frequencyChangeEmpty y nada cambia; con ella, finaliza (o elimina) sin regla nueva.
+    const zero = await prepare(3, 0);
+    let before = footprint();
+    const empty = await change(zero.rule, zero.preview, randomUUID());
+    expect([empty.error?.code, empty.error?.message]).toEqual(["JT408", "frequencyChangeEmpty"]);
+    expect(footprint()).toBe(before);
+    const ended = JSON.parse((await change(zero.rule, zero.preview, randomUUID(), true)).rows[0]);
+    expect(ended.new_rule_id).toBeNull();
+
+    // N′ = 1: la sucesora es una sola fecha, sin N (una regla `once` no lo lleva), con el mismo tipo y contexto; idempotente.
+    const one = await prepare(4, 1);
+    const key = randomUUID();
+    const first = await change(one.rule, one.preview, key);
+    expect(first.error).toBeUndefined();
+    const created = JSON.parse(first.rows[0]);
+    expect(created.past_pending_count).toBe(0);
+    expect(runnerSql(`select jsonb_build_array(kind,group_id,unit,occurrence_count,end_date,start_date::text,lifecycle)::text from juntia_data.recurring_rules where id='${created.new_rule_id}';`))
+      .toBe(JSON.stringify(["expense", null, "once", null, null, tomorrow, "open"]).replace(/,/g, ", "));
+    const positions = await a.json(`select jsonb_agg(jsonb_build_array(x."position",x.planned_date))::text from public.recurring_occurrences_between(null,'infinity'::date,'any','${created.new_rule_id}') x;`);
+    expect(positions).toEqual([[1, tomorrow]]);
+    before = footprint();
+    const replay = await change(one.rule, one.preview, key);
+    expect(JSON.parse(replay.rows[0])).toEqual(created);
+    expect(footprint()).toBe(before);
+
+    // N′ = 2: una sola fecha no cubre dos obligaciones. Decisión de los fundadores (4 de diciembre de 2026, F143-11):
+    // con N′ >= 2, la pantalla no ofrece «una sola fecha» y el servidor la rechaza: JT407 exacto, ningún efecto y la
+    // anterior abierta. No cambia el contrato de la RPC.
+    const two = await prepare(5, 2);
+    before = footprint();
+    const rejected = await change(two.rule, two.preview, randomUUID());
+    expect([rejected.error?.code, rejected.error?.message]).toEqual(["JT407", "recurrenceInvalid"]);
+    expect(footprint()).toBe(before);
+    expect(runnerSql(`select lifecycle from juntia_data.recurring_rules where id='${two.rule}';`)).toBe("open");
+  });
+
   it("equivalencia de F101-2 (ADR-016 P4; ADR-018 [V] 3): un aporte manual y uno confirmado son indistinguibles para Tomás", async () => {
     await a.as(ids.sara);
     const goals = [] as string[];

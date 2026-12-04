@@ -23,6 +23,11 @@ export function frequencyChangePreview(o: {
   if (c === 0) return { c, nPrime, start: o.startDate };
   // §3.4: el primer periodo nuevo que empieza en o después del fin del periodo de c, con su fecha > E.
   let period = firstPeriodStartOnOrAfter(o.next.unit, periodStartOf(o.calendar, c + 1));
+  // F143-11: una sola fecha no tiene periodos siguientes (su periodo es su fecha): la primera fecha > E desde ese comienzo.
+  if (o.next.unit === "once") {
+    const dayAfter = periodStartOf({ unit: "day", interval: 1, origin: o.today, days: [] }, 2);
+    return { c, nPrime, start: period > o.today ? period : dayAfter };
+  }
   for (;;) {
     const planned = plannedDateOf({ unit: o.next.unit, interval: 1, origin: period, days: [{ from: 1, ...o.next.day }] }, 1);
     if (planned > o.today) return { c, nPrime, start: planned };

@@ -181,6 +181,20 @@ describe("C-8 y R19 · vistas previas", () => {
       next: { unit: "month", interval: 1, day: { ref_day: 10 } } });
     expect(p).toMatchObject({ c: 1, nPrime: null, start: "2027-03-10" });
   });
+  // F143-11 (B): hacia una sola fecha, cuando el periodo siguiente a c ya empezó (el 1 de marzo, con E el 5 y el día 10),
+  // el arranque avanza al primer día > E: el periodo de `once` es su fecha. Con N = 2, 3 y 4, N′ = 0, 1 y 2.
+  for (const [count, nPrime] of [[2, 0], [3, 1], [4, 2]] as const) {
+    it(`F143-11: de mensual con N = ${count} a una sola fecha, con el periodo siguiente ya empezado: N′ = ${nPrime} y el arranque es el día después de E`, () => {
+      const p = frequencyChangePreview({ calendar: { ...monthlyN, count }, startDate: "2026-01-10", fixed: new Map(), facts: new Map(), today: "2026-03-05",
+        next: { unit: "once", interval: 1, day: {} } });
+      expect(p).toEqual({ c: 2, nPrime, start: "2026-03-06" });
+    });
+  }
+  it("F143-11: hacia una sola fecha, cuando el periodo siguiente aún no empieza, arranca en su comienzo", () => {
+    const p = frequencyChangePreview({ calendar: { ...monthlyN, count: 3 }, startDate: "2026-01-10", fixed: new Map(), facts: new Map(), today: "2026-02-15",
+      next: { unit: "once", interval: 1, day: {} } });
+    expect(p).toEqual({ c: 2, nPrime: 1, start: "2026-03-01" });
+  });
   it("N′ <= 0 se informa para pedir la ampliación explícita", () => {
     const p = frequencyChangePreview({ calendar: { ...monthlyN, count: 3 }, startDate: "2026-01-10", fixed: new Map(), facts: new Map(), today: "2026-03-15",
       next: { unit: "week", interval: 1, day: { weekday: 1 } } });

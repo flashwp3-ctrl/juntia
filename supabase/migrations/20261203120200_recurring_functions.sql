@@ -912,6 +912,13 @@ begin
   else (p_new_rule->>'occurrence_count')::integer end;
  v_create:=not (v_finite and coalesce(v_count,0)<=0);
  if not v_create and not coalesce(p_allow_no_successor,false) then raise exception using errcode='JT408',message='frequencyChangeEmpty'; end if;
+ -- F143-11: una sola fecha es una obligación y no lleva N (M1). Con N′ = 1, la sucesora `once` nace sin N; con N′ >= 2 no
+ -- cabe y se rechaza antes de tocar nada (decisión de los fundadores, 4 de diciembre de 2026: la pantalla no lo ofrece).
+ -- Un N explícito en una `once` sigue siendo inválido (lo rechaza la creación).
+ if v_create and v_finite and p_new_rule->>'unit'='once' and not p_new_rule ? 'occurrence_count' then
+  if v_count>1 then raise exception using errcode='JT407',message='recurrenceInvalid'; end if;
+  v_count:=null;
+ end if;
  if (v_preview->>'has_history')::boolean then
   v_old:=juntia_private.end_recurring_rule(juntia_private.derived_key(p_idempotency_key,a,'end'),r.id,p_expected_version,p_expected_cancellations);
  else
