@@ -6,6 +6,9 @@ import {raceUnderLock,type Contender} from "./support/locked-race";
 import {seedGoal,pendingExpense,assertGoalInvariant,fundedArgs} from "./support/planning";
 import {runnerSql} from "./support/sql";
 const fixtures=setupCoupleFixtures();
+// Cada carrera declara su límite (no los 5 s por defecto de Vitest de la CI): raceUnderLock espera hasta 15 s a que el
+// primer contendiente quede bloqueado y otros 15 s al segundo, más la pareja de fixture y el cierre de la barrera.
+const RACE_TIMEOUT=60_000;
 for(const operation of ["cancel_usage_request","withdraw_from_goal","remove_goal_usage","void_shared_expense"] as const) {
   it.each([false,true])(`T016: aprobar contra ${operation}, invertir=%s`,async(reverse)=>{
     const p=await fixtures.couple(),g=seedGoal(p,false,"10000","10000");const {tx,request}=await pendingExpense(p,g.id);
@@ -16,7 +19,7 @@ for(const operation of ["cancel_usage_request","withdraw_from_goal","remove_goal
     expect(results[0].status).toBe("fulfilled");
     for(const result of results) if(result.status==="rejected") expect(["JT204","JT212","JT012"]).toContain(result.reason.code);
     expect(JSON.parse(assertGoalInvariant(g.id))).toEqual({negative:0,orphan:0});
-  });
+  },RACE_TIMEOUT);
 }
 it.each([false,true])("T016: dos anulaciones del mismo aporte, invertir=%s",async(reverse)=>{
   const p=await fixtures.couple(),g=seedGoal(p);
@@ -26,7 +29,7 @@ it.each([false,true])("T016: dos anulaciones del mismo aporte, invertir=%s",asyn
   expect(results.filter(r=>r.status==="fulfilled")).toHaveLength(1);
   expect(results.find(r=>r.status==="rejected")).toMatchObject({reason:{code:"JT207"}});
   expect(JSON.parse(assertGoalInvariant(g.id))).toEqual({negative:0,orphan:0});
-});
+},RACE_TIMEOUT);
 for(const kind of ["two_usages","two_approvals","two_contribution_voids","void_against_withdrawal"] as const) {
   it.each([false,true])(`T016: ${kind}, invertir=%s`,async(reverse)=>{
     const p=await fixtures.couple(),g=seedGoal(p,false,"10000","10000");
@@ -51,7 +54,7 @@ for(const kind of ["two_usages","two_approvals","two_contribution_voids","void_a
     const results=await raceUnderLock({row:"groups",id:p.groupId},reverse?b:a,reverse?a:b);
     expect(results[0].status).toBe("fulfilled");expect(results[1]).toMatchObject({status:"rejected",reason:{code:kind==="two_approvals"?"JT212":"JT204"}});
     expect(JSON.parse(assertGoalInvariant(g.id))).toEqual({negative:0,orphan:0});
-  });
+  },RACE_TIMEOUT);
 }
 // 007 · ADR-018 §4 (T018): una operación sobre una regla de aporte bloquea pareja → meta → regla → instancias, el mismo
 // orden que Metas; contra cada escritura de MVP-1 sobre la misma meta no hay interbloqueo y el saldo nunca queda negativo.
@@ -76,5 +79,5 @@ for(const operation of ["withdraw_from_goal","void_goal_entry","contribute_to_go
     }
     if(operation!=="complete_goal"||!reverse) expect(results[1].status).toBe("fulfilled");
     expect(JSON.parse(assertGoalInvariant(g.id))).toEqual({negative:0,orphan:0});
-  });
+  },RACE_TIMEOUT);
 }

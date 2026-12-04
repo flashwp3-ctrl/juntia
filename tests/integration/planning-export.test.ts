@@ -30,6 +30,9 @@ it("T016: JSON/CSV globales, autorización bidireccional y sin duplicados",async
   const csv=(await exportTransactions(p.sara.client,"csv")).body;expect(csv).toContain("Solo Sara");expect(csv).not.toContain("Solo Tomás");expect(csv).toContain("context");
 });
 
+// T019 crea las programaciones de una pareja y hace cinco exportaciones completas (3,7 s en la CI del gate de 8eda220): declara
+// su límite en lugar de depender de los 5 s por defecto de Vitest.
+const EXPORT_TIMEOUT=60_000;
 // 007 · T019 (FR-078; ADR-016 §13, P4; research R14; D6; F141-11): las cuatro colecciones de Recurrentes, al final.
 it("T019: Recurrentes en la exportación; la de Tomás es idéntica byte a byte con y sin lo privado de Sara",async()=>{
   const p=await fixtures.couple(),now=new Date(),key=()=>randomUUID();
@@ -104,4 +107,4 @@ it("T019: Recurrentes en la exportación; la de Tomás es idéntica byte a byte 
   const without=JSON.parse((await exportTransactions(p.sara.client,"json",now)).body);
   for(const collection of ["transactions","settlements","goals","goal_entries","usage_requests","budgets","outings"])expect(without[collection]).toEqual(sara[collection]);
   expect([without.recurrences,without.recurrence_pauses,without.recurrence_occurrences,without.recurrence_link_history]).toEqual([[],[],[],[]]);
-});
+},EXPORT_TIMEOUT);

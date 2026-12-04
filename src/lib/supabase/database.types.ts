@@ -216,6 +216,14 @@ export type Database = {
                         Relationships: [
                     
                   ]
+                },"occurrence_links": {
+                  Row: {
+                    "context": string | null,"created_at": string | null,"goal_entry_id": string | null,"mode": string | null,"planned_date": string | null,"position": number | null,"rule_id": string | null,"rule_name": string | null,"transaction_id": string | null,"version_no": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"outing_expenses": {
                   Row: {
                     "amount_minor": string | null,"category_id": string | null,"context": string | null,"created_at": string | null,"currency": string | null,"description": string | null,"id": string | null,"is_own_private": boolean | null,"outing_id": string | null,"payer_user_id": string | null,"transaction_date": string | null,"type": string | null,"updated_at": string | null,"version": number | null
@@ -236,6 +244,22 @@ export type Database = {
                            "budget_minor"?: never,"created_at"?: string | null,"ends_on"?: string | null,"id"?: string | null,"name"?: string | null,"outing_type"?: string | null,"scope"?: never,"starts_on"?: string | null,"status"?: string | null,"total_minor"?: never,"version"?: number | null
                          }
                         Relationships: [
+                    
+                  ]
+                },"recurring_link_history": {
+                  Row: {
+                    "context": string | null,"created_at": string | null,"goal_entry_id": string | null,"link_id": string | null,"mode": string | null,"movement_active": boolean | null,"movement_amount_minor": string | null,"movement_date": string | null,"movement_type": string | null,"planned_date": string | null,"position": number | null,"rule_id": string | null,"superseded_at": string | null,"transaction_id": string | null,"version_no": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"recurring_rules_overview": {
+                  Row: {
+                    "amount_kind": string | null,"amount_max_minor": string | null,"amount_min_minor": string | null,"amount_minor": string | null,"archived_at": string | null,"category_id": string | null,"certainty": string | null,"condition_text": string | null,"context": string | null,"created_at": string | null,"current_version_no": number | null,"end_date": string | null,"ended_on": string | null,"funding_mode": string | null,"goal_id": string | null,"id": string | null,"income_type": string | null,"interval": number | null,"kind": string | null,"last_fact_date": string | null,"lifecycle": string | null,"name": string | null,"next_date": string | null,"next_position": number | null,"occurrence_count": number | null,"once_date": string | null,"parts": Json | null,"payer_user_id": string | null,"ref_day": number | null,"responsible_user_id": string | null,"semimonth_days": (number)[] | null,"split_mode": string | null,"split_percents": (number)[] | null,"start_date": string | null,"state": string | null,"unit": string | null,"version": number | null,"weekday": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
                     
                   ]
                 },"usage_requests": {
@@ -264,6 +288,9 @@ export type Database = {
 "cancel_usage_request":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_request_id": string }; Returns: Json
                            },
+"change_recurring_frequency":
+{ Args: { "p_allow_no_successor"?: boolean,"p_expected_cancellations": Json,"p_expected_version": number,"p_idempotency_key": string,"p_new_rule": Json,"p_rule_id": string }; Returns: Json
+                           },
 "close_outing":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_outing_id": string }; Returns: Json
                            },
@@ -272,6 +299,15 @@ export type Database = {
                            },
 "complete_goal":
 { Args: { "p_expected_version": number,"p_goal_id": string,"p_idempotency_key": string }; Returns: Json
+                           },
+"confirm_contribution_occurrence":
+{ Args: { "p_draft"?: Json,"p_effective_date": string,"p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_version_no": number }; Returns: Json
+                           },
+"confirm_expense_occurrence":
+{ Args: { "p_draft"?: Json,"p_effective_date": string,"p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_version_no": number }; Returns: Json
+                           },
+"confirm_income_occurrence":
+{ Args: { "p_draft"?: Json,"p_effective_date": string,"p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_shown_amount_minor"?: number,"p_version_no": number }; Returns: Json
                            },
 "contribute_to_goal":
 { Args: { "p_amount_minor": string,"p_entry_date": string,"p_funding_mode": string,"p_goal_id": string,"p_idempotency_key": string }; Returns: Json
@@ -294,6 +330,9 @@ export type Database = {
 "create_outing":
 { Args: { "p_budget": string,"p_ends_on": string,"p_idempotency_key": string,"p_name": string,"p_outing_type": string,"p_scope": string,"p_starts_on": string }; Returns: Json
                            },
+"create_recurring_rule":
+{ Args: { "p_context": string,"p_day": Json,"p_end_date": string,"p_goal_id": string,"p_idempotency_key": string,"p_interval": number,"p_kind": string,"p_occurrence_count": number,"p_start_date": string,"p_unit": string,"p_version": Json }; Returns: Json
+                           },
 "create_shared_expense":
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_description": string,"p_idempotency_key": string,"p_parts": Json,"p_payer_user_id": string,"p_split_mode": string,"p_split_percents": (number)[],"p_transaction_date": string }; Returns: Json
                            },
@@ -309,8 +348,17 @@ export type Database = {
 "delete_outing":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_outing_id": string }; Returns: Json
                            },
+"delete_recurring_rule":
+{ Args: { "p_expected_cancellations": Json,"p_expected_version": number,"p_idempotency_key": string,"p_rule_id": string }; Returns: Json
+                           },
+"end_recurring_rule":
+{ Args: { "p_expected_cancellations": Json,"p_expected_version": number,"p_idempotency_key": string,"p_rule_id": string }; Returns: Json
+                           },
 "ensure_profile":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"link_occurrence":
+{ Args: { "p_goal_entry_id"?: string,"p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_transaction_id"?: string,"p_version_no": number }; Returns: Json
                            },
 "outing_candidates":
 { Args: { "p_outing_id": string }; Returns: {
@@ -323,11 +371,46 @@ export type Database = {
 "outing_detail":
 { Args: { "p_outing_id": string }; Returns: Json
                            },
+"pause_recurring_rule":
+{ Args: { "p_expected_version": number,"p_idempotency_key": string,"p_rule_id": string }; Returns: Json
+                           },
 "preview_invitation":
 { Args: { "p_token_hash": string }; Returns: Json
                            },
 "reclassify_to_shared":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_parts": Json,"p_split_mode": string,"p_split_percents": (number)[],"p_transaction_id": string }; Returns: Json
+                           },
+"recurring_end_preview":
+{ Args: { "p_mode": string,"p_new_rule"?: Json,"p_rule_id": string }; Returns: Json
+                           },
+"recurring_expense_total":
+{ Args: { "p_context": string,"p_month": string }; Returns: Json
+                           },
+"recurring_link_search":
+{ Args: { "p_after_date"?: string,"p_after_id"?: string,"p_limit"?: number,"p_position": number,"p_query"?: string,"p_rule_id": string }; Returns: {
+              "amount_minor": string,"category_id": string,"created_at": string,"description": string,"goal_entry_id": string,"movement_date": string,"planned_date": string,"position": number,"rule_id": string,"transaction_id": string,"version_no": number
+            }[]
+                           },
+"recurring_link_suggestions":
+{ Args: { "p_position": number,"p_rule_id": string }; Returns: {
+              "amount_minor": string,"category_id": string,"created_at": string,"description": string,"goal_entry_id": string,"movement_date": string,"planned_date": string,"position": number,"rule_id": string,"transaction_id": string,"version_no": number
+            }[]
+                           },
+"recurring_occurrences_between":
+{ Args: { "p_context": string,"p_from": string,"p_position"?: number,"p_rule_id"?: string,"p_to": string }; Returns: {
+              "amount_kind": string,"amount_max_minor": string,"amount_min_minor": string,"amount_minor": string,"category_id": string,"certainty": string,"context": string,"effective_goal_entry_id": string,"effective_transaction_id": string,"effective_voided_at": string,"goal_id": string,"income_type": string,"kind": string,"link_id": string,"link_mode": string,"linked_goal_entry_id": string,"linked_transaction_id": string,"name": string,"occurrence_count": number,"occurrence_id": string,"planned_date": string,"position": number,"reopened": boolean,"rule_created_at": string,"rule_id": string,"state": string,"unskipped_at": string,"version_no": number
+            }[]
+                           },
+"recurring_pending":
+{ Args: { "p_after_date"?: string,"p_after_position"?: number,"p_after_rule"?: string,"p_context": string,"p_limit"?: number }; Returns: {
+              "amount_kind": string,"amount_max_minor": string,"amount_min_minor": string,"amount_minor": string,"category_id": string,"certainty": string,"context": string,"effective_goal_entry_id": string,"effective_transaction_id": string,"effective_voided_at": string,"goal_id": string,"income_type": string,"kind": string,"link_id": string,"link_mode": string,"linked_goal_entry_id": string,"linked_transaction_id": string,"name": string,"occurrence_count": number,"occurrence_id": string,"planned_date": string,"position": number,"reopened": boolean,"rule_created_at": string,"rule_id": string,"state": string,"unskipped_at": string,"version_no": number
+            }[]
+                           },
+"recurring_pending_counts":
+{ Args: { "p_context": string }; Returns: Json
+                           },
+"recurring_rule_detail":
+{ Args: { "p_rule_id": string }; Returns: Json
                            },
 "regenerate_invitation":
 { Args: { "p_expected_version": number,"p_group_id": string,"p_idempotency_key": string,"p_token_hash": string }; Returns: Json
@@ -344,17 +427,26 @@ export type Database = {
 "reopen_outing":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_outing_id": string }; Returns: Json
                            },
+"resume_recurring_rule":
+{ Args: { "p_expected_version": number,"p_idempotency_key": string,"p_rule_id": string }; Returns: Json
+                           },
 "set_expense_outing":
 { Args: { "p_idempotency_key": string,"p_outing_id": string,"p_transaction_id": string }; Returns: Json
                            },
 "set_theme":
 { Args: { "p_theme": string }; Returns: Json
                            },
+"skip_occurrence":
+{ Args: { "p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_version_no": number }; Returns: Json
+                           },
 "tag_expenses":
 { Args: { "p_idempotency_key": string,"p_outing_id": string,"p_transaction_ids": (string)[] }; Returns: Json
                            },
 "undo_reclassify_to_shared":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_shared_transaction_id": string }; Returns: Json
+                           },
+"unskip_occurrence":
+{ Args: { "p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_version_no": number }; Returns: Json
                            },
 "update_budget":
 { Args: { "p_budget_id": string,"p_expected_version": number,"p_idempotency_key": string,"p_limit_minor": string }; Returns: Json
@@ -367,6 +459,9 @@ export type Database = {
                            },
 "update_outing":
 { Args: { "p_budget": string,"p_ends_on": string,"p_expected_version": number,"p_idempotency_key": string,"p_name": string,"p_outing_id": string,"p_outing_type": string,"p_starts_on": string }; Returns: Json
+                           },
+"update_recurring_rule":
+{ Args: { "p_changes": Json,"p_expected_version": number,"p_idempotency_key": string,"p_rule_id": string }; Returns: Json
                            },
 "update_shared_expense":
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_description": string,"p_expected_version": number,"p_idempotency_key": string,"p_parts": Json,"p_payer_user_id": string,"p_split_mode": string,"p_split_percents": (number)[],"p_transaction_date": string,"p_transaction_id": string }; Returns: Json
