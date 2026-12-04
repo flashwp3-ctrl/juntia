@@ -749,7 +749,7 @@ ${confirmSql(inner, key, rule, pos, draftFor(inner))}`);
   it("F141-25: el importe mostrado del ingreso fijo; el toque único se rechaza con una sugerencia compatible pendiente", async () => {
     await a.as(ids.sara);
     const last = Number(runnerSql(`select '${today}'::date-start_date+1 from juntia_data.recurring_rules where id='${rules.income}';`));
-    // El importe mostrado viaja como texto (FR-008 / T023), igual que en el cliente.
+    // El importe mostrado viaja como texto (spec 002 FR-008 y su T023; ADR-013 §4.3), igual que en el cliente.
     const income = (pos: number, shown: string) => a.run(`select public.confirm_income_occurrence(${q(randomUUID())},'${rules.income}',${pos},'${planned(rules.income, pos)}'::date,1,'${today}',null,${q(shown)}::text)::text;`);
     // Lejos de hoy, fuera de la ventana de sugerencias (ADR-016 §7.6): solo cuenta el importe mostrado.
     const old = position(rules.income);
@@ -767,7 +767,7 @@ ${confirmSql(inner, key, rule, pos, draftFor(inner))}`);
     expect((await a.run(confirmSql("contribute_to_goal", randomUUID(), rules.contrib, lastContribution, null))).error?.code, "aporte con sugerencia").toBe("JT404");
   });
 
-  it("gate de ae6ba82 (FR-008 / T023): el importe mostrado del ingreso es texto; uno inválido es invalidAmount sin efectos, con o sin borrador", async () => {
+  it("gate de ae6ba82 (spec 002 FR-008 y su T023): el importe mostrado del ingreso es texto; uno inválido es invalidAmount sin efectos, con o sin borrador", async () => {
     await a.as(ids.sara);
     const income = (pos: number, shown: string | null, draft: Draft | null = null) => a.run(`select public.confirm_income_occurrence(${q(randomUUID())},'${rules.income}',${pos},'${planned(rules.income, pos)}'::date,1,'${today}',${qj(draft)},${q(shown)}::text)::text;`);
     // Lejos de hoy (regla diaria desde hace 400 días), fuera de la ventana de sugerencias.
@@ -786,5 +786,31 @@ ${confirmSql(inner, key, rule, pos, draftFor(inner))}`);
     expect(ok.error, "importe mostrado en texto").toBeUndefined();
     const id = (JSON.parse(ok.rows[0]) as { movement: { transaction_id: string } }).movement.transaction_id;
     expect(runnerSql(`select amount_minor::text||'|'||type from juntia_data.transactions where id='${id}';`)).toBe("800000000|income");
+  });
+
+  it("F143-14 A: la huella de idempotencia usa el importe mostrado normalizado (ADR-013 §3.1): un reintento equivalente devuelve lo guardado; otro importe es JT008", async () => {
+    await a.as(ids.sara);
+    const pos = position(rules.income);
+    const key = randomUUID();
+    const income = (k: string, shown: string | null) => a.run(`select public.confirm_income_occurrence(${q(k)},'${rules.income}',${pos},'${planned(rules.income, pos)}'::date,1,'${today}',null,${q(shown)}::text)::text;`);
+    const first = await income(key, "800000000");
+    expect(first.error, "primera vez").toBeUndefined();
+    const saved = JSON.parse(first.rows[0]);
+    const after = effects();
+    // Mismo importe con otra escritura: el resultado guardado, sin movimientos, vínculos, auditoría ni claves nuevas.
+    for (const shown of ["0800000000", "800000000", "000800000000"]) {
+      const again = await income(key, shown);
+      expect(again.error, `reintento con ${shown}`).toBeUndefined();
+      expect(JSON.parse(again.rows[0]), `resultado guardado con ${shown}`).toEqual(saved);
+      expect(effects(), `sin efectos con ${shown}`).toEqual(after);
+    }
+    expect((await income(key, "800000100")).error, "otro importe con la misma clave").toEqual({ code: "JT008", message: "idempotencyKeyReused" });
+    expect(effects(), "sin efectos con otro importe").toEqual(after);
+    // Los negativos se conservan: inválido es JT002 y sin importe ni borrador es JT402, sin efectos.
+    const other = position(rules.income);
+    const bad = (shown: string | null) => a.run(`select public.confirm_income_occurrence(${q(randomUUID())},'${rules.income}',${other},'${planned(rules.income, other)}'::date,1,'${today}',null,${q(shown)}::text)::text;`);
+    expect((await bad("08x")).error, "inválido").toEqual({ code: "JT002", message: "invalidAmount" });
+    expect((await bad(null)).error, "sin importe ni borrador").toEqual({ code: "JT402", message: "occurrenceChanged" });
+    expect(effects(), "sin efectos en los negativos").toEqual(after);
   });
 });

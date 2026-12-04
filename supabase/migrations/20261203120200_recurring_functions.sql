@@ -1072,13 +1072,15 @@ language plpgsql security definer set search_path='' as $$
 declare v_uid uuid:=juntia_private.current_uid(); a text:='confirm_income_occurrence'; saved jsonb; r juntia_data.recurring_rules;
  v juntia_data.recurring_rule_versions; i record; v_date date; v_key uuid; v_res jsonb; v_occ uuid; v_tx uuid; v_result jsonb; v_shown bigint;
 begin
- -- 1.
- saved:=juntia_private.begin_write(a,p_idempotency_key,jsonb_build_object('rule_id',p_rule_id,'position',p_position,'planned_date',p_planned_date,
-  'version_no',p_version_no,'effective_date',p_effective_date,'draft',p_draft,'shown_amount_minor',p_shown_amount_minor));
- if saved is not null then return saved; end if;
- -- El importe mostrado viaja como texto (FR-008 / T023) y se lee con el parser de MVP-1: uno inválido es JT002 invalidAmount.
- -- Sin importe mostrado queda nulo y el toque único lo rechaza como antes (JT402).
+ -- 1. El importe mostrado viaja como texto (spec 002 FR-008 y su T023; ADR-013 §4.3) y se lee con el parser de MVP-1 antes de
+ -- la clave, como create_transaction: uno inválido es JT002 invalidAmount, sin escrituras. La huella guarda el importe normalizado
+ -- (ADR-013 §3.1), así que «0800000000» y «800000000» son la misma petición. Sin importe mostrado queda nulo y el toque único
+ -- lo rechaza como antes (JT402).
+ if v_uid is null then raise exception using errcode='JT001',message='notAuthenticated'; end if;
  if p_shown_amount_minor is not null then v_shown:=juntia_private.parse_amount_minor(p_shown_amount_minor); end if;
+ saved:=juntia_private.begin_write(a,p_idempotency_key,jsonb_build_object('rule_id',p_rule_id,'position',p_position,'planned_date',p_planned_date,
+  'version_no',p_version_no,'effective_date',p_effective_date,'draft',p_draft,'shown_amount_minor',v_shown::text));
+ if saved is not null then return saved; end if;
  -- 2. Con borrador, el importe es obligatorio.
  select * into r from juntia_data.recurring_rules where id=p_rule_id;
  if not found then raise exception using errcode='JT401',message='recurrenceNotFound'; end if;
