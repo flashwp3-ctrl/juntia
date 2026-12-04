@@ -69,7 +69,8 @@ function periodStart(cal: Calendar, k: number): string {
       const month = Math.floor(half / 2);
       return ymd(Math.floor(month / 12), (month % 12) + 1, half % 2 ? 16 : 1);
     }
-    case "once": return cal.origin;
+    // Una sola fecha: su único periodo es su fecha (§3.4), que una edición sin hechos puede poner antes del origen (F143-4).
+    case "once": return dayFor(cal.days, k).once_date ?? cal.origin;
   }
 }
 

@@ -43,6 +43,8 @@
       "expected": [[1, "2026-12-24", "2026-12-24"]] },
     { "id": "una-sola-fecha-antes-de-llegar", "calendar": { "unit": "once", "interval": 1, "origin": "2026-12-24", "days": [{ "from": 1, "once_date": "2026-12-24" }] }, "from": 1, "to": "2026-12-23",
       "expected": [] },
+    { "id": "una-sola-fecha-editada-antes-del-origen", "calendar": { "unit": "once", "interval": 1, "origin": "2026-12-20", "days": [{ "from": 1, "once_date": "2026-12-20" }, { "from": 1, "once_date": "2026-12-10" }] }, "from": 1, "to": "2026-12-15",
+      "expected": [[1, "2026-12-10", "2026-12-10"]] },
     { "id": "fin-por-fecha", "calendar": { "unit": "month", "interval": 1, "origin": "2026-01-01", "days": [{ "from": 1, "ref_day": 10 }], "end_date": "2026-03-15" }, "from": 1, "to": "2026-12-31",
       "expected": [[1, "2026-01-01", "2026-01-10"], [2, "2026-02-01", "2026-02-10"], [3, "2026-03-01", "2026-03-10"]] },
     { "id": "f103-22-dia-y-fecha-final", "nota": "Mensual del día 10 con fin el 15 de marzo que pasa al día 20 desde la posición 3: la de marzo (20) queda después del fin y desaparece.", "calendar": { "unit": "month", "interval": 1, "origin": "2026-01-01", "days": [{ "from": 1, "ref_day": 10 }, { "from": 3, "ref_day": 20 }], "end_date": "2026-03-15" }, "from": 1, "to": "2026-12-31",

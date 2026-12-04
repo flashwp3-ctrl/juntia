@@ -470,6 +470,17 @@ select is((select array_agg(a.grantee::regrole::text order by a.grantee::regrole
 -- Las tres funciones de confirmar no tienen ningún bloque EXCEPTION (F141-27).
 select ok(pg_get_functiondef(('juntia_private.'||f)::regproc) !~* '\mexception\s+when','inventario · '||f||' sin bloque EXCEPTION')
  from unnest(array['confirm_expense_occurrence','confirm_income_occurrence','confirm_contribution_occurrence']) f;
+-- F143-3: ninguna escritura fija «hoy» antes de esperar. El declare no lee el reloj, y la primera lectura del reloj del
+-- cuerpo va después del primer bloqueo (pareja, meta, regla o ancla), para que una espera que cruza la medianoche use
+-- el día de después de la espera.
+create temp table writes as select f,pg_get_functiondef(('juntia_private.'||f)::regproc) def from unnest(array['create_recurring_rule','update_recurring_rule',
+ 'change_recurring_frequency','pause_recurring_rule','resume_recurring_rule','end_recurring_rule','delete_recurring_rule','confirm_expense_occurrence',
+ 'confirm_income_occurrence','confirm_contribution_occurrence','link_occurrence','skip_occurrence','unskip_occurrence','resume_goal_contribution']) f;
+select ok(coalesce(substring(w.def from '\$function\$(.*?)\mbegin\M'),'') !~* '(today_bogota|clock_timestamp|current_date|\mnow\()',
+  'reloj · '||w.f||': el declare no lee el reloj') from writes w;
+select ok(strpos(w.def,'today_bogota()')=0 or strpos(w.def,'today_bogota()')>least(nullif(strpos(w.def,'lock_recurring_rule('),0),nullif(strpos(w.def,'lock_planning_goal('),0),
+  nullif(strpos(w.def,'lock_active_couple('),0),nullif(strpos(w.def,'lock_goal_resume('),0)),
+  'reloj · '||w.f||': «hoy» se lee después del primer bloqueo') from writes w;
 
 revoke usage on schema extensions from juntia_writer,juntia_recurring_anchor;
 select * from finish();

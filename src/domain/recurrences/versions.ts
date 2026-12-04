@@ -12,15 +12,20 @@ export function versionForPosition(versions: readonly VersionRef[], position: nu
   return { data, day };
 }
 
-/** La fecha efectiva de una posición: la fijada si tiene fila, si no la calculada. */
-function dateOf(cal: Calendar, fixed: ReadonlyMap<number, string>, p: number): string {
-  return fixed.get(p) ?? plannedDateOf(cal, p);
-}
-/** c: la última posición con fecha <= E (0 si ninguna). Por §3.1 es siempre un prefijo. */
+/**
+ * c: la última posición con fecha efectiva <= E (0 si ninguna), como el corte de SQL sobre recurring_occurrences_between:
+ * las posiciones del calendario dentro de N y de end_date, con la fecha fijada si tienen fila, más las filas fijadas
+ * (F143-5). Por §3.1 es siempre un prefijo.
+ */
 export function cutPosition(cal: Calendar, fixed: ReadonlyMap<number, string>, today: string): number {
-  if (cal.unit === "once") return dateOf(cal, fixed, 1) <= today ? 1 : 0;
+  const last = cal.unit === "once" ? 1 : cal.count ?? Number.POSITIVE_INFINITY;
   let c = 0;
-  while (dateOf(cal, fixed, c + 1) <= today) c++;
+  for (const [p, date] of fixed) if (date <= today && p > c) c = p;
+  for (let p = 1; p <= last; p++) {
+    const calculated = plannedDateOf(cal, p);
+    if (calculated > today || (cal.end_date && calculated > cal.end_date)) break;
+    if (!fixed.has(p) && p > c) c = p;
+  }
   return c;
 }
 

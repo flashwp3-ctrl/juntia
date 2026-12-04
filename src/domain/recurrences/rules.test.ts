@@ -2,7 +2,7 @@
 // (ADR-016 §3.4, §4, §7.4, §7.6; ADR-017 §4, [V] 4; research R10, R19). Todo con «hoy» inyectado.
 import { D3, D6 } from "../golden/recurrences-2026";
 import { pendingPreview, type Calendar } from "./calendar";
-import { editCut, versionForPosition } from "./versions";
+import { cutPosition, editCut, versionForPosition } from "./versions";
 import { isLinkCompatible } from "./compat";
 import { rankSuggestions, suggestionWindow } from "./suggestions";
 import { expenseTotal } from "./total";
@@ -39,6 +39,26 @@ describe("§3.4 · corte de una edición hecha el día E", () => {
   });
   it("una posición con fecha fijada <= E entra en el corte aunque su fecha calculada sea posterior", () => {
     expect(editCut(monthly(20), new Map([[2, "2026-02-10"]]), "2026-02-15", { ref_day: 25 }).c).toBe(2);
+  });
+  // F143-5: el corte respeta N, la fecha final y las fechas fijadas, como el de SQL (recurring_occurrences_between).
+  const daily = (extra: Partial<Calendar> = {}): Calendar => ({ unit: "day", interval: 1, origin: "2026-12-01", days: [{ from: 1 }], ...extra });
+  it("F143-5: una diaria de hace seis días con N = 2 tiene c = 2, no 7", () => {
+    expect(cutPosition(daily({ count: 2 }), new Map(), "2026-12-07")).toBe(2);
+  });
+  it("F143-5: con la fecha final ya pasada, c es la última posición <= la fecha final", () => {
+    expect(cutPosition(daily({ end_date: "2026-12-04" }), new Map(), "2026-12-07")).toBe(4);
+  });
+  it("F143-5: con N agotado y posiciones con hechos, c no pasa de N y las fijadas <= E cuentan", () => {
+    expect(cutPosition(daily({ count: 3 }), new Map([[2, "2026-12-02"], [3, "2026-12-03"]]), "2026-12-07")).toBe(3);
+  });
+  it("F143-5: una fijada después de E no entra en el corte aunque su fecha calculada sea anterior", () => {
+    expect(cutPosition({ unit: "month", interval: 1, origin: "2026-11-01", days: [{ from: 1, ref_day: 5 }] }, new Map([[2, "2026-12-20"]]), "2026-12-10")).toBe(1);
+  });
+  it("F143-5: el arranque de «Cambiar frecuencia» usa el corte con N (c = N agotado, no más allá)", () => {
+    const p = frequencyChangePreview({ calendar: daily({ count: 2 }), startDate: "2026-12-01", fixed: new Map(), facts: new Map(), today: "2026-12-07",
+      next: { unit: "week", interval: 1, day: { weekday: 1 } } });
+    expect(p.c).toBe(2);
+    expect(p.nPrime).toBe(0);
   });
 });
 

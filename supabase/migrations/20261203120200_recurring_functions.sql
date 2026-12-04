@@ -30,7 +30,7 @@ create function juntia_private.recurring_positions(p_unit text,p_interval intege
  p_count integer,p_from integer,p_to date) returns table("position" integer,period_start date,planned_date date)
 language sql immutable parallel safe security invoker set search_path=''
 begin atomic
- select k.k,s.ps,pl.planned
+ select k.k,case when p_unit='once' then pl.planned else s.ps end,pl.planned
  from (select least(p_to,coalesce(p_end_date,p_to),'9999-12-31'::date) as lim,
    (extract(year from p_origin)::integer*12+extract(month from p_origin)::integer-1) as om) b
  cross join lateral generate_series(greatest(p_from,1),
@@ -648,7 +648,7 @@ create function juntia_private.update_recurring_rule(p_idempotency_key text,p_ru
 language plpgsql security definer set search_path='' as $$
 declare v_uid uuid:=juntia_private.current_uid(); a text:='update_recurring_rule'; saved jsonb; r juntia_data.recurring_rules;
  r_before juntia_data.recurring_rules; v_prev juntia_data.recurring_rule_versions; v_new juntia_data.recurring_rule_versions; v_state text;
- v_today date:=juntia_private.today_bogota(); v_c integer; v_c_date date; v_min_pos integer; v_min_date date; v_day jsonb; v_days jsonb; v_planned date;
+ v_today date; v_c integer; v_c_date date; v_min_pos integer; v_min_date date; v_day jsonb; v_days jsonb; v_planned date;
  v_data jsonb; v_new_count integer; v_new_end date; v_version_changed boolean; v_day_changed boolean;
 begin
  saved:=juntia_private.begin_write(a,p_idempotency_key,jsonb_build_object('rule_id',p_rule_id,'expected_version',p_expected_version,'changes',p_changes));
@@ -658,8 +658,14 @@ begin
    'split_percents','parts','responsible_user_id','funding_mode','day','occurrence_count','end_date','once_date')) then
   raise exception using errcode='JT407',message='recurrenceInvalid';
  end if;
+ -- R16 (F143-1): en un aporte, la meta antes que la regla. «Hoy» se lee después de los bloqueos y rige toda la edición
+ -- (F143-3): una espera que cruza la medianoche corta con el día de después de la espera.
+ select * into r from juntia_data.recurring_rules where id=p_rule_id;
+ if not found then raise exception using errcode='JT401',message='recurrenceNotFound'; end if;
+ if r.kind='goal_contribution' then perform juntia_private.lock_planning_goal(r.goal_id); end if;
  r:=juntia_private.lock_recurring_rule(p_rule_id);
  perform 1 from juntia_data.recurring_occurrences o where o.rule_id=r.id order by o."position" for update;
+ v_today:=juntia_private.today_bogota();
  if r.version is distinct from p_expected_version then raise exception using errcode='JT011',message='versionConflict'; end if;
  select o.state into v_state from public.recurring_rules_overview o where o.id=r.id;
  if v_state is null or v_state not in ('active','paused') then raise exception using errcode='JT406',message='recurrenceNotEditable'; end if;
@@ -878,7 +884,7 @@ create function juntia_private.change_recurring_frequency(p_idempotency_key text
  p_expected_cancellations jsonb,p_new_rule jsonb,p_allow_no_successor boolean) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare v_uid uuid:=juntia_private.current_uid(); a text:='change_recurring_frequency'; saved jsonb; r juntia_data.recurring_rules; v_preview jsonb;
- v_count integer; v_old jsonb; v_new jsonb; v_result jsonb; v_create boolean; v_finite boolean;
+ v_count integer; v_old jsonb; v_new jsonb; v_result jsonb; v_create boolean; v_finite boolean; v_today date; v_c integer;
 begin
  saved:=juntia_private.begin_write(a,p_idempotency_key,jsonb_build_object('rule_id',p_rule_id,'expected_version',p_expected_version,
   'expected_cancellations',p_expected_cancellations,'new_rule',p_new_rule,'allow_no_successor',p_allow_no_successor));
@@ -894,7 +900,12 @@ begin
  perform 1 from juntia_data.recurring_occurrences o where o.rule_id=r.id order by o."position" for update;
  if r.version is distinct from p_expected_version then raise exception using errcode='JT011',message='versionConflict'; end if;
  if r.lifecycle<>'open' then raise exception using errcode='JT406',message='recurrenceNotEditable'; end if;
+ -- F143-2: el corte de la anterior se revalida bajo los bloqueos, con «hoy» leído después de ellos. Si la vista previa
+ -- (que lee su propio reloj) ve otro corte porque la medianoche cayó entre las dos lecturas, la lista ya no es la de hoy.
+ v_today:=juntia_private.today_bogota();
+ select coalesce(max(x."position"),0) into v_c from public.recurring_occurrences_between(null,v_today,'any',r.id) x;
  v_preview:=public.recurring_end_preview(r.id,'change',p_new_rule);
+ if (v_preview->>'c')::integer is distinct from v_c then raise exception using errcode='JT402',message='occurrenceChanged'; end if;
  -- Un compromiso con N (o una sola fecha) pasa N′ a la nueva, salvo que la persona amplíe N de forma explícita.
  v_finite:=r.occurrence_count is not null or r.unit='once';
  v_count:=case when v_finite then coalesce((p_new_rule->>'occurrence_count')::integer,(v_preview->>'n_prime')::integer)
@@ -910,6 +921,12 @@ begin
   v_new:=juntia_private.create_recurring_rule(juntia_private.derived_key(p_idempotency_key,a,'create'),r.kind,
    case when r.group_id is null then 'me' else 'us' end,r.goal_id,p_new_rule->>'unit',(p_new_rule->>'interval')::integer,p_new_rule->>'start_date',
    p_new_rule->'day',case when v_count is null then p_new_rule->>'end_date' end,v_count,p_new_rule->'version');
+  -- §3.4 y R19 (F143-2). Con c > 0 la anterior ya tuvo posiciones <= hoy: la nueva no puede tener ninguna (primera fecha
+  -- > E), o duplicaría obligaciones retroactivas. Con c = 0 la anterior se elimina sin historia y la nueva es una
+  -- creación normal, con su aviso de C-8 si su fecha inicial es pasada. Todo lo anterior se revierte con la excepción.
+  if v_c>0 and exists(select 1 from public.recurring_occurrences_between(null,v_today,'any',(v_new->>'rule_id')::uuid) x) then
+   raise exception using errcode='JT407',message='recurrenceInvalid';
+  end if;
  end if;
  v_result:=jsonb_build_object('rule_id',r.id,'disposition',v_old->>'disposition','new_rule_id',v_new->'rule_id',
   'past_pending_count',v_new->'past_pending_count');
@@ -1230,6 +1247,11 @@ begin
  saved:=juntia_private.begin_write(a,p_idempotency_key,jsonb_build_object('rule_id',p_rule_id,'position',p_position,'planned_date',p_planned_date,
   'version_no',p_version_no));
  if saved is not null then return saved; end if;
+ -- R16 (F143-1): pareja → meta → regla → instancia. La elegibilidad se evalúa solo bajo esos bloqueos: si otra
+ -- transacción logra o archiva la meta, Omitir espera y después ve la pausa derivada.
+ select * into r from juntia_data.recurring_rules where id=p_rule_id;
+ if not found then raise exception using errcode='JT401',message='recurrenceNotFound'; end if;
+ if r.kind='goal_contribution' then perform juntia_private.lock_planning_goal(r.goal_id); end if;
  r:=juntia_private.lock_recurring_rule(p_rule_id);
  perform 1 from juntia_data.recurring_occurrences o where o.rule_id=r.id and o."position"=p_position for update;
  select * into i from public.recurring_occurrences_between(null,'infinity'::date,'any',r.id,p_position) x;

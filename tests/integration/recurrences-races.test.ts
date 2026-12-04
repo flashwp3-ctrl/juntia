@@ -276,6 +276,72 @@ ${qj({ name: "Aporte diario", amount_kind: "fixed", amount_minor: "3000000", fun
   }
 });
 
+describe("F143-1: Omitir y editar un aporte toman la meta antes que la regla (ADR-016 §14; ADR-018 §4)", { timeout: 240_000 }, () => {
+  // Una meta privada de Sara: la única raíz común es la fila de la meta, así que la espera prueba el bloqueo de la meta.
+  // La otra sesión es la misma persona (complete_goal de una meta privada), con una transacción abierta de verdad.
+  async function privateGoalRule() {
+    const goal = (await sara.json(`select public.create_goal(${q(randomUUID())},'me','Moto','vehicle','900000000',null)::text;`)).id as string;
+    await sara.value(`select public.contribute_to_goal(${q(randomUUID())},'${goal}','100000',${q(today)},'reserved')::text;`);
+    return { goal, rule: await contributionRule(goal) };
+  }
+  /** c espera un bloqueo que tiene holder (pg_stat_activity y pg_blocking_pids), y en la fila de la meta. */
+  const waitsFor = (c: PsqlClient, holder: PsqlClient) => vi.waitFor(() => {
+    expect(runnerSql(`select wait_event_type from pg_stat_activity where pid=${c.pid};`)).toBe("Lock");
+    expect(runnerSql(`select ${holder.pid}=any(pg_blocking_pids(${c.pid}));`)).toBe("t");
+    expect(runnerSql(`select count(*)>0 from pg_locks where pid=${holder.pid} and granted and relation='juntia_data.savings_goals'::regclass;`)).toBe("t");
+  }, { timeout: 20000, interval: 200 });
+  const tomorrow = () => runnerSql(`select '${today}'::date+1;`);
+  // La posición 4 de la diaria que empezó hace dos días es la de mañana: prevista, y consumida si la meta se logra hoy.
+  const skipSql = (rule: string) => `select public.skip_occurrence(${q(randomUUID())},'${rule}',4,'${tomorrow()}'::date,1)::text;`;
+  const updateSql = (rule: string) => `select public.update_recurring_rule(${q(randomUUID())},'${rule}',${runnerSql(`select version from juntia_data.recurring_rules where id='${rule}';`)},${qj({ amount_minor: "2500000" })})::text;`;
+  const completeSql = (goal: string) => `select public.complete_goal(${q(randomUUID())},'${goal}',${goalVersion(goal)})::text;`;
+  const effects = (rule: string) => runnerSql(`select jsonb_build_object('rule',(select version from juntia_data.recurring_rules where id='${rule}'),
+ 'versions',(select count(*) from juntia_data.recurring_rule_versions where rule_id='${rule}'),
+ 'occurrences',(select coalesce(jsonb_agg(jsonb_build_object('p',position,'skipped',skipped_at is not null) order by position),'[]') from juntia_data.recurring_occurrences where rule_id='${rule}'),
+ 'audit',(select count(*) from juntia_data.audit_events where entity_id='${rule}' or entity_id in(select id from juntia_data.recurring_occurrences where rule_id='${rule}')))::text;`);
+  const settle = async () => { await sara.run("rollback;"); await sara2.run("rollback;"); };
+
+  for (const op of ["omitir", "editar"] as const) {
+    it(`${op}, la meta primero: espera a la meta y revalida bajo su bloqueo`, async () => {
+      const { goal, rule } = await privateGoalRule();
+      const before = effects(rule);
+      try {
+        await sara.value(`begin; ${completeSql(goal)}`);
+        const pending = sara2.run(op === "omitir" ? skipSql(rule) : updateSql(rule));
+        await waitsFor(sara2, sara);
+        await sara.value("commit; select 'ok';");
+        const r = await pending;
+        if (op === "omitir") {
+          // Con la meta lograda, la de mañana queda consumida por la pausa derivada: no es elegible, sin ningún efecto.
+          expect([r.error?.code, r.error?.message]).toEqual(["JT404", "occurrenceNotEligible"]);
+          expect(effects(rule)).toBe(before);
+          expect((await sara.json(`select to_jsonb(x)::text from public.recurring_occurrences_between(null,'infinity'::date,'any','${rule}',4) x;`)).state).toBe("consumed");
+        } else {
+          // Editar sigue disponible con la regla pausada por la meta: la versión nueva se calcula con el estado ya logrado.
+          expect(r.error).toBeUndefined();
+          expect(await ruleState(rule)).toBe("paused");
+          expect(JSON.parse(effects(rule)).versions).toBe(2);
+        }
+      } finally { await settle(); }
+    });
+
+    it(`${op}, la regla primero: lograr la meta espera a que termine`, async () => {
+      const { goal, rule } = await privateGoalRule();
+      try {
+        await sara2.value(`begin; ${op === "omitir" ? skipSql(rule) : updateSql(rule)}`);
+        const pending = sara.run(completeSql(goal));
+        await waitsFor(sara, sara2);
+        await sara2.value("commit; select 'ok';");
+        expect((await pending).error).toBeUndefined();
+        expect(runnerSql(`select status from juntia_data.savings_goals where id='${goal}';`)).toBe("completed");
+        const after = JSON.parse(effects(rule));
+        if (op === "omitir") expect(after.occurrences).toEqual([{ p: 4, skipped: true }]);
+        else expect(after.versions).toBe(2);
+      } finally { await settle(); }
+    });
+  }
+});
+
 describe("orden de bloqueo de la reanudación (R20; F141-28): con la meta o la pareja bloqueadas, espera de verdad", { timeout: 180_000 }, () => {
   async function pausedRule() {
     const goal = await sharedGoal(true), rule = await contributionRule(goal);

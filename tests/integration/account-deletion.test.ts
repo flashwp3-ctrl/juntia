@@ -6,7 +6,7 @@
 import { randomUUID, createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { runDeletion, psqlDatabase, supabaseAuth, shortHash, statePathFor } from "../../scripts/account-deletion/run.mjs";
@@ -670,6 +670,12 @@ describe("borrado manual · Recurrentes (007)", { timeout: 240_000 }, () => {
   const recTriggers = () => runnerSql(`select string_agg(tgname||'='||tgenabled::text,',' order by tgname) from pg_trigger
     where not tgisinternal and tgrelid in(${REC_TABLES.map((t) => `'juntia_data.${t}'::regclass`).join(",")})`);
   const today = () => runnerSql(`select (now() at time zone 'America/Bogota')::date;`);
+  /** Huella de TODA juntia_data leída desde otra sesión: recuento y md5 del contenido de cada tabla (F143-9). */
+  const fingerprint = () => {
+    const tables = runnerSql("select string_agg(tablename,',' order by tablename) from pg_tables where schemaname='juntia_data';").split(",");
+    return runnerSql(tables.map((t) => `select '${t}:'||count(*)||':'||md5(coalesce(string_agg(x::text,'|' order by x::text),'')) from juntia_data.${t} x`).join("\nunion all\n") + ";")
+      .split("\n").sort().join("\n");
+  };
   const ago = (n: number) => runnerSql(`select '${today()}'::date-${n};`);
   /** Las filas de las seis tablas que pertenecen a una pareja (por persona, grupo o meta), contadas por separado. */
   const recRows = (users: string[], groupId: string, goalId: string) => {
@@ -731,15 +737,71 @@ describe("borrado manual · Recurrentes (007)", { timeout: 240_000 }, () => {
     const { pair } = await withRecurrences();
     const ids = () => db.files([join("scripts", "account-deletion", "closure.sql")], { users: `{${pair.sara.id},${pair.tomas.id}}`, group_id: pair.groupId })
       .split("\n").find((l: string) => l.startsWith("IDS "))!;
-    const before = ids(), triggersBefore = recTriggers();
+    const before = ids(), triggersBefore = recTriggers(), contentBefore = fingerprint();
     const fail = join(work, "fail-after-recurring-deletes.sql");
     writeFileSync(fail, "do $$ begin raise exception 'fallo provocado después de borrar las programaciones'; end $$;\n");
     const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
     await expect(runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev", extraSqlFiles: [fail] })).rejects.toThrow(/fallo provocado/);
     expect(state(path).phase).toBe("locked");
     expect(ids()).toBe(before);
+    expect(fingerprint()).toBe(contentBefore);
     expect(recTriggers()).toBe(triggersBefore);
     await runDeletion({ manifestPath: path, mode: "resume", auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+  });
+
+  it("negativo (C1, caso 5) · fallo DENTRO del script real, justo después de borrar las programaciones: se revierte todo (F143-9)", async () => {
+    const { pair } = await withRecurrences();
+    const users = [pair.sara.id, pair.tomas.id];
+    const ids = () => db.files([join("scripts", "account-deletion", "closure.sql")], { users: `{${users.join(",")}}`, group_id: pair.groupId })
+      .split("\n").find((l: string) => l.startsWith("IDS "))!;
+    // La fuente es el script de producción, que no se modifica: la prueba escribe una copia con la inyección y comprueba
+    // que solo difiere en el bloque inyectado y en que sus \ir (scope.sql y las invariantes) pasan a rutas absolutas.
+    const realPath = join("scripts", "account-deletion", "delete-account.sql");
+    const real = readFileSync(realPath, "utf8");
+    const realHash = createHash("sha256").update(real).digest("hex");
+    const anchor = "delete from juntia_data.recurring_rules where id in(select id from del_rec_rules);\n";
+    expect(real.split(anchor)).toHaveLength(2);
+    const includes = real.split("\n").filter((line) => line.startsWith("\\ir "));
+    expect(includes).toEqual(["\\ir scope.sql", "\\ir ../../supabase/restore/check-invariants.sql"]);
+    const absolute = (line: string) => `\\i '${resolve("scripts", "account-deletion", line.slice(4)).replaceAll("\\", "/")}'`;
+    const injected = `do $c1_fault$ declare n bigint; begin
+ select (select count(*) from juntia_data.recurring_occurrence_links where id in(select id from del_rec_links))
+  +(select count(*) from juntia_data.recurring_occurrences where id in(select id from del_rec_occurrences))
+  +(select count(*) from juntia_data.recurring_rule_pauses where id in(select id from del_rec_pauses))
+  +(select count(*) from juntia_data.recurring_rule_versions where (rule_id,version_no) in(select rule_id,version_no from del_rec_versions))
+  +(select count(*) from juntia_data.recurring_rules where id in(select id from del_rec_rules)) into n;
+ raise exception using errcode='P0C15',message='C1_FORCED_AFTER_RECURRING_DELETES in_scope_after_delete='||n;
+end $c1_fault$;
+`;
+    let copy = real.replace(anchor, anchor + injected);
+    for (const line of includes) copy = copy.replace(line, absolute(line));
+    let back = copy.replace(injected, "");
+    for (const line of includes) back = back.replace(absolute(line), line);
+    expect(back).toBe(real);
+    const faultPath = join(work, "delete-account-fault.sql");
+    writeFileSync(faultPath, copy);
+    const path = manifest(users, pair.groupId);
+    // La foto previa se toma justo antes de la fase 1, desde otra sesión.
+    let before: { ids: string; content: string; counts: Record<string, number>; triggers: string } | null = null;
+    const faulty = { ...db, files: (files: string[], vars: Record<string, string>) => {
+      if (!files.some((file) => file.endsWith("delete-account.sql"))) return db.files(files, vars);
+      before = { ids: ids(), content: fingerprint(), counts: counts(users, pair.groupId), triggers: recTriggers() };
+      return db.files(files.map((file) => (file.endsWith("delete-account.sql") ? faultPath : file)), vars);
+    } };
+    await expect(runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db: faulty, sleep: noSleep, target: "juntia-dev" }))
+      .rejects.toThrow(/C1_FORCED_AFTER_RECURRING_DELETES in_scope_after_delete=0$/);
+    expect(before).not.toBeNull();
+    for (const table of REC_TABLES) expect(before!.counts[table], table).toBeGreaterThan(0);
+    // Desde otra sesión: los mismos identificadores, recuentos y contenido, y los triggers activos.
+    expect(state(path).phase).toBe("locked");
+    expect(ids()).toBe(before!.ids);
+    expect(counts(users, pair.groupId)).toEqual(before!.counts);
+    expect(fingerprint()).toBe(before!.content);
+    expect(recTriggers()).toBe(before!.triggers);
+    expect(triggersEnabled()).toBe(allEnabled);
+    expect(createHash("sha256").update(readFileSync(realPath, "utf8")).digest("hex"), "el script de producción no cambió").toBe(realHash);
+    const done = await runDeletion({ manifestPath: path, mode: "resume", auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(done.phase).toBe("verified");
   });
 
   it("negativo · ids distintos ANTES de la fase 1 (mismos recuentos): se detiene por cambio de alcance, sin borrar", async () => {
