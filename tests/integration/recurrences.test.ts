@@ -403,6 +403,36 @@ describe("confirmar y vincular (T014)", { timeout: 240_000 }, () => {
     expect([rejected.error?.code, rejected.error?.message]).toEqual(["JT407", "recurrenceInvalid"]);
     expect(footprint()).toBe(before);
     expect(runnerSql(`select lifecycle from juntia_data.recurring_rules where id='${two.rule}';`)).toBe("open");
+
+    // F143-11 A (ronda 3 de GPT): N′ lo calcula el servidor y el cliente no lo sustituye. Un N explícito 0 o negativo, con
+    // «Finalizar sin nueva», no elude la decisión: con N′ = 2 sigue siendo JT407 exacto, sin efectos. Tampoco hacia otra
+    // frecuencia (un N <= 0 es inválido en cualquier unidad), y un N explícito en una sola fecha es inválido aunque sea 1.
+    const changeWith = (rule: string, preview: { expected: unknown }, payload: object, allow: boolean) =>
+      a.run(`select public.change_recurring_frequency(${q(randomUUID())},'${rule}',1,${qj(preview.expected)},${qj(payload)},${allow})::text;`);
+    const weekly = { unit: "week", interval: 1, start_date: tomorrow, day: { weekday: Number(runnerSql(`select extract(isodow from '${tomorrow}'::date);`)) }, version };
+    for (const [label, payload, allow] of [
+      ["una sola fecha, N = 0, finalizar sin nueva", { ...once, occurrence_count: 0 }, true],
+      ["una sola fecha, N = -1, finalizar sin nueva", { ...once, occurrence_count: -1 }, true],
+      ["una sola fecha, N = 0", { ...once, occurrence_count: 0 }, false],
+      ["una sola fecha, N = 1", { ...once, occurrence_count: 1 }, false],
+      ["una sola fecha, N nulo explícito", { ...once, occurrence_count: null }, false],
+      ["una sola fecha, N nulo explícito, finalizar sin nueva", { ...once, occurrence_count: null }, true],
+      ["semanal, N = 0, finalizar sin nueva", { ...weekly, occurrence_count: 0 }, true],
+      ["semanal, N = -3, finalizar sin nueva", { ...weekly, occurrence_count: -3 }, true],
+    ] as const) {
+      before = footprint();
+      const r = await changeWith(two.rule, two.preview, payload, allow);
+      expect([r.error?.code, r.error?.message], label).toEqual(["JT407", "recurrenceInvalid"]);
+      expect(footprint(), label).toBe(before);
+    }
+    expect(runnerSql(`select lifecycle from juntia_data.recurring_rules where id='${two.rule}';`)).toBe("open");
+
+    // El nulo explícito vale como ausente: con N′ = 1, la sucesora es la misma una sola fecha sin N.
+    const nullOne = await prepare(4, 1);
+    const viaNull = await changeWith(nullOne.rule, nullOne.preview, { ...once, occurrence_count: null }, false);
+    expect(viaNull.error).toBeUndefined();
+    expect(runnerSql(`select jsonb_build_array(unit,occurrence_count,start_date::text)::text from juntia_data.recurring_rules where id='${JSON.parse(viaNull.rows[0]).new_rule_id}';`))
+      .toBe(JSON.stringify(["once", null, tomorrow]).replace(/,/g, ", "));
   });
 
   it("equivalencia de F101-2 (ADR-016 P4; ADR-018 [V] 3): un aporte manual y uno confirmado son indistinguibles para Tomás", async () => {

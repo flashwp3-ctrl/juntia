@@ -885,6 +885,7 @@ create function juntia_private.change_recurring_frequency(p_idempotency_key text
 language plpgsql security definer set search_path='' as $$
 declare v_uid uuid:=juntia_private.current_uid(); a text:='change_recurring_frequency'; saved jsonb; r juntia_data.recurring_rules; v_preview jsonb;
  v_count integer; v_old jsonb; v_new jsonb; v_result jsonb; v_create boolean; v_finite boolean; v_today date; v_c integer;
+ v_n_prime integer; v_explicit integer;
 begin
  saved:=juntia_private.begin_write(a,p_idempotency_key,jsonb_build_object('rule_id',p_rule_id,'expected_version',p_expected_version,
   'expected_cancellations',p_expected_cancellations,'new_rule',p_new_rule,'allow_no_successor',p_allow_no_successor));
@@ -907,18 +908,27 @@ begin
  v_preview:=public.recurring_end_preview(r.id,'change',p_new_rule);
  if (v_preview->>'c')::integer is distinct from v_c then raise exception using errcode='JT402',message='occurrenceChanged'; end if;
  -- Un compromiso con N (o una sola fecha) pasa N′ a la nueva, salvo que la persona amplíe N de forma explícita.
+ -- F143-11 A: N′ (v_n_prime) lo calcula el servidor y el cliente no lo sustituye; el N pedido (v_explicit) es aparte, y un
+ -- `occurrence_count` nulo vale como ausente. Un N pedido <= 0 es inválido en cualquier unidad, y cualquier N pedido lo es
+ -- en una sola fecha: así ni un N vacío ni «Finalizar sin nueva» eluden lo que sigue con N′ > 0.
  v_finite:=r.occurrence_count is not null or r.unit='once';
- v_count:=case when v_finite then coalesce((p_new_rule->>'occurrence_count')::integer,(v_preview->>'n_prime')::integer)
-  else (p_new_rule->>'occurrence_count')::integer end;
- v_create:=not (v_finite and coalesce(v_count,0)<=0);
- if not v_create and not coalesce(p_allow_no_successor,false) then raise exception using errcode='JT408',message='frequencyChangeEmpty'; end if;
- -- F143-11: una sola fecha es una obligación y no lleva N (M1). Con N′ = 1, la sucesora `once` nace sin N; con N′ >= 2 no
- -- cabe y se rechaza antes de tocar nada (decisión de los fundadores, 4 de diciembre de 2026: la pantalla no lo ofrece).
- -- Un N explícito en una `once` sigue siendo inválido (lo rechaza la creación).
- if v_create and v_finite and p_new_rule->>'unit'='once' and not p_new_rule ? 'occurrence_count' then
-  if v_count>1 then raise exception using errcode='JT407',message='recurrenceInvalid'; end if;
-  v_count:=null;
+ v_n_prime:=case when v_finite then (v_preview->>'n_prime')::integer end;
+ v_explicit:=case when coalesce(jsonb_typeof(p_new_rule->'occurrence_count'),'null')<>'null' then (p_new_rule->>'occurrence_count')::integer end;
+ if v_explicit is not null and (v_explicit<=0 or p_new_rule->>'unit'='once') then
+  raise exception using errcode='JT407',message='recurrenceInvalid';
  end if;
+ if p_new_rule->>'unit'='once' then
+  -- Una sola fecha es una obligación y no lleva N (M1). Con N′ = 1 nace sin N; con N′ >= 2 no cabe y se rechaza antes de
+  -- tocar nada (decisión de los fundadores, 4 de diciembre de 2026: «Ocultar y rechazar»; la pantalla no lo ofrece).
+  if v_n_prime>=2 then raise exception using errcode='JT407',message='recurrenceInvalid'; end if;
+  v_count:=null;
+  v_create:=not v_finite or v_n_prime>=1;
+ else
+  v_count:=case when v_finite then coalesce(v_explicit,v_n_prime) else v_explicit end;
+  v_create:=not (v_finite and coalesce(v_count,0)<=0);
+ end if;
+ -- Sin sucesora solo con N′ <= 0 y la confirmación expresa (R19); con N′ > 0 siempre se crea, o se rechaza arriba.
+ if not v_create and not coalesce(p_allow_no_successor,false) then raise exception using errcode='JT408',message='frequencyChangeEmpty'; end if;
  if (v_preview->>'has_history')::boolean then
   v_old:=juntia_private.end_recurring_rule(juntia_private.derived_key(p_idempotency_key,a,'end'),r.id,p_expected_version,p_expected_cancellations);
  else
