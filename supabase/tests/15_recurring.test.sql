@@ -314,9 +314,9 @@ insert into k select 'sal',public.create_recurring_rule(gen_random_uuid()::text,
  '{"name":"Salario","amount_kind":"fixed","amount_minor":"400000000","income_type":"usual","certainty":"fixed"}');
 create temp table sal as select x.position,x.planned_date from public.recurring_occurrences_between(null,current_date,'me',pg_temp.rid('sal')) x where x.state='pending' order by x.planned_date limit 1;
 select throws_ok($$select public.confirm_income_occurrence(gen_random_uuid()::text,pg_temp.rid('sal'),(select position from sal),(select planned_date from sal),1,
- current_date::text,null,390000000)$$,'JT402','occurrenceChanged','instancias · ingreso · toque único con otro importe mostrado: occurrenceChanged');
+ current_date::text,null,'390000000')$$,'JT402','occurrenceChanged','instancias · ingreso · toque único con otro importe mostrado: occurrenceChanged');
 select is((public.confirm_income_occurrence(gen_random_uuid()::text,pg_temp.rid('sal'),(select position from sal),(select planned_date from sal),1,
- current_date::text,null,400000000))->>'state','confirmed','instancias · ingreso · toque único con certeza fija e importe igual');
+ current_date::text,null,'400000000'))->>'state','confirmed','instancias · ingreso · toque único con certeza fija e importe igual');
 insert into k select 'clases',public.create_recurring_rule(gen_random_uuid()::text,'income','me',null,'week',1,((current_date-10)::text),
  jsonb_build_object('weekday',extract(isodow from current_date-3)::integer),null,null,
  '{"name":"Clases particulares","amount_kind":"range","amount_min_minor":"10000000","amount_max_minor":"15000000","income_type":"usual","certainty":"estimated"}');

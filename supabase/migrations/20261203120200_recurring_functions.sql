@@ -1067,15 +1067,18 @@ begin
 end $$;
 
 create function juntia_private.confirm_income_occurrence(p_idempotency_key text,p_rule_id uuid,p_position integer,p_planned_date date,
- p_version_no integer,p_effective_date text,p_draft jsonb,p_shown_amount_minor bigint) returns jsonb
+ p_version_no integer,p_effective_date text,p_draft jsonb,p_shown_amount_minor text) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare v_uid uuid:=juntia_private.current_uid(); a text:='confirm_income_occurrence'; saved jsonb; r juntia_data.recurring_rules;
- v juntia_data.recurring_rule_versions; i record; v_date date; v_key uuid; v_res jsonb; v_occ uuid; v_tx uuid; v_result jsonb;
+ v juntia_data.recurring_rule_versions; i record; v_date date; v_key uuid; v_res jsonb; v_occ uuid; v_tx uuid; v_result jsonb; v_shown bigint;
 begin
  -- 1.
  saved:=juntia_private.begin_write(a,p_idempotency_key,jsonb_build_object('rule_id',p_rule_id,'position',p_position,'planned_date',p_planned_date,
-  'version_no',p_version_no,'effective_date',p_effective_date,'draft',p_draft,'shown_amount_minor',p_shown_amount_minor::text));
+  'version_no',p_version_no,'effective_date',p_effective_date,'draft',p_draft,'shown_amount_minor',p_shown_amount_minor));
  if saved is not null then return saved; end if;
+ -- El importe mostrado viaja como texto (FR-008 / T023) y se lee con el parser de MVP-1: uno inválido es JT002 invalidAmount.
+ -- Sin importe mostrado queda nulo y el toque único lo rechaza como antes (JT402).
+ if p_shown_amount_minor is not null then v_shown:=juntia_private.parse_amount_minor(p_shown_amount_minor); end if;
  -- 2. Con borrador, el importe es obligatorio.
  select * into r from juntia_data.recurring_rules where id=p_rule_id;
  if not found then raise exception using errcode='JT401',message='recurrenceNotFound'; end if;
@@ -1105,7 +1108,7 @@ begin
  -- Toque único (ADR-016 §7.2): importe fijo y certeza fija; el importe mostrado, igual al de la versión; sin sugerencias.
  if p_draft is null then
   if v.amount_kind<>'fixed' or v.certainty is distinct from 'fixed' then raise exception using errcode='JT404',message='occurrenceNotEligible'; end if;
-  if p_shown_amount_minor is distinct from v.amount_minor then raise exception using errcode='JT402',message='occurrenceChanged'; end if;
+  if v_shown is distinct from v.amount_minor then raise exception using errcode='JT402',message='occurrenceChanged'; end if;
   if exists(select 1 from public.recurring_link_suggestions(r.id,p_position)) then raise exception using errcode='JT404',message='occurrenceNotEligible'; end if;
  end if;
  -- 5.
@@ -1342,7 +1345,7 @@ begin
   'pause_recurring_rule(text,uuid,integer)','resume_recurring_rule(text,uuid,integer)',
   'end_recurring_rule(text,uuid,integer,jsonb)','delete_recurring_rule(text,uuid,integer,jsonb)',
   'confirm_expense_occurrence(text,uuid,integer,date,integer,text,jsonb)',
-  'confirm_income_occurrence(text,uuid,integer,date,integer,text,jsonb,bigint)',
+  'confirm_income_occurrence(text,uuid,integer,date,integer,text,jsonb,text)',
   'confirm_contribution_occurrence(text,uuid,integer,date,integer,text,jsonb)',
   'link_occurrence(text,uuid,integer,date,integer,uuid,uuid)',
   'skip_occurrence(text,uuid,integer,date,integer)','unskip_occurrence(text,uuid,integer,date,integer)'] loop
@@ -1372,7 +1375,7 @@ create function public.confirm_expense_occurrence(p_idempotency_key text,p_rule_
  p_effective_date text,p_draft jsonb default null) returns jsonb language sql security invoker set search_path=''
 return juntia_private.confirm_expense_occurrence(p_idempotency_key,p_rule_id,p_position,p_planned_date,p_version_no,p_effective_date,p_draft);
 create function public.confirm_income_occurrence(p_idempotency_key text,p_rule_id uuid,p_position integer,p_planned_date date,p_version_no integer,
- p_effective_date text,p_draft jsonb default null,p_shown_amount_minor bigint default null) returns jsonb language sql security invoker set search_path=''
+ p_effective_date text,p_draft jsonb default null,p_shown_amount_minor text default null) returns jsonb language sql security invoker set search_path=''
 return juntia_private.confirm_income_occurrence(p_idempotency_key,p_rule_id,p_position,p_planned_date,p_version_no,p_effective_date,p_draft,p_shown_amount_minor);
 create function public.confirm_contribution_occurrence(p_idempotency_key text,p_rule_id uuid,p_position integer,p_planned_date date,p_version_no integer,
  p_effective_date text,p_draft jsonb default null) returns jsonb language sql security invoker set search_path=''
@@ -1395,7 +1398,7 @@ begin
   'pause_recurring_rule(text,uuid,integer)','resume_recurring_rule(text,uuid,integer)',
   'end_recurring_rule(text,uuid,integer,jsonb)','delete_recurring_rule(text,uuid,integer,jsonb)',
   'confirm_expense_occurrence(text,uuid,integer,date,integer,text,jsonb)',
-  'confirm_income_occurrence(text,uuid,integer,date,integer,text,jsonb,bigint)',
+  'confirm_income_occurrence(text,uuid,integer,date,integer,text,jsonb,text)',
   'confirm_contribution_occurrence(text,uuid,integer,date,integer,text,jsonb)',
   'link_occurrence(text,uuid,integer,date,integer,uuid,uuid)',
   'skip_occurrence(text,uuid,integer,date,integer)','unskip_occurrence(text,uuid,integer,date,integer)'] loop

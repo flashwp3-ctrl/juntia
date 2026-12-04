@@ -6,6 +6,7 @@ it("importes en texto o Money, nunca number", () => {
   expectTypeOf<Database["public"]["Views"]["my_transactions"]["Row"]["amount_minor"]>().toEqualTypeOf<string | null>();
   expectTypeOf<Database["public"]["Functions"]["create_transaction"]["Args"]["p_amount_minor"]>().toEqualTypeOf<string>();
   expectTypeOf<Database["public"]["Functions"]["update_transaction"]["Args"]["p_amount_minor"]>().toEqualTypeOf<string>();
+  expectTypeOf<Database["public"]["Functions"]["confirm_income_occurrence"]["Args"]["p_shown_amount_minor"]>().toEqualTypeOf<string | undefined>();
   expectTypeOf<TransactionTransport["amount_minor"]>().toEqualTypeOf<string>();
   expectTypeOf<CreateTransactionInput["amount"]["amountMinor"]>().toEqualTypeOf<bigint>();
   expectTypeOf<VoidResult["reactivated_goals"]>().toEqualTypeOf<ReactivatedGoal[]|undefined>();

@@ -132,7 +132,7 @@ where p.proowner=(select oid from pg_roles where rolname='postgres') and n.nspna
     'public.end_recurring_rule(text,uuid,integer,jsonb)'::regprocedure,
     'public.delete_recurring_rule(text,uuid,integer,jsonb)'::regprocedure,
     'public.confirm_expense_occurrence(text,uuid,integer,date,integer,text,jsonb)'::regprocedure,
-    'public.confirm_income_occurrence(text,uuid,integer,date,integer,text,jsonb,bigint)'::regprocedure,
+    'public.confirm_income_occurrence(text,uuid,integer,date,integer,text,jsonb,text)'::regprocedure,
     'public.confirm_contribution_occurrence(text,uuid,integer,date,integer,text,jsonb)'::regprocedure,
     'public.link_occurrence(text,uuid,integer,date,integer,uuid,uuid)'::regprocedure,
     'public.skip_occurrence(text,uuid,integer,date,integer)'::regprocedure,

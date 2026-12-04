@@ -307,7 +307,7 @@ export type Database = {
 { Args: { "p_draft"?: Json,"p_effective_date": string,"p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_version_no": number }; Returns: Json
                            },
 "confirm_income_occurrence":
-{ Args: { "p_draft"?: Json,"p_effective_date": string,"p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_shown_amount_minor"?: number,"p_version_no": number }; Returns: Json
+{ Args: { "p_draft"?: Json,"p_effective_date": string,"p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_shown_amount_minor"?: string,"p_version_no": number }; Returns: Json
                            },
 "contribute_to_goal":
 { Args: { "p_amount_minor": string,"p_entry_date": string,"p_funding_mode": string,"p_goal_id": string,"p_idempotency_key": string }; Returns: Json
