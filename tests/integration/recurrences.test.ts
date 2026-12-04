@@ -435,6 +435,63 @@ describe("confirmar y vincular (T014)", { timeout: 240_000 }, () => {
       .toBe(JSON.stringify(["once", null, tomorrow]).replace(/,/g, ", "));
   });
 
+  it("F143-12: «Cambiar frecuencia» no reduce el compromiso (un N pedido menor que N′ es JT407), sí lo amplía; un N pedido que no es entero es JT407", async () => {
+    await a.as(ids.sara);
+    const version = { name: "Clases de natación", amount_kind: "fixed", amount_minor: "600000", category_id: "other" };
+    const tomorrow = runnerSql(`select '${today}'::date+1;`);
+    const weekly = { unit: "week", interval: 1, start_date: tomorrow, day: { weekday: Number(runnerSql(`select extract(isodow from '${tomorrow}'::date);`)) }, version };
+    const footprint = () => runnerSql(`select jsonb_build_object(
+ 'rules',(select count(*) from juntia_data.recurring_rules where owner_user_id='${ids.sara}'),
+ 'lifecycles',(select string_agg(lifecycle,',' order by id) from juntia_data.recurring_rules where owner_user_id='${ids.sara}'),
+ 'versions',(select count(*) from juntia_data.recurring_rule_versions v join juntia_data.recurring_rules r on r.id=v.rule_id where r.owner_user_id='${ids.sara}'),
+ 'occurrences',(select count(*) from juntia_data.recurring_occurrences o join juntia_data.recurring_rules r on r.id=o.rule_id where r.owner_user_id='${ids.sara}'),
+ 'audit',(select count(*) from juntia_data.audit_events where actor_user_id='${ids.sara}'),
+ 'keys',(select count(*) from juntia_data.idempotency_records where actor_user_id='${ids.sara}'))::text;`);
+    // Diaria desde hace dos días: c = 3. Con N = 7, N′ = 4; con N = 3, N′ = 0.
+    const prepare = async (count: number, nPrime: number) => {
+      const rule = await createRule(a, "expense", "me", null, daysAgo(2), version, { count });
+      const preview = await a.json(`select public.recurring_end_preview('${rule}','change',${qj(weekly)})::text;`);
+      expect([Number(preview.c), Number(preview.n_prime)], `N = ${count}`).toEqual([3, nPrime]);
+      return { rule, preview };
+    };
+    const change = (p: { rule: string; preview: { expected: unknown } }, payload: object, allow: boolean) =>
+      a.run(`select public.change_recurring_frequency(${q(randomUUID())},'${p.rule}',1,${qj(p.preview.expected)},${qj(payload)},${allow})::text;`);
+    // N de la sucesora (desde la tabla) y sus posiciones (por la función pública, con la sesión de Sara).
+    const newRuleOf = async (r: { rows: string[] }) => {
+      const id = JSON.parse(r.rows[0]).new_rule_id as string;
+      const positions = await a.value(`select count(*) from public.recurring_occurrences_between(null,'infinity'::date,'any','${id}');`);
+      return [Number(runnerSql(`select occurrence_count from juntia_data.recurring_rules where id='${id}';`)), Number(positions)];
+    };
+
+    // N′ = 4 y N pedido = 2: reducir el compromiso es del flujo Editar (§3.4 y §6.1), no de «Cambiar frecuencia»; con
+    // o sin «Finalizar sin nueva», JT407 exacto y nada cambia. Lo mismo con un N pedido que no es un entero válido.
+    const four = await prepare(7, 4);
+    for (const [label, payload, allow] of [
+      ["N′ = 4, N pedido = 2", { ...weekly, occurrence_count: 2 }, false],
+      ["N′ = 4, N pedido = 2, finalizar sin nueva", { ...weekly, occurrence_count: 2 }, true],
+      ["N pedido 2.5", { ...weekly, occurrence_count: 2.5 }, false],
+      ["N pedido \"abc\"", { ...weekly, occurrence_count: "abc" }, false],
+      ["N pedido fuera de rango", { ...weekly, occurrence_count: 99999999999 }, false],
+    ] as const) {
+      const before = footprint();
+      const r = await change(four, payload, allow);
+      expect([r.error?.code, r.error?.message], label).toEqual(["JT407", "recurrenceInvalid"]);
+      expect(footprint(), label).toBe(before);
+    }
+    expect(runnerSql(`select lifecycle from juntia_data.recurring_rules where id='${four.rule}';`)).toBe("open");
+
+    // N′ = 4 y N pedido = 4: la sucesora nace con sus cuatro posiciones.
+    const same = await change(four, { ...weekly, occurrence_count: 4 }, false);
+    expect(same.error).toBeUndefined();
+    expect(await newRuleOf(same)).toEqual([4, 4]);
+
+    // N′ = 0 y N pedido = 2: la ampliación explícita de §3.4 crea la sucesora con dos posiciones.
+    const zero = await prepare(3, 0);
+    const widened = await change(zero, { ...weekly, occurrence_count: 2 }, false);
+    expect(widened.error).toBeUndefined();
+    expect(await newRuleOf(widened)).toEqual([2, 2]);
+  });
+
   it("equivalencia de F101-2 (ADR-016 P4; ADR-018 [V] 3): un aporte manual y uno confirmado son indistinguibles para Tomás", async () => {
     await a.as(ids.sara);
     const goals = [] as string[];

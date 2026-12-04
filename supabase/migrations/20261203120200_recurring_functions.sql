@@ -913,8 +913,18 @@ begin
  -- en una sola fecha: así ni un N vacío ni «Finalizar sin nueva» eluden lo que sigue con N′ > 0.
  v_finite:=r.occurrence_count is not null or r.unit='once';
  v_n_prime:=case when v_finite then (v_preview->>'n_prime')::integer end;
- v_explicit:=case when coalesce(jsonb_typeof(p_new_rule->'occurrence_count'),'null')<>'null' then (p_new_rule->>'occurrence_count')::integer end;
+ -- Un N pedido que no es un entero válido (2.5, "abc", fuera de rango) es inválido: el bloque solo envuelve la conversión.
+ begin
+  v_explicit:=case when coalesce(jsonb_typeof(p_new_rule->'occurrence_count'),'null')<>'null' then (p_new_rule->>'occurrence_count')::integer end;
+ exception when invalid_text_representation or numeric_value_out_of_range then
+  raise exception using errcode='JT407',message='recurrenceInvalid';
+ end;
  if v_explicit is not null and (v_explicit<=0 or p_new_rule->>'unit'='once') then
+  raise exception using errcode='JT407',message='recurrenceInvalid';
+ end if;
+ -- F143-12: la sucesora nace con N′ o, con un N pedido, con la ampliación explícita de §3.4. Reducir el compromiso es
+ -- del flujo Editar (§6.1), con su vista previa y la protección de los hechos: un N pedido menor que N′ es inválido.
+ if v_finite and v_explicit is not null and v_explicit<v_n_prime then
   raise exception using errcode='JT407',message='recurrenceInvalid';
  end if;
  if p_new_rule->>'unit'='once' then
