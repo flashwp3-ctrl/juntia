@@ -24,6 +24,10 @@ function load(f:ReturnType<typeof planningRestoreFixture>){
 }
 
 const flags=`select json_build_object('disabled',(select count(*) from pg_trigger where tgrelid in('juntia_data.goal_ledger_entries'::regclass,'juntia_data.goal_usage_allocations'::regclass,'juntia_data.goal_usage_confirmations'::regclass) and tgenabled<>'O'),'deferred',(select condeferrable from pg_constraint where conrelid='juntia_data.goal_ledger_entries'::regclass and conname='goal_ledger_entries_confirmation_id_fkey'));`;
+// Cada prueba declara su límite: no depende de los 5 s por defecto de Vitest (que rigen en la CI) ni de los 60 s que el
+// envoltorio de dev pasa a todas. El bloqueo de las tablas de metas (`locks`) puede esperar hasta 15 s a que otro archivo
+// en paralelo (goal-races, recurrences-races, recurrences) suelte las suyas, y la restauración de 007 encadena decenas de RPC.
+const TIMEOUT=60_000;
 it.each([false,true])("004: snapshot histórico, ciclo, voids y archivada de nuevo=%s; postgres alojado restablece todo",(archivedAgain)=>{
  if(isDevTarget())expect(runnerSql("select current_user||':'||rolsuper::text from pg_roles where rolname=current_user")).toBe("postgres:false");
  const f=planningRestoreFixture({owner,member,group});
@@ -35,13 +39,13 @@ it.each([false,true])("004: snapshot histórico, ciclo, voids y archivada de nue
  const result=runnerSql(`\\set VERBOSITY terse\nbegin;${locks}${load(f)}set constraints all immediate;${flags}select status from juntia_data.savings_goals where id='${f.ids.reactivated}';select count(*) from juntia_data.audit_events where entity_id='${f.ids.reactivated}';rollback;`);
  const lines=result.split(/\r?\n/);expect(JSON.parse(lines.at(-3)!)).toEqual({disabled:0,deferred:false});expect(lines.at(-2)).toBe(archivedAgain?"archived":"active");expect(lines.at(-1)).toBe(archivedAgain?"3":"2");
  expect(runnerSql(`select count(*) from juntia_data.savings_goals where id='${f.ids.goal}'`)).toBe("0");
-});
+},TIMEOUT);
 for(const [kind,marker] of Object.entries(planningCorruptions))it(`004: rechaza respaldo ${kind}, rollback conserva datos y protocolo`,()=>{
  const f=corruptPlanningFixture(planningRestoreFixture({owner,member,group}),kind);
  expect(()=>runnerSql(`\\set VERBOSITY terse\nbegin;${locks}${load(f)}set constraints all immediate;commit;`)).toThrow(marker?new RegExp('RESTORE_INVARIANTS: '+marker):new RegExp(kind==='duplicate-budget'?'unique constraint':kind==='allocation-nonusage'||kind==='income-category'?'foreign key constraint':'check constraint'));
  expect(JSON.parse(runnerSql(flags))).toEqual({disabled:0,deferred:false});
  expect(runnerSql(`select count(*) from juntia_data.savings_goals where id='${f.ids.goal}'`)).toBe("0");
-});
+},TIMEOUT);
 it("004: manifiesto descubre las seis tablas y calcula count/huella con PK completa",()=>{
  const script=readFileSync("scripts/backup-manifest.sh","utf8");
  const query=script.slice(script.indexOf("select format('select %L"),script.indexOf("\\gexec")+7);
@@ -49,7 +53,7 @@ it("004: manifiesto descubre las seis tablas y calcula count/huella con PK compl
  // 007 (research R14): también las seis tablas de Recurrentes.
  for(const table of ["budgets","budget_versions","savings_goals","goal_ledger_entries","goal_usage_allocations","goal_usage_confirmations",
   "goal_status_events","recurring_rules","recurring_rule_versions","recurring_rule_pauses","recurring_occurrences","recurring_occurrence_links"]){expect(result).toMatch(new RegExp('table=juntia_data\\.'+table+'\\|[0-9]+\\|[0-9a-f]{32}'));}
-});
+},TIMEOUT);
 
 it.each([false,true])("N10: grupo sin segundo miembro, con P0-3=%s, devuelve rechazo de pareja inequívoco",(withPlanning)=>{
  const f=planningRestoreFixture({owner,member,group});
@@ -64,13 +68,13 @@ it.each([false,true])("N10: grupo sin segundo miembro, con P0-3=%s, devuelve rec
  expect(coupleRejected(raw)).toBe(true);
  if(withPlanning)expect(restoreDiagnostic(raw).sqlstate).toBe("JT111");else expect(restoreDiagnostic(raw).marker).toBe("pareja/membresias/invitaciones");
  expect(JSON.parse(runnerSql(flags))).toEqual({disabled:0,deferred:false});
-});
+},TIMEOUT);
 it("diagnóstico seguro del rol de restauración y propietarios de las seis tablas",()=>{
  const role=JSON.parse(runnerSql(readFileSync("supabase/restore/describe-role.sql","utf8")));
  expect(role.tables).toHaveLength(6);expect(role.tables.every((t:{can_act_as_owner:boolean})=>t.can_act_as_owner)).toBe(true);
  if(isDevTarget()){expect(role.current_user).toBe("postgres");expect(role.superuser).toBe(false);}
  console.info("[restore-role] "+JSON.stringify(role));
-});
+},TIMEOUT);
 
 // 007 · T021 (research R14; ADR-018 «Consecuencias»; F141-5, F141-20; dataset D-5): el ancla histórica sobrevive a la
 // restauración. Datos reales por las RPC, respaldo de las seis tablas en el formato de pg_dump --column-inserts, borrado y
@@ -183,4 +187,4 @@ delete from juntia_data.idempotency_records where actor_user_id in('${sara}','${
 delete from juntia_data.group_invitations where group_id='${couple}'; delete from juntia_data.group_members where group_id='${couple}';
 delete from juntia_data.groups where id='${couple}'; commit;`);
  }
-});
+},TIMEOUT);
