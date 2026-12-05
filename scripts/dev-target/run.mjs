@@ -25,7 +25,7 @@ import { delimiter, dirname, join, relative } from "node:path";
 import { performance } from "node:perf_hooks";
 import { appOrigin, appPort, assertPortFree } from "../app-port.mjs";
 import { measurementPlan } from './playwright-measurement.mjs';
-import { devWorkers, planE2E, planIntegration, withWorkers } from "./e2e-plan.mjs";
+import { devWorkers, INTEGRATION_PROJECTS, integrationArgs, planE2E, planIntegration, withWorkers } from "./e2e-plan.mjs";
 import { checkDevTarget, cleanPgEnv, dbUrlWithoutPassword, DEV_REF } from "./guard.mjs";
 import { candidateChanges, compareMigrations, describePlan, pgtapStep, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, stepName, verifyEnv } from "./sequence.mjs";
 import { runInSession } from "./session.mjs";
@@ -180,8 +180,8 @@ async function testIntegration(env, filters = []) {
   const dir = mkdtempSync(join(tmpdir(), "juntia-dev-"));
   const report = join(dir, "vitest.json");
   try {
-    // Timeouts de 60 s: cada prueba cruza la red hasta East US (ADR-011 §9.5); en CI se usan los de Vitest.
-    const run = await node("node_modules/vitest/vitest.mjs", ["run", "--project", "integration", "--project", "integration-deletion", "--testTimeout=60000", "--hookTimeout=60000", "--reporter=default", "--reporter=json", `--outputFile.json=${report}`, ...filters], env)("vitest --project integration --project integration-deletion");
+    // F153-1: los tres proyectos de test:integration (INTEGRATION_PROJECTS), con sus timeouts de dev.
+    const run = await node("node_modules/vitest/vitest.mjs", integrationArgs(filters, report), env)(`vitest ${INTEGRATION_PROJECTS.map((project) => `--project ${project}`).join(" ")}`);
     if (existsSync(report)) {
       const results = JSON.parse(readFileSync(report, "utf8")).testResults ?? [];
       for (const file of results) for (const test of file.assertionResults ?? []) {

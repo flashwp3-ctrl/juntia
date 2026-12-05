@@ -5,8 +5,8 @@
 //   - cada control obligatorio CORRIÓ DE VERDAD (C1, punto 7): su comando aparece en el informe reducido de su job (C4), con
 //     estado «pasó», y, si es una suite, con al menos una prueba ejecutada, ninguna fallida y, en CADA archivo que la suite
 //     debe cubrir en el commit, al menos una prueba ejecutada y ninguna fallida (F152-1). Todas las suites son por archivo:
-//     e2e, a11y con sesión, pgTAP y los proyectos de Vitest (dominio, componentes, integración e integration-deletion;
-//     F152-2), cuyo inventario sale de VITEST_PROJECTS, el espejo de vitest.config.mts. Un `if` que salta un paso, un selector que en `full` elige menos o una
+//     e2e, a11y con sesión, pgTAP y los proyectos de Vitest (dominio, componentes, integración, integration-deletion
+//     e integration-locks; F152-2), cuyo inventario sale de VITEST_PROJECTS, el espejo de vitest.config.mts. Un `if` que salta un paso, un selector que en `full` elige menos o una
 //     suite con cero pruebas dejan el gate en rojo aunque su job esté en verde;
 //   - el HEAD, la base y el commit evaluado de cada informe coinciden con los del evento: el commit que Actions probó es el
 //     merge sintético cuyo segundo padre es el HEAD del PR y cuyo primer padre es la base (C1, punto 7).
@@ -53,12 +53,14 @@ const STATE = { success: "pasó", failure: "falló", cancelled: "cancelado", ski
 export const VITEST_PROJECTS = {
   domain: { include: ["src/domain/**/*.test.ts"], exclude: [] },
   components: { include: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.ts"], exclude: ["src/domain/**", "tests/integration/**"] },
-  integration: { include: ["tests/integration/**/*.test.ts"], exclude: ["tests/integration/account-deletion.test.ts"] },
+  integration: { include: ["tests/integration/**/*.test.ts"], exclude: ["tests/integration/account-deletion.test.ts", "tests/integration/restore-planning.test.ts", "tests/integration/restore-outings.test.ts"] },
   "integration-deletion": { include: ["tests/integration/account-deletion.test.ts"], exclude: [] },
+  // #153: los archivos de integración con bloqueos de tabla corren solos, después del resto (vitest.config.mts).
+  "integration-locks": { include: ["tests/integration/restore-planning.test.ts", "tests/integration/restore-outings.test.ts"], exclude: [] },
 };
 
 /** Los proyectos de Vitest de cada comando (los `--project=` de package.json; tests/ci-gate.test.ts lo compara). */
-export const VITEST_SUITES = { unit: ["domain"], components: ["components"], integration: ["integration", "integration-deletion"] };
+export const VITEST_SUITES = { unit: ["domain"], components: ["components"], integration: ["integration", "integration-deletion", "integration-locks"] };
 
 const escapeRe = (text) => text.replace(/[.+^$()|[\]\\]/g, "\\$&");
 

@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { appOrigin, appPort, assertPortFreeSync, webServer } from "./scripts/app-port.mjs";
+import { appOrigin, appPort, assertPortFreeSync, shouldAssertPort, webServer } from "./scripts/app-port.mjs";
 // ADR-011 §6: solo Chromium, movimiento reducido por defecto y retries 0/1. Proyectos (contracts/ci.md, «Playwright»):
 // `a11y` (tests/a11y; el job lo elige A11Y_JOB, ver route-registry.ts) y, desde el PR B de la 002, `e2e` (tests/e2e).
 // Puerto: PORT, 3400 por defecto (scripts/app-port.mjs; el 3000 y el 3100 son de otro proyecto). El servidor nunca se
@@ -15,7 +15,8 @@ const devTarget = process.env.JUNTIA_TEST_TARGET === "dev";
 // A11Y_LEVEL=sweep corre solo el barrido completo (siete anchos, texto al 200 %, teclado y 44 px), a mano con
 // «Run workflow» (input `a11y_sweep` de ci.yml). tests/a11y/job-selection.test.ts lo comprueba con --list.
 const a11yLevel = process.env.A11Y_LEVEL === "sweep" ? { grep: /@sweep/ } : { grepInvert: /@sweep/ };
-if (!process.env.TEST_WORKER_INDEX) assertPortFreeSync(appPort());
+// Ni en los workers ni con `--list` (no arranca webServer): ver shouldAssertPort en scripts/app-port.mjs.
+if (shouldAssertPort()) assertPortFreeSync(appPort());
 const server = webServer();
 export default defineConfig({
   ...measurement,
