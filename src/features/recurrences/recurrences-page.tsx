@@ -23,9 +23,10 @@ export type RecurrencesRoute = { kind: "list" } | { kind: "new" } | { kind: "det
 const pathOf = (r: RecurrencesRoute) => r.kind === "list" ? "/plan/recurrentes" : r.kind === "new" ? "/plan/recurrentes/nueva"
   : r.kind === "detail" ? `/plan/recurrentes/${r.id}` : `/plan/recurrentes/${r.id}/editar${r.view === "frequency" ? "?vista=frecuencia" : ""}`;
 
-async function body(c: "me" | "us", route: RecurrencesRoute, members: Awaited<ReturnType<typeof activeCouple>>): Promise<ReactNode> {
+type Rules = Awaited<ReturnType<typeof loadRecurrences>>;
+
+async function body(c: "me" | "us", route: RecurrencesRoute, members: Awaited<ReturnType<typeof activeCouple>>, loaded: Rules): Promise<ReactNode> {
   const volver = pathOf(route);
-  const loaded = await loadRecurrences(volver);
   if (!loaded.ok) return <RecurrencesLoadError headingLevel={route.kind === "detail" || route.kind === "edit" ? 1 : 2} />;
   const rules = forContext(loaded.value, c);
   // En la lista, el detalle de la derecha es el de la primera regla que se ve en ella (solo desde 1024; F147-8, 07·1c).
@@ -59,9 +60,10 @@ async function body(c: "me" | "us", route: RecurrencesRoute, members: Awaited<Re
 
 export async function RecurrencesPage({ route }: { route: RecurrencesRoute }) {
   const context = await serverContext();
-  const members = context ? await activeCouple() : null;
-  const me = context === "me" ? await body("me", route, members) : null;
-  const us = context === "us" ? (members ? await body("us", route, members) : <RecurrencesNoCouple />) : undefined;
+  // Ronda 4 del PR #147: la pareja y la lista no dependen una de otra y salen a la vez (antes, la lista esperaba a la pareja).
+  const [members, loaded] = context ? await Promise.all([activeCouple(), loadRecurrences(pathOf(route))]) : [null, null];
+  const me = context === "me" && loaded ? await body("me", route, members, loaded) : null;
+  const us = context === "us" && loaded ? (members ? await body("us", route, members, loaded) : <RecurrencesNoCouple />) : undefined;
   return (
     <>
       {/* En el detalle, el `h1` es el nombre de la regla (07·3): el encabezado solo lleva «Volver» y el selector. */}

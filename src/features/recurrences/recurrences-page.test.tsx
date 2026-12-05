@@ -73,6 +73,20 @@ describe("Recurrentes · una regla que el contexto no trae es «No encontramos»
     expect(mocks.detail).not.toHaveBeenCalled();
   });
 
+  // Ronda 4 del PR #147 (diagnóstico de rendimiento): la pareja y la lista no dependen una de otra; la lista no espera a la
+  // pareja para salir.
+  it("la lista se pide sin esperar a la pareja", async () => {
+    const { activeCouple } = await import("@/features/couple/shared-load");
+    let release!: () => void;
+    vi.mocked(activeCouple).mockImplementationOnce(() => new Promise((done) => { release = () => done(null); }));
+    const page = RecurrencesPage({ route: { kind: "list" } });
+    await vi.waitFor(() => expect(activeCouple).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(mocks.rules).toHaveBeenCalled();
+    release();
+    await page;
+  });
+
   it("una regla que la lista sí trae se carga, y un fallo de esa carga sigue siendo el estado de error", async () => {
     expect((await detailNode(SHARED))?.type).toBe(RecurrencesLoadError);
     expect(mocks.detail).toHaveBeenCalledWith(SHARED, `/plan/recurrentes/${SHARED}`, expect.anything());
