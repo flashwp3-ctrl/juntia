@@ -281,6 +281,7 @@ for (const colorScheme of THEMES) {
           await expect(page.locator("[data-skeleton-visible]").first()).toBeAttached();
         }
         await reach(page, entry, testInfo.parallelIndex);
+        if (entry.opensDialog) await expect(page.getByRole("dialog")).toBeVisible();
         if (geometryOnly) {
           await assertLayout(page, `${colorScheme} ${route} · ${entry.state} ${width}px (solo geometría)`);
           if (page !== base) await page.context().close();

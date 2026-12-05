@@ -29,6 +29,8 @@ export const FILES = {
   "tests/a11y/outings.a11y.ts": "planes",
   // 006-T068 (FR-040a): la tarjeta del plan en curso en Inicio, del área de planes.
   "tests/a11y/home-plan.a11y.ts": "planes",
+  // 007 T077a (F142-3): Recurrentes, con su área.
+  "tests/a11y/recurrences.a11y.ts": "recurrentes",
 };
 export const ROUTES_FILE = "tests/a11y/routes.a11y.ts";
 /**
@@ -36,7 +38,7 @@ export const ROUTES_FILE = "tests/a11y/routes.a11y.ts";
  * `A11Y_ROUTE_AREAS`. Opción C del gestor: los casos de /metas, /plan, /balance y /cuenta/pareja (e /invitacion) van con su
  * área; el núcleo (acceso, Inicio, Actividad, detalle, Anotar, /cuenta, exportación) solo con lo compartido o el núcleo.
  */
-export const ROUTE_AREAS = ["nucleo", "metas", "presupuestos", "balance", "pareja", "planes"];
+export const ROUTE_AREAS = ["nucleo", "metas", "presupuestos", "balance", "pareja", "planes", "recurrentes"];
 const ALL = Object.keys(FILES);
 const ofArea = (...areas) => ALL.filter((file) => areas.includes(FILES[file]));
 
@@ -91,6 +93,13 @@ const AREAS = [
   // 006 PR B: las cifras de Planes usan el estado del presupuesto (budgetState, displayedPercent; Q8): su dominio pide las dos.
   { why: "estado del presupuesto: presupuestos y Planes", files: ofArea("presupuestos", "planes"), routes: ["presupuestos", "planes"],
     rules: [/^src\/domain\/budgets\//] },
+  // 007 T077a (F142-3): Recurrentes. Su ruta va ANTES que la de presupuestos, que se lleva todo plan/. La tarjeta de /plan
+  // (07·7) solo importa la copy, así que sigue en presupuestos. Las migraciones de metas (también goal_status_events) ya son
+  // compartidas; las pruebas pgTAP de recurrencias, que serían neutras, piden el área porque cambian lo que el servidor rechaza.
+  { why: "área de Recurrentes", files: ofArea("recurrentes"), routes: ["recurrentes"], rules: [
+    /^src\/app\/\(app\)\/plan\/recurrentes\//, /^src\/features\/recurrences\//, /^src\/domain\/recurrences\//, /^src\/lib\/db\/recurrences\.ts$/,
+    /^supabase\/migrations\/[^/]*_recurring[^/]*\.sql$/, /^supabase\/tests\/[^/]*_recurring[^/]*\.sql$/,
+  ] },
   { why: "área de presupuestos", files: ofArea("presupuestos"), routes: ["presupuestos"], rules: [
     /^src\/app\/\(app\)\/plan\//, /^src\/features\/plan\//, /^src\/features\/analysis\//,
     /^src\/domain\/analysis\//, /^src\/lib\/db\/budgets\.ts$/, /^supabase\/migrations\/[^/]*_budget[^/]*\.sql$/,

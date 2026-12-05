@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
 const db = vi.hoisted(() => ({ status: { state: "not_found" } as unknown }));
 vi.mock("next/cache", () => cache);
+// La acción de recurrencias lee la pareja activa (shared-load, `server-only`) para crear en Nosotros.
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 vi.mock("@/lib/db/write-status", async (original) => ({ ...(await original<object>()), writeStatus: vi.fn(async () => db.status) }));
 
@@ -17,6 +19,7 @@ const { goalFundingWriteStatusAction } = await import("@/features/expenses/goal-
 const { outingWriteStatusAction } = await import("@/features/outings/actions");
 const { checkBudgetWriteAction } = await import("@/features/plan/actions");
 const { checkInvitationWriteAction } = await import("@/features/couple/actions");
+const { recurrenceWriteStatusAction } = await import("@/features/recurrences/actions");
 
 const KEY = "33333333-3333-4333-8333-333333333333";
 const ID = "66666666-6666-4666-8666-666666666666";
@@ -31,6 +34,8 @@ const cases: [string, (input: unknown) => Promise<{ state: string }>, string][] 
   ["planes", outingWriteStatusAction, "delete_outing"],
   ["presupuestos", checkBudgetWriteAction, "create_budget"],
   ["pareja", checkInvitationWriteAction, "cancel_invitation"],
+  // 007 PR A2a: crear, editar y cambiar la frecuencia de una recurrencia.
+  ["recurrencias", recurrenceWriteStatusAction, "create_recurring_rule"],
 ];
 
 beforeEach(() => cache.revalidatePath.mockClear());
