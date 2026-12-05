@@ -192,7 +192,7 @@ describe("Cambiar frecuencia (07·5)", { timeout: 20000 }, () => {
     render(<FrequencyChangeSheet data={data({ rule: { ...rule, total: 4 }, c: 4 })} preview={{ hasHistory: true, c: 4, nPrime: 0, expected: [] }} onClose={vi.fn()} />);
     expect(screen.getByText(ch.none(4))).toBeTruthy();
     const submit = screen.getByRole("button", { name: d.changeFrequency }) as HTMLButtonElement;
-    expect(submit.disabled).toBe(true);
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
     await user.type(screen.getByLabelText(ch.extend), "6");
     await user.click(submit);
     expect(actions.changeFrequencyAction.mock.calls[0]![0].newRule.occurrence_count).toBe(6);

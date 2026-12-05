@@ -97,8 +97,8 @@ export function NumberField({ label, value, onChange, error, help, min, max, dis
 }
 
 /** Frecuencia, día, inicio y fin (07·2, 07·2e). `allowOnce` es falso cuando «una sola fecha» no es un destino (F143-11). */
-export function FrequencyFields({ draft, set, errors, allowOnce = true, startHelp, minStart, disabled }: {
-  draft: FrequencyDraft; set: (patch: Partial<FrequencyDraft>) => void; errors: FrequencyErrors; allowOnce?: boolean; startHelp?: string; minStart?: string; disabled?: boolean;
+export function FrequencyFields({ draft, set, errors, allowOnce = true, showEnd = true, startHelp, minStart, disabled }: {
+  draft: FrequencyDraft; set: (patch: Partial<FrequencyDraft>) => void; errors: FrequencyErrors; allowOnce?: boolean; showEnd?: boolean; startHelp?: string; minStart?: string; disabled?: boolean;
 }) {
   const f = copy.recurrences.form;
   const fr = draft.frequency;
@@ -134,7 +134,7 @@ export function FrequencyFields({ draft, set, errors, allowOnce = true, startHel
           <DateField label={fr === "once" ? f.date : f.start} value={draft.start} min={minStart} disabled={disabled} error={errors.start} help={startHelp} onChange={(v) => set({ start: v })} />
         </div>
       </div>
-      {fr === "once" ? null : (
+      {fr === "once" || !showEnd ? null : (
         <>
           <Choice legend={f.end} value={draft.endMode} disabled={disabled} onChange={(v) => set({ endMode: v })}
             options={[{ value: "none", label: f.endNone }, { value: "date", label: f.endDate }, { value: "count", label: f.endCount }]} />

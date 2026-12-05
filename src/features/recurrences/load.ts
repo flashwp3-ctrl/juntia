@@ -5,9 +5,11 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { DbError, mapDbError } from "@/lib/db/errors";
 import { listGoals } from "@/lib/db/goals";
-import { listRecurringRules } from "@/lib/db/recurrences";
+import { listRecurringRules, occurrencesBetween, recurringEndPreview, recurringRuleDetail, type OccurrenceTransport } from "@/lib/db/recurrences";
+import { isConsumed, originFor, plannedDateOf, type Calendar, type DaySpec } from "@/domain/recurrences/calendar";
+import { today } from "@/features/activity/load";
 import { createClient } from "@/lib/supabase/server";
-import { ruleView, type RuleView } from "./model";
+import { isVisibleState, occurrenceView, ruleView, type ChangePreview, type DetailData, type RuleView, type VisibleOccurrenceState } from "./model";
 
 export type Loaded<T> = { ok: true; value: T } | { ok: false };
 
@@ -34,4 +36,91 @@ export const forContext = (rules: RuleView[], context: "me" | "us") => context =
 export async function loadActiveGoals(volver: string): Promise<Loaded<{ id: string; name: string; shared: boolean }[]>> {
   return guard(async () => (await listGoals(await createClient(), "me")).filter((g) => g.status === "active")
     .map((g) => ({ id: g.id, name: g.name, shared: g.goal_scope === "shared" })), volver);
+}
+
+type Member = { userId: string; name: string; isMe: boolean; joinOrder: number };
+const HISTORY = 12;
+const dayOf = (v: Record<string, unknown>): DaySpec => {
+  const out: DaySpec = {};
+  if (typeof v.ref_day === "number") out.ref_day = v.ref_day;
+  if (typeof v.weekday === "number") out.weekday = v.weekday;
+  if (Array.isArray(v.semimonth_days)) out.semimonth_days = v.semimonth_days as number[];
+  if (typeof v.once_date === "string") out.once_date = v.once_date;
+  return out;
+};
+
+/**
+ * El detalle de una regla (07·3) con lo que editar (07·4) y «Cambiar frecuencia» (07·5) necesitan: el calendario armado con las
+ * versiones (el origen es el de §3.1, el mismo que calculó la base al crear), el corte c con «hoy» del servidor, las filas y los
+ * hechos. Las filas: todas las por confirmar, la siguiente prevista y hasta 12 resueltas (el historial completo vive en Actividad).
+ * `null` si la regla no se ve, igual que si no existe (ADR-016 §11.4).
+ */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function loadRecurrenceDetail(id: string, volver: string, members: Member[] | null): Promise<Loaded<DetailData | null>> {
+  // Una dirección que no es un id es lo mismo que una regla que no existe.
+  if (!UUID.test(id)) return { ok: true, value: null };
+  try {
+    return await guard(async () => {
+      const client = await createClient();
+      const detail = await recurringRuleDetail(client, id);
+      const rule = ruleView(detail.rule);
+      const now = today();
+      const versions = [...detail.versions].sort((a, b) => a.version_no - b.version_no);
+      const first: Record<string, unknown> = versions[0] ?? {};
+      const latest: Record<string, unknown> = versions.at(-1) ?? {};
+      const calendar: Calendar = {
+        unit: rule.unit, interval: rule.interval, origin: originFor(rule.unit, rule.startDate, dayOf(first)),
+        days: versions.map((v) => ({ from: Number(v.day_from_position ?? 1), ...dayOf(v) })), end_date: rule.endDate, count: rule.total,
+      };
+      const lastFact = detail.rule.last_fact_date;
+      const to = [now, rule.nextDate, lastFact].filter((x): x is string => Boolean(x)).sort().at(-1)!;
+      const [occurrences, goals] = await Promise.all([
+        occurrencesBetween(client, { from: null, to, context: "any", ruleId: id }),
+        rule.goalId ? listGoals(client, "me") : Promise.resolve([]),
+      ]);
+      const c = occurrences.reduce((m, o) => (o.planned_date <= now && o.position > m ? o.position : m), 0);
+      const facts = occurrences.filter((o) => o.occurrence_id !== null && isVisibleState(o.state))
+        .map((o) => ({ position: o.position, plannedDate: o.planned_date, state: o.state as VisibleOccurrenceState }));
+      const view = (o: OccurrenceTransport) => occurrenceView(o, { condition: rule.condition, archived: rule.state === "archived", withName: false });
+      const pending = occurrences.filter((o) => o.state === "pending");
+      const next = occurrences.find((o) => o.state === "forecast" && o.planned_date > now);
+      const resolved = occurrences.filter((o) => o.state === "confirmed" || o.state === "skipped" || o.state === "cancelled").slice(-HISTORY);
+      const rows = [...pending, ...(next ? [next] : []), ...resolved].sort((a, b) => b.position - a.position)
+        .map(view).filter((x): x is NonNullable<typeof x> => x !== null);
+      const pauses = detail.pauses.map((p) => ({
+        k: detail.consumed.filter((x) => isConsumed(x.planned_date, [p])).length, from: p.started_on, to: p.ended_on,
+      }));
+      let minCount: DetailData["minCount"] = null;
+      if (rule.total !== null) {
+        const top = facts.reduce<(typeof facts)[number] | null>((m, x) => (!m || x.position > m.position ? x : m), null);
+        minCount = top && top.position > c ? { min: top.position, reason: top.state === "skipped" ? "skipped" : "fact" } : { min: Math.max(c, 1), reason: "arrived" };
+      }
+      const nameOf = (uid: unknown) => members?.find((m) => m.userId === uid)?.name ?? null;
+      const edited = versions.length > 1 ? { name: nameOf(latest.created_by), date: String(latest.created_at ?? "").slice(0, 10) } : null;
+      return {
+        rule, today: now, c, lastDate: rule.total !== null ? plannedDateOf(calendar, rule.total) : null, rows, facts, pauses,
+        goalName: rule.goalId ? goals.find((g) => g.id === rule.goalId)?.name ?? null : null, members,
+        createdBy: nameOf(first.created_by), editedBy: edited && edited.name ? { name: edited.name, date: edited.date } : null,
+        version: latest, calendar, minCount,
+      } satisfies DetailData;
+    }, volver);
+  } catch (error) {
+    if (error instanceof DbError && error.kind === "recurrenceNotFound") return { ok: true, value: null };
+    throw error;
+  }
+}
+
+/** La vista previa de «Cambiar frecuencia» (R19): c, N′ y la lista exacta que viaja de vuelta (R7). */
+export async function loadChangePreview(id: string, volver: string): Promise<Loaded<ChangePreview | null>> {
+  if (!UUID.test(id)) return { ok: true, value: null };
+  try {
+    return await guard(async () => {
+      const p = await recurringEndPreview(await createClient(), { ruleId: id, mode: "change" });
+      return { hasHistory: Boolean(p.has_history), c: Number(p.c ?? 0), nPrime: p.n_prime === null || p.n_prime === undefined ? null : Number(p.n_prime), expected: p.expected };
+    }, volver);
+  } catch (error) {
+    if (error instanceof DbError && error.kind === "recurrenceNotFound") return { ok: true, value: null };
+    throw error;
+  }
 }

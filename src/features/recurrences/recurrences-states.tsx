@@ -49,7 +49,7 @@ export function RecurrencesNoCouple() {
 
 export function RecurrenceNotFound() {
   return (
-    <ExitState icon="magnifying-glass" title={copy.recurrences.notFound.title} description={copy.recurrences.notFound.body}
+    <ExitState headingLevel={1} icon="magnifying-glass" title={copy.recurrences.notFound.title} description={copy.recurrences.notFound.body}
       actions={<Link href="/plan/recurrentes" className={action}><AppIcon name="caret-left" weight="bold" size={17} />{copy.recurrences.detail.back}</Link>} />
   );
 }

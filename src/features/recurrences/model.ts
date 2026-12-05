@@ -167,3 +167,6 @@ export type ChangePreview = {
   nPrime: number | null;
   expected: { position: number; planned_date: string; version_no: number }[];
 };
+
+/** «10 abr 2028»: la fecha con su año, para la última de un compromiso (07·3). */
+export const dateWithYear = (date: string) => `${shortDate(date)} ${date.slice(0, 4)}`;
