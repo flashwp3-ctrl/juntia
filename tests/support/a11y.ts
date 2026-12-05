@@ -135,6 +135,8 @@ export async function axe(page: Page, label: string) {
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("[role=dialog], [role=alertdialog]")].every((node) => getComputedStyle(node).opacity === "1"))).toBe(true);
   const result = await analyzeAtRest(page);
   const blocking = result.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
-  console.log(`${label}: ${result.violations.length} violaciones, ${blocking.length} serias o críticas${blocking.length ? ` (${blocking.map(({ id }) => id).join(", ")})` : ""}`);
+  // F147-8 (revisión del PR #147): también las no bloqueantes, con su regla e impacto, para poder nombrarlas.
+  const ids = result.violations.map(({ id, impact }) => `${id}:${impact}`).join(", ");
+  console.log(`${label}: ${result.violations.length} violaciones, ${blocking.length} serias o críticas${ids ? ` (${ids})` : ""}`);
   expect.soft(blocking, label).toEqual([]);
 }
