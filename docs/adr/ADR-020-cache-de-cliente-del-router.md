@@ -20,29 +20,45 @@ Medido el 4 de diciembre de 2026, sin datos reales:
 
 ## Garantías
 
-Cada una está en `tests/e2e/navigation-cache.e2e.ts`, salvo donde se indica.
+Cada una tiene su prueba en las specs E2E que corren siempre (`annotate`, `access-account`, `couple-settle`; selector de CI, specs 1–3) o en una prueba unitaria; se indica en cada caso.
 
 ### G1. Invalidación inmediata tras las escrituras propias
 
-Todas las escrituras de la app son Server Actions que, con resultado `ok`, llaman a `revalidatePath("/", "layout")`: gastos privados y compartidos, liquidaciones, metas y aportes, presupuestos, planes, pareja y cuenta. En una Server Action, `revalidatePath` **purga toda la caché de cliente** (documentación de Next 16, `revalidatePath`; glosario, «Client Cache»). Ninguna pantalla afectada conserva una versión anterior a la escritura. Los route handlers de la app (`/api/export`, `/api/planes/*`) solo leen (GET). *E2E: escritura propia → volver a la pestaña cacheada → se ve el gasto.*
+Todas las escrituras de la app son Server Actions que, con resultado `ok`, llaman a `revalidatePath("/", "layout")`: gastos privados y compartidos, liquidaciones, metas y aportes, presupuestos, planes, pareja y cuenta. En una Server Action, `revalidatePath` **purga toda la caché de cliente** (documentación de Next 16, `revalidatePath`; glosario, «Client Cache»). Ninguna pantalla afectada conserva una versión anterior a la escritura. Los route handlers de la app (`/api/export`, `/api/planes/*`) solo leen (GET). *E2E (`annotate`): volver a la pestaña ya vista no pide la página ni enseña Skeleton; tras Anotar, la vuelta ocurre dentro de los 30 s de su caché, pide la página y trae el gasto.*
 
-**Regla para el código nuevo:** toda escritura nueva debe ser una Server Action que termine en `revalidatePath`, `updateTag` o `refresh` con resultado `ok`, o un route handler de solo lectura. Una escritura por `fetch` a un route handler no purgaría la caché y requiere revisar este ADR.
+**Escrituras recuperadas con «Comprobar estado».** Cuando la respuesta de una escritura se pierde, la interfaz consulta `write_status`, que no reejecuta nada. Si la escritura consta como completada (la consulta va con la sesión de quien escribe y con RLS), la acción de estado invalida igual que la respuesta directa: `revalidatePath("/", "layout")`. Así lo hacen las siete acciones de estado: privados; compartidos y liquidaciones; metas; uso de metas; planes; presupuestos; pareja. Con `not_found` no se invalida nada. *Unidad (`write-status-invalidation.test.ts`): en las siete, `completed` invalida y `not_found` no. E2E (`annotate`): eliminar con la respuesta perdida → «Comprobar estado» → Inicio, visto hace menos de 30 s, trae el total sin el gasto, con una sola anulación en la base.*
+
+**Regla para el código nuevo:** toda escritura nueva debe ser una Server Action que termine en `revalidatePath`, `updateTag` o `refresh` con resultado `ok` (y lo mismo su acción de «Comprobar estado» al recuperar `completed`), o un route handler de solo lectura. Una escritura por `fetch` a un route handler no purgaría la caché y requiere revisar este ADR.
 
 ### G2. Privacidad ante cambios de sesión, cuenta, pareja o contexto
 
-- **Cerrar sesión, entrar con otra cuenta.** Son Server Actions que escriben o borran cookies; en Next eso purga la caché de cliente. Entrar desde un enlace o tras una recarga es una carga de documento nueva, con caché vacía. *E2E: la cuenta B no ve ningún privado de la cuenta A en ningún cuadro.*
-- **Cambiar Yo/Nosotros.** `ContextView` escribe la cookie y llama a `router.refresh()`. En Next 16.4.6, `router.refresh()` invalida **toda** la caché de segmentos y la BFCache (`invalidateSegmentCacheEntries` e `invalidateBfCache` suben un contador global en `refresh-reducer.js`), no solo la ruta actual. Además, `ContextView` ya enseña Skeleton y pide la página cuando lo que trae el servidor no es del contexto elegido (F44-1). Nada construido para Yo se muestra bajo Nosotros. *E2E: la pestaña vista en Yo se pide otra vez en Nosotros y ningún privado aparece en ningún cuadro.*
-- **Unirse a una pareja.** Aceptar es una Server Action con `revalidatePath`, y el enlace de invitación abre un documento nuevo. *E2E: tras aceptar, Inicio y Metas en Nosotros enseñan la pareja, no el «todavía no disponible» de antes.*
-- **Salir de una pareja.** La app no tiene hoy un flujo para salir. Cuando exista, deberá ser una Server Action con `revalidatePath`, como las demás (G1).
-- **Cambios hechos por la otra persona en su dispositivo** (aceptar la invitación, anotar, liquidar). Hasta 30 s, una pantalla ya vista puede enseñar lo que esta persona ya había visto antes. Nunca enseña algo que no tuviera permiso de ver: la caché solo guarda lo que el servidor ya le entregó a ella. La siguiente lectura pasa otra vez por RLS.
+La caché guarda lo que el servidor entregó con los permisos **de cuando se pidió**, no con los de cuando se reutiliza. RLS protege cada lectura nueva, pero no retira lo que ya llegó al navegador. Por eso la garantía distingue lo que pasa en este dispositivo de lo que pasa en otro.
+
+**Lo local: se invalida en el acto.**
+
+- **Cerrar sesión.** Es una Server Action que cierra la sesión, borra una cookie y redirige; en Next eso vacía la caché de cliente. «Atrás» después de cerrar sesión no recupera ninguna pantalla de la cuenta: el servidor manda a Entrar. *E2E (`access-account`): tras cerrar sesión, tres pasos de «Atrás» acaban en Entrar y ningún cuadro enseña un privado ni el correo de la cuenta.*
+- **Entrar con otra cuenta.** Entrar es una carga completa del documento (`window.location.assign`): caché vacía. *E2E (`access-account`): la cuenta B no ve ningún privado de la cuenta A en ningún cuadro.*
+- **Cambiar Yo/Nosotros.** `ContextView` escribe la cookie y llama a `router.refresh()`. En Next 16.4.6, `router.refresh()` invalida **toda** la caché de segmentos y la BFCache (`invalidateSegmentCacheEntries` e `invalidateBfCache` suben un contador global en `refresh-reducer.js`), no solo la ruta actual. Además, `ContextView` enseña Skeleton y pide la página cuando lo que trae el servidor no es del contexto elegido (F44-1). *E2E (`couple-settle`): el registro de cada cuadro de `<main>` empieza antes del clic en Nosotros y no se borra; lo visto en Yo es legítimo (y prueba que el registro funciona), y ningún privado aparece en ningún cuadro mientras la interfaz dice Nosotros, tampoco durante la transición. Control positivo: el gasto compartido sembrado aparece en Nosotros.*
+- **Unirse a una pareja.** Aceptar es una Server Action con `revalidatePath`. Abrir el enlace `/invitacion#t=…` es una carga completa; el único camino interno que conserva el router es `InvitationReturn` (`router.replace("/invitacion")` al montar la app con una invitación guardada en el dispositivo). *E2E (`access-account`): por ese camino, sin recargar, Inicio y Metas enseñan los datos de la pareja activa (un gasto y una meta de los dos).*
+
+**Lo remoto: la caché no lo detecta.** Una sesión revocada desde otro dispositivo, perder la pertenencia a la pareja o un gasto anotado desde otro teléfono no avisan a este navegador. Durante como máximo 30 s, una pantalla ya vista puede seguir enseñando lo que esta persona ya había recibido cuando tenía permiso. Ninguna lectura nueva lo trae: la siguiente petición pasa por el proxy (sesión) y por RLS. *E2E (`couple-settle`): Sara ve Actividad en Nosotros y Tomás anota un gasto compartido; dentro de los 30 s la vuelta sale de la caché, sin él, y vencida la caché la navegación siguiente lo trae.*
+
+**Disolver o salir de una pareja.** La app no tiene hoy ese flujo. Antes de implementarlo hay que **revisar este ADR**: además de la Server Action con `revalidatePath` (que cubre el dispositivo de quien sale), hay que decidir qué pasa con lo que la otra persona tiene en su caché durante esos 30 s.
 
 ### G3. Las operaciones financieras se validan contra el servidor
 
-La caché solo afecta a lo que se **muestra**. Toda operación de dinero sigue siendo una Server Action que llama a funciones SQL con RLS, idempotencia y control de versión (`versionConflict`, «Comprobar estado»). Una pantalla cacheada con una versión anterior no puede escribir sobre datos viejos: el servidor rechaza la versión vencida y la interfaz ofrece recargar, como ya ocurre entre dos dispositivos. Este ADR no cambia ninguna función SQL ni ninguna acción; las pruebas existentes de conflicto de versión siguen cubriendo ese camino.
+La caché solo afecta a lo que se **muestra**. Toda operación de dinero sigue siendo una Server Action que llama a funciones SQL con RLS e idempotencia, y el servidor no confía en lo que enseñaba la pantalla:
+
+- **Editar o eliminar** un movimiento, una meta o un presupuesto lleva la versión que se vio (`expectedVersion`). Si cambió, el servidor responde `versionConflict` y la interfaz ofrece recargar, como ya ocurre entre dos dispositivos.
+- **Las operaciones que dependen de un saldo** lo calculan en SQL, bajo el bloqueo del servidor, no con la cifra de la pantalla. La liquidación bloquea la pareja (`lock_active_couple`) y calcula en SQL la dirección (quién le debe a quién) y el pendiente máximo. Los aportes y retiros de una meta bloquean la meta (`lock_planning_goal`) y comprueban en SQL el disponible de cada persona.
+
+No se agrega control de versión de forma indiscriminada: cada operación conserva la protección que ya tiene. Este ADR no cambia ninguna función SQL ni ninguna regla de dinero; las pruebas existentes de conflicto de versión y de límites siguen cubriendo esos caminos.
+
+**Fecha de los formularios.** Anotar, aportar y retirar de una meta, y registrar un pago, tomaban la fecha predeterminada y el máximo de una pantalla pintada en el servidor (el layout, la meta o Balance), que puede venir de la caché. Una pantalla pintada a las 23:59:50 y reutilizada a las 00:00:20 abría el formulario con la fecha de ayer. Cada hoja fija ahora su fecha **al abrirse** (`openedToday`: entre la del servidor y la del dispositivo en Bogotá, la más reciente; nunca retrocede). El servidor sigue rechazando una fecha futura. *Unidad: `openedToday` y la hoja de liquidación abierta tras medianoche.*
 
 ### G4. Los 30 s no son sincronización
 
-Lo dice §2 de la Decisión. Ningún texto de la interfaz ni de la documentación debe presentar esta caché como «actualización automática» ni «en tiempo real».
+Lo dice §2 de la Decisión. Ningún texto de la interfaz ni de la documentación debe presentar esta caché como «actualización automática» ni «en tiempo real». El caso remoto de G2 lo prueba: lo que anota la pareja no llega dentro de los 30 s.
 
 ## Alternativas evaluadas
 

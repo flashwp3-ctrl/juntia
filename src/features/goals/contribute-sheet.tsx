@@ -9,6 +9,7 @@
 //   «Reintentar» (misma clave, misma carga) y «Comprobar estado». La clave nace al abrir la hoja; nada va al navegador.
 import { useRouter } from "next/navigation";
 import { useCallback, useId, useState } from "react";
+import { openedToday } from "@/domain/transactions";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +37,9 @@ type Props = {
   onDone: (saved: SavedEntry, payload: ContributePayload) => void;
 };
 
-export function ContributeSheet({ open, onClose, goal, context, today, idempotencyKey, actions, onDone }: Props) {
+export function ContributeSheet({ open, onClose, goal, context, today: renderedToday, idempotencyKey, actions, onDone }: Props) {
+  // ADR-020: la fecha se fija al abrir, no la de la pantalla que pudo venir de la caché (openedToday).
+  const [today] = useState(() => openedToday(renderedToday));
   const router = useRouter();
   const [pesos, setPesos] = useState<number | null>(null);
   const [mode, setMode] = useState<ContributePayload["fundingMode"]>("reserved");

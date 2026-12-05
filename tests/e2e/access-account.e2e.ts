@@ -12,11 +12,16 @@
 import { randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 import type { Page } from "@playwright/test";
+import { sharedOctober2026 } from "../../src/domain/golden/october-2026";
+import { moneyFromPesos } from "../../src/domain/money";
 import { todayInBogota } from "../../src/domain/transactions";
 import { copy } from "../../src/lib/copy/es";
+import { createGoal } from "../../src/lib/db/goals";
+import { createSharedExpense } from "../../src/lib/db/shared-expenses";
 import { runnerSql } from "../integration/support/sql";
 import { confirmLink } from "../support/mailpit";
-import { seedMovements, seedUser } from "../support/seed";
+import { currentPhase, goTab, markPhase, navigationRequests, seenMarkers, watchMain } from "../support/router-cache";
+import { seedInvitation, seedMovements, seedUser } from "../support/seed";
 import { expectedShareOrigin, shareOriginProblem } from "../support/share-origin";
 import { attachNavigations, expect, recordNavigations, routerSettled, signInContext, test } from "./fixtures";
 
@@ -579,4 +584,90 @@ test("invitación → M5 → crear la cuenta y verificarla → la intención del
   } finally {
     runnerSql(`delete from juntia_data.signup_allowlist where email=${sqlText(email)}`);
   }
+});
+
+// ADR-020 (revisión del PR #144, F144-5): lo local invalida la caché del router en el acto. Cerrar sesión deja fuera lo de la
+// cuenta, también con «Atrás»; entrar con otra cuenta no enseña nada de la anterior, en ningún cuadro. Lo remoto (una sesión
+// revocada en otro dispositivo, perder la pareja, un gasto desde otro teléfono) no lo detecta la caché: ADR-020, G2.
+test("ADR-020 (F144-5): cerrar sesión → Atrás no enseña la cuenta → entrar con otra cuenta: nada de la anterior en ningún cuadro", async ({ page }) => {
+  const index = test.info().parallelIndex;
+  const [first, second] = await Promise.all([seedUser({ role: "cache-sesion-a", index }), seedUser({ role: "cache-sesion-b", index, displayName: "Tomás" })]);
+  await seedMovements(first, "recent");
+  await watchMain(page.context(), ["Taxi a la oficina", "Reembolso EPS", "Regalo de cumpleaños", "Almuerzo con el equipo", first.email]);
+  await signInContext(page.context(), first);
+  await page.context().addCookies([{ name: "juntia_context", value: "me", domain: "localhost", path: "/" }]);
+  await page.context().addInitScript(() => window.localStorage.setItem("juntia:context", "me"));
+  await page.goto("/");
+  await routerSettled(page, { shell: true });
+  await goTab(page, copy.nav.activity, "/actividad");
+  await expect(page.getByText("Taxi a la oficina").filter({ visible: true }).first()).toBeVisible();
+  await goTab(page, copy.nav.home, "/");
+  await page.locator("aside").getByRole("link", { name: new RegExp(copy.nav.account) }).first().click();
+  // En escritorio, la columna de Mi cuenta tiene la fila «Cerrar sesión», con su ayuda en el nombre.
+  await page.getByRole("button", { name: new RegExp(`^${copy.account.signOut.label}`) }).first().click();
+  await expect(page).toHaveURL(/\/entrar\?aviso=sesion-cerrada$/);
+  expect((await seenMarkers(page)).some((entry) => entry.startsWith("me:")), "control: el registro vio la cuenta antes de salir").toBe(true);
+
+  // «Atrás» tras cerrar sesión: ninguna pantalla de la cuenta vuelve desde la caché; el servidor manda a Entrar.
+  await markPhase(page, "fuera");
+  for (let step = 1; step <= 3; step++) {
+    await page.goBack();
+    await page.waitForLoadState();
+    await expect(page, `Atrás ${step}`).toHaveURL(/\/entrar/);
+  }
+  // Si «Atrás» recargó el documento, todo lo registrado en él es posterior al cierre.
+  const reloaded = (await currentPhase(page)) === undefined;
+  expect((await seenMarkers(page)).filter((entry) => reloaded || entry.startsWith("fuera:")), "nada de la cuenta tras cerrar sesión, ni con Atrás").toEqual([]);
+
+  // Otra cuenta en el mismo navegador (Entrar recarga el documento: el registro empieza vacío).
+  await page.goto("/entrar");
+  await signInWith(page, second.email, second.password, { shell: true });
+  await goTab(page, copy.nav.activity, "/actividad");
+  await goTab(page, copy.nav.home, "/");
+  await goTab(page, copy.nav.activity, "/actividad");
+  expect(await seenMarkers(page), "ningún privado de la cuenta anterior en ningún cuadro").toEqual([]);
+});
+
+// ADR-020 (revisión del PR #144, F144-3). `page.goto("/invitacion#t=…")` es una carga completa y no prueba la caché. El único
+// camino interno que conserva el router es InvitationReturn: al montar la app con una invitación guardada en el dispositivo,
+// `router.replace("/invitacion")`. El otro, M5 → Entrar → volver, pasa por la carga completa de Entrar (signInWith). Aquí Metas se
+// pinta en Nosotros sin pareja y, sin recargar, se acepta: Inicio y Metas enseñan la pareja activa, con sus datos.
+test("ADR-020 (F144-3): unirse a una pareja por el regreso interno a /invitacion: Inicio y Metas enseñan los datos de la pareja", async ({ page }) => {
+  const index = test.info().parallelIndex;
+  const [inviter, invitee] = await Promise.all([seedUser({ role: "cache-invita", index, displayName: "Tomás" }), seedUser({ role: "cache-invitada", index })]);
+  const { token } = await seedInvitation(inviter, invitee.email);
+  await signInContext(page.context(), invitee);
+  await page.context().addCookies([{ name: "juntia_context", value: "us", domain: "localhost", path: "/" }]);
+  // La invitación guardada en el dispositivo, una sola vez (como la deja `captureInvitationFragment`).
+  await page.context().addInitScript((value) => {
+    window.localStorage.setItem("juntia:context", "us");
+    if (!window.sessionStorage.getItem("invitation-seeded")) {
+      window.sessionStorage.setItem("invitation-seeded", "1");
+      window.localStorage.setItem("juntia:invitation", JSON.stringify({ token: value, savedAt: Date.now() }));
+    }
+  }, token);
+  const requests = navigationRequests(page);
+  await page.goto("/metas");
+  await page.waitForURL((url) => url.pathname === "/invitacion");
+  await markPhase(page, "mismo-documento");
+  await page.getByRole("button", { name: copy.couple.invitation.valid.accept }).click();
+  await expect(page).toHaveURL(/\/cuenta\/pareja$/);
+
+  // Tomás anota un gasto de los dos y crea una meta de los dos.
+  const row = sharedOctober2026[0];
+  // El reparto sigue el orden de entrada: quien invita es la primera, como Sara en el dataset.
+  const users = { sara: inviter.id, tomas: invitee.id };
+  await createSharedExpense(inviter.client, { idempotencyKey: randomUUID(), amount: row.amount, categoryId: row.categoryId, transactionDate: todayInBogota(), description: "Panadería del parque",
+    payerUserId: users[row.payerUserId as keyof typeof users], splitMode: row.splitMode, splitPercents: row.splitPercents, allocations: row.allocations.map((part) => ({ userId: users[part.userId as keyof typeof users], amount: part.amount })) });
+  await createGoal(inviter.client, { idempotencyKey: randomUUID(), context: "us", name: "Viaje a Cartagena", goalType: "travel", target: moneyFromPesos(4_000_000n), targetMonth: null });
+
+  const after = requests.since();
+  await goTab(page, copy.nav.home, "/");
+  await expect(page.getByText("Panadería del parque").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(copy.us.title).filter({ visible: true })).toHaveCount(0);
+  await goTab(page, copy.nav.goals, "/metas");
+  await expect(page.getByText("Viaje a Cartagena").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(copy.us.title).filter({ visible: true })).toHaveCount(0);
+  expect(await currentPhase(page), "todo en el mismo documento: el router se conservó").toBe("mismo-documento");
+  expect(after(), "Metas, pintada antes de aceptar, se pidió otra vez").toContain("/metas");
 });

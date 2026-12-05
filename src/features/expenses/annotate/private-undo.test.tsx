@@ -11,6 +11,8 @@ import { copy } from "@/lib/copy/es";
 import { AnnotateProvider, useAnnotate, usePendingRows } from "../annotate-provider";
 import { pendingSpendMinor } from "./flights";
 import type { ExpenseActions, SavedTransaction } from "../types";
+// ADR-020: estas pruebas fijan la fecha por props; la del dispositivo (openedToday) se prueba en settle-opened-today.test.tsx.
+vi.mock("@/domain/transactions", async (original) => ({ ...(await original<object>()), openedToday: (rendered: string) => rendered }));
 
 configure({ asyncUtilTimeout: 5000 });
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
