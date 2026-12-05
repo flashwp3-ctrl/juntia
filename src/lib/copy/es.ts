@@ -233,6 +233,8 @@ export const copy = {
     created:(name:string)=>`Creada por ${name}`,
     edited:(name:string,date:string)=>`editada por ${name} el ${date}`,
     seeActivity:"Ver en Actividad",
+    // F147-7 (ronda 2 del PR #147): el mismo texto que la lista de gastos de Planes (outings.detail.more).
+    more:(n:number,left:number)=>`Ver ${n} más · quedan ${left}`,
     paid:(name:string)=>`${name} pagó`,
     condition:(text:string)=>`«${text}»`,
     goal:(name:string)=>`Meta: ${name}`,

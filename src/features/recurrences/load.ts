@@ -39,7 +39,6 @@ export async function loadActiveGoals(volver: string): Promise<Loaded<{ id: stri
 }
 
 type Member = { userId: string; name: string; isMe: boolean; joinOrder: number };
-const HISTORY = 12;
 const dayOf = (v: Record<string, unknown>): DaySpec => {
   const out: DaySpec = {};
   if (typeof v.ref_day === "number") out.ref_day = v.ref_day;
@@ -52,7 +51,7 @@ const dayOf = (v: Record<string, unknown>): DaySpec => {
 /**
  * El detalle de una regla (07·3) con lo que editar (07·4) y «Cambiar frecuencia» (07·5) necesitan: el calendario armado con las
  * versiones (el origen es el de §3.1, el mismo que calculó la base al crear), el corte c con «hoy» del servidor, las filas y los
- * hechos. Las filas: todas las por confirmar, la siguiente prevista y hasta 12 resueltas (el historial completo vive en Actividad).
+ * hechos. Las filas: todas las por confirmar, la siguiente prevista y todas las resueltas, que el detalle muestra por tramos.
  * `null` si la regla no se ve, igual que si no existe (ADR-016 §11.4).
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -85,7 +84,8 @@ export async function loadRecurrenceDetail(id: string, volver: string, members: 
       const view = (o: OccurrenceTransport) => occurrenceView(o, { condition: rule.condition, archived: rule.state === "archived", withName: false });
       const pending = occurrences.filter((o) => o.state === "pending");
       const next = occurrences.find((o) => o.state === "forecast" && o.planned_date > now);
-      const resolved = occurrences.filter((o) => o.state === "confirmed" || o.state === "skipped" || o.state === "cancelled").slice(-HISTORY);
+      // El historial completo (F147-7): el detalle lo muestra por tramos («Ver 12 más»), sin un límite silencioso.
+      const resolved = occurrences.filter((o) => o.state === "confirmed" || o.state === "skipped" || o.state === "cancelled");
       const rows = [...pending, ...(next ? [next] : []), ...resolved].sort((a, b) => b.position - a.position)
         .map(view).filter((x): x is NonNullable<typeof x> => x !== null);
       const pauses = detail.pauses.map((p) => ({

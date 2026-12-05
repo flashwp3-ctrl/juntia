@@ -9,7 +9,7 @@ import { formatMoney } from "@/domain/money";
 import { copy } from "@/lib/copy/es";
 import { shortDate } from "@/lib/format";
 import { dateWithYear, frequencyText, type DetailData } from "./model";
-import { OccurrenceRow } from "./occurrence-row";
+import { InstanceList } from "./instance-list";
 import { RuleStateBadge } from "./recurrences-list";
 
 const money = (minor: string) => formatMoney({ amountMinor: BigInt(minor), currency: "COP" });
@@ -102,14 +102,7 @@ export function RecurrenceDetail({ data, headingLevel = 1 }: { data: DetailData;
         </p>
       ) : null}
 
-      {data.rows.length > 0 ? (
-        <section className="flex flex-col gap-1">
-          <h2 id={`instancias-${rule.id}`} className="text-[0.6875rem] font-semibold tracking-[.08em] text-ink-secondary uppercase">{d.instances}</h2>
-          <ul aria-labelledby={`instancias-${rule.id}`} className="flex flex-col divide-y divide-border">
-            {data.rows.map((o) => <OccurrenceRow key={o.position} occurrence={o} />)}
-          </ul>
-        </section>
-      ) : null}
+      <InstanceList ruleId={rule.id} rows={data.rows} />
 
       {editable ? (
         <div className="flex flex-wrap gap-2 pt-1">
