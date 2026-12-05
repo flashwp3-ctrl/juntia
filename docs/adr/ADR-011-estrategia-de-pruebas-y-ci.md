@@ -663,9 +663,10 @@ enmienda. Los cambia un PR de herramientas aparte, que actualiza en el mismo PR 
   herramientas mide primero el gate completo de C1 y parte solo los jobs donde la medición lo justifique. Partir
   nunca quita un control.
 - **Presupuestos.** Cada fragmento de `e2e` o `a11y-session` conserva los **660 s** de bloqueo y los 12 min de tope.
-  Los jobs `db-*` conservan, **hasta que los fundadores decidan otra cosa**, el presupuesto que hoy tiene `db` en
-  `scripts/ci.mjs` (`jobBudget`): **360 s, solo aviso**, no 660 s. Darles 660 s sería mover un techo, y eso solo lo
-  hacen los fundadores (§4, cláusula anticliquet).
+  **Decisión de los fundadores del 5 de diciembre de 2026:** el presupuesto de los jobs `db-*` se queda, **por
+  ahora**, en el que hoy tiene `db` en `scripts/ci.mjs` (`jobBudget`): un **aviso a los 360 s**, que **no bloquea**.
+  **No pasa a 660 s.** Cambiarlo después, ya sea a otro número o a un presupuesto que bloquee, exige una **decisión
+  nueva y documentada** de los fundadores (§4, cláusula anticliquet). Una medición no lo mueve, y partir `db` tampoco.
 
 #### C4 — Un informe ligero de cada gate
 
