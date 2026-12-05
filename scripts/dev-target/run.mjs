@@ -27,7 +27,7 @@ import { appOrigin, appPort, assertPortFree } from "../app-port.mjs";
 import { measurementPlan } from './playwright-measurement.mjs';
 import { devWorkers, planE2E, planIntegration, withWorkers } from "./e2e-plan.mjs";
 import { checkDevTarget, cleanPgEnv, dbUrlWithoutPassword, DEV_REF } from "./guard.mjs";
-import { candidateChanges, compareMigrations, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, verifyEnv } from "./sequence.mjs";
+import { candidateChanges, compareMigrations, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, stepName, verifyEnv } from "./sequence.mjs";
 import { runInSession } from "./session.mjs";
 import { readTap } from "./tap.mjs";
 
@@ -230,7 +230,7 @@ async function migrationInventory(env, label) {
 
 /** El cierre: el inventario otra vez contra el mismo candidato, y el HEAD, la rama y las huellas SQL sin cambios. */
 async function closingInventory(env) {
-  const inventory = await migrationInventory(env, "inventario de cierre en la base");
+  const inventory = await migrationInventory(env, stepName("inventoryEnd", sessionPlan));
   const changes = candidateChanges(candidate, snapshotCandidate(ROOT, git));
   rows.push({ paso: "candidato al cierre (HEAD, rama y huellas SQL)", resultado: changes.length ? `falló (${changes.join("; ")})` : "pasó (sin cambios desde que se tomó el candado)", duración: "—" });
   return inventory || (changes.length ? 1 : 0);
@@ -267,16 +267,18 @@ async function runSession(opened, target, env, plan) {
   // F150-2: con el candado ya tomado, antes de cualquier paso.
   candidate = snapshotCandidate(ROOT, git);
   console.log(`session:dev · candidato: rama ${candidate.branch}, HEAD ${candidate.head}, ${candidate.migrations.length} migraciones (huella ${candidate.fingerprint.slice(0, 16)}…), capturado al tomar el candado (${candidate.takenAt})`);
-  const { code, results } = await runSequence(opened, sessionSteps({
+  const { code } = await runSequence(opened, sessionSteps({
     verify,
     reset: () => (sessionPlan.mode === "full" ? reset(target, env) : schemaReset(target, env, sessionPlan.schema)),
-    inventoryStart: () => migrationInventory(env, "inventario después del reinicio"),
+    inventoryStart: () => migrationInventory(env, stepName("inventoryStart", sessionPlan)),
     testDb: () => testDb(env, sessionPlan.pgtap),
     integration: () => testIntegration(env, sessionPlan.integration),
     e2e: () => e2e(target, env, plan),
     inventoryEnd: () => closingInventory(env),
-  }, sessionPlan));
-  for (const { name, status } of results) if (status !== "pasó" && status !== "falló") rows.push({ paso: name, resultado: redact(status), duración: "—" });
+  }, sessionPlan), {
+    // Cada paso que no corre (o que lanza) entra en la tabla en su lugar, entre las filas de los que sí corren.
+    onNotRun: (name, status) => { rows.push({ paso: name, resultado: redact(status), duración: "—" }); },
+  });
   return code;
 }
 

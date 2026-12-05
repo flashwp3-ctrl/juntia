@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { acquireDevLock, alive, killTree, TreeStillAliveError, unlockDevLock } from "../scripts/dev-target/lock.mjs";
 import { runInSession } from "../scripts/dev-target/session.mjs";
-import { candidateChanges, compareMigrations, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, verifyEnv } from "../scripts/dev-target/sequence.mjs";
+import { candidateChanges, compareMigrations, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, stepName, verifyEnv } from "../scripts/dev-target/sequence.mjs";
 import { readTap } from "../scripts/dev-target/tap.mjs";
 import { devWorkers, planE2E, planIntegration, withWorkers } from "../scripts/dev-target/e2e-plan.mjs";
 import {measurementConfig,measurementPlan} from "../scripts/dev-target/playwright-measurement.mjs";
@@ -555,6 +555,35 @@ catch (error) { process.stdout.write("rechazado: " + error.message); }`;
     expect(resetDecision("auto", files, { ok: true, versions: ["20261105000100"] })).toEqual({ reset: true, note: expect.stringMatching(/solo en la rama \[20261203000000\]/) });
     expect(resetDecision("auto", files, { ok: false, versions: [] })).toMatchObject({ reset: true });
     expect(resetDecision("reset", files, { ok: true, versions: ["20261105000100", "20261203000000"] })).toMatchObject({ reset: true, note: expect.stringMatching(/--schema=reset/) });
+  });
+
+  it("resumen: con --scope, el inventario inicial no dice «después del reinicio»; en la completa, sí", () => {
+    expect(stepName("inventoryStart", planSession(["--scope=tests/integration/goals.test.ts"]))).toBe("inventario de migraciones antes de las pruebas");
+    expect(stepName("inventoryStart", planSession(["--scope=tests/integration/goals.test.ts", "--schema"]))).toBe("inventario de migraciones antes de las pruebas");
+    expect(stepName("inventoryStart", planSession([]))).toBe("inventario de migraciones después del reinicio");
+    expect(stepName("e2e", planSession(["--scope=tests/e2e/goals.e2e.ts"]))).toBe("e2e:dev dirigido");
+    expect(stepName("inventoryEnd", planSession([]))).toBe("inventario de cierre, antes de soltar el candado");
+  });
+
+  it("resumen: los pasos omitidos, cancelados o que lanzan se avisan en su lugar, no al final", async () => {
+    const events: string[] = [];
+    await runSequence({ cancelled: () => false },
+      sessionSteps(Object.fromEntries(keys.map((key) => [key, async () => {
+        events.push(`corre ${key}`);
+        if (key === "e2e") throw new Error("puerto ocupado");
+        return 0;
+      }])) as never, planSession(["--scope=tests/e2e/goals.e2e.ts"])),
+      { onNotRun: (name: string, status: string) => { events.push(`${name}: ${status}`); } });
+    expect(events).toEqual([
+      "corre verify",
+      "db:dev:reset (migraciones de la rama + supabase/seed.sql): omitido: sin --schema no se reinicia (P4)",
+      "corre inventoryStart",
+      "pgTAP (supabase/tests): omitido: sin --schema no corre pgTAP",
+      "integración de servidor: omitido: sin integración en el alcance",
+      "corre e2e",
+      "e2e:dev dirigido: falló: puerto ocupado",
+      "corre inventoryEnd",
+    ]);
   });
 
   it("P5: contra juntia-dev, como máximo 2 workers por defecto, sin tocar playwright.config.ts ni la CI", () => {

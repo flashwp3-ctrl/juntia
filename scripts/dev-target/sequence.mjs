@@ -138,35 +138,47 @@ function skipReason(key, plan) {
  * @param {ReturnType<typeof planSession>} [plan]
  * @returns {{ key: string, kind: "blocking" | "check" | "final", name: string, run: () => Promise<number>, skip?: string }[]}
  */
+/** Nombre de un paso en este plan, el mismo en la tabla del resumen: con --scope no hay «después del reinicio». */
+export function stepName(key, plan = FULL) {
+  const name = ORDER.find(([candidate]) => candidate === key)?.[2];
+  if (!name) throw new Error(`session:dev: paso desconocido ${key}`);
+  return plan.mode === "scope" ? name.replace("e2e:dev completo", "e2e:dev dirigido").replace(" después del reinicio", " antes de las pruebas") : name;
+}
+
 export function sessionSteps(run, plan = FULL) {
-  return ORDER.map(([key, kind, name]) => {
+  return ORDER.map(([key, kind]) => {
     if (typeof run[key] !== "function") throw new Error(`session:dev: falta el paso ${key}`);
     const skip = skipReason(key, plan);
-    return { key, kind, name: plan.mode === "scope" ? name.replace("e2e:dev completo", "e2e:dev dirigido").replace(" después del reinicio", " antes de las pruebas") : name, run: run[key], ...(skip ? { skip } : {}) };
+    return { key, kind, name: stepName(key, plan), run: run[key], ...(skip ? { skip } : {}) };
   });
 }
 
 /**
  * Corre los pasos en orden dentro de una sesión ya abierta (el candado ya tomado), con las reglas de F150-1. Un paso
  * que lanza cuenta como fallido, con su mensaje. Devuelve 1 si algo falló, se omitió por una precondición o se canceló.
+ * `onNotRun` avisa, en su lugar de la secuencia, de cada paso que no corrió o que lanzó, para que la tabla del resumen
+ * conserve el orden.
  * @param {{ cancelled: () => boolean }} session
  * @param {{ kind: string, name: string, run: () => Promise<number> }[]} steps
+ * @param {{ onNotRun?: (name: string, status: string) => void }} [options]
  */
-export async function runSequence(session, steps) {
+export async function runSequence(session, steps, { onNotRun = () => {} } = {}) {
   const results = [];
+  const notRun = (name, status) => { results.push({ name, status }); onNotRun(name, status); };
   let failed = false;
   let blockedBy = null;
   for (const { kind, name, run, skip } of steps) {
-    if (session.cancelled()) { results.push({ name, status: "no empezó: cancelado" }); failed = true; continue; }
-    if (skip) { results.push({ name, status: `omitido: ${skip}` }); continue; }
-    if (blockedBy && kind !== "final") { results.push({ name, status: `no empezó: falló la precondición «${blockedBy}»` }); continue; }
+    if (session.cancelled()) { notRun(name, "no empezó: cancelado"); failed = true; continue; }
+    if (skip) { notRun(name, `omitido: ${skip}`); continue; }
+    if (blockedBy && kind !== "final") { notRun(name, `no empezó: falló la precondición «${blockedBy}»`); continue; }
     let status;
     try {
       status = (await run()) === 0 ? "pasó" : "falló";
     } catch (error) {
       status = `falló: ${error instanceof Error ? error.message : String(error)}`;
     }
-    results.push({ name, status });
+    if (status === "pasó" || status === "falló") results.push({ name, status });
+    else notRun(name, status);
     if (status !== "pasó") { failed = true; if (kind === "blocking") blockedBy = name; }
   }
   return { code: failed || session.cancelled() ? 1 : 0, results };
