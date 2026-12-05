@@ -175,13 +175,18 @@ export function counts(tests) {
   return { ...by, total: tests.length, flakyTests: tests.filter((test) => test.status === "flaky") };
 }
 
-/** Las líneas del resumen del job: modo, HEAD y base, recuentos e intermitentes por nombre. */
+/**
+ * Las líneas del resumen del job: modo, HEAD y base, recuentos e intermitentes por nombre. F152-4: pg_prove informa por
+ * archivo, no por aserción, así que sus entradas se cuentan aparte, como archivos, y nunca se suman a las pruebas.
+ */
 export function summaryLines(report) {
-  const c = counts(report.tests);
+  const c = counts(report.tests.filter((test) => !TAP_COMMANDS.includes(test.suite)));
+  const tap = counts(report.tests.filter((test) => TAP_COMMANDS.includes(test.suite)));
   return [
     `**Modo:** \`${report.mode}\` · **HEAD probado:** \`${report.head || "—"}\` · **base:** \`${report.base || "—"}\` · **commit evaluado:** \`${report.merge || "—"}\``,
     "",
     `Pruebas: ${c.passed} pasaron, ${c.failed} fallaron, ${c.flaky} intermitentes, ${c.skipped} omitidas (${c.total} en total). Informe reducido: artefacto \`informe-${report.job}\` (7 días).`,
+    ...(tap.total ? ["", `pgTAP (por archivo, no por aserción): ${tap.passed} archivos pasaron, ${tap.failed} fallaron, ${tap.skipped} omitidos (${tap.total} archivos).`] : []),
     ...(c.flaky ? ["", `**Intermitentes (pasaron solo en el reintento; cuarentena de docs/TESTING.md §8): ${c.flaky}**`, ...c.flakyTests.map((test) => `- \`${test.file}\` › ${test.name}`)] : []),
   ];
 }

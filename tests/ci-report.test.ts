@@ -160,6 +160,16 @@ describe("intermitentes contadas aparte (C4, punto 2)", () => {
     expect(lines).toMatch(/Intermitentes \(pasaron solo en el reintento.*\): 1/);
     expect(lines).toContain("`tests/e2e/goals.e2e.ts` › aportes › aportar");
   });
+
+  it("pgTAP se cuenta aparte, en archivos, y nunca se suma a las pruebas (F152-4)", () => {
+    const tap = report.tests.filter((test: { suite: string }) => test.suite === "test:db");
+    const rest = counts(report.tests.filter((test: { suite: string }) => test.suite !== "test:db"));
+    expect(tap.length).toBeGreaterThan(0);
+    const lines = summaryLines(report).join("\n");
+    expect(lines).toContain(`(${rest.total} en total)`);
+    expect(lines).toContain(`pgTAP (por archivo, no por aserción): ${tap.length} archivos pasaron, 0 fallaron, 0 omitidos (${tap.length} archivos).`);
+    expect(summaryLines({ ...report, tests: report.tests.filter((test: { suite: string }) => test.suite !== "test:db") }).join("\n")).not.toMatch(/pgTAP/);
+  });
 });
 
 describe("reporteros solo en los jobs del gate (scripts/ci.mjs)", () => {
