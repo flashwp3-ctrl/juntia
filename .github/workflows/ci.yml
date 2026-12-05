@@ -1,6 +1,16 @@
 name: Frontend foundation
-# ADR-011 §5, enmienda del 4 de noviembre de 2026: un solo job en serie, sin PR de solo
-# documentación ni borradores, y cancelación del run anterior del mismo PR.
+# ADR-011 §5, enmienda del 4 de noviembre de 2026: sin PR de solo documentación y con cancelación del run anterior del
+# mismo PR. ADR-011 §10, enmienda del 5 de diciembre de 2026 (C1, C2, C4 y C6):
+#   - C2: un BORRADOR corre CI en cada push (`partial`): `app` entero, `db` si el diff toca sus capas (scripts/db-select.mjs)
+#     y `e2e` y `a11y-session` con sus selectores por área. La variable del repositorio JUNTIA_CI_BORRADORES=off lo apaga
+#     sin editar este archivo (si el repositorio vuelve a ser privado); sin la variable, encendido.
+#   - C1: un PR que NO es borrador (ready_for_review, y cada opened, synchronize y reopened ya listo) corre el gate completo
+#     (`full`), sin selectores, y el agregador `gate-completo` acredita que cada control obligatorio corrió y pasó sobre el
+#     HEAD del PR (scripts/ci-gate.mjs).
+#   - C4: cada job del gate sube siempre un informe reducido (scripts/ci-report.mjs), 7 días.
+#   - C6: solo lectura, sin pull_request_target ni secrets.* en jobs de PR (tampoco en el env global ni en el de un job),
+#     checkouts sin credenciales persistidas, el informe como un JSON concreto por job, artefactos de fallo sin archivos
+#     sensibles y una lista cerrada de rutas (F152-3); tests/ci-workflow.test.ts lo comprueba.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -51,6 +61,14 @@ on:
 # Sin el input (pull_request), vacío.
 env:
   A11Y_LEVEL: ${{ inputs.a11y_sweep && 'sweep' || '' }}
+  # ADR-011 §10, C1, punto 5: el modo del run. `full` solo en un PR que no es borrador; un borrador (C2) y un lanzamiento a
+  # mano son `partial` y nunca acreditan C1. HEAD y base del evento: cada informe declara además los que de verdad probó
+  # (los padres del merge sintético) y el agregador los compara (C1, punto 7).
+  JUNTIA_CI_MODE: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && 'full' || 'partial' }}
+  JUNTIA_CI_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+  JUNTIA_CI_BASE: ${{ github.event.pull_request.base.sha }}
+  # C4: los jobs del gate escriben su informe reducido (scripts/ci.mjs, `reporting`).
+  JUNTIA_CI_REPORT: "1"
 permissions:
   contents: read
 concurrency:
@@ -63,9 +81,14 @@ jobs:
     # falla con ::error y nada más corre. Corre también en cada pull_request no borrador, donde termina bien sin validar: todos
     # los demás jobs dependen de él (needs) con el success() implícito de su `if`, así que, si se omitiera en un PR, GitHub
     # omitiría también el gate y un check omitido podría contar como satisfecho. tests/ci-workflow.test.ts lo simula.
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+    # ADR-011 §10, C2: corre también en un borrador, salvo con el interruptor JUNTIA_CI_BORRADORES=off; entonces nada corre
+    # en el borrador, como antes de la enmienda. En el borrador decide además si corre `db` (C2, punto 7): salida `db`,
+    # vacía si el selector se cae, y entonces `db` corre (`!= 'false'`).
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && (github.event.pull_request.draft == false || vars.JUNTIA_CI_BORRADORES != 'off'))
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    outputs:
+      db: ${{ steps.select_db.outputs.run }}
     steps:
       - name: Reject release_lab combined with other inputs
         if: github.event_name == 'workflow_dispatch'
@@ -79,6 +102,7 @@ jobs:
       - uses: actions/checkout@v7
         if: github.event_name == 'workflow_dispatch' && inputs.release_lab
         with:
+          persist-credentials: false
           sparse-checkout: scripts/release-leg.mjs
           sparse-checkout-cone-mode: false
       - name: Validate release_legs
@@ -86,18 +110,40 @@ jobs:
         env:
           RELEASE_LEGS: ${{ inputs.release_legs }}
         run: node scripts/release-leg.mjs validate
+      # ADR-011 §10, C2, punto 7: en un borrador, `db` corre solo si el diff toca sus capas. Sin diff o con el selector
+      # caído, corre. En el gate completo (C1) no hay selector.
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == true
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Select whether db runs in this draft
+        id: select_db
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft == true
+        continue-on-error: true
+        env:
+          DB_BASE: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/db-select.mjs --base "$DB_BASE"
 
   app:
-    # Un borrador no corre (se lanza a mano con «Run workflow»); un lanzamiento manual sí.
+    # Corre en cada PR, borrador (C2) o no (C1), salvo que el guardia se omita; y en un lanzamiento manual.
     # Un lanzamiento manual solo de evidencia (capture_evidence) o del laboratorio (release_lab) no repite el gate.
     needs: inputs-guard
-    if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.release_lab) || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+    if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.release_lab) || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    outputs:
+      # ADR-011 §10, C1.7 (F152-5): el id del informe que publicó este intento; gate-completo lo exige y descarga ese.
+      informe: ${{ steps.informe.outputs.artifact-id }}
     timeout-minutes: 10
     steps:
       - name: Start job clock
-        run: echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+        # ADR-011 §10, C1, punto 5: el modo, el HEAD y la base, al principio del resumen del job.
+        run: |
+          echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+          echo "**Modo:** \`$JUNTIA_CI_MODE\` · **HEAD:** \`$JUNTIA_CI_HEAD\` · **base:** \`${JUNTIA_CI_BASE:-—}\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -155,13 +201,28 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
         run: node scripts/ci.mjs summary
+      - name: Upload the reduced report
+        # ADR-011 §10, C4: siempre, también en verde; solo el informe reducido (lista cerrada de campos), 7 días.
+        if: always()
+        id: informe
+        uses: actions/upload-artifact@v6
+        with:
+          name: informe-app
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
+          path: ${{ runner.temp }}/informe/app.json
+          if-no-files-found: error
+          retention-days: 7
 
   db:
     # Un lanzamiento manual solo de evidencia (capture_evidence) no repite el gate; el barrido de accesibilidad (a11y_sweep)
-    # tampoco necesita las pruebas SQL.
+    # tampoco necesita las pruebas SQL. En un PR listo (C1) corre siempre; en un borrador (C2), si el guardia lo eligió.
     needs: inputs-guard
-    if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.a11y_sweep && !inputs.release_lab) || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+    if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.a11y_sweep && !inputs.release_lab) || (github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.inputs-guard.outputs.db != 'false'))
     runs-on: ubuntu-24.04
+    outputs:
+      # ADR-011 §10, C1.7 (F152-5): el id del informe que publicó este intento; gate-completo lo exige y descarga ese.
+      informe: ${{ steps.informe.outputs.artifact-id }}
     timeout-minutes: 10
     env:
       # PostgreSQL plano del ensayo de restauración. Run 43061973171 (11-nov-2026): el puerto anterior, 55432, cae en el
@@ -170,9 +231,13 @@ jobs:
       PLAIN_PG_PORT: 15432
     steps:
       - name: Start job clock
-        run: echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+        # ADR-011 §10, C1, punto 5: el modo, el HEAD y la base, al principio del resumen del job.
+        run: |
+          echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+          echo "**Modo:** \`$JUNTIA_CI_MODE\` · **HEAD:** \`$JUNTIA_CI_HEAD\` · **base:** \`${JUNTIA_CI_BASE:-—}\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           # F40-3: N6 usa el commit real de foundation, no un SHA inexistente.
           fetch-depth: 0
       - uses: actions/setup-node@v7
@@ -217,6 +282,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: database-types
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
           path: ${{ runner.temp }}/database.types.ts
           if-no-files-found: ignore
       - name: Describe Auth bootstrap for the plain PostgreSQL restore
@@ -230,12 +297,18 @@ jobs:
         if: always()
         with:
           name: auth-bootstrap-description
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
           path: |
             ${{ runner.temp }}/auth-bootstrap.json
             ${{ runner.temp }}/postgres-execute-inventory.txt
           if-no-files-found: ignore
       - name: Install plain PostgreSQL 17 from PGDG
         id: plain
+        # ADR-011 §10, C1: cada control corre aunque falle otro. Como la integración y los tipos, el ensayo de restauración
+        # ya no se pierde si falla pgTAP o la integración (gate del PR #152, run 47545187082); solo necesita el Supabase y
+        # las dependencias.
+        if: always() && steps.database.outcome == 'success' && steps.install.outcome == 'success'
         shell: bash
         # Runs 43045655895 y 43052000905 (11-nov-2026): `apt-get update` completo se colgó reintentando
         # azure.archive.ubuntu.com («Temporary failure resolving») hasta agotar el job, aunque PGDG respondía en menos de
@@ -276,6 +349,7 @@ jobs:
           echo "PG=$connection" >> "$GITHUB_ENV"
           echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
       - name: Restore drill and nine negative controls
+        if: always() && steps.plain.outcome == 'success'
         shell: bash
         run: |
           for attempt in $(seq 1 60); do pg_isready -h 127.0.0.1 -p "$PLAIN_PG_PORT" -q && break; sleep 1; done
@@ -295,6 +369,18 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
         run: node scripts/ci.mjs summary
+      - name: Upload the reduced report
+        # ADR-011 §10, C4: siempre, también en verde; solo el informe reducido (lista cerrada de campos), 7 días.
+        if: always()
+        id: informe
+        uses: actions/upload-artifact@v6
+        with:
+          name: informe-db
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
+          path: ${{ runner.temp }}/informe/db.json
+          if-no-files-found: error
+          retention-days: 7
 
   e2e:
     # T052 (002, PR B) / FR-065–FR-067; contracts/ci.md: Supabase del runner con Auth y Mailpit, build con sus variables y
@@ -305,9 +391,13 @@ jobs:
     # (a11y_sweep) corre solo en `a11y-session` (decisión 21.2), así que con él este job no arranca, SALVO que también se pida
     # la medición T054 (measure_workers): revisión del PR #83, F83-1. Entonces arranca, el selector y el smoke se saltan
     # (guardias por paso) y solo mide, como antes de la partición.
+    # ADR-011 §10: en un PR listo (C1) corre todas las specs, sin selector; en un borrador (C2), las del selector por área.
     needs: inputs-guard
-    if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.release_lab && (!inputs.a11y_sweep || inputs.measure_workers)) || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+    if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.release_lab && (!inputs.a11y_sweep || inputs.measure_workers)) || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    outputs:
+      # ADR-011 §10, C1.7 (F152-5): el id del informe que publicó este intento; gate-completo lo exige y descarga ese.
+      informe: ${{ steps.informe.outputs.artifact-id }}
     # Decisión de los fundadores del 10 nov 2026: 12 min, para que el presupuesto de 660 s (scripts/ci.mjs) avise antes de que
     # GitHub cancele el job (antes, 10 min sobre un presupuesto de 480 s). Desde el 17 nov 2026, cada uno de los dos jobs
     # con Supabase (`e2e` y `a11y-session`) conserva el mismo presupuesto y el mismo tope.
@@ -316,9 +406,13 @@ jobs:
       SITE_URL: http://localhost:3400
     steps:
       - name: Start job clock
-        run: echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+        # ADR-011 §10, C1, punto 5: el modo, el HEAD y la base, al principio del resumen del job.
+        run: |
+          echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+          echo "**Modo:** \`$JUNTIA_CI_MODE\` · **HEAD:** \`$JUNTIA_CI_HEAD\` · **base:** \`${JUNTIA_CI_BASE:-—}\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           # 004 PR B (T035): la historia que el selector necesita para git diff <base>...HEAD; sin ella, todas las specs (regla 6).
           fetch-depth: 0
       - uses: actions/setup-node@v7
@@ -387,7 +481,8 @@ jobs:
         # el área del PR; lo compartido, lo desconocido o sin base (Run workflow), todas las existentes. El resumen del job
         # dice qué corrió, por qué y qué specs previstas todavía no existen.
         # F83-1: con a11y_sweep el job solo arranca para T054; ni selecciona ni corre el smoke.
-        if: '!inputs.a11y_sweep'
+        # ADR-011 §10, C1: en modo `full` no hay selector; sin su salida, E2E_SPECS queda vacía y corren todas las specs.
+        if: ${{ !inputs.a11y_sweep && env.JUNTIA_CI_MODE != 'full' }}
         env:
           E2E_BASE: ${{ github.event.pull_request.base.sha }}
         run: node scripts/e2e-select.mjs --base "$E2E_BASE"
@@ -416,7 +511,16 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: playwright-e2e
-          path: test-results/
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
+          # F152-3: nunca sesiones, entornos, HAR ni trazas (pueden llevar cookies, tokens o claves).
+          path: |
+            test-results/
+            !test-results/**/.auth/**
+            !test-results/**/*.env*
+            !test-results/**/*storage*state*
+            !test-results/**/*.har
+            !test-results/**/trace*.zip
           if-no-files-found: ignore
           retention-days: 3
       - name: Stop Supabase
@@ -427,6 +531,18 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
         run: node scripts/ci.mjs summary
+      - name: Upload the reduced report
+        # ADR-011 §10, C4: siempre, también en verde; solo el informe reducido (lista cerrada de campos), 7 días.
+        if: always()
+        id: informe
+        uses: actions/upload-artifact@v6
+        with:
+          name: informe-e2e
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
+          path: ${{ runner.temp }}/informe/e2e.json
+          if-no-files-found: error
+          retention-days: 7
 
   a11y-session:
     # Decisión de los fundadores del 17 nov 2026: el control 5 (axe) de los estados que necesitan una sesión o la respuesta
@@ -437,18 +553,27 @@ jobs:
     # con A11Y_JOB=e2e, que nombra el modo «con Supabase en el runner» de tests/a11y, no el job de GitHub.
     # El selector corre primero, antes de Supabase: si el PR solo toca archivos neutros (skip=true), los demás pasos se
     # saltan y el job termina en segundos.
+    # ADR-011 §10: en un PR listo (C1) corre todos los archivos y el registro completo, sin selector ni salto por archivos
+    # neutros; en un borrador (C2), los del selector por área.
     needs: inputs-guard
-    if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.release_lab) || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+    if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.release_lab) || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    outputs:
+      # ADR-011 §10, C1.7 (F152-5): el id del informe que publicó este intento; gate-completo lo exige y descarga ese.
+      informe: ${{ steps.informe.outputs.artifact-id }}
     # El mismo tope y el mismo presupuesto (660 s, scripts/ci.mjs) que el job `e2e`; el barrido a mano solo tiene el tope.
     timeout-minutes: 12
     env:
       SITE_URL: http://localhost:3400
     steps:
       - name: Start job clock
-        run: echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+        # ADR-011 §10, C1, punto 5: el modo, el HEAD y la base, al principio del resumen del job.
+        run: |
+          echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+          echo "**Modo:** \`$JUNTIA_CI_MODE\` · **HEAD:** \`$JUNTIA_CI_HEAD\` · **base:** \`${JUNTIA_CI_BASE:-—}\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           # La historia que el selector necesita para git diff <base>...HEAD; sin ella, todos los archivos (regla 4).
           fetch-depth: 0
       - uses: actions/setup-node@v7
@@ -461,7 +586,9 @@ jobs:
         # archivos a11y del área del PR, con el criterio de las specs E2E; lo compartido, lo desconocido o sin base, todos. El
         # barrido a mano (a11y_sweep) no selecciona: corre entero. El resumen del job dice qué archivos corrieron y por qué.
         # Solo usa módulos de Node: no necesita `npm ci`.
-        if: '!inputs.a11y_sweep'
+        # ADR-011 §10, C1: en modo `full` no hay selector; sin su salida, `skip` queda vacío y corren todos los archivos con
+        # el registro completo.
+        if: ${{ !inputs.a11y_sweep && env.JUNTIA_CI_MODE != 'full' }}
         # Si el script se cae antes de escribir su salida, `skip` queda vacío (el job sigue) y el paso de axe recibe
         # A11Y_FILES vacío y corre todos (regla 4).
         continue-on-error: true
@@ -538,7 +665,16 @@ jobs:
         with:
           # Nombre propio: dos artefactos con el mismo nombre en un run chocan.
           name: playwright-a11y-session
-          path: test-results/
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
+          # F152-3: nunca sesiones, entornos, HAR ni trazas (pueden llevar cookies, tokens o claves).
+          path: |
+            test-results/
+            !test-results/**/.auth/**
+            !test-results/**/*.env*
+            !test-results/**/*storage*state*
+            !test-results/**/*.har
+            !test-results/**/trace*.zip
           if-no-files-found: ignore
           retention-days: 3
       - name: Stop Supabase
@@ -549,6 +685,65 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
         run: node scripts/ci.mjs summary
+      - name: Upload the reduced report
+        # ADR-011 §10, C4: siempre, también en verde; solo el informe reducido (lista cerrada de campos), 7 días.
+        if: always()
+        id: informe
+        uses: actions/upload-artifact@v6
+        with:
+          name: informe-a11y-session
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
+          path: ${{ runner.temp }}/informe/a11y-session.json
+          if-no-files-found: error
+          retention-days: 7
+
+  gate-completo:
+    # ADR-011 §10, C1, puntos 5 a 7: el agregador del gate completo. Depende de todos los jobs del gate y corre con always():
+    # termina en verde SOLO en modo `full` y si cada job obligatorio terminó en `success` (`skipped` y `cancelled` cuentan
+    # como fallo) y su informe reducido (C4) muestra que cada control obligatorio corrió de verdad, con pruebas, todos los
+    # archivos de cada suite por archivo, y sobre el HEAD, la base y el merge sintético de este evento (scripts/ci-gate.mjs).
+    # En un borrador no corre, y su ausencia nunca acredita C1. No es obligatorio en `main` (decisión «No por ahora»,
+    # 18 nov 2026): no bloquea los PR documentales, que no tienen run.
+    needs: [inputs-guard, app, db, e2e, a11y-session]
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # El commit evaluado (el merge sintético): los scripts y la lista de archivos que cada suite debe cubrir (src/ y
+          # tests/ para el inventario de Vitest, F152-2).
+          sparse-checkout: |
+            scripts/ci-gate.mjs
+            scripts/ci-report.mjs
+            src/
+            tests/
+            supabase/tests/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Download the reduced reports
+        # Un informe que falta no se tapa aquí: el agregador lo declara «no está» y no acredita.
+        # En un «Re-run failed jobs» (mismo run_id), cada job que se re-ejecuta borra y vuelve a subir su informe
+        # (overwrite), así que aquí solo hay uno por nombre: el del intento nuevo. Los jobs que no se re-ejecutan conservan el
+        # suyo, del mismo HEAD y merge. Si un job re-ejecutado no publica el suyo, su output `informe` queda vacío y no
+        # acredita, aunque el del intento anterior siga en el run (F152-5).
+        continue-on-error: true
+        uses: actions/download-artifact@v6
+        with:
+          # F152-5: exactamente los informes que publicó el intento vigente de cada job (sus outputs), nunca otro con el
+          # mismo nombre. Un id vacío no descarga nada para ese job, y el agregador lo declara «no se publicó».
+          artifact-ids: ${{ needs.app.outputs.informe }},${{ needs.db.outputs.informe }},${{ needs.e2e.outputs.informe }},${{ needs.a11y-session.outputs.informe }}
+          path: ${{ runner.temp }}/informes
+      - name: Accredit the full gate
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci-gate.mjs accredit --reports "$RUNNER_TEMP/informes"
 
   evidence:
     # T053, T057 (002, PR B) y T072, T073 (PR C): evidencia del PR, solo bajo demanda. No forma parte del gate.
@@ -562,6 +757,8 @@ jobs:
       - name: Start job clock
         run: echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -669,6 +866,8 @@ jobs:
       - name: Start job clock
         run: echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24

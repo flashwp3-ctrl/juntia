@@ -20,7 +20,8 @@ describe aquí es un **contrato aprobado, pendiente de implementación**: todav�
 > reporta y avisa, sin fallar; después, superar el presupuesto del humo falla el
 > build (§9). La cláusula anticliquet, en cambio, aplica desde hoy.
 
-> **Enmienda de ADR-011 del 5 de diciembre de 2026 (§10, C1–C6), decidida y todavía sin implementar.** Los
+> **Enmienda de ADR-011 del 5 de diciembre de 2026 (§10, C1–C6). C1, C2, C4 y C6 están implementados en el PR de
+> herramientas; C3 y C5 esperan sus mediciones.** Los
 > fundadores aprobaron llevar a GitHub Actions la mayor parte de las verificaciones costosas. En resumen:
 >
 > - el gate del candidato final corre la suite completa, sin selector (C1);
@@ -31,8 +32,20 @@ describe aquí es un **contrato aprobado, pendiente de implementación**: todav�
 > - una prueba del workflow protege el repositorio público (C6).
 >
 > `juntia-dev` queda para el desarrollo interactivo, la validación visual, las pruebas dirigidas y la infraestructura
-> remota. **Hasta que se fusione el PR de herramientas, el workflow funciona como se describe abajo**, y ese PR
-> actualiza este documento.
+> remota. **Con el PR de herramientas, el workflow funciona así**, y donde el texto de abajo diga otra cosa, rige esto:
+>
+> - **Modo.** Un PR que no es borrador corre en modo `full`; un borrador y un lanzamiento a mano, en `partial`. Cada job
+>   declara al principio de su resumen el modo, el HEAD y la base.
+> - **Borradores (C2).** `app` entero; `db` solo si el diff toca sus capas (`scripts/db-select.mjs`, con su guardia de
+>   imports en `tests/db-select.test.ts`; sin diff o con el selector caído, corre); `e2e` y `a11y-session` con sus
+>   selectores. La variable del repositorio `JUNTIA_CI_BORRADORES=off` apaga C2; sin ella, está encendido.
+> - **Gate completo (C1).** Sin selectores. El job `gate-completo` (`scripts/ci-gate.mjs`) acredita el gate solo si cada
+>   control obligatorio corrió con pruebas, con todos los archivos de cada suite por archivo, sobre el HEAD, la base y el
+>   merge sintético del evento. Es el único check que acredita C1.
+> - **Informe (C4).** Cada job del gate sube siempre `informe-<job>` (7 días), reducido a una lista cerrada de campos
+>   (`scripts/ci-report.mjs`), y cuenta aparte las pruebas intermitentes.
+> - **Higiene (C6).** `tests/ci-workflow.test.ts` exige solo lectura, ningún `pull_request_target`, ningún `secrets.*` en
+>   jobs de PR y la lista cerrada de rutas de artefactos; `tests/ci-report.test.ts`, el contenido del informe.
 >
 > **Rige desde ya el procedimiento P1–P8 del mismo día:**
 >
@@ -447,8 +460,8 @@ solo el job fallido.
 
 - **Solo acredita el gate un run completo sobre el HEAD** en el que cada control obligatorio pasó. Un control
   omitido, cancelado o fallido no lo acredita, aunque el run figure en verde (ADR-011 §10, C1, puntos 5 y 6).
-- **Con el PR de herramientas,** los borradores corren CI con los selectores en cada push y los agentes dejan de usar
-  «Run workflow». Hasta entonces, un borrador no corre CI.
+- **Desde el PR de herramientas,** los borradores corren CI con los selectores en cada push y los agentes dejan de usar
+  «Run workflow» (nota del principio de este documento).
 
 **Gate de PR completo: < 6 min, medido como job de CI. Superar el presupuesto del
 humo falla el build** (a partir del hito de §9).
