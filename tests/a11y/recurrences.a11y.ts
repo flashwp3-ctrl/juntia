@@ -109,23 +109,30 @@ if (JOB === "e2e") test.describe("Recurrentes · lista, crear, detalle, editar y
 // Tomás es la misma con y sin esas reglas. Va en este archivo, con A11Y_JOB=e2e: no es una spec nueva.
 if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privadas en HTML y RSC (F147-6)", () => {
   test("Sara en Yo y en Nosotros, Tomás en los dos, acceso directo, cambio Yo → Nosotros y tarjeta de Plan · con sesión", async ({ browser, baseURL }, testInfo) => {
-    // Ronda 3 del PR #147: unas 60 cargas (antes, unas 150). Una sola privada en el acceso directo, cinco rutas por identidad,
+    // Ronda 3 del PR #147: unas 62 cargas (antes, unas 150). Una sola privada en el acceso directo, cinco rutas por identidad,
     // HTML y RSC de cada una en una pasada con una sola aserción, y la comparación con una inexistente a 1440, el ancho del
     // fallo de F147. Más de lo que da test.slow() (90 s) cuando juntia-dev va cargado.
     test.setTimeout(240_000);
     const pair = await seedCouple({ index: testInfo.parallelIndex });
     const missing = "00000000-0000-4000-8000-000000000000";
 
-    // Tarjeta de Plan de Tomás, antes de que existan las reglas privadas de Sara.
+    // Tarjeta de Plan de Tomás, en Yo y en Nosotros (T079; ronda 3), antes de que existan las reglas privadas de Sara.
     const card = async (page: Page) => {
       await page.goto("/plan");
       const link = page.locator('main a[href="/plan/recurrentes"]').filter({ visible: true });
       await expect(link).toHaveCount(1);
       return { html: await link.evaluate((node) => node.outerHTML), text: await page.locator("main").innerText() };
     };
-    const tomasBefore = await signedContext(browser, baseURL!, pair.tomas, "light", "me");
-    const before = await card(tomasBefore.page);
-    await tomasBefore.context.close();
+    const cards = async () => {
+      const out: Partial<Record<"me" | "us", { html: string; text: string }>> = {};
+      for (const c of ["me", "us"] as const) {
+        const tomas = await signedContext(browser, baseURL!, pair.tomas, "light", c);
+        out[c] = await card(tomas.page);
+        await tomas.context.close();
+      }
+      return out;
+    };
+    const before = await cards();
 
     const ids = await seedRecurrences(pair);
     const privateIds = [ids.arriendo, ids.servicios, ids.cuota, ids.local, ids.salario];
@@ -191,12 +198,12 @@ if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privad
       await context.close();
     }
 
-    // Tarjeta de Plan de Tomás: la misma con y sin las reglas privadas de Sara.
-    const tomasAfter = await signedContext(browser, baseURL!, pair.tomas, "light", "me");
-    const after = await card(tomasAfter.page);
-    expect(after.html, "tarjeta de Plan de Tomás: mismo marcado").toBe(before.html);
-    expect(after.text, "Plan de Tomás: mismo texto").toBe(before.text);
-    await tomasAfter.context.close();
+    // Tarjeta de Plan de Tomás: la misma con y sin las reglas privadas de Sara, en Yo y en Nosotros.
+    const after = await cards();
+    for (const c of ["me", "us"] as const) {
+      expect(after[c]!.html, `tarjeta de Plan de Tomás · ${c}: mismo marcado`).toBe(before[c]!.html);
+      expect(after[c]!.text, `Plan de Tomás · ${c}: mismo texto`).toBe(before[c]!.text);
+    }
 
     // Cambio Yo → Nosotros: Sara abre el detalle de una privada en Yo (control positivo de la captura) y cambia a Nosotros:
     // ningún RSC pedido con la cookie de Nosotros trae contenido privado y el detalle queda como el de una inexistente.
