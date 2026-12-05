@@ -31,7 +31,8 @@ function goodReport(job: string): Report {
   return { schema: SCHEMA, mode: "full", head, base, merge: sha, job, jobSeconds: 100, commands, tests };
 }
 const goodReports = () => Object.fromEntries(GATE_JOBS.map((job) => [job, goodReport(job)]));
-const allSuccess = () => Object.fromEntries(["inputs-guard", ...GATE_JOBS].map((job) => [job, { result: "success", outputs: {} }]));
+// F152-5: cada job del gate declara el artifact-id del informe que publicó en su intento vigente (output `informe`).
+const allSuccess = () => Object.fromEntries(["inputs-guard", ...GATE_JOBS].map((job, index) => [job, { result: "success", outputs: job === "inputs-guard" ? {} : { informe: String(1000 + index) } }]));
 
 describe("expectedFiles: lo que cada suite por archivo debe cubrir, leído del commit", () => {
   it("las specs E2E, los archivos a11y del nivel ligero y los archivos pgTAP del repositorio", () => {
@@ -127,6 +128,19 @@ describe("gate-completo acredita solo un gate completo que corrió de verdad (C1
     const reports = goodReports() as Record<string, Report>;
     delete reports.app;
     expect(accredit({ needs: allSuccess(), event, reports, files }).problems.join("\n")).toMatch(/app · informe: no está/);
+  });
+
+  // F152-5 (revisión del PR #152, ronda 2): «Re-run failed jobs» conserva el run_id y el informe del intento anterior. Si
+  // el intento nuevo termina en success sin publicar el suyo, su output `informe` queda vacío: no acredita, aunque el
+  // informe viejo, del mismo HEAD y merge y con todo en verde, siga disponible.
+  it("un informe ausente en el intento nuevo no acredita, aunque exista el del intento anterior", () => {
+    for (const informe of ["", undefined, "null"]) {
+      const needs = { ...allSuccess(), db: { result: "success", outputs: informe === undefined ? {} : { informe } } };
+      const reports = goodReports(); // el informe del intento anterior, idéntico a uno bueno
+      const result = accredit({ needs, event, reports, files });
+      expect(result.ok, String(informe)).toBe(false);
+      expect(result.problems, String(informe)).toEqual(["db · informe: no se publicó en este intento (el job no declara el artifact-id de su informe)"]);
+    }
   });
 
   it("el resumen declara modo, HEAD, base y merge al principio y una fila por control", () => {

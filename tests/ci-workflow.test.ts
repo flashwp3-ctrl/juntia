@@ -534,6 +534,22 @@ describe("C6 · higiene de un repositorio público (ADR-011 §10)", () => {
     expect(download.text).not.toMatch(/run-id:|github-token:|merge-multiple: true/);
   });
 
+  // F152-5 (revisión del PR #152, ronda 2): un informe obligatorio que falta hace fallar su propio paso, y el id de lo que
+  // publicó ESE intento sale como output del job, para que gate-completo lo exija y descargue solo ese.
+  it("los cuatro informes fallan si no hay archivo y su artifact-id es el output `informe` de su job", () => {
+    for (const job of GATE_JOBS) {
+      const upload = uploads().find((item) => item.job === job && item.name === `informe-${job}`)!;
+      expect(/^ {8}id: (.+)$/m.exec(upload.step.text)?.[1], job).toBe("informe");
+      expect(/^ {10}if-no-files-found: (.+)$/m.exec(upload.step.text)?.[1], job).toBe("error");
+      expect(upload.condition, job).toBe("always()");
+      expect(/^ {4}outputs:\n(?: {6}#.*\n)* {6}informe: (.+)$/m.exec(jobs().get(job) ?? "")?.[1], job).toBe("${{ steps.informe.outputs.artifact-id }}");
+    }
+    // Los artefactos opcionales de diagnóstico no cambian (F152-5 no los toca).
+    for (const upload of uploads().filter((item) => GATE_JOBS.includes(item.job) && !item.name.startsWith("informe-"))) {
+      expect(/^ {10}if-no-files-found: (.+)$/m.exec(upload.step.text)?.[1], upload.name).toBe("ignore");
+    }
+  });
+
   it("los artefactos de fallo del gate excluyen sesiones, entornos, HAR y trazas", () => {
     const failures = uploads().filter((item) => GATE_JOBS.includes(item.job) && item.paths.includes("test-results/"));
     expect(failures.map((item) => item.job).sort()).toEqual(["a11y-session", "e2e"]);
@@ -648,7 +664,9 @@ describe("C1 · gate completo y agregador (ADR-011 §10)", () => {
     // El paso de acreditación no se salta ni se tolera su fallo.
     expect(accredit.text).not.toMatch(/^ {8}(?:if|continue-on-error):/m);
     const download = steps("gate-completo").find((step) => /actions\/download-artifact@/.test(step.text))!;
-    expect(download.text).toMatch(/pattern: informe-\*/);
+    // F152-5: solo los ids que declaran los jobs en su intento vigente, nunca un patrón por nombre.
+    expect(download.text).not.toMatch(/^ {10}(?:pattern|name):/m);
+    expect(/^ {10}artifact-ids: (.+)$/m.exec(download.text)?.[1]).toBe(GATE_JOBS.map((job) => `\${{ needs.${job}.outputs.informe }}`).join(","));
     // El checkout del agregador trae lo que cada suite por archivo debe cubrir, del mismo commit evaluado.
     const checkout = steps("gate-completo").find((step) => /actions\/checkout@/.test(step.text))!;
     // src/ y tests/: el inventario de Vitest (F152-2).

@@ -113,6 +113,13 @@ export function accredit({ needs, event, reports, files }) {
   for (const job of GATE_JOBS) {
     const result = needs?.[job]?.result;
     if (result !== "success") fail(job, "job", STATE[result] ?? "no corrió", "un job que no termina en success no acredita, aunque el run figure en verde");
+    // F152-5: el paso de publicación de ESTE intento del job produjo el informe (su `artifact-id`, output del job). Sin él,
+    // un informe con el mismo nombre de un intento anterior no cuenta, aunque exista; gate-completo solo descarga los ids
+    // que los jobs declaran.
+    if (!/^\d+$/.test(String(needs?.[job]?.outputs?.informe ?? ""))) {
+      fail(job, "informe", "no se publicó en este intento", "el job no declara el artifact-id de su informe");
+      continue;
+    }
     const report = reports[job];
     if (!report) { fail(job, "informe", "no está", "sin informe reducido no hay prueba de que los controles corrieran"); continue; }
     if (report.mode !== "full") fail(job, "modo", `\`${report.mode}\``, "el job no corrió en modo full");

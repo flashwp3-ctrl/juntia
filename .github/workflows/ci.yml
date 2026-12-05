@@ -131,6 +131,9 @@ jobs:
     needs: inputs-guard
     if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.release_lab) || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    outputs:
+      # ADR-011 §10, C1.7 (F152-5): el id del informe que publicó este intento; gate-completo lo exige y descarga ese.
+      informe: ${{ steps.informe.outputs.artifact-id }}
     timeout-minutes: 10
     steps:
       - name: Start job clock
@@ -201,13 +204,14 @@ jobs:
       - name: Upload the reduced report
         # ADR-011 §10, C4: siempre, también en verde; solo el informe reducido (lista cerrada de campos), 7 días.
         if: always()
+        id: informe
         uses: actions/upload-artifact@v6
         with:
           name: informe-app
           # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
           overwrite: true
           path: ${{ runner.temp }}/informe/app.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
 
   db:
@@ -216,6 +220,9 @@ jobs:
     needs: inputs-guard
     if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.a11y_sweep && !inputs.release_lab) || (github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.inputs-guard.outputs.db != 'false'))
     runs-on: ubuntu-24.04
+    outputs:
+      # ADR-011 §10, C1.7 (F152-5): el id del informe que publicó este intento; gate-completo lo exige y descarga ese.
+      informe: ${{ steps.informe.outputs.artifact-id }}
     timeout-minutes: 10
     env:
       # PostgreSQL plano del ensayo de restauración. Run 43061973171 (11-nov-2026): el puerto anterior, 55432, cae en el
@@ -365,13 +372,14 @@ jobs:
       - name: Upload the reduced report
         # ADR-011 §10, C4: siempre, también en verde; solo el informe reducido (lista cerrada de campos), 7 días.
         if: always()
+        id: informe
         uses: actions/upload-artifact@v6
         with:
           name: informe-db
           # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
           overwrite: true
           path: ${{ runner.temp }}/informe/db.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
 
   e2e:
@@ -387,6 +395,9 @@ jobs:
     needs: inputs-guard
     if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.release_lab && (!inputs.a11y_sweep || inputs.measure_workers)) || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    outputs:
+      # ADR-011 §10, C1.7 (F152-5): el id del informe que publicó este intento; gate-completo lo exige y descarga ese.
+      informe: ${{ steps.informe.outputs.artifact-id }}
     # Decisión de los fundadores del 10 nov 2026: 12 min, para que el presupuesto de 660 s (scripts/ci.mjs) avise antes de que
     # GitHub cancele el job (antes, 10 min sobre un presupuesto de 480 s). Desde el 17 nov 2026, cada uno de los dos jobs
     # con Supabase (`e2e` y `a11y-session`) conserva el mismo presupuesto y el mismo tope.
@@ -523,13 +534,14 @@ jobs:
       - name: Upload the reduced report
         # ADR-011 §10, C4: siempre, también en verde; solo el informe reducido (lista cerrada de campos), 7 días.
         if: always()
+        id: informe
         uses: actions/upload-artifact@v6
         with:
           name: informe-e2e
           # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
           overwrite: true
           path: ${{ runner.temp }}/informe/e2e.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
 
   a11y-session:
@@ -546,6 +558,9 @@ jobs:
     needs: inputs-guard
     if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.release_lab) || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    outputs:
+      # ADR-011 §10, C1.7 (F152-5): el id del informe que publicó este intento; gate-completo lo exige y descarga ese.
+      informe: ${{ steps.informe.outputs.artifact-id }}
     # El mismo tope y el mismo presupuesto (660 s, scripts/ci.mjs) que el job `e2e`; el barrido a mano solo tiene el tope.
     timeout-minutes: 12
     env:
@@ -673,13 +688,14 @@ jobs:
       - name: Upload the reduced report
         # ADR-011 §10, C4: siempre, también en verde; solo el informe reducido (lista cerrada de campos), 7 días.
         if: always()
+        id: informe
         uses: actions/upload-artifact@v6
         with:
           name: informe-a11y-session
           # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
           overwrite: true
           path: ${{ runner.temp }}/informe/a11y-session.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
 
   gate-completo:
@@ -713,11 +729,14 @@ jobs:
         # Un informe que falta no se tapa aquí: el agregador lo declara «no está» y no acredita.
         # En un «Re-run failed jobs» (mismo run_id), cada job que se re-ejecuta borra y vuelve a subir su informe
         # (overwrite), así que aquí solo hay uno por nombre: el del intento nuevo. Los jobs que no se re-ejecutan conservan el
-        # suyo, del mismo HEAD y merge; si un job re-ejecutado no llega a subirlo, su `needs` no es success y no acredita.
+        # suyo, del mismo HEAD y merge. Si un job re-ejecutado no publica el suyo, su output `informe` queda vacío y no
+        # acredita, aunque el del intento anterior siga en el run (F152-5).
         continue-on-error: true
         uses: actions/download-artifact@v6
         with:
-          pattern: informe-*
+          # F152-5: exactamente los informes que publicó el intento vigente de cada job (sus outputs), nunca otro con el
+          # mismo nombre. Un id vacío no descarga nada para ese job, y el agregador lo declara «no se publicó».
+          artifact-ids: ${{ needs.app.outputs.informe }},${{ needs.db.outputs.informe }},${{ needs.e2e.outputs.informe }},${{ needs.a11y-session.outputs.informe }}
           path: ${{ runner.temp }}/informes
       - name: Accredit the full gate
         env:
