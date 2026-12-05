@@ -127,6 +127,18 @@ const INTEGRATION_FILTER = /^(?:tests\/integration\/)?[A-Za-z0-9_][A-Za-z0-9_-]*
  * solo filtros de archivo de `tests/integration/` (un nombre como `money-us08`, o su ruta). Cualquier otra cosa
  * (opciones, rutas fuera de la carpeta) se rechaza antes del guardia y del bloqueo. Sin argumentos, todo el proyecto.
  */
+/**
+ * F153-1: los proyectos de Vitest de la integración, los mismos que `npm run test:integration` (package.json; lo fija
+ * tests/dev-target-tools.test.ts). integration-locks son los archivos con bloqueos de tabla, que corren solos (#153).
+ */
+export const INTEGRATION_PROJECTS = ["integration", "integration-deletion", "integration-locks"];
+/** Argumentos de Vitest de test:integration:dev y session:dev, con los filtros de planIntegration detrás. */
+export function integrationArgs(filters, report) {
+  // Timeouts de 60 s: cada prueba cruza la red hasta East US (ADR-011 §9.5); en CI se usan los de Vitest.
+  return ["run", ...INTEGRATION_PROJECTS.flatMap((project) => ["--project", project]), "--testTimeout=60000", "--hookTimeout=60000",
+    "--reporter=default", "--reporter=json", `--outputFile.json=${report}`, ...filters];
+}
+
 export function planIntegration(args) {
   const normal = (arg) => arg.replace(/\\/g, "/");
   for (const arg of args) {

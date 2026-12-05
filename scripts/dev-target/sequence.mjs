@@ -13,6 +13,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { INTEGRATION_PROJECTS } from "./e2e-plan.mjs";
 
 /** Orden de la secuencia. `run` tiene una función por clave, que devuelve el código de salida del paso. */
 const ORDER = [
@@ -160,7 +161,7 @@ export function describePlan(plan, e2ePlan) {
   const scope = plan.mode === "scope";
   const reset = !scope ? "siempre (secuencia completa)" : !plan.schema ? "no (sin --schema)" : plan.schema === "reset" ? "forzado (--schema=reset)" : "solo si las versiones cargadas no son las de la rama (P4); si no hay reinicio, solo corren los pgTAP que admiten datos existentes";
   const pgtap = !scope ? "todos los archivos de supabase/tests" : !plan.schema ? "no (sin --schema)" : plan.pgtap.join(", ") || "ninguno en el alcance";
-  const integration = !scope ? "todo el proyecto (integration e integration-deletion)" : plan.integration.join(", ") || "ninguna en el alcance";
+  const integration = !scope ? `todo el proyecto (${INTEGRATION_PROJECTS.slice(0, -1).join(", ")} e ${INTEGRATION_PROJECTS.at(-1)})` : plan.integration.join(", ") || "ninguna en el alcance";
   const lines = [
     "  verify: lint, typecheck, unidad y componentes",
     `  reinicio: ${reset}`,
