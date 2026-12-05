@@ -1,6 +1,6 @@
 # ADR-011 — Estrategia de pruebas y CI
 
-**Estado:** Aceptado por los fundadores, 3 de noviembre de 2026 (maestro §15.10, decisión 1) · **Origen:** decisión de los fundadores, 2 de noviembre de 2026 · **Condiciones aplicadas:** revisión independiente, 2 de noviembre de 2026 · **Enmienda:** 3 de noviembre de 2026, tras el preflight de Spec Kit; 4 de noviembre de 2026, forma del nivel 1 (§5), sin Docker (§9) y axe en dos jobs (§5) · **Notas fechadas:** 17 de noviembre de 2026, el job `e2e` partido en `e2e` y `a11y-session` (§4) y el nivel 2 sin implementar, diferido a MVP-2 (§5); 18 de noviembre de 2026, repositorio público y minutos (§5) · **Alcance:** P0 (MVP-1)
+**Estado:** Aceptado por los fundadores, 3 de noviembre de 2026 (maestro §15.10, decisión 1) · **Origen:** decisión de los fundadores, 2 de noviembre de 2026 · **Condiciones aplicadas:** revisión independiente, 2 de noviembre de 2026 · **Enmienda:** 3 de noviembre de 2026, tras el preflight de Spec Kit; 4 de noviembre de 2026, forma del nivel 1 (§5), sin Docker (§9) y axe en dos jobs (§5); 5 de diciembre de 2026, verificaciones costosas en GitHub Actions, C1–C6 (§10) · **Notas fechadas:** 17 de noviembre de 2026, el job `e2e` partido en `e2e` y `a11y-session` (§4) y el nivel 2 sin implementar, diferido a MVP-2 (§5); 18 de noviembre de 2026, repositorio público y minutos (§5) · **Alcance:** P0 (MVP-1)
 
 > **Terminología.** En este ADR, «spec E2E *n*» es siempre una spec de Playwright
 > de la tabla de §3. Una **especificación** (001, 002…) es un slice de producto.
@@ -150,6 +150,10 @@ ejecute después — después es cuando ya está en `main`.
 La columna «área» de la tabla es lo que decide. Si un PR toca dos áreas, corre las
 dos specs; si quien lo escribe duda de qué área toca, corre las cinco.
 
+> **Enmienda del 5 de diciembre de 2026 (§10, C1 y C2).** Esta regla pasa a ser la de la **iteración en borrador**. El
+> **gate del candidato final** (al marcar el PR listo y en cada push posterior) corre **todas** las specs E2E existentes,
+> sin selector. La regla sigue fijando el mínimo: ningún run omite las specs 1, 2 y 3 ni la del área.
+
 #### Arranque progresivo
 
 Al principio esas specs no existen. La especificación 001 construye el AppShell, y
@@ -287,6 +291,11 @@ modo que el mecanismo existe y está documentado; lo que no hay es una recomenda
 a favor. Quien quiera «arreglarlo» con un `actions/cache` está cambiando una
 descarga por una restauración de coste comparable, no quitando trabajo.
 
+> **Enmienda del 5 de diciembre de 2026 (§10, C5).** La decisión no cambia, pero se puede reabrir **solo con una
+> medición**: el PR de herramientas puede medir una caché de los binarios por la versión exacta de Playwright del
+> lockfile y proponerla, y la adoptan los fundadores si la medición muestra ganancia. Sin esa medición, sigue sin
+> cachearse.
+
 ### 5. CI en dos niveles
 
 **Nivel 1 — cada push a un PR de código.** Controles (forma y disparadores: enmienda del 4 de noviembre, al final de esta sección):
@@ -349,6 +358,12 @@ Desde esta enmienda el nivel 1 se organiza así. Sustituye a «jobs en paralelo�
 Los presupuestos de §4 no cambian. El «gate de PR completo» se mide como el job más lento, que hoy es `app`. Las reglas de esta sección siguen intactas: los controles no aplicables se declaran y el contrapositivo vale («P0-1 no mergea sin el job 3»).
 
 > **Nota del 18 de noviembre de 2026** (maestro §15.10, decisión 25.1). El repositorio es **público** desde ese día: se habían agotado los 2.000 minutos mensuales de Actions de la cuenta Free con el repositorio privado. Mientras siga público, **los minutos dejan de ser una restricción**. Los puntos 1 a 5 de esta enmienda no cambian por esta nota: la forma de los jobs, el filtro de documentos, los borradores sin CI y la cancelación de runs obsoletos siguen valiendo. Los fundadores decidieron el mismo día **mantenerlos tal cual** (decisión 25.1): siguen siendo buena práctica y vuelven a importar si el repositorio pasa a privado.
+
+> **Enmienda del 5 de diciembre de 2026 (§10).** El punto 3 cambia: con el repositorio público, **cada push a un
+> borrador corre CI** con los selectores (C2), y lo apaga una sola variable si el repositorio vuelve a ser privado. Con
+> ella apagada, el punto 3 vuelve a regir tal cual. Esto revierte, solo para los borradores, la parte de la decisión
+> 25.1 que los mantenía sin CI. Los puntos 1, 2, 4 y 5 no cambian. El filtro de documentos se aplica también en los
+> borradores, así que un PR solo de documentación sigue sin correr CI.
 
 **Axe en dos jobs** (enmienda del 4 de noviembre de 2026, revisión del PR #37, plan de la especificación 002). Desde P0-1 las rutas de producto y de Mi cuenta exigen sesión, y la sesión necesita Supabase, que el job `app` no levanta. El **control 5 (axe en los dos temas) no cambia**; se reparte según **si el estado real que se audita necesita una sesión**, no según el grupo de rutas al que pertenece:
 
@@ -458,6 +473,11 @@ cambian; cambia **dónde** corre cada uno.
    (`gh workflow run ci.yml --ref <rama>`), también en borradores. Un lanzamiento
    manual ejecuta los mismos jobs que un push: no hay forma de lanzar solo una
    parte para saltarse un control.
+
+   *Enmienda del 5 de diciembre de 2026 (§10, C2):* desde que los borradores corren CI con cada push, **los agentes
+   no lanzan `gh workflow run` ni «Run workflow»** para iterar: el CI de un borrador corre solo con el push. Las
+   entradas a mano del workflow (`a11y_sweep`, `capture_evidence`, `release_lab` y `measure_workers`) no cambian, y
+   las sigue lanzando el gestor cuando una etapa las pide.
 4. **Preflight de plan.** Cuando un plan necesita una salida de SQL antes de que
    exista el job 3 (como la viabilidad de `juntia_writer` de la especificación
    002), se ejecuta en un **runner efímero** con un workflow propio sobre una rama
@@ -532,12 +552,333 @@ cambian; cambia **dónde** corre cada uno.
      `test:db:dev`, `test:integration:dev` y `e2e:dev`, el guardia de destino, la
      siembra de usuarios verificados y el reinicio.
 
+   *Enmienda del 5 de diciembre de 2026 (§10):* el reparto se invierte. La iteración sobre las capas de base de datos
+   pasa al CI de los borradores (C2), y la suite completa corre en el gate del candidato final (C1). `juntia-dev`
+   queda para el desarrollo interactivo, la validación visual, las pruebas dirigidas del procedimiento P1–P8 y lo que
+   necesite infraestructura remota de verdad; el detalle está en §10, «`juntia-dev` después de esta enmienda». Las
+   guardias de este punto no cambian.
+
 **Consecuencias.** Iterar sobre la base de datos cuesta minutos y no segundos, y el
 consumo de Actions sube en P0-1 y P0-3, que son los slices con más SQL. El PR A de
 P0-1 adapta el resumen de `scripts/verify.mjs` y el del CI a «SOLO EN CI —
 pendiente de resultado». Si iterar en CI se vuelve el cuello de botella, la
 alternativa es Docker con un límite de memoria en el equipo, y se decide
 entonces.
+
+### 10. Verificaciones costosas en GitHub Actions (enmienda del 5 de diciembre de 2026, decisión de los fundadores)
+
+**Origen.** El 5 de diciembre de 2026 Supabase avisó que `juntia-dev` había agotado su presupuesto de Disk IO. La
+iteración de varias sesiones a la vez lo había consumido: reinicios, pgTAP, integración y `e2e:dev` completos. Ese
+mismo día los fundadores aprobaron dos cosas:
+
+- un **procedimiento de pruebas (P1–P8)**: pruebas dirigidas contra `juntia-dev` con el candado, 2 workers como
+  máximo, reinicio solo si cambia el esquema, y el PR se marca listo con el **candidato final**, antes de la revisión
+  adversarial;
+- los cambios **C1–C6** de esta sección, que llevan a GitHub Actions la mayor parte de las verificaciones costosas.
+  Mientras el repositorio sea público (nota del 18 de noviembre, §5), los runners estándar no se facturan, y cada job
+  levanta su propia base efímera.
+
+Esta decisión todavía no tiene número en el maestro §15.10. Registrarla allí queda pendiente del gestor.
+
+Esta sección **decide; no implementa**. El workflow (`.github/workflows/ci.yml`) y los scripts no cambian con esta
+enmienda. Los cambia un PR de herramientas aparte, que actualiza en el mismo PR `docs/TESTING.md` y `AGENTS.md` §15
+(este último dice todavía que el CI no corre en borradores).
+
+#### Punto de partida (verificado contra `ci.yml` en `f8a2e21`)
+
+- **Ningún job corre en un borrador.** `inputs-guard`, y con él todos los jobs que dependen de él, exige
+  `draft == false` en `pull_request`.
+- **El gate no corre siempre la suite completa.** `e2e` corre las specs que elige `scripts/e2e-select.mjs`: las 1, 2 y
+  3 siempre, más la 4 o la 5 según el área; todas con lo compartido, lo desconocido o sin base. `a11y-session` corre
+  los archivos `tests/a11y/*.a11y.ts` que elige `scripts/a11y-select.mjs` y, dentro de `routes.a11y.ts`, solo las
+  áreas de `A11Y_ROUTE_AREAS`; si el PR solo toca archivos neutros, el job se salta entero. La frase de
+  `docs/TESTING.md` §2 «el CI sigue corriendo la suite completa una sola vez, cuando el PR pasa a listo» no
+  describía el workflow.
+- **La suite completa ya se midió una vez.** En el gate del PR #144 (run 47471212889, `e4985f6`), los selectores
+  eligieron **todo**, porque el PR tocaba archivos compartidos: las 5 specs E2E (50 pruebas) y los 10 archivos a11y
+  con el registro completo (140 pruebas). Duraciones de job: `app` 184 s, `e2e` 214 s, `a11y-session` 367 s y `db`
+  417 s. Con el código de ese día, C1 cabe en los 660 s de `e2e` y `a11y-session`. El cuello es `db`, que ya
+  supera su aviso de 360 s (`scripts/ci.mjs`, `jobBudget`).
+- **`db` va en serie y es el job más largo.** Si pgTAP falla, la
+  integración y los tipos corren igual (`if: always()`), pero el ensayo de restauración no: su instalación de
+  PostgreSQL 17 no lleva `always()`.
+- **Un gate verde no deja informe de pruebas.** `test-results/` de `e2e` y `a11y-session` sube solo si algo falla,
+  con 3 días de retención. Esa es la política del **gate**. Los jobs a mano tienen la suya: `evidence` sube siempre,
+  con 7 días, y `release`, con 14. El job `db` sube siempre tres archivos:
+  - los tipos generados;
+  - `auth-bootstrap.json`, con la definición completa de `auth.uid()` (`pg_get_functiondef`) y los metadatos de las
+    columnas de `auth.users` y `auth.identities`;
+  - `postgres-execute-inventory.txt`, el único que se limita a firmas y ACL (F40-2).
+
+  El resumen de tiempos queda en el resumen del job.
+- **El reintento solo existe en E2E.** `retries: 1` en CI aplica al proyecto `e2e`; el proyecto `a11y` fija
+  `retries: 0` (`playwright.config.ts`). El resumen del job no cuenta aparte las pruebas que pasan solo en el
+  reintento.
+
+#### C1 — Gate completo del candidato final
+
+1. **Cuándo corre:** cuando el PR **no es borrador**. Es decir, al marcarlo listo (`ready_for_review`), en cada push
+   posterior (`synchronize`), y en `opened` y `reopened` de un PR que ya no es borrador. Con P1–P8, **el gestor marca
+   listo el candidato final antes de la revisión adversarial**. Si la revisión pide cambios, cada push de corrección
+   vuelve a correr el gate completo. Con el GO, mergean los fundadores.
+2. **Qué corre, sin selector:**
+   - **todas** las specs E2E existentes;
+   - **todos** los archivos a11y del nivel ligero, con el registro completo: sin `A11Y_FILES` ni
+     `A11Y_ROUTE_AREAS`, y sin salto por archivos neutros;
+   - el job `app` entero;
+   - pgTAP, la integración de servidor, los tipos generados y el ensayo de restauración con sus controles negativos.
+
+   El barrido `@sweep`, `evidence` y `release` siguen siendo a mano (§5, decisión 21.2, especificación 005).
+3. **Es el gate de §9.1 y §9.8:** un PR de código está verificado solo cuando este gate pasa sobre su último commit.
+   La regla de §3 «Qué specs corre un PR» pasa a regir la iteración en borrador (C2).
+4. **Presupuestos:** los de §4 y `docs/TESTING.md` §9 no cambian. Si correr todo lleva un job por encima de su
+   presupuesto, aplica la cláusula anticliquet: el job se parte (C3) y nunca se sube el techo ni se quita una
+   prueba.
+5. **Parcial o completo, sin ambigüedad (revisión del PR #151, F151-1).** GitHub puede contar como satisfecho un
+   check omitido, así que el verde general de un run **no** acredita C1. Cada run declara, al principio de su
+   resumen:
+   - el **modo**: `full` (C1) o `partial` (C2, o un lanzamiento a mano que no repite el gate);
+   - el **HEAD** y la **base** sobre los que corrió;
+   - una tabla con **cada control obligatorio** de C1 y su estado real: pasó, falló, cancelado, o no corrió porque
+     el selector no lo eligió.
+
+   **Solo acredita C1 un run `full` sobre el HEAD del PR en el que cada control obligatorio pasó.** Un control
+   omitido, cancelado o fallido nunca lo acredita, aunque el run figure en verde.
+6. **Check agregador (evaluado y adoptado).** El PR de herramientas añade un job final, `gate-completo`, que depende de
+   todos los jobs del gate con `if: always()`. Termina en verde **solo** en modo `full` y solo si cada job obligatorio
+   terminó en `success`; `skipped` y `cancelled` cuentan como fallo. En un borrador no corre, y su ausencia nunca
+   acredita C1. **No bloquea los PR documentales:** el filtro de documentos hace que no tengan run, y hoy ningún check
+   es obligatorio.
+
+   **Protección de `main` (revisión del PR #151, F151-6).** Hoy `main` no tiene configurados protección de rama,
+   *rulesets* ni checks obligatorios. Como el repositorio es público, GitHub Free permite configurarlos sin costo: la
+   limitación que llevó a la barrera local de `AGENTS.md` 14a era de los repositorios privados (maestro §15.10,
+   decisión 3, revisada). El 18 de noviembre de 2026 los fundadores decidieron **«No por ahora»** (nota de la
+   decisión 25.1 en esa misma regla): `main` sigue sin protección de servidor y vale la barrera local. Adoptarla
+   exige una decisión posterior de los fundadores. Esa decisión tendría que resolver también los PR solo
+   documentales, que no tienen run y se quedarían esperando un check obligatorio que nunca llega. Esta enmienda no la
+   propone ni la toma.
+7. **Criterios para revisar la implementación del agregador (revisión del PR #151, ronda 2).** No son bloqueos nuevos;
+   son lo que la revisión del PR de herramientas comprueba:
+   - **`gate-completo` acredita que los controles obligatorios se ejecutaron de verdad**, no solo que sus jobs
+     terminaron en `success`. Si un paso obligatorio no corrió dentro de un job verde, el agregador no lo acredita:
+     por ejemplo, un `if` que lo salta por error, un selector que en modo `full` elige menos, o una suite con cero
+     pruebas.
+   - **El HEAD, la base y el commit que Actions evaluó de verdad tienen que coincidir.** El HEAD y la base que
+     declara el run deben ser el commit que se probó, y el HEAD debe ser el último del PR. Un gate sobre un HEAD
+     anterior no acredita el actual.
+
+#### C2 — Iteración en borradores, con los selectores
+
+1. **Cada push a un borrador** (`opened`, `synchronize` y `reopened` con `draft == true`) corre:
+   - el job `app` entero;
+   - el job `db`, si el PR toca algo de lo que dependen sus capas (punto 7);
+   - `e2e` y `a11y-session` con sus selectores, tal como funcionan hoy en el gate.
+2. **`cancel-in-progress`** deja solo el run del último push (§5, punto 4).
+3. **Un interruptor:** una sola variable de configuración del repositorio, cuyo nombre y valor por defecto fija el PR
+   de herramientas, apaga C2 sin editar `ci.yml`. Se apaga si el repositorio vuelve a ser privado. Apagado, los
+   borradores no corren nada, como en §5, punto 3.
+4. **Los agentes no lanzan CI a mano** (§9.3): un borrador corre con el push y con nada más.
+5. **Un run de borrador no es el gate.** Es evidencia solo de lo que corrió, y su resumen dice qué corrió y qué se
+   saltó. Ninguna `[V]`, ningún punto de control y ninguna evidencia final se cierran con él: se cierran con C1 sobre
+   el mismo commit.
+6. **El filtro de documentos** (§5, punto 2) se aplica igual: un PR solo de documentación no corre CI, ni en borrador.
+7. **Cuándo corre `db` en un borrador (revisión del PR #151, F151-2).** `supabase/**` no basta: la integración y el
+   ensayo de restauración dependen de mucho más. Como mínimo, `db` corre si el diff respecto de la base toca:
+   - `supabase/**`, incluido `supabase/config.toml`;
+   - `tests/integration/**` y `tests/support/**`;
+   - los adaptadores de base de datos: `src/lib/db/**` y `src/lib/supabase/**`;
+   - la copia y la restauración: `scripts/backup*.sh`, `scripts/restore*`, `scripts/order-restore-data.mjs` y
+     `scripts/restore-diagnostics.mjs`; además, `scripts/check-db-types.mjs`;
+   - lo que configura esas capas: `package.json`, `package-lock.json`, `vitest.config.mts`, `vitest.setup.ts`,
+     `scripts/ci.mjs` y `.github/workflows/**`. Hoy `vitest.setup.ts` solo lo carga el proyecto `components`
+     (`setupFiles`), no el de integración. Se incluye por prudencia: si un día lo carga la integración, ya está
+     cubierto.
+
+   La integración también importa `src/domain/**` y otros módulos de `src/`. Por eso la lista sale de los imports,
+   como en `scripts/a11y-select.mjs`: una prueba del selector recorre lo que importan `tests/integration/**` y el
+   ensayo de restauración, y falla, diciendo qué archivo falta, si alguno no hace correr `db`. **Si el diff no se
+   puede calcular, o el selector falla, `db` corre.** La lista solo puede ampliarse sin decisión nueva, nunca
+   recortarse. C1 corre siempre `db` completo.
+
+#### C3 — Paralelizar donde hay cuello, después de medir
+
+- **`db` se parte en tres jobs:**
+  - **`db-sql`**: pgTAP y tipos generados, con su Supabase;
+  - **`db-integration`**: integración de servidor, con su Supabase;
+  - **`restore-drill`**: el ensayo de restauración y sus controles negativos. Necesita **Supabase y además** el
+    PostgreSQL 17 plano: el restaurador A usa `DB_URL`, del Supabase local, y el B usa `PG`
+    (`scripts/restore-drill.sh`).
+
+  El inventario de firmas y ACL y la descripción de Auth van con el job que tenga el Supabase que describen.
+- **El a11y completo de C1** puede repartirse en 2 o 3 fragmentos (`--shard`), cada uno con su Supabase y su build. Las
+  specs E2E también, si C1 las lleva por encima del presupuesto. Con la única medición que hay (367 s para el a11y
+  completo), **hoy no hace falta**: partirlo añadiría un arranque de Supabase y un build por fragmento para ganar
+  reloj, no para cumplir un presupuesto.
+- **Se decide después de medir.** Cada `supabase start` cuesta 1–2 min y cada build con Supabase otro tanto. El PR de
+  herramientas mide primero el gate completo de C1 y parte solo los jobs donde la medición lo justifique. Partir
+  nunca quita un control.
+- **Presupuestos.** Cada fragmento de `e2e` o `a11y-session` conserva los **660 s** de bloqueo y los 12 min de tope.
+  **Decisión de los fundadores del 5 de diciembre de 2026:** el presupuesto de los jobs `db-*` se queda, **por
+  ahora**, en el que hoy tiene `db` en `scripts/ci.mjs` (`jobBudget`): un **aviso a los 360 s**, que **no bloquea**.
+  **No pasa a 660 s.** Cambiarlo después, ya sea a otro número o a un presupuesto que bloquee, exige una **decisión
+  nueva y documentada** de los fundadores (§4, cláusula anticliquet). Una medición no lo mueve, y partir `db` tampoco.
+- **Cuatro límites distintos (revisión del PR #151, F151-3).** La decisión sobre el aviso no elimina ninguno de los
+  otros, y ninguno sustituye a otro:
+
+  | Límite | Valor | Qué hace | Fuente |
+  | --- | --- | --- | --- |
+  | Aviso de `db` (y de los `db-*` si se parte) | 360 s | Avisa en el resumen; no bloquea | `scripts/ci.mjs`, `jobBudget`; decisión de los fundadores del 5 dic 2026 |
+  | Umbral operativo de división de `db` | ~570 s | Si el gate lo supera, «los archivos `15*` y las integraciones nuevas pasan a un segundo job sin quitar casos» | Spec 007: `specs/007-recurrentes-calendario/tasks.md`, regla 5 («Presupuestos que no se mueven»), y `contracts/ci.md`, «Presupuesto» |
+  | Tope para pruebas nuevas | ~600 s | «Ninguna prueba nueva lleva un job por encima de ~600 s» | `specs/007-recurrentes-calendario/tasks.md`, regla 5; `plan.md`, «Constraints» y la fila «El `db` del gate pasa de ~600 s» de los riesgos |
+  | Tope duro de `db` | 10 min | GitHub cancela el job | `timeout-minutes: 10` en `.github/workflows/ci.yml` |
+
+  Los umbrales de ~570 s y ~600 s rigen como dice su fuente, la spec 007. Esta enmienda no los amplía, no los quita
+  y no los convierte en presupuestos de §4. Si se parte `db`, el de ~570 s vale para cada `db-*`. Los jobs `e2e` y
+  `a11y-session` siguen con sus 660 s, que bloquean, y sus 12 min de tope (§4).
+
+#### C4 — Un informe ligero de cada gate
+
+1. **Siempre**, también en verde, cada job de pruebas sube un informe ligero, con **7 días de retención**. Sale
+   de los resultados de Playwright y de Vitest y del resumen de tiempos de `scripts/ci.mjs`, pero **no** se
+   publica el JUnit ni el JSON tal cual. Es un archivo **reducido**, con una **lista cerrada de campos**:
+   - el modo y el HEAD y la base (C1, punto 5);
+   - el proyecto o la suite, el archivo y el nombre de la prueba;
+   - el estado (pasó, falló, intermitente u omitida), el intento y la duración;
+   - las duraciones de los comandos y del job.
+
+   Los mensajes de error, las pilas, la salida estándar, los adjuntos y cualquier valor de entorno **no entran**:
+   pueden llevar claves o datos. El detalle de un fallo está en los artefactos de fallo (punto 3) y en el log del
+   job. La revisión adversarial verifica el informe por el número del run, sin logs copiados en el brief.
+2. **Las intermitentes se cuentan aparte.** Las pruebas que pasan solo en el reintento (`flaky` en Playwright) se
+   cuentan y se nombran en el resumen del job. Hoy solo el proyecto `e2e` reintenta. Una intermitente no rompe el
+   gate por sí sola, pero queda a la vista para la cuarentena de `docs/TESTING.md` §8, y la regla 5 de §6 se vuelve
+   comprobable. `retries` no cambia.
+3. **Las trazas, los vídeos y las capturas** (`test-results/`) siguen subiéndose **solo cuando algo falla**, con 3
+   días de retención. Es la política del gate; `evidence` y `release` conservan la suya, a mano, con 7 y 14 días.
+   Una traza puede llevar cookies y respuestas de la API, así que **solo se publican trazas de entornos efímeros
+   con datos ficticios**: el Supabase del runner, que se crea y se destruye en el job. Nunca de `juntia-dev` ni de
+   producción.
+4. **Nunca se publican**, en ningún artefacto: secretos, el entorno completo (`env`, `supabase status`), un
+   `storageState` suelto (`playwright/.auth/`), volcados de base de datos ni copias. Esto vale también para la
+   copia y la restauración: el ensayo deja sus archivos en `$RUNNER_TEMP` y no los sube. Lo comprueba C6.
+
+#### C5 — Cachés seguras
+
+- **Se mantienen** la caché de npm (`setup-node`, que no guarda `node_modules`) y la de `.next/cache`, con las
+  claves actuales: lockfile y `src/**`.
+- **La caché de los binarios de Playwright** se evalúa **midiendo primero**, con la versión exacta de Playwright del
+  lockfile como clave, porque reabre §4 («Mitigación en el humo») y `docs/TESTING.md` §9. Sin medición a favor, no
+  entra. El tiempo de instalación de Chromium ya se publica en el resumen de cada job.
+- **Nunca** se cachean `node_modules`, `.next` entero ni estado de base de datos: ni volúmenes de Supabase, ni
+  copias, ni semillas aplicadas. Cada ejecución empieza de una base limpia.
+- La caché de paquetes `.deb` del job `release` no cambia.
+
+#### C6 — Higiene de un repositorio público
+
+1. **`tests/ci-workflow.test.ts`**, que ya existe y lee `ci.yml` como texto, añade cuatro comprobaciones:
+   - el workflow declara `permissions: contents: read` y ningún job lo amplía;
+   - no hay ningún disparador `pull_request_target`;
+   - ningún job que corra en `pull_request` usa `secrets.*`; hoy no lo usa ningún job;
+   - cada artefacto sube solo desde una **lista cerrada de rutas** de pruebas con datos ficticios.
+2. **La lista de rutas incluye lo que hoy sube el workflow:**
+   - `test-results/` (solo con fallo en el gate; `evidence` y `release`, a mano);
+   - la ruta del informe de C4;
+   - los tres archivos de `$RUNNER_TEMP` del job `db`:
+     - `database.types.ts`, los tipos generados del esquema;
+     - `auth-bootstrap.json`, con la definición completa de `auth.uid()` y los metadatos de columnas de dos
+       tablas de Auth. Es código del esquema local de Supabase, sin filas;
+     - `postgres-execute-inventory.txt`, el único que se limita a firmas y ACL, nunca cuerpos ni filas (F40-2).
+
+   Una ruta nueva se añade a la lista en el mismo PR que la sube.
+3. **El contenido, no solo la ruta (revisión del PR #151, F151-4).** Una ruta permitida no basta. La prueba exige
+   además que:
+   - el informe de C4 se genere con su lista cerrada de campos, nunca copiando el JUnit o el JSON completos;
+   - ninguna ruta subida incluya `playwright/.auth/`, un `.env*`, la salida de `supabase status` ni un volcado o
+     copia de base de datos (por ejemplo `*.dump` o los archivos del ensayo de restauración).
+
+   Las credenciales del Supabase del runner siguen enmascaradas con `::add-mask::` (§9.6).
+4. **Las fixtures** siguen siendo parejas ficticias (Sara y Tomás), y el Supabase del CI nunca recibe datos reales
+   (§9.6).
+5. **Antes o junto con C2, nunca después.** Las garantías básicas de C6 entran **antes o en el mismo PR** que habilita
+   C2: el permiso de solo lectura, ningún `pull_request_target`, ningún `secrets.*` en jobs de PR y la lista cerrada
+   de rutas y de contenido. C2 multiplica los runs y los artefactos; no se habilita sin ellas.
+6. **Pruebas que cambian con C2.** Al implementar C2, la prueba actual «pull_request en borrador: no corre nada, ni el
+   guardia» cambia en el mismo PR que el comportamiento, nunca por separado.
+7. **No sustituye los ajustes del repositorio**, que son de los fundadores y no del workflow: aprobación de los PR de
+   forks, `GITHUB_TOKEN` de solo lectura por defecto, *secret scanning* y *push protection*.
+
+#### `juntia-dev` después de esta enmienda
+
+`juntia-dev` queda para:
+
+- el **desarrollo interactivo**;
+- la **validación visual** a 390 y 1440 px;
+- las **pruebas dirigidas** del área tocada (P1);
+- lo que necesita **infraestructura remota de verdad**: la latencia hasta la instancia alojada, las **mediciones de
+  rendimiento** (controladas, sin la suite completa) y el **ensayo de una migración antes de R15**.
+
+Siempre con el candado, 2 workers como máximo y reinicio solo si cambia el esquema (P1–P8). La corrida completa de
+`e2e:dev` antes de pedir la revisión deja de ser obligatoria (P2): la reemplaza el gate de C1. Las guardias de §9.9
+no cambian.
+
+#### P1–P8 prevalecen sobre las instrucciones operativas anteriores de las specs
+
+Las specs activas se escribieron con el procedimiento anterior, y esta enmienda **no las edita una por una**. Cuando
+una spec da una instrucción operativa de iteración o de gate que contradice P1–P8 o C1–C6, **rigen P1–P8 y esta
+sección**. Ejemplos de `specs/007-recurrentes-calendario/`:
+
+- T081 y T097 de `tasks.md` dicen «con el GO sobre el HEAD final… marcarlo listo». Con P3, el gestor lo marca listo
+  **antes** de la revisión, y el GO llega después, para el merge.
+- `contracts/ci.md`, «Iteración y gate», pide `npm run e2e:dev` completo antes de cada push (lo deja P2) y dice
+  «Ningún agente lanza CI; el gestor marca cada PR como listo (CI corre en `ready_for_review`)». Lo primero sigue y
+  lo segundo cambia con C2.
+
+La regla cubre solo **cómo y dónde se corren las pruebas y cuándo se marca listo un PR**. No cubre lo que una spec
+decide sobre su producto, sus pruebas o sus criterios de aceptación: eso no cambia. Tampoco relaja las condiciones de
+merge que fije una spec (todos los checks obligatorios en verde sobre el HEAD, el orden de los PR o R15), que siguen
+rigiendo; el gate de C1 se suma a ellas.
+
+#### Lo que no cambia
+
+- **Ninguna prueba se elimina.** Partir un job o elegir por área cambia dónde y cuándo corre una prueba, nunca si
+  existe.
+- **R15** (la migración se aplica en producción antes del merge, con el «sí» de un fundador), el **GO de la revisión
+  adversarial antes del merge** (que hacen solo los fundadores) y el **candado de `juntia-dev`**.
+- Los presupuestos de §4 y su cláusula anticliquet, `retries` 0/1 (§6, regla 5), el filtro de documentos y la
+  cancelación de runs obsoletos (§5), y que ningún dato real pasa por CI (§9.6).
+
+#### Riesgos aceptados
+
+- **Un PR listo sin GO podría fusionarse por error.** Mitigación: el merge lo hacen solo los fundadores, y la
+  descripción del PR dice «sin GO» hasta que llega.
+- **El CI no reproduce el tamaño ni la latencia de la instancia alojada.** Un gate verde no prueba el rendimiento;
+  eso exige una medición propia en `juntia-dev`.
+- **Los artefactos de un repositorio público los puede descargar cualquiera con cuenta de GitHub.** C4 y C6 los
+  acotan a datos ficticios.
+- **Más runs por push en los borradores.** Hoy no se facturan; si el repositorio vuelve a ser privado, se apaga el
+  interruptor de C2.
+- **Concurrencia y colas de GitHub Actions.** Varios borradores y un gate completo a la vez pueden pasar del límite
+  de jobs simultáneos de la cuenta, y entonces los jobs esperan en cola. Un job en cola no cuenta para el
+  presupuesto, que mide desde que arranca (`JOB_STARTED_MS`), pero retrasa el gate. Se acepta: no se limitan los PR
+  por adelantado ni se contratan runners. La mitigación es la de siempre: `cancel-in-progress` cancela los runs
+  obsoletos de cada PR. Si las colas se vuelven el cuello, se mide y se decide entonces.
+- **Las descargas del runner siguen siendo frágiles.** Se conservan las mitigaciones de Chromium: solo
+  `--only-shell chromium`, tope propio de 150 s con un reintento, `install-deps` solo si el navegador no arranca y
+  matar el `apt-get` colgado antes de reintentar. C2 multiplica los runs, no cambia ese paso.
+
+#### Orden de implementación
+
+Un PR de herramientas, en este orden:
+
+1. las garantías básicas de C6, antes o junto con C2 (C6, punto 5);
+2. C1, con su modo `full`/`partial` y el check `gate-completo`, y C2, el mayor alivio para `juntia-dev`;
+3. C4, con su informe reducido;
+4. C3 y C5, solo con las mediciones que piden.
+
+Cada cambio de `ci.yml` lleva en el mismo PR su prueba en `tests/ci-workflow.test.ts`, y `docs/TESTING.md` y
+`AGENTS.md` §15 al día. La revisión de ese PR aplica los criterios de C1, punto 7. El mismo PR corrige también la
+premisa de `AGENTS.md` 14a: que GitHub no permite proteger `main` vale solo para un repositorio privado.
 
 ## Consecuencias
 
@@ -610,6 +951,15 @@ no se instaló ninguna herramienta durante la redacción de este ADR.
    verificó ninguna implementación concreta.
 6. **Que `vitest --changed` sirve para el bucle local** en un repositorio sin
    historial de suite.
+
+**Añadidas con la enmienda del 5 de diciembre de 2026 (§10).** Ninguna se ejecutó al escribirla; las mide el PR de
+herramientas.
+
+7. **Que el gate completo de C1 cabe en sus presupuestos** en cada PR, no solo en el run 47471212889, que fue el único
+   en que los selectores eligieron todo.
+8. **Que `restore-drill` es independiente de pgTAP y de la integración** una vez partido `db` (C3). Hoy corre después
+   de ellos en la misma base; siembra su propio usuario, pero no se comprobó que no dependa del estado que dejan.
+9. **Que una caché de los binarios de Playwright ahorra tiempo** frente a la descarga (C5), medido en el runner.
 
 ## Referencias
 
@@ -813,7 +1163,7 @@ un índice que describe mal lo que indexa hace justo el daño que venía a evita
 
 | Pregunta | Resolución vigente | Dónde está escrita |
 | --- | --- | --- |
-| ¿Cómo se reparten el tope de 4–6 specs y las cuatro familias de §10.1? | Cinco specs nombradas: acceso y Mi cuenta · anotar cronometrado (US-12) · pareja 50/50 y liquidación · meta con aportes y uso · presupuesto on/off. **Un PR corre las specs E2E 1, 2 y 3 más la spec E2E del área que toca**, según la columna «Área que cubre»; el nocturno corre siempre las cinco. **Mientras una spec aún no exista, se corren todas las aplicables que ya existan, y ninguna funcionalidad mergea sin añadir y ejecutar su E2E** | Decisión §3, «Qué specs corre un PR» y «Arranque progresivo» |
-| ¿El presupuesto del humo mide el job o solo los tests? | El **job** completo — y solo los presupuestos de job: los de comando (`verify`, dominio, SQL/RLS) miden la ejecución sin `npm ci`, en **tabla aparte**. Mitigación: instalar solo Chromium. Cachear navegadores está **desaconsejado** por la documentación oficial de Playwright; el mecanismo existe, la recomendación a favor no | Decisión §4, las dos tablas |
+| ¿Cómo se reparten el tope de 4–6 specs y las cuatro familias de §10.1? | Cinco specs nombradas: acceso y Mi cuenta · anotar cronometrado (US-12) · pareja 50/50 y liquidación · meta con aportes y uso · presupuesto on/off. **Un PR corre las specs E2E 1, 2 y 3 más la spec E2E del área que toca**, según la columna «Área que cubre»; el nocturno corre siempre las cinco. **Mientras una spec aún no exista, se corren todas las aplicables que ya existan, y ninguna funcionalidad mergea sin añadir y ejecutar su E2E**. **Desde la enmienda del 5 de diciembre de 2026, esa regla rige la iteración en borrador; el gate del candidato final corre todas las specs existentes, sin selector** | Decisión §3, «Qué specs corre un PR» y «Arranque progresivo»; §10, C1 y C2 |
+| ¿El presupuesto del humo mide el job o solo los tests? | El **job** completo — y solo los presupuestos de job: los de comando (`verify`, dominio, SQL/RLS) miden la ejecución sin `npm ci`, en **tabla aparte**. Mitigación: instalar solo Chromium. Cachear navegadores está **desaconsejado** por la documentación oficial de Playwright; el mecanismo existe, la recomendación a favor no. **Desde el 5 de diciembre de 2026 se puede reabrir solo con una medición en el runner, y lo adoptan los fundadores** | Decisión §4, las dos tablas y «Mitigación en el humo»; §10, C5 |
 | ¿Se acepta `workers: 1` en CI? | No como dado: es el scaffold por defecto de Playwright. El riesgo real es la colisión de datos entre workers, y se resuelve en la siembra — **una pareja aislada por worker y un `storageState` por worker y por rol**, que es lo que la documentación de Playwright recomienda cuando los tests mutan estado de servidor | Decisión §6, reglas 1 **y 2** |
 | ¿Qué presupuesto de tiempo lleva la capa RTL de §10.1? | Ninguno propio: corre dentro del job de Vitest y cabe en los < 90 s de `verify`, que **la incluye en su definición**, «selectivo» y «en flujos críticos» | Consecuencias; definición de `verify` en Decisión §4 |

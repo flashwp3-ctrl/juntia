@@ -20,6 +20,32 @@ describe aquí es un **contrato aprobado, pendiente de implementación**: todav�
 > reporta y avisa, sin fallar; después, superar el presupuesto del humo falla el
 > build (§9). La cláusula anticliquet, en cambio, aplica desde hoy.
 
+> **Enmienda de ADR-011 del 5 de diciembre de 2026 (§10, C1–C6), decidida y todavía sin implementar.** Los
+> fundadores aprobaron llevar a GitHub Actions la mayor parte de las verificaciones costosas. En resumen:
+>
+> - el gate del candidato final corre la suite completa, sin selector (C1);
+> - los borradores corren CI con los selectores en cada push (C2);
+> - `db` se parte si la medición lo justifica (C3);
+> - cada gate deja un informe ligero y cuenta aparte las pruebas intermitentes (C4);
+> - las cachés siguen acotadas (C5);
+> - una prueba del workflow protege el repositorio público (C6).
+>
+> `juntia-dev` queda para el desarrollo interactivo, la validación visual, las pruebas dirigidas y la infraestructura
+> remota. **Hasta que se fusione el PR de herramientas, el workflow funciona como se describe abajo**, y ese PR
+> actualiza este documento.
+>
+> **Rige desde ya el procedimiento P1–P8 del mismo día:**
+>
+> - pruebas dirigidas contra `juntia-dev` con el candado y 2 workers como máximo, sin `e2e:dev` completo
+>   obligatorio;
+> - el gestor marca listo el candidato final **antes** de la revisión de GPT;
+> - si GPT pide cambios, cada push de corrección vuelve a correr el gate;
+> - con el GO, mergean los fundadores.
+>
+> Cuando una spec activa dé una instrucción operativa de iteración o de gate que lo contradiga (por ejemplo, «con el
+> GO… marcarlo listo» en T081 de la 007), **rige P1–P8**. Lo que la spec decide sobre su producto y sus pruebas no
+> cambia (ADR-011 §10, «P1–P8 prevalecen…»). Las notas de §2, §3, §8 y §9 dicen qué cambia en cada lugar.
+
 ---
 
 ## 1. El principio, en una frase
@@ -66,6 +92,14 @@ Para probarlos en una rama sin abrir el PR: `gh workflow run ci.yml --ref <rama>
 que ejecuta los mismos jobs que un push. Ninguna función, política o migración
 está probada sin la salida de ese job en ese commit.
 
+*Precisión y enmienda del 5 de diciembre de 2026 (ADR-011 §10):*
+
+- **«Sin filtro de rutas» quiere decir que el job corre.** No quiere decir que corra todas las pruebas. Desde la 004
+  y la decisión 21, `e2e` y `a11y-session` eligen por área qué specs y qué archivos a11y corren, y `a11y-session` se
+  salta si el PR solo toca archivos neutros (§3).
+- **Con C1**, el gate del candidato final corre todo, sin selector.
+- **Con C2**, los agentes no lanzan `gh workflow run`: un borrador corre CI con cada push.
+
 **Iterar contra `juntia-dev` (decisión 18, ADR-011 §9.9).** Mientras se
 desarrolla, las capas de base de datos se iteran contra `juntia-dev`, que es
 desechable, y no contra el CI: los minutos de GitHub Free no alcanzaban para iterar
@@ -74,7 +108,9 @@ limitan, maestro §15.10, decisión 25.1; los fundadores decidieron mantener la 
 igual). El CI corre solo en los puntos de control del `tasks.md` y en el gate
 final, y solo su salida cuenta como evidencia. Los correos reales y el ensayo de
 restauración siguen solo en CI. Comandos, guardia y límites: «Iterar contra
-`juntia-dev`», al final de esta sección.
+`juntia-dev`», al final de esta sección. *Enmienda del 5 de diciembre de 2026 (ADR-011 §10):* el reparto se invierte.
+Se itera en el CI de los borradores (C2) y `juntia-dev` queda para lo que dice la nota del principio de este
+documento.
 
 | Comando | Qué hace | Presupuesto |
 | --- | --- | --- |
@@ -122,6 +158,16 @@ Hace falta `psql` (el cliente de PostgreSQL 17; en Windows se encuentra solo en
 | `npm run e2e:dev -- <args>` | El mismo `next build` y solo lo que digan los argumentos, reenviados a Playwright: un `.e2e.ts`, `--grep` u `--only-changed` corren en `--project e2e`; un `.a11y.ts`, en `--project a11y` con `A11Y_JOB=e2e`; `--project e2e|a11y` elige el proyecto. Siempre con `--grep-invert @mail` | Todo lo que los argumentos no piden. Solo se admite una lista blanca (F55-1): archivos de `tests/` terminados en `.e2e.ts` o `.a11y.ts`, `--grep`/`-g` con un patrón que no empieza por `-`, `--only-changed [ref]` y `--project e2e|a11y`. Cualquier otro argumento se rechaza antes del guardia y del bloqueo |
 
 **Qué correr mientras iteras (regla de los fundadores, 7 de noviembre de 2026).** Contra `juntia-dev`, solo las pruebas afectadas por el cambio: las de componentes de los archivos que tocas y, si hace falta, `npm run e2e:dev -- <archivo>.e2e.ts` (o `<archivo>.a11y.ts`, `--grep`, `--only-changed`). El `e2e:dev` completo, sin argumentos, **una vez justo antes de cada push**. El CI sigue corriendo la suite completa una sola vez, cuando el PR pasa a listo.
+
+*Corrección y enmienda del 5 de diciembre de 2026:*
+
+- **La última frase del párrafo anterior no era exacta.** Al pasar a listo, el CI corre lo que eligen los selectores
+  por área (§3), que es la suite completa solo si el PR toca algo compartido.
+- **El `e2e:dev` completo antes de cada push deja de ser obligatorio** (procedimiento P2 de los fundadores). Contra
+  `juntia-dev` se corren solo las pruebas dirigidas del área, con 2 workers como máximo (P1 y P5), y se reinicia solo
+  si cambia el esquema (P4).
+- **La suite completa** la corre el gate del candidato final: con los selectores hasta el PR de herramientas, y sin
+  ellos después (ADR-011 §10, C1).
 
 **Diferencia del stack alojado, resuelta el 6 de noviembre de 2026.** En `juntia-dev`, las funciones de
 `pgcrypto`, `uuid-ossp` y `pg_stat_statements` son de `postgres`; en el runner, de `supabase_admin`. Los fundadores
@@ -247,6 +293,16 @@ de ChatGPT con el PR en borrador y, al aprobarse, **marcarlo listo: esa es la
 que pida `tasks.md` en un PR largo (como T012 y T016 del PR A de la 003). Si la
 pasada falla por la infraestructura del runner y no por el código, se relanza
 solo el job fallido.
+
+*Enmienda del 5 de diciembre de 2026 (procedimiento P3 de los fundadores; ADR-011 §10, C1 y C2):*
+
+- **El orden cambia.** El gestor marca listo el **candidato final** **antes** de la revisión de GPT. Si GPT pide
+  cambios, cada push de corrección vuelve a correr el gate. Con el GO, mergean los fundadores; la descripción del PR
+  dice «sin GO» hasta que llega.
+- **Solo acredita el gate un run completo sobre el HEAD** en el que cada control obligatorio pasó. Un control
+  omitido, cancelado o fallido no lo acredita, aunque el run figure en verde (ADR-011 §10, C1, puntos 5 y 6).
+- **Con el PR de herramientas,** los borradores corren CI con los selectores en cada push y los agentes dejan de usar
+  «Run workflow». Hasta entonces, un borrador no corre CI.
 
 **Gate de PR completo: < 6 min, medido como job de CI. Superar el presupuesto del
 humo falla el build** (a partir del hito de §9).
@@ -739,6 +795,10 @@ Un test que necesita el segundo intento **dos veces** está roto, aunque pase.
 Y lo que **no** es cuarentena: subir `retries`. Retries es 0 en local y 1 en CI, y
 no se toca.
 
+*Enmienda del 5 de diciembre de 2026 (ADR-011 §10, C4):* el resumen de cada gate contará y nombrará aparte las
+pruebas que pasan solo en el reintento, para que «dos veces» se vea sin buscarlo en los logs. Hoy solo el proyecto
+`e2e` reintenta; `a11y` fija `retries: 0`. Hasta el PR de herramientas, el recuento solo sale en el log de Playwright.
+
 ---
 
 ## 9. Los presupuestos son un contrato
@@ -849,7 +909,9 @@ tardar.
   la misma página explica cómo hacerlo si aun así se decide (cachear esos
   directorios contra un hash de la versión de Playwright); lo que no hay es una
   recomendación a favor. Añadir un `actions/cache` cambia una descarga por una
-  restauración de coste comparable: no quita trabajo.
+  restauración de coste comparable: no quita trabajo. *Enmienda del 5 de diciembre de 2026 (ADR-011 §10, C5):* se
+  puede reabrir solo con una medición en el runner, con la versión exacta de Playwright del lockfile como clave, y la
+  adoptan los fundadores. Nunca se cachean `node_modules`, `.next` entero ni estado de base de datos.
 
 Y la regla de fondo: si una herramienta impide cumplir un presupuesto, **se dice**.
 No se ajusta el presupuesto a la herramienta en silencio.
