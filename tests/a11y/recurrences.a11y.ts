@@ -98,7 +98,8 @@ if (JOB === "e2e") test.describe("Recurrentes · lista, crear, detalle, editar y
 // Tomás es la misma con y sin esas reglas. Va en este archivo, con A11Y_JOB=e2e: no es una spec nueva.
 if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privadas en HTML y RSC (F147-6)", () => {
   test("Sara en Yo y en Nosotros, Tomás en los dos, acceso directo, cambio Yo → Nosotros y tarjeta de Plan · con sesión", async ({ browser, baseURL }, testInfo) => {
-    test.slow();
+    // Unas 90 peticiones HTML y RSC y dos anchos por contexto: más de lo que da test.slow() (90 s).
+    test.setTimeout(480_000);
     const pair = await seedCouple({ index: testInfo.parallelIndex });
     const missing = "00000000-0000-4000-8000-000000000000";
 
