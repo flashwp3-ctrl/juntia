@@ -3,8 +3,10 @@
 //   - el run es `full` (C1, punto 5);
 //   - cada job obligatorio terminó en `success` (`skipped` y `cancelled` cuentan como fallo; C1, punto 6);
 //   - cada control obligatorio CORRIÓ DE VERDAD (C1, punto 7): su comando aparece en el informe reducido de su job (C4), con
-//     estado «pasó», y, si es una suite, con al menos una prueba ejecutada, ninguna fallida y, donde la suite es por archivo,
-//     todos los archivos que existen en el commit. Un `if` que salta un paso, un selector que en `full` elige menos o una
+//     estado «pasó», y, si es una suite, con al menos una prueba ejecutada, ninguna fallida y, en CADA archivo que la suite
+//     debe cubrir en el commit, al menos una prueba ejecutada y ninguna fallida (F152-1). Todas las suites son por archivo:
+//     e2e, a11y con sesión, pgTAP y los proyectos de Vitest (dominio, componentes, integración e integration-deletion;
+//     F152-2), cuyo inventario sale de VITEST_PROJECTS, el espejo de vitest.config.mts. Un `if` que salta un paso, un selector que en `full` elige menos o una
 //     suite con cero pruebas dejan el gate en rojo aunque su job esté en verde;
 //   - el HEAD, la base y el commit evaluado de cada informe coinciden con los del evento: el commit que Actions probó es el
 //     merge sintético cuyo segundo padre es el HEAD del PR y cuyo primer padre es la base (C1, punto 7).
@@ -20,19 +22,20 @@ export const GATE_JOBS = ["app", "db", "e2e", "a11y-session"];
 
 /**
  * Los controles obligatorios de cada job en modo `full`. `tests`: es una suite y debe ejecutar al menos una prueba.
- * `files`: qué archivos del commit deben aparecer, todos, en el informe (`e2e`, `a11y`, `pgtap`).
+ * `files`: qué archivos del commit deben aparecer, todos, en el informe, cada uno con al menos una prueba ejecutada y
+ * ninguna fallida (`expectedFiles`). `unit`: qué cuenta el informe; pg_prove informa por archivo, no por aserción (F152-4).
  */
 export const MANDATORY = {
   app: [
     { command: "lint" }, { command: "typecheck" },
-    { command: "test:unit", tests: true }, { command: "test:components", tests: true },
+    { command: "test:unit", tests: true, files: "unit" }, { command: "test:components", tests: true, files: "components" },
     { command: "build" },
     { command: "test:a11y", tests: true },
     { command: "check:internal-surface" }, { command: "check:theme-script" },
   ],
   db: [
-    { command: "test:db", tests: true, files: "pgtap" },
-    { command: "test:integration", tests: true },
+    { command: "test:db", tests: true, files: "pgtap", unit: "archivos" },
+    { command: "test:integration", tests: true, files: "integration" },
     { command: "db:types:check" },
     { command: "db:restore-drill" },
   ],
@@ -42,14 +45,58 @@ export const MANDATORY = {
 
 const STATE = { success: "pasó", failure: "falló", cancelled: "cancelado", skipped: "omitido" };
 
-/** Los archivos que cada suite por archivo debe cubrir, leídos del commit evaluado. */
+/**
+ * F152-2: el espejo de los proyectos de vitest.config.mts (nombre, include y exclude), para que el agregador sepa qué
+ * archivos debe cubrir cada suite de Vitest sin instalar dependencias. tests/ci-gate.test.ts lo compara con la
+ * configuración real: un proyecto o un glob que cambie allí y no aquí deja esa prueba en rojo.
+ */
+export const VITEST_PROJECTS = {
+  domain: { include: ["src/domain/**/*.test.ts"], exclude: [] },
+  components: { include: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.ts"], exclude: ["src/domain/**", "tests/integration/**"] },
+  integration: { include: ["tests/integration/**/*.test.ts"], exclude: ["tests/integration/account-deletion.test.ts"] },
+  "integration-deletion": { include: ["tests/integration/account-deletion.test.ts"], exclude: [] },
+};
+
+/** Los proyectos de Vitest de cada comando (los `--project=` de package.json; tests/ci-gate.test.ts lo compara). */
+export const VITEST_SUITES = { unit: ["domain"], components: ["components"], integration: ["integration", "integration-deletion"] };
+
+const escapeRe = (text) => text.replace(/[.+^$()|[\]\\]/g, "\\$&");
+
+/** Un glob de Vitest (`**`, `*`, `?`, `{a,b}`) como expresión regular sobre rutas relativas con `/`. */
+export function globRegExp(glob) {
+  let out = "";
+  for (let i = 0; i < glob.length; i += 1) {
+    if (glob.startsWith("**/", i)) { out += "(?:.*/)?"; i += 2; }
+    else if (glob.startsWith("**", i)) { out += ".*"; i += 1; }
+    else if (glob[i] === "*") out += "[^/]*";
+    else if (glob[i] === "?") out += "[^/]";
+    else if (glob[i] === "{") { const end = glob.indexOf("}", i); out += `(?:${glob.slice(i + 1, end).split(",").map(escapeRe).join("|")})`; i = end; }
+    else out += escapeRe(glob[i]);
+  }
+  return new RegExp(`^${out}$`);
+}
+
+/** Los archivos de `list` que reúne un proyecto de Vitest (sin node_modules, como Vitest por omisión). */
+export function vitestFiles(project, list) {
+  const include = project.include.map(globRegExp);
+  const exclude = [...project.exclude, "**/node_modules/**"].map(globRegExp);
+  return list.filter((file) => include.some((re) => re.test(file)) && !exclude.some((re) => re.test(file)));
+}
+
+/**
+ * Los archivos que cada suite por archivo debe cubrir, leídos del commit evaluado.
+ * @returns {{ e2e: string[], a11y: string[], pgtap: string[], unit: string[], components: string[], integration: string[] }}
+ */
 export function expectedFiles(root = process.cwd()) {
   const walk = (dir, match) => {
     const absolute = join(root, dir);
     if (!existsSync(absolute)) return [];
-    return readdirSync(absolute, { recursive: true }).map(String).map((file) => relative(root, join(absolute, file)).replace(/\\/g, "/")).filter((file) => match.test(file)).sort();
+    return readdirSync(absolute, { recursive: true }).map(String).map((file) => relative(root, join(absolute, file)).replace(/\\/g, "/"))
+      .filter((file) => !file.split("/").includes("node_modules") && match.test(file)).sort();
   };
-  return { e2e: walk("tests/e2e", /\.e2e\.ts$/), a11y: walk("tests/a11y", /\.a11y\.ts$/), pgtap: walk("supabase/tests", /^supabase\/tests\/[^/]+\.sql$/) };
+  const sources = [...walk("src", /\.tsx?$/), ...walk("tests", /\.tsx?$/)];
+  const vitest = Object.fromEntries(Object.entries(VITEST_SUITES).map(([suite, projects]) => [suite, [...new Set(projects.flatMap((name) => vitestFiles(VITEST_PROJECTS[name], sources)))].sort()]));
+  return { e2e: walk("tests/e2e", /\.e2e\.ts$/), a11y: walk("tests/a11y", /\.a11y\.ts$/), pgtap: walk("supabase/tests", /^supabase\/tests\/[^/]+\.sql$/), ...vitest };
 }
 
 /**
@@ -80,13 +127,24 @@ export function accredit({ needs, event, reports, files }) {
       const tests = report.tests.filter((test) => test.suite === control.command);
       const c = counts(tests);
       const executed = c.passed + c.flaky;
-      if (c.failed) { fail(job, control.command, "falló", `${c.failed} pruebas fallidas`); continue; }
-      if (executed === 0) { fail(job, control.command, "0 pruebas", "una suite sin pruebas ejecutadas no acredita"); continue; }
+      // F152-4: pg_prove cuenta archivos, no aserciones.
+      const unit = control.unit ?? "pruebas";
+      const of = (n, what) => `${n} ${unit} ${what}${unit === "archivos" ? "os" : "as"}`;
+      if (c.failed) { fail(job, control.command, "falló", of(c.failed, "fallid")); continue; }
+      if (executed === 0) { fail(job, control.command, `0 ${unit}`, "una suite sin pruebas ejecutadas no acredita"); continue; }
       const wanted = control.files ? files[control.files] ?? [] : [];
       if (control.files && wanted.length === 0) { fail(job, control.command, "sin archivos esperados", `no se encontró ningún archivo de ${control.files} en el commit`); continue; }
-      const missing = wanted.filter((file) => !tests.some((test) => test.file === file));
-      if (missing.length) { fail(job, control.command, "corrió menos", `faltan ${missing.length}: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? "…" : ""}`); continue; }
-      rows.push({ job, control: control.command, state: "pasó", detail: `${executed} pruebas${c.flaky ? `, ${c.flaky} intermitentes` : ""}${c.skipped ? `, ${c.skipped} omitidas` : ""}${control.files ? `, ${wanted.length} archivos` : ""}` });
+      // F152-1: CADA archivo obligatorio, con al menos una prueba ejecutada (pasó o intermitente) y ninguna fallida. Una
+      // omisión legítima dentro de un archivo sigue valiendo; un archivo omitido entero, no.
+      const inFile = (file) => counts(tests.filter((test) => test.file === file));
+      const list = (names) => `${names.length}: ${names.slice(0, 5).join(", ")}${names.length > 5 ? "…" : ""}`;
+      const missing = wanted.filter((file) => inFile(file).total === 0);
+      const unexecuted = wanted.filter((file) => inFile(file).total > 0 && inFile(file).passed + inFile(file).flaky === 0);
+      if (missing.length || unexecuted.length) {
+        fail(job, control.command, "corrió menos", [missing.length ? `faltan ${list(missing)}` : "", unexecuted.length ? `sin ninguna prueba ejecutada ${list(unexecuted)}` : ""].filter(Boolean).join("; "));
+        continue;
+      }
+      rows.push({ job, control: control.command, state: "pasó", detail: `${executed} ${unit}${c.flaky ? `, ${c.flaky} intermitentes` : ""}${c.skipped ? `, ${of(c.skipped, "omitid")}` : ""}${control.files && unit === "pruebas" ? `, ${wanted.length} archivos` : ""}` });
     }
   }
   return { ok: problems.length === 0, rows, problems };

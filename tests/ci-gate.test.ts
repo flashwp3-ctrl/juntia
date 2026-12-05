@@ -4,11 +4,11 @@
 // abajo es una forma de un gate «verde» que no debe acreditar: un job omitido o cancelado, un run parcial, un paso saltado,
 // una suite con cero pruebas, un selector que en `full` eligió menos, o un HEAD, una base o un merge que no coinciden.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GATE_JOBS, MANDATORY, accredit, expectedFiles, readReports, summary } from "../scripts/ci-gate.mjs";
+import { GATE_JOBS, MANDATORY, VITEST_PROJECTS, VITEST_SUITES, accredit, expectedFiles, globRegExp, readReports, summary, vitestFiles } from "../scripts/ci-gate.mjs";
 import { SCHEMA } from "../scripts/ci-report.mjs";
 
 const head = "h".repeat(40);
@@ -135,6 +135,91 @@ describe("gate-completo acredita solo un gate completo que corrió de verdad (C1
     expect(text.split("\n")[2]).toBe(`**Modo:** \`full\` · **HEAD:** \`${head}\` · **base:** \`${base}\` · **commit evaluado (merge sintético):** \`${sha}\``);
     expect(text).toMatch(/\*\*Acredita C1:\*\*/);
     expect(text.match(/^\| (?:app|db|e2e|a11y-session) \|/gm)).toHaveLength(Object.values(MANDATORY).flat().length);
+  });
+});
+
+// Revisión del PR #152, ronda 1 (GPT): F152-1, F152-2 y F152-4.
+describe("cada archivo obligatorio ejecuta al menos una prueba (F152-1)", () => {
+  const PER_FILE = [
+    ["app", "test:unit", "unit"], ["app", "test:components", "components"], ["db", "test:integration", "integration"],
+    ["db", "test:db", "pgtap"], ["e2e", "test:e2e:smoke", "e2e"], ["a11y-session", "test:a11y", "a11y"],
+  ] as const;
+
+  it("un archivo omitido entero no acredita, en cada suite por archivo, aunque el resto de la suite haya corrido", () => {
+    for (const [job, suite, key] of PER_FILE) {
+      const file = files[key][0];
+      const reports = goodReports();
+      // Dos entradas del archivo, ambas omitidas: aparece en el informe pero no ejecutó nada.
+      reports[job].tests = reports[job].tests.map((test) => (test.suite === suite && test.file === file ? { ...test, status: "skipped" } : test));
+      reports[job].tests.push({ suite, file, name: "otra omitida", status: "skipped", attempt: 1, seconds: 0 });
+      const result = accredit({ needs: allSuccess(), event, reports, files });
+      expect(result.ok, suite).toBe(false);
+      expect(result.problems.join("\n"), suite).toContain(`${job} · ${suite}: corrió menos (sin ninguna prueba ejecutada 1: ${file})`);
+    }
+  });
+
+  it("una omisión legítima dentro de un archivo que ejecutó otras pruebas sigue acreditando", () => {
+    const reports = goodReports();
+    const file = files.components[0];
+    reports.app.tests.push({ suite: "test:components", file, name: "solo en Windows", status: "skipped", attempt: 1, seconds: 0 });
+    const result = accredit({ needs: allSuccess(), event, reports, files });
+    expect(result.problems).toEqual([]);
+    expect(result.rows.find((row) => row.control === "test:components")?.detail).toMatch(/1 pruebas omitidas/);
+  });
+});
+
+describe("inventario de Vitest por proyecto (F152-2)", () => {
+  it("VITEST_PROJECTS es el espejo exacto de los proyectos de vitest.config.mts", async () => {
+    // La ruta en una variable: tsc no admite importar `.mts` por su extensión sin allowImportingTsExtensions.
+    const path = "../vitest.config.mts";
+    const config = (await import(/* @vite-ignore */ path)).default as { test: { projects: { test: { name: string; include?: string[]; exclude?: string[] } }[] } };
+    const real = Object.fromEntries(config.test.projects.map(({ test }) => [test.name, { include: test.include ?? [], exclude: test.exclude ?? [] }]));
+    expect(real).toEqual(VITEST_PROJECTS);
+  });
+
+  it("VITEST_SUITES son los --project= de cada comando de package.json, sin dejar ningún proyecto fuera", () => {
+    const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts as Record<string, string>;
+    const projects = (command: string) => [...scripts[command].matchAll(/--project=([\w-]+)/g)].map((match) => match[1]);
+    expect({ unit: projects("test:unit"), components: projects("test:components"), integration: projects("test:integration") }).toEqual(VITEST_SUITES);
+    expect(Object.values(VITEST_SUITES).flat().sort()).toEqual(Object.keys(VITEST_PROJECTS).sort());
+    // Cada suite de Vitest del gate exige su inventario.
+    for (const [command, key] of [["test:unit", "unit"], ["test:components", "components"], ["test:integration", "integration"]]) {
+      expect(Object.values(MANDATORY).flat().find((control) => control.command === command), command).toMatchObject({ files: key });
+    }
+  });
+
+  it("el inventario sale de los globs: dominio, componentes e integración con integration-deletion, sin solaparse", () => {
+    expect(files.unit).toContain("src/domain/account/account.test.ts");
+    expect(files.unit.every((file) => file.startsWith("src/domain/"))).toBe(true);
+    expect(files.components).toContain("tests/ci-gate.test.ts");
+    expect(files.components.some((file) => file.startsWith("src/domain/") || file.startsWith("tests/integration/"))).toBe(false);
+    expect(files.integration).toContain("tests/integration/account-deletion.test.ts");
+    expect(files.integration.every((file) => file.startsWith("tests/integration/"))).toBe(true);
+    expect(new Set([...files.unit, ...files.components, ...files.integration]).size).toBe(files.unit.length + files.components.length + files.integration.length);
+    expect(vitestFiles(VITEST_PROJECTS.components, ["src/a/x.test.tsx", "src/a/node_modules/y.test.ts", "src/domain/z.test.ts", "tests/e2e/a.e2e.ts"])).toEqual(["src/a/x.test.tsx"]);
+    expect(globRegExp("src/**/*.test.{ts,tsx}").test("src/x.test.tsx")).toBe(true);
+    expect(globRegExp("src/**/*.test.{ts,tsx}").test("src/x.test.js")).toBe(false);
+  });
+
+  it("un archivo de cualquier proyecto que falte en el informe no acredita, incluido el de integration-deletion", () => {
+    for (const [job, suite, file] of [["app", "test:unit", files.unit[0]], ["app", "test:components", files.components[0]], ["db", "test:integration", "tests/integration/account-deletion.test.ts"]] as const) {
+      const reports = goodReports();
+      reports[job].tests = reports[job].tests.filter((test) => !(test.suite === suite && test.file === file));
+      const result = accredit({ needs: allSuccess(), event, reports, files });
+      expect(result.ok, suite).toBe(false);
+      expect(result.problems.join("\n"), suite).toContain(`${job} · ${suite}: corrió menos (faltan 1: ${file})`);
+    }
+  });
+});
+
+describe("pgTAP cuenta archivos, no aserciones (F152-4)", () => {
+  it("la fila de test:db habla de archivos, y la de una suite de Vitest, de pruebas", () => {
+    const result = accredit({ needs: allSuccess(), event, reports: goodReports(), files });
+    expect(result.rows.find((row) => row.control === "test:db")?.detail).toBe(`${files.pgtap.length} archivos`);
+    expect(result.rows.find((row) => row.control === "test:integration")?.detail).toMatch(/^\d+ pruebas, \d+ archivos$/);
+    const failed = goodReports();
+    failed.db.tests.find((test) => test.suite === "test:db")!.status = "failed";
+    expect(accredit({ needs: allSuccess(), event, reports: failed, files }).problems.join("\n")).toMatch(/db · test:db: falló \(1 archivos fallidos\)/);
   });
 });
 
