@@ -25,7 +25,9 @@ export type WriteError =
   // 004 PR D (T061–T063): gasto con meta, solicitudes y quitar el uso (contracts/errors.md, JT209–JT213, JT223, JT226).
   | "usageExceedsExpense" | "requestGone" | "requestResolved" | "belowGoalUsage" | "allocation" | "nothingToRemove"
   // 006 PR B: Planes (JT301–JT307; src/features/outings/model.ts dice su texto).
-  | "outingNotFound" | "outingClosed" | "outingIncompatible" | "outingSelectionChanged" | "invalidOutingName" | "invalidOutingDates" | "outingRelayDenied";
+  | "outingNotFound" | "outingClosed" | "outingIncompatible" | "outingSelectionChanged" | "invalidOutingName" | "invalidOutingDates" | "outingRelayDenied"
+  // 007 PR A2a: las escrituras de la regla (JT401, JT402, JT406–JT408; src/features/recurrences/model.ts dice su texto).
+  | "recurrenceNotFound" | "occurrenceChanged" | "recurrenceNotEditable" | "recurrenceInvalid" | "frequencyChangeEmpty";
 /** 004 PR C: `detail` lleva lo que el servidor dijo del rechazo (JT204: el disponible vigente, en unidades menores). */
 export type WriteRejectionDetail = { availableMinor?: string; transactionIds?: string[] };
 export type WriteOutcome<T> = { status: "ok"; value: T } | { status: "rejected"; error: WriteError; detail?: WriteRejectionDetail } | { status: "unknown" };
@@ -50,7 +52,9 @@ export type WriteAction = "create_invitation" | "regenerate_invitation" | "cance
   | "update_transaction"
   // 006 PR B: las escrituras de Planes que «Comprobar estado» consulta.
   | "create_outing" | "update_outing" | "close_outing" | "reopen_outing" | "delete_outing" | "tag_expenses" | "set_expense_outing"
-  | "create_transaction_in_outing" | "create_shared_expense_in_outing" | "create_expense_with_goal_in_outing";
+  | "create_transaction_in_outing" | "create_shared_expense_in_outing" | "create_expense_with_goal_in_outing"
+  // 007 PR A2a: crear, editar y cambiar la frecuencia de una recurrencia.
+  | "create_recurring_rule" | "update_recurring_rule" | "change_recurring_frequency";
 /** T045: las escrituras del PR C que «Comprobar estado» consulta (las de `idempotency_records`). */
 export const SHARED_WRITE_ACTIONS = ["create_shared_expense", "update_shared_expense", "void_shared_expense", "reclassify_to_shared", "undo_reclassify_to_shared"] as const satisfies readonly WriteAction[];
 
@@ -118,6 +122,12 @@ const REJECTED: Partial<Record<DbErrorKind, WriteError>> = {
   invalidOutingName: "invalidOutingName",
   invalidOutingDates: "invalidOutingDates",
   outingRelayDenied: "outingRelayDenied",
+  // 007 PR A2a: rechazos confirmados de las escrituras de la regla. Lo ajeno da recurrenceNotFound, igual que lo inexistente.
+  recurrenceNotFound: "recurrenceNotFound",
+  occurrenceChanged: "occurrenceChanged",
+  recurrenceNotEditable: "recurrenceNotEditable",
+  recurrenceInvalid: "recurrenceInvalid",
+  frequencyChangeEmpty: "frequencyChangeEmpty",
 };
 
 /**

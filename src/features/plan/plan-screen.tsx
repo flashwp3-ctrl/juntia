@@ -94,6 +94,18 @@ export function PlanScreen({ data, actions }: { data: PlanData; actions: PlanAct
           {copy.plan.analysis(name)}
           <AppIcon name="arrow-right" weight="bold" size={16} className="shrink-0" />
         </Link>
+        {/* 007 PR A2a (T057; 07·7, C-7, F142-9): la tarjeta de Recurrentes es solo el enlace a la lista, sin recuento ni
+            enlace a «Por confirmar», que llegan con B. */}
+        <Link href="/plan/recurrentes" className="flex min-h-[60px] items-center gap-3 rounded-[var(--radius-lg)] border border-border bg-raised px-3.5 py-3 hover:bg-sunken">
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-sunken text-ink-secondary">
+            <AppIcon name="repeat" weight="duotone" size={20} />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[length:var(--label-m-size)] font-semibold text-ink">{copy.recurrences.planCard.title}</span>
+            <span className="text-[length:var(--body-s-size)] text-ink-secondary">{copy.recurrences.planCard.label}</span>
+          </span>
+          <AppIcon name="caret-right" weight="bold" size={16} className="shrink-0 text-ink-secondary" />
+        </Link>
       </section>
 
       <section aria-labelledby="plan-budgets" className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
