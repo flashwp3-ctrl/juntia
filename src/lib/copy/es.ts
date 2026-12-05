@@ -184,6 +184,7 @@ export const copy = {
     label:"Recurrencias",
   },
   empty:{
+    // Recorte de A2a (gestor, 4 dic 2026; F142-9): 07·15a termina con «Juntia te avisa cuando toque confirmarlo.»; los avisos llegan con B, que devuelve la frase.
     me:{title:"Nada se repite todavía",body:"Anota lo que se repite: el arriendo, el salario, un aporte mensual. No crea nada por su cuenta."},
     us:{title:"No hay recurrencias de la pareja",body:"Crea una para el arriendo, el internet o lo que paguen entre los dos."},
     noCouple:{title:"Todavía no tienes pareja en Juntia",body:"Cuando tu pareja se una, aquí estarán las recurrencias que compartan.",action:"Ir a Mi pareja"},
@@ -219,6 +220,7 @@ export const copy = {
     progressStart:(total:number,last:string)=>`Todavía no llega la primera de ${total}. La última, el ${last}.`,
     pause:(k:number,from:string,to:string,total:number|null)=>`${k===1?"1 ocurrencia no generada":`${k} ocurrencias no generadas`} por la pausa del ${from} al ${to}.${total===null?"":` Cuentan para las ${total}.`}`,
     pauseOpen:(k:number,from:string,total:number|null)=>`${k===1?"1 ocurrencia no generada":`${k} ocurrencias no generadas`} por la pausa desde el ${from}.${total===null?"":` Cuentan para las ${total}.`}`,
+    // Recorte de A2a (gestor, 4 dic 2026; F142-9): la nota «Terminó» de 07·3b sigue con «Lo que quedó por confirmar se puede seguir resolviendo.»; resolver llega con A2b, que devuelve la frase.
     endedAuto:(n:number)=>`Terminó: se programaron sus ${n===1?"1 ocurrencia":`${n} ocurrencias`}.`,
     endedAutoDate:(date:string)=>`Terminó: su fecha final fue el ${date}.`,
     endedManual:(date:string)=>`Se finalizó el ${date}. No se crearán más.`,
@@ -285,6 +287,7 @@ export const copy = {
   edit:{
     title:(name:string)=>`Editar ${name}`,
     readOnly:"Solo lectura",
+    // Recorte de A2a (gestor, 4 dic 2026; F142-9): el comp 07·4 dice «Para pasarla a la pareja, crea una nueva y finaliza esta.»; finalizar llega con A2c, que devuelve «y finaliza esta».
     context:"Contexto",contextHelp:"Para pasarla a la pareja, crea una nueva.",contextMe:"Solo yo",contextUs:"La pareja",
     kind:"Tipo",frequency:"Frecuencia",goalHelp:"La meta de un aporte no cambia.",
     countHelp:(min:number,reason:"skipped"|"arrived"|"fact")=>`Mínimo ${min}: la ${min} ${reason==="skipped"?"ya fue omitida":reason==="arrived"?"ya llegó":"tiene algo registrado"}. Ni las que ya llegaron ni las que tienen algo registrado se quitan.`,
@@ -316,6 +319,7 @@ export const copy = {
     noDedup:"No se cruza nada: revisa los solapes tú. Juntia no los quita.",
     cancels:"Se cancela",
     cancelsN:(n:number)=>n===1?"Se cancela 1 de la anterior":`Se cancelan ${n} de la anterior`,
+    // Recorte de A2a (gestor, 4 dic 2026; F142-9): el comp 07·5 dice «¿Ya lo pagaste? Confírmala antes de cambiar: las por confirmar no pasan a la regla nueva.»; confirmar llega con A2b, que devuelve la frase completa.
     cancelsNote:"Las por confirmar no pasan a la regla nueva.",
     finiteNote:"La anterior es finita: al finalizarla se cancelan todas sus futuras sin resolver.",
     positions:(a:number,b:number,from:string,to:string)=>a===b?`La ${a} · ${from}`:`Las ${a} a ${b} · ${from} a ${to}`,

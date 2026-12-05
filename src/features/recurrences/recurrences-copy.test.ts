@@ -84,3 +84,18 @@ describe("las reglas del copy (control)", () => {
     expect("Por confirmar").not.toMatch(NOT_YET);
   });
 });
+
+// Recortes de A2a (gestor, 4 dic 2026; F142-9): el texto exacto que A2a enseña en las cuatro claves cuya frase de los comps
+// promete algo que llega después. Esta prueba falla si la frase recortada vuelve antes de tiempo; el PR que la devuelve
+// (A2b, A2c o B, según la fila) cambia aquí el texto esperado por el de los comps.
+describe("recortes de A2a: texto exacto hasta que su PR devuelva la frase", () => {
+  it.each([
+    ["empty.me.body (vuelve con B)", copy.recurrences.empty.me.body, "Anota lo que se repite: el arriendo, el salario, un aporte mensual. No crea nada por su cuenta."],
+    ["detail.endedAuto (vuelve con A2b)", copy.recurrences.detail.endedAuto(24), "Terminó: se programaron sus 24 ocurrencias."],
+    ["detail.endedAutoDate (vuelve con A2b)", copy.recurrences.detail.endedAutoDate("10 abr"), "Terminó: su fecha final fue el 10 abr."],
+    ["edit.contextHelp (vuelve con A2c)", copy.recurrences.edit.contextHelp, "Para pasarla a la pareja, crea una nueva."],
+    ["change.cancelsNote (vuelve con A2b)", copy.recurrences.change.cancelsNote, "Las por confirmar no pasan a la regla nueva."],
+  ])("%s", (_name, actual, expected) => {
+    expect(actual).toBe(expected);
+  });
+});
