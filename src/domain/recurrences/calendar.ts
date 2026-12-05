@@ -108,6 +108,34 @@ export function periodStartOf(cal: Calendar, position: number): string {
   return periodStart(cal, position);
 }
 
+/** Orden de fechas ISO que no se equivoca más allá del año 9999 (una fecha con más dígitos de año es posterior). */
+const after = (a: string, b: string) => (a.length !== b.length ? a.length > b.length : a > b);
+
+/**
+ * La primera posición cuya fecha calculada es posterior a `date` (F147-4). La fecha calculada crece con la posición (cada una
+ * cae dentro de su periodo y los periodos avanzan), así que basta una búsqueda exponencial y binaria: no recorre desde el origen
+ * ni tiene un tope silencioso. N y end_date van aparte, como en plannedDateOf.
+ */
+export function firstPositionAfter(cal: Calendar, date: string): number {
+  if (cal.unit === "once") return after(plannedDateOf(cal, 1), date) ? 1 : 2;
+  if (after(plannedDateOf(cal, 1), date)) return 1;
+  let lo = 1;
+  let hi = 2;
+  while (!after(plannedDateOf(cal, hi), date)) { lo = hi; hi *= 2; }
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (after(plannedDateOf(cal, mid), date)) hi = mid; else lo = mid;
+  }
+  return hi;
+}
+
+/** La última posición con fecha calculada <= `date`, dentro de N (0 si ninguna). Para la vista previa de una fecha final. */
+export function lastPositionOnOrBefore(cal: Calendar, date: string): number {
+  const last = firstPositionAfter(cal, date) - 1;
+  const n = cal.unit === "once" ? 1 : cal.count ?? null;
+  return n === null ? last : Math.min(last, n);
+}
+
 /** Origen al crear (§3.1): el periodo de la primera fecha >= la inicial con los días elegidos. */
 export function originFor(unit: Unit, start: string, day: DaySpec): string {
   const probe = (origin: string) => plannedIn({ unit, interval: 1, origin, days: [] }, origin, day);

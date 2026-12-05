@@ -2,7 +2,7 @@
 // validación de cada campo (con el copy de 07·2f), la vista previa (próximas fechas y el aviso de C-8) y lo que viaja a la
 // Server Action. La validación definitiva es la de la base (JT407, JT202, JT110); esta solo evita enviar lo que no puede pasar.
 // «Hoy» llega como parámetro (research R18): la hoja lo fija al abrirse.
-import { originFor, pendingPreview, plannedDateOf, type Calendar, type DaySpec, type Unit } from "@/domain/recurrences/calendar";
+import { firstPositionAfter, originFor, pendingPreview, plannedDateOf, type Calendar, type DaySpec, type Unit } from "@/domain/recurrences/calendar";
 import { copy } from "@/lib/copy/es";
 import { shortDate } from "@/lib/format";
 import type { RecurrenceKind } from "@/lib/db/recurrences";
@@ -119,17 +119,22 @@ export function calendarOf(d: FrequencyDraft): Calendar | null {
   };
 }
 
-/** Las próximas tres fechas posteriores a hoy (07·2, «Próximas fechas»). */
-export function nextDates(cal: Calendar, today: string, n = 3): string[] {
-  const out: string[] = [];
+/**
+ * Las próximas `n` posiciones posteriores a hoy (07·2, «Próximas fechas»), dentro de N y de la fecha final. El punto de inicio
+ * sale de una búsqueda sobre el calendario (firstPositionAfter), sin recorrer desde el origen ni un tope silencioso (F147-4).
+ * `fixed` son las fechas fijadas por posición (P7): mandan sobre la calculada.
+ */
+export function nextPositions(cal: Calendar, today: string, n = 3, fixed: ReadonlyMap<number, string> = new Map()): { position: number; date: string }[] {
+  const out: { position: number; date: string }[] = [];
   const last = cal.unit === "once" ? 1 : cal.count ?? Number.POSITIVE_INFINITY;
-  for (let k = 1; k <= last && out.length < n && k < 5000; k++) {
-    const date = plannedDateOf(cal, k);
-    if (cal.end_date && date > cal.end_date) break;
-    if (date > today) out.push(date);
+  for (let k = firstPositionAfter(cal, today); k <= last && out.length < n; k++) {
+    const calculated = plannedDateOf(cal, k);
+    if (cal.end_date && calculated > cal.end_date) break;
+    out.push({ position: k, date: fixed.get(k) ?? calculated });
   }
   return out;
 }
+export const nextDates = (cal: Calendar, today: string, n = 3) => nextPositions(cal, today, n).map((x) => x.date);
 
 /** C-8 (research R10): el aviso previo con el número exacto; hasta seis fechas, y con más, la primera y la última. */
 export function pastNotice(cal: Calendar, today: string): string | null {
