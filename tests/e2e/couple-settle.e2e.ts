@@ -12,10 +12,12 @@ import { todayInBogota } from "../../src/domain/transactions";
 import { copy } from "../../src/lib/copy/es";
 import { getCoupleBalance, getCoupleMonthSummary } from "../../src/lib/db/couple-reads";
 import { listSettlements } from "../../src/lib/db/settlements";
-import { listSharedExpenses } from "../../src/lib/db/shared-expenses";
+import { createSharedExpense, listSharedExpenses } from "../../src/lib/db/shared-expenses";
+import { sharedOctober2026 } from "../../src/domain/golden/october-2026";
 import { createTransaction, listTransactions } from "../../src/lib/db/transactions";
 import { createOuting } from "../../src/lib/db/outings";
 import { captureRsc } from "../support/rsc-capture";
+import { goTab, navigationRequests, ROUTER_CACHE_MS, seenMarkers, watchMain } from "../support/router-cache";
 import { seedCouple, seedMovements, seedSharedMovements, type SeededUser } from "../support/seed";
 import { expect, test } from "./fixtures";
 
@@ -136,6 +138,8 @@ test("Cambiar Yo/Nosotros: ni el HTML, ni el RSC, ni el prefetch de Nosotros lle
   // lee por `route.fetch()` (tests/support/rsc-capture.ts); antes `response.text()` devolvía "" y no se inspeccionaba nada.
   const { context, page } = await open(browser, baseURL!, pair.sara, "me", "me", 1440);
   const rsc = await captureRsc(page);
+  // F144-2 (revisión del PR #144): <main> en cada cambio del DOM, desde la carga hasta el final, con el contexto que decía la interfaz.
+  await watchMain(context, PRIVATE.slice(0, 4));
   // En Yo se llega a Actividad desde Inicio, en el cliente: su RSC lleva los privados de Sara (control de la captura).
   await page.goto("/");
   await expect(page.getByRole("link", { name: /^Regalo de cumpleaños, / })).toBeVisible();
@@ -164,6 +168,53 @@ test("Cambiar Yo/Nosotros: ni el HTML, ni el RSC, ni el prefetch de Nosotros lle
   const activity = inUs.filter((item) => item.path === "/actividad");
   expect(activity.length, `RSC iniciados en Nosotros: ${inUs.map((item) => item.path).join(", ")}`).toBeGreaterThan(0);
   expect(activity.some(({ body }) => body.includes("Carulla Laureles"))).toBe(true);
+  // F144-2 (ADR-020): nada se borró del registro al cambiar. Lo visto en Yo es legítimo y prueba que el registro funciona; desde
+  //el clic en Nosotros hasta aquí, ningún cambio del DOM deja un privado **visible** mientras la interfaz dice Nosotros, tampoco durante
+  // la transición. Observado: en el cambio del DOM del clic, <html> ya dice Nosotros y la vista de Yo sigue en el DOM hasta que React la
+  // cambia, oculta por CSS (globals.css, `html[data-context="us"] [data-context-view="me"]`). No se pinta; se anota en el informe.
+  const seen = await seenMarkers(page);
+  const hidden = seen.filter((entry) => entry.includes(":oculto:"));
+  if (hidden.length) test.info().annotations.push({ type: "F144-2 · en el DOM, no visible", description: hidden.join(", ") });
+  expect(seen.filter((entry) => entry.startsWith("me:") && !entry.includes(":oculto:")).length, "control: el registro vio los privados en Yo").toBeGreaterThan(0);
+  expect(seen.filter((entry) => !entry.startsWith("me:") && !entry.includes(":oculto:")), "ningún privado visible tras ningún cambio del DOM fuera de Yo").toEqual([]);
+  await context.close();
+});
+
+// ADR-020 (revisión del PR #144, F144-6): los 30 s son reutilización de lo ya visto, no sincronización. Lo que Tomás anota
+// desde su teléfono no llega a una pantalla que Sara vio hace menos de 30 s; vencida la caché, la siguiente navegación lo trae.
+test("ADR-020 (F144-6): lo que anota la pareja aparece al volver a pedir la pantalla, a más tardar al vencer la caché de 30 s", async ({ browser, baseURL }, testInfo) => {
+  test.slow();
+  const pair = await seedCouple({ index: testInfo.parallelIndex });
+  await seedSharedMovements(pair, "recent");
+  const { context, page } = await open(browser, baseURL!, pair.sara, "us", "us", 1440);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /gastaron juntos/ })).toBeVisible();
+  const requests = navigationRequests(page);
+  const activityFetched = Date.now();
+  await goTab(page, copy.nav.activity, "/actividad");
+  await expect(page.getByText("Carulla Laureles", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await goTab(page, copy.nav.home, "/");
+
+  // Tomás, en su teléfono: un gasto compartido nuevo, pagado por él.
+  const row = sharedOctober2026[0];
+  const users = { sara: pair.sara.id, tomas: pair.tomas.id };
+  const description = "Panadería del parque";
+  await createSharedExpense(pair.tomas.client, { idempotencyKey: randomUUID(), amount: row.amount, categoryId: row.categoryId, transactionDate: todayInBogota(), description,
+    payerUserId: pair.tomas.id, splitMode: row.splitMode, splitPercents: row.splitPercents, allocations: row.allocations.map((part) => ({ userId: users[part.userId as keyof typeof users], amount: part.amount })) });
+
+  const within = requests.since();
+  await goTab(page, copy.nav.activity, "/actividad");
+  expect(Date.now() - activityFetched, "la vuelta ocurre dentro de los 30 s").toBeLessThan(ROUTER_CACHE_MS);
+  expect(within(), "dentro de los 30 s, Actividad sale de la caché").toEqual([]);
+  await expect(page.getByText(description, { exact: true }).filter({ visible: true })).toHaveCount(0);
+
+  // El tiempo es el objeto de la prueba: se espera la condición «la caché de Actividad venció», no un plazo fijo.
+  await expect.poll(() => Date.now(), { timeout: ROUTER_CACHE_MS + 15_000, intervals: [1_000] }).toBeGreaterThan(activityFetched + ROUTER_CACHE_MS + 2_000);
+  const expired = requests.since();
+  await goTab(page, copy.nav.home, "/");
+  await goTab(page, copy.nav.activity, "/actividad");
+  expect(expired(), "vencida la caché, Actividad se pide otra vez").toContain("/actividad");
+  await expect(page.getByText(description, { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await context.close();
 });
 

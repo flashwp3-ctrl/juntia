@@ -30,6 +30,8 @@ import { GoalStatusDialog } from "./goal-status-dialog";
 import { takeReturnFocus } from "./goal-journey";
 import { membersByGoal } from "./members";
 import type { GoalMemberTransport } from "@/lib/db/types";
+// ADR-020: estas pruebas fijan la fecha por props; la del dispositivo (openedToday) se prueba en settle-opened-today.test.tsx.
+vi.mock("@/domain/transactions", async (original) => ({ ...(await original<object>()), openedToday: (rendered: string) => rendered }));
 
 configure({ asyncUtilTimeout: 5000 });
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }));

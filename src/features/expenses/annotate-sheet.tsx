@@ -40,7 +40,7 @@ import { DialogTitle, SheetTitle } from "@/components/ui/modal";
 import { Segmented } from "@/components/ui/segmented";
 import { Toast } from "@/components/ui/toast";
 import { formatMoney, moneyFromPesos } from "@/domain/money";
-import { CATEGORY_CATALOG, validateDraft, type CategoryId, type TransactionType } from "@/domain/transactions";
+import { CATEGORY_CATALOG, openedToday, validateDraft, type CategoryId, type TransactionType } from "@/domain/transactions";
 import { copy } from "@/lib/copy/es";
 import { dayLabel } from "@/lib/format";
 import { InlineNotice } from "@/components/ui/inline-notice";
@@ -266,11 +266,13 @@ function sharedRejection(error: WriteError, plan = "") {
   }
 }
 
-export default function AnnotateSheet({ open, mode, idempotencyKey, today, actions, onClose, onSaved, onTrack, returnFocusTo, couple = null, sharedActions, initialContext = "me", openedWith = "keyboard", onSharedSaved, onMove, goalFunding, onGoalSaved, outingPicker, expensePlan }: AnnotateSheetProps) {
+export default function AnnotateSheet({ open, mode, idempotencyKey, today: renderedToday, actions, onClose, onSaved, onTrack, returnFocusTo, couple = null, sharedActions, initialContext = "me", openedWith = "keyboard", onSharedSaved, onMove, goalFunding, onGoalSaved, outingPicker, expensePlan }: AnnotateSheetProps) {
   const editing = mode.kind === "edit" || mode.kind === "editShared";
   const editingShared = mode.kind === "editShared";
   const members = useMemo(() => couple?.members ?? [], [couple]);
   const partner = members.find((member) => !member.isMe)?.name ?? "";
+  // ADR-020: la fecha se fija al abrir, no la de la pantalla que pudo venir de la caché (openedToday).
+  const [today] = useState(() => openedToday(renderedToday));
   const [initial] = useState(() => initialDraft(mode, today));
   const [draft, setDraft] = useState<Draft>(initial);
   // FR-062: el contexto de esta apertura nace con el de la app y no lo cambia el selector de la app.

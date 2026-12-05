@@ -92,6 +92,8 @@ export async function privateWriteStatusAction(input: unknown): Promise<WriteSta
   try {
     const status = await writeStatus(await createClient(), action, idempotencyKey);
     if (status.state === "not_found") return { state: "not_found" };
+    // F144-4 (ADR-020): recuperar una escritura completada invalida igual que la respuesta directa (como presupuestos y pareja).
+    refresh();
     const result = status.result as Record<string, unknown>;
     return action === "update_transaction"
       ? { state: "completed", value: savedOfTransport(result as unknown as TransactionTransport) }

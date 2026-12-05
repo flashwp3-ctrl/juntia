@@ -119,6 +119,8 @@ export async function sharedWriteStatusAction(input: unknown): Promise<WriteStat
   try {
     const status = await writeStatus(await createClient(), action, idempotencyKey);
     if (status.state === "not_found") return { state: "not_found" };
+    // F144-4 (ADR-020): recuperar una escritura completada invalida igual que la respuesta directa (como presupuestos y pareja).
+    refresh();
     const result = status.result as Record<string, unknown>;
     switch (action as Action) {
       // 006 (F130-1): el alta con plan devuelve el mismo gasto, con su plan; se traduce igual que el alta directa.

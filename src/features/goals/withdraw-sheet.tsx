@@ -5,6 +5,7 @@
 // $X». Es una reasignación, nunca un ingreso (glosario §9). El servidor recalcula el disponible bajo el bloqueo de la meta.
 import { useRouter } from "next/navigation";
 import { useCallback, useId, useState } from "react";
+import { openedToday } from "@/domain/transactions";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +32,9 @@ type Props = {
   onDone: (saved: SavedEntry, payload: WithdrawPayload) => void;
 };
 
-export function WithdrawSheet({ open, onClose, goal, available, today, idempotencyKey, actions, onDone }: Props) {
+export function WithdrawSheet({ open, onClose, goal, available, today: renderedToday, idempotencyKey, actions, onDone }: Props) {
+  // ADR-020: la fecha se fija al abrir, no la de la pantalla que pudo venir de la caché (openedToday).
+  const [today] = useState(() => openedToday(renderedToday));
   const router = useRouter();
   const [pesos, setPesos] = useState<number | null>(null);
   const [reason, setReason] = useState("");
