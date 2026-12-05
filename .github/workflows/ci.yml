@@ -204,6 +204,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: informe-app
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
           path: ${{ runner.temp }}/informe/app.json
           if-no-files-found: warn
           retention-days: 7
@@ -273,6 +275,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: database-types
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
           path: ${{ runner.temp }}/database.types.ts
           if-no-files-found: ignore
       - name: Describe Auth bootstrap for the plain PostgreSQL restore
@@ -286,6 +290,8 @@ jobs:
         if: always()
         with:
           name: auth-bootstrap-description
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
           path: |
             ${{ runner.temp }}/auth-bootstrap.json
             ${{ runner.temp }}/postgres-execute-inventory.txt
@@ -362,6 +368,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: informe-db
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
           path: ${{ runner.temp }}/informe/db.json
           if-no-files-found: warn
           retention-days: 7
@@ -492,6 +500,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: playwright-e2e
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
           # F152-3: nunca sesiones, entornos, HAR ni trazas (pueden llevar cookies, tokens o claves).
           path: |
             test-results/
@@ -516,6 +526,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: informe-e2e
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
           path: ${{ runner.temp }}/informe/e2e.json
           if-no-files-found: warn
           retention-days: 7
@@ -638,6 +650,8 @@ jobs:
         with:
           # Nombre propio: dos artefactos con el mismo nombre en un run chocan.
           name: playwright-a11y-session
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
           # F152-3: nunca sesiones, entornos, HAR ni trazas (pueden llevar cookies, tokens o claves).
           path: |
             test-results/
@@ -662,6 +676,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: informe-a11y-session
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
           path: ${{ runner.temp }}/informe/a11y-session.json
           if-no-files-found: warn
           retention-days: 7
@@ -695,6 +711,9 @@ jobs:
           node-version: 24
       - name: Download the reduced reports
         # Un informe que falta no se tapa aquí: el agregador lo declara «no está» y no acredita.
+        # En un «Re-run failed jobs» (mismo run_id), cada job que se re-ejecuta borra y vuelve a subir su informe
+        # (overwrite), así que aquí solo hay uno por nombre: el del intento nuevo. Los jobs que no se re-ejecutan conservan el
+        # suyo, del mismo HEAD y merge; si un job re-ejecutado no llega a subirlo, su `needs` no es success y no acredita.
         continue-on-error: true
         uses: actions/download-artifact@v6
         with:

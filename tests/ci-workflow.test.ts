@@ -443,6 +443,7 @@ function uploads() {
     return {
       job, step, paths,
       excludes: lines.filter((line) => line.startsWith("!")),
+      overwrite: /^ {10}overwrite: true$/m.test(step.text),
       name: /^ {10}name: (.+)$/m.exec(step.text)?.[1]?.trim() ?? "",
       retention: /^ {10}retention-days: (\d+)$/m.exec(step.text)?.[1],
       condition: /^ {8}if: (.+)$/m.exec(step.text)?.[1] ?? "success()",
@@ -520,6 +521,17 @@ describe("C6 · higiene de un repositorio público (ADR-011 §10)", () => {
     expect(checkouts.length).toBeGreaterThanOrEqual(9);
     for (const { job, step } of checkouts) expect(step.text, job).toMatch(/^ {8}with:\n(?: {10}.*\n)*? {10}persist-credentials: false$/m);
     expect(code(workflow)).not.toMatch(/git (?:push|fetch|pull|ls-remote)\b/);
+  });
+
+  // Gestor, gate del PR #152 sobre bbe5ee6 (run 47548581645): «Re-run failed jobs» conserva el run_id, y upload-artifact
+  // v4+ falla con 409 si el nombre ya existe en el run, salvo con overwrite (que borra el anterior y sube el nuevo).
+  it("cada artefacto de un job del gate sube con overwrite: true, y gate-completo descarga del run actual", () => {
+    const gate = uploads().filter((item) => GATE_JOBS.includes(item.job));
+    expect(gate.map((item) => item.name).sort()).toEqual(["auth-bootstrap-description", "database-types", "informe-a11y-session", "informe-app", "informe-db", "informe-e2e", "playwright-a11y-session", "playwright-e2e"]);
+    for (const upload of gate) expect(upload.overwrite, `${upload.job} · ${upload.name}`).toBe(true);
+    // Sin run-id ni run_attempt: el run actual, donde overwrite deja un solo informe por nombre, el del intento nuevo.
+    const download = steps("gate-completo").find((step) => /actions\/download-artifact@/.test(step.text))!;
+    expect(download.text).not.toMatch(/run-id:|github-token:|merge-multiple: true/);
   });
 
   it("los artefactos de fallo del gate excluyen sesiones, entornos, HAR y trazas", () => {
