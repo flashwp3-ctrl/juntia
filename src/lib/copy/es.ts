@@ -296,6 +296,9 @@ export const copy = {
     changes:"Qué cambia",
     appliesFrom:(n:number,date:string)=>`Se aplica desde la ${n} (${date}). Las que ya llegaron conservan sus datos.`,
     appliesFromOpen:(date:string)=>`Se aplica desde el ${date}. Las que ya llegaron conservan sus datos.`,
+    // Ronda 2 del PR #147 (F147-4 y F147-5): copy nuevo de A2a, sin comp que lo fije; pendiente de revisión del gestor.
+    dayFromNext:(n:number,date:string,current:number)=>`El día nuevo rige desde la ${n} (${date}): la ${current} ya está en su periodo y conserva su fecha.`,
+    currentChanged:(fields:string)=>`Lo vigente cambió en: ${fields}. Tus cambios siguen aquí; revísalos antes de guardar.`,
     removed:(a:number,b:number)=>a===b?`Se quita la ${a}.`:`Se quitan las ${a} a ${b}.`,
     added:(a:number,b:number)=>a===b?`Se añade la ${a}.`:`Se añaden las ${a} a ${b}.`,
     keptSkip:(n:number)=>`La ${n} se omitió y conserva los datos que tenía al omitirla: no cambia.`,
