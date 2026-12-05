@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { acquireDevLock, alive, killTree, TreeStillAliveError, unlockDevLock } from "../scripts/dev-target/lock.mjs";
 import { runInSession } from "../scripts/dev-target/session.mjs";
-import { candidateChanges, compareMigrations, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, stepName, verifyEnv } from "../scripts/dev-target/sequence.mjs";
+import { candidateChanges, compareMigrations, describePlan, pgtapStep, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, stepName, verifyEnv } from "../scripts/dev-target/sequence.mjs";
 import { readTap } from "../scripts/dev-target/tap.mjs";
 import { devWorkers, planE2E, planIntegration, withWorkers } from "../scripts/dev-target/e2e-plan.mjs";
 import {measurementConfig,measurementPlan} from "../scripts/dev-target/playwright-measurement.mjs";
@@ -553,8 +553,61 @@ catch (error) { process.stdout.write("rechazado: " + error.message); }`;
       reset: false, note: expect.stringMatching(/ya coincide por versión.*reset omitido.*--schema=reset/),
     });
     expect(resetDecision("auto", files, { ok: true, versions: ["20261105000100"] })).toEqual({ reset: true, note: expect.stringMatching(/solo en la rama \[20261203000000\]/) });
-    expect(resetDecision("auto", files, { ok: false, versions: [] })).toMatchObject({ reset: true });
     expect(resetDecision("reset", files, { ok: true, versions: ["20261105000100", "20261203000000"] })).toMatchObject({ reset: true, note: expect.stringMatching(/--schema=reset/) });
+  });
+
+  it("F150-4: en modo automático, si la consulta del inventario falla, se detiene sin reiniciar", () => {
+    const files = ["20261105000100_foundation.sql"];
+    expect(resetDecision("auto", files, { ok: false, versions: [] })).toEqual({
+      reset: false, stop: true, note: expect.stringMatching(/no se pudo leer el esquema cargado.*se detiene sin reiniciar/),
+    });
+    // Forzado, la consulta no decide nada: se reinicia igual.
+    expect(resetDecision("reset", files, { ok: false, versions: [] })).toMatchObject({ reset: true });
+  });
+
+  it("F150-4: sin reinicio en esta sesión, los pgTAP que necesitan una base recién reiniciada no corren y se nombran", () => {
+    const files = ["04_writer.test.sql", "00_smoke.test.sql", "15_recurring.test.sql"];
+    // Con reinicio, corren todos.
+    expect(pgtapStep(files, { freshReset: true })).toEqual({ run: files, omitted: [], failed: false });
+    // Sin reinicio y sin ninguno declarado tolerante (la lista empieza vacía): ninguno corre, todos se nombran.
+    const none = pgtapStep(files, { freshReset: false });
+    expect(none.run).toEqual([]);
+    expect(none.omitted.map((row: { file: string }) => row.file)).toEqual(files);
+    for (const row of none.omitted) expect(row.reason).toMatch(/necesita una base recién reiniciada.*--schema=reset/);
+    expect(none.failed).toBe(false);
+    // Uno declarado tolerante con datos existentes corre; los demás se omiten.
+    expect(pgtapStep(files, { freshReset: false, tolerant: new Set(["00_smoke.test.sql"]) })).toMatchObject({ run: ["00_smoke.test.sql"], failed: false });
+    // Un archivo pedido por ruta que se queda sin correr hace fallar el paso: nunca termina bien sin la prueba pedida.
+    expect(pgtapStep(files, { freshReset: false, explicit: ["15_recurring.test.sql"] }).failed).toBe(true);
+  });
+
+  it("F150-4: un paso que devuelve { skip } queda como omitido, nunca como pasado", async () => {
+    const result = await runSequence({ cancelled: () => false },
+      sessionSteps(Object.fromEntries(keys.map((key) => [key, async () => (key === "testDb" ? { skip: "ningún pgTAP del alcance admite datos existentes" } : 0)])) as never,
+        planSession(["--scope=recurr", "--schema"])));
+    expect(result.results.find((row: Row) => row.name.startsWith("pgTAP"))).toMatchObject({ status: "omitido: ningún pgTAP del alcance admite datos existentes" });
+    expect(result.code).toBe(0);
+  });
+
+  it("F150-5: un pgTAP pedido por ruta sin --schema se rechaza antes del guardia y del candado", () => {
+    expect(() => planSession(["--scope=supabase/tests/15_recurring.test.sql"])).toThrow(/supabase\/tests\/15_recurring.test.sql.*necesita --schema/);
+    expect(planSession(["--scope=supabase/tests/15_recurring.test.sql", "--schema"])).toMatchObject({ pgtap: ["15_recurring.test.sql"], pgtapExplicit: ["15_recurring.test.sql"] });
+    // Por área, sin --schema, el pgTAP del área se omite y lo dice (documentado); no es un archivo pedido.
+    expect(planSession(["--scope=recurr"]).pgtapExplicit).toEqual([]);
+  });
+
+  it("F150-5: el plan impreso nombra los archivos y filtros efectivos de cada paso", () => {
+    const plan = planSession(["--scope=goals", "-g", "@smoke", "--schema"]);
+    const lines = describePlan(plan, withWorkers(planE2E(plan.e2eArgs), 2)).join("\n");
+    expect(lines).toMatch(/reinicio: solo si las versiones cargadas no son las de la rama/);
+    expect(lines).toMatch(/pgTAP: 13_goals\.test\.sql/);
+    expect(lines).toMatch(/integración: tests\/integration\/goals\.test\.ts/);
+    expect(lines).toMatch(/E2E dirigido \(sin @mail\): .*tests\/e2e\/goals\.e2e\.ts.*-g @smoke.*--workers 2/);
+    expect(lines).toMatch(/axe dirigido \(A11Y_JOB=e2e\): .*tests\/a11y\/goals\.a11y\.ts/);
+    // Solo -g, sin archivos de E2E: el proyecto e2e entero filtrado por el patrón, y se dice.
+    const grepOnly = planSession(["--scope=tests/integration/goals.test.ts", "--grep=metas"]);
+    expect(describePlan(grepOnly, withWorkers(planE2E(grepOnly.e2eArgs), 2)).join("\n")).toMatch(/E2E dirigido \(sin @mail\): todo el proyecto e2e.*--grep=metas/);
+    expect(describePlan(planSession([]), withWorkers(planE2E([]), 2)).join("\n")).toMatch(/pgTAP: todos los archivos de supabase\/tests.*integración: todo el proyecto/s);
   });
 
   it("resumen: con --scope, el inventario inicial no dice «después del reinicio»; en la completa, sí", () => {

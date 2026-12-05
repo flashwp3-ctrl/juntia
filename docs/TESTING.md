@@ -298,7 +298,7 @@ gate de CI, que corre cuando el gestor marca el PR listo con el candidato final 
 | Forma | Qué corre, con el mismo bloqueo e inventario |
 | --- | --- |
 | `npm run session:dev -- --scope=<archivo o área>[,…]` | `verify`, el inventario antes de las pruebas, las E2E y el axe del alcance (con `-g <patrón>` o `--grep=<patrón>` si se pasa), la integración del alcance y el inventario de cierre. Sin reinicio ni pgTAP. Si la base no tiene el esquema de la rama, se para y pide `--schema` |
-| `… --scope=… --schema` | Lo anterior, más el reinicio y el pgTAP del alcance. Es para las ramas con migraciones. El reinicio solo ocurre si las versiones cargadas no son las de la rama (P4). Si ya coinciden, lo omite y avisa. Con `--schema=reset` se fuerza: hace falta si editaste una migración ya aplicada, porque las versiones iguales no garantizan el mismo contenido. Si se omite el reinicio, el pgTAP corre sobre una base que ya tiene datos |
+| `… --scope=… --schema` | Lo anterior, más el reinicio y el pgTAP del alcance. Es para las ramas con migraciones. El reinicio solo ocurre si las versiones cargadas no son las de la rama (P4). Si ya coinciden, lo omite y avisa. Con `--schema=reset` se fuerza: hace falta si editaste una migración ya aplicada, porque las versiones iguales no garantizan el mismo contenido. Si se omite el reinicio, solo corren los pgTAP que admiten datos existentes; los demás se nombran como omitidos (F150-4). Si la consulta del esquema falla, se para sin reiniciar |
 | `npm run session:dev`, sin argumentos | La secuencia completa de abajo. Sigue disponible, pero no es obligatoria |
 
 Cada elemento de `--scope` es una de dos cosas:
@@ -307,8 +307,25 @@ Cada elemento de `--scope` es una de dos cosas:
 - un área: un fragmento del nombre de archivo, como `recurr` o `goals`, que se busca en esas
   cuatro carpetas.
 
-El plan resuelto (archivos y pasos) se imprime antes de empezar. Un argumento desconocido o un
-área que no coincide con nada se rechaza antes del guardia y del bloqueo.
+Antes de empezar se imprime el plan efectivo de cada paso: archivos, filtros y workers, no solo
+las etiquetas (F150-5). Se rechazan antes del guardia y del bloqueo:
+
+- un argumento desconocido;
+- un área que no coincide con nada;
+- un archivo de `supabase/tests` pedido por ruta sin `--schema`, porque terminaría en verde sin
+  correr (F150-5).
+
+Un área sin `--schema` puede incluir archivos pgTAP: se omiten, y el resumen lo dice. Un `-g`
+sin archivos E2E o axe en el alcance corre todo el proyecto `e2e`, filtrado por el patrón, y el
+plan lo indica.
+
+**pgTAP sin reinicio (F150-4).** pgTAP supone una base recién reiniciada: el runner documenta que
+04 y 07 fallan con los datos que dejan la integración y las E2E. Si `--schema` no reinició porque
+las versiones ya coincidían, solo corren los archivos de la lista
+`PGTAP_TOLERATES_EXISTING_DATA` (`scripts/dev-target/sequence.mjs`). Los demás aparecen en el
+resumen como omitidos, nunca como ejecutados. Esa lista empieza vacía, porque no hay evidencia
+de ningún archivo; uno entra solo con una corrida que lo demuestre sobre una base usada. Si uno
+pedido por ruta se queda sin correr, el paso falla. Con `--schema=reset` corren todos.
 
 **Workers contra `juntia-dev` (P5).** `e2e:dev` y `session:dev` corren Playwright con
 `--workers 2` como máximo. Lo añade el runner en la línea de órdenes (`devWorkers` y

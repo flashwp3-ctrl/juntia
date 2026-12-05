@@ -62,11 +62,12 @@ function resolveScopeItem(item, root) {
 /**
  * Plan de `session:dev` a partir de sus argumentos. Lanza, antes del guardia y del candado, con cualquier argumento
  * desconocido. `e2eArgs`: argumentos para planE2E (null = sin E2E); `integration`: filtros (vacío = todo en la
- * completa, ninguno en un alcance sin integración); `pgtap`: archivos de supabase/tests (null = todos).
+ * completa, ninguno en un alcance sin integración); `pgtap`: archivos de supabase/tests (null = todos);
+ * `pgtapExplicit`: los pedidos por ruta, que nunca pueden quedarse sin correr con el paso en verde (F150-5).
  * @param {string[]} args
  */
 export function planSession(args, root = process.cwd()) {
-  if (args.length === 0) return { mode: "full", schema: "reset", scope: [], e2eArgs: [], integration: [], pgtap: null };
+  if (args.length === 0) return { mode: "full", schema: "reset", scope: [], e2eArgs: [], integration: [], pgtap: null, pgtapExplicit: [] };
   const scope = [];
   const grep = [];
   let schema = false;
@@ -91,6 +92,11 @@ export function planSession(args, root = process.cwd()) {
     if (schema) throw new Error("session:dev: --schema necesita --scope (la secuencia completa, sin argumentos, ya reinicia).");
     if (grep.length) throw new Error("session:dev: -g/--grep necesita --scope.");
   }
+  // F150-5: un pgTAP pedido por ruta sin --schema terminaría en verde sin correr: se rechaza aquí.
+  const explicit = scope.map((item) => item.replace(/\\/g, "/")).filter((item) => item.startsWith("supabase/tests/"));
+  if (explicit.length && !schema) {
+    throw new Error(`session:dev: ${explicit.join(", ")} necesita --schema (o --schema=reset): pgTAP solo corre con --schema.`);
+  }
   const files = [...new Set(scope.flatMap((item) => resolveScopeItem(item, root)))];
   const e2eFiles = files.filter((file) => /\.(e2e|a11y)\.ts$/.test(file));
   return {
@@ -100,20 +106,22 @@ export function planSession(args, root = process.cwd()) {
     e2eArgs: e2eFiles.length || grep.length ? [...e2eFiles, ...grep] : null,
     integration: files.filter((file) => file.startsWith("tests/integration/")),
     pgtap: files.filter((file) => file.startsWith("supabase/tests/")).map((file) => file.slice("supabase/tests/".length)),
+    pgtapExplicit: [...new Set(explicit.map((file) => file.slice("supabase/tests/".length)))],
   };
 }
 
 /**
- * P4: con `--schema`, ¿hace falta reiniciar? Solo si las versiones cargadas no son las de la rama (o no se pudieron
- * leer); `--schema=reset` lo fuerza. Las versiones iguales no garantizan el mismo contenido: si se editó una migración
- * ya aplicada, hay que forzarlo.
+ * P4: con `--schema`, ¿hace falta reiniciar? Solo si las versiones cargadas no son las de la rama; `--schema=reset` lo
+ * fuerza. Las versiones iguales no garantizan el mismo contenido: si se editó una migración ya aplicada, hay que
+ * forzarlo. F150-4: si la consulta falla, se detiene (`stop`) sin reiniciar: una consulta fallida no demuestra que el
+ * esquema sea otro.
  * @param {"auto" | "reset"} schema
  * @param {string[]} files
  * @param {{ ok: boolean, versions: string[] }} loaded
  */
 export function resetDecision(schema, files, loaded) {
   if (schema === "reset") return { reset: true, note: "reinicio forzado con --schema=reset" };
-  if (!loaded.ok) return { reset: true, note: "no se pudo leer el esquema cargado: se reinicia" };
+  if (!loaded.ok) return { reset: false, stop: true, note: "no se pudo leer el esquema cargado: session:dev se detiene sin reiniciar (una consulta fallida no demuestra que el esquema sea otro). Revisa la conexión, o fuerza el reinicio con --schema=reset" };
   const inventory = compareMigrations(files, loaded.versions);
   if (inventory.equal) {
     return { reset: false, note: `el esquema cargado ya coincide por versión con el de la rama (${inventory.count} migraciones): reset omitido (P4). Si editaste una migración ya aplicada, usa --schema=reset` };
@@ -122,6 +130,53 @@ export function resetDecision(schema, files, loaded) {
 }
 
 const FULL = planSession([]);
+
+/**
+ * F150-4: pgTAP que admiten datos existentes (los que dejan la integración, las E2E y el uso a mano), es decir, que
+ * pueden correr sin un reinicio en esta sesión. Empieza VACÍA: el runner ya documenta que 04 y 07 fallan con datos, y
+ * no hay evidencia de ningún otro. Un archivo entra solo con una corrida que lo demuestre sobre una base usada.
+ */
+export const PGTAP_TOLERATES_EXISTING_DATA = new Set();
+
+/**
+ * F150-4: qué pgTAP corren en esta sesión. Con un reinicio, todos los pedidos. Sin él (--schema y las versiones ya
+ * coincidían), solo los que admiten datos existentes; los demás se nombran como omitidos, nunca como ejecutados. Si
+ * se omite uno pedido por ruta (`explicit`), el paso falla.
+ * @param {string[]} files
+ * @param {{ freshReset: boolean, explicit?: string[], tolerant?: Set<string> }} options
+ */
+export function pgtapStep(files, { freshReset, explicit = [], tolerant = PGTAP_TOLERATES_EXISTING_DATA }) {
+  if (freshReset) return { run: files, omitted: [], failed: false };
+  const reason = "necesita una base recién reiniciada y en esta sesión no hubo reinicio (el esquema ya coincidía): usa --schema=reset, o queda para CI";
+  const omitted = files.filter((file) => !tolerant.has(file)).map((file) => ({ file, reason }));
+  return { run: files.filter((file) => tolerant.has(file)), omitted, failed: omitted.some(({ file }) => explicit.includes(file)) };
+}
+
+/**
+ * F150-5: el plan efectivo, paso por paso, con sus archivos y filtros (no solo las etiquetas), para imprimirlo antes
+ * de empezar. `e2ePlan` es el plan de Playwright ya con los workers.
+ */
+export function describePlan(plan, e2ePlan) {
+  const scope = plan.mode === "scope";
+  const reset = !scope ? "siempre (secuencia completa)" : !plan.schema ? "no (sin --schema)" : plan.schema === "reset" ? "forzado (--schema=reset)" : "solo si las versiones cargadas no son las de la rama (P4); si no hay reinicio, solo corren los pgTAP que admiten datos existentes";
+  const pgtap = !scope ? "todos los archivos de supabase/tests" : !plan.schema ? "no (sin --schema)" : plan.pgtap.join(", ") || "ninguno en el alcance";
+  const integration = !scope ? "todo el proyecto (integration e integration-deletion)" : plan.integration.join(", ") || "ninguna en el alcance";
+  const lines = [
+    "  verify: lint, typecheck, unidad y componentes",
+    `  reinicio: ${reset}`,
+    "  inventario: estricto, contra el candidato capturado al tomar el candado, antes de las pruebas y al cierre",
+    `  pgTAP: ${pgtap}`,
+    `  integración: ${integration}`,
+  ];
+  if (!e2ePlan) lines.push("  E2E y axe: ninguno en el alcance");
+  else for (const step of e2ePlan) {
+    const index = step.args.indexOf("--reporter=list");
+    const extra = index >= 0 ? step.args.slice(index + 1) : step.args;
+    const hasFiles = extra.some((arg) => /\.(e2e|a11y|capture)\.ts$/.test(arg));
+    lines.push(`  ${step.label}: ${hasFiles ? "" : `todo el proyecto ${step.project}; `}${extra.join(" ")}`);
+  }
+  return lines;
+}
 
 /** Motivo para omitir un paso en este plan, o undefined si corre. */
 function skipReason(key, plan) {
@@ -133,11 +188,6 @@ function skipReason(key, plan) {
   return undefined;
 }
 
-/**
- * @param {Record<string, () => Promise<number>>} run
- * @param {ReturnType<typeof planSession>} [plan]
- * @returns {{ key: string, kind: "blocking" | "check" | "final", name: string, run: () => Promise<number>, skip?: string }[]}
- */
 /** Nombre de un paso en este plan, el mismo en la tabla del resumen: con --scope no hay «después del reinicio». */
 export function stepName(key, plan = FULL) {
   const name = ORDER.find(([candidate]) => candidate === key)?.[2];
@@ -145,6 +195,11 @@ export function stepName(key, plan = FULL) {
   return plan.mode === "scope" ? name.replace("e2e:dev completo", "e2e:dev dirigido").replace(" después del reinicio", " antes de las pruebas") : name;
 }
 
+/**
+ * @param {Record<string, () => Promise<number | { skip: string }>>} run
+ * @param {ReturnType<typeof planSession>} [plan]
+ * @returns {{ key: string, kind: "blocking" | "check" | "final", name: string, run: () => Promise<number | { skip: string }>, skip?: string }[]}
+ */
 export function sessionSteps(run, plan = FULL) {
   return ORDER.map(([key, kind]) => {
     if (typeof run[key] !== "function") throw new Error(`session:dev: falta el paso ${key}`);
@@ -157,9 +212,10 @@ export function sessionSteps(run, plan = FULL) {
  * Corre los pasos en orden dentro de una sesión ya abierta (el candado ya tomado), con las reglas de F150-1. Un paso
  * que lanza cuenta como fallido, con su mensaje. Devuelve 1 si algo falló, se omitió por una precondición o se canceló.
  * `onNotRun` avisa, en su lugar de la secuencia, de cada paso que no corrió o que lanzó, para que la tabla del resumen
- * conserve el orden.
+ * conserve el orden. Un paso que decide en marcha que no tiene nada que correr devuelve `{ skip: motivo }` y queda
+ * como omitido, nunca como pasado (F150-4).
  * @param {{ cancelled: () => boolean }} session
- * @param {{ kind: string, name: string, run: () => Promise<number> }[]} steps
+ * @param {{ kind: string, name: string, run: () => Promise<number | { skip: string }>, skip?: string }[]} steps
  * @param {{ onNotRun?: (name: string, status: string) => void }} [options]
  */
 export async function runSequence(session, steps, { onNotRun = () => {} } = {}) {
@@ -173,13 +229,14 @@ export async function runSequence(session, steps, { onNotRun = () => {} } = {}) 
     if (blockedBy && kind !== "final") { notRun(name, `no empezó: falló la precondición «${blockedBy}»`); continue; }
     let status;
     try {
-      status = (await run()) === 0 ? "pasó" : "falló";
+      const outcome = await run();
+      status = typeof outcome === "object" && outcome !== null ? `omitido: ${outcome.skip}` : outcome === 0 ? "pasó" : "falló";
     } catch (error) {
       status = `falló: ${error instanceof Error ? error.message : String(error)}`;
     }
     if (status === "pasó" || status === "falló") results.push({ name, status });
     else notRun(name, status);
-    if (status !== "pasó") { failed = true; if (kind === "blocking") blockedBy = name; }
+    if (status !== "pasó" && !status.startsWith("omitido: ")) { failed = true; if (kind === "blocking") blockedBy = name; }
   }
   return { code: failed || session.cancelled() ? 1 : 0, results };
 }

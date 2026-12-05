@@ -27,7 +27,7 @@ import { appOrigin, appPort, assertPortFree } from "../app-port.mjs";
 import { measurementPlan } from './playwright-measurement.mjs';
 import { devWorkers, planE2E, planIntegration, withWorkers } from "./e2e-plan.mjs";
 import { checkDevTarget, cleanPgEnv, dbUrlWithoutPassword, DEV_REF } from "./guard.mjs";
-import { candidateChanges, compareMigrations, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, stepName, verifyEnv } from "./sequence.mjs";
+import { candidateChanges, compareMigrations, describePlan, pgtapStep, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, stepName, verifyEnv } from "./sequence.mjs";
 import { runInSession } from "./session.mjs";
 import { readTap } from "./tap.mjs";
 
@@ -209,11 +209,33 @@ async function loadedVersions(env, label) {
 }
 
 /** P4: con --schema, el reinicio solo si las versiones cargadas no son las del candidato; avisa cuando ya coinciden. */
+/** F150-4: si en esta sesión hubo un reinicio que terminó bien (las precondiciones de pgTAP). */
+let freshReset = false;
+
+async function sessionReset(target, env) {
+  const code = await reset(target, env);
+  freshReset = code === 0;
+  return code;
+}
+
 async function schemaReset(target, env, schema) {
   const decision = resetDecision(schema, candidate.migrations.map(({ file }) => file), await loadedVersions(env, "esquema cargado antes del reinicio"));
   console.log(`session:dev · ${decision.note}`);
   rows.push({ paso: "¿reiniciar? (P4)", resultado: decision.note, duración: "—" });
-  return decision.reset ? reset(target, env) : 0;
+  // F150-4: una consulta fallida detiene la sesión (precondición fallida); no se reinicia a ciegas.
+  if (decision.stop) return 1;
+  return decision.reset ? sessionReset(target, env) : 0;
+}
+
+/** F150-4: el pgTAP de la sesión. Sin reinicio, solo los que admiten datos existentes; los demás se nombran omitidos. */
+async function sessionPgtap(env) {
+  const files = sessionPlan.pgtap ?? readdirSync(join(ROOT, "supabase", "tests")).filter((name) => name.endsWith(".sql")).sort();
+  const step = pgtapStep(files, { freshReset, explicit: sessionPlan.pgtapExplicit });
+  for (const { file, reason } of step.omitted) rows.push({ paso: `pgTAP ${file}`, resultado: `omitido: ${reason}`, duración: "—" });
+  if (step.failed) console.error(`session:dev · un pgTAP pedido por ruta no corrió (${sessionPlan.pgtapExplicit.join(", ")}): el paso falla. Usa --schema=reset.`);
+  if (!step.run.length) return step.failed ? 1 : { skip: `ningún pgTAP del alcance corrió: ${step.omitted.length} necesitan una base recién reiniciada (--schema=reset)` };
+  const code = await testDb(env, step.run);
+  return code || (step.failed ? 1 : 0);
 }
 
 async function migrationInventory(env, label) {
@@ -269,9 +291,9 @@ async function runSession(opened, target, env, plan) {
   console.log(`session:dev · candidato: rama ${candidate.branch}, HEAD ${candidate.head}, ${candidate.migrations.length} migraciones (huella ${candidate.fingerprint.slice(0, 16)}…), capturado al tomar el candado (${candidate.takenAt})`);
   const { code } = await runSequence(opened, sessionSteps({
     verify,
-    reset: () => (sessionPlan.mode === "full" ? reset(target, env) : schemaReset(target, env, sessionPlan.schema)),
+    reset: () => (sessionPlan.mode === "full" ? sessionReset(target, env) : schemaReset(target, env, sessionPlan.schema)),
     inventoryStart: () => migrationInventory(env, stepName("inventoryStart", sessionPlan)),
-    testDb: () => testDb(env, sessionPlan.pgtap),
+    testDb: () => sessionPgtap(env),
     integration: () => testIntegration(env, sessionPlan.integration),
     e2e: () => e2e(target, env, plan),
     inventoryEnd: () => closingInventory(env),
@@ -315,6 +337,8 @@ async function main() {
     console.log(sessionPlan.mode === "full"
       ? "session:dev · secuencia completa (no es obligatoria, P2: la evidencia es el gate de CI; para iterar, --scope)."
       : `session:dev · alcance ${sessionPlan.scope.join(", ")}${sessionPlan.schema ? ` · --schema${sessionPlan.schema === "reset" ? "=reset" : ""}` : ""} · E2E/axe: ${plan ? plan.map((step) => step.label).join(" · ") : "ninguno"} · integración: ${sessionPlan.integration.join(", ") || "ninguna"} · pgTAP: ${sessionPlan.schema ? sessionPlan.pgtap.join(", ") || "ninguno" : "no (sin --schema)"}`);
+    // F150-5: los archivos y filtros efectivos de cada paso, no solo las etiquetas.
+    console.log(`session:dev · plan efectivo:\n${describePlan(sessionPlan, plan).join("\n")}`);
   }
   const filters = command === "test:integration" ? planIntegration(process.argv.slice(3)) : [];
   if (command === "e2e" && process.argv.length > 3) console.log(`e2e:dev dirigido: ${plan.map((step) => step.label).join(" · ")}. El completo ya no es obligatorio (P2).`);
