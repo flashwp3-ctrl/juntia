@@ -8,6 +8,8 @@
 //                                 el gestor a mano antes de las 00:00 de Bogotá; con JUNTIA_REHEARSAL_DRY=1, en seco
 //   npm run e2e:dev -- <args>     build + solo lo que digan los argumentos (un archivo, --grep, --only-changed), que se
 //                                 reenvían a Playwright; ver e2e-plan.mjs. El completo, una vez antes de cada push
+//   npm run session:dev           la secuencia completa de una sesión con el candado tomado UNA vez (sequence.mjs):
+//                                 verify, reset, inventario de migraciones, pgTAP, integración, e2e:dev y el inventario final
 // Cada comando pasa el guardia de destino (guard.mjs), toma el bloqueo de un solo agente (lock.mjs) y termina con un
 // resumen que dice qué corrió, qué se saltó y por qué. Lo que se salta solo corre en CI. Nada de esto es evidencia:
 // el gate sigue siendo `verify` más los jobs de CI sobre el mismo commit (ADR-011 §9.8).
@@ -21,6 +23,7 @@ import { appOrigin, appPort, assertPortFree } from "../app-port.mjs";
 import { measurementPlan } from './playwright-measurement.mjs';
 import { planE2E, planIntegration } from "./e2e-plan.mjs";
 import { checkDevTarget, cleanPgEnv, dbUrlWithoutPassword, DEV_REF } from "./guard.mjs";
+import { compareMigrations, runSequence, sessionSteps } from "./sequence.mjs";
 import { runInSession } from "./session.mjs";
 import { readTap } from "./tap.mjs";
 
@@ -51,6 +54,8 @@ const CI_ONLY = {
     ["Proyecto evidence completo (capturas, anchos, tema, INP)", "evidencia bajo demanda en CI; nunca de dev (ADR-011 §9.8). Un arnés de tests/evidence/ pedido por archivo corre aquí solo como iteración (005)"],
   ],
 };
+// session:dev corre lo mismo que reset, test:db, test:integration y e2e; se salta lo mismo.
+CI_ONLY.session = [...CI_ONLY.reset, ...CI_ONLY["test:db"], ...CI_ONLY["test:integration"], ...CI_ONLY.e2e];
 const ALWAYS = [["Evidencia de [V] y de puntos de control", "solo cuenta la salida del CI sobre el commit (ADR-011 §9.8); esto es iteración"]];
 
 const rows = [];
@@ -182,6 +187,28 @@ async function testIntegration(env, filters = []) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
+/** session:dev: verify, sin ninguna variable de juntia-dev (no la necesita). Corre dentro del candado porque usa el
+ * equipo y el puerto de la app que también usa e2e:dev. */
+async function verify() {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("JUNTIA_DEV_") && !name.startsWith("NEXT_PUBLIC_SUPABASE_")));
+  return (await node("scripts/verify.mjs", [], env)("verify")).code;
+}
+
+/** session:dev: las versiones aplicadas en juntia-dev, comparadas con los archivos de la rama. Se guarda para el resumen. */
+const inventories = [];
+async function migrationInventory(env, label) {
+  const files = readdirSync(join(ROOT, "supabase", "migrations"));
+  const query = await psql(env, ["-c", "select version from supabase_migrations.schema_migrations order by version"], { capture: true })(label);
+  const inventory = { label, ...compareMigrations(files, query.code === 0 ? query.output.split("\n") : []) };
+  inventories.push(inventory);
+  const ok = query.code === 0 && inventory.equal;
+  const detail = query.code !== 0 ? "la consulta falló"
+    : inventory.equal ? `${inventory.count} migraciones, de ${inventory.first} a ${inventory.last}, iguales a las de la rama`
+    : `no coincide con la rama: solo en la rama [${inventory.onlyBranch.join(", ")}], solo en la base [${inventory.onlyDatabase.join(", ")}]`;
+  rows.push({ paso: label, resultado: `${ok ? "pasó" : "falló"} (${detail})`, duración: `${query.seconds} s` });
+  return ok ? 0 : 1;
+}
+
 /** 007 · T043: el ensayo de medianoche, con su configuración propia (fuera de los proyectos de vitest.config.ts). */
 async function rehearsal(env) {
   return (await node("node_modules/vitest/vitest.mjs", ["run", "--config", "tests/rehearsals/vitest.config.ts", "--reporter=verbose"], env)("ensayo de medianoche (tests/rehearsals/resume-midnight.ts)")).code;
@@ -206,13 +233,32 @@ async function e2e(target, env, plan) {
   return code;
 }
 
+async function runSession(opened, target, env, plan) {
+  const { code, results } = await runSequence(opened, sessionSteps({
+    verify,
+    reset: () => reset(target, env),
+    inventoryStart: () => migrationInventory(env, "inventario de migraciones después del reinicio"),
+    testDb: () => testDb(env),
+    integration: () => testIntegration(env),
+    e2e: () => e2e(target, env, plan),
+    inventoryEnd: () => migrationInventory(env, "inventario de migraciones al final (nadie cambió el esquema durante la sesión)"),
+  }));
+  for (const { name, status } of results) if (status.startsWith("no empezó")) rows.push({ paso: name, resultado: status, duración: "—" });
+  return code;
+}
+
 function summary(exitCode, started) {
-  const label = { reset: "db:dev:reset", "test:db": "test:db:dev", "test:integration": "test:integration:dev", rehearsal: "rehearsal:dev", e2e: "e2e:dev" }[command];
+  const label = { reset: "db:dev:reset", "test:db": "test:db:dev", "test:integration": "test:integration:dev", rehearsal: "rehearsal:dev", e2e: "e2e:dev", session: "session:dev" }[command];
   console.log(`\n${label} · destino ${DEV_REF} (juntia-dev) · no es evidencia: el gate es el CI (ADR-011 §9.8)`);
   rows.push({ paso: `${label} (total)`, resultado: exitCode ? "falló" : "pasó", duración: `${((performance.now() - started) / 1000).toFixed(2)} s` });
   console.table(rows);
   console.log("No corre contra dev (solo en CI):");
   for (const [what, why] of [...(CI_ONLY[command] ?? []), ...ALWAYS]) console.log(`  - ${what}: ${why}`);
+  if (inventories.length) {
+    // El inventario con que corrió la sesión: el commit y las versiones aplicadas en juntia-dev.
+    console.log(`Inventario de migraciones de esta sesión (commit ${git("rev-parse", "HEAD")}):`);
+    for (const inventory of inventories) console.log(`  - ${inventory.label}: ${inventory.count} migraciones${inventory.count ? `, de ${inventory.first} a ${inventory.last}` : ""}; ${inventory.equal ? "iguales a las de la rama" : "NO coinciden con la rama"}`);
+  }
   if (skipped.length) {
     console.log("Saltadas en este comando, de forma declarada (corren en CI):");
     for (const name of skipped) console.log(`  - ${name}`);
@@ -220,10 +266,11 @@ function summary(exitCode, started) {
 }
 
 async function main() {
-  if (!CI_ONLY[command]) throw new Error("Uso: node scripts/dev-target/run.mjs reset|test:db|test:integration|rehearsal|e2e [-- argumentos de Playwright]");
+  if (!CI_ONLY[command]) throw new Error("Uso: node scripts/dev-target/run.mjs reset|test:db|test:integration|rehearsal|e2e|session [-- argumentos de Playwright]");
+  if (command === "session" && process.argv.length > 3) throw new Error("session:dev no acepta argumentos: corre la secuencia completa. Para iterar, usa los comandos sueltos.");
   const started = performance.now();
   // Los argumentos se validan antes del guardia y del bloqueo: uno que cambiaría el destino o la configuración no llega a nada.
-  const plan = command === "e2e" ? measurementPlan(planE2E(process.argv.slice(3)), process.env.JUNTIA_PLAYWRIGHT_MEASURE) : null;
+  const plan = command === "e2e" || command === "session" ? measurementPlan(planE2E(command === "e2e" ? process.argv.slice(3) : []), process.env.JUNTIA_PLAYWRIGHT_MEASURE) : null;
   const filters = command === "test:integration" ? planIntegration(process.argv.slice(3)) : [];
   if (plan && process.argv.length > 3) console.log(`e2e:dev dirigido: ${plan.map((step) => step.label).join(" · ")}. El completo, una vez antes de cada push.`);
   const { path, commonDir, fileEnv } = loadEnvTestAt(ROOT);
@@ -251,7 +298,9 @@ async function main() {
       : command === "test:db" ? (await reset(target, env)) || await testDb(env)
       : command === "test:integration" ? await testIntegration(env, filters)
       : command === "rehearsal" ? await rehearsal(env)
-      : await e2e(target, env, plan);
+      : command === "e2e" ? await e2e(target, env, plan)
+      // session:dev (decisión 18, 5 de diciembre de 2026): el candado sigue tomado entre todos los pasos.
+      : await runSession(opened, target, env, plan);
     });
   } finally {
     summary(exitCode, started);

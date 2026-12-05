@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { acquireDevLock, alive, killTree, TreeStillAliveError, unlockDevLock } from "../scripts/dev-target/lock.mjs";
 import { runInSession } from "../scripts/dev-target/session.mjs";
+import { compareMigrations, runSequence, sessionSteps } from "../scripts/dev-target/sequence.mjs";
 import { readTap } from "../scripts/dev-target/tap.mjs";
 import { planE2E, planIntegration } from "../scripts/dev-target/e2e-plan.mjs";
 import {measurementConfig,measurementPlan} from "../scripts/dev-target/playwright-measurement.mjs";
@@ -375,6 +376,115 @@ it('dos pasadas por proyecto: sin mail; serial con un worker; conserva rutas y g
 it('el completo incluye E2E y axe en ambas pasadas, sin reintentos de medición',()=>{const plan=measurementPlan(planE2E([]),'2:false');expect(plan).toHaveLength(4);expect(plan.filter((s:{a11yJob?:string})=>s.a11yJob==='e2e')).toHaveLength(2);for(const step of plan)expect(step.args).toEqual(expect.arrayContaining(['--retries','0']));});
 it('la medición no abre workers, grep-invert ni config como argumentos de usuario',()=>{for(const args of [['--workers','4'],['--grep-invert','@mail'],['--config','evil']])expect(()=>planE2E(args)).toThrow();});
 
+});
+
+// Decisión 18, 5 de diciembre de 2026: dos sesiones se intercalaron entre el reset de una y el e2e de la otra porque el
+// candado se tomaba por comando. `session:dev` lo toma una vez (runInSession) y lo retiene durante toda la secuencia.
+describe("session:dev: un solo candado para toda la secuencia (decisión 18)", () => {
+  let dir = "";
+  afterEach(() => { if (dir) rmSync(dir, { recursive: true, force: true }); });
+  const lockIn = () => { dir = mkdtempSync(join(tmpdir(), "juntia-sequence-")); return join(dir, "juntia-dev.lock"); };
+  const lockModule = () => JSON.stringify(pathToFileURL(join(process.cwd(), "scripts", "dev-target", "lock.mjs")).href);
+  /** Otra sesión de agente, en otro proceso: intenta tomar el candado y, si lo consigue, lo suelta enseguida. */
+  const intruder = (lock: string) => new Promise<string>((resolve) => {
+    const script = `import { acquireDevLock } from ${lockModule()};
+try { acquireDevLock(${JSON.stringify(lock)}, { branch: "otra-sesion", command: "e2e" })(); process.stdout.write("entró"); }
+catch (error) { process.stdout.write("rechazado: " + error.message); }`;
+    const proc = spawn(process.execPath, ["--input-type=module", "-e", script], { stdio: ["ignore", "pipe", "inherit"] });
+    let out = "";
+    proc.stdout.on("data", (chunk) => { out += chunk; });
+    proc.once("close", () => resolve(out));
+  });
+  type Session = Parameters<Parameters<typeof runInSession>[1]>[0];
+  type Row = { name: string, status: string };
+  /** Un paso de verdad: un proceso hijo lanzado por la sesión, que termina con `code`. */
+  const child = (session: Session, code = 0) => new Promise<number>((resolve) => {
+    const proc = session.spawn(process.execPath, ["-e", `process.exit(${code})`], { stdio: "ignore" });
+    if (!proc) { resolve(1); return; }
+    proc.once("close", (exitCode) => resolve(exitCode ?? 1));
+  });
+  const keys = ["verify", "reset", "inventoryStart", "testDb", "integration", "e2e", "inventoryEnd"] as const;
+  const stepsFrom = (run: (key: (typeof keys)[number], index: number) => Promise<number>) =>
+    sessionSteps(Object.fromEntries(keys.map((key, index) => [key, () => run(key, index)])) as Record<(typeof keys)[number], () => Promise<number>>);
+
+  it("contraste (lo que pasó el 5 de diciembre): con un runInSession por comando, otro proceso entra entre el reset y el e2e", async () => {
+    const lock = lockIn();
+    await runInSession({ lockDir: lock, branch: "a2a", command: "reset", exit: vi.fn() }, (session) => child(session));
+    expect(await intruder(lock)).toBe("entró");
+    await runInSession({ lockDir: lock, branch: "a2a", command: "e2e", exit: vi.fn() }, (session) => child(session));
+    expect(existsSync(lock)).toBe(false);
+  }, 30_000);
+
+  it("otro proceso que intenta tomar el candado entre cualquier par de pasos es rechazado; al final se suelta", async () => {
+    const lock = lockIn();
+    const order: string[] = [];
+    const attempts: string[] = [];
+    const result = await runInSession({ lockDir: lock, branch: "a2a", command: "session", exit: vi.fn() }, (session) => runSequence(session,
+      stepsFrom(async (key, index) => {
+        // Entre el paso anterior (su proceso ya cerró) y este: otra sesión lo intenta.
+        if (index > 0) attempts.push(await intruder(lock));
+        order.push(key);
+        return child(session);
+      })));
+    expect(order, "verify, el reset, el inventario, pgTAP, integración, e2e:dev y el inventario final, en ese orden").toEqual([...keys]);
+    expect(attempts).toHaveLength(keys.length - 1);
+    for (const attempt of attempts) expect(attempt).toMatch(/^rechazado: juntia-dev está en uso: rama a2a, comando session/);
+    expect(result.code).toBe(0);
+    expect(existsSync(lock), "terminada la secuencia, el candado se suelta").toBe(false);
+    expect(await intruder(lock)).toBe("entró");
+  }, 60_000);
+
+  it("un paso que falla detiene la secuencia: los siguientes no empiezan y el candado se suelta", async () => {
+    const lock = lockIn();
+    const order: string[] = [];
+    const result = await runInSession({ lockDir: lock, branch: "a2a", command: "session", exit: vi.fn() }, (session) => runSequence(session,
+      stepsFrom(async (key) => { order.push(key); return child(session, key === "inventoryStart" ? 1 : 0); })));
+    expect(order).toEqual(["verify", "reset", "inventoryStart"]);
+    expect(result.code).toBe(1);
+    expect(result.results.slice(3).map((row: Row) => row.status)).toEqual(Array(4).fill("no empezó: falló un paso anterior"));
+    expect(existsSync(lock)).toBe(false);
+  }, 30_000);
+
+  it("una cancelación a mitad de la secuencia: no empieza ningún paso más, el candado sigue mientras cancela y después se suelta", async () => {
+    const lock = lockIn();
+    const exit = vi.fn();
+    const order: string[] = [];
+    let during = "";
+    let openGate!: () => void;
+    const gate = new Promise<void>((resolve) => { openGate = resolve; });
+    // La terminación del árbol no acaba hasta que la prueba lo decide: así se ve que nadie entra mientras cancela.
+    const result = await runInSession({ lockDir: lock, branch: "a2a", command: "session", exit,
+      terminate: async (target, signal) => { await killTree(target, signal); await gate; } }, (session) => runSequence(session,
+      stepsFrom(async (key) => {
+        order.push(key);
+        if (key !== "testDb") return child(session);
+        // Un paso largo que recibe Ctrl+C: la sesión termina su árbol; mientras, nadie más entra.
+        const proc = session.spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" })!;
+        const closed = new Promise((resolve) => proc.once("close", resolve));
+        const cancelling = session.cancel("SIGINT");
+        during = await intruder(lock);
+        openGate();
+        await cancelling;
+        await closed;
+        return 1;
+      })));
+    expect(order).toEqual(["verify", "reset", "inventoryStart", "testDb"]);
+    expect(during).toMatch(/^rechazado: juntia-dev está en uso: rama a2a, comando session/);
+    expect(result.results.slice(4).map((row: Row) => row.status)).toEqual(Array(3).fill("no empezó: cancelado"));
+    expect(exit).toHaveBeenCalledExactlyOnceWith(130);
+    expect(existsSync(lock)).toBe(false);
+  }, 30_000);
+
+  it("el inventario de migraciones compara por versión los archivos de la rama con lo aplicado en la base", () => {
+    const files = ["20261105000100_foundation.sql", "20261203000000_recurring.sql", "README.md"];
+    expect(compareMigrations(files, ["20261105000100", "20261203000000", ""])).toEqual({
+      equal: true, count: 2, first: "20261105000100", last: "20261203000000", onlyBranch: [], onlyDatabase: [],
+    });
+    // La base de otra rama: le falta la migración de esta y tiene una que esta rama no conoce.
+    expect(compareMigrations(files, ["20261105000100", "20261204000000"])).toMatchObject({
+      equal: false, onlyBranch: ["20261203000000"], onlyDatabase: ["20261204000000"],
+    });
+  });
 });
 
 // 005, tasks.md regla 2: «mientras se itera, solo las pruebas afectadas» también en la integración.
