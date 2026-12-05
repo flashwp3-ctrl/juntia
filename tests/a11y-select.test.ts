@@ -173,7 +173,8 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
 // área, todos los que lo importan con valores (fuera de las pruebas) tienen que pedir como mucho lo mismo: si lo importa otra
 // área, el layout o un archivo compartido, un cambio en él cambiaría pantallas que el selector no correría. Los imports solo
 // de tipos no cuentan (no cambian lo que se renderiza; los archivos que cambian con un tipo ya están en el diff).
-describe("guardia de imports del mapa de áreas (F70)", () => {
+// Recorre el grafo de imports de todo src/: crece con cada slice y, bajo la carga de verify, pasa de los 5 s por defecto.
+describe("guardia de imports del mapa de áreas (F70)", { timeout: 30_000 }, () => {
   it("ningún archivo de área lo importa otra área, el layout o un archivo compartido", () => {
     type Cls = { files: string[]; routes: string[]; all?: boolean; why: string };
     const cls = (path: string) => classify(path) as Cls;
