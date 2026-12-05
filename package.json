@@ -28,6 +28,7 @@
     "test:integration:dev": "node scripts/dev-target/run.mjs test:integration",
     "e2e:dev": "node scripts/dev-target/run.mjs e2e",
     "rehearsal:dev": "node scripts/dev-target/run.mjs rehearsal",
+    "session:dev": "node scripts/dev-target/run.mjs session",
     "dev:unlock": "node scripts/dev-target/unlock.mjs"
   },
   "dependencies": {
