@@ -70,7 +70,9 @@ export function OccurrenceRow({ occurrence }: { occurrence: OccurrenceView }) {
           </Link>
         )}
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+      {/* Ronda 3 (gate de CI de 6d13953): a 360, «Entre $180.000 y $240.000 · estimado» desbordaba la fila; como en la lista
+          (recurrences-list.tsx), la columna del importe no pasa del 45 % y el rango se parte en líneas. */}
+      <div className="flex max-w-[45%] shrink-0 flex-col items-end gap-1 text-right">
         <ForecastAmount amount={amount} conditional={condition !== null} className={`text-[0.9375rem] font-semibold ${notFact || muted ? "text-ink-secondary" : "text-ink"}`} />
         <OccurrenceStateBadge state={state} />
       </div>

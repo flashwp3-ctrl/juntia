@@ -87,7 +87,15 @@ if (JOB === "e2e") test.describe("Recurrentes · lista, crear, detalle, editar y
       // En Nosotros: solo lo compartido, con su nota; crear de la pareja y el detalle con pagador, reparto y autoría.
       const us = await signedContext(browser, baseURL!, pair.sara, colorScheme, "us");
       await us.page.goto("/plan/recurrentes");
-      await expect(us.page.getByText(r.list.usNote)).toBeVisible();
+      // Gate de CI de 6d13953: en CI el texto resolvió a dos nodos, el primero oculto. La nota se exige visible y una sola vez
+      // visible; y se registra dónde está cada copia (con sus ancestros ocultos) para identificar la segunda.
+      const notes = us.page.getByText(r.list.usNote);
+      await expect(notes.filter({ visible: true })).toHaveCount(1);
+      console.log(`${label("lista en Nosotros")}: copias de la nota ${JSON.stringify(await notes.evaluateAll((nodes) => nodes.map((node) => {
+        const hidden = node.closest("[hidden],[aria-hidden=true],[inert],details:not([open])");
+        return { visible: node.getClientRects().length > 0, nav: node.closest("nav")?.getAttribute("aria-label") ?? null,
+          hiddenBy: hidden ? `${hidden.tagName.toLowerCase()}${hidden.id ? "#" + hidden.id : ""}[${[...hidden.attributes].map((x) => x.name).join(" ")}]` : null };
+      })))}`);
       await axe(us.page, label("lista en Nosotros"));
       await noHorizontalScroll(us.page, label("lista en Nosotros"));
       await us.page.getByRole("link", { name: r.list.createUs }).filter({ visible: true }).first().click();

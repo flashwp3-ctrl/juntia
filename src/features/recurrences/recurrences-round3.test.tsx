@@ -4,7 +4,7 @@
 // F147-3: el porcentaje admite enteros de 0 a 100 (ADR-002 §3); una regla con 0/100 se edita sin tocar el reparto.
 import { configure, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/lib/copy/es";
 import type { DetailData, RuleView } from "./model";
 
@@ -47,6 +47,9 @@ const sharedRule = (over: Partial<RuleView> = {}): RuleView => ({ ...rule, conte
 const sharedData = (r: RuleView) => data({ rule: r, members, lastDate: null, minCount: null,
   calendar: { unit: "month", interval: 1, origin: "2026-05-01", days: [{ from: 1, ref_day: 10 }], count: null } });
 afterEach(() => vi.clearAllMocks());
+// Gate de CI de 6d13953: una prueba que llegaba a escribir sin respuesta preparada dejaba un rechazo sin manejar en useWrite
+// (`outcome.status` de undefined). Toda escritura de este archivo tiene respuesta.
+beforeEach(() => actions.updateRecurrenceAction.mockResolvedValue({ status: "ok", value: { version: 4 } }));
 
 
 describe("F147-3/4 · N obligatorio en una regla que lo tiene", { timeout: 20000 }, () => {
