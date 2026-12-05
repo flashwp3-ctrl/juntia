@@ -8,8 +8,9 @@ name: Frontend foundation
 #     (`full`), sin selectores, y el agregador `gate-completo` acredita que cada control obligatorio corrió y pasó sobre el
 #     HEAD del PR (scripts/ci-gate.mjs).
 #   - C4: cada job del gate sube siempre un informe reducido (scripts/ci-report.mjs), 7 días.
-#   - C6: solo lectura, sin pull_request_target ni secrets.* en jobs de PR, y artefactos de una lista cerrada de rutas;
-#     tests/ci-workflow.test.ts lo comprueba.
+#   - C6: solo lectura, sin pull_request_target ni secrets.* en jobs de PR (tampoco en el env global ni en el de un job),
+#     checkouts sin credenciales persistidas, el informe como un JSON concreto por job, artefactos de fallo sin archivos
+#     sensibles y una lista cerrada de rutas (F152-3); tests/ci-workflow.test.ts lo comprueba.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -101,6 +102,7 @@ jobs:
       - uses: actions/checkout@v7
         if: github.event_name == 'workflow_dispatch' && inputs.release_lab
         with:
+          persist-credentials: false
           sparse-checkout: scripts/release-leg.mjs
           sparse-checkout-cone-mode: false
       - name: Validate release_legs
@@ -113,6 +115,7 @@ jobs:
       - uses: actions/checkout@v7
         if: github.event_name == 'pull_request' && github.event.pull_request.draft == true
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Select whether db runs in this draft
         id: select_db
@@ -136,6 +139,8 @@ jobs:
           echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
           echo "**Modo:** \`$JUNTIA_CI_MODE\` · **HEAD:** \`$JUNTIA_CI_HEAD\` · **base:** \`${JUNTIA_CI_BASE:-—}\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -199,7 +204,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: informe-app
-          path: ${{ runner.temp }}/informe/
+          path: ${{ runner.temp }}/informe/app.json
           if-no-files-found: warn
           retention-days: 7
 
@@ -223,6 +228,7 @@ jobs:
           echo "**Modo:** \`$JUNTIA_CI_MODE\` · **HEAD:** \`$JUNTIA_CI_HEAD\` · **base:** \`${JUNTIA_CI_BASE:-—}\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           # F40-3: N6 usa el commit real de foundation, no un SHA inexistente.
           fetch-depth: 0
       - uses: actions/setup-node@v7
@@ -356,7 +362,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: informe-db
-          path: ${{ runner.temp }}/informe/
+          path: ${{ runner.temp }}/informe/db.json
           if-no-files-found: warn
           retention-days: 7
 
@@ -387,6 +393,7 @@ jobs:
           echo "**Modo:** \`$JUNTIA_CI_MODE\` · **HEAD:** \`$JUNTIA_CI_HEAD\` · **base:** \`${JUNTIA_CI_BASE:-—}\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           # 004 PR B (T035): la historia que el selector necesita para git diff <base>...HEAD; sin ella, todas las specs (regla 6).
           fetch-depth: 0
       - uses: actions/setup-node@v7
@@ -485,7 +492,14 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: playwright-e2e
-          path: test-results/
+          # F152-3: nunca sesiones, entornos, HAR ni trazas (pueden llevar cookies, tokens o claves).
+          path: |
+            test-results/
+            !test-results/**/.auth/**
+            !test-results/**/*.env*
+            !test-results/**/*storage*state*
+            !test-results/**/*.har
+            !test-results/**/trace*.zip
           if-no-files-found: ignore
           retention-days: 3
       - name: Stop Supabase
@@ -502,7 +516,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: informe-e2e
-          path: ${{ runner.temp }}/informe/
+          path: ${{ runner.temp }}/informe/e2e.json
           if-no-files-found: warn
           retention-days: 7
 
@@ -532,6 +546,7 @@ jobs:
           echo "**Modo:** \`$JUNTIA_CI_MODE\` · **HEAD:** \`$JUNTIA_CI_HEAD\` · **base:** \`${JUNTIA_CI_BASE:-—}\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           # La historia que el selector necesita para git diff <base>...HEAD; sin ella, todos los archivos (regla 4).
           fetch-depth: 0
       - uses: actions/setup-node@v7
@@ -623,7 +638,14 @@ jobs:
         with:
           # Nombre propio: dos artefactos con el mismo nombre en un run chocan.
           name: playwright-a11y-session
-          path: test-results/
+          # F152-3: nunca sesiones, entornos, HAR ni trazas (pueden llevar cookies, tokens o claves).
+          path: |
+            test-results/
+            !test-results/**/.auth/**
+            !test-results/**/*.env*
+            !test-results/**/*storage*state*
+            !test-results/**/*.har
+            !test-results/**/trace*.zip
           if-no-files-found: ignore
           retention-days: 3
       - name: Stop Supabase
@@ -640,7 +662,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: informe-a11y-session
-          path: ${{ runner.temp }}/informe/
+          path: ${{ runner.temp }}/informe/a11y-session.json
           if-no-files-found: warn
           retention-days: 7
 
@@ -658,12 +680,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # El commit evaluado (el merge sintético): los scripts y la lista de archivos que cada suite debe cubrir.
+          persist-credentials: false
+          # El commit evaluado (el merge sintético): los scripts y la lista de archivos que cada suite debe cubrir (src/ y
+          # tests/ para el inventario de Vitest, F152-2).
           sparse-checkout: |
             scripts/ci-gate.mjs
             scripts/ci-report.mjs
-            tests/e2e/
-            tests/a11y/
+            src/
+            tests/
             supabase/tests/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v7
@@ -695,6 +719,8 @@ jobs:
       - name: Start job clock
         run: echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -802,6 +828,8 @@ jobs:
       - name: Start job clock
         run: echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24

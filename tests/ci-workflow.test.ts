@@ -437,9 +437,12 @@ describe("instalación del navegador del tramo, con caché de paquetes (PR B)", 
 function uploads() {
   return [...jobs().keys()].flatMap((job) => steps(job).filter((step) => /uses: actions\/upload-artifact@/.test(step.text)).map((step) => {
     const block = /^ {10}path: (\|\n(?: {12}.+\n?)+|.+)$/m.exec(step.text)?.[1] ?? "";
-    const paths = block.startsWith("|") ? block.split("\n").slice(1).map((line) => line.trim()).filter(Boolean) : [block.trim()];
+    const lines = block.startsWith("|") ? block.split("\n").slice(1).map((line) => line.trim()).filter(Boolean) : [block.trim()];
+    // F152-3: las líneas con `!` son exclusiones de upload-artifact, no rutas que se suben.
+    const paths = lines.filter((line) => !line.startsWith("!") && !line.startsWith("#"));
     return {
       job, step, paths,
+      excludes: lines.filter((line) => line.startsWith("!")),
       name: /^ {10}name: (.+)$/m.exec(step.text)?.[1]?.trim() ?? "",
       retention: /^ {10}retention-days: (\d+)$/m.exec(step.text)?.[1],
       condition: /^ {8}if: (.+)$/m.exec(step.text)?.[1] ?? "success()",
@@ -455,7 +458,8 @@ const prJobs = () => [...jobs().keys()].filter((job) => [true, false].some((draf
 const ALLOWED_PATHS = new Set([
   "test-results/", // trazas, vídeos y capturas: solo con fallo en el gate (3 días); `evidence` y `release`, a mano
   "test-results/evidence/",
-  "${{ runner.temp }}/informe/", // C4: el informe reducido
+  // C4: el informe reducido, el JSON concreto de cada job y nunca la carpeta (F152-3).
+  ...GATE_JOBS.map((job) => `\${{ runner.temp }}/informe/${job}.json`),
   "${{ runner.temp }}/database.types.ts",
   "${{ runner.temp }}/auth-bootstrap.json",
   "${{ runner.temp }}/postgres-execute-inventory.txt",
@@ -481,6 +485,51 @@ describe("C6 · higiene de un repositorio público (ADR-011 §10)", () => {
     for (const job of pr) expect(jobs().get(job), job).not.toMatch(/secrets\./);
   });
 
+  // F152-3: el `env:` del workflow llega a todos los jobs, también a los de PR, y el `env:` de un job, a todos sus pasos. Ni
+  // uno ni otro pueden nombrar un secreto, en ninguna de sus formas (`secrets.X`, `secrets['X']`, `toJSON(secrets)`).
+  const secretRef = /\bsecrets\s*(?:\.|\[|\))/;
+  const code = (text: string) => text.split("\n").filter((line) => !/^\s*#/.test(line)).join("\n");
+  /** Los bloques `env:` de un texto a una sangría dada: la línea y las más sangradas que la siguen. */
+  const envBlocks = (text: string, indent: number) => [...text.matchAll(new RegExp(`^ {${indent}}env:\\n((?: {${indent + 2},}.*\\n?)*)`, "gm"))].map((match) => match[1]);
+
+  it("la guardia de secretos reconoce sus formas y no confunde un comentario", () => {
+    for (const sample of ["${{ secrets.TOKEN }}", "${{ secrets['TOKEN'] }}", "${{ toJSON(secrets) }}", "${{ secrets [ 'X' ] }}"]) expect(sample).toMatch(secretRef);
+    for (const sample of ["# sin secrets.* en jobs de PR", "secretsfile: x"]) expect(code(sample)).not.toMatch(secretRef);
+  });
+
+  it("ni el env: global del workflow ni el env: de ningún job de PR nombran un secreto", () => {
+    const head = workflow.slice(0, workflow.indexOf("\njobs:\n") + 1);
+    const global = envBlocks(head, 0);
+    expect(global).toHaveLength(1);
+    expect(global[0]).toMatch(/JUNTIA_CI_MODE/);
+    expect(code(head)).not.toMatch(secretRef);
+    for (const job of prJobs()) {
+      const text = jobs().get(job) ?? "";
+      for (const block of envBlocks(text, 4)) expect(code(block), `${job} · env del job`).not.toMatch(secretRef);
+      expect(code(text), job).not.toMatch(secretRef);
+    }
+    // Y la guardia funciona: un secreto en el env global o en el de un job la deja en rojo.
+    const tainted = head.replace("  JUNTIA_CI_REPORT: \"1\"\n", "  JUNTIA_CI_REPORT: \"1\"\n  TOKEN: ${{ secrets.TOKEN }}\n");
+    expect(tainted).not.toBe(head);
+    expect(envBlocks(tainted, 0).join("\n")).toMatch(secretRef);
+    expect(envBlocks("  db:\n    env:\n      KEY: ${{ toJSON(secrets) }}\n    steps:\n", 4).join("\n")).toMatch(secretRef);
+  });
+
+  it("ningún checkout persiste las credenciales (ningún job empuja ni consulta el remoto después del checkout)", () => {
+    const checkouts = [...jobs()].flatMap(([job]) => steps(job).filter((step) => /uses: actions\/checkout@/.test(step.text)).map((step) => ({ job, step })));
+    expect(checkouts.length).toBeGreaterThanOrEqual(9);
+    for (const { job, step } of checkouts) expect(step.text, job).toMatch(/^ {8}with:\n(?: {10}.*\n)*? {10}persist-credentials: false$/m);
+    expect(code(workflow)).not.toMatch(/git (?:push|fetch|pull|ls-remote)\b/);
+  });
+
+  it("los artefactos de fallo del gate excluyen sesiones, entornos, HAR y trazas", () => {
+    const failures = uploads().filter((item) => GATE_JOBS.includes(item.job) && item.paths.includes("test-results/"));
+    expect(failures.map((item) => item.job).sort()).toEqual(["a11y-session", "e2e"]);
+    for (const upload of failures) {
+      expect(upload.excludes, upload.job).toEqual(["!test-results/**/.auth/**", "!test-results/**/*.env*", "!test-results/**/*storage*state*", "!test-results/**/*.har", "!test-results/**/trace*.zip"]);
+    }
+  });
+
   it("cada artefacto sube solo desde la lista cerrada de rutas", () => {
     const all = uploads();
     expect(all.length).toBeGreaterThan(0);
@@ -499,9 +548,10 @@ describe("C6 · higiene de un repositorio público (ADR-011 §10)", () => {
       expect(upload.condition, upload.job).toBe("failure()");
       expect(upload.retention, upload.job).toBe("3");
     }
-    const reports = uploads().filter((item) => item.paths.includes("${{ runner.temp }}/informe/"));
+    const reports = uploads().filter((item) => item.paths.some((path) => path.includes("/informe/")));
     expect(reports.map((item) => item.job).sort()).toEqual([...GATE_JOBS].sort());
     for (const report of reports) {
+      expect(report.paths, report.job).toEqual([`\${{ runner.temp }}/informe/${report.job}.json`]);
       expect(report.condition, report.job).toBe("always()");
       expect(report.retention, report.job).toBe("7");
       expect(report.name, report.job).toBe(`informe-${report.job}`);
@@ -589,7 +639,9 @@ describe("C1 · gate completo y agregador (ADR-011 §10)", () => {
     expect(download.text).toMatch(/pattern: informe-\*/);
     // El checkout del agregador trae lo que cada suite por archivo debe cubrir, del mismo commit evaluado.
     const checkout = steps("gate-completo").find((step) => /actions\/checkout@/.test(step.text))!;
-    for (const path of ["scripts/ci-gate.mjs", "scripts/ci-report.mjs", "tests/e2e/", "tests/a11y/", "supabase/tests/"]) expect(checkout.text).toContain(path);
+    // src/ y tests/: el inventario de Vitest (F152-2).
+    const sparse = checkout.text.split("\n").map((line) => line.trim());
+    for (const path of ["scripts/ci-gate.mjs", "scripts/ci-report.mjs", "src/", "tests/", "supabase/tests/"]) expect(sparse, path).toContain(path);
     expect(checkout.text).not.toMatch(/ref:/);
   });
 
