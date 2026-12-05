@@ -74,41 +74,54 @@ export type MainEntry = {
  * cargas completas, a «Atrás» y a las restauraciones desde el historial (`pageshow`), y la fase la marca la prueba aquí, sin
  * depender del documento. Cada documento lleva un identificador propio, así que se sabe si un marcador lo enseñó el documento
  * de antes de cerrar sesión o uno posterior. Revisión del PR #144, F144-5.
+ *
+ * Solo se omite lo que ya estaba en la observación anterior (ronda 4): si un marcador desaparece y vuelve, en el mismo
+ * documento y la misma ruta, se registra otra vez. Al marcar una fase, cada página vuelve a informar lo que tiene en
+ * `<main>` en ese momento, así que lo que sigue a la vista después del cambio queda con la fase nueva.
  */
 export async function recordMain(context: BrowserContext, markers: readonly string[]) {
   const entries: MainEntry[] = [];
   let phase = "inicio";
   await context.exposeBinding("__juntiaMainReport", (_source, entry: Omit<MainEntry, "phase">) => { entries.push({ ...entry, phase }); });
   await context.addInitScript((list: string[]) => {
-    const w = window as unknown as { __juntiaDoc: string; __juntiaMainReport: (entry: unknown) => Promise<void> };
+    const w = window as unknown as { __juntiaDoc: string; __juntiaMainReport: (entry: unknown) => Promise<void>; __juntiaMainResync: () => void };
     w.__juntiaDoc = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-    const sent = new Set<string>();
+    // Claves de la observación anterior; no un historial.
+    let previous = new Set<string>();
     const visible = (element: Element | null) => !!element && (typeof element.checkVisibility === "function"
       ? element.checkVisibility({ visibilityProperty: true, opacityProperty: false })
       : (element as HTMLElement).getClientRects().length > 0);
     const check = () => {
+      const current = new Set<string>();
       const main = document.querySelector("main");
-      if (!main || !list.some((marker) => main.textContent?.includes(marker))) return;
-      const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        for (const marker of list) {
-          if (!node.textContent?.includes(marker)) continue;
-          const entry = { doc: w.__juntiaDoc, path: location.pathname, marker, visible: visible(node.parentElement) };
-          const key = JSON.stringify(entry);
-          if (sent.has(key)) continue;
-          sent.add(key);
-          void w.__juntiaMainReport(entry);
+      if (main && list.some((marker) => main.textContent?.includes(marker))) {
+        const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (const marker of list) {
+            if (!node.textContent?.includes(marker)) continue;
+            const entry = { doc: w.__juntiaDoc, path: location.pathname, marker, visible: visible(node.parentElement) };
+            const key = JSON.stringify(entry);
+            if (!previous.has(key) && !current.has(key)) void w.__juntiaMainReport(entry);
+            current.add(key);
+          }
         }
       }
+      previous = current;
     };
+    w.__juntiaMainResync = () => { previous = new Set(); check(); };
     new MutationObserver(check).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
     // Una restauración desde el historial no cambia el DOM: se revisa igual, y se cuenta como documento enseñado otra vez.
-    window.addEventListener("pageshow", (event) => { if (event.persisted) { sent.clear(); check(); } });
+    window.addEventListener("pageshow", (event) => { if (event.persisted) w.__juntiaMainResync(); });
   }, [...markers]);
   return {
     entries,
-    /** Desde ahora, lo que llegue se registra con esta fase. */
-    mark: (value: string) => { phase = value; },
+    /** Desde ahora, lo que llegue se registra con esta fase; lo que ya está en `<main>` se informa otra vez con ella. */
+    mark: async (value: string) => {
+      phase = value;
+      for (const page of context.pages()) {
+        await page.evaluate(() => (window as unknown as { __juntiaMainResync?: () => void }).__juntiaMainResync?.()).catch(() => undefined);
+      }
+    },
     /** Identificador del documento que la página tiene ahora. */
     doc: (page: Page) => page.evaluate(() => (window as unknown as { __juntiaDoc: string }).__juntiaDoc),
   };

@@ -610,26 +610,52 @@ test("ADR-020 (F144-5): cerrar sesión → Atrás no enseña la cuenta → entra
   await page.evaluate(() => 0);
   expect(record.entries.some((entry) => entry.visible && entry.doc === firstDoc), "control: documento 1").toBe(true);
   expect(record.entries.some((entry) => entry.visible && entry.doc !== firstDoc), "control: documento 2, tras recargar").toBe(true);
+  // Control positivo (ronda 4): un marcador que desaparece y vuelve, en el mismo documento y la misma ruta, se registra otra vez.
+  const secondDoc = await record.doc(page);
+  const taxiInActivity = () => record.entries.filter((entry) => entry.visible && entry.doc === secondDoc && entry.path === "/actividad" && entry.marker === "Taxi a la oficina").length;
+  const seenBefore = taxiInActivity();
+  await goTab(page, copy.nav.home, "/");
+  await goTab(page, copy.nav.activity, "/actividad");
+  await expect(page.getByText("Taxi a la oficina").filter({ visible: true }).first()).toBeVisible();
+  await page.evaluate(() => 0);
+  expect(taxiInActivity(), "control: Actividad → Inicio → Actividad en el mismo documento se registra otra vez").toBeGreaterThan(seenBefore);
   await goTab(page, copy.nav.home, "/");
   await page.locator("aside").getByRole("link", { name: new RegExp(copy.nav.account) }).first().click();
   await expect(page.getByText(first.email).filter({ visible: true }).first()).toBeVisible();
-
-  // Desde el clic. Lo único legítimo después es la pantalla de la cuenta que ya estaba pintada, en ese mismo documento y
-  // antes de llegar a Entrar. Cualquier otro documento, cualquier marcador en Entrar o cualquier fase posterior es una fuga.
   const accountDoc = await record.doc(page);
-  // Un viaje de ida y vuelta a la página asegura que los avisos ya enviados por el enlace llegaron.
-  const after = async (label: string) => { await page.evaluate(() => 0); expect(
-    record.entries.filter((entry) => entry.visible && entry.phase !== "inicio" && !(entry.phase === "cierre" && entry.doc === accountDoc && entry.path !== "/entrar")),
-    `nada de la cuenta tras cerrar sesión: ${label}`,
-  ).toEqual([]); };
-  record.mark("cierre");
+  const accountPath = new URL(page.url()).pathname;
+
+  // Fuga: visible en una de estas fases. La única excepción es la pantalla de Cuenta que ya estaba pintada, en ese documento y
+  // esa ruta, durante el cierre (hasta llegar a Entrar). Cualquier otro documento, otra ruta o una fase posterior es una fuga.
+  const leaks = (phases: readonly string[]) => record.entries.filter((entry) => entry.visible && phases.includes(entry.phase)
+    && !(entry.phase === "cierre" && entry.doc === accountDoc && entry.path === accountPath));
+
+  // Control negativo (ronda 4): mismo marcador, misma ruta y mismo documento después de un cambio de fase. Se oculta el correo
+  // y se vuelve a mostrar: la reaparición se registra con la fase nueva y el filtro la cuenta como fuga.
+  await record.mark("control");
+  const email = page.getByText(first.email).filter({ visible: true }).first();
+  await email.evaluate((element) => { (element as HTMLElement).style.display = "none"; });
+  await expect(email).toBeHidden();
+  const before = leaks(["control"]).length;
+  await page.getByText(first.email).first().evaluate((element) => { (element as HTMLElement).style.display = ""; });
+  await expect(page.getByText(first.email).filter({ visible: true }).first()).toBeVisible();
+  await page.evaluate(() => 0);
+  expect(leaks(["control"]).filter((entry) => entry.doc === accountDoc && entry.path === accountPath && entry.marker === first.email).length,
+    "control: la reaparición del correo tras el cambio de fase se detecta").toBeGreaterThan(before);
+
+  // Desde el clic en «Cerrar sesión». Un viaje de ida y vuelta a la página asegura que los avisos ya enviados llegaron.
+  const after = async (label: string) => {
+    await page.evaluate(() => 0).catch(() => undefined);
+    expect(leaks(["cierre", "fuera", "otra-cuenta"]), `nada de la cuenta tras cerrar sesión: ${label}`).toEqual([]);
+  };
+  await record.mark("cierre");
   // En escritorio, la columna de Mi cuenta tiene la fila «Cerrar sesión», con su ayuda en el nombre.
   await page.getByRole("button", { name: new RegExp(`^${copy.account.signOut.label}`) }).first().click();
   await expect(page).toHaveURL(/\/entrar\?aviso=sesion-cerrada$/);
   await after("al llegar a Entrar");
 
   // «Atrás» tras cerrar sesión: ninguna pantalla de la cuenta vuelve desde la caché ni desde el historial; el servidor manda a Entrar.
-  record.mark("fuera");
+  await record.mark("fuera");
   for (let step = 1; step <= 3; step++) {
     await page.goBack();
     await page.waitForLoadState();
@@ -638,7 +664,7 @@ test("ADR-020 (F144-5): cerrar sesión → Atrás no enseña la cuenta → entra
   }
 
   // Otra cuenta en el mismo navegador.
-  record.mark("otra-cuenta");
+  await record.mark("otra-cuenta");
   await page.goto("/entrar");
   await signInWith(page, second.email, second.password, { shell: true });
   await after("al entrar con otra cuenta");
