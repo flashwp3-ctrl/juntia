@@ -463,9 +463,11 @@ test("ADR-020: volver a una pestaña ya vista no pide la página ni enseña Skel
   await expect(page.locator("main").getByText("73.519").filter({ visible: true }).first()).toBeVisible();
 });
 
-// ADR-020, «Evolución» (decisión de los fundadores del 5 dic 2026). El refresco al volver a la app (Q16) solo ocurre si el
-// documento estuvo oculto 30 s o más: `router.refresh()` vacía toda la caché de cliente, y una vuelta corta (abrir otra app
-// en el iPhone y volver) borraba lo ya visto. Se simula la visibilidad: `document.visibilityState` y `visibilitychange`.
+// ADR-020, «Evolución» (decisión de los fundadores del 5 dic 2026). El refresco al volver a la app (Q16) solo ocurre si la
+// pantalla actual se mostró hace 30 s o más: `router.refresh()` vacía toda la caché de cliente, y una vuelta corta justo
+// después de navegar (abrir otra app en el iPhone y volver) borraba lo ya visto. Aquí la primera vuelta ocurre segundos
+// después de navegar; la segunda, tras 30 s ocultos (la pantalla ya tiene 30 s). Los casos de antigüedad sin ocultación
+// larga están en return-refresh.test.tsx. Se simula la visibilidad: `document.visibilityState` y `visibilitychange`.
 test("ADR-020: volver a la app tras unos segundos oculta sale de la caché; tras 30 s o más, se pide otra vez", async ({ page }, testInfo) => {
   test.slow();
   const user = await seedUser({ role: "cache-visible", index: testInfo.parallelIndex });

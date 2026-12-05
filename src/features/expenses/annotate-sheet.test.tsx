@@ -21,7 +21,7 @@ configure({ asyncUtilTimeout: 5000 });
 
 // F45-2: el proveedor lleva a Actividad cuando la fila nueva no está a la vista.
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => router, usePathname: () => "/" }));
 
 const saved = (overrides: Partial<SavedTransaction> = {}): SavedTransaction => ({
   id: "7d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10", type: "expense", categoryId: "market", transactionDate: "2026-11-05",

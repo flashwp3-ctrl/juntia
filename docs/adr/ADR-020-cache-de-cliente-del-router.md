@@ -64,7 +64,7 @@ No se agrega control de versión de forma indiscriminada: cada operación conser
 
 ### G4. Los 30 s no son sincronización
 
-Lo dice §2 de la Decisión, y el tercer límite de G2. Ningún texto de la interfaz ni de la documentación debe presentar esta caché como «actualización automática» ni «en tiempo real». El caso remoto de G2 lo prueba: lo que anota la pareja no llega dentro de los 30 s. Tampoco el refresco al volver a la app es sincronización: desde el 5 de diciembre de 2026 solo ocurre si la app estuvo oculta 30 s o más (ver «Evolución»).
+Lo dice §2 de la Decisión, y el tercer límite de G2. Ningún texto de la interfaz ni de la documentación debe presentar esta caché como «actualización automática» ni «en tiempo real». El caso remoto de G2 lo prueba: lo que anota la pareja no llega dentro de los 30 s. Tampoco el refresco al volver a la app es sincronización: desde el 5 de diciembre de 2026 solo ocurre si la pantalla actual se mostró hace 30 s o más (ver «Evolución»).
 
 ## Alternativas evaluadas
 
@@ -81,16 +81,32 @@ Lo dice §2 de la Decisión, y el tercer límite de G2. Ningún texto de la inte
 
 **Lo que ya existe.** `AnnotateProvider`, montado en el layout de la app, escucha `visibilitychange` y llama a `router.refresh()` cuando el documento vuelve a ser visible (Q16: «sin tiempo real; al volver a la pestaña se pide la página otra vez»). Al volver a la app, la pantalla actual se pide otra vez y el refresco vacía la caché de las demás rutas, así que lo que anotó la pareja aparece. No hay que duplicarlo.
 
-**Mínimo de 30 s oculto (5 de diciembre de 2026).** Con la caché ya en producción, los fundadores seguían viendo Skeleton, sobre todo en el iPhone: cada vuelta a la app, aunque fuera de 2 s, llamaba a `router.refresh()` y vaciaba **toda** la caché de cliente. Decisión de los fundadores del 5 de diciembre de 2026, literal: «Sí, prepáralo». El listener existente ahora refresca solo si el documento estuvo oculto **30 s o más**. Con menos, lo cacheado sigue dentro de la ventana ya aprobada, así que no se pierde frescura respecto de este ADR. Las reglas:
+**Mínimo de 30 s de antigüedad de la pantalla (5 de diciembre de 2026).** Con la caché ya en producción, los fundadores seguían viendo Skeleton, sobre todo en el iPhone: cada vuelta a la app, aunque fuera de 2 s, llamaba a `router.refresh()` y vaciaba **toda** la caché de cliente. Decisión de los fundadores del 5 de diciembre de 2026, literal: «Sí, prepáralo». El listener existente ahora refresca al volver solo si la pantalla actual se mostró hace **30 s o más**: desde la última navegación (cambio de ruta o de búsqueda), el último cambio Yo/Nosotros (`ContextView` refresca sin cambiar la ruta) o el último refresco. No mide el tiempo oculto: una pantalla que llevaba una hora visible se refresca aunque se oculte 10 s (Q16), y una pantalla recién abierta no se refresca aunque se oculte y vuelva (el caso del iPhone).
 
-- La hora se guarda al pasar a `hidden` (o en `pagehide`) y se compara al volver a `visible`.
+Por qué no pierde frescura ni borra nada vigente:
+
+- La ocultación siempre ocurre después de que la pantalla se mostró, así que «oculta 30 s o más» queda incluido.
+- Con menos de 30 s, la pantalla visible tiene la misma edad máxima que cualquier entrada de la caché ya aprobada.
+- Con 30 s o más, todas las demás entradas de la caché se pidieron antes que la pantalla actual y ya vencieron: el refresco no borra nada que siguiera vigente.
+
+Las reglas:
+
+- La hora de «mostrada» se guarda con cada cambio de ruta o de búsqueda, con Yo/Nosotros y con cada refresco propio. Al volver a `visible` tras un `hidden` (o un `pagehide`), se compara con ella.
 - Sin un `hidden` previo (el montaje inicial), no se refresca.
-- Una restauración desde bfcache (`pageshow` con `persisted`) sigue la misma regla. Si esa vuelta no tiene una hora de ocultación fiable, se refresca: es lo seguro.
+- Una restauración desde bfcache (`pageshow` con `persisted`) sigue la misma regla. Si esa vuelta no se registró como ocultación, se refresca: es lo seguro.
 - El umbral es la misma constante que `staleTimes.dynamic` (`ROUTER_CACHE_SECONDS`, `src/lib/router-cache.ts`), así que no pueden divergir. Una prueba lo comprueba.
 
 Pruebas:
 
-- *Componentes (`return-refresh.test.tsx`, reloj falso):* oculto 29 s no refresca; 30 s o más, sí; sin `hidden` previo, no; y los casos de bfcache. Con el listener anterior, 4 de los 7 casos fallan.
+- *Componentes (`return-refresh.test.tsx`, reloj falso):*
+  - pantalla recién mostrada y oculta 29 s: no refresca;
+  - oculta 30 s o más: refresca;
+  - visible 60 s y oculta 5 s: refresca;
+  - navegar (por ruta o búsqueda) o cambiar Yo/Nosotros, y ocultar 5 s: no refresca;
+  - sin `hidden` previo: no refresca;
+  - los casos de bfcache.
+
+  Con el listener de antes del 5 de diciembre fallan los casos cortos. Con la primera versión, que medía solo el tiempo oculto, falla «visible 60 s, oculta 5 s».
 - *E2E (`annotate`):* tras ocultar unos segundos, la vuelta y las pestañas ya vistas salen de la caché, sin petición ni Skeleton. Tras 30 s o más, se pide Inicio otra vez.
 
 Cerrar sesión, entrar con otra cuenta, cambiar Yo/Nosotros y unirse a una pareja no dependen de este refresco. Invalidan por sí mismos (G1 y G2).
@@ -99,16 +115,16 @@ Lo que sigue fuera de este ADR es sincronizar mientras los dos miran la pantalla
 
 | Opción | Complejidad y mantenimiento | Seguridad | Recursos | Experiencia |
 | --- | --- | --- | --- | --- |
-| **Optimizar el refresco al recuperar la visibilidad que ya existe** (hecho el 5 dic 2026: mínimo de 30 s oculto; pendiente, hacerlo en una transición o también con `focus`) | Muy baja: cambia el listener actual, sin dependencias | Igual que hoy: la misma ruta del servidor, con RLS | Una petición por vuelta a la app, solo si pasó el mínimo | Cubre el caso común en el teléfono (abrir la app y ver lo nuevo). No actualiza si los dos miran la misma pantalla a la vez. El refresco vacía la caché de las demás rutas, lo cual está bien en ese momento |
+| **Optimizar el refresco al recuperar la visibilidad que ya existe** (hecho el 5 dic 2026: mínimo de 30 s de antigüedad de la pantalla; pendiente, hacerlo en una transición o también con `focus`) | Muy baja: cambia el listener actual, sin dependencias | Igual que hoy: la misma ruta del servidor, con RLS | Una petición por vuelta a la app, solo si pasó el mínimo | Cubre el caso común en el teléfono (abrir la app y ver lo nuevo). No actualiza si los dos miran la misma pantalla a la vez. El refresco vacía la caché de las demás rutas, lo cual está bien en ese momento |
 | Revalidación periódica (polling) | Baja | Igual que hoy | Invocaciones continuas de Vercel y lecturas de Supabase con la app abierta | Actualiza sola, pero gasta aunque nada cambie. Excluida por los fundadores |
 | Supabase Realtime | Alta: cliente de navegador con sesión, suscripciones por contexto, reconexión e invalidación selectiva. Hoy la app no usa Supabase en el navegador | Hay que diseñar qué se emite. `postgres_changes` sobre tablas con privados exige revisar RLS y lo que viaja en los eventos (los borrados no se filtran por RLS). Canales privados con `broadcast` desde triggers son más seguros, pero son esquema nuevo | Conexiones persistentes (cuota del plan) y una función por evento | La mejor inmediatez. Las cifras cambian solas bajo la vista, lo que choca con E5 y con el contador héroe |
 
-Recomendación: el primer paso, **optimizar el refresco al recuperar la visibilidad**, ya está hecho (mínimo de 30 s oculto) y cubre el caso común. Realtime, solo si los fundadores necesitan ver los cambios del otro sin salir de la pantalla. Ambas necesitan su propio gate.
+Recomendación: el primer paso, **optimizar el refresco al recuperar la visibilidad**, ya está hecho (mínimo de 30 s de antigüedad de la pantalla) y cubre el caso común. Realtime, solo si los fundadores necesitan ver los cambios del otro sin salir de la pantalla. Ambas necesitan su propio gate.
 
 ## Consecuencias
 
 - Volver a una pantalla vista: 0,7–1,2 s con Skeleton → **57–110 ms sin Skeleton y sin petición** (local, mismo script antes y después). Menos carga en Vercel y Supabase, no más.
-- Lo que anota la pareja aparece al volver a la app **solo si estuvo fuera 30 s o más**. Si no, aparece al pasar los 30 s de la caché de esa pantalla, en la siguiente navegación (5 de diciembre de 2026, «Evolución»).
+- Lo que anota la pareja aparece al volver a la app si la pantalla actual se mostró hace 30 s o más, aunque la app haya estado oculta poco tiempo. Si se mostró hace menos, no se refresca al volver: aparece en la siguiente navegación, una vez vencidos los 30 s de la caché de esa pantalla, o en la siguiente vuelta (5 de diciembre de 2026, «Evolución»).
 - Primera visita y cambio Yo/Nosotros: sin cambio (0,8–1,5 s en local, Skeleton). En producción, estimado 0,4–0,7 s.
 - `experimental.staleTimes` es una API experimental de Next. Si cambia en una versión futura, quitarla devuelve el comportamiento anterior sin otro efecto. Revisar este ADR en cada subida de versión mayor de Next.
 - Reversión: borrar la línea de `next.config.ts`.

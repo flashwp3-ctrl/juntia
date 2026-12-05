@@ -8,7 +8,7 @@ import { copy } from "@/lib/copy/es";
 import { AnnotateProvider, useAnnotate } from "./annotate-provider";
 import type { ExpenseActions } from "./types";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/" }));
 afterEach(() => vi.useRealTimers());
 
 function Trigger() {

@@ -25,7 +25,7 @@ import { ContextProvider } from "@/components/shell/context-selector";
 import { AccountProvider } from "@/features/account/account-context";
 
 const pathname = vi.hoisted(() => ({ current: "/" }));
-vi.mock("next/navigation", () => ({ usePathname: () => pathname.current, useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), usePathname: () => pathname.current, useRouter: () => ({ refresh: vi.fn() }) }));
 
 // El árbol de cliente de src/app/(app)/layout.tsx, con un perfil de prueba sin cifras.
 function AppLayout({ children }: { children: ReactNode }) {

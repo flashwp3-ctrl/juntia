@@ -15,7 +15,7 @@ import { copy } from "@/lib/copy/es";
 import { AnnotateProvider, useAnnotate } from "./annotate-provider";
 import type { ActionResult, PendingRow, SavedTransaction } from "./types";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
 
 const idleActions = { create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() };
 const NOW = "2026-11-05T15:00:00.000Z";

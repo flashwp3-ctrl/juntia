@@ -11,7 +11,7 @@ import type { ExpenseActions } from "./types";
 
 configure({ asyncUtilTimeout: 5000 });
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => router, usePathname: () => "/" }));
 
 /** Un `matchMedia` con el ancho controlado: `resize(true)` cruza a 768 px o más y avisa a quien escucha. */
 function controlWidth(initiallyWide: boolean) {
