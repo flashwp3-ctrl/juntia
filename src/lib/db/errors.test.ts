@@ -81,3 +81,18 @@ it("cada error nuevo tiene su texto, sin el mensaje técnico", () => {
     expect(text).not.toMatch(/JT4|occurrence|recurrence/);
   }
 });
+
+// Gate del PR #152 (run 47545187082): un 57014 (statement_timeout de `authenticated`, 8 s) llegaba como «unexpected» sin
+// código y la falla no decía qué había pasado. El tipo sigue siendo «unexpected» (la pantalla no cambia: resultado
+// desconocido), pero conserva el SQLSTATE en `code` y en el mensaje. Solo un SQLSTATE de cinco caracteres: un código
+// ajeno a PostgreSQL (PGRST…, texto libre) no se copia.
+it("57014 (statement_timeout) conserva el SQLSTATE; lo desconocido sin SQLSTATE no gana código", () => {
+  const timeout = mapDbError({ code: "57014", message: "canceling statement due to statement timeout" });
+  expect(timeout).toMatchObject({ kind: "unexpected", code: "57014" });
+  expect(timeout.message).toContain("57014");
+  expect(timeout.message).not.toContain("canceling statement");
+  expect(mapDbError({ code: "XX000", message: "internal" })).toMatchObject({ kind: "unexpected", code: "XX000" });
+  expect(mapDbError({ code: "PGRST500" }).code).toBeUndefined();
+  expect(mapDbError({ code: "unknown", message: "private detail" }).code).toBeUndefined();
+  expect(mapDbError({ code: "40P01", message: "deadlock detected" }).code).toBeUndefined();
+});
