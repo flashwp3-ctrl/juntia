@@ -14,11 +14,11 @@ export type { OccurrenceView } from "./model";
 
 const badges: Record<VisibleOccurrenceState, { icon: AppIconName; tone: string }> = {
   // Neutros: lo previsto y lo por confirmar no son un error ni una alerta (DESIGN_SYSTEM.md §2.1, regla 5).
-  forecast: { icon: "calendar-blank", tone: "bg-sunken text-ink-secondary border-[length:var(--border-strong)] border-dashed border-border-emphasis" },
+  forecast: { icon: "calendar-blank", tone: "bg-sunken text-ink border-[length:var(--border-strong)] border-dashed border-border-emphasis" },
   pending: { icon: "clock", tone: "bg-[var(--comp-badge-pending-bg)] text-pending border-[length:var(--border-strong)] border-dashed border-border-emphasis" },
   confirmed: { icon: "check-circle", tone: "bg-sunken text-ink" },
-  skipped: { icon: "minus-circle", tone: "bg-sunken text-ink-secondary" },
-  cancelled: { icon: "x", tone: "bg-sunken text-ink-secondary" },
+  skipped: { icon: "minus-circle", tone: "bg-sunken text-ink" },
+  cancelled: { icon: "x", tone: "bg-sunken text-ink" },
 };
 
 export function OccurrenceStateBadge({ state }: { state: VisibleOccurrenceState }) {

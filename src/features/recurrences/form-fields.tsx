@@ -151,7 +151,7 @@ export function NextDates({ dates }: { dates: string[] }) {
   if (dates.length === 0) return null;
   return (
     <div className="flex flex-col gap-1 rounded-[14px] bg-sunken px-3.5 py-3">
-      <p className="text-[0.6875rem] font-semibold tracking-[.08em] text-ink-secondary uppercase">{copy.recurrences.form.nextDates}</p>
+      <p className="text-[0.6875rem] font-semibold tracking-[.08em] text-ink uppercase">{copy.recurrences.form.nextDates}</p>
       <p className="font-mono text-[length:var(--meta-mono-size)] text-ink">{dates.map(shortDate).join(" · ")}</p>
     </div>
   );

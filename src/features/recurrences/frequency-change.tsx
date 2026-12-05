@@ -135,28 +135,28 @@ export function FrequencyChangeSheet({ data, preview, goalInactive = false, onCl
         {finite && nPrime !== null && nPrime > 0 && rule.total !== null ? (
           <div className="flex flex-col gap-1 rounded-[14px] bg-sunken px-3.5 py-3 text-[0.8125rem] leading-[1.45] text-ink">
             <p>{ch.nPrime(nPrime, rule.total, preview.c, kept)}</p>
-            {newRange ? <p className="text-ink-secondary">{newRange}</p> : null}
+            {newRange ? <p className="text-ink">{newRange}</p> : null}
           </div>
         ) : null}
 
         {preview.expected.length > 0 ? (
           <section className="flex flex-col gap-1.5 rounded-[14px] bg-sunken px-3.5 py-3 text-[0.8125rem] leading-[1.45] text-ink">
-            <h3 className="text-[0.6875rem] font-semibold tracking-[.08em] text-ink-secondary uppercase">{ch.cancelsN(preview.expected.length)}</h3>
+            <h3 className="text-[0.6875rem] font-semibold tracking-[.08em] text-ink uppercase">{ch.cancelsN(preview.expected.length)}</h3>
             <ul className="flex flex-col gap-0.5">
               {runs(preview.expected).map((r) => <li key={r.a}>{ch.positions(r.a, r.b, shortDate(r.from), shortDate(r.to))}</li>)}
             </ul>
-            <p className="text-ink-secondary">{ch.cancelsNote}</p>
-            {rule.total !== null ? <p className="text-ink-secondary">{ch.finiteNote}</p> : null}
+            <p className="text-ink">{ch.cancelsNote}</p>
+            {rule.total !== null ? <p className="text-ink">{ch.finiteNote}</p> : null}
           </section>
         ) : null}
 
         {keeps.length > 0 ? (
           <section className="flex flex-col gap-1.5 text-[0.8125rem] leading-[1.45] text-ink">
-            <h3 className="text-[0.6875rem] font-semibold tracking-[.08em] text-ink-secondary uppercase">{ch.keeps}</h3>
+            <h3 className="text-[0.6875rem] font-semibold tracking-[.08em] text-ink uppercase">{ch.keeps}</h3>
             <ul className="flex flex-col gap-0.5">
               {keeps.map((x) => <li key={x.position}>{label(x.position, x.plannedDate)} · {copy.recurrences.occurrenceState[x.state]}</li>)}
             </ul>
-            <p className="text-ink-secondary">{ch.noDedup}</p>
+            <p className="text-ink">{ch.noDedup}</p>
           </section>
         ) : null}
 

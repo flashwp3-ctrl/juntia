@@ -24,14 +24,14 @@ function Hero({ data }: { data: DetailData }) {
   const f = copy.recurrences.amount;
   return (
     <p data-hero-amount="" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-semibold tracking-[-0.02em] text-ink tabular-nums">
-      {amount.kind === "fixed" ? <span className="text-[length:var(--money-l-size)]">{money(amount.minor)}</span> : null}
+      {amount.kind === "fixed" ? <span className="text-[length:var(--money-l-fit)]">{money(amount.minor)}</span> : null}
       {amount.kind === "range" ? (
         <>
-          <span className="text-[length:var(--money-m-size)]">{f.range(money(amount.min), money(amount.max))}</span>
+          <span className="text-[length:var(--money-m-fit)]">{f.range(money(amount.min), money(amount.max))}</span>
           <span className={tag}>{f.estimated}</span>
         </>
       ) : null}
-      {amount.kind === "unknown" ? <span className="text-[length:var(--money-m-size)] italic text-ink-secondary">{f.unknown}</span> : null}
+      {amount.kind === "unknown" ? <span className="text-[length:var(--money-m-fit)] italic text-ink-secondary">{f.unknown}</span> : null}
       {data.rule.conditional ? <span className={tag}>{f.conditional}</span> : null}
     </p>
   );
@@ -72,7 +72,7 @@ export function RecurrenceDetail({ data, headingLevel = 1 }: { data: DetailData;
           <span className={tag}><AppIcon name={rule.context === "us" ? "users-three" : "lock-simple"} weight="bold" size={12} />{copy.recurrences.scope[rule.context]}</span>
           <RuleStateBadge state={rule.state} />
         </div>
-        <Heading className="font-serif text-[length:var(--title-l-size)] leading-[1.1] font-medium tracking-[var(--title-l-tracking)] text-balance text-ink">{rule.name}</Heading>
+        <Heading className="font-serif text-[length:var(--title-l-size)] leading-[1.1] font-medium tracking-[var(--title-l-tracking)] text-balance hyphens-auto [overflow-wrap:anywhere] text-ink">{rule.name}</Heading>
         <p className="text-[0.8125rem] text-ink-secondary">{meta}</p>
         {data.goalName ? <p className="text-[0.8125rem] text-ink-secondary">{d.goal(data.goalName)}{rule.fundingMode ? ` · ${d.funding[rule.fundingMode]}` : ""}</p> : null}
         {rule.condition ? <p className="text-[0.8125rem] text-ink-secondary">{d.condition(rule.condition)}</p> : null}

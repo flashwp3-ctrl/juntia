@@ -19,9 +19,9 @@ const COUPLE_PREVIEW = 3;
 const ruleBadges: Record<RuleView["state"], { icon: AppIconName; tone: string }> = {
   active: { icon: "check-circle", tone: "bg-sunken text-ink" },
   paused: { icon: "pause", tone: "bg-sunken text-ink" },
-  ended_auto: { icon: "flag-checkered", tone: "bg-sunken text-ink-secondary" },
-  ended_manual: { icon: "stop", tone: "bg-sunken text-ink-secondary" },
-  archived: { icon: "archive", tone: "bg-sunken text-ink-secondary" },
+  ended_auto: { icon: "flag-checkered", tone: "bg-sunken text-ink" },
+  ended_manual: { icon: "stop", tone: "bg-sunken text-ink" },
+  archived: { icon: "archive", tone: "bg-sunken text-ink" },
 };
 
 export function RuleStateBadge({ state }: { state: RuleView["state"] }) {

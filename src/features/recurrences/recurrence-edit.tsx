@@ -240,7 +240,7 @@ export function RecurrenceEditSheet({ data, onClose }: { data: DetailData; onClo
             <p>{e.appliesFrom(next, shortDate(plannedDateOf(data.calendar, next)))}</p>
             {removed ? <p className="flex items-start gap-1.5 font-medium text-[var(--comp-danger-text-fg)]"><AppIcon name="minus-circle" weight="bold" size={15} className="mt-px shrink-0 text-danger" />{e.removed(removed[0], removed[1])}</p> : null}
             {added ? <p>{e.added(added[0], added[1])}</p> : null}
-            {keptSkips.map((x) => <p key={x.position} className="text-ink-secondary">{e.keptSkip(x.position)}</p>)}
+            {keptSkips.map((x) => <p key={x.position} className="text-ink">{e.keptSkip(x.position)}</p>)}
           </div>
         ) : null}
 
