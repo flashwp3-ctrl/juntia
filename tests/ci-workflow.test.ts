@@ -9,6 +9,8 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SUPABASE_JOBS } from "../scripts/ci.mjs";
+import { GATE_JOBS } from "../scripts/ci-gate.mjs";
+import { rawDir, reportDir } from "../scripts/ci-report.mjs";
 import { CLS_FRAMES_SETS, LEGS, legPlan, legRequested, validateLegs } from "../scripts/release-leg.mjs";
 
 const workflow = readFileSync(".github/workflows/ci.yml", "utf8").replace(/\r\n/g, "\n");
@@ -72,7 +74,9 @@ describe("gate partido en e2e y a11y-session (decisión de los fundadores del 17
     expect([...SUPABASE_JOBS].sort()).toEqual(["a11y-session", "e2e"]);
     for (const job of SUPABASE_JOBS) {
       expect(field(job, "timeout-minutes"), job).toBe("12");
-      expect(steps(job).at(-1)?.text, job).toMatch(/if: always\(\)[\s\S]*node scripts\/ci\.mjs summary/);
+      // ADR-011 §10, C4: después del resumen de tiempos solo queda la subida del informe reducido, que lo necesita escrito.
+      expect(steps(job).at(-2)?.text, job).toMatch(/if: always\(\)[\s\S]*node scripts\/ci\.mjs summary/);
+      expect(steps(job).at(-1)?.name, job).toBe("Upload the reduced report");
     }
   });
 
@@ -82,15 +86,16 @@ describe("gate partido en e2e y a11y-session (decisión de los fundadores del 17
     expect(select).toBeGreaterThan(0);
     expect(list.slice(0, select).map((step) => step.text).join("\n")).not.toMatch(/supabase|ci\.mjs run/);
     // Fuera de la regla solo quedan el informe en caso de fallo y el resumen de tiempos, que no cuestan.
-    const exempt = new Set(["Upload Playwright report on failure", "Publish a11y-session timings"]);
+    // ADR-011 §10, C4: el informe reducido también sube siempre, aunque el job se salte.
+    const exempt = new Set(["Upload Playwright report on failure", "Publish a11y-session timings", "Upload the reduced report"]);
     for (const step of list.slice(select + 1).filter((item) => !exempt.has(item.name))) {
       expect(step.text, step.name).toMatch(/if: .*steps\.select_a11y\.outputs\.skip != 'true'/);
     }
   });
 
 
-  it("db y evidence no cambian de disparo, salvo la exclusión de release_lab (005, contracts/ci.md)", () => {
-    expect(field("db", "if")).toBe("(github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.a11y_sweep && !inputs.release_lab) || (github.event_name == 'pull_request' && github.event.pull_request.draft == false)");
+  it("db y evidence no cambian de disparo, salvo la exclusión de release_lab (005, contracts/ci.md) y el selector de db en borradores (ADR-011 §10, C2.7)", () => {
+    expect(field("db", "if")).toBe("(github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.a11y_sweep && !inputs.release_lab) || (github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.inputs-guard.outputs.db != 'false'))");
     expect(field("evidence", "if")).toBe("github.event_name == 'workflow_dispatch' && inputs.capture_evidence && !inputs.release_lab");
   });
 });
@@ -99,9 +104,19 @@ describe("gate partido en e2e y a11y-session (decisión de los fundadores del 17
 // desaparecía sin error. Aquí se EVALÚAN las condiciones `if` reales del workflow para cada combinación de inputs, con un
 // evaluador pequeño de las expresiones que usa ci.yml (contextos, literales, ==, !=, !, &&, ||, paréntesis, always() y
 // failure()); no es un intérprete completo de GitHub Actions.
-type Context = { event: "pull_request" | "workflow_dispatch"; draft?: boolean; inputs: Record<string, boolean | string | null>; skip?: string };
+// ADR-011 §10: `vars` es el interruptor de C2 (JUNTIA_CI_BORRADORES; sin la variable, vacío), `db` la salida del selector de
+// db del guardia (vacía si se cayó) y `env.JUNTIA_CI_MODE` el modo que fija el `env:` del workflow, evaluado aquí mismo.
+type Context = { event: "pull_request" | "workflow_dispatch"; draft?: boolean; inputs: Record<string, boolean | string | null>; skip?: string; vars?: string; db?: string };
+
+/** La expresión `${{ }}` de una variable del `env:` del workflow. */
+const workflowEnv = (name: string) => new RegExp(`^ {2}${name}: (.+)$`, "m").exec(workflow.slice(0, workflow.indexOf("\njobs:\n")))?.[1]?.trim() ?? "";
 
 function evaluate(expression: string, context: Context): unknown {
+  const value = evaluateValue(expression, context);
+  return value !== false && value !== null && value !== undefined && value !== "" && value !== 0;
+}
+
+function evaluateValue(expression: string, context: Context): unknown {
   const source = expression.trim().replace(/^'(.*)'$/, "$1").replace(/^\$\{\{(.*)\}\}$/, "$1");
   const tokens = source.match(/'[^']*'|==|!=|&&|\|\||[!()]|[A-Za-z_][\w.-]*\(\)|[A-Za-z_][\w.-]*/g) ?? [];
   let index = 0;
@@ -117,9 +132,12 @@ function evaluate(expression: string, context: Context): unknown {
       "github.event_name": context.event,
       "github.event.pull_request.draft": context.event === "pull_request" ? context.draft ?? false : null,
       "steps.select_a11y.outputs.skip": context.skip ?? "",
+      "vars.JUNTIA_CI_BORRADORES": context.vars ?? "",
+      "needs.inputs-guard.outputs.db": context.db ?? "",
       true: true, false: false, null: null,
     };
     if (path in fixed) return fixed[path];
+    if (path === "env.JUNTIA_CI_MODE") return evaluateValue(workflowEnv("JUNTIA_CI_MODE"), context);
     if (path.startsWith("inputs.")) return context.event === "workflow_dispatch" ? context.inputs[path.slice(7)] ?? false : null;
     throw new Error(`Contexto no previsto por el evaluador: ${path}`);
   };
@@ -141,7 +159,7 @@ function evaluate(expression: string, context: Context): unknown {
   const or = (): unknown => { let left = and(); while (peek() === "||") { take(); const right = and(); left = truthy(left) ? left : right; } return left; };
   const result = or();
   if (index !== tokens.length) throw new Error(`Sobra «${tokens.slice(index).join(" ")}» en ${source}`);
-  return truthy(result);
+  return result;
 }
 
 const stepIf = (job: string, match: RegExp) => {
@@ -151,11 +169,19 @@ const stepIf = (job: string, match: RegExp) => {
 };
 const runs = (expression: string, context: Context) => (expression === "success()" ? true : evaluate(expression, context));
 
+// ADR-011 §10: listo (C1), sin selectores y con el agregador; borrador (C2), con los selectores, sin el agregador, y `db`
+// según el selector del guardia (vacío = se cayó = corre). El interruptor apagado se simula con `needs` más abajo.
 const CASES: { name: string; context: Context; jobs: string[]; e2eSteps?: Record<string, boolean>; a11ySelect?: boolean }[] = [
-  { name: "pull_request listo", context: { event: "pull_request", inputs: {} }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session"],
+  { name: "pull_request listo", context: { event: "pull_request", inputs: {} }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session", "gate-completo"],
+    e2eSteps: { select: false, smoke: true, t054: false }, a11ySelect: false },
+  { name: "pull_request listo aunque el selector de db diga false", context: { event: "pull_request", inputs: {}, db: "false" }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session", "gate-completo"],
+    e2eSteps: { select: false, smoke: true, t054: false }, a11ySelect: false },
+  { name: "pull_request en borrador que toca db", context: { event: "pull_request", draft: true, inputs: {}, db: "true" }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session"],
     e2eSteps: { select: true, smoke: true, t054: false }, a11ySelect: true },
-  { name: "pull_request en borrador", context: { event: "pull_request", draft: true, inputs: {} }, jobs: [] },
-  { name: "Run workflow sin inputs", context: { event: "workflow_dispatch", inputs: {} }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session"],
+  { name: "pull_request en borrador que no toca db", context: { event: "pull_request", draft: true, inputs: {}, db: "false" }, jobs: ["inputs-guard", "app", "e2e", "a11y-session"],
+    e2eSteps: { select: true, smoke: true, t054: false }, a11ySelect: true },
+  { name: "pull_request en borrador con el selector de db caído (salida vacía)", context: { event: "pull_request", draft: true, inputs: {}, db: "" }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session"],
+    e2eSteps: { select: true, smoke: true, t054: false }, a11ySelect: true },  { name: "Run workflow sin inputs", context: { event: "workflow_dispatch", inputs: {} }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session"],
     e2eSteps: { select: true, smoke: true, t054: false }, a11ySelect: true },
   { name: "capture_evidence", context: { event: "workflow_dispatch", inputs: { capture_evidence: true } }, jobs: ["inputs-guard", "evidence"] },
   { name: "a11y_sweep", context: { event: "workflow_dispatch", inputs: { a11y_sweep: true } }, jobs: ["inputs-guard", "app", "a11y-session"], a11ySelect: false },
@@ -244,7 +270,9 @@ const ran = (outcomes: Record<string, Outcome>) => Object.entries(outcomes).filt
 describe("guardia de entradas y job release (005 T035; contracts/ci.md)", () => {
   it("todos los jobs dependen de inputs-guard, y el guardia de nada", () => {
     expect(needsOf("inputs-guard")).toEqual([]);
-    for (const job of [...jobs().keys()].filter((name) => name !== "inputs-guard")) expect(needsOf(job), job).toEqual(["inputs-guard"]);
+    // ADR-011 §10, C1.6: el agregador depende además de todos los jobs del gate.
+    for (const job of [...jobs().keys()].filter((name) => name !== "inputs-guard" && name !== "gate-completo")) expect(needsOf(job), job).toEqual(["inputs-guard"]);
+    expect(needsOf("gate-completo")).toEqual(["inputs-guard", ...GATE]);
   });
 
   it("la validación del guardia falla de verdad con ::error y exit 1 cuando INVALID es true", () => {
@@ -264,14 +292,33 @@ describe("guardia de entradas y job release (005 T035; contracts/ci.md)", () => 
     const outcomes = simulate({ event: "pull_request", draft: false, inputs: {} });
     expect(outcomes["inputs-guard"]).toBe("success");
     for (const job of GATE) expect(outcomes[job], job).toBe("success");
+    expect(outcomes["gate-completo"]).toBe("success");
     expect(outcomes.release).toBe("skipped");
     expect(outcomes.evidence).toBe("skipped");
     expect(guardStepFails({ event: "pull_request", draft: false, inputs: {} })).toBe(false);
   });
 
-  it("pull_request en borrador: no corre nada, ni el guardia", () => {
-    const outcomes = simulate({ event: "pull_request", draft: true, inputs: {} });
-    expect(Object.values(outcomes).every((outcome) => outcome === "skipped")).toBe(true);
+  // ADR-011 §10, C6, punto 6: esta prueba era «pull_request en borrador: no corre nada, ni el guardia». Cambia en el mismo
+  // PR que el comportamiento (C2): con el interruptor apagado sigue sin correr nada; encendido (o sin la variable), corre.
+  it("pull_request en borrador con el interruptor JUNTIA_CI_BORRADORES=off: no corre nada, ni el guardia", () => {
+    for (const db of ["true", "false", ""]) {
+      const outcomes = simulate({ event: "pull_request", draft: true, inputs: {}, vars: "off", db });
+      expect(Object.values(outcomes).every((outcome) => outcome === "skipped"), db).toBe(true);
+    }
+    // Apagado no toca el gate completo de un PR listo.
+    const ready = simulate({ event: "pull_request", draft: false, inputs: {}, vars: "off" });
+    for (const job of [...GATE, "gate-completo"]) expect(ready[job], job).toBe("success");
+  });
+
+  it("pull_request en borrador con C2 encendido (sin la variable o con otro valor): app, e2e y a11y-session; db según su selector; nunca el agregador", () => {
+    for (const vars of ["", "on"]) {
+      const touches = simulate({ event: "pull_request", draft: true, inputs: {}, vars, db: "true" });
+      expect(ran(touches), vars).toEqual(["a11y-session", "app", "db", "e2e"]);
+      const neutral = simulate({ event: "pull_request", draft: true, inputs: {}, vars, db: "false" });
+      expect(ran(neutral), vars).toEqual(["a11y-session", "app", "e2e"]);
+      expect(neutral.db).toBe("skipped");
+      expect(neutral["gate-completo"]).toBe("skipped");
+    }
   });
 
   it("con una combinación inválida el guardia falla y nada más corre", () => {
@@ -379,5 +426,183 @@ describe("instalación del navegador del tramo, con caché de paquetes (PR B)", 
     const save = steps("release").find((step) => step.name === "Save the leg's apt packages");
     expect(save?.text).toMatch(/uses: actions\/cache\/save@v6/);
     expect(/^ {8}if: (.+)$/m.exec(save!.text)?.[1]).toBe("steps.leg.outputs.run == 'true' && steps.apt.outputs.cache-hit != 'true' && steps.browser.outcome == 'success'");
+  });
+});
+
+// ADR-011 §10, C6 (enmienda del 5 de diciembre de 2026): higiene de un repositorio público. Entra antes o junto con C2
+// (C6, punto 5): C2 multiplica los runs y los artefactos de los borradores.
+/** Las rutas que sube cada `upload-artifact`, con el job y el paso. */
+function uploads() {
+  return [...jobs().keys()].flatMap((job) => steps(job).filter((step) => /uses: actions\/upload-artifact@/.test(step.text)).map((step) => {
+    const block = /^ {10}path: (\|\n(?: {12}.+\n?)+|.+)$/m.exec(step.text)?.[1] ?? "";
+    const paths = block.startsWith("|") ? block.split("\n").slice(1).map((line) => line.trim()).filter(Boolean) : [block.trim()];
+    return {
+      job, step, paths,
+      name: /^ {10}name: (.+)$/m.exec(step.text)?.[1]?.trim() ?? "",
+      retention: /^ {10}retention-days: (\d+)$/m.exec(step.text)?.[1],
+      condition: /^ {8}if: (.+)$/m.exec(step.text)?.[1] ?? "success()",
+    };
+  }));
+}
+
+/** Los jobs que pueden correr en un `pull_request` (borrador o listo, con C2 encendido o apagado). */
+const prJobs = () => [...jobs().keys()].filter((job) => [true, false].some((draft) => ["", "off"].some((vars) =>
+  runs(field(job, "if") ?? "success()", { event: "pull_request", draft, vars, db: "", inputs: {} }))));
+
+/** C6, punto 2: la lista cerrada de rutas que el workflow puede subir. Una ruta nueva entra aquí en el mismo PR que la sube. */
+const ALLOWED_PATHS = new Set([
+  "test-results/", // trazas, vídeos y capturas: solo con fallo en el gate (3 días); `evidence` y `release`, a mano
+  "test-results/evidence/",
+  "${{ runner.temp }}/informe/", // C4: el informe reducido
+  "${{ runner.temp }}/database.types.ts",
+  "${{ runner.temp }}/auth-bootstrap.json",
+  "${{ runner.temp }}/postgres-execute-inventory.txt",
+]);
+
+describe("C6 · higiene de un repositorio público (ADR-011 §10)", () => {
+  it("el workflow declara permissions: contents: read y ningún job lo amplía", () => {
+    const head = workflow.slice(0, workflow.indexOf("\njobs:\n"));
+    expect(/^permissions:\n((?: {2}.+\n)+)/m.exec(head)?.[1]).toBe("  contents: read\n");
+    for (const [job, text] of jobs()) expect(text, job).not.toMatch(/^\s+permissions:/m);
+  });
+
+  it("no hay ningún disparador pull_request_target", () => {
+    // Fuera de los comentarios, que lo nombran para prohibirlo.
+    const code = workflow.split("\n").filter((line) => !/^\s*#/.test(line)).join("\n");
+    expect(code).not.toMatch(/pull_request_target/);
+    expect(code).toMatch(/^ {2}pull_request:$/m);
+  });
+
+  it("ningún job que corra en pull_request usa secrets.*", () => {
+    const pr = prJobs();
+    expect(pr).toEqual(expect.arrayContaining(["inputs-guard", ...GATE, "gate-completo"]));
+    for (const job of pr) expect(jobs().get(job), job).not.toMatch(/secrets\./);
+  });
+
+  it("cada artefacto sube solo desde la lista cerrada de rutas", () => {
+    const all = uploads();
+    expect(all.length).toBeGreaterThan(0);
+    for (const upload of all) for (const path of upload.paths) expect(ALLOWED_PATHS.has(path), `${upload.job} · ${upload.name}: ${path}`).toBe(true);
+  });
+
+  it("ninguna ruta subida es un .auth de Playwright, un .env, la salida de supabase status ni un volcado o copia de base de datos", () => {
+    const forbidden = /playwright\/\.auth|\.env|supabase-start|supabase status|\.dump\b|\.sql\b|\.sql\.gz|restore-drill|backup|juntia-raw|\$\{\{ runner\.temp \}\}\/?$/;
+    for (const upload of uploads()) for (const path of upload.paths) expect(path, `${upload.job} · ${upload.name}`).not.toMatch(forbidden);
+    // La salida de supabase start/status nunca cae en una carpeta que se sube.
+    for (const line of workflow.split("\n").filter((text) => /supabase (?:start|status)/.test(text))) expect(line).not.toMatch(/test-results|informe/);
+  });
+
+  it("test-results/ del gate sube solo con fallo y 3 días; el informe reducido, siempre y 7 días, uno por job del gate", () => {
+    for (const upload of uploads().filter((item) => GATE_JOBS.includes(item.job) && item.paths.includes("test-results/"))) {
+      expect(upload.condition, upload.job).toBe("failure()");
+      expect(upload.retention, upload.job).toBe("3");
+    }
+    const reports = uploads().filter((item) => item.paths.includes("${{ runner.temp }}/informe/"));
+    expect(reports.map((item) => item.job).sort()).toEqual([...GATE_JOBS].sort());
+    for (const report of reports) {
+      expect(report.condition, report.job).toBe("always()");
+      expect(report.retention, report.job).toBe("7");
+      expect(report.name, report.job).toBe(`informe-${report.job}`);
+    }
+  });
+
+  it("el informe sube desde una carpeta propia, distinta de la de los JSON crudos, que nunca se sube (C6, punto 3)", () => {
+    const env = { RUNNER_TEMP: "/runner/tmp" };
+    expect(reportDir(env).split("\\").join("/")).toBe("/runner/tmp/informe");
+    expect(rawDir(env).split("\\").join("/")).toBe("/runner/tmp/juntia-raw");
+    for (const upload of uploads()) for (const path of upload.paths) expect(path).not.toMatch(/juntia-raw/);
+  });
+});
+
+// ADR-011 §10, C2: CI en los borradores, con los selectores, y un solo interruptor.
+describe("C2 · borradores con selectores (ADR-011 §10)", () => {
+  it("un solo interruptor, la variable JUNTIA_CI_BORRADORES, solo en el guardia; sin la variable, encendido", () => {
+    expect(workflow.match(/vars\.[A-Z_]+/g)).toEqual(["vars.JUNTIA_CI_BORRADORES"]);
+    expect(field("inputs-guard", "if")).toMatch(/vars\.JUNTIA_CI_BORRADORES != 'off'/);
+    expect(runs(field("inputs-guard", "if")!, { event: "pull_request", draft: true, inputs: {} })).toBe(true);
+    expect(runs(field("inputs-guard", "if")!, { event: "pull_request", draft: true, vars: "off", inputs: {} })).toBe(false);
+  });
+
+  it("cancel-in-progress por PR se conserva", () => {
+    expect(workflow).toMatch(/^concurrency:\n {2}group: ci-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}\n {2}cancel-in-progress: true$/m);
+  });
+
+  it("los tipos de pull_request cubren el borrador y el paso a listo, y el filtro de documentos sigue", () => {
+    expect(workflow).toMatch(/^ {4}types: \[opened, synchronize, reopened, ready_for_review\]$/m);
+    expect(workflow).toMatch(/^ {6}- "!\*\*\/\*\.md"$/m);
+  });
+
+  it("el selector de db corre en el guardia solo en un borrador, con la historia completa, y si se cae db corre", () => {
+    const select = steps("inputs-guard").find((step) => /id: select_db/.test(step.text))!;
+    expect(select.text).toMatch(/node scripts\/db-select\.mjs --base "\$DB_BASE"/);
+    expect(select.text).toMatch(/continue-on-error: true/);
+    const draftOnly = "github.event_name == 'pull_request' && github.event.pull_request.draft == true";
+    expect(/^ {8}if: (.+)$/m.exec(select.text)?.[1]).toBe(draftOnly);
+    const checkout = steps("inputs-guard").find((step) => /fetch-depth: 0/.test(step.text))!;
+    expect(/^ {8}if: (.+)$/m.exec(checkout.text)?.[1]).toBe(draftOnly);
+    expect(jobs().get("inputs-guard")).toMatch(/^ {6}db: \$\{\{ steps\.select_db\.outputs\.run \}\}$/m);
+  });
+});
+
+// ADR-011 §10, C1: el gate completo, sin selector, y el agregador `gate-completo` (puntos 5 a 7).
+describe("C1 · gate completo y agregador (ADR-011 §10)", () => {
+  const mode = (context: Context) => evaluateValue(workflowEnv("JUNTIA_CI_MODE"), context);
+
+  it("el modo es full solo en un PR que no es borrador; borrador y lanzamiento a mano son partial", () => {
+    expect(mode({ event: "pull_request", draft: false, inputs: {} })).toBe("full");
+    expect(mode({ event: "pull_request", draft: true, inputs: {} })).toBe("partial");
+    expect(mode({ event: "workflow_dispatch", inputs: {} })).toBe("partial");
+  });
+
+  it("en full no corre ningún selector: e2e corre todas las specs y a11y-session todos los archivos con el registro completo", () => {
+    const full: Context = { event: "pull_request", draft: false, inputs: {} };
+    expect(runs(stepIf("e2e", /^Select E2E specs by area$/), full)).toBe(false);
+    expect(runs(stepIf("a11y-session", /^Select light accessibility files by area$/), full)).toBe(false);
+    // Sin el selector, sus salidas quedan vacías: ci.mjs pasa todas las specs (E2E_SPECS) y todos los archivos con todo el
+    // registro (A11Y_FILES, A11Y_ROUTE_AREAS), y ningún paso de a11y-session se salta por skip.
+    const smoke = steps("e2e").find((step) => step.name === "E2E smoke (selected specs)")!;
+    expect(smoke.text).toMatch(/E2E_SPECS: \$\{\{ steps\.select\.outputs\.specs \}\}/);
+    const axe = steps("a11y-session").find((step) => /^Axe of the states/.test(step.name))!;
+    expect(axe.text).toMatch(/A11Y_FILES: \$\{\{ steps\.select_a11y\.outputs\.files \}\}/);
+    expect(axe.text).toMatch(/A11Y_ROUTE_AREAS: \$\{\{ steps\.select_a11y\.outputs\.route_areas \}\}/);
+    const skippable = steps("a11y-session").filter((item) => /^ {8}if: .*skip != 'true'/m.test(item.text));
+    expect(skippable.length).toBeGreaterThan(3);
+    for (const step of skippable) expect(runs(/^ {8}if: (.+)$/m.exec(step.text)![1], full), step.name).toBe(true);
+    // db corre aunque el selector diga false; app no tiene selector.
+    expect(runs(field("db", "if")!, { ...full, db: "false" })).toBe(true);
+  });
+
+  it("gate-completo depende de todos los jobs del gate con always(), solo en un PR listo, y acredita con scripts/ci-gate.mjs", () => {
+    expect(field("gate-completo", "if")).toBe("always() && github.event_name == 'pull_request' && github.event.pull_request.draft == false");
+    expect(runs(field("gate-completo", "if")!, { event: "pull_request", draft: true, inputs: {} })).toBe(false);
+    expect(runs(field("gate-completo", "if")!, { event: "workflow_dispatch", inputs: {} })).toBe(false);
+    const accredit = steps("gate-completo").find((step) => step.name === "Accredit the full gate")!;
+    expect(accredit.text).toMatch(/NEEDS_JSON: \$\{\{ toJSON\(needs\) \}\}/);
+    expect(accredit.text).toMatch(/EVENT_HEAD: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
+    expect(accredit.text).toMatch(/EVENT_BASE: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);
+    expect(accredit.text).toMatch(/node scripts\/ci-gate\.mjs accredit --reports "\$RUNNER_TEMP\/informes"/);
+    // El paso de acreditación no se salta ni se tolera su fallo.
+    expect(accredit.text).not.toMatch(/^ {8}(?:if|continue-on-error):/m);
+    const download = steps("gate-completo").find((step) => /actions\/download-artifact@/.test(step.text))!;
+    expect(download.text).toMatch(/pattern: informe-\*/);
+    // El checkout del agregador trae lo que cada suite por archivo debe cubrir, del mismo commit evaluado.
+    const checkout = steps("gate-completo").find((step) => /actions\/checkout@/.test(step.text))!;
+    for (const path of ["scripts/ci-gate.mjs", "scripts/ci-report.mjs", "tests/e2e/", "tests/a11y/", "supabase/tests/"]) expect(checkout.text).toContain(path);
+    expect(checkout.text).not.toMatch(/ref:/);
+  });
+
+  it("cada job del gate declara modo, HEAD y base al principio de su resumen", () => {
+    for (const job of GATE_JOBS) {
+      const first = steps(job)[0];
+      expect(first.name, job).toBe("Start job clock");
+      expect(first.text, job).toMatch(/\*\*Modo:\*\*.*\$JUNTIA_CI_MODE.*\$JUNTIA_CI_HEAD.*JUNTIA_CI_BASE.*>> "\$GITHUB_STEP_SUMMARY"/);
+    }
+    expect(workflowEnv("JUNTIA_CI_HEAD")).toBe("${{ github.event.pull_request.head.sha || github.sha }}");
+    expect(workflowEnv("JUNTIA_CI_BASE")).toBe("${{ github.event.pull_request.base.sha }}");
+    expect(workflowEnv("JUNTIA_CI_REPORT")).toBe('"1"');
+  });
+
+  it("los jobs del gate que se acreditan son los de scripts/ci-gate.mjs", () => {
+    expect([...GATE_JOBS]).toEqual(GATE);
   });
 });
