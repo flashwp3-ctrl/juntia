@@ -674,8 +674,10 @@ enmienda. Los cambia un PR de herramientas aparte, que actualiza en el mismo PR 
    - los adaptadores de base de datos: `src/lib/db/**` y `src/lib/supabase/**`;
    - la copia y la restauración: `scripts/backup*.sh`, `scripts/restore*`, `scripts/order-restore-data.mjs` y
      `scripts/restore-diagnostics.mjs`; además, `scripts/check-db-types.mjs`;
-   - lo que configura esas capas: `package.json`, `package-lock.json`, `vitest.config.ts`, `scripts/ci.mjs` y
-     `.github/workflows/**`.
+   - lo que configura esas capas: `package.json`, `package-lock.json`, `vitest.config.mts`, `vitest.setup.ts`,
+     `scripts/ci.mjs` y `.github/workflows/**`. Hoy `vitest.setup.ts` solo lo carga el proyecto `components`
+     (`setupFiles`), no el de integración. Se incluye por prudencia: si un día lo carga la integración, ya está
+     cubierto.
 
    La integración también importa `src/domain/**` y otros módulos de `src/`. Por eso la lista sale de los imports,
    como en `scripts/a11y-select.mjs`: una prueba del selector recorre lo que importan `tests/integration/**` y el
