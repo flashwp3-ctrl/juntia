@@ -4,6 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { SeededUser } from "./seed";
+import { dialogsAtRest } from "./dialogs-at-rest";
 
 export const WIDTHS = [360, 390, 430, 768, 1024, 1280, 1440] as const;
 const THEMES = ["light", "dark"] as const;
@@ -112,19 +113,8 @@ export async function analyzeAtRest(page: Page) {
   // Con los diálogos ya visibles del todo: a mitad de su aparición, axe mide colores con opacidad parcial. Gate de CI de
   // 6d13953 (PR #147): /plan/recurrentes/nueva abre su hoja al entrar, y el registro de rutas (routes.a11y.ts) llamaba aquí
   // directamente, sin esta espera: color-contrast de 1,36 sobre la hoja a medio fundido.
-  // Gate de CI de 1d25c94: no basta la opacidad del nodo del diálogo, porque la opacidad calculada no se hereda. Se mira la
-  // del diálogo y la de cada ancestro hasta <html>, más la capa de fondo (Dialog.Overlay, hermana del contenido dentro del
-  // portal), y que no quede ninguna animación en curso en ellos.
-  await expect.poll(() => page.evaluate(() => {
-    const nodes = new Set<Element>();
-    for (const dialog of document.querySelectorAll("[role=dialog], [role=alertdialog]")) {
-      for (let node: Element | null = dialog; node; node = node.parentElement) {
-        nodes.add(node);
-        for (const sibling of node.parentElement?.children ?? []) if (getComputedStyle(sibling).position === "fixed") nodes.add(sibling);
-      }
-    }
-    return [...nodes].every((node) => getComputedStyle(node).opacity === "1" && !node.getAnimations().some((a) => a.playState === "running"));
-  })).toBe(true);
+  // Qué cuenta como quieto, y por qué: tests/support/dialogs-at-rest.ts.
+  await expect.poll(() => page.evaluate(dialogsAtRest)).toBe(true);
   const rest = await new AxeBuilder({ page }).disableRules(["document-title"]).analyze();
   await expect(page).toHaveTitle(/\S/);
   // La segunda pasada usa el axe que la primera ya inyectó en la página: sin volver a inyectarlo, cuesta milisegundos (los
