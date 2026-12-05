@@ -9,7 +9,7 @@ import { runWrite, type WriteOutcome, type WriteStatusOutcome } from "@/features
 import { changeRecurringFrequency, createRecurringRule, updateRecurringRule } from "@/lib/db/recurrences";
 import { writeStatus } from "@/lib/db/write-status";
 import { createClient } from "@/lib/supabase/server";
-import { isKey, parseRulePayload } from "./rule-payload";
+import { isKey, parseRulePayload, withoutNullSplitPercents } from "./rule-payload";
 
 const INVALID = { status: "rejected", error: "invalid" } as const;
 const record = (input: unknown) => (typeof input === "object" && input !== null && !Array.isArray(input) ? (input as Record<string, unknown>) : null);
@@ -62,8 +62,12 @@ export async function changeFrequencyAction(input: unknown): Promise<WriteOutcom
     return !!x && Number.isInteger(x.position) && typeof x.planned_date === "string" && Number.isInteger(x.version_no);
   });
   if (expected.length !== raw.expected.length) return INVALID;
-  const { idempotencyKey, ruleId, expectedVersion, newRule, allowNoSuccessor } = raw as { idempotencyKey: string; ruleId: string; expectedVersion: number;
-    newRule: Record<string, unknown>; allowNoSuccessor: boolean };
+  const { idempotencyKey, ruleId, expectedVersion, allowNoSuccessor } = raw as { idempotencyKey: string; ruleId: string; expectedVersion: number;
+    allowNoSuccessor: boolean };
+  // La sucesora nace con create_recurring_rule: la versión que manda el navegador se normaliza aquí igual que al crear (F147-2).
+  const given = raw.newRule as Record<string, unknown>;
+  const version = record(given.version);
+  const newRule = version ? { ...given, version: withoutNullSplitPercents(version) } : given;
   return written(async () => {
     const r = await changeRecurringFrequency(await createClient(), { idempotencyKey, ruleId, expectedVersion, expected, newRule, allowNoSuccessor });
     return { disposition: String(r.disposition), newRuleId: (r.new_rule_id as string | null) ?? null, pastPendingCount: Number(r.past_pending_count ?? 0) };
