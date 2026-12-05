@@ -365,8 +365,8 @@ Los controles 1, 2 y 5 van **en un solo job (`app`), en serie y por orden de cos
    Chromium
 5. **axe en los dos temas** — ver la regla justo debajo
 
-**La pasada final de un PR es la de marcarlo listo (regla del gestor, 7 de
-noviembre de 2026).** El workflow corre en `pull_request` con los tipos
+**La pasada del candidato es la de marcarlo listo (regla del gestor, 7 de
+noviembre de 2026; orden del 5 de diciembre de 2026).** El workflow corre en `pull_request` con los tipos
 `opened`, `synchronize`, `reopened` y `ready_for_review`, así que lanzar «Run
 workflow» a mano y luego marcar el PR como listo cuesta **dos pasadas
 completas** (pasó en los PR #52 y #51). El orden, desde el procedimiento del 5 de
@@ -374,9 +374,12 @@ diciembre de 2026 (P1 a P3 de §2), es este:
 
 1. Iterar contra `juntia-dev` con las pruebas dirigidas del área (`session:dev -- --scope=…`).
 2. La sesión declara el candidato final.
-3. El gestor **lo marca listo: esa es la única pasada**.
-4. Llega la revisión de GPT.
-5. Se mergea, con el GO. «Run workflow» queda solo para los puntos de control intermedios
+3. El gestor **lo marca listo, y esa es la pasada del candidato**.
+4. Llega la revisión de GPT. Si pide cambios, cada push de corrección vuelve a correr el gate
+   (`synchronize`), así que las correcciones de una ronda se juntan en un solo push.
+5. Con el GO, mergean los fundadores.
+
+«Run workflow» queda solo para los puntos de control intermedios
 que pida `tasks.md` en un PR largo (como T012 y T016 del PR A de la 003). Si la
 pasada falla por la infraestructura del runner y no por el código, se relanza
 solo el job fallido.
