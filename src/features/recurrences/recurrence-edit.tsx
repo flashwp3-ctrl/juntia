@@ -130,7 +130,7 @@ export function RecurrenceEditSheet({ data, onClose }: { data: DetailData; onClo
     else if (s.min >= s.max) errors.min = f.errors.rangeOrder;
   }
   if (rule.kind === "income" && s.certainty === "conditional" && (s.condition.trim() === "" || [...s.condition.trim()].length > CONDITION_MAX)) errors.condition = f.errors.condition;
-  if (shared && s.splitMode === "percent" && (s.percentFirst === null || !Number.isInteger(s.percentFirst) || s.percentFirst < 1 || s.percentFirst > 99)) errors.percent = f.errors.percent;
+  if (shared && s.splitMode === "percent" && (s.percentFirst === null || !Number.isInteger(s.percentFirst) || s.percentFirst < 0 || s.percentFirst > 100)) errors.percent = f.errors.percent;
   if (shared && s.splitMode === "amount") {
     const values = ordered.map((m) => s.parts[m.userId] ?? null);
     const sum = values.reduce<number>((t, v) => t + (v ?? 0), 0);
@@ -141,7 +141,10 @@ export function RecurrenceEditSheet({ data, onClose }: { data: DetailData; onClo
 
   // El mínimo de N y de la fecha final (§6.1): ni las que ya llegaron ni las que tienen algo registrado se quitan.
   const min = data.minCount;
-  const countError = min && s.count !== null && s.count < min.min ? e.countError(min.min, min.reason) : null;
+  // Ronda 3 (F147-3/4): una regla con N exige un N entero; el campo vacío no la vuelve indefinida.
+  const hasCount = rule.unit !== "once" && rule.total !== null;
+  const countError = !hasCount ? null : s.count === null || !Number.isInteger(s.count) || s.count < 1 ? f.errors.count
+    : min && s.count < min.min ? e.countError(min.min, min.reason) : null;
   const minEnd = [data.c > 0 ? fixed.get(data.c) ?? plannedDateOf(data.calendar, data.c) : null,
     ...data.facts.filter((x) => x.state === "confirmed" || x.state === "skipped").map((x) => x.plannedDate)].filter((x): x is string => Boolean(x)).sort().at(-1) ?? null;
   if (rule.endDate !== null && rule.unit !== "once" && s.endDate !== initial.endDate) {
@@ -194,7 +197,7 @@ export function RecurrenceEditSheet({ data, onClose }: { data: DetailData; onClo
     if (rule.unit === "month" && s.day !== initial.day && !errors.day) c.day = { ref_day: s.day };
     if (rule.unit === "week" && s.weekday !== initial.weekday) c.day = { weekday: s.weekday };
     if (rule.unit === "semimonth" && (s.first !== initial.first || s.second !== initial.second) && !errors.day) c.day = { semimonth_days: [s.first, s.second] };
-    if (rule.unit !== "once" && rule.total !== null && s.count !== initial.count) c.occurrence_count = s.count;
+    if (hasCount && !countError && s.count !== initial.count) c.occurrence_count = s.count;
     if (rule.unit !== "once" && rule.endDate !== null && s.endDate !== initial.endDate) c.end_date = s.endDate;
     if (rule.unit === "once" && !onceLocked && s.onceDate !== initial.onceDate) c.once_date = s.onceDate;
     return c;
@@ -205,7 +208,8 @@ export function RecurrenceEditSheet({ data, onClose }: { data: DetailData; onClo
   // «Qué cambia» (07·4a) con el calendario que resulta (F147-4).
   const newDay = (pending.day as DaySpec | undefined) ?? null;
   const cut = editCut(data.calendar, fixed, today, newDay);
-  const count = rule.total !== null && s.count !== null && !countError ? s.count : rule.total;
+  // La vista previa sale de la misma propuesta que viaja.
+  const count = "occurrence_count" in pending ? (pending.occurrence_count as number) : rule.total;
   const endDate = rule.endDate !== null && !errors.endDate ? s.endDate : rule.endDate;
   const resulting: Calendar = { ...data.calendar, days: newDay ? [...data.calendar.days, { from: cut.dayFrom, ...newDay }] : data.calendar.days, count, end_date: endDate };
   const dateAt = (p: number) => fixed.get(p) ?? plannedDateOf(resulting, p);
@@ -305,7 +309,7 @@ export function RecurrenceEditSheet({ data, onClose }: { data: DetailData; onClo
             </div>
             <Choice legend={f.split} value={s.splitMode} disabled={locked} onChange={(splitMode) => set({ splitMode })}
               options={[{ value: "equal", label: f.splitEven }, { value: "percent", label: f.splitPercent }, { value: "amount", label: f.splitAmount, disabled: s.amountKind !== "fixed" }]} />
-            {s.splitMode === "percent" ? <NumberField label={f.percentMine(ordered[0]!.name)} value={s.percentFirst} min={1} max={99} disabled={locked}
+            {s.splitMode === "percent" ? <NumberField label={f.percentMine(ordered[0]!.name)} value={s.percentFirst} min={0} max={100} disabled={locked}
               error={err("percent")} onChange={(percentFirst) => set({ percentFirst })} /> : null}
             {s.splitMode === "amount" ? (
               <div className="flex flex-col gap-2">

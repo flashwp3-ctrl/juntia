@@ -2,7 +2,7 @@
 // con importes en unidades menores y calcula las partes de un gasto de la pareja con el orden de ingreso (shared-payload.ts).
 // Datos ficticios de contracts/dataset.md (D-2, D-4, D-5).
 import { describe, expect, it } from "vitest";
-import { emptyDraft, payloadOf, type RuleDraft } from "./rule-input";
+import { draftErrors, emptyDraft, payloadOf, type RuleDraft } from "./rule-input";
 import { parseRulePayload } from "./rule-payload";
 
 const KEY = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
@@ -49,5 +49,23 @@ describe("parseRulePayload", () => {
     const rule = parseRulePayload(payloadOf(draft({ kind: "goal_contribution", goalId, amount: 300_000, fundingMode: "reserved" }), KEY), null)!;
     expect(rule).toMatchObject({ kind: "goal_contribution", goalId });
     expect(rule.version).toMatchObject({ amount_kind: "fixed", amount_minor: "30000000", funding_mode: "reserved", category_id: null });
+  });
+});
+
+// Ronda 3 del PR #147 (F147-3): ADR-002 §3 admite porcentajes enteros de 0 a 100; Crear los acepta y la acción los reconstruye.
+describe("Crear · porcentajes de 0 a 100 (ADR-002)", () => {
+  it("0 y 100 son válidos en el formulario y en la acción; fuera de 0–100 no", () => {
+    for (const percentFirst of [0, 100]) {
+      const d = draft({ context: "us", payerId: SARA, splitMode: "percent", percentFirst });
+      expect(draftErrors(d, members).percent, `${percentFirst} %`).toBeUndefined();
+      const rule = parseRulePayload(payloadOf(d, KEY), members)!;
+      expect(rule.version).toMatchObject({ split_mode: "percent", split_percents: [percentFirst, 100 - percentFirst],
+        parts: { [SARA]: String(950 * percentFirst * 100), [TOMAS]: String(950 * (100 - percentFirst) * 100) } });
+    }
+    for (const percentFirst of [-1, 101]) {
+      const d = draft({ context: "us", payerId: SARA, splitMode: "percent", percentFirst });
+      expect(draftErrors(d, members).percent, `${percentFirst} %`).toBeDefined();
+      expect(parseRulePayload(payloadOf(d, KEY), members), `${percentFirst} %`).toBeNull();
+    }
   });
 });

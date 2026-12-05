@@ -281,7 +281,7 @@ export const copy = {
       goal:"Elige una meta activa.",goalNotOpen:"Esta meta ya no está activa.",secondDay:"El segundo día va del 16 al último día del mes.",
       firstDay:"El primer día va del 1 al 15.",day:"Elige un día del 1 al 31.",interval:"Escribe cada cuánto, de 1 en adelante.",start:"Elige la fecha en que empieza.",
       endDate:"La fecha final no puede ser antes de la inicial.",count:"Escribe un número de ocurrencias de 1 en adelante.",
-      split:"El reparto tiene que sumar el importe.",percent:"Escribe un porcentaje entre 1 y 99."},
+      split:"El reparto tiene que sumar el importe.",percent:"Escribe un porcentaje entre 0 y 100."},
     // T055: lo que dice la pantalla de éxito es el número que devolvió el servidor.
     created:(name:string)=>`Listo: ${name} quedó creada.`,
     createdPast:(name:string,n:number)=>`Listo: ${name} quedó creada. Quedan por confirmar: ${n}.`,

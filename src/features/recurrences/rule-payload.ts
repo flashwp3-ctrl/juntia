@@ -105,7 +105,7 @@ export function parseRulePayload(input: unknown, members: readonly OrderedMember
     let parts;
     try {
       if (s.splitMode === "equal" && s.percentFirst === null && s.partsPesos === null) parts = splitAmount(total, "equal", ordered);
-      else if (s.splitMode === "percent" && isInt(s.percentFirst, 1, 99) && s.partsPesos === null) {
+      else if (s.splitMode === "percent" && isInt(s.percentFirst, 0, 100) && s.partsPesos === null) {
         version.split_percents = [s.percentFirst, 100 - s.percentFirst];
         parts = splitAmount(total, "percent", ordered, { [ordered[0]!.userId]: s.percentFirst, [ordered[1]!.userId]: 100 - s.percentFirst });
       } else if (s.splitMode === "amount" && amount.amount_kind === "fixed" && s.percentFirst === null && isObject(s.partsPesos)

@@ -226,7 +226,7 @@ export function RecurrenceFormSheet({ context, members, goals, onClose, today: r
 
 function PercentField({ label, value, onChange, error, disabled }: { label: string; value: number | null; onChange: (v: number | null) => void; error?: string; disabled?: boolean }) {
   return (
-    <Input label={label} type="number" inputMode="numeric" min={1} max={99} step={1} value={value ?? ""} disabled={disabled} error={error}
+    <Input label={label} type="number" inputMode="numeric" min={0} max={100} step={1} value={value ?? ""} disabled={disabled} error={error}
       onChange={(e) => onChange(e.target.value === "" ? null : Math.trunc(Number(e.target.value)))} />
   );
 }

@@ -161,7 +161,7 @@ export function draftErrors(d: RuleDraft, members: readonly { userId: string }[]
   if (d.kind === "income" && d.certainty === "conditional" && (d.condition.trim() === "" || [...d.condition.trim()].length > CONDITION_MAX)) out.condition = e.condition;
   if (d.kind === "goal_contribution" && !d.goalId) out.goal = e.goal;
   if (d.context === "us" && members) {
-    if (d.splitMode === "percent" && (d.percentFirst === null || d.percentFirst < 1 || d.percentFirst > 99)) out.percent = e.percent;
+    if (d.splitMode === "percent" && (d.percentFirst === null || !Number.isInteger(d.percentFirst) || d.percentFirst < 0 || d.percentFirst > 100)) out.percent = e.percent;
     if (d.splitMode === "amount") {
       const total = members.reduce((s, m) => s + (d.parts[m.userId] ?? 0), 0);
       if (mode !== "fixed" || members.some((m) => d.parts[m.userId] === null || d.parts[m.userId] === undefined) || total !== d.amount) out.split = e.split;
