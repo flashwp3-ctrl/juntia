@@ -15,6 +15,8 @@ const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/plan/recurrentes/r" }));
 const actions = vi.hoisted(() => ({ updateRecurrenceAction: vi.fn(), changeFrequencyAction: vi.fn(), recurrenceWriteStatusAction: vi.fn(async () => ({ state: "not_found" })) }));
 vi.mock("./actions", () => actions);
+// ADR-020: estas pruebas fijan la fecha por props; la del dispositivo (openedToday) se prueba en recurrences-opened-today.test.tsx.
+vi.mock("@/domain/transactions", async (original) => ({ ...(await original<object>()), openedToday: (rendered: string) => rendered }));
 
 const { RecurrenceDetail } = await import("./recurrence-detail");
 const { RecurrenceEditSheet } = await import("./recurrence-edit");

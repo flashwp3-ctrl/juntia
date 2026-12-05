@@ -10,7 +10,7 @@ import { useCallback, useMemo, useState } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CATEGORY_CATALOG, todayInBogota } from "@/domain/transactions";
+import { CATEGORY_CATALOG, openedToday, todayInBogota } from "@/domain/transactions";
 import { SheetError } from "@/features/goals/goal-sheet-frame";
 import { OutingSheetFrame } from "@/features/outings/outing-sheet-frame";
 import { useWrite } from "@/features/shared/use-write";
@@ -39,7 +39,8 @@ type Props = {
 
 export function RecurrenceFormSheet({ context, members, goals, onClose, today: fixedToday }: Props) {
   const f = copy.recurrences.form;
-  const [today] = useState(() => fixedToday ?? todayInBogota());
+  // ADR-020: «hoy» se fija al abrir la hoja, nunca el de una pantalla servida desde la caché de cliente (openedToday).
+  const [today] = useState(() => openedToday(fixedToday ?? todayInBogota()));
   const me = members?.find((m) => m.isMe) ?? null;
   const [draft, setDraft] = useState<RuleDraft>(() => {
     const base = emptyDraft(today, context === "us" && members ? "us" : "me");

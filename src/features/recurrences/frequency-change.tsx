@@ -4,12 +4,12 @@
 // La vista previa del servidor trae c, N′ y la lista exacta de lo que se cancela, que viaja de vuelta (R7): si cambió, el
 // servidor lo rechaza y la hoja lo dice. Con N′ ≥ 2 «una sola fecha» no se ofrece (F143-11: ocultar y rechazar). Con N′ = 0
 // no se crea nada sin ampliar el compromiso. Cambiar frecuencia nunca reduce N (F143-12): N′ lo pone el servidor.
-// «Hoy» es el del servidor al leer la vista previa (el corte c se calculó con él).
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { plannedDateOf } from "@/domain/recurrences/calendar";
 import { frequencyChangePreview, type PositionFact } from "@/domain/recurrences/preview";
+import { openedToday } from "@/domain/transactions";
 import { SheetError } from "@/features/goals/goal-sheet-frame";
 import { OutingSheetFrame } from "@/features/outings/outing-sheet-frame";
 import { useWrite } from "@/features/shared/use-write";
@@ -55,7 +55,10 @@ export function FrequencyChangeSheet({ data, preview, goalInactive = false, onCl
 }) {
   const router = useRouter();
   const ch = copy.recurrences.change;
-  const { rule, today } = data;
+  const { rule } = data;
+  // ADR-020: «hoy» se fija al abrir la hoja (openedToday). Si el día cambió desde la vista previa, su corte c ya no vale: el
+  // servidor rechaza la lista esperada (occurrenceChanged) y la hoja pide revisar con lo vigente.
+  const [today] = useState(() => openedToday(data.today));
   const facts = useMemo(() => new Map<number, PositionFact>(data.facts.map((x) => [x.position, x.state === "pending" ? "reopened" : x.state as PositionFact])), [data.facts]);
   const fixed = useMemo(() => new Map(data.facts.map((x) => [x.position, x.plannedDate])), [data.facts]);
   // El arranque por omisión (R19): con c = 0, la fecha inicial de la anterior; si no, la primera fecha > hoy del calendario nuevo.

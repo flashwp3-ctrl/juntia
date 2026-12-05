@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { splitAmount } from "@/domain/allocations";
 import { moneyFromPesos } from "@/domain/money";
 import { plannedDateOf } from "@/domain/recurrences/calendar";
-import { CATEGORY_CATALOG } from "@/domain/transactions";
+import { CATEGORY_CATALOG, openedToday } from "@/domain/transactions";
 import { SheetError } from "@/features/goals/goal-sheet-frame";
 import { OutingSheetFrame } from "@/features/outings/outing-sheet-frame";
 import { useWrite } from "@/features/shared/use-write";
@@ -51,6 +51,8 @@ function ReadOnly({ label, value, help, end }: { label: string; value: string; h
 export function RecurrenceEditSheet({ data, onClose }: { data: DetailData; onClose: () => void }) {
   const router = useRouter();
   const { rule, members } = data;
+  // ADR-020: «hoy» se fija al abrir la hoja, nunca el de una pantalla servida desde la caché de cliente (openedToday).
+  const [today] = useState(() => openedToday(data.today));
   const f = copy.recurrences.form;
   const e = copy.recurrences.edit;
   const initial = {
@@ -87,7 +89,7 @@ export function RecurrenceEditSheet({ data, onClose }: { data: DetailData; onClo
   const min = data.minCount;
   const countError = min && s.count !== null && s.count < min.min ? e.countError(min.min, min.reason) : null;
   const ordered = members ? [...members].sort((a, b) => a.joinOrder - b.joinOrder) : [];
-  const onceLocked = rule.unit === "once" && (data.facts.length > 0 || (rule.day.once_date ?? rule.startDate) <= data.today);
+  const onceLocked = rule.unit === "once" && (data.facts.length > 0 || (rule.day.once_date ?? rule.startDate) <= today);
 
   const changes = (): Record<string, unknown> => {
     const c: Record<string, unknown> = {};
@@ -224,13 +226,13 @@ export function RecurrenceEditSheet({ data, onClose }: { data: DetailData; onClo
           </div>
         ) : null}
         {rule.unit === "once" ? (
-          <DateField label={f.date} value={s.onceDate} disabled={locked || onceLocked} min={data.today} help={onceLocked ? e.onceLocked : e.onceEditable} onChange={(onceDate) => set({ onceDate })} />
+          <DateField label={f.date} value={s.onceDate} disabled={locked || onceLocked} min={today} help={onceLocked ? e.onceLocked : e.onceEditable} onChange={(onceDate) => set({ onceDate })} />
         ) : null}
         {rule.total !== null && rule.unit !== "once" ? (
           <NumberField label={f.countLabel} value={s.count} min={min?.min ?? 1} disabled={locked} error={countError ?? undefined}
             help={min ? e.countHelp(min.min, min.reason) : undefined} onChange={(count) => set({ count })} />
         ) : null}
-        {rule.endDate !== null && rule.unit !== "once" ? <DateField label={f.endDateLabel} value={s.endDate} min={data.today} disabled={locked} onChange={(endDate) => set({ endDate })} /> : null}
+        {rule.endDate !== null && rule.unit !== "once" ? <DateField label={f.endDateLabel} value={s.endDate} min={today} disabled={locked} onChange={(endDate) => set({ endDate })} /> : null}
 
         {showPreview ? (
           <div className="flex flex-col gap-1.5 rounded-[14px] bg-sunken px-3.5 py-3 text-[0.8125rem] leading-[1.45] text-ink">
