@@ -21,8 +21,9 @@ import { WriteUnknown } from "@/features/shared/write-unknown";
 import { copy } from "@/lib/copy/es";
 import { shortDate } from "@/lib/format";
 import { changeFrequencyAction, recurrenceWriteStatusAction, type ChangedFrequency } from "./actions";
+import { ForecastAmount } from "./forecast-amount";
 import { FrequencyFields, Notice, NumberField } from "./form-fields";
-import { rejectionText, type ChangePreview, type DetailData, type RuleView } from "./model";
+import { frequencyText, rejectionText, type ChangePreview, type DetailData, type RuleView } from "./model";
 import { calendarOf, frequencyErrors, frequencyOf, type FrequencyChoice, type FrequencyDraft } from "./rule-input";
 import { withoutNullSplitPercents } from "./rule-payload";
 import { useOpenedToday } from "./use-opened-today";
@@ -126,6 +127,13 @@ export function FrequencyChangeSheet({ data, preview, goalInactive = false, onCl
   const cal = valid && (!finite || (count ?? 0) > 0) ? calendarOf({ ...draft, endMode: finite ? "count" : draft.endMode, count: finite ? count : draft.count }) : null;
   const newRange = cal && finite && count ? ch.newRange(shortDate(plannedDateOf(cal, 1)), shortDate(plannedDateOf(cal, count))) : null;
   const keeps = data.facts.filter((x) => x.position > preview.c && (x.state === "confirmed" || x.state === "skipped"));
+  // T080 (decisión de los fundadores, 5 dic 2026; comp 07·5a): la frecuencia elegida en palabras, como «Cada mes, el 3».
+  const chosen = valid ? frequencyOf(draft) : null;
+  const summary = chosen ? frequencyText({ unit: chosen.unit, interval: chosen.interval, startDate: draft.start,
+    day: { ref_day: chosen.day?.ref_day ?? null, weekday: chosen.day?.weekday ?? null, once_date: chosen.day?.once_date ?? null,
+      semimonth_days: chosen.day?.semimonth_days ? [...chosen.day.semimonth_days] : null } }) : null;
+  // T080 (comp 07·5b y 07·5c): el importe de cada ocurrencia que se cancela sola; el de su fila si la hay, si no el de la regla.
+  const amountAt = (position: number) => data.rows.find((x) => x.position === position)?.amount ?? rule.amount;
   const label = (position: number, date: string) => rule.total !== null ? `${copy.recurrences.position(position, rule.total)} · ${shortDate(date)}` : shortDate(date);
 
   const submit = (endOnly: boolean) => {
@@ -176,6 +184,13 @@ export function FrequencyChangeSheet({ data, preview, goalInactive = false, onCl
         <FrequencyFields draft={draft} set={set} errors={shown ? errors : { start: errors.start }} allowOnce={allowOnce} showEnd={!finite}
           disabled={locked} startHelp={preview.c > 0 ? ch.startHelp : undefined} />
 
+        {summary ? (
+          <div role="group" aria-labelledby="frequency-change-summary" className="flex flex-col gap-0.5 rounded-[14px] bg-sunken px-3.5 py-3 text-[0.8125rem] leading-[1.45] text-ink">
+            <h3 id="frequency-change-summary" className="text-[0.6875rem] font-semibold tracking-[.08em] text-ink uppercase">{ch.newFrequency}</h3>
+            <p className="text-[0.9375rem] font-semibold">{summary}</p>
+          </div>
+        ) : null}
+
         {finite && nPrime !== null && nPrime > 0 && rule.total !== null ? (
           <div className="flex flex-col gap-1 rounded-[14px] bg-sunken px-3.5 py-3 text-[0.8125rem] leading-[1.45] text-ink">
             <p>{ch.nPrime(nPrime, rule.total, preview.c, kept)}</p>
@@ -188,7 +203,13 @@ export function FrequencyChangeSheet({ data, preview, goalInactive = false, onCl
           <section className="flex flex-col gap-1.5 rounded-[14px] bg-sunken px-3.5 py-3 text-[0.8125rem] leading-[1.45] text-ink">
             <h3 className="text-[0.6875rem] font-semibold tracking-[.08em] text-ink uppercase">{ch.cancelsN(preview.expected.length)}</h3>
             <ul className="flex flex-col gap-0.5">
-              {runs(preview.expected).map((r) => <li key={r.a}>{ch.positions(r.a, r.b, shortDate(r.from), shortDate(r.to))}</li>)}
+              {/* Un tramo seguido va sin importe (07·5c): un solo importe junto a «Las 8 a 11» se leería como el total. */}
+              {runs(preview.expected).map((r) => r.a === r.b ? (
+                <li key={r.a} className="flex items-start justify-between gap-3">
+                  <span className="min-w-0">{ch.positions(r.a, r.b, shortDate(r.from), shortDate(r.to))}</span>
+                  <ForecastAmount amount={amountAt(r.a)} conditional={rule.conditional} className="max-w-[55%] shrink-0 text-right font-semibold" />
+                </li>
+              ) : <li key={r.a}>{ch.positions(r.a, r.b, shortDate(r.from), shortDate(r.to))}</li>)}
             </ul>
             <p className="text-ink">{ch.cancelsNote} {ch.cancelsFinal}</p>
             {rule.total !== null ? <p className="text-ink">{ch.finiteNote}</p> : null}

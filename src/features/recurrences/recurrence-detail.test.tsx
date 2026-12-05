@@ -176,7 +176,8 @@ describe("Cambiar frecuencia (07·5)", { timeout: 20000 }, () => {
     expect(screen.getByText(ch.cancelsN(6))).toBeTruthy();
     // La lista exacta (posiciones y fechas, por tramos seguidos) y que no se revierte (decisión «Fusionar A2a sola», 5 dic 2026).
     const list = screen.getByRole("heading", { name: ch.cancelsN(6) }).parentElement!;
-    expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+    // T080: la ocurrencia que se cancela sola lleva además su importe (recurrences-t080.test.tsx); aquí, solo el texto.
+    expect(within(list).getAllByRole("listitem").map((li) => li.firstChild!.textContent)).toEqual([
       ch.positions(7, 11, shortDate(expected[0]!.planned_date), shortDate(expected[4]!.planned_date)), ch.positions(13, 13, shortDate(expected[5]!.planned_date), shortDate(expected[5]!.planned_date)),
     ]);
     expect(within(list).getByText(`${ch.cancelsNote} ${ch.cancelsFinal}`)).toBeTruthy();
