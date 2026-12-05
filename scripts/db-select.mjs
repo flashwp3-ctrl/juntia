@@ -1,13 +1,14 @@
-// ADR-011 §10, C2, punto 7 (revisión del PR #151, F151-2): en un BORRADOR, el job `db` corre si el diff respecto de la base
-// toca algo de lo que dependen sus capas (pgTAP, integración de servidor, tipos generados y ensayo de restauración). En el
-// gate completo (C1) no hay selector: `db` corre siempre. Reglas:
+// ADR-011 §10, C2, punto 7 (revisión del PR #151, F151-2): en un BORRADOR, los jobs de base de datos corren si el diff respecto
+// de la base toca algo de lo que dependen sus capas (pgTAP, integración de servidor, tipos generados y ensayo de
+// restauración). Desde C3 son tres jobs, `db-sql`, `db-integration` y `restore-drill`, y esta única decisión (`db`) vale para
+// los tres: corren juntos o no corre ninguno. En el gate completo (C1) no hay selector: corren siempre. Reglas:
 //   1. la lista mínima del ADR (RULES);
 //   2. lo que importan `tests/integration/**` y el ensayo de restauración, que sale de una guardia de imports:
 //      tests/db-select.test.ts recorre esos imports y falla, diciendo qué archivo falta, si alguno no hace correr `db`;
 //   3. si el diff no se puede calcular, o el selector falla, `db` corre.
 // La lista solo puede ampliarse sin decisión nueva, nunca recortarse.
 // Uso en CI: `node scripts/db-select.mjs --base <sha>` escribe `run=true|false` en $GITHUB_OUTPUT y el motivo en
-// $GITHUB_STEP_SUMMARY. Si el selector se cae antes de escribir, la salida queda vacía y `db` corre (`!= 'false'` en ci.yml).
+// $GITHUB_STEP_SUMMARY. Si el selector se cae antes de escribir, la salida queda vacía y los `db-*` corren (`!= 'false'` en ci.yml).
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -68,7 +69,7 @@ function main(argv) {
   } catch {
     result = { run: true, reasons: ["Corre: el selector falló (regla 3)."] };
   }
-  const text = ["### Job `db` en el borrador (ADR-011 §10, C2, punto 7)", "", ...result.reasons.map((reason) => `- ${reason}`), ""].join("\n");
+  const text = ["### Jobs `db-sql`, `db-integration` y `restore-drill` en el borrador (ADR-011 §10, C2, punto 7, y C3)", "", ...result.reasons.map((reason) => `- ${reason}`), ""].join("\n");
   process.stderr.write(`${text}\n`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `run=${result.run}\n`);

@@ -8,7 +8,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GATE_JOBS, MANDATORY, VITEST_PROJECTS, VITEST_SUITES, accredit, expectedFiles, globRegExp, readReports, summary, vitestFiles } from "../scripts/ci-gate.mjs";
+import { DB_JOBS, GATE_JOBS, MANDATORY, VITEST_PROJECTS, VITEST_SUITES, accredit, expectedFiles, globRegExp, readReports, summary, vitestFiles } from "../scripts/ci-gate.mjs";
 import { SCHEMA } from "../scripts/ci-report.mjs";
 
 const head = "h".repeat(40);
@@ -53,12 +53,34 @@ describe("gate-completo acredita solo un gate completo que corrió de verdad (C1
     expect(result.rows.filter((row) => row.state === "pasó")).toHaveLength(Object.values(MANDATORY).flat().length);
   });
 
+  // ADR-011 §10, C3: partir `db` no quita ningún control. Los cuatro de antes siguen exigidos, cada uno en un solo job.
+  it("C3: cada job del gate tiene sus controles, y los cuatro del antiguo db están repartidos en db-sql, db-integration y restore-drill", () => {
+    expect(Object.keys(MANDATORY)).toEqual([...GATE_JOBS]);
+    expect(GATE_JOBS).not.toContain("db");
+    expect([...DB_JOBS]).toEqual(["db-sql", "db-integration", "restore-drill"]);
+    const db = DB_JOBS.flatMap((job) => MANDATORY[job as keyof typeof MANDATORY].map(({ command }) => command));
+    expect(db.sort()).toEqual(["db:restore-drill", "db:types:check", "test:db", "test:integration"]);
+    expect(MANDATORY["db-sql"]).toEqual([{ command: "test:db", tests: true, files: "pgtap", unit: "archivos" }, { command: "db:types:check" }]);
+    expect(MANDATORY["db-integration"]).toEqual([{ command: "test:integration", tests: true, files: "integration" }]);
+    expect(MANDATORY["restore-drill"]).toEqual([{ command: "db:restore-drill" }]);
+  });
+
+  it("C3: un control de db en el informe de otro job no cuenta; el ensayo debe venir del informe de restore-drill", () => {
+    const reports = goodReports();
+    reports["restore-drill"].commands = [];
+    reports["db-sql"].commands.push({ command: "db:restore-drill", status: "passed", seconds: 1 });
+    const result = accredit({ needs: allSuccess(), event, reports, files });
+    expect(result.ok).toBe(false);
+    expect(result.problems).toContain("restore-drill · db:restore-drill: no corrió (el paso no llegó a ejecutar el comando)");
+  });
+
   it("un job skipped, cancelled o failure no acredita", () => {
-    for (const outcome of ["skipped", "cancelled", "failure"]) {
-      const needs = { ...allSuccess(), db: { result: outcome, outputs: {} } };
+    // C3: cada uno de los tres jobs en que se parte `db` cuenta por sí solo.
+    for (const job of ["db-sql", "db-integration", "restore-drill"]) for (const outcome of ["skipped", "cancelled", "failure"]) {
+      const needs = { ...allSuccess(), [job]: { result: outcome, outputs: {} } };
       const result = accredit({ needs, event, reports: goodReports(), files });
-      expect(result.ok, outcome).toBe(false);
-      expect(result.problems.join("\n"), outcome).toMatch(/^db · job:/m);
+      expect(result.ok, `${job} ${outcome}`).toBe(false);
+      expect(result.problems.join("\n"), `${job} ${outcome}`).toMatch(new RegExp(`^${job} · job:`, "m"));
     }
     const missing = allSuccess() as Record<string, unknown>;
     delete missing.e2e;
@@ -74,8 +96,8 @@ describe("gate-completo acredita solo un gate completo que corrió de verdad (C1
 
   it("un paso saltado dentro de un job verde (su comando no está en el informe) no acredita", () => {
     const reports = goodReports();
-    reports.db.commands = reports.db.commands.filter((row) => row.command !== "db:restore-drill");
-    expect(accredit({ needs: allSuccess(), event, reports, files }).problems).toEqual(["db · db:restore-drill: no corrió (el paso no llegó a ejecutar el comando)"]);
+    reports["restore-drill"].commands = reports["restore-drill"].commands.filter((row) => row.command !== "db:restore-drill");
+    expect(accredit({ needs: allSuccess(), event, reports, files }).problems).toEqual(["restore-drill · db:restore-drill: no corrió (el paso no llegó a ejecutar el comando)"]);
   });
 
   it("un comando que falló no acredita", () => {
@@ -89,12 +111,12 @@ describe("gate-completo acredita solo un gate completo que corrió de verdad (C1
     empty.app.tests = empty.app.tests.filter((test) => test.suite !== "test:components");
     expect(accredit({ needs: allSuccess(), event, reports: empty, files }).problems.join("\n")).toMatch(/app · test:components: 0 pruebas/);
     const skipped = goodReports();
-    for (const test of skipped.db.tests.filter((item) => item.suite === "test:integration")) test.status = "skipped";
-    expect(accredit({ needs: allSuccess(), event, reports: skipped, files }).problems.join("\n")).toMatch(/db · test:integration: 0 pruebas/);
+    for (const test of skipped["db-integration"].tests.filter((item) => item.suite === "test:integration")) test.status = "skipped";
+    expect(accredit({ needs: allSuccess(), event, reports: skipped, files }).problems.join("\n")).toMatch(/db-integration · test:integration: 0 pruebas/);
   });
 
   it("un selector que en full eligió menos (falta una spec, un archivo a11y o un archivo pgTAP) no acredita", () => {
-    for (const [job, suite, file] of [["e2e", "test:e2e:smoke", "tests/e2e/goals.e2e.ts"], ["a11y-session", "test:a11y", "tests/a11y/plan.a11y.ts"], ["db", "test:db", files.pgtap[0]]] as const) {
+    for (const [job, suite, file] of [["e2e", "test:e2e:smoke", "tests/e2e/goals.e2e.ts"], ["a11y-session", "test:a11y", "tests/a11y/plan.a11y.ts"], ["db-sql", "test:db", files.pgtap[0]]] as const) {
       const reports = goodReports();
       reports[job].tests = reports[job].tests.filter((test) => !(test.suite === suite && test.file === file));
       const result = accredit({ needs: allSuccess(), event, reports, files });
@@ -135,11 +157,11 @@ describe("gate-completo acredita solo un gate completo que corrió de verdad (C1
   // informe viejo, del mismo HEAD y merge y con todo en verde, siga disponible.
   it("un informe ausente en el intento nuevo no acredita, aunque exista el del intento anterior", () => {
     for (const informe of ["", undefined, "null"]) {
-      const needs = { ...allSuccess(), db: { result: "success", outputs: informe === undefined ? {} : { informe } } };
+      const needs = { ...allSuccess(), "restore-drill": { result: "success", outputs: informe === undefined ? {} : { informe } } };
       const reports = goodReports(); // el informe del intento anterior, idéntico a uno bueno
       const result = accredit({ needs, event, reports, files });
       expect(result.ok, String(informe)).toBe(false);
-      expect(result.problems, String(informe)).toEqual(["db · informe: no se publicó en este intento (el job no declara el artifact-id de su informe)"]);
+      expect(result.problems, String(informe)).toEqual(["restore-drill · informe: no se publicó en este intento (el job no declara el artifact-id de su informe)"]);
     }
   });
 
@@ -148,15 +170,15 @@ describe("gate-completo acredita solo un gate completo que corrió de verdad (C1
     const text = summary(event, result);
     expect(text.split("\n")[2]).toBe(`**Modo:** \`full\` · **HEAD:** \`${head}\` · **base:** \`${base}\` · **commit evaluado (merge sintético):** \`${sha}\``);
     expect(text).toMatch(/\*\*Acredita C1:\*\*/);
-    expect(text.match(/^\| (?:app|db|e2e|a11y-session) \|/gm)).toHaveLength(Object.values(MANDATORY).flat().length);
+    expect(text.match(/^\| (?:app|db-sql|db-integration|restore-drill|e2e|a11y-session) \|/gm)).toHaveLength(Object.values(MANDATORY).flat().length);
   });
 });
 
 // Revisión del PR #152, ronda 1 (GPT): F152-1, F152-2 y F152-4.
 describe("cada archivo obligatorio ejecuta al menos una prueba (F152-1)", () => {
   const PER_FILE = [
-    ["app", "test:unit", "unit"], ["app", "test:components", "components"], ["db", "test:integration", "integration"],
-    ["db", "test:db", "pgtap"], ["e2e", "test:e2e:smoke", "e2e"], ["a11y-session", "test:a11y", "a11y"],
+    ["app", "test:unit", "unit"], ["app", "test:components", "components"], ["db-integration", "test:integration", "integration"],
+    ["db-sql", "test:db", "pgtap"], ["e2e", "test:e2e:smoke", "e2e"], ["a11y-session", "test:a11y", "a11y"],
   ] as const;
 
   it("un archivo omitido entero no acredita, en cada suite por archivo, aunque el resto de la suite haya corrido", () => {
@@ -216,7 +238,7 @@ describe("inventario de Vitest por proyecto (F152-2)", () => {
   });
 
   it("un archivo de cualquier proyecto que falte en el informe no acredita, incluido el de integration-deletion", () => {
-    for (const [job, suite, file] of [["app", "test:unit", files.unit[0]], ["app", "test:components", files.components[0]], ["db", "test:integration", "tests/integration/account-deletion.test.ts"]] as const) {
+    for (const [job, suite, file] of [["app", "test:unit", files.unit[0]], ["app", "test:components", files.components[0]], ["db-integration", "test:integration", "tests/integration/account-deletion.test.ts"]] as const) {
       const reports = goodReports();
       reports[job].tests = reports[job].tests.filter((test) => !(test.suite === suite && test.file === file));
       const result = accredit({ needs: allSuccess(), event, reports, files });
@@ -232,8 +254,8 @@ describe("pgTAP cuenta archivos, no aserciones (F152-4)", () => {
     expect(result.rows.find((row) => row.control === "test:db")?.detail).toBe(`${files.pgtap.length} archivos`);
     expect(result.rows.find((row) => row.control === "test:integration")?.detail).toMatch(/^\d+ pruebas, \d+ archivos$/);
     const failed = goodReports();
-    failed.db.tests.find((test) => test.suite === "test:db")!.status = "failed";
-    expect(accredit({ needs: allSuccess(), event, reports: failed, files }).problems.join("\n")).toMatch(/db · test:db: falló \(1 archivos fallidos\)/);
+    failed["db-sql"].tests.find((test) => test.suite === "test:db")!.status = "failed";
+    expect(accredit({ needs: allSuccess(), event, reports: failed, files }).problems.join("\n")).toMatch(/db-sql · test:db: falló \(1 archivos fallidos\)/);
   });
 });
 
@@ -248,7 +270,7 @@ describe("línea de órdenes del agregador", () => {
     return dir;
   };
 
-  it("con los cuatro informes buenos sale con 0; con uno ausente o un job cancelado, con 1 y ::error", () => {
+  it("con los informes buenos de todos los jobs sale con 0; con uno ausente o un job cancelado, con 1 y ::error", () => {
     const dir = write(goodReports());
     expect(readReports(dir)).toHaveProperty("a11y-session");
     expect(run(dir, {}).status).toBe(0);
@@ -256,7 +278,7 @@ describe("línea de órdenes del agregador", () => {
     expect(cancelled.status).toBe(1);
     expect(cancelled.stdout).toMatch(/::error title=gate-completo::No acredita C1/);
     const partial = goodReports() as Record<string, Report>;
-    delete partial.db;
+    delete partial["db-sql"];
     expect(run(write(partial), {}).status).toBe(1);
     expect(run(join(tmpdir(), "no-existe-juntia"), {}).status).toBe(1);
   });

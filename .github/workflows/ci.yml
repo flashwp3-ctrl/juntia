@@ -1,12 +1,14 @@
 name: Frontend foundation
 # ADR-011 §5, enmienda del 4 de noviembre de 2026: sin PR de solo documentación y con cancelación del run anterior del
-# mismo PR. ADR-011 §10, enmienda del 5 de diciembre de 2026 (C1, C2, C4 y C6):
-#   - C2: un BORRADOR corre CI en cada push (`partial`): `app` entero, `db` si el diff toca sus capas (scripts/db-select.mjs)
+# mismo PR. ADR-011 §10, enmienda del 5 de diciembre de 2026 (C1, C2, C3, C4 y C6):
+#   - C2: un BORRADOR corre CI en cada push (`partial`): `app` entero, los tres `db-*` si el diff toca sus capas (scripts/db-select.mjs)
 #     y `e2e` y `a11y-session` con sus selectores por área. La variable del repositorio JUNTIA_CI_BORRADORES=off lo apaga
 #     sin editar este archivo (si el repositorio vuelve a ser privado); sin la variable, encendido.
 #   - C1: un PR que NO es borrador (ready_for_review, y cada opened, synchronize y reopened ya listo) corre el gate completo
 #     (`full`), sin selectores, y el agregador `gate-completo` acredita que cada control obligatorio corrió y pasó sobre el
 #     HEAD del PR (scripts/ci-gate.mjs).
+#   - C3: el antiguo `db` va partido en tres jobs paralelos, `db-sql`, `db-integration` y `restore-drill`, cada uno con su
+#     Supabase, el tope de 10 min y el aviso de 360 s de `db`.
 #   - C4: cada job del gate sube siempre un informe reducido (scripts/ci-report.mjs), 7 días.
 #   - C6: solo lectura, sin pull_request_target ni secrets.* en jobs de PR (tampoco en el env global ni en el de un job),
 #     checkouts sin credenciales persistidas, el informe como un JSON concreto por job, artefactos de fallo sin archivos
@@ -82,8 +84,9 @@ jobs:
     # los demás jobs dependen de él (needs) con el success() implícito de su `if`, así que, si se omitiera en un PR, GitHub
     # omitiría también el gate y un check omitido podría contar como satisfecho. tests/ci-workflow.test.ts lo simula.
     # ADR-011 §10, C2: corre también en un borrador, salvo con el interruptor JUNTIA_CI_BORRADORES=off; entonces nada corre
-    # en el borrador, como antes de la enmienda. En el borrador decide además si corre `db` (C2, punto 7): salida `db`,
-    # vacía si el selector se cae, y entonces `db` corre (`!= 'false'`).
+    # en el borrador, como antes de la enmienda. En el borrador decide además si corren los jobs de base de datos (C2, punto
+    # 7; desde C3, `db-sql`, `db-integration` y `restore-drill`, los tres juntos): salida `db`, vacía si el selector se cae, y
+    # entonces corren (`!= 'false'`).
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && (github.event.pull_request.draft == false || vars.JUNTIA_CI_BORRADORES != 'off'))
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -110,8 +113,8 @@ jobs:
         env:
           RELEASE_LEGS: ${{ inputs.release_legs }}
         run: node scripts/release-leg.mjs validate
-      # ADR-011 §10, C2, punto 7: en un borrador, `db` corre solo si el diff toca sus capas. Sin diff o con el selector
-      # caído, corre. En el gate completo (C1) no hay selector.
+      # ADR-011 §10, C2, punto 7: en un borrador, los `db-*` corren solo si el diff toca sus capas. Sin diff o con el selector
+      # caído, corren. En el gate completo (C1) no hay selector.
       - uses: actions/checkout@v7
         if: github.event_name == 'pull_request' && github.event.pull_request.draft == true
         with:
@@ -214,15 +217,184 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  db:
-    # Un lanzamiento manual solo de evidencia (capture_evidence) no repite el gate; el barrido de accesibilidad (a11y_sweep)
-    # tampoco necesita las pruebas SQL. En un PR listo (C1) corre siempre; en un borrador (C2), si el guardia lo eligió.
+  # ADR-011 §10, C3 (enmienda del 5 de diciembre de 2026): el antiguo job `db` se parte en tres jobs PARALELOS, cada uno con
+  # su propio Supabase del runner: `db-sql` (pgTAP y tipos generados), `db-integration` (integración de servidor) y
+  # `restore-drill` (ensayo de restauración y sus controles negativos, con Supabase y además PostgreSQL 17 plano). Medido el
+  # 5 dic 2026 (runs 47549698443, 47565815682 y 47569679530): `db` duró 445–578 s, de los que la integración fue 103–156 s y
+  # el ensayo con su PostgreSQL 17, 175–243 s; el umbral de ~570 s ya se había pasado. Ninguno quita un control: los tres
+  # corren con la misma condición que `db` (un lanzamiento manual solo de evidencia, del barrido o del laboratorio no repite
+  # el gate; en un PR listo, C1, siempre; en un borrador, C2, si el selector de db del guardia los eligió) y gate-completo
+  # exige los tres con sus informes (scripts/ci-gate.mjs).
+  db-sql:
+    # C3: pgTAP (los archivos de supabase/tests) y los tipos generados. Los tipos corren aunque falle pgTAP.
     needs: inputs-guard
     if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.a11y_sweep && !inputs.release_lab) || (github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.inputs-guard.outputs.db != 'false'))
     runs-on: ubuntu-24.04
     outputs:
       # ADR-011 §10, C1.7 (F152-5): el id del informe que publicó este intento; gate-completo lo exige y descarga ese.
       informe: ${{ steps.informe.outputs.artifact-id }}
+    # ADR-011 §10, C3: el tope duro de 10 min de `db` vale para cada `db-*`; su aviso de 360 s (scripts/ci.mjs, jobBudget)
+    # y el umbral operativo de ~570 s (spec 007), también. Ninguno se amplía al partir.
+    timeout-minutes: 10
+    steps:
+      - name: Start job clock
+        # ADR-011 §10, C1, punto 5: el modo, el HEAD y la base, al principio del resumen del job.
+        run: |
+          echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+          echo "**Modo:** \`$JUNTIA_CI_MODE\` · **HEAD:** \`$JUNTIA_CI_HEAD\` · **base:** \`${JUNTIA_CI_BASE:-—}\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.121.0
+      - name: Start Supabase and reset the runner database
+        id: database
+        shell: bash
+        run: |
+          set -euo pipefail
+          started=$(date +%s)
+          supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/supabase-start.log" 2>&1 || { echo "Supabase start failed (raw log withheld because it may contain credentials)"; exit 1; }
+          seconds=$(($(date +%s)-started))
+          echo "supabase start: ${seconds} s" | tee -a "$GITHUB_STEP_SUMMARY"
+          # El comando imprime credenciales: capturar y enmascarar antes de cualquier salida.
+          status=$(supabase status -o env 2>/dev/null)
+          while IFS='=' read -r name value; do
+            value=${value#\"}; value=${value%\"}
+            [ -z "$value" ] || echo "::add-mask::$value"
+            case "$name" in
+              API_URL|PUBLISHABLE_KEY|SECRET_KEY|DB_URL) printf '%s=%s\n' "$name" "$value" >> "$GITHUB_ENV" ;;
+            esac
+          done <<< "$status"
+          supabase db reset
+      - name: Install dependencies
+        id: install
+        run: node scripts/ci.mjs run ci
+      - name: Test SQL
+        run: node scripts/ci.mjs run test:db
+      - name: Check generated types
+        if: always() && steps.database.outcome == 'success' && steps.install.outcome == 'success'
+        run: node scripts/ci.mjs run db:types:check
+      - name: Preserve generated public types
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: database-types
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
+          path: ${{ runner.temp }}/database.types.ts
+          if-no-files-found: ignore
+      - name: Stop Supabase
+        if: always()
+        run: supabase stop
+      - name: Publish db-sql timings
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: node scripts/ci.mjs summary
+      - name: Upload the reduced report
+        # ADR-011 §10, C4: siempre, también en verde; solo el informe reducido (lista cerrada de campos), 7 días.
+        if: always()
+        id: informe
+        uses: actions/upload-artifact@v6
+        with:
+          name: informe-db-sql
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
+          path: ${{ runner.temp }}/informe/db-sql.json
+          if-no-files-found: error
+          retention-days: 7
+
+  db-integration:
+    # C3: la integración de servidor (los proyectos integration, integration-deletion e integration-locks de Vitest).
+    needs: inputs-guard
+    if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.a11y_sweep && !inputs.release_lab) || (github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.inputs-guard.outputs.db != 'false'))
+    runs-on: ubuntu-24.04
+    outputs:
+      # ADR-011 §10, C1.7 (F152-5): el id del informe que publicó este intento; gate-completo lo exige y descarga ese.
+      informe: ${{ steps.informe.outputs.artifact-id }}
+    # ADR-011 §10, C3: el tope duro de 10 min de `db` vale para cada `db-*`; su aviso de 360 s (scripts/ci.mjs, jobBudget)
+    # y el umbral operativo de ~570 s (spec 007), también. Ninguno se amplía al partir.
+    timeout-minutes: 10
+    steps:
+      - name: Start job clock
+        # ADR-011 §10, C1, punto 5: el modo, el HEAD y la base, al principio del resumen del job.
+        run: |
+          echo "JOB_STARTED_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+          echo "**Modo:** \`$JUNTIA_CI_MODE\` · **HEAD:** \`$JUNTIA_CI_HEAD\` · **base:** \`${JUNTIA_CI_BASE:-—}\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.121.0
+      - name: Start Supabase and reset the runner database
+        id: database
+        shell: bash
+        run: |
+          set -euo pipefail
+          started=$(date +%s)
+          supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/supabase-start.log" 2>&1 || { echo "Supabase start failed (raw log withheld because it may contain credentials)"; exit 1; }
+          seconds=$(($(date +%s)-started))
+          echo "supabase start: ${seconds} s" | tee -a "$GITHUB_STEP_SUMMARY"
+          # El comando imprime credenciales: capturar y enmascarar antes de cualquier salida.
+          status=$(supabase status -o env 2>/dev/null)
+          while IFS='=' read -r name value; do
+            value=${value#\"}; value=${value%\"}
+            [ -z "$value" ] || echo "::add-mask::$value"
+            case "$name" in
+              API_URL|PUBLISHABLE_KEY|SECRET_KEY|DB_URL) printf '%s=%s\n' "$name" "$value" >> "$GITHUB_ENV" ;;
+            esac
+          done <<< "$status"
+          supabase db reset
+      - name: Install dependencies
+        id: install
+        run: node scripts/ci.mjs run ci
+      - name: Test API
+        run: node scripts/ci.mjs run test:integration
+      - name: Stop Supabase
+        if: always()
+        run: supabase stop
+      - name: Publish db-integration timings
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: node scripts/ci.mjs summary
+      - name: Upload the reduced report
+        # ADR-011 §10, C4: siempre, también en verde; solo el informe reducido (lista cerrada de campos), 7 días.
+        if: always()
+        id: informe
+        uses: actions/upload-artifact@v6
+        with:
+          name: informe-db-integration
+          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
+          overwrite: true
+          path: ${{ runner.temp }}/informe/db-integration.json
+          if-no-files-found: error
+          retention-days: 7
+
+  restore-drill:
+    # C3: el ensayo de restauración y sus nueve controles negativos (scripts/restore-drill.sh). Necesita el Supabase del runner
+    # (camino A, DB_URL) Y el PostgreSQL 17 plano (camino B, PG). Siembra su propio usuario y sus datos
+    # (tests/support/restore-user.mjs) sobre la base recién reiniciada, sin el estado que antes dejaban pgTAP y la
+    # integración en la misma base (ADR-011, [V] 8). La descripción de Auth y el inventario de firmas y ACL van aquí: describen
+    # el Supabase del que parte la restauración en PostgreSQL plano.
+    needs: inputs-guard
+    if: (github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.a11y_sweep && !inputs.release_lab) || (github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.inputs-guard.outputs.db != 'false'))
+    runs-on: ubuntu-24.04
+    outputs:
+      # ADR-011 §10, C1.7 (F152-5): el id del informe que publicó este intento; gate-completo lo exige y descarga ese.
+      informe: ${{ steps.informe.outputs.artifact-id }}
+    # ADR-011 §10, C3: el tope duro de 10 min de `db` vale para cada `db-*`; su aviso de 360 s (scripts/ci.mjs, jobBudget)
+    # y el umbral operativo de ~570 s (spec 007), también. Ninguno se amplía al partir.
     timeout-minutes: 10
     env:
       # PostgreSQL plano del ensayo de restauración. Run 43061973171 (11-nov-2026): el puerto anterior, 55432, cae en el
@@ -269,23 +441,6 @@ jobs:
       - name: Install dependencies
         id: install
         run: node scripts/ci.mjs run ci
-      - name: Test SQL
-        run: node scripts/ci.mjs run test:db
-      - name: Test API
-        if: always() && steps.database.outcome == 'success' && steps.install.outcome == 'success'
-        run: node scripts/ci.mjs run test:integration
-      - name: Check generated types
-        if: always() && steps.database.outcome == 'success' && steps.install.outcome == 'success'
-        run: node scripts/ci.mjs run db:types:check
-      - name: Preserve generated public types
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: database-types
-          # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
-          overwrite: true
-          path: ${{ runner.temp }}/database.types.ts
-          if-no-files-found: ignore
       - name: Describe Auth bootstrap for the plain PostgreSQL restore
         if: always() && steps.database.outcome == 'success'
         shell: bash
@@ -305,9 +460,8 @@ jobs:
           if-no-files-found: ignore
       - name: Install plain PostgreSQL 17 from PGDG
         id: plain
-        # ADR-011 §10, C1: cada control corre aunque falle otro. Como la integración y los tipos, el ensayo de restauración
-        # ya no se pierde si falla pgTAP o la integración (gate del PR #152, run 47545187082); solo necesita el Supabase y
-        # las dependencias.
+        # ADR-011 §10, C1 y C3: el ensayo corre en su propio job, sin esperar a pgTAP ni a la integración, que van en
+        # db-sql y db-integration; solo necesita el Supabase y las dependencias (gate del PR #152, run 47545187082).
         if: always() && steps.database.outcome == 'success' && steps.install.outcome == 'success'
         shell: bash
         # Runs 43045655895 y 43052000905 (11-nov-2026): `apt-get update` completo se colgó reintentando
@@ -364,7 +518,7 @@ jobs:
       - name: Stop Supabase
         if: always()
         run: supabase stop
-      - name: Publish db timings
+      - name: Publish restore-drill timings
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
@@ -375,10 +529,10 @@ jobs:
         id: informe
         uses: actions/upload-artifact@v6
         with:
-          name: informe-db
+          name: informe-restore-drill
           # «Re-run failed jobs» sube el mismo nombre en el mismo run: sin overwrite, 409.
           overwrite: true
-          path: ${{ runner.temp }}/informe/db.json
+          path: ${{ runner.temp }}/informe/restore-drill.json
           if-no-files-found: error
           retention-days: 7
 
@@ -705,7 +859,7 @@ jobs:
     # archivos de cada suite por archivo, y sobre el HEAD, la base y el merge sintético de este evento (scripts/ci-gate.mjs).
     # En un borrador no corre, y su ausencia nunca acredita C1. No es obligatorio en `main` (decisión «No por ahora»,
     # 18 nov 2026): no bloquea los PR documentales, que no tienen run.
-    needs: [inputs-guard, app, db, e2e, a11y-session]
+    needs: [inputs-guard, app, db-sql, db-integration, restore-drill, e2e, a11y-session]
     if: always() && github.event_name == 'pull_request' && github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -736,7 +890,7 @@ jobs:
         with:
           # F152-5: exactamente los informes que publicó el intento vigente de cada job (sus outputs), nunca otro con el
           # mismo nombre. Un id vacío no descarga nada para ese job, y el agregador lo declara «no se publicó».
-          artifact-ids: ${{ needs.app.outputs.informe }},${{ needs.db.outputs.informe }},${{ needs.e2e.outputs.informe }},${{ needs.a11y-session.outputs.informe }}
+          artifact-ids: ${{ needs.app.outputs.informe }},${{ needs.db-sql.outputs.informe }},${{ needs.db-integration.outputs.informe }},${{ needs.restore-drill.outputs.informe }},${{ needs.e2e.outputs.informe }},${{ needs.a11y-session.outputs.informe }}
           path: ${{ runner.temp }}/informes
       - name: Accredit the full gate
         env:
