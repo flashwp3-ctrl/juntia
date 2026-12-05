@@ -167,4 +167,31 @@ begin
  ) links group by transaction_id having count(distinct goal_id)>1)
  then raise exception 'RESTORE_INVARIANTS: goal-one-per-expense';end if;
 
+ -- 007 (research R14; F141-5, F141-20): Recurrentes y la historia de estados de las metas. Corren también tras el borrado
+ -- administrativo (delete-account.sql), sobre lo que queda.
+ if exists(select 1 from juntia_data.recurring_occurrence_links where superseded_at is null group by occurrence_id having count(*)>1)
+ then raise exception 'RESTORE_INVARIANTS: recurring-one-current-link-per-occurrence';end if;
+ if exists(select 1 from juntia_data.recurring_occurrence_links where transaction_id is not null group by transaction_id having count(*)>1)
+  or exists(select 1 from juntia_data.recurring_occurrence_links where goal_entry_id is not null group by goal_entry_id having count(*)>1)
+ then raise exception 'RESTORE_INVARIANTS: recurring-one-link-per-movement';end if;
+ -- La compatibilidad estática del trigger recurring_links_compatible, sobre todas las filas.
+ if exists(select 1 from juntia_data.recurring_occurrence_links l join juntia_data.recurring_occurrences o on o.id=l.occurrence_id
+  join juntia_data.recurring_rules r on r.id=o.rule_id left join juntia_data.transactions t on t.id=l.transaction_id
+  left join juntia_data.goal_ledger_entries e on e.id=l.goal_entry_id
+  where case when r.kind='goal_contribution' then e.id is null or e.kind<>'contribution' or e.goal_id<>r.goal_id or e.member_user_id is distinct from r.owner_user_id
+   else t.id is null or t.type<>r.kind or t.currency<>'COP'
+    or not ((r.group_id is null and t.group_id is null and t.owner_user_id=r.owner_user_id) or (r.group_id is not null and t.group_id=r.group_id)) end)
+ then raise exception 'RESTORE_INVARIANTS: recurring-link-compatible';end if;
+ if exists(select 1 from juntia_data.recurring_rule_pauses where ended_on is null group by rule_id having count(*)>1)
+ then raise exception 'RESTORE_INVARIANTS: recurring-one-open-pause';end if;
+ -- El ancla: ninguna regla de aporte sin ella, ninguna otra con ella, y nunca por encima de la versión de su meta.
+ if exists(select 1 from juntia_data.recurring_rules r left join juntia_data.savings_goals g on g.id=r.goal_id
+  where (r.kind='goal_contribution')<>(r.goal_ack_version is not null) or (r.kind='goal_contribution' and (g.id is null or r.goal_ack_version>g.version)))
+ then raise exception 'RESTORE_INVARIANTS: recurring-anchor';end if;
+ if exists(select 1 from juntia_data.goal_status_events e left join juntia_data.savings_goals g on g.id=e.goal_id where g.id is null or e.goal_version>g.version)
+ then raise exception 'RESTORE_INVARIANTS: goal-status-events';end if;
+ -- El indicador de la carga (recurring-load-start.sql) ya no está activo: recurring-load-end.sql lo apaga antes.
+ if coalesce(current_setting('juntia.restore_load',true),'')='on'
+ then raise exception 'RESTORE_INVARIANTS: restore-load-flag';end if;
+
 end $invariants$;

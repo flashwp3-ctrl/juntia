@@ -2,6 +2,7 @@
 // T024 / FR-060: cada código del contrato se traduce y lo desconocido es unexpected.
 import { expect, it } from "vitest";
 import { mapDbError } from "./errors";
+import { copy } from "@/lib/copy/es";
 const codes = {
   JT201: "goalNotFound", JT202: "goalNotOpen", JT203: "goalContextMismatch", JT204: "insufficientMemberFunds",
   JT205: "entryNotFound", JT206: "entryNotVoidable", JT207: "entryAlreadyVoided", JT208: "invalidEntryDate",
@@ -10,6 +11,9 @@ const codes = {
   JT217: "withdrawalReasonRequired", JT218: "budgetNotFound", JT219: "budgetAlreadyExists", JT220: "goalNegative",
   JT221: "invalidBudget", JT222: "appendOnly", JT223: "invalidUsageAllocation", JT224: "oneGoalPerExpense",
   JT225: "goalUndoNotAvailable", JT226: "nothingToRemove",
+  JT401: "recurrenceNotFound", JT402: "occurrenceChanged", JT403: "occurrenceAlreadyResolved", JT404: "occurrenceNotEligible",
+  JT405: "linkNotAllowed", JT406: "recurrenceNotEditable", JT407: "recurrenceInvalid", JT408: "frequencyChangeEmpty",
+  JT409: "occurrenceChainTooLong", JT410: "skipNotReversible", JT411: "occurrenceDateInFuture", JT412: "confirmKeyCollision",
   JT101: "alreadyInCouple", JT102: "invitationNotFound", JT103: "invitationAlreadyAccepted", JT104: "invitationInvalid",
   JT105: "coupleNotActive", JT106: "nothingToSettle", JT107: "settlementExceedsPending", JT108: "invalidEmail",
   JT109: "invalidTokenHash", JT110: "invalidSplit", JT111: "notCoupleMember", JT112: "settlementNotFound",
@@ -55,4 +59,25 @@ it("JT305 conserva los ids del detail; un detail raro o ausente no inventa ningu
   expect(mapDbError({ code: "JT305", message: "outingSelectionChanged", details: JSON.stringify(ids) })).toMatchObject({ kind: "outingSelectionChanged", detail: { transactionIds: ids } });
   expect(mapDbError({ code: "JT305", message: "outingSelectionChanged", details: "[\"nope\"]" }).detail).toBeUndefined();
   expect(mapDbError({ code: "JT305", message: "outingSelectionChanged" }).detail).toBeUndefined();
+});
+
+// 007 · T023 (research R5, R7; F141-31): la lectura de una cadena demasiado larga, la colisión de la clave interior como
+// reintento genérico en la pantalla y el interbloqueo entre una confirmación y una escritura manual como reintentable.
+it("23514 de occurrenceChainTooLong se traduce; otro 23514 sigue siendo constraintViolation", () => {
+  expect(mapDbError({ code: "23514", message: 'value for domain juntia_private.recurring_chain_steps violates check constraint "occurrenceChainTooLong"' }).kind).toBe("occurrenceChainTooLong");
+  expect(mapDbError({ code: "23514", message: 'new row violates check constraint "transactions_amount_minor_check"' }).kind).toBe("constraintViolation");
+});
+it("40P01 entre una confirmación y una escritura manual es retryable (regresión)", () => {
+  expect(mapDbError({ code: "40P01", message: "deadlock detected" }).kind).toBe("retryable");
+});
+it("confirmKeyCollision se muestra como el error genérico de reintento", () => {
+  expect(mapDbError({ code: "JT412", message: "confirmKeyCollision" }).kind).toBe("confirmKeyCollision");
+  expect(copy.recurrences.errors.confirmKeyCollision).toBe(copy.errors.unexpected);
+});
+it("cada error nuevo tiene su texto, sin el mensaje técnico", () => {
+  for (const kind of Object.values(codes).filter((k) => /recurrence|occurrence|link|frequency|skip|confirmKey/.test(k))) {
+    const text = (copy.recurrences.errors as Record<string, string>)[kind];
+    expect(text.length).toBeGreaterThan(0);
+    expect(text).not.toMatch(/JT4|occurrence|recurrence/);
+  }
 });

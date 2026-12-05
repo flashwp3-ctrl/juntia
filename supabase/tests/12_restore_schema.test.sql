@@ -18,5 +18,21 @@ select is((select count(*)::int from pg_trigger where tgrelid='juntia_data.outin
   and tgname in('outing_tags_compatible','outing_tags_closed_guard')),2,'los dos triggers que suspende la carga existen y están activos');
 select ok(pg_get_constraintdef((select oid from pg_constraint where conrelid='juntia_data.outing_transactions'::regclass and confrelid='juntia_data.outings'::regclass and contype='f'))
   ~ 'ON DELETE CASCADE','la etiqueta referencia su plan: la carga pone los planes antes');
+-- 007 · T021 (research R14; F141-5, F141-20): la restauración conoce las seis tablas de Recurrentes, sus triggers siguen
+-- activos (la carga no suspende ninguno) y el indicador del ancla histórica no está activo fuera de la carga.
+select has_table('juntia_data','goal_status_events','la restauración carga goal_status_events');
+select has_table('juntia_data','recurring_rules','la restauración carga recurring_rules');
+select has_table('juntia_data','recurring_rule_versions','la restauración carga recurring_rule_versions');
+select has_table('juntia_data','recurring_rule_pauses','la restauración carga recurring_rule_pauses');
+select has_table('juntia_data','recurring_occurrences','la restauración carga recurring_occurrences');
+select has_table('juntia_data','recurring_occurrence_links','la restauración carga recurring_occurrence_links');
+select is((select count(*)::int from pg_trigger where not tgisinternal and tgenabled<>'O' and tgrelid in('juntia_data.goal_status_events'::regclass,
+  'juntia_data.recurring_rules'::regclass,'juntia_data.recurring_rule_versions'::regclass,'juntia_data.recurring_rule_pauses'::regclass,
+  'juntia_data.recurring_occurrences'::regclass,'juntia_data.recurring_occurrence_links'::regclass)),0,'ningún trigger de las seis tablas está suspendido');
+select is((select count(*)::int from pg_trigger where tgrelid='juntia_data.recurring_rules'::regclass and tgname='recurring_rules_anchor' and tgenabled='O'),1,
+  'el trigger del ancla existe y está activo: solo el dueño con juntia.restore_load lo atraviesa');
+select is(coalesce(current_setting('juntia.restore_load',true),''),'','el indicador de la carga no está activo fuera de ella');
+select ok(pg_get_constraintdef((select oid from pg_constraint where conrelid='juntia_data.recurring_occurrences'::regclass and contype='f'
+  and confrelid='juntia_data.recurring_rule_versions'::regclass)) ~ 'rule_version_no','la instancia referencia su versión: la carga pone las versiones antes');
 select * from finish();
 rollback;
