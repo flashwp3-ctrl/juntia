@@ -502,9 +502,14 @@ catch (error) { process.stdout.write("rechazado: " + error.message); }`;
     expect(planSession(["--scope=tests/e2e/goals.e2e.ts,tests/integration/goals.test.ts"])).toMatchObject({
       mode: "scope", schema: false, e2eArgs: ["tests/e2e/goals.e2e.ts"], integration: ["tests/integration/goals.test.ts"], pgtap: [],
     });
-    // Un área es un fragmento del nombre de archivo: aquí, la integración y el pgTAP de Recurrentes, sin E2E.
+    // Un área es un fragmento del nombre de archivo: aquí, la integración, el pgTAP y el axe de Recurrentes. Conciliación
+    // de main (#150 × #147): #147 agregó tests/a11y/recurrences.a11y.ts, que el área «recurr» también resuelve. Se exige ese
+    // archivo sin fijar la lista, y que todo lo resuelto sea del área; el axe corre con A11Y_JOB=e2e.
     const recurring = planSession(["--scope=recurr", "--schema"]);
-    expect(recurring).toMatchObject({ mode: "scope", schema: "auto", e2eArgs: null });
+    expect(recurring).toMatchObject({ mode: "scope", schema: "auto" });
+    expect(recurring.e2eArgs).toEqual(expect.arrayContaining(["tests/a11y/recurrences.a11y.ts"]));
+    expect(recurring.e2eArgs!.every((arg: string) => arg.includes("recurr"))).toBe(true);
+    expect(planE2E(recurring.e2eArgs).every((step: { project: string; a11yJob?: string }) => step.project !== "a11y" || step.a11yJob === "e2e")).toBe(true);
     expect(recurring.integration).toEqual(expect.arrayContaining(["tests/integration/recurrences.test.ts", "tests/integration/recurrences-races.test.ts"]));
     expect(recurring.pgtap).toEqual(expect.arrayContaining(["15_recurring.test.sql", "15c_recurring_chain.test.sql"]));
     expect(recurring.pgtap!.every((file: string) => file.includes("recurr"))).toBe(true);
