@@ -120,7 +120,7 @@ Hace falta `psql` (el cliente de PostgreSQL 17; en Windows se encuentra solo en
 | `npm run test:integration:dev` | `vitest --project integration`, con timeouts de 60 s por la latencia hasta East US | Las pruebas que envían o leen un correo (`it.skipIf(sendsMailOnDev)`) y el 40P01 real de `money.test.ts`, cuya carrera de interbloqueo no se reproduce de forma fiable con la latencia de dev; el resumen las lista por nombre |
 | `npm run e2e:dev` | `next build` con la URL y la clave publicable de dev, `--project e2e --grep-invert @mail` y `--project a11y` con `A11Y_JOB=e2e` | Las E2E etiquetadas `@mail` (registro, recuperación, Mailpit), listadas por nombre, y el proyecto `evidence` |
 | `npm run e2e:dev -- <args>` | El mismo `next build` y solo lo que digan los argumentos, reenviados a Playwright: un `.e2e.ts`, `--grep` u `--only-changed` corren en `--project e2e`; un `.a11y.ts`, en `--project a11y` con `A11Y_JOB=e2e`; `--project e2e|a11y` elige el proyecto. Siempre con `--grep-invert @mail` | Todo lo que los argumentos no piden. Solo se admite una lista blanca (F55-1): archivos de `tests/` terminados en `.e2e.ts` o `.a11y.ts`, `--grep`/`-g` con un patrón que no empieza por `-`, `--only-changed [ref]` y `--project e2e|a11y`. Cualquier otro argumento se rechaza antes del guardia y del bloqueo |
-| `npm run session:dev` | La secuencia completa de una sesión con el bloqueo tomado **una sola vez**: `verify`, `db:dev:reset`, el inventario de migraciones, pgTAP, la integración, el `e2e:dev` completo y el inventario de cierre. Una precondición fallida omite los controles; un control fallido no detiene los demás, y el código final no es cero. No acepta argumentos | Lo mismo que los cuatro comandos que encadena |
+| `npm run session:dev` | La secuencia completa de una sesión con el bloqueo tomado **una sola vez**: `verify`, `db:dev:reset`, el inventario de migraciones, pgTAP, la integración, el `e2e:dev` completo y el inventario de cierre. Una precondición fallida omite los controles; un control fallido no detiene los demás, y el código final no es cero. Con `--scope=<archivo o área>` (y `--schema` en las ramas con migraciones), solo las pruebas del alcance (P7) | Lo mismo que los cuatro comandos que encadena; con `--scope`, también lo que queda fuera del alcance |
 
 **Qué correr mientras iteras (regla de los fundadores, 7 de noviembre de 2026).** Contra `juntia-dev`, solo las pruebas afectadas por el cambio: las de componentes de los archivos que tocas y, si hace falta, `npm run e2e:dev -- <archivo>.e2e.ts` (o `<archivo>.a11y.ts`, `--grep`, `--only-changed`). El `e2e:dev` completo, sin argumentos, **una vez justo antes de cada push**. El CI sigue corriendo la suite completa una sola vez, cuando el PR pasa a listo.
 
@@ -217,9 +217,40 @@ sabe en qué estado quedó el árbol y el bloqueo se queda huérfano hasta `dev:
 **Una secuencia, un bloqueo: `session:dev` (5 de diciembre de 2026).** Cada comando suelto toma
 el bloqueo al empezar y lo suelta al terminar, así que entre dos comandos de una misma sesión
 otro agente puede entrar. Ese día pasó: una sesión entró entre el reset de otra y su `e2e:dev`,
-y una corrida terminó sobre un esquema que no era el de su rama. Por eso la corrida que se cita
-en un PR (la completa, antes del push) se lanza con `npm run session:dev`. Ese comando toma el
-bloqueo una vez con `runInSession` y encadena estos pasos (`scripts/dev-target/sequence.mjs`):
+y una corrida terminó sobre un esquema que no era el de su rama. Por eso la corrida contra
+`juntia-dev` que se cita en un PR se lanza con `npm run session:dev`. Ese comando toma el bloqueo
+una vez con `runInSession` y encadena sus pasos (`scripts/dev-target/sequence.mjs`).
+
+**Secuencias según el alcance (P7, procedimiento de pruebas de los fundadores).** La suite
+completa corre en CI cuando el gestor marca el PR listo con el candidato final. Contra
+`juntia-dev` basta una secuencia dirigida:
+
+| Forma | Qué corre, con el mismo bloqueo e inventario |
+| --- | --- |
+| `npm run session:dev -- --scope=<archivo o área>[,…]` | `verify`, el inventario antes de las pruebas, las E2E y el axe del alcance (con `-g <patrón>` o `--grep=<patrón>` si se pasa), la integración del alcance y el inventario de cierre. Sin reinicio ni pgTAP. Si la base no tiene el esquema de la rama, se para y pide `--schema` |
+| `… --scope=… --schema` | Lo anterior, más el reinicio y el pgTAP del alcance. Es para las ramas con migraciones. El reinicio solo ocurre si las versiones cargadas no son las de la rama (P4). Si ya coinciden, lo omite y avisa. Con `--schema=reset` se fuerza: hace falta si editaste una migración ya aplicada, porque las versiones iguales no garantizan el mismo contenido. Si se omite el reinicio, el pgTAP corre sobre una base que ya tiene datos |
+| `npm run session:dev`, sin argumentos | La secuencia completa de abajo. Sigue disponible, pero no es obligatoria |
+
+Cada elemento de `--scope` es una de dos cosas:
+
+- un archivo de `tests/e2e`, `tests/a11y`, `tests/integration` o `supabase/tests`;
+- un área: un fragmento del nombre de archivo, como `recurr` o `goals`, que se busca en esas
+  cuatro carpetas.
+
+El plan resuelto (archivos y pasos) se imprime antes de empezar. Un argumento desconocido o un
+área que no coincide con nada se rechaza antes del guardia y del bloqueo.
+
+**Workers contra `juntia-dev` (P5).** `e2e:dev` y `session:dev` corren Playwright con
+`--workers 2` como máximo. Lo añade el runner en la línea de órdenes (`devWorkers` y
+`withWorkers` en `scripts/dev-target/e2e-plan.mjs`), así que `playwright.config.ts` y la CI no
+cambian.
+
+- `JUNTIA_DEV_E2E_WORKERS=1` baja a un worker; no se admite más de 2.
+- Un paso que ya fija sus workers los conserva: el arnés de laboratorio y el `@serial` de la
+  medición corren con uno.
+- Contra dev, la medición opt-in (`JUNTIA_PLAYWRIGHT_MEASURE`) también admite como máximo 2.
+
+La secuencia completa encadena estos pasos:
 
 1. `verify` (control). Corre dentro del bloqueo porque usa el mismo equipo y puerto que
    `e2e:dev`. No recibe ninguna variable de conexión heredada: ni las de `juntia-dev`, ni

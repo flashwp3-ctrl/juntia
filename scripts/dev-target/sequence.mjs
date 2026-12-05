@@ -11,7 +11,7 @@
 //   corren igual, el fallo se conserva y el código final es distinto de cero. Nada se repite para buscar verde.
 // - `final`: el inventario de cierre. Corre siempre que no haya una cancelación en curso, también después de fallos.
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** Orden de la secuencia. `run` tiene una función por clave, que devuelve el código de salida del paso. */
@@ -25,14 +25,124 @@ const ORDER = [
   ["inventoryEnd", "final", "inventario de cierre, antes de soltar el candado"],
 ];
 
+// P7 (procedimiento de pruebas de los fundadores, 5 de diciembre de 2026): la secuencia depende del alcance.
+// - Sin argumentos: la secuencia completa de siempre (reset incluido). Sigue disponible, pero no es obligatoria: la
+//   suite completa corre en CI cuando el gestor marca el PR listo.
+// - `--scope=<archivo o área>[,…]`: verify y solo las pruebas dirigidas (E2E y axe del alcance, con `-g`/`--grep` si se
+//   pasa, y la integración del alcance). Sin reinicio ni pgTAP, pero con el inventario estricto antes y al cierre: si la
+//   base no tiene el esquema de la rama, se para y pide `--schema`.
+// - `--schema`: además, el reinicio (solo si las versiones cargadas no son las de la rama, P4; `--schema=reset` lo
+//   fuerza) y el pgTAP del alcance. Para las ramas con migraciones.
+// Un área es un fragmento del nombre de archivo (por ejemplo `recurr` o `goals`) que se busca en tests/e2e, tests/a11y,
+// tests/integration y supabase/tests; el plan resuelto se imprime antes de empezar.
+const AREA = /^[a-z0-9][a-z0-9-]*$/i;
+const SCOPE_DIRS = [["tests/e2e", /\.e2e\.ts$/], ["tests/a11y", /\.a11y\.ts$/], ["tests/integration", /\.test\.ts$/], ["supabase/tests", /\.test\.sql$/]];
+const PATTERN = (value) => typeof value === "string" && value.length > 0 && !value.startsWith("-");
+
+function rejectSession(arg, why) {
+  throw new Error(`session:dev no acepta «${arg}»: ${why}. Uso: session:dev [--scope=<archivo o área>[,…]] [--schema|--schema=reset] [-g <patrón>|--grep=<patrón>]`);
+}
+
+/** Archivos de un elemento del alcance, como rutas relativas a la raíz con «/». */
+function resolveScopeItem(item, root) {
+  const path = item.replace(/\\/g, "/");
+  if (path.includes("/")) {
+    const dir = SCOPE_DIRS.find(([base, ext]) => path.startsWith(`${base}/`) && ext.test(path) && !path.slice(base.length + 1).includes("/"));
+    if (!dir || path.split("/").includes("..")) rejectSession(item, "solo archivos de tests/e2e, tests/a11y, tests/integration o supabase/tests");
+    if (!existsSync(join(root, path))) rejectSession(item, "no existe");
+    return [path];
+  }
+  if (!AREA.test(path)) rejectSession(item, "un área es un fragmento de nombre de archivo, con letras, números y guiones");
+  const found = SCOPE_DIRS.flatMap(([base, ext]) => (existsSync(join(root, base)) ? readdirSync(join(root, base)) : [])
+    .filter((name) => ext.test(name) && name.toLowerCase().includes(path.toLowerCase())).sort().map((name) => `${base}/${name}`));
+  if (!found.length) rejectSession(item, "no coincide con ningún archivo de prueba");
+  return found;
+}
+
+/**
+ * Plan de `session:dev` a partir de sus argumentos. Lanza, antes del guardia y del candado, con cualquier argumento
+ * desconocido. `e2eArgs`: argumentos para planE2E (null = sin E2E); `integration`: filtros (vacío = todo en la
+ * completa, ninguno en un alcance sin integración); `pgtap`: archivos de supabase/tests (null = todos).
+ * @param {string[]} args
+ */
+export function planSession(args, root = process.cwd()) {
+  if (args.length === 0) return { mode: "full", schema: "reset", scope: [], e2eArgs: [], integration: [], pgtap: null };
+  const scope = [];
+  const grep = [];
+  let schema = false;
+  for (let index = 0; index < args.length; index++) {
+    const arg = String(args[index]);
+    if (arg.startsWith("--scope=")) {
+      const items = arg.slice("--scope=".length).split(",").map((item) => item.trim()).filter(Boolean);
+      if (!items.length) throw new Error("session:dev: --scope necesita al menos un archivo o un área.");
+      scope.push(...items);
+    } else if (arg === "--schema") schema = "auto";
+    else if (arg === "--schema=reset") schema = "reset";
+    else if (arg === "-g" || arg === "--grep") {
+      const value = args[++index];
+      if (!PATTERN(value)) rejectSession(arg, "necesita un patrón que no empiece por «-»");
+      grep.push(arg, String(value));
+    } else if (arg.startsWith("--grep=")) {
+      if (!PATTERN(arg.slice("--grep=".length))) rejectSession(arg, "necesita un patrón que no empiece por «-»");
+      grep.push(arg);
+    } else rejectSession(arg, "no es una opción de session:dev");
+  }
+  if (!scope.length) {
+    if (schema) throw new Error("session:dev: --schema necesita --scope (la secuencia completa, sin argumentos, ya reinicia).");
+    if (grep.length) throw new Error("session:dev: -g/--grep necesita --scope.");
+  }
+  const files = [...new Set(scope.flatMap((item) => resolveScopeItem(item, root)))];
+  const e2eFiles = files.filter((file) => /\.(e2e|a11y)\.ts$/.test(file));
+  return {
+    mode: "scope",
+    schema,
+    scope,
+    e2eArgs: e2eFiles.length || grep.length ? [...e2eFiles, ...grep] : null,
+    integration: files.filter((file) => file.startsWith("tests/integration/")),
+    pgtap: files.filter((file) => file.startsWith("supabase/tests/")).map((file) => file.slice("supabase/tests/".length)),
+  };
+}
+
+/**
+ * P4: con `--schema`, ¿hace falta reiniciar? Solo si las versiones cargadas no son las de la rama (o no se pudieron
+ * leer); `--schema=reset` lo fuerza. Las versiones iguales no garantizan el mismo contenido: si se editó una migración
+ * ya aplicada, hay que forzarlo.
+ * @param {"auto" | "reset"} schema
+ * @param {string[]} files
+ * @param {{ ok: boolean, versions: string[] }} loaded
+ */
+export function resetDecision(schema, files, loaded) {
+  if (schema === "reset") return { reset: true, note: "reinicio forzado con --schema=reset" };
+  if (!loaded.ok) return { reset: true, note: "no se pudo leer el esquema cargado: se reinicia" };
+  const inventory = compareMigrations(files, loaded.versions);
+  if (inventory.equal) {
+    return { reset: false, note: `el esquema cargado ya coincide por versión con el de la rama (${inventory.count} migraciones): reset omitido (P4). Si editaste una migración ya aplicada, usa --schema=reset` };
+  }
+  return { reset: true, note: `el esquema cargado difiere de la rama (solo en la rama [${inventory.onlyBranch.join(", ")}], solo en la base [${inventory.onlyDatabase.join(", ")}]): se reinicia` };
+}
+
+const FULL = planSession([]);
+
+/** Motivo para omitir un paso en este plan, o undefined si corre. */
+function skipReason(key, plan) {
+  if (plan.mode === "full") return undefined;
+  if (key === "reset" && !plan.schema) return "sin --schema no se reinicia (P4)";
+  if (key === "testDb") return !plan.schema ? "sin --schema no corre pgTAP" : plan.pgtap.length ? undefined : "el alcance no tiene pruebas pgTAP";
+  if (key === "integration" && !plan.integration.length) return "sin integración en el alcance";
+  if (key === "e2e" && !plan.e2eArgs) return "sin E2E ni axe en el alcance";
+  return undefined;
+}
+
 /**
  * @param {Record<string, () => Promise<number>>} run
- * @returns {{ key: string, kind: "blocking" | "check" | "final", name: string, run: () => Promise<number> }[]}
+ * @param {ReturnType<typeof planSession>} [plan]
+ * @returns {{ key: string, kind: "blocking" | "check" | "final", name: string, run: () => Promise<number>, skip?: string }[]}
  */
-export function sessionSteps(run) {
+export function sessionSteps(run, plan = FULL) {
   return ORDER.map(([key, kind, name]) => {
     if (typeof run[key] !== "function") throw new Error(`session:dev: falta el paso ${key}`);
-    return { key, kind, name, run: run[key] };
+    const skip = skipReason(key, plan);
+    return { key, kind, name: plan.mode === "scope" ? name.replace("e2e:dev completo", "e2e:dev dirigido").replace(" después del reinicio", " antes de las pruebas") : name, run: run[key], ...(skip ? { skip } : {}) };
   });
 }
 
@@ -46,8 +156,9 @@ export async function runSequence(session, steps) {
   const results = [];
   let failed = false;
   let blockedBy = null;
-  for (const { kind, name, run } of steps) {
+  for (const { kind, name, run, skip } of steps) {
     if (session.cancelled()) { results.push({ name, status: "no empezó: cancelado" }); failed = true; continue; }
+    if (skip) { results.push({ name, status: `omitido: ${skip}` }); continue; }
     if (blockedBy && kind !== "final") { results.push({ name, status: `no empezó: falló la precondición «${blockedBy}»` }); continue; }
     let status;
     try {

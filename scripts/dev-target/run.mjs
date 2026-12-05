@@ -10,6 +10,10 @@
 //                                 reenvían a Playwright; ver e2e-plan.mjs. El completo, una vez antes de cada push
 //   npm run session:dev           la secuencia completa de una sesión con el candado tomado UNA vez (sequence.mjs):
 //                                 verify, reset, inventario de migraciones, pgTAP, integración, e2e:dev y el inventario final
+//   npm run session:dev -- --scope=<archivo o área>[,…] [--schema|--schema=reset] [-g <patrón>]
+//                                 P7: verify y solo las pruebas del alcance, con el mismo candado e inventario; --schema
+//                                 añade el reinicio (si hace falta, P4) y el pgTAP del alcance
+// Contra juntia-dev, Playwright corre con como máximo 2 workers (P5; devWorkers en e2e-plan.mjs).
 // Cada comando pasa el guardia de destino (guard.mjs), toma el bloqueo de un solo agente (lock.mjs) y termina con un
 // resumen que dice qué corrió, qué se saltó y por qué. Lo que se salta solo corre en CI. Nada de esto es evidencia:
 // el gate sigue siendo `verify` más los jobs de CI sobre el mismo commit (ADR-011 §9.8).
@@ -21,9 +25,9 @@ import { delimiter, dirname, join, relative } from "node:path";
 import { performance } from "node:perf_hooks";
 import { appOrigin, appPort, assertPortFree } from "../app-port.mjs";
 import { measurementPlan } from './playwright-measurement.mjs';
-import { planE2E, planIntegration } from "./e2e-plan.mjs";
+import { devWorkers, planE2E, planIntegration, withWorkers } from "./e2e-plan.mjs";
 import { checkDevTarget, cleanPgEnv, dbUrlWithoutPassword, DEV_REF } from "./guard.mjs";
-import { candidateChanges, compareMigrations, runSequence, sessionSteps, snapshotCandidate, verifyEnv } from "./sequence.mjs";
+import { candidateChanges, compareMigrations, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, verifyEnv } from "./sequence.mjs";
 import { runInSession } from "./session.mjs";
 import { readTap } from "./tap.mjs";
 
@@ -154,8 +158,9 @@ async function reset(target, env) {
   return ok ? 0 : 1;
 }
 
-async function testDb(env) {
-  const files = readdirSync(join(ROOT, "supabase", "tests")).filter((name) => name.endsWith(".sql")).sort();
+/** pgTAP: todos los archivos de supabase/tests o, con session:dev --scope, solo los del alcance (`only`). */
+async function testDb(env, only = null) {
+  const files = only ?? readdirSync(join(ROOT, "supabase", "tests")).filter((name) => name.endsWith(".sql")).sort();
   // Como `supabase test db`: pgTAP en el esquema extensions solo mientras corren las pruebas.
   const before = await psql(env, ["-c", "select count(*) from pg_extension where extname='pgtap'"], { capture: true })("pgtap");
   const created = before.output.trim() === "0";
@@ -197,14 +202,28 @@ async function verify() {
 let candidate = null;
 const inventories = [];
 /** Las versiones aplicadas en juntia-dev, comparadas de forma estricta con las del candidato capturado al inicio. */
-async function migrationInventory(env, label) {
+/** Las versiones aplicadas en juntia-dev (solo lectura). */
+async function loadedVersions(env, label) {
   const query = await psql(env, ["-c", "select version from supabase_migrations.schema_migrations order by version"], { capture: true })(label);
-  const inventory = { label, ...compareMigrations(candidate.migrations.map(({ file }) => file), query.code === 0 ? query.output.split("\n") : []) };
+  return { ok: query.code === 0, versions: query.code === 0 ? query.output.split("\n") : [], seconds: query.seconds };
+}
+
+/** P4: con --schema, el reinicio solo si las versiones cargadas no son las del candidato; avisa cuando ya coinciden. */
+async function schemaReset(target, env, schema) {
+  const decision = resetDecision(schema, candidate.migrations.map(({ file }) => file), await loadedVersions(env, "esquema cargado antes del reinicio"));
+  console.log(`session:dev · ${decision.note}`);
+  rows.push({ paso: "¿reiniciar? (P4)", resultado: decision.note, duración: "—" });
+  return decision.reset ? reset(target, env) : 0;
+}
+
+async function migrationInventory(env, label) {
+  const query = await loadedVersions(env, label);
+  const inventory = { label, ...compareMigrations(candidate.migrations.map(({ file }) => file), query.versions) };
   inventories.push(inventory);
-  const ok = query.code === 0 && inventory.equal;
-  const detail = query.code !== 0 ? "la consulta falló"
+  const ok = query.ok && inventory.equal;
+  const detail = !query.ok ? "la consulta falló"
     : inventory.equal ? `${inventory.count} migraciones, de ${inventory.first} a ${inventory.last}, las mismas versiones que el candidato`
-    : `no coincide con el candidato: solo en el candidato [${inventory.onlyBranch.join(", ")}], solo en la base [${inventory.onlyDatabase.join(", ")}]`;
+    : `no coincide con el candidato: solo en el candidato [${inventory.onlyBranch.join(", ")}], solo en la base [${inventory.onlyDatabase.join(", ")}]${sessionPlan?.mode === "scope" && !sessionPlan.schema ? "; para cargar el esquema de la rama, usa --schema" : ""}`;
   rows.push({ paso: label, resultado: `${ok ? "pasó" : "falló"} (${detail})`, duración: `${query.seconds} s` });
   return ok ? 0 : 1;
 }
@@ -241,19 +260,22 @@ async function e2e(target, env, plan) {
   return code;
 }
 
+/** P7: el plan de session:dev, resuelto antes del guardia y del candado. */
+let sessionPlan = null;
+
 async function runSession(opened, target, env, plan) {
   // F150-2: con el candado ya tomado, antes de cualquier paso.
   candidate = snapshotCandidate(ROOT, git);
   console.log(`session:dev · candidato: rama ${candidate.branch}, HEAD ${candidate.head}, ${candidate.migrations.length} migraciones (huella ${candidate.fingerprint.slice(0, 16)}…), capturado al tomar el candado (${candidate.takenAt})`);
   const { code, results } = await runSequence(opened, sessionSteps({
     verify,
-    reset: () => reset(target, env),
+    reset: () => (sessionPlan.mode === "full" ? reset(target, env) : schemaReset(target, env, sessionPlan.schema)),
     inventoryStart: () => migrationInventory(env, "inventario después del reinicio"),
-    testDb: () => testDb(env),
-    integration: () => testIntegration(env),
+    testDb: () => testDb(env, sessionPlan.pgtap),
+    integration: () => testIntegration(env, sessionPlan.integration),
     e2e: () => e2e(target, env, plan),
     inventoryEnd: () => closingInventory(env),
-  }));
+  }, sessionPlan));
   for (const { name, status } of results) if (status !== "pasó" && status !== "falló") rows.push({ paso: name, resultado: redact(status), duración: "—" });
   return code;
 }
@@ -280,12 +302,20 @@ function summary(exitCode, started) {
 
 async function main() {
   if (!CI_ONLY[command]) throw new Error("Uso: node scripts/dev-target/run.mjs reset|test:db|test:integration|rehearsal|e2e|session [-- argumentos de Playwright]");
-  if (command === "session" && process.argv.length > 3) throw new Error("session:dev no acepta argumentos: corre la secuencia completa. Para iterar, usa los comandos sueltos.");
+  // P7: el plan de session:dev se valida aquí, antes del guardia y del candado, igual que los argumentos de e2e:dev.
+  if (command === "session") sessionPlan = planSession(process.argv.slice(3), ROOT);
   const started = performance.now();
   // Los argumentos se validan antes del guardia y del bloqueo: uno que cambiaría el destino o la configuración no llega a nada.
-  const plan = command === "e2e" || command === "session" ? measurementPlan(planE2E(command === "e2e" ? process.argv.slice(3) : []), process.env.JUNTIA_PLAYWRIGHT_MEASURE) : null;
+  const e2eArgs = command === "e2e" ? process.argv.slice(3) : command === "session" ? sessionPlan.e2eArgs : null;
+  // P5: como máximo 2 workers contra juntia-dev, en la línea de Playwright (playwright.config.ts y la CI no cambian).
+  const plan = e2eArgs ? withWorkers(measurementPlan(planE2E(e2eArgs, ROOT), process.env.JUNTIA_PLAYWRIGHT_MEASURE), devWorkers(process.env)) : null;
+  if (sessionPlan) {
+    console.log(sessionPlan.mode === "full"
+      ? "session:dev · secuencia completa (no es obligatoria: la suite completa corre en CI; para iterar, --scope)."
+      : `session:dev · alcance ${sessionPlan.scope.join(", ")}${sessionPlan.schema ? ` · --schema${sessionPlan.schema === "reset" ? "=reset" : ""}` : ""} · E2E/axe: ${plan ? plan.map((step) => step.label).join(" · ") : "ninguno"} · integración: ${sessionPlan.integration.join(", ") || "ninguna"} · pgTAP: ${sessionPlan.schema ? sessionPlan.pgtap.join(", ") || "ninguno" : "no (sin --schema)"}`);
+  }
   const filters = command === "test:integration" ? planIntegration(process.argv.slice(3)) : [];
-  if (plan && process.argv.length > 3) console.log(`e2e:dev dirigido: ${plan.map((step) => step.label).join(" · ")}. El completo, una vez antes de cada push.`);
+  if (command === "e2e" && process.argv.length > 3) console.log(`e2e:dev dirigido: ${plan.map((step) => step.label).join(" · ")}. El completo, una vez antes de cada push.`);
   const { path, commonDir, fileEnv } = loadEnvTestAt(ROOT);
   // F48-5: el enlace de la CLI se lee en el worktree y en el checkout principal; cualquiera que no sea dev para el comando.
   const linkedRefs = linkedRefsOf(ROOT, commonDir);

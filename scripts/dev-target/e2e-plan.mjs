@@ -133,3 +133,29 @@ export function planIntegration(args) {
   }
   return args.map(normal);
 }
+
+/**
+ * P5 (procedimiento de pruebas de los fundadores, 5 de diciembre de 2026): contra juntia-dev, como máximo 2 workers
+ * por defecto. Lo fija el runner con `--workers` en la línea de Playwright, así que playwright.config.ts y la CI no
+ * cambian. `JUNTIA_DEV_E2E_WORKERS=1` baja a uno; no se admite más de 2. La medición opt-in
+ * (JUNTIA_PLAYWRIGHT_MEASURE) fija sus workers en la configuración: contra dev, también como máximo 2, y entonces el
+ * runner no añade nada (devuelve null).
+ * @param {Record<string, string | undefined>} env
+ * @returns {number | null}
+ */
+export function devWorkers(env) {
+  if (env.JUNTIA_PLAYWRIGHT_MEASURE !== undefined) {
+    if (!/^(1|2):(true|false)$/.test(env.JUNTIA_PLAYWRIGHT_MEASURE)) throw new Error("Contra juntia-dev, JUNTIA_PLAYWRIGHT_MEASURE admite como máximo 2 workers (1:… o 2:…).");
+    return null;
+  }
+  const raw = env.JUNTIA_DEV_E2E_WORKERS;
+  if (raw === undefined || raw === "") return 2;
+  if (raw !== "1" && raw !== "2") throw new Error("JUNTIA_DEV_E2E_WORKERS admite 1 o 2: contra juntia-dev, como máximo 2 workers.");
+  return Number(raw);
+}
+
+/** Añade `--workers <n>` a cada paso que no fija los suyos; con `workers` null, el plan queda igual. */
+export function withWorkers(plan, workers) {
+  if (workers === null) return plan;
+  return plan.map((step) => (step.args.some((arg) => arg === "--workers" || arg.startsWith("--workers=")) ? step : { ...step, args: [...step.args, "--workers", String(workers)] }));
+}

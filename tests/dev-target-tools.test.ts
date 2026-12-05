@@ -9,9 +9,9 @@ import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { acquireDevLock, alive, killTree, TreeStillAliveError, unlockDevLock } from "../scripts/dev-target/lock.mjs";
 import { runInSession } from "../scripts/dev-target/session.mjs";
-import { candidateChanges, compareMigrations, runSequence, sessionSteps, snapshotCandidate, verifyEnv } from "../scripts/dev-target/sequence.mjs";
+import { candidateChanges, compareMigrations, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, verifyEnv } from "../scripts/dev-target/sequence.mjs";
 import { readTap } from "../scripts/dev-target/tap.mjs";
-import { planE2E, planIntegration } from "../scripts/dev-target/e2e-plan.mjs";
+import { devWorkers, planE2E, planIntegration, withWorkers } from "../scripts/dev-target/e2e-plan.mjs";
 import {measurementConfig,measurementPlan} from "../scripts/dev-target/playwright-measurement.mjs";
 
 describe("lector TAP de test:db:dev", () => {
@@ -495,6 +495,81 @@ catch (error) { process.stdout.write("rechazado: " + error.message); }`;
     expect(exit).toHaveBeenCalledExactlyOnceWith(130);
     expect(existsSync(lock)).toBe(false);
   }, 30_000);
+
+  // P7 (procedimiento de pruebas de los fundadores, 5 de diciembre de 2026): secuencias según el alcance del cambio.
+  it("P7: sin argumentos, la secuencia completa; con --scope, archivos y áreas resueltos a pruebas dirigidas", () => {
+    expect(planSession([])).toMatchObject({ mode: "full", schema: "reset", e2eArgs: [], integration: [], pgtap: null });
+    expect(planSession(["--scope=tests/e2e/goals.e2e.ts,tests/integration/goals.test.ts"])).toMatchObject({
+      mode: "scope", schema: false, e2eArgs: ["tests/e2e/goals.e2e.ts"], integration: ["tests/integration/goals.test.ts"], pgtap: [],
+    });
+    // Un área es un fragmento del nombre de archivo: aquí, la integración y el pgTAP de Recurrentes, sin E2E.
+    const recurring = planSession(["--scope=recurr", "--schema"]);
+    expect(recurring).toMatchObject({ mode: "scope", schema: "auto", e2eArgs: null });
+    expect(recurring.integration).toEqual(expect.arrayContaining(["tests/integration/recurrences.test.ts", "tests/integration/recurrences-races.test.ts"]));
+    expect(recurring.pgtap).toEqual(expect.arrayContaining(["15_recurring.test.sql", "15c_recurring_chain.test.sql"]));
+    expect(recurring.pgtap!.every((file: string) => file.includes("recurr"))).toBe(true);
+    // E2E y axe del área, con -g reenviado a Playwright; --schema=reset fuerza el reinicio.
+    const goals = planSession(["--scope=goals", "-g", "@smoke", "--schema=reset"]);
+    expect(goals.schema).toBe("reset");
+    expect(goals.e2eArgs).toEqual(expect.arrayContaining(["tests/e2e/goals.e2e.ts", "tests/a11y/goals.a11y.ts", "-g", "@smoke"]));
+    expect(() => planE2E(goals.e2eArgs)).not.toThrow();
+    // Solo -g, sin archivos de E2E en el alcance: el proyecto e2e filtrado por el patrón.
+    expect(planSession(["--scope=tests/integration/goals.test.ts", "--grep=metas"]).e2eArgs).toEqual(["--grep=metas"]);
+  });
+
+  it.each([
+    [["--schema"], /--schema necesita --scope/],
+    [["-g", "x"], /-g\/--grep necesita --scope/],
+    [["--scope="], /--scope necesita/],
+    [["--scope=nadaquecoincida"], /no coincide con ningún archivo/],
+    [["--scope=../scripts/x.test.ts"], /no acepta/],
+    [["--scope=tests/e2e/no-existe.e2e.ts"], /no existe/],
+    [["--scope=goals", "--workers=4"], /no acepta «--workers=4»/],
+    [["--scope=goals", "--schema=quizas"], /no acepta «--schema=quizas»/],
+    [["--scope=goals", "-g"], /necesita un patrón/],
+  ])("P7: rechaza %j antes del guardia y del candado", (args, message) => {
+    expect(() => planSession(args as string[])).toThrow(message);
+  });
+
+  it("P7: con --scope y sin --schema no hay reinicio ni pgTAP, pero el inventario estricto sigue antes y al cierre", async () => {
+    const plan = planSession(["--scope=tests/integration/goals.test.ts"]);
+    const order: string[] = [];
+    const result = await runSequence({ cancelled: () => false },
+      sessionSteps(Object.fromEntries(keys.map((key) => [key, async () => { order.push(key); return 0; }])) as never, plan));
+    expect(order).toEqual(["verify", "inventoryStart", "integration", "inventoryEnd"]);
+    expect(result.code).toBe(0);
+    expect(result.results.map((row: Row) => row.status)).toEqual([
+      "pasó", "omitido: sin --schema no se reinicia (P4)", "pasó", "omitido: sin --schema no corre pgTAP", "pasó", "omitido: sin E2E ni axe en el alcance", "pasó",
+    ]);
+    // Con --schema y un área sin pgTAP, el paso se omite y lo dice.
+    const noPgtap = sessionSteps(Object.fromEntries(keys.map((key) => [key, async () => 0])) as never, planSession(["--scope=tests/e2e/goals.e2e.ts", "--schema"]));
+    expect(noPgtap.find((step) => step.key === "testDb")!.skip).toBe("el alcance no tiene pruebas pgTAP");
+    expect(noPgtap.find((step) => step.key === "reset")!.skip).toBeUndefined();
+  });
+
+  it("P4: --schema reinicia solo si las versiones cargadas no son las de la rama, y avisa cuando ya coinciden", () => {
+    const files = ["20261105000100_foundation.sql", "20261203000000_recurring.sql"];
+    expect(resetDecision("auto", files, { ok: true, versions: ["20261105000100", "20261203000000"] })).toEqual({
+      reset: false, note: expect.stringMatching(/ya coincide por versión.*reset omitido.*--schema=reset/),
+    });
+    expect(resetDecision("auto", files, { ok: true, versions: ["20261105000100"] })).toEqual({ reset: true, note: expect.stringMatching(/solo en la rama \[20261203000000\]/) });
+    expect(resetDecision("auto", files, { ok: false, versions: [] })).toMatchObject({ reset: true });
+    expect(resetDecision("reset", files, { ok: true, versions: ["20261105000100", "20261203000000"] })).toMatchObject({ reset: true, note: expect.stringMatching(/--schema=reset/) });
+  });
+
+  it("P5: contra juntia-dev, como máximo 2 workers por defecto, sin tocar playwright.config.ts ni la CI", () => {
+    expect(devWorkers({})).toBe(2);
+    expect(devWorkers({ JUNTIA_DEV_E2E_WORKERS: "1" })).toBe(1);
+    for (const value of ["3", "4", "0", "dos"]) expect(() => devWorkers({ JUNTIA_DEV_E2E_WORKERS: value })).toThrow(/1 o 2/);
+    // La medición opt-in fija sus workers en la configuración; contra dev, nunca más de 2.
+    expect(devWorkers({ JUNTIA_PLAYWRIGHT_MEASURE: "2:true" })).toBeNull();
+    expect(() => devWorkers({ JUNTIA_PLAYWRIGHT_MEASURE: "4:true" })).toThrow(/como máximo 2/);
+    const capped = withWorkers(planE2E([]), 2);
+    for (const step of capped) expect(step.args.slice(-2)).toEqual(["--workers", "2"]);
+    // Un paso que ya fija sus workers (el arnés de laboratorio, el @serial de la medición) los conserva.
+    expect(withWorkers([{ label: "serial", args: ["test", "--workers", "1"] }], 2)[0].args).toEqual(["test", "--workers", "1"]);
+    expect(withWorkers(planE2E([]), null)).toEqual(planE2E([]));
+  });
 
   it("el inventario de migraciones compara por versión los archivos de la rama con lo aplicado en la base", () => {
     const files = ["20261105000100_foundation.sql", "20261203000000_recurring.sql", "README.md"];
