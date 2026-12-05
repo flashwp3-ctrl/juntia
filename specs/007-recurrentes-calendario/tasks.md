@@ -350,6 +350,20 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
 ---
 
+## Corte del PR A2 en tres PR (decisión de los fundadores, 5 de diciembre de 2026)
+
+A2 se entrega en **tres PR**, cada uno apilado sobre el anterior y en borrador: **A2a (reglas) → A2b (instancias) → A2c (ciclo de vida)**. Ninguno tiene migraciones. El PR B se apila sobre A2c. No se crean tareas nuevas: se reparten las existentes, y las que dicen «PR A2» se leen como el PR que les asigna esta tabla.
+
+| PR | Tareas | Pantallas |
+| --- | --- | --- |
+| **A2a · reglas** | T051–T059; de T066–T067, **crear, la lista y el detalle en Nosotros** (pagador y reparto en el formulario y su lectura en el detalle; el contexto no cambia al editar; el estado «sin pareja»); de T068–T069, **el formulario del ingreso** (tipo, certeza, condición de 140 y el importe desconocido solo en un condicional); de T070–T071, **el formulario del aporte** (solo fijo, meta activa, `goalNotOpen` al crear); T076, T077 y T077a para sus rutas; T078–T080 sobre lo suyo | 07·1–07·5 y la tarjeta de `/plan` (07·7) |
+| **A2b · instancias** | T060–T065; de T066–T067, **confirmar en Nosotros** (el Deshacer solo para quien confirmó, la cadena de P6 vista por cada persona); de T068–T069, **confirmar un ingreso** con `shown_amount_minor` (toque único y borrador); de T070–T071, **confirmar un aporte** (solo la dueña); T074–T075; T076, T077 y T077a para lo suyo (lo que importe Actividad entra en `SHARED`); T078–T080 sobre lo suyo | 07·8–07·10, 07·12 (confirmar) y 07·13 |
+| **A2c · ciclo de vida** | T072–T073; de T070–T071, **la pausa por meta inactiva y la reanudación explícita** hacia una meta activa (solo la dueña reanuda); T076, T077 y T077a para lo suyo; T078–T080 sobre lo suyo | 07·11 y 07·12 (pausa) |
+
+- **T081 se hace en cada PR** (GPT, GO y gate sobre su HEAD final). El **merge de cada uno sigue dependiendo de A1.2** (T050), y se mergean en orden: A2a, A2b, A2c.
+- **Orden efectivo dentro del corte:** A2a, después A2b y después A2c; en cada uno, la prueba antes que el componente, con las dependencias de «Cada prueba antes de su implementación».
+- **Lo que A2a no despliega (criterio de F142-9):** ningún botón ni entrada a confirmar, vincular, omitir, pausar, finalizar o eliminar, que llegan con A2b y A2c. En el detalle, las instancias por confirmar se ven, sin acción, y no parecen un error ni un estado roto. El copy no promete lo que todavía no se puede hacer.
+
 ## Phase 8: PR A2 · base
 
 - [ ] T051 (PR A2 · agente) Copy de las pantallas de A2 en `src/lib/copy/es.ts`, según [contracts/ui.md](contracts/ui.md), «Copy», con los nombres aprobados (29.14) y sin «pagada», «te alcanza», «disponible», «ahorro» como gasto ni «Total gastado». **El PR A2 empieza en borrador, apilado sobre el HEAD del PR A1 con GO** (T048): no espera a A1.2. Su **merge**, en cambio, sí depende de A1.2. Cumple: FR-080, FR-022; DEC-R17.
@@ -601,8 +615,8 @@ Los ID son el orden de ejecución.
    - la migración 3 completa, T028–T033;
    - el dominio, los adaptadores, los scripts, la exportación, el restaurador y el script del ensayo, T034–T043;
    - la validación, el ensayo de medianoche, el gate y la producción, T044–T050.
-2. **PR A2**, en borrador, apilado sobre el **HEAD del PR A1 con GO** (T048), sin esperar a A1.2; su merge (T081) va después de A1.2 (T050): la base, T051–T053; US1, US2, US4, US5, US6 y US7, T054–T073 (en cada historia, la prueba antes que el componente); Actividad, lo transversal, el gate y el merge, T074–T081.
-3. **PR B**, en borrador, apilado sobre el **HEAD del PR A2 con GO** (T081): la migración, el borrado y el restaurador, T082–T085; US3, T086–T087; US8, T088–T090; lo transversal, el gate, la producción y el merge, T091–T099.
+2. **PR A2**, en borrador, apilado sobre el **HEAD del PR A1 con GO** (T048), sin esperar a A1.2; su merge (T081) va después de A1.2 (T050): la base, T051–T053; US1, US2, US4, US5, US6 y US7, T054–T073 (en cada historia, la prueba antes que el componente); Actividad, lo transversal, el gate y el merge, T074–T081. **Se entrega en tres PR apilados** (fundadores, 5 de diciembre de 2026; «Corte del PR A2 en tres PR»): **A2a** (T051–T059 y las partes de formulario de T066–T071), **A2b** (T060–T065, las partes de confirmar de T066–T071 y T074–T075) y **A2c** (T072–T073 y la pausa del aporte de T070–T071), cada uno con su T076–T081 y su merge después de A1.2.
+3. **PR B**, en borrador, apilado sobre el **HEAD del PR A2c con GO** (T081 de A2c): la migración, el borrado y el restaurador, T082–T085; US3, T086–T087; US8, T088–T090; lo transversal, el gate, la producción y el merge, T091–T099.
 4. **ADR de los Atajos**, T100–T101, en cualquier momento antes del PR C (no bloquea A1, A2 ni B).
 5. **PR C**, desarrollado en borrador sobre `main` con A1 mergeado y el ADR aceptado, en paralelo con A2 y B si conviene: T102–T114. Su **producción va al final** (F142-7): C.1 (T115) solo después de B.2 (T099), sobre el HEAD de C actualizado con `main` por merge y con el GO y el gate en verde sobre ese HEAD; después C.2 (T116).
 6. **Cierre:** T117–T121.
@@ -620,6 +634,7 @@ Los ID son el orden de ejecución.
 - **Los auxiliares** (T028) existen antes de las lecturas y escrituras (T029–T033), y las lecturas (T029) antes de las escrituras que las llaman bajo bloqueo.
 - **Los adaptadores** (T035) van después de todas las funciones que adaptan (T028–T033).
 - **El ensayo de medianoche** (T046) necesita el script (T043) y la validación local (T045), y va antes del gate (T048).
+- **El corte de A2** (fundadores, 5 de diciembre de 2026): A2b se apila sobre el HEAD de A2a y A2c sobre el de A2b; el PR B, sobre el de A2c. T076–T081 se repiten en cada uno sobre lo suyo; T077a de A2b añade a `SHARED` lo que importe Actividad (T075). Cada merge depende de A1.2 (T050) y del merge del anterior.
 - **Validaciones:** T045 depende solo de tareas de A1; T079, solo de A2; T095, solo de B; T112, solo de C.
 - **Auditorías de capas:** T044 es precondición de T048; T078, de T081; T094, de T097; T111, de T114.
 - **Producción:** cada paso .1 exige el GO de GPT y el gate en verde sobre el mismo HEAD, y el protocolo de copia y «sí»; cada paso .2 exige su paso .1 verificado. El orden de producción y de merges es **A1 → A2 → B → C**, sin excepciones: C.1 depende de B.2 (T115 → T099; F142-7).
