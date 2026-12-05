@@ -464,7 +464,8 @@ test("ADR-020: volver a una pestaña ya vista no pide la página ni enseña Skel
 });
 
 // ADR-020, «Evolución» (decisión de los fundadores del 5 dic 2026). El refresco al volver a la app (Q16) solo ocurre si la
-// pantalla actual se mostró hace 30 s o más: `router.refresh()` vacía toda la caché de cliente, y una vuelta corta justo
+// pantalla actual se mostró hace 30 s o más, o si la app estuvo oculta ese tiempo (heurística): `router.refresh()` vacía
+// toda la caché de cliente, y una vuelta corta justo
 // después de navegar (abrir otra app en el iPhone y volver) borraba lo ya visto. Aquí la primera vuelta ocurre segundos
 // después de navegar; la segunda, tras 30 s ocultos (la pantalla ya tiene 30 s). Los casos de antigüedad sin ocultación
 // larga están en return-refresh.test.tsx. Se simula la visibilidad: `document.visibilityState` y `visibilitychange`.

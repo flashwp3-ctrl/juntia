@@ -330,17 +330,19 @@ export function AnnotateProvider({ children, actions, today, couple = null, shar
     router.push(`/actividad?mes=${result.shared.transactionDate.slice(0, 7)}`);
   }, [appContext, highlightIn, notify, router, undoMove]);
 
-  // Q16: sin tiempo real; al volver a la app se pide la página otra vez para traer lo que anotó la otra persona, pero solo si
-  // la pantalla actual se mostró hace la ventana de la caché o más (ADR-020, decisión del 5 dic 2026): `router.refresh()`
-  // vacía toda la caché de cliente, y una vuelta corta justo después de navegar no debe borrar lo ya visto. La hora de
-  // «mostrada» cambia con la ruta (incluida la búsqueda), con Yo/Nosotros (ContextView refresca sin cambiar la ruta) y con
-  // cada refresco propio. La regla está en `onReturnEvent` (src/lib/router-cache.ts).
+  // Q16: sin tiempo real; al volver a la app se pide la página otra vez para traer lo que anotó la otra persona, pero no en
+  // cada vuelta: `router.refresh()` vacía toda la caché de cliente (ADR-020, decisión del 5 dic 2026). Heurística: refresca
+  // si la pantalla actual se mostró hace la ventana de la caché o más, o si la app estuvo oculta ese tiempo o más. La hora de
+  // «mostrada» cambia solo con la ruta (incluida la búsqueda), con Yo/Nosotros (ContextView refresca sin cambiar la ruta) y
+  // con cada refresco propio; ni un render cualquiera ni un router nuevo la reinician. La regla está en `onReturnEvent`
+  // (src/lib/router-cache.ts).
+  const routerRef = useLatest(router);
   const returnState = useRef(initialReturnState);
   const onReturn = useCallback((event: ReturnEvent) => {
     const next = onReturnEvent(returnState.current, event, Date.now());
     returnState.current = next.state;
-    if (next.refresh) router.refresh();
-  }, [router]);
+    if (next.refresh) routerRef.current.refresh();
+  }, [routerRef]);
   const pathname = usePathname();
   const search = useSearchParams()?.toString() ?? "";
   useEffect(() => { onReturn("shown"); }, [onReturn, pathname, search, currentContext]);
