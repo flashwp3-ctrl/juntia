@@ -4,6 +4,7 @@ import "server-only";
 // otro fallo es el estado de error con Reintentar (07·15).
 import { redirect } from "next/navigation";
 import { DbError, mapDbError } from "@/lib/db/errors";
+import { listGoals } from "@/lib/db/goals";
 import { listRecurringRules } from "@/lib/db/recurrences";
 import { createClient } from "@/lib/supabase/server";
 import { ruleView, type RuleView } from "./model";
@@ -28,3 +29,9 @@ export async function loadRecurrences(volver: string): Promise<Loaded<RuleView[]
 
 /** En Nosotros solo lo compartido: lo privado no llega al cliente (FR-085). */
 export const forContext = (rules: RuleView[], context: "me" | "us") => context === "us" ? rules.filter((r) => r.context === "us") : rules;
+
+/** Las metas activas que quien crea puede usar en un aporte programado (ADR-018 §1): las suyas y las de la pareja. */
+export async function loadActiveGoals(volver: string): Promise<Loaded<{ id: string; name: string; shared: boolean }[]>> {
+  return guard(async () => (await listGoals(await createClient(), "me")).filter((g) => g.status === "active")
+    .map((g) => ({ id: g.id, name: g.name, shared: g.goal_scope === "shared" })), volver);
+}
