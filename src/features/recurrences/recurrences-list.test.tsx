@@ -7,7 +7,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { copy } from "@/lib/copy/es";
 import type { RuleView } from "./model";
-import { frequencyText } from "./model";
+import { firstShownId, frequencyText } from "./model";
 import { RecurrencesList } from "./recurrences-list";
 
 const minor = (pesos: number) => String(pesos * 100);
@@ -106,6 +106,21 @@ describe("07·1 · lista de recurrencias", () => {
     const row = screen.getByRole("link", { name: /Cuota inicial/ });
     expect(row.getAttribute("href")).toBe(`/plan/recurrentes/${cuota.id}`);
     expect(row.getAttribute("aria-current")).toBe("page");
+  });
+
+  // F147-8 (comparación con 07·1c): a 1440, en la lista, la regla del panel derecho es la primera que se ve y su fila va
+  // resaltada; no es `aria-current`, porque la página sigue siendo la lista.
+  it("la vista previa de escritorio: la primera regla en el orden que se ve, resaltada sin aria-current", () => {
+    expect(firstShownId([salario, aporte, servicios, arriendo], "me")).toBe(servicios.id);
+    expect(firstShownId([viejo, salario], "me")).toBe(salario.id);
+    expect(firstShownId([viejo], "me")).toBe(viejo.id);
+    expect(firstShownId([salario, ...couple], "us")).toBe(couple[0]!.id);
+    expect(firstShownId([], "me")).toBeUndefined();
+    render(<RecurrencesList context="me" rules={all} previewId={arriendo.id} />);
+    const row = document.querySelector(`a[href="/plan/recurrentes/${arriendo.id}"]`)!;
+    expect(row.hasAttribute("data-preview")).toBe(true);
+    expect(row.getAttribute("aria-current")).toBeNull();
+    expect(document.querySelectorAll("[data-preview]")).toHaveLength(1);
   });
 
   it("vacío en Yo y en Nosotros: la ausencia dicha como ausencia, nunca $0", () => {

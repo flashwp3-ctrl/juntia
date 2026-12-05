@@ -170,3 +170,14 @@ export type ChangePreview = {
 
 /** «10 abr 2028»: la fecha con su año, para la última de un compromiso (07·3). */
 export const dateWithYear = (date: string) => `${shortDate(date)} ${date.slice(0, 4)}`;
+
+/**
+ * F147-8 (comparación con 07·1c): la regla del panel derecho a 1440 en la lista es la primera que se ve, en el orden de la lista:
+ * en Yo, gastos, ingresos y aportes; en Nosotros, la lista compartida. Si no hay abiertas, la primera terminada o archivada.
+ */
+export function firstShownId(rules: RuleView[], context: "me" | "us"): string | undefined {
+  const own = rules.filter((r) => r.context === context);
+  const open = own.filter((r) => !isClosedRule(r));
+  const order = context === "us" ? open : (["expense", "income", "goal_contribution"] as const).flatMap((k) => open.filter((r) => r.kind === k));
+  return (order[0] ?? own[0])?.id;
+}

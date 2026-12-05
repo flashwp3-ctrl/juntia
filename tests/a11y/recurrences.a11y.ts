@@ -41,6 +41,17 @@ if (JOB === "e2e") test.describe("Recurrentes · lista, crear, detalle, editar y
 
       const me = await signedContext(browser, baseURL!, pair.sara, colorScheme, "me");
       const page = me.page;
+      // F147-8: la entrada directa a las URL de las tres hojas (crear, editar y cambiar frecuencia) hidrata sin errores.
+      const hydration: string[] = [];
+      page.on("console", (message) => { if (message.type() === "error" && /hydrat|#418|#423|#425/i.test(message.text())) hydration.push(message.text()); });
+      page.on("pageerror", (error) => { if (/hydrat|#418|#423|#425/i.test(error.message)) hydration.push(error.message); });
+      await page.goto("/plan/recurrentes/nueva");
+      await expect(page.getByRole("dialog", { name: r.form.createTitle })).toBeVisible();
+      await page.goto(`/plan/recurrentes/${ids.arriendo}/editar`);
+      await expect(page.getByRole("dialog", { name: r.edit.title("Arriendo") })).toBeVisible();
+      await page.goto(`/plan/recurrentes/${ids.cuota}/editar?vista=frecuencia`);
+      await expect(page.getByRole("dialog", { name: r.change.title(LONG_NAME) })).toBeVisible();
+      expect(hydration, `${colorScheme} · entrada directa a las tres hojas sin errores de hidratación`).toEqual([]);
       await page.goto("/plan/recurrentes");
       await expect(page.getByRole("heading", { name: r.list.sections.expense })).toBeVisible();
       await axe(page, label("lista en Yo"));

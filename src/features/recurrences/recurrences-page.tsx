@@ -13,7 +13,7 @@ import { serverContext } from "@/lib/server-context";
 import { CreateRecurrenceRoute } from "./create-route";
 import { EditRecurrenceRoute } from "./edit-route";
 import { forContext, loadActiveGoals, loadChangePreview, loadRecurrenceDetail, loadRecurrences } from "./load";
-import { isClosedRule } from "./model";
+import { firstShownId } from "./model";
 import { RecurrenceDetail } from "./recurrence-detail";
 import { RecurrencesList } from "./recurrences-list";
 import { RecurrenceNotFound, RecurrencesLayout, RecurrencesLoadError, RecurrencesNoCouple, RecurrencesSkeleton } from "./recurrences-states";
@@ -28,9 +28,8 @@ async function body(c: "me" | "us", route: RecurrencesRoute, members: Awaited<Re
   const loaded = await loadRecurrences(volver);
   if (!loaded.ok) return <RecurrencesLoadError headingLevel={route.kind === "detail" || route.kind === "edit" ? 1 : 2} />;
   const rules = forContext(loaded.value, c);
-  const own = rules.filter((r) => r.context === c);
-  // En la lista, el detalle de la derecha es el de la primera regla abierta del contexto (solo desde 1024).
-  const selected = route.kind === "detail" || route.kind === "edit" ? route.id : route.kind === "list" ? (own.find((r) => !isClosedRule(r)) ?? own[0])?.id : undefined;
+  // En la lista, el detalle de la derecha es el de la primera regla que se ve en ella (solo desde 1024; F147-8, 07·1c).
+  const selected = route.kind === "detail" || route.kind === "edit" ? route.id : route.kind === "list" ? firstShownId(rules, c) : undefined;
   const [detail, goals, preview] = await Promise.all([
     selected ? loadRecurrenceDetail(selected, volver, members) : null,
     route.kind === "new" && c === "me" ? loadActiveGoals(volver) : null,
@@ -43,7 +42,7 @@ async function body(c: "me" | "us", route: RecurrencesRoute, members: Awaited<Re
   const goalInactive = Boolean(visible && visible.rule.kind === "goal_contribution" && visible.rule.state === "paused");
   return (
     <>
-      <RecurrencesLayout focus={focus} list={<RecurrencesList context={c} rules={rules} selectedId={focus === "detail" ? selected : undefined} />} detail={detailNode} />
+      <RecurrencesLayout focus={focus} list={<RecurrencesList context={c} rules={rules} selectedId={focus === "detail" ? selected : undefined} previewId={route.kind === "list" ? selected : undefined} />} detail={detailNode} />
       {route.kind === "new" ? <CreateRecurrenceRoute context={c} members={members} goals={goals?.ok ? goals.value : []} today={today()} /> : null}
       {route.kind === "edit" && visible && editable && (route.view === "edit" || (preview?.ok && preview.value)) ? (
         <EditRecurrenceRoute data={visible} view={route.view} preview={preview?.ok ? preview.value : null} goalInactive={goalInactive} />

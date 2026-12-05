@@ -46,7 +46,7 @@ export function RuleGlyph({ rule, size = "md" }: { rule: Pick<RuleView, "kind" |
   );
 }
 
-function RuleRow({ rule, selected }: { rule: RuleView; selected: boolean }) {
+function RuleRow({ rule, selected, preview = false }: { rule: RuleView; selected: boolean; preview?: boolean }) {
   const meta = [
     frequencyText(rule),
     rule.nextDate ? copy.recurrences.next(shortDate(rule.nextDate)) : null,
@@ -54,8 +54,8 @@ function RuleRow({ rule, selected }: { rule: RuleView; selected: boolean }) {
   ].filter(Boolean).join(" · ");
   return (
     <li>
-      <Link href={`/plan/recurrentes/${rule.id}`} aria-current={selected ? "page" : undefined}
-        className="-mx-2 flex min-h-[60px] items-start gap-3 rounded-[var(--radius-md)] px-2 py-[10px] hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink aria-[current=page]:bg-sunken">
+      <Link href={`/plan/recurrentes/${rule.id}`} aria-current={selected ? "page" : undefined} data-preview={preview ? "" : undefined}
+        className="-mx-2 flex min-h-[60px] items-start gap-3 rounded-[var(--radius-md)] px-2 py-[10px] hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink aria-[current=page]:bg-sunken lg:data-[preview]:bg-sunken">
         <RuleGlyph rule={rule} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[0.9375rem] font-semibold text-ink">{rule.name}</span>
@@ -73,12 +73,12 @@ function RuleRow({ rule, selected }: { rule: RuleView; selected: boolean }) {
 
 const sectionTitle = "text-[0.6875rem] font-semibold uppercase tracking-[.08em] text-ink-secondary";
 
-function Section({ title, rules, selectedId, children }: { title: string; rules: RuleView[]; selectedId?: string; children?: React.ReactNode }) {
+function Section({ title, rules, selectedId, previewId, children }: { title: string; rules: RuleView[]; selectedId?: string; previewId?: string; children?: React.ReactNode }) {
   const id = `recurrentes-${title.replace(/[^a-z]+/gi, "-").toLowerCase()}`;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-1">
       <h2 id={id} className={sectionTitle}>{title}</h2>
-      <ul className="flex flex-col divide-y divide-border">{rules.map((r) => <RuleRow key={r.id} rule={r} selected={r.id === selectedId} />)}</ul>
+      <ul className="flex flex-col divide-y divide-border">{rules.map((r) => <RuleRow key={r.id} rule={r} selected={r.id === selectedId} preview={r.id === previewId} />)}</ul>
       {children}
     </section>
   );
@@ -95,7 +95,7 @@ function CreateLink({ context }: { context: "me" | "us" }) {
   );
 }
 
-export function RecurrencesList({ context, rules, selectedId }: { context: "me" | "us"; rules: RuleView[]; selectedId?: string }) {
+export function RecurrencesList({ context, rules, selectedId, previewId }: { context: "me" | "us"; rules: RuleView[]; selectedId?: string; /** A 1440, en la lista: la regla del panel derecho (07·1c), resaltada desde lg sin aria-current. */ previewId?: string }) {
   const choice = useOptionalContextChoice();
   const s = copy.recurrences.list.sections;
   const own = rules.filter((r) => r.context === context);
@@ -120,9 +120,9 @@ export function RecurrencesList({ context, rules, selectedId }: { context: "me" 
 
   return (
     <nav aria-label={copy.recurrences.list.label} className="flex flex-col gap-6">
-      {groups.filter((g) => g.rules.length > 0).map((g) => <Section key={g.title} title={g.title} rules={g.rules} selectedId={selectedId} />)}
+      {groups.filter((g) => g.rules.length > 0).map((g) => <Section key={g.title} title={g.title} rules={g.rules} selectedId={selectedId} previewId={previewId} />)}
       {couple.length > 0 ? (
-        <Section title={s.couple} rules={couple.slice(0, COUPLE_PREVIEW)} selectedId={selectedId}>
+        <Section title={s.couple} rules={couple.slice(0, COUPLE_PREVIEW)} selectedId={selectedId} previewId={previewId}>
           {couple.length > COUPLE_PREVIEW ? (
             <button type="button" onClick={() => choice?.choose("us")}
               className="inline-flex min-h-11 items-center gap-1 self-start text-[length:var(--label-m-size)] font-semibold text-ink underline-offset-2 hover:underline">
@@ -139,7 +139,7 @@ export function RecurrencesList({ context, rules, selectedId }: { context: "me" 
             <span>{s.ended(closed.length)}</span>
             <AppIcon name="caret-down" weight="bold" size={14} className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
           </summary>
-          <ul className="flex flex-col divide-y divide-border">{closed.map((r) => <RuleRow key={r.id} rule={r} selected={r.id === selectedId} />)}</ul>
+          <ul className="flex flex-col divide-y divide-border">{closed.map((r) => <RuleRow key={r.id} rule={r} selected={r.id === selectedId} preview={r.id === previewId} />)}</ul>
         </details>
       ) : null}
       <CreateLink context={context} />
