@@ -22,7 +22,7 @@ vi.mock("@/domain/transactions", async (original) => ({ ...(await original<objec
 
 configure({ asyncUtilTimeout: 5000 });
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/balance" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => router, usePathname: () => "/balance" }));
 
 const SARA = "11111111-1111-4111-8111-111111111111";
 const TOMAS = "22222222-2222-4222-8222-222222222222";

@@ -18,7 +18,7 @@ import { HomeView } from "./home-view";
 
 configure({ asyncUtilTimeout: 8000 });
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => router, usePathname: () => "/" }));
 
 const NOW = "2026-11-14T15:00:00.000Z";
 const tx = (id: string, date: string, pesos: bigint, description: string): Transaction => ({

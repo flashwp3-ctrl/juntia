@@ -11,7 +11,7 @@ import { AnnotateProvider } from "@/features/expenses/annotate-provider";
 const idleActions = { create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() };
 import { ActivityView } from "./activity-view";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/actividad" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/actividad" }));
 
 const view = () => render(<AnnotateProvider actions={idleActions}><ActivityView rows={saraPrivateOctober2026} month="2026-10" today="2026-11-05" navigation={{ previous: null, next: "2026-11" }} /></AnnotateProvider>);
 const breakdown = [

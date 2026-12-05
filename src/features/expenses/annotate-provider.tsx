@@ -11,7 +11,8 @@
 // PR C de la 003 (T045; FR-059–FR-062): además, la pareja activa para la hoja (con lo último que usó la persona en Nosotros, en
 // memoria), las escrituras compartidas, la edición de un compartido y el diálogo de Mover a Pareja. Al volver a la pestaña se
 // pide la página otra vez para traer lo que anotó la otra persona (Q16).
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { initialReturnState, onReturnEvent, type ReturnEvent } from "@/lib/router-cache";
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { todayInBogota } from "@/domain/transactions";
 import { copy } from "@/lib/copy/es";
@@ -329,12 +330,35 @@ export function AnnotateProvider({ children, actions, today, couple = null, shar
     router.push(`/actividad?mes=${result.shared.transactionDate.slice(0, 7)}`);
   }, [appContext, highlightIn, notify, router, undoMove]);
 
-  // Q16: sin tiempo real; al volver a la pestaña se pide la página otra vez para traer lo que anotó la otra persona.
+  // Q16: sin tiempo real; al volver a la app se pide la página otra vez para traer lo que anotó la otra persona, pero no en
+  // cada vuelta: `router.refresh()` vacía toda la caché de cliente (ADR-020, decisión del 5 dic 2026). Heurística: refresca
+  // si la pantalla actual se mostró hace la ventana de la caché o más, o si la app estuvo oculta ese tiempo o más. La hora de
+  // «mostrada» cambia solo con la ruta (incluida la búsqueda), con Yo/Nosotros (ContextView refresca sin cambiar la ruta) y
+  // con cada refresco propio; ni un render cualquiera ni un router nuevo la reinician. La regla está en `onReturnEvent`
+  // (src/lib/router-cache.ts).
+  const routerRef = useLatest(router);
+  const returnState = useRef(initialReturnState);
+  const onReturn = useCallback((event: ReturnEvent) => {
+    const next = onReturnEvent(returnState.current, event, Date.now());
+    returnState.current = next.state;
+    if (next.refresh) routerRef.current.refresh();
+  }, [routerRef]);
+  const pathname = usePathname();
+  const search = useSearchParams()?.toString() ?? "";
+  useEffect(() => { onReturn("shown"); }, [onReturn, pathname, search, currentContext]);
   useEffect(() => {
-    const onVisible = () => { if (document.visibilityState === "visible") router.refresh(); };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [router]);
+    const onVisibility = () => onReturn(document.visibilityState === "visible" ? "visible" : "hide");
+    const onPageHide = () => onReturn("hide");
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) onReturn("pageshow-persisted"); };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [onReturn]);
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1));

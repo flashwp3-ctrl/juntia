@@ -24,7 +24,7 @@ const idle = { create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() };
 const wrap = (node: ReactNode) => render(<AnnotateProvider actions={idle}>{node}</AnnotateProvider>);
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => router, usePathname: () => "/" }));
 
 const members: CoupleMemberView[] = [{ userId: "sara", name: "Sara", joinOrder: 1, isMe: true }, { userId: "tomas", name: "Tomás", joinOrder: 2, isMe: false }];
 const goldenShared: SharedTransaction[] = sharedOctober2026.map((row) => ({

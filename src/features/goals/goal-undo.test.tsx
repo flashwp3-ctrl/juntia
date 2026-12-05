@@ -15,7 +15,7 @@ import type { GoalActions, SavedEntry } from "./types";
 
 configure({ asyncUtilTimeout: 5000 });
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/metas" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => router, usePathname: () => "/metas" }));
 
 const contribution: SavedEntry = { id: "11111111-1111-4111-8111-111111111111", goalId: "99999999-9999-4999-8999-999999999999", amountMinor: "50000000", availableMinor: "662000000" };
 const withdrawal: SavedEntry = { id: "22222222-2222-4222-8222-222222222222", goalId: contribution.goalId, amountMinor: "20000000", availableMinor: "85000000" };

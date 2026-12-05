@@ -3,8 +3,8 @@
 // propia), access-account (sesión, cuenta y pareja) y couple-settle (Yo → Nosotros y lo que anota la pareja).
 import type { BrowserContext, Page } from "@playwright/test";
 
-/** Lo que vive la caché de una pantalla dinámica ya vista (next.config.ts). */
-export const ROUTER_CACHE_MS = 30_000;
+/** Lo que vive la caché de una pantalla dinámica ya vista: la misma constante que lee next.config.ts. */
+export { ROUTER_CACHE_MS } from "../../src/lib/router-cache";
 
 /**
  * Peticiones RSC de **navegación** (no las de prefetch), desde ahora: si una vuelta pasó por el servidor. Devuelve la lista

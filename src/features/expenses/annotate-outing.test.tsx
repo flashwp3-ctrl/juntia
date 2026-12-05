@@ -15,7 +15,7 @@ configure({ asyncUtilTimeout: 5000 });
 const outingActions = vi.hoisted(() => ({ createOutingAction: vi.fn(), updateOutingAction: vi.fn(), outingWriteStatusAction: vi.fn() }));
 vi.mock("@/features/outings/actions", () => outingActions);
 vi.mock("@/features/account/account-context", () => ({ useAccount: () => ({ couple: "active" }) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/" }));
 
 const SARA = "11111111-1111-4111-8111-111111111111";
 const TOMAS = "22222222-2222-4222-8222-222222222222";

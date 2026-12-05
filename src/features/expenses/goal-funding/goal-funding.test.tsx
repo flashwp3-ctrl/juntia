@@ -30,7 +30,7 @@ import type { ExpenseFundingView, FundingGoal, GoalFundingActions, SavedGoalExpe
 
 configure({ asyncUtilTimeout: 5000 });
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => router, usePathname: () => "/" }));
 afterEach(() => vi.clearAllMocks());
 
 const SARA = "11111111-1111-4111-8111-111111111111";

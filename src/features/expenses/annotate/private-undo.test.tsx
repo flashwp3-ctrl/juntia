@@ -16,7 +16,7 @@ vi.mock("@/domain/transactions", async (original) => ({ ...(await original<objec
 
 configure({ asyncUtilTimeout: 5000 });
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => router, usePathname: () => "/" }));
 
 const FIRST = "7d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10";
 const SECOND = "0c5e1f3a-8f1d-4b5a-9c39-2a7d3e9b8c11";

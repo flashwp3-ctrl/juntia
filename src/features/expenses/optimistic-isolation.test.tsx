@@ -17,7 +17,7 @@ import type { ActionResult, PendingRow, SavedTransaction } from "./types";
 
 configure({ asyncUtilTimeout: 5000 });
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/actividad" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => router, usePathname: () => "/actividad" }));
 
 const NOW = "2026-11-05T15:00:00.000Z";
 const pending = (key: string, description: string, transactionDate = "2026-11-05"): PendingRow => ({
