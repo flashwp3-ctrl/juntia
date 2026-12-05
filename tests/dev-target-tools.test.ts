@@ -11,7 +11,7 @@ import { acquireDevLock, alive, killTree, TreeStillAliveError, unlockDevLock } f
 import { runInSession } from "../scripts/dev-target/session.mjs";
 import { candidateChanges, compareMigrations, describePlan, pgtapStep, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, stepName, verifyEnv } from "../scripts/dev-target/sequence.mjs";
 import { readTap } from "../scripts/dev-target/tap.mjs";
-import { devWorkers, planE2E, planIntegration, withWorkers } from "../scripts/dev-target/e2e-plan.mjs";
+import { devWorkers, INTEGRATION_PROJECTS, integrationArgs, planE2E, planIntegration, withWorkers } from "../scripts/dev-target/e2e-plan.mjs";
 import {measurementConfig,measurementPlan} from "../scripts/dev-target/playwright-measurement.mjs";
 
 describe("lector TAP de test:db:dev", () => {
@@ -705,6 +705,23 @@ catch (error) { process.stdout.write("rechazado: " + error.message); }`;
 
 // 005, tasks.md regla 2: «mientras se itera, solo las pruebas afectadas» también en la integración.
 describe("test:integration:dev dirigido (planIntegration)", () => {
+  // F153-1 (ronda 1 de GPT sobre #153): integration-locks quedó fuera de test:integration:dev y de session:dev, y sus 42
+  // pruebas desaparecían en silencio. El comando de dev pide los mismos proyectos que `npm run test:integration`.
+  it("F153-1: el comando de integración de dev pide los tres proyectos, los mismos que test:integration de package.json", () => {
+    const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts as Record<string, string>;
+    const npmProjects = [...scripts["test:integration"].matchAll(/--project=([\w-]+)/g)].map((match) => match[1]);
+    expect(INTEGRATION_PROJECTS).toEqual(["integration", "integration-deletion", "integration-locks"]);
+    expect(INTEGRATION_PROJECTS).toEqual(npmProjects);
+    const args = integrationArgs([], "/tmp/vitest.json");
+    const projects = args.flatMap((arg, index) => (arg === "--project" ? [args[index + 1]] : []));
+    expect(projects).toEqual(npmProjects);
+    expect(args).toEqual(expect.arrayContaining(["run", "--testTimeout=60000", "--hookTimeout=60000", "--outputFile.json=/tmp/vitest.json"]));
+    // Un archivo dirigido de integration-locks también se encuentra: va detrás de los proyectos.
+    expect(integrationArgs(planIntegration(["tests/integration/restore-planning.test.ts"]), "r.json").at(-1)).toBe("tests/integration/restore-planning.test.ts");
+  });
+  it("F153-1: el plan efectivo de session:dev nombra los tres proyectos en la secuencia completa", () => {
+    expect(describePlan(planSession([]), withWorkers(planE2E([]), 2)).join("\n")).toMatch(/integración: todo el proyecto \(integration, integration-deletion e integration-locks\)/);
+  });
   it("sin argumentos, todo el proyecto; con un nombre o la ruta de un archivo de tests/integration/, solo ese", () => {
     expect(planIntegration([])).toEqual([]);
     expect(planIntegration(["money-us08", "tests/integration/account-deletion.test.ts", "tests\\integration\\goals.test.ts"]))
