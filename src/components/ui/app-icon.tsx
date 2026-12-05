@@ -82,6 +82,10 @@ import { FlagCheckered } from "@phosphor-icons/react/dist/ssr/FlagCheckered";
 import { GraduationCap } from "@phosphor-icons/react/dist/ssr/GraduationCap";
 import { Heart } from "@phosphor-icons/react/dist/ssr/Heart";
 import { Lifebuoy } from "@phosphor-icons/react/dist/ssr/Lifebuoy";
+// 007 PR A2a: recurrencias (07·1–07·5): repetir, pausa y fin.
+import { Repeat } from "@phosphor-icons/react/dist/ssr/Repeat";
+import { Pause } from "@phosphor-icons/react/dist/ssr/Pause";
+import { Stop } from "@phosphor-icons/react/dist/ssr/Stop";
 import type { Icon } from "@phosphor-icons/react/dist/lib/types";
 
 // Mapa semántico de DESIGN_SYSTEM.md §3 que usa la 001, circle-notch (§Button, carga), los diez íconos de
@@ -180,6 +184,9 @@ const icons = {
   "bookmark-simple": BookmarkSimple,
   minus: Minus,
   "arrow-left": ArrowLeft,
+  repeat: Repeat,
+  pause: Pause,
+  stop: Stop,
 } as const satisfies Record<string, Icon>;
 
 export type AppIconName = keyof typeof icons;

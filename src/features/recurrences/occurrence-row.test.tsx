@@ -35,7 +35,7 @@ describe("OccurrenceRow", () => {
   it("fecha, nombre, importe, estado y «7 de 24» sin «cuota» en el indicador (C-5)", () => {
     render(<ul><OccurrenceRow occurrence={base} /></ul>);
     const row = screen.getByRole("listitem");
-    expect(within(row).getByText(base.name)).toBeTruthy();
+    expect(within(row).getByText("Cuota inicial del apartamento")).toBeTruthy();
     expect(within(row).getByText("$2.000.000")).toBeTruthy();
     expect(within(row).getByText(copy.recurrences.occurrenceState.pending)).toBeTruthy();
     expect(row.textContent).toContain("10 nov");

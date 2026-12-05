@@ -1,0 +1,77 @@
+// 007 PR A2a · T053. Una instancia de una recurrencia: fecha, nombre, importe, estado, condición y «7 de 24» solo con N
+// (FR-042; C-5: «cuota» nunca va en el indicador). Lo previsto y lo por confirmar llevan la ficha de contorno punteado,
+// distinguible sin color (P-8); lo confirmado, la ficha de su categoría. En A2a la fila no tiene acciones (F142-9): confirmar,
+// vincular y omitir llegan con A2b.
+import Link from "next/link";
+import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
+import { CategoryIcon, categories, type Category } from "@/components/ui/category-icon";
+import { copy } from "@/lib/copy/es";
+import { shortDate } from "@/lib/format";
+import { ForecastAmount } from "./forecast-amount";
+import type { OccurrenceView, VisibleOccurrenceState } from "./model";
+
+export type { OccurrenceView } from "./model";
+
+const badges: Record<VisibleOccurrenceState, { icon: AppIconName; tone: string }> = {
+  // Neutros: lo previsto y lo por confirmar no son un error ni una alerta (DESIGN_SYSTEM.md §2.1, regla 5).
+  forecast: { icon: "calendar-blank", tone: "bg-sunken text-ink-secondary border-[length:var(--border-strong)] border-dashed border-border-emphasis" },
+  pending: { icon: "clock", tone: "bg-[var(--comp-badge-pending-bg)] text-pending border-[length:var(--border-strong)] border-dashed border-border-emphasis" },
+  confirmed: { icon: "check-circle", tone: "bg-sunken text-ink" },
+  skipped: { icon: "minus-circle", tone: "bg-sunken text-ink-secondary" },
+  cancelled: { icon: "x", tone: "bg-sunken text-ink-secondary" },
+};
+
+export function OccurrenceStateBadge({ state }: { state: VisibleOccurrenceState }) {
+  const { icon, tone } = badges[state];
+  return (
+    <span className={`${tone} inline-flex h-6 items-center gap-[5px] self-start rounded-[8px] px-[9px] text-[0.6875rem] font-semibold leading-none tracking-[.06em] whitespace-nowrap`}>
+      <AppIcon name={icon} weight="bold" size={12} />
+      {copy.recurrences.occurrenceState[state]}
+    </span>
+  );
+}
+
+const isCategory = (id: string | null): id is Category => id !== null && id in categories;
+
+function Chip({ occurrence }: { occurrence: OccurrenceView }) {
+  if (occurrence.state === "confirmed") {
+    if (occurrence.kind === "goal_contribution") return <CategoryIcon kind="saving" />;
+    const category = isCategory(occurrence.categoryId) ? occurrence.categoryId : occurrence.kind === "income" ? "income" : "other";
+    return <CategoryIcon kind="category" category={category} />;
+  }
+  // Lo que todavía no es un hecho: ficha neutra de contorno punteado con el ícono de recurrencia.
+  return (
+    <span aria-hidden="true" data-forecast-mark="" className="inline-grid size-10 shrink-0 place-items-center rounded-[32%] border-[length:var(--border-strong)] border-dashed border-border-emphasis text-ink-secondary">
+      <AppIcon name="repeat" size={20} />
+    </span>
+  );
+}
+
+export function OccurrenceRow({ occurrence }: { occurrence: OccurrenceView }) {
+  const { state, name, total, position, plannedDate, amount, condition, archived, reopened, activityHref } = occurrence;
+  const notFact = state === "forecast" || state === "pending";
+  const muted = state === "skipped" || state === "cancelled";
+  const title = name ?? shortDate(plannedDate);
+  const meta = [name ? shortDate(plannedDate) : null, total !== null ? copy.recurrences.position(position, total) : null].filter(Boolean).join(" · ");
+  return (
+    <li data-forecast={notFact ? "true" : "false"} data-state={state} className="flex min-h-[60px] items-start gap-3 py-[10px]">
+      <Chip occurrence={occurrence} />
+      <div className="min-w-0 flex-1">
+        <p className={`truncate text-[0.9375rem] font-semibold ${muted ? "text-ink-secondary line-through decoration-1" : "text-ink"}`}>{title}</p>
+        {meta && <p className="text-[0.8125rem] text-ink-secondary tabular-nums">{meta}</p>}
+        {condition && <p className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.condition(condition)}</p>}
+        {archived && <p className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.archivedRow}</p>}
+        {reopened && state === "pending" && <p className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.reopenedRow}</p>}
+        {activityHref && (
+          <Link href={activityHref} className="mt-1 inline-flex min-h-6 items-center text-[0.8125rem] font-semibold text-ink underline underline-offset-2">
+            {copy.recurrences.detail.seeActivity}
+          </Link>
+        )}
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+        <ForecastAmount amount={amount} conditional={condition !== null} className={`text-[0.9375rem] font-semibold ${notFact || muted ? "text-ink-secondary" : "text-ink"}`} />
+        <OccurrenceStateBadge state={state} />
+      </div>
+    </li>
+  );
+}
