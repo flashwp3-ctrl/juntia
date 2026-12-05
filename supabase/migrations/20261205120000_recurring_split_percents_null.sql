@@ -18,6 +18,12 @@
 --   en confirmar, esos formatos daban 22023 sin traducir; en crear ya daban JT407 por jsonb_populate_record. Los
 --   porcentajes que no suman 100, que sobran o que faltan siguen siendo JT110 invalidSplit de validate_shared_split
 --   (ADR-002), sin cambios.
+-- - F149-1 (revisión de GPT, ronda 1): las tres extracciones usan array(… with ordinality … order by), no array_agg.
+--   array_agg convierte `[]` en null, así que crear validaba como «sin porcentajes» una versión que jsonb_populate_record
+--   guardaba con un arreglo vacío. Ahora `[]` llega como arreglo vacío y validate_shared_split lo rechaza con JT110 en
+--   cualquier modo (en «porcentaje» por longitud; en «partes iguales» o «por importe», porque no admite porcentajes).
+--   update_recurring_rule no se redefine: lee los porcentajes con jsonb_populate_record en una columna tipada y no
+--   tiene el defecto 22023.
 --
 -- Qué se conserva: firmas, dueño (juntia_writer), `security definer`, `search_path=''`, grants y el inventario exacto de
 -- `execute` (`create or replace` conserva el dueño y los permisos; ninguna firma cambia, así que 15a_recurring_tables no
@@ -112,9 +118,10 @@ begin
   v_amount:=coalesce((p_version->>'amount_minor')::bigint,(p_version->>'amount_max_minor')::bigint);
   if (p_version->>'amount_kind')='range' and p_version->>'split_mode'='amount' then raise exception using errcode='JT407',message='recurrenceInvalid'; end if;
   perform juntia_private.validate_shared_split(gid,v_amount,(p_version->>'payer_user_id')::uuid,p_version->>'split_mode',
-   -- F147-2: solo un arreglo tiene elementos que extraer; la clave ausente y el null de JSON son null.
+   -- F147-2: solo un arreglo tiene elementos que extraer; la clave ausente y el null de JSON son null. F149-1: array() conserva
+   -- [] como arreglo vacío (array_agg lo convertía en null) y el orden de los elementos; validate_shared_split lo rechaza.
    case when jsonb_typeof(p_version->'split_percents')='array'
-    then (select array_agg(e::smallint) from jsonb_array_elements_text(p_version->'split_percents') e) end,
+    then array(select e.v::smallint from jsonb_array_elements_text(p_version->'split_percents') with ordinality e(v,o) order by e.o) end,
    nullif(p_version->'parts','null'::jsonb));
  end if;
  -- C-8 (R10): el recuento por count(*) sobre las posiciones enumeradas, con fecha <= hoy.
@@ -196,9 +203,10 @@ begin
   v_res:=juntia_private.create_shared_expense(v_key::text,coalesce(p_draft->>'amount_minor',v.amount_minor::text),coalesce(p_draft->>'category_id',v.category_id),
    v_date::text,case when p_draft ? 'description' then p_draft->>'description' else v.name end,
    coalesce((p_draft->>'payer_user_id')::uuid,v.payer_user_id),coalesce(p_draft->>'split_mode',v.split_mode),
-   -- F147-2: con la clave, un arreglo da sus porcentajes y el null de JSON da null; sin ella, los de la versión.
+   -- F147-2: con la clave, un arreglo da sus porcentajes y el null de JSON da null; sin ella, los de la versión. F149-1: []
+   -- sigue siendo un arreglo vacío, que validate_shared_split rechaza.
    case when p_draft ? 'split_percents' then case when jsonb_typeof(p_draft->'split_percents')='array'
-    then (select array_agg(e::smallint) from jsonb_array_elements_text(p_draft->'split_percents') e) end else v.split_percents end,
+    then array(select e.v::smallint from jsonb_array_elements_text(p_draft->'split_percents') with ordinality e(v,o) order by e.o) end else v.split_percents end,
    case when p_draft ? 'parts' then nullif(p_draft->'parts','null'::jsonb) else v.parts end);
  else
   v_res:=juntia_private.create_expense_with_goal(v_key::text,case when r.group_id is null then 'me' else 'us' end,
@@ -208,7 +216,7 @@ begin
    case when r.group_id is null then null else coalesce(p_draft->>'split_mode',v.split_mode) end,
    -- F147-2: ídem.
    case when r.group_id is null then null when p_draft ? 'split_percents' then case when jsonb_typeof(p_draft->'split_percents')='array'
-    then (select array_agg(e::smallint) from jsonb_array_elements_text(p_draft->'split_percents') e) end
+    then array(select e.v::smallint from jsonb_array_elements_text(p_draft->'split_percents') with ordinality e(v,o) order by e.o) end
     else v.split_percents end,
    case when r.group_id is null then null when p_draft ? 'parts' then nullif(p_draft->'parts','null'::jsonb) else v.parts end,
    v_goal,p_draft->>'own_minor',p_draft->>'requested_minor');
