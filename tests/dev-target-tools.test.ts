@@ -9,8 +9,9 @@ import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { acquireDevLock, alive, killTree, TreeStillAliveError, unlockDevLock } from "../scripts/dev-target/lock.mjs";
 import { runInSession } from "../scripts/dev-target/session.mjs";
+import { candidateChanges, compareMigrations, describePlan, pgtapStep, planSession, resetDecision, runSequence, sessionSteps, snapshotCandidate, stepName, verifyEnv } from "../scripts/dev-target/sequence.mjs";
 import { readTap } from "../scripts/dev-target/tap.mjs";
-import { planE2E, planIntegration } from "../scripts/dev-target/e2e-plan.mjs";
+import { devWorkers, planE2E, planIntegration, withWorkers } from "../scripts/dev-target/e2e-plan.mjs";
 import {measurementConfig,measurementPlan} from "../scripts/dev-target/playwright-measurement.mjs";
 
 describe("lector TAP de test:db:dev", () => {
@@ -375,6 +376,331 @@ it('dos pasadas por proyecto: sin mail; serial con un worker; conserva rutas y g
 it('el completo incluye E2E y axe en ambas pasadas, sin reintentos de medición',()=>{const plan=measurementPlan(planE2E([]),'2:false');expect(plan).toHaveLength(4);expect(plan.filter((s:{a11yJob?:string})=>s.a11yJob==='e2e')).toHaveLength(2);for(const step of plan)expect(step.args).toEqual(expect.arrayContaining(['--retries','0']));});
 it('la medición no abre workers, grep-invert ni config como argumentos de usuario',()=>{for(const args of [['--workers','4'],['--grep-invert','@mail'],['--config','evil']])expect(()=>planE2E(args)).toThrow();});
 
+});
+
+// Decisión 18, 5 de diciembre de 2026: dos sesiones se intercalaron entre el reset de una y el e2e de la otra porque el
+// candado se tomaba por comando. `session:dev` lo toma una vez (runInSession) y lo retiene durante toda la secuencia.
+describe("session:dev: un solo candado para toda la secuencia (decisión 18)", () => {
+  let dir = "";
+  afterEach(() => { if (dir) rmSync(dir, { recursive: true, force: true }); });
+  const lockIn = () => { dir = mkdtempSync(join(tmpdir(), "juntia-sequence-")); return join(dir, "juntia-dev.lock"); };
+  const lockModule = () => JSON.stringify(pathToFileURL(join(process.cwd(), "scripts", "dev-target", "lock.mjs")).href);
+  /** Otra sesión de agente, en otro proceso: intenta tomar el candado y, si lo consigue, lo suelta enseguida. */
+  const intruder = (lock: string) => new Promise<string>((resolve) => {
+    const script = `import { acquireDevLock } from ${lockModule()};
+try { acquireDevLock(${JSON.stringify(lock)}, { branch: "otra-sesion", command: "e2e" })(); process.stdout.write("entró"); }
+catch (error) { process.stdout.write("rechazado: " + error.message); }`;
+    const proc = spawn(process.execPath, ["--input-type=module", "-e", script], { stdio: ["ignore", "pipe", "inherit"] });
+    let out = "";
+    proc.stdout.on("data", (chunk) => { out += chunk; });
+    proc.once("close", () => resolve(out));
+  });
+  type Session = Parameters<Parameters<typeof runInSession>[1]>[0];
+  type Row = { name: string, status: string };
+  /** Un paso de verdad: un proceso hijo lanzado por la sesión, que termina con `code`. */
+  const child = (session: Session, code = 0) => new Promise<number>((resolve) => {
+    const proc = session.spawn(process.execPath, ["-e", `process.exit(${code})`], { stdio: "ignore" });
+    if (!proc) { resolve(1); return; }
+    proc.once("close", (exitCode) => resolve(exitCode ?? 1));
+  });
+  const keys = ["verify", "reset", "inventoryStart", "testDb", "integration", "e2e", "inventoryEnd"] as const;
+  const stepsFrom = (run: (key: (typeof keys)[number], index: number) => Promise<number>) =>
+    sessionSteps(Object.fromEntries(keys.map((key, index) => [key, () => run(key, index)])) as Record<(typeof keys)[number], () => Promise<number>>);
+
+  it("contraste (lo que pasó el 5 de diciembre): con un runInSession por comando, otro proceso entra entre el reset y el e2e", async () => {
+    const lock = lockIn();
+    await runInSession({ lockDir: lock, branch: "a2a", command: "reset", exit: vi.fn() }, (session) => child(session));
+    expect(await intruder(lock)).toBe("entró");
+    await runInSession({ lockDir: lock, branch: "a2a", command: "e2e", exit: vi.fn() }, (session) => child(session));
+    expect(existsSync(lock)).toBe(false);
+  }, 30_000);
+
+  it("otro proceso que intenta tomar el candado entre cualquier par de pasos es rechazado; al final se suelta", async () => {
+    const lock = lockIn();
+    const order: string[] = [];
+    const attempts: string[] = [];
+    const result = await runInSession({ lockDir: lock, branch: "a2a", command: "session", exit: vi.fn() }, (session) => runSequence(session,
+      stepsFrom(async (key, index) => {
+        // Entre el paso anterior (su proceso ya cerró) y este: otra sesión lo intenta.
+        if (index > 0) attempts.push(await intruder(lock));
+        order.push(key);
+        return child(session);
+      })));
+    expect(order, "verify, el reset, el inventario, pgTAP, integración, e2e:dev y el inventario final, en ese orden").toEqual([...keys]);
+    expect(attempts).toHaveLength(keys.length - 1);
+    for (const attempt of attempts) expect(attempt).toMatch(/^rechazado: juntia-dev está en uso: rama a2a, comando session/);
+    expect(result.code).toBe(0);
+    expect(existsSync(lock), "terminada la secuencia, el candado se suelta").toBe(false);
+    expect(await intruder(lock)).toBe("entró");
+  }, 60_000);
+
+  it("F150-1: un control que falla (verify, pgTAP) no detiene los demás; el fallo se conserva y el código final no es cero", async () => {
+    const lock = lockIn();
+    const order: string[] = [];
+    const result = await runInSession({ lockDir: lock, branch: "a2a", command: "session", exit: vi.fn() }, (session) => runSequence(session,
+      stepsFrom(async (key) => {
+        order.push(key);
+        if (key === "e2e") throw new Error("El puerto 3400 está ocupado");
+        return child(session, key === "verify" || key === "testDb" ? 1 : 0);
+      })));
+    expect(order, "cada control corre una sola vez; nada se repite").toEqual([...keys]);
+    expect(result.code).toBe(1);
+    expect(result.results.map((row: Row) => row.status)).toEqual(["falló", "pasó", "pasó", "falló", "pasó", "falló: El puerto 3400 está ocupado", "pasó"]);
+    expect(existsSync(lock)).toBe(false);
+  }, 30_000);
+
+  it("F150-1: una precondición que falla (reset o inventario) omite los controles, pero el inventario de cierre corre", async () => {
+    for (const blocking of ["reset", "inventoryStart"] as const) {
+      const lock = lockIn();
+      const order: string[] = [];
+      const result = await runInSession({ lockDir: lock, branch: "a2a", command: "session", exit: vi.fn() }, (session) => runSequence(session,
+        stepsFrom(async (key) => { order.push(key); return child(session, key === blocking ? 1 : 0); })));
+      const upTo = keys.indexOf(blocking);
+      expect(order).toEqual([...keys.slice(0, upTo + 1), "inventoryEnd"]);
+      expect(result.code).toBe(1);
+      const name = sessionSteps(Object.fromEntries(keys.map((key) => [key, async () => 0]))).find((step) => step.key === blocking)!.name;
+      expect(result.results.slice(upTo + 1, -1).map((row: Row) => row.status)).toEqual(Array(keys.length - upTo - 2).fill(`no empezó: falló la precondición «${name}»`));
+      expect(result.results.at(-1)).toMatchObject({ status: "pasó" });
+      expect(existsSync(lock)).toBe(false);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it("una cancelación a mitad de la secuencia: no empieza ningún paso más, el candado sigue mientras cancela y después se suelta", async () => {
+    const lock = lockIn();
+    const exit = vi.fn();
+    const order: string[] = [];
+    let during = "";
+    let openGate!: () => void;
+    const gate = new Promise<void>((resolve) => { openGate = resolve; });
+    // La terminación del árbol no acaba hasta que la prueba lo decide: así se ve que nadie entra mientras cancela.
+    const result = await runInSession({ lockDir: lock, branch: "a2a", command: "session", exit,
+      terminate: async (target, signal) => { await killTree(target, signal); await gate; } }, (session) => runSequence(session,
+      stepsFrom(async (key) => {
+        order.push(key);
+        if (key !== "testDb") return child(session);
+        // Un paso largo que recibe Ctrl+C: la sesión termina su árbol; mientras, nadie más entra.
+        const proc = session.spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" })!;
+        const closed = new Promise((resolve) => proc.once("close", resolve));
+        const cancelling = session.cancel("SIGINT");
+        during = await intruder(lock);
+        openGate();
+        await cancelling;
+        await closed;
+        return 1;
+      })));
+    expect(order).toEqual(["verify", "reset", "inventoryStart", "testDb"]);
+    expect(during).toMatch(/^rechazado: juntia-dev está en uso: rama a2a, comando session/);
+    expect(result.results.slice(4).map((row: Row) => row.status)).toEqual(Array(3).fill("no empezó: cancelado"));
+    expect(exit).toHaveBeenCalledExactlyOnceWith(130);
+    expect(existsSync(lock)).toBe(false);
+  }, 30_000);
+
+  // P7 (procedimiento de pruebas de los fundadores, 5 de diciembre de 2026): secuencias según el alcance del cambio.
+  it("P7: sin argumentos, la secuencia completa; con --scope, archivos y áreas resueltos a pruebas dirigidas", () => {
+    expect(planSession([])).toMatchObject({ mode: "full", schema: "reset", e2eArgs: [], integration: [], pgtap: null });
+    expect(planSession(["--scope=tests/e2e/goals.e2e.ts,tests/integration/goals.test.ts"])).toMatchObject({
+      mode: "scope", schema: false, e2eArgs: ["tests/e2e/goals.e2e.ts"], integration: ["tests/integration/goals.test.ts"], pgtap: [],
+    });
+    // Un área es un fragmento del nombre de archivo: aquí, la integración, el pgTAP y el axe de Recurrentes. Conciliación
+    // de main (#150 × #147): #147 agregó tests/a11y/recurrences.a11y.ts, que el área «recurr» también resuelve. Se exige ese
+    // archivo sin fijar la lista, y que todo lo resuelto sea del área; el axe corre con A11Y_JOB=e2e.
+    const recurring = planSession(["--scope=recurr", "--schema"]);
+    expect(recurring).toMatchObject({ mode: "scope", schema: "auto" });
+    expect(recurring.e2eArgs).toEqual(expect.arrayContaining(["tests/a11y/recurrences.a11y.ts"]));
+    expect(recurring.e2eArgs!.every((arg: string) => arg.includes("recurr"))).toBe(true);
+    expect(planE2E(recurring.e2eArgs).every((step: { project: string; a11yJob?: string }) => step.project !== "a11y" || step.a11yJob === "e2e")).toBe(true);
+    expect(recurring.integration).toEqual(expect.arrayContaining(["tests/integration/recurrences.test.ts", "tests/integration/recurrences-races.test.ts"]));
+    expect(recurring.pgtap).toEqual(expect.arrayContaining(["15_recurring.test.sql", "15c_recurring_chain.test.sql"]));
+    expect(recurring.pgtap!.every((file: string) => file.includes("recurr"))).toBe(true);
+    // E2E y axe del área, con -g reenviado a Playwright; --schema=reset fuerza el reinicio.
+    const goals = planSession(["--scope=goals", "-g", "@smoke", "--schema=reset"]);
+    expect(goals.schema).toBe("reset");
+    expect(goals.e2eArgs).toEqual(expect.arrayContaining(["tests/e2e/goals.e2e.ts", "tests/a11y/goals.a11y.ts", "-g", "@smoke"]));
+    expect(() => planE2E(goals.e2eArgs)).not.toThrow();
+    // Solo -g, sin archivos de E2E en el alcance: el proyecto e2e filtrado por el patrón.
+    expect(planSession(["--scope=tests/integration/goals.test.ts", "--grep=metas"]).e2eArgs).toEqual(["--grep=metas"]);
+  });
+
+  it.each([
+    [["--schema"], /--schema necesita --scope/],
+    [["-g", "x"], /-g\/--grep necesita --scope/],
+    [["--scope="], /--scope necesita/],
+    [["--scope=nadaquecoincida"], /no coincide con ningún archivo/],
+    [["--scope=../scripts/x.test.ts"], /no acepta/],
+    [["--scope=tests/e2e/no-existe.e2e.ts"], /no existe/],
+    [["--scope=goals", "--workers=4"], /no acepta «--workers=4»/],
+    [["--scope=goals", "--schema=quizas"], /no acepta «--schema=quizas»/],
+    [["--scope=goals", "-g"], /necesita un patrón/],
+  ])("P7: rechaza %j antes del guardia y del candado", (args, message) => {
+    expect(() => planSession(args as string[])).toThrow(message);
+  });
+
+  it("P7: con --scope y sin --schema no hay reinicio ni pgTAP, pero el inventario estricto sigue antes y al cierre", async () => {
+    const plan = planSession(["--scope=tests/integration/goals.test.ts"]);
+    const order: string[] = [];
+    const result = await runSequence({ cancelled: () => false },
+      sessionSteps(Object.fromEntries(keys.map((key) => [key, async () => { order.push(key); return 0; }])) as never, plan));
+    expect(order).toEqual(["verify", "inventoryStart", "integration", "inventoryEnd"]);
+    expect(result.code).toBe(0);
+    expect(result.results.map((row: Row) => row.status)).toEqual([
+      "pasó", "omitido: sin --schema no se reinicia (P4)", "pasó", "omitido: sin --schema no corre pgTAP", "pasó", "omitido: sin E2E ni axe en el alcance", "pasó",
+    ]);
+    // Con --schema y un área sin pgTAP, el paso se omite y lo dice.
+    const noPgtap = sessionSteps(Object.fromEntries(keys.map((key) => [key, async () => 0])) as never, planSession(["--scope=tests/e2e/goals.e2e.ts", "--schema"]));
+    expect(noPgtap.find((step) => step.key === "testDb")!.skip).toBe("el alcance no tiene pruebas pgTAP");
+    expect(noPgtap.find((step) => step.key === "reset")!.skip).toBeUndefined();
+  });
+
+  it("P4: --schema reinicia solo si las versiones cargadas no son las de la rama, y avisa cuando ya coinciden", () => {
+    const files = ["20261105000100_foundation.sql", "20261203000000_recurring.sql"];
+    expect(resetDecision("auto", files, { ok: true, versions: ["20261105000100", "20261203000000"] })).toEqual({
+      reset: false, note: expect.stringMatching(/ya coincide por versión.*reset omitido.*--schema=reset/),
+    });
+    expect(resetDecision("auto", files, { ok: true, versions: ["20261105000100"] })).toEqual({ reset: true, note: expect.stringMatching(/solo en la rama \[20261203000000\]/) });
+    expect(resetDecision("reset", files, { ok: true, versions: ["20261105000100", "20261203000000"] })).toMatchObject({ reset: true, note: expect.stringMatching(/--schema=reset/) });
+  });
+
+  it("F150-4: en modo automático, si la consulta del inventario falla, se detiene sin reiniciar", () => {
+    const files = ["20261105000100_foundation.sql"];
+    expect(resetDecision("auto", files, { ok: false, versions: [] })).toEqual({
+      reset: false, stop: true, note: expect.stringMatching(/no se pudo leer el esquema cargado.*se detiene sin reiniciar/),
+    });
+    // Forzado, la consulta no decide nada: se reinicia igual.
+    expect(resetDecision("reset", files, { ok: false, versions: [] })).toMatchObject({ reset: true });
+  });
+
+  it("F150-4: sin reinicio en esta sesión, los pgTAP que necesitan una base recién reiniciada no corren y se nombran", () => {
+    const files = ["04_writer.test.sql", "00_smoke.test.sql", "15_recurring.test.sql"];
+    // Con reinicio, corren todos.
+    expect(pgtapStep(files, { freshReset: true })).toEqual({ run: files, omitted: [], failed: false });
+    // Sin reinicio y sin ninguno declarado tolerante (la lista empieza vacía): ninguno corre, todos se nombran.
+    const none = pgtapStep(files, { freshReset: false });
+    expect(none.run).toEqual([]);
+    expect(none.omitted.map((row: { file: string }) => row.file)).toEqual(files);
+    for (const row of none.omitted) expect(row.reason).toMatch(/necesita una base recién reiniciada.*--schema=reset/);
+    expect(none.failed).toBe(false);
+    // Uno declarado tolerante con datos existentes corre; los demás se omiten.
+    expect(pgtapStep(files, { freshReset: false, tolerant: new Set(["00_smoke.test.sql"]) })).toMatchObject({ run: ["00_smoke.test.sql"], failed: false });
+    // Un archivo pedido por ruta que se queda sin correr hace fallar el paso: nunca termina bien sin la prueba pedida.
+    expect(pgtapStep(files, { freshReset: false, explicit: ["15_recurring.test.sql"] }).failed).toBe(true);
+  });
+
+  it("F150-4: un paso que devuelve { skip } queda como omitido, nunca como pasado", async () => {
+    const result = await runSequence({ cancelled: () => false },
+      sessionSteps(Object.fromEntries(keys.map((key) => [key, async () => (key === "testDb" ? { skip: "ningún pgTAP del alcance admite datos existentes" } : 0)])) as never,
+        planSession(["--scope=recurr", "--schema"])));
+    expect(result.results.find((row: Row) => row.name.startsWith("pgTAP"))).toMatchObject({ status: "omitido: ningún pgTAP del alcance admite datos existentes" });
+    expect(result.code).toBe(0);
+  });
+
+  it("F150-5: un pgTAP pedido por ruta sin --schema se rechaza antes del guardia y del candado", () => {
+    expect(() => planSession(["--scope=supabase/tests/15_recurring.test.sql"])).toThrow(/supabase\/tests\/15_recurring.test.sql.*necesita --schema/);
+    expect(planSession(["--scope=supabase/tests/15_recurring.test.sql", "--schema"])).toMatchObject({ pgtap: ["15_recurring.test.sql"], pgtapExplicit: ["15_recurring.test.sql"] });
+    // Por área, sin --schema, el pgTAP del área se omite y lo dice (documentado); no es un archivo pedido.
+    expect(planSession(["--scope=recurr"]).pgtapExplicit).toEqual([]);
+  });
+
+  it("F150-5: el plan impreso nombra los archivos y filtros efectivos de cada paso", () => {
+    const plan = planSession(["--scope=goals", "-g", "@smoke", "--schema"]);
+    const lines = describePlan(plan, withWorkers(planE2E(plan.e2eArgs), 2)).join("\n");
+    expect(lines).toMatch(/reinicio: solo si las versiones cargadas no son las de la rama/);
+    expect(lines).toMatch(/pgTAP: 13_goals\.test\.sql/);
+    expect(lines).toMatch(/integración: tests\/integration\/goals\.test\.ts/);
+    expect(lines).toMatch(/E2E dirigido \(sin @mail\): .*tests\/e2e\/goals\.e2e\.ts.*-g @smoke.*--workers 2/);
+    expect(lines).toMatch(/axe dirigido \(A11Y_JOB=e2e\): .*tests\/a11y\/goals\.a11y\.ts/);
+    // Solo -g, sin archivos de E2E: el proyecto e2e entero filtrado por el patrón, y se dice.
+    const grepOnly = planSession(["--scope=tests/integration/goals.test.ts", "--grep=metas"]);
+    expect(describePlan(grepOnly, withWorkers(planE2E(grepOnly.e2eArgs), 2)).join("\n")).toMatch(/E2E dirigido \(sin @mail\): todo el proyecto e2e.*--grep=metas/);
+    expect(describePlan(planSession([]), withWorkers(planE2E([]), 2)).join("\n")).toMatch(/pgTAP: todos los archivos de supabase\/tests.*integración: todo el proyecto/s);
+  });
+
+  it("resumen: con --scope, el inventario inicial no dice «después del reinicio»; en la completa, sí", () => {
+    expect(stepName("inventoryStart", planSession(["--scope=tests/integration/goals.test.ts"]))).toBe("inventario de migraciones antes de las pruebas");
+    expect(stepName("inventoryStart", planSession(["--scope=tests/integration/goals.test.ts", "--schema"]))).toBe("inventario de migraciones antes de las pruebas");
+    expect(stepName("inventoryStart", planSession([]))).toBe("inventario de migraciones después del reinicio");
+    expect(stepName("e2e", planSession(["--scope=tests/e2e/goals.e2e.ts"]))).toBe("e2e:dev dirigido");
+    expect(stepName("inventoryEnd", planSession([]))).toBe("inventario de cierre, antes de soltar el candado");
+  });
+
+  it("resumen: los pasos omitidos, cancelados o que lanzan se avisan en su lugar, no al final", async () => {
+    const events: string[] = [];
+    await runSequence({ cancelled: () => false },
+      sessionSteps(Object.fromEntries(keys.map((key) => [key, async () => {
+        events.push(`corre ${key}`);
+        if (key === "e2e") throw new Error("puerto ocupado");
+        return 0;
+      }])) as never, planSession(["--scope=tests/e2e/goals.e2e.ts"])),
+      { onNotRun: (name: string, status: string) => { events.push(`${name}: ${status}`); } });
+    expect(events).toEqual([
+      "corre verify",
+      "db:dev:reset (migraciones de la rama + supabase/seed.sql): omitido: sin --schema no se reinicia (P4)",
+      "corre inventoryStart",
+      "pgTAP (supabase/tests): omitido: sin --schema no corre pgTAP",
+      "integración de servidor: omitido: sin integración en el alcance",
+      "corre e2e",
+      "e2e:dev dirigido: falló: puerto ocupado",
+      "corre inventoryEnd",
+    ]);
+  });
+
+  it("P5: contra juntia-dev, como máximo 2 workers por defecto, sin tocar playwright.config.ts ni la CI", () => {
+    expect(devWorkers({})).toBe(2);
+    expect(devWorkers({ JUNTIA_DEV_E2E_WORKERS: "1" })).toBe(1);
+    for (const value of ["3", "4", "0", "dos"]) expect(() => devWorkers({ JUNTIA_DEV_E2E_WORKERS: value })).toThrow(/1 o 2/);
+    // La medición opt-in fija sus workers en la configuración; contra dev, nunca más de 2.
+    expect(devWorkers({ JUNTIA_PLAYWRIGHT_MEASURE: "2:true" })).toBeNull();
+    expect(() => devWorkers({ JUNTIA_PLAYWRIGHT_MEASURE: "4:true" })).toThrow(/como máximo 2/);
+    const capped = withWorkers(planE2E([]), 2);
+    for (const step of capped) expect(step.args.slice(-2)).toEqual(["--workers", "2"]);
+    // Un paso que ya fija sus workers (el arnés de laboratorio, el @serial de la medición) los conserva.
+    expect(withWorkers([{ label: "serial", args: ["test", "--workers", "1"] }], 2)[0].args).toEqual(["test", "--workers", "1"]);
+    expect(withWorkers(planE2E([]), null)).toEqual(planE2E([]));
+  });
+
+  it("el inventario de migraciones compara por versión los archivos de la rama con lo aplicado en la base", () => {
+    const files = ["20261105000100_foundation.sql", "20261203000000_recurring.sql", "README.md"];
+    expect(compareMigrations(files, ["20261105000100", "20261203000000", ""])).toEqual({
+      equal: true, count: 2, first: "20261105000100", last: "20261203000000", onlyBranch: [], onlyDatabase: [],
+    });
+    // La base de otra rama: le falta la migración de esta y tiene una que esta rama no conoce.
+    expect(compareMigrations(files, ["20261105000100", "20261204000000"])).toMatchObject({
+      equal: false, onlyBranch: ["20261203000000"], onlyDatabase: ["20261204000000"],
+    });
+    // Estricto: una base atrasada o adelantada respecto al candidato no coincide.
+    expect(compareMigrations(files, ["20261105000100"])).toMatchObject({ equal: false, onlyBranch: ["20261203000000"], onlyDatabase: [] });
+    expect(compareMigrations(files, ["20261105000100", "20261203000000", "20261210000000"])).toMatchObject({ equal: false, onlyBranch: [], onlyDatabase: ["20261210000000"] });
+  });
+
+  it("F150-2: el candidato se captura una vez (HEAD, rama y huella de cada SQL) y el cierre detecta cualquier cambio", () => {
+    dir = mkdtempSync(join(tmpdir(), "juntia-candidate-"));
+    const migrations = join(dir, "supabase", "migrations");
+    mkdirSync(migrations, { recursive: true });
+    writeFileSync(join(migrations, "20261105000100_foundation.sql"), "create table a ();");
+    writeFileSync(join(migrations, "20261203000000_recurring.sql"), "create table b ();");
+    let head = "aaa111";
+    const git = (...args: string[]) => (args[0] === "rev-parse" ? head : "claude/candado");
+    const start = snapshotCandidate(dir, git);
+    expect(start).toMatchObject({ head: "aaa111", branch: "claude/candado", migrations: [{ file: "20261105000100_foundation.sql" }, { file: "20261203000000_recurring.sql" }] });
+    expect(start.fingerprint).toMatch(/^[0-9a-f]{64}$/);
+    expect(candidateChanges(start, snapshotCandidate(dir, git))).toEqual([]);
+    // Misma versión, otro contenido; una migración nueva; otro HEAD.
+    writeFileSync(join(migrations, "20261203000000_recurring.sql"), "create table b (id int);");
+    writeFileSync(join(migrations, "20261210000000_extra.sql"), "select 1;");
+    head = "bbb222";
+    expect(candidateChanges(start, snapshotCandidate(dir, git))).toEqual([
+      "HEAD cambió de aaa111 a bbb222", "cambió el contenido de 20261203000000_recurring.sql", "apareció 20261210000000_extra.sql",
+    ]);
+  });
+
+  it("F150-3: verify no recibe ninguna variable de conexión heredada y conserva PATH y npm_execpath", () => {
+    const inherited = {
+      PATH: "/usr/bin", Path: "C:\\Windows", npm_execpath: "/npm-cli.js", HOME: "/home/a", NODE_OPTIONS: "--max-old-space-size=4096",
+      JUNTIA_DEV_SECRET_KEY: "x", NEXT_PUBLIC_SUPABASE_URL: "x", API_URL: "x", DB_URL: "x", SECRET_KEY: "x", PUBLISHABLE_KEY: "x",
+      JUNTIA_TEST_TARGET: "dev", SITE_URL: "x", SUPABASE_ACCESS_TOKEN: "x", DATABASE_URL: "x", PGPASSWORD: "x", PGHOSTADDR: "x", PGSERVICEFILE: "x", pgsslmode: "x",
+    };
+    expect(verifyEnv(inherited)).toEqual({ PATH: "/usr/bin", Path: "C:\\Windows", npm_execpath: "/npm-cli.js", HOME: "/home/a", NODE_OPTIONS: "--max-old-space-size=4096" });
+  });
 });
 
 // 005, tasks.md regla 2: «mientras se itera, solo las pruebas afectadas» también en la integración.
