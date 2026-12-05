@@ -488,7 +488,9 @@ test("marca: <head> con iconos y la misma tarjeta en /invitacion, sin datos; la 
 // T036): «comprobar el HTML de `/invitacion` sin ningún dato de la pareja». La base guarda solo el hash del token.
 async function createInvitationAsSara(page: Page, email: string) {
   await page.goto("/cuenta/pareja");
-  await expect(page.getByText(copy.couple.status.solo, { exact: true })).toBeVisible();
+  // Como en couple.a11y.ts (paso 4b sobre a21b1a9): `getByText` también cuenta la copia oculta del streaming de React
+  // (`<div hidden id="S:0">`); se busca dentro del grupo «Estado de la pareja», que solo existe en la copia accesible.
+  await expect(page.getByRole("group", { name: copy.couple.status.label(copy.couple.none.title) }).getByText(copy.couple.status.solo, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: copy.couple.none.invite }).click();
   const sheet = page.getByRole("dialog", { name: copy.couple.invite.title });
   await sheet.getByRole("textbox", { name: copy.couple.invite.email }).fill(email);

@@ -23,6 +23,15 @@ const annotate = (page: Page) => page.getByRole("button", { name: `${copy.nav.an
 // El borde de arriba de la barra inferior fija: lo que queda debajo no está en la primera pantalla.
 const firstScreenBottom = (page: Page) => page.locator("[data-annotate-trigger=bar]").evaluate((node) => (node.closest("nav") ?? node).getBoundingClientRect().top);
 const cards = (page: Page) => page.getByRole("link", { name: /^Cartagena / }).filter({ visible: true });
+// Las ranuras de la tarjeta (antes o después de «Anotar gasto», o en la fila del héroe a 1440). Gate del PR #152 (run
+// 47548581645, dark): `[data-home-plan=before]` resolvió a dos nodos, el segundo dentro de la copia oculta del streaming de
+// React (`<div hidden id="S:0">`) aún sin intercambiar. Como la nota de Recurrentes del PR #147: la ranura que se ve, una sola
+// vez entre todas las copias; la que no toca, ninguna copia visible. No se debilita: la oculta sigue sin verse.
+const slot = (page: Page, where: "before" | "after" | "lg") => page.locator(`[data-home-plan=${where}]`);
+async function onlySlot(page: Page, shown: "before" | "after" | "lg", hidden?: "before" | "after") {
+  await expect(slot(page, shown).filter({ visible: true }), `ranura ${shown}: visible una sola vez`).toHaveCount(1);
+  if (hidden) await expect(slot(page, hidden).filter({ visible: true }), `ranura ${hidden}: ninguna copia visible`).toHaveCount(0);
+}
 
 async function noHorizontalScroll(page: Page, label: string) {
   const result = await overflow(page);
@@ -63,8 +72,7 @@ if (JOB === "e2e") test.describe("Inicio · tarjeta del plan en curso (T068 de l
       await expect(card).toHaveAccessibleName(name);
       await expect(card).toContainText("Gastaron $2.400.000");
       await expect(card).toContainText("Quedan $600.000");
-      await expect(page.locator("[data-home-plan=before]")).toBeVisible();
-      await expect(page.locator("[data-home-plan=after]")).toBeHidden();
+      await onlySlot(page, "before", "after");
       const [cardBox, ctaBox] = await Promise.all([card.boundingBox(), annotate(page).boundingBox()]);
       expect(cardBox!.height, "146 px con presupuesto").toBeCloseTo(146, -1);
       expect(cardBox!.y + cardBox!.height, "la tarjeta va antes de «Anotar gasto»").toBeLessThanOrEqual(ctaBox!.y);
@@ -83,8 +91,7 @@ if (JOB === "e2e") test.describe("Inicio · tarjeta del plan en curso (T068 de l
 
       // Menos de 740 px de alto útil: justo después de «Anotar gasto», que sigue entero en la primera pantalla.
       await page.setViewportSize({ width: 390, height: 667 });
-      await expect(page.locator("[data-home-plan=after]")).toBeVisible();
-      await expect(page.locator("[data-home-plan=before]")).toBeHidden();
+      await onlySlot(page, "after", "before");
       await expect(cards(page)).toHaveCount(1);
       const [shortCta, shortCard] = await Promise.all([annotate(page).boundingBox(), cards(page).first().boundingBox()]);
       expect(shortCta!.y + shortCta!.height, "«Anotar gasto» entero en la primera pantalla a 390×667, por encima de la barra").toBeLessThanOrEqual(await firstScreenBottom(page));
@@ -97,7 +104,7 @@ if (JOB === "e2e") test.describe("Inicio · tarjeta del plan en curso (T068 de l
 
       // 1440: en la fila del héroe, a la derecha (columnas 8 a 12), alineada abajo.
       await page.setViewportSize({ width: 1440, height: 900 });
-      await expect(page.locator("[data-home-plan=lg]")).toBeVisible();
+      await onlySlot(page, "lg");
       await expect(cards(page)).toHaveCount(1);
       const [hero, wide] = await Promise.all([page.locator("#couple-hero").boundingBox(), cards(page).first().boundingBox()]);
       expect(wide!.x, "a la derecha del héroe").toBeGreaterThan(hero!.x + hero!.width / 2);
@@ -118,7 +125,7 @@ if (JOB === "e2e") test.describe("Inicio · tarjeta del plan en curso (T068 de l
       await expect(foreign(me.page)).toHaveCount(0);
       await axe(me.page, label("Yo 390×844"));
       await me.page.setViewportSize({ width: 1440, height: 900 });
-      await expect(me.page.locator("[data-home-plan=lg]")).toBeVisible();
+      await onlySlot(me.page, "lg");
       await axe(me.page, label("Yo 1440"));
       await noHorizontalScroll(me.page, label("Yo 1440"));
       await me.context.close();

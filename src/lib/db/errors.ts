@@ -30,8 +30,18 @@ export type DbErrorKind = (typeof kinds)[keyof typeof kinds] | "unexpected" | "n
 /** 004 PR C (revisión del PR #68): datos del rechazo que el servidor da en `detail`; JT204 trae el disponible vigente. */
 export type DbErrorDetail = { availableMinor?: string; transactionIds?: string[] };
 export class DbError extends Error {
-  constructor(readonly kind: DbErrorKind, readonly detail?: DbErrorDetail) { super(kind); this.name = "DbError"; }
+  /**
+   * `code`: el SQLSTATE de un error que no tiene tipo propio (gate del PR #152, run 47545187082: un 57014 por el
+   * statement_timeout de `authenticated` llegaba como «unexpected» sin código). Solo diagnóstico: la pantalla decide por
+   * `kind`; el mensaje lleva el código, nunca el texto técnico de PostgreSQL.
+   */
+  constructor(readonly kind: DbErrorKind, readonly detail?: DbErrorDetail, readonly code?: string) {
+    super(code === undefined ? kind : `${kind} (SQLSTATE ${code})`);
+    this.name = "DbError";
+  }
 }
+/** Un SQLSTATE de PostgreSQL: cinco caracteres en mayúsculas y dígitos (no PGRST…, no texto libre). */
+const SQLSTATE_RE = /^[0-9A-Z]{5}$/;
 /** El `detail` de JT204 (`{"available_minor":"…"}`, contracts/errors.md): solo un entero en texto; cualquier otra cosa se ignora. */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** 006 · El `detail` de JT305 (contracts/db-api.md): los ids de los gastos que cambiaron, que quien llama ya ve. */
@@ -75,6 +85,7 @@ export function mapDbError(error: unknown): DbError {
     // PostgREST envuelve los fallos de fetch en un objeto con code vacío.
     if ("code" in error && error.code === "" && "message" in error && typeof error.message === "string"
       && /^(?:TypeError: (?:fetch failed|Failed to fetch|Load failed)|AbortError:|FetchError:)/.test(error.message)) return new DbError("network");
+    if ("code" in error && typeof error.code === "string" && SQLSTATE_RE.test(error.code)) return new DbError("unexpected", undefined, error.code);
   }
   return new DbError("unexpected");
 }
