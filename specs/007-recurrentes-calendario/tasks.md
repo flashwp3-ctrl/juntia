@@ -362,6 +362,7 @@ A2 se entrega en **tres PR**, cada uno apilado sobre el anterior y en borrador: 
 
 - **T081 se hace en cada PR** (GPT, GO y gate sobre su HEAD final). El **merge de cada uno sigue dependiendo de A1.2** (T050), y se mergean en orden: A2a, A2b, A2c.
 - **Orden efectivo dentro del corte:** A2a, después A2b y después A2c; en cada uno, la prueba antes que el componente, con las dependencias de «Cada prueba antes de su implementación».
+- **A2a se fusiona sola** (fundadores, 5 de diciembre de 2026; a la pregunta del gestor de si A2a se fusiona sola o espera a A2b, literal: «Fusionar A2a sola»). La decisión se tomó conociendo el efecto de fusionarla antes que A2b: en producción, «Cambiar frecuencia» cancela las por confirmar de la regla anterior sin que todavía se puedan confirmar antes. GPT había recomendado esperar a A2b. No cambia el alcance de A2a ni el orden de los merges; el de A2a sigue dependiendo del GO de GPT, del gate (T081) y de A1.2 (T050).
 - **Lo que A2a no despliega (criterio de F142-9):** ningún botón ni entrada a confirmar, vincular, omitir, pausar, finalizar o eliminar, que llegan con A2b y A2c. En el detalle, las instancias por confirmar se ven, sin acción, y no parecen un error ni un estado roto. El copy no promete lo que todavía no se puede hacer.
 
 ## Phase 8: PR A2 · base

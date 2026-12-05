@@ -326,6 +326,10 @@ export const copy = {
     cancelsN:(n:number)=>n===1?"Se cancela 1 de la anterior":`Se cancelan ${n} de la anterior`,
     // Recorte de A2a (gestor, 4 dic 2026; F142-9): el comp 07·5 dice «¿Ya lo pagaste? Confírmala antes de cambiar: las por confirmar no pasan a la regla nueva.»; confirmar llega con A2b, que devuelve la frase completa.
     cancelsNote:"Las por confirmar no pasan a la regla nueva.",
+    // Decisión de los fundadores (5 dic 2026, «Fusionar A2a sola»): este aviso llega a producción sin confirmar (A2b). Ningún copy
+    // aprobado dice que lo cancelado no vuelve (en 07·5 lo cubría la invitación a confirmar); ADR-016 lo fija: `cancelled_at` se
+    // fija una vez y no vuelve. Copy nuevo de la ronda 2 del PR #147, pendiente de revisión del gestor.
+    cancelsFinal:"Lo que se cancela no se recupera después.",
     finiteNote:"La anterior es finita: al finalizarla se cancelan todas sus futuras sin resolver.",
     positions:(a:number,b:number,from:string,to:string)=>a===b?`La ${a} · ${from}`:`Las ${a} a ${b} · ${from} a ${to}`,
     history:"La anterior tiene historia: se finaliza a mano.",

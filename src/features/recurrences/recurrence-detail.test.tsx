@@ -5,6 +5,7 @@
 // versión». Y F142-9 (corte de A2): en el detalle, las pendientes se ven sin acciones y sin parecer un error.
 // Cumple: FR-004, FR-005; ADR-016 §3.4, §6.1; research R19. Datos de contracts/dataset.md (D-1, D-2), ficticios.
 import { configure, render, screen, within } from "@testing-library/react";
+import { shortDate } from "@/lib/format";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/lib/copy/es";
@@ -173,6 +174,12 @@ describe("Cambiar frecuencia (07·5)", { timeout: 20000 }, () => {
     render(<FrequencyChangeSheet data={data()} preview={{ hasHistory: true, c: 7, nPrime: 16, expected }} onClose={vi.fn()} />);
     expect(screen.getByText(ch.nPrime(16, 24, 7, 1))).toBeTruthy();
     expect(screen.getByText(ch.cancelsN(6))).toBeTruthy();
+    // La lista exacta (posiciones y fechas, por tramos seguidos) y que no se revierte (decisión «Fusionar A2a sola», 5 dic 2026).
+    const list = screen.getByRole("heading", { name: ch.cancelsN(6) }).parentElement!;
+    expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      ch.positions(7, 11, shortDate(expected[0]!.planned_date), shortDate(expected[4]!.planned_date)), ch.positions(13, 13, shortDate(expected[5]!.planned_date), shortDate(expected[5]!.planned_date)),
+    ]);
+    expect(within(list).getByText(`${ch.cancelsNote} ${ch.cancelsFinal}`)).toBeTruthy();
     expect(screen.getByText(ch.history)).toBeTruthy();
     const select = screen.getByRole("combobox", { name: copy.recurrences.form.frequency });
     expect(within(select).queryByRole("option", { name: copy.recurrences.form.frequencies.once })).toBeNull();

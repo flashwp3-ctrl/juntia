@@ -190,7 +190,7 @@ export function FrequencyChangeSheet({ data, preview, goalInactive = false, onCl
             <ul className="flex flex-col gap-0.5">
               {runs(preview.expected).map((r) => <li key={r.a}>{ch.positions(r.a, r.b, shortDate(r.from), shortDate(r.to))}</li>)}
             </ul>
-            <p className="text-ink">{ch.cancelsNote}</p>
+            <p className="text-ink">{ch.cancelsNote} {ch.cancelsFinal}</p>
             {rule.total !== null ? <p className="text-ink">{ch.finiteNote}</p> : null}
           </section>
         ) : null}
