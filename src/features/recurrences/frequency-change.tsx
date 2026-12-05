@@ -98,7 +98,8 @@ export function FrequencyChangeSheet({ data, preview, goalInactive = false, onCl
   const submit = () => {
     if (!valid || (empty && (extend === null || extend < 1))) { setShown(true); return; }
     const { unit, interval, day } = frequencyOf(draft);
-    const version = Object.fromEntries(VERSION_KEYS.map((k) => [k, data.version[k] ?? null]));
+    // La sucesora nace con create_recurring_rule: sin porcentajes, la clave no viaja (un null de JSON falla con 22023).
+    const version = Object.fromEntries(VERSION_KEYS.map((k) => [k, data.version[k] ?? null]).filter(([k, v]) => !(k === "split_percents" && v === null)));
     void write.submit({
       idempotencyKey: key, ruleId: rule.id, expectedVersion: rule.version, expected: preview.expected, allowNoSuccessor: false,
       newRule: { unit, interval, start_date: draft.start, day: unit === "day" || unit === "once" ? null : day,

@@ -25,6 +25,15 @@ describe("parseRulePayload", () => {
       amount_min_minor: "18000000", amount_max_minor: "24000000", parts: { [SARA]: "14400000", [TOMAS]: "9600000" } });
   });
 
+  // Hallado en T077 contra juntia-dev: `create_recurring_rule` lee `jsonb_array_elements_text(p_version->'split_percents')`,
+  // que falla con un `null` de JSON (22023, «cannot extract elements from a scalar»). Sin porcentajes, la clave no viaja.
+  it("gasto de la pareja a partes iguales: sin la clave split_percents", () => {
+    const rule = parseRulePayload(payloadOf(draft({ context: "us", payerId: TOMAS, splitMode: "equal" }), KEY), members)!;
+    expect(rule.version).toMatchObject({ split_mode: "equal", parts: { [SARA]: "4750000", [TOMAS]: "4750000" } });
+    expect("split_percents" in rule.version).toBe(false);
+    expect("split_percents" in parseRulePayload(payloadOf(draft({}), KEY), null)!.version).toBe(false);
+  });
+
   it("rechaza lo que no puede pasar: ingreso en Nosotros, desconocido sin condición, reparto por importe con rango, fin y N juntos", () => {
     const income = payloadOf(draft({ kind: "income", certainty: "fixed" }), KEY);
     expect(parseRulePayload({ ...income, context: "us" }, members)).toBeNull();

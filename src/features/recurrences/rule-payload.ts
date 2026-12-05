@@ -123,5 +123,8 @@ export function parseRulePayload(input: unknown, members: readonly OrderedMember
     version.parts = Object.fromEntries(parts.map((x) => [x.userId, x.amount.amountMinor.toString()]));
   } else if (p.shared !== null) return null;
 
+  // `create_recurring_rule` recorre `p_version->'split_percents'` con jsonb_array_elements_text, que falla con un null de JSON
+  // (22023). Sin porcentajes, la clave no viaja: la función la lee como nula.
+  if (version.split_percents === null) delete version.split_percents;
   return { idempotencyKey: input.idempotencyKey as string, kind, context: p.context, goalId: (p.goalId as string | null) ?? null, ...frequency, version };
 }

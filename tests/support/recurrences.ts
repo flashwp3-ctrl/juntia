@@ -13,7 +13,7 @@ const monthsAgo = (n: number, day: number) => {
 };
 const minor = (pesos: number) => String(pesos * 100);
 const EMPTY = { amount_minor: null, amount_min_minor: null, amount_max_minor: null, income_type: null, certainty: null, condition_text: null,
-  category_id: null, payer_user_id: null, split_mode: null, split_percents: null, parts: null, responsible_user_id: null, funding_mode: null };
+  category_id: null, payer_user_id: null, split_mode: null, parts: null, responsible_user_id: null, funding_mode: null };
 
 /** El nombre de 60 caracteres de 07·15 y la condición de 140. */
 export const LONG_NAME = "Cuota de administración del conjunto residencial Las Acacias";
