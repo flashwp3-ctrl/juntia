@@ -13,6 +13,8 @@ import { copy } from "@/lib/copy/es";
 import type { WriteOutcome } from "@/features/shared/write-result";
 import { AnnotateProvider, useAnnotate, usePendingRows, useListScope } from "./annotate-provider";
 import type { ActionResult, CreatePayload, ExpenseActions, SavedTransaction, VoidPayload } from "./types";
+// ADR-020: estas pruebas fijan la fecha por props; la del dispositivo (openedToday) se prueba en settle-opened-today.test.tsx.
+vi.mock("@/domain/transactions", async (original) => ({ ...(await original<object>()), openedToday: (rendered: string) => rendered }));
 
 // La hoja llega en un chunk aparte en su primera apertura (como el aviso de la 001).
 configure({ asyncUtilTimeout: 5000 });

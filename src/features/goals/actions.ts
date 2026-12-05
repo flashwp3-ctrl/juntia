@@ -115,6 +115,8 @@ export async function goalWriteStatusAction(input: unknown): Promise<WriteStatus
   try {
     const status = await writeStatus(await createClient(), raw.action, raw.idempotencyKey);
     if (status.state === "not_found") return { state: "not_found" };
+    // F144-4 (ADR-020): recuperar una escritura completada invalida igual que la respuesta directa (como presupuestos y pareja).
+    refresh();
     const result = status.result as Record<string, unknown>;
     switch (raw.action as (typeof ACTIONS)[number]) {
       case "create_goal": case "update_goal": return { state: "completed", value: toSavedGoal(result as unknown as GoalResult) };

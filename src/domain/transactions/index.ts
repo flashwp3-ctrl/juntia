@@ -35,6 +35,15 @@ export function todayInBogota(now: Date = new Date()): string {
   const part = (type: string) => parts.find((item) => item.type === type)!.value;
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
+/**
+ * ADR-020 (F144, medianoche): la fecha de un formulario se fija al abrirlo. La pantalla que lo abre pudo pintarse antes de
+ * medianoche y servirse desde la caché de cliente hasta 30 s después; entre la fecha del servidor y la del dispositivo
+ * (Bogotá) vale la más reciente. Nunca retrocede respecto de lo que pintó el servidor.
+ */
+export function openedToday(renderedToday: string, now: Date = new Date()): string {
+  const device = todayInBogota(now);
+  return device > renderedToday ? device : renderedToday;
+}
 const money = (amountMinor: bigint): Money => ({ amountMinor, currency: "COP" });
 export function monthSummary(rows: readonly Transaction[], month: string) {
   let expense = 0n; let income = 0n;

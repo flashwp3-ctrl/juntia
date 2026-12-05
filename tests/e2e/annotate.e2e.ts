@@ -10,6 +10,7 @@ import { formatMoney, moneyFromPesos } from "../../src/domain/money";
 import { todayInBogota } from "../../src/domain/transactions";
 import { copy } from "../../src/lib/copy/es";
 import { listTransactions } from "../../src/lib/db/transactions";
+import { busyCount, goTab, navigationRequests, resetBusy, ROUTER_CACHE_MS, watchMain } from "../support/router-cache";
 import { seedMovements, seedUser, type SeededUser } from "../support/seed";
 import { expect, signInContext, test } from "./fixtures";
 
@@ -426,4 +427,81 @@ test("desconocido: respuesta perdida tras el commit → fila fuera, hoja bloquea
   await page.getByRole("link", { name: copy.nav.activity }).first().click();
   await expect(page).toHaveURL(/actividad/);
   await expect(page.locator("tbody tr:visible, [data-transaction-id]:visible").filter({ hasText: "61.250" })).toHaveCount(1);
+});
+
+// ADR-020 (caché de cliente del router de 30 s; revisión del PR #144, F144-1 y F144-6). Volver a una pestaña ya vista no pasa
+// por el servidor ni enseña Skeleton; una escritura propia la invalida en el acto. La vuelta tras escribir ocurre **dentro** de
+// los 30 s de la caché de Actividad y pide la página: pasa por la invalidación, no porque la caché venciera. Control: sin la
+// línea de next.config.ts, la primera aserción falla (la vuelta pide la página).
+test("ADR-020: volver a una pestaña ya vista no pide la página ni enseña Skeleton; Anotar la invalida antes de los 30 s", async ({ page }, testInfo) => {
+  const user = await seedUser({ role: "cache-vuelta", index: testInfo.parallelIndex });
+  await seedMovements(user, "recent");
+  await watchMain(page.context(), []);
+  await signedInHome(page, user);
+  await page.waitForFunction(() => !document.querySelector("main [aria-busy=true]"));
+  const requests = navigationRequests(page);
+  const activityFetched = Date.now(); // antes del clic: la cuenta de la caché empieza después, así el plazo medido es mayor
+  await goTab(page, copy.nav.activity, "/actividad");
+  await goTab(page, copy.nav.goals, "/metas");
+  await goTab(page, copy.nav.home, "/");
+
+  const back = requests.since();
+  await resetBusy(page);
+  await goTab(page, copy.nav.activity, "/actividad");
+  await goTab(page, copy.nav.goals, "/metas");
+  expect(back(), "la vuelta no pide la página otra vez").toEqual([]);
+  expect(await busyCount(page), "la vuelta no enseña Skeleton").toBe(0);
+
+  await goTab(page, copy.nav.home, "/");
+  const sheet = await annotate(page, "73519");
+  await sheet.getByRole("button", { name: /^Guardar/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: copy.annotate.saved.expense })).toBeVisible();
+  const afterWrite = requests.since();
+  await goTab(page, copy.nav.activity, "/actividad");
+  expect(Date.now() - activityFetched, "la vuelta ocurre dentro de los 30 s de la caché de Actividad").toBeLessThan(ROUTER_CACHE_MS);
+  expect(afterWrite(), "la escritura vació la caché: Actividad se pide otra vez").toContain("/actividad");
+  await expect(page.locator("main").getByText("73.519").filter({ visible: true }).first()).toBeVisible();
+});
+
+// ADR-020, F144-4: una escritura cuya respuesta se perdió y se recupera con «Comprobar estado» (write_status) invalida la caché
+// igual que la respuesta directa. Inicio, visto hace menos de 30 s, trae el total sin el gasto eliminado; en la base hay una
+// sola anulación. Sin la invalidación en privateWriteStatusAction, Inicio salía de la caché con el total de antes.
+test("ADR-020 (F144-4): respuesta perdida al eliminar → Comprobar estado → Inicio ya visto trae el total sin el gasto, una sola anulación", async ({ page }, testInfo) => {
+  const user = await seedUser({ role: "cache-estado", index: testInfo.parallelIndex });
+  const seeded = (await seedMovements(user, "recent")).length;
+  await signedInHome(page, user);
+  await page.waitForFunction(() => !document.querySelector("main [aria-busy=true]"));
+  await goTab(page, copy.nav.activity, "/actividad");
+  const homeFetched = Date.now();
+  await goTab(page, copy.nav.home, "/");
+  const before = await heroPesos(page);
+
+  await page.getByRole("link", { name: /^Regalo de cumpleaños, / }).first().click();
+  await expect(page).toHaveURL(/\/actividad\/[0-9a-f-]{36}/);
+  let voids = 0;
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (request.method() === "POST" && "next-action" in request.headers() && (request.postData() ?? "").includes("\"reason\":\"delete\"")) {
+      voids++;
+      if (voids === 1) {
+        await route.fetch(); // el servidor anula…
+        await route.abort("failed"); // …y el navegador no ve la respuesta
+        return;
+      }
+    }
+    await route.continue();
+  });
+  await page.getByRole("button", { name: copy.remove.action.expense }).filter({ visible: true }).first().click();
+  const dialog = page.getByRole("alertdialog").or(page.getByRole("dialog")).filter({ hasText: copy.remove.title.expense });
+  await dialog.getByRole("button", { name: copy.remove.confirm }).click();
+  await dialog.getByRole("button", { name: copy.writes.check }).click();
+  await expect(page.getByRole("status").filter({ hasText: copy.remove.done.expense })).toBeVisible();
+  expect(voids, "Comprobar estado no reenvía la anulación").toBe(1);
+  expect(await activeCount(user), "una sola anulación en la base").toBe(seeded - 1);
+
+  const requests = navigationRequests(page);
+  await goTab(page, copy.nav.home, "/");
+  expect(Date.now() - homeFetched, "la vuelta a Inicio ocurre dentro de los 30 s de su caché").toBeLessThan(ROUTER_CACHE_MS);
+  expect(requests.all, "lo recuperado vació la caché: Inicio se pide otra vez").toContain("/");
+  await expect.poll(() => heroPesos(page)).toBe(before - 50_000n);
 });

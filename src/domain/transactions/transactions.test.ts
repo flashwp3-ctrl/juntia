@@ -1,7 +1,7 @@
 // FR-013–FR-019 (spec.md): «un gasto o un ingreso»; «Ingresos solo vale para
 // ingresos»; «el gasto del mes es la suma de gastos activos del mes».
 import { moneyFromPesos } from "../money";
-import { CATEGORY_CATALOG, validateDraft, monthKey, todayInBogota, monthSummary, groupByDay, monthBounds, monthNavigation, shiftMonth, filterTransactions, matchesSearch, isSupportedMonth, clampMonth, type Transaction, type TransactionDraft } from "./index";
+import { CATEGORY_CATALOG, validateDraft, monthKey, openedToday, todayInBogota, monthSummary, groupByDay, monthBounds, monthNavigation, shiftMonth, filterTransactions, matchesSearch, isSupportedMonth, clampMonth, type Transaction, type TransactionDraft } from "./index";
 const draft: TransactionDraft = { type: "expense", amount: moneyFromPesos(45000n), categoryId: "transport", transactionDate: "2026-10-03", description: null };
 const row = (overrides: Partial<Transaction> = {}): Transaction => ({ ...draft, id: "one", status: "active", version: 1, createdAt: "2026-10-03T12:00:00Z", updatedAt: "2026-10-03T12:00:00Z", ...overrides });
 // data-model §2.2, más Oficina y Ropa (fundadores, 22 nov 2026; migración 20261122120000): «Otra» sigue la última de gasto.
@@ -99,4 +99,17 @@ it("suma la parte propia sin duplicar el gasto y agrupa liquidaciones por su fec
   expect(summary.gasto_consumo).toEqual(moneyFromPesos(40n));
   const payment = { id: "payment", settlementDate: "2026-10-25", status: "active" as const, createdAt: "2026-10-25T12:00:00Z" };
   expect(groupByDay([privateRows[0], payment]).map(g => g.date)).toEqual(["2026-10-25", "2026-10-03"]);
+});
+
+// ADR-020 (revisión del PR #144, medianoche): la fecha de un formulario se fija al abrirlo.
+describe("openedToday", () => {
+  it("pantalla pintada antes de medianoche y abierta después: vale el día del dispositivo en Bogotá", () => {
+    expect(openedToday("2026-12-04", new Date("2026-12-05T05:00:20Z"))).toBe("2026-12-05"); // 00:00:20 en Bogotá
+  });
+  it("mismo día: la del servidor", () => {
+    expect(openedToday("2026-12-04", new Date("2026-12-04T23:00:00Z"))).toBe("2026-12-04");
+  });
+  it("un reloj del dispositivo atrasado no retrocede la fecha del servidor", () => {
+    expect(openedToday("2026-12-05", new Date("2026-12-04T12:00:00Z"))).toBe("2026-12-05");
+  });
 });

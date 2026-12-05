@@ -136,6 +136,8 @@ async function readStatus(action: string, idempotencyKey: string): Promise<Write
   try {
     const status = await writeStatus(await createClient(), action, idempotencyKey);
     if (status.state === "not_found") return { state: "not_found" };
+    // F144-4 (ADR-020): recuperar una escritura completada invalida igual que la respuesta directa (como presupuestos y pareja).
+    revalidatePath("/", "layout");
     const result = status.result as Record<string, unknown>;
     switch (raw.action as (typeof STATUS_ACTIONS)[number]) {
       case "create_outing": case "update_outing": case "close_outing": case "reopen_outing": return { state: "completed", value: toSaved(result as unknown as OutingResult) };

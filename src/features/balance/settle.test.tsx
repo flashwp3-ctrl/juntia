@@ -17,6 +17,8 @@ import { BalancePanel } from "./balance-panel";
 import { SettleSheet } from "./settle-sheet";
 import { SettlementDetail } from "./settlement-detail";
 import type { SavedSettlement, SettlementView } from "./types";
+// ADR-020: estas pruebas fijan la fecha por props; la del dispositivo (openedToday) se prueba en settle-opened-today.test.tsx.
+vi.mock("@/domain/transactions", async (original) => ({ ...(await original<object>()), openedToday: (rendered: string) => rendered }));
 
 configure({ asyncUtilTimeout: 5000 });
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));

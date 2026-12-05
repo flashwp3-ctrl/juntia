@@ -12,11 +12,16 @@
 import { randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 import type { Page } from "@playwright/test";
+import { sharedOctober2026 } from "../../src/domain/golden/october-2026";
+import { moneyFromPesos } from "../../src/domain/money";
 import { todayInBogota } from "../../src/domain/transactions";
 import { copy } from "../../src/lib/copy/es";
+import { createGoal } from "../../src/lib/db/goals";
+import { createSharedExpense } from "../../src/lib/db/shared-expenses";
 import { runnerSql } from "../integration/support/sql";
 import { confirmLink } from "../support/mailpit";
-import { seedMovements, seedUser } from "../support/seed";
+import { currentPhase, goTab, markPhase, navigationRequests, recordMain, ROUTER_CACHE_MS } from "../support/router-cache";
+import { seedInvitation, seedMovements, seedUser } from "../support/seed";
 import { expectedShareOrigin, shareOriginProblem } from "../support/share-origin";
 import { attachNavigations, expect, recordNavigations, routerSettled, signInContext, test } from "./fixtures";
 
@@ -579,4 +584,141 @@ test("invitación → M5 → crear la cuenta y verificarla → la intención del
   } finally {
     runnerSql(`delete from juntia_data.signup_allowlist where email=${sqlText(email)}`);
   }
+});
+
+// ADR-020 (revisión del PR #144, F144-5): lo local invalida la caché del router en el acto. Cerrar sesión deja fuera lo de la
+// cuenta, también con «Atrás»; entrar con otra cuenta no enseña nada de la anterior. El registro vive en el proceso de
+// Playwright (`recordMain`), así que conserva la evidencia desde el clic en «Cerrar sesión» y a través de todos los documentos;
+// se comprueba después de cada navegación. Lo remoto (una sesión revocada en otro dispositivo, perder la pareja, un gasto desde
+// otro teléfono) no lo detecta la caché: ADR-020, G2.
+test("ADR-020 (F144-5): cerrar sesión → Atrás no enseña la cuenta → entrar con otra cuenta: nada de la anterior en ningún documento", async ({ page }) => {
+  const index = test.info().parallelIndex;
+  const [first, second] = await Promise.all([seedUser({ role: "cache-sesion-a", index }), seedUser({ role: "cache-sesion-b", index, displayName: "Tomás" })]);
+  await seedMovements(first, "recent");
+  const record = await recordMain(page.context(), ["Taxi a la oficina", "Reembolso EPS", "Regalo de cumpleaños", "Almuerzo con el equipo", first.email]);
+  await signInContext(page.context(), first);
+  await page.context().addCookies([{ name: "juntia_context", value: "me", domain: "localhost", path: "/" }]);
+  await page.context().addInitScript(() => window.localStorage.setItem("juntia:context", "me"));
+  await page.goto("/");
+  await routerSettled(page, { shell: true });
+  await goTab(page, copy.nav.activity, "/actividad");
+  await expect(page.getByText("Taxi a la oficina").filter({ visible: true }).first()).toBeVisible();
+  // Control: el registro sobrevive a una carga completa y ve la cuenta también en el documento nuevo.
+  const firstDoc = await record.doc(page);
+  await page.reload();
+  await expect(page.getByText("Taxi a la oficina").filter({ visible: true }).first()).toBeVisible();
+  await page.evaluate(() => 0);
+  expect(record.entries.some((entry) => entry.visible && entry.doc === firstDoc), "control: documento 1").toBe(true);
+  expect(record.entries.some((entry) => entry.visible && entry.doc !== firstDoc), "control: documento 2, tras recargar").toBe(true);
+  // Control positivo (ronda 4): un marcador que desaparece y vuelve, en el mismo documento y la misma ruta, se registra otra vez.
+  const secondDoc = await record.doc(page);
+  const taxiInActivity = () => record.entries.filter((entry) => entry.visible && entry.doc === secondDoc && entry.path === "/actividad" && entry.marker === "Taxi a la oficina").length;
+  const seenBefore = taxiInActivity();
+  await goTab(page, copy.nav.home, "/");
+  await goTab(page, copy.nav.activity, "/actividad");
+  await expect(page.getByText("Taxi a la oficina").filter({ visible: true }).first()).toBeVisible();
+  await page.evaluate(() => 0);
+  expect(taxiInActivity(), "control: Actividad → Inicio → Actividad en el mismo documento se registra otra vez").toBeGreaterThan(seenBefore);
+  await goTab(page, copy.nav.home, "/");
+  await page.locator("aside").getByRole("link", { name: new RegExp(copy.nav.account) }).first().click();
+  await expect(page.getByText(first.email).filter({ visible: true }).first()).toBeVisible();
+  const accountDoc = await record.doc(page);
+  const accountPath = new URL(page.url()).pathname;
+
+  // Fuga: visible en una de estas fases. La única excepción es la pantalla de Cuenta que ya estaba pintada, en ese documento y
+  // esa ruta, durante el cierre (hasta llegar a Entrar). Cualquier otro documento, otra ruta o una fase posterior es una fuga.
+  const leaks = (phases: readonly string[]) => record.entries.filter((entry) => entry.visible && phases.includes(entry.phase)
+    && !(entry.phase === "cierre" && entry.doc === accountDoc && entry.path === accountPath));
+
+  // Control negativo (ronda 4): mismo marcador, misma ruta y mismo documento después de un cambio de fase. Se oculta el correo
+  // y se vuelve a mostrar: la reaparición se registra con la fase nueva y el filtro la cuenta como fuga.
+  await record.mark("control");
+  const email = page.getByText(first.email).filter({ visible: true }).first();
+  await email.evaluate((element) => { (element as HTMLElement).style.display = "none"; });
+  await expect(email).toBeHidden();
+  const before = leaks(["control"]).length;
+  await page.getByText(first.email).first().evaluate((element) => { (element as HTMLElement).style.display = ""; });
+  await expect(page.getByText(first.email).filter({ visible: true }).first()).toBeVisible();
+  await page.evaluate(() => 0);
+  expect(leaks(["control"]).filter((entry) => entry.doc === accountDoc && entry.path === accountPath && entry.marker === first.email).length,
+    "control: la reaparición del correo tras el cambio de fase se detecta").toBeGreaterThan(before);
+
+  // Desde el clic en «Cerrar sesión». Un viaje de ida y vuelta a la página asegura que los avisos ya enviados llegaron.
+  const after = async (label: string) => {
+    await page.evaluate(() => 0).catch(() => undefined);
+    expect(leaks(["cierre", "fuera", "otra-cuenta"]), `nada de la cuenta tras cerrar sesión: ${label}`).toEqual([]);
+  };
+  await record.mark("cierre");
+  // En escritorio, la columna de Mi cuenta tiene la fila «Cerrar sesión», con su ayuda en el nombre.
+  await page.getByRole("button", { name: new RegExp(`^${copy.account.signOut.label}`) }).first().click();
+  await expect(page).toHaveURL(/\/entrar\?aviso=sesion-cerrada$/);
+  await after("al llegar a Entrar");
+
+  // «Atrás» tras cerrar sesión: ninguna pantalla de la cuenta vuelve desde la caché ni desde el historial; el servidor manda a Entrar.
+  await record.mark("fuera");
+  for (let step = 1; step <= 3; step++) {
+    await page.goBack();
+    await page.waitForLoadState();
+    await expect(page, `Atrás ${step}`).toHaveURL(/\/entrar/);
+    await after(`Atrás ${step}`);
+  }
+
+  // Otra cuenta en el mismo navegador.
+  await record.mark("otra-cuenta");
+  await page.goto("/entrar");
+  await signInWith(page, second.email, second.password, { shell: true });
+  await after("al entrar con otra cuenta");
+  for (const [name, path] of [[copy.nav.activity, "/actividad"], [copy.nav.home, "/"], [copy.nav.activity, "/actividad"]] as const) {
+    await goTab(page, name, path);
+    await after(`otra cuenta, ${path}`);
+  }
+  // Informe: cuántos documentos y qué vio el registro (sin afirmar nada que no se comprobó).
+  await test.info().attach("registro-main.json", { body: JSON.stringify(record.entries, null, 2), contentType: "application/json" });
+});
+
+// ADR-020 (revisión del PR #144, F144-3). `page.goto("/invitacion#t=…")` es una carga completa y no prueba la caché. El único
+// camino interno que conserva el router es InvitationReturn: al montar la app con una invitación guardada en el dispositivo,
+// `router.replace("/invitacion")`. El otro, M5 → Entrar → volver, pasa por la carga completa de Entrar (signInWith). Aquí Metas se
+// pinta en Nosotros sin pareja y, sin recargar, se acepta: Inicio y Metas enseñan la pareja activa, con sus datos.
+test("ADR-020 (F144-3): unirse a una pareja por el regreso interno a /invitacion: Inicio y Metas enseñan los datos de la pareja", async ({ page }) => {
+  const index = test.info().parallelIndex;
+  const [inviter, invitee] = await Promise.all([seedUser({ role: "cache-invita", index, displayName: "Tomás" }), seedUser({ role: "cache-invitada", index })]);
+  const { token } = await seedInvitation(inviter, invitee.email);
+  await signInContext(page.context(), invitee);
+  await page.context().addCookies([{ name: "juntia_context", value: "us", domain: "localhost", path: "/" }]);
+  // La invitación guardada en el dispositivo, una sola vez (como la deja `captureInvitationFragment`).
+  await page.context().addInitScript((value) => {
+    window.localStorage.setItem("juntia:context", "us");
+    if (!window.sessionStorage.getItem("invitation-seeded")) {
+      window.sessionStorage.setItem("invitation-seeded", "1");
+      window.localStorage.setItem("juntia:invitation", JSON.stringify({ token: value, savedAt: Date.now() }));
+    }
+  }, token);
+  const requests = navigationRequests(page);
+  const metasFetched = Date.now(); // antes de pedirla: el plazo medido es mayor que el real
+  await page.goto("/metas");
+  await page.waitForURL((url) => url.pathname === "/invitacion");
+  await markPhase(page, "mismo-documento");
+  await page.getByRole("button", { name: copy.couple.invitation.valid.accept }).click();
+  await expect(page).toHaveURL(/\/cuenta\/pareja$/);
+
+  // Tomás anota un gasto de los dos y crea una meta de los dos.
+  const row = sharedOctober2026[0];
+  // El reparto sigue el orden de entrada: quien invita es la primera, como Sara en el dataset.
+  const users = { sara: inviter.id, tomas: invitee.id };
+  await createSharedExpense(inviter.client, { idempotencyKey: randomUUID(), amount: row.amount, categoryId: row.categoryId, transactionDate: todayInBogota(), description: "Panadería del parque",
+    payerUserId: users[row.payerUserId as keyof typeof users], splitMode: row.splitMode, splitPercents: row.splitPercents, allocations: row.allocations.map((part) => ({ userId: users[part.userId as keyof typeof users], amount: part.amount })) });
+  await createGoal(inviter.client, { idempotencyKey: randomUUID(), context: "us", name: "Viaje a Cartagena", goalType: "travel", target: moneyFromPesos(4_000_000n), targetMonth: null });
+
+  // Metas primero: es la pantalla pintada antes de aceptar, la única que puede salir de la caché.
+  const after = requests.since();
+  await goTab(page, copy.nav.goals, "/metas");
+  expect(Date.now() - metasFetched, "la vuelta a Metas ocurre dentro de los 30 s de su caché").toBeLessThan(ROUTER_CACHE_MS);
+  expect(after(), "aceptar vació la caché: Metas se pide otra vez").toContain("/metas");
+  await expect(page.getByText("Viaje a Cartagena").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(copy.us.title).filter({ visible: true })).toHaveCount(0);
+  await goTab(page, copy.nav.home, "/");
+  await expect(page.getByText("Panadería del parque").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(copy.us.title).filter({ visible: true })).toHaveCount(0);
+  expect(await currentPhase(page), "todo en el mismo documento: el router se conservó").toBe("mismo-documento");
 });

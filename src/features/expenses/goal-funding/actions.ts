@@ -162,6 +162,8 @@ export async function goalFundingWriteStatusAction(input: unknown): Promise<Writ
   try {
     const status = await writeStatus(await createClient(), raw.action, raw.idempotencyKey);
     if (status.state === "not_found") return { state: "not_found" };
+    // F144-4 (ADR-020): recuperar una escritura completada invalida igual que la respuesta directa (como presupuestos y pareja).
+    refresh();
     const result = status.result as Record<string, unknown>;
     switch (raw.action as Action) {
       // 006 (F130-1): el alta con plan devuelve el mismo gasto, con su plan.

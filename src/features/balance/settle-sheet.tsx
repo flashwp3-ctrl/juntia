@@ -10,6 +10,7 @@
 //   editables. La clave nace al abrir la hoja (la trae BalancePanel) y se reusa en cada reintento.
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { openedToday } from "@/domain/transactions";
 import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Avatar } from "@/components/ui/avatar";
@@ -68,7 +69,9 @@ function rejectedMessage(error: WriteError) {
   }
 }
 
-export function SettleSheet({ open, onClose, debtor, creditor, pending, today, idempotencyKey, actions, onDone, onPendingChange }: Props) {
+export function SettleSheet({ open, onClose, debtor, creditor, pending, today: renderedToday, idempotencyKey, actions, onDone, onPendingChange }: Props) {
+  // ADR-020: la fecha se fija al abrir, no la de la pantalla que pudo venir de la caché (openedToday).
+  const [today] = useState(() => openedToday(renderedToday));
   const wide = useSyncExternalStore(subscribeWide, readWide, () => false);
   const router = useRouter();
   const [mode, setMode] = useState<"all" | "other">("all");
