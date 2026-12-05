@@ -118,6 +118,17 @@ export async function assertPortFree(port) {
 }
 
 /**
+ * ¿Debe playwright.config.ts comprobar el puerto al cargarse? Solo en el proceso principal (los workers la cargan con el
+ * servidor ya arrancado) y cuando Playwright va a arrancar webServer: con `--list` solo carga y reporta, sin globalSetup ni
+ * webServer (playwright/lib/runner, listMode), y la comprobación —que escucha un instante en el puerto— hacía chocar entre
+ * sí a los `--list` simultáneos de las pruebas (gate del PR #147, run 47546522616: «PID no identificado»).
+ * @param {string[]} [argv] @param {Env} [env]
+ */
+export function shouldAssertPort(argv = process.argv, env = process.env) {
+  return !env.TEST_WORKER_INDEX && !argv.includes("--list");
+}
+
+/**
  * assertPortFree para contextos síncronos (playwright.config.ts): corre este archivo en un proceso aparte.
  * @param {number} port @param {string} [root] raíz del repositorio; Playwright corre desde ella
  */
