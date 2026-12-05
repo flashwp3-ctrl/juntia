@@ -2,6 +2,7 @@
 // sin React, para que lo usen el servidor (load.ts), las Server Actions y los componentes. Ninguna regla de negocio nueva:
 // los estados, las fechas y los recuentos vienen del servidor o del dominio (src/domain/recurrences).
 import type { OccurrenceTransport, RecurrenceKind, RecurrenceState, RecurrenceUnit, RuleOverviewTransport } from "@/lib/db/recurrences";
+import type { Calendar } from "@/domain/recurrences/calendar";
 import type { WriteError } from "@/features/shared/write-result";
 import { copy } from "@/lib/copy/es";
 import { shortDate } from "@/lib/format";
@@ -131,3 +132,38 @@ export function frequencyText(rule: Pick<RuleView, "unit" | "interval" | "startD
 
 /** Terminadas y archivadas: van aparte en la lista (07·1, «Terminadas y archivadas · n»). */
 export const isClosedRule = (rule: Pick<RuleView, "state">) => rule.state === "ended_auto" || rule.state === "ended_manual" || rule.state === "archived";
+
+/** Lo que el detalle (07·3), editar (07·4) y «Cambiar frecuencia» (07·5) leen de una regla. Lo arma load.ts con el servidor. */
+export type DetailData = {
+  rule: RuleView;
+  /** «Hoy» del servidor al leer: el corte c y las filas se calcularon con él. */
+  today: string;
+  /** El corte (ADR-016 §3.4): la última posición con fecha <= hoy. */
+  c: number;
+  /** La fecha de la posición N; `null` sin N. */
+  lastDate: string | null;
+  /** Las filas del detalle: todas las por confirmar, la siguiente prevista y hasta 12 resueltas, de la más nueva a la más vieja. */
+  rows: OccurrenceView[];
+  /** Las posiciones con hechos (fila en recurring_occurrences): no se quitan ni cambian (P7). */
+  facts: { position: number; plannedDate: string; state: VisibleOccurrenceState }[];
+  /** Ocurrencias no generadas por cada pausa (§6.3). */
+  pauses: { k: number; from: string; to: string | null }[];
+  goalName: string | null;
+  /** La pareja activa (nombres para el detalle compartido y el formulario), o `null`. */
+  members: { userId: string; name: string; isMe: boolean; joinOrder: number }[] | null;
+  createdBy: string | null;
+  editedBy: { name: string; date: string } | null;
+  /** La versión vigente con sus claves de `p_version`, para «Cambiar frecuencia» (la sucesora nace con los mismos datos). */
+  version: Record<string, unknown>;
+  calendar: Calendar;
+  /** El mínimo del número de ocurrencias al editar (§6.1), con su motivo; `null` sin N. */
+  minCount: { min: number; reason: "skipped" | "arrived" | "fact" } | null;
+};
+
+/** La vista previa de «Cambiar frecuencia» del servidor (recurring_end_preview, modo `change`). */
+export type ChangePreview = {
+  hasHistory: boolean;
+  c: number;
+  nPrime: number | null;
+  expected: { position: number; planned_date: string; version_no: number }[];
+};

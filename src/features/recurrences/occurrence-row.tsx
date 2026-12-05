@@ -51,8 +51,10 @@ export function OccurrenceRow({ occurrence }: { occurrence: OccurrenceView }) {
   const { state, name, total, position, plannedDate, amount, condition, archived, reopened, activityHref } = occurrence;
   const notFact = state === "forecast" || state === "pending";
   const muted = state === "skipped" || state === "cancelled";
-  const title = name ?? shortDate(plannedDate);
-  const meta = [name ? shortDate(plannedDate) : null, total !== null ? copy.recurrences.position(position, total) : null].filter(Boolean).join(" · ");
+  // En el detalle (sin nombre), la fila se titula «7 de 24» con N y, sin N, con su fecha (07·3).
+  const positionText = total !== null ? copy.recurrences.position(position, total) : null;
+  const title = name ?? positionText ?? shortDate(plannedDate);
+  const meta = [name || positionText ? shortDate(plannedDate) : null, name ? positionText : null].filter(Boolean).join(" · ");
   return (
     <li data-forecast={notFact ? "true" : "false"} data-state={state} className="flex min-h-[60px] items-start gap-3 py-[10px]">
       <Chip occurrence={occurrence} />
