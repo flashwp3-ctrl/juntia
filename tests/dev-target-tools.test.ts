@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { acquireDevLock, alive, killTree, TreeStillAliveError, unlockDevLock } from "../scripts/dev-target/lock.mjs";
 import { runInSession } from "../scripts/dev-target/session.mjs";
-import { compareMigrations, runSequence, sessionSteps } from "../scripts/dev-target/sequence.mjs";
+import { candidateChanges, compareMigrations, runSequence, sessionSteps, snapshotCandidate, verifyEnv } from "../scripts/dev-target/sequence.mjs";
 import { readTap } from "../scripts/dev-target/tap.mjs";
 import { planE2E, planIntegration } from "../scripts/dev-target/e2e-plan.mjs";
 import {measurementConfig,measurementPlan} from "../scripts/dev-target/playwright-measurement.mjs";
@@ -434,15 +434,36 @@ catch (error) { process.stdout.write("rechazado: " + error.message); }`;
     expect(await intruder(lock)).toBe("entró");
   }, 60_000);
 
-  it("un paso que falla detiene la secuencia: los siguientes no empiezan y el candado se suelta", async () => {
+  it("F150-1: un control que falla (verify, pgTAP) no detiene los demás; el fallo se conserva y el código final no es cero", async () => {
     const lock = lockIn();
     const order: string[] = [];
     const result = await runInSession({ lockDir: lock, branch: "a2a", command: "session", exit: vi.fn() }, (session) => runSequence(session,
-      stepsFrom(async (key) => { order.push(key); return child(session, key === "inventoryStart" ? 1 : 0); })));
-    expect(order).toEqual(["verify", "reset", "inventoryStart"]);
+      stepsFrom(async (key) => {
+        order.push(key);
+        if (key === "e2e") throw new Error("El puerto 3400 está ocupado");
+        return child(session, key === "verify" || key === "testDb" ? 1 : 0);
+      })));
+    expect(order, "cada control corre una sola vez; nada se repite").toEqual([...keys]);
     expect(result.code).toBe(1);
-    expect(result.results.slice(3).map((row: Row) => row.status)).toEqual(Array(4).fill("no empezó: falló un paso anterior"));
+    expect(result.results.map((row: Row) => row.status)).toEqual(["falló", "pasó", "pasó", "falló", "pasó", "falló: El puerto 3400 está ocupado", "pasó"]);
     expect(existsSync(lock)).toBe(false);
+  }, 30_000);
+
+  it("F150-1: una precondición que falla (reset o inventario) omite los controles, pero el inventario de cierre corre", async () => {
+    for (const blocking of ["reset", "inventoryStart"] as const) {
+      const lock = lockIn();
+      const order: string[] = [];
+      const result = await runInSession({ lockDir: lock, branch: "a2a", command: "session", exit: vi.fn() }, (session) => runSequence(session,
+        stepsFrom(async (key) => { order.push(key); return child(session, key === blocking ? 1 : 0); })));
+      const upTo = keys.indexOf(blocking);
+      expect(order).toEqual([...keys.slice(0, upTo + 1), "inventoryEnd"]);
+      expect(result.code).toBe(1);
+      const name = sessionSteps(Object.fromEntries(keys.map((key) => [key, async () => 0]))).find((step) => step.key === blocking)!.name;
+      expect(result.results.slice(upTo + 1, -1).map((row: Row) => row.status)).toEqual(Array(keys.length - upTo - 2).fill(`no empezó: falló la precondición «${name}»`));
+      expect(result.results.at(-1)).toMatchObject({ status: "pasó" });
+      expect(existsSync(lock)).toBe(false);
+      rmSync(dir, { recursive: true, force: true });
+    }
   }, 30_000);
 
   it("una cancelación a mitad de la secuencia: no empieza ningún paso más, el candado sigue mientras cancela y después se suelta", async () => {
@@ -484,6 +505,39 @@ catch (error) { process.stdout.write("rechazado: " + error.message); }`;
     expect(compareMigrations(files, ["20261105000100", "20261204000000"])).toMatchObject({
       equal: false, onlyBranch: ["20261203000000"], onlyDatabase: ["20261204000000"],
     });
+    // Estricto: una base atrasada o adelantada respecto al candidato no coincide.
+    expect(compareMigrations(files, ["20261105000100"])).toMatchObject({ equal: false, onlyBranch: ["20261203000000"], onlyDatabase: [] });
+    expect(compareMigrations(files, ["20261105000100", "20261203000000", "20261210000000"])).toMatchObject({ equal: false, onlyBranch: [], onlyDatabase: ["20261210000000"] });
+  });
+
+  it("F150-2: el candidato se captura una vez (HEAD, rama y huella de cada SQL) y el cierre detecta cualquier cambio", () => {
+    dir = mkdtempSync(join(tmpdir(), "juntia-candidate-"));
+    const migrations = join(dir, "supabase", "migrations");
+    mkdirSync(migrations, { recursive: true });
+    writeFileSync(join(migrations, "20261105000100_foundation.sql"), "create table a ();");
+    writeFileSync(join(migrations, "20261203000000_recurring.sql"), "create table b ();");
+    let head = "aaa111";
+    const git = (...args: string[]) => (args[0] === "rev-parse" ? head : "claude/candado");
+    const start = snapshotCandidate(dir, git);
+    expect(start).toMatchObject({ head: "aaa111", branch: "claude/candado", migrations: [{ file: "20261105000100_foundation.sql" }, { file: "20261203000000_recurring.sql" }] });
+    expect(start.fingerprint).toMatch(/^[0-9a-f]{64}$/);
+    expect(candidateChanges(start, snapshotCandidate(dir, git))).toEqual([]);
+    // Misma versión, otro contenido; una migración nueva; otro HEAD.
+    writeFileSync(join(migrations, "20261203000000_recurring.sql"), "create table b (id int);");
+    writeFileSync(join(migrations, "20261210000000_extra.sql"), "select 1;");
+    head = "bbb222";
+    expect(candidateChanges(start, snapshotCandidate(dir, git))).toEqual([
+      "HEAD cambió de aaa111 a bbb222", "cambió el contenido de 20261203000000_recurring.sql", "apareció 20261210000000_extra.sql",
+    ]);
+  });
+
+  it("F150-3: verify no recibe ninguna variable de conexión heredada y conserva PATH y npm_execpath", () => {
+    const inherited = {
+      PATH: "/usr/bin", Path: "C:\\Windows", npm_execpath: "/npm-cli.js", HOME: "/home/a", NODE_OPTIONS: "--max-old-space-size=4096",
+      JUNTIA_DEV_SECRET_KEY: "x", NEXT_PUBLIC_SUPABASE_URL: "x", API_URL: "x", DB_URL: "x", SECRET_KEY: "x", PUBLISHABLE_KEY: "x",
+      JUNTIA_TEST_TARGET: "dev", SITE_URL: "x", SUPABASE_ACCESS_TOKEN: "x", DATABASE_URL: "x", PGPASSWORD: "x", PGHOSTADDR: "x", PGSERVICEFILE: "x", pgsslmode: "x",
+    };
+    expect(verifyEnv(inherited)).toEqual({ PATH: "/usr/bin", Path: "C:\\Windows", npm_execpath: "/npm-cli.js", HOME: "/home/a", NODE_OPTIONS: "--max-old-space-size=4096" });
   });
 });
 

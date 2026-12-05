@@ -23,7 +23,7 @@ import { appOrigin, appPort, assertPortFree } from "../app-port.mjs";
 import { measurementPlan } from './playwright-measurement.mjs';
 import { planE2E, planIntegration } from "./e2e-plan.mjs";
 import { checkDevTarget, cleanPgEnv, dbUrlWithoutPassword, DEV_REF } from "./guard.mjs";
-import { compareMigrations, runSequence, sessionSteps } from "./sequence.mjs";
+import { candidateChanges, compareMigrations, runSequence, sessionSteps, snapshotCandidate, verifyEnv } from "./sequence.mjs";
 import { runInSession } from "./session.mjs";
 import { readTap } from "./tap.mjs";
 
@@ -187,26 +187,34 @@ async function testIntegration(env, filters = []) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-/** session:dev: verify, sin ninguna variable de juntia-dev (no la necesita). Corre dentro del candado porque usa el
+/** session:dev: verify, sin ninguna variable de conexión heredada (F150-3). Corre dentro del candado porque usa el
  * equipo y el puerto de la app que también usa e2e:dev. */
 async function verify() {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("JUNTIA_DEV_") && !name.startsWith("NEXT_PUBLIC_SUPABASE_")));
-  return (await node("scripts/verify.mjs", [], env)("verify")).code;
+  return (await node("scripts/verify.mjs", [], verifyEnv(process.env))("verify")).code;
 }
 
-/** session:dev: las versiones aplicadas en juntia-dev, comparadas con los archivos de la rama. Se guarda para el resumen. */
+/** session:dev (F150-2): el candidato capturado al tomar el candado y los inventarios de la base, para el resumen. */
+let candidate = null;
 const inventories = [];
+/** Las versiones aplicadas en juntia-dev, comparadas de forma estricta con las del candidato capturado al inicio. */
 async function migrationInventory(env, label) {
-  const files = readdirSync(join(ROOT, "supabase", "migrations"));
   const query = await psql(env, ["-c", "select version from supabase_migrations.schema_migrations order by version"], { capture: true })(label);
-  const inventory = { label, ...compareMigrations(files, query.code === 0 ? query.output.split("\n") : []) };
+  const inventory = { label, ...compareMigrations(candidate.migrations.map(({ file }) => file), query.code === 0 ? query.output.split("\n") : []) };
   inventories.push(inventory);
   const ok = query.code === 0 && inventory.equal;
   const detail = query.code !== 0 ? "la consulta falló"
-    : inventory.equal ? `${inventory.count} migraciones, de ${inventory.first} a ${inventory.last}, iguales a las de la rama`
-    : `no coincide con la rama: solo en la rama [${inventory.onlyBranch.join(", ")}], solo en la base [${inventory.onlyDatabase.join(", ")}]`;
+    : inventory.equal ? `${inventory.count} migraciones, de ${inventory.first} a ${inventory.last}, las mismas versiones que el candidato`
+    : `no coincide con el candidato: solo en el candidato [${inventory.onlyBranch.join(", ")}], solo en la base [${inventory.onlyDatabase.join(", ")}]`;
   rows.push({ paso: label, resultado: `${ok ? "pasó" : "falló"} (${detail})`, duración: `${query.seconds} s` });
   return ok ? 0 : 1;
+}
+
+/** El cierre: el inventario otra vez contra el mismo candidato, y el HEAD, la rama y las huellas SQL sin cambios. */
+async function closingInventory(env) {
+  const inventory = await migrationInventory(env, "inventario de cierre en la base");
+  const changes = candidateChanges(candidate, snapshotCandidate(ROOT, git));
+  rows.push({ paso: "candidato al cierre (HEAD, rama y huellas SQL)", resultado: changes.length ? `falló (${changes.join("; ")})` : "pasó (sin cambios desde que se tomó el candado)", duración: "—" });
+  return inventory || (changes.length ? 1 : 0);
 }
 
 /** 007 · T043: el ensayo de medianoche, con su configuración propia (fuera de los proyectos de vitest.config.ts). */
@@ -234,16 +242,19 @@ async function e2e(target, env, plan) {
 }
 
 async function runSession(opened, target, env, plan) {
+  // F150-2: con el candado ya tomado, antes de cualquier paso.
+  candidate = snapshotCandidate(ROOT, git);
+  console.log(`session:dev · candidato: rama ${candidate.branch}, HEAD ${candidate.head}, ${candidate.migrations.length} migraciones (huella ${candidate.fingerprint.slice(0, 16)}…), capturado al tomar el candado (${candidate.takenAt})`);
   const { code, results } = await runSequence(opened, sessionSteps({
     verify,
     reset: () => reset(target, env),
-    inventoryStart: () => migrationInventory(env, "inventario de migraciones después del reinicio"),
+    inventoryStart: () => migrationInventory(env, "inventario después del reinicio"),
     testDb: () => testDb(env),
     integration: () => testIntegration(env),
     e2e: () => e2e(target, env, plan),
-    inventoryEnd: () => migrationInventory(env, "inventario de migraciones al final (nadie cambió el esquema durante la sesión)"),
+    inventoryEnd: () => closingInventory(env),
   }));
-  for (const { name, status } of results) if (status.startsWith("no empezó")) rows.push({ paso: name, resultado: status, duración: "—" });
+  for (const { name, status } of results) if (status !== "pasó" && status !== "falló") rows.push({ paso: name, resultado: redact(status), duración: "—" });
   return code;
 }
 
@@ -254,10 +265,12 @@ function summary(exitCode, started) {
   console.table(rows);
   console.log("No corre contra dev (solo en CI):");
   for (const [what, why] of [...(CI_ONLY[command] ?? []), ...ALWAYS]) console.log(`  - ${what}: ${why}`);
-  if (inventories.length) {
-    // El inventario con que corrió la sesión: el commit y las versiones aplicadas en juntia-dev.
-    console.log(`Inventario de migraciones de esta sesión (commit ${git("rev-parse", "HEAD")}):`);
-    for (const inventory of inventories) console.log(`  - ${inventory.label}: ${inventory.count} migraciones${inventory.count ? `, de ${inventory.first} a ${inventory.last}` : ""}; ${inventory.equal ? "iguales a las de la rama" : "NO coinciden con la rama"}`);
+  if (candidate) {
+    // F150-2: el candidato con que corrió la sesión, capturado al tomar el candado, y los inventarios de la base.
+    // La igualdad de versiones no demuestra por sí sola que nadie tocó el esquema: solo que las versiones aplicadas
+    // eran las del candidato al inicio y al cierre, con el candado tomado todo el tiempo.
+    console.log(`Candidato de esta sesión: rama ${candidate.branch}, HEAD ${candidate.head}, ${candidate.migrations.length} migraciones de la rama (huella SHA-256 ${candidate.fingerprint}), capturado al tomar el candado (${candidate.takenAt}).`);
+    for (const inventory of inventories) console.log(`  - ${inventory.label}: ${inventory.count} migraciones${inventory.count ? `, de ${inventory.first} a ${inventory.last}` : ""}; ${inventory.equal ? "las mismas versiones que el candidato" : "NO coinciden con el candidato"}`);
   }
   if (skipped.length) {
     console.log("Saltadas en este comando, de forma declarada (corren en CI):");

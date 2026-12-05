@@ -120,7 +120,7 @@ Hace falta `psql` (el cliente de PostgreSQL 17; en Windows se encuentra solo en
 | `npm run test:integration:dev` | `vitest --project integration`, con timeouts de 60 s por la latencia hasta East US | Las pruebas que envían o leen un correo (`it.skipIf(sendsMailOnDev)`) y el 40P01 real de `money.test.ts`, cuya carrera de interbloqueo no se reproduce de forma fiable con la latencia de dev; el resumen las lista por nombre |
 | `npm run e2e:dev` | `next build` con la URL y la clave publicable de dev, `--project e2e --grep-invert @mail` y `--project a11y` con `A11Y_JOB=e2e` | Las E2E etiquetadas `@mail` (registro, recuperación, Mailpit), listadas por nombre, y el proyecto `evidence` |
 | `npm run e2e:dev -- <args>` | El mismo `next build` y solo lo que digan los argumentos, reenviados a Playwright: un `.e2e.ts`, `--grep` u `--only-changed` corren en `--project e2e`; un `.a11y.ts`, en `--project a11y` con `A11Y_JOB=e2e`; `--project e2e|a11y` elige el proyecto. Siempre con `--grep-invert @mail` | Todo lo que los argumentos no piden. Solo se admite una lista blanca (F55-1): archivos de `tests/` terminados en `.e2e.ts` o `.a11y.ts`, `--grep`/`-g` con un patrón que no empieza por `-`, `--only-changed [ref]` y `--project e2e|a11y`. Cualquier otro argumento se rechaza antes del guardia y del bloqueo |
-| `npm run session:dev` | La secuencia completa de una sesión con el bloqueo tomado **una sola vez**: `verify`, `db:dev:reset`, el inventario de migraciones, pgTAP, la integración, el `e2e:dev` completo y el inventario otra vez al final. Se detiene en el primer paso que falla. No acepta argumentos | Lo mismo que los cuatro comandos que encadena |
+| `npm run session:dev` | La secuencia completa de una sesión con el bloqueo tomado **una sola vez**: `verify`, `db:dev:reset`, el inventario de migraciones, pgTAP, la integración, el `e2e:dev` completo y el inventario de cierre. Una precondición fallida omite los controles; un control fallido no detiene los demás, y el código final no es cero. No acepta argumentos | Lo mismo que los cuatro comandos que encadena |
 
 **Qué correr mientras iteras (regla de los fundadores, 7 de noviembre de 2026).** Contra `juntia-dev`, solo las pruebas afectadas por el cambio: las de componentes de los archivos que tocas y, si hace falta, `npm run e2e:dev -- <archivo>.e2e.ts` (o `<archivo>.a11y.ts`, `--grep`, `--only-changed`). El `e2e:dev` completo, sin argumentos, **una vez justo antes de cada push**. El CI sigue corriendo la suite completa una sola vez, cuando el PR pasa a listo.
 
@@ -221,27 +221,66 @@ y una corrida terminó sobre un esquema que no era el de su rama. Por eso la cor
 en un PR (la completa, antes del push) se lanza con `npm run session:dev`. Ese comando toma el
 bloqueo una vez con `runInSession` y encadena estos pasos (`scripts/dev-target/sequence.mjs`):
 
-1. `verify`. Corre dentro del bloqueo porque usa el mismo equipo y puerto que `e2e:dev`, y sin
-   ninguna variable de `juntia-dev`.
-2. `db:dev:reset`.
-3. El inventario de migraciones.
-4. pgTAP.
-5. La integración.
-6. El `e2e:dev` completo.
-7. El inventario otra vez.
+1. `verify` (control). Corre dentro del bloqueo porque usa el mismo equipo y puerto que
+   `e2e:dev`. No recibe ninguna variable de conexión heredada: ni las de `juntia-dev`, ni
+   `API_URL`, `DB_URL`, `SECRET_KEY`, `PUBLISHABLE_KEY`, `JUNTIA_TEST_TARGET`, `SITE_URL`, las
+   `SUPABASE_*`, `DATABASE_URL` o las `PG*`. Sí conserva `PATH` y `npm_execpath`.
+2. `db:dev:reset` (precondición).
+3. El inventario de migraciones después del reinicio (precondición).
+4. pgTAP (control).
+5. La integración (control).
+6. El `e2e:dev` completo (control).
+7. El inventario de cierre.
 
-El inventario compara, por versión, las de `supabase_migrations.schema_migrations` con los
-archivos de `supabase/migrations/` de la rama. Si no coinciden, falla. El resumen lo deja escrito
-con el commit: cuántas migraciones había y de cuál a cuál, al principio y al final. Así se ve
-con qué esquema corrió la sesión y que nadie lo cambió por el camino.
+**Precondiciones y controles (F150-1).**
 
-Con Ctrl+C o SIGTERM, la cancelación es la misma de siempre: no empieza ningún paso más y el
-bloqueo se suelta cuando ya no queda ningún proceso. Mientras dura la secuencia, cualquier otro
-comando de `juntia-dev` se niega y dice que está en uso por `comando session`.
+- Si falla una precondición, ningún control corre, porque correría sobre un esquema que no es
+  el del candidato.
+- Si falla un control, los demás corren igual. El fallo se conserva y el comando termina con un
+  código distinto de cero.
+- Nunca se declara verde un control fallido, y nada se repite para buscar verde.
+- Un fallo conocido de `verify`, como el de `app-port` en Windows, ya no impide llegar al
+  `e2e:dev` completo antes del push.
+- El inventario de cierre corre también después de un fallo. Lo único que lo impide es una
+  cancelación en curso.
+
+**El candidato se captura al tomar el bloqueo (F150-2).** Con el bloqueo ya tomado y antes del
+primer paso, `session:dev` guarda tres cosas:
+
+- el HEAD;
+- la rama;
+- las migraciones de la rama, con la huella SHA-256 de cada archivo.
+
+Los dos inventarios comparan contra esa misma captura. Comparan, de forma estricta y por
+versión, las de `supabase_migrations.schema_migrations`: una base adelantada o atrasada respecto
+al candidato falla. El cierre comprueba además que el HEAD, la rama y las huellas no cambiaron,
+así que también detecta un archivo SQL editado que conserva su versión.
+
+El resumen deja escritos:
+
+- el candidato: HEAD, rama, número de migraciones y huella conjunta;
+- los dos inventarios;
+- los tiempos de cada paso;
+- los pasos omitidos, con su motivo.
+
+Que las versiones coincidan **no demuestra por sí solo** que nadie tocó el esquema. Lo que dice
+es que las versiones aplicadas eran las del candidato al inicio y al cierre, y que el bloqueo
+estuvo tomado todo el tiempo.
+
+Con Ctrl+C o SIGTERM, la cancelación es la misma de siempre: no empieza ningún paso más, ni
+siquiera el inventario de cierre, y el bloqueo se suelta cuando ya no queda ningún proceso.
+Mientras dura la secuencia, cualquier otro comando de `juntia-dev` se niega y dice que está en
+uso por `comando session`.
+
 `tests/dev-target-tools.test.ts` lo prueba con un directorio temporal, sin tocar `juntia-dev`:
-otro proceso intenta tomar el bloqueo entre cada par de pasos y durante una cancelación, y se le
-rechaza. Una prueba de contraste reproduce el hueco que dejan dos comandos sueltos. Los comandos
-sueltos siguen sirviendo para iterar.
+
+- otro proceso intenta tomar el bloqueo entre cada par de pasos y durante una cancelación, y se
+  le rechaza;
+- una prueba de contraste reproduce el hueco que dejan dos comandos sueltos;
+- también cubre las reglas de precondición y control, la captura del candidato y el entorno de
+  `verify`.
+
+Los comandos sueltos siguen sirviendo para iterar.
 
 **Entre equipos no hay mecanismo**: los dos fundadores no usan `juntia-dev` a la vez y se
 avisan antes de un `db:dev:reset`, que además borra los perfiles y movimientos de las
