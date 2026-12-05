@@ -12,6 +12,7 @@
 // memoria), las escrituras compartidas, la edición de un compartido y el diálogo de Mover a Pareja. Al volver a la pestaña se
 // pide la página otra vez para traer lo que anotó la otra persona (Q16).
 import { useRouter } from "next/navigation";
+import { initialReturnState, onReturnEvent, type ReturnEvent } from "@/lib/router-cache";
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { todayInBogota } from "@/domain/transactions";
 import { copy } from "@/lib/copy/es";
@@ -329,11 +330,27 @@ export function AnnotateProvider({ children, actions, today, couple = null, shar
     router.push(`/actividad?mes=${result.shared.transactionDate.slice(0, 7)}`);
   }, [appContext, highlightIn, notify, router, undoMove]);
 
-  // Q16: sin tiempo real; al volver a la pestaña se pide la página otra vez para traer lo que anotó la otra persona.
+  // Q16: sin tiempo real; al volver a la app se pide la página otra vez para traer lo que anotó la otra persona, pero solo si
+  // estuvo oculta la ventana de la caché o más (ADR-020, decisión del 5 dic 2026): `router.refresh()` vacía toda la caché de
+  // cliente, y una vuelta corta no debe borrar lo ya visto. La regla está en `onReturnEvent` (src/lib/router-cache.ts).
   useEffect(() => {
-    const onVisible = () => { if (document.visibilityState === "visible") router.refresh(); };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
+    let state = initialReturnState;
+    const handle = (event: ReturnEvent) => {
+      const next = onReturnEvent(state, event, Date.now());
+      state = next.state;
+      if (next.refresh) router.refresh();
+    };
+    const onVisibility = () => handle(document.visibilityState === "visible" ? "visible" : "hide");
+    const onPageHide = () => handle("hide");
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) handle("pageshow-persisted"); };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+    };
   }, [router]);
 
   useEffect(() => {
