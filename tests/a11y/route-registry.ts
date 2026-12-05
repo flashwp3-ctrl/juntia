@@ -47,6 +47,12 @@ export type RouteEntry = {
    * desde la auditoría Impeccable (F01, nov 2026): su fila «Guardando…» no sale en ningún otro estado.
    */
   axe?: boolean;
+  /**
+   * Gate de CI de 1d25c94 (PR #147): la ruta abre una hoja al entrar. Radix monta el portal del diálogo después de hidratar,
+   * así que antes de esperar su opacidad hay que esperar a que exista: sin diálogo, la espera de analyzeAtRest se cumplía
+   * en vacío y axe medía la hoja a medio aparecer.
+   */
+  opensDialog?: boolean;
 };
 
 export const registry: readonly RouteEntry[] = [
@@ -105,7 +111,7 @@ export const registry: readonly RouteEntry[] = [
   // 007 PR A2a (T077): Recurrentes de una cuenta sin recurrencias (07·15a), crear (07·2) y la regla no encontrada; la lista con
   // reglas, el detalle, editar y cambiar frecuencia van en tests/a11y/recurrences.a11y.ts, con reglas sembradas.
   { route: "/plan/recurrentes", state: "Recurrentes vacío en Yo", path: "/plan/recurrentes", session: "user" },
-  { route: "/plan/recurrentes/nueva", state: "Crear recurrencia", path: "/plan/recurrentes/nueva", session: "user" },
+  { route: "/plan/recurrentes/nueva", state: "Crear recurrencia", path: "/plan/recurrentes/nueva", session: "user", opensDialog: true },
   { route: "/plan/recurrentes/[id]", state: "Recurrencia no encontrada", path: "/plan/recurrentes/00000000-0000-4000-8000-000000000000", session: "user" },
   { route: "/plan/recurrentes/[id]/editar", state: "Editar sin regla", path: "/plan/recurrentes/00000000-0000-4000-8000-000000000000/editar", session: "user" },
   // 005 T019 (FR-041; specs/005-gate-mvp-1/states-matrix.md, «Altas propuestas para T019»): estados de la matriz que no tenían

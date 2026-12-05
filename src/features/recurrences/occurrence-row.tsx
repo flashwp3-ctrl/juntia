@@ -24,8 +24,10 @@ const badges: Record<VisibleOccurrenceState, { icon: AppIconName; tone: string }
 export function OccurrenceStateBadge({ state }: { state: VisibleOccurrenceState }) {
   const { icon, tone } = badges[state];
   return (
-    <span className={`${tone} inline-flex h-6 items-center gap-[5px] self-start rounded-[8px] px-[9px] text-[0.6875rem] font-semibold leading-none tracking-[.06em] whitespace-nowrap`}>
-      <AppIcon name={icon} weight="bold" size={12} />
+    // Gate de CI de 1d25c94 (PR #147): con el texto al 200 %, la insignia sin salto («Por confirmar») era más ancha que la
+    // columna del importe (45 %) y desbordaba la fila; ahora se parte en líneas dentro de la columna.
+    <span className={`${tone} inline-flex min-h-6 max-w-full items-center gap-[5px] self-start rounded-[8px] px-[9px] py-1 text-[0.6875rem] font-semibold leading-[1.15] tracking-[.06em]`}>
+      <AppIcon name={icon} weight="bold" size={12} className="shrink-0" />
       {copy.recurrences.occurrenceState[state]}
     </span>
   );
