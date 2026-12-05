@@ -106,7 +106,7 @@ describe("gate partido en e2e y a11y-session (decisión de los fundadores del 17
 // failure()); no es un intérprete completo de GitHub Actions.
 // ADR-011 §10: `vars` es el interruptor de C2 (JUNTIA_CI_BORRADORES; sin la variable, vacío), `db` la salida del selector de
 // db del guardia (vacía si se cayó) y `env.JUNTIA_CI_MODE` el modo que fija el `env:` del workflow, evaluado aquí mismo.
-type Context = { event: "pull_request" | "workflow_dispatch"; draft?: boolean; inputs: Record<string, boolean | string | null>; skip?: string; vars?: string; db?: string };
+type Context = { event: "pull_request" | "workflow_dispatch"; draft?: boolean; inputs: Record<string, boolean | string | null>; skip?: string; vars?: string; db?: string; outcomes?: Record<string, string> };
 
 /** La expresión `${{ }}` de una variable del `env:` del workflow. */
 const workflowEnv = (name: string) => new RegExp(`^ {2}${name}: (.+)$`, "m").exec(workflow.slice(0, workflow.indexOf("\njobs:\n")))?.[1]?.trim() ?? "";
@@ -138,6 +138,8 @@ function evaluateValue(expression: string, context: Context): unknown {
     };
     if (path in fixed) return fixed[path];
     if (path === "env.JUNTIA_CI_MODE") return evaluateValue(workflowEnv("JUNTIA_CI_MODE"), context);
+    const outcome = /^steps\.([\w-]+)\.outcome$/.exec(path);
+    if (outcome && context.outcomes) return context.outcomes[outcome[1]] ?? "";
     if (path.startsWith("inputs.")) return context.event === "workflow_dispatch" ? context.inputs[path.slice(7)] ?? false : null;
     throw new Error(`Contexto no previsto por el evaluador: ${path}`);
   };
@@ -600,6 +602,25 @@ describe("C1 · gate completo y agregador (ADR-011 §10)", () => {
     expect(workflowEnv("JUNTIA_CI_HEAD")).toBe("${{ github.event.pull_request.head.sha || github.sha }}");
     expect(workflowEnv("JUNTIA_CI_BASE")).toBe("${{ github.event.pull_request.base.sha }}");
     expect(workflowEnv("JUNTIA_CI_REPORT")).toBe('"1"');
+  });
+
+  // Gate del PR #152 (run 47545187082): falló la integración y el ensayo de restauración «no corrió», porque la instalación
+  // de PostgreSQL 17 no llevaba always(). C1 pide que cada control corra: ahora un fallo de pgTAP o de la integración no
+  // se lleva la evidencia del ensayo. Sin Supabase o sin dependencias, sigue sin correr (no tendría con qué).
+  it("db: el ensayo de restauración corre aunque fallen pgTAP o la integración, y no sin Supabase o sin dependencias", () => {
+    const pr: Context = { event: "pull_request", draft: false, inputs: {} };
+    const stepRuns = (name: RegExp, outcomes: Record<string, string>) => runs(stepIf("db", name), { ...pr, outcomes });
+    const ok = { database: "success", install: "success" };
+    for (const control of [/^Test API$/, /^Check generated types$/, /^Install plain PostgreSQL 17 from PGDG$/]) {
+      expect(stepRuns(control, ok), String(control)).toBe(true);
+      expect(stepRuns(control, { ...ok, database: "failure" }), String(control)).toBe(false);
+      expect(stepRuns(control, { ...ok, install: "failure" }), String(control)).toBe(false);
+    }
+    expect(stepRuns(/^Restore drill and nine negative controls$/, { ...ok, plain: "success" })).toBe(true);
+    expect(stepRuns(/^Restore drill and nine negative controls$/, { ...ok, plain: "failure" })).toBe(false);
+    expect(stepRuns(/^Restore drill and nine negative controls$/, { ...ok, plain: "skipped" })).toBe(false);
+    // Cada `if` lleva always(): el fallo de un paso anterior (pgTAP, integración, tipos) no los salta.
+    for (const name of [/^Install plain PostgreSQL 17 from PGDG$/, /^Restore drill and nine negative controls$/]) expect(stepIf("db", name), String(name)).toMatch(/^always\(\) && /);
   });
 
   it("los jobs del gate que se acreditan son los de scripts/ci-gate.mjs", () => {

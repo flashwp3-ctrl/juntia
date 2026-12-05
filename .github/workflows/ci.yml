@@ -286,6 +286,10 @@ jobs:
           if-no-files-found: ignore
       - name: Install plain PostgreSQL 17 from PGDG
         id: plain
+        # ADR-011 §10, C1: cada control corre aunque falle otro. Como la integración y los tipos, el ensayo de restauración
+        # ya no se pierde si falla pgTAP o la integración (gate del PR #152, run 47545187082); solo necesita el Supabase y
+        # las dependencias.
+        if: always() && steps.database.outcome == 'success' && steps.install.outcome == 'success'
         shell: bash
         # Runs 43045655895 y 43052000905 (11-nov-2026): `apt-get update` completo se colgó reintentando
         # azure.archive.ubuntu.com («Temporary failure resolving») hasta agotar el job, aunque PGDG respondía en menos de
@@ -326,6 +330,7 @@ jobs:
           echo "PG=$connection" >> "$GITHUB_ENV"
           echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
       - name: Restore drill and nine negative controls
+        if: always() && steps.plain.outcome == 'success'
         shell: bash
         run: |
           for attempt in $(seq 1 60); do pg_isready -h 127.0.0.1 -p "$PLAIN_PG_PORT" -q && break; sleep 1; done
