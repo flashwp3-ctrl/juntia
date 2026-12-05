@@ -27,7 +27,7 @@ const ORDER = [
 
 // P7 (procedimiento de pruebas de los fundadores, 5 de diciembre de 2026): la secuencia depende del alcance.
 // - Sin argumentos: la secuencia completa de siempre (reset incluido). Sigue disponible, pero no es obligatoria: la
-//   suite completa corre en CI cuando el gestor marca el PR listo.
+//   evidencia es el gate de CI, que corre cuando el gestor marca el PR listo (P2, P3).
 // - `--scope=<archivo o área>[,…]`: verify y solo las pruebas dirigidas (E2E y axe del alcance, con `-g`/`--grep` si se
 //   pasa, y la integración del alcance). Sin reinicio ni pgTAP, pero con el inventario estricto antes y al cierre: si la
 //   base no tiene el esquema de la rama, se para y pide `--schema`.

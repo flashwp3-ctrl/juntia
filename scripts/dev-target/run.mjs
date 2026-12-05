@@ -7,7 +7,7 @@
 //   npm run rehearsal:dev         007 · T043: el ensayo real de medianoche (tests/rehearsals/resume-midnight.ts), que lanza
 //                                 el gestor a mano antes de las 00:00 de Bogotá; con JUNTIA_REHEARSAL_DRY=1, en seco
 //   npm run e2e:dev -- <args>     build + solo lo que digan los argumentos (un archivo, --grep, --only-changed), que se
-//                                 reenvían a Playwright; ver e2e-plan.mjs. El completo, una vez antes de cada push
+//                                 reenvían a Playwright; ver e2e-plan.mjs. El completo ya no es obligatorio (P2)
 //   npm run session:dev           la secuencia completa de una sesión con el candado tomado UNA vez (sequence.mjs):
 //                                 verify, reset, inventario de migraciones, pgTAP, integración, e2e:dev y el inventario final
 //   npm run session:dev -- --scope=<archivo o área>[,…] [--schema|--schema=reset] [-g <patrón>]
@@ -311,11 +311,11 @@ async function main() {
   const plan = e2eArgs ? withWorkers(measurementPlan(planE2E(e2eArgs, ROOT), process.env.JUNTIA_PLAYWRIGHT_MEASURE), devWorkers(process.env)) : null;
   if (sessionPlan) {
     console.log(sessionPlan.mode === "full"
-      ? "session:dev · secuencia completa (no es obligatoria: la suite completa corre en CI; para iterar, --scope)."
+      ? "session:dev · secuencia completa (no es obligatoria, P2: la evidencia es el gate de CI; para iterar, --scope)."
       : `session:dev · alcance ${sessionPlan.scope.join(", ")}${sessionPlan.schema ? ` · --schema${sessionPlan.schema === "reset" ? "=reset" : ""}` : ""} · E2E/axe: ${plan ? plan.map((step) => step.label).join(" · ") : "ninguno"} · integración: ${sessionPlan.integration.join(", ") || "ninguna"} · pgTAP: ${sessionPlan.schema ? sessionPlan.pgtap.join(", ") || "ninguno" : "no (sin --schema)"}`);
   }
   const filters = command === "test:integration" ? planIntegration(process.argv.slice(3)) : [];
-  if (command === "e2e" && process.argv.length > 3) console.log(`e2e:dev dirigido: ${plan.map((step) => step.label).join(" · ")}. El completo, una vez antes de cada push.`);
+  if (command === "e2e" && process.argv.length > 3) console.log(`e2e:dev dirigido: ${plan.map((step) => step.label).join(" · ")}. El completo ya no es obligatorio (P2).`);
   const { path, commonDir, fileEnv } = loadEnvTestAt(ROOT);
   // F48-5: el enlace de la CLI se lee en el worktree y en el checkout principal; cualquiera que no sea dev para el comando.
   const linkedRefs = linkedRefsOf(ROOT, commonDir);

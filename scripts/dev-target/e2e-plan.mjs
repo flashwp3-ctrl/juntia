@@ -1,5 +1,6 @@
 // Decisión 18; regla de los fundadores del 7 de noviembre de 2026 (pedida por el gestor en el PR B de la 003): contra
-// juntia-dev se corren solo las pruebas afectadas, y el `e2e:dev` completo una vez antes de cada push.
+// juntia-dev se corren solo las pruebas afectadas. Desde el procedimiento del 5 de diciembre de 2026, el `e2e:dev`
+// completo ya no es obligatorio antes de cada push (P2; docs/TESTING.md §2).
 // `npm run e2e:dev -- <args>` reenvía a Playwright solo argumentos de una LISTA BLANCA (F55-1, revisión del PR #55):
 // - rutas de archivos de prueba dentro de `tests/` que terminan en `.e2e.ts` o `.a11y.ts`;
 // - `--grep` / `-g` (separado, con `=` o pegado), con un patrón que no empieza por `-`;

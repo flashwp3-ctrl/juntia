@@ -122,7 +122,35 @@ Hace falta `psql` (el cliente de PostgreSQL 17; en Windows se encuentra solo en
 | `npm run e2e:dev -- <args>` | El mismo `next build` y solo lo que digan los argumentos, reenviados a Playwright: un `.e2e.ts`, `--grep` u `--only-changed` corren en `--project e2e`; un `.a11y.ts`, en `--project a11y` con `A11Y_JOB=e2e`; `--project e2e|a11y` elige el proyecto. Siempre con `--grep-invert @mail` | Todo lo que los argumentos no piden. Solo se admite una lista blanca (F55-1): archivos de `tests/` terminados en `.e2e.ts` o `.a11y.ts`, `--grep`/`-g` con un patrón que no empieza por `-`, `--only-changed [ref]` y `--project e2e|a11y`. Cualquier otro argumento se rechaza antes del guardia y del bloqueo |
 | `npm run session:dev` | La secuencia completa de una sesión con el bloqueo tomado **una sola vez**: `verify`, `db:dev:reset`, el inventario de migraciones, pgTAP, la integración, el `e2e:dev` completo y el inventario de cierre. Una precondición fallida omite los controles; un control fallido no detiene los demás, y el código final no es cero. Con `--scope=<archivo o área>` (y `--schema` en las ramas con migraciones), solo las pruebas del alcance (P7) | Lo mismo que los cuatro comandos que encadena; con `--scope`, también lo que queda fuera del alcance |
 
-**Qué correr mientras iteras (regla de los fundadores, 7 de noviembre de 2026).** Contra `juntia-dev`, solo las pruebas afectadas por el cambio: las de componentes de los archivos que tocas y, si hace falta, `npm run e2e:dev -- <archivo>.e2e.ts` (o `<archivo>.a11y.ts`, `--grep`, `--only-changed`). El `e2e:dev` completo, sin argumentos, **una vez justo antes de cada push**. El CI sigue corriendo la suite completa una sola vez, cuando el PR pasa a listo.
+**Qué correr mientras iteras.** Lo fija el procedimiento de pruebas aprobado por los fundadores
+el 5 de diciembre de 2026, tras la alerta de Disk IO de `juntia-dev`. Reemplaza la regla del 7
+de noviembre de 2026. No elimina ninguna prueba: cambia dónde y cuándo corre cada una.
+
+- **P1 · Mientras desarrollas y en las rondas de corrección**, corre `verify` y solo las
+  pruebas dirigidas del área que tocas contra `juntia-dev`, con el bloqueo:
+  `npm run session:dev -- --scope=<archivo o área>`. Para una sola cosa sirven también los
+  comandos sueltos dirigidos: `npm run e2e:dev -- <archivo>.e2e.ts` (o `.a11y.ts`, `--grep`,
+  `--only-changed`) y `npm run test:integration:dev -- <nombre>`.
+- **P2 · El `e2e:dev` completo ya no es obligatorio**, ni antes de cada push ni antes de la
+  revisión adversarial. Sigue disponible.
+- **P3 · El gate de GitHub Actions es la evidencia completa de lo que selecciona**, con su
+  propio Supabase efímero. Hoy el gate elige las E2E y el axe por área (`e2e-select` y
+  `a11y-select`): no corre toda la suite en cada PR. Que el candidato final corra sin selector
+  es una propuesta aparte, pendiente de una enmienda de ADR-011.
+
+  El gestor marca el PR listo cuando la sesión declara el candidato final, **antes** de la
+  revisión de GPT. Hasta que llegue el GO, la descripción dice «sin GO», y el merge sigue
+  exigiéndolo.
+- **P4 · `juntia-dev` se reinicia solo si el esquema cargado no es el de la rama**.
+  `session:dev -- --scope=… --schema` lo comprueba y omite el reinicio si ya coincide.
+- **P5 · Como máximo 2 workers contra `juntia-dev`.** Lo aplica el runner (ver «Workers contra
+  `juntia-dev`» más abajo).
+- **P6 · En las ramas con migraciones**, en `juntia-dev` van tres cosas: el reinicio, la prueba
+  dirigida (primero en rojo y luego en verde) y el pgTAP del área. Se corren con
+  `session:dev -- --scope=… --schema`. El pgTAP, la integración y las E2E completas corren en CI.
+  R15 no cambia.
+- **P8 · Después de una alerta de Disk IO de Supabase**, no se corre nada pesado contra
+  `juntia-dev` hasta que un fundador confirme en el panel que el balance se recuperó.
 
 **Diferencia del stack alojado, resuelta el 6 de noviembre de 2026.** En `juntia-dev`, las funciones de
 `pgcrypto`, `uuid-ossp` y `pg_stat_statements` son de `postgres`; en el runner, de `supabase_admin`. Los fundadores
@@ -221,9 +249,9 @@ y una corrida terminó sobre un esquema que no era el de su rama. Por eso la cor
 `juntia-dev` que se cita en un PR se lanza con `npm run session:dev`. Ese comando toma el bloqueo
 una vez con `runInSession` y encadena sus pasos (`scripts/dev-target/sequence.mjs`).
 
-**Secuencias según el alcance (P7, procedimiento de pruebas de los fundadores).** La suite
-completa corre en CI cuando el gestor marca el PR listo con el candidato final. Contra
-`juntia-dev` basta una secuencia dirigida:
+**Secuencias según el alcance (P7, procedimiento de pruebas de los fundadores).** Contra
+`juntia-dev` basta una secuencia dirigida (P1). La evidencia completa de lo que selecciona es el
+gate de CI, que corre cuando el gestor marca el PR listo con el candidato final (P3):
 
 | Forma | Qué corre, con el mismo bloqueo e inventario |
 | --- | --- |
@@ -341,10 +369,14 @@ Los controles 1, 2 y 5 van **en un solo job (`app`), en serie y por orden de cos
 noviembre de 2026).** El workflow corre en `pull_request` con los tipos
 `opened`, `synchronize`, `reopened` y `ready_for_review`, así que lanzar «Run
 workflow» a mano y luego marcar el PR como listo cuesta **dos pasadas
-completas** (pasó en los PR #52 y #51). El orden es: iterar contra `juntia-dev`
-con las pruebas afectadas, `e2e:dev` completo una vez antes de cada push, revisión
-de ChatGPT con el PR en borrador y, al aprobarse, **marcarlo listo: esa es la
-única pasada**. «Run workflow» queda solo para los puntos de control intermedios
+completas** (pasó en los PR #52 y #51). El orden, desde el procedimiento del 5 de
+diciembre de 2026 (P1 a P3 de §2), es este:
+
+1. Iterar contra `juntia-dev` con las pruebas dirigidas del área (`session:dev -- --scope=…`).
+2. La sesión declara el candidato final.
+3. El gestor **lo marca listo: esa es la única pasada**.
+4. Llega la revisión de GPT.
+5. Se mergea, con el GO. «Run workflow» queda solo para los puntos de control intermedios
 que pida `tasks.md` en un PR largo (como T012 y T016 del PR A de la 003). Si la
 pasada falla por la infraestructura del runner y no por el código, se relanza
 solo el job fallido.
