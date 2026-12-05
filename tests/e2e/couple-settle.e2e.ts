@@ -138,7 +138,7 @@ test("Cambiar Yo/Nosotros: ni el HTML, ni el RSC, ni el prefetch de Nosotros lle
   // lee por `route.fetch()` (tests/support/rsc-capture.ts); antes `response.text()` devolvía "" y no se inspeccionaba nada.
   const { context, page } = await open(browser, baseURL!, pair.sara, "me", "me", 1440);
   const rsc = await captureRsc(page);
-  // F144-2 (revisión del PR #144): cada cuadro de <main>, desde la carga hasta el final, con el contexto que decía la interfaz.
+  // F144-2 (revisión del PR #144): <main> en cada cambio del DOM, desde la carga hasta el final, con el contexto que decía la interfaz.
   await watchMain(context, PRIVATE.slice(0, 4));
   // En Yo se llega a Actividad desde Inicio, en el cliente: su RSC lleva los privados de Sara (control de la captura).
   await page.goto("/");
@@ -169,14 +169,14 @@ test("Cambiar Yo/Nosotros: ni el HTML, ni el RSC, ni el prefetch de Nosotros lle
   expect(activity.length, `RSC iniciados en Nosotros: ${inUs.map((item) => item.path).join(", ")}`).toBeGreaterThan(0);
   expect(activity.some(({ body }) => body.includes("Carulla Laureles"))).toBe(true);
   // F144-2 (ADR-020): nada se borró del registro al cambiar. Lo visto en Yo es legítimo y prueba que el registro funciona; desde
-  // el clic en Nosotros hasta aquí, ni un cuadro con un privado **visible** mientras la interfaz dice Nosotros, tampoco durante
-  // la transición. Observado: en el cuadro del clic, <html> ya dice Nosotros y la vista de Yo sigue en el DOM hasta que React la
+  //el clic en Nosotros hasta aquí, ningún cambio del DOM deja un privado **visible** mientras la interfaz dice Nosotros, tampoco durante
+  // la transición. Observado: en el cambio del DOM del clic, <html> ya dice Nosotros y la vista de Yo sigue en el DOM hasta que React la
   // cambia, oculta por CSS (globals.css, `html[data-context="us"] [data-context-view="me"]`). No se pinta; se anota en el informe.
   const seen = await seenMarkers(page);
   const hidden = seen.filter((entry) => entry.includes(":oculto:"));
   if (hidden.length) test.info().annotations.push({ type: "F144-2 · en el DOM, no visible", description: hidden.join(", ") });
   expect(seen.filter((entry) => entry.startsWith("me:") && !entry.includes(":oculto:")).length, "control: el registro vio los privados en Yo").toBeGreaterThan(0);
-  expect(seen.filter((entry) => !entry.startsWith("me:") && !entry.includes(":oculto:")), "ningún privado visible en ningún cuadro fuera de Yo").toEqual([]);
+  expect(seen.filter((entry) => !entry.startsWith("me:") && !entry.includes(":oculto:")), "ningún privado visible tras ningún cambio del DOM fuera de Yo").toEqual([]);
   await context.close();
 });
 
