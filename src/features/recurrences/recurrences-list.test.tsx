@@ -1,0 +1,133 @@
+// 007 PR A2a · T054 — capa: componentes (Vitest + RTL).
+// Criterio literal (tasks.md, T054): «Componentes de la lista (07·1): sin el segmentado «Calendario · Recurrentes» ni enlaces
+// a «Por confirmar» o al calendario, que llegan con B (F142-9) […]; el selector Yo/Nosotros de P0; estados derivados; «7 de 24»
+// solo con N; la ausencia en Nosotros dicha como ausencia, nunca $0». Cumple: FR-002, FR-040, FR-062; P-7.
+// Datos de contracts/dataset.md (D-1, D-2, D-4), ficticios: Sara y Tomás, en pesos colombianos.
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { copy } from "@/lib/copy/es";
+import type { RuleView } from "./model";
+import { frequencyText } from "./model";
+import { RecurrencesList } from "./recurrences-list";
+
+const minor = (pesos: number) => String(pesos * 100);
+let seq = 0;
+const rule = (over: Partial<RuleView>): RuleView => ({
+  id: `00000000-0000-4000-8000-${String(++seq).padStart(12, "0")}`, kind: "expense", context: "me", name: "Regla", state: "active",
+  unit: "month", interval: 1, amount: { kind: "fixed", minor: minor(100_000) }, conditional: false, condition: null, categoryId: "home",
+  goalId: null, startDate: "2026-01-05", endDate: null, total: null, nextDate: "2026-12-05", nextPosition: null, version: 1,
+  day: { ref_day: 5, weekday: null, semimonth_days: null, once_date: null }, incomeType: null, certainty: null, payerId: null,
+  responsibleId: null, splitMode: null, splitPercents: null, parts: null, fundingMode: null, endedOn: null, archivedAt: null,
+  createdAt: "2026-01-01T12:00:00-05:00", ...over,
+});
+
+const arriendo = rule({ name: "Arriendo", amount: { kind: "fixed", minor: minor(1_800_000) } });
+const servicios = rule({ name: "Servicios públicos", amount: { kind: "range", min: minor(180_000), max: minor(240_000) }, categoryId: "services",
+  day: { ref_day: 20, weekday: null, semimonth_days: null, once_date: null }, nextDate: "2026-11-20" });
+const cuota = rule({ name: "Cuota inicial del apartamento", amount: { kind: "fixed", minor: minor(2_000_000) }, total: 24, nextPosition: 7,
+  nextDate: "2026-12-10", day: { ref_day: 10, weekday: null, semimonth_days: null, once_date: null } });
+const salario = rule({ name: "Salario", kind: "income", unit: "semimonth", categoryId: null, certainty: "fixed", incomeType: "usual",
+  amount: { kind: "fixed", minor: minor(2_600_000) }, day: { ref_day: null, weekday: null, semimonth_days: [15, 31], once_date: null } });
+const local = rule({ name: "Arriendo del local", kind: "income", categoryId: null, certainty: "conditional", conditional: true,
+  condition: "Si se arrienda el local", amount: { kind: "unknown" } });
+const aporte = rule({ name: "Aporte a Fondo de emergencia", kind: "goal_contribution", categoryId: null, goalId: "g1", state: "paused",
+  amount: { kind: "fixed", minor: minor(300_000) } });
+const viejo = rule({ name: "Curso de inglés", state: "ended_auto", total: 6, nextDate: null, nextPosition: null });
+const archivada = rule({ name: "Mantenimiento de bicicleta", state: "archived", archivedAt: "2026-10-01T12:00:00-05:00", nextDate: null });
+const couple = ["Internet", "Plan de celular", "Mercado", "Seguro del carro", "Arriendo compartido"].map((name, i) =>
+  rule({ name, context: "us", amount: { kind: "fixed", minor: minor(95_000 + i * 1000) }, categoryId: "services" }));
+const all = [arriendo, servicios, cuota, salario, local, aporte, viejo, archivada, ...couple];
+
+const headings = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+const text = () => document.body.textContent ?? "";
+
+describe("07·1 · lista de recurrencias", () => {
+  it("sin el segmentado «Calendario · Recurrentes» ni enlaces a «Por confirmar» o al calendario (F142-9)", () => {
+    render(<RecurrencesList context="me" rules={all} />);
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByText(/calendario/i)).toBeNull();
+    expect(text()).not.toMatch(/por confirmar/i);
+    for (const link of screen.getAllByRole("link")) expect(link.getAttribute("href")).toMatch(/^\/plan\/recurrentes(\/|$)/);
+  });
+
+  it("en Yo: lo tuyo por tipo y, aparte, lo de la pareja (tres y «Ver las N»), sin un total que sume las listas", () => {
+    render(<RecurrencesList context="me" rules={all} />);
+    const s = copy.recurrences.list.sections;
+    expect(headings()).toEqual([s.expense, s.income, s.contribution, s.couple]);
+    const coupleSection = screen.getByRole("region", { name: s.couple });
+    expect(within(coupleSection).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(coupleSection).getByRole("button", { name: copy.recurrences.list.seeCouple(5) })).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: s.expense })).queryByText("Internet")).toBeNull();
+    // 1.800.000 + 2.000.000 + 100.000… ningún total común.
+    expect(text()).not.toMatch(/total/i);
+  });
+
+  it("en Nosotros: solo lo compartido, con su nota; nada privado", () => {
+    render(<RecurrencesList context="us" rules={all} />);
+    expect(headings()).toEqual([copy.recurrences.list.sections.coupleUs]);
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.queryByText("Arriendo")).toBeNull();
+    expect(screen.queryByText("Salario")).toBeNull();
+    expect(screen.getByText(copy.recurrences.list.usNote)).toBeTruthy();
+    expect(screen.getByRole("link", { name: copy.recurrences.list.createUs }).getAttribute("href")).toBe("/plan/recurrentes/nueva");
+  });
+
+  it("estados derivados: la pausada lo dice; terminadas y archivadas van aparte", () => {
+    render(<RecurrencesList context="me" rules={all} />);
+    const row = screen.getByRole("link", { name: /Aporte a Fondo de emergencia/ });
+    expect(within(row).getByText(copy.recurrences.ruleState.paused)).toBeTruthy();
+    const ended = screen.getByText(copy.recurrences.list.sections.ended(2)).closest("details")!;
+    expect(within(ended).getByText("Curso de inglés")).toBeTruthy();
+    expect(within(ended).getByText(copy.recurrences.ruleState.ended_auto)).toBeTruthy();
+    expect(within(ended).getByText(copy.recurrences.ruleState.archived)).toBeTruthy();
+    // Una activa no lleva insignia: «Activa» no se repite en cada fila.
+    expect(within(screen.getByRole("link", { name: /^Arriendo/ })).queryByText(copy.recurrences.ruleState.active)).toBeNull();
+  });
+
+  it("«7 de 24» solo con N; sin N no se inventa", () => {
+    render(<RecurrencesList context="me" rules={all} />);
+    expect(screen.getByRole("link", { name: /Cuota inicial/ }).textContent).toContain(copy.recurrences.position(7, 24));
+    expect(screen.getByRole("link", { name: /^Arriendo/ }).textContent).not.toMatch(/\bde\s+\d+/);
+  });
+
+  it("los importes previstos: rango con su rótulo, desconocido como texto y la condición en la fila", () => {
+    render(<RecurrencesList context="me" rules={all} />);
+    const s = screen.getByRole("link", { name: /Servicios públicos/ });
+    expect(s.textContent).toContain(copy.recurrences.amount.range("$180.000", "$240.000"));
+    const l = screen.getByRole("link", { name: /Arriendo del local/ });
+    expect(l.textContent).toContain(copy.recurrences.amount.unknown);
+    expect(l.textContent).toContain("Si se arrienda el local");
+    expect(l.textContent).not.toMatch(/\$\s*0(?![0-9.])/);
+  });
+
+  it("cada fila lleva al detalle, y la seleccionada lo dice", () => {
+    render(<RecurrencesList context="me" rules={all} selectedId={cuota.id} />);
+    const row = screen.getByRole("link", { name: /Cuota inicial/ });
+    expect(row.getAttribute("href")).toBe(`/plan/recurrentes/${cuota.id}`);
+    expect(row.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("vacío en Yo y en Nosotros: la ausencia dicha como ausencia, nunca $0", () => {
+    const { unmount } = render(<RecurrencesList context="me" rules={[]} />);
+    expect(screen.getByText(copy.recurrences.empty.me.title)).toBeTruthy();
+    expect(text()).not.toMatch(/\$\s*0(?![0-9.])/);
+    expect(screen.getByRole("link", { name: copy.recurrences.list.create })).toBeTruthy();
+    unmount();
+    render(<RecurrencesList context="us" rules={[arriendo, salario]} />);
+    expect(screen.getByText(copy.recurrences.empty.us.title)).toBeTruthy();
+    expect(text()).not.toMatch(/\$\s*0(?![0-9.])/);
+    expect(screen.queryByText("Arriendo")).toBeNull();
+  });
+});
+
+describe("frequencyText", () => {
+  it("dice la frecuencia como 07·1", () => {
+    expect(frequencyText(arriendo)).toBe("Cada mes, el 5");
+    expect(frequencyText(salario)).toBe("El 15 y el último día");
+    expect(frequencyText(rule({ interval: 12, startDate: "2027-03-03", day: { ref_day: 3, weekday: null, semimonth_days: null, once_date: null } }))).toBe("Cada año, el 3 de marzo");
+    expect(frequencyText(rule({ unit: "week", day: { ref_day: null, weekday: 1, semimonth_days: null, once_date: null } }))).toBe("Cada semana, el lunes");
+    expect(frequencyText(rule({ unit: "once", day: { ref_day: null, weekday: null, semimonth_days: null, once_date: "2026-12-20" } }))).toBe("Una sola vez, el 20 dic");
+    expect(frequencyText(rule({ unit: "day", interval: 3, day: { ref_day: null, weekday: null, semimonth_days: null, once_date: null } }))).toBe("Cada 3 días");
+  });
+});
