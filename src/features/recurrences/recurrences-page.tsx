@@ -6,6 +6,7 @@ import "server-only";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/shell/app-shell";
 import { ContextView } from "@/features/context/context-view";
+import { today } from "@/features/activity/load";
 import { activeCouple } from "@/features/couple/shared-load";
 import { copy } from "@/lib/copy/es";
 import { serverContext } from "@/lib/server-context";
@@ -43,7 +44,7 @@ async function body(c: "me" | "us", route: RecurrencesRoute, members: Awaited<Re
   return (
     <>
       <RecurrencesLayout focus={focus} list={<RecurrencesList context={c} rules={rules} selectedId={focus === "detail" ? selected : undefined} />} detail={detailNode} />
-      {route.kind === "new" ? <CreateRecurrenceRoute context={c} members={members} goals={goals?.ok ? goals.value : []} /> : null}
+      {route.kind === "new" ? <CreateRecurrenceRoute context={c} members={members} goals={goals?.ok ? goals.value : []} today={today()} /> : null}
       {route.kind === "edit" && visible && editable && (route.view === "edit" || (preview?.ok && preview.value)) ? (
         <EditRecurrenceRoute data={visible} view={route.view} preview={preview?.ok ? preview.value : null} goalInactive={goalInactive} />
       ) : null}

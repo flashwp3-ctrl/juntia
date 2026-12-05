@@ -4,13 +4,13 @@
 // hay gasto: el ingreso y el aporte aparecen apagados con su explicación (07·2g). El ingreso ofrece las combinaciones de
 // importe según su certeza, y el desconocido solo en un condicional (ADR-017 §1); el aporte es siempre fijo y solo a metas
 // activas (ADR-018 §1). Con fecha inicial pasada, el aviso de C-8 antes de crear; después, el número que devuelve el servidor
-// (T055). La clave de idempotencia nace al abrir la hoja. «Hoy» se fija al montar la hoja; alinearlo con `openedToday` de
-// src/domain/transactions cuando entre el PR #144 (ADR-020).
+// (T055). La clave de idempotencia nace al abrir la hoja. «Hoy» se fija al abrir la hoja con `openedToday` (ADR-020), por
+// useOpenedToday: la entrada directa hidrata con la fecha del servidor.
 import { useCallback, useMemo, useState } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CATEGORY_CATALOG, openedToday, todayInBogota } from "@/domain/transactions";
+import { CATEGORY_CATALOG, todayInBogota } from "@/domain/transactions";
 import { SheetError } from "@/features/goals/goal-sheet-frame";
 import { OutingSheetFrame } from "@/features/outings/outing-sheet-frame";
 import { useWrite } from "@/features/shared/use-write";
@@ -19,6 +19,7 @@ import { copy } from "@/lib/copy/es";
 import { createRecurrenceAction, recurrenceWriteStatusAction, type CreatedRule } from "./actions";
 import { Choice, FieldError, FrequencyFields, NextDates, Notice, SelectField } from "./form-fields";
 import { rejectionText } from "./model";
+import { useOpenedToday } from "./use-opened-today";
 import { amountModeOf, calendarOf, CONDITION_MAX, draftErrors, emptyDraft, NAME_MAX, nextDates, pastNotice, payloadOf, type FieldErrors, type RuleDraft, type RulePayload } from "./rule-input";
 
 export type CoupleMember = { userId: string; name: string; isMe: boolean; joinOrder: number };
@@ -33,23 +34,38 @@ type Props = {
   /** Solo metas activas (ADR-018 §1). */
   goals: GoalOption[];
   onClose: () => void;
-  /** Para las pruebas: el día de hoy en Bogotá. Por defecto, el del dispositivo al abrir la hoja. */
+  /** «Hoy» con el que pintó el servidor (la entrada directa hidrata con él). Sin él, el del dispositivo al abrir la hoja. */
   today?: string;
 };
 
-export function RecurrenceFormSheet({ context, members, goals, onClose, today: fixedToday }: Props) {
+export function RecurrenceFormSheet({ context, members, goals, onClose, today: renderedToday }: Props) {
   const f = copy.recurrences.form;
-  // ADR-020: «hoy» se fija al abrir la hoja, nunca el de una pantalla servida desde la caché de cliente (openedToday).
-  const [today] = useState(() => openedToday(fixedToday ?? todayInBogota()));
+  // ADR-020: «hoy» se fija al abrir la hoja, nunca el de una pantalla servida desde la caché de cliente; y la entrada directa a
+  // /plan/recurrentes/nueva hidrata con la fecha del servidor antes de pasar a la del dispositivo (useOpenedToday, F147-8).
+  const [rendered] = useState(() => renderedToday ?? todayInBogota());
+  const today = useOpenedToday(rendered);
   const me = members?.find((m) => m.isMe) ?? null;
   const [draft, setDraft] = useState<RuleDraft>(() => {
     const base = emptyDraft(today, context === "us" && members ? "us" : "me");
     return me ? { ...base, payerId: me.userId, responsibleId: me.userId } : base;
   });
+  const [dateTouched, setDateTouched] = useState(false);
+  // Si «hoy» cambia al hidratar (medianoche), la fecha inicial y el día por omisión lo siguen mientras la persona no los toque.
+  const [seenToday, setSeenToday] = useState(today);
+  if (seenToday !== today) {
+    setSeenToday(today);
+    if (!dateTouched) {
+      const fresh = emptyDraft(today, "me");
+      setDraft((d) => ({ ...d, start: fresh.start, day: fresh.day, weekday: fresh.weekday }));
+    }
+  }
   const [shown, setShown] = useState<FieldErrors>({});
   const [created, setCreated] = useState<CreatedRule | null>(null);
   const [key] = useState(() => crypto.randomUUID());
-  const set = useCallback((patch: Partial<RuleDraft>) => setDraft((d) => ({ ...d, ...patch })), []);
+  const set = useCallback((patch: Partial<RuleDraft>) => {
+    if ("start" in patch || "day" in patch || "weekday" in patch) setDateTouched(true);
+    setDraft((d) => ({ ...d, ...patch }));
+  }, []);
 
   const run = useCallback((payload: RulePayload) => createRecurrenceAction(payload), []);
   const check = useCallback((input: { action: string; idempotencyKey: string }) => recurrenceWriteStatusAction<CreatedRule>(input), []);
