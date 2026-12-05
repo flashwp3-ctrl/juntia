@@ -117,3 +117,10 @@ describe("07·15 · reabierta por D1", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
+
+describe("07·15 · error de red en el detalle", () => {
+  it("sin título en el encabezado de la página, el error lleva el h1", () => {
+    render(<RecurrencesLoadError headingLevel={1} />);
+    screen.getByRole("heading", { level: 1, name: copy.recurrences.load.title });
+  });
+});

@@ -25,7 +25,7 @@ const pathOf = (r: RecurrencesRoute) => r.kind === "list" ? "/plan/recurrentes" 
 async function body(c: "me" | "us", route: RecurrencesRoute, members: Awaited<ReturnType<typeof activeCouple>>): Promise<ReactNode> {
   const volver = pathOf(route);
   const loaded = await loadRecurrences(volver);
-  if (!loaded.ok) return <RecurrencesLoadError />;
+  if (!loaded.ok) return <RecurrencesLoadError headingLevel={route.kind === "detail" || route.kind === "edit" ? 1 : 2} />;
   const rules = forContext(loaded.value, c);
   const own = rules.filter((r) => r.context === c);
   // En la lista, el detalle de la derecha es el de la primera regla abierta del contexto (solo desde 1024).
@@ -37,7 +37,7 @@ async function body(c: "me" | "us", route: RecurrencesRoute, members: Awaited<Re
   ]);
   const visible = detail?.ok && detail.value && (c === "me" || detail.value.rule.context === "us") ? detail.value : null;
   const focus = route.kind === "detail" || route.kind === "edit" ? "detail" : "list";
-  const detailNode = !detail ? null : !detail.ok ? <RecurrencesLoadError /> : visible ? <RecurrenceDetail data={visible} headingLevel={focus === "list" ? 2 : 1} /> : focus === "detail" ? <RecurrenceNotFound /> : null;
+  const detailNode = !detail ? null : !detail.ok ? <RecurrencesLoadError headingLevel={focus === "detail" ? 1 : 2} /> : visible ? <RecurrenceDetail data={visible} headingLevel={focus === "list" ? 2 : 1} /> : focus === "detail" ? <RecurrenceNotFound /> : null;
   const editable = visible && (visible.rule.state === "active" || visible.rule.state === "paused");
   const goalInactive = Boolean(visible && visible.rule.kind === "goal_contribution" && visible.rule.state === "paused");
   return (
