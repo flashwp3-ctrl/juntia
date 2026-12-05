@@ -32,9 +32,19 @@ describe aquí es un **contrato aprobado, pendiente de implementación**: todav�
 >
 > `juntia-dev` queda para el desarrollo interactivo, la validación visual, las pruebas dirigidas y la infraestructura
 > remota. **Hasta que se fusione el PR de herramientas, el workflow funciona como se describe abajo**, y ese PR
-> actualiza este documento. Rige desde ya el procedimiento P1–P8 del mismo día: pruebas dirigidas contra
-> `juntia-dev` con 2 workers como máximo, sin `e2e:dev` completo obligatorio, y el PR se marca listo con el candidato
-> final, antes de la revisión adversarial. Las notas de §2, §3, §8 y §9 dicen qué cambia en cada lugar.
+> actualiza este documento.
+>
+> **Rige desde ya el procedimiento P1–P8 del mismo día:**
+>
+> - pruebas dirigidas contra `juntia-dev` con el candado y 2 workers como máximo, sin `e2e:dev` completo
+>   obligatorio;
+> - el gestor marca listo el candidato final **antes** de la revisión de GPT;
+> - si GPT pide cambios, cada push de corrección vuelve a correr el gate;
+> - con el GO, mergean los fundadores.
+>
+> Cuando una spec activa dé una instrucción operativa de iteración o de gate que lo contradiga (por ejemplo, «con el
+> GO… marcarlo listo» en T081 de la 007), **rige P1–P8**. Lo que la spec decide sobre su producto y sus pruebas no
+> cambia (ADR-011 §10, «P1–P8 prevalecen…»). Las notas de §2, §3, §8 y §9 dicen qué cambia en cada lugar.
 
 ---
 
@@ -286,9 +296,11 @@ solo el job fallido.
 
 *Enmienda del 5 de diciembre de 2026 (procedimiento P3 de los fundadores; ADR-011 §10, C1 y C2):*
 
-- **El orden cambia.** El PR se marca listo cuando la sesión declara el **candidato final**, **antes** de la revisión
-  adversarial. Cada push posterior vuelve a correr el gate, y el merge sigue exigiendo el GO (lo hacen solo los
-  fundadores; la descripción dice «sin GO» hasta que llega).
+- **El orden cambia.** El gestor marca listo el **candidato final** **antes** de la revisión de GPT. Si GPT pide
+  cambios, cada push de corrección vuelve a correr el gate. Con el GO, mergean los fundadores; la descripción del PR
+  dice «sin GO» hasta que llega.
+- **Solo acredita el gate un run completo sobre el HEAD** en el que cada control obligatorio pasó. Un control
+  omitido, cancelado o fallido no lo acredita, aunque el run figure en verde (ADR-011 §10, C1, puntos 5 y 6).
 - **Con el PR de herramientas,** los borradores corren CI con los selectores en cada push y los agentes dejan de usar
   «Run workflow». Hasta entonces, un borrador no corre CI.
 
