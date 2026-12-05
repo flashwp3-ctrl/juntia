@@ -647,10 +647,26 @@ enmienda. Los cambia un PR de herramientas aparte, que actualiza en el mismo PR 
 6. **Check agregador (evaluado y adoptado).** El PR de herramientas añade un job final, `gate-completo`, que depende de
    todos los jobs del gate con `if: always()`. Termina en verde **solo** en modo `full` y solo si cada job obligatorio
    terminó en `success`; `skipped` y `cancelled` cuentan como fallo. En un borrador no corre, y su ausencia nunca
-   acredita C1. **No bloquea los PR documentales:** el filtro de documentos hace que no tengan run, y `main` no tiene
-   checks obligatorios porque el plan de GitHub no permite protección de rama (`AGENTS.md` 14a). Si algún día se
-   vuelve obligatorio, un PR documental quedaría esperando un check que nunca llega. La forma de evitarlo se decide
-   entonces, no aquí.
+   acredita C1. **No bloquea los PR documentales:** el filtro de documentos hace que no tengan run, y hoy ningún check
+   es obligatorio.
+
+   **Protección de `main` (revisión del PR #151, F151-6).** Hoy `main` no tiene configurados protección de rama,
+   *rulesets* ni checks obligatorios. Como el repositorio es público, GitHub Free permite configurarlos sin costo: la
+   limitación que llevó a la barrera local de `AGENTS.md` 14a era de los repositorios privados (maestro §15.10,
+   decisión 3, revisada). El 18 de noviembre de 2026 los fundadores decidieron **«No por ahora»** (nota de la
+   decisión 25.1 en esa misma regla): `main` sigue sin protección de servidor y vale la barrera local. Adoptarla
+   exige una decisión posterior de los fundadores. Esa decisión tendría que resolver también los PR solo
+   documentales, que no tienen run y se quedarían esperando un check obligatorio que nunca llega. Esta enmienda no la
+   propone ni la toma.
+7. **Criterios para revisar la implementación del agregador (revisión del PR #151, ronda 2).** No son bloqueos nuevos;
+   son lo que la revisión del PR de herramientas comprueba:
+   - **`gate-completo` acredita que los controles obligatorios se ejecutaron de verdad**, no solo que sus jobs
+     terminaron en `success`. Si un paso obligatorio no corrió dentro de un job verde, el agregador no lo acredita:
+     por ejemplo, un `if` que lo salta por error, un selector que en modo `full` elige menos, o una suite con cero
+     pruebas.
+   - **El HEAD, la base y el commit que Actions evaluó de verdad tienen que coincidir.** El HEAD y la base que
+     declara el run deben ser el commit que se probó, y el HEAD debe ser el último del PR. Un gate sobre un HEAD
+     anterior no acredita el actual.
 
 #### C2 — Iteración en borradores, con los selectores
 
@@ -861,7 +877,8 @@ Un PR de herramientas, en este orden:
 4. C3 y C5, solo con las mediciones que piden.
 
 Cada cambio de `ci.yml` lleva en el mismo PR su prueba en `tests/ci-workflow.test.ts`, y `docs/TESTING.md` y
-`AGENTS.md` §15 al día.
+`AGENTS.md` §15 al día. La revisión de ese PR aplica los criterios de C1, punto 7. El mismo PR corrige también la
+premisa de `AGENTS.md` 14a: que GitHub no permite proteger `main` vale solo para un repositorio privado.
 
 ## Consecuencias
 
