@@ -45,7 +45,7 @@ const version = { name: rule.name, amount_kind: "fixed", amount_minor: minor(120
 const data = (over: Partial<DetailData> = {}): DetailData => ({
   rule, today: "2026-11-14", c: 7, lastDate: "2028-04-10", rows: [], facts: [], pauses: [], goalName: null, members: null, createdBy: null, editedBy: null,
   version, calendar: { unit: "month", interval: 1, origin: "2026-05-01", days: [{ from: 1, ref_day: 10 }], count: 24 },
-  minCount: { min: 7, reason: "arrived" }, ...over,
+  minCount: { min: 7, reason: "arrived" }, versions: [{ versionNo: rule.version, amount: rule.amount, conditional: rule.conditional }], ...over,
 });
 const sharedRule = (over: Partial<RuleView> = {}): RuleView => ({ ...rule, context: "us", name: "Internet", total: null, amount: { kind: "fixed", minor: minor(90_000) },
   payerId: TOMAS, responsibleId: SARA, splitMode: "equal", parts: { [SARA]: minor(45_000), [TOMAS]: minor(45_000) }, ...over });

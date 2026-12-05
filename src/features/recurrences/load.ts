@@ -9,7 +9,7 @@ import { listRecurringRules, occurrencesBetween, recurringEndPreview, recurringR
 import { isConsumed, originFor, plannedDateOf, type Calendar, type DaySpec } from "@/domain/recurrences/calendar";
 import { today } from "@/features/activity/load";
 import { createClient } from "@/lib/supabase/server";
-import { isVisibleState, occurrenceView, ruleView, type ChangePreview, type DetailData, type RuleView, type VisibleOccurrenceState } from "./model";
+import { amountOf, isVisibleState, occurrenceView, ruleView, type ChangePreview, type DetailData, type RuleView, type VisibleOccurrenceState } from "./model";
 
 export type Loaded<T> = { ok: true; value: T } | { ok: false };
 
@@ -54,6 +54,7 @@ const dayOf = (v: Record<string, unknown>): DaySpec => {
  * hechos. Las filas: todas las por confirmar, la siguiente prevista y todas las resueltas, que el detalle muestra por tramos.
  * `null` si la regla no se ve, igual que si no existe (ADR-016 §11.4).
  */
+const text = (x: unknown) => (x === null || x === undefined ? null : String(x));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function loadRecurrenceDetail(id: string, volver: string, members: Member[] | null): Promise<Loaded<DetailData | null>> {
@@ -103,6 +104,8 @@ export async function loadRecurrenceDetail(id: string, volver: string, members: 
         goalName: rule.goalId ? goals.find((g) => g.id === rule.goalId)?.name ?? null : null, members,
         createdBy: nameOf(first.created_by), editedBy: edited && edited.name ? { name: edited.name, date: edited.date } : null,
         version: latest, calendar, minCount,
+        versions: versions.map((v) => ({ versionNo: v.version_no, conditional: v.certainty === "conditional",
+          amount: amountOf({ amount_kind: String(v.amount_kind), amount_minor: text(v.amount_minor), amount_min_minor: text(v.amount_min_minor), amount_max_minor: text(v.amount_max_minor) }) })),
       } satisfies DetailData;
     }, volver);
   } catch (error) {

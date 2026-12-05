@@ -82,6 +82,10 @@ if (JOB === "e2e") test.describe("Recurrentes · lista, crear, detalle, editar y
       await expect(page.getByRole("dialog", { name: r.change.title(LONG_NAME) })).toBeVisible();
       await axe(page, label("hoja de cambiar frecuencia"));
       await noHorizontalScroll(page, label("hoja de cambiar frecuencia"));
+      // Ronda 4 de GPT sobre c33351e: también al 200 %, con el título de 60 caracteres, el resumen «Frecuencia nueva», N′ y la
+      // lista de lo que se cancela. Las filas con importe solo salen con una ocurrencia que se cancela sola (una por confirmar),
+      // y A2a no siembra instancias: ese caso lo cubren las pruebas de componentes (recurrences-t080.test.tsx).
+      await largeText(page, label("hoja de cambiar frecuencia"));
       await me.context.close();
 
       // En Nosotros: solo lo compartido, con su nota; crear de la pareja y el detalle con pagador, reparto y autoría.

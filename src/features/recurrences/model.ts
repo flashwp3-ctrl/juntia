@@ -158,6 +158,8 @@ export type DetailData = {
   calendar: Calendar;
   /** El mínimo del número de ocurrencias al editar (§6.1), con su motivo; `null` sin N. */
   minCount: { min: number; reason: "skipped" | "arrived" | "fact" } | null;
+  /** Importe y certeza de cada versión, de las que el detalle ya lee (F147-9: lo que se cancela se muestra con su versión). */
+  versions: { versionNo: number; amount: ForecastAmountValue; conditional: boolean }[];
 };
 
 /** La vista previa de «Cambiar frecuencia» del servidor (recurring_end_preview, modo `change`). */

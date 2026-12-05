@@ -53,7 +53,7 @@ const data = (over: Partial<DetailData> = {}): DetailData => ({
     certainty: null, condition_text: null, category_id: "home", payer_user_id: null, split_mode: null, split_percents: null, parts: null,
     responsible_user_id: null, funding_mode: null },
   calendar: { unit: "month", interval: 1, origin: "2026-05-01", days: [{ from: 1, ref_day: 10 }], count: 24 },
-  minCount: { min: 12, reason: "skipped" }, ...over,
+  minCount: { min: 12, reason: "skipped" }, versions: [{ versionNo: rule.version, amount: rule.amount, conditional: rule.conditional }], ...over,
 });
 afterEach(() => vi.clearAllMocks());
 

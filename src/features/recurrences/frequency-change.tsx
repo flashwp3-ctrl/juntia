@@ -52,11 +52,11 @@ function draftOf(rule: RuleView, start: string, allowOnce: boolean): FrequencyDr
 
 /** Rangos contiguos de posiciones: «Las 8 a 11 · 10 dic a 10 mar». */
 function runs(list: ChangePreview["expected"]) {
-  const out: { a: number; b: number; from: string; to: string }[] = [];
+  const out: { a: number; b: number; from: string; to: string; version: number }[] = [];
   for (const x of list) {
     const last = out.at(-1);
     if (last && x.position === last.b + 1) { last.b = x.position; last.to = x.planned_date; }
-    else out.push({ a: x.position, b: x.position, from: x.planned_date, to: x.planned_date });
+    else out.push({ a: x.position, b: x.position, from: x.planned_date, to: x.planned_date, version: x.version_no });
   }
   return out;
 }
@@ -128,12 +128,14 @@ export function FrequencyChangeSheet({ data, preview, goalInactive = false, onCl
   const newRange = cal && finite && count ? ch.newRange(shortDate(plannedDateOf(cal, 1)), shortDate(plannedDateOf(cal, count))) : null;
   const keeps = data.facts.filter((x) => x.position > preview.c && (x.state === "confirmed" || x.state === "skipped"));
   // T080 (decisión de los fundadores, 5 dic 2026; comp 07·5a): la frecuencia elegida en palabras, como «Cada mes, el 3».
-  const chosen = valid ? frequencyOf(draft) : null;
+  // F147-10 (ronda 4 de GPT): solo con una sucesora válida; con N′ ≤ 0, hasta que se amplía el compromiso.
+  const chosen = valid && (!empty || extendValid) ? frequencyOf(draft) : null;
   const summary = chosen ? frequencyText({ unit: chosen.unit, interval: chosen.interval, startDate: draft.start,
     day: { ref_day: chosen.day?.ref_day ?? null, weekday: chosen.day?.weekday ?? null, once_date: chosen.day?.once_date ?? null,
       semimonth_days: chosen.day?.semimonth_days ? [...chosen.day.semimonth_days] : null } }) : null;
-  // T080 (comp 07·5b y 07·5c): el importe de cada ocurrencia que se cancela sola; el de su fila si la hay, si no el de la regla.
-  const amountAt = (position: number) => data.rows.find((x) => x.position === position)?.amount ?? rule.amount;
+  // T080 (comp 07·5b y 07·5c): el importe de cada ocurrencia que se cancela sola. F147-9 (ronda 4 de GPT): importe y certeza
+  // salen de su versión (`version_no`), no de la vigente; si el detalle no trae esa versión, la fila va sin importe.
+  const versionOf = (versionNo: number) => data.versions.find((v) => v.versionNo === versionNo) ?? null;
   const label = (position: number, date: string) => rule.total !== null ? `${copy.recurrences.position(position, rule.total)} · ${shortDate(date)}` : shortDate(date);
 
   const submit = (endOnly: boolean) => {
@@ -204,12 +206,15 @@ export function FrequencyChangeSheet({ data, preview, goalInactive = false, onCl
             <h3 className="text-[0.6875rem] font-semibold tracking-[.08em] text-ink uppercase">{ch.cancelsN(preview.expected.length)}</h3>
             <ul className="flex flex-col gap-0.5">
               {/* Un tramo seguido va sin importe (07·5c): un solo importe junto a «Las 8 a 11» se leería como el total. */}
-              {runs(preview.expected).map((r) => r.a === r.b ? (
-                <li key={r.a} className="flex items-start justify-between gap-3">
-                  <span className="min-w-0">{ch.positions(r.a, r.b, shortDate(r.from), shortDate(r.to))}</span>
-                  <ForecastAmount amount={amountAt(r.a)} conditional={rule.conditional} className="max-w-[55%] shrink-0 text-right font-semibold" />
-                </li>
-              ) : <li key={r.a}>{ch.positions(r.a, r.b, shortDate(r.from), shortDate(r.to))}</li>)}
+              {runs(preview.expected).map((r) => {
+                const v = r.a === r.b ? versionOf(r.version) : null;
+                return v ? (
+                  <li key={r.a} className="flex items-start justify-between gap-3">
+                    <span className="min-w-0">{ch.positions(r.a, r.b, shortDate(r.from), shortDate(r.to))}</span>
+                    <ForecastAmount amount={v.amount} conditional={v.conditional} className="max-w-[55%] shrink-0 text-right font-semibold" />
+                  </li>
+                ) : <li key={r.a}>{ch.positions(r.a, r.b, shortDate(r.from), shortDate(r.to))}</li>;
+              })}
             </ul>
             <p className="text-ink">{ch.cancelsNote} {ch.cancelsFinal}</p>
             {rule.total !== null ? <p className="text-ink">{ch.finiteNote}</p> : null}
