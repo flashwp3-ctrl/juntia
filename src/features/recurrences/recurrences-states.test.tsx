@@ -88,7 +88,7 @@ describe("07·15 · textos largos y formas del importe", () => {
   it("una condición de 140 se lee completa en el detalle, y el ingreso desconocido no enseña cifra", () => {
     expect(CONDITION_140).toHaveLength(140);
     const local = rule({ name: "Arriendo del local", kind: "income", categoryId: null, certainty: "conditional", conditional: true,
-      incomeType: "occasional", condition: CONDITION_140, amount: { kind: "unknown" } });
+      incomeType: "extraordinary", condition: CONDITION_140, amount: { kind: "unknown" } });
     render(<RecurrenceDetail data={detail(local, [occurrence(local, 1, "2026-12-05", "forecast")])} />);
     expect(document.body.textContent).toContain(CONDITION_140);
     expect(hero()).toContain(copy.recurrences.amount.unknown);

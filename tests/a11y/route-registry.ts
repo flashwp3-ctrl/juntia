@@ -102,6 +102,12 @@ export const registry: readonly RouteEntry[] = [
   { route: "/actividad/planes", state: "Planes vacío en Yo", path: "/actividad/planes", session: "user" },
   { route: "/actividad/planes/[id]", state: "Plan no encontrado", path: "/actividad/planes/00000000-0000-4000-8000-000000000000", session: "user" },
   { route: "/plan", state: "Plan", path: "/plan", session: "user" },
+  // 007 PR A2a (T077): Recurrentes de una cuenta sin recurrencias (07·15a), crear (07·2) y la regla no encontrada; la lista con
+  // reglas, el detalle, editar y cambiar frecuencia van en tests/a11y/recurrences.a11y.ts, con reglas sembradas.
+  { route: "/plan/recurrentes", state: "Recurrentes vacío en Yo", path: "/plan/recurrentes", session: "user" },
+  { route: "/plan/recurrentes/nueva", state: "Crear recurrencia", path: "/plan/recurrentes/nueva", session: "user" },
+  { route: "/plan/recurrentes/[id]", state: "Recurrencia no encontrada", path: "/plan/recurrentes/00000000-0000-4000-8000-000000000000", session: "user" },
+  { route: "/plan/recurrentes/[id]/editar", state: "Editar sin regla", path: "/plan/recurrentes/00000000-0000-4000-8000-000000000000/editar", session: "user" },
   // 005 T019 (FR-041; specs/005-gate-mvp-1/states-matrix.md, «Altas propuestas para T019»): estados de la matriz que no tenían
   // axe en ningún tema. Nivel ligero: cada uno una vez, a 390, en los dos temas.
   { route: "/", state: "Nosotros sin gastos compartidos", path: "/", session: "user", couple: "active", prepare: "us" },
@@ -152,10 +158,12 @@ export const e2eEntries = registry.filter((entry) => !appEntries.includes(entry)
  * el área de cada ruta del registro, para que el nivel ligero del job e2e corra solo las del área del PR. scripts/a11y-select.mjs
  * usa los mismos nombres (tests/a11y-select.test.ts lo comprueba). Una ruta que este mapa no clasifica cuenta como núcleo.
  */
-export const ROUTE_AREAS = ["nucleo", "metas", "presupuestos", "balance", "pareja", "planes"] as const;
+export const ROUTE_AREAS = ["nucleo", "metas", "presupuestos", "balance", "pareja", "planes", "recurrentes"] as const;
 export type RouteArea = (typeof ROUTE_AREAS)[number];
 export function routeArea(route: string): RouteArea {
   if (/^\/metas(?:\/|$)/.test(route)) return "metas";
+  // 007 T077a: Recurrentes antes que presupuestos, que se lleva todo /plan.
+  if (/^\/plan\/recurrentes(?:\/|$)/.test(route)) return "recurrentes";
   if (/^\/plan(?:\/|$)/.test(route)) return "presupuestos";
   if (/^\/actividad\/planes(?:\/|$)/.test(route)) return "planes";
   if (/^\/balance(?:\/|$)/.test(route)) return "balance";
