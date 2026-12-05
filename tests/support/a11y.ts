@@ -4,6 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import type { SeededUser } from "./seed";
+import { dialogsAtRest } from "./dialogs-at-rest";
 
 export const WIDTHS = [360, 390, 430, 768, 1024, 1280, 1440] as const;
 const THEMES = ["light", "dark"] as const;
@@ -109,6 +110,11 @@ export async function signedContext(browser: Browser, baseURL: string, user: See
  * de verdad, la espera falla igual. No cambia qué se audita.
  */
 export async function analyzeAtRest(page: Page) {
+  // Con los diálogos ya visibles del todo: a mitad de su aparición, axe mide colores con opacidad parcial. Gate de CI de
+  // 6d13953 (PR #147): /plan/recurrentes/nueva abre su hoja al entrar, y el registro de rutas (routes.a11y.ts) llamaba aquí
+  // directamente, sin esta espera: color-contrast de 1,36 sobre la hoja a medio fundido.
+  // Qué cuenta como quieto, y por qué: tests/support/dialogs-at-rest.ts.
+  await expect.poll(() => page.evaluate(dialogsAtRest)).toBe(true);
   const rest = await new AxeBuilder({ page }).disableRules(["document-title"]).analyze();
   await expect(page).toHaveTitle(/\S/);
   // La segunda pasada usa el axe que la primera ya inyectó en la página: sin volver a inyectarlo, cuesta milisegundos (los
@@ -131,10 +137,10 @@ export async function analyzeAtRest(page: Page) {
 export async function axe(page: Page, label: string) {
   // Axe audita el estado en reposo: el puntero no deja un botón en hover (como reach() en tests/support/states.ts).
   await page.mouse.move(0, 0);
-  // Y con los diálogos ya visibles del todo: a mitad de su aparición, axe mide colores con opacidad parcial.
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("[role=dialog], [role=alertdialog]")].every((node) => getComputedStyle(node).opacity === "1"))).toBe(true);
   const result = await analyzeAtRest(page);
   const blocking = result.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
-  console.log(`${label}: ${result.violations.length} violaciones, ${blocking.length} serias o críticas${blocking.length ? ` (${blocking.map(({ id }) => id).join(", ")})` : ""}`);
+  // F147-8 (revisión del PR #147): también las no bloqueantes, con su regla e impacto, para poder nombrarlas.
+  const ids = result.violations.map(({ id, impact }) => `${id}:${impact}`).join(", ");
+  console.log(`${label}: ${result.violations.length} violaciones, ${blocking.length} serias o críticas${ids ? ` (${ids})` : ""}`);
   expect.soft(blocking, label).toEqual([]);
 }

@@ -19,6 +19,22 @@ export type OccurrenceIdentity = { ruleId: string; position: number; plannedDate
 /** Una instancia de la lista de una vista previa (finalizar, eliminar con historia, cambiar frecuencia). */
 export type ExpectedCancellation = { position: number; planned_date: string; version_no: number };
 
+/**
+ * F147-6 (revisión del PR #147): una lectura que da `null` sin error es una regla que no existe o que quien lee no ve (RLS; ADR-016
+ * §11.4). `withRetry` toma ese `null` como un fallo y lo mapea a un error que no es `recurrenceNotFound`, así que el detalle de una
+ * regla ajena o inexistente salía como «No pudimos cargar» en vez de «No encontramos». Aquí el `null` se vuelve
+ * `recurrenceNotFound` antes de `withRetry`, que sigue reintentando solo los errores reintentables.
+ */
+export async function readOrNotFound<T>(request: () => PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
+  const found = await withRetry<{ value: T }>(async () => {
+    const { data, error } = await request();
+    if (error) return { data: null, error };
+    if (data === null) throw new DbError("recurrenceNotFound");
+    return { data: { value: data }, error: null };
+  });
+  return found.value;
+}
+
 export type OccurrenceTransport = {
   rule_id: string; kind: RecurrenceKind; context: RecurrenceContext; position: number; planned_date: string; version_no: number;
   state: OccurrenceState; reopened: boolean; occurrence_id: string | null; occurrence_count: number | null; name: string;
@@ -105,8 +121,7 @@ export const listRecurringRules = (c: SupabaseClient, options: PageOptions = {})
 /** Una regla que quien lee no ve llega como null, igual que una inexistente (ADR-016 §11.4). */
 export async function recurringRuleDetail(c: SupabaseClient, ruleId: string): Promise<RuleDetailTransport> {
   await requireClaims(c);
-  const detail = await withRetry<RuleDetailTransport | null>(() => c.rpc("recurring_rule_detail", { p_rule_id: ruleId }));
-  if (detail === null) throw new DbError("recurrenceNotFound");
+  const detail = await readOrNotFound<RuleDetailTransport>(() => c.rpc("recurring_rule_detail", { p_rule_id: ruleId }));
   return planningMoney(detail);
 }
 /** El calendario: las instancias de [from, to] del contexto, o de una regla con `any`. */
@@ -152,8 +167,7 @@ export async function recurringLinkSearch(c: SupabaseClient, i: { ruleId: string
 /** La vista previa de finalizar, eliminar o cambiar la frecuencia: la lista exacta que la escritura recibirá después. */
 export async function recurringEndPreview(c: SupabaseClient, i: { ruleId: string; mode: "end" | "delete" | "change"; newRule?: Record<string, unknown> }) {
   await requireClaims(c);
-  const preview = await withRetry<EndPreviewTransport | null>(() => c.rpc("recurring_end_preview", { p_rule_id: i.ruleId, p_mode: i.mode, p_new_rule: i.newRule ?? null }));
-  if (preview === null) throw new DbError("recurrenceNotFound");
+  const preview = await readOrNotFound<EndPreviewTransport>(() => c.rpc("recurring_end_preview", { p_rule_id: i.ruleId, p_mode: i.mode, p_new_rule: i.newRule ?? null }));
   return planningMoney(preview);
 }
 /** El total de gastos programados de un mes (ADR-017 §4): fijo, rango y lo que no tiene importe, nunca mezclado con lo real. */

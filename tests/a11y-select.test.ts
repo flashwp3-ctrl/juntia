@@ -130,6 +130,32 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
     expect(text).toContain("No corre: `tests/a11y/plan.a11y.ts`");
   });
 
+  // 007 T077a (F142-3): cada archivo nuevo de A2 pide recurrences.a11y.ts y el área `recurrentes` del registro (o todo, si lo
+  // importa otra área). Sin esto, el gate de A2 puede salir verde sin correr sus pruebas.
+  it.each([
+    "src/app/(app)/plan/recurrentes/page.tsx", "src/app/(app)/plan/recurrentes/nueva/page.tsx", "src/app/(app)/plan/recurrentes/[id]/page.tsx",
+    "src/app/(app)/plan/recurrentes/[id]/editar/page.tsx", "src/features/recurrences/recurrences-list.tsx", "src/features/recurrences/recurrence-detail.tsx",
+    "src/features/recurrences/recurrence-form.tsx", "src/domain/recurrences/calendar.ts", "src/lib/db/recurrences.ts",
+    "supabase/migrations/20261203120000_recurring_tables.sql", "supabase/migrations/20261203120200_recurring_functions.sql",
+    "supabase/migrations/20261203120100_goal_status_events.sql", "supabase/tests/15_recurring.test.sql", "supabase/tests/15c_recurring_chain.test.sql", "tests/a11y/recurrences.a11y.ts",
+  ])("007 A2: %s pide recurrences.a11y.ts y el área recurrentes", (path) => {
+    const result = select([path], exists);
+    expect(result.files).toContain("tests/a11y/recurrences.a11y.ts");
+    if (path === "tests/a11y/recurrences.a11y.ts") return;
+    expect(result.files).toContain(ROUTES_FILE);
+    if (result.routeAreas !== null) expect(result.routeAreas).toContain("recurrentes");
+  });
+
+  it("007 A2: el PR típico de Recurrentes corre solo su área, aunque /plan se lleve el resto de plan/", () => {
+    const result = select(["src/app/(app)/plan/recurrentes/page.tsx", "src/features/recurrences/recurrences-list.tsx", "src/lib/copy/es.ts",
+      "src/features/recurrences/recurrences-list.test.tsx"], exists);
+    expect(result.files).toEqual(ordered(a("routes", "recurrences")));
+    expect(result.routeAreas).toEqual(["recurrentes"]);
+    expect(select(["tests/a11y/recurrences.a11y.ts"], exists).files).toEqual(a("recurrences"));
+    // La tarjeta de /plan (07·7) sigue en presupuestos: solo importa la copy.
+    expect(select(["src/features/plan/plan-screen.tsx"], exists).routeAreas).toEqual(["presupuestos"]);
+  });
+
   it("las rutas de Windows se normalizan antes de clasificar", () => {
     expect(select(["src\\features\\plan\\plan-screen.tsx"], exists).files).toEqual(a("routes", "plan", "analysis"));
   });
@@ -147,7 +173,8 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
 // área, todos los que lo importan con valores (fuera de las pruebas) tienen que pedir como mucho lo mismo: si lo importa otra
 // área, el layout o un archivo compartido, un cambio en él cambiaría pantallas que el selector no correría. Los imports solo
 // de tipos no cuentan (no cambian lo que se renderiza; los archivos que cambian con un tipo ya están en el diff).
-describe("guardia de imports del mapa de áreas (F70)", () => {
+// Recorre el grafo de imports de todo src/: crece con cada slice y, bajo la carga de verify, pasa de los 5 s por defecto.
+describe("guardia de imports del mapa de áreas (F70)", { timeout: 30_000 }, () => {
   it("ningún archivo de área lo importa otra área, el layout o un archivo compartido", () => {
     type Cls = { files: string[]; routes: string[]; all?: boolean; why: string };
     const cls = (path: string) => classify(path) as Cls;
