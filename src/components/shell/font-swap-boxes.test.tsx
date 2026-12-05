@@ -13,7 +13,7 @@ import { AnnotateProvider } from "@/features/expenses/annotate-provider";
 import { copy } from "@/lib/copy/es";
 import { onestSemiboldEm } from "@/lib/text-fit";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), usePathname: () => "/", useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
 describe("cajas que no cambian con la fuente (opción A del PR B)", () => {
   it("el ancho en Onest 600: el de los textos medidos, exacto; el de los demás, nunca por debajo del medido ni un 7 % por encima", () => {

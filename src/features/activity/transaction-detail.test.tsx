@@ -8,7 +8,7 @@ import { AnnotateProvider } from "@/features/expenses/annotate-provider";
 import { copy } from "@/lib/copy/es";
 import { TransactionDetail } from "./transaction-detail";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }), usePathname: () => "/actividad" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }), usePathname: () => "/actividad" }));
 const idleActions = { create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() };
 const detail = (categoryId: "market" | "other") => {
   const transaction = saraPrivateOctober2026.find((row) => row.categoryId === categoryId)!;

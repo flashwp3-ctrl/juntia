@@ -12,7 +12,7 @@ import { TransactionActions } from "./transaction-actions";
 import type { SavedTransaction } from "./types";
 
 configure({ asyncUtilTimeout: 5000 });
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/actividad/x" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/actividad/x" }));
 
 const expense: SavedTransaction = { id: "7d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10", type: "expense", categoryId: "market", transactionDate: "2026-12-06", description: "Desayuno en San Alberto", amountMinor: "6800000", version: 2 };
 const plan = (over: Partial<PickerPlan> & { id: string; name: string }): PickerPlan => ({ scope: "couple", startsOn: null, endsOn: null, status: "active", createdAt: "2026-11-20T00:00:00Z", ...over });

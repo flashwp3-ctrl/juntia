@@ -14,7 +14,7 @@ import type { SavedTransaction } from "./types";
 import type { CoupleForSheet, MovePreviewBase, SavedShared, SharedActions } from "./shared-types";
 
 configure({ asyncUtilTimeout: 5000 });
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/actividad/x" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/actividad/x" }));
 
 const SARA = "11111111-1111-4111-8111-111111111111";
 const TOMAS = "22222222-2222-4222-8222-222222222222";

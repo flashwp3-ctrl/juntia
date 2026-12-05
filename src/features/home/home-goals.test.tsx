@@ -16,7 +16,7 @@ import { CoupleHomeView, type CoupleMemberView } from "./couple-home-view";
 import { HomeView } from "./home-view";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => router, usePathname: () => "/" }));
 const idle = { create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() };
 const wrap = (node: ReactNode) => render(<AnnotateProvider actions={idle}>{node}</AnnotateProvider>);
 

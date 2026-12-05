@@ -463,6 +463,59 @@ test("ADR-020: volver a una pestaña ya vista no pide la página ni enseña Skel
   await expect(page.locator("main").getByText("73.519").filter({ visible: true }).first()).toBeVisible();
 });
 
+// ADR-020, «Evolución» (decisión de los fundadores del 5 dic 2026). El refresco al volver a la app (Q16) solo ocurre si la
+// pantalla actual se mostró hace 30 s o más, o si la app estuvo oculta ese tiempo (heurística): `router.refresh()` vacía
+// toda la caché de cliente, y una vuelta corta justo
+// después de navegar (abrir otra app en el iPhone y volver) borraba lo ya visto. Aquí la primera vuelta ocurre segundos
+// después de navegar; la segunda, tras 30 s ocultos (la pantalla ya tiene 30 s). Los casos de antigüedad sin ocultación
+// larga están en return-refresh.test.tsx. Se simula la visibilidad: `document.visibilityState` y `visibilitychange`.
+test("ADR-020: volver a la app tras unos segundos oculta sale de la caché; tras 30 s o más, se pide otra vez", async ({ page }, testInfo) => {
+  test.slow();
+  const user = await seedUser({ role: "cache-visible", index: testInfo.parallelIndex });
+  await seedMovements(user, "recent");
+  await watchMain(page.context(), []);
+  await page.context().addInitScript(() => {
+    const w = window as unknown as { __visibility: DocumentVisibilityState };
+    w.__visibility = "visible";
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => w.__visibility });
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => w.__visibility === "hidden" });
+  });
+  const setVisibility = (value: DocumentVisibilityState) => page.evaluate((next) => {
+    (window as unknown as { __visibility: DocumentVisibilityState }).__visibility = next;
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, value);
+  const hiddenFor = async (ms: number) => {
+    await setVisibility("hidden");
+    const from = Date.now();
+    // Sin esperas fijas (ADR-011 §6): se espera a que pase el tiempo con un sondeo sobre la hora.
+    await expect.poll(() => Date.now(), { timeout: ms + 15_000, intervals: [500] }).toBeGreaterThanOrEqual(from + ms);
+    await setVisibility("visible");
+  };
+  await signedInHome(page, user);
+  await page.waitForFunction(() => !document.querySelector("main [aria-busy=true]"));
+  const requests = navigationRequests(page);
+  await goTab(page, copy.nav.activity, "/actividad");
+  await goTab(page, copy.nav.goals, "/metas");
+  await goTab(page, copy.nav.home, "/");
+
+  // Oculta unos segundos: la vuelta no refresca, y Actividad y Metas salen de la caché, sin petición ni Skeleton.
+  const short = requests.since();
+  await resetBusy(page);
+  await hiddenFor(3_000);
+  await goTab(page, copy.nav.activity, "/actividad");
+  await goTab(page, copy.nav.goals, "/metas");
+  await goTab(page, copy.nav.home, "/");
+  expect(short(), "una vuelta corta no pide nada: ni el refresco ni las pestañas ya vistas").toEqual([]);
+  expect(await busyCount(page), "ni Skeleton").toBe(0);
+
+  // Oculta 30 s o más: al volver se pide la pantalla actual (el refresco), y la pestaña siguiente también.
+  const long = requests.since();
+  await hiddenFor(ROUTER_CACHE_MS);
+  await expect.poll(() => long(), { message: "al volver tras 30 s, se pide Inicio otra vez (router.refresh)" }).toContain("/");
+  await goTab(page, copy.nav.activity, "/actividad");
+  expect(long(), "y Actividad se pide de nuevo").toContain("/actividad");
+});
+
 // ADR-020, F144-4: una escritura cuya respuesta se perdió y se recupera con «Comprobar estado» (write_status) invalida la caché
 // igual que la respuesta directa. Inicio, visto hace menos de 30 s, trae el total sin el gasto eliminado; en la base hay una
 // sola anulación. Sin la invalidación en privateWriteStatusAction, Inicio salía de la caché con el total de antes.

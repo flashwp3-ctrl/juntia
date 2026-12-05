@@ -10,7 +10,7 @@ import { AccountProvider } from "@/features/account/account-context";
 import { AnnotateProvider } from "@/features/expenses/annotate-provider";
 import { copy } from "@/lib/copy/es";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), usePathname: () => "/", useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 const idleActions = { create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() };
 
 function renderShell() {
