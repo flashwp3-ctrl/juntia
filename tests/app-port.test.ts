@@ -5,9 +5,10 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { appOrigin, appPort, assertPortFree, DEFAULT_PORT, listeningPids, nextArgs, parseNetstat, parseSs, portInUse, webServer } from "../scripts/app-port.mjs";
+import { appOrigin, appPort, assertPortFree, DEFAULT_PORT, listeningPids, nextArgs, parseNetstat, parseSs, portInUse, shouldAssertPort, webServer } from "../scripts/app-port.mjs";
 
 describe("appPort y appOrigin", () => {
   it("usan 3400 sin PORT o con PORT vacío", () => {
@@ -108,6 +109,42 @@ describe("puerto ocupado", () => {
   it.runIf(process.platform === "win32")("nombra el PID real del proceso que escucha (Windows)", async () => {
     const port = await listen();
     await expect(assertPortFree(port)).rejects.toThrow(new RegExp(`PID ${process.pid}\\b`));
+  });
+
+  // Gate del PR #147 (run 47546522616, job app): cuatro archivos de `components` lanzan `playwright test --list` a la vez y
+  // cada uno cargaba playwright.config.ts, que comprobaba el 3400 escuchando en él un instante (canBind). Dos comprobaciones
+  // simultáneas se veían «ocupado» entre sí y, al buscar el PID, ya no había nadie: «PID no identificado». Con `--list`
+  // Playwright no arranca webServer (solo carga y reporta), así que no hay puerto que proteger.
+  it("`playwright test --list` no toca el puerto: lista aunque esté ocupado", async () => {
+    const port = await listen();
+    const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
+    const result = spawnSync(process.execPath, [cli, "test", "--project=e2e", "--list", "--reporter=list"], {
+      encoding: "utf8", env: { ...process.env, PORT: String(port), CI: "" }, timeout: 60_000,
+    });
+    const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
+    expect(output).not.toMatch(/está ocupado/);
+    expect(result.status, output).toBe(0);
+    expect(server!.listening).toBe(true);
+  }, 90_000);
+  it("sin `--list`, `playwright test` sigue negándose con el puerto ocupado antes de arrancar webServer", async () => {
+    const port = await listen();
+    const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
+    const result = spawnSync(process.execPath, [cli, "test", "--project=e2e", "tests/e2e/budgets.e2e.ts", "--reporter=list"], {
+      encoding: "utf8", env: { ...process.env, PORT: String(port), CI: "" }, timeout: 60_000,
+    });
+    const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
+    expect(result.status, output).not.toBe(0);
+    expect(output).toMatch(new RegExp(`puerto ${port} está ocupado`));
+    expect(server!.listening).toBe(true);
+  }, 90_000);
+  it("la config solo comprueba el puerto en el proceso principal y cuando va a arrancar webServer", () => {
+    expect(shouldAssertPort(["node", "cli.js", "test"], {})).toBe(true);
+    expect(shouldAssertPort(["node", "cli.js", "test", "--project=e2e", "tests/e2e/budgets.e2e.ts"], {})).toBe(true);
+    expect(shouldAssertPort(["node", "cli.js", "test", "--list"], {})).toBe(false);
+    expect(shouldAssertPort(["node", "cli.js", "test", "--project=a11y", "--list", "--reporter=list"], {})).toBe(false);
+    expect(shouldAssertPort(["node", "cli.js", "test"], { TEST_WORKER_INDEX: "0" })).toBe(false);
+    // Solo la bandera exacta: un archivo o un grep que contengan «list» no apagan la protección.
+    expect(shouldAssertPort(["node", "cli.js", "test", "tests/e2e/list.e2e.ts", "--grep", "--list-ish"], {})).toBe(true);
   });
 
   it("pasa con el puerto libre", async () => {
