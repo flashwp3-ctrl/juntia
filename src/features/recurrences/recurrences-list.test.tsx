@@ -82,13 +82,13 @@ describe("07·1 · lista de recurrencias", () => {
     expect(within(ended).getByText(copy.recurrences.ruleState.ended_auto)).toBeTruthy();
     expect(within(ended).getByText(copy.recurrences.ruleState.archived)).toBeTruthy();
     // Una activa no lleva insignia: «Activa» no se repite en cada fila.
-    expect(within(screen.getByRole("link", { name: /^Arriendo/ })).queryByText(copy.recurrences.ruleState.active)).toBeNull();
+    expect(within(screen.getByRole("link", { name: /^Arriendo(?! del)/ })).queryByText(copy.recurrences.ruleState.active)).toBeNull();
   });
 
   it("«7 de 24» solo con N; sin N no se inventa", () => {
     render(<RecurrencesList context="me" rules={all} />);
     expect(screen.getByRole("link", { name: /Cuota inicial/ }).textContent).toContain(copy.recurrences.position(7, 24));
-    expect(screen.getByRole("link", { name: /^Arriendo/ }).textContent).not.toMatch(/\bde\s+\d+/);
+    expect(screen.getByRole("link", { name: /^Arriendo(?! del)/ }).textContent).not.toMatch(/\bde\s+\d+/);
   });
 
   it("los importes previstos: rango con su rótulo, desconocido como texto y la condición en la fila", () => {

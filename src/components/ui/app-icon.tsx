@@ -46,6 +46,7 @@ import { WarningCircle } from "@phosphor-icons/react/dist/ssr/WarningCircle";
 import { WifiHigh } from "@phosphor-icons/react/dist/ssr/WifiHigh";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { CaretRight } from "@phosphor-icons/react/dist/ssr/CaretRight";
+import { CaretDown } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { Check } from "@phosphor-icons/react/dist/ssr/Check";
 import { CircleHalf } from "@phosphor-icons/react/dist/ssr/CircleHalf";
 import { DownloadSimple } from "@phosphor-icons/react/dist/ssr/DownloadSimple";
@@ -127,6 +128,7 @@ const icons = {
   // P0-1, PR B: acceso y Mi cuenta (04·14–04·19), con los nombres de los comps.
   "arrow-right": ArrowRight,
   "caret-right": CaretRight,
+  "caret-down": CaretDown,
   check: Check,
   "circle-half": CircleHalf,
   "download-simple": DownloadSimple,

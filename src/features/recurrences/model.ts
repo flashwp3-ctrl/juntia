@@ -4,6 +4,7 @@
 import type { OccurrenceTransport, RecurrenceKind, RecurrenceState, RecurrenceUnit, RuleOverviewTransport } from "@/lib/db/recurrences";
 import type { WriteError } from "@/features/shared/write-result";
 import { copy } from "@/lib/copy/es";
+import { shortDate } from "@/lib/format";
 
 /** ADR-017 §1: las tres formas; nunca un cero (P-5). Importes en unidades menores, como texto. */
 export type ForecastAmountValue = { kind: "fixed"; minor: string } | { kind: "range"; min: string; max: string } | { kind: "unknown" };
@@ -107,3 +108,26 @@ export function rejectionText(error: WriteError): string {
   const known = copy.recurrences.errors as Record<string, string>;
   return known[error] ?? copy.errors.unexpected;
 }
+
+/** La frecuencia como la dice 07·1: «Cada mes, el 5», «El 15 y el último día», «Cada año, el 3 de marzo». */
+export function frequencyText(rule: Pick<RuleView, "unit" | "interval" | "startDate" | "day">): string {
+  const f = copy.recurrences.frequency;
+  const { ref_day, weekday, semimonth_days, once_date } = rule.day;
+  switch (rule.unit) {
+    case "day": return f.day(rule.interval);
+    case "week": return f.week(rule.interval, f.weekdays[((weekday ?? 1) - 1) % 7]);
+    case "semimonth": {
+      const [a, b] = semimonth_days ?? [1, 16];
+      return f.semimonth(String(a), b >= 31 ? f.lastDay : String(b));
+    }
+    case "once": return f.once(shortDate(once_date ?? rule.startDate));
+    case "month": {
+      const day = String(ref_day ?? Number(rule.startDate.slice(8, 10)));
+      // Anual: el día con su mes, el del inicio (el origen de la regla).
+      return f.month(rule.interval, rule.interval === 12 ? `${day} de ${copy.dates.months[Number(rule.startDate.slice(5, 7)) - 1]}` : day);
+    }
+  }
+}
+
+/** Terminadas y archivadas: van aparte en la lista (07·1, «Terminadas y archivadas · n»). */
+export const isClosedRule = (rule: Pick<RuleView, "state">) => rule.state === "ended_auto" || rule.state === "ended_manual" || rule.state === "archived";
