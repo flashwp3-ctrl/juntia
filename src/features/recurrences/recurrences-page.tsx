@@ -30,14 +30,20 @@ async function body(c: "me" | "us", route: RecurrencesRoute, members: Awaited<Re
   const rules = forContext(loaded.value, c);
   // En la lista, el detalle de la derecha es el de la primera regla que se ve en ella (solo desde 1024; F147-8, 07·1c).
   const selected = route.kind === "detail" || route.kind === "edit" ? route.id : route.kind === "list" ? firstShownId(rules, c) : undefined;
+  // Diagnóstico de la ronda 2 del PR #147: la lista del contexto (la misma vista recurring_rules_overview que lee el detalle) ya
+  // dice qué reglas se ven. Una que no trae (la privada propia en Nosotros, una ajena, una inexistente) es «No encontramos» sin
+  // cargar su detalle, por el mismo camino para las tres; antes, la privada propia en Nosotros cargaba regla, instancias y metas
+  // para descartarlas, y un fallo de esas lecturas pintaba «No pudimos cargar» donde una inexistente pintaba «No encontramos».
+  const listed = selected !== undefined && rules.some((r) => r.id === selected);
   const [detail, goals, preview] = await Promise.all([
-    selected ? loadRecurrenceDetail(selected, volver, members) : null,
+    listed ? loadRecurrenceDetail(selected, volver, members) : null,
     route.kind === "new" && c === "me" ? loadActiveGoals(volver) : null,
-    route.kind === "edit" && route.view === "frequency" ? loadChangePreview(route.id, volver) : null,
+    listed && route.kind === "edit" && route.view === "frequency" ? loadChangePreview(route.id, volver) : null,
   ]);
   const visible = detail?.ok && detail.value && (c === "me" || detail.value.rule.context === "us") ? detail.value : null;
   const focus = route.kind === "detail" || route.kind === "edit" ? "detail" : "list";
-  const detailNode = !detail ? null : !detail.ok ? <RecurrencesLoadError headingLevel={focus === "detail" ? 1 : 2} /> : visible ? <RecurrenceDetail data={visible} headingLevel={focus === "list" ? 2 : 1} /> : focus === "detail" ? <RecurrenceNotFound /> : null;
+  const missing = focus === "detail" ? <RecurrenceNotFound /> : null;
+  const detailNode = !detail ? missing : !detail.ok ? <RecurrencesLoadError headingLevel={focus === "detail" ? 1 : 2} /> : visible ? <RecurrenceDetail data={visible} headingLevel={focus === "list" ? 2 : 1} /> : missing;
   const editable = visible && (visible.rule.state === "active" || visible.rule.state === "paused");
   const goalInactive = Boolean(visible && visible.rule.kind === "goal_contribution" && visible.rule.state === "paused");
   return (
