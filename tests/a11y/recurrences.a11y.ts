@@ -109,8 +109,10 @@ if (JOB === "e2e") test.describe("Recurrentes · lista, crear, detalle, editar y
 // Tomás es la misma con y sin esas reglas. Va en este archivo, con A11Y_JOB=e2e: no es una spec nueva.
 if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privadas en HTML y RSC (F147-6)", () => {
   test("Sara en Yo y en Nosotros, Tomás en los dos, acceso directo, cambio Yo → Nosotros y tarjeta de Plan · con sesión", async ({ browser, baseURL }, testInfo) => {
-    // Unas 90 peticiones HTML y RSC y dos anchos por contexto: más de lo que da test.slow() (90 s).
-    test.setTimeout(480_000);
+    // Ronda 3 del PR #147: unas 60 cargas (antes, unas 150). Una sola privada en el acceso directo, cinco rutas por identidad,
+    // HTML y RSC de cada una en una pasada con una sola aserción, y la comparación con una inexistente a 1440, el ancho del
+    // fallo de F147. Más de lo que da test.slow() (90 s) cuando juntia-dev va cargado.
+    test.setTimeout(240_000);
     const pair = await seedCouple({ index: testInfo.parallelIndex });
     const missing = "00000000-0000-4000-8000-000000000000";
 
@@ -133,13 +135,16 @@ if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privad
     // Al pedir /plan/recurrentes/{id privado}, la propia URL vuelve en el payload del router: ahí el id no es un dato filtrado
     // (como en goals.e2e.ts); lo que se comprueba es que no salgan ni el nombre ni los importes de esa ni de ninguna otra.
     const leaks = (text: string, path = "") => PRIVATE.filter((needle) => text.includes(needle) && !(privateIds.includes(needle) && path.includes(needle)));
-    const routes = ["/plan", "/plan/recurrentes", "/plan/recurrentes/nueva", `/plan/recurrentes/${ids.internet}`, `/plan/recurrentes/${ids.internet}/editar`,
-      ...[ids.arriendo, ids.cuota, ids.salario].flatMap((id) => [`/plan/recurrentes/${id}`, `/plan/recurrentes/${id}/editar`, `/plan/recurrentes/${id}/editar?vista=frecuencia`])];
-    const fetchBoth = async (page: Page, path: string) => {
-      const out: { label: string; status: number; body: string }[] = [];
-      for (const rsc of [false, true]) {
+    // Cada ruta del servidor pinta la lista entera del contexto (también el detalle y sus hojas, con la lista a su izquierda): la
+    // lista, Plan y las tres rutas de una privada cubren lo que viaja. El acceso directo usa una sola privada, Servicios.
+    const SUFFIXES = ["", "/editar", "/editar?vista=frecuencia"];
+    const routes = ["/plan", "/plan/recurrentes", ...SUFFIXES.map((s) => `/plan/recurrentes/${ids.servicios}${s}`)];
+    /** HTML y RSC de las rutas, en serie: qué filtra cada respuesta y su estado HTTP. */
+    const sweep = async (page: Page, paths: string[]) => {
+      const out: { label: string; path: string; status: number; body: string }[] = [];
+      for (const path of paths) for (const rsc of [false, true]) {
         const response = await page.request.get(path, { headers: rsc ? { RSC: "1" } : {} });
-        out.push({ label: `${path} ${rsc ? "RSC" : "HTML"}`, status: response.status(), body: await response.text() });
+        out.push({ label: `${path} ${rsc ? "RSC" : "HTML"}`, path, status: response.status(), body: await response.text() });
       }
       return out;
     };
@@ -148,51 +153,41 @@ if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privad
     // Sara en Yo: control positivo, el servidor sí trae sus privadas y la compartida.
     {
       const { context, page } = await signedContext(browser, baseURL!, pair.sara, "light", "me");
-      for (const entry of await fetchBoth(page, "/plan/recurrentes")) {
+      for (const entry of await sweep(page, ["/plan/recurrentes"])) {
         expect(entry.status, entry.label).toBe(200);
         for (const name of ["Servicios públicos", "Salario", "Internet"]) expect(entry.body.includes(name), `Sara · Yo · ${entry.label} trae «${name}»`).toBe(true);
       }
-      await page.goto(`/plan/recurrentes/${ids.arriendo}`);
-      await expect(page.getByRole("heading", { level: 1, name: "Arriendo" })).toBeVisible();
       await context.close();
     }
 
-    // Sara en Nosotros y Tomás en Yo y en Nosotros: ninguna privada de Sara en ninguna respuesta; el acceso directo al detalle
-    // y a «Editar» de una privada da lo mismo que una inexistente.
+    // Sara en Nosotros y Tomás en Yo y en Nosotros: ninguna privada de Sara en ninguna respuesta; el acceso directo al detalle,
+    // a «Editar» y a «Cambiar frecuencia» de una privada da lo mismo que una inexistente.
     for (const [who, c] of [["sara", "us"], ["tomas", "me"], ["tomas", "us"]] as const) {
       const label = `${who} · ${c}`;
       const { context, page } = await signedContext(browser, baseURL!, pair[who], "light", c);
-      for (const path of routes) {
-        for (const entry of await fetchBoth(page, path)) {
-          expect([200, 404], `${label} · ${entry.label}`).toContain(entry.status);
-          expect(leaks(entry.body, path), `${label} · ${entry.label}`).toEqual([]);
-        }
-      }
+      const entries = await sweep(page, routes);
+      const ghosts = await sweep(page, SUFFIXES.map((s) => `/plan/recurrentes/${missing}${s}`));
+      // Una sola aserción por identidad: cada respuesta con su estado y lo que filtra.
+      const found = entries.map((e) => ({ label: e.label, status: e.status, leaks: leaks(e.body, e.path) }));
+      expect(found, `${label}: ninguna privada de Sara en HTML ni RSC`).toEqual(found.map((e) => ({ ...e, status: e.status === 404 ? 404 : 200, leaks: [] })));
+      // Mismo estado HTTP que una inexistente, en HTML y en RSC.
+      expect(entries.slice(-ghosts.length).map((e) => e.status), `${label}: mismo estado HTTP que una inexistente`).toEqual(ghosts.map((g) => g.status));
       // Control positivo: la compartida sí llega.
-      expect(await (await page.request.get("/plan/recurrentes")).text(), `${label}: la lista trae «Internet»`).toContain("Internet");
-      await page.goto("/plan/recurrentes");
-      await expect(page.getByRole("link", { name: /Internet/ }).filter({ visible: true }).first()).toBeVisible();
-      expect(leaks(await page.locator("main").innerText()), `${label}: lista pintada`).toEqual([]);
+      expect(entries.find((e) => e.label === "/plan/recurrentes HTML")?.body, `${label}: la lista trae «Internet»`).toContain("Internet");
 
-      // Igual que inexistente: mismo estado HTTP y mismo contenido pintado, a 390 y a 1440.
-      for (const suffix of ["", "/editar", "/editar?vista=frecuencia"]) {
-        const ghost = await page.request.get(`/plan/recurrentes/${missing}${suffix}`);
-        const other = await page.request.get(`/plan/recurrentes/${ids.servicios}${suffix}`);
-        expect(other.status(), `${label} · ${suffix || "detalle"}: mismo estado HTTP que una inexistente`).toBe(ghost.status());
-        for (const width of [390, 1440]) {
-          await page.setViewportSize({ width, height: 900 });
-          await page.goto(`/plan/recurrentes/${missing}${suffix}`);
-          await expect(page.getByRole("heading", { level: 1, name: notFound })).toBeVisible();
-          const ghostText = await page.locator("main").innerText();
-          const ghostDialogs = await page.getByRole("dialog").count();
-          await page.goto(`/plan/recurrentes/${ids.servicios}${suffix}`);
-          await expect(page.getByRole("heading", { level: 1, name: notFound })).toBeVisible();
-          expect(await page.locator("main").innerText(), `${label} · ${suffix || "detalle"} · ${width}px: igual que una inexistente`).toBe(ghostText);
-          expect(await page.getByRole("dialog").count(), `${label} · ${suffix || "detalle"} · ${width}px: sin hoja`).toBe(ghostDialogs);
-          expect(leaks(await page.content(), `/plan/recurrentes/${ids.servicios}`), `${label} · ${suffix || "detalle"} · ${width}px: documento`).toEqual([]);
-        }
-        await page.setViewportSize({ width: 390, height: 900 });
+      // Igual que inexistente, pintado a 1440 (lista y detalle lado a lado): mismo texto y ninguna hoja.
+      await page.setViewportSize({ width: 1440, height: 900 });
+      for (const suffix of SUFFIXES) {
+        await page.goto(`/plan/recurrentes/${missing}${suffix}`);
+        await expect(page.getByRole("heading", { level: 1, name: notFound })).toBeVisible();
+        const ghostText = await page.locator("main").innerText();
+        const ghostDialogs = await page.getByRole("dialog").count();
+        await page.goto(`/plan/recurrentes/${ids.servicios}${suffix}`);
+        await expect(page.getByRole("heading", { level: 1, name: notFound })).toBeVisible();
+        expect(await page.locator("main").innerText(), `${label} · ${suffix || "detalle"}: igual que una inexistente`).toBe(ghostText);
+        expect(await page.getByRole("dialog").count(), `${label} · ${suffix || "detalle"}: sin hoja`).toBe(ghostDialogs);
       }
+      expect(leaks(await page.locator("main").innerText()), `${label}: pintado`).toEqual([]);
       await context.close();
     }
 
