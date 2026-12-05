@@ -6,7 +6,7 @@
 import { randomUUID, createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { runDeletion, psqlDatabase, supabaseAuth, shortHash, statePathFor } from "../../scripts/account-deletion/run.mjs";
@@ -658,6 +658,248 @@ describe("borrado manual · Planes (006)", { timeout: 240_000 }, () => {
       } finally {
         runnerSql(`begin; set local session_replication_role='replica'; delete from juntia_data.outing_transactions where transaction_id='${late}';
           delete from juntia_data.outings where id='${late}'; delete from juntia_data.audit_events where id='${late}'; commit;`);
+      }
+    });
+});
+
+// 007 · T020 (FR-078; ADR-016 C1, §13; research R14; F141-12): el borrado administrativo con las seis tablas nuevas. Es la
+// prueba definitiva de C1 (casos 4 y 5) con el script real ampliado (T039–T040), sin suspender ningún trigger nuevo.
+describe("borrado manual · Recurrentes (007)", { timeout: 240_000 }, () => {
+  const REC_TABLES = ["recurring_rules", "recurring_rule_versions", "recurring_rule_pauses", "recurring_occurrences", "recurring_occurrence_links", "goal_status_events"];
+  /** Los triggers de las seis tablas, con su estado: todos «O» (activos) antes y después; ninguno se suspende. */
+  const recTriggers = () => runnerSql(`select string_agg(tgname||'='||tgenabled::text,',' order by tgname) from pg_trigger
+    where not tgisinternal and tgrelid in(${REC_TABLES.map((t) => `'juntia_data.${t}'::regclass`).join(",")})`);
+  const today = () => runnerSql(`select (now() at time zone 'America/Bogota')::date;`);
+  /** Huella de TODA juntia_data leída desde otra sesión: recuento y md5 del contenido de cada tabla (F143-9). */
+  const fingerprint = () => {
+    const tables = runnerSql("select string_agg(tablename,',' order by tablename) from pg_tables where schemaname='juntia_data';").split(",");
+    return runnerSql(tables.map((t) => `select '${t}:'||count(*)||':'||md5(coalesce(string_agg(x::text,'|' order by x::text),'')) from juntia_data.${t} x`).join("\nunion all\n") + ";")
+      .split("\n").sort().join("\n");
+  };
+  const ago = (n: number) => runnerSql(`select '${today()}'::date-${n};`);
+  /** Las filas de las seis tablas que pertenecen a una pareja (por persona, grupo o meta), contadas por separado. */
+  const recRows = (users: string[], groupId: string, goalId: string) => {
+    const list = users.map((u) => `'${u}'`).join(",");
+    const rules = `select id from juntia_data.recurring_rules where owner_user_id in(${list}) or group_id='${groupId}' or created_by in(${list})`;
+    return JSON.parse(runnerSql(`select jsonb_build_object(
+      'recurring_rules',(select count(*) from (${rules}) r),
+      'recurring_rule_versions',(select count(*) from juntia_data.recurring_rule_versions where rule_id in(${rules}) or created_by in(${list})),
+      'recurring_rule_pauses',(select count(*) from juntia_data.recurring_rule_pauses where rule_id in(${rules}) or created_by in(${list})),
+      'recurring_occurrences',(select count(*) from juntia_data.recurring_occurrences where rule_id in(${rules}) or created_by in(${list})),
+      'recurring_occurrence_links',(select count(*) from juntia_data.recurring_occurrence_links where created_by in(${list})),
+      'goal_status_events',(select count(*) from juntia_data.goal_status_events where goal_id='${goalId}'))::text`)) as Record<string, number>;
+  };
+
+  /** Pareja de couple() con una programación privada de Sara (vínculo y omisión), una compartida pausada y reanudada (una
+   * pausa cerrada) y un aporte programado privado a la meta compartida, que después se logra (evento en la historia). */
+  async function withRecurrences() {
+    const pair = await couple();
+    const key = () => randomUUID();
+    const rule = async (who: SeededUser, kind: string, context: string, goal: string | null, start: string, version: Record<string, unknown>) =>
+      ((await call(who, "create_recurring_rule", { p_idempotency_key: key(), p_kind: kind, p_context: context, p_goal_id: goal, p_unit: "day", p_interval: 1,
+        p_start_date: start, p_day: null, p_end_date: null, p_occurrence_count: null, p_version: version })) as { rule_id: string }).rule_id;
+    const gym = await rule(pair.sara, "expense", "me", null, ago(3), { name: "Gimnasio", amount_kind: "fixed", amount_minor: "5000000", category_id: "entertainment" });
+    const tx = (await call(pair.sara, "create_transaction", { p_idempotency_key: key(), p_type: "expense", p_amount_minor: "5000000", p_category_id: "entertainment",
+      p_transaction_date: ago(3), p_description: null })) as { id: string };
+    await call(pair.sara, "link_occurrence", { p_idempotency_key: key(), p_rule_id: gym, p_position: 1, p_planned_date: ago(3), p_version_no: 1, p_transaction_id: tx.id });
+    await call(pair.sara, "skip_occurrence", { p_idempotency_key: key(), p_rule_id: gym, p_position: 2, p_planned_date: ago(2), p_version_no: 1 });
+    const internet = await rule(pair.tomas, "expense", "us", null, ago(2), { name: "Internet", amount_kind: "fixed", amount_minor: "9000000", category_id: "services",
+      payer_user_id: pair.tomas.id, split_mode: "amount", parts: { [pair.sara.id]: "4500000", [pair.tomas.id]: "4500000" } });
+    await call(pair.tomas, "pause_recurring_rule", { p_idempotency_key: key(), p_rule_id: internet, p_expected_version: 1 });
+    await call(pair.tomas, "resume_recurring_rule", { p_idempotency_key: key(), p_rule_id: internet, p_expected_version: 2 });
+    await rule(pair.sara, "goal_contribution", "me", pair.goalId, ago(1), { name: "Aporte al viaje", amount_kind: "fixed", amount_minor: "2000000", funding_mode: "reserved" });
+    await call(pair.sara, "complete_goal", { p_idempotency_key: key(), p_goal_id: pair.goalId,
+      p_expected_version: Number(runnerSql(`select version from juntia_data.savings_goals where id='${pair.goalId}'`)) });
+    const rows = recRows([pair.sara.id, pair.tomas.id], pair.groupId, pair.goalId);
+    for (const table of REC_TABLES) expect(rows[table], table).toBeGreaterThan(0);
+    return { pair, gym };
+  }
+
+  it("positivo (C1, caso 4): cero filas del alcance en las seis tablas, ningún trigger suspendido y la tercera persona intacta", async () => {
+    const { pair } = await withRecurrences();
+    const third = await loner();
+    const thirdBefore = counts([third.id]);
+    const triggersBefore = recTriggers();
+    expect(triggersBefore).not.toMatch(/=[^O,]/);
+    // El recuento previo del script incluye las seis tablas.
+    const before = counts([pair.sara.id, pair.tomas.id], pair.groupId);
+    for (const table of REC_TABLES) expect(before[table], table).toBeGreaterThan(0);
+    const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+    const result = await runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(recRows([pair.sara.id, pair.tomas.id], pair.groupId, pair.goalId)).toEqual(Object.fromEntries(REC_TABLES.map((t) => [t, 0])));
+    expect(recTriggers()).toBe(triggersBefore);
+    expect(triggersEnabled()).toBe(allEnabled);
+    expect(counts([third.id])).toEqual(thirdBefore);
+  });
+
+  it("negativo (C1, caso 5) · fallo intermedio en la fase 1: se revierte todo, con los mismos identificadores y los triggers activos", async () => {
+    const { pair } = await withRecurrences();
+    const ids = () => db.files([join("scripts", "account-deletion", "closure.sql")], { users: `{${pair.sara.id},${pair.tomas.id}}`, group_id: pair.groupId })
+      .split("\n").find((l: string) => l.startsWith("IDS "))!;
+    const before = ids(), triggersBefore = recTriggers(), contentBefore = fingerprint();
+    const fail = join(work, "fail-after-recurring-deletes.sql");
+    writeFileSync(fail, "do $$ begin raise exception 'fallo provocado después de borrar las programaciones'; end $$;\n");
+    const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+    await expect(runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev", extraSqlFiles: [fail] })).rejects.toThrow(/fallo provocado/);
+    expect(state(path).phase).toBe("locked");
+    expect(ids()).toBe(before);
+    expect(fingerprint()).toBe(contentBefore);
+    expect(recTriggers()).toBe(triggersBefore);
+    await runDeletion({ manifestPath: path, mode: "resume", auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+  });
+
+  it("negativo (C1, caso 5) · fallo DENTRO del script real, justo después de borrar las programaciones: se revierte todo (F143-9)", async () => {
+    const { pair } = await withRecurrences();
+    const users = [pair.sara.id, pair.tomas.id];
+    const ids = () => db.files([join("scripts", "account-deletion", "closure.sql")], { users: `{${users.join(",")}}`, group_id: pair.groupId })
+      .split("\n").find((l: string) => l.startsWith("IDS "))!;
+    // La fuente es el script de producción, que no se modifica: la prueba escribe una copia con la inyección y comprueba
+    // que solo difiere en el bloque inyectado y en que sus \ir (scope.sql y las invariantes) pasan a rutas absolutas.
+    const realPath = join("scripts", "account-deletion", "delete-account.sql");
+    const real = readFileSync(realPath, "utf8");
+    const realHash = createHash("sha256").update(real).digest("hex");
+    const anchor = "delete from juntia_data.recurring_rules where id in(select id from del_rec_rules);\n";
+    expect(real.split(anchor)).toHaveLength(2);
+    const includes = real.split("\n").filter((line) => line.startsWith("\\ir "));
+    expect(includes).toEqual(["\\ir scope.sql", "\\ir ../../supabase/restore/check-invariants.sql"]);
+    const absolute = (line: string) => `\\i '${resolve("scripts", "account-deletion", line.slice(4)).replaceAll("\\", "/")}'`;
+    const injected = `do $c1_fault$ declare n bigint; begin
+ select (select count(*) from juntia_data.recurring_occurrence_links where id in(select id from del_rec_links))
+  +(select count(*) from juntia_data.recurring_occurrences where id in(select id from del_rec_occurrences))
+  +(select count(*) from juntia_data.recurring_rule_pauses where id in(select id from del_rec_pauses))
+  +(select count(*) from juntia_data.recurring_rule_versions where (rule_id,version_no) in(select rule_id,version_no from del_rec_versions))
+  +(select count(*) from juntia_data.recurring_rules where id in(select id from del_rec_rules)) into n;
+ raise exception using errcode='P0C15',message='C1_FORCED_AFTER_RECURRING_DELETES in_scope_after_delete='||n;
+end $c1_fault$;
+`;
+    let copy = real.replace(anchor, anchor + injected);
+    for (const line of includes) copy = copy.replace(line, absolute(line));
+    let back = copy.replace(injected, "");
+    for (const line of includes) back = back.replace(absolute(line), line);
+    expect(back).toBe(real);
+    const faultPath = join(work, "delete-account-fault.sql");
+    writeFileSync(faultPath, copy);
+    const path = manifest(users, pair.groupId);
+    // La foto previa se toma justo antes de la fase 1, desde otra sesión.
+    let before: { ids: string; content: string; counts: Record<string, number>; triggers: string } | null = null;
+    const faulty = { ...db, files: (files: string[], vars: Record<string, string>) => {
+      if (!files.some((file) => file.endsWith("delete-account.sql"))) return db.files(files, vars);
+      before = { ids: ids(), content: fingerprint(), counts: counts(users, pair.groupId), triggers: recTriggers() };
+      // VERBOSITY es una variable de presentación de psql, solo en esta ejecución: el error trae su SQLSTATE delante.
+      return db.files(files.map((file) => (file.endsWith("delete-account.sql") ? faultPath : file)), { ...vars, VERBOSITY: "verbose" });
+    } };
+    await expect(runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db: faulty, sleep: noSleep, target: "juntia-dev" }))
+      .rejects.toThrow(/(?:^|\s)P0C15: C1_FORCED_AFTER_RECURRING_DELETES in_scope_after_delete=0$/);
+    expect(before).not.toBeNull();
+    for (const table of REC_TABLES) expect(before!.counts[table], table).toBeGreaterThan(0);
+    // Desde otra sesión: los mismos identificadores, recuentos y contenido, y los triggers activos.
+    expect(state(path).phase).toBe("locked");
+    expect(ids()).toBe(before!.ids);
+    expect(counts(users, pair.groupId)).toEqual(before!.counts);
+    expect(fingerprint()).toBe(before!.content);
+    expect(recTriggers()).toBe(before!.triggers);
+    expect(triggersEnabled()).toBe(allEnabled);
+    expect(createHash("sha256").update(readFileSync(realPath, "utf8")).digest("hex"), "el script de producción no cambió").toBe(realHash);
+    const done = await runDeletion({ manifestPath: path, mode: "resume", auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(done.phase).toBe("verified");
+  });
+
+  it("negativo · ids distintos ANTES de la fase 1 (mismos recuentos): se detiene por cambio de alcance, sin borrar", async () => {
+    const { pair, gym } = await withRecurrences();
+    const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+    let swapped = false;
+    // Entre el plan y la fase 1: la instancia omitida se cambia por otra igual con otro id; los recuentos no cambian.
+    const { auth } = testAuth(fakeClock(), { ban: () => {
+      if (!swapped) {
+        swapped = true;
+        // (rule_id, position) es única y no diferible: primero se copia la fila, después se borra y se inserta con otro id.
+        runnerSql(`begin; set local session_replication_role='replica';
+          create temp table swap on commit drop as select * from juntia_data.recurring_occurrences where rule_id='${gym}' and position=2;
+          delete from juntia_data.recurring_occurrences where rule_id='${gym}' and position=2;
+          insert into juntia_data.recurring_occurrences(id,rule_id,position,planned_date,rule_version_no,skipped_at,skipped_by,created_by,created_at)
+           select gen_random_uuid(),rule_id,position,planned_date,rule_version_no,skipped_at,skipped_by,created_by,created_at from swap; commit;`);
+      }
+      return false;
+    } });
+    await expect(runDeletion({ manifestPath: path, auth, db, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/^phase1: el alcance cambió desde el plan \(identificadores distintos\)/);
+    expect(recRows([pair.sara.id, pair.tomas.id], pair.groupId, pair.goalId).recurring_occurrences).toBeGreaterThan(0);
+  });
+
+  it("negativo · ids distintos al conciliar una fase 1 interrumpida: indeterminate, sin borrar", async () => {
+    const { pair, gym } = await withRecurrences();
+    const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+    const stopBefore = { query: (sql: string) => db.query(sql), files: (files: string[], vars: Record<string, string>) => {
+      if (files.some((f) => f.endsWith("delete-account.sql"))) throw new Error("parada antes de la fase 1");
+      return db.files(files, vars);
+    } };
+    await expect(runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db: stopBefore, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/parada antes/);
+    expect(state(path)).toMatchObject({ phase: "locked", phase1_started: expect.any(String) });
+    // Aparece una pausa del alcance que no estaba en el plan del borrado.
+    runnerSql(`begin; set local session_replication_role='replica'; insert into juntia_data.recurring_rule_pauses(rule_id,reason,started_on,ended_on,created_by,ended_by)
+      values('${gym}','manual','${ago(30)}','${ago(29)}','${pair.sara.id}','${pair.sara.id}'); commit;`);
+    await expect(runDeletion({ manifestPath: path, mode: "resume", auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/^indeterminate:/);
+    expect(recRows([pair.sara.id, pair.tomas.id], pair.groupId, pair.goalId).recurring_rule_pauses).toBeGreaterThan(0);
+  });
+
+  it("negativo · referencia externa: un vínculo del alcance que apunta a un movimiento de otra persona detiene el cierre antes de cualquier delete", async () => {
+    const { pair, gym } = await withRecurrences();
+    const third = await loner();
+    const outside = runnerSql(`select id from juntia_data.transactions where created_by='${third.id}' and status='active' limit 1`);
+    const link = randomUUID();
+    // La instancia 3 de Sara, vinculada (en replica, sin la compatibilidad) a un gasto de la tercera persona.
+    runnerSql(`begin; set local session_replication_role='replica';
+      insert into juntia_data.recurring_occurrences(id,rule_id,position,planned_date,rule_version_no,created_by) values('${link}','${gym}',3,'${ago(1)}',1,'${pair.sara.id}');
+      insert into juntia_data.recurring_occurrence_links(id,occurrence_id,transaction_id,mode,created_by) values('${link}','${link}','${outside}','linked','${pair.sara.id}'); commit;`);
+    try {
+      const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+      const before = recRows([pair.sara.id, pair.tomas.id], pair.groupId, pair.goalId);
+      const { auth, calls } = testAuth(fakeClock());
+      await expect(runDeletion({ manifestPath: path, auth, db, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/ACCOUNT_DELETION_CLOSURE: recurring_occurrence_links/);
+      expect(calls).toEqual([]);
+      expect(recRows([pair.sara.id, pair.tomas.id], pair.groupId, pair.goalId)).toEqual(before);
+    } finally {
+      runnerSql(`begin; set local session_replication_role='replica'; delete from juntia_data.recurring_occurrence_links where id='${link}';
+        delete from juntia_data.recurring_occurrences where id='${link}'; commit;`);
+    }
+  });
+
+  const lateRow = (branch: string, late: string, pair: { sara: SeededUser; groupId: string }) => ({
+    "recurring_rules": `insert into juntia_data.recurring_rules(id,kind,owner_user_id,group_id,unit,"interval",origin_period_start,start_date,created_by,updated_by)
+      values('${late}','expense','${pair.sara.id}',null,'month',1,date_trunc('month',current_date)::date,current_date,'${pair.sara.id}','${pair.sara.id}');`,
+    "recurring_rule_versions": `insert into juntia_data.recurring_rule_versions(rule_id,version_no,effective_from_position,day_from_position,name,amount_kind,amount_minor,category_id,ref_day,created_by)
+      values('${late}',1,1,1,'Tardía','fixed',100000,'other',1,'${pair.sara.id}');`,
+    "recurring_rule_pauses": `insert into juntia_data.recurring_rule_pauses(id,rule_id,reason,started_on,created_by) values('${late}','${randomUUID()}','manual',current_date,'${pair.sara.id}');`,
+    "recurring_occurrences": `insert into juntia_data.recurring_occurrences(id,rule_id,position,planned_date,rule_version_no,created_by) values('${late}','${randomUUID()}',1,current_date,1,'${pair.sara.id}');`,
+    "recurring_occurrence_links": `insert into juntia_data.recurring_occurrence_links(id,occurrence_id,transaction_id,mode,created_by) values('${late}','${randomUUID()}','${randomUUID()}','linked','${pair.sara.id}');`,
+    "programaciones de la pareja": `insert into juntia_data.recurring_rules(id,kind,owner_user_id,group_id,unit,"interval",origin_period_start,start_date,created_by,updated_by)
+      values('${late}','expense',null,'${pair.groupId}','month',1,date_trunc('month',current_date)::date,current_date,'${randomUUID()}','${randomUUID()}');`,
+    "goal_status_events sin meta": `insert into juntia_data.goal_status_events(goal_id,goal_version,status,occurred_at) values('${late}',1,'completed',now());`,
+  } as Record<string, string>)[branch];
+
+  it.each(["recurring_rules", "recurring_rule_versions", "recurring_rule_pauses", "recurring_occurrences", "recurring_occurrence_links", "programaciones de la pareja", "goal_status_events sin meta"])(
+    "negativo · fila tardía en %s después de la fase 1: la verificación de la fase 3 se para con «quedan filas»", async (branch) => {
+      const pair = await couple();
+      const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+      const base = testAuth(fakeClock()).auth;
+      let inserted = false;
+      const late = randomUUID();
+      const auth: Auth = { ...base, async getUser(id) {
+        const user = await base.getUser(id);
+        if (!user.exists && !inserted) {
+          inserted = true;
+          runnerSql(`begin; set local session_replication_role='replica'; ${lateRow(branch, late, pair)} commit;`);
+        }
+        return user;
+      } };
+      try {
+        await expect(runDeletion({ manifestPath: path, auth, db, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/^verify: quedan filas/);
+        expect(inserted).toBe(true);
+      } finally {
+        runnerSql(`begin; set local session_replication_role='replica'; delete from juntia_data.recurring_occurrence_links where id='${late}';
+          delete from juntia_data.recurring_occurrences where id='${late}'; delete from juntia_data.recurring_rule_pauses where id='${late}';
+          delete from juntia_data.recurring_rule_versions where rule_id='${late}'; delete from juntia_data.recurring_rules where id='${late}';
+          delete from juntia_data.goal_status_events where goal_id='${late}'; commit;`);
       }
     });
 });

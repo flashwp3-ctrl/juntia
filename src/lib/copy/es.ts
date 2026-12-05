@@ -150,6 +150,23 @@ export const copy = {
   },
   // 006 PR A (T035; contracts/db-api.md, contracts/ui.md «Plan cerrado»): claves del contrato JT301–JT307. Redacción para
   // revisión de los fundadores en el PR; sin las palabras de GLOSSARY §9.
+  // 007 PR A1 (T036; research R7; FR-080): claves JT401–JT412 y occurrenceChainTooLong. Redacción para revisión de los
+  // fundadores en el PR, con los nombres de GLOSSARY («recurrencia», «Por confirmar», «Confirmada», «Omitida») y sin las
+  // palabras de GLOSSARY §9. confirmKeyCollision es interno: se muestra como el error genérico de reintento.
+  recurrences: {errors:{
+    recurrenceNotFound:"Esta recurrencia ya no está disponible.",
+    occurrenceChanged:"Esta fecha cambió mientras la veías. Revisa la recurrencia y vuelve a intentarlo.",
+    occurrenceAlreadyResolved:"Esta fecha ya está resuelta. Actualiza para ver cómo quedó.",
+    occurrenceNotEligible:"Esta fecha todavía no se puede resolver.",
+    linkNotAllowed:"Este movimiento no se puede vincular a esta recurrencia.",
+    recurrenceNotEditable:"Esta recurrencia ya no se puede cambiar.",
+    recurrenceInvalid:"Revisa los datos de la recurrencia: hay algo que no cuadra.",
+    frequencyChangeEmpty:"Con este cambio no quedaría ninguna fecha prevista. Elige otra fecha de inicio o de fin.",
+    occurrenceChainTooLong:"Este movimiento tiene demasiados cambios encadenados para vincularlo.",
+    skipNotReversible:"Esta fecha omitida ya no se puede recuperar.",
+    occurrenceDateInFuture:"Esta fecha todavía no llega. Podrás confirmarla cuando llegue.",
+    confirmKeyCollision:"Algo salió mal. Inténtalo de nuevo.",
+  }},
   outings: {errors:{
     outingNotFound:"Este plan no está disponible.",
     outingClosed:(plan:string)=>`${plan} está cerrado. Reábrelo para cambiarlo.`,
@@ -911,6 +928,9 @@ export const copy = {
     pick: { title: "Elige un movimiento", description: "Su detalle aparece aquí, junto a la lista." },
   },
   // 004 PR E (respuesta del gestor a la pregunta 2 del PR #71): desde el PR A el archivo lleva más que los movimientos. Solo texto.
+  // 007 (ADR-016 §13; research R14): la clasificación de un vínculo de la colección histórica, con lo que quien exporta
+  // puede ver. En una programación compartida nunca depende de un movimiento privado del otro.
+  exportLinkStatus: { superseded: "sustituido", voided: "anulado", voidedInContext: "anulado en este contexto" },
   export: { fileNote: "Copia de consulta de lo que ves en Juntia: movimientos, gastos compartidos, liquidaciones, metas con sus aportes, retiros y usos, solicitudes de uso y presupuestos. No sirve para restaurar ni migrar automáticamente." },
   states: {
     notFound: "No encontramos esta página",

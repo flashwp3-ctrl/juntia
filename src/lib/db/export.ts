@@ -9,6 +9,7 @@ import {planningMoney,planningPages,planningRows} from "./planning";
 import type {GoalTransport,GoalEntryTransport,UsageRequestTransport,SharedExpenseTransport,SettlementTransport,BudgetHistoryTransport,BudgetMonthTransport} from "./types";
 import {withRetry} from "./retry";
 import { requireClaims } from "./session";
+import { buildRecurrences, readRecurrences } from "./export-recurrences";
 
 export type ExportFormat = "json" | "csv";
 export const isExportFormat = (value: unknown): value is ExportFormat => value === "json" || value === "csv";
@@ -37,6 +38,10 @@ export function csvCell(value: string | null) {
 
 export async function exportTransactions(client: SupabaseClient, format: ExportFormat, now = new Date(), options: PageOptions = {}) {
   const claims=await requireClaims(client);
+  // 007: las lecturas de Recurrentes empiezan ya, en paralelo con las demás; se esperan al armar el archivo. El catch vacío
+  // solo evita el aviso de rechazo sin manejar mientras tanto: el await de abajo sigue lanzando el mismo error.
+  const recurrenceReads=readRecurrences(client,bogotaInstant(now).slice(0,10),options);
+  recurrenceReads.catch(()=>undefined);
   // F44-2: todas las páginas, por cursor sobre el orden total (fecha, `created_at`, `id`); el `id` ordena pero no sale
   // en el archivo. Garantía con escrituras concurrentes: paginate.ts. Si una página falla, no hay archivo (el route
   // handler responde 500): nunca uno parcial con 200.
@@ -91,7 +96,11 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   const history=await planningPages<BudgetHistoryTransport>(client,"budget_history",{},["changed_at"],options);
   const budgets=history.map(h=>({context:metadata.get(h.budget_id)?.context,category:metadata.get(h.budget_id)?.category,effective_month:h.effective_month,previous_limit_minor:h.previous_limit_minor,limit_minor:h.limit_minor,changed_by:name(h.changed_by),changed_at:h.changed_at}));
   const outings=outingData.map(o=>({outing_ref:outingRef.get(o.id)!,context:o.scope==="me"?"me":"us",name:o.name,outing_type:o.outing_type,starts_on:o.starts_on,ends_on:o.ends_on,budget_minor:o.budget_minor,status:o.status,created_at:o.created_at}));
-  const collections=planningMoney({transactions,settlements,goals,goal_entries,usage_requests,budgets,outings});
+  const recurrence=buildRecurrences(await recurrenceReads,{name,goalName,categoryName:(id:string|null)=>id?copy.categories[id as CategoryId]??null:null,
+    transactionIndex:(id:string)=>{const i=[...data.map(r=>r.id),...shared.map(r=>r.id)].indexOf(id);return i<0?null:i+1;},
+    entryIndex:(id:string)=>{const i=entries.findIndex(e=>e.id===id);return i<0||entries[i].voided?null:i+1;}});
+  // 007 (research R14): cuatro colecciones al final; las anteriores no cambian ni de filas ni de orden (F103-18).
+  const collections=planningMoney({transactions,settlements,goals,goal_entries,usage_requests,budgets,outings,...recurrence});
 
   const exportedAt = bogotaInstant(now);
   // F23 (propuesta aprobada por los fundadores, 11 nov 2026): el archivo trae movimientos, metas, aportes y presupuestos.

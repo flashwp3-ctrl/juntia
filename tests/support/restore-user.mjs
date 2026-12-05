@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import {planningRestoreFixture,planningDump} from "./restore-planning.mjs";
 import {outingsRestoreFixture} from "./restore-outings.mjs";
+import {recurrencesRestoreFixture} from "./restore-recurrences.mjs";
 import {orderRestoreData} from "../../scripts/order-restore-data.mjs";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
@@ -38,5 +39,7 @@ if (error) throw new Error("Restored user cannot sign in");
 if (process.argv[2] === "seed") {
   const { error } = await publicClient.rpc("create_transaction", { p_idempotency_key: randomUUID(), p_type: "expense", p_amount_minor: "4500000", p_category_id: "transport", p_transaction_date: "2026-10-03", p_description: "synthetic restore fixture" });
   if (error) throw new Error("Synthetic restore transaction failed");
+  // 007 · F143-6: las seis tablas de Recurrentes no vacías en el respaldo, con el ancla histórica.
+  await recurrencesRestoreFixture(publicClient);
 }
 console.log(process.argv[2] === "seed" ? "Synthetic restore fixture created" : "Restored synthetic user signed in");

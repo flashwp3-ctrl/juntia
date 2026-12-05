@@ -49,15 +49,41 @@ create temp table del_outing_tags on commit drop as
  select transaction_id from juntia_data.outing_transactions
  where outing_id in(select id from del_outings) or transaction_id in(select id from del_transactions)
   or tagged_by in(select id from del_users) or private_owner_user_id in(select id from del_users);
+-- 007 (ADR-016 §13; research R14; F141-12): las cinco tablas de Recurrentes y la historia de estados de las metas. Las
+-- columnas que nombran personas, incluidas las claves de `parts` (el reparto de una versión compartida).
+create temp table del_rec_rules on commit drop as
+ select id from juntia_data.recurring_rules
+ where group_id in(select id from del_groups) or owner_user_id in(select id from del_users) or goal_id in(select id from del_goals)
+  or created_by in(select id from del_users) or updated_by in(select id from del_users) or ended_by in(select id from del_users);
+create temp table del_rec_versions on commit drop as
+ select rule_id,version_no from juntia_data.recurring_rule_versions
+ where rule_id in(select id from del_rec_rules) or created_by in(select id from del_users)
+  or payer_user_id in(select id from del_users) or responsible_user_id in(select id from del_users)
+  or parts ?| (select array_agg(id::text) from del_users);
+create temp table del_rec_pauses on commit drop as
+ select id from juntia_data.recurring_rule_pauses
+ where rule_id in(select id from del_rec_rules) or created_by in(select id from del_users) or ended_by in(select id from del_users);
+create temp table del_rec_occurrences on commit drop as
+ select id from juntia_data.recurring_occurrences
+ where rule_id in(select id from del_rec_rules) or created_by in(select id from del_users) or skipped_by in(select id from del_users)
+  or cancelled_by in(select id from del_users) or unskipped_by in(select id from del_users);
+create temp table del_rec_links on commit drop as
+ select id from juntia_data.recurring_occurrence_links
+ where occurrence_id in(select id from del_rec_occurrences) or transaction_id in(select id from del_transactions)
+  or goal_entry_id in(select id from del_entries) or created_by in(select id from del_users);
+-- goal_status_events no nombra a nadie: entra por su meta (goal_id).
+create temp table del_goal_events on commit drop as
+ select goal_id,goal_version from juntia_data.goal_status_events where goal_id in(select id from del_goals);
 create temp table del_audit_classified on commit drop as
  select id from juntia_data.audit_events where visible_to_user_id in(select id from del_users);
 -- Entidades que una auditoría puede nombrar por `entity_id` (transaction, settlement, group, invitation, budget, goal,
--- goal_entry, usage_request, outing, outing_tag).
+-- goal_entry, usage_request, outing, outing_tag y, desde la 007, regla, pausa, instancia y vínculo de Recurrentes).
 create temp table del_entities on commit drop as
  select id from del_transactions union select id from del_settlements union select id from del_groups
  union select id from del_invitations union select id from del_budgets union select id from del_goals
  union select id from del_entries union select id from del_confirmations
- union select id from del_outings union select transaction_id from del_outing_tags;
+ union select id from del_outings union select transaction_id from del_outing_tags
+ union select id from del_rec_rules union select id from del_rec_pauses union select id from del_rec_occurrences union select id from del_rec_links;
 
 -- Cierre del alcance (§3). Cada fila nombra la tabla y el id de la primera fila que lo rompe; nunca sus datos.
 do $closure$
@@ -111,13 +137,32 @@ begin
   (select 'outings '||o.id from juntia_data.outings o where o.id in(select id from del_outings)
     and o.group_id is not null and o.group_id not in(select id from del_groups) limit 1),
   (select 'outing_transactions '||ot.transaction_id from juntia_data.outing_transactions ot where ot.transaction_id in(select transaction_id from del_outing_tags)
-    and (ot.transaction_id not in(select id from del_transactions) or ot.outing_id not in(select id from del_outings)) limit 1)
+    and (ot.transaction_id not in(select id from del_transactions) or ot.outing_id not in(select id from del_outings)) limit 1),
+  -- 007 (research R14): una fila de Recurrentes del alcance que cuelga de otra que no se borra. Fuera → dentro no ocurre:
+  -- el alcance ya recoge todo lo que apunta a una regla, una instancia, un movimiento o un asiento de dentro.
+  (select 'recurring_rules '||r.id from juntia_data.recurring_rules r where r.id in(select id from del_rec_rules)
+    and ((r.group_id is not null and r.group_id not in(select id from del_groups)) or (r.goal_id is not null and r.goal_id not in(select id from del_goals))) limit 1),
+  (select 'recurring_rule_versions '||v.rule_id from juntia_data.recurring_rule_versions v where (v.rule_id,v.version_no) in(select rule_id,version_no from del_rec_versions)
+    and v.rule_id not in(select id from del_rec_rules) limit 1),
+  (select 'recurring_rule_pauses '||p.id from juntia_data.recurring_rule_pauses p where p.id in(select id from del_rec_pauses)
+    and p.rule_id not in(select id from del_rec_rules) limit 1),
+  (select 'recurring_occurrences '||o.id from juntia_data.recurring_occurrences o where o.id in(select id from del_rec_occurrences)
+    and o.rule_id not in(select id from del_rec_rules) limit 1),
+  (select 'recurring_occurrence_links '||l.id from juntia_data.recurring_occurrence_links l where l.id in(select id from del_rec_links)
+    and (l.occurrence_id not in(select id from del_rec_occurrences) or l.transaction_id not in(select id from del_transactions)
+     or l.goal_entry_id not in(select id from del_entries)) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_CLOSURE: %', hit; end if;
 end $closure$;
 
 -- Recuento del alcance por tabla, en el orden del borrado. Solo números (evidencia: §3, «En la evidencia»).
 create temp view del_counts as select jsonb_build_object(
+ 'recurring_occurrence_links',(select count(*) from juntia_data.recurring_occurrence_links where id in(select id from del_rec_links)),
+ 'recurring_occurrences',(select count(*) from juntia_data.recurring_occurrences where id in(select id from del_rec_occurrences)),
+ 'recurring_rule_pauses',(select count(*) from juntia_data.recurring_rule_pauses where id in(select id from del_rec_pauses)),
+ 'recurring_rule_versions',(select count(*) from juntia_data.recurring_rule_versions where (rule_id,version_no) in(select rule_id,version_no from del_rec_versions)),
+ 'recurring_rules',(select count(*) from juntia_data.recurring_rules where id in(select id from del_rec_rules)),
+ 'goal_status_events',(select count(*) from juntia_data.goal_status_events where (goal_id,goal_version) in(select goal_id,goal_version from del_goal_events)),
  'outing_transactions',(select count(*) from juntia_data.outing_transactions where transaction_id in(select transaction_id from del_outing_tags)),
  'outings',(select count(*) from juntia_data.outings where id in(select id from del_outings)),
  'goal_usage_confirmations',(select count(*) from juntia_data.goal_usage_confirmations where id in(select id from del_confirmations)),
@@ -141,6 +186,12 @@ create temp view del_counts as select jsonb_build_object(
 -- F87-10 (revisión del PR #87): los IDENTIFICADORES del alcance por tabla, no solo sus recuentos. La clave de cada fila es
 -- su clave primaria; en `signup_allowlist`, la huella del correo y nunca el correo. Solo identificadores, sin datos.
 create temp view del_ids as select jsonb_build_object(
+ 'recurring_occurrence_links',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.recurring_occurrence_links where id in(select id from del_rec_links)),
+ 'recurring_occurrences',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.recurring_occurrences where id in(select id from del_rec_occurrences)),
+ 'recurring_rule_pauses',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.recurring_rule_pauses where id in(select id from del_rec_pauses)),
+ 'recurring_rule_versions',(select coalesce(jsonb_agg(rule_id||':'||version_no order by rule_id||':'||version_no),'[]') from juntia_data.recurring_rule_versions where (rule_id,version_no) in(select rule_id,version_no from del_rec_versions)),
+ 'recurring_rules',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.recurring_rules where id in(select id from del_rec_rules)),
+ 'goal_status_events',(select coalesce(jsonb_agg(goal_id||':'||goal_version order by goal_id||':'||goal_version),'[]') from juntia_data.goal_status_events where (goal_id,goal_version) in(select goal_id,goal_version from del_goal_events)),
  'outing_transactions',(select coalesce(jsonb_agg(transaction_id||':'||outing_id order by transaction_id||':'||outing_id),'[]') from juntia_data.outing_transactions where transaction_id in(select transaction_id from del_outing_tags)),
  'outings',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.outings where id in(select id from del_outings)),
  'goal_usage_confirmations',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.goal_usage_confirmations where id in(select id from del_confirmations)),

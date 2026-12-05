@@ -4,6 +4,8 @@
 //   npm run test:db:dev           reinicia juntia-dev y corre pgTAP (supabase/tests), como el job db
 //   npm run test:integration:dev  integración de servidor contra juntia-dev
 //   npm run e2e:dev               build + E2E + axe con sesión, sin los flujos que leen correos
+//   npm run rehearsal:dev         007 · T043: el ensayo real de medianoche (tests/rehearsals/resume-midnight.ts), que lanza
+//                                 el gestor a mano antes de las 00:00 de Bogotá; con JUNTIA_REHEARSAL_DRY=1, en seco
 //   npm run e2e:dev -- <args>     build + solo lo que digan los argumentos (un archivo, --grep, --only-changed), que se
 //                                 reenvían a Playwright; ver e2e-plan.mjs. El completo, una vez antes de cada push
 // Cada comando pasa el guardia de destino (guard.mjs), toma el bloqueo de un solo agente (lock.mjs) y termina con un
@@ -40,6 +42,9 @@ const CI_ONLY = {
   "test:integration": [
     ["Pruebas que envían o leen correos", "dev no tiene Mailpit y su correo integrado admite 2 envíos por hora; solo en el job db (lista abajo)"],
     ["40P01 real (money.test.ts)", "la carrera de interbloqueo no se reproduce de forma fiable con la latencia de dev; solo en el job db"],
+  ],
+  rehearsal: [
+    ["Ensayo de medianoche en la CI", "depende de la hora real (research R18): solo a mano, en dev; su salida va al PR A1 (T046)"],
   ],
   e2e: [
     ["E2E etiquetadas @mail", "registro, recuperación y Mailpit; solo en el job e2e (lista abajo)"],
@@ -177,6 +182,11 @@ async function testIntegration(env, filters = []) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
+/** 007 · T043: el ensayo de medianoche, con su configuración propia (fuera de los proyectos de vitest.config.ts). */
+async function rehearsal(env) {
+  return (await node("node_modules/vitest/vitest.mjs", ["run", "--config", "tests/rehearsals/vitest.config.ts", "--reporter=verbose"], env)("ensayo de medianoche (tests/rehearsals/resume-midnight.ts)")).code;
+}
+
 async function e2e(target, env, plan) {
   // Puerto de la app: PORT, 3400 por defecto (scripts/app-port.mjs). e2e:dev no reutiliza un servidor abierto (podría
   // ser otro proyecto u otra rama): si el puerto está ocupado, se niega con el PID y no cierra nada.
@@ -197,7 +207,7 @@ async function e2e(target, env, plan) {
 }
 
 function summary(exitCode, started) {
-  const label = { reset: "db:dev:reset", "test:db": "test:db:dev", "test:integration": "test:integration:dev", e2e: "e2e:dev" }[command];
+  const label = { reset: "db:dev:reset", "test:db": "test:db:dev", "test:integration": "test:integration:dev", rehearsal: "rehearsal:dev", e2e: "e2e:dev" }[command];
   console.log(`\n${label} · destino ${DEV_REF} (juntia-dev) · no es evidencia: el gate es el CI (ADR-011 §9.8)`);
   rows.push({ paso: `${label} (total)`, resultado: exitCode ? "falló" : "pasó", duración: `${((performance.now() - started) / 1000).toFixed(2)} s` });
   console.table(rows);
@@ -210,7 +220,7 @@ function summary(exitCode, started) {
 }
 
 async function main() {
-  if (!CI_ONLY[command]) throw new Error("Uso: node scripts/dev-target/run.mjs reset|test:db|test:integration|e2e [-- argumentos de Playwright]");
+  if (!CI_ONLY[command]) throw new Error("Uso: node scripts/dev-target/run.mjs reset|test:db|test:integration|rehearsal|e2e [-- argumentos de Playwright]");
   const started = performance.now();
   // Los argumentos se validan antes del guardia y del bloqueo: uno que cambiaría el destino o la configuración no llega a nada.
   const plan = command === "e2e" ? measurementPlan(planE2E(process.argv.slice(3)), process.env.JUNTIA_PLAYWRIGHT_MEASURE) : null;
@@ -240,6 +250,7 @@ async function main() {
       // con los usuarios y movimientos que dejan la integración y las E2E en dev).
       : command === "test:db" ? (await reset(target, env)) || await testDb(env)
       : command === "test:integration" ? await testIntegration(env, filters)
+      : command === "rehearsal" ? await rehearsal(env)
       : await e2e(target, env, plan);
     });
   } finally {

@@ -294,6 +294,30 @@ declarar MVP-1 ni de que Planes esté aceptada (28.18).
 | Importe desconocido | «Importe desconocido» | Nunca $0 ni un guion (P-5; ADR-017 §1 y §2) |
 | Preset de captura | «Atajo» («Atajos») | Rellena el borrador de Anotar y nunca guarda solo. **No es una recurrencia**: no prevé nada (28.6) |
 
+### Identificadores incorporados por la 007 (PR A1)
+
+Fuente de todas las filas: spec 007, `data-model.md` §§0–7 y
+`contracts/db-api.md`; ADR-016, ADR-017 y ADR-018. Solo los que usa el PR A1
+(base de datos, dominio, adaptadores y exportación); la ruta `plan/recurrentes`,
+el módulo de pantallas y los Atajos (`capture_presets`) entran con sus PR.
+
+| Término | Identificador | Interfaz / precisión |
+| --- | --- | --- |
+| Recurrencia | `recurring_rule` (`recurring_rules`); `RecurringRule` en TS | «recurrencia». Nunca crea sola un movimiento real |
+| Versión de la recurrencia | `recurring_rule_versions`, `version_no` | Datos por posición, solo inserción; una edición crea una versión nueva |
+| Pausa | `recurring_rule_pauses`, `reason`: `manual` · `goal_inactive` | «En pausa». `goal_inactive` es la pausa derivada de una meta lograda o archivada |
+| Estado de la recurrencia | `active` · `paused` · `ended_auto` · `ended_manual` · `archived` | «Activa», «En pausa», «Terminó», «Finalizada», «Archivada». Derivado; la columna `lifecycle` guarda solo `open` · `ended_manual` · `archived` |
+| Instancia | `occurrence` (`recurring_occurrences`); identidad `(rule_id, position)` | Solo se guardan los hechos (omisión, cancelación); las previstas se calculan |
+| Estado de la instancia | `forecast` · `pending` · `confirmed` · `skipped` · `cancelled` | «Prevista», «Por confirmar», «Confirmada», «Omitida», «Cancelada». Sin rótulo propio: `consumed` (posición consumida por una pausa) y `outside` (fuera del calendario) |
+| Vínculo | `recurring_occurrence_links`, `superseded_at` | Une una instancia con su movimiento real; solo inserción, a lo sumo uno vigente por instancia y por movimiento |
+| Posición en el compromiso | `position` / `occurrence_count` | «7 de 24». Es la posición programada, no un número de cuotas pagadas |
+| Tipo de importe | `amount_kind`: `fixed` · `range` · `unknown` | Importe fijo, estimado o «Importe desconocido» (nunca $0) |
+| Aporte programado | `kind = 'goal_contribution'` | Junto a `expense` e `income`. Confirmarlo registra un aporte real; nunca es gasto |
+| Historia de estados de la meta | `goal_status_events`, `goal_version` | Una fila por cambio de estado de la meta (ADR-018 §3.1); la escribe un trigger |
+| Ancla de la meta | `goal_ack_version` | Versión de la meta que la recurrencia de aporte ya conoce (ADR-018) |
+| Total de gastos previstos | `recurring_expense_total` | «Gastos de {mes} sin confirmar». Suma previstas y por confirmar del mes; no es un total gastado |
+| Exportación | `recurrences` · `recurrence_pauses` · `recurrence_occurrences` · `recurrence_link_history`; `recurrence_ref`, `movement_ref` | Referencias locales del archivo, sin identificadores internos |
+
 - Un término de negocio nuevo entra al código **con su fila aquí**, no después.
 - Si el maestro o un documento de `docs/design/` ya da un identificador, se usa
   **tal cual**; este glosario no renombra nada.

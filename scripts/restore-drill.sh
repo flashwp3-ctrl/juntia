@@ -49,12 +49,17 @@ restore_quiet_step unpack.decrypt "$WORK/decrypt.log" gpg --batch --pinentry-mod
 restore_step unpack.tar tar -xf "$WORK/copy.tar" -C "$WORK"
 # El manifiesto dinámico debe cubrir recuento y huella de las seis tablas nuevas.
 restore_mark manifest.tables
-for table in budgets budget_versions savings_goals goal_ledger_entries goal_usage_allocations goal_usage_confirmations outings outing_transactions; do
+# 007 (research R14): también las seis tablas de Recurrentes.
+for table in budgets budget_versions savings_goals goal_ledger_entries goal_usage_allocations goal_usage_confirmations outings outing_transactions \
+  goal_status_events recurring_rules recurring_rule_versions recurring_rule_pauses recurring_occurrences recurring_occurrence_links; do
   grep -Eq "^table=juntia_data[.]$table[|][0-9]+[|][0-9a-f]{32}$" "$WORK/manifest.txt"
 done
 # 006 · F128-3: la semilla trae planes y etiquetas; el manifiesto no admite cero filas en esas dos tablas. Los dos caminos
 # (A y B) verifican después recuento y huella contra este manifiesto.
-for table in outings outing_transactions; do
+# 007 · F143-6: la semilla trae programaciones (tests/support/restore-recurrences.mjs), así que las seis tablas de
+# Recurrentes tampoco admiten cero filas; los dos caminos verifican después su recuento y su huella.
+for table in outings outing_transactions goal_status_events recurring_rules recurring_rule_versions recurring_rule_pauses recurring_occurrences \
+  recurring_occurrence_links; do
   grep -Eq "^table=juntia_data[.]$table[|][1-9][0-9]*[|][0-9a-f]{32}$" "$WORK/manifest.txt"
 done
 # Camino A: db reset destruye los datos anteriores; nunca usa la semilla.
@@ -69,6 +74,11 @@ restore_quiet_step path-a.login "$WORK/login.log" node "$ROOT/tests/support/rest
 restore_mark path-a.outings
 test "$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select count(*) from juntia_data.outing_transactions ot join juntia_data.transactions t on t.id=ot.transaction_id join juntia_data.outings o on o.id=ot.outing_id where t.status='voided' and o.status='closed'")" -ge 1
 test "$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_trigger where tgrelid='juntia_data.outing_transactions'::regclass and tgenabled='O' and tgname in('outing_tags_compatible','outing_tags_closed_guard')")" = 2
+# 007 · F143-6: el ancla histórica sobrevive (un aporte con goal_ack_version anterior al evento de logro y sin fila de
+# pausa abierta: la pausa derivada se calcula), y ningún trigger de las seis tablas queda suspendido.
+restore_mark path-a.recurrences
+test "$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select count(*) from juntia_data.recurring_rules r join juntia_data.goal_status_events e on e.goal_id=r.goal_id and e.status='completed' where r.kind='goal_contribution' and r.goal_ack_version<e.goal_version and not exists(select 1 from juntia_data.recurring_rule_pauses p where p.rule_id=r.id and p.ended_on is null)")" -ge 1
+test "$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_trigger where not tgisinternal and tgenabled<>'O' and tgrelid in('juntia_data.goal_status_events'::regclass,'juntia_data.recurring_rules'::regclass,'juntia_data.recurring_rule_versions'::regclass,'juntia_data.recurring_rule_pauses'::regclass,'juntia_data.recurring_occurrences'::regclass,'juntia_data.recurring_occurrence_links'::regclass)")" = 0
 echo 'Camino A: MANIFIESTO COINCIDE; usuario restaurado entra'
 restore_mark snapshot.check
 test "$(cat "$DRILL_SNAPSHOT_MARKER")" = true
