@@ -21,12 +21,12 @@ describe aquí es un **contrato aprobado, pendiente de implementación**: todav�
 > build (§9). La cláusula anticliquet, en cambio, aplica desde hoy.
 
 > **Enmienda de ADR-011 del 5 de diciembre de 2026 (§10, C1–C6). C1, C2, C4 y C6 están implementados en el PR de
-> herramientas; C3 y C5 esperan sus mediciones.** Los
+> herramientas y C3 en su PR propio, con las mediciones del 5 de diciembre; C5 espera la suya.** Los
 > fundadores aprobaron llevar a GitHub Actions la mayor parte de las verificaciones costosas. En resumen:
 >
 > - el gate del candidato final corre la suite completa, sin selector (C1);
 > - los borradores corren CI con los selectores en cada push (C2);
-> - `db` se parte si la medición lo justifica (C3);
+> - `db` va partido en tres jobs paralelos, `db-sql`, `db-integration` y `restore-drill` (C3);
 > - cada gate deja un informe ligero y cuenta aparte las pruebas intermitentes (C4);
 > - las cachés siguen acotadas (C5);
 > - una prueba del workflow protege el repositorio público (C6).
@@ -36,12 +36,19 @@ describe aquí es un **contrato aprobado, pendiente de implementación**: todav�
 >
 > - **Modo.** Un PR que no es borrador corre en modo `full`; un borrador y un lanzamiento a mano, en `partial`. Cada job
 >   declara al principio de su resumen el modo, el HEAD y la base.
-> - **Borradores (C2).** `app` entero; `db` solo si el diff toca sus capas (`scripts/db-select.mjs`, con su guardia de
->   imports en `tests/db-select.test.ts`; sin diff o con el selector caído, corre); `e2e` y `a11y-session` con sus
->   selectores. La variable del repositorio `JUNTIA_CI_BORRADORES=off` apaga C2; sin ella, está encendido.
+> - **Borradores (C2).** `app` entero; los tres jobs de base de datos, juntos, solo si el diff toca sus capas
+>   (`scripts/db-select.mjs`, con su guardia de imports en `tests/db-select.test.ts`; sin diff o con el selector caído,
+>   corren); `e2e` y `a11y-session` con sus selectores. La variable del repositorio `JUNTIA_CI_BORRADORES=off` apaga C2; sin ella, está encendido.
 > - **Gate completo (C1).** Sin selectores. El job `gate-completo` (`scripts/ci-gate.mjs`) acredita el gate solo si cada
 >   control obligatorio corrió con pruebas, con todos los archivos de cada suite por archivo, sobre el HEAD, la base y el
 >   merge sintético del evento. Es el único check que acredita C1.
+> - **Base de datos partida (C3).** El antiguo job `db` son tres jobs paralelos, cada uno con su Supabase del runner:
+>   `db-sql` (pgTAP y tipos generados), `db-integration` (integración de servidor) y `restore-drill` (ensayo de
+>   restauración y sus nueve controles negativos, con Supabase y además PostgreSQL 17 plano; sube también la descripción
+>   de Auth y el inventario de firmas y ACL). Ningún control se quitó: `gate-completo` exige los tres con sus informes.
+>   Cada uno conserva lo de `db`: aviso a 360 s, que no bloquea, el umbral operativo de ~570 s de la spec 007 y el tope
+>   duro de 10 min (ADR-011 §10, C3, tabla de límites). Medido el 5 de diciembre de 2026 (runs 47549698443,
+>   47565815682 y 47569679530), `db` duró 445–578 s; la estimación por job está en la descripción del PR de C3.
 > - **Informe (C4).** Cada job del gate sube siempre `informe-<job>` (7 días), reducido a una lista cerrada de campos
 >   (`scripts/ci-report.mjs`), y cuenta aparte las pruebas intermitentes.
 > - **Higiene (C6).** `tests/ci-workflow.test.ts` exige solo lectura, ningún `pull_request_target`, ningún `secrets.*` en
@@ -136,7 +143,7 @@ documento.
 | `npm run test:e2e` | Playwright, las cinco specs, Chromium + WebKit | nivel 2 |
 | `npm run test:a11y` | axe sobre las rutas **ya implementadas**, en los dos temas (§3) | PR y nivel 2 |
 | `npm run db:dev:reset` | Reinicia `juntia-dev` con las migraciones de la rama y `supabase/seed.sql` (solo de pruebas). Decisión 18 | — (iteración) |
-| `npm run test:db:dev` | Reinicia `juntia-dev` y corre pgTAP de `supabase/tests`, como el job `db`. Decisión 18 | — (iteración) |
+| `npm run test:db:dev` | Reinicia `juntia-dev` y corre pgTAP de `supabase/tests`, como el job `db-sql`. Decisión 18 | — (iteración) |
 | `npm run test:integration:dev` | Integración de servidor contra `juntia-dev`, sin las pruebas de correo. Decisión 18 | — (iteración) |
 | `npm run e2e:dev` | Build con `juntia-dev`, E2E sin `@mail` y axe con sesión. Decisión 18 | — (iteración) |
 
@@ -150,8 +157,8 @@ Si vas a ejecutar una sola cosa antes de abrir un PR, ejecuta `verify`.
 
 Mientras desarrollas, las capas de base de datos se iteran contra `juntia-dev`
 (`itfrhnadovezpahikuol`), que es desechable y no guarda datos reales. **Nada de lo
-que sale de aquí es evidencia**: el gate sigue siendo `verify` más los jobs `db` y
-`e2e` del CI sobre el mismo commit, y el CI corre solo en los puntos de control
+que sale de aquí es evidencia**: el gate sigue siendo `verify` más los jobs de base de datos
+(`db-sql`, `db-integration` y `restore-drill`; antes de C3, `db`) y `e2e` del CI sobre el mismo commit, y el CI corre solo en los puntos de control
 del `tasks.md` y en el gate final (ADR-011 §9.8).
 
 **Preparación, una vez por equipo.** Un fundador copia `.env.test.example` como
@@ -165,7 +172,7 @@ Hace falta `psql` (el cliente de PostgreSQL 17; en Windows se encuentra solo en
 | Comando | Qué corre | Qué se salta, declarado en su resumen |
 | --- | --- | --- |
 | `npm run db:dev:reset` | `supabase db reset --db-url` (CLI 2.121.0, la del CI) con las migraciones de la rama y `supabase/seed.sql`; después comprueba el número de migraciones y el esquema `tests` | No hay semilla de producción: `seed.sql` es solo de pruebas (esquema `tests` y correos `@seed.test`) |
-| `npm run test:db:dev` | Primero `db:dev:reset` (como el job `db`, pgTAP supone la base recién reiniciada); después, cada archivo de `supabase/tests` con `psql`, con las reglas de `pg_prove` (ningún `not ok`, plan exacto, `psql` sin error). `supabase test db` necesita Docker | `db:types:check` (`gen types --local` necesita Docker), el ensayo de restauración y los nueve controles negativos (§9.6), y los artefactos del job `db` |
+| `npm run test:db:dev` | Primero `db:dev:reset` (como el job `db-sql`, pgTAP supone la base recién reiniciada); después, cada archivo de `supabase/tests` con `psql`, con las reglas de `pg_prove` (ningún `not ok`, plan exacto, `psql` sin error). `supabase test db` necesita Docker | `db:types:check` (`gen types --local` necesita Docker), el ensayo de restauración y los nueve controles negativos (§9.6), y los artefactos de los jobs `db-sql` y `restore-drill` |
 | `npm run test:integration:dev` | `vitest --project integration`, con timeouts de 60 s por la latencia hasta East US | Las pruebas que envían o leen un correo (`it.skipIf(sendsMailOnDev)`) y el 40P01 real de `money.test.ts`, cuya carrera de interbloqueo no se reproduce de forma fiable con la latencia de dev; el resumen las lista por nombre |
 | `npm run e2e:dev` | `next build` con la URL y la clave publicable de dev, `--project e2e --grep-invert @mail` y `--project a11y` con `A11Y_JOB=e2e` | Las E2E etiquetadas `@mail` (registro, recuperación, Mailpit), listadas por nombre, y el proyecto `evidence` |
 | `npm run e2e:dev -- <args>` | El mismo `next build` y solo lo que digan los argumentos, reenviados a Playwright: un `.e2e.ts`, `--grep` u `--only-changed` corren en `--project e2e`; un `.a11y.ts`, en `--project a11y` con `A11Y_JOB=e2e`; `--project e2e|a11y` elige el proyecto. Siempre con `--grep-invert @mail` | Todo lo que los argumentos no piden. Solo se admite una lista blanca (F55-1): archivos de `tests/` terminados en `.e2e.ts` o `.a11y.ts`, `--grep`/`-g` con un patrón que no empieza por `-`, `--only-changed [ref]` y `--project e2e|a11y`. Cualquier otro argumento se rechaza antes del guardia y del bloqueo |
@@ -988,6 +995,7 @@ servicios y ejecución. Es lo que tarda el check en ponerse verde.
 | Job `a11y-session` (axe con sesión en su nivel ligero; decisión 24.14, 17 nov 2026, PR #83) | **< 11 min (660 s)**, bloquea; tope duro 12 min |
 | Barrido completo de accesibilidad (a mano, en cada hito; decisión 21.2) | sin tope de PR; tope duro del job 12 min (10 min hasta el 10 nov 2026). Corre en `a11y-session` (con sesión) y en `app` (sin sesión); hasta el 17 nov 2026, en `e2e` |
 | Nocturno / post-merge | **< 15 min**. No existe todavía (§3, «El nivel 2 no existe»): a MVP-2 |
+| Jobs `db-sql`, `db-integration` y `restore-drill` (antes, el job `db`; ADR-011 §10, C3, decisión de los fundadores del 5 dic 2026) | **aviso a 360 s**, no bloquea; no pasa a 660 s. Umbral operativo de división de ~570 s por job (spec 007, regla 5); tope duro 10 min |
 | Job `release` (laboratorio a mano de la 005, por tramo; no es del gate, §3) | **aviso a 600 s**, nunca bloquea; tope duro del job 20 min |
 
 > **Decisión de los fundadores del 10 de noviembre de 2026:** el tope del job `e2e` sube de 480 s a 660 s. Medición del
@@ -1125,7 +1133,7 @@ El restaurador B corre sobre un PostgreSQL 17 instalado en el runner desde PGDG.
 
 Ahora el paso no toca los espejos de Ubuntu. La imagen `ubuntu-24.04` ya trae `postgresql-common` de PGDG, con su llave, y todas las dependencias de PostgreSQL 17: en el run verde 42965711679 solo se instalaron `postgresql-17` y `postgresql-client-17`, los dos desde PGDG. `apt-get update` e `install` leen solo una lista de PGDG escrita en `$RUNNER_TEMP`, con `--no-install-recommends`, tres reintentos, 20 s por conexión, 90 s y 150 s de tope, y `timeout-minutes: 6` en el paso: 90 s + 150 s + hasta 60 s para que el clúster acepte conexiones suman 300 s, y el minuto restante es margen para que salga el `::error` propio antes de que GitHub cancele el paso. Si PGDG falla, o si una imagen futura deja de traer alguna dependencia, el paso falla en minutos con un `::error` que lo dice. No hay alternativa a Ubuntu: hay que relanzar el job o revisar la imagen.
 
-**Puerto 15432 (11 de noviembre de 2026).** El clúster plano escuchaba en 55432, dentro del rango efímero de Linux (32768–60999). En el run 43061973171 falló con «could not bind IPv4 address "127.0.0.1": Address already in use»: un puerto aleatorio de Docker o del Supabase local lo había tomado. Ahora escucha en 15432 (`PLAIN_PG_PORT` del job `db`), por debajo del rango efímero y fuera de los puertos de `supabase/config.toml` (54320–54329 y 8083). Antes de `pg_createcluster`, el paso comprueba con `ss` que nadie escucha en ese puerto; si alguien lo hace, falla con un `::error` que lo dice y muestra qué proceso lo tiene. `PG`, la conexión del restaurador B, sale de esa misma variable.
+**Puerto 15432 (11 de noviembre de 2026).** El clúster plano escuchaba en 55432, dentro del rango efímero de Linux (32768–60999). En el run 43061973171 falló con «could not bind IPv4 address "127.0.0.1": Address already in use»: un puerto aleatorio de Docker o del Supabase local lo había tomado. Ahora escucha en 15432 (`PLAIN_PG_PORT` del job `db`; desde C3, del job `restore-drill`), por debajo del rango efímero y fuera de los puertos de `supabase/config.toml` (54320–54329 y 8083). Antes de `pg_createcluster`, el paso comprueba con `ss` que nadie escucha en ese puerto; si alguien lo hace, falla con un `::error` que lo dice y muestra qué proceso lo tiene. `PG`, la conexión del restaurador B, sale de esa misma variable.
 
 ### Medición opt-in de workers (004 PR A, T022–T023)
 

@@ -17,8 +17,14 @@ import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { counts } from "./ci-report.mjs";
 
-/** Los jobs del gate (ADR-011 §10, C1, punto 2). */
-export const GATE_JOBS = ["app", "db", "e2e", "a11y-session"];
+/**
+ * Los jobs del gate (ADR-011 §10, C1, punto 2). C3 (5 dic 2026): el antiguo `db` va partido en tres jobs paralelos, cada uno
+ * con su Supabase; sus controles son los mismos cuatro de antes, repartidos sin quitar ninguno.
+ */
+export const GATE_JOBS = ["app", "db-sql", "db-integration", "restore-drill", "e2e", "a11y-session"];
+
+/** Los jobs de base de datos de C3: el aviso de 360 s de `db` y su tope de 10 min valen para cada uno (scripts/ci.mjs). */
+export const DB_JOBS = ["db-sql", "db-integration", "restore-drill"];
 
 /**
  * Los controles obligatorios de cada job en modo `full`. `tests`: es una suite y debe ejecutar al menos una prueba.
@@ -33,12 +39,12 @@ export const MANDATORY = {
     { command: "test:a11y", tests: true },
     { command: "check:internal-surface" }, { command: "check:theme-script" },
   ],
-  db: [
+  "db-sql": [
     { command: "test:db", tests: true, files: "pgtap", unit: "archivos" },
-    { command: "test:integration", tests: true, files: "integration" },
     { command: "db:types:check" },
-    { command: "db:restore-drill" },
   ],
+  "db-integration": [{ command: "test:integration", tests: true, files: "integration" }],
+  "restore-drill": [{ command: "db:restore-drill" }],
   e2e: [{ command: "test:e2e:smoke", tests: true, files: "e2e" }],
   "a11y-session": [{ command: "test:a11y", tests: true, files: "a11y" }],
 };

@@ -9,7 +9,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
-import { GATE_JOBS } from "./ci-gate.mjs";
+import { DB_JOBS, GATE_JOBS } from "./ci-gate.mjs";
 import {
   PLAYWRIGHT_COMMANDS, TAP_COMMANDS, VITEST_COMMANDS, buildReport, rawDir, rawFile, readRawFile, readTapFile, reportDir, summaryLines, tapFile,
   testedCommit,
@@ -28,11 +28,14 @@ export const SUPABASE_JOBS = ["e2e", "a11y-session"];
  * solo avisa. El barrido de accesibilidad a mano (A11Y_LEVEL=sweep) nunca bloquea por presupuesto: solo tiene el tope del job.
  * 005 (contracts/ci.md, «Presupuesto»): el job `release` (laboratorio a mano, no es del gate) avisa a 600 s por tramo y
  * nunca bloquea; su tope duro es el `timeout-minutes` del job. Un tramo que pase de 600 s se parte en dos (F85-7).
+ * ADR-011 §10, C3 (decisión de los fundadores del 5 dic 2026): los jobs `db-*` en que se parte `db` conservan su aviso de
+ * 360 s, que no bloquea; no pasan a 660 s. Cambiarlo exige una decisión nueva y documentada (§4, cláusula anticliquet).
  * @param {Record<string, string | undefined>} [env]
  * @returns {{ seconds: number, blocking: boolean }}
  */
 export function jobBudget(env = process.env) {
   if (env.GITHUB_JOB === "release") return { seconds: 600, blocking: false };
+  if (DB_JOBS.includes(env.GITHUB_JOB ?? "")) return { seconds: 360, blocking: false };
   const supabase = SUPABASE_JOBS.includes(env.GITHUB_JOB ?? "");
   return { seconds: supabase ? 660 : 360, blocking: supabase && env.A11Y_LEVEL !== "sweep" };
 }
@@ -129,7 +132,7 @@ if (!isMain) {
     writeFileSync(join(reportDir(), `${process.env.GITHUB_JOB}.json`), `${JSON.stringify(report, null, 1)}\n`);
     lines.unshift(...summaryLines(report), "");
   }
-  if (process.env.GITHUB_JOB === "app") lines.push("", "| Control | Estado |", "| --- | --- |", "| 3 · Supabase local, migraciones y SQL/RLS | job `db` |", "| 4 · E2E de humo | job `e2e` |", "| 5 · axe de los estados con sesión o Auth | job `a11y-session` |");
+  if (process.env.GITHUB_JOB === "app") lines.push("", "| Control | Estado |", "| --- | --- |", "| 3 · Supabase local, migraciones y SQL/RLS | jobs `db-sql`, `db-integration` y `restore-drill` |", "| 4 · E2E de humo | job `e2e` |", "| 5 · axe de los estados con sesión o Auth | job `a11y-session` |");
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
   console.log(lines.join("\n"));
 } else {

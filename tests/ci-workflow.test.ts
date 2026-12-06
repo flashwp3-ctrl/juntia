@@ -8,8 +8,8 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SUPABASE_JOBS } from "../scripts/ci.mjs";
-import { GATE_JOBS } from "../scripts/ci-gate.mjs";
+import { SUPABASE_JOBS, jobBudget } from "../scripts/ci.mjs";
+import { DB_JOBS, GATE_JOBS, MANDATORY } from "../scripts/ci-gate.mjs";
 import { rawDir, reportDir } from "../scripts/ci-report.mjs";
 import { CLS_FRAMES_SETS, LEGS, legPlan, legRequested, validateLegs } from "../scripts/release-leg.mjs";
 
@@ -38,7 +38,7 @@ const cacheKey = (job: string) => /^ {10}key: (.+)$/m.exec(steps(job).find((step
 
 describe("gate partido en e2e y a11y-session (decisión de los fundadores del 17 nov 2026)", () => {
   it("los dos jobs existen y corren en paralelo: ninguno espera a otro job del gate", () => {
-    expect([...jobs().keys()]).toEqual(expect.arrayContaining(["app", "db", "e2e", "a11y-session", "evidence"]));
+    expect([...jobs().keys()]).toEqual(expect.arrayContaining(["app", ...DB_JOBS, "e2e", "a11y-session", "evidence"]));
     // 005 (contracts/ci.md, F85-9): la única dependencia es el guardia de entradas, que tarda segundos.
     expect(field("e2e", "needs")).toBe("inputs-guard");
     expect(field("a11y-session", "needs")).toBe("inputs-guard");
@@ -94,8 +94,8 @@ describe("gate partido en e2e y a11y-session (decisión de los fundadores del 17
   });
 
 
-  it("db y evidence no cambian de disparo, salvo la exclusión de release_lab (005, contracts/ci.md) y el selector de db en borradores (ADR-011 §10, C2.7)", () => {
-    expect(field("db", "if")).toBe("(github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.a11y_sweep && !inputs.release_lab) || (github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.inputs-guard.outputs.db != 'false'))");
+  it("los db-* (antes db) y evidence no cambian de disparo, salvo la exclusión de release_lab (005, contracts/ci.md) y el selector de db en borradores (ADR-011 §10, C2.7)", () => {
+    for (const job of DB_JOBS) expect(field(job, "if"), job).toBe("(github.event_name == 'workflow_dispatch' && !inputs.capture_evidence && !inputs.a11y_sweep && !inputs.release_lab) || (github.event_name == 'pull_request' && (github.event.pull_request.draft == false || needs.inputs-guard.outputs.db != 'false'))");
     expect(field("evidence", "if")).toBe("github.event_name == 'workflow_dispatch' && inputs.capture_evidence && !inputs.release_lab");
   });
 });
@@ -174,22 +174,22 @@ const runs = (expression: string, context: Context) => (expression === "success(
 // ADR-011 §10: listo (C1), sin selectores y con el agregador; borrador (C2), con los selectores, sin el agregador, y `db`
 // según el selector del guardia (vacío = se cayó = corre). El interruptor apagado se simula con `needs` más abajo.
 const CASES: { name: string; context: Context; jobs: string[]; e2eSteps?: Record<string, boolean>; a11ySelect?: boolean }[] = [
-  { name: "pull_request listo", context: { event: "pull_request", inputs: {} }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session", "gate-completo"],
+  { name: "pull_request listo", context: { event: "pull_request", inputs: {} }, jobs: ["inputs-guard", "app", ...DB_JOBS, "e2e", "a11y-session", "gate-completo"],
     e2eSteps: { select: false, smoke: true, t054: false }, a11ySelect: false },
-  { name: "pull_request listo aunque el selector de db diga false", context: { event: "pull_request", inputs: {}, db: "false" }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session", "gate-completo"],
+  { name: "pull_request listo aunque el selector de db diga false", context: { event: "pull_request", inputs: {}, db: "false" }, jobs: ["inputs-guard", "app", ...DB_JOBS, "e2e", "a11y-session", "gate-completo"],
     e2eSteps: { select: false, smoke: true, t054: false }, a11ySelect: false },
-  { name: "pull_request en borrador que toca db", context: { event: "pull_request", draft: true, inputs: {}, db: "true" }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session"],
+  { name: "pull_request en borrador que toca db", context: { event: "pull_request", draft: true, inputs: {}, db: "true" }, jobs: ["inputs-guard", "app", ...DB_JOBS, "e2e", "a11y-session"],
     e2eSteps: { select: true, smoke: true, t054: false }, a11ySelect: true },
   { name: "pull_request en borrador que no toca db", context: { event: "pull_request", draft: true, inputs: {}, db: "false" }, jobs: ["inputs-guard", "app", "e2e", "a11y-session"],
     e2eSteps: { select: true, smoke: true, t054: false }, a11ySelect: true },
-  { name: "pull_request en borrador con el selector de db caído (salida vacía)", context: { event: "pull_request", draft: true, inputs: {}, db: "" }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session"],
-    e2eSteps: { select: true, smoke: true, t054: false }, a11ySelect: true },  { name: "Run workflow sin inputs", context: { event: "workflow_dispatch", inputs: {} }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session"],
+  { name: "pull_request en borrador con el selector de db caído (salida vacía)", context: { event: "pull_request", draft: true, inputs: {}, db: "" }, jobs: ["inputs-guard", "app", ...DB_JOBS, "e2e", "a11y-session"],
+    e2eSteps: { select: true, smoke: true, t054: false }, a11ySelect: true },  { name: "Run workflow sin inputs", context: { event: "workflow_dispatch", inputs: {} }, jobs: ["inputs-guard", "app", ...DB_JOBS, "e2e", "a11y-session"],
     e2eSteps: { select: true, smoke: true, t054: false }, a11ySelect: true },
   { name: "capture_evidence", context: { event: "workflow_dispatch", inputs: { capture_evidence: true } }, jobs: ["inputs-guard", "evidence"] },
   { name: "a11y_sweep", context: { event: "workflow_dispatch", inputs: { a11y_sweep: true } }, jobs: ["inputs-guard", "app", "a11y-session"], a11ySelect: false },
   { name: "a11y_sweep + measure_workers (F83-1)", context: { event: "workflow_dispatch", inputs: { a11y_sweep: true, measure_workers: true } },
     jobs: ["inputs-guard", "app", "e2e", "a11y-session"], e2eSteps: { select: false, smoke: false, t054: true }, a11ySelect: false },
-  { name: "measure_workers", context: { event: "workflow_dispatch", inputs: { measure_workers: true } }, jobs: ["inputs-guard", "app", "db", "e2e", "a11y-session"],
+  { name: "measure_workers", context: { event: "workflow_dispatch", inputs: { measure_workers: true } }, jobs: ["inputs-guard", "app", ...DB_JOBS, "e2e", "a11y-session"],
     e2eSteps: { select: true, smoke: true, t054: true }, a11ySelect: true },
 ];
 
@@ -227,7 +227,9 @@ describe("qué jobs y pasos arrancan con cada combinación de inputs (F83-1)", (
 // job se omite si una dependencia no terminó bien; un paso que falla hace fallar su job. El único paso que puede fallar en
 // esta simulación es la validación de `inputs-guard`, que se simula con su condición (`INVALID`).
 type Outcome = "success" | "failure" | "skipped";
-const GATE = ["app", "db", "e2e", "a11y-session"];
+// ADR-011 §10, C3: el antiguo `db` va partido en tres jobs paralelos.
+const DB = ["db-sql", "db-integration", "restore-drill"];
+const GATE = ["app", ...DB, "e2e", "a11y-session"];
 const BOOLEAN_INPUTS = ["release_lab", "capture_evidence", "a11y_sweep", "measure_workers"] as const;
 const needsOf = (job: string) => (field(job, "needs") ?? "").split(/[\s,[\]]+/).filter(Boolean);
 
@@ -290,7 +292,7 @@ describe("guardia de entradas y job release (005 T035; contracts/ci.md)", () => 
     for (const job of want.ran) expect(outcomes[job], job).toBe("success");
   });
 
-  it("pull_request no borrador: el guardia corre y termina bien sin validar, y app, db, e2e y a11y-session SE EJECUTAN", () => {
+  it("pull_request no borrador: el guardia corre y termina bien sin validar, y app, los tres db-*, e2e y a11y-session SE EJECUTAN", () => {
     const outcomes = simulate({ event: "pull_request", draft: false, inputs: {} });
     expect(outcomes["inputs-guard"]).toBe("success");
     for (const job of GATE) expect(outcomes[job], job).toBe("success");
@@ -312,13 +314,13 @@ describe("guardia de entradas y job release (005 T035; contracts/ci.md)", () => 
     for (const job of [...GATE, "gate-completo"]) expect(ready[job], job).toBe("success");
   });
 
-  it("pull_request en borrador con C2 encendido (sin la variable o con otro valor): app, e2e y a11y-session; db según su selector; nunca el agregador", () => {
+  it("pull_request en borrador con C2 encendido (sin la variable o con otro valor): app, e2e y a11y-session; los tres db-* juntos, según su selector; nunca el agregador", () => {
     for (const vars of ["", "on"]) {
       const touches = simulate({ event: "pull_request", draft: true, inputs: {}, vars, db: "true" });
-      expect(ran(touches), vars).toEqual(["a11y-session", "app", "db", "e2e"]);
+      expect(ran(touches), vars).toEqual(["a11y-session", "app", ...DB, "e2e"].sort());
       const neutral = simulate({ event: "pull_request", draft: true, inputs: {}, vars, db: "false" });
       expect(ran(neutral), vars).toEqual(["a11y-session", "app", "e2e"]);
-      expect(neutral.db).toBe("skipped");
+      for (const job of DB) expect(neutral[job], job).toBe("skipped");
       expect(neutral["gate-completo"]).toBe("skipped");
     }
   });
@@ -527,7 +529,7 @@ describe("C6 · higiene de un repositorio público (ADR-011 §10)", () => {
   // v4+ falla con 409 si el nombre ya existe en el run, salvo con overwrite (que borra el anterior y sube el nuevo).
   it("cada artefacto de un job del gate sube con overwrite: true, y gate-completo descarga del run actual", () => {
     const gate = uploads().filter((item) => GATE_JOBS.includes(item.job));
-    expect(gate.map((item) => item.name).sort()).toEqual(["auth-bootstrap-description", "database-types", "informe-a11y-session", "informe-app", "informe-db", "informe-e2e", "playwright-a11y-session", "playwright-e2e"]);
+    expect(gate.map((item) => item.name).sort()).toEqual(["auth-bootstrap-description", "database-types", "informe-a11y-session", "informe-app", "informe-db-integration", "informe-db-sql", "informe-e2e", "informe-restore-drill", "playwright-a11y-session", "playwright-e2e"]);
     for (const upload of gate) expect(upload.overwrite, `${upload.job} · ${upload.name}`).toBe(true);
     // Sin run-id ni run_attempt: el run actual, donde overwrite deja un solo informe por nombre, el del intento nuevo.
     const download = steps("gate-completo").find((step) => /actions\/download-artifact@/.test(step.text))!;
@@ -536,7 +538,7 @@ describe("C6 · higiene de un repositorio público (ADR-011 §10)", () => {
 
   // F152-5 (revisión del PR #152, ronda 2): un informe obligatorio que falta hace fallar su propio paso, y el id de lo que
   // publicó ESE intento sale como output del job, para que gate-completo lo exija y descargue solo ese.
-  it("los cuatro informes fallan si no hay archivo y su artifact-id es el output `informe` de su job", () => {
+  it("los informes de todos los jobs del gate fallan si no hay archivo y su artifact-id es el output `informe` de su job", () => {
     for (const job of GATE_JOBS) {
       const upload = uploads().find((item) => item.job === job && item.name === `informe-${job}`)!;
       expect(/^ {8}id: (.+)$/m.exec(upload.step.text)?.[1], job).toBe("informe");
@@ -565,8 +567,12 @@ describe("C6 · higiene de un repositorio público (ADR-011 §10)", () => {
   });
 
   it("ninguna ruta subida es un .auth de Playwright, un .env, la salida de supabase status ni un volcado o copia de base de datos", () => {
-    const forbidden = /playwright\/\.auth|\.env|supabase-start|supabase status|\.dump\b|\.sql\b|\.sql\.gz|restore-drill|backup|juntia-raw|\$\{\{ runner\.temp \}\}\/?$/;
+    const forbidden = /playwright\/\.auth|\.env|supabase-start|supabase status|\.dump\b|\.sql\b|\.sql\.gz|(?<!\/informe\/)restore-drill|backup|juntia-raw|\$\{\{ runner\.temp \}\}\/?$/;
     for (const upload of uploads()) for (const path of upload.paths) expect(path, `${upload.job} · ${upload.name}`).not.toMatch(forbidden);
+    // C3: el informe del job `restore-drill` (informe/restore-drill.json) se permite; la carpeta de trabajo del ensayo, nunca.
+    expect("${{ runner.temp }}/restore-drill.Ab12Cd/data.sql").toMatch(forbidden);
+    expect("${{ runner.temp }}/restore-drill.Ab12Cd").toMatch(forbidden);
+    expect("${{ runner.temp }}/informe/restore-drill.json").not.toMatch(forbidden);
     // La salida de supabase start/status nunca cae en una carpeta que se sube.
     for (const line of workflow.split("\n").filter((text) => /supabase (?:start|status)/.test(text))) expect(line).not.toMatch(/test-results|informe/);
   });
@@ -648,8 +654,8 @@ describe("C1 · gate completo y agregador (ADR-011 §10)", () => {
     const skippable = steps("a11y-session").filter((item) => /^ {8}if: .*skip != 'true'/m.test(item.text));
     expect(skippable.length).toBeGreaterThan(3);
     for (const step of skippable) expect(runs(/^ {8}if: (.+)$/m.exec(step.text)![1], full), step.name).toBe(true);
-    // db corre aunque el selector diga false; app no tiene selector.
-    expect(runs(field("db", "if")!, { ...full, db: "false" })).toBe(true);
+    // Los db-* corren aunque el selector diga false; app no tiene selector.
+    for (const job of DB) expect(runs(field(job, "if")!, { ...full, db: "false" }), job).toBe(true);
   });
 
   it("gate-completo depende de todos los jobs del gate con always(), solo en un PR listo, y acredita con scripts/ci-gate.mjs", () => {
@@ -687,25 +693,103 @@ describe("C1 · gate completo y agregador (ADR-011 §10)", () => {
   });
 
   // Gate del PR #152 (run 47545187082): falló la integración y el ensayo de restauración «no corrió», porque la instalación
-  // de PostgreSQL 17 no llevaba always(). C1 pide que cada control corra: ahora un fallo de pgTAP o de la integración no
-  // se lleva la evidencia del ensayo. Sin Supabase o sin dependencias, sigue sin correr (no tendría con qué).
-  it("db: el ensayo de restauración corre aunque fallen pgTAP o la integración, y no sin Supabase o sin dependencias", () => {
+  // de PostgreSQL 17 no llevaba always(). C1 pide que cada control corra. Con C3, el ensayo va en su propio job y ningún
+  // fallo de pgTAP ni de la integración puede llevárselo; dentro de cada job, los controles siguen sin depender de un paso
+  // anterior que no sea el Supabase o las dependencias (sin ellos no tendrían con qué).
+  it("db-sql y restore-drill: los tipos y el ensayo corren aunque falle un paso anterior, y no sin Supabase o sin dependencias", () => {
     const pr: Context = { event: "pull_request", draft: false, inputs: {} };
-    const stepRuns = (name: RegExp, outcomes: Record<string, string>) => runs(stepIf("db", name), { ...pr, outcomes });
+    const stepRuns = (job: string, name: RegExp, outcomes: Record<string, string>) => runs(stepIf(job, name), { ...pr, outcomes });
     const ok = { database: "success", install: "success" };
-    for (const control of [/^Test API$/, /^Check generated types$/, /^Install plain PostgreSQL 17 from PGDG$/]) {
-      expect(stepRuns(control, ok), String(control)).toBe(true);
-      expect(stepRuns(control, { ...ok, database: "failure" }), String(control)).toBe(false);
-      expect(stepRuns(control, { ...ok, install: "failure" }), String(control)).toBe(false);
+    for (const [job, control] of [["db-sql", /^Check generated types$/], ["restore-drill", /^Install plain PostgreSQL 17 from PGDG$/]] as const) {
+      expect(stepRuns(job, control, ok), String(control)).toBe(true);
+      expect(stepRuns(job, control, { ...ok, database: "failure" }), String(control)).toBe(false);
+      expect(stepRuns(job, control, { ...ok, install: "failure" }), String(control)).toBe(false);
     }
-    expect(stepRuns(/^Restore drill and nine negative controls$/, { ...ok, plain: "success" })).toBe(true);
-    expect(stepRuns(/^Restore drill and nine negative controls$/, { ...ok, plain: "failure" })).toBe(false);
-    expect(stepRuns(/^Restore drill and nine negative controls$/, { ...ok, plain: "skipped" })).toBe(false);
-    // Cada `if` lleva always(): el fallo de un paso anterior (pgTAP, integración, tipos) no los salta.
-    for (const name of [/^Install plain PostgreSQL 17 from PGDG$/, /^Restore drill and nine negative controls$/]) expect(stepIf("db", name), String(name)).toMatch(/^always\(\) && /);
+    expect(stepRuns("restore-drill", /^Restore drill and nine negative controls$/, { ...ok, plain: "success" })).toBe(true);
+    expect(stepRuns("restore-drill", /^Restore drill and nine negative controls$/, { ...ok, plain: "failure" })).toBe(false);
+    expect(stepRuns("restore-drill", /^Restore drill and nine negative controls$/, { ...ok, plain: "skipped" })).toBe(false);
+    // Cada `if` lleva always(): el fallo de un paso anterior (pgTAP en db-sql, la descripción de Auth en restore-drill) no los salta.
+    expect(stepIf("db-sql", /^Check generated types$/)).toMatch(/^always\(\) && /);
+    for (const name of [/^Install plain PostgreSQL 17 from PGDG$/, /^Restore drill and nine negative controls$/]) expect(stepIf("restore-drill", name), String(name)).toMatch(/^always\(\) && /);
   });
 
   it("los jobs del gate que se acreditan son los de scripts/ci-gate.mjs", () => {
     expect([...GATE_JOBS]).toEqual(GATE);
+  });
+});
+
+// ADR-011 §10, C3 (enmienda del 5 de diciembre de 2026): `db` se parte en tres jobs paralelos, sin quitar ningún control y
+// sin ampliar ningún presupuesto. Medido el 5 dic 2026 (runs 47549698443, 47565815682 y 47569679530): `db` 445–578 s.
+describe("C3 · db partido en db-sql, db-integration y restore-drill (ADR-011 §10)", () => {
+  /** Los comandos de scripts/ci.mjs que corre un job (`node scripts/ci.mjs run <comandos>`). */
+  const commands = (job: string) => steps(job).flatMap((step) => [...step.text.matchAll(/node scripts\/ci\.mjs run ([^\n]+)/g)].flatMap((match) => match[1].trim().split(/\s+/)));
+
+  it("ya no existe un job db; los tres son los DB_JOBS de scripts/ci-gate.mjs y están en el gate", () => {
+    expect(jobs().has("db")).toBe(false);
+    expect([...DB_JOBS]).toEqual(DB);
+    for (const job of DB) expect(jobs().has(job), job).toBe(true);
+    expect(GATE_JOBS).toEqual(expect.arrayContaining(DB));
+  });
+
+  it("corren en paralelo: cada uno depende solo del guardia, con la misma condición, ubuntu-24.04 y el tope de 10 min de db", () => {
+    const condition = field(DB[0], "if");
+    for (const job of DB) {
+      expect(needsOf(job), job).toEqual(["inputs-guard"]);
+      expect(field(job, "if"), job).toBe(condition);
+      expect(field(job, "runs-on"), job).toBe("ubuntu-24.04");
+      expect(field(job, "timeout-minutes"), job).toBe("10");
+    }
+  });
+
+  it("presupuestos: cada db-* conserva el aviso de 360 s de db, que no bloquea, también en el barrido; no pasa a 660 s", () => {
+    for (const job of DB) {
+      expect(SUPABASE_JOBS, job).not.toContain(job);
+      expect(jobBudget({ GITHUB_JOB: job }), job).toEqual({ seconds: 360, blocking: false });
+      expect(jobBudget({ GITHUB_JOB: job, A11Y_LEVEL: "sweep" }), job).toEqual({ seconds: 360, blocking: false });
+    }
+  });
+
+  it("cada uno arranca su propio Supabase del runner, con las credenciales enmascaradas, y lo para al final", () => {
+    for (const job of DB) {
+      const start = steps(job).find((step) => step.name === "Start Supabase and reset the runner database");
+      expect(start?.text, job).toMatch(/supabase start -x /);
+      expect(start?.text, job).toMatch(/::add-mask::\$value/);
+      expect(start?.text, job).toMatch(/supabase db reset/);
+      expect(/^ {8}id: (.+)$/m.exec(start?.text ?? "")?.[1], job).toBe("database");
+      const stop = steps(job).find((step) => step.name === "Stop Supabase");
+      expect(/^ {8}if: (.+)$/m.exec(stop?.text ?? "")?.[1], job).toBe("always()");
+    }
+  });
+
+  it("los cuatro controles de db, cada uno en un solo job y en el que lo acredita: pgTAP y tipos, integración, ensayo", () => {
+    expect(commands("db-sql")).toEqual(["ci", "test:db", "db:types:check"]);
+    expect(commands("db-integration")).toEqual(["ci", "test:integration"]);
+    expect(commands("restore-drill")).toEqual(["ci", "db:restore-drill"]);
+    for (const job of DB) expect(commands(job).filter((command) => command !== "ci"), job).toEqual(MANDATORY[job as keyof typeof MANDATORY].map(({ command }) => command));
+    const all = DB.flatMap((job) => commands(job).filter((command) => command !== "ci")).sort();
+    expect(all).toEqual(["db:restore-drill", "db:types:check", "test:db", "test:integration"]);
+  });
+
+  it("restore-drill tiene Supabase y además PostgreSQL 17 plano en su puerto, la historia completa para N6 y lo para al final", () => {
+    expect(jobs().get("restore-drill")).toMatch(/^ {6}PLAIN_PG_PORT: 15432$/m);
+    for (const job of ["db-sql", "db-integration"]) {
+      expect(jobs().get(job), job).not.toMatch(/PLAIN_PG_PORT|postgresql-17|pg_createcluster/);
+    }
+    const checkout = steps("restore-drill").find((step) => /actions\/checkout@/.test(step.text))!;
+    expect(checkout.text).toMatch(/fetch-depth: 0/);
+    const names = steps("restore-drill").map((step) => step.name);
+    const order = ["Start Supabase and reset the runner database", "Install dependencies", "Describe Auth bootstrap for the plain PostgreSQL restore", "Install plain PostgreSQL 17 from PGDG", "Restore drill and nine negative controls", "Stop plain PostgreSQL", "Stop Supabase"];
+    expect(order.map((name) => names.indexOf(name))).toEqual([...order.map((name) => names.indexOf(name))].sort((a, b) => a - b));
+    for (const name of order) expect(names, name).toContain(name);
+  });
+
+  it("los artefactos de diagnóstico van con el job que tiene lo que describen: tipos en db-sql, Auth e inventario en restore-drill", () => {
+    const byName = (name: string) => uploads().filter((item) => item.name === name);
+    expect(byName("database-types").map((item) => item.job)).toEqual(["db-sql"]);
+    expect(byName("auth-bootstrap-description").map((item) => item.job)).toEqual(["restore-drill"]);
+    expect(byName("auth-bootstrap-description")[0].paths).toEqual(["${{ runner.temp }}/auth-bootstrap.json", "${{ runner.temp }}/postgres-execute-inventory.txt"]);
+    // El informe de cada uno, con su nombre y su JSON, y gate-completo lo descarga por su id.
+    for (const job of DB) expect(byName(`informe-${job}`).map((item) => item.paths), job).toEqual([[`\${{ runner.temp }}/informe/${job}.json`]]);
+    expect(needsOf("gate-completo")).toEqual(expect.arrayContaining(DB));
   });
 });

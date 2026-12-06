@@ -28,7 +28,7 @@ describe("presupuesto de job (scripts/ci.mjs, jobBudget)", () => {
   });
 
   it("los demás jobs: el < 6 min del gate, solo aviso", () => {
-    for (const job of ["app", "db", "evidence", undefined]) expect(jobBudget({ GITHUB_JOB: job }), String(job)).toEqual({ seconds: 360, blocking: false });
+    for (const job of ["app", "db-sql", "db-integration", "restore-drill", "evidence", undefined]) expect(jobBudget({ GITHUB_JOB: job }), String(job)).toEqual({ seconds: 360, blocking: false });
   });
 });
 
