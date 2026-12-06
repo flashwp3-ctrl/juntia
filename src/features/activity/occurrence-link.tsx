@@ -26,7 +26,7 @@ export function OccurrenceLinks({ links }: { links: ActivityOccurrenceLink[] }) 
               <AppIcon name="lock-simple" weight="bold" size={18} className="shrink-0 text-ink-secondary" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-[length:var(--body-m-size)] font-semibold">{t.privateTitle(l.name)}</span>
-                <span className="text-[length:var(--body-s-size)] leading-[var(--body-s-line)] text-ink-secondary">{t.privateBody}</span>
+                <span className="text-[length:var(--body-s-size)] leading-[var(--body-s-line)] text-ink">{t.privateBody}</span>
               </span>
               <AppIcon name="caret-right" weight="bold" size={14} className="shrink-0 text-ink-secondary" />
             </Link>

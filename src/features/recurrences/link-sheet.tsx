@@ -64,7 +64,7 @@ export function CandidateList({ rows, onLink, disabled, label }: { rows: LinkCan
           <li key={c.transactionId ?? c.goalEntryId} className="flex min-h-[60px] items-center gap-3 py-2.5">
             <div className="min-w-0 flex-1">
               <p className="truncate text-[0.9375rem] font-semibold text-ink">{what}</p>
-              <p className="text-[0.8125rem] text-ink-secondary tabular-nums">{shortDate(c.date)}</p>
+              <p className="text-[0.8125rem] text-ink tabular-nums">{shortDate(c.date)}</p>
             </div>
             <span className="shrink-0 text-[0.9375rem] font-semibold text-ink tabular-nums">{money(c.amountMinor)}</span>
             <Button variant="secondary" size="sm" icon="link" disabled={disabled} onClick={() => onLink(c)}>
@@ -155,7 +155,7 @@ export function LinkSheet({ target, onClose }: { target: OccurrenceTarget; onClo
           {search.done && !search.failed && search.rows.length === 0 ? (
             <div className="flex flex-col gap-0.5 rounded-[14px] bg-sunken px-3.5 py-3">
               <p className="text-[0.875rem] font-semibold text-ink">{l.noResults}</p>
-              <p className="text-[0.8125rem] text-ink-secondary">{l.noResultsBody}</p>
+              <p className="text-[0.8125rem] text-ink">{l.noResultsBody}</p>
             </div>
           ) : null}
           {search.rows.length > 0 ? <CandidateList rows={search.rows} onLink={link} disabled={busy || write.locked} label={l.searchLabel} /> : null}

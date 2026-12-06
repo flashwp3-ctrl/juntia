@@ -53,15 +53,16 @@ function rangeHelp(t: OccurrenceTarget) {
 function Summary({ target, members }: { target: OccurrenceTarget; members: Members }) {
   const payer = target.context === "us" ? members?.find((m) => m.userId === target.version.payerId)?.name ?? null : null;
   return (
+    // Gate de #155 (axe, claro): ink-secondary sobre bg-sunken da 4,29:1 a 11–13 px. Dentro de la caja, el texto va en tinta.
     <div className="flex flex-col gap-1 rounded-[16px] bg-sunken px-3.5 py-3">
-      <p className="text-[0.6875rem] font-semibold tracking-[.08em] text-ink-secondary uppercase">{c.fromRule}</p>
+      <p className="text-[0.6875rem] font-semibold tracking-[.08em] text-ink uppercase">{c.fromRule}</p>
       <p className="text-[0.9375rem] font-semibold text-ink">{target.name} · {c.plannedShort(shortDate(target.plannedDate))}</p>
       {target.amount.kind === "fixed" ? <p className="text-[length:var(--money-m-fit)] font-semibold tracking-[-0.02em] text-ink tabular-nums">{money(target.amount.minor)}</p> : null}
-      {payer ? <p className="text-[0.8125rem] text-ink-secondary">{`${copy.recurrences.detail.paid(payer)} · ${splitText(target)}`}</p> : null}
+      {payer ? <p className="text-[0.8125rem] text-ink">{`${copy.recurrences.detail.paid(payer)} · ${splitText(target)}`}</p> : null}
       {target.kind === "goal_contribution" && target.version.fundingMode ? (
-        <p className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.funding[target.version.fundingMode]}</p>
+        <p className="text-[0.8125rem] text-ink">{copy.recurrences.detail.funding[target.version.fundingMode]}</p>
       ) : null}
-      <p className="text-[0.75rem] text-ink-secondary">{c.versionData}</p>
+      <p className="text-[0.75rem] text-ink">{c.versionData}</p>
     </div>
   );
 }
@@ -282,7 +283,7 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
           {step.kind === "changed" ? (
             <>
               <p className="text-[0.9375rem] font-semibold text-ink">{c.changed.title}</p>
-              <p className="text-[0.8125rem] text-ink-secondary">{c.changed.body}</p>
+              <p className="text-[0.8125rem] text-ink">{c.changed.body}</p>
             </>
           ) : <p className="text-[0.875rem] font-medium text-ink">{c.resolved}</p>}
           <Button variant="secondary" icon="arrow-clockwise" onClick={() => { router.refresh(); onClose(); }}>{c.changed.review}</Button>
