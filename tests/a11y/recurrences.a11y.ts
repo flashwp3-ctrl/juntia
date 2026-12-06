@@ -921,10 +921,14 @@ if (JOB === "e2e" && DEV) test.describe("Recurrentes · T079 de A2c en juntia-de
     // a) Los rechazos honestos de la base, sin crear nada: el uso mayor que el gasto y los fondos propios mayores que lo disponible.
     const over = await kindOf(confirmExpenseOccurrence(pair.sara.client, { idempotencyKey: randomUUID(), ...id,
       draft: { amount_minor: "9000000", goal_id: house.id, own_minor: "9500000", requested_minor: "0" } }));
+    // Corregido tras la corrida única (gestor, 6 dic 2026; no se volvió a correr en dev): el borrador original cambiaba el importe
+    // sin reparto, y la base rechazaba antes con invalidSplit, porque reusa las partes guardadas de la versión (45.000 y 45.000).
+    // Con un reparto válido para el nuevo importe, la base llega a la validación de fondos: 550.000 propios > 500.000 de Sara.
     const short = await kindOf(confirmExpenseOccurrence(pair.sara.client, { idempotencyKey: randomUUID(), ...id,
-      draft: { amount_minor: "60000000", goal_id: house.id, own_minor: "55000000", requested_minor: "0" } }));
+      draft: { amount_minor: "60000000", split_mode: "equal", parts: { [pair.sara.id]: "30000000", [pair.tomas.id]: "30000000" },
+        goal_id: house.id, own_minor: "55000000", requested_minor: "0" } }));
     expect.soft(over, "3a · uso > gasto").toBe("usageExceedsExpense");
-    expect.soft(short, "3a · fondos propios > lo disponible de Sara").toMatch(/insufficient/i);
+    expect.soft(short, "3a · fondos propios > lo disponible de Sara").toBe("insufficientMemberFunds");
     expect.soft((await pendingOf()).length, "3a · los rechazos no crearon nada").toBe(before.length);
     console.log(`T079-A2c-3a · rechazos de la base: uso > gasto → ${over}; propios > disponible → ${short}`);
 

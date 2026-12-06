@@ -122,6 +122,27 @@ describe("07·8e · «Pagar con una meta» en el borrador de confirmar (US2.10)"
     expect(screen.getByText(c.goalChoose)).toBeTruthy();
   });
 
+  // T079 · 3a (corrección del gestor, 6 dic 2026): lo que la pantalla dejó pasar lo vuelve a validar la base bajo su bloqueo. Si
+  // otro movimiento gastó los fondos entre la carga y Guardar, la base rechaza con insufficientMemberFunds (JT204), que
+  // write-result traduce a `insufficientFunds`: la hoja lo dice, sigue abierta y no ofrece Deshacer porque nada se escribió.
+  it("si la base rechaza por fondos insuficientes, la hoja lo dice, sigue abierta y no ofrece Deshacer", async () => {
+    funding.loadFundingGoalsAction.mockResolvedValueOnce({ ok: true, goals: [goal()] });
+    actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "rejected", error: "insufficientFunds" });
+    const pay = await openDraft();
+    await userEvent.type(screen.getByLabelText(c.amount), "200000");
+    await userEvent.click(pay);
+    await userEvent.click(await screen.findByRole("radio", { name: /Viaje a Cartagena/ }));
+    await userEvent.click(screen.getByRole("button", { name: c.goalBack }));
+    await userEvent.click(screen.getByRole("button", { name: c.save }));
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
+      draft: { amount_minor: minor(200_000), goal_id: GOAL, own_minor: minor(200_000), requested_minor: "0" },
+    }));
+    expect(await screen.findByText(g.errors.allocation)).toBeTruthy();
+    expect(screen.getByText(c.goalLine("Viaje a Cartagena", "$200.000"))).toBeTruthy();
+    expect(offerOccurrenceUndo).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("un error al cargar las metas no escribe nada y ofrece reintentar", async () => {
     funding.loadFundingGoalsAction.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ok: true, goals: [goal()] });
     const pay = await openDraft();
