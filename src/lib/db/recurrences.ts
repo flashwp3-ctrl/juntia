@@ -164,6 +164,43 @@ export async function recurringLinkSearch(c: SupabaseClient, i: { ruleId: string
     p_after_id: after ? after.transaction_id ?? after.goal_entry_id : null, p_limit: limit,
   }), options));
 }
+/**
+ * 007 PR A2b · T064: una página de la búsqueda manual de 07·9 («Cargar más»), con el cursor (movement_date, id) del último
+ * resultado. El filtro duro es el de recurring_link_search; aquí solo se pide una página.
+ */
+export async function recurringLinkSearchPage(c: SupabaseClient, i: { ruleId: string; position: number; query: string | null;
+  after: { movementDate: string; id: string } | null; limit: number }) {
+  await requireClaims(c);
+  return planningMoney(await withRetry<LinkCandidateTransport[]>(() => c.rpc("recurring_link_search", {
+    p_rule_id: i.ruleId, p_position: i.position, p_query: i.query, p_after_date: i.after?.movementDate ?? null, p_after_id: i.after?.id ?? null, p_limit: i.limit,
+  })));
+}
+/** 007 PR A2b · T075: el vínculo vigente de un movimiento que quien lee puede ver (occurrence_links, FR-019; RLS de la vista). */
+export type OccurrenceLinkTransport = { transaction_id: string | null; goal_entry_id: string | null; rule_id: string; position: number; planned_date: string;
+  version_no: number; mode: string; created_at: string; rule_name: string | null; context: RecurrenceContext };
+export async function occurrenceLinksOf(c: SupabaseClient, transactionId: string) {
+  await requireClaims(c);
+  return withRetry<OccurrenceLinkTransport[]>(() => c.from("occurrence_links").select("*").eq("transaction_id", transactionId).limit(4));
+}
+/**
+ * 007 PR A2b · T075 (P6, 07·13d): los vínculos privados propios cuyo movimiento ya no está activo (anulado por Mover a Pareja,
+ * por su Deshacer o económicamente). Son los únicos que hoy pueden cumplirse con otro movimiento de la cadena; la lectura de
+ * instancias dice cuál es su movimiento efectivo. Solo `me`: nada de la otra persona (F101-2).
+ */
+export async function inactivePrivateLinks(c: SupabaseClient, limit = 20) {
+  await requireClaims(c);
+  return withRetry<{ rule_id: string; position: number; planned_date: string }[]>(() => c.from("recurring_link_history")
+    .select("rule_id,position,planned_date").eq("context", "me").eq("movement_active", false).is("superseded_at", null)
+    .not("transaction_id", "is", null).order("created_at", { ascending: false }).limit(limit));
+}
+/** Una sola instancia de una regla visible: la lectura que usan las escrituras, con su precedencia de estados (R5). */
+export async function occurrenceAt(c: SupabaseClient, i: { ruleId: string; position: number; plannedDate: string; context: RecurrenceContext | "any" }) {
+  await requireClaims(c);
+  const rows = planningMoney(await withRetry<OccurrenceTransport[]>(() => c.rpc("recurring_occurrences_between", {
+    p_from: i.plannedDate, p_to: i.plannedDate, p_context: i.context, p_rule_id: i.ruleId, p_position: i.position,
+  })));
+  return rows.find((o) => o.position === i.position) ?? null;
+}
 /** La vista previa de finalizar, eliminar o cambiar la frecuencia: la lista exacta que la escritura recibirá después. */
 export async function recurringEndPreview(c: SupabaseClient, i: { ruleId: string; mode: "end" | "delete" | "change"; newRule?: Record<string, unknown> }) {
   await requireClaims(c);

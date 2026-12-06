@@ -8,6 +8,9 @@ import type { DetailData, RuleView } from "./model";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }), usePathname: () => "/plan/recurrentes" }));
 vi.mock("./actions", () => ({ createRecurrenceAction: vi.fn(), updateRecurrenceAction: vi.fn(), recurrenceWriteStatusAction: vi.fn() }));
+// A2b: las filas abiertas montan las hojas de la instancia, que importan sus Server Actions; esta prueba no escribe.
+vi.mock("./occurrence-actions", () => ({ confirmOccurrenceAction: vi.fn(), linkOccurrenceAction: vi.fn(), skipOccurrenceAction: vi.fn(), unskipOccurrenceAction: vi.fn(),
+  occurrenceWriteStatusAction: vi.fn(), linkSuggestionsAction: vi.fn(), linkSearchAction: vi.fn() }));
 const { RecurrenceFormSheet } = await import("./recurrence-form");
 const { RecurrenceEditSheet } = await import("./recurrence-edit");
 afterEach(() => vi.useRealTimers());

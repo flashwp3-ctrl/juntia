@@ -19,6 +19,10 @@ export type OccurrenceView = {
   state: VisibleOccurrenceState;
   /** Nombre de la versión de la instancia; el detalle lo omite (la regla ya lo dice) y titula con la posición o la fecha. */
   name: string | null;
+  /** 007 PR A2b: la versión fijada de la instancia (R7): toda escritura sobre ella la vuelve a comprobar bajo el bloqueo. */
+  versionNo: number;
+  /** Certeza de la versión en un ingreso (el toque único exige «fijo»; FR-012, ADR-017 §2); `null` fuera de ingresos. */
+  certainty: "fixed" | "estimated" | "conditional" | null;
   /** N del compromiso; `null` sin N (FR-042: no se inventa). */
   total: number | null;
   amount: ForecastAmountValue;
@@ -47,7 +51,7 @@ export function occurrenceView(o: OccurrenceTransport, extra: { condition: strin
   if (!isVisibleState(o.state)) return null;
   return {
     ruleId: o.rule_id, position: o.position, plannedDate: o.planned_date, state: o.state,
-    name: extra.withName ? o.name : null, total: o.occurrence_count, amount: amountOf(o), kind: o.kind, categoryId: o.category_id,
+    name: extra.withName ? o.name : null, versionNo: o.version_no, certainty: o.certainty, total: o.occurrence_count, amount: amountOf(o), kind: o.kind, categoryId: o.category_id,
     condition: o.certainty === "conditional" ? extra.condition : null, reopened: o.reopened, archived: extra.archived && o.state === "pending",
     activityHref: o.state === "confirmed" && o.effective_transaction_id ? `/actividad/${o.effective_transaction_id}` : null,
   };
@@ -101,7 +105,8 @@ export function ruleView(r: RuleOverviewTransport): RuleView {
 
 /** Errores de Recurrentes que la interfaz sabe decir (copy.recurrences.errors); el resto, «algo salió mal». */
 export const RECURRENCE_ERRORS = ["recurrenceNotFound", "occurrenceChanged", "recurrenceNotEditable", "recurrenceInvalid", "frequencyChangeEmpty",
-  "goalNotOpen", "versionConflict"] as const satisfies readonly WriteError[];
+  "goalNotOpen", "versionConflict", "occurrenceAlreadyResolved", "occurrenceNotEligible", "linkNotAllowed", "occurrenceChainTooLong", "skipNotReversible",
+  "occurrenceDateInFuture", "confirmKeyCollision"] as const satisfies readonly WriteError[];
 export function rejectionText(error: WriteError): string {
   if (error === "goalNotOpen") return copy.recurrences.form.errors.goalNotOpen;
   if (error === "versionConflict") return copy.recurrences.edit.conflictSelf;
@@ -159,7 +164,16 @@ export type DetailData = {
   /** El mínimo del número de ocurrencias al editar (§6.1), con su motivo; `null` sin N. */
   minCount: { min: number; reason: "skipped" | "arrived" | "fact" } | null;
   /** Importe y certeza de cada versión, de las que el detalle ya lee (F147-9: lo que se cancela se muestra con su versión). */
-  versions: { versionNo: number; amount: ForecastAmountValue; conditional: boolean }[];
+  versions: { versionNo: number; amount: ForecastAmountValue; conditional: boolean; data?: VersionData }[];
+};
+
+/**
+ * 007 PR A2b (FR-012a): los datos de una versión que confirmar usa como punto de partida: los de la versión de la instancia, no
+ * los de la regla actual. Pagador, reparto y meta solo existen donde aplican.
+ */
+export type VersionData = {
+  name: string; categoryId: string | null; payerId: string | null; splitMode: string | null; splitPercents: number[] | null;
+  parts: Record<string, string> | null; fundingMode: "reserved" | "transferred_declared" | null;
 };
 
 /** La vista previa de «Cambiar frecuencia» del servidor (recurring_end_preview, modo `change`). */
@@ -182,4 +196,45 @@ export function firstShownId(rules: RuleView[], context: "me" | "us"): string | 
   const open = own.filter((r) => !isClosedRule(r));
   const order = context === "us" ? open : (["expense", "income", "goal_contribution"] as const).flatMap((k) => open.filter((r) => r.kind === k));
   return (order[0] ?? own[0])?.id;
+}
+
+/**
+ * 007 PR A2b · La instancia sobre la que actúan confirmar, vincular y omitir (07·8–07·10): su identidad completa (R7) y los datos
+ * de SU versión (FR-012a), no los de la regla actual. Lo arma `targetOf` con lo que el detalle ya leyó.
+ */
+export type OccurrenceTarget = {
+  ruleId: string; position: number; plannedDate: string; versionNo: number; kind: RecurrenceKind; context: "me" | "us";
+  name: string; amount: ForecastAmountValue; certainty: OccurrenceView["certainty"]; version: VersionData; ruleState: RecurrenceState;
+  total: number | null; goalId: string | null;
+};
+
+export function targetOf(o: OccurrenceView, data: Pick<DetailData, "rule" | "versions">): OccurrenceTarget {
+  const { rule } = data;
+  const fixed = data.versions.find((v) => v.versionNo === o.versionNo)?.data;
+  const version: VersionData = fixed ?? { name: rule.name, categoryId: rule.categoryId, payerId: rule.payerId, splitMode: rule.splitMode,
+    splitPercents: rule.splitPercents, parts: rule.parts, fundingMode: rule.fundingMode };
+  return {
+    ruleId: o.ruleId, position: o.position, plannedDate: o.plannedDate, versionNo: o.versionNo, kind: rule.kind, context: rule.context,
+    name: version.name || rule.name, amount: o.amount, certainty: o.certainty, version, ruleState: rule.state, total: o.total, goalId: rule.goalId,
+  };
+}
+
+/**
+ * El toque único (FR-012, FR-021; ADR-016 §7.2): solo con importe fijo y, en ingresos, con certeza fija. Lo demás va por borrador.
+ * El servidor lo vuelve a comprobar (y además exige que no haya sugerencias compatibles).
+ */
+export const oneTapAllowed = (t: Pick<OccurrenceTarget, "kind" | "amount" | "certainty">) =>
+  t.amount.kind === "fixed" && (t.kind !== "income" || t.certainty === "fixed");
+
+/**
+ * Por qué no se puede deshacer una omisión (FR-017; ADR-016 §6.4), en el orden de la precedencia: la regla finalizada a mano o
+ * archivada; la fecha fijada dentro de cualquier pausa (inicio < d y, si terminó, d < reanudación). `null`: se puede intentar, y el
+ * servidor decide (skipNotReversible). 07·10c [P]: el motivo se muestra en lugar del botón.
+ */
+export type UnskipBlock = { kind: "archived" | "ended_manual" } | { kind: "paused"; from: string; to: string | null };
+export function unskipBlock(o: Pick<OccurrenceView, "plannedDate">, data: Pick<DetailData, "rule" | "pauses">): UnskipBlock | null {
+  if (data.rule.state === "archived" || data.rule.state === "ended_manual") return { kind: data.rule.state };
+  const d = o.plannedDate;
+  const pause = data.pauses.find((p) => p.from < d && (p.to === null || d < p.to));
+  return pause ? { kind: "paused", from: pause.from, to: pause.to } : null;
 }

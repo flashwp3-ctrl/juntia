@@ -1,8 +1,9 @@
 // 007 PR A2a · T053. Una instancia de una recurrencia: fecha, nombre, importe, estado, condición y «7 de 24» solo con N
 // (FR-042; C-5: «cuota» nunca va en el indicador). Lo previsto y lo por confirmar llevan la ficha de contorno punteado,
-// distinguible sin color (P-8); lo confirmado, la ficha de su categoría. En A2a la fila no tiene acciones (F142-9): confirmar,
-// vincular y omitir llegan con A2b.
+// distinguible sin color (P-8); lo confirmado, la ficha de su categoría. La fila sola no trae acciones: en el detalle, la lista
+// (instance-list.tsx) le pasa confirmar, vincular y omitir, o el deshacer de una omisión (A2b).
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import { CategoryIcon, categories, type Category } from "@/components/ui/category-icon";
 import { copy } from "@/lib/copy/es";
@@ -49,7 +50,7 @@ function Chip({ occurrence }: { occurrence: OccurrenceView }) {
   );
 }
 
-export function OccurrenceRow({ occurrence }: { occurrence: OccurrenceView }) {
+export function OccurrenceRow({ occurrence, actions }: { occurrence: OccurrenceView; actions?: ReactNode }) {
   const { state, name, total, position, plannedDate, amount, condition, archived, reopened, activityHref } = occurrence;
   const notFact = state === "forecast" || state === "pending";
   const muted = state === "skipped" || state === "cancelled";
@@ -58,26 +59,30 @@ export function OccurrenceRow({ occurrence }: { occurrence: OccurrenceView }) {
   const title = name ?? positionText ?? shortDate(plannedDate);
   const meta = [name || positionText ? shortDate(plannedDate) : null, name ? positionText : null].filter(Boolean).join(" · ");
   return (
-    <li data-forecast={notFact ? "true" : "false"} data-state={state} className="flex min-h-[60px] items-start gap-3 py-[10px]">
-      <Chip occurrence={occurrence} />
-      <div className="min-w-0 flex-1">
-        <p className={`truncate text-[0.9375rem] font-semibold ${muted ? "text-ink-secondary line-through decoration-1" : "text-ink"}`}>{title}</p>
-        {meta && <p className="text-[0.8125rem] text-ink-secondary tabular-nums">{meta}</p>}
-        {condition && <p className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.condition(condition)}</p>}
-        {archived && <p className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.archivedRow}</p>}
-        {reopened && state === "pending" && <p className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.reopenedRow}</p>}
-        {activityHref && (
-          <Link href={activityHref} className="mt-1 inline-flex min-h-6 items-center text-[0.8125rem] font-semibold text-ink underline underline-offset-2">
-            {copy.recurrences.detail.seeActivity}
-          </Link>
-        )}
+    <li data-forecast={notFact ? "true" : "false"} data-state={state} className="flex min-h-[60px] flex-col gap-2.5 py-[10px]">
+      <div className="flex items-start gap-3">
+        <Chip occurrence={occurrence} />
+        <div className="min-w-0 flex-1">
+          <p className={`truncate text-[0.9375rem] font-semibold ${muted ? "text-ink-secondary line-through decoration-1" : "text-ink"}`}>{title}</p>
+          {meta && <p className="text-[0.8125rem] text-ink-secondary tabular-nums">{meta}</p>}
+          {condition && <p className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.condition(condition)}</p>}
+          {archived && <p className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.archivedRow}</p>}
+          {reopened && state === "pending" && <p className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.reopenedRow}</p>}
+          {activityHref && (
+            <Link href={activityHref} className="mt-1 inline-flex min-h-6 items-center text-[0.8125rem] font-semibold text-ink underline underline-offset-2">
+              {copy.recurrences.detail.seeActivity}
+            </Link>
+          )}
+        </div>
+        {/* Ronda 3 (gate de CI de 6d13953): a 360, «Entre $180.000 y $240.000 · estimado» desbordaba la fila; como en la lista
+            (recurrences-list.tsx), la columna del importe no pasa del 45 % y el rango se parte en líneas. */}
+        <div className="flex max-w-[45%] shrink-0 flex-col items-end gap-1 text-right">
+          <ForecastAmount amount={amount} conditional={condition !== null} className={`text-[0.9375rem] font-semibold ${notFact || muted ? "text-ink-secondary" : "text-ink"}`} />
+          <OccurrenceStateBadge state={state} />
+        </div>
       </div>
-      {/* Ronda 3 (gate de CI de 6d13953): a 360, «Entre $180.000 y $240.000 · estimado» desbordaba la fila; como en la lista
-          (recurrences-list.tsx), la columna del importe no pasa del 45 % y el rango se parte en líneas. */}
-      <div className="flex max-w-[45%] shrink-0 flex-col items-end gap-1 text-right">
-        <ForecastAmount amount={amount} conditional={condition !== null} className={`text-[0.9375rem] font-semibold ${notFact || muted ? "text-ink-secondary" : "text-ink"}`} />
-        <OccurrenceStateBadge state={state} />
-      </div>
+      {/* A2b: las acciones van en su propia franja, alineadas con el texto, para que a 390 no compitan con la columna del importe. */}
+      {actions ? <div className="pl-[52px]">{actions}</div> : null}
     </li>
   );
 }

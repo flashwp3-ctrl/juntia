@@ -1,7 +1,7 @@
 // 007 PR A2a · T059 · Detalle de una recurrencia (07·3): estado, importe en su forma, frecuencia y las instancias. «n de N» solo
-// con N; las ocurrencias de una pausa no se presentan como pagadas ni como pendientes, sino en un aviso neutro. En A2a las
-// únicas acciones son Editar y Cambiar frecuencia: confirmar, vincular y omitir llegan con A2b, y pausar, finalizar y eliminar
-// con A2c (F142-9). Las pendientes se ven como lo que son, por confirmar, sin acciones y sin aspecto de error.
+// con N; las ocurrencias de una pausa no se presentan como pagadas ni como pendientes, sino en un aviso neutro. Las acciones de
+// la regla son Editar y Cambiar frecuencia; las de cada instancia abierta (confirmar, vincular y omitir) son de A2b, y pausar,
+// finalizar y eliminar llegan con A2c (F142-9). Las pendientes se ven como lo que son, por confirmar, sin aspecto de error.
 import Link from "next/link";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import { categories, type Category } from "@/components/ui/category-icon";
@@ -102,7 +102,7 @@ export function RecurrenceDetail({ data, headingLevel = 1 }: { data: DetailData;
         </p>
       ) : null}
 
-      <InstanceList ruleId={rule.id} rows={data.rows} />
+      <InstanceList data={data} />
 
       {editable ? (
         <div className="flex flex-wrap gap-2 pt-1">
