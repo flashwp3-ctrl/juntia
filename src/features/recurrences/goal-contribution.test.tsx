@@ -18,6 +18,9 @@ const actions = vi.hoisted(() => ({
   confirmOccurrenceAction: vi.fn(), linkOccurrenceAction: vi.fn(), skipOccurrenceAction: vi.fn(), unskipOccurrenceAction: vi.fn(),
   occurrenceWriteStatusAction: vi.fn(), linkSuggestionsAction: vi.fn(async () => ({ ok: true, value: [] })), linkSearchAction: vi.fn(),
 }));
+// A2c: las Server Actions del ciclo de vida (07·11) y de las metas de 07·8e no corren en el navegador de prueba.
+vi.mock("./lifecycle-actions", () => ({ endPreviewAction: vi.fn(async () => ({ ok: false })), pauseRecurrenceAction: vi.fn(), resumeRecurrenceAction: vi.fn(), endRecurrenceAction: vi.fn(), deleteRecurrenceAction: vi.fn(), lifecycleWriteStatusAction: vi.fn() }));
+vi.mock("@/features/expenses/goal-funding/actions", () => ({ loadFundingGoalsAction: vi.fn(async () => ({ ok: true, goals: [] })) }));
 vi.mock("./occurrence-actions", () => actions);
 
 const { ConfirmSheet } = await import("./confirm-sheet");

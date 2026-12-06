@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { moneyFromPesos } from "../../src/domain/money";
 import { todayInBogota } from "../../src/domain/transactions";
 import { copy } from "../../src/lib/copy/es";
-import { createGoal } from "../../src/lib/db/goals";
+import { archiveGoal, contributeToGoal, createGoal, getGoal } from "../../src/lib/db/goals";
 import { reclassifyToShared, undoReclassifyToShared } from "../../src/lib/db/reclassify";
 import { confirmExpenseOccurrence, createRecurringRule, occurrencesBetween } from "../../src/lib/db/recurrences";
 import { voidSharedExpense } from "../../src/lib/db/shared-expenses";
@@ -224,6 +224,111 @@ if (JOB === "e2e") test.describe("Recurrentes · confirmar, vincular, omitir y e
       await noHorizontalScroll(us.page, label("confirmar en Nosotros · borrador con reparto"));
       await largeText(us.page, label("confirmar en Nosotros · borrador con reparto"));
       await us.context.close();
+    });
+  }
+});
+
+// 007 PR A2c · T077 (FR-081; SC-008): el ciclo de vida (07·11: pausar con la fecha hipotética, reanudar, finalizar y eliminar
+// con EndPreview), la pausa de un aporte cuya meta dejó de estar activa (07·12, D7) y «Pagar con una meta» en el borrador de
+// confirmar (07·8e). Claro y oscuro con axe; las hojas con movimiento reducido, texto al 200 % y sin scroll horizontal. Lecciones
+// de A2b: ninguna acción se toma de una fila que cambie con la fecha (las del ciclo de vida son de la regla, no de una fila), y
+// ningún escenario va dentro de un `if` que lo pueda saltar: cada regla se siembra en el estado que la prueba necesita.
+if (JOB === "e2e") test.describe("Recurrentes · ciclo de vida, pausa por la meta y «Pagar con una meta» (PR A2c de la 007)", () => {
+  const l = r.lifecycle;
+  const o = r.occurrence;
+  for (const colorScheme of THEMES) {
+    test(`Recurrentes · axe de pausar, reanudar, finalizar, eliminar, la pausa por la meta y la meta del borrador · ${colorScheme} · con sesión`, async ({ browser, baseURL }, testInfo) => {
+      test.slow();
+      const label = (state: string) => `${colorScheme} · ${state}`;
+      const pair = await seedCouple({ index: testInfo.parallelIndex });
+      const ids = await seedRecurrences(pair);
+      const today = todayInBogota();
+      // Una meta personal con fondos (07·8e) y otra que se archiva con un aporte programado activo: la pausa derivada (07·12).
+      const bike = await createGoal(pair.sara.client, { idempotencyKey: randomUUID(), context: "me", name: "Bicicleta de ruta", goalType: "other", target: moneyFromPesos(3000000n), targetMonth: null });
+      await contributeToGoal(pair.sara.client, { idempotencyKey: randomUUID(), goalId: bike.id, amount: moneyFromPesos(1050000n), entryDate: today, fundingMode: "reserved" });
+      const trip = await createGoal(pair.sara.client, { idempotencyKey: randomUUID(), context: "me", name: "Viaje a la costa", goalType: "travel", target: moneyFromPesos(2000000n), targetMonth: null });
+      const aporte = (await createRecurringRule(pair.sara.client, { idempotencyKey: randomUUID(), kind: "goal_contribution", context: "me", goalId: trip.id, unit: "month",
+        interval: 1, startDate: monthsAgo(1, 1), day: { ref_day: 1 }, endDate: null, occurrenceCount: null,
+        version: { name: "Aporte al viaje", amount_kind: "fixed", amount_minor: "15000000", funding_mode: "reserved" } })).rule_id;
+      const tripNow = await getGoal(pair.sara.client, trip.id);
+      await archiveGoal(pair.sara.client, { idempotencyKey: randomUUID(), goalId: trip.id, expectedVersion: tripNow!.version });
+
+      const me = await signedContext(browser, baseURL!, pair.sara, colorScheme, "me");
+      const page = me.page;
+      const life = page.getByRole("group", { name: l.label });
+
+      // La cuota (N = 24, activa): pausar con la fecha hipotética y lo que se consumiría (07·11b).
+      await page.goto(`/plan/recurrentes/${ids.cuota}`);
+      await expect(page.getByRole("heading", { level: 1, name: LONG_NAME })).toBeVisible();
+      await axe(page, label("detalle con el ciclo de vida"));
+      await life.getByRole("button", { name: l.pause }).click();
+      const pause = page.getByRole("dialog", { name: l.pauseTitle(LONG_NAME) });
+      await expect(pause.getByLabel(l.resumeOn)).toBeVisible();
+      await reducedMotion(page, label("pausar"));
+      await axe(page, label("pausar con fecha hipotética"));
+      await noHorizontalScroll(page, label("pausar con fecha hipotética"));
+      await largeText(page, label("pausar con fecha hipotética"));
+      await page.keyboard.press("Escape");
+
+      // Finalizar: EndPreview con lo que se cancela (la lista exacta de recurring_end_preview).
+      await life.getByRole("button", { name: l.end }).click();
+      const end = page.getByRole("dialog", { name: l.endTitle(LONG_NAME) });
+      await expect(end.getByRole("region", { name: l.cancels })).toBeVisible();
+      await axe(page, label("finalizar · EndPreview"));
+      await noHorizontalScroll(page, label("finalizar · EndPreview"));
+      await largeText(page, label("finalizar · EndPreview"));
+      await page.keyboard.press("Escape");
+
+      // Eliminar (Servicios públicos, con rango): la misma vista previa con el botón de peligro.
+      await page.goto(`/plan/recurrentes/${ids.servicios}`);
+      await expect(page.getByRole("heading", { level: 1, name: "Servicios públicos" })).toBeVisible();
+      await life.getByRole("button", { name: l.remove }).click();
+      const remove = page.getByRole("dialog", { name: l.removeTitle("Servicios públicos") });
+      await expect(remove.getByRole("region", { name: l.cancels })).toBeVisible();
+      await axe(page, label("eliminar · EndPreview"));
+      await page.keyboard.press("Escape");
+
+      // Pausar de verdad el Arriendo (sin fin) y abrir Reanudar.
+      await page.goto(`/plan/recurrentes/${ids.arriendo}`);
+      await expect(page.getByRole("heading", { level: 1, name: "Arriendo" })).toBeVisible();
+      await life.getByRole("button", { name: l.pause }).click();
+      await page.getByRole("dialog", { name: l.pauseTitle("Arriendo") }).getByRole("button", { name: l.pause }).click();
+      await expect(page.getByRole("status").filter({ hasText: l.done.pause })).toBeVisible();
+      await life.getByRole("button", { name: l.resume }).click();
+      await expect(page.getByRole("dialog", { name: l.resumeTitle("Arriendo") })).toBeVisible();
+      await axe(page, label("reanudar"));
+      await largeText(page, label("reanudar"));
+      await page.keyboard.press("Escape");
+
+      // 07·12 (pausa): la meta del aporte se archivó; el aviso dice por qué y Reanudar no se ofrece.
+      await page.goto(`/plan/recurrentes/${aporte}`);
+      await expect(page.getByRole("heading", { level: 1, name: "Aporte al viaje" })).toBeVisible();
+      await expect(page.getByText(l.goalResumeNote)).toBeVisible();
+      await expect(life.getByRole("button", { name: l.resume })).toHaveCount(0);
+      await axe(page, label("aporte en pausa por la meta"));
+      await noHorizontalScroll(page, label("aporte en pausa por la meta"));
+
+      // 07·8e: «Pagar con una meta» en el borrador de un gasto con rango (sin toque único). Si hay sugerencias (07·8a), se
+      // descartan: el borrador llega igual por los dos caminos.
+      await page.goto(`/plan/recurrentes/${ids.servicios}`);
+      await page.getByRole("listitem").filter({ has: page.getByText(r.occurrenceState.pending, { exact: true }) }).first()
+        .getByRole("button", { name: new RegExp(`^${o.actions.confirm} · `) }).click();
+      const confirm = page.getByRole("dialog", { name: o.confirm.title });
+      const amount = confirm.getByLabel(o.confirm.amount);
+      const notThis = confirm.getByRole("button", { name: o.confirm.notThis });
+      await expect(amount.or(notThis)).toBeVisible();
+      if (await notThis.isVisible()) await notThis.click();
+      await amount.fill("200000");
+      await confirm.getByRole("button", { name: o.confirm.payWithGoal }).click();
+      await confirm.getByRole("radio", { name: new RegExp("^Bicicleta de ruta") }).click();
+      await expect(confirm.getByLabel(copy.goalExpense.ledger.usage)).toBeVisible();
+      await axe(page, label("confirmar · pagar con una meta"));
+      await noHorizontalScroll(page, label("confirmar · pagar con una meta"));
+      await largeText(page, label("confirmar · pagar con una meta"));
+      await confirm.getByRole("button", { name: o.confirm.goalBack }).click();
+      await expect(confirm.getByText(o.confirm.goalLine("Bicicleta de ruta", "$200.000"))).toBeVisible();
+      await axe(page, label("confirmar · borrador con meta"));
+      await me.context.close();
     });
   }
 });
