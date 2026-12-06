@@ -296,7 +296,7 @@ describe("F147-7 · El historial completo, por tramos", () => {
     const user = userEvent.setup();
     const row = (position: number, state: "forecast" | "pending" | "confirmed" | "skipped") => ({
       ruleId: ID, position, plannedDate: `20${String(24 + Math.floor((position - 1) / 12)).padStart(2, "0")}-${String(((position - 1) % 12) + 1).padStart(2, "0")}-10`,
-      state, name: null, total: null, amount: rule.amount, kind: "expense" as const, categoryId: "health", condition: null, reopened: false, archived: false,
+      state, name: null, total: null, amount: rule.amount, kind: "expense" as const, categoryId: "health", condition: null, versionNo: 1, certainty: null, reopened: false, archived: false,
       activityHref: state === "confirmed" ? `/actividad/tx-${position}` : null });
     // 30 resueltas (1 a 30), la 31 por confirmar y la 32 prevista, de la más reciente a la más antigua, como las arma load.ts.
     const rows = [row(32, "forecast"), row(31, "pending"), ...[...Array(30).keys()].map((i) => row(30 - i, i % 7 === 3 ? "skipped" : "confirmed"))];

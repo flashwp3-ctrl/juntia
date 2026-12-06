@@ -14,7 +14,7 @@ const STATES = ["forecast", "pending", "confirmed", "skipped", "cancelled"] as c
 const base: OccurrenceView = {
   ruleId: "11111111-1111-4111-8111-111111111111", position: 7, plannedDate: "2026-11-10", state: "pending",
   name: "Cuota inicial del apartamento", total: 24, amount: { kind: "fixed", minor: minor(2_000_000) },
-  kind: "expense", categoryId: "home", condition: null, reopened: false, archived: false, activityHref: null,
+  kind: "expense", categoryId: "home", condition: null, versionNo: 1, certainty: null, reopened: false, archived: false, activityHref: null,
 };
 
 describe("OccurrenceStateBadge", () => {
@@ -76,7 +76,7 @@ describe("OccurrenceRow", () => {
     expect(screen.getByRole("listitem").textContent).toContain(copy.recurrences.detail.archivedRow);
   });
 
-  it("sin acciones: la fila no ofrece confirmar, vincular ni omitir (A2a; F142-9)", () => {
+  it("la fila sola no trae acciones: las pone la lista del detalle (A2b), nunca la fila de otras pantallas", () => {
     render(<ul><OccurrenceRow occurrence={base} /></ul>);
     expect(screen.queryByRole("button")).toBeNull();
   });

@@ -2,7 +2,7 @@
 // Criterio literal (tasks.md, T056): «Componentes del detalle, editar y «Cambiar frecuencia» (07·3–07·5): lo editable de ADR-016
 // §3.4; la unidad, el intervalo y el origen solo por «Cambiar frecuencia»; la vista previa con la lista exacta, lo que la anterior
 // conserva y N′; c = 0 y N′ = 0 (R19); con N′ ≥ 2, «una sola fecha» no se ofrece como destino (F143-11); el conflicto de
-// versión». Y F142-9 (corte de A2): en el detalle, las pendientes se ven sin acciones y sin parecer un error.
+// versión». Y F142-9 (corte de A2): A2b añade a las filas confirmar, vincular y omitir; pausar, finalizar y eliminar llegan con A2c.
 // Cumple: FR-004, FR-005; ADR-016 §3.4, §6.1; research R19. Datos de contracts/dataset.md (D-1, D-2), ficticios.
 import { configure, render, screen, within } from "@testing-library/react";
 import { shortDate } from "@/lib/format";
@@ -41,7 +41,7 @@ const rule: RuleView = {
 };
 const row = (position: number, plannedDate: string, state: OccurrenceView["state"], over: Partial<OccurrenceView> = {}): OccurrenceView => ({
   ruleId: ID, position, plannedDate, state, name: null, total: 24, amount: rule.amount, kind: "expense", categoryId: "home", condition: null,
-  reopened: false, archived: false, activityHref: state === "confirmed" ? `/actividad/tx-${position}` : null, ...over,
+  versionNo: 1, certainty: null, reopened: false, archived: false, activityHref: state === "confirmed" ? `/actividad/tx-${position}` : null, ...over,
 });
 const data = (over: Partial<DetailData> = {}): DetailData => ({
   rule, today: "2026-11-14", c: 7, lastDate: "2028-04-10",
@@ -71,12 +71,14 @@ describe("Detalle (07·3)", () => {
     expect(within(list).getAllByRole("link", { name: d.seeActivity })).toHaveLength(2);
   });
 
-  it("A2a: solo Editar y Cambiar frecuencia; las pendientes sin acciones (F142-9)", () => {
+  it("A2b: Editar y Cambiar frecuencia, y en las filas abiertas Confirmar, Vincular y Omitir; nada de A2c (F142-9)", () => {
     render(<RecurrenceDetail data={data()} />);
     expect(screen.getByRole("link", { name: d.edit }).getAttribute("href")).toBe(`/plan/recurrentes/${ID}/editar`);
     expect(screen.getByRole("link", { name: d.changeFrequency }).getAttribute("href")).toBe(`/plan/recurrentes/${ID}/editar?vista=frecuencia`);
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(document.body.textContent).not.toMatch(/Pausar|Finalizar|Eliminar|Confirmar|Vincular|Omitir|pagad/);
+    const a = copy.recurrences.occurrence.actions;
+    expect(screen.getAllByRole("button", { name: new RegExp(`^${a.confirm}`) })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: new RegExp(`^${a.skip}`) })).toHaveLength(2);
+    expect(document.body.textContent).not.toMatch(/Pausar|Finalizar|Eliminar|pagad/);
   });
 
   it("compartida: responsable, quién suele pagar con su reparto, y la autoría", () => {

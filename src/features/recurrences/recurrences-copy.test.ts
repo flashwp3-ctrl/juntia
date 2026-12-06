@@ -1,7 +1,7 @@
 // 007 PR A2a · T076 (FR-080; contracts/ui.md, «Copy»; GLOSSARY §9; BRAND_FOUNDATION §4; DEC-R17, DEC-G04). Recorre todas las
 // claves de `copy.recurrences` (también las funciones, llamadas con valores de muestra) contra las palabras prohibidas. Un
-// string que use la columna derecha del glosario es un defecto. Además, F142-9: en A2a no se promete lo que llega con A2b,
-// A2c o B (confirmar, vincular, omitir, pausar, finalizar, eliminar, el calendario ni el módulo de Inicio).
+// string que use la columna derecha del glosario es un defecto. Además, F142-9: no se promete lo que todavía no existe. Desde
+// A2b (T076 de A2b) confirmar, vincular y omitir existen; siguen fuera pausar, finalizar y reanudar (A2c) y los avisos (B).
 import { describe, expect, it } from "vitest";
 import { copy } from "@/lib/copy/es";
 
@@ -26,10 +26,10 @@ const FORBIDDEN: [string, RegExp][] = [
 ];
 
 /**
- * F142-9: ninguna frase invita a lo que A2a no puede hacer (confirmar, resolver, finalizar, los avisos). «Por confirmar» es el
- * nombre aprobado del estado, y «Al confirmar te pediremos…» describe la regla sin ofrecer una acción (se mantiene).
+ * F142-9: ninguna frase invita a lo que todavía no se puede hacer. Con A2b, confirmar, resolver, vincular y omitir ya existen
+ * (vuelven las frases recortadas de 07·3b y 07·5); pausar, finalizar y reanudar llegan con A2c, y los avisos con B.
  */
-const NOT_YET = /(podrás|puedes|se puede seguir|cuando toque) (confirm|resolv|vincul|omit|paus|finaliz|reanud)\w*|confírmal[ao]|y finaliza esta|te avisa/i;
+const NOT_YET = /(podrás|puedes|se puede seguir|cuando toque) (paus|finaliz|reanud)\w*|y finaliza esta|te avisa/i;
 
 const SAMPLES = [2, 24, "Sara", "10 abr", "Arriendo", 7, 30];
 
@@ -60,8 +60,8 @@ describe("copy de Recurrentes (T076)", () => {
     expect(hits).toEqual([]);
   });
 
-  it("no promete acciones que llegan con A2b, A2c o B (F142-9)", () => {
-    // `errors` es el copy de A1 (los rechazos del servidor): solo sale ante una escritura que A2a no ofrece (confirmar, vincular).
+  it("no promete acciones que llegan con A2c o B (F142-9)", () => {
+    // `errors` es el copy de A1 (los rechazos del servidor).
     const hits = entries.filter(([path, text]) => !path.startsWith("recurrences.errors.") && NOT_YET.test(text)).map(([path, text]) => `${path}: ${text}`);
     expect(hits).toEqual([]);
   });
@@ -80,21 +80,21 @@ describe("las reglas del copy (control)", () => {
     expect(bad).toMatch(re);
   });
   it("la promesa de F142-9 se detecta", () => {
-    for (const bad of ["Juntia te avisa cuando toque confirmarlo.", "Lo que quedó por confirmar se puede seguir resolviendo.", "crea una nueva y finaliza esta.", "¿Ya lo pagaste? Confírmala antes de cambiar"]) expect(bad).toMatch(NOT_YET);
-    expect("Por confirmar").not.toMatch(NOT_YET);
+    for (const bad of ["Juntia te avisa cuando toque confirmarlo.", "Puedes pausarla cuando quieras.", "crea una nueva y finaliza esta.", "Podrás reanudarla después."]) expect(bad).toMatch(NOT_YET);
+    for (const ok of ["Por confirmar", "Lo que quedó por confirmar se puede seguir resolviendo.", "¿Ya lo pagaste? Confírmala antes de cambiar"]) expect(ok).not.toMatch(NOT_YET);
   });
 });
 
-// Recortes de A2a (gestor, 4 dic 2026; F142-9): el texto exacto que A2a enseña en las cuatro claves cuya frase de los comps
-// promete algo que llega después. Esta prueba falla si la frase recortada vuelve antes de tiempo; el PR que la devuelve
-// (A2b, A2c o B, según la fila) cambia aquí el texto esperado por el de los comps.
+// Recortes de A2a (gestor, 4 dic 2026; F142-9): el texto exacto de las claves cuya frase de los comps promete algo que llega
+// después. Esta prueba falla si la frase recortada vuelve antes de tiempo; el PR que la devuelve (A2b, A2c o B, según la fila)
+// cambia aquí el texto esperado por el de los comps. A2b devolvió las tres suyas (07·3b y 07·5).
 describe("recortes de A2a: texto exacto hasta que su PR devuelva la frase", () => {
   it.each([
     ["empty.me.body (vuelve con B)", copy.recurrences.empty.me.body, "Anota lo que se repite: el arriendo, el salario, un aporte mensual. No crea nada por su cuenta."],
-    ["detail.endedAuto (vuelve con A2b)", copy.recurrences.detail.endedAuto(24), "Terminó: se programaron sus 24 ocurrencias."],
-    ["detail.endedAutoDate (vuelve con A2b)", copy.recurrences.detail.endedAutoDate("10 abr"), "Terminó: su fecha final fue el 10 abr."],
+    ["detail.endedAuto (devuelta por A2b)", copy.recurrences.detail.endedAuto(24), "Terminó: se programaron sus 24 ocurrencias. Lo que quedó por confirmar se puede seguir resolviendo."],
+    ["detail.endedAutoDate (devuelta por A2b)", copy.recurrences.detail.endedAutoDate("10 abr"), "Terminó: su fecha final fue el 10 abr. Lo que quedó por confirmar se puede seguir resolviendo."],
     ["edit.contextHelp (vuelve con A2c)", copy.recurrences.edit.contextHelp, "Para pasarla a la pareja, crea una nueva."],
-    ["change.cancelsNote (vuelve con A2b)", copy.recurrences.change.cancelsNote, "Las por confirmar no pasan a la regla nueva."],
+    ["change.cancelsNote (devuelta por A2b)", copy.recurrences.change.cancelsNote, "¿Ya lo pagaste? Confírmala antes de cambiar: las por confirmar no pasan a la regla nueva."],
   ])("%s", (_name, actual, expected) => {
     expect(actual).toBe(expected);
   });

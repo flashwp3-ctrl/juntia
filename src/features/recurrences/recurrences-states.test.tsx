@@ -32,7 +32,7 @@ const rule = (over: Partial<RuleView>): RuleView => ({
 });
 const occurrence = (r: RuleView, position: number, plannedDate: string, state: OccurrenceView["state"], over: Partial<OccurrenceView> = {}): OccurrenceView => ({
   ruleId: r.id, position, plannedDate, state, name: null, total: r.total, amount: r.amount, kind: r.kind, categoryId: r.categoryId,
-  condition: r.condition, reopened: false, archived: false, activityHref: null, ...over,
+  condition: r.condition, versionNo: 1, certainty: null, reopened: false, archived: false, activityHref: null, ...over,
 });
 const detail = (r: RuleView, rows: OccurrenceView[]) => ({
   rule: r, today: "2026-11-14", c: 0, lastDate: null, rows, facts: [], pauses: [], goalName: null, members: null, createdBy: null, editedBy: null,
@@ -106,14 +106,14 @@ describe("07·15 · textos largos y formas del importe", () => {
 });
 
 describe("07·15 · reabierta por D1", () => {
-  it("la instancia vuelve a «Por confirmar» con su nota, sin acciones y sin aspecto de error", () => {
+  it("la instancia vuelve a «Por confirmar» con su nota y se puede resolver de nuevo, sin aspecto de error (07·13e)", () => {
     const r = rule({ name: "Arriendo", total: 12, nextPosition: 4, nextDate: "2026-12-05" });
     render(<RecurrenceDetail data={detail(r, [occurrence(r, 3, "2026-11-05", "pending", { reopened: true })])} />);
     const list = screen.getByRole("list", { name: copy.recurrences.detail.instances });
     const item = within(list).getByRole("listitem");
     expect(item.textContent).toContain(copy.recurrences.occurrenceState.pending);
     expect(item.textContent).toContain(copy.recurrences.detail.reopenedRow);
-    expect(within(item).queryByRole("button")).toBeNull();
+    expect(within(item).getByRole("button", { name: new RegExp(`^${copy.recurrences.occurrence.actions.confirm}`) })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
