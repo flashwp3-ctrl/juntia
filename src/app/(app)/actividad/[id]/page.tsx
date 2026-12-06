@@ -53,7 +53,7 @@ export default async function TransactionPage({ params, searchParams }: Props) {
     if (data.ok && typeof query.mes === "string" && data.value.month !== query.mes) redirect(`/actividad/${encodeURIComponent(id)}?mes=${data.value.month}`);
     const back = `/actividad?mes=${data.ok ? data.value.month : requested}`;
     // 007 PR A2b (T075): la cadena de P6 solo la ve la autora de un gasto que llegó con Mover a Pareja (movedFromMe ya lo filtra).
-    const links = expense ? await loadOccurrenceLinks(expense.id, { chain: expense.movedFromMe }) : [];
+    const links = expense ? await loadOccurrenceLinks(expense.id, { chain: expense.movedFromMe ? "moved" : false }) : [];
     const detail = !loaded.ok || (settled && !settled.ok) ? <LoadError /> : expense ? <SharedDetail expense={expense} members={members} closeHref={back} recurrence={<OccurrenceLinks links={links} />} />
       : settlement ? <SettlementDetail settlement={settlement} members={members} closeHref={back} /> : <NotFound back={back} />;
     const title = settlement ? copy.balance.settlement.title : copy.detail.expense;
@@ -72,8 +72,9 @@ export default async function TransactionPage({ params, searchParams }: Props) {
   const month = data.ok ? data.value.month : requested;
   const back = `/actividad?mes=${month}`;
   const title = transaction?.type === "income" ? copy.detail.income : copy.detail.expense;
-  // En Yo, solo el vínculo directo: la cadena de P6 termina en un gasto de la pareja (07·13d), nunca en un privado.
-  const links = transaction ? await loadOccurrenceLinks(transaction.id, { chain: false }) : [];
+  // En Yo, el vínculo directo y, si no lo hay, la cadena hasta un privado restaurado por Deshacer Mover a Pareja (F155-3; FR-018a):
+  // ese privado tiene otro id y se enlaza como un vínculo propio. Solo gastos; un ingreso no se mueve a la pareja.
+  const links = transaction ? await loadOccurrenceLinks(transaction.id, { chain: transaction.type === "expense" ? "restored" : false }) : [];
   const detail = !loaded.ok ? <LoadError /> : transaction ? <TransactionDetail transaction={transaction} closeHref={back} recurrence={<OccurrenceLinks links={links} />} /> : <NotFound back={back} />;
   const [goals, people] = data.ok ? await Promise.all([loadGoalActivity("me", month, back), goalPeople()]) : [null, []];
   const plans = await loadExpensePlans(data.ok ? data.value.rows.filter((row) => row.type === "expense").map((row) => row.id) : []);

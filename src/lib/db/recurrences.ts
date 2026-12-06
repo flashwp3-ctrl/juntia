@@ -185,13 +185,19 @@ export async function occurrenceLinksOf(c: SupabaseClient, transactionId: string
 /**
  * 007 PR A2b · T075 (P6, 07·13d): los vínculos privados propios cuyo movimiento ya no está activo (anulado por Mover a Pareja,
  * por su Deshacer o económicamente). Son los únicos que hoy pueden cumplirse con otro movimiento de la cadena; la lectura de
- * instancias dice cuál es su movimiento efectivo. Solo `me`: nada de la otra persona (F101-2).
+ * instancias dice cuál es su movimiento efectivo. Solo `me` y solo gastos (la cadena de ADR-016 §8 es de gastos privados): nada
+ * de la otra persona (F101-2). F155-2: se leen todos, página a página por el cursor (created_at, link_id); antes un `limit(20)`
+ * antes de comprobar el movimiento efectivo hacía desaparecer el enlace correcto en cuanto había más de 20 anulaciones.
  */
-export async function inactivePrivateLinks(c: SupabaseClient, limit = 20) {
+export type InactivePrivateLink = { link_id: string; created_at: string; rule_id: string; position: number; planned_date: string };
+export async function inactivePrivateLinks(c: SupabaseClient, options: Pick<PageOptions, "pageSize" | "onPage"> = {}) {
   await requireClaims(c);
-  return withRetry<{ rule_id: string; position: number; planned_date: string }[]>(() => c.from("recurring_link_history")
-    .select("rule_id,position,planned_date").eq("context", "me").eq("movement_active", false).is("superseded_at", null)
-    .not("transaction_id", "is", null).order("created_at", { ascending: false }).limit(limit));
+  return readRpcPages<InactivePrivateLink>((after, limit) => {
+    let q = c.from("recurring_link_history").select("link_id,created_at,rule_id,position,planned_date").eq("context", "me")
+      .eq("movement_type", "expense").eq("movement_active", false).is("superseded_at", null).not("transaction_id", "is", null);
+    if (after) q = q.or(`created_at.gt."${after.created_at}",and(created_at.eq."${after.created_at}",link_id.gt.${after.link_id})`);
+    return q.order("created_at").order("link_id").limit(limit);
+  }, options);
 }
 /** Una sola instancia de una regla visible: la lectura que usan las escrituras, con su precedencia de estados (R5). */
 export async function occurrenceAt(c: SupabaseClient, i: { ruleId: string; position: number; plannedDate: string; context: RecurrenceContext | "any" }) {

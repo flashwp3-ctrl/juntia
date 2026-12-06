@@ -75,7 +75,7 @@ describe("La unión de la capa de servidor (sin columnas nuevas en las vistas de
       .mockResolvedValueOnce(occ({ rule_id: PRIVATE_RULE, context: "me", position: 3, link_mode: "created", linked_transaction_id: "x" }))
       // Otra cadena privada cuyo movimiento efectivo es otro gasto: no se muestra aquí.
       .mockResolvedValueOnce(occ({ rule_id: "88888888-8888-4888-8888-888888888888", context: "me", effective_transaction_id: "otro" }));
-    const links = await loadOccurrenceLinks(SHARED_TX, { chain: true });
+    const links = await loadOccurrenceLinks(SHARED_TX, { chain: "moved" });
     expect(links.map((l) => [l.ruleId, l.chained])).toEqual([[SHARED_RULE, false], [PRIVATE_RULE, true]]);
     expect(db.occurrenceAt).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ ruleId: PRIVATE_RULE, context: "me" }));
   });
@@ -86,8 +86,60 @@ describe("La unión de la capa de servidor (sin columnas nuevas en las vistas de
     expect(await loadOccurrenceLinks(SHARED_TX, { chain: false })).toEqual([]);
   });
 
+  // F155-2 (ronda 1 de GPT sobre e73b0ae): con más de 20 vínculos privados inactivos, el que cumple este gasto no se pierde.
+  it("F155-2: el vínculo correcto fuera de los primeros 20 se encuentra igual", async () => {
+    db.occurrenceLinksOf.mockResolvedValueOnce([]);
+    const many = [...Array(25).keys()].map((n) => ({ link_id: `l${n}`, created_at: `2026-11-${String(n + 1).padStart(2, "0")}T00:00:00Z`, rule_id: PRIVATE_RULE, position: n + 1, planned_date: "2026-11-08" }));
+    db.inactivePrivateLinks.mockResolvedValueOnce(many);
+    db.occurrenceAt.mockImplementation(async (_c: unknown, i: { position: number }) => occ({ rule_id: PRIVATE_RULE, context: "me", position: i.position,
+      effective_transaction_id: i.position === 25 ? SHARED_TX : `otro-${i.position}` }));
+    const links = await loadOccurrenceLinks(SHARED_TX, { chain: "moved" });
+    expect(links.map((l) => [l.position, l.chained])).toEqual([[25, true]]);
+    expect(db.occurrenceAt).toHaveBeenCalledTimes(25);
+    db.occurrenceAt.mockReset();
+  });
+
+  // F155-3 (FR-018a): confirmar (privado original) → Mover a Pareja (compartido) → Deshacer Mover a Pareja (privado NUEVO, con
+  // restored_from_transaction_id; undo_reclassify_to_shared, 20261106000400_shared_money_functions.sql:241) → anular (ninguno).
+  it("F155-3: la cadena completa enlaza cada nodo a su instancia y la tarjeta de «movido» solo en el compartido", async () => {
+    const ORIGINAL = "aaaaaaaa-0000-4000-8000-000000000001";
+    const RESTORED = "aaaaaaaa-0000-4000-8000-000000000002";
+    const privateLink = { ...sharedLink, transaction_id: ORIGINAL, rule_id: PRIVATE_RULE, position: 3, mode: "created", rule_name: "Arriendo", context: "me" as const };
+    const inactive = [{ link_id: "l1", created_at: "2026-11-08T15:00:00Z", rule_id: PRIVATE_RULE, position: 3, planned_date: "2026-11-08" }];
+    const mine = (over: Partial<OccurrenceTransport>) => occ({ rule_id: PRIVATE_RULE, context: "me", position: 3, name: "Arriendo", link_mode: "created", linked_transaction_id: ORIGINAL, ...over });
+
+    // 1) Recién confirmado: el privado original tiene su vínculo directo y no se busca ninguna cadena.
+    db.occurrenceLinksOf.mockResolvedValueOnce([privateLink]);
+    db.occurrenceAt.mockResolvedValueOnce(mine({ effective_transaction_id: ORIGINAL }));
+    expect((await loadOccurrenceLinks(ORIGINAL, { chain: "restored" })).map((l) => [l.ruleId, l.chained])).toEqual([[PRIVATE_RULE, false]]);
+    expect(db.inactivePrivateLinks).not.toHaveBeenCalled();
+
+    // 2) Movido a la pareja: en el compartido, la autora ve la tarjeta privada.
+    db.occurrenceLinksOf.mockResolvedValueOnce([]);
+    db.inactivePrivateLinks.mockResolvedValueOnce(inactive);
+    db.occurrenceAt.mockResolvedValueOnce(mine({ effective_transaction_id: SHARED_TX }));
+    expect((await loadOccurrenceLinks(SHARED_TX, { chain: "moved" })).map((l) => [l.ruleId, l.chained])).toEqual([[PRIVATE_RULE, true]]);
+
+    // 3) Deshecho el movimiento: el privado restaurado (otro id, sin vínculo directo) se enlaza como un vínculo propio, sin la
+    //    tarjeta de «movido a la pareja».
+    db.occurrenceLinksOf.mockResolvedValueOnce([]);
+    db.inactivePrivateLinks.mockResolvedValueOnce(inactive);
+    db.occurrenceAt.mockResolvedValueOnce(mine({ effective_transaction_id: RESTORED }));
+    const restored = await loadOccurrenceLinks(RESTORED, { chain: "restored" });
+    expect(restored).toEqual([{ ruleId: PRIVATE_RULE, name: "Arriendo", position: 3, total: null, plannedDate: "2026-11-08", chained: false }]);
+    render(<OccurrenceLinks links={restored} />);
+    expect(screen.getByRole("link", { name: new RegExp(fromRule("Arriendo", "8 nov")) })).toBeTruthy();
+    expect(screen.queryByText(t.privateBody)).toBeNull();
+
+    // 4) Anulado el restaurado: la instancia vuelve a por confirmar y nada se enlaza.
+    db.occurrenceLinksOf.mockResolvedValueOnce([]);
+    db.inactivePrivateLinks.mockResolvedValueOnce(inactive);
+    db.occurrenceAt.mockResolvedValueOnce(mine({ state: "pending", reopened: true, effective_transaction_id: RESTORED, effective_voided_at: "2026-11-09T00:00:00Z" }));
+    expect(await loadOccurrenceLinks(RESTORED, { chain: "restored" })).toEqual([]);
+  });
+
   it("si la lectura falla, el detalle del movimiento se ve igual, sin enlace (nunca un error en Actividad)", async () => {
     db.occurrenceLinksOf.mockRejectedValueOnce(new Error("red"));
-    expect(await loadOccurrenceLinks(SHARED_TX, { chain: true })).toEqual([]);
+    expect(await loadOccurrenceLinks(SHARED_TX, { chain: "moved" })).toEqual([]);
   });
 });
