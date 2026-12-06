@@ -137,8 +137,13 @@ insert into k select 'cf0_c',public.change_recurring_frequency(gen_random_uuid()
  'start_date',(current_date+15)::text,'day','{"weekday":2}'::jsonb,'version','{"name":"Clases","amount_kind":"fixed","amount_minor":"2000000","category_id":"other"}'::jsonb));
 select is((select v->>'disposition' from k where name='cf0_c'),'deleted','reglas · cambio de frecuencia · c = 0: la regla anterior se borra');
 select ok((select (v->>'new_rule_id') is not null from k where name='cf0_c'),'reglas · cambio de frecuencia · c = 0: nace la sucesora');
-insert into k select 'cfn',public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'month',1,((current_date-70)::text),'{"ref_day":1}',null,3,
+-- N′ = 0 exige las tres posiciones (día 1) <= hoy: desde hace 100 días, la primera cae a lo sumo en hoy − 70 y la tercera
+-- en hoy − 8, sea cual sea el día del mes (con hoy − 70, del día ~11 en adelante la tercera quedaba futura y N′ era 1).
+insert into k select 'cfn',public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'month',1,((current_date-100)::text),'{"ref_day":1}',null,3,
  '{"name":"Curso","amount_kind":"fixed","amount_minor":"5000000","category_id":"other"}');
+select is((public.recurring_end_preview(pg_temp.rid('cfn'),'change',jsonb_build_object('unit','week','interval',1,'start_date',(current_date+3)::text,
+ 'day','{"weekday":2}'::jsonb,'version','{"name":"Curso","amount_kind":"fixed","amount_minor":"5000000","category_id":"other"}'::jsonb)))->>'n_prime','0',
+ 'reglas · cambio de frecuencia · montaje: las tres posiciones ya pasaron (N′ = 0)');
 select throws_ok($$select public.change_recurring_frequency(gen_random_uuid()::text,pg_temp.rid('cfn'),1,public.recurring_end_preview(pg_temp.rid('cfn'),'change',
  jsonb_build_object('unit','week','interval',1,'start_date',(current_date+3)::text,'day','{"weekday":2}'::jsonb,'version',
  '{"name":"Curso","amount_kind":"fixed","amount_minor":"5000000","category_id":"other"}'::jsonb))->'expected',
@@ -310,9 +315,15 @@ select is((pg_temp.occ(pg_temp.rid('w'),9))->>'state','skipped','§6.4 B · la o
 select is((pg_temp.occ(pg_temp.rid('w'),8))->>'state','confirmed','§6.4 B · la confirmada sigue confirmada');
 
 -- Ingreso: toque único solo con certeza fija y el importe mostrado igual al de la versión.
-insert into k select 'sal',public.create_recurring_rule(gen_random_uuid()::text,'income','me',null,'semimonth',1,((current_date-20)::text),'{"semimonth_days":[15,30]}',null,null,
+-- La pendiente elegida no puede tener sugerencias (el toque único las rechaza, ADR-016 §7.2): tx_inc es un ingreso de hoy y
+-- la ventana quincenal es ±7 días. Desde hace 40 días, la primera pendiente cae a lo sumo en hoy − 24 (los días 15 y 30
+-- distan 16 como mucho), lejos de hoy. Con hoy − 20 caía a veces a 4–7 días de hoy (p. ej., el 6 de diciembre: el 30 de
+-- noviembre) y la confirmación abortaba el archivo con occurrenceNotEligible.
+insert into k select 'sal',public.create_recurring_rule(gen_random_uuid()::text,'income','me',null,'semimonth',1,((current_date-40)::text),'{"semimonth_days":[15,30]}',null,null,
  '{"name":"Salario","amount_kind":"fixed","amount_minor":"400000000","income_type":"usual","certainty":"fixed"}');
 create temp table sal as select x.position,x.planned_date from public.recurring_occurrences_between(null,current_date,'me',pg_temp.rid('sal')) x where x.state='pending' order by x.planned_date limit 1;
+select is((select count(*) from public.recurring_link_suggestions(pg_temp.rid('sal'),(select position from sal))),0::bigint,
+ 'instancias · ingreso · montaje: la pendiente elegida no tiene sugerencias');
 select throws_ok($$select public.confirm_income_occurrence(gen_random_uuid()::text,pg_temp.rid('sal'),(select position from sal),(select planned_date from sal),1,
  current_date::text,null,'390000000')$$,'JT402','occurrenceChanged','instancias · ingreso · toque único con otro importe mostrado: occurrenceChanged');
 select is((public.confirm_income_occurrence(gen_random_uuid()::text,pg_temp.rid('sal'),(select position from sal),(select planned_date from sal),1,
@@ -328,10 +339,13 @@ select is((public.confirm_income_occurrence(gen_random_uuid()::text,pg_temp.rid(
 
 -- Aporte: solo la dueña; meta activa bajo bloqueo; vínculo histórico a una meta inactiva (ADR-018 §6).
 insert into k select 'viaje',public.create_goal(gen_random_uuid()::text,'me','Viaje','travel','900000000',null);
+-- La posición 1 es hoy, también los días 29 a 31 (ref_day sin tope en 28): si fuera futura, la pausa derivada de lograr la
+-- meta hoy la consumiría y el vínculo histórico de abajo abortaría el archivo con occurrenceNotEligible.
 insert into k select 'ap',public.create_recurring_rule(gen_random_uuid()::text,'goal_contribution','me',(select (v->>'id')::uuid from k where name='viaje'),'month',1,
- current_date::text,jsonb_build_object('ref_day',least(extract(day from current_date)::integer,28)),null,null,
+ current_date::text,jsonb_build_object('ref_day',extract(day from current_date)::integer),null,null,
  '{"name":"Ahorro viaje","amount_kind":"fixed","amount_minor":"30000000","funding_mode":"reserved"}');
 create temp table ap as select x.position,x.planned_date from public.recurring_occurrences_between(null,'infinity'::date,'any',pg_temp.rid('ap'),1) x;
+select is((select planned_date from ap),current_date,'instancias · aporte · montaje: la posición 1 es hoy');
 select throws_ok($$select public.confirm_contribution_occurrence(gen_random_uuid()::text,pg_temp.rid('ap'),1,(select planned_date from ap),1,current_date::text,
  '{"funding_mode":"reserved","goal_id":"x"}')$$,'JT407','recurrenceInvalid','instancias · aporte · la meta en el borrador: recurrenceInvalid');
 select tests.authenticate_as('22222222-2222-4222-8222-222222222222');
