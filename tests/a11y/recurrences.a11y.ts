@@ -121,21 +121,19 @@ if (JOB === "e2e") test.describe("Recurrentes · confirmar, vincular, omitir y e
   const o = r.occurrence;
   const fromRule = r.activityLink.from; // FR-010 vigila las llamadas a `.from(`.
   // Gate de #155 sobre c51eb8f: la primera fila es la siguiente prevista, de fecha futura, y su toque único está deshabilitado
-  // (07·8g). Por eso el clic de la confirmación real esperaba hasta agotar los 90 s. Las acciones se toman de una fila
-  // «Por confirmar», la primera que aparece.
-  const rowButton = (page: Page, verb: string) => page.getByRole("listitem")
-    .filter({ has: page.getByText(r.occurrenceState.pending, { exact: true }) }).first()
+  // (07·8g). Por eso el clic de la confirmación real esperaba hasta agotar los 90 s. Las acciones se toman de la primera fila
+  // en el estado pedido: «Por confirmar» por defecto.
+  const rowButton = (page: Page, verb: string, state: "pending" | "forecast" = "pending") => page.getByRole("listitem")
+    .filter({ has: page.getByText(r.occurrenceState[state], { exact: true }) }).first()
     .getByRole("button", { name: new RegExp(`^${verb} · `) });
-  /** El toque único de un gasto fijo. Si la cuenta ya tiene un movimiento compatible (la misma pareja sembrada en otra corrida), las
-   *  sugerencias van antes (07·8a): «No, es otro pago» lleva al toque único. */
-  async function oneTap(page: Page) {
+  /** La hoja de confirmar de un gasto fijo, ya leídas las sugerencias. Si la cuenta tiene un movimiento compatible (la misma pareja
+   *  sembrada en otra corrida), las sugerencias van antes (07·8a) y, descartadas, se confirma por borrador (F155-1): `suggested`. */
+  async function openConfirm(page: Page) {
     const sheet = page.getByRole("dialog", { name: o.confirm.title });
     const tap = sheet.getByRole("button", { name: new RegExp(`^${o.confirm.oneTap.expense("")}`) });
     const notThis = sheet.getByRole("button", { name: o.confirm.notThis });
     await expect(tap.or(notThis)).toBeVisible();
-    if (await notThis.isVisible()) await notThis.click();
-    await expect(tap).toBeVisible();
-    return { sheet, tap };
+    return { sheet, tap, notThis, suggested: await notThis.isVisible() };
   }
   for (const colorScheme of THEMES) {
     test(`Recurrentes · axe de las hojas de una instancia y del enlace de Actividad · ${colorScheme} · con sesión`, async ({ browser, baseURL }, testInfo) => {
@@ -152,10 +150,12 @@ if (JOB === "e2e") test.describe("Recurrentes · confirmar, vincular, omitir y e
       await largeText(page, label("detalle con acciones de instancia"));
 
       await rowButton(page, o.actions.confirm).click();
-      const { sheet: confirm } = await oneTap(page);
-      await reducedMotion(page, label("confirmar · toque único"));
-      await axe(page, label("confirmar · toque único"));
-      await confirm.getByRole("button", { name: o.confirm.changeFirst }).click();
+      const first = await openConfirm(page);
+      const opening = first.suggested ? "confirmar · sugerencias" : "confirmar · toque único";
+      await reducedMotion(page, label(opening));
+      await axe(page, label(opening));
+      const confirm = first.sheet;
+      await (first.suggested ? first.notThis : confirm.getByRole("button", { name: o.confirm.changeFirst })).click();
       await expect(confirm.getByLabel(o.confirm.amount)).toBeVisible();
       await axe(page, label("confirmar · borrador"));
       await noHorizontalScroll(page, label("confirmar · borrador"));
@@ -177,20 +177,24 @@ if (JOB === "e2e") test.describe("Recurrentes · confirmar, vincular, omitir y e
       await largeText(page, label("omitir"));
       await page.keyboard.press("Escape");
 
-      // Un ingreso condicional sin importe: el borrador con «¿Cuánto recibiste?» obligatorio.
+      // Un ingreso condicional sin importe: el borrador con «¿Cuánto recibiste?» obligatorio. F155-5: el escenario no se salta.
+      // La regla empieza el 28 de este mes (seedRecurrences), así que siempre tiene una siguiente prevista con sus acciones; ahí
+      // la hoja abre el borrador (un condicional no tiene toque único), sea cual sea la fecha del CI.
       await page.goto(`/plan/recurrentes/${ids.local}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      if (await rowButton(page, o.actions.confirm).count()) {
-        await rowButton(page, o.actions.confirm).click();
-        await expect(page.getByRole("dialog", { name: o.confirm.title }).getByLabel(o.confirm.received)).toBeVisible();
-        await axe(page, label("confirmar un ingreso condicional"));
-        await page.keyboard.press("Escape");
-      }
+      await rowButton(page, o.actions.confirm, "forecast").click();
+      await expect(page.getByRole("dialog", { name: o.confirm.title }).getByLabel(o.confirm.received)).toBeVisible();
+      await axe(page, label("confirmar un ingreso condicional"));
+      await page.keyboard.press("Escape");
 
       // Confirmar de verdad y ver el enlace en el detalle del movimiento (07·13).
       await page.goto(`/plan/recurrentes/${ids.arriendo}`);
       await rowButton(page, o.actions.confirm).click();
-      await (await oneTap(page)).tap.click();
+      const real = await openConfirm(page);
+      if (real.suggested) {
+        await real.notThis.click();
+        await real.sheet.getByRole("button", { name: o.confirm.save }).click();
+      } else await real.tap.click();
       await expect(page.getByRole("status").filter({ hasText: o.confirm.doneNoAmount("Arriendo").slice(0, -1) })).toBeVisible();
       await axe(page, label("aviso de confirmada con Deshacer"));
       await page.getByRole("link", { name: r.detail.seeActivity }).first().click();
