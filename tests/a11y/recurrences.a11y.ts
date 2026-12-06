@@ -113,6 +113,104 @@ if (JOB === "e2e") test.describe("Recurrentes · lista, crear, detalle, editar y
   }
 });
 
+// 007 PR A2b · T077 (FR-081; SC-008): las hojas de una instancia (confirmar con su toque único y su borrador, vincular con la
+// búsqueda, omitir) y el enlace de Actividad (07·13), en claro y en oscuro: axe, movimiento reducido, sin scroll horizontal y
+// texto al 200 %. Las reglas sembradas empiezan meses atrás, así que tienen instancias por confirmar sin movimientos que vincular.
+// Al final se confirma de verdad una de Arriendo para ver el enlace en el detalle del movimiento.
+if (JOB === "e2e") test.describe("Recurrentes · confirmar, vincular, omitir y el enlace de Actividad (PR A2b de la 007)", () => {
+  const o = r.occurrence;
+  const fromRule = r.activityLink.from; // FR-010 vigila las llamadas a `.from(`.
+  const rowButton = (page: Page, verb: string) => page.getByRole("button", { name: new RegExp(`^${verb} · `) }).first();
+  /** El toque único de un gasto fijo. Si la cuenta ya tiene un movimiento compatible (la misma pareja sembrada en otra corrida), las
+   *  sugerencias van antes (07·8a): «No, es otro pago» lleva al toque único. */
+  async function oneTap(page: Page) {
+    const sheet = page.getByRole("dialog", { name: o.confirm.title });
+    const tap = sheet.getByRole("button", { name: new RegExp(`^${o.confirm.oneTap.expense("")}`) });
+    const notThis = sheet.getByRole("button", { name: o.confirm.notThis });
+    await expect(tap.or(notThis)).toBeVisible();
+    if (await notThis.isVisible()) await notThis.click();
+    await expect(tap).toBeVisible();
+    return { sheet, tap };
+  }
+  for (const colorScheme of THEMES) {
+    test(`Recurrentes · axe de las hojas de una instancia y del enlace de Actividad · ${colorScheme} · con sesión`, async ({ browser, baseURL }, testInfo) => {
+      test.slow();
+      const label = (state: string) => `${colorScheme} · ${state}`;
+      const pair = await seedCouple({ index: testInfo.parallelIndex });
+      const ids = await seedRecurrences(pair);
+
+      const me = await signedContext(browser, baseURL!, pair.sara, colorScheme, "me");
+      const page = me.page;
+      await page.goto(`/plan/recurrentes/${ids.arriendo}`);
+      await expect(page.getByRole("heading", { level: 1, name: "Arriendo" })).toBeVisible();
+      await axe(page, label("detalle con acciones de instancia"));
+      await largeText(page, label("detalle con acciones de instancia"));
+
+      await rowButton(page, o.actions.confirm).click();
+      const { sheet: confirm } = await oneTap(page);
+      await reducedMotion(page, label("confirmar · toque único"));
+      await axe(page, label("confirmar · toque único"));
+      await confirm.getByRole("button", { name: o.confirm.changeFirst }).click();
+      await expect(confirm.getByLabel(o.confirm.amount)).toBeVisible();
+      await axe(page, label("confirmar · borrador"));
+      await noHorizontalScroll(page, label("confirmar · borrador"));
+      await largeText(page, label("confirmar · borrador"));
+      await page.keyboard.press("Escape");
+
+      await rowButton(page, o.actions.link).click();
+      const link = page.getByRole("dialog", { name: o.link.title });
+      await expect(link.getByText(o.confirm.loadingSuggestions)).toHaveCount(0);
+      await link.getByRole("button", { name: o.link.search }).click();
+      await expect(link.getByLabel(o.link.searchLabel)).toBeVisible();
+      await axe(page, label("vincular · búsqueda"));
+      await noHorizontalScroll(page, label("vincular · búsqueda"));
+      await page.keyboard.press("Escape");
+
+      await rowButton(page, o.actions.skip).click();
+      await expect(page.getByRole("dialog", { name: o.skip.title })).toBeVisible();
+      await axe(page, label("omitir"));
+      await largeText(page, label("omitir"));
+      await page.keyboard.press("Escape");
+
+      // Un ingreso condicional sin importe: el borrador con «¿Cuánto recibiste?» obligatorio.
+      await page.goto(`/plan/recurrentes/${ids.local}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      if (await rowButton(page, o.actions.confirm).count()) {
+        await rowButton(page, o.actions.confirm).click();
+        await expect(page.getByRole("dialog", { name: o.confirm.title }).getByLabel(o.confirm.received)).toBeVisible();
+        await axe(page, label("confirmar un ingreso condicional"));
+        await page.keyboard.press("Escape");
+      }
+
+      // Confirmar de verdad y ver el enlace en el detalle del movimiento (07·13).
+      await page.goto(`/plan/recurrentes/${ids.arriendo}`);
+      await rowButton(page, o.actions.confirm).click();
+      await (await oneTap(page)).tap.click();
+      await expect(page.getByRole("status").filter({ hasText: o.confirm.doneNoAmount("Arriendo").slice(0, -1) })).toBeVisible();
+      await axe(page, label("aviso de confirmada con Deshacer"));
+      await page.getByRole("link", { name: r.detail.seeActivity }).first().click();
+      await expect(page.getByRole("link", { name: new RegExp(`^${fromRule("Arriendo", "")}`) }).filter({ visible: true }).first()).toBeVisible();
+      await axe(page, label("enlace de Actividad"));
+      await noHorizontalScroll(page, label("enlace de Actividad"));
+      await me.context.close();
+
+      // En Nosotros: el borrador con pagador y reparto.
+      const us = await signedContext(browser, baseURL!, pair.sara, colorScheme, "us");
+      await us.page.goto(`/plan/recurrentes/${ids.internet}`);
+      await expect(us.page.getByRole("heading", { level: 1, name: "Internet" })).toBeVisible();
+      await rowButton(us.page, o.actions.confirm).click();
+      const shared = us.page.getByRole("dialog", { name: o.confirm.title });
+      await shared.getByRole("button", { name: o.confirm.changeFirst }).click();
+      await expect(shared.getByLabel(o.confirm.payer)).toBeVisible();
+      await shared.getByRole("radio", { name: o.confirm.splitPercent }).check();
+      await axe(us.page, label("confirmar en Nosotros · borrador con reparto"));
+      await noHorizontalScroll(us.page, label("confirmar en Nosotros · borrador con reparto"));
+      await largeText(us.page, label("confirmar en Nosotros · borrador con reparto"));
+      await us.context.close();
+    });
+  }
+});
+
 // F147-6 (revisión del PR #147): controles negativos de privacidad con el patrón de Planes (D-10c, home-plan.a11y.ts) y de
 // Metas (goals.e2e.ts; captureRsc, ADR-020). Las reglas privadas de Sara (Arriendo, Servicios públicos, la cuota, el arriendo
 // del local y el salario) no viajan nunca fuera de su Yo: ni en el HTML (con su carga RSC) ni en la carga RSC de una

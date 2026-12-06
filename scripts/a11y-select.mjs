@@ -79,6 +79,9 @@ const SHARED = [
   /^src\/features\/outings\/plan-morph\.tsx$/,
   // D9: el origen recordado de la tarjeta de Inicio (su enlace) y el «Volver» del detalle.
   /^src\/features\/outings\/plan-journey\.tsx$/,
+  // 007 PR A2b (T077a; T075): el detalle de Actividad lee qué instancia cumple un movimiento (07·13) con la capa de datos de
+  // Recurrentes. Su cambio puede romper Actividad: pide todo, como las demás lecturas compartidas.
+  /^src\/lib\/db\/recurrences\.ts$/,
 ];
 
 /**
