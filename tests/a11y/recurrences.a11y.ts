@@ -4,10 +4,18 @@
 // un fundido); sin scroll horizontal a 360, 390, 430, 1024 y 1440. Como Planes, necesita una pareja con reglas sembradas por la
 // función real, que el registro de una sola cuenta no siembra: va aquí, solo con A11Y_JOB=e2e, y cada título termina en
 // «con sesión». El vacío, crear sin reglas y la regla no encontrada están en el registro (route-registry.ts, área recurrentes).
+import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { moneyFromPesos } from "../../src/domain/money";
+import { todayInBogota } from "../../src/domain/transactions";
 import { copy } from "../../src/lib/copy/es";
+import { createGoal } from "../../src/lib/db/goals";
+import { reclassifyToShared, undoReclassifyToShared } from "../../src/lib/db/reclassify";
+import { confirmExpenseOccurrence, createRecurringRule, occurrencesBetween } from "../../src/lib/db/recurrences";
+import { voidSharedExpense } from "../../src/lib/db/shared-expenses";
+import { voidTransaction } from "../../src/lib/db/transactions";
 import { axe, largeText, overflow, signedContext } from "../support/a11y";
-import { LONG_CONDITION, LONG_NAME, seedRecurrences } from "../support/recurrences";
+import { LONG_CONDITION, LONG_NAME, monthsAgo, seedRecurrences } from "../support/recurrences";
 import { captureRsc } from "../support/rsc-capture";
 import { seedCouple } from "../support/seed";
 import { THEMES } from "./route-registry";
@@ -108,6 +116,113 @@ if (JOB === "e2e") test.describe("Recurrentes · lista, crear, detalle, editar y
       await us.page.goto(`/plan/recurrentes/${ids.internet}`);
       await expect(us.page.getByRole("heading", { level: 1, name: "Internet" })).toBeVisible();
       await axe(us.page, label("detalle compartido"));
+      await us.context.close();
+    });
+  }
+});
+
+// 007 PR A2b · T077 (FR-081; SC-008): las hojas de una instancia (confirmar con su toque único y su borrador, vincular con la
+// búsqueda, omitir) y el enlace de Actividad (07·13), en claro y en oscuro: axe, movimiento reducido, sin scroll horizontal y
+// texto al 200 %. Las reglas sembradas empiezan meses atrás, así que tienen instancias por confirmar sin movimientos que vincular.
+// Al final se confirma de verdad una de Arriendo para ver el enlace en el detalle del movimiento.
+if (JOB === "e2e") test.describe("Recurrentes · confirmar, vincular, omitir y el enlace de Actividad (PR A2b de la 007)", () => {
+  const o = r.occurrence;
+  const fromRule = r.activityLink.from; // FR-010 vigila las llamadas a `.from(`.
+  // Gate de #155 sobre c51eb8f: la primera fila es la siguiente prevista, de fecha futura, y su toque único está deshabilitado
+  // (07·8g). Por eso el clic de la confirmación real esperaba hasta agotar los 90 s. Las acciones se toman de la primera fila
+  // en el estado pedido: «Por confirmar» por defecto.
+  const rowButton = (page: Page, verb: string, state: "pending" | "forecast" = "pending") => page.getByRole("listitem")
+    .filter({ has: page.getByText(r.occurrenceState[state], { exact: true }) }).first()
+    .getByRole("button", { name: new RegExp(`^${verb} · `) });
+  /** La hoja de confirmar de un gasto fijo, ya leídas las sugerencias. Si la cuenta tiene un movimiento compatible (la misma pareja
+   *  sembrada en otra corrida), las sugerencias van antes (07·8a) y, descartadas, se confirma por borrador (F155-1): `suggested`. */
+  async function openConfirm(page: Page) {
+    const sheet = page.getByRole("dialog", { name: o.confirm.title });
+    const tap = sheet.getByRole("button", { name: new RegExp(`^${o.confirm.oneTap.expense("")}`) });
+    const notThis = sheet.getByRole("button", { name: o.confirm.notThis });
+    await expect(tap.or(notThis)).toBeVisible();
+    return { sheet, tap, notThis, suggested: await notThis.isVisible() };
+  }
+  for (const colorScheme of THEMES) {
+    test(`Recurrentes · axe de las hojas de una instancia y del enlace de Actividad · ${colorScheme} · con sesión`, async ({ browser, baseURL }, testInfo) => {
+      test.slow();
+      const label = (state: string) => `${colorScheme} · ${state}`;
+      const pair = await seedCouple({ index: testInfo.parallelIndex });
+      const ids = await seedRecurrences(pair);
+
+      const me = await signedContext(browser, baseURL!, pair.sara, colorScheme, "me");
+      const page = me.page;
+      await page.goto(`/plan/recurrentes/${ids.arriendo}`);
+      await expect(page.getByRole("heading", { level: 1, name: "Arriendo" })).toBeVisible();
+      await axe(page, label("detalle con acciones de instancia"));
+      await largeText(page, label("detalle con acciones de instancia"));
+
+      await rowButton(page, o.actions.confirm).click();
+      const first = await openConfirm(page);
+      const opening = first.suggested ? "confirmar · sugerencias" : "confirmar · toque único";
+      await reducedMotion(page, label(opening));
+      await axe(page, label(opening));
+      const confirm = first.sheet;
+      await (first.suggested ? first.notThis : confirm.getByRole("button", { name: o.confirm.changeFirst })).click();
+      await expect(confirm.getByLabel(o.confirm.amount)).toBeVisible();
+      await axe(page, label("confirmar · borrador"));
+      await noHorizontalScroll(page, label("confirmar · borrador"));
+      await largeText(page, label("confirmar · borrador"));
+      await page.keyboard.press("Escape");
+
+      await rowButton(page, o.actions.link).click();
+      const link = page.getByRole("dialog", { name: o.link.title });
+      await expect(link.getByText(o.confirm.loadingSuggestions)).toHaveCount(0);
+      await link.getByRole("button", { name: o.link.search }).click();
+      await expect(link.getByLabel(o.link.searchLabel)).toBeVisible();
+      await axe(page, label("vincular · búsqueda"));
+      await noHorizontalScroll(page, label("vincular · búsqueda"));
+      await page.keyboard.press("Escape");
+
+      await rowButton(page, o.actions.skip).click();
+      await expect(page.getByRole("dialog", { name: o.skip.title })).toBeVisible();
+      await axe(page, label("omitir"));
+      await largeText(page, label("omitir"));
+      await page.keyboard.press("Escape");
+
+      // Un ingreso condicional sin importe: el borrador con «¿Cuánto recibiste?» obligatorio. F155-5: el escenario no se salta.
+      // La regla empieza el 28 de este mes (seedRecurrences), así que siempre tiene una siguiente prevista con sus acciones; ahí
+      // la hoja abre el borrador (un condicional no tiene toque único), sea cual sea la fecha del CI.
+      await page.goto(`/plan/recurrentes/${ids.local}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await rowButton(page, o.actions.confirm, "forecast").click();
+      await expect(page.getByRole("dialog", { name: o.confirm.title }).getByLabel(o.confirm.received)).toBeVisible();
+      await axe(page, label("confirmar un ingreso condicional"));
+      await page.keyboard.press("Escape");
+
+      // Confirmar de verdad y ver el enlace en el detalle del movimiento (07·13).
+      await page.goto(`/plan/recurrentes/${ids.arriendo}`);
+      await rowButton(page, o.actions.confirm).click();
+      const real = await openConfirm(page);
+      if (real.suggested) {
+        await real.notThis.click();
+        await real.sheet.getByRole("button", { name: o.confirm.save }).click();
+      } else await real.tap.click();
+      await expect(page.getByRole("status").filter({ hasText: o.confirm.doneNoAmount("Arriendo").slice(0, -1) })).toBeVisible();
+      await axe(page, label("aviso de confirmada con Deshacer"));
+      await page.getByRole("link", { name: r.detail.seeActivity }).first().click();
+      await expect(page.getByRole("link", { name: new RegExp(`^${fromRule("Arriendo", "")}`) }).filter({ visible: true }).first()).toBeVisible();
+      await axe(page, label("enlace de Actividad"));
+      await noHorizontalScroll(page, label("enlace de Actividad"));
+      await me.context.close();
+
+      // En Nosotros: el borrador con pagador y reparto.
+      const us = await signedContext(browser, baseURL!, pair.sara, colorScheme, "us");
+      await us.page.goto(`/plan/recurrentes/${ids.internet}`);
+      await expect(us.page.getByRole("heading", { level: 1, name: "Internet" })).toBeVisible();
+      await rowButton(us.page, o.actions.confirm).click();
+      const shared = us.page.getByRole("dialog", { name: o.confirm.title });
+      await shared.getByRole("button", { name: o.confirm.changeFirst }).click();
+      await expect(shared.getByLabel(o.confirm.payer)).toBeVisible();
+      await shared.getByRole("radio", { name: o.confirm.splitPercent }).check();
+      await axe(us.page, label("confirmar en Nosotros · borrador con reparto"));
+      await noHorizontalScroll(us.page, label("confirmar en Nosotros · borrador con reparto"));
+      await largeText(us.page, label("confirmar en Nosotros · borrador con reparto"));
       await us.context.close();
     });
   }
@@ -240,5 +355,218 @@ if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privad
       expect(inUs.some(({ body }) => body.includes(ids.internet)), "un RSC de Nosotros trae la compartida").toBe(true);
       await context.close();
     }
+  });
+});
+
+// T079 · F155-4 (ronda 1 de GPT sobre e73b0ae). Los fundadores decidieron el 6 de diciembre de 2026 acreditar con una corrida
+// dirigida en juntia-dev («Corrida en juntia-dev») lo que faltaba de T079: 1) Tomás con y sin las recurrencias privadas de Sara;
+// 2) el Deshacer real en gasto, ingreso y aporte, con sus fallos honestos (vencido, segundo Deshacer, de otra persona; research
+// R9); 3) el recorrido de F155-3 con Mover a Pareja y su Deshacer. Solo corre con `npm run e2e:dev` (JUNTIA_TEST_TARGET=dev):
+// no es evidencia de CI ni suma tiempo al gate. Las capturas, a 390 y 1440, quedan en la salida de cada prueba.
+const DEV = process.env.JUNTIA_TEST_TARGET === "dev";
+if (JOB === "e2e" && DEV) test.describe("Recurrentes · T079 en juntia-dev (F155-4)", () => {
+  const o = r.occurrence;
+  const t = r.activityLink;
+  const fromRule = t.from; // FR-010 vigila las llamadas a `.from(`.
+  const esc = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pendingRows = (page: Page) => page.getByRole("listitem").filter({ has: page.getByText(r.occurrenceState.pending, { exact: true }) });
+  const rowButton = (page: Page, verb: string) => pendingRows(page).first().getByRole("button", { name: new RegExp(`^${verb} · `) });
+  const undoButtons = (page: Page) => page.getByRole("status").getByRole("button", { name: copy.annotate.undo });
+  const shot = async (page: Page, name: string, testInfo: { outputPath: (n: string) => string }) => {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.screenshot({ path: testInfo.outputPath(`${name}--${width}.png`), fullPage: true });
+    }
+    await page.setViewportSize({ width: 390, height: 900 });
+  };
+
+  /** Confirma la primera «Por confirmar» de la regla desde su detalle, como la persona: toque único o, si hay sugerencias, por borrador. */
+  async function confirmFromDetail(page: Page, ruleId: string, name: string, kind: "expense" | "income" | "goal_contribution") {
+    await page.goto(`/plan/recurrentes/${ruleId}`);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    const before = await pendingRows(page).count();
+    expect(before, `${name}: hay instancias por confirmar`).toBeGreaterThan(0);
+    await rowButton(page, o.actions.confirm).click();
+    const sheet = page.getByRole("dialog", { name: o.confirm.title });
+    const tap = sheet.getByRole("button", { name: new RegExp(`^${esc(o.confirm.oneTap[kind](""))}`) });
+    const notThis = sheet.getByRole("button", { name: o.confirm.notThis });
+    await expect(tap.or(notThis)).toBeVisible();
+    if (await notThis.isVisible()) {
+      await notThis.click();
+      await sheet.getByRole("button", { name: o.confirm.save }).click();
+    } else await tap.click();
+    await expect(page.getByRole("status").filter({ hasText: `${name} confirmado` })).toBeVisible();
+    // Con el puntero encima, el aviso se detiene (toast.tsx): la recarga de juntia-dev no se come los 6 s antes de deshacer.
+    await undoButtons(page).first().hover();
+    await expect(pendingRows(page)).toHaveCount(before - 1);
+    return before;
+  }
+
+  test("1) Tomás ve lo mismo con y sin las recurrencias privadas de Sara, sin nada privado · con sesión", async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(300_000);
+    const pair = await seedCouple({ index: testInfo.parallelIndex });
+    const { internet } = await seedRecurrences(pair, { private: false });
+    const today = todayInBogota();
+    // Sara confirma una instancia de Internet (compartida): Tomás ve su detalle y el enlace de Actividad.
+    const pending = (await occurrencesBetween(pair.sara.client, { from: null, to: today, context: "us", ruleId: internet })).find((x) => x.state === "pending");
+    expect(pending, "Internet tiene una por confirmar").toBeTruthy();
+    const confirmed = await confirmExpenseOccurrence(pair.sara.client, { idempotencyKey: randomUUID(), ruleId: internet, position: pending!.position,
+      plannedDate: pending!.planned_date, versionNo: pending!.version_no, effectiveDate: today, draft: {} });
+    const sharedTx = confirmed.movement.kind === "transaction" ? confirmed.movement.transaction_id : "";
+    const views = [["me", "/plan/recurrentes"], ["us", "/plan/recurrentes"], ["us", `/plan/recurrentes/${internet}`], ["us", `/actividad/${sharedTx}`]] as const;
+    let privateIds: string[] = [];
+    const PRIVATE = () => ["Servicios públicos", LONG_NAME, "Arriendo del local", "Salario", "$1.800.000", "$3.100.000", "$2.000.000", ...privateIds];
+
+    const look = async (stage: "sin" | "con") => {
+      const seen: Record<string, { text: string; leaks: string[] }> = {};
+      for (const c of ["me", "us"] as const) {
+        const { context, page } = await signedContext(browser, baseURL!, pair.tomas, "light", c);
+        for (const [vc, path] of views) {
+          if (vc !== c) continue;
+          await page.goto(path, { waitUntil: "networkidle" });
+          await expect(page.locator("main")).toBeVisible();
+          const text = await page.locator("main").innerText();
+          const bodies = await Promise.all([false, true].map(async (rsc) => (await page.request.get(path, { headers: rsc ? { RSC: "1" } : {} })).text()));
+          seen[`${c} ${path}`] = { text, leaks: PRIVATE().filter((needle) => text.includes(needle) || bodies.some((b) => b.includes(needle))) };
+          await shot(page, `t079-1-tomas-${stage}-privadas--${c}-${path.split("/").filter(Boolean).slice(0, 2).join("-")}${path.includes(internet) ? "-detalle" : ""}`, testInfo);
+        }
+        await context.close();
+      }
+      return seen;
+    };
+
+    const before = await look("sin");
+    const ids = await seedRecurrences(pair, { shared: false });
+    privateIds = [ids.arriendo, ids.servicios, ids.cuota, ids.local, ids.salario];
+    // Control positivo: Sara sí ve sus privadas en Yo.
+    {
+      const { context, page } = await signedContext(browser, baseURL!, pair.sara, "light", "me");
+      await page.goto("/plan/recurrentes");
+      await expect(page.getByRole("link", { name: /Salario/ }).filter({ visible: true }).first()).toBeVisible();
+      await context.close();
+    }
+    const after = await look("con");
+    for (const key of Object.keys(before)) {
+      console.log(`T079-1 · Tomás · ${key}: filtra ${JSON.stringify(after[key]!.leaks)}; mismo texto: ${after[key]!.text === before[key]!.text}`);
+      expect.soft(after[key]!.leaks, `Tomás · ${key}: nada privado de Sara en el pintado, el HTML ni el RSC`).toEqual([]);
+      expect.soft(after[key]!.text, `Tomás · ${key}: el mismo texto con y sin las privadas de Sara`).toBe(before[key]!.text);
+    }
+    expect.soft(before[`us /actividad/${sharedTx}`]!.text, "Tomás ve el enlace de Actividad a Internet").toContain(fromRule("Internet", "").trimEnd());
+  });
+
+  test("2) el Deshacer real en gasto, ingreso y aporte, con sus fallos honestos · con sesión", async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(300_000);
+    const pair = await seedCouple({ index: testInfo.parallelIndex });
+    const ids = await seedRecurrences(pair);
+    const goal = await createGoal(pair.sara.client, { idempotencyKey: randomUUID(), context: "me", name: "Bicicleta de ruta", goalType: "other", target: moneyFromPesos(3000000n), targetMonth: null });
+    const aporte = (await createRecurringRule(pair.sara.client, { idempotencyKey: randomUUID(), kind: "goal_contribution", context: "me", goalId: goal.id, unit: "month",
+      interval: 1, startDate: monthsAgo(1, 1), day: { ref_day: 1 }, endDate: null, occurrenceCount: null,
+      version: { name: "Aporte a la bicicleta", amount_kind: "fixed", amount_minor: "15000000", funding_mode: "reserved" } })).rule_id;
+    const me = await signedContext(browser, baseURL!, pair.sara, "light", "me");
+    const page = me.page;
+    const done = () => page.getByRole("status").filter({ hasText: o.confirm.undone });
+
+    // Gasto: Deshacer real; la instancia vuelve a «Por confirmar». Segundo Deshacer: el aviso ya no lo ofrece.
+    let before = await confirmFromDetail(page, ids.arriendo, "Arriendo", "expense");
+    await undoButtons(page).first().click();
+    await expect(done()).toBeVisible();
+    await expect(pendingRows(page)).toHaveCount(before);
+    await expect(undoButtons(page), "gasto: tras deshacer no hay un segundo Deshacer").toHaveCount(0);
+    await shot(page, "t079-2-gasto-deshecho", testInfo);
+    console.log("T079-2 · gasto: Deshacer real y sin segundo Deshacer");
+
+    // Ingreso: Deshacer real; después, uno que vence (más de 6 s): el aviso se va, la instancia sigue confirmada, también al recargar.
+    before = await confirmFromDetail(page, ids.salario, "Salario", "income");
+    await undoButtons(page).first().click();
+    await expect(done()).toBeVisible();
+    await expect(pendingRows(page)).toHaveCount(before);
+    await shot(page, "t079-2-ingreso-deshecho", testInfo);
+    before = await confirmFromDetail(page, ids.salario, "Salario", "income");
+    await page.mouse.move(0, 0);
+    await expect(undoButtons(page), "ingreso: vencidos los 6 s, ya no hay Deshacer").toHaveCount(0, { timeout: 12_000 });
+    await page.reload();
+    await expect(pendingRows(page), "ingreso: vencido el Deshacer, la confirmación sigue (no se convierte en eliminar)").toHaveCount(before - 1);
+    await shot(page, "t079-2-ingreso-vencido", testInfo);
+    console.log("T079-2 · ingreso: Deshacer real y Deshacer vencido");
+
+    // Aporte: Deshacer real con void_goal_entry.
+    before = await confirmFromDetail(page, aporte, "Aporte a la bicicleta", "goal_contribution");
+    await undoButtons(page).first().click();
+    await expect(done()).toBeVisible();
+    await expect(pendingRows(page)).toHaveCount(before);
+    await shot(page, "t079-2-aporte-deshecho", testInfo);
+    console.log("T079-2 · aporte: Deshacer real");
+    await me.context.close();
+
+    // Deshacer de otra persona (Nosotros): Sara confirma Internet; con el aviso detenido (puntero encima), Tomás anula el gasto
+    // compartido; el Deshacer de Sara falla con «Ya no se puede deshacer» y la pantalla se recarga. Tomás nunca ve ese Deshacer.
+    const us = await signedContext(browser, baseURL!, pair.sara, "light", "us");
+    before = await confirmFromDetail(us.page, ids.internet, "Internet", "expense");
+    const undo = undoButtons(us.page).first();
+    await undo.hover();
+    const tomas = await signedContext(browser, baseURL!, pair.tomas, "light", "us");
+    await tomas.page.goto(`/plan/recurrentes/${ids.internet}`);
+    await expect(tomas.page.getByRole("heading", { level: 1, name: "Internet" })).toBeVisible();
+    await expect(undoButtons(tomas.page), "Tomás no ve el Deshacer de Sara").toHaveCount(0);
+    const confirmedNow = (await occurrencesBetween(pair.tomas.client, { from: null, to: todayInBogota(), context: "us", ruleId: ids.internet }))
+      .filter((x) => x.state === "confirmed" && x.effective_transaction_id);
+    expect(confirmedNow, "Tomás ve la instancia confirmada").toHaveLength(1);
+    await voidSharedExpense(pair.tomas.client, { idempotencyKey: randomUUID(), transactionId: confirmedNow[0]!.effective_transaction_id!, expectedVersion: 1, reason: "delete" });
+    await undo.click();
+    await expect(us.page.getByText(o.confirm.undoUnavailable).filter({ visible: true }).first()).toBeVisible();
+    await expect(pendingRows(us.page), "anulado por Tomás, la instancia vuelve a «Por confirmar» al recargar").toHaveCount(before);
+    await shot(us.page, "t079-2-deshacer-de-otra-persona", testInfo);
+    console.log("T079-2 · Nosotros: Deshacer tras la anulación de la otra persona → «Ya no se puede deshacer»");
+    await tomas.context.close();
+    await us.context.close();
+  });
+
+  test("3) F155-3: Mover a Pareja y su Deshacer, con el enlace en cada nodo de la cadena · con sesión", async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(240_000);
+    const pair = await seedCouple({ index: testInfo.parallelIndex });
+    const ids = await seedRecurrences(pair);
+    const today = todayInBogota();
+    const pendingOf = async () => (await occurrencesBetween(pair.sara.client, { from: null, to: today, context: "me", ruleId: ids.arriendo })).filter((x) => x.state === "pending");
+    const target = (await pendingOf())[0]!;
+    const confirmed = await confirmExpenseOccurrence(pair.sara.client, { idempotencyKey: randomUUID(), ruleId: ids.arriendo, position: target.position,
+      plannedDate: target.planned_date, versionNo: target.version_no, effectiveDate: today, draft: {} });
+    if (confirmed.movement.kind !== "transaction") throw new Error("se esperaba un gasto");
+    const original = confirmed.movement;
+    const half = moneyFromPesos(900000n);
+    const moved = await reclassifyToShared(pair.sara.client, { idempotencyKey: randomUUID(), transactionId: original.transaction_id, expectedVersion: original.version,
+      splitMode: "equal", splitPercents: null, allocations: [{ userId: pair.sara.id, amount: half }, { userId: pair.tomas.id, amount: half }] });
+
+    // Movido: en el compartido, Sara ve su tarjeta privada; Tomás, el gasto sin rastro de la regla.
+    const saraUs = await signedContext(browser, baseURL!, pair.sara, "light", "us");
+    await saraUs.page.goto(`/actividad/${moved.shared.id}`);
+    await expect(saraUs.page.getByText(t.privateTitle("Arriendo")).filter({ visible: true }).first()).toBeVisible();
+    await saraUs.page.screenshot({ path: testInfo.outputPath("t079-3-movido-sara--390.png"), fullPage: true });
+    await saraUs.context.close();
+    const tomas = await signedContext(browser, baseURL!, pair.tomas, "light", "us");
+    await tomas.page.goto(`/actividad/${moved.shared.id}`, { waitUntil: "networkidle" });
+    const tomasHtml = await (await tomas.page.request.get(`/actividad/${moved.shared.id}`)).text();
+    expect.soft(await tomas.page.locator("main").innerText(), "Tomás: sin la tarjeta privada").not.toContain(t.privateBody);
+    expect.soft(tomasHtml.includes(ids.arriendo), "Tomás: el HTML no trae la regla privada").toBe(false);
+    await tomas.page.screenshot({ path: testInfo.outputPath("t079-3-movido-tomas--390.png"), fullPage: true });
+    await tomas.context.close();
+
+    // Deshecho Mover a Pareja (dentro de sus 60 s): el privado restaurado es otro movimiento y se enlaza como un vínculo propio.
+    const restored = await undoReclassifyToShared(pair.sara.client, { idempotencyKey: randomUUID(), sharedTransactionId: moved.shared.id, expectedVersion: 1 });
+    expect(restored.restored_private_id, "el privado restaurado tiene otro id (F155-3)").not.toBe(original.transaction_id);
+    console.log(`T079-3 · original ${original.transaction_id.slice(0, 8)} → compartido ${moved.shared.id.slice(0, 8)} → restaurado ${restored.restored_private_id.slice(0, 8)}`);
+    const saraMe = await signedContext(browser, baseURL!, pair.sara, "light", "me");
+    await saraMe.page.goto(`/actividad/${restored.restored_private_id}`);
+    await expect(saraMe.page.getByRole("link", { name: new RegExp(`^${fromRule("Arriendo", "")}`) }).filter({ visible: true }).first()).toBeVisible();
+    await expect(saraMe.page.getByText(t.privateBody)).toHaveCount(0);
+    await shot(saraMe.page, "t079-3-restaurado-sara", testInfo);
+
+    // Anulado el restaurado: la instancia vuelve a «Por confirmar».
+    await voidTransaction(pair.sara.client, { idempotencyKey: randomUUID(), transactionId: restored.restored_private_id, expectedVersion: 1, reason: "delete" });
+    expect((await pendingOf()).some((x) => x.position === target.position), "anulado el restaurado, la instancia vuelve a por confirmar").toBe(true);
+    await saraMe.page.goto(`/plan/recurrentes/${ids.arriendo}`);
+    await expect(saraMe.page.getByRole("heading", { level: 1, name: "Arriendo" })).toBeVisible();
+    await saraMe.page.screenshot({ path: testInfo.outputPath("t079-3-anulado-sara--390.png"), fullPage: true });
+    console.log("T079-3 · confirmado → movido (tarjeta solo para Sara) → deshecho (enlace normal en el restaurado) → anulado (por confirmar)");
+    await saraMe.context.close();
   });
 });

@@ -27,7 +27,10 @@ export type WriteError =
   // 006 PR B: Planes (JT301–JT307; src/features/outings/model.ts dice su texto).
   | "outingNotFound" | "outingClosed" | "outingIncompatible" | "outingSelectionChanged" | "invalidOutingName" | "invalidOutingDates" | "outingRelayDenied"
   // 007 PR A2a: las escrituras de la regla (JT401, JT402, JT406–JT408; src/features/recurrences/model.ts dice su texto).
-  | "recurrenceNotFound" | "occurrenceChanged" | "recurrenceNotEditable" | "recurrenceInvalid" | "frequencyChangeEmpty";
+  | "recurrenceNotFound" | "occurrenceChanged" | "recurrenceNotEditable" | "recurrenceInvalid" | "frequencyChangeEmpty"
+  // 007 PR A2b: las escrituras de una instancia (JT403–JT405, JT409–JT412).
+  | "occurrenceAlreadyResolved" | "occurrenceNotEligible" | "linkNotAllowed" | "occurrenceChainTooLong" | "skipNotReversible" | "occurrenceDateInFuture"
+  | "confirmKeyCollision";
 /** 004 PR C: `detail` lleva lo que el servidor dijo del rechazo (JT204: el disponible vigente, en unidades menores). */
 export type WriteRejectionDetail = { availableMinor?: string; transactionIds?: string[] };
 export type WriteOutcome<T> = { status: "ok"; value: T } | { status: "rejected"; error: WriteError; detail?: WriteRejectionDetail } | { status: "unknown" };
@@ -54,7 +57,9 @@ export type WriteAction = "create_invitation" | "regenerate_invitation" | "cance
   | "create_outing" | "update_outing" | "close_outing" | "reopen_outing" | "delete_outing" | "tag_expenses" | "set_expense_outing"
   | "create_transaction_in_outing" | "create_shared_expense_in_outing" | "create_expense_with_goal_in_outing"
   // 007 PR A2a: crear, editar y cambiar la frecuencia de una recurrencia.
-  | "create_recurring_rule" | "update_recurring_rule" | "change_recurring_frequency";
+  | "create_recurring_rule" | "update_recurring_rule" | "change_recurring_frequency"
+  // 007 PR A2b: confirmar, vincular, omitir y deshacer una omisión.
+  | "confirm_expense_occurrence" | "confirm_income_occurrence" | "confirm_contribution_occurrence" | "link_occurrence" | "skip_occurrence" | "unskip_occurrence";
 /** T045: las escrituras del PR C que «Comprobar estado» consulta (las de `idempotency_records`). */
 export const SHARED_WRITE_ACTIONS = ["create_shared_expense", "update_shared_expense", "void_shared_expense", "reclassify_to_shared", "undo_reclassify_to_shared"] as const satisfies readonly WriteAction[];
 
@@ -128,6 +133,14 @@ const REJECTED: Partial<Record<DbErrorKind, WriteError>> = {
   recurrenceNotEditable: "recurrenceNotEditable",
   recurrenceInvalid: "recurrenceInvalid",
   frequencyChangeEmpty: "frequencyChangeEmpty",
+  // 007 PR A2b: rechazos confirmados de las escrituras de una instancia. confirmKeyCollision es interno y sin efectos (R6).
+  occurrenceAlreadyResolved: "occurrenceAlreadyResolved",
+  occurrenceNotEligible: "occurrenceNotEligible",
+  linkNotAllowed: "linkNotAllowed",
+  occurrenceChainTooLong: "occurrenceChainTooLong",
+  skipNotReversible: "skipNotReversible",
+  occurrenceDateInFuture: "occurrenceDateInFuture",
+  confirmKeyCollision: "confirmKeyCollision",
 };
 
 /**

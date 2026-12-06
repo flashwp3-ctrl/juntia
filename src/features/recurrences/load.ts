@@ -9,7 +9,7 @@ import { listRecurringRules, occurrencesBetween, recurringEndPreview, recurringR
 import { isConsumed, originFor, plannedDateOf, type Calendar, type DaySpec } from "@/domain/recurrences/calendar";
 import { today } from "@/features/activity/load";
 import { createClient } from "@/lib/supabase/server";
-import { amountOf, isVisibleState, occurrenceView, ruleView, type ChangePreview, type DetailData, type RuleView, type VisibleOccurrenceState } from "./model";
+import { amountOf, isVisibleState, occurrenceView, ruleView, type ChangePreview, type DetailData, type RuleView, type VersionData, type VisibleOccurrenceState } from "./model";
 
 export type Loaded<T> = { ok: true; value: T } | { ok: false };
 
@@ -56,6 +56,16 @@ const dayOf = (v: Record<string, unknown>): DaySpec => {
  */
 const text = (x: unknown) => (x === null || x === undefined ? null : String(x));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** 007 PR A2b (FR-012a): los datos de cada versión que confirmar usa como punto de partida. */
+function versionData(v: Record<string, unknown>): VersionData {
+  return {
+    name: String(v.name ?? ""), categoryId: text(v.category_id), payerId: text(v.payer_user_id), splitMode: text(v.split_mode),
+    splitPercents: Array.isArray(v.split_percents) ? (v.split_percents as number[]).map(Number) : null,
+    parts: v.parts && typeof v.parts === "object" ? Object.fromEntries(Object.entries(v.parts as Record<string, unknown>).map(([k, x]) => [k, String(x)])) : null,
+    fundingMode: v.funding_mode === "reserved" || v.funding_mode === "transferred_declared" ? v.funding_mode : null,
+  };
+}
 
 export async function loadRecurrenceDetail(id: string, volver: string, members: Member[] | null): Promise<Loaded<DetailData | null>> {
   // Una dirección que no es un id es lo mismo que una regla que no existe.
@@ -105,7 +115,8 @@ export async function loadRecurrenceDetail(id: string, volver: string, members: 
         createdBy: nameOf(first.created_by), editedBy: edited && edited.name ? { name: edited.name, date: edited.date } : null,
         version: latest, calendar, minCount,
         versions: versions.map((v) => ({ versionNo: v.version_no, conditional: v.certainty === "conditional",
-          amount: amountOf({ amount_kind: String(v.amount_kind), amount_minor: text(v.amount_minor), amount_min_minor: text(v.amount_min_minor), amount_max_minor: text(v.amount_max_minor) }) })),
+          amount: amountOf({ amount_kind: String(v.amount_kind), amount_minor: text(v.amount_minor), amount_min_minor: text(v.amount_min_minor), amount_max_minor: text(v.amount_max_minor) }),
+          data: versionData(v) })),
       } satisfies DetailData;
     }, volver);
   } catch (error) {

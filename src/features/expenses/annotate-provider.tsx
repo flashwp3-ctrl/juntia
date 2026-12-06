@@ -35,6 +35,7 @@ import { useFlights, type ListScope } from "./annotate/use-flights";
 import { useMachine } from "./annotate/use-machine";
 import { currentRoute, useReveal } from "./annotate/use-reveal";
 import { useNotices, useSingleUndo, type Notice } from "./annotate/use-undo";
+import type { WriteError } from "@/features/shared/write-result";
 
 export type { SheetMode } from "./annotate/sheet-machine";
 
@@ -76,6 +77,20 @@ type AnnotateState = {
   offerGoalUndo: (offer: { kind: "contribution" | "withdrawal"; saved: SavedEntry; message: string }) => void;
   /** 004 PR D (T060–T063): las escrituras del gasto con meta (B1–B7, quitar el uso), o `null` sin ellas. */
   goalFunding: GoalFundingActions | null;
+  /**
+   * 007 PR A2b (T063; FR-013a, C-3, P-14; research R9): el aviso de una instancia recién confirmada con «Deshacer» de 6 s, el mismo
+   * UndoToast y el mismo deshacer único de Anotar. Deshacer es la anulación de MVP-1 del movimiento creado con `reason = 'undo'`,
+   * sin función nueva: solo lo ve la sesión que confirmó. Nunca se ofrece tras vincular.
+   */
+  offerOccurrenceUndo: (offer: OccurrenceUndoOffer) => void;
+};
+
+/** Lo que se deshace: el gasto o ingreso (privado o compartido, con su versión) o el aporte creados al confirmar. */
+export type OccurrenceUndoOffer = {
+  movement: { kind: "transaction"; id: string; version: number; context: "me" | "us" } | { kind: "goal_entry"; id: string };
+  message: string;
+  /** Tras deshacer, o si ya no se puede: la pantalla vuelve a leer el estado real (la instancia vuelve a «Por confirmar» por D1). */
+  onSettled: () => void;
 };
 
 const AnnotateContext = createContext<AnnotateState | null>(null);
@@ -275,6 +290,31 @@ export function AnnotateProvider({ children, actions, today, couple = null, shar
       : error === "alreadyDeleted" || error === "notFound" ? copy.transaction.errors.alreadyDeleted : error === "sessionExpired" ? copy.errors.sessionExpired : copy.errors.unexpected),
   }, "send"), [fundingRef, router, runUndo, unhighlight]);
 
+  // 007 PR A2b (T063; research R9): el Deshacer de una confirmación. Gasto o ingreso privado: void_transaction; gasto compartido:
+  // void_shared_expense; aporte: void_goal_entry. Lo que el servidor ya no deja deshacer (otra persona lo editó o lo anuló, pasó la
+  // ventana de 60 s, los fondos ya se usaron) se dice como «Ya no se puede deshacer» y la pantalla se recarga con lo real.
+  const undoOccurrence = useCallback((offer: OccurrenceUndoOffer, idempotencyKey: string) => {
+    const { movement, onSettled } = offer;
+    const unavailable = (error: WriteError) => {
+      onSettled();
+      return error === "sessionExpired" ? copy.errors.sessionExpired : copy.recurrences.occurrence.confirm.undoUnavailable;
+    };
+    const base = { id: movement.id, idempotencyKey, done: copy.recurrences.occurrence.confirm.undone, onOk: onSettled, rejected: unavailable };
+    if (movement.kind === "goal_entry") return runUndo({ ...base, action: "void_goal_entry",
+      send: () => goalRef.current ? goalRef.current.voidEntry({ idempotencyKey, entryId: movement.id, reason: "undo" }) : Promise.resolve({ status: "unknown" as const }),
+      check: (input) => goalRef.current ? goalRef.current.check(input) : Promise.resolve({ state: "error" as const }) }, "send");
+    if (movement.context === "us") return runUndo({ ...base, action: "void_shared_expense",
+      send: () => sharedRef.current ? sharedRef.current.voidShared({ idempotencyKey, transactionId: movement.id, expectedVersion: movement.version, reason: "undo" }) : Promise.resolve({ status: "unknown" as const }),
+      check: (input) => sharedRef.current ? sharedRef.current.check(input) : Promise.resolve({ state: "error" as const }) }, "send");
+    return runUndo({ ...base, action: "void_transaction",
+      send: () => actionsRef.current.voidTransaction({ idempotencyKey, transactionId: movement.id, expectedVersion: movement.version, reason: "undo" }),
+      check: (input) => (actionsRef.current.check ? actionsRef.current.check(input) : Promise.resolve({ state: "error" as const })) }, "send");
+  }, [actionsRef, goalRef, runUndo, sharedRef]);
+  const offerOccurrenceUndo = useCallback((offer: OccurrenceUndoOffer) => {
+    const key = newIdempotencyKey();
+    notify({ tone: "success", message: offer.message, undo: offer.movement.id, action: { label: copy.annotate.undo, onAction: () => void undoOccurrence(offer, key) } });
+  }, [notify, undoOccurrence]);
+
   // E5 de una creación: la hoja se cierra, la fila nueva queda resaltada en el contexto de la escritura y E5 la busca en la
   // pantalla; el aviso ofrece «Deshacer» 6 s.
   const onGoalExpenseSaved = useCallback((saved: SavedGoalExpense, message: string) => {
@@ -378,8 +418,8 @@ export function AnnotateProvider({ children, actions, today, couple = null, shar
   }, [openFrom, sheetRef]);
 
   const open = sheet.phase === "open";
-  const state = useMemo(() => ({ open, openFrom, openEdit, openEditShared, openMove, couple: coupleForSheet, sharedActions: sharedActions ?? null, highlightId, notify, actions, track, offerSettlementUndo, offerGoalUndo, goalFunding: funding }),
-    [open, openFrom, openEdit, openEditShared, openMove, coupleForSheet, sharedActions, highlightId, notify, actions, track, offerSettlementUndo, offerGoalUndo, funding]);
+  const state = useMemo(() => ({ open, openFrom, openEdit, openEditShared, openMove, couple: coupleForSheet, sharedActions: sharedActions ?? null, highlightId, notify, actions, track, offerSettlementUndo, offerGoalUndo, goalFunding: funding, offerOccurrenceUndo }),
+    [open, openFrom, openEdit, openEditShared, openMove, coupleForSheet, sharedActions, highlightId, notify, actions, track, offerSettlementUndo, offerGoalUndo, funding, offerOccurrenceUndo]);
   const pendingContext = useMemo(() => ({ rows: flights.rows, scope: flights.scope }), [flights.rows, flights.scope]);
   const pending = singleUndo.state;
   return (

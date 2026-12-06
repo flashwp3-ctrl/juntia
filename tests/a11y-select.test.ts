@@ -146,6 +146,14 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
     if (result.routeAreas !== null) expect(result.routeAreas).toContain("recurrentes");
   });
 
+  // 007 PR A2b (T077a): Actividad importa la capa de datos de Recurrentes para el enlace de 07·13. El enlace y su carga son de
+  // Actividad (compartidos), y un cambio en la capa de datos pide todo, recurrences.a11y.ts incluido.
+  it.each(["src/features/activity/occurrence-link.tsx", "src/features/activity/occurrence-link-load.ts", "src/lib/db/recurrences.ts"])("007 A2b: %s pide todo (lo importa Actividad)", (path) => {
+    const result = select([path], exists);
+    expect(result.files).toContain("tests/a11y/recurrences.a11y.ts");
+    expect(result.routeAreas).toBeNull();
+  });
+
   it("007 A2: el PR típico de Recurrentes corre solo su área, aunque /plan se lleve el resto de plan/", () => {
     const result = select(["src/app/(app)/plan/recurrentes/page.tsx", "src/features/recurrences/recurrences-list.tsx", "src/lib/copy/es.ts",
       "src/features/recurrences/recurrences-list.test.tsx"], exists);

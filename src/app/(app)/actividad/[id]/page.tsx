@@ -21,6 +21,8 @@ import { copy } from "@/lib/copy/es";
 import { serverContext } from "@/lib/server-context";
 import { loadExpensePlans } from "@/features/outings/plans-load";
 import { goalPeople, loadGoalActivity } from "@/features/goals/load";
+import { OccurrenceLinks } from "@/features/activity/occurrence-link";
+import { loadOccurrenceLinks } from "@/features/activity/occurrence-link-load";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -50,7 +52,9 @@ export default async function TransactionPage({ params, searchParams }: Props) {
     const data = await loadCoupleMonth(requested, now, `/actividad?mes=${requested}`);
     if (data.ok && typeof query.mes === "string" && data.value.month !== query.mes) redirect(`/actividad/${encodeURIComponent(id)}?mes=${data.value.month}`);
     const back = `/actividad?mes=${data.ok ? data.value.month : requested}`;
-    const detail = !loaded.ok || (settled && !settled.ok) ? <LoadError /> : expense ? <SharedDetail expense={expense} members={members} closeHref={back} />
+    // 007 PR A2b (T075): la cadena de P6 solo la ve la autora de un gasto que llegó con Mover a Pareja (movedFromMe ya lo filtra).
+    const links = expense ? await loadOccurrenceLinks(expense.id, { chain: expense.movedFromMe ? "moved" : false }) : [];
+    const detail = !loaded.ok || (settled && !settled.ok) ? <LoadError /> : expense ? <SharedDetail expense={expense} members={members} closeHref={back} recurrence={<OccurrenceLinks links={links} />} />
       : settlement ? <SettlementDetail settlement={settlement} members={members} closeHref={back} /> : <NotFound back={back} />;
     const title = settlement ? copy.balance.settlement.title : copy.detail.expense;
     // 004 PR C (T050): la lista de al lado conserva los asientos de metas compartidas del mes.
@@ -68,7 +72,10 @@ export default async function TransactionPage({ params, searchParams }: Props) {
   const month = data.ok ? data.value.month : requested;
   const back = `/actividad?mes=${month}`;
   const title = transaction?.type === "income" ? copy.detail.income : copy.detail.expense;
-  const detail = !loaded.ok ? <LoadError /> : transaction ? <TransactionDetail transaction={transaction} closeHref={back} /> : <NotFound back={back} />;
+  // En Yo, el vínculo directo y, si no lo hay, la cadena hasta un privado restaurado por Deshacer Mover a Pareja (F155-3; FR-018a):
+  // ese privado tiene otro id y se enlaza como un vínculo propio. Solo gastos; un ingreso no se mueve a la pareja.
+  const links = transaction ? await loadOccurrenceLinks(transaction.id, { chain: transaction.type === "expense" ? "restored" : false }) : [];
+  const detail = !loaded.ok ? <LoadError /> : transaction ? <TransactionDetail transaction={transaction} closeHref={back} recurrence={<OccurrenceLinks links={links} />} /> : <NotFound back={back} />;
   const [goals, people] = data.ok ? await Promise.all([loadGoalActivity("me", month, back), goalPeople()]) : [null, []];
   const plans = await loadExpensePlans(data.ok ? data.value.rows.filter((row) => row.type === "expense").map((row) => row.id) : []);
   return <ActivityScreen plans={plans} server="me" data={data} today={now} selectedId={transaction?.id} detail={detail} mobileHeader={<DetailHeader title={title} backHref={back} />} goals={goals?.ok ? goals.value : null} goalPeople={people} />;

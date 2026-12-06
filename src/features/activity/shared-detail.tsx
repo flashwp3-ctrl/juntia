@@ -30,7 +30,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function SharedDetail({ expense, members, closeHref }: { expense: SharedTransaction; members: readonly CoupleMemberView[]; closeHref: string }) {
+/** `recurrence`: 007 PR A2b (T075; 07·13), la fila enlazada a la instancia que cumple este gasto y, solo para su autora, la cadena de P6. */
+export function SharedDetail({ expense, members, closeHref, recurrence }: { expense: SharedTransaction; members: readonly CoupleMemberView[]; closeHref: string; recurrence?: ReactNode }) {
   const titleId = `detalle-${expense.id}`;
   const owedId = `corresponde-${expense.id}`;
   const title = expense.description ?? copy.categories[expense.categoryId];
@@ -63,6 +64,7 @@ export function SharedDetail({ expense, members, closeHref }: { expense: SharedT
         <Fact label={copy.shared.detail.payer}>{payer ? <Avatar person={payer.joinOrder} initial={initialOf(payer.name)} size={24} /> : null}{payer?.name}</Fact>
         <Fact label={copy.shared.detail.split}>{rowMode(expense)}</Fact>
       </dl>
+      {recurrence}
       <section aria-labelledby={owedId} className="flex flex-col gap-2">
         <h3 id={owedId} className="text-[length:var(--overline-size)] font-semibold tracking-[var(--overline-tracking)] uppercase text-ink-secondary">{copy.shared.detail.owed}</h3>
         <ul className="flex flex-col gap-1.5">
