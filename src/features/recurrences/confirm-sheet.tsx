@@ -1,7 +1,8 @@
 "use client";
 // 007 PR A2b · T063, T067, T069, T071 · Confirmar una instancia (07·8). La precedencia de 07·8: 1) si la instancia cambió, el
 // servidor rechaza sin crear nada (occurrenceChanged) y se ofrece revisar; 2) si hay un movimiento compatible, las sugerencias van
-// antes de crear (07·8a), y si el toque único se rechaza porque apareció uno (occurrenceNotEligible), se vuelve a ellas; 3) el toque
+// antes de crear (07·8a), y si el toque único se rechaza porque apareció uno (occurrenceNotEligible), se vuelve a ellas; descartadas,
+// se confirma por borrador con los datos de la versión, nunca por el toque único que la base rechazaría otra vez (F155-1); 3) el toque
 // único solo con importe fijo y, en ingresos, certeza fija (oneTapAllowed); lo demás, por borrador con el importe vacío y el rango
 // como ayuda (P-13). Al confirmar, el aviso de 6 s con Deshacer es el UndoToast de Anotar, solo en esta sesión (R9); vincular no lo
 // ofrece (C-3). Un resultado desconocido nunca dice que no se guardó. Cumple: FR-012, FR-013, FR-020–FR-023, FR-030–FR-034, SC-004.
@@ -212,7 +213,9 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
             <WriteUnknown checking={linkWrite.state.checking} notFound={linkWrite.state.notFound} onRetry={() => void linkWrite.retry()} onCheck={() => void linkWrite.checkStatus()} />
           ) : (
             <div className="flex flex-col items-start gap-1">
-              <Button variant="ghost" disabled={busy} onClick={() => setStep(tap ? { kind: "tap" } : { kind: "draft" })}>{c.notThis}</Button>
+              {/* F155-1: con una sugerencia viva, la base rechaza el toque único (JT404) y volver a él era un bucle. Descartarla
+                  lleva al borrador con los datos de la versión: su carga nunca es nula (gasto `{}`, ingreso con su importe). */}
+              <Button variant="ghost" disabled={busy} onClick={openDraft}>{c.notThis}</Button>
               <p className="text-[0.75rem] text-ink-secondary">{c.notThisHelp}</p>
             </div>
           )}

@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnnotateProvider } from "@/features/expenses/annotate-provider";
 import type { GoalActions } from "@/features/goals/types";
 import { copy } from "@/lib/copy/es";
-import { ENTRY, TODAY, minor, target } from "./occurrence-fixtures";
+import { ENTRY, TODAY, candidate, minor, target } from "./occurrence-fixtures";
 
 configure({ asyncUtilTimeout: 5000 });
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }));
@@ -40,6 +40,17 @@ describe("Confirmar un aporte programado (07·12)", () => {
     expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({ kind: "goal_contribution", draft: null }));
     await userEvent.click(within(await screen.findByRole("status")).getByRole("button", { name: copy.annotate.undo }));
     expect(voidEntry).toHaveBeenCalledWith(expect.objectContaining({ entryId: ENTRY, reason: "undo" }));
+  });
+
+  // F155-1: tras descartar una sugerencia, el aporte va por borrador (no nulo) con el modo de la versión.
+  it("F155-1: «No, es otro pago» en un aporte confirma por borrador, sin volver al toque único", async () => {
+    actions.linkSuggestionsAction.mockResolvedValueOnce({ ok: true, value: [candidate({ transactionId: null, goalEntryId: ENTRY, amountMinor: minor(150_000) })] } as never);
+    actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "ok", value: { kind: "goal_entry", id: ENTRY } });
+    render(<ConfirmSheet target={laptop} today={TODAY} members={null} onClose={vi.fn()} />);
+    await userEvent.click(await screen.findByRole("button", { name: c.notThis }));
+    expect(screen.queryByRole("button", { name: c.oneTap.goal_contribution("$150.000") })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: c.save }));
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({ kind: "goal_contribution", draft: {} }));
   });
 
   it("el borrador solo cambia cómo se aporta (funding_mode) y la fecha; nunca el importe", async () => {

@@ -7,7 +7,7 @@ import { configure, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/lib/copy/es";
-import { TODAY, TX, minor, target } from "./occurrence-fixtures";
+import { TODAY, TX, candidate, minor, target } from "./occurrence-fixtures";
 
 configure({ asyncUtilTimeout: 5000 });
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }));
@@ -32,6 +32,17 @@ describe("Confirmar un ingreso (07·8d, 07·8f)", () => {
     expect(await screen.findByText(c.incomeHelp)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: c.oneTap.income("$2.600.000") }));
     expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({ kind: "income", draft: null, shownAmountMinor: minor(2_600_000), effectiveDate: TODAY }));
+    expect(document.body.textContent).not.toMatch(FORBIDDEN);
+  });
+
+  // F155-1: con una sugerencia descartada, la base rechazaría el toque único; el ingreso va por borrador, con el importe de la versión.
+  it("F155-1: «No, es otro pago» en un ingreso fijo confirma por borrador con el importe de la versión, sin shown_amount_minor", async () => {
+    actions.linkSuggestionsAction.mockResolvedValueOnce({ ok: true, value: [candidate({ amountMinor: minor(2_600_000) })] } as never);
+    render(<ConfirmSheet target={salary()} today={TODAY} members={null} onClose={vi.fn()} />);
+    await userEvent.click(await screen.findByRole("button", { name: c.notThis }));
+    expect(screen.queryByRole("button", { name: c.oneTap.income("$2.600.000") })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: c.save }));
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({ kind: "income", draft: { amount_minor: minor(2_600_000) }, shownAmountMinor: null }));
     expect(document.body.textContent).not.toMatch(FORBIDDEN);
   });
 

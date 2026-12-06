@@ -42,8 +42,22 @@ describe("ConfirmSheet · precedencia de 07·8", () => {
     expect(screen.queryByRole("button", { name: c.oneTap.expense("$95.000") })).toBeNull();
     expect(actions.confirmOccurrenceAction).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: c.notThis }));
-    expect(screen.getByRole("button", { name: c.oneTap.expense("$95.000") })).toBeTruthy();
     expect(actions.confirmOccurrenceAction).not.toHaveBeenCalled();
+  });
+
+  // F155-1 (ronda 1 de GPT sobre e73b0ae): con una sugerencia viva, la base rechaza el toque único (JT404, SQL de A1). Descartarla
+  // y volver al toque único era un bucle: «No, es otro pago» lleva al borrador con los datos de la versión, que no es nulo.
+  it("F155-1: «No, es otro pago» confirma por borrador con los datos de la versión, sin volver al toque único", async () => {
+    actions.linkSuggestionsAction.mockResolvedValueOnce({ ok: true, value: [candidate()] });
+    actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "ok", value: { kind: "transaction", id: TX, version: 1 } });
+    render(<ConfirmSheet target={target()} today={TODAY} members={null} onClose={onClose} />);
+    await userEvent.click(await screen.findByRole("button", { name: c.notThis }));
+    expect(screen.queryByRole("button", { name: c.oneTap.expense("$95.000") })).toBeNull();
+    expect((screen.getByLabelText(c.amount) as HTMLInputElement).value).toBe("95.000");
+    await userEvent.click(screen.getByRole("button", { name: c.save }));
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledTimes(1);
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({ draft: {}, shownAmountMinor: null, effectiveDate: TODAY }));
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("vincular desde las sugerencias no crea nada y no ofrece Deshacer (C-3; research R9)", async () => {
@@ -133,6 +147,26 @@ describe("ConfirmSheet · precedencia de 07·8", () => {
     render(<ConfirmSheet target={target()} today={TODAY} members={null} onClose={onClose} />);
     await userEvent.click(await screen.findByRole("button", { name: c.oneTap.expense("$95.000") }));
     expect(await screen.findByText(c.suggestionsTitle)).toBeTruthy();
+  });
+
+  // F155-1, la carrera: sin sugerencias al abrir, aparece una antes del toque; tras descartarla, el segundo intento va por borrador
+  // (con otra clave) y confirma. Sin bucle: las sugerencias se leen dos veces y la confirmación se intenta dos.
+  it("F155-1: aparece una sugerencia entre la lectura y el toque; tras descartarla, el borrador confirma sin bucle", async () => {
+    actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "rejected", error: "occurrenceNotEligible" })
+      .mockResolvedValueOnce({ status: "ok", value: { kind: "transaction", id: TX, version: 1 } });
+    actions.linkSuggestionsAction.mockResolvedValueOnce({ ok: true, value: [] }).mockResolvedValueOnce({ ok: true, value: [candidate()] });
+    render(<ConfirmSheet target={target()} today={TODAY} members={null} onClose={onClose} />);
+    await userEvent.click(await screen.findByRole("button", { name: c.oneTap.expense("$95.000") }));
+    await userEvent.click(await screen.findByRole("button", { name: c.notThis }));
+    expect(screen.queryByRole("button", { name: c.oneTap.expense("$95.000") })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: c.save }));
+    const calls = actions.confirmOccurrenceAction.mock.calls as unknown as [{ draft: unknown; idempotencyKey: string }][];
+    expect(calls).toHaveLength(2);
+    expect(calls[0]![0].draft).toBeNull();
+    expect(calls[1]![0].draft).toEqual({});
+    expect(calls[1]![0].idempotencyKey).not.toBe(calls[0]![0].idempotencyKey);
+    expect(actions.linkSuggestionsAction).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("una prevista cuya fecha no llega: solo con fecha de hoy o anterior (07·8g; FR-012b)", async () => {
