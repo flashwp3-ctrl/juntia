@@ -16,6 +16,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 const { OccurrenceLinks } = await import("./occurrence-link");
 const { loadOccurrenceLinks } = await import("./occurrence-link-load");
 const t = copy.recurrences.activityLink;
+const fromRule = t.from; // FR-010 vigila las llamadas a `.from(`.
 const SHARED_TX = "55555555-5555-4555-8555-555555555555";
 const PRIVATE_RULE = "66666666-6666-4666-8666-666666666666";
 const SHARED_RULE = "77777777-7777-4777-8777-777777777777";
@@ -34,7 +35,7 @@ afterEach(() => vi.clearAllMocks());
 describe("El enlace de 07·13 (componente)", () => {
   it("con N: «De la recurrencia Curso de inglés · 6 de 6», enlazado a su detalle", () => {
     render(<OccurrenceLinks links={[{ ruleId: PRIVATE_RULE, name: "Curso de inglés", position: 6, total: 6, plannedDate: "2026-11-10", chained: false }]} />);
-    const link = screen.getByRole("link", { name: new RegExp(t.from("Curso de inglés", "6 de 6")) });
+    const link = screen.getByRole("link", { name: new RegExp(fromRule("Curso de inglés", "6 de 6")) });
     expect(link.getAttribute("href")).toBe(`/plan/recurrentes/${PRIVATE_RULE}`);
   });
 
@@ -43,7 +44,7 @@ describe("El enlace de 07·13 (componente)", () => {
       { ruleId: SHARED_RULE, name: "Plan de celular", position: 11, total: null, plannedDate: "2026-11-08", chained: false },
       { ruleId: PRIVATE_RULE, name: "Plan de celular", position: 3, total: null, plannedDate: "2026-11-08", chained: true },
     ]} />);
-    expect(screen.getByRole("link", { name: new RegExp(t.from("Plan de celular", "8 nov")) })).toBeTruthy();
+    expect(screen.getByRole("link", { name: new RegExp(fromRule("Plan de celular", "8 nov")) })).toBeTruthy();
     expect(screen.getByText(t.privateTitle("Plan de celular"))).toBeTruthy();
     expect(screen.getByText(t.privateBody)).toBeTruthy();
   });

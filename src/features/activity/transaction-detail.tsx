@@ -3,6 +3,7 @@
 // «Eliminar ingreso» al pie, sobre este mismo detalle (FR-037). En móvil es una pantalla con «Volver»; desde 1280, el panel de 400
 // junto a la tabla, con «Cerrar».
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import { categories, CategoryIcon } from "@/components/ui/category-icon";
 import { rowTitle, signedAmount } from "@/components/ui/expense-row";
@@ -44,7 +45,8 @@ function Fact({ icon, label, value }: { icon: AppIconName; label: string; value:
   );
 }
 
-export function TransactionDetail({ transaction, closeHref }: { transaction: Transaction; closeHref: string }) {
+/** `recurrence`: 007 PR A2b (T075; 07·13), la fila enlazada a la instancia que cumple este movimiento, si quien lo ve tiene la regla. */
+export function TransactionDetail({ transaction, closeHref, recurrence }: { transaction: Transaction; closeHref: string; recurrence?: ReactNode }) {
   const titleId = `detalle-${transaction.id}`;
   const date = `${shortDate(transaction.transactionDate)} ${transaction.transactionDate.slice(0, 4)}`;
   return (
@@ -69,6 +71,7 @@ export function TransactionDetail({ transaction, closeHref }: { transaction: Tra
         <Fact icon="calendar-blank" label={copy.detail.date} value={date} />
         <Fact icon="lock-simple" label={copy.detail.context} value={copy.detail.contextValue} />
       </dl>
+      {recurrence}
       <p className="text-[length:var(--body-s-size)] leading-[var(--body-s-line)] text-ink-secondary">
         {copy.detail.noted(instantInBogota(transaction.createdAt), transaction.version > 1)}
       </p>

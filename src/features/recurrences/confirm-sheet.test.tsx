@@ -18,8 +18,8 @@ const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/plan/recurrentes/r", useSearchParams: () => new URLSearchParams() }));
 const actions = vi.hoisted(() => ({
   confirmOccurrenceAction: vi.fn(), linkOccurrenceAction: vi.fn(), skipOccurrenceAction: vi.fn(), unskipOccurrenceAction: vi.fn(),
-  occurrenceWriteStatusAction: vi.fn(async () => ({ state: "not_found" })), linkSuggestionsAction: vi.fn(async () => ({ ok: true, value: [] })),
-  linkSearchAction: vi.fn(async () => ({ ok: true, value: { rows: [], more: false } })),
+  occurrenceWriteStatusAction: vi.fn(async () => ({ state: "not_found" })), linkSuggestionsAction: vi.fn(async (): Promise<unknown> => ({ ok: true, value: [] })),
+  linkSearchAction: vi.fn(async (): Promise<unknown> => ({ ok: true, value: { rows: [], more: false } })),
 }));
 vi.mock("./occurrence-actions", () => actions);
 
@@ -89,6 +89,7 @@ describe("ConfirmSheet · precedencia de 07·8", () => {
 
   it("borrador de un estimado: el importe empieza vacío, con el rango como ayuda (P-13), y es obligatorio", async () => {
     const range = target({ name: "Servicios públicos", amount: { kind: "range", min: minor(180_000), max: minor(240_000) } });
+    actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "ok", value: { kind: "transaction", id: TX, version: 1 } });
     render(<ConfirmSheet target={range} today={TODAY} members={null} onClose={onClose} />);
     const amount = (await screen.findByLabelText(c.amount)) as HTMLInputElement;
     expect(amount.value).toBe("");

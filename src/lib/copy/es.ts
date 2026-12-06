@@ -271,7 +271,7 @@ export const copy = {
       rangeHelp:(range:string)=>`Previsto: ${range} · estimado`,
       unknownHelp:"Importe desconocido: escribe el que corresponde.",
       received:"¿Cuánto recibiste?",
-      receivedRequired:"Es obligatorio: no hay recibido de un toque para un ingreso condicional.",
+      receivedRequired:"Es obligatorio: un ingreso condicional no se confirma de un toque.",
       receivedRequiredEstimated:"Es obligatorio: escribe el importe que llegó.",
       amountRequired:"Escribe el importe.",
       effectiveDate:"Fecha efectiva",

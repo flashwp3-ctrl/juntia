@@ -67,14 +67,14 @@ export function FieldError({ id, children }: { id?: string; children: ReactNode 
 
 const dateClass = "min-h-12 w-full rounded-[var(--radius-md)] bg-sunken px-3 text-[length:max(var(--field-text-min),var(--body-m-size))] font-medium text-ink shadow-[var(--comp-field-inset)] disabled:opacity-60 aria-[invalid=true]:shadow-[0_0_0_var(--border-strong)_var(--color-status-danger)]";
 
-export function DateField({ label, value, onChange, error, help, min, disabled }: {
-  label: string; value: string; onChange: (value: string) => void; error?: string; help?: string; min?: string; disabled?: boolean;
+export function DateField({ label, value, onChange, error, help, min, max, disabled }: {
+  label: string; value: string; onChange: (value: string) => void; error?: string; help?: string; min?: string; max?: string; disabled?: boolean;
 }) {
   const id = useId();
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="text-[length:var(--label-m-size)] font-semibold text-ink">{label}</label>
-      <input id={id} type="date" value={value} min={min} disabled={disabled} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined}
+      <input id={id} type="date" value={value} min={min} max={max} disabled={disabled} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : help ? `${id}-help` : undefined} className={dateClass} />
       {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : help ? <p id={`${id}-help`} className="text-[0.75rem] text-ink-secondary">{help}</p> : null}
     </div>
