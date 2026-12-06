@@ -120,7 +120,12 @@ if (JOB === "e2e") test.describe("Recurrentes · lista, crear, detalle, editar y
 if (JOB === "e2e") test.describe("Recurrentes · confirmar, vincular, omitir y el enlace de Actividad (PR A2b de la 007)", () => {
   const o = r.occurrence;
   const fromRule = r.activityLink.from; // FR-010 vigila las llamadas a `.from(`.
-  const rowButton = (page: Page, verb: string) => page.getByRole("button", { name: new RegExp(`^${verb} · `) }).first();
+  // Gate de #155 sobre c51eb8f: la primera fila es la siguiente prevista, de fecha futura, y su toque único está deshabilitado
+  // (07·8g). Por eso el clic de la confirmación real esperaba hasta agotar los 90 s. Las acciones se toman de una fila
+  // «Por confirmar», la primera que aparece.
+  const rowButton = (page: Page, verb: string) => page.getByRole("listitem")
+    .filter({ has: page.getByText(r.occurrenceState.pending, { exact: true }) }).first()
+    .getByRole("button", { name: new RegExp(`^${verb} · `) });
   /** El toque único de un gasto fijo. Si la cuenta ya tiene un movimiento compatible (la misma pareja sembrada en otra corrida), las
    *  sugerencias van antes (07·8a): «No, es otro pago» lleva al toque único. */
   async function oneTap(page: Page) {
