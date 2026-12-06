@@ -18,6 +18,8 @@ const INVALID = { status: "rejected", error: "invalid" } as const;
 const record = (input: unknown) => (typeof input === "object" && input !== null && !Array.isArray(input) ? (input as Record<string, unknown>) : null);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MINOR = /^[1-9]\d{0,14}$/;
+/** Una parte de los fondos de una meta: puede ser 0 (todo propio o todo pedido), nunca negativa ni con decimales. */
+const PART = /^(0|[1-9]\d{0,14})$/;
 
 /** La identidad de la instancia (R7) tal como la manda el navegador, comprobada en su forma; el servidor la compara bajo el bloqueo. */
 function identityOf(raw: Record<string, unknown>): (OccurrenceIdentity & { idempotencyKey: string }) | null {
@@ -41,15 +43,25 @@ function confirmed(r: ConfirmResult | Record<string, unknown>): ConfirmedOccurre
 
 /**
  * Los borradores, con la lista blanca de cada función (contracts/db-api.md): el gasto, importe, pagador y reparto (estos tres
- * solo en Nosotros); el ingreso, importe; el aporte, `funding_mode`. Una clave de más no viaja: la base la rechazaría con JT407.
+ * solo en Nosotros) y, con meta (07·8e, A2c), `goal_id`, `own_minor` y `requested_minor`; el ingreso, importe; el aporte,
+ * `funding_mode`. Una clave de más no viaja: la base la rechazaría con JT407.
  */
 function draftOf(kind: string, context: unknown, raw: unknown): Record<string, unknown> | null | undefined {
   if (raw === null) return null;
   const d = record(raw);
   if (!d) return undefined;
-  const allowed = kind === "expense" ? (context === "us" ? ["amount_minor", "payer_user_id", "split_mode", "split_percents"] : ["amount_minor"])
+  const goalKeys = ["goal_id", "own_minor", "requested_minor"];
+  const allowed = kind === "expense" ? (context === "us" ? ["amount_minor", "payer_user_id", "split_mode", "split_percents", ...goalKeys] : ["amount_minor", ...goalKeys])
     : kind === "income" ? ["amount_minor"] : ["funding_mode"];
   if (!Object.keys(d).every((k) => allowed.includes(k))) return undefined;
+  // 07·8e (A2c): con meta, las tres claves juntas y el importe; el uso total (propio + pedido) > 0; en Yo nada pedido al otro.
+  // La base recalcula y valida saldos, disponibles y el tope del gasto (create_expense_with_goal, FR-090).
+  if (goalKeys.some((k) => k in d)) {
+    if (!goalKeys.every((k) => k in d) || !("amount_minor" in d) || !isKey(d.goal_id)) return undefined;
+    if (typeof d.own_minor !== "string" || !PART.test(d.own_minor) || typeof d.requested_minor !== "string" || !PART.test(d.requested_minor)) return undefined;
+    if (d.own_minor === "0" && d.requested_minor === "0") return undefined;
+    if (context !== "us" && d.requested_minor !== "0") return undefined;
+  }
   if ("amount_minor" in d && (typeof d.amount_minor !== "string" || !MINOR.test(d.amount_minor))) return undefined;
   if (kind === "income" && !("amount_minor" in d)) return undefined;
   if ("payer_user_id" in d && !isKey(d.payer_user_id)) return undefined;
