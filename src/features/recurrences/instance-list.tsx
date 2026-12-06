@@ -5,6 +5,8 @@
 // 007 PR A2b (T060–T065): cada por confirmar, y la siguiente prevista de una regla activa, ofrece Confirmar, Vincular y Omitir; una
 // omitida, su Deshacer o el motivo por el que ya no se puede (07·10c). La confirmada solo enlaza a Actividad: su Deshacer es el
 // aviso de 6 s de la sesión que confirmó, no una acción de la fila (R9).
+// 007 PR A2c (07·12f; FR-034a): en un aporte cuya meta no está activa, Confirmar no se ofrece (no se confirma ningún aporte nuevo)
+// y la fila dice por qué; Vincular un aporte histórico (P2(b)) y Omitir siguen.
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/lib/copy/es";
@@ -29,9 +31,11 @@ function RowActions({ occurrence, data, onOpen }: { occurrence: OccurrenceView; 
   const when = shortDate(occurrence.plannedDate);
   if (occurrence.state === "skipped") return <UnskipControl target={targetOf(occurrence, data)} block={unskipBlock(occurrence, data)} />;
   const go = (sheet: NonNullable<Open>["sheet"]) => onOpen({ sheet, target: targetOf(occurrence, data) });
+  const goalClosed = data.rule.kind === "goal_contribution" && data.goalStatus !== undefined && data.goalStatus !== "active";
   return (
-    <div role="group" aria-label={`${a.label} · ${when}`} className="flex flex-wrap gap-2">
-      <Button variant="primary" size="sm" icon="check" onClick={() => go("confirm")}>{a.confirm}<Where when={when} /></Button>
+    <div role="group" aria-label={`${a.label} · ${when}`} className="flex flex-wrap items-center gap-2">
+      {goalClosed ? <p className="basis-full text-[0.8125rem] text-ink-secondary">{copy.recurrences.lifecycle.goalClosedRow}</p> : null}
+      <Button variant="primary" size="sm" icon="check" disabled={goalClosed} onClick={() => go("confirm")}>{a.confirm}<Where when={when} /></Button>
       <Button variant="secondary" size="sm" icon="link" onClick={() => go("link")}>{a.link}<Where when={when} /></Button>
       <Button variant="ghost" size="sm" icon="minus-circle" onClick={() => go("skip")}>{a.skip}<Where when={when} /></Button>
     </div>

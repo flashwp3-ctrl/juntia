@@ -4,7 +4,7 @@ import "server-only";
 // otro fallo es el estado de error con Reintentar (07·15).
 import { redirect } from "next/navigation";
 import { DbError, mapDbError } from "@/lib/db/errors";
-import { listGoals } from "@/lib/db/goals";
+import { getGoal, listGoals } from "@/lib/db/goals";
 import { listRecurringRules, occurrencesBetween, recurringEndPreview, recurringRuleDetail, type OccurrenceTransport } from "@/lib/db/recurrences";
 import { isConsumed, originFor, plannedDateOf, type Calendar, type DaySpec } from "@/domain/recurrences/calendar";
 import { today } from "@/features/activity/load";
@@ -85,9 +85,10 @@ export async function loadRecurrenceDetail(id: string, volver: string, members: 
       };
       const lastFact = detail.rule.last_fact_date;
       const to = [now, rule.nextDate, lastFact].filter((x): x is string => Boolean(x)).sort().at(-1)!;
-      const [occurrences, goals] = await Promise.all([
+      const [occurrences, goal] = await Promise.all([
         occurrencesBetween(client, { from: null, to, context: "any", ruleId: id }),
-        rule.goalId ? listGoals(client, "me") : Promise.resolve([]),
+        // 007 PR A2c: solo la meta de la regla, por su id (antes, la lista de metas): su nombre y su estado (07·12, pausa).
+        rule.goalId ? getGoal(client, rule.goalId) : Promise.resolve(null),
       ]);
       const c = occurrences.reduce((m, o) => (o.planned_date <= now && o.position > m ? o.position : m), 0);
       const facts = occurrences.filter((o) => o.occurrence_id !== null && isVisibleState(o.state))
@@ -100,7 +101,7 @@ export async function loadRecurrenceDetail(id: string, volver: string, members: 
       const rows = [...pending, ...(next ? [next] : []), ...resolved].sort((a, b) => b.position - a.position)
         .map(view).filter((x): x is NonNullable<typeof x> => x !== null);
       const pauses = detail.pauses.map((p) => ({
-        k: detail.consumed.filter((x) => isConsumed(x.planned_date, [p])).length, from: p.started_on, to: p.ended_on,
+        k: detail.consumed.filter((x) => isConsumed(x.planned_date, [p])).length, from: p.started_on, to: p.ended_on, reason: p.reason,
       }));
       let minCount: DetailData["minCount"] = null;
       if (rule.total !== null) {
@@ -111,7 +112,7 @@ export async function loadRecurrenceDetail(id: string, volver: string, members: 
       const edited = versions.length > 1 ? { name: nameOf(latest.created_by), date: String(latest.created_at ?? "").slice(0, 10) } : null;
       return {
         rule, today: now, c, lastDate: rule.total !== null ? plannedDateOf(calendar, rule.total) : null, rows, facts, pauses,
-        goalName: rule.goalId ? goals.find((g) => g.id === rule.goalId)?.name ?? null : null, members,
+        goalName: goal?.name ?? null, goalStatus: goal?.status ?? null, members,
         createdBy: nameOf(first.created_by), editedBy: edited && edited.name ? { name: edited.name, date: edited.date } : null,
         version: latest, calendar, minCount,
         versions: versions.map((v) => ({ versionNo: v.version_no, conditional: v.certainty === "conditional",

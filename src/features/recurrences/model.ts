@@ -151,9 +151,11 @@ export type DetailData = {
   rows: OccurrenceView[];
   /** Las posiciones con hechos (fila en recurring_occurrences): no se quitan ni cambian (P7). */
   facts: { position: number; plannedDate: string; state: VisibleOccurrenceState }[];
-  /** Ocurrencias no generadas por cada pausa (§6.3). */
-  pauses: { k: number; from: string; to: string | null }[];
+  /** Ocurrencias no generadas por cada pausa (§6.3). 007 PR A2c: con su motivo; `goal_inactive` es la derivada de la meta (ADR-018 §3). */
+  pauses: { k: number; from: string; to: string | null; reason?: "manual" | "goal_inactive" }[];
   goalName: string | null;
+  /** 007 PR A2c (07·12, pausa): el estado de la meta de un aporte programado; `null` fuera de aportes o si no se ve. */
+  goalStatus?: "active" | "completed" | "archived" | null;
   /** La pareja activa (nombres para el detalle compartido y el formulario), o `null`. */
   members: { userId: string; name: string; isMe: boolean; joinOrder: number }[] | null;
   createdBy: string | null;

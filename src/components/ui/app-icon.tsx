@@ -87,6 +87,8 @@ import { Lifebuoy } from "@phosphor-icons/react/dist/ssr/Lifebuoy";
 import { Repeat } from "@phosphor-icons/react/dist/ssr/Repeat";
 import { Pause } from "@phosphor-icons/react/dist/ssr/Pause";
 import { Stop } from "@phosphor-icons/react/dist/ssr/Stop";
+// 007 PR A2c (07·11): Reanudar una recurrencia.
+import { Play } from "@phosphor-icons/react/dist/ssr/Play";
 import type { Icon } from "@phosphor-icons/react/dist/lib/types";
 
 // Mapa semántico de DESIGN_SYSTEM.md §3 que usa la 001, circle-notch (§Button, carga), los diez íconos de
@@ -189,6 +191,7 @@ const icons = {
   repeat: Repeat,
   pause: Pause,
   stop: Stop,
+  play: Play,
 } as const satisfies Record<string, Icon>;
 
 export type AppIconName = keyof typeof icons;
