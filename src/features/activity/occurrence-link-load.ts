@@ -8,13 +8,27 @@
 //   `restored_from_transaction_id` (undo_reclassify_to_shared, 20261106000400_shared_money_functions.sql), y el vínculo sigue en
 //   el original anulado. Ese privado restaurado es el movimiento efectivo y se enlaza como cualquier vínculo propio, sin la
 //   tarjeta de «movido a la pareja».
+// F155-6: el costo no crece con el historial. `my_transactions` no expone `restored_from_transaction_id`, así que un gasto
+// restaurado no se distingue de uno corriente sin una columna nueva (no se agrega: ni vistas ni migración). Lo que sí se acota:
+// - sin candidatos (ningún vínculo privado inactivo), ninguna lectura de instancias;
+// - las instancias se leen agrupadas, una lectura por regla (`occurrencesBetween` en el rango de fechas de sus candidatos), no una
+//   por vínculo;
+// - como mucho CHAIN_CONCURRENCY lecturas a la vez.
 // Una instancia reabierta (su movimiento se anuló) no se enlaza. Un fallo de lectura no rompe el detalle: no hay enlace.
 import "server-only";
-import { inactivePrivateLinks, occurrenceAt, occurrenceLinksOf } from "@/lib/db/recurrences";
+import { inactivePrivateLinks, occurrenceAt, occurrenceLinksOf, occurrencesBetween, type InactivePrivateLink, type OccurrenceTransport } from "@/lib/db/recurrences";
 import { createClient } from "@/lib/supabase/server";
 import type { ActivityOccurrenceLink } from "./occurrence-link";
 
 export type OccurrenceChain = false | "moved" | "restored";
+/** F155-6: lecturas de instancias de la cadena en vuelo a la vez, como mucho. */
+export const CHAIN_CONCURRENCY = 3;
+
+async function inBatches<T, R>(items: readonly T[], size: number, run: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (let i = 0; i < items.length; i += size) out.push(...await Promise.all(items.slice(i, i + size).map(run)));
+  return out;
+}
 
 export async function loadOccurrenceLinks(transactionId: string, { chain }: { chain: OccurrenceChain }): Promise<ActivityOccurrenceLink[]> {
   try {
@@ -30,9 +44,20 @@ export async function loadOccurrenceLinks(transactionId: string, { chain }: { ch
     if (!chain || (chain === "restored" && links.length > 0)) return links;
     const seen = new Set(links.map((l) => `${l.ruleId}:${l.position}`));
     const candidates = (await inactivePrivateLinks(c)).filter((p) => !seen.has(`${p.rule_id}:${p.position}`));
-    const found = await Promise.all(candidates.map((p) => occurrenceAt(c, { ruleId: p.rule_id, position: p.position, plannedDate: p.planned_date, context: "me" })));
-    for (const o of found) {
-      if (!o || o.state !== "confirmed" || o.reopened || o.effective_transaction_id !== transactionId) continue;
+    if (candidates.length === 0) return links;
+    const byRule = new Map<string, InactivePrivateLink[]>();
+    for (const p of candidates) byRule.set(p.rule_id, [...(byRule.get(p.rule_id) ?? []), p]);
+    const groups = await inBatches([...byRule.entries()], CHAIN_CONCURRENCY, async ([ruleId, list]): Promise<OccurrenceTransport[]> => {
+      const dates = list.map((p) => p.planned_date).sort();
+      const positions = new Set(list.map((p) => p.position));
+      const rows = await occurrencesBetween(c, { from: dates[0]!, to: dates[dates.length - 1]!, context: "me", ruleId });
+      return rows.filter((o) => o.rule_id === ruleId && positions.has(o.position));
+    });
+    const done = new Set<string>();
+    for (const o of groups.flat()) {
+      const key = `${o.rule_id}:${o.position}`;
+      if (done.has(key) || o.state !== "confirmed" || o.reopened || o.effective_transaction_id !== transactionId) continue;
+      done.add(key);
       links.push({ ruleId: o.rule_id, name: o.name, position: o.position, total: o.occurrence_count, plannedDate: o.planned_date, chained: chain === "moved" });
     }
     return links;
