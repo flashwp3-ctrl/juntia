@@ -279,13 +279,18 @@ if (JOB === "e2e") test.describe("Recurrentes · ciclo de vida, pausa por la met
       await largeText(page, label("finalizar · EndPreview"));
       await page.keyboard.press("Escape");
 
-      // Eliminar (Servicios públicos, con rango): la misma vista previa con el botón de peligro.
+      // Eliminar sin historia (Servicios públicos recién sembrada: nada confirmado, vinculado ni omitido, sea cual sea la fecha
+      // del CI): 07·11 la borra sin lista; sus por confirmar desaparecen con ella. Gate de #157: la prueba esperaba la lista de
+      // EndPreview, que solo aparece con historia (se archiva); ese caso lo cubre lifecycle.test.tsx.
       await page.goto(`/plan/recurrentes/${ids.servicios}`);
       await expect(page.getByRole("heading", { level: 1, name: "Servicios públicos" })).toBeVisible();
       await life.getByRole("button", { name: l.remove }).click();
       const remove = page.getByRole("dialog", { name: l.removeTitle("Servicios públicos") });
-      await expect(remove.getByRole("region", { name: l.cancels })).toBeVisible();
-      await axe(page, label("eliminar · EndPreview"));
+      await expect(remove.getByText(l.withoutHistory)).toBeVisible();
+      await expect(remove.getByText(l.disappear)).toBeVisible();
+      await expect(remove.getByRole("region", { name: l.cancels })).toHaveCount(0);
+      await expect(remove.getByRole("button", { name: l.remove })).toBeVisible();
+      await axe(page, label("eliminar sin historia"));
       await page.keyboard.press("Escape");
 
       // Pausar de verdad el Arriendo (sin fin) y abrir Reanudar.
