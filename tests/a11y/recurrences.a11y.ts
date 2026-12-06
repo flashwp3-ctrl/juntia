@@ -9,9 +9,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { moneyFromPesos } from "../../src/domain/money";
 import { todayInBogota } from "../../src/domain/transactions";
 import { copy } from "../../src/lib/copy/es";
-import { archiveGoal, contributeToGoal, createGoal, getGoal } from "../../src/lib/db/goals";
+import { archiveGoal, completeGoal, contributeToGoal, createGoal, getGoal } from "../../src/lib/db/goals";
 import { reclassifyToShared, undoReclassifyToShared } from "../../src/lib/db/reclassify";
-import { confirmExpenseOccurrence, createRecurringRule, occurrencesBetween } from "../../src/lib/db/recurrences";
+import { confirmExpenseOccurrence, createRecurringRule, occurrencesBetween, pauseRecurringRule, recurringRuleDetail, resumeRecurringRule, skipOccurrence } from "../../src/lib/db/recurrences";
 import { voidSharedExpense } from "../../src/lib/db/shared-expenses";
 import { voidTransaction } from "../../src/lib/db/transactions";
 import { axe, largeText, overflow, signedContext } from "../support/a11y";
@@ -678,5 +678,388 @@ if (JOB === "e2e" && DEV) test.describe("Recurrentes · T079 en juntia-dev (F155
     await saraMe.page.screenshot({ path: testInfo.outputPath("t079-3-anulado-sara--390.png"), fullPage: true });
     console.log("T079-3 · confirmado → movido (tarjeta solo para Sara) → deshecho (enlace normal en el restaurado) → anulado (por confirmar)");
     await saraMe.context.close();
+  });
+});
+
+// T079 de A2c (gestor, 6 dic 2026). Una corrida dirigida en juntia-dev, como la de A2b, de lo que el CI no acredita: 1) el ciclo
+// de vida de verdad (pausar y reanudar; finalizar con la lista que cambia bajo el bloqueo; eliminar con historia, que archiva
+// con «Se cancela», y sin historia, que borra); 2) la pausa de un aporte cuando su meta se da por lograda o se archiva, con la
+// reanudación solo de la dueña y solo hacia una meta activa; 3) «Pagar con una meta» (07·8e) de punta a punta, con el tope del
+// gasto en la interfaz y los rechazos honestos de la base; 4) Tomás con y sin lo privado de Sara en las pantallas de A2c. Solo
+// con `JUNTIA_TEST_TARGET=dev`: no corre en el CI. Cada caso siembra su propia pareja, y ningún escenario va dentro de un `if`.
+if (JOB === "e2e" && DEV) test.describe("Recurrentes · T079 de A2c en juntia-dev", () => {
+  const l = r.lifecycle;
+  const o = r.occurrence;
+  const g = copy.goalExpense;
+  const shot = async (page: Page, name: string, testInfo: { outputPath: (n: string) => string }) => {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.screenshot({ path: testInfo.outputPath(`${name}--${width}.png`), fullPage: true });
+    }
+    await page.setViewportSize({ width: 390, height: 900 });
+  };
+  const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  type Client = Parameters<typeof recurringRuleDetail>[0];
+  const stateOf = async (client: Client, ruleId: string) => {
+    const d = await recurringRuleDetail(client, ruleId);
+    return { state: d.rule.state, version: d.rule.version, pauses: d.pauses };
+  };
+  const kindOf = async (write: Promise<unknown>) => {
+    try { await write; return "ok"; } catch (error) { return String((error as { kind?: string }).kind ?? (error as Error).message); }
+  };
+  const contribution = async (client: Client, goalId: string, name: string) => (await createRecurringRule(client, { idempotencyKey: randomUUID(),
+    kind: "goal_contribution", context: "me", goalId, unit: "month", interval: 1, startDate: monthsAgo(1, 1), day: { ref_day: 1 }, endDate: null,
+    occurrenceCount: null, version: { name, amount_kind: "fixed", amount_minor: "15000000", funding_mode: "reserved" } })).rule_id;
+
+  test("A2c-1) pausar y reanudar, finalizar con la lista que cambia, eliminar con y sin historia · con sesión", async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(420_000);
+    const pair = await seedCouple({ index: testInfo.parallelIndex });
+    const ids = await seedRecurrences(pair, { shared: false });
+    const today = todayInBogota();
+    const { context, page } = await signedContext(browser, baseURL!, pair.sara, "light", "me");
+    const life = page.getByRole("group", { name: l.label });
+    const toast = (text: string) => page.getByRole("status").filter({ hasText: text });
+
+    // a) Pausar y reanudar la cuota (N = 24) desde la interfaz, con la fecha hipotética de 07·11b.
+    await page.goto(`/plan/recurrentes/${ids.cuota}`);
+    await expect(page.getByRole("heading", { level: 1, name: LONG_NAME })).toBeVisible();
+    await shot(page, "t079-a2c-1a-detalle-con-ciclo-de-vida", testInfo);
+    await life.getByRole("button", { name: l.pause }).click();
+    const pause = page.getByRole("dialog", { name: l.pauseTitle(LONG_NAME) });
+    await expect(pause.getByLabel(l.resumeOn)).toBeVisible();
+    await shot(page, "t079-a2c-1a-pausar", testInfo);
+    await pause.getByRole("button", { name: l.pause }).click();
+    await expect(toast(l.done.pause)).toBeVisible();
+    await expect(life.getByRole("button", { name: l.resume })).toBeVisible();
+    expect.soft((await stateOf(pair.sara.client, ids.cuota)).state, "1a · la base la tiene en pausa").toBe("paused");
+    await shot(page, "t079-a2c-1a-en-pausa", testInfo);
+    await life.getByRole("button", { name: l.resume }).click();
+    const resume = page.getByRole("dialog", { name: l.resumeTitle(LONG_NAME) });
+    await expect(resume).toBeVisible();
+    await axe(page, "T079 A2c · reanudar · light");
+    await shot(page, "t079-a2c-1a-reanudar", testInfo);
+    await resume.getByRole("button", { name: l.resume }).click();
+    await expect(toast(l.done.resume)).toBeVisible();
+    await expect(life.getByRole("button", { name: l.pause })).toBeVisible();
+    expect.soft((await stateOf(pair.sara.client, ids.cuota)).state, "1a · la base la reanudó").toBe("active");
+    console.log("T079-A2c-1a · pausar y reanudar la cuota: hecho en la interfaz y en la base");
+
+    // b) Finalizar: con la vista previa abierta, se omite por la base una prevista futura (skip_occurrence no sube la versión de
+    // la regla). La lista cambió bajo el bloqueo: la base rechaza (occurrenceChanged), la hoja lo dice y recarga; el segundo
+    // intento finaliza con la lista nueva.
+    await page.reload();
+    await life.getByRole("button", { name: l.end }).click();
+    const end = page.getByRole("dialog", { name: l.endTitle(LONG_NAME) });
+    await expect(end.getByRole("region", { name: l.cancels })).toBeVisible();
+    await axe(page, "T079 A2c · finalizar · EndPreview · light");
+    await shot(page, "t079-a2c-1b-finalizar", testInfo);
+    const ahead = (await occurrencesBetween(pair.sara.client, { from: addDays(today, 1), to: addDays(today, 120), context: "me", ruleId: ids.cuota }))
+      .filter((x) => x.state === "forecast");
+    expect(ahead.length, "1b · la cuota tiene previstas futuras").toBeGreaterThan(0);
+    const skipped = ahead[ahead.length - 1]!;
+    await skipOccurrence(pair.sara.client, { idempotencyKey: randomUUID(), ruleId: ids.cuota, position: skipped.position, plannedDate: skipped.planned_date,
+      versionNo: skipped.version_no });
+    await end.getByRole("button", { name: l.end }).click();
+    await expect(end.getByText(l.listChanged)).toBeVisible();
+    await expect(end.getByRole("region", { name: l.cancels })).toBeVisible();
+    await shot(page, "t079-a2c-1b-finalizar-lista-cambio", testInfo);
+    await end.getByRole("button", { name: l.end }).click();
+    await expect(toast(l.done.end)).toBeVisible();
+    await expect.soft(life.getByRole("button"), "1b · finalizada, no se ofrece nada del ciclo de vida").toHaveCount(0);
+    const ended = await stateOf(pair.sara.client, ids.cuota);
+    expect.soft(ended.state, "1b · la base la finalizó").toBe("ended_manual");
+    await shot(page, "t079-a2c-1b-finalizada", testInfo);
+    console.log(`T079-A2c-1b · finalizar: la omisión de la posición ${skipped.position} cambió la lista → listChanged; reintento → ${ended.state}`);
+
+    // c) Eliminar con historia: una omisión por adelantado le da historia a Servicios públicos (07·11). Archiva, con «Se cancela».
+    const svc = await occurrencesBetween(pair.sara.client, { from: null, to: addDays(today, 60), context: "me", ruleId: ids.servicios });
+    const svcAhead = svc.filter((x) => x.state === "forecast");
+    expect(svc.filter((x) => x.state === "pending").length, "1c · Servicios tiene una por confirmar").toBeGreaterThan(0);
+    expect(svcAhead.length, "1c · Servicios tiene una prevista que omitir").toBeGreaterThan(0);
+    await skipOccurrence(pair.sara.client, { idempotencyKey: randomUUID(), ruleId: ids.servicios, position: svcAhead[0]!.position,
+      plannedDate: svcAhead[0]!.planned_date, versionNo: svcAhead[0]!.version_no });
+    await page.goto(`/plan/recurrentes/${ids.servicios}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Servicios públicos" })).toBeVisible();
+    await life.getByRole("button", { name: l.remove }).click();
+    const archive = page.getByRole("dialog", { name: l.removeTitle("Servicios públicos") });
+    await expect(archive.getByText(l.withHistory)).toBeVisible();
+    await expect(archive.getByRole("region", { name: l.cancels })).toBeVisible();
+    await axe(page, "T079 A2c · eliminar con historia · light");
+    await shot(page, "t079-a2c-1c-eliminar-con-historia", testInfo);
+    await archive.getByRole("button", { name: l.archive }).click();
+    await expect(toast(l.done.archive)).toBeVisible();
+    const archived = await stateOf(pair.sara.client, ids.servicios);
+    expect.soft(archived.state, "1c · la base la archivó, no la borró").toBe("archived");
+    await shot(page, "t079-a2c-1c-archivada", testInfo);
+    console.log(`T079-A2c-1c · eliminar con historia → ${archived.state}`);
+    {
+      // El mismo caso en oscuro, con axe: el Arriendo, con historia por una omisión de su primera por confirmar.
+      const arr = (await occurrencesBetween(pair.sara.client, { from: null, to: addDays(today, 60), context: "me", ruleId: ids.arriendo }))
+        .filter((x) => x.state === "pending");
+      expect(arr.length, "1c · el Arriendo tiene por confirmar").toBeGreaterThan(0);
+      await skipOccurrence(pair.sara.client, { idempotencyKey: randomUUID(), ruleId: ids.arriendo, position: arr[0]!.position,
+        plannedDate: arr[0]!.planned_date, versionNo: arr[0]!.version_no });
+      const dark = await signedContext(browser, baseURL!, pair.sara, "dark", "me");
+      await dark.page.goto(`/plan/recurrentes/${ids.arriendo}`);
+      await expect(dark.page.getByRole("heading", { level: 1, name: "Arriendo" })).toBeVisible();
+      await dark.page.getByRole("group", { name: l.label }).getByRole("button", { name: l.remove }).click();
+      const sheet = dark.page.getByRole("dialog", { name: l.removeTitle("Arriendo") });
+      await expect(sheet.getByText(l.withHistory)).toBeVisible();
+      await expect(sheet.getByRole("region", { name: l.cancels })).toBeVisible();
+      await axe(dark.page, "T079 A2c · eliminar con historia · dark");
+      await shot(dark.page, "t079-a2c-1c-eliminar-con-historia-oscuro", testInfo);
+      await dark.context.close();
+    }
+
+    // d) Eliminar sin historia: el arriendo del local (nada confirmado, vinculado ni omitido) se borra y se vuelve a la lista.
+    await page.goto(`/plan/recurrentes/${ids.local}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Arriendo del local" })).toBeVisible();
+    await life.getByRole("button", { name: l.remove }).click();
+    const remove = page.getByRole("dialog", { name: l.removeTitle("Arriendo del local") });
+    await expect(remove.getByText(l.withoutHistory)).toBeVisible();
+    await expect(remove.getByRole("region", { name: l.cancels })).toHaveCount(0);
+    await shot(page, "t079-a2c-1d-eliminar-sin-historia", testInfo);
+    await remove.getByRole("button", { name: l.remove }).click();
+    await expect(toast(l.done.remove)).toBeVisible();
+    await expect(page).toHaveURL(/\/plan\/recurrentes$/);
+    expect.soft(await kindOf(recurringRuleDetail(pair.sara.client, ids.local)), "1d · la base la borró").toBe("recurrenceNotFound");
+    await shot(page, "t079-a2c-1d-borrada", testInfo);
+    console.log("T079-A2c-1d · eliminar sin historia → borrada");
+    await context.close();
+  });
+
+  test("A2c-2) la meta se da por lograda o se archiva: el aporte se pausa, solo la dueña reanuda y solo hacia una meta activa · con sesión", async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(300_000);
+    const pair = await seedCouple({ index: testInfo.parallelIndex });
+    const today = todayInBogota();
+    const house = await createGoal(pair.sara.client, { idempotencyKey: randomUUID(), context: "us", name: "Fondo de la casa", goalType: "home", target: moneyFromPesos(6000000n), targetMonth: null });
+    const bike = await createGoal(pair.sara.client, { idempotencyKey: randomUUID(), context: "me", name: "Bicicleta de ruta", goalType: "other", target: moneyFromPesos(3000000n), targetMonth: null });
+    await contributeToGoal(pair.sara.client, { idempotencyKey: randomUUID(), goalId: house.id, amount: moneyFromPesos(300000n), entryDate: today, fundingMode: "reserved" });
+    const toHouse = await contribution(pair.sara.client, house.id, "Aporte a la casa");
+    const toBike = await contribution(pair.sara.client, bike.id, "Aporte a la bicicleta");
+    const sara = await signedContext(browser, baseURL!, pair.sara, "light", "me");
+    const page = sara.page;
+    const life = page.getByRole("group", { name: l.label });
+    const toast = (text: string) => page.getByRole("status").filter({ hasText: text });
+
+    // a) Reanudar hacia una meta activa: la dueña pausa y reanuda el aporte a la bicicleta (resume_goal_contribution).
+    await page.goto(`/plan/recurrentes/${toBike}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Aporte a la bicicleta" })).toBeVisible();
+    await life.getByRole("button", { name: l.pause }).click();
+    await page.getByRole("dialog", { name: l.pauseTitle("Aporte a la bicicleta") }).getByRole("button", { name: l.pause }).click();
+    await expect(toast(l.done.pause)).toBeVisible();
+    await life.getByRole("button", { name: l.resume }).click();
+    await page.getByRole("dialog", { name: l.resumeTitle("Aporte a la bicicleta") }).getByRole("button", { name: l.resume }).click();
+    await expect(toast(l.done.resume)).toBeVisible();
+    expect.soft((await stateOf(pair.sara.client, toBike)).state, "2a · reanudado hacia la meta activa").toBe("active");
+    console.log("T079-A2c-2a · la dueña pausa y reanuda un aporte hacia una meta activa");
+
+    // b) Tomás da por lograda la meta compartida: el aporte privado de Sara queda en pausa derivada (07·12, D7).
+    const houseNow = await getGoal(pair.tomas.client, house.id);
+    await completeGoal(pair.tomas.client, { idempotencyKey: randomUUID(), goalId: house.id, expectedVersion: houseNow!.version });
+    await page.goto(`/plan/recurrentes/${toHouse}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Aporte a la casa" })).toBeVisible();
+    await expect(page.getByText(/Fondo de la casa se dio por lograda el/)).toBeVisible();
+    await expect(page.getByText(l.goalResumeNote)).toBeVisible();
+    await expect(life.getByRole("button", { name: l.resume })).toHaveCount(0);
+    await expect(page.getByText(l.goalClosedRow).first()).toBeVisible();
+    await axe(page, "T079 A2c · aporte en pausa por la meta lograda · light");
+    await shot(page, "t079-a2c-2b-pausa-por-meta-lograda", testInfo);
+    const house2 = await stateOf(pair.sara.client, toHouse);
+    expect.soft(house2.state, "2b · la base lo tiene en pausa").toBe("paused");
+    expect.soft(house2.pauses.some((p) => p.reason === "goal_inactive" && p.ended_on === null), "2b · la pausa abierta es por la meta").toBe(true);
+    const houseKind = await kindOf(resumeRecurringRule(pair.sara.client, { idempotencyKey: randomUUID(), ruleId: toHouse, expectedVersion: house2.version }));
+    expect.soft(houseKind, "2b · la base no reanuda hacia una meta lograda").toBe("goalNotOpen");
+    console.log(`T079-A2c-2b · Tomás da por lograda la meta → pausa derivada; reanudar por la base: ${houseKind}`);
+
+    // c) Sara archiva la bicicleta: el aporte se pausa con el otro motivo, y tampoco se reanuda.
+    const bikeNow = await getGoal(pair.sara.client, bike.id);
+    await archiveGoal(pair.sara.client, { idempotencyKey: randomUUID(), goalId: bike.id, expectedVersion: bikeNow!.version });
+    await page.goto(`/plan/recurrentes/${toBike}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Aporte a la bicicleta" })).toBeVisible();
+    await expect(page.getByText(l.goalResumeNote)).toBeVisible();
+    await expect(life.getByRole("button", { name: l.resume })).toHaveCount(0);
+    await shot(page, "t079-a2c-2c-pausa-por-meta-archivada", testInfo);
+    const bike2 = await stateOf(pair.sara.client, toBike);
+    expect.soft(bike2.state, "2c · la base lo tiene en pausa").toBe("paused");
+    const bikeKind = await kindOf(resumeRecurringRule(pair.sara.client, { idempotencyKey: randomUUID(), ruleId: toBike, expectedVersion: bike2.version }));
+    expect.soft(bikeKind, "2c · la base no reanuda hacia una meta archivada").toBe("goalNotOpen");
+    console.log(`T079-A2c-2c · Sara archiva la meta → pausa derivada; reanudar por la base: ${bikeKind}`);
+    await sara.context.close();
+
+    // d) Tomás no ve el aporte privado de Sara ni su botón: el detalle es el de una regla inexistente, en Yo y en Nosotros, y
+    // la base tampoco le deja reanudarlo.
+    const tomasKind = await kindOf(resumeRecurringRule(pair.tomas.client, { idempotencyKey: randomUUID(), ruleId: toHouse, expectedVersion: house2.version }));
+    expect.soft(tomasKind, "2d · Tomás no reanuda el aporte de Sara").not.toBe("ok");
+    for (const c of ["me", "us"] as const) {
+      const tomas = await signedContext(browser, baseURL!, pair.tomas, "light", c);
+      await tomas.page.goto(`/plan/recurrentes/${toHouse}`);
+      await expect(tomas.page.getByRole("heading", { level: 1, name: r.notFound.title })).toBeVisible();
+      await expect(tomas.page.getByRole("group", { name: l.label })).toHaveCount(0);
+      const html = await (await tomas.page.request.get(`/plan/recurrentes/${toHouse}`)).text();
+      expect.soft(html.includes("Aporte a la casa"), `2d · Tomás en ${c}: nada del aporte de Sara en el HTML`).toBe(false);
+      await shot(tomas.page, `t079-a2c-2d-tomas-${c}`, testInfo);
+      await tomas.context.close();
+    }
+    console.log(`T079-A2c-2d · Tomás: detalle no encontrado en Yo y Nosotros, sin ciclo de vida; reanudar por la base: ${tomasKind}`);
+  });
+
+  test("A2c-3) «Pagar con una meta» de punta a punta en Nosotros, con el tope del gasto y los rechazos de la base · con sesión", async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(300_000);
+    const pair = await seedCouple({ index: testInfo.parallelIndex });
+    const { internet } = await seedRecurrences(pair, { private: false });
+    const today = todayInBogota();
+    const house = await createGoal(pair.sara.client, { idempotencyKey: randomUUID(), context: "us", name: "Fondo de la casa", goalType: "home", target: moneyFromPesos(6000000n), targetMonth: null });
+    await contributeToGoal(pair.sara.client, { idempotencyKey: randomUUID(), goalId: house.id, amount: moneyFromPesos(500000n), entryDate: today, fundingMode: "reserved" });
+    await contributeToGoal(pair.tomas.client, { idempotencyKey: randomUUID(), goalId: house.id, amount: moneyFromPesos(400000n), entryDate: today, fundingMode: "reserved" });
+    const pendingOf = async () => (await occurrencesBetween(pair.sara.client, { from: null, to: today, context: "us", ruleId: internet })).filter((x) => x.state === "pending");
+    const before = await pendingOf();
+    expect(before.length, "3 · Internet tiene una por confirmar").toBeGreaterThan(0);
+    const p = before[0]!;
+    const id = { ruleId: internet, position: p.position, plannedDate: p.planned_date, versionNo: p.version_no, effectiveDate: today };
+
+    // a) Los rechazos honestos de la base, sin crear nada: el uso mayor que el gasto y los fondos propios mayores que lo disponible.
+    const over = await kindOf(confirmExpenseOccurrence(pair.sara.client, { idempotencyKey: randomUUID(), ...id,
+      draft: { amount_minor: "9000000", goal_id: house.id, own_minor: "9500000", requested_minor: "0" } }));
+    const short = await kindOf(confirmExpenseOccurrence(pair.sara.client, { idempotencyKey: randomUUID(), ...id,
+      draft: { amount_minor: "60000000", goal_id: house.id, own_minor: "55000000", requested_minor: "0" } }));
+    expect.soft(over, "3a · uso > gasto").toBe("usageExceedsExpense");
+    expect.soft(short, "3a · fondos propios > lo disponible de Sara").toMatch(/insufficient/i);
+    expect.soft((await pendingOf()).length, "3a · los rechazos no crearon nada").toBe(before.length);
+    console.log(`T079-A2c-3a · rechazos de la base: uso > gasto → ${over}; propios > disponible → ${short}`);
+
+    // b) La interfaz: el borrador con meta, el tope del gasto (Guardar no envía nada) y el registro con la solicitud a Tomás.
+    // Primero se deshace (el PR dejó sin verificar que el Deshacer de un gasto con meta anule también el uso y la solicitud);
+    // después se confirma otra vez y se deja.
+    const { context, page } = await signedContext(browser, baseURL!, pair.sara, "light", "us");
+    const undo = () => page.getByRole("status").getByRole("button", { name: copy.annotate.undo });
+    const goalState = async () => { const x = await getGoal(pair.sara.client, house.id); return { balance: x!.balance_minor, pending: x!.has_pending_request }; };
+    const initial = await goalState();
+    const openDraftWithGoal = async () => {
+      await page.goto(`/plan/recurrentes/${internet}`);
+      await expect(page.getByRole("heading", { level: 1, name: "Internet" })).toBeVisible();
+      await page.getByRole("listitem").filter({ has: page.getByText(r.occurrenceState.pending, { exact: true }) }).first()
+        .getByRole("button", { name: new RegExp(`^${o.actions.confirm} · `) }).click();
+      const sheet = page.getByRole("dialog", { name: o.confirm.title });
+      const changeFirst = sheet.getByRole("button", { name: o.confirm.changeFirst });
+      const notThis = sheet.getByRole("button", { name: o.confirm.notThis });
+      await expect(changeFirst.or(notThis)).toBeVisible();
+      // Las dos entradas llevan al mismo borrador (07·8a): con sugerencias compatibles, «No es este»; sin ellas, «Cambiar antes».
+      await (await notThis.isVisible() ? notThis : changeFirst).click();
+      await expect(sheet.getByLabel(o.confirm.amount)).toBeVisible();
+      await sheet.getByRole("button", { name: o.confirm.payWithGoal }).click();
+      await sheet.getByRole("radio", { name: /^Fondo de la casa/ }).click();
+      await expect(sheet.getByLabel(g.ledger.usage)).toBeVisible();
+      return sheet;
+    };
+    const saveWithGoal = async (sheet: ReturnType<typeof page.getByRole>) => {
+      await sheet.getByRole("button", { name: o.confirm.goalBack }).click();
+      await expect(sheet.getByText(o.confirm.goalLine("Fondo de la casa", "$90.000"))).toBeVisible();
+      await sheet.getByRole("button", { name: o.confirm.save }).click();
+      await expect(page.getByRole("status").filter({ hasText: o.confirm.goalDoneAsk("Internet", "Tomás") })).toBeVisible();
+      await undo().first().hover();
+      await expect.poll(async () => (await pendingOf()).length, { message: "3b · la instancia quedó confirmada" }).toBe(before.length - 1);
+    };
+
+    let sheet = await openDraftWithGoal();
+    const usage = sheet.getByLabel(g.ledger.usage);
+    await usage.fill("100000");
+    await expect(sheet.getByText(g.ledger.exceedsExpense)).toBeVisible();
+    await shot(page, "t079-a2c-3b-uso-mayor-que-el-gasto", testInfo);
+    await sheet.getByRole("button", { name: o.confirm.goalBack }).click();
+    await sheet.getByRole("button", { name: o.confirm.save }).click();
+    await expect(sheet.getByText(o.confirm.goalChoose)).toBeVisible();
+    expect.soft((await pendingOf()).length, "3b · con el uso mayor que el gasto, Guardar no envía nada").toBe(before.length);
+    await shot(page, "t079-a2c-3b-guardar-bloqueado", testInfo);
+    await sheet.getByRole("button", { name: o.confirm.goalChange }).click();
+    await usage.fill("90000");
+    await expect(sheet.getByText(g.ledger.exceedsExpense)).toHaveCount(0);
+    await axe(page, "T079 A2c · pagar con una meta en Nosotros · light");
+    await shot(page, "t079-a2c-3b-pagar-con-una-meta", testInfo);
+    await saveWithGoal(sheet);
+    const confirmed = await goalState();
+    await shot(page, "t079-a2c-3b-confirmada-con-meta", testInfo);
+    await undo().first().click();
+    await expect(page.getByRole("status").filter({ hasText: o.confirm.undone })).toBeVisible();
+    await expect.poll(async () => (await pendingOf()).length, { message: "3c · deshecho, vuelve a «Por confirmar»" }).toBe(before.length);
+    const undone = await goalState();
+    expect.soft(undone, "3c · deshecho, la meta queda como antes: sin uso ni solicitud").toEqual(initial);
+    console.log(`T079-A2c-3c · meta antes ${JSON.stringify(initial)}; confirmada ${JSON.stringify(confirmed)}; deshecha ${JSON.stringify(undone)}`);
+
+    sheet = await openDraftWithGoal();
+    await saveWithGoal(sheet);
+    await page.mouse.move(0, 0);
+    await expect(undo(), "3d · vencido el Deshacer").toHaveCount(0, { timeout: 12_000 });
+    const final = await goalState();
+    expect.soft(final.pending, "3d · confirmada, queda la solicitud a Tomás").toBe(true);
+    await page.reload();
+    const activity = page.getByRole("link", { name: r.detail.seeActivity }).first();
+    await expect(activity).toBeVisible();
+    await activity.click();
+    await expect(page.getByText(g.badge.pending("Tomás")).filter({ visible: true }).first()).toBeVisible();
+    await shot(page, "t079-a2c-3d-actividad-pendiente-de-tomas", testInfo);
+    console.log(`T079-A2c-3d · confirmada por borrador con meta: gasto creado y fondos pendientes de Tomás; meta ${JSON.stringify(final)}`);
+    await context.close();
+  });
+
+  test("A2c-4) Tomás con y sin lo privado de Sara en las pantallas de A2c · con sesión", async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(360_000);
+    const pair = await seedCouple({ index: testInfo.parallelIndex });
+    await seedRecurrences(pair, { private: false });
+    const missing = randomUUID();
+    let detail: string = missing;
+    let secrets: string[] = [];
+    const views = () => [["me", "/plan/recurrentes"], ["us", "/plan/recurrentes"], ["me", "/metas"], ["us", "/metas"],
+      ["me", `/plan/recurrentes/${detail}`], ["us", `/plan/recurrentes/${detail}`]] as const;
+    const look = async (stage: "sin" | "con") => {
+      const seen: Record<string, { text: string; leaks: string[]; life: number }> = {};
+      for (const c of ["me", "us"] as const) {
+        const { context, page } = await signedContext(browser, baseURL!, pair.tomas, "light", c);
+        for (const [vc, path] of views()) {
+          if (vc !== c) continue;
+          await page.goto(path, { waitUntil: "networkidle" });
+          await expect(page.locator("main")).toBeVisible();
+          const text = (await page.locator("main").innerText()).replaceAll(detail, "{id}");
+          const bodies = await Promise.all([false, true].map(async (rsc) => (await page.request.get(path, { headers: rsc ? { RSC: "1" } : {} })).text()));
+          const key = `${c} ${path.replace(detail, "{detalle}")}`;
+          // El id del detalle pedido está en la URL que Tomás escribió: se busca todo lo demás.
+          const needles = secrets.filter((s) => s !== detail);
+          seen[key] = { text, life: await page.getByRole("group", { name: l.label }).count(),
+            leaks: needles.filter((needle) => text.includes(needle) || bodies.some((b) => b.includes(needle))) };
+          await shot(page, `t079-a2c-4-tomas-${stage}-privado--${key.replace(/[^a-z{}]+/gi, "-").replace(/[{}]/g, "").replace(/-+$/, "")}`, testInfo);
+        }
+        await context.close();
+      }
+      return seen;
+    };
+
+    const before = await look("sin");
+    // Lo privado de Sara: sus cinco reglas (la cuota en pausa), su meta personal con fondos y un aporte programado a ella.
+    const ids = await seedRecurrences(pair, { shared: false });
+    const today = todayInBogota();
+    const bike = await createGoal(pair.sara.client, { idempotencyKey: randomUUID(), context: "me", name: "Bicicleta de ruta", goalType: "other", target: moneyFromPesos(3000000n), targetMonth: null });
+    await contributeToGoal(pair.sara.client, { idempotencyKey: randomUUID(), goalId: bike.id, amount: moneyFromPesos(1050000n), entryDate: today, fundingMode: "reserved" });
+    const toBike = await contribution(pair.sara.client, bike.id, "Aporte a la bicicleta");
+    await pauseRecurringRule(pair.sara.client, { idempotencyKey: randomUUID(), ruleId: ids.cuota, expectedVersion: (await stateOf(pair.sara.client, ids.cuota)).version });
+    secrets = ["Servicios públicos", LONG_NAME, "Arriendo del local", "Salario", "Bicicleta de ruta", "Aporte a la bicicleta", "$1.800.000", "$3.100.000",
+      "$2.000.000", "$1.050.000", ids.arriendo, ids.servicios, ids.cuota, ids.local, ids.salario, toBike, bike.id];
+    {
+      // Control positivo: Sara ve lo suyo, con Reanudar en su cuota en pausa y su aporte en la lista.
+      const { context, page } = await signedContext(browser, baseURL!, pair.sara, "light", "me");
+      await page.goto(`/plan/recurrentes/${ids.cuota}`);
+      await expect(page.getByRole("group", { name: l.label }).getByRole("button", { name: l.resume })).toBeVisible();
+      await page.goto("/plan/recurrentes");
+      await expect(page.getByRole("link", { name: /Aporte a la bicicleta/ }).filter({ visible: true }).first()).toBeVisible();
+      await context.close();
+    }
+    detail = ids.cuota;
+    const after = await look("con");
+    for (const key of Object.keys(before)) {
+      const a = after[key]!; // las claves usan {detalle}: antes, un id inexistente; después, la cuota de Sara
+      console.log(`T079-A2c-4 · Tomás · ${key}: filtra ${JSON.stringify(a.leaks)}; mismo texto: ${a.text === before[key]!.text}; ciclo de vida: ${a.life}`);
+      expect.soft(a.leaks, `Tomás · ${key}: nada privado de Sara en el pintado, el HTML ni el RSC`).toEqual([]);
+      expect.soft(a.text, `Tomás · ${key}: el mismo texto con y sin lo privado de Sara`).toBe(before[key]!.text);
+      expect.soft(a.life, `Tomás · ${key}: sin ciclo de vida de lo de Sara`).toBe(0);
+    }
   });
 });
