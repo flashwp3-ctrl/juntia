@@ -54,6 +54,25 @@ describe("confirmOccurrenceAction", () => {
     expect(db.confirmExpenseOccurrence).not.toHaveBeenCalled();
   });
 
+  // Defecto de la corrida T079 de A2c: con otro importe u otro reparto, las partes de la versión ya no suman y la base respondía
+  // JT110. La hoja manda las del importe nuevo y aquí viajan, solo en Nosotros y con la forma que valida la base: dos integrantes
+  // con unidades menores enteras (puede haber una en 0). Que sumen el importe y sigan ADR-002 lo vuelve a validar la base.
+  it("las partes del reparto: viajan en Nosotros con su forma; en Yo, mal formadas o de más, no viajan", async () => {
+    const SARA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const parts = { [SARA]: "5250100", [TOMAS]: "5250000" };
+    expect(await confirm({ context: "us", draft: { amount_minor: "10500100", parts } })).toMatchObject({ status: "ok" });
+    expect(db.confirmExpenseOccurrence).toHaveBeenLastCalledWith({}, expect.objectContaining({ draft: { amount_minor: "10500100", parts } }));
+    expect(await confirm({ context: "us", draft: { split_mode: "percent", split_percents: [0, 100], parts: { [SARA]: "0", [TOMAS]: "9500000" } } })).toMatchObject({ status: "ok" });
+    expect(db.confirmExpenseOccurrence).toHaveBeenCalledTimes(2);
+    for (const bad of [{ [SARA]: "5250100" }, { [SARA]: "1", [TOMAS]: "2", [RULE]: "3" }, { [SARA]: 5250100, [TOMAS]: "5250000" }, { [SARA]: "-100", [TOMAS]: "100" },
+      { [SARA]: "12.5", [TOMAS]: "100" }, { sara: "100", [TOMAS]: "100" }, [SARA, TOMAS], "5250100", null]) {
+      expect(await confirm({ context: "us", draft: { amount_minor: "10500100", parts: bad } })).toEqual(INVALID);
+    }
+    expect(await confirm({ draft: { amount_minor: "10500100", parts } })).toEqual(INVALID);
+    expect(await confirm({ kind: "income", context: "us", draft: { amount_minor: "10500100", parts } })).toEqual(INVALID);
+    expect(db.confirmExpenseOccurrence).toHaveBeenCalledTimes(2);
+  });
+
   it("un importe que no es un entero positivo en unidades menores no viaja (nunca $0)", async () => {
     for (const amount_minor of ["0", "-100", "12.5", 9900000]) expect(await confirm({ draft: { amount_minor } })).toEqual(INVALID);
   });

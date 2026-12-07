@@ -10,7 +10,7 @@ import { AnnotateProvider } from "@/features/expenses/annotate-provider";
 import type { SharedActions } from "@/features/expenses/shared-types";
 import { copy } from "@/lib/copy/es";
 import type { DetailData, OccurrenceView, RuleView } from "./model";
-import { RULE, TODAY, TOMAS, TX, members, minor, sharedTarget } from "./occurrence-fixtures";
+import { RULE, SARA, TODAY, TOMAS, TX, members, minor, sharedTarget } from "./occurrence-fixtures";
 
 configure({ asyncUtilTimeout: 5000 });
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }));
@@ -56,7 +56,8 @@ describe("Confirmar en Nosotros (07·8b, 07·8e)", () => {
     await userEvent.type(percent, "60");
     await userEvent.click(screen.getByRole("button", { name: c.save }));
     expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
-      draft: { payer_user_id: TOMAS, split_mode: "percent", split_percents: [60, 40] },
+      // Otro reparto con el mismo importe: viajan las partes del nuevo modo (sin ellas la base usaba las 50/50 de la versión, JT110).
+      draft: { payer_user_id: TOMAS, split_mode: "percent", split_percents: [60, 40], parts: { [SARA]: minor(57_000), [TOMAS]: minor(38_000) } },
     }));
   });
 
@@ -69,7 +70,56 @@ describe("Confirmar en Nosotros (07·8b, 07·8e)", () => {
     await userEvent.clear(amount);
     await userEvent.type(amount, "100000");
     await userEvent.click(screen.getByRole("button", { name: c.save }));
-    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({ draft: { amount_minor: minor(100_000), split_mode: "equal" } }));
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
+      draft: { amount_minor: minor(100_000), split_mode: "equal", parts: { [SARA]: minor(50_000), [TOMAS]: minor(50_000) } },
+    }));
+  });
+});
+
+// Defecto de la corrida T079 de A2c (6 dic 2026): confirmar en Nosotros con otro importe fallaba siempre con JT110 `invalidSplit`,
+// porque la hoja no mandaba partes y la base reutilizaba las de la versión, que suman el importe viejo. Ahora viajan las partes
+// del importe nuevo, con el redondeo de Anotar (ADR-002 v1); la base las vuelve a validar.
+describe("Confirmar en Nosotros con otro importe: viajan las partes del importe nuevo", () => {
+  const confirmWith = async (t: ReturnType<typeof sharedTarget>, pesos: string, viaChange = true) => {
+    actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "ok", value: { kind: "transaction", id: TX, version: 1 } });
+    render(<ConfirmSheet target={t} today={TODAY} members={members} onClose={vi.fn()} />);
+    if (viaChange) await userEvent.click(await screen.findByRole("button", { name: c.changeFirst }));
+    const amount = await screen.findByLabelText(c.amount);
+    await userEvent.clear(amount);
+    await userEvent.type(amount, pesos);
+    await userEvent.click(screen.getByRole("button", { name: c.save }));
+  };
+
+  it("50/50: Internet llega más caro y cada uno pone la mitad; el peso que sobra va a quien entró primero", async () => {
+    await confirmWith(sharedTarget(), "105001");
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
+      draft: { amount_minor: minor(105_001), parts: { [SARA]: minor(52_501), [TOMAS]: minor(52_500) } },
+    }));
+  });
+
+  it("por porcentaje: los porcentajes de la versión sobre el importe nuevo, sin repetir el modo", async () => {
+    const byPercent = sharedTarget({ version: { ...sharedTarget().version, splitMode: "percent", splitPercents: [60, 40], parts: { [SARA]: minor(57_000), [TOMAS]: minor(38_000) } } });
+    await confirmWith(byPercent, "105001");
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
+      draft: { amount_minor: minor(105_001), parts: { [SARA]: minor(63_001), [TOMAS]: minor(42_000) } },
+    }));
+  });
+
+  it("regla de rango: el borrador abre sin toque único y las partes salen del importe que se escribe", async () => {
+    const range = sharedTarget({ amount: { kind: "range", min: minor(80_000), max: minor(120_000) } });
+    await confirmWith(range, "97300", false);
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
+      draft: { amount_minor: minor(97_300), parts: { [SARA]: minor(48_650), [TOMAS]: minor(48_650) } },
+    }));
+  });
+
+  it("el mismo importe y solo otro pagador: sin partes, valen las de la versión", async () => {
+    actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "ok", value: { kind: "transaction", id: TX, version: 1 } });
+    render(<ConfirmSheet target={sharedTarget()} today={TODAY} members={members} onClose={vi.fn()} />);
+    await userEvent.click(await screen.findByRole("button", { name: c.changeFirst }));
+    await userEvent.selectOptions(screen.getByLabelText(c.payer), TOMAS);
+    await userEvent.click(screen.getByRole("button", { name: c.save }));
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({ draft: { payer_user_id: TOMAS } }));
   });
 });
 
