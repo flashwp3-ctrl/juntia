@@ -35,6 +35,7 @@ import { Choice, DateField, FieldError, Notice, NumberField, SelectField } from 
 import { CandidateList, identity, money, SUGGESTIONS, useLink } from "./link-sheet";
 import { oneTapAllowed, rejectionText, type DetailData, type OccurrenceTarget } from "./model";
 import { confirmOccurrenceAction, linkSuggestionsAction, occurrenceWriteStatusAction, type ConfirmedOccurrence, type LinkCandidate } from "./occurrence-actions";
+import { withEffectiveSplit } from "./occurrence-split";
 
 const c = copy.recurrences.occurrence.confirm;
 type Members = DetailData["members"];
@@ -50,6 +51,8 @@ const ACTION: Record<OccurrenceTarget["kind"], WriteAction> = {
   expense: "confirm_expense_occurrence", income: "confirm_income_occurrence", goal_contribution: "confirm_contribution_occurrence",
 };
 const pesos = (minor: string) => Number(BigInt(minor) / 100n);
+/** El total de las cantidades de una versión por importe, en unidades menores (null sin partes). */
+const partsTotal = (parts: Record<string, string> | null) => (parts ? String(Object.values(parts).reduce((sum, x) => sum + BigInt(x), 0n)) : null);
 const toMinor = (p: number) => String(BigInt(p) * 100n);
 
 function splitText(t: OccurrenceTarget) {
@@ -108,7 +111,7 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
   const ordered = [...(members ?? [])].sort((a, b) => a.joinOrder - b.joinOrder);
   const [percent, setPercent] = useState<number | null>(v.splitPercents?.[0] ?? 50);
   const [funding, setFunding] = useState(v.fundingMode ?? "reserved");
-  const [fieldErrors, setFieldErrors] = useState<{ amount?: string; percent?: string; date?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ amount?: string; percent?: string; date?: string; split?: string }>({});
 
   // 07·8e: la meta del borrador. La vista «goal» sustituye al formulario dentro de la misma hoja; el borrador conserva su estado.
   const offerGoal = target.kind === "expense";
@@ -194,31 +197,47 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
   };
 
   /**
-   * F20 y F157-2: el reparto efectivo, el que llevará el gasto según el borrador (el elegido o el de la versión), con el mismo
-   * criterio que `save`. De aquí salen el resumen de FundingLedger y la propuesta de fondos, para que nunca digan repartos distintos.
+   * F157-2 sobre F157-1/F158-1: el reparto efectivo del borrador, el mismo que manda `save` (`withEffectiveSplit`, con las
+   * partes calculadas con el redondeo de Anotar). De aquí salen las claves del reparto del borrador, el resumen de FundingLedger
+   * y la propuesta de fondos, para que nunca digan repartos distintos. `pending`: un reparto por importe con otro total, que
+   * espera que la persona elija 50/50 o Porcentaje (F158-1); `percentError`: un porcentaje sin escribir o fuera de rango. En los
+   * dos casos no hay partes: ni se guarda ni se propone un reparto inventado.
    */
-  const effectiveSplit = (amountPesos: number | null, s = split, p = percent): { weights: [bigint, bigint] | null; text: string } => {
-    if (s === "percent") return p === null ? { weights: null, text: c.splitPercent } : { weights: [BigInt(p), BigInt(100 - p)], text: copy.recurrences.split.percent(p, 100 - p) };
-    if (s === "rule" && v.splitMode === "percent" && v.splitPercents) {
-      return { weights: [BigInt(v.splitPercents[0]!), BigInt(v.splitPercents[1]!)], text: copy.recurrences.split.percent(v.splitPercents[0]!, v.splitPercents[1]!) };
+  const splitPlan = (amountPesos: number | null, s = split, p = percent) => {
+    const d: Draft = {};
+    if (amountPesos !== null && amountPesos > 0) {
+      const minor = toMinor(amountPesos);
+      if (target.amount.kind !== "fixed" || minor !== target.amount.minor) d.amount_minor = minor;
     }
-    // Montos fijos de la versión: valen si el importe no cambió; si cambió, el borrador pide 50/50 (save).
-    if (s === "rule" && v.splitMode === "amount" && v.parts && target.amount.kind === "fixed" && amountPesos !== null && toMinor(amountPesos) === target.amount.minor) {
-      const [a, b] = [ordered[0], ordered[1]];
-      if (a && b) return { weights: [BigInt(v.parts[a.userId] ?? "0") / 100n, BigInt(v.parts[b.userId] ?? "0") / 100n], text: copy.recurrences.split.amount };
-    }
-    return { weights: [1n, 1n], text: copy.recurrences.split.even };
+    let pending = false;
+    let percentError = false;
+    if (s === "percent") {
+      if (p === null || p < 0 || p > 100) percentError = true;
+      else if (v.splitMode !== "percent" || v.splitPercents?.[0] !== p) Object.assign(d, { split_mode: "percent", split_percents: [p, 100 - p] });
+    } else if (s === "equal" && v.splitMode !== "equal" && v.splitMode !== null) d.split_mode = "equal";
+    else if (s === "rule" && v.splitMode === "amount" && "amount_minor" in d && d.amount_minor !== partsTotal(v.parts)) pending = true;
+    const draft = pending || percentError ? d : withEffectiveSplit(d, v, target.amount.kind === "fixed" ? target.amount.minor : null, members);
+    // Sin partes nuevas valen las de la versión: el importe y el modo no cambiaron.
+    const parts = pending || percentError ? null : (draft.parts as Record<string, string> | undefined) ?? v.parts;
+    const mode = typeof draft.split_mode === "string" ? draft.split_mode : v.splitMode;
+    const percents = "split_percents" in draft ? (draft.split_percents as number[] | null) : v.splitPercents;
+    const text = pending ? c.splitRequired : percentError ? c.splitPercent
+      : mode === "percent" && percents ? copy.recurrences.split.percent(percents[0]!, percents[1]!)
+      : mode === "amount" ? copy.recurrences.split.amount : copy.recurrences.split.even;
+    return { draft, parts, pending, percentError, text };
   };
+  /** F20/F77-3: los pesos asignados a cada integrante en el reparto efectivo; null en Yo o sin reparto decidido. */
   const sharesOf = (amountPesos: number | null, s = split, p = percent): SplitShares => {
     if (target.context !== "us" || ordered.length !== 2 || amountPesos === null || amountPesos <= 0) return null;
-    const [a, b] = [ordered[0]!, ordered[1]!];
-    const { weights } = effectiveSplit(amountPesos, s, p);
-    if (!weights || weights[0] + weights[1] <= 0n) return null;
-    // SplitShares son los pesos ASIGNADOS a cada integrante (F77-3), no los pesos relativos: proposeFunding rechaza un uso mayor
-    // que su suma. Sin esto, 50/50 o 70/30 caían a lo proporcional a lo disponible (F157-2).
-    const total = BigInt(amountPesos);
-    const first = (total * weights[0]) / (weights[0] + weights[1]);
-    return [{ userId: a.userId, joinOrder: a.joinOrder, pesos: first }, { userId: b.userId, joinOrder: b.joinOrder, pesos: total - first }];
+    const { parts } = splitPlan(amountPesos, s, p);
+    if (!parts) return null;
+    return ordered.map((m) => ({ userId: m.userId, joinOrder: m.joinOrder, pesos: BigInt(parts[m.userId] ?? "0") / 100n }));
+  };
+  /** La propuesta de fondos. En Nosotros, sin reparto decidido (F158-1 o un porcentaje sin escribir) no se propone nada. */
+  const propose = (list: Contributor[], usagePesos: number | null, amountPesos: number | null, s = split, p = percent): Funds => {
+    const plan = splitPlan(amountPesos, s, p);
+    if (target.context === "us" && (plan.pending || plan.percentError)) return Object.fromEntries(list.map(({ userId }) => [userId, null]));
+    return proposeFunds(list, usagePesos, sharesOf(amountPesos, s, p));
   };
   const loadGoals = async () => {
     setPicker({ kind: "loading" });
@@ -246,12 +265,12 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
     setUsage(initial);
     setUsageTouched(false);
     setFundsTouched(false);
-    setFunds(proposeFunds(contributorsOf(next), initial, sharesOf(amount)));
+    setFunds(propose(contributorsOf(next), initial, amount));
   };
   const changeUsage = (value: number | null) => {
     setUsage(value);
     setUsageTouched(true);
-    if (!fundsTouched) setFunds(proposeFunds(contributors, value, sharesOf(amount)));
+    if (!fundsTouched) setFunds(propose(contributors, value, amount));
   };
   /**
    * F157-2: con la meta elegida, cambiar en el borrador el importe o el reparto recalcula la propuesta: el uso sigue al importe y
@@ -263,10 +282,10 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
     const a = next.amount !== undefined ? next.amount : amount;
     const nextUsage = usageTouched ? usage : initialUsage(goal, a);
     if (!usageTouched) setUsage(nextUsage);
-    if (!fundsTouched) setFunds(proposeFunds(contributors, nextUsage, sharesOf(a, next.split ?? split, next.percent !== undefined ? next.percent : percent)));
+    if (!fundsTouched) setFunds(propose(contributors, nextUsage, a, next.split ?? split, next.percent !== undefined ? next.percent : percent));
   };
   const changeAmount = (value: number | null) => { setAmount(value); repropose({ amount: value }); };
-  const changeSplit = (value: typeof split) => { setSplit(value); repropose({ split: value }); };
+  const changeSplit = (value: typeof split) => { setSplit(value); setFieldErrors((e) => ({ ...e, split: undefined })); repropose({ split: value }); };
   const changePercent = (value: number | null) => { setPercent(value); repropose({ percent: value }); };
   const changeFund = (userId: string, value: number | null) => { setFunds((f) => ({ ...f, [userId]: value })); setFundsTouched(true); };
   const removeGoal = () => { setGoalId(null); setUsage(null); setUsageTouched(false); setFunds({}); setFundsTouched(false); setGoalError(null); };
@@ -285,12 +304,13 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
     if (!effectiveDate || effectiveDate > today) errors.date = c.effectiveHelp;
     if (target.kind === "expense" && target.context === "us") {
       if (payer && payer !== (v.payerId ?? "")) draft.payer_user_id = payer;
-      if (split === "percent") {
-        if (percent === null || percent < 0 || percent > 100) errors.percent = copy.recurrences.form.errors.percent;
-        else if (v.splitMode !== "percent" || v.splitPercents?.[0] !== percent) Object.assign(draft, { split_mode: "percent", split_percents: [percent, 100 - percent] });
-      } else if (split === "equal" && v.splitMode !== "equal" && v.splitMode !== null) draft.split_mode = "equal";
-      // Las partes por importe de la versión ya no suman otro importe: se pide otro reparto (50/50 si no se eligió).
-      else if (split === "rule" && v.splitMode === "amount" && "amount_minor" in draft) draft.split_mode = "equal";
+      // F158-1: las cantidades de la versión solo valen para su total. Con otro importe, la persona elige 50/50 o Porcentaje: sin
+      // elegir no se guarda nada (nunca un 50/50 silencioso). F157-1: con otro importe u otro modo viajan las partes calculadas
+      // (`withEffectiveSplit`). F157-2: es el mismo `splitPlan` que pinta FundingLedger y reparte la propuesta de fondos.
+      const plan = splitPlan(amount);
+      if (plan.percentError) errors.percent = copy.recurrences.form.errors.percent;
+      if (plan.pending) errors.split = c.splitRequired;
+      Object.assign(draft, plan.draft);
     }
     if (target.kind === "goal_contribution" && funding !== v.fundingMode) draft.funding_mode = funding;
     let goalOk = true;
@@ -376,7 +396,7 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
           {goal && fundingStatus ? (
             <>
               <FundingLedger contributors={contributors} usagePesos={usage} onUsage={changeUsage} funds={funds} onFund={changeFund} status={fundingStatus}
-                split={target.context === "us" ? { first: copy.recurrences.detail.paid(ordered.find((m) => m.userId === (payer || v.payerId))?.name ?? ""), second: effectiveSplit(amount).text } : null}
+                split={target.context === "us" ? { first: copy.recurrences.detail.paid(ordered.find((m) => m.userId === (payer || v.payerId))?.name ?? ""), second: splitPlan(amount).text } : null}
                 statusId={`fondos-${ruleId}-${position}`} disabled={write.pending} />
               {fundingStatus.kind === "ok" ? (
                 <FundingEffect goalName={goal.name} balanceMinor={goal.balanceMinor} ownPesos={fundingStatus.ownPesos} requestedPesos={fundingStatus.requestedPesos} partnerName={partner || null} />
@@ -411,7 +431,7 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
               <SelectField label={c.payer} value={payer} onChange={setPayer}>
                 {ordered.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
               </SelectField>
-              <Choice legend={c.split} value={split} onChange={changeSplit} columns={splitOptions.length === 3 ? 1 : 2} options={splitOptions} />
+              <Choice legend={c.split} value={split} onChange={changeSplit} columns={splitOptions.length === 3 ? 1 : 2} options={splitOptions} error={fieldErrors.split} />
               {split === "percent" ? (
                 <NumberField label={c.percentOf(ordered[0]!.name)} value={percent} min={0} max={100} onChange={changePercent} error={fieldErrors.percent} />
               ) : null}
