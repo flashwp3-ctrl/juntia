@@ -71,7 +71,7 @@ describe("Confirmar en Nosotros (07·8b, 07·8e)", () => {
     await userEvent.type(amount, "100000");
     await userEvent.click(screen.getByRole("button", { name: c.save }));
     expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
-      draft: { amount_minor: minor(100_000), split_mode: "equal", parts: { [SARA]: minor(50_000), [TOMAS]: minor(50_000) } },
+      draft: { amount_minor: minor(100_000), split_mode: "equal", split_percents: null, parts: { [SARA]: minor(50_000), [TOMAS]: minor(50_000) } },
     }));
   });
 });
@@ -120,6 +120,60 @@ describe("Confirmar en Nosotros con otro importe: viajan las partes del importe 
     await userEvent.selectOptions(screen.getByLabelText(c.payer), TOMAS);
     await userEvent.click(screen.getByRole("button", { name: c.save }));
     expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({ draft: { payer_user_id: TOMAS } }));
+  });
+});
+
+// F157-1 (revisión de GPT de A2c): con el mismo importe, cambiar solo el porcentaje o el modo también daba JT110. El borrador
+// efectivo lleva sus partes y, al pasar a 50/50, quita los porcentajes de la versión (null de JSON).
+describe("Confirmar en Nosotros con el mismo importe y otro reparto (F157-1)", () => {
+  const byPercent = () => sharedTarget({ version: { ...sharedTarget().version, splitMode: "percent", splitPercents: [60, 40], parts: { [SARA]: minor(57_000), [TOMAS]: minor(38_000) } } });
+  const byAmount = () => sharedTarget({ version: { ...sharedTarget().version, splitMode: "amount", parts: { [SARA]: minor(60_000), [TOMAS]: minor(35_000) } } });
+  const open = async (t: ReturnType<typeof sharedTarget>) => {
+    actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "ok", value: { kind: "transaction", id: TX, version: 1 } });
+    render(<ConfirmSheet target={t} today={TODAY} members={members} onClose={vi.fn()} />);
+    await userEvent.click(await screen.findByRole("button", { name: c.changeFirst }));
+  };
+  const setPercent = async (value: string) => {
+    await userEvent.click(screen.getByRole("radio", { name: c.splitPercent }));
+    const percent = screen.getByLabelText(c.percentOf("Sara"));
+    await userEvent.clear(percent);
+    await userEvent.type(percent, value);
+  };
+  const save = () => userEvent.click(screen.getByRole("button", { name: c.save }));
+  const sent = (draft: Record<string, unknown>) => expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({ draft }));
+
+  it("porcentaje → otro porcentaje (60/40 → 70/30)", async () => {
+    await open(byPercent());
+    await setPercent("70");
+    await save();
+    sent({ split_mode: "percent", split_percents: [70, 30], parts: { [SARA]: minor(66_500), [TOMAS]: minor(28_500) } });
+  });
+
+  it("porcentaje → 50/50: quita los porcentajes de la versión", async () => {
+    await open(byPercent());
+    await userEvent.click(screen.getByRole("radio", { name: c.splitEven }));
+    await save();
+    sent({ split_mode: "equal", split_percents: null, parts: { [SARA]: minor(47_500), [TOMAS]: minor(47_500) } });
+  });
+
+  it("partes por importe → porcentaje", async () => {
+    await open(byAmount());
+    await setPercent("60");
+    await save();
+    sent({ split_mode: "percent", split_percents: [60, 40], parts: { [SARA]: minor(57_000), [TOMAS]: minor(38_000) } });
+  });
+
+  it("partes por importe → 50/50", async () => {
+    await open(byAmount());
+    await userEvent.click(screen.getByRole("radio", { name: c.splitEven }));
+    await save();
+    sent({ split_mode: "equal", split_percents: null, parts: { [SARA]: minor(47_500), [TOMAS]: minor(47_500) } });
+  });
+
+  it("partes por importe sin cambios («como en la recurrencia»): sin partes, valen las de la versión", async () => {
+    await open(byAmount());
+    await save();
+    sent({});
   });
 });
 

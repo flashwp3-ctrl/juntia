@@ -2,7 +2,7 @@
 // unidad. Sin partes, la base reutiliza las de la versión, que no suman otro importe (JT110 `invalidSplit`). Datos ficticios.
 import { describe, expect, it } from "vitest";
 import { SARA, TOMAS, members, minor } from "./occurrence-fixtures";
-import { occurrenceDraftParts } from "./occurrence-split";
+import { occurrenceDraftParts, withEffectiveSplit } from "./occurrence-split";
 
 const equal = { splitMode: "equal", splitPercents: null };
 const percent = { splitMode: "percent", splitPercents: [60, 40] };
@@ -45,5 +45,29 @@ describe("occurrenceDraftParts", () => {
     expect(occurrenceDraftParts({ amount_minor: minor(100_000) }, equal, FIXED, null)).toBeNull();
     expect(occurrenceDraftParts({ amount_minor: minor(100_000) }, equal, FIXED, members.slice(0, 1))).toBeNull();
     expect(occurrenceDraftParts({ split_mode: "equal" }, percent, null, members)).toBeNull();
+  });
+});
+
+describe("withEffectiveSplit (F157-1)", () => {
+  it("solo otro porcentaje con el mismo importe: las partes del porcentaje nuevo", () => {
+    expect(withEffectiveSplit({ split_mode: "percent", split_percents: [70, 30] }, percent, FIXED, members))
+      .toEqual({ split_mode: "percent", split_percents: [70, 30], parts: { [SARA]: minor(66_500), [TOMAS]: minor(28_500) } });
+  });
+
+  it("a 50/50 desde porcentaje o desde partes: quita los porcentajes (null) y reparte a partes iguales", () => {
+    for (const v of [percent, byAmount]) {
+      expect(withEffectiveSplit({ split_mode: "equal" }, v, FIXED, members)).toEqual({ split_mode: "equal", split_percents: null, parts: { [SARA]: minor(47_500), [TOMAS]: minor(47_500) } });
+    }
+  });
+
+  it("desde partes por importe a porcentaje", () => {
+    expect(withEffectiveSplit({ split_mode: "percent", split_percents: [60, 40] }, byAmount, FIXED, members))
+      .toEqual({ split_mode: "percent", split_percents: [60, 40], parts: { [SARA]: minor(57_000), [TOMAS]: minor(38_000) } });
+  });
+
+  it("sin cambios de importe ni de modo, no añade nada y no muta el borrador", () => {
+    const draft = { payer_user_id: TOMAS };
+    expect(withEffectiveSplit(draft, percent, FIXED, members)).toEqual({ payer_user_id: TOMAS });
+    expect(draft).toEqual({ payer_user_id: TOMAS });
   });
 });

@@ -60,7 +60,9 @@ function draftOf(kind: string, context: unknown, raw: unknown): Record<string, u
   if ("split_mode" in d && d.split_mode !== "equal" && d.split_mode !== "percent") return undefined;
   if ("split_percents" in d) {
     const p = d.split_percents;
-    if (!Array.isArray(p) || p.length !== 2 || !p.every((x) => Number.isInteger(x) && x >= 0 && x <= 100) || p[0] + p[1] !== 100 || d.split_mode !== "percent") return undefined;
+    // F157-1: null quita los porcentajes de la versión, y solo tiene sentido al pasar a 50/50.
+    if (p === null) { if (d.split_mode !== "equal") return undefined; }
+    else if (!Array.isArray(p) || p.length !== 2 || !p.every((x) => Number.isInteger(x) && x >= 0 && x <= 100) || p[0] + p[1] !== 100 || d.split_mode !== "percent") return undefined;
   } else if (d.split_mode === "percent") return undefined;
   if ("parts" in d) {
     const parts = record(d.parts);

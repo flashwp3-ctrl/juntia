@@ -73,6 +73,13 @@ describe("confirmOccurrenceAction", () => {
     expect(db.confirmExpenseOccurrence).toHaveBeenCalledTimes(2);
   });
 
+  it("F157-1: el null de los porcentajes viaja solo al pasar a 50/50 (quita los de la versión)", async () => {
+    expect(await confirm({ context: "us", draft: { split_mode: "equal", split_percents: null } })).toMatchObject({ status: "ok" });
+    expect(db.confirmExpenseOccurrence).toHaveBeenLastCalledWith({}, expect.objectContaining({ draft: { split_mode: "equal", split_percents: null } }));
+    for (const draft of [{ split_mode: "percent", split_percents: null }, { split_percents: null }]) expect(await confirm({ context: "us", draft })).toEqual(INVALID);
+    expect(db.confirmExpenseOccurrence).toHaveBeenCalledTimes(1);
+  });
+
   it("un importe que no es un entero positivo en unidades menores no viaja (nunca $0)", async () => {
     for (const amount_minor of ["0", "-100", "12.5", 9900000]) expect(await confirm({ draft: { amount_minor } })).toEqual(INVALID);
   });

@@ -15,7 +15,7 @@
 // Datos sintéticos (Sara y Tomás), cifras ficticias; se borran al terminar.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { occurrenceDraftParts } from "../../src/features/recurrences/occurrence-split";
+import { withEffectiveSplit } from "../../src/features/recurrences/occurrence-split";
 import { PsqlClient as Client } from "./support/psql-client";
 import { runnerSql } from "./support/sql";
 
@@ -55,11 +55,14 @@ const confirmSql = (rule: string, pos: number, draft: unknown) =>
   `select public.confirm_expense_occurrence(${q(randomUUID())},'${rule}',${pos},'${runnerSql(`select start_date+${pos - 1} from juntia_data.recurring_rules where id='${rule}';`)}'::date,1,'${today}',${qj(draft)})::text;`;
 const allocations = (tx: string) => JSON.parse(runnerSql(`select jsonb_object_agg(user_id::text,amount_minor::text)::text from juntia_data.transaction_allocations where transaction_id='${tx}';`));
 
-/** El borrador tal como lo manda la hoja tras el arreglo: el de antes más las partes que calcula `occurrenceDraftParts`. */
-function appDraft(before: Json, version: Version, fixedMinor: string | null): Json {
-  const p = occurrenceDraftParts(before, version, fixedMinor, members());
-  return p ? { ...before, parts: p } : before;
-}
+/** El borrador tal como lo manda la hoja tras el arreglo: el de antes con el reparto efectivo de `withEffectiveSplit` (F157-1). */
+const appDraft = (before: Json, version: Version, fixedMinor: string | null): Json => withEffectiveSplit(before, version, fixedMinor, members());
+const EQUAL: Version = { splitMode: "equal", splitPercents: null };
+const PERCENT: Version = { splitMode: "percent", splitPercents: [60, 40] };
+const AMOUNT: Version = { splitMode: "amount", splitPercents: null };
+const V_EQUAL = { amount_kind: "fixed", amount_minor: minor(95_000), split_mode: "equal", parts: parts(47_500, 47_500) };
+const V_PERCENT = { amount_kind: "fixed", amount_minor: minor(95_000), split_mode: "percent", split_percents: [60, 40], parts: parts(57_000, 38_000) };
+const V_AMOUNT = { amount_kind: "fixed", amount_minor: minor(95_000), split_mode: "amount", parts: parts(60_000, 35_000) };
 
 type Case = { label: string; version: Json; view: Version; fixedMinor: string | null; before: Json; expected: Record<string, string> };
 const CASES = (): Case[] => [
@@ -75,9 +78,19 @@ const CASES = (): Case[] => [
   { label: "rango 50/50 (las partes de la versión son del máximo)",
     version: { amount_kind: "range", amount_min_minor: minor(80_000), amount_max_minor: minor(120_000), split_mode: "equal", parts: parts(60_000, 60_000) },
     view: { splitMode: "equal", splitPercents: null }, fixedMinor: null, before: { amount_minor: minor(97_300) }, expected: parts(48_650, 48_650) },
-  { label: "50/50 → 60/40 con el mismo importe (otro modo)",
-    version: { amount_kind: "fixed", amount_minor: minor(95_000), split_mode: "equal", parts: parts(47_500, 47_500) },
-    view: { splitMode: "equal", splitPercents: null }, fixedMinor: minor(95_000), before: { split_mode: "percent", split_percents: [60, 40] }, expected: parts(57_000, 38_000) },
+  // F157-1: el mismo importe con otro porcentaje u otro modo.
+  { label: "50/50 → 60/40 con el mismo importe", version: V_EQUAL, view: EQUAL, fixedMinor: minor(95_000),
+    before: { split_mode: "percent", split_percents: [60, 40] }, expected: parts(57_000, 38_000) },
+  { label: "60/40 → 70/30 con el mismo importe (solo el porcentaje)", version: V_PERCENT, view: PERCENT, fixedMinor: minor(95_000),
+    before: { split_mode: "percent", split_percents: [70, 30] }, expected: parts(66_500, 28_500) },
+  { label: "60/40 → 50/50 con el mismo importe (quita los porcentajes)", version: V_PERCENT, view: PERCENT, fixedMinor: minor(95_000),
+    before: { split_mode: "equal" }, expected: parts(47_500, 47_500) },
+  { label: "partes por importe → 60/40 con el mismo importe", version: V_AMOUNT, view: AMOUNT, fixedMinor: minor(95_000),
+    before: { split_mode: "percent", split_percents: [60, 40] }, expected: parts(57_000, 38_000) },
+  { label: "partes por importe → 50/50 con el mismo importe", version: V_AMOUNT, view: AMOUNT, fixedMinor: minor(95_000),
+    before: { split_mode: "equal" }, expected: parts(47_500, 47_500) },
+  { label: "60/40 → 70/30 con otro importe", version: V_PERCENT, view: PERCENT, fixedMinor: minor(95_000),
+    before: { amount_minor: minor(105_001), split_mode: "percent", split_percents: [70, 30] }, expected: parts(73_501, 31_500) },
 ];
 
 beforeAll(async () => {
@@ -142,9 +155,20 @@ describe("Confirmar en Nosotros con otro importe u otro reparto (corrida T079 de
   }, TIMEOUT);
 
   it("gasto con meta compartida: el mismo defecto y el mismo arreglo (create_expense_with_goal)", async () => {
-    const rule = await createShared({ amount_kind: "fixed", amount_minor: minor(95_000), split_mode: "equal", parts: parts(47_500, 47_500) });
-    const before = { amount_minor: minor(30_001), goal_id: ids.goal, own_minor: minor(10_000), requested_minor: "0" };
-    await expectFixed("con meta, 50/50 con otro importe", rule, before, appDraft(before, { splitMode: "equal", splitPercents: null }, minor(95_000)), parts(15_001, 15_000));
+    // Con meta el importe viaja siempre (A2c); el uso de la meta no cambia el reparto del gasto.
+    const goal = { goal_id: ids.goal, own_minor: minor(10_000), requested_minor: "0" };
+    const cases: [string, Json, Version, Json, Record<string, string>][] = [
+      ["con meta, 50/50 con otro importe", V_EQUAL, EQUAL, { amount_minor: minor(30_001) }, parts(15_001, 15_000)],
+      ["con meta, 60/40 con otro importe", V_PERCENT, PERCENT, { amount_minor: minor(30_001) }, parts(18_001, 12_000)],
+      ["con meta, 60/40 → 70/30 con el mismo importe", V_PERCENT, PERCENT, { amount_minor: minor(95_000), split_mode: "percent", split_percents: [70, 30] }, parts(66_500, 28_500)],
+      ["con meta, 60/40 → 50/50 con el mismo importe", V_PERCENT, PERCENT, { amount_minor: minor(95_000), split_mode: "equal" }, parts(47_500, 47_500)],
+      ["con meta, partes por importe con otro importe (50/50)", V_AMOUNT, AMOUNT, { amount_minor: minor(30_000), split_mode: "equal" }, parts(15_000, 15_000)],
+    ];
+    for (const [label, version, view, split, expected] of cases) {
+      const rule = await createShared(version);
+      const before = { ...split, ...goal };
+      await expectFixed(label, rule, before, appDraft(before, view, minor(95_000)), expected);
+    }
   }, TIMEOUT);
 
   it("el mismo importe y el mismo modo siguen sin partes: valen las de la versión", async () => {

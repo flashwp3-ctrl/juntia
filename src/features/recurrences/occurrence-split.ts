@@ -31,3 +31,14 @@ export function occurrenceDraftParts(draft: Draft, version: Version, fixedMinor:
     return null;
   }
 }
+
+/**
+ * F157-1: el reparto del borrador efectivo, lo que la hoja manda en Nosotros. Al pasar a 50/50 (desde porcentaje o desde partes
+ * por importe) quita los porcentajes con el null de JSON: sin la clave, la base heredaría los de la versión y 50/50 con
+ * porcentajes es JT110. Con otro importe u otro modo, añade las partes de `occurrenceDraftParts`.
+ */
+export function withEffectiveSplit(draft: Draft, version: Version, fixedMinor: string | null, members: readonly Member[] | null): Draft {
+  const out: Draft = draft.split_mode === "equal" ? { ...draft, split_percents: null } : { ...draft };
+  const parts = occurrenceDraftParts(out, version, fixedMinor, members);
+  return parts ? { ...out, parts } : out;
+}
