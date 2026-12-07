@@ -228,6 +228,41 @@ describe("F157-2 · el reparto efectivo en «Pagar con una meta» (Nosotros)", (
     }));
   });
 
+  // F158-1 (#158): las cantidades de una versión por importe solo valen para su total. Con otro importe, mientras la persona no
+  // elija 50/50 o Porcentaje, el resumen lo pide, no se propone ningún reparto de fondos (nunca un 50/50 inventado) y Guardar no
+  // envía nada. Al elegir, la propuesta sale de las partes que viajarán (withEffectiveSplit), las mismas del borrador.
+  it("con un reparto por importe y otro importe, el resumen pide elegir, no se inventan fondos y al elegir 50/50 la propuesta sigue a las partes que viajan", async () => {
+    funding.loadFundingGoalsAction.mockResolvedValue({ ok: true, goals: [both()] });
+    actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "ok", value: { kind: "transaction", id: TX, version: 1 } });
+    const byAmount = sharedTarget({ version: { name: "Internet", categoryId: "services", payerId: SARA, splitMode: "amount", splitPercents: null,
+      parts: { [SARA]: minor(60_000), [TOMAS]: minor(35_000) }, fundingMode: null } });
+    render(<ConfirmSheet target={byAmount} today={TODAY} members={members} onClose={onClose} />);
+    await userEvent.click(await screen.findByRole("button", { name: c.changeFirst }));
+    const amount = screen.getByLabelText(c.amount);
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "100000");
+    await userEvent.click(screen.getByRole("button", { name: c.payWithGoal }));
+    await userEvent.click(await screen.findByRole("radio", { name: /Viaje a Cartagena/ }));
+    expect(within(splitSection()).getByText(c.splitRequired)).toBeTruthy();
+    expect(fund(g.ledger.mine)).toBe("");
+    expect(fund(g.ledger.theirs("Tomás"))).toBe("");
+    await toDraft();
+    await userEvent.click(screen.getByRole("button", { name: c.save }));
+    expect(actions.confirmOccurrenceAction).not.toHaveBeenCalled();
+    expect(screen.getByText(c.splitRequired)).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: c.splitEven }));
+    await toGoal();
+    expect(within(splitSection()).getByText(copy.recurrences.split.even)).toBeTruthy();
+    expect(fund(g.ledger.mine)).toBe("50.000");
+    expect(fund(g.ledger.theirs("Tomás"))).toBe("50.000");
+    await toDraft();
+    await userEvent.click(screen.getByRole("button", { name: c.save }));
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
+      draft: expect.objectContaining({ amount_minor: minor(100_000), split_mode: "equal", split_percents: null, parts: { [SARA]: minor(50_000), [TOMAS]: minor(50_000) },
+        goal_id: GOAL, own_minor: minor(50_000), requested_minor: minor(50_000) }),
+    }));
+  });
+
   it("los fondos tocados a mano se conservan al cambiar el reparto o el importe, y se revalidan sin pisarlos", async () => {
     funding.loadFundingGoalsAction.mockResolvedValueOnce({ ok: true, goals: [both()] });
     const pay = await openDraft(shared(), members);

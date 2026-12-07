@@ -269,8 +269,14 @@ describe("split_percents con null de JSON (F147-2, F149-1, F149-2)", { timeout: 
     const available = (user: string) => Number(runnerSql(`select juntia_private.goal_member_available('${ids.goal}','${user}');`));
     expect(available(ids.sara), "Sara tiene menos que los fondos propios del borrador").toBeLessThan(550000000);
     expect(available(ids.tomas), "Tomás tiene menos que lo pedido en el borrador").toBeLessThan(550000000);
-    await expectRejected("fondos propios mayores que lo disponible de Sara", confirmSql(rule, 1, big({ own_minor: "550000000", requested_minor: "0" })), "JT204");
-    await expectRejected("fondos pedidos mayores que lo disponible de Tomás", confirmSql(rule, 1, big({ own_minor: "0", requested_minor: "550000000" })), "JT204");
+    for (const [label, draft] of [["fondos propios mayores que lo disponible de Sara", big({ own_minor: "550000000", requested_minor: "0" })],
+      ["fondos pedidos mayores que lo disponible de Tomás", big({ own_minor: "0", requested_minor: "550000000" })]] as [string, Json][]) {
+      const before = footprint();
+      const r = await a.run(confirmSql(rule, 1, draft));
+      expect(r.error?.code, label).toBe("JT204");
+      expect(r.error?.message, label).toContain("insufficientMemberFunds");
+      expect(footprint(), `${label}: nada creado`).toBe(before);
+    }
     const state = await a.run(`select x.state from public.recurring_occurrences_between(null,'${today}'::date,'us','${rule}') x where x.position=1;`);
     expect(state.error).toBeUndefined();
     expect(state.rows[0], "la instancia sigue por confirmar").toBe("pending");
