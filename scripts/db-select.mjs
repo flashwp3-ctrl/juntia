@@ -33,6 +33,8 @@ export const RULES = [
   /^scripts\/account-deletion\//, /^scripts\/app-port\.mjs$/, /^scripts\/dev-target\//,
   /^src\/app\/api\/export\/route\.ts$/, /^src\/features\/auth\/(?:confirm|recovery-session)\.ts$/,
   /^src\/features\/expenses\/goal-funding\/funded-context\.ts$/, /^src\/features\/outings\/(?:model|load|picker-load)\.ts$/,
+  // tests/integration/recurrences-confirm-amount.test.ts confirma con el reparto que arma la app (F157-1).
+  /^src\/features\/recurrences\/occurrence-split\.ts$/,
   /^src\/lib\/copy\/es\.ts$/,
   /^tests\/fixtures\//, /^src\/domain\//,
 ];
