@@ -155,3 +155,108 @@ describe("07·8e · «Pagar con una meta» en el borrador de confirmar (US2.10)"
     expect(actions.confirmOccurrenceAction).not.toHaveBeenCalled();
   });
 });
+
+// F157-2 (revisión de GPT, ronda 1 de #157): el resumen del reparto, la propuesta automática de fondos y el borrador que viaja usan
+// el mismo reparto efectivo, el que la persona eligió en el borrador, no el de la versión. Volver al borrador y cambiar el importe o
+// el reparto tras elegir la meta recalcula la propuesta; los fondos tocados a mano se conservan y se revalidan, nunca se pisan.
+describe("F157-2 · el reparto efectivo en «Pagar con una meta» (Nosotros)", () => {
+  const both = () => goal({ members: [{ userId: SARA, availableMinor: minor(500_000) }, { userId: TOMAS, availableMinor: minor(500_000) }] });
+  const shared = () => sharedTarget({ name: "Servicios públicos", amount: { kind: "range", min: minor(180_000), max: minor(240_000) } });
+  const splitSection = () => screen.getByRole("region", { name: g.ledger.splitTitle });
+  const fund = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;
+  const choosePercent = async (value: string) => {
+    await userEvent.click(screen.getByRole("radio", { name: c.splitPercent }));
+    const field = screen.getByLabelText(c.percentOf("Sara"));
+    await userEvent.clear(field);
+    await userEvent.type(field, value);
+  };
+  const toGoal = async () => {
+    await userEvent.click(screen.getByRole("button", { name: c.goalChange }));
+    await screen.findByLabelText(g.ledger.usage);
+  };
+  const toDraft = async () => {
+    await userEvent.click(screen.getByRole("button", { name: c.goalBack }));
+    await screen.findByLabelText(c.amount);
+  };
+
+  it("el resumen dice el reparto editado (70/30), el mismo que reparte la propuesta y el que viaja", async () => {
+    funding.loadFundingGoalsAction.mockResolvedValueOnce({ ok: true, goals: [both()] });
+    actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "ok", value: { kind: "transaction", id: TX, version: 1 } });
+    const pay = await openDraft(shared(), members);
+    await userEvent.type(screen.getByLabelText(c.amount), "200000");
+    await choosePercent("70");
+    await userEvent.click(pay);
+    await userEvent.click(await screen.findByRole("radio", { name: /Viaje a Cartagena/ }));
+    expect(within(splitSection()).getByText(copy.recurrences.split.percent(70, 30))).toBeTruthy();
+    expect(within(splitSection()).queryByText(copy.recurrences.split.even)).toBeNull();
+    expect(fund(g.ledger.mine)).toBe("140.000");
+    expect(fund(g.ledger.theirs("Tomás"))).toBe("60.000");
+    await toDraft();
+    await userEvent.click(screen.getByRole("button", { name: c.save }));
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
+      draft: expect.objectContaining({ split_mode: "percent", split_percents: [70, 30], own_minor: minor(140_000), requested_minor: minor(60_000) }),
+    }));
+  });
+
+  it("cambiar el reparto o el importe después de elegir la meta recalcula el resumen, el uso y la propuesta", async () => {
+    funding.loadFundingGoalsAction.mockResolvedValueOnce({ ok: true, goals: [both()] });
+    actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "ok", value: { kind: "transaction", id: TX, version: 1 } });
+    const pay = await openDraft(shared(), members);
+    await userEvent.type(screen.getByLabelText(c.amount), "200000");
+    await userEvent.click(pay);
+    await userEvent.click(await screen.findByRole("radio", { name: /Viaje a Cartagena/ }));
+    expect(fund(g.ledger.mine)).toBe("100.000");
+    await toDraft();
+    await choosePercent("70");
+    await toGoal();
+    expect(within(splitSection()).getByText(copy.recurrences.split.percent(70, 30))).toBeTruthy();
+    expect(fund(g.ledger.mine)).toBe("140.000");
+    expect(fund(g.ledger.theirs("Tomás"))).toBe("60.000");
+    await toDraft();
+    const amount = screen.getByLabelText(c.amount);
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "100000");
+    expect(screen.getByText(c.goalLine("Viaje a Cartagena", "$100.000"))).toBeTruthy();
+    await toGoal();
+    expect((screen.getByLabelText(g.ledger.usage) as HTMLInputElement).value).toBe("100.000");
+    expect(fund(g.ledger.mine)).toBe("70.000");
+    expect(fund(g.ledger.theirs("Tomás"))).toBe("30.000");
+    await toDraft();
+    await userEvent.click(screen.getByRole("button", { name: c.save }));
+    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
+      draft: expect.objectContaining({ amount_minor: minor(100_000), own_minor: minor(70_000), requested_minor: minor(30_000) }),
+    }));
+  });
+
+  it("los fondos tocados a mano se conservan al cambiar el reparto o el importe, y se revalidan sin pisarlos", async () => {
+    funding.loadFundingGoalsAction.mockResolvedValueOnce({ ok: true, goals: [both()] });
+    const pay = await openDraft(shared(), members);
+    await userEvent.type(screen.getByLabelText(c.amount), "200000");
+    await userEvent.click(pay);
+    await userEvent.click(await screen.findByRole("radio", { name: /Viaje a Cartagena/ }));
+    const usage = screen.getByLabelText(g.ledger.usage);
+    await userEvent.clear(usage);
+    await userEvent.type(usage, "150000");
+    const mine = screen.getByLabelText(g.ledger.mine);
+    await userEvent.clear(mine);
+    await userEvent.type(mine, "150000");
+    const theirs = screen.getByLabelText(g.ledger.theirs("Tomás"));
+    await userEvent.clear(theirs);
+    expect(screen.getByText(g.ledger.sum("$150.000", "$150.000"))).toBeTruthy();
+    await toDraft();
+    await choosePercent("70");
+    const amount = screen.getByLabelText(c.amount);
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "120000");
+    await toGoal();
+    // Lo que la persona escribió sigue ahí: el uso y sus fondos. Con el importe nuevo, el uso supera el gasto y se dice.
+    expect((screen.getByLabelText(g.ledger.usage) as HTMLInputElement).value).toBe("150.000");
+    expect(fund(g.ledger.mine)).toBe("150.000");
+    expect(fund(g.ledger.theirs("Tomás"))).toBe("");
+    expect(screen.getByText(g.ledger.exceedsExpense)).toBeTruthy();
+    await toDraft();
+    await userEvent.click(screen.getByRole("button", { name: c.save }));
+    expect(actions.confirmOccurrenceAction).not.toHaveBeenCalled();
+    expect(screen.getByText(c.goalChoose)).toBeTruthy();
+  });
+});
