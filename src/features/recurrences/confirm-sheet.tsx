@@ -23,6 +23,7 @@ import { Choice, DateField, FieldError, Notice, NumberField, SelectField } from 
 import { CandidateList, identity, money, SUGGESTIONS, useLink } from "./link-sheet";
 import { oneTapAllowed, rejectionText, type DetailData, type OccurrenceTarget } from "./model";
 import { confirmOccurrenceAction, linkSuggestionsAction, occurrenceWriteStatusAction, type ConfirmedOccurrence, type LinkCandidate } from "./occurrence-actions";
+import { occurrenceDraftParts } from "./occurrence-split";
 
 const c = copy.recurrences.occurrence.confirm;
 type Members = DetailData["members"];
@@ -174,6 +175,10 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
       } else if (split === "equal" && v.splitMode !== "equal" && v.splitMode !== null) draft.split_mode = "equal";
       // Las partes por importe de la versión ya no suman otro importe: se pide otro reparto (50/50 si no se eligió).
       else if (split === "rule" && v.splitMode === "amount" && "amount_minor" in draft) draft.split_mode = "equal";
+      // Con otro importe u otro modo, las partes de la versión ya no cuadran y la base no las recalcula (JT110): viajan las del
+      // borrador, con el redondeo de Anotar. Sin cambios de importe ni de modo, valen las de la versión.
+      const parts = occurrenceDraftParts(draft, v, target.amount.kind === "fixed" ? target.amount.minor : null, members);
+      if (parts) draft.parts = parts;
     }
     if (target.kind === "goal_contribution" && funding !== v.fundingMode) draft.funding_mode = funding;
     setFieldErrors(errors);
