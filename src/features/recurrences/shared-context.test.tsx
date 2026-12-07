@@ -61,18 +61,77 @@ describe("Confirmar en Nosotros (07·8b, 07·8e)", () => {
     }));
   });
 
-  it("con reparto por importe, cambiar el importe pide otro reparto (las partes viejas ya no suman)", async () => {
-    const byAmount = sharedTarget({ version: { ...sharedTarget().version, splitMode: "amount", parts: { a: minor(60_000), b: minor(35_000) } } });
-    actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "ok", value: { kind: "transaction", id: TX, version: 1 } });
-    render(<ConfirmSheet target={byAmount} today={TODAY} members={members} onClose={vi.fn()} />);
-    await userEvent.click(await screen.findByRole("button", { name: c.changeFirst }));
-    const amount = screen.getByLabelText(c.amount);
-    await userEvent.clear(amount);
-    await userEvent.type(amount, "100000");
-    await userEvent.click(screen.getByRole("button", { name: c.save }));
-    expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
-      draft: { amount_minor: minor(100_000), split_mode: "equal", split_percents: null, parts: { [SARA]: minor(50_000), [TOMAS]: minor(50_000) } },
-    }));
+  // F158-1 (revisión de GPT de #158): las cantidades de la versión solo valen para su total. Con otro importe la hoja ya no pasa a
+  // 50/50 en silencio: la persona elige 50/50 o Porcentaje, o vuelve al importe original y viajan las partes históricas.
+  describe("con reparto por importe y otro importe, la persona elige el reparto (F158-1)", () => {
+    const byAmount = () => sharedTarget({ version: { ...sharedTarget().version, splitMode: "amount", parts: { [SARA]: minor(60_000), [TOMAS]: minor(35_000) } } });
+    const openWith = async (pesos: string) => {
+      actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "ok", value: { kind: "transaction", id: TX, version: 1 } });
+      render(<ConfirmSheet target={byAmount()} today={TODAY} members={members} onClose={vi.fn()} />);
+      await userEvent.click(await screen.findByRole("button", { name: c.changeFirst }));
+      await typeAmount(pesos);
+    };
+    const typeAmount = async (pesos: string) => {
+      const amount = screen.getByLabelText(c.amount);
+      await userEvent.clear(amount);
+      await userEvent.type(amount, pesos);
+    };
+    const save = () => userEvent.click(screen.getByRole("button", { name: c.save }));
+
+    it("sin elegir reparto no se envía nada y el selector lo pide con un error de campo", async () => {
+      await openWith("100000");
+      await save();
+      expect(actions.confirmOccurrenceAction).not.toHaveBeenCalled();
+      const group = screen.getByRole("group", { name: c.split });
+      expect(within(group).getByText(c.splitRequired)).toBeTruthy();
+      expect(group.getAttribute("aria-describedby")).toBeTruthy();
+    });
+
+    it("elegir 50/50 quita el error y confirma con las partes del importe nuevo", async () => {
+      await openWith("100000");
+      await save();
+      await userEvent.click(screen.getByRole("radio", { name: c.splitEven }));
+      expect(screen.queryByText(c.splitRequired)).toBeNull();
+      await save();
+      expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
+        draft: { amount_minor: minor(100_000), split_mode: "equal", split_percents: null, parts: { [SARA]: minor(50_000), [TOMAS]: minor(50_000) } },
+      }));
+    });
+
+    it("elegir Porcentaje confirma con sus partes", async () => {
+      await openWith("100000");
+      await userEvent.click(screen.getByRole("radio", { name: c.splitPercent }));
+      const percent = screen.getByLabelText(c.percentOf("Sara"));
+      await userEvent.clear(percent);
+      await userEvent.type(percent, "60");
+      await save();
+      expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({
+        draft: { amount_minor: minor(100_000), split_mode: "percent", split_percents: [60, 40], parts: { [SARA]: minor(60_000), [TOMAS]: minor(40_000) } },
+      }));
+    });
+
+    it("volver al importe original: «Como en la recurrencia» vale y viajan las partes de la versión (sin parts ni split_mode)", async () => {
+      await openWith("100000");
+      await save();
+      expect(actions.confirmOccurrenceAction).not.toHaveBeenCalled();
+      await typeAmount("95000");
+      await save();
+      expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({ draft: {} }));
+    });
+
+    it("regla de rango por importe: el total escrito igual a sus cantidades vale sin elegir; otro total pide elegir", async () => {
+      const range = sharedTarget({ amount: { kind: "range", min: minor(80_000), max: minor(95_000) }, version: byAmount().version });
+      actions.confirmOccurrenceAction.mockResolvedValueOnce({ status: "ok", value: { kind: "transaction", id: TX, version: 1 } });
+      render(<ConfirmSheet target={range} today={TODAY} members={members} onClose={vi.fn()} />);
+      await screen.findByLabelText(c.amount);
+      await typeAmount("90000");
+      await save();
+      expect(actions.confirmOccurrenceAction).not.toHaveBeenCalled();
+      expect(screen.getByText(c.splitRequired)).toBeTruthy();
+      await typeAmount("95000");
+      await save();
+      expect(actions.confirmOccurrenceAction).toHaveBeenCalledWith(expect.objectContaining({ draft: { amount_minor: minor(95_000) } }));
+    });
   });
 });
 

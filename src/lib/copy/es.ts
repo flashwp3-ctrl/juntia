@@ -277,6 +277,7 @@ export const copy = {
       effectiveDate:"Fecha efectiva",
       effectiveHelp:"No puede ser posterior a hoy. La fecha prevista no cambia.",
       payer:"Pagó",split:"Reparto",splitEven:"50/50",splitPercent:"Porcentaje",splitAsRule:"Como en la recurrencia",
+      splitRequired:"Las cantidades de la recurrencia suman otro importe. Elige 50/50 o Porcentaje.",
       percentOf:(name:string)=>`Le corresponde a ${name} (%)`,
       funding:"Cómo se aporta",
       save:"Guardar",confirming:"Confirmando…",

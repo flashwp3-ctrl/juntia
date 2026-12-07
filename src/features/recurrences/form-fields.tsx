@@ -13,12 +13,12 @@ const optionClass = "relative flex min-h-12 items-center justify-center gap-1.5 
 
 export type Option<T extends string> = { value: T; label: string; icon?: AppIconName; disabled?: boolean };
 
-export function Choice<T extends string>({ legend, options, value, onChange, disabled, help, columns }: {
-  legend: string; options: readonly Option<T>[]; value: T; onChange: (value: T) => void; disabled?: boolean; help?: ReactNode; columns?: number;
+export function Choice<T extends string>({ legend, options, value, onChange, disabled, help, columns, error }: {
+  legend: string; options: readonly Option<T>[]; value: T; onChange: (value: T) => void; disabled?: boolean; help?: ReactNode; columns?: number; error?: string;
 }) {
   const name = useId();
   return (
-    <fieldset disabled={disabled} className="flex min-w-0 flex-col">
+    <fieldset disabled={disabled} className="flex min-w-0 flex-col" aria-describedby={error ? `${name}-error` : undefined}>
       <legend className={legendClass}>{legend}</legend>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))` }}>
         {options.map((o) => (
@@ -31,6 +31,7 @@ export function Choice<T extends string>({ legend, options, value, onChange, dis
         ))}
       </div>
       {help ? <div className="pt-1.5 text-[0.75rem] leading-[1.45] text-ink-secondary">{help}</div> : null}
+      {error ? <div className="pt-1.5"><FieldError id={`${name}-error`}>{error}</FieldError></div> : null}
     </fieldset>
   );
 }
