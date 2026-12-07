@@ -23,6 +23,7 @@ import { Choice, DateField, FieldError, Notice, NumberField, SelectField } from 
 import { CandidateList, identity, money, SUGGESTIONS, useLink } from "./link-sheet";
 import { oneTapAllowed, rejectionText, type DetailData, type OccurrenceTarget } from "./model";
 import { confirmOccurrenceAction, linkSuggestionsAction, occurrenceWriteStatusAction, type ConfirmedOccurrence, type LinkCandidate } from "./occurrence-actions";
+import { withEffectiveSplit } from "./occurrence-split";
 
 const c = copy.recurrences.occurrence.confirm;
 type Members = DetailData["members"];
@@ -38,6 +39,8 @@ const ACTION: Record<OccurrenceTarget["kind"], WriteAction> = {
   expense: "confirm_expense_occurrence", income: "confirm_income_occurrence", goal_contribution: "confirm_contribution_occurrence",
 };
 const pesos = (minor: string) => Number(BigInt(minor) / 100n);
+/** El total de las cantidades de una versión por importe, en unidades menores (null sin partes). */
+const partsTotal = (parts: Record<string, string> | null) => (parts ? String(Object.values(parts).reduce((sum, x) => sum + BigInt(x), 0n)) : null);
 const toMinor = (p: number) => String(BigInt(p) * 100n);
 
 function splitText(t: OccurrenceTarget) {
@@ -94,7 +97,7 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
   const ordered = [...(members ?? [])].sort((a, b) => a.joinOrder - b.joinOrder);
   const [percent, setPercent] = useState<number | null>(v.splitPercents?.[0] ?? 50);
   const [funding, setFunding] = useState(v.fundingMode ?? "reserved");
-  const [fieldErrors, setFieldErrors] = useState<{ amount?: string; percent?: string; date?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ amount?: string; percent?: string; date?: string; split?: string }>({});
 
   // Leer no toca el estado: devuelve el paso siguiente. El efecto lo pinta solo si la hoja sigue abierta; reintentar (y volver a
   // las sugerencias tras occurrenceNotEligible) pasa antes por «cargando».
@@ -172,8 +175,14 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
         if (percent === null || percent < 0 || percent > 100) errors.percent = copy.recurrences.form.errors.percent;
         else if (v.splitMode !== "percent" || v.splitPercents?.[0] !== percent) Object.assign(draft, { split_mode: "percent", split_percents: [percent, 100 - percent] });
       } else if (split === "equal" && v.splitMode !== "equal" && v.splitMode !== null) draft.split_mode = "equal";
-      // Las partes por importe de la versión ya no suman otro importe: se pide otro reparto (50/50 si no se eligió).
-      else if (split === "rule" && v.splitMode === "amount" && "amount_minor" in draft) draft.split_mode = "equal";
+      // F158-1: las cantidades de la versión solo valen para su total. Con otro importe, la persona elige 50/50 o Porcentaje: sin
+      // elegir no se guarda nada (nunca un 50/50 silencioso). Con el mismo total, «Como en la recurrencia» sigue valiendo y viajan
+      // las partes históricas (sin parts ni split_mode).
+      else if (split === "rule" && v.splitMode === "amount" && "amount_minor" in draft && draft.amount_minor !== partsTotal(v.parts)) errors.split = c.splitRequired;
+      // F157-1: el reparto del borrador efectivo. Al pasar a 50/50 se quitan los porcentajes de la versión (null de JSON); con
+      // otro importe u otro modo viajan las partes calculadas con el redondeo de Anotar, porque la base no las recalcula (JT110).
+      // Sin cambios de importe ni de modo, valen las de la versión.
+      Object.assign(draft, withEffectiveSplit(draft, v, target.amount.kind === "fixed" ? target.amount.minor : null, members));
     }
     if (target.kind === "goal_contribution" && funding !== v.fundingMode) draft.funding_mode = funding;
     setFieldErrors(errors);
@@ -265,7 +274,8 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
               <SelectField label={c.payer} value={payer} onChange={setPayer}>
                 {ordered.map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
               </SelectField>
-              <Choice legend={c.split} value={split} onChange={setSplit} columns={splitOptions.length === 3 ? 1 : 2} options={splitOptions} />
+              <Choice legend={c.split} value={split} onChange={(next) => { setSplit(next); setFieldErrors((e) => ({ ...e, split: undefined })); }}
+                columns={splitOptions.length === 3 ? 1 : 2} options={splitOptions} error={fieldErrors.split} />
               {split === "percent" ? (
                 <NumberField label={c.percentOf(ordered[0]!.name)} value={percent} min={0} max={100} onChange={setPercent} error={fieldErrors.percent} />
               ) : null}

@@ -18,6 +18,8 @@ const INVALID = { status: "rejected", error: "invalid" } as const;
 const record = (input: unknown) => (typeof input === "object" && input !== null && !Array.isArray(input) ? (input as Record<string, unknown>) : null);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MINOR = /^[1-9]\d{0,14}$/;
+/** Una parte del reparto en unidades menores: entera y no negativa; una de las dos puede ser 0 (p. ej. 0/100). */
+const SHARE = /^(0|[1-9]\d{0,14})$/;
 
 /** La identidad de la instancia (R7) tal como la manda el navegador, comprobada en su forma; el servidor la compara bajo el bloqueo. */
 function identityOf(raw: Record<string, unknown>): (OccurrenceIdentity & { idempotencyKey: string }) | null {
@@ -42,12 +44,14 @@ function confirmed(r: ConfirmResult | Record<string, unknown>): ConfirmedOccurre
 /**
  * Los borradores, con la lista blanca de cada función (contracts/db-api.md): el gasto, importe, pagador y reparto (estos tres
  * solo en Nosotros); el ingreso, importe; el aporte, `funding_mode`. Una clave de más no viaja: la base la rechazaría con JT407.
+ * El reparto incluye `parts`: con otro importe u otro modo, las de la versión no suman y la base respondía JT110 (corrida T079
+ * de A2c). Aquí solo se comprueba su forma; que sumen el importe con el redondeo de ADR-002 lo valida la base.
  */
 function draftOf(kind: string, context: unknown, raw: unknown): Record<string, unknown> | null | undefined {
   if (raw === null) return null;
   const d = record(raw);
   if (!d) return undefined;
-  const allowed = kind === "expense" ? (context === "us" ? ["amount_minor", "payer_user_id", "split_mode", "split_percents"] : ["amount_minor"])
+  const allowed = kind === "expense" ? (context === "us" ? ["amount_minor", "payer_user_id", "split_mode", "split_percents", "parts"] : ["amount_minor"])
     : kind === "income" ? ["amount_minor"] : ["funding_mode"];
   if (!Object.keys(d).every((k) => allowed.includes(k))) return undefined;
   if ("amount_minor" in d && (typeof d.amount_minor !== "string" || !MINOR.test(d.amount_minor))) return undefined;
@@ -56,8 +60,15 @@ function draftOf(kind: string, context: unknown, raw: unknown): Record<string, u
   if ("split_mode" in d && d.split_mode !== "equal" && d.split_mode !== "percent") return undefined;
   if ("split_percents" in d) {
     const p = d.split_percents;
-    if (!Array.isArray(p) || p.length !== 2 || !p.every((x) => Number.isInteger(x) && x >= 0 && x <= 100) || p[0] + p[1] !== 100 || d.split_mode !== "percent") return undefined;
+    // F157-1: null quita los porcentajes de la versión, y solo tiene sentido al pasar a 50/50.
+    if (p === null) { if (d.split_mode !== "equal") return undefined; }
+    else if (!Array.isArray(p) || p.length !== 2 || !p.every((x) => Number.isInteger(x) && x >= 0 && x <= 100) || p[0] + p[1] !== 100 || d.split_mode !== "percent") return undefined;
   } else if (d.split_mode === "percent") return undefined;
+  if ("parts" in d) {
+    const parts = record(d.parts);
+    const entries = parts ? Object.entries(parts) : [];
+    if (entries.length !== 2 || !entries.every(([user, value]) => isKey(user) && typeof value === "string" && SHARE.test(value))) return undefined;
+  }
   if ("funding_mode" in d && d.funding_mode !== "reserved" && d.funding_mode !== "transferred_declared") return undefined;
   return d;
 }
