@@ -9,7 +9,7 @@ import { copy } from "@/lib/copy/es";
 import { members, minor, TODAY } from "../occurrence-fixtures";
 import type { RuleView } from "../model";
 import { row, rule, totalRaw } from "./calendar-fixtures";
-import { calendarHref, calendarMonthsOf, expenseTotalView, firstMonth, lastDay, type CalendarMonth } from "./calendar-model";
+import { calendarHref, calendarMonthsOf, expenseTotalView, firstMonth, lastDay, rulesNeedingHistory, versionConditionsOf, type CalendarMonth } from "./calendar-model";
 
 const choose = vi.fn();
 vi.mock("@/components/shell/context-selector", () => ({ useOptionalContextChoice: () => ({ choose }) }));
@@ -170,5 +170,43 @@ describe("07·6 · total, pareja y ausencias", () => {
     view(calendarMonthsOf("2026-11", [], rules, new Map(), [expenseTotalView(totalRaw({})), null], [row(rule({ context: "us" }), { planned_date: "2026-11-05" })]));
     expect(screen.getAllByText(c.emptyMe).length).toBeGreaterThan(0);
     expect(screen.getByText(c.couple(1))).toBeTruthy();
+  });
+});
+
+// F161-1 (revisión de #161): una instancia de otra versión muestra la condición de SU versión, no la de la vigente.
+describe("07·6 · condición de la versión efectiva (F161-1)", () => {
+  const bono = rule({ name: "Bono", kind: "income", categoryId: null, certainty: "conditional", incomeType: "extraordinary", conditional: true,
+    condition: "Si se renueva el contrato", currentVersionNo: 2, amount: { kind: "fixed", minor: minor(500_000) }, nextPosition: 3 });
+  const fijo = rule({ name: "Arriendo", currentVersionNo: 2, nextPosition: 3 });
+  const both = new Map<string, RuleView>([bono, fijo].map((r) => [r.id, r]));
+  const historic = [
+    row(bono, { planned_date: "2026-11-03", position: 1, version_no: 1, state: "pending", certainty: "conditional", income_type: "extraordinary" }),
+    row(bono, { planned_date: "2026-11-20", position: 2, version_no: 2, state: "forecast", certainty: "conditional", income_type: "extraordinary" }),
+    row(fijo, { planned_date: "2026-11-05", position: 1, version_no: 1, state: "pending" }),
+  ];
+
+  it("solo se lee el detalle de las reglas con alguna instancia condicional de otra versión (una lectura por regla)", () => {
+    expect(rulesNeedingHistory(historic, both)).toEqual([bono.id]);
+    expect(rulesNeedingHistory([historic[1]!], both)).toEqual([]);
+    expect(versionConditionsOf([{ version_no: 1, condition_text: "Si hay utilidades" }, { version_no: 2, condition_text: "Si se renueva el contrato" }, { version_no: 3, condition_text: null }]))
+      .toEqual(new Map([[1, "Si hay utilidades"], [2, "Si se renueva el contrato"], [3, null]]));
+  });
+
+  it("con dos versiones de condiciones distintas, cada instancia muestra la de su versión", () => {
+    const history = new Map([[bono.id, new Map([[1, "Si hay utilidades"], [2, "Si se renueva el contrato"]])]]);
+    const m = calendarMonthsOf("2026-11", historic, both, new Map(), [null, null], null, history);
+    const [old, current] = m[0]!.items.filter((i) => i.view.ruleId === bono.id);
+    expect(old!.view.condition).toBe("Si hay utilidades");
+    expect(current!.view.condition).toBe("Si se renueva el contrato");
+    view(m);
+    const list = screen.getByRole("region", { name: "Noviembre 2026" });
+    expect(within(list).getAllByText(copy.recurrences.detail.condition("Si hay utilidades")).length).toBeGreaterThan(0);
+    expect(within(list).getAllByText(copy.recurrences.detail.condition("Si se renueva el contrato")).length).toBeGreaterThan(0);
+  });
+
+  it("sin la condición de su versión, una instancia antigua no hereda la de la vigente", () => {
+    const m = calendarMonthsOf("2026-11", historic, both, new Map(), [null, null], null);
+    const old = m[0]!.items.find((i) => i.view.ruleId === bono.id && i.view.versionNo === 1)!;
+    expect(old.view.condition).toBeNull();
   });
 });

@@ -32,8 +32,36 @@ export type CalendarItem = {
   goalClosed: boolean;
 };
 
-export function calendarItem(o: OccurrenceTransport, rule: RuleView | undefined, goalStatus: string | undefined): CalendarItem | null {
-  const view = occurrenceView(o, { condition: rule?.condition ?? null, archived: rule?.state === "archived", withName: true });
+/**
+ * F161-1: el texto de la condición de cada versión que no es la vigente, por regla y número de versión. La vista general de las
+ * reglas solo trae el de la vigente; el de una versión anterior sale del detalle autorizado (recurring_rule_detail).
+ */
+export type VersionConditions = ReadonlyMap<string, ReadonlyMap<number, string | null>>;
+
+/** La condición de la versión EFECTIVA de la instancia, nunca la de la vigente si la instancia pertenece a otra. */
+export function conditionOf(o: OccurrenceTransport, rule: RuleView | undefined, history: VersionConditions): string | null {
+  if (o.certainty !== "conditional" || !rule) return null;
+  if (rule.currentVersionNo === o.version_no) return rule.condition;
+  return history.get(o.rule_id)?.get(o.version_no) ?? null;
+}
+
+/** Las reglas con alguna instancia condicional de otra versión: solo de esas se lee el detalle (una lectura por regla, no por instancia). */
+export function rulesNeedingHistory(rows: readonly OccurrenceTransport[], rules: ReadonlyMap<string, RuleView>): string[] {
+  const ids = new Set<string>();
+  for (const o of rows) {
+    const rule = rules.get(o.rule_id);
+    if (o.certainty === "conditional" && rule && rule.currentVersionNo !== o.version_no) ids.add(o.rule_id);
+  }
+  return [...ids];
+}
+
+/** Del detalle de una regla, el texto de la condición de cada versión. */
+export function versionConditionsOf(versions: readonly (Record<string, unknown> & { version_no: number })[]): Map<number, string | null> {
+  return new Map(versions.map((v) => [v.version_no, typeof v.condition_text === "string" ? v.condition_text : null]));
+}
+
+export function calendarItem(o: OccurrenceTransport, rule: RuleView | undefined, goalStatus: string | undefined, history: VersionConditions = new Map()): CalendarItem | null {
+  const view = occurrenceView(o, { condition: conditionOf(o, rule, history), archived: rule?.state === "archived", withName: true });
   if (!view) return null;
   const actionable = view.state === "pending" || (view.state === "forecast" && rule?.state === "active" && rule.nextPosition === o.position);
   const target = actionable && rule && rule.currentVersionNo === o.version_no ? targetOf(view, { rule, versions: [] }) : null;
@@ -79,10 +107,11 @@ export type CalendarMonth = {
 
 /** Arma los dos meses a partir de las filas de [primer día, último día del segundo mes]. */
 export function calendarMonthsOf(first: string, rows: readonly OccurrenceTransport[], rules: ReadonlyMap<string, RuleView>,
-  goals: ReadonlyMap<string, string>, totals: readonly (ExpenseTotalView | null)[], coupleRows: readonly OccurrenceTransport[] | null): CalendarMonth[] {
+  goals: ReadonlyMap<string, string>, totals: readonly (ExpenseTotalView | null)[], coupleRows: readonly OccurrenceTransport[] | null,
+  history: VersionConditions = new Map()): CalendarMonth[] {
   return calendarMonths(first).map((month, i) => {
     const inMonth = (o: OccurrenceTransport) => o.planned_date.slice(0, 7) === month;
-    const items = rows.filter(inMonth).map((o) => calendarItem(o, rules.get(o.rule_id), o.goal_id ? goals.get(o.goal_id) : undefined))
+    const items = rows.filter(inMonth).map((o) => calendarItem(o, rules.get(o.rule_id), o.goal_id ? goals.get(o.goal_id) : undefined, history))
       .filter((x): x is CalendarItem => x !== null);
     const couple = coupleRows ? coupleRows.filter((o) => inMonth(o) && occurrenceView(o, { condition: null, archived: false, withName: false }) !== null).length : null;
     return { month, items, total: totals[i] ?? null, couple };
