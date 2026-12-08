@@ -58,7 +58,10 @@ export function volumeD8Plan({ today }) {
   const rules = [];
   const add = (owner, n, unit, extra = {}) => {
     const i = rules.length;
-    const amount = AMOUNTS[i % AMOUNTS.length];
+    // Las compartidas, solo fijas: su reparto (parts) se fija sobre el importe de la versión y la confirmación lo reutiliza; con
+    // un rango, el reparto iría sobre el máximo y no cuadraría con el importe confirmado (validate_shared_split, invalidSplit).
+    const pool = owner === "shared" ? AMOUNTS.filter((a) => a.kind === "fixed") : AMOUNTS;
+    const amount = pool[i % pool.length];
     const name = `${NAME_PREFIX} · ${owner === "shared" ? "compartida" : owner === "sara" ? "Sara" : "Tomás"} ${String(n).padStart(2, "0")}`;
     let past;
     let day = {};
@@ -133,7 +136,9 @@ function versionJson(rule, ids) {
   const a = rule.amount;
   const v = { name: rule.name, category_id: rule.category, amount_kind: a.kind,
     ...(a.kind === "fixed" ? { amount_minor: minor(a.pesos) } : { amount_min_minor: minor(a.min), amount_max_minor: minor(a.max) }),
-    ...(rule.owner === "shared" ? { payer_user_id: ids[rule.payer], split_mode: "equal" } : {}) };
+    // Compartida a partes iguales con las partes explícitas en centavos, como las manda la app (tests/support/recurrences.ts).
+    ...(rule.owner === "shared" ? { payer_user_id: ids[rule.payer], split_mode: "equal",
+      parts: { [ids.sara]: minor(a.pesos / 2), [ids.tomas]: minor(a.pesos / 2) } } : {}) };
   return JSON.stringify(v);
 }
 
