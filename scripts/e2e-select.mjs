@@ -4,6 +4,9 @@
 // áreas (métricas) → la 4 y la 5; (5) neutros, nada más; (6) lo compartido, lo desconocido, una base que no se puede
 // calcular o un fallo del script → las cinco. Solo se pasan a Playwright las specs que EXISTEN en el commit: una prevista que
 // aún no existe no se da por aprobada ni por fallida, y el resumen la anota como «todavía no existe».
+// 007 PR B1 · T092a (F142-3): la spec 6 (Recurrentes). La cadena histórica no cambia; encima, (7) lo que usa Recurrentes
+// (RECURRENCES_DEPS) suma la 6 a lo que ya pedía, y (8) lo exclusivo de Recurrentes (RECURRENCES_AREA), que antes caía en el
+// fallback, pide 1–3 y la 6. Lo compartido y lo desconocido siguen pidiendo todas, ahora las seis.
 // Uso en CI: `node scripts/e2e-select.mjs --base <sha>` escribe `specs=<archivos>` en $GITHUB_OUTPUT y el resumen en
 // $GITHUB_STEP_SUMMARY. Si el mapa no da lo que espera un fixture de su prueba (tests/e2e-select.test.ts), se corrige aquí o
 // el fixture, nunca a mano en el workflow.
@@ -17,8 +20,9 @@ export const SPECS = {
   3: "tests/e2e/couple-settle.e2e.ts",
   4: "tests/e2e/goals.e2e.ts",
   5: "tests/e2e/budgets.e2e.ts",
+  6: "tests/e2e/recurrences.e2e.ts",
 };
-const ALL = [1, 2, 3, 4, 5];
+const ALL = [1, 2, 3, 4, 5, 6];
 
 /** Regla 2: área de metas. */
 const GOALS = [
@@ -46,14 +50,41 @@ const NEUTRAL = [
   /^tests\/a11y\/(?:[^/]+\/)*[^/]+\.a11y\.ts$/, /^src\/lib\/db\/(?:errors|types)\.ts$/, /^src\/lib\/supabase\/database\.types\.ts$/,
 ];
 
+/** Regla 8: área de Recurrentes (lo exclusivo; ninguna regla histórica lo clasificaba). */
+const RECURRENCES_AREA = [
+  /^src\/features\/recurrences\//, /^src\/domain\/recurrences\//, /^src\/lib\/db\/recurrences\.ts$/,
+  /^supabase\/(?:migrations|tests)\/[^/]*_recurring[^/]*\.sql$/, /^supabase\/(?:migrations|tests)\/[^/]*_home_dismissals[^/]*\.sql$/,
+  /^tests\/e2e\/recurrences\.e2e\.ts$/,
+];
+/**
+ * Regla 7: lo histórico que recorre la spec 6 (su cierre de imports y las escrituras de MVP-1 que usan sus hojas). Suma la 6 a lo
+ * que el archivo ya pedía; nunca quita nada (tests/e2e-select.test.ts, guardia de imports y snapshot de 0b1fb13).
+ */
+const RECURRENCES_DEPS = [
+  /^src\/app\/\(app\)\/plan\/recurrentes\//, /^src\/app\/\(app\)\/plan\/\(resumen\)\/page\.tsx$/, /^src\/features\/plan\/plan-recurrences-card\.tsx$/,
+  /^src\/domain\/(?:goals|budgets)\//, /^src\/features\/(?:goals|expenses|home|activity|account|balance|couple)\//,
+  /^src\/lib\/copy\/es\.ts$/, /^src\/lib\/db\/(?:errors|goals|goal-usage|metrics)\.ts$/, /^supabase\/migrations\/[^/]*_goal_status_events\.sql$/,
+];
+
 const normalize = (path) => String(path).trim().replace(/\\/g, "/").replace(/^\.\//, "");
 
 /** Qué pide un archivo: las specs de su área, ninguna (neutro) o todas (compartido o sin clasificar). */
 function classify(path) {
+  const base = historic(path);
+  if (base.specs.length === ALL.length) return base;
+  if (RECURRENCES_DEPS.some((rule) => rule.test(path))) {
+    return { specs: [...base.specs, 6], why: base.specs.length === 0 ? "lo usa Recurrentes" : `${base.why}; lo usa Recurrentes` };
+  }
+  return base;
+}
+
+/** La cadena histórica (reglas 2–6), sin cambios salvo la regla 8 antes del fallback. */
+function historic(path) {
   if (BOTH.some((rule) => rule.test(path))) return { specs: [4, 5], why: "métricas: las dos áreas" };
   if (GOALS.some((rule) => rule.test(path))) return { specs: [4], why: "área de metas" };
   if (BUDGETS.some((rule) => rule.test(path))) return { specs: [5], why: "área de presupuestos" };
   if (NEUTRAL.some((rule) => rule.test(path))) return { specs: [], why: "neutro" };
+  if (RECURRENCES_AREA.some((rule) => rule.test(path))) return { specs: [6], why: "área de Recurrentes" };
   return { specs: ALL, why: "compartido o sin clasificar" };
 }
 

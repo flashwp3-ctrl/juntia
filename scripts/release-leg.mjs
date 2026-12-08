@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
 
 /** Las siete rutas con sesión de FR-050, una por tramo de Chromium. */
 // 006 PR B (T071; SC-007): Planes, la lista y el detalle. Se añaden sin lanzar el job.
-export const CLS_ROUTES = ["inicio-yo", "inicio-nosotros", "actividad", "balance", "plan", "analisis", "metas", "actividad-planes", "actividad-planes-detalle"];
+export const CLS_ROUTES = ["inicio-yo", "inicio-nosotros", "actividad", "balance", "plan", "analisis", "metas", "actividad-planes", "actividad-planes-detalle", "recurrentes-por-confirmar"];
 /**
  * T046 (F85-7; regla 5): los tramos que midieron más de 600 s en el punto de control (run 44349192421) se parten en dos
  * SIN quitar cargas. Las rutas de CLS de Chromium partidas reparten sus 50 cargas en dos mitades (RELEASE_CLS_PART); los

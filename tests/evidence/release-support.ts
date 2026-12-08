@@ -7,6 +7,7 @@ import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { compareLoad } from "../../scripts/cls-frames/compare.mjs";
 import { spawnRunnerSql } from "../integration/support/sql";
 import { seedPlans } from "../support/outings";
+import { seedRecurrences } from "../support/recurrences";
 import { seedCouple, seedMovements, seedSharedMovements, type SeededCouple } from "../support/seed";
 
 export const OUT = "test-results/evidence";
@@ -33,6 +34,9 @@ export const SESSION_ROUTES = {
   // 006 PR B (T071; SC-007): Planes. `{outing}` es Cartagena, el plan en curso que siembra seedReleaseCouple.
   "actividad-planes": { path: "/actividad/planes", context: "us", table: "outings" },
   "actividad-planes-detalle": { path: "/actividad/planes/{outing}", context: "us", table: "outings" },
+  // 007 PR B1 (T092; SC-008): «Por confirmar» en Yo, con las reglas de seedRecurrences (sus instancias pasadas quedan por
+  // confirmar). Retiene `recurring_rules`, que leen recurring_pending y sus recuentos; el layout no la lee.
+  "recurrentes-por-confirmar": { path: "/plan/recurrentes/por-confirmar", context: "me", table: "recurring_rules", recurrences: true },
 } as const;
 export type SessionRoute = keyof typeof SESSION_ROUTES;
 /** Sin sesión (A1, A2, A4): sin retención (contrato del comparador §6). */
@@ -46,12 +50,15 @@ export async function record(file: string, row: object) {
 }
 
 /** Pareja con el dataset dorado de P0-1 a P0-3 y movimientos en el mes en curso, para que cada ruta tenga contenido. */
-export async function seedReleaseCouple(index: number): Promise<SeededCouple & { outingId: string }> {
+export async function seedReleaseCouple(index: number, options: { recurrences?: boolean } = {}): Promise<SeededCouple & { outingId: string }> {
   const pair = await seedCouple({ index, golden: true });
   await seedSharedMovements(pair, "recent");
   await seedMovements(pair.sara, "recent");
   // 006 PR B (T071): planes con gastos para /actividad/planes y su detalle.
   const plans = await seedPlans(pair);
+  // 007 PR B1 (T092): solo para la ruta de «Por confirmar», para no cambiar lo que miden las demás (Inicio con el módulo lo
+  // mide T093, en B2, con la siembra de D-8).
+  if (options.recurrences) await seedRecurrences(pair);
   return { ...pair, outingId: plans.cartagena };
 }
 

@@ -154,6 +154,23 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
     expect(result.routeAreas).toBeNull();
   });
 
+  // 007 PR B1 (T092a): «Por confirmar» es del área; lo que Inicio y /plan importan (el módulo, sus lecturas y su descarte)
+  // pide todo, recurrences.a11y.ts incluido.
+  it.each(["src/app/(app)/plan/recurrentes/por-confirmar/page.tsx", "src/app/(app)/plan/recurrentes/por-confirmar/loading.tsx",
+    "src/features/recurrences/pending-list.tsx"])("007 B1: %s pide recurrences.a11y.ts y el área recurrentes", (path) => {
+    const result = select([path], exists);
+    expect(result.files).toContain("tests/a11y/recurrences.a11y.ts");
+    expect(result.files).toContain(ROUTES_FILE);
+    expect(result.routeAreas).toEqual(["recurrentes"]);
+  });
+
+  it.each(["src/features/home/home-pending-module.tsx", "src/features/recurrences/pending-load.ts", "src/features/recurrences/pending-actions.ts",
+    "src/features/recurrences/pending-model.ts", "supabase/migrations/20261208120000_home_dismissals.sql"])("007 B1: %s pide todo (lo importan Inicio y /plan)", (path) => {
+    const result = select([path], exists);
+    expect(result.files).toContain("tests/a11y/recurrences.a11y.ts");
+    expect(result.routeAreas).toBeNull();
+  });
+
   it("007 A2: el PR típico de Recurrentes corre solo su área, aunque /plan se lleve el resto de plan/", () => {
     const result = select(["src/app/(app)/plan/recurrentes/page.tsx", "src/features/recurrences/recurrences-list.tsx", "src/lib/copy/es.ts",
       "src/features/recurrences/recurrences-list.test.tsx"], exists);

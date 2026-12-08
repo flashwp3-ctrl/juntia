@@ -338,6 +338,55 @@ if (JOB === "e2e") test.describe("Recurrentes · ciclo de vida, pausa por la met
   }
 });
 
+// 007 PR B1 · T092 (FR-081; SC-008; F142-8): «Por confirmar» en Yo y en Nosotros, su entrada en la lista y el módulo de Inicio,
+// en claro y en oscuro: axe, sin scroll horizontal a 360–1440 y texto al 200 % sin cortar fechas ni nombres. Las reglas sembradas
+// empiezan meses atrás, así que hay instancias por confirmar en los dos contextos. «Todo confirmado» (sin reglas) va en el
+// registro (route-registry.ts).
+if (JOB === "e2e") test.describe("Recurrentes · «Por confirmar» y el módulo de Inicio (PR B1 de la 007)", () => {
+  const p = r.pending;
+  for (const colorScheme of THEMES) {
+    test(`Recurrentes · axe de «Por confirmar», su entrada y el módulo de Inicio · ${colorScheme} · con sesión`, async ({ browser, baseURL }, testInfo) => {
+      test.slow();
+      const label = (state: string) => `${colorScheme} · ${state}`;
+      const pair = await seedCouple({ index: testInfo.parallelIndex });
+      await seedRecurrences(pair);
+
+      const me = await signedContext(browser, baseURL!, pair.sara, colorScheme, "me");
+      const page = me.page;
+      await page.goto("/");
+      const homeModule = page.getByRole("region", { name: r.home.label });
+      await expect(homeModule).toBeVisible();
+      await axe(page, label("Inicio con el módulo «Por confirmar» en Yo"));
+      await noHorizontalScroll(page, label("Inicio con el módulo en Yo"));
+      await largeText(page, label("Inicio con el módulo en Yo"));
+
+      await page.goto("/plan/recurrentes");
+      await expect(page.getByRole("link", { name: new RegExp(`^${p.title}`) }).first()).toBeVisible();
+      await axe(page, label("lista con la entrada a «Por confirmar»"));
+
+      await page.goto("/plan/recurrentes/por-confirmar");
+      await expect(page.getByRole("heading", { level: 1, name: p.title })).toBeVisible();
+      await expect(page.getByTestId("pending-name").first()).toBeVisible();
+      await axe(page, label("«Por confirmar» en Yo"));
+      await noHorizontalScroll(page, label("«Por confirmar» en Yo"));
+      await largeText(page, label("«Por confirmar» en Yo"));
+      await me.context.close();
+
+      const us = await signedContext(browser, baseURL!, pair.sara, colorScheme, "us");
+      await us.page.goto("/plan/recurrentes/por-confirmar");
+      await expect(us.page.getByRole("heading", { level: 1, name: p.title })).toBeVisible();
+      await axe(us.page, label("«Por confirmar» en Nosotros"));
+      await noHorizontalScroll(us.page, label("«Por confirmar» en Nosotros"));
+      await largeText(us.page, label("«Por confirmar» en Nosotros"));
+      await us.page.goto("/");
+      await expect(us.page.getByRole("region", { name: r.home.label })).toBeVisible();
+      await axe(us.page, label("Inicio con el módulo en Nosotros"));
+      await largeText(us.page, label("Inicio con el módulo en Nosotros"));
+      await us.context.close();
+    });
+  }
+});
+
 // F147-6 (revisión del PR #147): controles negativos de privacidad con el patrón de Planes (D-10c, home-plan.a11y.ts) y de
 // Metas (goals.e2e.ts; captureRsc, ADR-020). Las reglas privadas de Sara (Arriendo, Servicios públicos, la cuota, el arriendo
 // del local y el salario) no viajan nunca fuera de su Yo: ni en el HTML (con su carga RSC) ni en la carga RSC de una

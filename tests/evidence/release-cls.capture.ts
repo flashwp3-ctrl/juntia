@@ -1,5 +1,5 @@
 // 005 · T023 (FR-050, SC-005; research R6). CLS de laboratorio en Chromium, una ruta por tramo del job `release`
-// (RELEASE_CLS_ROUTE: inicio-yo, inicio-nosotros, actividad, balance, plan, analisis, metas, actividad-planes o actividad-planes-detalle). Generaliza el observador de
+// (RELEASE_CLS_ROUTE: inicio-yo, inicio-nosotros, actividad, balance, plan, analisis, metas, actividad-planes, actividad-planes-detalle o recurrentes-por-confirmar). Generaliza el observador de
 // theme-cls.capture.ts y home-states.capture.ts: 40 cargas en claro y 10 en oscuro, alternando 390 y 1440, con CPU 6× y red
 // lenta por CDP; CLS de la API sin redondear por carga, con las fuentes de cada desplazamiento. El grabador del comparador
 // corre a la vez (control 7, concordancia con la API; contracts/cls-comparator.md §5). Consolida 003-T054, 003-T068,
@@ -20,7 +20,7 @@ test(`@release CLS de 40 cargas · ${ROUTE}`, async ({ browser, baseURL, browser
   if (!(ROUTE in SESSION_ROUTES)) throw new Error(`RELEASE_CLS_ROUTE desconocida: ${ROUTE}`);
   test.setTimeout(25 * 60_000);
   const spec = SESSION_ROUTES[ROUTE];
-  const pair = await seedReleaseCouple(test.info().parallelIndex);
+  const pair = await seedReleaseCouple(test.info().parallelIndex, { recurrences: "recurrences" in spec });
   const motor = `chromium ${browser.version()}`;
   const plan: { theme: Theme; width: number }[] = [
     ...Array.from({ length: LIGHT }, (_, i) => ({ theme: "light" as Theme, width: i % 2 ? 1440 : 390 })),
