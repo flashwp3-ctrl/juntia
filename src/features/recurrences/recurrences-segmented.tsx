@@ -7,6 +7,8 @@
 // límite de carga de /plan/recurrentes (loading.tsx) ya está a la vista y React, en la transición, conserva la vista anterior en
 // vez de volver a mostrarlo: hasta que respondía el servidor no se veía ningún cambio. RecurrencesViews muestra el esqueleto de la
 // vista pedida mientras la navegación está pendiente; sin JavaScript, o con una tecla modificadora, el enlace navega como siempre.
+// F161-2 (revisión de #161): «pendiente» es la transición del router (isPending), no el último pedido guardado. Cuando la navegación
+// termina, se cancela o no cambia de vista, el esqueleto se va; al volver a la vista de origen (atrás del navegador) no reaparece.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Children, createContext, useContext, useState, useTransition, type MouseEvent, type ReactNode } from "react";
@@ -56,15 +58,16 @@ export function RecurrencesSegmented({ current }: { current: View | null }) {
  */
 export function RecurrencesViews({ current, children }: { current: View; children: ReactNode }) {
   const router = useRouter();
-  // Desde qué vista se pidió cuál: al llegar la pedida, la página nueva trae otro `current` y vuelve el contenido sin efecto.
+  // Desde qué vista se pidió cuál. Solo cuenta mientras su transición sigue pendiente (F161-2): un pedido ya terminado, cancelado o
+  // que no cambió de vista no vuelve a pintar su esqueleto.
   const [pending, setPending] = useState<{ from: View; to: View } | null>(null);
-  const [, start] = useTransition();
+  const [navigating, start] = useTransition();
   const go = (view: View) => {
     setPending({ from: current, to: view });
     start(() => router.push(HREF[view]));
   };
   const [head, ...content] = Children.toArray(children);
-  const target = pending && pending.from === current ? pending.to : null;
+  const target = navigating && pending && pending.from === current ? pending.to : null;
   const waiting = target !== null;
   return (
     <ViewSwitch.Provider value={go}>

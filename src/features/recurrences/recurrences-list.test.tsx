@@ -192,20 +192,66 @@ describe("T087 · el esqueleto de la vista pedida mientras el segmentado navega"
     </RecurrencesViews>
   );
 
-  it("al pedir el calendario: su esqueleto en lugar del contenido, la navegación por el router y, al llegar, el contenido", () => {
-    const { container, rerender } = render(screenOf("list"));
-    fireEvent.click(screen.getByRole("link", { name: s.calendar }));
+  // Un router de prueba que se comporta como el de Next: `push` dispara una actualización en la transición que la llamó, y la
+  // página nueva suspende hasta que «responde el servidor» (la promesa `server`). Mientras tanto React conserva la vista anterior
+  // y la transición sigue pendiente; al resolverla, llega la vista que el servidor diga (`lands`, por defecto la pedida).
+  async function harness(initial: "list" | "calendar", lands?: "list" | "calendar") {
+    const { act } = await import("@testing-library/react");
+    const { Suspense, use, useState } = await import("react");
+    let release: () => void = () => {};
+    let goBack: () => void = () => {};
+    const Gate = ({ server }: { server: Promise<void> | null }) => { if (server) use(server); return null; };
+    function Router() {
+      const [state, setState] = useState<{ current: "list" | "calendar"; server: Promise<void> | null }>({ current: initial, server: null });
+      push.mockImplementation((href: string) => {
+        const server = new Promise<void>((resolve) => { release = resolve; });
+        setState({ current: lands ?? (href.includes("vista=calendario") ? "calendar" : "list"), server });
+      });
+      goBack = () => setState({ current: initial, server: null });
+      return <Suspense fallback={null}><Gate server={state.server} />{screenOf(state.current)}</Suspense>;
+    }
+    const view = render(<Router />);
+    return { ...view, respond: () => act(async () => { release(); }),
+      // La actualización que suspende va dentro de un act esperado; si no, React no reintenta al resolverse la promesa.
+      ask: (name: string) => act(async () => { fireEvent.click(screen.getByRole("link", { name })); }), back: () => act(() => { goBack(); }) };
+  }
+  const skeleton = (c: HTMLElement) => c.querySelector("[data-skeleton-of]");
+
+  it("al pedir el calendario: su esqueleto en lugar del contenido, la navegación por el router y, al llegar, el contenido", async () => {
+    const { container, respond, ask } = await harness("list");
+    await ask(s.calendar);
     expect(push).toHaveBeenCalledWith("/plan/recurrentes?vista=calendario");
     expect(container.querySelector('[data-skeleton-of="recurrentes-calendario"]')).not.toBeNull();
     expect(screen.queryByText("Contenido de la vista")).toBeNull();
     expect(screen.getByRole("navigation", { name: s.label })).toBeTruthy();
-    rerender(screenOf("calendar"));
+    await respond();
+    expect(screen.getByRole("link", { name: s.calendar }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByText("Contenido de la vista")).toBeTruthy();
-    expect(container.querySelector("[data-skeleton-of]")).toBeNull();
+    expect(skeleton(container)).toBeNull();
+  });
+
+  it("F161-2 · al volver a la vista de origen (atrás del navegador), el esqueleto del pedido ya terminado no reaparece", async () => {
+    const { container, respond, back, ask } = await harness("list");
+    await ask(s.calendar);
+    await respond();
+    back();
+    expect(screen.getByRole("link", { name: s.list }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByText("Contenido de la vista")).toBeTruthy();
+    expect(skeleton(container)).toBeNull();
+  });
+
+  it("F161-2 · una navegación que termina sin cambiar de vista quita el esqueleto y deja el contenido", async () => {
+    const { container, respond, ask } = await harness("list", "list");
+    await ask(s.calendar);
+    expect(skeleton(container)).not.toBeNull();
+    await respond();
+    expect(screen.getByRole("link", { name: s.list }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByText("Contenido de la vista")).toBeTruthy();
+    expect(skeleton(container)).toBeNull();
   });
 
   it("con una tecla modificadora, o sobre la vista actual, el enlace navega como siempre", () => {
-    push.mockClear();
+    push.mockReset();
     const { container } = render(screenOf("list"));
     fireEvent.click(screen.getByRole("link", { name: s.calendar }), { ctrlKey: true });
     fireEvent.click(screen.getByRole("link", { name: s.list }));
