@@ -959,6 +959,9 @@ herramientas.
    en que los selectores eligieron todo.
 8. **Que `restore-drill` es independiente de pgTAP y de la integración** una vez partido `db` (C3). Hoy corre después
    de ellos en la misma base; siembra su propio usuario, pero no se comprobó que no dependa del estado que dejan.
+   *Cerrada el 5 de diciembre de 2026, con el GO definitivo del PR de C3 (#154):* el ensayo pasa sobre su propio
+   Supabase recién reiniciado, sin pgTAP ni integración antes (runs 47573490997 y 47584020579, sobre `44344b4`).
+   Detalle en `docs/TESTING.md`, «Estado de C1–C6».
 9. **Que una caché de los binarios de Playwright ahorra tiempo** frente a la descarga (C5), medido en el runner.
 
 ## Referencias

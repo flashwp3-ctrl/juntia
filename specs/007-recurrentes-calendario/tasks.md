@@ -238,6 +238,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - **byte a byte:** la exportación de Tomás es idéntica con y sin las programaciones privadas de Sara, con la fecha de exportación fijada (ADR-016 P4; F103-18).
 
   Cumple: FR-078; ADR-016 §13, P4; research R14; D6; F141-11.
+  - **Pendiente de diagnóstico para el cierre de la spec (revisión de GPT de #158, ronda 1, 6 dic 2026):** «T019: Recurrentes en la exportación; la de Tomás es idéntica byte a byte…» de `tests/integration/planning-export.test.ts` falló por segunda vez con `SQLSTATE 57014` (tiempo de sentencia agotado en la exportación), en el CI del borrador de #158 sobre `3e66c5c` ([run 47722378807](https://github.com/flashwp3-ctrl/juntia/actions/runs/47722378807), job `db-integration`). En el gate completo del mismo HEAD pasó ([run 47723330123](https://github.com/flashwp3-ctrl/juntia/actions/runs/47723330123)). La primera vez fue en el gate de #152, y de ahí salió el proyecto `integration-locks` (`vitest.config.mts`). No bloquea y **no se suben los timeouts**. Se diagnostica antes del cierre de la 007 (T121).
 - [x] T020 [P] (PR A1 · agente) Ensayo de borrado administrativo en `tests/integration/account-deletion.test.ts` (research R14; F141-12):
   - **positivo:** una pareja con reglas privadas y compartidas, instancias con hechos, vínculos, pausas y eventos de `goal_status_events`; después, cero filas del alcance en las **seis** tablas, los triggers activos (ninguno suspendido) y la otra pareja intacta; la verificación independiente de la fase 3 de `run.mjs`, en verde;
   - **C1 definitiva, casos 4 y 5**, con el script real ampliado;
@@ -350,6 +351,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - **Hecha por ejecución posterior verificada, con desviación del orden obligatorio ratificada por los fundadores (5 dic 2026; maestro, 29.17).** El PR A1 se fusionó y se desplegó antes de A1.1. La exportación (`/api/export`) leía objetos de la migración 3, así que pudo fallar entre el despliegue (00:47 UTC) y esa migración (antes de la 01:24 UTC); no hay registros que lo confirmen ni lo descarten. Después: la consulta de solo lectura sin datos reales («no hay copia, lo esperado»), **hecha solo antes de la migración 1**, no antes de la 2 ni de la 3 (limitación declarada; una consulta posterior, del 5 dic, tampoco encontró datos reales); un «sí» de un fundador por cada migración; los estados intermedios verificados; y tras la tercera, el inventario de catálogo de 72 filas idéntico al de `juntia-dev`. Salidas en los comentarios del PR #143.
 - [ ] T050 (gestor) **Paso A1.2:** con A1.1 verificado, merge del PR A1 (despliegue automático) y una prueba de la exportación en producción con la cuenta de un fundador. **La guardia operativa se levanta** solo cuando el PR está mergeado, el ensayo de borrado está en verde en el gate (T048) y `closure.sql` se ha ejecutado en solo lectura contra producción, sin ninguna parada. Depende de: T049. Cumple: research R14, R15; plan, paso 7.
   - **Estado (5 dic 2026):** el merge ya está hecho (`5e9fd44`, antes de A1.1; maestro, 29.17). Faltan la prueba de exportación en producción con la cuenta de un fundador, que además comprueba la ruta que dependía de A1 (29.17), y `closure.sql` en solo lectura. La guardia operativa sigue activa.
+  - **Estado (8 dic 2026):** las descripciones de #147 y #155 dicen que el gestor hizo el 5 de diciembre las dos acciones que faltaban: la exportación en producción con la cuenta de un fundador salió completa, y `closure.sql` corrió en solo lectura contra producción, sin parada (2 cuentas y 2 grupos en el alcance). La evidencia está en las notas del gestor, fuera del repositorio. Con eso se cumplen las condiciones que pone esta tarea para levantar la guardia operativa, pero **el maestro sigue sin registrarlo y ningún fundador ha registrado que la guardia se levante**: la casilla queda sin marcar y la guardia sigue activa hasta ese registro (maestro, 29.17 y 29.18).
 
 ---
 
@@ -368,11 +370,43 @@ A2 se entrega en **tres PR**, cada uno apilado sobre el anterior y en borrador: 
 - **A2a se fusiona sola** (fundadores, 5 de diciembre de 2026; a la pregunta del gestor de si A2a se fusiona sola o espera a A2b, literal: «Fusionar A2a sola»). La decisión se tomó conociendo el efecto de fusionarla antes que A2b: en producción, «Cambiar frecuencia» cancela las por confirmar de la regla anterior sin que todavía se puedan confirmar antes. GPT había recomendado esperar a A2b. No cambia el alcance de A2a ni el orden de los merges; el de A2a sigue dependiendo del GO de GPT, del gate (T081) y de A1.2 (T050).
 - **Lo que A2a no despliega (criterio de F142-9):** ningún botón ni entrada a confirmar, vincular, omitir, pausar, finalizar o eliminar, que llegan con A2b y A2c. En el detalle, las instancias por confirmar se ven, sin acción, y no parecen un error ni un estado roto. El copy no promete lo que todavía no se puede hacer.
 
+## Cierre de A2 (8 de diciembre de 2026)
+
+A2a, A2b y A2c están en `main` y en producción, con la corrección del reparto de #158 entre A2b y A2c. Ninguno tiene migraciones, así que R15 no aplica. Desde el 5 de diciembre rige P1–P8: el gestor marca listo el candidato final **antes** de la revisión de GPT, y el GO llega después, para el merge (ADR-011 §10; `docs/TESTING.md`, «P1–P8»). Las evidencias de cada tarea están en la descripción de su PR.
+
+| PR | HEAD con el GO de GPT | Gate completo sobre ese HEAD | Merge |
+| --- | --- | --- | --- |
+| A2a · reglas, #147 | `25ddf65` (GO técnico de la ronda 5) | [run 47546522616](https://github.com/flashwp3-ctrl/juntia/actions/runs/47546522616), anterior a C1 y sin `gate-completo`. El intento 1 falló en el job `app` por la colisión de puerto 3400 en `tests/ci-command.test.ts`, ajena al PR (la corrigió #153); el intento 2 re-ejecutó ese job y quedó todo en verde | `81e211d`, 5 dic 2026 |
+| A2b · instancias, #155 | `becc60f` (ronda 3; F155-1 a F155-6 cerrados) | [run 47692845951](https://github.com/flashwp3-ctrl/juntia/actions/runs/47692845951), con `gate-completo` en verde | `87a8088`, 6 dic 2026 |
+| Corrección del reparto, #158 (F157-1 y F158-1) | `a1154cf` | [run 47725595197](https://github.com/flashwp3-ctrl/juntia/actions/runs/47725595197), con `gate-completo` en verde | `9f7b175`, 7 dic 2026 |
+| A2c · ciclo de vida, #157 | `2387b05` (ronda 2; F157-1 a F157-3 cerrados) | [run 47895647359](https://github.com/flashwp3-ctrl/juntia/actions/runs/47895647359), con `gate-completo` en verde | `cf23dcb`, 8 dic 2026 |
+
+**#158, una corrección dentro de A2.** La corrida de T079 de A2c destapó que confirmar en Nosotros con otro importe, u otro reparto, fallaba con `invalidSplit`. La revisión de GPT de A2c lo convirtió en **F157-1**, que bloqueaba A2c, y #158 lo corrigió antes, solo en la app: sin migración y sin tocar `validate_shared_split`. Las partes del borrador se calculan con el `splitAmount` de Anotar. **F158-1** (revisión de GPT de #158): cuando la versión de la regla reparte **por importe** y el borrador cambia el importe, las partes de la versión ya no suman. La hoja ya no pasa en silencio a 50/50: **la persona elige explícitamente** 50/50 o Porcentaje. Sin elegir no se guarda nada y el selector muestra un error de campo. Si vuelve al total de la versión, «Como en la recurrencia» vale de nuevo. Esto sustituye lo que decía A2b para ese caso (pedir `split_mode: equal`). A2c trajo #158 por merge, y F157-2 alineó con F158-1 el resumen de «Pagar con una meta».
+
+**Decisiones de los fundadores durante A2** (maestro, 29.18):
+- **A2a se fusiona sola** (5 dic 2026, literal: «Fusionar A2a sola»), arriba.
+- **T080 de A2a** (5 dic 2026): la verificación visual, aprobada, y las dos diferencias funcionales de T079 en 07·5 se agregan, sin copy nuevo (descripción de #147, «T080: decisión de los fundadores»).
+- **«Pagar con una meta» (07·8e, US2.10) va en A2c** (Alejandro, 6 dic 2026, literal: «Sí, va en A2c»). A2b no lo traía, y A2c lo implementó con el mecanismo existente de Gasto con meta dentro del borrador de un gasto, sin tocar `src/features/goals/`.
+- **T079 de A2b y de A2c con una corrida dirigida en `juntia-dev`** (Alejandro, 6 dic 2026, literal: «Corrida en juntia-dev»): una sola vez por PR, con el candado y 2 workers (P1–P8). Cubre lo que el CI no ve: Tomás con y sin lo privado de Sara y el Deshacer real en gasto, ingreso y aporte con sus fallos. Su salida no es evidencia de CI.
+- **T080 de A2b**: Alejandro vio las 52 capturas (13 pantallas, a 390 y 1440 px, en claro y en oscuro) y dijo que las ve bien. Salen de una página temporal con datos ficticios, no de `juntia-dev`, y la aprobación la transmitió el gestor (no hay texto literal).
+- **T080 de A2c**: Alejandro revisó las 36 capturas, también de una página temporal con datos ficticios (literal: «Las vi, juntia-dev sí»). La misma respuesta autorizó la corrida de T079 de A2c.
+
+**Lo que queda abierto de A2, sin darlo por cerrado:**
+- **T050 (A1.2):** su estado está en T050, arriba. La guardia operativa sigue activa hasta que se registre su levantamiento.
+- **T019 (`SQLSTATE 57014`):** pendiente de diagnóstico para el cierre de la spec, no bloqueante y sin subir los timeouts (nota en T019).
+- **CLS = 0 con el skeleton** de las pantallas de Recurrentes: A2b la dejó para el PR B (T092 y T117).
+- **La prueba 3a de T079 de A2c** (fondos insuficientes en `juntia-dev`) falló por un reparto inválido de la propia prueba, no de A2c. Se corrigió después y no se volvió a correr en `juntia-dev`; lo que acredita el caso es la integración de F157-3 (`tests/integration/recurrences-split-percents.test.ts`), en el gate.
+
+**Para el PR B** (nota; las fases 16–21 no cambian aquí): B no traslada optimizaciones nuevas y no mete los Atajos en el calendario: los Atajos son del PR C (fases 20 y 21). Q15 está cerrada en (b), con la variante b2 (maestro, 29.4 y 29.14): B implementa el total como está decidido y no la reabre.
+
 ## Phase 8: PR A2 · base
 
-- [ ] T051 (PR A2 · agente) Copy de las pantallas de A2 en `src/lib/copy/es.ts`, según [contracts/ui.md](contracts/ui.md), «Copy», con los nombres aprobados (29.14) y sin «pagada», «te alcanza», «disponible», «ahorro» como gasto ni «Total gastado». **El PR A2 empieza en borrador, apilado sobre el HEAD del PR A1 con GO** (T048): no espera a A1.2. Su **merge**, en cambio, sí depende de A1.2. Cumple: FR-080, FR-022; DEC-R17.
-- [ ] T052 [P] (PR A2 · agente) Componentes de los primitivos en `src/features/recurrences/forecast-amount.test.tsx` y `occurrence-row.test.tsx`: `ForecastAmount` con las tres formas de ADR-017 §2 e «Importe desconocido», nunca $0 (P-5); `OccurrenceRow` con fecha, nombre, importe, estado, condición y «7 de 24», con el contorno punteado de lo previsto distinguible sin color (P-8); `OccurrenceStateBadge` nunca dice «pagada». Cumple: FR-022, FR-035, FR-042; ADR-017 §2.
-- [ ] T053 (PR A2 · agente) Los primitivos `ForecastAmount`, `OccurrenceRow` y `OccurrenceStateBadge` en `src/features/recurrences/`, compartidos con B (P-8, aprobada). Pone T052 en verde. Cumple: FR-042; P-5, P-8.
+- [x] T051 (PR A2 · agente) Copy de las pantallas de A2 en `src/lib/copy/es.ts`, según [contracts/ui.md](contracts/ui.md), «Copy», con los nombres aprobados (29.14) y sin «pagada», «te alcanza», «disponible», «ahorro» como gasto ni «Total gastado». **El PR A2 empieza en borrador, apilado sobre el HEAD del PR A1 con GO** (T048): no espera a A1.2. Su **merge**, en cambio, sí depende de A1.2. Cumple: FR-080, FR-022; DEC-R17.
+  - **Hecha** en A2a (#147). A2b y A2c añadieron sus claves y devolvieron los recortes de copy de A2a cuando su acción ya existía (F142-9).
+- [x] T052 [P] (PR A2 · agente) Componentes de los primitivos en `src/features/recurrences/forecast-amount.test.tsx` y `occurrence-row.test.tsx`: `ForecastAmount` con las tres formas de ADR-017 §2 e «Importe desconocido», nunca $0 (P-5); `OccurrenceRow` con fecha, nombre, importe, estado, condición y «7 de 24», con el contorno punteado de lo previsto distinguible sin color (P-8); `OccurrenceStateBadge` nunca dice «pagada». Cumple: FR-022, FR-035, FR-042; ADR-017 §2.
+  - **Hecha** en A2a (#147).
+- [x] T053 (PR A2 · agente) Los primitivos `ForecastAmount`, `OccurrenceRow` y `OccurrenceStateBadge` en `src/features/recurrences/`, compartidos con B (P-8, aprobada). Pone T052 en verde. Cumple: FR-042; P-5, P-8.
+  - **Hecha** en A2a (#147).
 
 ---
 
@@ -384,15 +418,21 @@ A2 se entrega en **tres PR**, cada uno apilado sobre el anterior y en borrador: 
 
 ### Tests for User Story 1 — por capas ⚠️
 
-- [ ] T054 [P] [US1] (PR A2 · agente) Componentes de la lista (07·1) en `src/features/recurrences/recurrences-list.test.tsx`: **sin el segmentado «Calendario · Recurrentes»** ni enlaces a «Por confirmar» o al calendario, que llegan con B (F142-9): A2 no despliega entradas a funciones que todavía no existen; el selector Yo/Nosotros de P0; estados derivados; «7 de 24» solo con N; la ausencia en Nosotros dicha como ausencia, nunca $0. Cumple: FR-002, FR-040, FR-062; P-7.
-- [ ] T055 [P] [US1] (PR A2 · agente) Componentes de crear (07·2) en `src/features/recurrences/recurrence-form.test.tsx`: frecuencias de FR-009; fecha final XOR N; con fecha inicial pasada, el aviso exacto de C-8 (D-3 da **4**, con hasta seis fechas; con más, el número y la primera y la última); si el servidor devuelve otro número, la pantalla de éxito enseña el del servidor. Cumple: FR-001, FR-009; C-8; research R10.
-- [ ] T056 [P] [US1] (PR A2 · agente) Componentes del detalle, editar y «Cambiar frecuencia» (07·3–07·5) en `src/features/recurrences/recurrence-detail.test.tsx`: lo editable de ADR-016 §3.4; la unidad, el intervalo y el origen solo por «Cambiar frecuencia»; la vista previa con la lista exacta, lo que la anterior conserva y N′; c = 0 y N′ = 0 (R19); con N′ ≥ 2, «una sola fecha» no se ofrece como destino (decisión de los fundadores del 4 de diciembre de 2026 sobre F143-11: ocultar en la pantalla y rechazar en el servidor con `recurrenceInvalid`); el conflicto de versión. Cumple: FR-004, FR-005; ADR-016 §3.4; research R19.
+- [x] T054 [P] [US1] (PR A2 · agente) Componentes de la lista (07·1) en `src/features/recurrences/recurrences-list.test.tsx`: **sin el segmentado «Calendario · Recurrentes»** ni enlaces a «Por confirmar» o al calendario, que llegan con B (F142-9): A2 no despliega entradas a funciones que todavía no existen; el selector Yo/Nosotros de P0; estados derivados; «7 de 24» solo con N; la ausencia en Nosotros dicha como ausencia, nunca $0. Cumple: FR-002, FR-040, FR-062; P-7.
+  - **Hecha** en A2a (#147).
+- [x] T055 [P] [US1] (PR A2 · agente) Componentes de crear (07·2) en `src/features/recurrences/recurrence-form.test.tsx`: frecuencias de FR-009; fecha final XOR N; con fecha inicial pasada, el aviso exacto de C-8 (D-3 da **4**, con hasta seis fechas; con más, el número y la primera y la última); si el servidor devuelve otro número, la pantalla de éxito enseña el del servidor. Cumple: FR-001, FR-009; C-8; research R10.
+  - **Hecha** en A2a (#147).
+- [x] T056 [P] [US1] (PR A2 · agente) Componentes del detalle, editar y «Cambiar frecuencia» (07·3–07·5) en `src/features/recurrences/recurrence-detail.test.tsx`: lo editable de ADR-016 §3.4; la unidad, el intervalo y el origen solo por «Cambiar frecuencia»; la vista previa con la lista exacta, lo que la anterior conserva y N′; c = 0 y N′ = 0 (R19); con N′ ≥ 2, «una sola fecha» no se ofrece como destino (decisión de los fundadores del 4 de diciembre de 2026 sobre F143-11: ocultar en la pantalla y rechazar en el servidor con `recurrenceInvalid`); el conflicto de versión. Cumple: FR-004, FR-005; ADR-016 §3.4; research R19.
+  - **Hecha** en A2a (#147).
 
 ### Implementation for User Story 1
 
-- [ ] T057 [US1] (PR A2 · agente) La ruta `src/app/(app)/plan/recurrentes/page.tsx` con la lista (07·1), **todavía sin el segmentado** (F142-9), y la tarjeta «Recurrentes» en `/plan` (07·7), **solo el enlace a la lista**, sin recuento en la pestaña (C-7) y sin enlace a «Por confirmar». Pone T054 en verde. Cumple: FR-040; P-7 (parcial, se completa en T087); C-7; 07·1, 07·7; F142-9.
-- [ ] T058 [US1] (PR A2 · agente) Crear (07·2) en `src/app/(app)/plan/recurrentes/nueva/` y `src/features/recurrences/recurrence-form.tsx`. Pone T055 en verde. Cumple: FR-001, FR-009; C-8; 07·2.
-- [ ] T059 [US1] (PR A2 · agente) Detalle (07·3), editar (07·4) y «Cambiar frecuencia» (07·5) en `src/app/(app)/plan/recurrentes/[id]/` y `[id]/editar/`. Una regla que no se ve da «No encontramos esta recurrencia», igual para lo ajeno y lo inexistente. Pone T056 en verde. Cumple: FR-004, FR-005; 07·3–07·5.
+- [x] T057 [US1] (PR A2 · agente) La ruta `src/app/(app)/plan/recurrentes/page.tsx` con la lista (07·1), **todavía sin el segmentado** (F142-9), y la tarjeta «Recurrentes» en `/plan` (07·7), **solo el enlace a la lista**, sin recuento en la pestaña (C-7) y sin enlace a «Por confirmar». Pone T054 en verde. Cumple: FR-040; P-7 (parcial, se completa en T087); C-7; 07·1, 07·7; F142-9.
+  - **Hecha** en A2a (#147).
+- [x] T058 [US1] (PR A2 · agente) Crear (07·2) en `src/app/(app)/plan/recurrentes/nueva/` y `src/features/recurrences/recurrence-form.tsx`. Pone T055 en verde. Cumple: FR-001, FR-009; C-8; 07·2.
+  - **Hecha** en A2a (#147).
+- [x] T059 [US1] (PR A2 · agente) Detalle (07·3), editar (07·4) y «Cambiar frecuencia» (07·5) en `src/app/(app)/plan/recurrentes/[id]/` y `[id]/editar/`. Una regla que no se ve da «No encontramos esta recurrencia», igual para lo ajeno y lo inexistente. Pone T056 en verde. Cumple: FR-004, FR-005; 07·3–07·5.
+  - **Hecha** en A2a (#147).
 
 ---
 
@@ -402,65 +442,93 @@ A2 se entrega en **tres PR**, cada uno apilado sobre el anterior y en borrador: 
 
 **Independent Test**: confirmar una instancia fija en un toque, ver el gasto en Actividad y deshacerlo; con un movimiento compatible, ver la sugerencia antes de crear (la semántica está probada en A1 por T009, T014 y T015).
 
-- [ ] T060 [P] [US2] (PR A2 · agente) Componentes de `ConfirmSheet` y del Deshacer en `src/features/recurrences/confirm-sheet.test.tsx`: la precedencia de 07·8 (rechazo si cambió; sugerencias antes de crear; toque único solo con importe fijo y, en ingresos, certeza fija; borrador con el importe vacío y el rango como ayuda, P-13); el `UndoToast` de 6 s solo en la sesión que confirmó, nunca tras vincular; los fallos honestos de research R9 («Ya no se puede deshacer» y recarga); un resultado desconocido nunca dice «No se guardó». Cumple: FR-012, FR-013, SC-004 (la parte de la interfaz); C-3; P-13, P-14; research R9.
-- [ ] T061 [P] [US2] (PR A2 · agente) Componentes de `LinkSheet` en `src/features/recurrences/link-sheet.test.tsx`: hasta 3 sugerencias, búsqueda manual con cursor, sin vínculo automático, `linkNotAllowed` sin detalle. Cumple: FR-014, FR-015; research R8.
-- [ ] T062 [P] [US2] (PR A2 · agente) Componentes de omitir y deshacer (07·10) en `src/features/recurrences/skip-sheet.test.tsx`: omitir una pendiente y, por adelantado, una prevista; deshacer con los casos de §6.4 y `skipNotReversible`. Cumple: FR-017; ADR-016 §6.4.
-- [ ] T063 [US2] (PR A2 · agente) `ConfirmSheet` (07·8) y el Deshacer de 6 s, que reutiliza el `UndoToast` de Anotar (E5) y llama a la anulación de MVP-1 con `reason = 'undo'` según la tabla de research R9, sin función nueva. Pone T060 en verde. Cumple: FR-012, FR-013; C-3; research R9; 07·8.
-- [ ] T064 [US2] (PR A2 · agente) `LinkSheet` (07·9). Pone T061 en verde. Cumple: FR-014, FR-015; 07·9.
-- [ ] T065 [US2] (PR A2 · agente) Omitir y deshacer (07·10). Pone T062 en verde. Cumple: FR-017; 07·10.
+- [x] T060 [P] [US2] (PR A2 · agente) Componentes de `ConfirmSheet` y del Deshacer en `src/features/recurrences/confirm-sheet.test.tsx`: la precedencia de 07·8 (rechazo si cambió; sugerencias antes de crear; toque único solo con importe fijo y, en ingresos, certeza fija; borrador con el importe vacío y el rango como ayuda, P-13); el `UndoToast` de 6 s solo en la sesión que confirmó, nunca tras vincular; los fallos honestos de research R9 («Ya no se puede deshacer» y recarga); un resultado desconocido nunca dice «No se guardó». Cumple: FR-012, FR-013, SC-004 (la parte de la interfaz); C-3; P-13, P-14; research R9.
+  - **Hecha** en A2b (#155).
+- [x] T061 [P] [US2] (PR A2 · agente) Componentes de `LinkSheet` en `src/features/recurrences/link-sheet.test.tsx`: hasta 3 sugerencias, búsqueda manual con cursor, sin vínculo automático, `linkNotAllowed` sin detalle. Cumple: FR-014, FR-015; research R8.
+  - **Hecha** en A2b (#155).
+- [x] T062 [P] [US2] (PR A2 · agente) Componentes de omitir y deshacer (07·10) en `src/features/recurrences/skip-sheet.test.tsx`: omitir una pendiente y, por adelantado, una prevista; deshacer con los casos de §6.4 y `skipNotReversible`. Cumple: FR-017; ADR-016 §6.4.
+  - **Hecha** en A2b (#155).
+- [x] T063 [US2] (PR A2 · agente) `ConfirmSheet` (07·8) y el Deshacer de 6 s, que reutiliza el `UndoToast` de Anotar (E5) y llama a la anulación de MVP-1 con `reason = 'undo'` según la tabla de research R9, sin función nueva. Pone T060 en verde. Cumple: FR-012, FR-013; C-3; research R9; 07·8.
+  - **Hecha** en A2b (#155).
+- [x] T064 [US2] (PR A2 · agente) `LinkSheet` (07·9). Pone T061 en verde. Cumple: FR-014, FR-015; 07·9.
+  - **Hecha** en A2b (#155).
+- [x] T065 [US2] (PR A2 · agente) Omitir y deshacer (07·10). Pone T062 en verde. Cumple: FR-017; 07·10.
+  - **Hecha** en A2b (#155).
 
 ---
 
 ## Phase 11: User Story 4 - Recurrencias compartidas en Nosotros (Priority: P2) · PR A2
 
-- [ ] T066 [P] [US4] (PR A2 · agente) Componentes en `src/features/recurrences/shared-context.test.tsx`: crear en Nosotros con pagador y reparto; el contexto no cambia al editar (FR-003); sin pareja activa, el estado «sin pareja»; el Deshacer de un gasto compartido solo para quien confirmó; la cadena de P6 vista por cada persona (07·15). Cumple: FR-003, FR-062; research R9.
-- [ ] T067 [US4] (PR A2 · agente) El contexto Nosotros en la lista, crear, el detalle y confirmar, con los datos de la versión para pagador y reparto. Pone T066 en verde. Cumple: FR-003, FR-062.
+- [x] T066 [P] [US4] (PR A2 · agente) Componentes en `src/features/recurrences/shared-context.test.tsx`: crear en Nosotros con pagador y reparto; el contexto no cambia al editar (FR-003); sin pareja activa, el estado «sin pareja»; el Deshacer de un gasto compartido solo para quien confirmó; la cadena de P6 vista por cada persona (07·15). Cumple: FR-003, FR-062; research R9.
+  - **Hecha** en dos partes: crear en Nosotros, en A2a (#147); confirmar en Nosotros, en A2b (#155), con la corrección del reparto de #158 (F157-1 y F158-1; «Cierre de A2»).
+- [x] T067 [US4] (PR A2 · agente) El contexto Nosotros en la lista, crear, el detalle y confirmar, con los datos de la versión para pagador y reparto. Pone T066 en verde. Cumple: FR-003, FR-062.
+  - **Hecha** en dos partes: crear en Nosotros, en A2a (#147); confirmar en Nosotros, en A2b (#155), con la corrección del reparto de #158 (F157-1 y F158-1; «Cierre de A2»).
 
 ---
 
 ## Phase 12: User Story 5 - Ingresos recurrentes y variables (Priority: P2) · PR A2
 
-- [ ] T068 [P] [US5] (PR A2 · agente) Componentes en `src/features/recurrences/income.test.tsx`: tipo, certeza y condición de 140 caracteres; el importe desconocido solo en un condicional; el toque único solo con certeza fija y el importe mostrado; en un estimado, un condicional o un desconocido, el borrador con el importe recibido obligatorio; nunca «recibido», «disponible» ni «seguro». Cumple: FR-020–FR-023; DEC-R17.
-- [ ] T069 [US5] (PR A2 · agente) Los ingresos en el formulario y en `ConfirmSheet`, con `shown_amount_minor`. Pone T068 en verde. Cumple: FR-020–FR-023.
+- [x] T068 [P] [US5] (PR A2 · agente) Componentes en `src/features/recurrences/income.test.tsx`: tipo, certeza y condición de 140 caracteres; el importe desconocido solo en un condicional; el toque único solo con certeza fija y el importe mostrado; en un estimado, un condicional o un desconocido, el borrador con el importe recibido obligatorio; nunca «recibido», «disponible» ni «seguro». Cumple: FR-020–FR-023; DEC-R17.
+  - **Hecha** en dos partes: el formulario del ingreso, en A2a (#147); confirmar un ingreso, en A2b (#155).
+- [x] T069 [US5] (PR A2 · agente) Los ingresos en el formulario y en `ConfirmSheet`, con `shown_amount_minor`. Pone T068 en verde. Cumple: FR-020–FR-023.
+  - **Hecha** en dos partes: el formulario del ingreso, en A2a (#147); confirmar un ingreso, en A2b (#155).
 
 ---
 
 ## Phase 13: User Story 6 - Aportes programados a una meta (Priority: P2) · PR A2
 
-- [ ] T070 [P] [US6] (PR A2 · agente) Componentes del aporte programado (07·12) en `src/features/recurrences/goal-contribution.test.tsx`: solo fijo; solo la dueña confirma y reanuda; la pausa por meta inactiva y la reanudación explícita hacia una meta activa; `goalNotOpen`; nunca «fondos reservados». **Ninguna pantalla de Metas cambia** (P-12). Cumple: FR-030–FR-034; P-12.
-- [ ] T071 [US6] (PR A2 · agente) El aporte programado (07·12), sin tocar `src/features/goals/`. Pone T070 en verde. Cumple: FR-030–FR-034; 07·12.
+- [x] T070 [P] [US6] (PR A2 · agente) Componentes del aporte programado (07·12) en `src/features/recurrences/goal-contribution.test.tsx`: solo fijo; solo la dueña confirma y reanuda; la pausa por meta inactiva y la reanudación explícita hacia una meta activa; `goalNotOpen`; nunca «fondos reservados». **Ninguna pantalla de Metas cambia** (P-12). Cumple: FR-030–FR-034; P-12.
+  - **Hecha** en tres partes: el formulario del aporte, en A2a (#147); confirmar un aporte, en A2b (#155); la pausa por meta inactiva y la reanudación explícita, en A2c (#157).
+- [x] T071 [US6] (PR A2 · agente) El aporte programado (07·12), sin tocar `src/features/goals/`. Pone T070 en verde. Cumple: FR-030–FR-034; 07·12.
+  - **Hecha** en tres partes: el formulario del aporte, en A2a (#147); confirmar un aporte, en A2b (#155); la pausa por meta inactiva y la reanudación explícita, en A2c (#157).
 
 ---
 
 ## Phase 14: User Story 7 - Compromisos de duración definida (Priority: P2) · PR A2
 
-- [ ] T072 [P] [US7] (PR A2 · agente) Componentes del ciclo de vida (07·11) en `src/features/recurrences/lifecycle.test.tsx`: pausar, reanudar, finalizar y eliminar con `EndPreview`, que nombra la lista exacta que se cancela (FR-007, FR-076); la vista previa de la pausa de un compromiso finito (P-9); «Terminó» sin decir que una deuda está pagada; no se puede reanudar una regla que agotó sus posiciones. Cumple: FR-006, FR-007, FR-035–FR-038, FR-076; P-9.
-- [ ] T073 [US7] (PR A2 · agente) El ciclo de vida (07·11) y `EndPreview`. Pone T072 en verde. Cumple: FR-006, FR-007, FR-036–FR-038, FR-076; 07·11.
+- [x] T072 [P] [US7] (PR A2 · agente) Componentes del ciclo de vida (07·11) en `src/features/recurrences/lifecycle.test.tsx`: pausar, reanudar, finalizar y eliminar con `EndPreview`, que nombra la lista exacta que se cancela (FR-007, FR-076); la vista previa de la pausa de un compromiso finito (P-9); «Terminó» sin decir que una deuda está pagada; no se puede reanudar una regla que agotó sus posiciones. Cumple: FR-006, FR-007, FR-035–FR-038, FR-076; P-9.
+  - **Hecha** en A2c (#157), con «Pagar con una meta» (07·8e) en el mismo PR por decisión de un fundador («Cierre de A2»).
+- [x] T073 [US7] (PR A2 · agente) El ciclo de vida (07·11) y `EndPreview`. Pone T072 en verde. Cumple: FR-006, FR-007, FR-036–FR-038, FR-076; 07·11.
+  - **Hecha** en A2c (#157), con «Pagar con una meta» (07·8e) en el mismo PR por decisión de un fundador («Cierre de A2»).
 
 ---
 
 ## Phase 15: PR A2 · Actividad, transversal, gate y merge
 
-- [ ] T074 [P] [US2] (PR A2 · agente) Componentes del enlace de Actividad (07·13) en `src/features/activity/occurrence-link.test.tsx`: el enlace a la instancia solo para quien la tiene (lectura `occurrence_links`), y el movimiento igual a cualquier otro para la otra persona. Cumple: FR-019; F101-2.
-- [ ] T075 [US2] (PR A2 · agente) El enlace en `/actividad/[id]` (07·13), unido por la capa de servidor, sin columnas nuevas en las vistas de Actividad. Pone T074 en verde. Cumple: FR-019; ADR-016 §11.1; 07·13.
-- [ ] T076 [P] (PR A2 · agente) Estados de 07·15 que tocan a A2 (vacío en Yo y en Nosotros sin «$0», sin pareja, carga con skeleton, error de red distinto de vacío, nombre de 60, condición de 140, rango y desconocido, regla archivada con pendientes, reabierta por D1) y la prueba que recorre las claves de copy nuevas contra las palabras prohibidas. Cumple: FR-080, FR-081; contracts/ui.md.
-- [ ] T077 [P] (PR A2 · agente) Accesibilidad: el área `recurrentes` en `tests/a11y/route-registry.ts`, y `tests/a11y/recurrences.a11y.ts` con la lista, crear y el detalle, en claro y en oscuro; WCAG AA, también el contorno punteado y el importe secundario; texto al 200 % sin romper filas a 390; movimiento reducido; sin scroll horizontal a 360, 390, 430, 1024 y 1440. Cumple: FR-081, SC-008.
-- [ ] T077a (PR A2 · agente) **Selector de accesibilidad** (F142-3), primero la prueba y después el mapa:
+- [x] T074 [P] [US2] (PR A2 · agente) Componentes del enlace de Actividad (07·13) en `src/features/activity/occurrence-link.test.tsx`: el enlace a la instancia solo para quien la tiene (lectura `occurrence_links`), y el movimiento igual a cualquier otro para la otra persona. Cumple: FR-019; F101-2.
+  - **Hecha** en A2b (#155).
+- [x] T075 [US2] (PR A2 · agente) El enlace en `/actividad/[id]` (07·13), unido por la capa de servidor, sin columnas nuevas en las vistas de Actividad. Pone T074 en verde. Cumple: FR-019; ADR-016 §11.1; 07·13.
+  - **Hecha** en A2b (#155).
+- [x] T076 [P] (PR A2 · agente) Estados de 07·15 que tocan a A2 (vacío en Yo y en Nosotros sin «$0», sin pareja, carga con skeleton, error de red distinto de vacío, nombre de 60, condición de 140, rango y desconocido, regla archivada con pendientes, reabierta por D1) y la prueba que recorre las claves de copy nuevas contra las palabras prohibidas. Cumple: FR-080, FR-081; contracts/ui.md.
+  - **Hecha** en cada PR sobre lo suyo: A2a (#147), A2b (#155) y A2c (#157).
+- [x] T077 [P] (PR A2 · agente) Accesibilidad: el área `recurrentes` en `tests/a11y/route-registry.ts`, y `tests/a11y/recurrences.a11y.ts` con la lista, crear y el detalle, en claro y en oscuro; WCAG AA, también el contorno punteado y el importe secundario; texto al 200 % sin romper filas a 390; movimiento reducido; sin scroll horizontal a 360, 390, 430, 1024 y 1440. Cumple: FR-081, SC-008.
+  - **Hecha** en cada PR sobre lo suyo: A2a (#147), A2b (#155) y A2c (#157).
+- [x] T077a (PR A2 · agente) **Selector de accesibilidad** (F142-3), primero la prueba y después el mapa:
   - en `tests/a11y-select.test.ts` (en rojo), fixtures para cada archivo nuevo de A2: `src/app/(app)/plan/recurrentes/**`, `src/features/recurrences/**`, `src/domain/recurrences/**`, `src/lib/db/recurrences.ts`, `tests/a11y/recurrences.a11y.ts` y las migraciones y pruebas `*_recurring*` y `*goal_status_events*`. Cada una debe pedir `tests/a11y/recurrences.a11y.ts` y el área `recurrentes` del registro;
   - en `scripts/a11y-select.mjs`: `tests/a11y/recurrences.a11y.ts` en `FILES` con el área `recurrentes`, `recurrentes` en `ROUTE_AREAS` (igual que en `tests/a11y/route-registry.ts`) y las reglas del área. **`src/app/(app)/plan/recurrentes/` va antes que la regla de presupuestos**, que hoy se lleva todo `plan/`;
   - **dependencias compartidas:** lo que importen Actividad (el enlace de 07·13, T075) y la tarjeta de `/plan` (T057) entra en `SHARED`, para que un cambio ahí corra todo. La guardia de imports de `tests/a11y-select.test.ts` lo exige.
 
   Sin esto, el gate puede salir verde sin correr las pruebas nuevas. Cumple: FR-081, SC-008; F142-3.
-- [ ] T078 (PR A2 · agente) **Precondición del gate de A2:** auditar las tareas de test de A2 contra la matriz de capas (ADR-012 §4) y dejar constancia en la descripción del PR A2. Cumple: ADR-012 §4.
-- [ ] T079 (PR A2 · agente) Validación del quickstart, §2, contra `juntia-dev` (`npm run verify`, `npm run e2e:dev -- tests/a11y/recurrences.a11y.ts` y `npm run e2e:dev` completo antes del push), con capturas PNG a 390 y 1440 px, en claro y en oscuro, de 07·1–07·5 y 07·8–07·13, comparadas con sus comps; el Deshacer de 6 s en gasto, ingreso y aporte, y su fallo honesto en los casos de research R9. **Las verificaciones de los comps que tocan a A2** ([design-comps.md](design-comps.md) de esta spec, «Verificaciones `[V]` abiertas»; F142-8, F142-14), cada una con su salida o su captura:
+  - **Hecha** en A2a (#147: el área `recurrentes`, antes de la regla de presupuestos) y en A2b (#155: `src/lib/db/recurrences.ts` pasa a `SHARED`, porque lo importa Actividad). A2c (#157) no cambió el mapa.
+- [x] T078 (PR A2 · agente) **Precondición del gate de A2:** auditar las tareas de test de A2 contra la matriz de capas (ADR-012 §4) y dejar constancia en la descripción del PR A2. Cumple: ADR-012 §4.
+  - **Hecha** en cada PR sobre lo suyo: A2a (#147), A2b (#155) y A2c (#157).
+- [x] T079 (PR A2 · agente) Validación del quickstart, §2, contra `juntia-dev` (`npm run verify`, `npm run e2e:dev -- tests/a11y/recurrences.a11y.ts` y `npm run e2e:dev` completo antes del push), con capturas PNG a 390 y 1440 px, en claro y en oscuro, de 07·1–07·5 y 07·8–07·13, comparadas con sus comps; el Deshacer de 6 s en gasto, ingreso y aporte, y su fallo honesto en los casos de research R9. **Las verificaciones de los comps que tocan a A2** ([design-comps.md](design-comps.md) de esta spec, «Verificaciones `[V]` abiertas»; F142-8, F142-14), cada una con su salida o su captura:
   - **Tomás, con y sin las programaciones privadas de Sara**, en 07·12 y 07·13, **en Yo y en Nosotros** (F142-14): en cada contexto, las dos capturas de Tomás son idénticas (y la tarjeta «Recurrentes» de `/plan`, 07·7, no cambia en ninguno de los dos);
   - la revisión en oscuro de 07·1, 07·3, 07·4, 07·10, 07·12 y 07·13, con el contraste AA de los estados nuevos (contorno punteado, importe secundario, estimado);
   - las palabras prohibidas en el copy visible de A2 (T076);
   - la iconografía con `AppIcon` y Phosphor (DEC-V03), sin iconos sueltos.
 
   Solo informa (regla 2). Depende de: T051–T077a (**solo tareas del PR A2**). Cumple: [quickstart.md](quickstart.md) §2; FR-081.
-- [ ] T080 (fundadores) Comprobar, viendo las pantallas implementadas del PR A2 **antes del merge**, que lo implementado es lo aprobado (P-5, P-7, P-8, P-9, P-12, P-13 y P-14). Depende de: T079. Cumple: FR-082; maestro §15.9; plan, «Verificaciones humanas».
-- [ ] T081 (gestor) Revisión adversarial de GPT del PR A2. Con el GO sobre el HEAD final y T080, marcarlo listo. **Merge solo con todos los checks obligatorios en verde sobre ese HEAD** y después de A1.2 (A2 no tiene migraciones). Depende de: T050, T078, T080. Cumple: reglas 3 y 4.
+  - **Hecha** en los tres PR, con P1–P8 (sin `e2e:dev` completo obligatorio desde el 5 dic; P2):
+    - **A2a (#147):** las corridas contra `juntia-dev` y las 68 capturas del arnés `tests/evidence/recurrentes.capture.ts` (17 pantallas, a 390 y 1440 px, en claro y en oscuro), 12 de ellas comparadas con sus comps, en la descripción del PR. Las dos diferencias funcionales con 07·5 entraron por T080;
+    - **A2b (#155):** la corrida dirigida en `juntia-dev` que decidieron los fundadores, una vez, sobre `374b4ce`, con el candado y 2 workers: 8 de 8 (Tomás con y sin lo privado de Sara, y el Deshacer real en gasto, ingreso y aporte con sus fallos). Las capturas, de una página temporal con datos ficticios;
+    - **A2c (#157):** la corrida dirigida en `juntia-dev` sobre `d8bd0ab`, una vez y con el candado, **aceptada junto con la integración de F157-3** (`tests/integration/recurrences-split-percents.test.ts`, en el gate), que acredita el caso de fondos insuficientes que la prueba 3a no cerró.
+
+    La salida de `juntia-dev` no es evidencia de CI; la evidencia definitiva es el gate de cada PR («Cierre de A2»). Lo que queda abierto está en «Cierre de A2».
+- [x] T080 (fundadores) Comprobar, viendo las pantallas implementadas del PR A2 **antes del merge**, que lo implementado es lo aprobado (P-5, P-7, P-8, P-9, P-12, P-13 y P-14). Depende de: T079. Cumple: FR-082; maestro §15.9; plan, «Verificaciones humanas».
+  - **Hecha** en los tres PR, antes de cada merge: A2a, por los fundadores el 5 dic 2026; A2b, por Alejandro con las 52 capturas; A2c, por Alejandro con las 36 capturas (literal: «Las vi, juntia-dev sí»). Detalle en «Cierre de A2».
+- [x] T081 (gestor) Revisión adversarial de GPT del PR A2. Con el GO sobre el HEAD final y T080, marcarlo listo. **Merge solo con todos los checks obligatorios en verde sobre ese HEAD** y después de A1.2 (A2 no tiene migraciones). Depende de: T050, T078, T080. Cumple: reglas 3 y 4.
+  - **Hecha** en los tres PR y en #158: GO de GPT, gate completo sobre el mismo HEAD y merge, con los runs de la tabla de «Cierre de A2». Con P1–P8, cada PR se marcó listo antes de la revisión (P3). El merge de cada uno dependía de A1.2: el estado de T050 está en esa tarea.
 
 ---
 
