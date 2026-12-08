@@ -87,7 +87,7 @@ le asigna uno.
 | P5 | **Dos workers como máximo** contra `juntia-dev`; el paralelismo grande queda para el runner de CI |
 | P6 | Ramas con migraciones: en `juntia-dev`, el reinicio, la prueba roja y verde dirigida y el pgTAP del área; pgTAP, integración y E2E completos, en CI. R15 no cambia |
 | P7 | `session:dev` con secuencias según el alcance (`--scope`, y `--schema` si la rama trae migraciones), con el mismo candado e inventario (#150) |
-| P8 | Recuperación: antes de reanudar, un fundador comprueba en el panel de Supabase que el Disk IO se recuperó; la primera corrida después es dirigida y con 2 workers |
+| P8 | Recuperación: antes de reanudar, un fundador comprueba en el panel de Supabase que el Disk IO se recuperó; la primera corrida después es dirigida y con 2 workers como máximo |
 
 Lo que P1–P8 no cambia: ninguna prueba se elimina, R15, el GO de la revisión adversarial antes del merge, el candado y
 la asignación exclusiva de `juntia-dev`, y la regla de no repetir pruebas para conseguir el verde.

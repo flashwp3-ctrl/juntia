@@ -351,7 +351,12 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   - **Hecha por ejecución posterior verificada, con desviación del orden obligatorio ratificada por los fundadores (5 dic 2026; maestro, 29.17).** El PR A1 se fusionó y se desplegó antes de A1.1. La exportación (`/api/export`) leía objetos de la migración 3, así que pudo fallar entre el despliegue (00:47 UTC) y esa migración (antes de la 01:24 UTC); no hay registros que lo confirmen ni lo descarten. Después: la consulta de solo lectura sin datos reales («no hay copia, lo esperado»), **hecha solo antes de la migración 1**, no antes de la 2 ni de la 3 (limitación declarada; una consulta posterior, del 5 dic, tampoco encontró datos reales); un «sí» de un fundador por cada migración; los estados intermedios verificados; y tras la tercera, el inventario de catálogo de 72 filas idéntico al de `juntia-dev`. Salidas en los comentarios del PR #143.
 - [ ] T050 (gestor) **Paso A1.2:** con A1.1 verificado, merge del PR A1 (despliegue automático) y una prueba de la exportación en producción con la cuenta de un fundador. **La guardia operativa se levanta** solo cuando el PR está mergeado, el ensayo de borrado está en verde en el gate (T048) y `closure.sql` se ha ejecutado en solo lectura contra producción, sin ninguna parada. Depende de: T049. Cumple: research R14, R15; plan, paso 7.
   - **Estado (5 dic 2026):** el merge ya está hecho (`5e9fd44`, antes de A1.1; maestro, 29.17). Faltan la prueba de exportación en producción con la cuenta de un fundador, que además comprueba la ruta que dependía de A1 (29.17), y `closure.sql` en solo lectura. La guardia operativa sigue activa.
-  - **Estado (8 dic 2026):** las descripciones de #147 y #155 dicen que el gestor hizo el 5 de diciembre las dos acciones que faltaban: la exportación en producción con la cuenta de un fundador salió completa, y `closure.sql` corrió en solo lectura contra producción, sin parada (2 cuentas y 2 grupos en el alcance). La evidencia está en las notas del gestor, fuera del repositorio. Con eso se cumplen las condiciones que pone esta tarea para levantar la guardia operativa, pero **el maestro sigue sin registrarlo y ningún fundador ha registrado que la guardia se levante**: la casilla queda sin marcar y la guardia sigue activa hasta ese registro (maestro, 29.17 y 29.18).
+  - **Estado (8 dic 2026), en tres partes separadas:**
+    - **(a) Comprobaciones técnicas reportadas por el gestor.** Las descripciones de #147 y #155 dicen que el 5 de diciembre la exportación en producción con la cuenta de un fundador salió completa, y que `closure.sql` corrió en solo lectura contra producción, sin parada (2 cuentas y 2 grupos en el alcance). La evidencia está en las notas del gestor, fuera del repositorio.
+    - **(b) Verificación independiente de esas comprobaciones: no existe.** Ni la revisión adversarial ni un fundador las han verificado aparte.
+    - **(c) Levantamiento formal de la guardia operativa: no existe.** Ningún fundador lo ha registrado.
+
+    **T050 sigue abierta y la guardia operativa sigue activa** (maestro, 29.17 y 29.18).
 
 ---
 
@@ -387,15 +392,18 @@ A2a, A2b y A2c están en `main` y en producción, con la corrección del reparto
 - **A2a se fusiona sola** (5 dic 2026, literal: «Fusionar A2a sola»), arriba.
 - **T080 de A2a** (5 dic 2026): la verificación visual, aprobada, y las dos diferencias funcionales de T079 en 07·5 se agregan, sin copy nuevo (descripción de #147, «T080: decisión de los fundadores»).
 - **«Pagar con una meta» (07·8e, US2.10) va en A2c** (Alejandro, 6 dic 2026, literal: «Sí, va en A2c»). A2b no lo traía, y A2c lo implementó con el mecanismo existente de Gasto con meta dentro del borrador de un gasto, sin tocar `src/features/goals/`.
-- **T079 de A2b y de A2c con una corrida dirigida en `juntia-dev`** (Alejandro, 6 dic 2026, literal: «Corrida en juntia-dev»): una sola vez por PR, con el candado y 2 workers (P1–P8). Cubre lo que el CI no ve: Tomás con y sin lo privado de Sara y el Deshacer real en gasto, ingreso y aporte con sus fallos. Su salida no es evidencia de CI.
+- **T079 de A2b y de A2c con una corrida dirigida en `juntia-dev`** (Alejandro, 6 dic 2026, literal: «Corrida en juntia-dev»): una sola vez por PR, con el candado y como máximo 2 workers (P5). La de A2b usó 2 workers y la de A2c, 1. Cubre lo que el CI no ve: Tomás con y sin lo privado de Sara y el Deshacer real en gasto, ingreso y aporte con sus fallos. Su salida no es evidencia de CI.
 - **T080 de A2b**: Alejandro vio las 52 capturas (13 pantallas, a 390 y 1440 px, en claro y en oscuro) (6 dic 2026, literal: «creo q acabo vi las imagenes y als veo bien»). Salen de una página temporal con datos ficticios, no de `juntia-dev`.
 - **T080 de A2c**: Alejandro revisó las 36 capturas, también de una página temporal con datos ficticios (literal: «Las vi, juntia-dev sí»). La misma respuesta autorizó la corrida de T079 de A2c.
 
 **Lo que queda abierto de A2, sin darlo por cerrado:**
-- **T050 (A1.2):** su estado está en T050, arriba. La guardia operativa sigue activa hasta que se registre su levantamiento.
-- **T019 (`SQLSTATE 57014`):** pendiente de diagnóstico para el cierre de la spec, no bloqueante y sin subir los timeouts (nota en T019).
+- **T050 (A1.2):** abierta. Hay comprobaciones técnicas reportadas por el gestor, pero no una verificación independiente ni el levantamiento formal de la guardia (detalle en T050). La guardia operativa sigue activa.
+- **T019 (`SQLSTATE 57014`):** pendiente de diagnóstico, no bloqueante, ligado al cierre de la spec (T121) y sin subir los timeouts (nota en T019).
 - **CLS = 0 con el skeleton** de las pantallas de Recurrentes: A2b la dejó para el PR B (T092 y T117).
-- **La prueba 3a de T079 de A2c** (fondos insuficientes en `juntia-dev`) falló por un reparto inválido de la propia prueba, no de A2c. Se corrigió después y no se volvió a correr en `juntia-dev`; lo que acredita el caso es la integración de F157-3 (`tests/integration/recurrences-split-percents.test.ts`), en el gate.
+
+**No es un hallazgo abierto:** la prueba 3a original de T079 de A2c (fondos insuficientes) no se repitió en `juntia-dev`. Está **cubierta por la integración de F157-3** (`tests/integration/recurrences-split-percents.test.ts`), que corrió en verde en el gate completo de A2c ([run 47895647359](https://github.com/flashwp3-ctrl/juntia/actions/runs/47895647359)).
+
+**Orden de la migración y el merge de #149 en producción: sin evidencia registrada.** #149 (`f8a2e21`) añadió la migración `20261205120000_recurring_split_percents_null`, sujeta a R15. No hay un registro comprobado de si se aplicó en producción antes o después del merge. Lo único que consta es que `juntia-dev` la tenía aplicada antes del GO y del merge. Esta nota no afirma una desviación ni ratifica una excepción.
 
 **Para el PR B** (nota; las fases 16–21 no cambian aquí): B no traslada optimizaciones nuevas y no mete los Atajos en el calendario: los Atajos son del PR C (fases 20 y 21). Q15 está cerrada en (b), con la variante b2 (maestro, 29.4 y 29.14): B implementa el total como está decidido y no la reabre.
 
@@ -522,7 +530,7 @@ A2a, A2b y A2c están en `main` y en producción, con la corrección del reparto
   - **Hecha** en los tres PR, con P1–P8 (sin `e2e:dev` completo obligatorio desde el 5 dic; P2):
     - **A2a (#147):** las corridas contra `juntia-dev` y las 68 capturas del arnés `tests/evidence/recurrentes.capture.ts` (17 pantallas, a 390 y 1440 px, en claro y en oscuro), 12 de ellas comparadas con sus comps, en la descripción del PR. Las dos diferencias funcionales con 07·5 entraron por T080;
     - **A2b (#155):** la corrida dirigida en `juntia-dev` que decidieron los fundadores, una vez, sobre `374b4ce`, con el candado y 2 workers: 8 de 8 (Tomás con y sin lo privado de Sara, y el Deshacer real en gasto, ingreso y aporte con sus fallos). Las capturas, de una página temporal con datos ficticios;
-    - **A2c (#157):** la corrida dirigida en `juntia-dev` sobre `d8bd0ab`, una vez y con el candado, **aceptada junto con la integración de F157-3** (`tests/integration/recurrences-split-percents.test.ts`, en el gate), que acredita el caso de fondos insuficientes que la prueba 3a no cerró.
+    - **A2c (#157):** la corrida dirigida en `juntia-dev` sobre `d8bd0ab`, una vez, con el candado y 1 worker, **aceptada junto con la integración de F157-3** (`tests/integration/recurrences-split-percents.test.ts`, en el gate), que acredita el caso de fondos insuficientes que la prueba 3a no cerró.
 
     La salida de `juntia-dev` no es evidencia de CI; la evidencia definitiva es el gate de cada PR («Cierre de A2»). Lo que queda abierto está en «Cierre de A2».
 - [x] T080 (fundadores) Comprobar, viendo las pantallas implementadas del PR A2 **antes del merge**, que lo implementado es lo aprobado (P-5, P-7, P-8, P-9, P-12, P-13 y P-14). Depende de: T079. Cumple: FR-082; maestro §15.9; plan, «Verificaciones humanas».
