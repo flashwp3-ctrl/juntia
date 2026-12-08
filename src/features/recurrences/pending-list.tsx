@@ -29,7 +29,7 @@ type Open = { sheet: "confirm" | "link"; target: OccurrenceTarget } | null;
 
 const rowClass = "-mx-2 flex min-h-[60px] w-[calc(100%+1rem)] items-start gap-3 rounded-[var(--radius-md)] px-2 py-[10px] text-left hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink";
 
-function RowBody({ item }: { item: PendingItem }) {
+function RowBody({ item, label }: { item: PendingItem; label: string }) {
   const { view, ruleState, goalClosed, target } = item;
   const notes = [
     ruleState === "ended_auto" || ruleState === "ended_manual" ? p.ended : null,
@@ -43,7 +43,10 @@ function RowBody({ item }: { item: PendingItem }) {
     <>
       <RuleGlyph rule={{ kind: view.kind, categoryId: view.categoryId }} />
       <span className="min-w-0 flex-1">
-        <span data-testid="pending-name" className="block truncate text-[0.9375rem] font-semibold text-ink">{view.name}</span>
+        {/* WCAG 2.5.3 (#160): sin aria-label, el nombre sale del contenido. Empieza con «Verbo {nombre} · {fecha}», que contiene el
+            nombre visible; el nombre visible no se lee dos veces. Después, lo demás que se ve (notas, importe y estado). */}
+        <span className="sr-only">{label}</span>
+        <span data-testid="pending-name" aria-hidden="true" className="block truncate text-[0.9375rem] font-semibold text-ink">{view.name}</span>
         {notes.map((n) => <span key={n} className="block text-[0.8125rem] text-ink-secondary tabular-nums">{n}</span>)}
       </span>
       {/* Como en la lista y el detalle: la columna del importe no pasa del 45 % y se parte en líneas con el texto al 200 %. */}
@@ -62,14 +65,14 @@ function Row({ item, onOpen }: { item: PendingItem; onOpen: (open: NonNullable<O
   const when = shortDate(view.plannedDate);
   if (!target) {
     return (
-      <li><Link href={`/plan/recurrentes/${view.ruleId}`} aria-label={p.openRow(name, when)} className={rowClass}><RowBody item={item} /></Link></li>
+      <li><Link href={`/plan/recurrentes/${view.ruleId}`} className={rowClass}><RowBody item={item} label={p.openRow(name, when)} /></Link></li>
     );
   }
   const sheet = goalClosed ? "link" : "confirm";
   return (
     <li>
-      <button type="button" aria-label={goalClosed ? p.linkRow(name, when) : p.confirmRow(name, when)} onClick={() => onOpen({ sheet, target })} className={rowClass}>
-        <RowBody item={item} />
+      <button type="button" onClick={() => onOpen({ sheet, target })} className={rowClass}>
+        <RowBody item={item} label={goalClosed ? p.linkRow(name, when) : p.confirmRow(name, when)} />
       </button>
     </li>
   );

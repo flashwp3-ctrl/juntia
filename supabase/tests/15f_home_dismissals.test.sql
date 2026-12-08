@@ -231,10 +231,14 @@ select throws_ok($$select count(*) from juntia_data.home_dismissals$$,'42501',nu
 reset role;
 select set_config('request.jwt.claims','{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}',true);
 set local role juntia_writer;
-select is((select array_agg(context::text order by context) from juntia_data.home_dismissals),array['me','us'],'RLS · Tomás solo ve sus dos descartes');
+-- Como en 02 y 04: bajo el rol solo se lee y se guarda con set_config; las aserciones van después de reset role (#160: is() con
+-- arreglos no se resolvía como juntia_writer).
+select set_config('tests.rls_seen',coalesce((select string_agg(context::text,',' order by context) from juntia_data.home_dismissals),''),true);
 with u as (update juntia_data.home_dismissals set acknowledged='[]' where user_id='11111111-1111-4111-8111-111111111111' returning 1)
-select is((select count(*) from u),0::bigint,'RLS · el escritor, con la identidad de Tomás, no alcanza el descarte de Sara');
+select set_config('tests.rls_updated',(select count(*) from u)::text,true);
 reset role;
+select is(current_setting('tests.rls_seen'),'me,us','RLS · Tomás solo ve sus dos descartes');
+select is(current_setting('tests.rls_updated'),'0','RLS · el escritor, con la identidad de Tomás, no alcanza el descarte de Sara');
 select is((select count(*) from juntia_data.home_dismissals where user_id='11111111-1111-4111-8111-111111111111' and acknowledged<>'[]'),2::bigint,
  'RLS · los descartes de Sara no cambiaron');
 -- Ana, tercera cuenta: nada de la pareja ni de Sara.

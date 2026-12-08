@@ -69,6 +69,8 @@ const loadMore = vi.fn();
 const view = (p: PendingPage, over: Partial<Parameters<typeof PendingList>[0]> = {}) =>
   render(<PendingList context="me" initial={p} counts={{ own: 7, couple: 2 }} today={TODAY} members={members} loadMore={loadMore} {...over} />);
 const text = () => document.body.textContent ?? "";
+// WCAG 2.5.3 (#160): el nombre de la fila sale de su contenido y empieza con «Verbo {nombre} · {fecha}».
+const startsWith = (label: string) => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
 
 beforeEach(() => { loadMore.mockReset(); choose.mockReset(); });
 
@@ -103,20 +105,20 @@ describe("07·7a · «Por confirmar»", () => {
 
   it("confirmar ocurre aquí, no en Inicio: cada fila abre la hoja de confirmar de su instancia (C-1)", () => {
     view(page(sara));
-    fireEvent.click(screen.getByRole("button", { name: copy.recurrences.pending.confirmRow("Gimnasio", shortDate("2026-11-01")) }));
+    fireEvent.click(screen.getByRole("button", { name: startsWith(copy.recurrences.pending.confirmRow("Gimnasio", shortDate("2026-11-01"))) }));
     expect(screen.getByRole("dialog", { name: "Hoja confirmar Gimnasio 1" })).toBeTruthy();
   });
 
   it("un aporte cuya meta ya no admite aportes no se confirma: se vincula (07·12f)", () => {
     view(page(sara));
-    expect(screen.queryByRole("button", { name: copy.recurrences.pending.confirmRow("Aporte a Portátil nuevo", shortDate("2026-10-15")) })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: copy.recurrences.pending.linkRow("Aporte a Portátil nuevo", shortDate("2026-10-15")) }));
+    expect(screen.queryByRole("button", { name: startsWith(copy.recurrences.pending.confirmRow("Aporte a Portátil nuevo", shortDate("2026-10-15"))) })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: startsWith(copy.recurrences.pending.linkRow("Aporte a Portátil nuevo", shortDate("2026-10-15"))) }));
     expect(screen.getByRole("dialog", { name: "Hoja vincular Aporte a Portátil nuevo 1" })).toBeTruthy();
   });
 
   it("una instancia fijada en otra versión lleva a su detalle, que conoce todas las versiones (FR-012a)", () => {
     view(page(sara));
-    const link = screen.getByRole("link", { name: copy.recurrences.pending.openRow("Cuota inicial del apartamento", shortDate("2026-11-10")) });
+    const link = screen.getByRole("link", { name: startsWith(copy.recurrences.pending.openRow("Cuota inicial del apartamento", shortDate("2026-11-10"))) });
     expect(link.getAttribute("href")).toBe(`/plan/recurrentes/${cuota.id}`);
   });
 

@@ -193,6 +193,7 @@ export const copy = {
     allDone:{title:"Todo confirmado",body:"Cuando llegue la fecha de otra, aparece aquí."},
     more:"Cargar más",
     moreError:"No pudimos cargar más. Revisa tu conexión e intenta de nuevo.",
+    // El comienzo del nombre accesible de cada fila, oculto y seguido de lo que se ve (WCAG 2.5.3, #160).
     confirmRow:(name:string,date:string)=>`Confirmar ${name} · ${date}`,
     linkRow:(name:string,date:string)=>`Vincular ${name} · ${date}`,
     openRow:(name:string,date:string)=>`Abrir ${name} · ${date}`,
