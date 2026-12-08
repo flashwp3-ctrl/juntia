@@ -169,6 +169,57 @@ describe("07·7a · cursor en páginas de 30 (R10)", () => {
     expect(screen.getByRole("alert").textContent).toBe(copy.recurrences.pending.moreError);
     expect(screen.getByRole("button", { name: copy.recurrences.pending.more })).toBeTruthy();
   });
+
+  it("F160-2: una respuesta vieja de «Cargar más» que llega después de que cambió la página base se ignora, sin duplicar ni perder el cursor", async () => {
+    // La página tiene 1–30; se pide 31–60; se confirma la 1 y el servidor vuelve a pintar 2–31; llega la respuesta vieja con la 31.
+    const extra = rule({ name: "Regla 32" });
+    rules.set(extra.id, extra);
+    const rows = [...many, row(extra, { planned_date: "2026-11-20" })];
+    const first = page(rows);
+    let resolve!: (value: { ok: true; page: PendingPage }) => void;
+    loadMore.mockImplementationOnce(() => new Promise((r) => { resolve = r; }));
+    const props = { context: "me" as const, counts: { own: 32, couple: 0 }, today: TODAY, members, loadMore };
+    const { rerender } = render(<PendingList initial={first} {...props} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: copy.recurrences.pending.more })); });
+    expect(loadMore).toHaveBeenCalledWith("me", first.next);
+
+    const after = page(rows.slice(1));
+    expect(after.items.map((i) => i.view.name)).toContain("Regla 31");
+    rerender(<PendingList initial={after} {...props} />);
+    const stale: PendingPage = { items: rows.slice(30).map((r) => pendingItem(r, rules.get(r.rule_id), undefined)!), next: null };
+    await act(async () => { resolve({ ok: true, page: stale }); });
+
+    const names = screen.getAllByTestId("pending-name").map((n) => n.textContent);
+    expect(names).toHaveLength(PENDING_PAGE);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names[0]).toBe("Regla 02");
+    // El cursor es el de la página nueva: «Cargar más» sigue y pide desde la última de 2–31.
+    loadMore.mockResolvedValueOnce({ ok: true, page: { items: [pendingItem(rows[31]!, extra, undefined)!], next: null } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: copy.recurrences.pending.more })); });
+    expect(loadMore).toHaveBeenLastCalledWith("me", after.next);
+    expect(screen.getAllByTestId("pending-name").map((n) => n.textContent)).toEqual([...names, "Regla 32"]);
+  });
+
+  it("F160-2: si una página siguiente falla, lo ya cargado se queda y el reintento pide el mismo cursor", async () => {
+    const first = page(many);
+    const cursor = { plannedDate: "2026-11-16", ruleId: many[30]!.rule_id, position: many[30]!.position };
+    const second: PendingPage = { items: [pendingItem(many[30]!, rules.get(many[30]!.rule_id), undefined)!], next: cursor };
+    const extra = rule({ name: "Regla 33" });
+    rules.set(extra.id, extra);
+    const third: PendingPage = { items: [pendingItem(row(extra, { planned_date: "2026-11-21" }), extra, undefined)!], next: null };
+    loadMore.mockResolvedValueOnce({ ok: true, page: second }).mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ok: true, page: third });
+    view(first, { counts: { own: 32, couple: 0 } });
+    const more = () => screen.getByRole("button", { name: copy.recurrences.pending.more });
+    await act(async () => { fireEvent.click(more()); });
+    await act(async () => { fireEvent.click(more()); });
+    expect(screen.getAllByTestId("pending-name")).toHaveLength(PENDING_PAGE + 1);
+    expect(screen.getByRole("alert").textContent).toBe(copy.recurrences.pending.moreError);
+    await act(async () => { fireEvent.click(more()); });
+    expect(loadMore.mock.calls.map((c) => c[1])).toEqual([first.next, cursor, cursor]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getAllByTestId("pending-name")).toHaveLength(PENDING_PAGE + 2);
+    expect(screen.queryByRole("button", { name: copy.recurrences.pending.more })).toBeNull();
+  });
 });
 
 describe("07·7e · «Todo confirmado»", () => {

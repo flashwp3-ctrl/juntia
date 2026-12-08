@@ -134,6 +134,14 @@ grant select on fake to authenticated;
 select lives_ok($$select public.dismiss_home_pending('me',(select v from fake)||(pg_temp.mod('me')->'entries'))$$,'inventadas · no dan error');
 select is((select acknowledged from v_dismiss where user_id='11111111-1111-4111-8111-111111111111' and context='me'),pg_temp.mod('me')->'entries',
  'inventadas · solo se guarda la intersección con lo visible (una entrada con otro entered_at no cuenta)');
+-- F160-1 (#160): sin tope de longitud. Un conjunto de más de 5000 entradas no se rechaza por su tamaño; se guarda la intersección.
+create temp table big as select (select jsonb_agg(jsonb_build_object('rule_id',gen_random_uuid(),'position',1+(i%12),'entered_at','2026-01-01T00:00:00.000000Z'))
+ from generate_series(1,6000) i)||(pg_temp.mod('me')->'entries') as v;
+grant select on big to authenticated;
+select ok(jsonb_array_length((select v from big))>5000,'sin tope · el conjunto enviado tiene más de 5000 entradas');
+select lives_ok($$select public.dismiss_home_pending('me',(select v from big))$$,'sin tope · más de 5000 entradas no dan error');
+select is((select acknowledged from v_dismiss where user_id='11111111-1111-4111-8111-111111111111' and context='me'),pg_temp.mod('me')->'entries',
+ 'sin tope · se guarda la intersección con lo visible, no se rechaza por la longitud');
 select lives_ok($$select public.dismiss_home_pending('me','"no es un arreglo"'::jsonb)$$,'inventadas · un valor que no es arreglo no da error');
 select is((select acknowledged from v_dismiss where user_id='11111111-1111-4111-8111-111111111111' and context='me'),'[]'::jsonb,
  'inventadas · y no reconoce nada: el conjunto queda vacío');

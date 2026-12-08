@@ -92,25 +92,32 @@ function CoupleLine({ n }: { n: number }) {
   );
 }
 
+type ListState = { base: PendingPage; extra: PendingItem[]; next: PendingCursor | null; failed: boolean };
+const fresh = (base: PendingPage): ListState => ({ base, extra: [], next: base.next, failed: false });
+
 export function PendingList({ context, initial, counts, today, members, loadMore }: Props) {
   // Las páginas de «Cargar más» se suman a la primera; si el servidor vuelve a pintar (tras confirmar), se empieza de nuevo.
-  const [state, setState] = useState({ base: initial, extra: [] as PendingItem[], next: initial.next });
-  const [failed, setFailed] = useState(false);
+  // Cada petición queda atada a la página base con la que se pidió (F160-2): si la base cambió mientras volvía, la respuesta
+  // es de otra lista y se ignora, sin duplicar filas ni pisar el cursor nuevo. Si falla, lo cargado y el cursor se quedan.
+  const [state, setState] = useState(() => fresh(initial));
   const [loading, start] = useTransition();
   const [open, setOpen] = useState<Open>(null);
-  const current = state.base === initial ? state : { base: initial, extra: [] as PendingItem[], next: initial.next };
+  const current = state.base === initial ? state : fresh(initial);
   if (current !== state) setState(current);
+  const { failed } = current;
   const items = [...initial.items, ...current.extra];
   const couple = context === "me" && counts.couple > 0 ? <CoupleLine n={counts.couple} /> : null;
 
   const more = () => {
-    const after = current.next;
+    const { base, next: after } = current;
     if (!after) return;
-    setFailed(false);
+    setState((s) => (s.base === base ? { ...s, failed: false } : s));
     start(async () => {
       const result = await loadMore(context, after);
-      if (!result.ok) { setFailed(true); return; }
-      setState((s) => ({ ...s, extra: [...s.extra, ...result.page.items], next: result.page.next }));
+      setState((s) => {
+        if (s.base !== base || s.next !== after) return s;
+        return result.ok ? { ...s, extra: [...s.extra, ...result.page.items], next: result.page.next } : { ...s, failed: true };
+      });
     });
   };
 

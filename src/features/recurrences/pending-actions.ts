@@ -14,8 +14,6 @@ import { isKey } from "./rule-payload";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isContext = (v: unknown): v is "me" | "us" => v === "me" || v === "us";
-/** El tope de entradas que se aceptan de vuelta: más de las que el módulo puede mostrar es una lista que no vino del servidor. */
-const MAX_ENTRIES = 5000;
 
 function cursorOf(raw: unknown): PendingCursor | null {
   if (typeof raw !== "object" || raw === null) return null;
@@ -40,7 +38,9 @@ export async function loadMorePendingAction(context: unknown, after: unknown): P
 }
 
 export async function dismissHomePendingAction(context: unknown, entries: unknown): Promise<{ ok: boolean }> {
-  if (!isContext(context) || !Array.isArray(entries) || entries.length > MAX_ENTRIES) return { ok: false };
+  if (!isContext(context) || !Array.isArray(entries)) return { ok: false };
+  // Sin tope de longitud (F160-1): ni R11 ni C-8 lo ponen y `home_pending_module` puede devolver más. Lo que protege es la
+  // intersección en SQL con lo que esa persona ve ahora; el tamaño se mide en T093, no se limita aquí.
   try {
     await dismissHomePending(await createClient(), context, entries);
     // Inicio vuelve a leer el módulo (ya con `show` en falso) en la próxima visita, sin esperar a la caché del enrutador.
