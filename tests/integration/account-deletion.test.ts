@@ -903,3 +903,63 @@ end $c1_fault$;
       }
     });
 });
+
+// 007 · PR B · T083 (research R14; data-model §8; F141-12): el borrado administrativo con home_dismissals, con los mismos
+// elementos que el gate de borrado de A1: la tabla en el recuento y los identificadores del plan, cero filas del alcance
+// después, la tercera persona intacta, y la verificación de la fase 3 parada por una fila tardía.
+describe("borrado manual · home_dismissals (007 B)", { timeout: 240_000 }, () => {
+  const dismissals = (users: string[]) =>
+    Number(runnerSql(`select count(*) from juntia_data.home_dismissals where user_id in(${users.map((u) => `'${u}'`).join(",")})`));
+  /** Cada persona descarta su módulo en los dos contextos (la fila existe aunque no haya pendientes: el conjunto vacío). */
+  async function dismissAll(...people: SeededUser[]) {
+    for (const who of people) for (const context of ["me", "us"]) {
+      const pending = await call(who, "home_pending_module", { p_context: context }) as { entries: unknown[] };
+      await call(who, "dismiss_home_pending", { p_context: context, p_entries: pending.entries });
+    }
+  }
+
+  it("positivo: el plan cuenta y nombra home_dismissals; después, cero filas del alcance y la tercera persona intacta", async () => {
+    const pair = await couple();
+    const third = await loner();
+    await dismissAll(pair.sara, pair.tomas, third);
+    expect(dismissals([pair.sara.id, pair.tomas.id])).toBe(4);
+    const thirdBefore = counts([third.id]);
+    expect(thirdBefore.home_dismissals).toBe(2);
+    const before = counts([pair.sara.id, pair.tomas.id], pair.groupId);
+    expect(before.home_dismissals).toBe(4);
+    const ids = db.files([join("scripts", "account-deletion", "closure.sql")], { users: `{${pair.sara.id},${pair.tomas.id}}`, group_id: pair.groupId })
+      .split("\n").find((l: string) => l.startsWith("IDS "))!;
+    expect([...JSON.parse(ids.slice(4)).home_dismissals].sort()).toEqual(
+      [`${pair.sara.id}:me`, `${pair.sara.id}:us`, `${pair.tomas.id}:me`, `${pair.tomas.id}:us`].sort());
+    const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+    const result = await runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(dismissals([pair.sara.id, pair.tomas.id])).toBe(0);
+    expect(dismissals([third.id])).toBe(2);
+    expect(counts([third.id])).toEqual(thirdBefore);
+    expect(triggersEnabled()).toBe(allEnabled);
+  });
+
+  it("negativo · fila tardía en home_dismissals después de la fase 1: la verificación de la fase 3 se para con «quedan filas»", async () => {
+    const pair = await couple();
+    const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+    const base = testAuth(fakeClock()).auth;
+    let inserted = false;
+    const auth: Auth = { ...base, async getUser(id) {
+      const user = await base.getUser(id);
+      if (!user.exists && !inserted) {
+        inserted = true;
+        runnerSql(`begin; set local session_replication_role='replica';
+          insert into juntia_data.home_dismissals(user_id,context,acknowledged,dismissed_at) values('${pair.sara.id}','me','[]',now()); commit;`);
+      }
+      return user;
+    } };
+    try {
+      await expect(runDeletion({ manifestPath: path, auth, db, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/^verify: quedan filas/);
+      expect(inserted).toBe(true);
+    } finally {
+      runnerSql(`begin; set local session_replication_role='replica'; delete from juntia_data.home_dismissals where user_id='${pair.sara.id}'; commit;`);
+    }
+  });
+
+});

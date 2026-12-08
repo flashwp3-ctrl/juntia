@@ -34,5 +34,11 @@ select is((select count(*)::int from pg_trigger where tgrelid='juntia_data.recur
 select is(coalesce(current_setting('juntia.restore_load',true),''),'','el indicador de la carga no está activo fuera de ella');
 select ok(pg_get_constraintdef((select oid from pg_constraint where conrelid='juntia_data.recurring_occurrences'::regclass and contype='f'
   and confrelid='juntia_data.recurring_rule_versions'::regclass)) ~ 'rule_version_no','la instancia referencia su versión: la carga pone las versiones antes');
+-- 007 · PR B · T083 (research R14; data-model §8): la restauración conoce home_dismissals, que se carga tras profiles,
+-- referencia a su persona y no tiene triggers que suspender.
+select has_table('juntia_data','home_dismissals','la restauración carga home_dismissals');
+select ok(pg_get_constraintdef((select oid from pg_constraint where conrelid='juntia_data.home_dismissals'::regclass and contype='f'))
+  ~ 'REFERENCES auth.users','el descarte referencia a su persona: la carga pone auth.users y profiles antes');
+select is((select count(*)::int from pg_trigger where not tgisinternal and tgrelid='juntia_data.home_dismissals'::regclass),0,'home_dismissals no tiene triggers que la carga deba suspender');
 select * from finish();
 rollback;
