@@ -226,20 +226,25 @@ export function volumeD8MeasureSql({ sara, today, repeats = 20 }) {
     calendar_two_months: (c) => `(select coalesce(jsonb_agg(to_jsonb(o)),'[]') from public.recurring_occurrences_between('${from}','${to}','${c}') o)`,
     recurring_expense_total: (c) => `public.recurring_expense_total('${from}','${c}')`,
   };
-  const loops = Object.entries(reads).flatMap(([name, call]) => ["me", "us"].map((c) => `
+  // Una sentencia por lectura y contexto: el statement_timeout de authenticated rige cada una por separado, así que una lectura
+  // lenta falla sola y con su nombre en vez de tumbar toda la medición. El resultado se acumula en un ajuste local de la transacción.
+  const acc = "coalesce(nullif(current_setting('juntia.volumen_d8',true),''),'{}')::jsonb";
+  const block = (body) => `do $m$
+declare out jsonb:=${acc}; res jsonb; t0 timestamptz; ms double precision; n integer;
+begin${body}
+ perform set_config('juntia.volumen_d8',out::text,true);
+end $m$;`;
+  const loops = Object.entries(reads).flatMap(([name, call]) => ["me", "us"].map((c) => block(`
  for n in 1..${repeats} loop
   t0:=clock_timestamp(); res:=${call(c)}; ms:=extract(epoch from clock_timestamp()-t0)*1000;
   out:=jsonb_set(out,'{${name}_${c}}',coalesce(out->'${name}_${c}','{"ms":[]}'::jsonb)||jsonb_build_object('ms',coalesce(out->'${name}_${c}'->'ms','[]')||to_jsonb(round(ms::numeric,2)),'bytes',octet_length(res::text)));
- end loop;`)).join("");
+ end loop;`))).join("\n");
   return `begin; ${claims(sara)}
-do $m$
-declare out jsonb:='{}'; res jsonb; t0 timestamptz; ms double precision; n integer;
-begin${loops}
+${loops}
+${block(`
  res:=public.home_pending_module('me');
  t0:=clock_timestamp(); perform public.dismiss_home_pending('me',res->'entries'); ms:=extract(epoch from clock_timestamp()-t0)*1000;
- out:=out||jsonb_build_object('dismiss_home_pending_me',jsonb_build_object('ms',round(ms::numeric,2),'entries',jsonb_array_length(coalesce(res->'entries','[]'))));
- perform set_config('juntia.volumen_d8',out::text,true);
-end $m$;
+ out:=out||jsonb_build_object('dismiss_home_pending_me',jsonb_build_object('ms',round(ms::numeric,2),'entries',jsonb_array_length(coalesce(res->'entries','[]'))));`)}
 select current_setting('juntia.volumen_d8');
 commit;
 -- authenticated no tiene uso sobre juntia_data (C3): el tamaño guardado se lee como dueño, ya fuera de la transacción de Sara.

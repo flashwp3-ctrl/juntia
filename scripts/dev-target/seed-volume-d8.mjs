@@ -5,7 +5,7 @@
 //   node scripts/dev-target/seed-volume-d8.mjs --plan [AAAA-MM-DD]   el recuento exacto por tabla, sin red ni destino
 //   $env:JUNTIA_VOLUME_PASSWORD = "…"   (solo al crear las cuentas; nunca se imprime)
 //   node scripts/dev-target/seed-volume-d8.mjs            siembra y comprueba el recuento por tabla
-//   node scripts/dev-target/seed-volume-d8.mjs --measure  mide (20 repeticiones por lectura, como Sara)
+//   node scripts/dev-target/seed-volume-d8.mjs --measure [--repeats=N]  mide (20 repeticiones por lectura por defecto, como Sara)
 //   node scripts/dev-target/seed-volume-d8.mjs --cleanup  borra las dos cuentas con el borrado administrativo de la 005
 //
 // Destino: SOLO juntia-dev (itfrhnadovezpahikuol). El guardia de destino va antes de crear cualquier cliente y rechaza cualquier
@@ -47,7 +47,7 @@ export function volumeTarget({ fileEnv, processEnv = {}, linkedRefs = [] }) {
  *   admin: { createUser: (attrs: object) => Promise<{ id: string }>, findUser: (email: string) => Promise<string | null> },
  *   deleteAccounts?: (input: { users: string[], groupId: string }) => Promise<unknown> }, password?: string, today?: string, log?: (line: string) => void }} options
  */
-export async function volumeD8({ mode = "seed", fileEnv, processEnv = {}, linkedRefs = [], deps, password, today = todayInBogota(), log = () => {} }) {
+export async function volumeD8({ mode = "seed", fileEnv, processEnv = {}, linkedRefs = [], deps, password, today = todayInBogota(), repeats = 20, log = () => {} }) {
   const target = volumeTarget({ fileEnv, processEnv, linkedRefs });
   const { sql, admin, deleteAccounts } = deps(target);
   const ensure = async (email, displayName) => {
@@ -73,7 +73,7 @@ export async function volumeD8({ mode = "seed", fileEnv, processEnv = {}, linked
     return { mode, done: true };
   }
   if (mode === "measure") {
-    const lines = sql(volumeD8MeasureSql({ sara, today })).trim().split("\n").filter(Boolean);
+    const lines = sql(volumeD8MeasureSql({ sara, today, repeats })).trim().split("\n").filter(Boolean);
     const result = Object.assign({}, ...lines.map((line) => JSON.parse(line)));
     log(JSON.stringify(result));
     return { mode, done: true, result };
@@ -123,7 +123,7 @@ async function main(argv) {
   const { psqlBin, branch } = devTargetEnv(root);
   await runInSession({ lockDir: join(commonDir, "juntia-dev.lock"), branch, command: `seed-volume-d8 ${mode}` }, async () => {
     await volumeD8({
-      mode, fileEnv, processEnv: process.env, linkedRefs: linkedRefs(root, commonDir), password: process.env.JUNTIA_VOLUME_PASSWORD, log: (line) => console.log(line),
+      mode, fileEnv, processEnv: process.env, linkedRefs: linkedRefs(root, commonDir), password: process.env.JUNTIA_VOLUME_PASSWORD, repeats: Number(argv.find((a) => a.startsWith("--repeats="))?.slice(10) ?? 20), log: (line) => console.log(line),
       deps: (target) => {
         const env = { ...cleanPgEnv(process.env, target.dbUrl), PGAPPNAME: "juntia-seed-volume-d8" };
         const sql = (text) => {
