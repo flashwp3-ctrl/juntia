@@ -551,6 +551,7 @@ B se entrega en **dos PR**, apilados y en borrador: **B1 (avisos) → B2 (calend
 
 - **Lo que B1 no despliega (criterio de F142-9):** ningún enlace ni segmento al calendario. Mientras no exista, a «Por confirmar» se entra desde la cabecera de la lista de Recurrentes y desde la tarjeta de `/plan`; el segmentado «Calendario · Recurrentes» llega con B2.
 - **T093 va en B2.** B1 la declara pendiente para B2 en su descripción.
+- **CLS = 0 con el esqueleto** (abierta en «Cierre de A2»): se reparte por pantallas. B1 cubre las que existen al abrirlo (la lista, el detalle, «Por confirmar» e Inicio con el módulo, también el paso del esqueleto al contenido de lista → «Por confirmar»), en `tests/a11y/recurrences.a11y.ts`; B2, el calendario. Se cierra con el gate de cada PR y el tramo de T117.
 - **Orden:** B2 se apila sobre B1. La migración de B1 se aplica en producción antes de su merge (T098, research R15); B2 no tiene migración. T097 se hace en cada PR, y el merge de B2 va después del de B1.
 
 ## Phase 16: PR B · migración, borrado y restaurador de `home_dismissals` (D4)

@@ -387,6 +387,75 @@ if (JOB === "e2e") test.describe("Recurrentes · «Por confirmar» y el módulo 
   }
 });
 
+// «Cierre de A2» (tasks.md): CLS = 0 con el esqueleto de las pantallas de Recurrentes, que A2b dejó para el PR B (T092 y T117).
+// B1 cubre las que existen: la lista, el detalle, «Por confirmar» e Inicio con el módulo; el calendario llega con B2. Umbral
+// existente: CLS = 0 (maestro §15.7; SC-008). Laboratorio como el de Planes (home-plan.a11y.ts, F136-9): `layout-shift` sin
+// las de entrada reciente, desde la carga hasta 1,5 s después de las fuentes. En la navegación lista → «Por confirmar» la
+// respuesta se retiene hasta ver el esqueleto (loading.tsx), así que se mide de verdad el paso del esqueleto al contenido.
+const CLS_OBSERVER = () => {
+  const w = window as unknown as { __cls: number };
+  w.__cls = 0;
+  new PerformanceObserver((list) => { for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!entry.hadRecentInput) w.__cls += entry.value; }).observe({ type: "layout-shift", buffered: true });
+};
+const takeCls = (page: Page) => page.evaluate(async () => {
+  // Ventana de medición en la página (no una espera de sincronización): las fuentes cargadas y 1,5 s de observación.
+  await document.fonts.ready;
+  await new Promise((resolve) => window.setTimeout(resolve, 1500));
+  const w = window as unknown as { __cls: number };
+  const value = w.__cls;
+  w.__cls = 0;
+  return value;
+});
+
+if (JOB === "e2e") test.describe("Recurrentes · CLS = 0 con el esqueleto (cierre de A2; PR B1 de la 007)", () => {
+  test("CLS = 0 en la lista, el detalle, «Por confirmar» e Inicio, y en el paso del esqueleto al contenido · con sesión", async ({ browser, baseURL }, testInfo) => {
+    test.slow();
+    const pair = await seedCouple({ index: testInfo.parallelIndex });
+    const ids = await seedRecurrences(pair);
+    const me = await signedContext(browser, baseURL!, pair.sara, "light", "me");
+    await me.context.addInitScript(CLS_OBSERVER);
+    const page = me.page;
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const results: { paso: string; cls: number }[] = [];
+    const PENDING = "/plan/recurrentes/por-confirmar";
+    for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+      await page.setViewportSize(size);
+      const at = `${size.width}×${size.height}`;
+      await page.goto("/");
+      await expect(page.getByRole("region", { name: r.home.label })).toBeVisible();
+      results.push({ paso: `Inicio con el módulo · carga · ${at}`, cls: await takeCls(page) });
+
+      await page.goto("/plan/recurrentes");
+      await expect(page.getByRole("heading", { name: r.list.sections.expense })).toBeVisible();
+      results.push({ paso: `lista · carga · ${at}`, cls: await takeCls(page) });
+
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => { release = resolve; });
+      await page.route((url) => url.pathname === PENDING, async (route) => { await held; await route.continue(); });
+      // La entrada lleva el recuento («N por confirmar»): hay instancias sembradas, así que nunca es «Por confirmar» a secas.
+      await page.getByRole("link", { name: /^\d+ por confirmar$/ }).first().click();
+      // Los bloques aparecen pasados 300 ms (SkeletonGroup): se espera a verlos, no solo al contenedor.
+      await expect(page.locator('[data-skeleton-of="recurrentes"][data-skeleton-visible]')).toBeAttached();
+      release();
+      await expect(page.getByTestId("pending-name").first()).toBeVisible();
+      await page.unroute((url) => url.pathname === PENDING);
+      results.push({ paso: `lista → «Por confirmar», esqueleto → contenido · ${at}`, cls: await takeCls(page) });
+
+      await page.goto(PENDING);
+      await expect(page.getByTestId("pending-name").first()).toBeVisible();
+      results.push({ paso: `«Por confirmar» · carga · ${at}`, cls: await takeCls(page) });
+
+      await page.goto(`/plan/recurrentes/${ids.arriendo}`);
+      await expect(page.getByRole("heading", { level: 1, name: "Arriendo" })).toBeVisible();
+      results.push({ paso: `detalle · carga · ${at}`, cls: await takeCls(page) });
+    }
+    console.table(results);
+    await testInfo.attach("recurrentes-cls.json", { body: JSON.stringify(results, null, 2), contentType: "application/json" });
+    for (const { paso, cls } of results) expect.soft(cls, `${paso}: CLS = 0`).toBe(0);
+    await me.context.close();
+  });
+});
+
 // F147-6 (revisión del PR #147): controles negativos de privacidad con el patrón de Planes (D-10c, home-plan.a11y.ts) y de
 // Metas (goals.e2e.ts; captureRsc, ADR-020). Las reglas privadas de Sara (Arriendo, Servicios públicos, la cuota, el arriendo
 // del local y el salario) no viajan nunca fuera de su Yo: ni en el HTML (con su carga RSC) ni en la carga RSC de una
