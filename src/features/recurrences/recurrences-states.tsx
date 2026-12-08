@@ -29,11 +29,11 @@ export function RecurrencesSkeleton() {
 }
 
 /** `headingLevel` 1 en el detalle y en editar, donde el encabezado de la página no lleva título (el `h1` es el nombre de la regla). */
-export function RecurrencesLoadError({ headingLevel }: { headingLevel?: 1 | 2 } = {}) {
+export function RecurrencesLoadError({ headingLevel, text = copy.recurrences.load }: { headingLevel?: 1 | 2; /** 007 PR B1: «Por confirmar» dice lo suyo. */ text?: { title: string; body: string } } = {}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
-    <ExitState danger headingLevel={headingLevel} icon="wifi-slash" title={copy.recurrences.load.title} description={copy.recurrences.load.body}
+    <ExitState danger headingLevel={headingLevel} icon="wifi-slash" title={text.title} description={text.body}
       actions={<Button variant="secondary" icon="arrow-clockwise" loading={pending} loadingLabel={copy.primitives.loading} onClick={() => start(() => router.refresh())} stableWidth>
         {copy.recurrences.load.retry}
       </Button>} />

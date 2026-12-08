@@ -26,6 +26,8 @@ vi.mock("./load", () => ({
   loadActiveGoals: vi.fn(async () => ({ ok: true, value: [] })),
   forContext: (rules: RuleView[], c: "me" | "us") => (c === "us" ? rules.filter((r) => r.context === "us") : rules),
 }));
+// 007 PR B1 (T089): la lista lee además el recuento de «Por confirmar»; aquí no importa.
+vi.mock("./pending-load", () => ({ loadPendingCounts: vi.fn(async () => null) }));
 const { RecurrencesPage } = await import("./recurrences-page");
 const { RecurrenceNotFound, RecurrencesLoadError } = await import("./recurrences-states");
 

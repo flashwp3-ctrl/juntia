@@ -151,6 +151,23 @@ export async function recurringPendingCounts(c: SupabaseClient, context: Recurre
   await requireClaims(c);
   return withRetry<Record<string, number>>(() => c.rpc("recurring_pending_counts", { p_context: context }));
 }
+/**
+ * 007 PR B1 · El módulo de Inicio (contracts/db-api.md, «B y C»; research R11): recuentos de un contexto y la lista opaca de
+ * entradas `{rule_id, position, entered_at}` que la interfaz devuelve tal cual al descartar. Sin importes (P3 (a)).
+ */
+export type HomePendingTransport = { own?: number; couple: number; entries: unknown[]; show: boolean };
+export async function homePendingModule(c: SupabaseClient, context: RecurrenceContext): Promise<HomePendingTransport> {
+  await requireClaims(c);
+  return withRetry<HomePendingTransport>(() => c.rpc("home_pending_module", { p_context: context }));
+}
+/**
+ * Descartar el módulo (C-4): el servidor guarda la intersección de lo que la persona vio con lo que ve ahora. Repetir da el mismo
+ * resultado (upsert), así que el reintento de withRetry es seguro. Devuelve el módulo ya actualizado.
+ */
+export async function dismissHomePending(c: SupabaseClient, context: RecurrenceContext, entries: readonly unknown[]): Promise<HomePendingTransport> {
+  await requireClaims(c);
+  return withRetry<HomePendingTransport>(() => c.rpc("dismiss_home_pending", { p_context: context, p_entries: [...entries] }));
+}
 /** Como mucho tres sugerencias, en el orden determinista de ADR-016 §7.6. */
 export async function recurringLinkSuggestions(c: SupabaseClient, i: { ruleId: string; position: number }) {
   await requireClaims(c);

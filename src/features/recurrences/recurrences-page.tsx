@@ -14,6 +14,7 @@ import { CreateRecurrenceRoute } from "./create-route";
 import { EditRecurrenceRoute } from "./edit-route";
 import { forContext, loadActiveGoals, loadChangePreview, loadRecurrenceDetail, loadRecurrences } from "./load";
 import { firstShownId } from "./model";
+import { loadPendingCounts } from "./pending-load";
 import { RecurrenceDetail } from "./recurrence-detail";
 import { RecurrencesList } from "./recurrences-list";
 import { RecurrenceNotFound, RecurrencesLayout, RecurrencesLoadError, RecurrencesNoCouple, RecurrencesSkeleton } from "./recurrences-states";
@@ -36,11 +37,14 @@ async function body(c: "me" | "us", route: RecurrencesRoute, members: Awaited<Re
   // cargar su detalle, por el mismo camino para las tres; antes, la privada propia en Nosotros cargaba regla, instancias y metas
   // para descartarlas, y un fallo de esas lecturas pintaba «No pudimos cargar» donde una inexistente pintaba «No encontramos».
   const listed = selected !== undefined && rules.some((r) => r.id === selected);
-  const [detail, goals, preview] = await Promise.all([
+  // 007 PR B1 (T089): el recuento de «Por confirmar» del contexto para la entrada de la lista (en Yo, solo lo tuyo; FR-050).
+  const [detail, goals, preview, pending] = await Promise.all([
     listed ? loadRecurrenceDetail(selected, volver, members) : null,
     route.kind === "new" && c === "me" ? loadActiveGoals(volver) : null,
     listed && route.kind === "edit" && route.view === "frequency" ? loadChangePreview(route.id, volver) : null,
+    loadPendingCounts(c, volver),
   ]);
+  const pendingCount = pending === null ? undefined : c === "me" ? pending.own ?? 0 : pending.couple;
   const visible = detail?.ok && detail.value && (c === "me" || detail.value.rule.context === "us") ? detail.value : null;
   const focus = route.kind === "detail" || route.kind === "edit" ? "detail" : "list";
   const missing = focus === "detail" ? <RecurrenceNotFound /> : null;
@@ -49,7 +53,7 @@ async function body(c: "me" | "us", route: RecurrencesRoute, members: Awaited<Re
   const goalInactive = Boolean(visible && visible.rule.kind === "goal_contribution" && visible.rule.state === "paused");
   return (
     <>
-      <RecurrencesLayout focus={focus} list={<RecurrencesList context={c} rules={rules} selectedId={focus === "detail" ? selected : undefined} previewId={route.kind === "list" ? selected : undefined} />} detail={detailNode} />
+      <RecurrencesLayout focus={focus} list={<RecurrencesList context={c} rules={rules} selectedId={focus === "detail" ? selected : undefined} previewId={route.kind === "list" ? selected : undefined} pending={pendingCount} />} detail={detailNode} />
       {route.kind === "new" ? <CreateRecurrenceRoute context={c} members={members} goals={goals?.ok ? goals.value : []} today={today()} /> : null}
       {route.kind === "edit" && visible && editable && (route.view === "edit" || (preview?.ok && preview.value)) ? (
         <EditRecurrenceRoute data={visible} view={route.view} preview={preview?.ok ? preview.value : null} goalInactive={goalInactive} />

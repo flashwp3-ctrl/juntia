@@ -7,6 +7,8 @@
 // Sin presupuestos en el contexto (US-1): «Sin presupuesto» con `chart-pie-slice` y «Crear presupuesto (opcional)» como
 // acción secundaria; nunca «$0», 0 %, «excedido» ni asequibilidad (DEC-R01, DEC-R17). Un presupuesto desactivado sin gasto
 // en el mes no se pinta. Las cifras vienen del servidor; aquí solo se formatean y se ordenan.
+import { PlanRecurrencesCard } from "./plan-recurrences-card";
+import type { PendingCounts } from "@/features/recurrences/pending-model";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -43,7 +45,8 @@ function describe(change: BudgetChange, category: string, context: PlanContext) 
 
 type Sheet = { row: PlanRow | null; key: string };
 
-export function PlanScreen({ data, actions }: { data: PlanData; actions: PlanActions }) {
+/** `pending`: 007 PR B1, el recuento de «Por confirmar» del contexto para la tarjeta de Recurrentes; `null` si no se leyó. */
+export function PlanScreen({ data, actions, pending = null }: { data: PlanData; actions: PlanActions; pending?: PendingCounts | null }) {
   const router = useRouter();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [announce, setAnnounce] = useState("");
@@ -94,18 +97,8 @@ export function PlanScreen({ data, actions }: { data: PlanData; actions: PlanAct
           {copy.plan.analysis(name)}
           <AppIcon name="arrow-right" weight="bold" size={16} className="shrink-0" />
         </Link>
-        {/* 007 PR A2a (T057; 07·7, C-7, F142-9): la tarjeta de Recurrentes es solo el enlace a la lista, sin recuento ni
-            enlace a «Por confirmar», que llegan con B. */}
-        <Link href="/plan/recurrentes" className="flex min-h-[60px] items-center gap-3 rounded-[var(--radius-lg)] border border-border bg-raised px-3.5 py-3 hover:bg-sunken">
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-sunken text-ink-secondary">
-            <AppIcon name="repeat" weight="duotone" size={20} />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-[length:var(--label-m-size)] font-semibold text-ink">{copy.recurrences.planCard.title}</span>
-            <span className="text-[length:var(--body-s-size)] text-ink-secondary">{copy.recurrences.planCard.label}</span>
-          </span>
-          <AppIcon name="caret-right" weight="bold" size={16} className="shrink-0 text-ink-secondary" />
-        </Link>
+        {/* 007 PR A2a (T057) y B1 (T089; 07·7f; C-7, F142-9): el enlace a la lista y, aparte, la entrada a «Por confirmar». */}
+        <PlanRecurrencesCard context={context} pending={pending} />
       </section>
 
       <section aria-labelledby="plan-budgets" className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
