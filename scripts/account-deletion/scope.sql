@@ -121,12 +121,14 @@ begin
   -- auditoría sobre una entidad del alcance, el procedimiento se detiene y la nombra, sin borrar nada.
   (select 'audit_events '||a.id from juntia_data.audit_events a where a.actor_user_id not in(select id from del_users)
     and (a.entity_id in(select id from del_entities) or a.visible_to_user_id in(select id from del_users)) limit 1),
-  -- Dentro → fuera: una fila del alcance que cuelga de otra que no se borra.
+  -- Dentro → fuera: una fila del alcance que cuelga de otra que no se borra. Una columna que admite NULL lleva su guarda
+  -- `is not null`: con el conjunto vacío, `NULL not in (...)` es verdadero y marcaría como colgante una referencia que
+  -- no existe (B2 de la 007: un vínculo de gasto de alguien sin asientos de metas; un aporte de alguien sin movimientos).
   (select 'transactions '||t.id from juntia_data.transactions t where t.id in(select id from del_transactions)
     and t.group_id is not null and t.group_id not in(select id from del_groups) limit 1),
   (select 'goal_ledger_entries '||e.id from juntia_data.goal_ledger_entries e where e.id in(select id from del_entries)
-    and (e.goal_id not in(select id from del_goals) or e.transaction_id not in(select id from del_transactions)
-     or e.voids_entry_id not in(select id from del_entries)) limit 1),
+    and (e.goal_id not in(select id from del_goals) or (e.transaction_id is not null and e.transaction_id not in(select id from del_transactions))
+     or (e.voids_entry_id is not null and e.voids_entry_id not in(select id from del_entries))) limit 1),
   (select 'goal_usage_confirmations '||c.id from juntia_data.goal_usage_confirmations c where c.id in(select id from del_confirmations)
     and (c.goal_id not in(select id from del_goals) or c.transaction_id not in(select id from del_transactions)) limit 1),
   (select 'savings_goals '||g.id from juntia_data.savings_goals g where g.id in(select id from del_goals)
@@ -152,8 +154,8 @@ begin
   (select 'recurring_occurrences '||o.id from juntia_data.recurring_occurrences o where o.id in(select id from del_rec_occurrences)
     and o.rule_id not in(select id from del_rec_rules) limit 1),
   (select 'recurring_occurrence_links '||l.id from juntia_data.recurring_occurrence_links l where l.id in(select id from del_rec_links)
-    and (l.occurrence_id not in(select id from del_rec_occurrences) or l.transaction_id not in(select id from del_transactions)
-     or l.goal_entry_id not in(select id from del_entries)) limit 1)
+    and (l.occurrence_id not in(select id from del_rec_occurrences) or (l.transaction_id is not null and l.transaction_id not in(select id from del_transactions))
+     or (l.goal_entry_id is not null and l.goal_entry_id not in(select id from del_entries))) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_CLOSURE: %', hit; end if;
 end $closure$;
