@@ -99,9 +99,11 @@ function Row({ item, selected, onChoose, onOpen }: { item: CalendarItem; selecte
   const notFact = view.state === "forecast" || view.state === "pending";
   return (
     <li data-forecast={notFact ? "true" : "false"} data-state={view.state} className="flex flex-col gap-2.5 py-1">
+      {/* Gate de #161 (color-contrast): la elegida se marca con un contorno, no con bg-sunken, para que la fecha y el importe en
+          tinta secundaria sigan sobre el fondo de la lista (≥ 4,5:1 en claro y en oscuro). */}
       {item.actionable ? (
         <button type="button" aria-pressed={selected} onClick={onChoose}
-          className={`-mx-2 flex min-h-[60px] items-start rounded-[var(--radius-md)] px-2 py-[10px] hover:bg-sunken ${selected ? "bg-sunken" : ""}`}>
+          className={`-mx-2 flex min-h-[60px] items-start rounded-[var(--radius-md)] px-2 py-[10px] ring-inset ${selected ? "ring-2 ring-border-emphasis" : "hover:ring-1 hover:ring-border"}`}>
           <Body item={item} label={c.choose(view.name ?? "", shortDate(view.plannedDate))} />
         </button>
       ) : (

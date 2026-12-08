@@ -21,7 +21,7 @@ import { firstShownId } from "./model";
 import { loadPendingCounts } from "./pending-load";
 import { RecurrenceDetail } from "./recurrence-detail";
 import { RecurrencesList } from "./recurrences-list";
-import { RecurrencesSegmented } from "./recurrences-segmented";
+import { RecurrencesSegmented, RecurrencesViews } from "./recurrences-segmented";
 import { RecurrenceNotFound, RecurrencesLayout, RecurrencesLoadError, RecurrencesNoCouple, RecurrencesSkeleton } from "./recurrences-states";
 
 // 007 PR B2 (T087): el calendario es la otra vista de /plan/recurrentes (`?vista=calendario&mes=AAAA-MM`; FR-041), con el segmentado.
@@ -83,11 +83,13 @@ async function CalendarPage({ month }: { month: string }) {
   const me = context === "me" ? await calendarBody("me", month, members) : null;
   const us = context === "us" ? (members ? await calendarBody("us", month, members) : <RecurrencesNoCouple />) : undefined;
   return (
-    <>
-      <PageHeader title={copy.recurrences.title} variant="back" backHref="/plan" />
-      <RecurrencesSegmented current="calendar" />
+    <RecurrencesViews current="calendar">
+      <>
+        <PageHeader title={copy.recurrences.title} variant="back" backHref="/plan" />
+        <RecurrencesSegmented current="calendar" />
+      </>
       <ContextView server={context} pending={<CalendarSkeleton />} me={me} us={us} />
-    </>
+    </RecurrencesViews>
   );
 }
 
@@ -98,8 +100,9 @@ export async function RecurrencesPage({ route }: { route: RecurrencesRoute }) {
   const [members, loaded] = context ? await Promise.all([activeCouple(), loadRecurrences(pathOf(route))]) : [null, null];
   const me = context === "me" && loaded ? await body("me", route, members, loaded) : null;
   const us = context === "us" && loaded ? (members ? await body("us", route, members, loaded) : <RecurrencesNoCouple />) : undefined;
+  // Gate de #161: RecurrencesViews pinta el esqueleto de la vista pedida mientras el segmentado navega (recurrences-segmented.tsx).
   return (
-    <>
+    <RecurrencesViews current="list">
       {/* En el detalle, el `h1` es el nombre de la regla (07·3): el encabezado solo lleva «Volver» y el selector. */}
       {/* B2 (F142-9): bajo el encabezado, el segmentado «Calendario · Recurrentes» en la lista (y en «nueva», que es la lista con la
           hoja abierta). Va en el mismo fragmento que el encabezado para que la pantalla siga siendo [encabezado, ContextView]. */}
@@ -108,6 +111,6 @@ export async function RecurrencesPage({ route }: { route: RecurrencesRoute }) {
         {route.kind === "list" || route.kind === "new" ? <RecurrencesSegmented current="list" /> : null}
       </>
       <ContextView server={context} pending={<RecurrencesSkeleton />} me={me} us={us} />
-    </>
+    </RecurrencesViews>
   );
 }

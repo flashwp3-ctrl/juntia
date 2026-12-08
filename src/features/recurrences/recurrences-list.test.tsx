@@ -4,11 +4,15 @@
 // solo con N; la ausencia en Nosotros dicha como ausencia, nunca $0». Cumple: FR-002, FR-040, FR-062; P-7.
 // Datos de contracts/dataset.md (D-1, D-2, D-4), ficticios: Sara y Tomás, en pesos colombianos.
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { copy } from "@/lib/copy/es";
 import type { RuleView } from "./model";
 import { firstShownId, frequencyText } from "./model";
 import { RecurrencesList } from "./recurrences-list";
+
+// Gate de #161: el segmentado navega con el router mientras pinta el esqueleto de la vista pedida.
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ push, refresh: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }) }));
 
 const minor = (pesos: number) => String(pesos * 100);
 let seq = 0;
@@ -172,5 +176,40 @@ describe("T087 · el segmentado «Calendario · Recurrentes» (P-7)", async () =
     unmount();
     render(<RecurrencesSegmented current={null} />);
     for (const link of screen.getAllByRole("link")) expect(link.getAttribute("aria-current")).toBeNull();
+  });
+});
+
+// Gate de #161 (T092, CLS con el esqueleto): pasar de la lista al calendario solo cambia `?vista`, así que loading.tsx no vuelve a
+// salir; mientras la navegación está pendiente, el contenido es el esqueleto de la vista pedida y el encabezado no cambia.
+describe("T087 · el esqueleto de la vista pedida mientras el segmentado navega", async () => {
+  const { fireEvent } = await import("@testing-library/react");
+  const { RecurrencesSegmented, RecurrencesViews } = await import("./recurrences-segmented");
+  const s = copy.recurrences.segment;
+  const screenOf = (current: "list" | "calendar") => (
+    <RecurrencesViews current={current}>
+      <RecurrencesSegmented current={current} />
+      <p>Contenido de la vista</p>
+    </RecurrencesViews>
+  );
+
+  it("al pedir el calendario: su esqueleto en lugar del contenido, la navegación por el router y, al llegar, el contenido", () => {
+    const { container, rerender } = render(screenOf("list"));
+    fireEvent.click(screen.getByRole("link", { name: s.calendar }));
+    expect(push).toHaveBeenCalledWith("/plan/recurrentes?vista=calendario");
+    expect(container.querySelector('[data-skeleton-of="recurrentes-calendario"]')).not.toBeNull();
+    expect(screen.queryByText("Contenido de la vista")).toBeNull();
+    expect(screen.getByRole("navigation", { name: s.label })).toBeTruthy();
+    rerender(screenOf("calendar"));
+    expect(screen.getByText("Contenido de la vista")).toBeTruthy();
+    expect(container.querySelector("[data-skeleton-of]")).toBeNull();
+  });
+
+  it("con una tecla modificadora, o sobre la vista actual, el enlace navega como siempre", () => {
+    push.mockClear();
+    const { container } = render(screenOf("list"));
+    fireEvent.click(screen.getByRole("link", { name: s.calendar }), { ctrlKey: true });
+    fireEvent.click(screen.getByRole("link", { name: s.list }));
+    expect(push).not.toHaveBeenCalled();
+    expect(container.querySelector("[data-skeleton-of]")).toBeNull();
   });
 });
