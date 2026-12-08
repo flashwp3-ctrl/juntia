@@ -5,6 +5,7 @@
 // o vincular un aporte cuya meta ya no admite aportes (07·12f). Una instancia fijada en otra versión lleva a su detalle, que
 // conoce todas las versiones (FR-012a). Sin culpa: «Todo confirmado», nunca «atrasado» (C-2; BRAND_FOUNDATION §4).
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import { EmptyState } from "@/components/shell/provisional-state";
 import { useOptionalContextChoice } from "@/components/shell/context-selector";
@@ -113,7 +114,15 @@ export function PendingList({ context, initial, counts, today, members, loadMore
     if (!after) return;
     setState((s) => (s.base === base ? { ...s, failed: false } : s));
     start(async () => {
-      const result = await loadMore(context, after);
+      // F160-2a: un rechazo (excepción o red caída) es un fallo como `{ ok: false }`; las redirecciones internas de Next (la
+      // sesión caducada lleva a /entrar) no se capturan: unstable_rethrow las relanza.
+      let result: Awaited<ReturnType<LoadMorePending>>;
+      try {
+        result = await loadMore(context, after);
+      } catch (error) {
+        unstable_rethrow(error);
+        result = { ok: false };
+      }
       setState((s) => {
         if (s.base !== base || s.next !== after) return s;
         return result.ok ? { ...s, extra: [...s.extra, ...result.page.items], next: result.page.next } : { ...s, failed: true };

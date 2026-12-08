@@ -15,7 +15,10 @@ import { PENDING_PAGE, pendingItem, pendingPageOf, type PendingPage } from "./pe
 
 const choose = vi.fn();
 vi.mock("@/components/shell/context-selector", () => ({ useOptionalContextChoice: () => ({ choose }) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/plan/recurrentes/por-confirmar" }));
+vi.mock("next/navigation", async (original) => ({
+  unstable_rethrow: (await original<typeof import("next/navigation")>()).unstable_rethrow,
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/plan/recurrentes/por-confirmar",
+}));
 // Las hojas de A2b tienen sus propias pruebas; aquí solo importa cuál se abre y con qué instancia.
 vi.mock("./confirm-sheet", () => ({ ConfirmSheet: ({ target }: { target: { name: string; position: number } }) => <div role="dialog" aria-label={`Hoja confirmar ${target.name} ${target.position}`} /> }));
 vi.mock("./link-sheet", () => ({ LinkSheet: ({ target }: { target: { name: string; position: number } }) => <div role="dialog" aria-label={`Hoja vincular ${target.name} ${target.position}`} /> }));
@@ -198,6 +201,41 @@ describe("07·7a · cursor en páginas de 30 (R10)", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: copy.recurrences.pending.more })); });
     expect(loadMore).toHaveBeenLastCalledWith("me", after.next);
     expect(screen.getAllByTestId("pending-name").map((n) => n.textContent)).toEqual([...names, "Regla 32"]);
+  });
+
+  it("F160-2a: si la petición se rechaza (excepción o red), se ve el error, lo cargado se queda y el reintento pide el mismo cursor", async () => {
+    const first = page(many);
+    const second: PendingPage = { items: [pendingItem(many[30]!, rules.get(many[30]!.rule_id), undefined)!], next: null };
+    loadMore.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce({ ok: true, page: second });
+    view(first, { counts: { own: 31, couple: 0 } });
+    const more = () => screen.getByRole("button", { name: copy.recurrences.pending.more });
+    await act(async () => { fireEvent.click(more()); });
+    expect(screen.getByRole("alert").textContent).toBe(copy.recurrences.pending.moreError);
+    expect(screen.getAllByTestId("pending-name")).toHaveLength(PENDING_PAGE);
+    await act(async () => { fireEvent.click(more()); });
+    expect(loadMore.mock.calls.map((c) => c[1])).toEqual([first.next, first.next]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getAllByTestId("pending-name")).toHaveLength(PENDING_PAGE + 1);
+  });
+
+  it("F160-2a: el rechazo de una petición vieja, que llega después de que cambió la página base, se ignora", async () => {
+    const extra = rule({ name: "Regla 34" });
+    rules.set(extra.id, extra);
+    const rows = [...many, row(extra, { planned_date: "2026-11-22" })];
+    const first = page(rows);
+    let reject!: (error: unknown) => void;
+    loadMore.mockImplementationOnce(() => new Promise((_, r) => { reject = r; }));
+    const props = { context: "me" as const, counts: { own: 32, couple: 0 }, today: TODAY, members, loadMore };
+    const { rerender } = render(<PendingList initial={first} {...props} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: copy.recurrences.pending.more })); });
+    const after = page(rows.slice(1));
+    rerender(<PendingList initial={after} {...props} />);
+    await act(async () => { reject(new TypeError("Failed to fetch")); });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getAllByTestId("pending-name")[0]!.textContent).toBe("Regla 02");
+    loadMore.mockResolvedValueOnce({ ok: true, page: { items: [pendingItem(rows[31]!, extra, undefined)!], next: null } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: copy.recurrences.pending.more })); });
+    expect(loadMore).toHaveBeenLastCalledWith("me", after.next);
   });
 
   it("F160-2: si una página siguiente falla, lo ya cargado se queda y el reintento pide el mismo cursor", async () => {
