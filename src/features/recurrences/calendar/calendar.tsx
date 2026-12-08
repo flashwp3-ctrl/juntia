@@ -71,14 +71,18 @@ function Actions({ item, onOpen }: { item: CalendarItem; onOpen: (open: NonNulla
   );
 }
 
-function Body({ item }: { item: CalendarItem }) {
+/** `label`: en una fila que se elige, el comienzo de su nombre accesible (WCAG 2.5.3, como «Por confirmar» en #160). */
+function Body({ item, label }: { item: CalendarItem; label?: string }) {
   const { view } = item;
   const notFact = view.state === "forecast" || view.state === "pending";
   return (
     <span className="flex w-full items-start gap-3 text-left">
       <Chip occurrence={view} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[0.9375rem] font-semibold text-ink">{view.name}</span>
+        {/* Sin aria-label, el nombre sale del contenido: empieza con «{nombre} · {fecha}» (oculto), que contiene el nombre visible,
+            y el nombre visible no se lee dos veces. Después, lo demás que se ve (fecha y N, importe y estado). */}
+        {label ? <><span className="sr-only">{label}</span>{" "}</> : null}
+        <span aria-hidden={label ? true : undefined} className="truncate text-[0.9375rem] font-semibold text-ink">{view.name}</span>
         <span className="text-[0.8125rem] text-ink-secondary tabular-nums">{meta(item, shortDate(view.plannedDate))}</span>
         {view.condition ? <span className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.condition(view.condition)}</span> : null}
       </span>
@@ -96,9 +100,9 @@ function Row({ item, selected, onChoose, onOpen }: { item: CalendarItem; selecte
   return (
     <li data-forecast={notFact ? "true" : "false"} data-state={view.state} className="flex flex-col gap-2.5 py-1">
       {item.actionable ? (
-        <button type="button" aria-pressed={selected} aria-label={c.choose(view.name ?? "", shortDate(view.plannedDate))} onClick={onChoose}
+        <button type="button" aria-pressed={selected} onClick={onChoose}
           className={`-mx-2 flex min-h-[60px] items-start rounded-[var(--radius-md)] px-2 py-[10px] hover:bg-sunken ${selected ? "bg-sunken" : ""}`}>
-          <Body item={item} />
+          <Body item={item} label={c.choose(view.name ?? "", shortDate(view.plannedDate))} />
         </button>
       ) : (
         <div className="flex min-h-[60px] flex-col gap-1 py-[10px]">

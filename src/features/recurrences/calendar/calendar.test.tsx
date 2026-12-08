@@ -45,6 +45,8 @@ const months = (over: { couple?: number | null; totals?: typeof totals } = {}) =
   calendarMonthsOf("2026-11", rows, rules, new Map(), over.totals ?? totals, over.couple === null ? null : [...Array(over.couple ?? 4).keys()].map(() => row(rule({ context: "us" }), { planned_date: "2026-11-05" })));
 const view = (m: CalendarMonth[] = months(), context: "me" | "us" = "me") =>
   render(<Calendar context={context} first="2026-11" months={m} today={TODAY} members={members} />);
+// WCAG 2.5.3 (gate de #161): el nombre de una fila elegible sale de su contenido y EMPIEZA con «{nombre} · {fecha}».
+const chosen = (name: string, date: string) => new RegExp(`^${c.choose(name, date).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
 const panel = () => screen.getByRole("region", { name: c.selected });
 
 beforeEach(() => choose.mockReset());
@@ -109,7 +111,7 @@ describe("07·6 · confirmar, vincular u omitir con las hojas de A2b (FR-043)", 
 
   it("elegir otra fila la lleva al panel y, en móvil, abre sus acciones debajo de ella", () => {
     view();
-    const choice = screen.getByRole("button", { name: c.choose("Cuota inicial del apartamento", "10 nov") });
+    const choice = screen.getByRole("button", { name: chosen("Cuota inicial del apartamento", "10 nov") });
     fireEvent.click(choice);
     expect(choice.getAttribute("aria-pressed")).toBe("true");
     expect(within(panel()).getByText("Cuota inicial del apartamento")).toBeTruthy();
@@ -120,14 +122,14 @@ describe("07·6 · confirmar, vincular u omitir con las hojas de A2b (FR-043)", 
 
   it("de lo previsto, solo la siguiente de una regla activa se resuelve; las demás son solo lectura", () => {
     view();
-    expect(screen.getByRole("button", { name: c.choose("Salario", "15 nov") })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: c.choose("Salario", "30 nov") })).toBeNull();
-    expect(screen.queryByRole("button", { name: c.choose("Plan de celular", "8 nov") })).toBeNull();
+    expect(screen.getByRole("button", { name: chosen("Salario", "15 nov") })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: chosen("Salario", "30 nov") })).toBeNull();
+    expect(screen.queryByRole("button", { name: chosen("Plan de celular", "8 nov") })).toBeNull();
   });
 
   it("una instancia fijada en otra versión se resuelve en su detalle (FR-012a)", () => {
     view();
-    fireEvent.click(screen.getByRole("button", { name: c.choose("Arriendo del local", "12 nov") }));
+    fireEvent.click(screen.getByRole("button", { name: chosen("Arriendo del local", "12 nov") }));
     const p = panel();
     expect(within(p).getByText(c.inDetail)).toBeTruthy();
     expect(within(p).queryByRole("button", { name: new RegExp(`^${a.confirm}`) })).toBeNull();
