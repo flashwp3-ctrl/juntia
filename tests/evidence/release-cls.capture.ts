@@ -1,5 +1,5 @@
 // 005 · T023 (FR-050, SC-005; research R6). CLS de laboratorio en Chromium, una ruta por tramo del job `release`
-// (RELEASE_CLS_ROUTE: inicio-yo, inicio-nosotros, actividad, balance, plan, analisis, metas, actividad-planes, actividad-planes-detalle o recurrentes-por-confirmar). Generaliza el observador de
+// (RELEASE_CLS_ROUTE: inicio-yo, inicio-nosotros, actividad, balance, plan, analisis, metas, actividad-planes, actividad-planes-detalle, recurrentes-por-confirmar o recurrentes-calendario). Generaliza el observador de
 // theme-cls.capture.ts y home-states.capture.ts: 40 cargas en claro y 10 en oscuro, alternando 390 y 1440, con CPU 6× y red
 // lenta por CDP; CLS de la API sin redondear por carga, con las fuentes de cada desplazamiento. El grabador del comparador
 // corre a la vez (control 7, concordancia con la API; contracts/cls-comparator.md §5). Consolida 003-T054, 003-T068,

@@ -9,6 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { moneyFromPesos } from "../../src/domain/money";
 import { todayInBogota } from "../../src/domain/transactions";
 import { copy } from "../../src/lib/copy/es";
+import { monthTitle } from "../../src/lib/format";
 import { archiveGoal, completeGoal, contributeToGoal, createGoal, getGoal } from "../../src/lib/db/goals";
 import { reclassifyToShared, undoReclassifyToShared } from "../../src/lib/db/reclassify";
 import { confirmExpenseOccurrence, createRecurringRule, occurrencesBetween, pauseRecurringRule, recurringRuleDetail, resumeRecurringRule, skipOccurrence } from "../../src/lib/db/recurrences";
@@ -388,8 +389,41 @@ if (JOB === "e2e") test.describe("Recurrentes · «Por confirmar» y el módulo 
   }
 });
 
+// 007 PR B2 · T092 (FR-081; SC-008): el calendario (07·6) en Yo y en Nosotros, en claro y en oscuro: axe a 390 (lista con las
+// acciones bajo la fila elegida) y a 1440 (lista ancha con el panel), sin scroll horizontal a 360–1440 y texto al 200 % sin cortar
+// fechas, nombres ni el total b2. Las reglas sembradas tienen instancias en el mes en curso, así que el primer mes nunca está vacío.
+const CALENDAR = "/plan/recurrentes?vista=calendario";
+if (JOB === "e2e") test.describe("Recurrentes · el calendario y su total (PR B2 de la 007)", () => {
+  const c = r.calendar;
+  for (const colorScheme of THEMES) {
+    test(`Recurrentes · axe del calendario en Yo y en Nosotros · ${colorScheme} · con sesión`, async ({ browser, baseURL }, testInfo) => {
+      test.slow();
+      const label = (state: string) => `${colorScheme} · ${state}`;
+      const pair = await seedCouple({ index: testInfo.parallelIndex });
+      await seedRecurrences(pair);
+      const month = monthTitle(todayInBogota().slice(0, 7));
+      for (const view of ["me", "us"] as const) {
+        const { page, context } = await signedContext(browser, baseURL!, pair.sara, colorScheme, view);
+        const name = view === "me" ? "Yo" : "Nosotros";
+        await page.goto("/plan/recurrentes");
+        await page.getByRole("navigation", { name: r.segment.label }).getByRole("link", { name: r.segment.calendar }).click();
+        await expect(page.getByRole("region", { name: month })).toBeVisible();
+        await axe(page, label(`calendario en ${name} · 390`));
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await expect(page.getByRole("region", { name: c.selected })).toBeVisible();
+        await axe(page, label(`calendario en ${name} · 1440 con el panel`));
+        await page.setViewportSize({ width: 390, height: 900 });
+        await noHorizontalScroll(page, label(`calendario en ${name}`));
+        await largeText(page, label(`calendario en ${name}`));
+        await context.close();
+      }
+    });
+  }
+});
+
 // «Cierre de A2» (tasks.md): CLS = 0 con el esqueleto de las pantallas de Recurrentes, que A2b dejó para el PR B (T092 y T117).
-// B1 cubre las que existen: la lista, el detalle, «Por confirmar» e Inicio con el módulo; el calendario llega con B2. Umbral
+// B1 cubre las que existen: la lista, el detalle, «Por confirmar» e Inicio con el módulo; B2 (T092) suma el calendario, con su
+// carga y el paso lista → calendario por el segmentado (la carga es la de loading.tsx, con el segmentado ya en su sitio). Umbral
 // existente: CLS = 0 (maestro §15.7; SC-008). Laboratorio como el de Planes (home-plan.a11y.ts, F136-9): `layout-shift` sin
 // las de entrada reciente, desde la carga hasta 1,5 s después de las fuentes. En la navegación lista → «Por confirmar» la
 // respuesta se retiene hasta ver el esqueleto (loading.tsx), así que se mide de verdad el paso del esqueleto al contenido.
@@ -409,7 +443,7 @@ const takeCls = (page: Page) => page.evaluate(async () => {
 });
 
 if (JOB === "e2e") test.describe("Recurrentes · CLS = 0 con el esqueleto (cierre de A2; PR B1 de la 007)", () => {
-  test("CLS = 0 en la lista, el detalle, «Por confirmar» e Inicio, y en el paso del esqueleto al contenido · con sesión", async ({ browser, baseURL }, testInfo) => {
+  test("CLS = 0 en la lista, el detalle, «Por confirmar», el calendario e Inicio, y en el paso del esqueleto al contenido · con sesión", async ({ browser, baseURL }, testInfo) => {
     test.slow();
     const pair = await seedCouple({ index: testInfo.parallelIndex });
     const ids = await seedRecurrences(pair);
@@ -449,6 +483,26 @@ if (JOB === "e2e") test.describe("Recurrentes · CLS = 0 con el esqueleto (cierr
       await page.goto(`/plan/recurrentes/${ids.arriendo}`);
       await expect(page.getByRole("heading", { level: 1, name: "Arriendo" })).toBeVisible();
       results.push({ paso: `detalle · carga · ${at}`, cls: await takeCls(page) });
+
+      // 007 PR B2 (T092): lista → calendario por el segmentado, con la respuesta retenida hasta ver el esqueleto; y su carga.
+      const month = monthTitle(todayInBogota().slice(0, 7));
+      const isCalendar = (url: URL) => url.pathname === "/plan/recurrentes" && url.searchParams.get("vista") === "calendario";
+      await page.goto("/plan/recurrentes");
+      await expect(page.getByRole("heading", { name: r.list.sections.expense })).toBeVisible();
+      let releaseCalendar!: () => void;
+      const heldCalendar = new Promise<void>((resolve) => { releaseCalendar = resolve; });
+      await page.route(isCalendar, async (route) => { await heldCalendar; await route.continue(); });
+      await takeCls(page);
+      await page.getByRole("navigation", { name: r.segment.label }).getByRole("link", { name: r.segment.calendar }).click();
+      await expect(page.locator("[data-skeleton-of][data-skeleton-visible]")).toBeAttached();
+      releaseCalendar();
+      await expect(page.getByRole("region", { name: month })).toBeVisible();
+      await page.unroute(isCalendar);
+      results.push({ paso: `lista → calendario, esqueleto → contenido · ${at}`, cls: await takeCls(page) });
+
+      await page.goto(CALENDAR);
+      await expect(page.getByRole("region", { name: month })).toBeVisible();
+      results.push({ paso: `calendario · carga · ${at}`, cls: await takeCls(page) });
     }
     console.table(results);
     await testInfo.attach("recurrentes-cls.json", { body: JSON.stringify(results, null, 2), contentType: "application/json" });
