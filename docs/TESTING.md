@@ -21,7 +21,8 @@ describe aquí es un **contrato aprobado, pendiente de implementación**: todav�
 > build (§9). La cláusula anticliquet, en cambio, aplica desde hoy.
 
 > **Enmienda de ADR-011 del 5 de diciembre de 2026 (§10, C1–C6). C1, C2, C4 y C6 están implementados en el PR de
-> herramientas y C3 en su PR propio, con las mediciones del 5 de diciembre; C5 espera la suya.** Los
+> herramientas (#152, `eaab4d5`) y C3 en su PR propio (#154, `f66d77d`), con las mediciones del 5 de diciembre; C5
+> sigue pendiente de su medición y no está implementado.** Los
 > fundadores aprobaron llevar a GitHub Actions la mayor parte de las verificaciones costosas. En resumen:
 >
 > - el gate del candidato final corre la suite completa, sin selector (C1);
@@ -43,12 +44,15 @@ describe aquí es un **contrato aprobado, pendiente de implementación**: todav�
 >   control obligatorio corrió con pruebas, con todos los archivos de cada suite por archivo, sobre el HEAD, la base y el
 >   merge sintético del evento. Es el único check que acredita C1.
 > - **Base de datos partida (C3).** El antiguo job `db` son tres jobs paralelos, cada uno con su Supabase del runner:
->   `db-sql` (pgTAP y tipos generados), `db-integration` (integración de servidor) y `restore-drill` (ensayo de
->   restauración y sus nueve controles negativos, con Supabase y además PostgreSQL 17 plano; sube también la descripción
+>   `db-sql` (pgTAP y tipos generados), `db-integration` (integración de servidor, con los tres proyectos de Vitest de
+>   `npm run test:integration`: `integration`, `integration-deletion` e `integration-locks`) y `restore-drill` (ensayo
+>   de restauración con sus controles negativos, con Supabase y además PostgreSQL 17 plano; sube también la descripción
 >   de Auth y el inventario de firmas y ACL). Ningún control se quitó: `gate-completo` exige los tres con sus informes.
 >   Cada uno conserva lo de `db`: aviso a 360 s, que no bloquea, el umbral operativo de ~570 s de la spec 007 y el tope
 >   duro de 10 min (ADR-011 §10, C3, tabla de límites). Medido el 5 de diciembre de 2026 (runs 47549698443,
->   47565815682 y 47569679530), `db` duró 445–578 s; la estimación por job está en la descripción del PR de C3.
+>   47565815682 y 47569679530), `db` duró 445–578 s; las mediciones de C3 están en «Estado de C1–C6», abajo.
+> - **Jobs del gate.** Son seis, los de `GATE_JOBS` en `scripts/ci-gate.mjs`: `app`, `db-sql`, `db-integration`,
+>   `restore-drill`, `e2e` y `a11y-session`. `gate-completo` depende de los seis y del guardia (`inputs-guard`).
 > - **Informe (C4).** Cada job del gate sube siempre `informe-<job>` (7 días), reducido a una lista cerrada de campos
 >   (`scripts/ci-report.mjs`), y cuenta aparte las pruebas intermitentes.
 > - **Higiene (C6).** `tests/ci-workflow.test.ts` exige solo lectura, ningún `pull_request_target`, ningún `secrets.*` en
@@ -65,6 +69,58 @@ describe aquí es un **contrato aprobado, pendiente de implementación**: todav�
 > Cuando una spec activa dé una instrucción operativa de iteración o de gate que lo contradiga (por ejemplo, «con el
 > GO… marcarlo listo» en T081 de la 007), **rige P1–P8**. Lo que la spec decide sobre su producto y sus pruebas no
 > cambia (ADR-011 §10, «P1–P8 prevalecen…»). Las notas de §2, §3, §8 y §9 dicen qué cambia en cada lugar.
+
+### P1–P8: el uso de `juntia-dev` (5 de diciembre de 2026)
+
+Los fundadores aprobaron el procedimiento el 5 de diciembre de 2026, después de que Supabase avisara que `juntia-dev`
+había agotado su presupuesto de Disk IO (ADR-011 §10, «Origen»). En P3 eligieron la opción de marcar listo el
+candidato final antes de la revisión adversarial (ADR-011 §10, C1, punto 1). **El procedimiento todavía no tiene
+número de decisión en el maestro §15.10**: ADR-011 §10 deja su registro allí pendiente del gestor, y este documento no
+le asigna uno.
+
+| # | Regla |
+| --- | --- |
+| P1 | Desarrollo y rondas de corrección: `verify` y **solo** las pruebas dirigidas del área tocada (un `.e2e.ts`, un `.a11y.ts` con `-g`, la integración del archivo afectado), con el candado |
+| P2 | La corrida completa de `e2e:dev` antes de pedir la revisión deja de ser obligatoria: la reemplaza el gate de C1 |
+| P3 | El gestor marca listo el **candidato final antes** de la revisión adversarial; cada push posterior vuelve a correr el gate, y el merge sigue exigiendo el GO |
+| P4 | `db:dev:reset` solo cuando cambia el esquema de la rama (migraciones nuevas, o pasar de una rama con migraciones a otra sin ellas) |
+| P5 | **Dos workers como máximo** contra `juntia-dev`; el paralelismo grande queda para el runner de CI |
+| P6 | Ramas con migraciones: en `juntia-dev`, el reinicio, la prueba roja y verde dirigida y el pgTAP del área; pgTAP, integración y E2E completos, en CI. R15 no cambia |
+| P7 | `session:dev` con secuencias según el alcance (`--scope`, y `--schema` si la rama trae migraciones), con el mismo candado e inventario (#150) |
+| P8 | Recuperación: antes de reanudar, un fundador comprueba en el panel de Supabase que el Disk IO se recuperó; la primera corrida después es dirigida y con 2 workers como máximo |
+
+Lo que P1–P8 no cambia: ninguna prueba se elimina, R15, el GO de la revisión adversarial antes del merge, el candado y
+la asignación exclusiva de `juntia-dev`, y la regla de no repetir pruebas para conseguir el verde.
+
+### Estado de C1–C6 (8 de diciembre de 2026)
+
+| Cambio | Estado | Dónde |
+| --- | --- | --- |
+| C1 · gate completo y `gate-completo` | Implementado | #152 (`eaab4d5`) |
+| C2 · borradores con selectores | Implementado; interruptor `JUNTIA_CI_BORRADORES` | #152 |
+| C3 · `db` partido en `db-sql`, `db-integration` y `restore-drill` | Implementado | #154 (`f66d77d`) |
+| C4 · informe ligero e intermitentes aparte | Implementado | #152 |
+| C5 · cachés | **Pendiente de medición.** No hay caché de los binarios de Playwright; sin una medición a favor en el runner, no entra | — |
+| C6 · higiene del repositorio público | Implementado | #152 |
+
+Además, #153 (`7d3185c`) corrigió intermitencias del CI que destaparon los primeros gates completos, y #156
+(`3366b97`) hizo determinista para cualquier fecha el pgTAP `15_recurring`.
+
+**Mediciones de C3.** Antes de partir, el job `db` duró 445–578 s (runs 47549698443, 47565815682 y 47569679530;
+descripción de #154). Partido, en los dos runs del candidato de #154 (47573490997, en borrador, y 47584020579, el gate
+completo), cada job duró: `db-sql` ~125–140 s, `db-integration` ~220 s y `restore-drill` ~260–310 s. El reloj de
+la parte de base de datos pasa a ser el del más lento, `restore-drill`.
+
+**Lo que la revisión del PR #154 dejó fuera, sin decisión nueva:**
+- no se parte `a11y-session` todavía;
+- no se instala PostgreSQL 17 en paralelo con `supabase start`;
+- no se tocan los presupuestos: el aviso de 360 s de los `db-*` sigue sin bloquear (ADR-011 §10, C3);
+- C5 sigue pendiente de su medición;
+- la revisión aceptó el riesgo de un re-run parcial de #152.
+
+**`[V]` 8 de ADR-011, cerrada** (que `restore-drill` no depende del estado que dejan pgTAP y la integración): desde
+C3, el ensayo corre sobre su propio Supabase recién reiniciado, sin pgTAP ni integración antes, y pasa (runs
+47573490997 y 47584020579, sobre `44344b4`, el HEAD con el GO definitivo de #154).
 
 ---
 
@@ -172,8 +228,8 @@ Hace falta `psql` (el cliente de PostgreSQL 17; en Windows se encuentra solo en
 | Comando | Qué corre | Qué se salta, declarado en su resumen |
 | --- | --- | --- |
 | `npm run db:dev:reset` | `supabase db reset --db-url` (CLI 2.121.0, la del CI) con las migraciones de la rama y `supabase/seed.sql`; después comprueba el número de migraciones y el esquema `tests` | No hay semilla de producción: `seed.sql` es solo de pruebas (esquema `tests` y correos `@seed.test`) |
-| `npm run test:db:dev` | Primero `db:dev:reset` (como el job `db-sql`, pgTAP supone la base recién reiniciada); después, cada archivo de `supabase/tests` con `psql`, con las reglas de `pg_prove` (ningún `not ok`, plan exacto, `psql` sin error). `supabase test db` necesita Docker | `db:types:check` (`gen types --local` necesita Docker), el ensayo de restauración y los nueve controles negativos (§9.6), y los artefactos de los jobs `db-sql` y `restore-drill` |
-| `npm run test:integration:dev` | `vitest --project integration`, con timeouts de 60 s por la latencia hasta East US | Las pruebas que envían o leen un correo (`it.skipIf(sendsMailOnDev)`) y el 40P01 real de `money.test.ts`, cuya carrera de interbloqueo no se reproduce de forma fiable con la latencia de dev; el resumen las lista por nombre |
+| `npm run test:db:dev` | Primero `db:dev:reset` (como el job `db-sql`, pgTAP supone la base recién reiniciada); después, cada archivo de `supabase/tests` con `psql`, con las reglas de `pg_prove` (ningún `not ok`, plan exacto, `psql` sin error). `supabase test db` necesita Docker | `db:types:check` (`gen types --local` necesita Docker), el ensayo de restauración y sus controles negativos, N1 a N11 (§9.6; «Controles negativos del ensayo», al final), y los artefactos de los jobs `db-sql` y `restore-drill` |
+| `npm run test:integration:dev` | Los tres proyectos de Vitest de `npm run test:integration` (`integration`, `integration-deletion` e `integration-locks`; `INTEGRATION_PROJECTS` en `scripts/dev-target/e2e-plan.mjs`), con 2 workers como máximo (P5) y timeouts de 60 s por la latencia hasta East US | Las pruebas que envían o leen un correo (`it.skipIf(sendsMailOnDev)`) y el 40P01 real de `money.test.ts`, cuya carrera de interbloqueo no se reproduce de forma fiable con la latencia de dev; el resumen las lista por nombre |
 | `npm run e2e:dev` | `next build` con la URL y la clave publicable de dev, `--project e2e --grep-invert @mail` y `--project a11y` con `A11Y_JOB=e2e` | Las E2E etiquetadas `@mail` (registro, recuperación, Mailpit), listadas por nombre, y el proyecto `evidence` |
 | `npm run e2e:dev -- <args>` | El mismo `next build` y solo lo que digan los argumentos, reenviados a Playwright: un `.e2e.ts`, `--grep` u `--only-changed` corren en `--project e2e`; un `.a11y.ts`, en `--project a11y` con `A11Y_JOB=e2e`; `--project e2e|a11y` elige el proyecto. Siempre con `--grep-invert @mail` | Todo lo que los argumentos no piden. Solo se admite una lista blanca (F55-1): archivos de `tests/` terminados en `.e2e.ts` o `.a11y.ts`, `--grep`/`-g` con un patrón que no empieza por `-`, `--only-changed [ref]` y `--project e2e|a11y`. Cualquier otro argumento se rechaza antes del guardia y del bloqueo |
 | `npm run session:dev` | La secuencia completa de una sesión con el bloqueo tomado **una sola vez**: `verify`, `db:dev:reset`, el inventario de migraciones, pgTAP, la integración, el `e2e:dev` completo y el inventario de cierre. Una precondición fallida omite los controles; un control fallido no detiene los demás, y el código final no es cero. Con `--scope=<archivo o área>` (y `--schema` en las ramas con migraciones), solo las pruebas del alcance (P7) | Lo mismo que los cuatro comandos que encadena; con `--scope`, también lo que queda fuera del alcance |
@@ -1126,6 +1182,25 @@ Cada etapa del drill/restaurador lleva un marcador RESTORE step; los comandos co
 El run 42501082729 completó A y B. Se detenía en la comprobación del motivo de N10: al quitar al segundo integrante del grupo, las asignaciones P0-3 provocan JT111 (notCoupleMember) antes de check-invariants.sql. N10 acepta únicamente su invariante de pareja o JT111/JT119 (transición de pareja inválida), nunca un fallo genérico de permisos/FK. La integración reproduce N10 con y sin P0-3.
 
 A usa DB_URL del stack Supabase local; B usa PG, configurado como postgres en el workflow. Antes de cargar, ambos imprimen solo metadatos: current_user, session_user, superuser y propietario/capacidad de actuar como propietario de las seis tablas. No se modifica el rol, la propiedad ni los privilegios: A/B ya cargaban correctamente en ese run. El checkpoint 42508573805 confirma por la sonda que A usa postgres no superusuario y B postgres superusuario, ambos propietarios de las seis tablas; no se infiere del nombre de la variable DB_URL. En juntia-dev se comprueba postgres no superusuario y capacidad de dueño sobre las seis tablas, además de ejecutar el protocolo completo dentro de rollback.
+
+### Controles negativos del ensayo (`scripts/restore-drill.sh`)
+
+El ensayo no tiene nueve controles negativos, como decían versiones anteriores de este documento y de la descripción
+de C3 (#154), sino los nueve originales **más N10 y N11**. Los corre el job `restore-drill` del gate:
+
+| Control | Qué rechaza |
+| --- | --- |
+| N1 | Una migración rota en la copia |
+| N2 · N3 · N4 | Un recuento, un `sha` o un hash de datos que no coinciden con el manifiesto |
+| N5 | Una restauración parcial, sin dejar bases restantes |
+| N6 | Una copia cuyo manifiesto no coincide con las migraciones aplicadas |
+| N7 | Sobrescribir una copia existente (su `sha256` queda idéntico) |
+| N8 | Un `DROP` fallido, borrando solo la base propia |
+| N9 | Una copia que no se puede descifrar |
+| N10 | Una pareja inválida, por su invariante o por el trigger de membresía (arriba, «Diagnóstico del drill») |
+| N11 | Una copia alterada por cada regla de P0-3 (`tests/support/corrupt-restore-planning.mjs`), rechazada por su regla o su restricción, con el hash de datos correcto |
+
+El resumen del ensayo lo dice así: «diez controles previos» (N1 a N10) y un control N11 por cada regla.
 
 ### PostgreSQL 17 plano, solo desde PGDG (11 de noviembre de 2026)
 
