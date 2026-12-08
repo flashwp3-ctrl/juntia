@@ -533,11 +533,21 @@ if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privad
       await expect(link).toHaveCount(1);
       return { html: await link.evaluate((node) => node.outerHTML), text: await page.locator("main").innerText() };
     };
+    // F161-3 (revisión de #161; T095, F142-14, D-6): el calendario (07·6) y «Por confirmar» (07·7) de Tomás, pintados: con su total
+    // b2, sus ausencias y el recuento de la pareja, el texto tiene que ser el mismo con y sin las privadas de Sara.
+    const CALENDAR = "/plan/recurrentes?vista=calendario";
+    const PENDING = "/plan/recurrentes/por-confirmar";
+    const painted = async (page: Page, path: string) => {
+      await page.goto(path, { waitUntil: "networkidle" });
+      await expect(page.locator("main")).toBeVisible();
+      await expect(page.locator("[data-skeleton-of]")).toHaveCount(0);
+      return page.locator("main").innerText();
+    };
     const cards = async () => {
-      const out: Partial<Record<"me" | "us", { html: string; text: string }>> = {};
+      const out: Partial<Record<"me" | "us", { html: string; text: string; calendar: string; pending: string }>> = {};
       for (const c of ["me", "us"] as const) {
         const tomas = await signedContext(browser, baseURL!, pair.tomas, "light", c);
-        out[c] = await card(tomas.page);
+        out[c] = { ...(await card(tomas.page)), calendar: await painted(tomas.page, CALENDAR), pending: await painted(tomas.page, PENDING) };
         await tomas.context.close();
       }
       return out;
@@ -559,7 +569,9 @@ if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privad
     // Cada ruta del servidor pinta la lista entera del contexto (también el detalle y sus hojas, con la lista a su izquierda): la
     // lista, Plan y las tres rutas de una privada cubren lo que viaja. El acceso directo usa una sola privada, Servicios.
     const SUFFIXES = ["", "/editar", "/editar?vista=frecuencia"];
-    const routes = ["/plan", "/plan/recurrentes", ...SUFFIXES.map((s) => `/plan/recurrentes/${ids.servicios}${s}`)];
+    // F161-3: el calendario, «Por confirmar» e Inicio (el módulo de 07·7) entran en el barrido de HTML y RSC, antes de las rutas
+    // de la privada (que van al final: se comparan con las de una inexistente).
+    const routes = ["/plan", "/plan/recurrentes", CALENDAR, PENDING, "/", ...SUFFIXES.map((s) => `/plan/recurrentes/${ids.servicios}${s}`)];
     /** HTML y RSC de las rutas, en serie: qué filtra cada respuesta y su estado HTTP. */
     const sweep = async (page: Page, paths: string[]) => {
       const out: { label: string; path: string; status: number; body: string }[] = [];
@@ -612,12 +624,19 @@ if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privad
       await context.close();
     }
 
-    // Tarjeta de Plan de Tomás: la misma con y sin las reglas privadas de Sara, en Yo y en Nosotros.
+    // Tarjeta de Plan, calendario y «Por confirmar» de Tomás: los mismos con y sin las reglas privadas de Sara, en Yo y en Nosotros.
     const after = await cards();
     for (const c of ["me", "us"] as const) {
       expect(after[c]!.html, `tarjeta de Plan de Tomás · ${c}: mismo marcado`).toBe(before[c]!.html);
       expect(after[c]!.text, `Plan de Tomás · ${c}: mismo texto`).toBe(before[c]!.text);
+      expect(after[c]!.calendar, `calendario de Tomás · ${c}: mismo texto, con su total y sus recuentos`).toBe(before[c]!.calendar);
+      expect(after[c]!.pending, `«Por confirmar» de Tomás · ${c}: mismo texto`).toBe(before[c]!.pending);
+      expect(leaks(after[c]!.calendar + after[c]!.pending), `calendario y «Por confirmar» de Tomás · ${c}: pintado`).toEqual([]);
     }
+    // Control positivo (D-6): en Nosotros, el calendario de Tomás trae la compartida y su total b2; en Yo, sin programaciones
+    // propias, la ausencia dicha como ausencia y la compartida solo como recuento aparte.
+    expect(after.us!.calendar, "calendario de Tomás · Nosotros: la compartida").toContain("Internet");
+    expect(after.me!.calendar, "calendario de Tomás · Yo: sin la compartida sumada").not.toContain("Internet");
 
     // Cambio Yo → Nosotros: Sara abre el detalle de una privada en Yo (control positivo de la captura) y cambia a Nosotros:
     // ningún RSC pedido con la cookie de Nosotros trae contenido privado y el detalle queda como el de una inexistente.
