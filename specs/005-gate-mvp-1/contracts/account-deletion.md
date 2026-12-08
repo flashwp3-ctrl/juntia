@@ -387,3 +387,25 @@ interrumpida, la referencia externa y una fila tardía en cada rama nueva de la 
 sección se mergea con el PR A1 de la 007. Mientras alguna migración de A1 está aplicada y el
 PR A1 no, el borrado administrativo queda suspendido (guardia operativa del plan de la 007,
 paso 7).
+
+## 11. Descarte del módulo de Inicio (spec 007, PR B1; D4; research R14)
+
+La 007 añade `home_dismissals`: una fila por persona y contexto (`me` o `us`) con el
+conjunto de entradas de «Por confirmar» que esa persona ya reconoció en Inicio. Su única
+columna de persona es `user_id`, con clave foránea hacia `auth.users` **sin `on delete`**
+(§1). No tiene triggers y no apunta a ninguna otra tabla de `juntia_data`.
+
+1. **Bloqueo:** entra en el `lock table` de `delete-account.sql`.
+2. **Alcance:** `del_home_dismissals` (las filas de las personas del alcance; clave
+   `user_id:context` en `del_ids`). Ninguna fila de otra persona apunta a ella, así que no
+   añade ninguna comprobación al cierre.
+3. **Borrado:** después de los grupos y antes de `idempotency_records`, `audit_events` y
+   `profiles`.
+4. **Restos** (paso 7) y **fase 3 de `run.mjs`:** ninguna fila nombra a las personas por
+   `user_id`; si queda alguna, `quedan filas`.
+
+Las pruebas están en `tests/integration/account-deletion.test.ts`, bloque «borrado manual ·
+home_dismissals (007 B)»: el positivo (la tercera persona conserva sus filas) y una fila
+tardía en la rama nueva de la fase 3. Esta sección se mergea con el PR B1 de la 007.
+Mientras su migración está aplicada en producción y el PR B1 no, el borrado administrativo
+queda suspendido, como en §10.

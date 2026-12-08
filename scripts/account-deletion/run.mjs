@@ -369,7 +369,7 @@ export async function runDeletion({ manifestPath, mode = "run", auth, db, clock 
     const ids = manifest.users.map((id) => `'${id}'::uuid`).join(",");
     // 006 (research R15, punto 10; F125-23): ramas de Planes y `outings_group`, para que ningún plan compartido de la
     // pareja quede huérfano. 007 (research R14; F141-12): las ramas de las seis tablas de Recurrentes, con `recurring_group`
-    // para las programaciones compartidas y `goal_events_orphan` para la historia de estados, que no nombra a nadie.
+    // para las programaciones compartidas y `goal_events_orphan` para la historia de estados, que no nombra a nadie. 007 · PR B (D4): `home_dismissals`, por su dueña.
     // No dependen de scope.sql.
     const left = JSON.parse(db.query(`select jsonb_build_object(
       'rows',(select count(*) from (
@@ -387,6 +387,7 @@ export async function runDeletion({ manifestPath, mode = "run", auth, db, clock 
         union all select 1 from juntia_data.goal_usage_allocations where member_user_id in(${ids})
         union all select 1 from juntia_data.goal_usage_confirmations where requested_by in(${ids}) or member_user_id in(${ids}) or resolved_by in(${ids})
         union all select 1 from juntia_data.idempotency_records where actor_user_id in(${ids})
+        union all select 1 from juntia_data.home_dismissals where user_id in(${ids})
         union all select 1 from juntia_data.outings where owner_user_id in(${ids}) or created_by in(${ids}) or updated_by in(${ids})
         union all select 1 from juntia_data.outing_transactions where tagged_by in(${ids}) or private_owner_user_id in(${ids})
         union all select 1 from juntia_data.recurring_rules where owner_user_id in(${ids}) or created_by in(${ids}) or updated_by in(${ids}) or ended_by in(${ids})

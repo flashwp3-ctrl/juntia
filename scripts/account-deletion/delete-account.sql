@@ -19,7 +19,7 @@ lock table juntia_data.recurring_occurrence_links, juntia_data.recurring_occurre
   juntia_data.savings_goals, juntia_data.budget_versions, juntia_data.budgets, juntia_data.outing_transactions,
   juntia_data.outings, juntia_data.transaction_allocations,
   juntia_data.transactions, juntia_data.settlements, juntia_data.group_invitations, juntia_data.group_members,
-  juntia_data.groups, juntia_data.idempotency_records, juntia_data.audit_events, juntia_data.profiles,
+  juntia_data.groups, juntia_data.home_dismissals, juntia_data.idempotency_records, juntia_data.audit_events, juntia_data.profiles,
   juntia_data.signup_allowlist in access exclusive mode;
 
 -- 1. Alcance, cierre y recuento previo.
@@ -67,6 +67,8 @@ delete from juntia_data.settlements where id in(select id from del_settlements);
 delete from juntia_data.group_invitations where id in(select id from del_invitations);
 delete from juntia_data.group_members where group_id in(select id from del_groups);
 delete from juntia_data.groups where id in(select id from del_groups);
+-- 007 · PR B (D4): el descarte del módulo de Inicio. Sin triggers; no depende de nada del alcance salvo de la persona.
+delete from juntia_data.home_dismissals where (user_id,context) in(select user_id,context from del_home_dismissals);
 delete from juntia_data.idempotency_records where actor_user_id in(select id from del_users);
 -- F87-1: solo la auditoría de los actores del alcance. La de un actor externo sobre una entidad del alcance detiene el
 -- procedimiento antes (cierre de scope.sql), así que aquí nunca se borra.
@@ -110,6 +112,7 @@ begin
   (select 'goal_usage_confirmations' from juntia_data.goal_usage_confirmations where requested_by in(select id from del_users) or member_user_id in(select id from del_users)
     or resolved_by in(select id from del_users) limit 1),
   (select 'idempotency_records' from juntia_data.idempotency_records where actor_user_id in(select id from del_users) limit 1),
+  (select 'home_dismissals' from juntia_data.home_dismissals where user_id in(select id from del_users) limit 1),
   (select 'outings' from juntia_data.outings where owner_user_id in(select id from del_users) or created_by in(select id from del_users)
     or updated_by in(select id from del_users) or group_id in(select id from del_groups) limit 1),
   (select 'outing_transactions' from juntia_data.outing_transactions where tagged_by in(select id from del_users)

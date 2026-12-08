@@ -44,7 +44,9 @@ function values(sql) {
   });
   if(!ended)throw new Error('VALUES incompleto');return {atoms,suffix};
 }
-const tableOrder=['auth.users','auth.identities','juntia_data.profiles','juntia_data.categories','juntia_data.signup_allowlist','juntia_data.groups','juntia_data.group_members','juntia_data.group_invitations','juntia_data.transactions','juntia_data.transaction_allocations','juntia_data.settlements','juntia_data.budgets','juntia_data.budget_versions','juntia_data.savings_goals','juntia_data.goal_ledger_entries','juntia_data.goal_usage_allocations','juntia_data.goal_usage_confirmations','juntia_data.outings','juntia_data.outing_transactions',
+const tableOrder=['auth.users','auth.identities','juntia_data.profiles',
+  // 007 · PR B (D4): el descarte del módulo de Inicio solo apunta a auth.users; sin triggers.
+  'juntia_data.home_dismissals','juntia_data.categories','juntia_data.signup_allowlist','juntia_data.groups','juntia_data.group_members','juntia_data.group_invitations','juntia_data.transactions','juntia_data.transaction_allocations','juntia_data.settlements','juntia_data.budgets','juntia_data.budget_versions','juntia_data.savings_goals','juntia_data.goal_ledger_entries','juntia_data.goal_usage_allocations','juntia_data.goal_usage_confirmations','juntia_data.outings','juntia_data.outing_transactions',
   // 007 (research R14): la historia de estados tras metas y asientos; reglas, versiones, pausas e instancias tras las metas;
   // los vínculos tras movimientos y asientos. Todas antes de audit_events.
   'juntia_data.goal_status_events','juntia_data.recurring_rules','juntia_data.recurring_rule_versions','juntia_data.recurring_rule_pauses',

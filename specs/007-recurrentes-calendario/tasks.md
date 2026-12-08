@@ -464,6 +464,19 @@ A2 se entrega en **tres PR**, cada uno apilado sobre el anterior y en borrador: 
 
 ---
 
+## Corte del PR B en dos PR (decisión de un fundador, 8 de diciembre de 2026)
+
+B se entrega en **dos PR**, apilados y en borrador: **B1 (avisos) → B2 (calendario)**. Respuesta literal de Alejandro a la pregunta del gestor: «En dos». No se crean tareas nuevas: las que dicen «PR B» se leen como el PR que les asigna esta tabla.
+
+| PR | Tareas | Pantallas | Migración |
+| --- | --- | --- | --- |
+| **B1 · avisos** | T082–T085; T088–T091; T092a; T092 y T094–T099 sobre lo suyo | 07·7 y 07·15 de lo suyo | `20261208120000_home_dismissals.sql` |
+| **B2 · calendario** | T086–T087; T093 (con la única siembra de D-8, que mide también «Por confirmar» e Inicio); T092 y T094–T097 sobre lo suyo, y su merge | 07·6 (b2) y 07·15 de lo suyo | Ninguna |
+
+- **Lo que B1 no despliega (criterio de F142-9):** ningún enlace ni segmento al calendario. Mientras no exista, a «Por confirmar» se entra desde la cabecera de la lista de Recurrentes y desde la tarjeta de `/plan`; el segmentado «Calendario · Recurrentes» llega con B2.
+- **T093 va en B2.** B1 la declara pendiente para B2 en su descripción.
+- **Orden:** B2 se apila sobre B1. La migración de B1 se aplica en producción antes de su merge (T098, research R15); B2 no tiene migración. T097 se hace en cada PR, y el merge de B2 va después del de B1.
+
 ## Phase 16: PR B · migración, borrado y restaurador de `home_dismissals` (D4)
 
 - [ ] T082 (PR B · agente) pgTAP en `supabase/tests/15f_home_dismissals.test.sql` (en rojo): el conjunto reconocido; una entrada ajena o inventada se descarta sin error y sin revelar nada; tres cuentas, con el módulo de Tomás idéntico con y sin las programaciones privadas de Sara en Yo y en Nosotros; deshacer una omisión y una regla retroactiva hacen reaparecer el módulo; el **caso E de D-7**, pasos 1 a 5 (al omitir y deshacer antes de la fecha, el módulo reaparece), comprobando que `entered_at` nunca es una fecha futura. **El PR B empieza en borrador, apilado sobre el HEAD del PR A2 con GO** (T081). Cumple: FR-050, FR-051; C-4; research R11; D4, D7; F141-7, F141-23.
