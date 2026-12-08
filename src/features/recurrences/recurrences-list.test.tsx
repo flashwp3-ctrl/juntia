@@ -146,3 +146,31 @@ describe("frequencyText", () => {
     expect(frequencyText(rule({ unit: "day", interval: 3, day: { ref_day: null, weekday: null, semimonth_days: null, once_date: null } }))).toBe("Cada 3 días");
   });
 });
+
+// 007 PR B2 · T087 (P-7; F142-9): el segmentado «Calendario · Recurrentes» de /plan/recurrentes llega con B2. Es navegación entre
+// dos vistas de la misma ruta (enlaces con aria-current), no pestañas: cada vista tiene su URL (`?vista=calendario&mes=AAAA-MM`).
+describe("T087 · el segmentado «Calendario · Recurrentes» (P-7)", async () => {
+  const { RecurrencesSegmented } = await import("./recurrences-segmented");
+  const s = copy.recurrences.segment;
+
+  it("en la lista: los dos segmentos, con «Recurrentes» como el actual y «Calendario» hacia ?vista=calendario", () => {
+    render(<RecurrencesSegmented current="list" />);
+    const nav = screen.getByRole("navigation", { name: s.label });
+    const [calendar, list] = within(nav).getAllByRole("link");
+    expect(calendar!.textContent).toBe(s.calendar);
+    expect(calendar!.getAttribute("href")).toBe("/plan/recurrentes?vista=calendario");
+    expect(calendar!.getAttribute("aria-current")).toBeNull();
+    expect(list!.textContent).toBe(s.list);
+    expect(list!.getAttribute("href")).toBe("/plan/recurrentes");
+    expect(list!.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("en el calendario, «Calendario» es el actual; en la carga, ninguno", () => {
+    const { unmount } = render(<RecurrencesSegmented current="calendar" />);
+    expect(screen.getByRole("link", { name: s.calendar }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: s.list }).getAttribute("aria-current")).toBeNull();
+    unmount();
+    render(<RecurrencesSegmented current={null} />);
+    for (const link of screen.getAllByRole("link")) expect(link.getAttribute("aria-current")).toBeNull();
+  });
+});
