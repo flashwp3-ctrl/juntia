@@ -174,7 +174,47 @@ export const copy = {
   // gastado». Sin las frases que prometen lo que llega con A2b, A2c o B (F142-9; corte de A2, 5 dic 2026): la prueba
   // `recurrences-copy.test.ts` recorre estas claves contra las palabras prohibidas.
   title:"Recurrentes",
-  planCard:{title:"Recurrentes",label:"Ver tus recurrencias"},
+  // 007 PR B1 (07·7f; FR-050; C-7): la tarjeta de /plan lleva, aparte, la entrada a «Por confirmar» con el recuento de un solo
+  // contexto; la pestaña Plan nunca lleva recuento.
+  planCard:{title:"Recurrentes",label:"Ver tus recurrencias",
+    pendingMe:(own:number,couple:number)=>[own===0?"Nada tuyo por confirmar":own===1?"1 tuya por confirmar":`${own} tuyas por confirmar`,couple>0?`${couple} de la pareja, aparte`:null].filter(Boolean).join(" · "),
+    pendingUs:(n:number)=>n===1?"1 de la pareja por confirmar":`${n} de la pareja por confirmar`},
+  // 007 PR B1 · «Por confirmar» (07·7a, 07·7e; FR-050, FR-051; C-1, C-2). Lo pendiente de resolución, de cualquier mes, la más
+  // antigua primero. Sin culpa: «Todo confirmado», nunca «al día» ni «atrasado».
+  pending:{
+    title:"Por confirmar",
+    intro:{me:"Tuyas, de cualquier mes. La más antigua primero.",us:"De la pareja, de cualquier mes. La más antigua primero."},
+    entry:(n:number)=>n===1?"1 por confirmar":`${n} por confirmar`,
+    entryNone:"Por confirmar",
+    notYet:"Todavía no llega",
+    ended:"La recurrencia terminó",
+    couple:(n:number)=>`De la pareja · ${n}`,
+    seeUs:"Ver en Nosotros",
+    allDone:{title:"Todo confirmado",body:"Cuando llegue la fecha de otra, aparece aquí."},
+    more:"Cargar más",
+    moreError:"No pudimos cargar más. Revisa tu conexión e intenta de nuevo.",
+    // El comienzo del nombre accesible de cada fila, oculto y seguido de lo que se ve (WCAG 2.5.3, #160).
+    confirmRow:(name:string,date:string)=>`Confirmar ${name} · ${date}`,
+    linkRow:(name:string,date:string)=>`Vincular ${name} · ${date}`,
+    openRow:(name:string,date:string)=>`Abrir ${name} · ${date}`,
+    link:"Vincular",
+    loading:"Cargando lo que está por confirmar",
+    load:{title:"No pudimos cargar lo que está por confirmar",body:"Revisa tu conexión. No se envió nada: es un error al cargar."},
+  },
+  // 007 PR B1 · el módulo de Inicio (07·7b–07·7d, 07·7g; FR-050; C-1, C-4; P-10). Solo recuentos de un contexto, nunca importes
+  // (P3 (a)); «Revisar» lleva a «Por confirmar» y desde aquí no se confirma. Descartarlo lo oculta solo para quien lo descarta,
+  // hasta que otra instancia del contexto pase a por confirmar.
+  home:{
+    label:"Por confirmar",
+    own:{lead:"Tienes",tail:"por confirmar."},
+    ownNone:"No tienes nada propio por confirmar.",
+    couple:{lead:"De la pareja:",tail:", aparte."},
+    us:{lead:"La pareja tiene",tail:"por confirmar."},
+    review:"Revisar",
+    dismiss:"Descartar el aviso de por confirmar",
+    dismissed:"Aviso descartado. Vuelve cuando otra pase a por confirmar.",
+    dismissError:"No pudimos descartar el aviso. Intenta de nuevo.",
+  },
   list:{
     sections:{expense:"Gastos · tuyos",income:"Ingresos · solo tú los ves",contribution:"Aportes a metas · solo tú los ves",couple:"De la pareja",
       coupleUs:"De la pareja · las ven los dos",ended:(n:number)=>`Terminadas y archivadas · ${n}`},
@@ -184,8 +224,8 @@ export const copy = {
     label:"Recurrencias",
   },
   empty:{
-    // Recorte de A2a (gestor, 4 dic 2026; F142-9): 07·15a termina con «Juntia te avisa cuando toque confirmarlo.»; los avisos llegan con B, que devuelve la frase.
-    me:{title:"Nada se repite todavía",body:"Anota lo que se repite: el arriendo, el salario, un aporte mensual. No crea nada por su cuenta."},
+    // 007 PR B1: vuelve la frase de 07·15a que A2a recortó (F142-9), porque los avisos dentro de la app ya existen.
+    me:{title:"Nada se repite todavía",body:"Anota lo que se repite: el arriendo, el salario, un aporte mensual. No crea nada por su cuenta. Juntia te avisa cuando toque confirmarlo."},
     us:{title:"No hay recurrencias de la pareja",body:"Crea una para el arriendo, el internet o lo que paguen entre los dos."},
     noCouple:{title:"Todavía no tienes pareja en Juntia",body:"Cuando tu pareja se una, aquí estarán las recurrencias que compartan.",action:"Ir a Mi pareja"},
   },

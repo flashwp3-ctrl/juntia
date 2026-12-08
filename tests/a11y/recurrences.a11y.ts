@@ -338,6 +338,125 @@ if (JOB === "e2e") test.describe("Recurrentes · ciclo de vida, pausa por la met
   }
 });
 
+// 007 PR B1 · T092 (FR-081; SC-008; F142-8): «Por confirmar» en Yo y en Nosotros, su entrada en la lista y el módulo de Inicio,
+// en claro y en oscuro: axe, sin scroll horizontal a 360–1440 y texto al 200 % sin cortar fechas ni nombres. Las reglas sembradas
+// empiezan meses atrás, así que hay instancias por confirmar en los dos contextos. «Todo confirmado» (sin reglas) va en el
+// registro (route-registry.ts).
+if (JOB === "e2e") test.describe("Recurrentes · «Por confirmar» y el módulo de Inicio (PR B1 de la 007)", () => {
+  const p = r.pending;
+  for (const colorScheme of THEMES) {
+    test(`Recurrentes · axe de «Por confirmar», su entrada y el módulo de Inicio · ${colorScheme} · con sesión`, async ({ browser, baseURL }, testInfo) => {
+      test.slow();
+      const label = (state: string) => `${colorScheme} · ${state}`;
+      const pair = await seedCouple({ index: testInfo.parallelIndex });
+      await seedRecurrences(pair);
+
+      const me = await signedContext(browser, baseURL!, pair.sara, colorScheme, "me");
+      const page = me.page;
+      await page.goto("/");
+      const homeModule = page.getByRole("region", { name: r.home.label });
+      await expect(homeModule).toBeVisible();
+      await axe(page, label("Inicio con el módulo «Por confirmar» en Yo"));
+      await noHorizontalScroll(page, label("Inicio con el módulo en Yo"));
+      await largeText(page, label("Inicio con el módulo en Yo"));
+
+      await page.goto("/plan/recurrentes");
+      // La entrada lleva el recuento del contexto («N por confirmar», p.entry), no el título.
+      await expect(page.getByRole("link", { name: /^\d+ por confirmar$/ }).first()).toBeVisible();
+      await axe(page, label("lista con la entrada a «Por confirmar»"));
+
+      await page.goto("/plan/recurrentes/por-confirmar");
+      await expect(page.getByRole("heading", { level: 1, name: p.title })).toBeVisible();
+      await expect(page.getByTestId("pending-name").first()).toBeVisible();
+      await axe(page, label("«Por confirmar» en Yo"));
+      await noHorizontalScroll(page, label("«Por confirmar» en Yo"));
+      await largeText(page, label("«Por confirmar» en Yo"));
+      await me.context.close();
+
+      const us = await signedContext(browser, baseURL!, pair.sara, colorScheme, "us");
+      await us.page.goto("/plan/recurrentes/por-confirmar");
+      await expect(us.page.getByRole("heading", { level: 1, name: p.title })).toBeVisible();
+      await axe(us.page, label("«Por confirmar» en Nosotros"));
+      await noHorizontalScroll(us.page, label("«Por confirmar» en Nosotros"));
+      await largeText(us.page, label("«Por confirmar» en Nosotros"));
+      await us.page.goto("/");
+      await expect(us.page.getByRole("region", { name: r.home.label })).toBeVisible();
+      await axe(us.page, label("Inicio con el módulo en Nosotros"));
+      await largeText(us.page, label("Inicio con el módulo en Nosotros"));
+      await us.context.close();
+    });
+  }
+});
+
+// «Cierre de A2» (tasks.md): CLS = 0 con el esqueleto de las pantallas de Recurrentes, que A2b dejó para el PR B (T092 y T117).
+// B1 cubre las que existen: la lista, el detalle, «Por confirmar» e Inicio con el módulo; el calendario llega con B2. Umbral
+// existente: CLS = 0 (maestro §15.7; SC-008). Laboratorio como el de Planes (home-plan.a11y.ts, F136-9): `layout-shift` sin
+// las de entrada reciente, desde la carga hasta 1,5 s después de las fuentes. En la navegación lista → «Por confirmar» la
+// respuesta se retiene hasta ver el esqueleto (loading.tsx), así que se mide de verdad el paso del esqueleto al contenido.
+const CLS_OBSERVER = () => {
+  const w = window as unknown as { __cls: number };
+  w.__cls = 0;
+  new PerformanceObserver((list) => { for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!entry.hadRecentInput) w.__cls += entry.value; }).observe({ type: "layout-shift", buffered: true });
+};
+const takeCls = (page: Page) => page.evaluate(async () => {
+  // Ventana de medición en la página (no una espera de sincronización): las fuentes cargadas y 1,5 s de observación.
+  await document.fonts.ready;
+  await new Promise((resolve) => window.setTimeout(resolve, 1500));
+  const w = window as unknown as { __cls: number };
+  const value = w.__cls;
+  w.__cls = 0;
+  return value;
+});
+
+if (JOB === "e2e") test.describe("Recurrentes · CLS = 0 con el esqueleto (cierre de A2; PR B1 de la 007)", () => {
+  test("CLS = 0 en la lista, el detalle, «Por confirmar» e Inicio, y en el paso del esqueleto al contenido · con sesión", async ({ browser, baseURL }, testInfo) => {
+    test.slow();
+    const pair = await seedCouple({ index: testInfo.parallelIndex });
+    const ids = await seedRecurrences(pair);
+    const me = await signedContext(browser, baseURL!, pair.sara, "light", "me");
+    await me.context.addInitScript(CLS_OBSERVER);
+    const page = me.page;
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const results: { paso: string; cls: number }[] = [];
+    const PENDING = "/plan/recurrentes/por-confirmar";
+    for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+      await page.setViewportSize(size);
+      const at = `${size.width}×${size.height}`;
+      await page.goto("/");
+      await expect(page.getByRole("region", { name: r.home.label })).toBeVisible();
+      results.push({ paso: `Inicio con el módulo · carga · ${at}`, cls: await takeCls(page) });
+
+      await page.goto("/plan/recurrentes");
+      await expect(page.getByRole("heading", { name: r.list.sections.expense })).toBeVisible();
+      results.push({ paso: `lista · carga · ${at}`, cls: await takeCls(page) });
+
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => { release = resolve; });
+      await page.route((url) => url.pathname === PENDING, async (route) => { await held; await route.continue(); });
+      // La entrada lleva el recuento («N por confirmar»): hay instancias sembradas, así que nunca es «Por confirmar» a secas.
+      await page.getByRole("link", { name: /^\d+ por confirmar$/ }).first().click();
+      // Los bloques aparecen pasados 300 ms (SkeletonGroup): se espera a verlos, no solo al contenedor.
+      await expect(page.locator('[data-skeleton-of="recurrentes"][data-skeleton-visible]')).toBeAttached();
+      release();
+      await expect(page.getByTestId("pending-name").first()).toBeVisible();
+      await page.unroute((url) => url.pathname === PENDING);
+      results.push({ paso: `lista → «Por confirmar», esqueleto → contenido · ${at}`, cls: await takeCls(page) });
+
+      await page.goto(PENDING);
+      await expect(page.getByTestId("pending-name").first()).toBeVisible();
+      results.push({ paso: `«Por confirmar» · carga · ${at}`, cls: await takeCls(page) });
+
+      await page.goto(`/plan/recurrentes/${ids.arriendo}`);
+      await expect(page.getByRole("heading", { level: 1, name: "Arriendo" })).toBeVisible();
+      results.push({ paso: `detalle · carga · ${at}`, cls: await takeCls(page) });
+    }
+    console.table(results);
+    await testInfo.attach("recurrentes-cls.json", { body: JSON.stringify(results, null, 2), contentType: "application/json" });
+    for (const { paso, cls } of results) expect.soft(cls, `${paso}: CLS = 0`).toBe(0);
+    await me.context.close();
+  });
+});
+
 // F147-6 (revisión del PR #147): controles negativos de privacidad con el patrón de Planes (D-10c, home-plan.a11y.ts) y de
 // Metas (goals.e2e.ts; captureRsc, ADR-020). Las reglas privadas de Sara (Arriendo, Servicios públicos, la cuota, el arriendo
 // del local y el salario) no viajan nunca fuera de su Yo: ni en el HTML (con su carga RSC) ni en la carga RSC de una
@@ -369,9 +488,13 @@ if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privad
       }
       return out;
     };
+    // Primero la compartida (Internet), que Tomás sí ve: con B1 la tarjeta de /plan lleva su recuento por confirmar («1 de la
+    // pareja»), así que tiene que estar en las dos tomas. Lo único que cambia entre «antes» y «después» son las privadas de
+    // Sara, como en T079 de A2b (#160: la toma de antes, sin la compartida, daba una línea de diferencia que no era una fuga).
+    const { internet } = await seedRecurrences(pair, { private: false });
     const before = await cards();
 
-    const ids = await seedRecurrences(pair);
+    const ids = { ...(await seedRecurrences(pair, { shared: false })), internet };
     const privateIds = [ids.arriendo, ids.servicios, ids.cuota, ids.local, ids.salario];
     // Nombres, condición, importes formateados e ids de las privadas de Sara. «Arriendo» a secas no: es prefijo de «Arriendo del
     // local» y bastan los nombres completos; los importes con su signo, para no chocar con los de Internet ($90.000 y $45.000).

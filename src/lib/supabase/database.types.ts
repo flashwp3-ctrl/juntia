@@ -351,11 +351,17 @@ export type Database = {
 "delete_recurring_rule":
 { Args: { "p_expected_cancellations": Json,"p_expected_version": number,"p_idempotency_key": string,"p_rule_id": string }; Returns: Json
                            },
+"dismiss_home_pending":
+{ Args: { "p_context": string,"p_entries": Json }; Returns: Json
+                           },
 "end_recurring_rule":
 { Args: { "p_expected_cancellations": Json,"p_expected_version": number,"p_idempotency_key": string,"p_rule_id": string }; Returns: Json
                            },
 "ensure_profile":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"home_pending_module":
+{ Args: { "p_context": string }; Returns: Json
                            },
 "link_occurrence":
 { Args: { "p_goal_entry_id"?: string,"p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_transaction_id"?: string,"p_version_no": number }; Returns: Json

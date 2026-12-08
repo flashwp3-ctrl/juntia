@@ -52,7 +52,9 @@ it("004: manifiesto descubre las seis tablas y calcula count/huella con PK compl
  const result=runnerSql("begin isolation level repeatable read read only;"+query+"\nrollback;");
  // 007 (research R14): también las seis tablas de Recurrentes.
  for(const table of ["budgets","budget_versions","savings_goals","goal_ledger_entries","goal_usage_allocations","goal_usage_confirmations",
-  "goal_status_events","recurring_rules","recurring_rule_versions","recurring_rule_pauses","recurring_occurrences","recurring_occurrence_links"]){expect(result).toMatch(new RegExp('table=juntia_data\\.'+table+'\\|[0-9]+\\|[0-9a-f]{32}'));}
+  "goal_status_events","recurring_rules","recurring_rule_versions","recurring_rule_pauses","recurring_occurrences","recurring_occurrence_links",
+  // 007 · PR B · T083: también el descarte del módulo de Inicio.
+  "home_dismissals"]){expect(result).toMatch(new RegExp('table=juntia_data\\.'+table+'\\|[0-9]+\\|[0-9a-f]{32}'));}
 },TIMEOUT);
 
 it.each([false,true])("N10: grupo sin segundo miembro, con P0-3=%s, devuelve rechazo de pareja inequívoco",(withPlanning)=>{
@@ -186,5 +188,54 @@ delete from juntia_data.transactions where created_by='${sara}'; delete from jun
 delete from juntia_data.idempotency_records where actor_user_id in('${sara}','${tomas}');
 delete from juntia_data.group_invitations where group_id='${couple}'; delete from juntia_data.group_members where group_id='${couple}';
 delete from juntia_data.groups where id='${couple}'; commit;`);
+ }
+},TIMEOUT);
+
+// 007 · PR B · T083 (research R14; data-model §8; F141-12): el descarte del módulo de Inicio sobrevive a respaldo, borrado
+// y restauración: la misma fila y el mismo módulo (recuentos, entradas y «show») antes y después, con check-invariants.sql
+// en la misma transacción, como el dueño.
+it("007 B: home_dismissals y el módulo de Inicio idénticos tras respaldo, borrado y restauración",()=>{
+ const sara=randomUUID(),tag=sara.slice(0,8);
+ const as=`set local role authenticated; select set_config('request.jwt.claims','{"sub":"${sara}","role":"authenticated"}',true) is not null;`;
+ const T="(now() at time zone 'America/Bogota')::date";
+ try{
+  runnerSql(`begin; set local timezone to 'America/Bogota';
+select tests.create_user('${sara}','restore-home-sara-${tag}@seed.test');
+${as}
+select public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'day',1,(${T}-3)::text,null,null,null,
+ '{"name":"Gimnasio","amount_kind":"fixed","amount_minor":"5000000","category_id":"entertainment"}'::jsonb) is not null;
+select public.dismiss_home_pending('me',public.home_pending_module('me')->'entries') is not null;
+select public.dismiss_home_pending('us','[]'::jsonb) is not null;
+commit;`);
+  const read=()=>{
+   const lines=runnerSql(`begin; set local timezone to 'America/Bogota'; ${as}
+select jsonb_build_object('me',public.home_pending_module('me'),'us',public.home_pending_module('us'))::text;
+reset role;
+select coalesce(jsonb_agg(jsonb_build_object('context',d.context,'acknowledged',d.acknowledged,'dismissed_at',d.dismissed_at) order by d.context),'[]')::text
+ from juntia_data.home_dismissals d where d.user_id='${sara}';
+rollback;`).split(/\r?\n/).filter((l)=>l.startsWith("{")||l.startsWith("["));
+   return {module:JSON.parse(lines[0]),rows:JSON.parse(lines[1])};
+  };
+  const before=read();
+  expect(before.rows).toHaveLength(2);
+  expect(before.module.me.show).toBe(false);
+  expect(before.module.me.entries.length).toBeGreaterThan(0);
+  const dump=runnerSql(`select 'INSERT INTO juntia_data.home_dismissals ('||(select string_agg(quote_ident(c),', ' order by c) from jsonb_object_keys(j) c)||') VALUES ('
+ ||(select string_agg(quote_nullable(j->>c),', ' order by c) from jsonb_object_keys(j) c)||');'
+ from (select to_jsonb(d) j from juntia_data.home_dismissals d where d.user_id='${sara}') x;`);
+  expect(dump.split("\n").filter((l)=>l.startsWith("INSERT INTO juntia_data.home_dismissals"))).toHaveLength(2);
+  runnerSql(`begin;
+delete from juntia_data.home_dismissals where user_id='${sara}';
+${orderRestoreData(dump)}
+${validation()}
+commit;`);
+  expect(read()).toEqual(before);
+ }finally{
+  runnerSql(`begin; set local session_replication_role='replica';
+delete from juntia_data.home_dismissals where user_id='${sara}';
+delete from juntia_data.recurring_rule_versions where rule_id in(select id from juntia_data.recurring_rules where created_by='${sara}');
+delete from juntia_data.recurring_rules where created_by='${sara}';
+delete from juntia_data.audit_events where actor_user_id='${sara}'; delete from juntia_data.idempotency_records where actor_user_id='${sara}';
+commit;`);
  }
 },TIMEOUT);

@@ -4,6 +4,7 @@
 // Sara $X · Ver balance») sale de `couple_balance`; desde 1024, el módulo de Balance del PR D. Nada privado de ninguno de los
 // dos: todo lo que pinta llega de vistas de grupo. Nada de presupuesto, «restante», «excedido» ni «te alcanza».
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { categories } from "@/components/ui/category-icon";
 import { ExitState } from "@/components/shell/provisional-state";
@@ -29,11 +30,12 @@ export { BalanceLine } from "./balance-line";
 export type CoupleMemberView = { userId: string; name: string; joinOrder: 1 | 2; isMe: boolean };
 export type CoupleMonthSummary = { totalMinor: string; count: number; byCategory: Partial<Record<CategoryId, string>> };
 /** 004 PR C (T050; FR-070): lo apartado del mes y las metas compartidas; `undefined` mientras la lectura no existe o falló. */
-type Props = { month: string; today: string; summary: CoupleMonthSummary | null; balance: readonly MemberBalance[]; rows: readonly SharedTransaction[]; members: readonly CoupleMemberView[]; goals?: HomeGoals; plan?: OutingSummary | null };
+/** 007 PR B1 (T090; 07·7c): `pending`, el módulo «Por confirmar» de Nosotros, aparte de las cifras reales, después del héroe. */
+type Props = { month: string; today: string; summary: CoupleMonthSummary | null; balance: readonly MemberBalance[]; rows: readonly SharedTransaction[]; members: readonly CoupleMemberView[]; goals?: HomeGoals; plan?: OutingSummary | null; pending?: ReactNode };
 
 const RECENT = 5;
 
-export function CoupleHomeView({ month, today, summary, balance, rows, members, goals, plan = null }: Props) {
+export function CoupleHomeView({ month, today, summary, balance, rows, members, goals, plan = null, pending = null }: Props) {
   const name = monthName(month);
   const recent = groupByDay(rows).flatMap(({ transactions }) => transactions).slice(0, RECENT);
   // Sin ningún gasto compartido en la pareja (saldo sin movimiento y mes vacío): 04·6, nunca «Al día $0».
@@ -45,6 +47,7 @@ export function CoupleHomeView({ month, today, summary, balance, rows, members, 
     return (
       <div className="flex flex-col gap-6 pt-2">
         {scope}
+        {pending}
         <HomePlanSlot plan={plan} context="us" position="empty" />
         <ExitState icon="users-three" title={copy.couple.home.empty.title} description={copy.couple.home.empty.description} actions={<AnnotateFirst label={copy.couple.home.empty.action} />} />
         {/* 004 PR C: sin gastos compartidos, las metas siguen aquí (el ahorro no depende del gasto). */}
@@ -71,6 +74,7 @@ export function CoupleHomeView({ month, today, summary, balance, rows, members, 
       </HeroRow>
       {/* DEC-G04: el ahorro del mes, aparte del héroe y nunca sumado a él. */}
       {goals ? <div className="lg:-mt-4 lg:max-w-[560px]"><SetAsideLine goals={goals} context="us" /></div> : null}
+      {pending}
       {/* F03 (auditoría de Impeccable; comp 04·7 y RESPONSIVE md/lg, «Meta 7/12 · balance + Anotar 5/12»): en móvil, una
           columna en este orden (el del DOM); desde 1024, dos filas de 7/12 + 5/12: la meta junto al módulo de Balance y,
           debajo, «Recientes» junto a «En qué se fue». Sin metas, «Recientes» sube a la primera fila. */}

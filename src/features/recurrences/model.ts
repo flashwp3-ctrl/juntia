@@ -89,6 +89,9 @@ export type RuleView = {
   endedOn: string | null;
   archivedAt: string | null;
   createdAt: string;
+  /** 007 PR B1: la versión vigente de la regla. «Por confirmar» solo arma la hoja de confirmar con los datos de la regla cuando la
+   * instancia está fijada en esa versión; si no, lleva al detalle, que lee todas las versiones (FR-012a). */
+  currentVersionNo?: number;
 };
 
 export function ruleView(r: RuleOverviewTransport): RuleView {
@@ -100,6 +103,7 @@ export function ruleView(r: RuleOverviewTransport): RuleView {
     incomeType: r.income_type as RuleView["incomeType"], certainty: r.certainty as RuleView["certainty"], payerId: r.payer_user_id,
     responsibleId: r.responsible_user_id, splitMode: r.split_mode, splitPercents: r.split_percents, parts: r.parts,
     fundingMode: r.funding_mode as RuleView["fundingMode"], endedOn: r.ended_on, archivedAt: r.archived_at, createdAt: r.created_at,
+    currentVersionNo: r.current_version_no,
   };
 }
 

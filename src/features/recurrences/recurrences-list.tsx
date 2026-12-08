@@ -1,8 +1,8 @@
 "use client";
 // 007 PR A2a · T057. La lista de recurrencias (07·1). En Yo, lo tuyo por tipo y, aparte, lo de la pareja: tres y «Ver las N de
 // la pareja», que cambia a Nosotros, donde vive la lista completa. Sin un total ni un recuento que sume las dos listas. En
-// Nosotros, solo lo compartido. Terminadas y archivadas, plegadas al final. Todavía sin el segmentado «Calendario ·
-// Recurrentes» ni los recuentos de «Por confirmar», que llegan con B (F142-9). Las fichas usan el lenguaje de lo previsto:
+// Nosotros, solo lo compartido. Terminadas y archivadas, plegadas al final. 007 PR B1 (T089; F142-9): arriba, la entrada a «Por
+// confirmar» con el recuento del contexto (en Yo, solo lo tuyo); el segmentado «Calendario · Recurrentes» llega con B2. Las fichas usan el lenguaje de lo previsto:
 // neutras y con el importe en tinta secundaria (ADR-017 §6.1); lo real conserva ExpenseRow.
 import Link from "next/link";
 import { EmptyState } from "@/components/shell/provisional-state";
@@ -88,6 +88,17 @@ function Section({ title, rules, selectedId, previewId, children }: { title: str
 
 const createClass = "inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-[var(--radius-lg)] bg-[var(--comp-button-primary-bg)] px-5 text-base font-semibold text-[var(--comp-button-primary-fg)] shadow-[var(--comp-button-primary-highlight),var(--comp-button-primary-edge)] hover:bg-primary-hover active:bg-primary-pressed";
 
+/** 007 PR B1 (T089): la entrada a «Por confirmar». Sin nada pendiente, sigue ahí sin un cero ni un aviso. */
+function PendingEntry({ n }: { n: number }) {
+  return (
+    <Link href="/plan/recurrentes/por-confirmar" className="-mx-2 flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-2 py-2 text-[length:var(--label-m-size)] font-semibold text-ink hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink">
+      <AppIcon name="clock" size={18} className={n > 0 ? "shrink-0 text-pending" : "shrink-0 text-ink-secondary"} />
+      <span className="flex-1">{n > 0 ? copy.recurrences.pending.entry(n) : copy.recurrences.pending.entryNone}</span>
+      <AppIcon name="caret-right" weight="bold" size={14} className="shrink-0 text-ink-secondary" />
+    </Link>
+  );
+}
+
 function CreateLink({ context }: { context: "me" | "us" }) {
   return (
     <Link href="/plan/recurrentes/nueva" className={createClass}>
@@ -97,7 +108,8 @@ function CreateLink({ context }: { context: "me" | "us" }) {
   );
 }
 
-export function RecurrencesList({ context, rules, selectedId, previewId }: { context: "me" | "us"; rules: RuleView[]; selectedId?: string; /** A 1440, en la lista: la regla del panel derecho (07·1c), resaltada desde lg sin aria-current. */ previewId?: string }) {
+export function RecurrencesList({ context, rules, selectedId, previewId, pending }: { context: "me" | "us"; rules: RuleView[]; selectedId?: string; /** A 1440, en la lista: la regla del panel derecho (07·1c), resaltada desde lg sin aria-current. */ previewId?: string;
+  /** 007 PR B1: lo por confirmar del contexto (recurring_pending_counts); `undefined` si no se pudo leer: sin entrada inventada. */ pending?: number }) {
   const choice = useOptionalContextChoice();
   const s = copy.recurrences.list.sections;
   const own = rules.filter((r) => r.context === context);
@@ -105,10 +117,12 @@ export function RecurrencesList({ context, rules, selectedId, previewId }: { con
   const closed = own.filter(isClosedRule);
   const couple = context === "me" ? rules.filter((r) => r.context === "us" && !isClosedRule(r)) : [];
 
+  const entry = pending === undefined ? null : <PendingEntry n={pending} />;
   if (own.length === 0 && couple.length === 0) {
     const empty = context === "us" ? copy.recurrences.empty.us : copy.recurrences.empty.me;
     return (
       <div className="flex flex-col gap-6">
+        {entry}
         <EmptyState icon="repeat" title={empty.title} description={empty.body} />
         <div className="mx-auto w-full max-w-[320px] lg:mx-0"><CreateLink context={context} /></div>
       </div>
@@ -122,6 +136,7 @@ export function RecurrencesList({ context, rules, selectedId, previewId }: { con
 
   return (
     <nav aria-label={copy.recurrences.list.label} className="flex flex-col gap-6">
+      {entry}
       {groups.filter((g) => g.rules.length > 0).map((g) => <Section key={g.title} title={g.title} rules={g.rules} selectedId={selectedId} previewId={previewId} />)}
       {couple.length > 0 ? (
         <Section title={s.couple} rules={couple.slice(0, COUPLE_PREVIEW)} selectedId={selectedId} previewId={previewId}>

@@ -74,6 +74,9 @@ create temp table del_rec_links on commit drop as
 -- goal_status_events no nombra a nadie: entra por su meta (goal_id).
 create temp table del_goal_events on commit drop as
  select goal_id,goal_version from juntia_data.goal_status_events where goal_id in(select id from del_goals);
+-- 007 · PR B (D4; research R14): el descarte del módulo de Inicio, una fila por persona y contexto. Solo nombra a su dueña.
+create temp table del_home_dismissals on commit drop as
+ select user_id,context from juntia_data.home_dismissals where user_id in(select id from del_users);
 create temp table del_audit_classified on commit drop as
  select id from juntia_data.audit_events where visible_to_user_id in(select id from del_users);
 -- Entidades que una auditoría puede nombrar por `entity_id` (transaction, settlement, group, invitation, budget, goal,
@@ -177,6 +180,7 @@ create temp view del_counts as select jsonb_build_object(
  'group_invitations',(select count(*) from juntia_data.group_invitations where id in(select id from del_invitations)),
  'group_members',(select count(*) from juntia_data.group_members where group_id in(select id from del_groups)),
  'groups',(select count(*) from juntia_data.groups where id in(select id from del_groups)),
+ 'home_dismissals',(select count(*) from juntia_data.home_dismissals where (user_id,context) in(select user_id,context from del_home_dismissals)),
  'idempotency_records',(select count(*) from juntia_data.idempotency_records where actor_user_id in(select id from del_users)),
  'audit_events',(select count(*) from juntia_data.audit_events where actor_user_id in(select id from del_users) or id in(select id from del_audit_classified)),
  'profiles',(select count(*) from juntia_data.profiles where user_id in(select id from del_users)),
@@ -206,6 +210,7 @@ create temp view del_ids as select jsonb_build_object(
  'group_invitations',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.group_invitations where id in(select id from del_invitations)),
  'group_members',(select coalesce(jsonb_agg(group_id||':'||user_id order by group_id||':'||user_id),'[]') from juntia_data.group_members where group_id in(select id from del_groups)),
  'groups',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.groups where id in(select id from del_groups)),
+ 'home_dismissals',(select coalesce(jsonb_agg(user_id||':'||context order by user_id||':'||context),'[]') from juntia_data.home_dismissals where (user_id,context) in(select user_id,context from del_home_dismissals)),
  'idempotency_records',(select coalesce(jsonb_agg(actor_user_id||':'||action||':'||idempotency_key order by actor_user_id||':'||action||':'||idempotency_key),'[]') from juntia_data.idempotency_records where actor_user_id in(select id from del_users)),
  'audit_events',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.audit_events where actor_user_id in(select id from del_users) or id in(select id from del_audit_classified)),
  'profiles',(select coalesce(jsonb_agg(user_id::text order by user_id::text),'[]') from juntia_data.profiles where user_id in(select id from del_users)),

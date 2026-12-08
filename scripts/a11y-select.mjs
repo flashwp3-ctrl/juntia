@@ -82,6 +82,11 @@ const SHARED = [
   // 007 PR A2b (T077a; T075): el detalle de Actividad lee qué instancia cumple un movimiento (07·13) con la capa de datos de
   // Recurrentes. Su cambio puede romper Actividad: pide todo, como las demás lecturas compartidas.
   /^src\/lib\/db\/recurrences\.ts$/,
+  // 007 PR B1 (T090; T092a): el módulo «Por confirmar» de Inicio y los recuentos de la tarjeta de /plan leen y descartan con
+  // pending-load y pending-actions, que Inicio y /plan importan, con lo que ellos importan (load, model, rule-payload,
+  // rule-input y el dominio de Recurrentes).
+  /^src\/features\/recurrences\/(?:pending-load|pending-actions|pending-model|load|model|rule-payload|rule-input)\.ts$/,
+  /^src\/domain\/recurrences\//,
 ];
 
 /**

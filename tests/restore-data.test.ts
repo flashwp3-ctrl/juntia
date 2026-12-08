@@ -99,3 +99,19 @@ it("006: carga outings y outing_transactions en orden y acota el protocolo a los
  // Sin filas de Planes, el protocolo no aparece.
  expect(orderRestoreData("INSERT INTO juntia_data.groups (id) VALUES ('g');")).not.toContain("outing_tags");
 });
+// 007 · PR B · T083 (research R14; data-model §8; F141-12): el restaurador conoce home_dismissals y la carga después de
+// profiles (su user_id referencia a la persona), sin suspender ningún trigger. Es preferencia de interfaz, no dinero.
+it("007 B: carga home_dismissals después de profiles, con sus literales intactos y sin protocolo de triggers",async()=>{
+ const {orderRestoreData}=await import("../scripts/order-restore-data.mjs");
+ const statements=[
+  "INSERT INTO juntia_data.home_dismissals (user_id, context, acknowledged, dismissed_at) VALUES ('u','me','[{\"rule_id\": \"r\", \"position\": 1, \"entered_at\": \"2026-12-01T05:00:00.000000Z\"}]','2026-12-02 10:00:00+00');",
+  "INSERT INTO juntia_data.profiles (user_id) VALUES ('u');",
+  "INSERT INTO auth.users (id) VALUES ('u');",
+ ];
+ const ordered=orderRestoreData(statements.join("\n"));
+ for(const statement of statements)expect(ordered).toContain(statement);
+ const at=(text:string)=>ordered.indexOf(text);
+ expect(at("INSERT INTO auth.users")).toBeLessThan(at("INSERT INTO juntia_data.profiles"));
+ expect(at("INSERT INTO juntia_data.profiles")).toBeLessThan(at("INSERT INTO juntia_data.home_dismissals"));
+ expect(ordered).not.toMatch(/(?:DISABLE|ENABLE) TRIGGER|session_replication_role/i);
+});

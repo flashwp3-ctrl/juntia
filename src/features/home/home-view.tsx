@@ -5,6 +5,7 @@
 // Totales y desglose por el dominio (research R8.9); las filas vienen de la vista my_transactions. P0-1, PR D (E5): el
 // total cuenta hacia arriba al guardar y la fila nueva queda resaltada.
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { categories } from "@/components/ui/category-icon";
 import { ExitState } from "@/components/shell/provisional-state";
@@ -44,7 +45,8 @@ export const categoryFg: Record<CategoryId, string> = {
 export type SharedPartRow = { id: string; transactionDate: string; categoryId: CategoryId; description: string | null; amount: Money; myPart: Money; payerUserId: string };
 export type MeSummary = { privateMinor: string; sharedPartMinor: string; consumptionMinor: string; byCategory?: Partial<Record<CategoryId, string>> };
 /** 004 PR C (T050; FR-070): `goals`, lo apartado del mes en Yo y las metas; `undefined` si la lectura falló. */
-type HomeViewProps = { rows: readonly Transaction[]; month: string; today: string; shared?: { parts: readonly SharedPartRow[]; summary: MeSummary }; goals?: HomeGoals; plan?: OutingSummary | null };
+/** 007 PR B1 (T090; 07·7b): `pending`, el módulo «Por confirmar», una tarjeta aparte de las cifras reales, justo después del héroe. */
+type HomeViewProps = { rows: readonly Transaction[]; month: string; today: string; shared?: { parts: readonly SharedPartRow[]; summary: MeSummary }; goals?: HomeGoals; plan?: OutingSummary | null; pending?: ReactNode };
 type RecentItem = { kind: "private"; row: Transaction } | { kind: "shared"; row: SharedPartRow };
 
 /** La fila de un gasto compartido en Yo: cuenta solo por la parte; el importe completo a la derecha (04·1 INICIO · YO). */
@@ -71,7 +73,7 @@ function SharedPartItem({ row, today }: { row: SharedPartRow; today: string }) {
   );
 }
 
-export function HomeView({ rows, month, today, shared, goals, plan = null }: HomeViewProps) {
+export function HomeView({ rows, month, today, shared, goals, plan = null, pending = null }: HomeViewProps) {
   const name = monthName(month);
   const summary = monthSummary(rows, month);
   // F69-6: Inicio de Yo con pareja pinta también tu parte de lo compartido; avisa de esos ids como de Nosotros, para que E5
@@ -87,6 +89,7 @@ export function HomeView({ rows, month, today, shared, goals, plan = null }: Hom
       {scope}
       <HomeEmpty month={month} today={today} title={copy.home.spentIn(name)} breakdown={shared ? { privateMinor: shared.summary.privateMinor, sharedPartMinor: shared.summary.sharedPartMinor } : undefined} empty={
         <div className="flex flex-col gap-6 pt-2">
+          {pending}
           <HomePlanSlot plan={plan} context="me" position="empty" />
           <ExitState icon="receipt" title={copy.home.empty.title} description={copy.home.empty.description} actions={<AnnotateFirst label={copy.home.empty.action} />} />
           {goals && (goals.goals.length > 0 || BigInt(goals.setAsideMinor) > 0n) ? <div className="flex flex-col gap-6 lg:max-w-[560px]"><SetAsideLine goals={goals} context="me" /><GoalsModule goals={goals} context="me" today={today} /></div> : null}
@@ -127,6 +130,7 @@ export function HomeView({ rows, month, today, shared, goals, plan = null }: Hom
       </HeroRow>
       {/* DEC-G04: el ahorro del mes, aparte del héroe y nunca sumado a él. */}
       {goals ? <div className="lg:-mt-4 lg:max-w-[560px]"><SetAsideLine goals={goals} context="me" /></div> : null}
+      {pending}
       {/* 006-T068 (comp 12): en móvil, antes de «Anotar gasto»; con menos de 740 px de alto, justo después. */}
       <HomePlanSlot plan={plan} context="me" position="before" />
       <AnnotateCta />

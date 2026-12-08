@@ -18,6 +18,7 @@ create temp view recurrentes(o) as values
  ('juntia_private.recurring_rules_guard'),('juntia_private.recurring_rules_root_guard'),('juntia_private.recurring_versions_compatible'),
  ('juntia_private.resume_goal_contribution'),('juntia_private.resume_recurring_rule'),('juntia_private.skip_occurrence'),
  ('juntia_private.unskip_occurrence'),('juntia_private.update_recurring_rule'),
+ ('public.home_pending_module'),
  ('public.change_recurring_frequency'),('public.confirm_contribution_occurrence'),('public.confirm_expense_occurrence'),('public.confirm_income_occurrence'),
  ('public.create_recurring_rule'),('public.delete_recurring_rule'),('public.end_recurring_rule'),('public.link_occurrence'),('public.pause_recurring_rule'),
  ('public.recurring_end_preview'),('public.recurring_expense_total'),('public.recurring_link_search'),('public.recurring_link_suggestions'),
@@ -40,8 +41,8 @@ select is(array(select distinct coalesce(n2.nspname||'.'||v.relname,n3.nspname||
 select is((select count(*) from pg_depend d join pg_proc f on d.refclassid='pg_proc'::regclass and f.oid=d.refobjid and f.proname~'^recurring_'
   left join pg_proc p on d.classid='pg_proc'::regclass and p.oid=d.objid
   left join pg_rewrite rw on d.classid='pg_rewrite'::regclass and rw.oid=d.objid left join pg_class v on v.oid=rw.ev_class
-  where coalesce(p.proname,v.relname) is not null and coalesce(p.proname,v.relname)!~'^(recurring_|occurrence_)'),0::bigint,
- 'dependencia · pg_depend: ninguna función ni vista ajena depende de una función recurring_*');
+  where coalesce(p.proname,v.relname) is not null and coalesce(p.proname,v.relname)!~'^(recurring_|occurrence_|home_pending_module$)'),0::bigint,
+ 'dependencia · pg_depend: ninguna función ni vista ajena depende de una función recurring_* (el módulo de Inicio de B es de Recurrentes)');
 -- Las métricas reales, por nombre, no nombran Recurrentes (F141-30).
 create temp view metricas(v) as values ('me_month_summary'),('couple_month_summary'),('couple_balance'),('couple_expenses'),('couple_settlements'),
  ('metric_months'),('budget_months'),('budget_history'),('goals_overview'),('goals_totals'),('goal_entries'),('goal_member_balances'),('goal_activity'),
