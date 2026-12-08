@@ -174,7 +174,7 @@ select lives_ok($$select public.dismiss_home_pending('me',pg_temp.mod('me')->'en
 -- =====================================================================================================================
 insert into k select 'futura',public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'month',1,((current_date+5)::text),
  jsonb_build_object('ref_day',least(extract(day from current_date+5)::integer,28)),null,null,
- '{"name":"Curso de inglés","amount_kind":"fixed","amount_minor":"25000000","category_id":"education"}');
+ '{"name":"Curso de inglés","amount_kind":"fixed","amount_minor":"25000000","category_id":"other"}');
 create temp table fut as select x.position,x.planned_date,x.version_no from public.recurring_occurrences_between(null,'infinity'::date,'any',pg_temp.rid('futura'),1) x;
 grant select on fut to authenticated;
 select ok((select planned_date>current_date from fut),'caso E · la instancia tiene fecha futura');

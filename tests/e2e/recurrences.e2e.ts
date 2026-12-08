@@ -65,7 +65,8 @@ test("recurrencia mensual con fecha pasada: confirmar en un toque desde «Por co
   await form.getByRole("button", { name: r.form.submit }).click();
   const created = form.getByRole("status");
   await expect(created).toContainText(r.form.createdPast(NAME, 0).replace(/0\.$/, ""));
-  await form.getByRole("button", { name: copy.primitives.close }).click();
+  // El «Cerrar» primario de la confirmación de creación, no la X de la hoja (los dos se llaman igual).
+  await created.getByRole("button", { name: copy.primitives.close }).click();
   await expect(form).toBeHidden();
 
   // Lo que la base dice que quedó por confirmar (C-8): las fechas del día 1 que ya llegaron, la más antigua primero.

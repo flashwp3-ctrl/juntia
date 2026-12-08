@@ -361,7 +361,8 @@ if (JOB === "e2e") test.describe("Recurrentes · «Por confirmar» y el módulo 
       await largeText(page, label("Inicio con el módulo en Yo"));
 
       await page.goto("/plan/recurrentes");
-      await expect(page.getByRole("link", { name: new RegExp(`^${p.title}`) }).first()).toBeVisible();
+      // La entrada lleva el recuento del contexto («N por confirmar», p.entry), no el título.
+      await expect(page.getByRole("link", { name: /^\d+ por confirmar$/ }).first()).toBeVisible();
       await axe(page, label("lista con la entrada a «Por confirmar»"));
 
       await page.goto("/plan/recurrentes/por-confirmar");
@@ -487,9 +488,13 @@ if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privad
       }
       return out;
     };
+    // Primero la compartida (Internet), que Tomás sí ve: con B1 la tarjeta de /plan lleva su recuento por confirmar («1 de la
+    // pareja»), así que tiene que estar en las dos tomas. Lo único que cambia entre «antes» y «después» son las privadas de
+    // Sara, como en T079 de A2b (#160: la toma de antes, sin la compartida, daba una línea de diferencia que no era una fuga).
+    const { internet } = await seedRecurrences(pair, { private: false });
     const before = await cards();
 
-    const ids = await seedRecurrences(pair);
+    const ids = { ...(await seedRecurrences(pair, { shared: false })), internet };
     const privateIds = [ids.arriendo, ids.servicios, ids.cuota, ids.local, ids.salario];
     // Nombres, condición, importes formateados e ids de las privadas de Sara. «Arriendo» a secas no: es prefijo de «Arriendo del
     // local» y bastan los nombres completos; los importes con su signo, para no chocar con los de Internet ($90.000 y $45.000).
