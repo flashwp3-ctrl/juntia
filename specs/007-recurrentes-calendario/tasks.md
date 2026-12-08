@@ -388,7 +388,7 @@ A2a, A2b y A2c están en `main` y en producción, con la corrección del reparto
 - **T080 de A2a** (5 dic 2026): la verificación visual, aprobada, y las dos diferencias funcionales de T079 en 07·5 se agregan, sin copy nuevo (descripción de #147, «T080: decisión de los fundadores»).
 - **«Pagar con una meta» (07·8e, US2.10) va en A2c** (Alejandro, 6 dic 2026, literal: «Sí, va en A2c»). A2b no lo traía, y A2c lo implementó con el mecanismo existente de Gasto con meta dentro del borrador de un gasto, sin tocar `src/features/goals/`.
 - **T079 de A2b y de A2c con una corrida dirigida en `juntia-dev`** (Alejandro, 6 dic 2026, literal: «Corrida en juntia-dev»): una sola vez por PR, con el candado y 2 workers (P1–P8). Cubre lo que el CI no ve: Tomás con y sin lo privado de Sara y el Deshacer real en gasto, ingreso y aporte con sus fallos. Su salida no es evidencia de CI.
-- **T080 de A2b**: Alejandro vio las 52 capturas (13 pantallas, a 390 y 1440 px, en claro y en oscuro) y dijo que las ve bien. Salen de una página temporal con datos ficticios, no de `juntia-dev`, y la aprobación la transmitió el gestor (no hay texto literal).
+- **T080 de A2b**: Alejandro vio las 52 capturas (13 pantallas, a 390 y 1440 px, en claro y en oscuro) (6 dic 2026, literal: «creo q acabo vi las imagenes y als veo bien»). Salen de una página temporal con datos ficticios, no de `juntia-dev`.
 - **T080 de A2c**: Alejandro revisó las 36 capturas, también de una página temporal con datos ficticios (literal: «Las vi, juntia-dev sí»). La misma respuesta autorizó la corrida de T079 de A2c.
 
 **Lo que queda abierto de A2, sin darlo por cerrado:**
@@ -526,7 +526,7 @@ A2a, A2b y A2c están en `main` y en producción, con la corrección del reparto
 
     La salida de `juntia-dev` no es evidencia de CI; la evidencia definitiva es el gate de cada PR («Cierre de A2»). Lo que queda abierto está en «Cierre de A2».
 - [x] T080 (fundadores) Comprobar, viendo las pantallas implementadas del PR A2 **antes del merge**, que lo implementado es lo aprobado (P-5, P-7, P-8, P-9, P-12, P-13 y P-14). Depende de: T079. Cumple: FR-082; maestro §15.9; plan, «Verificaciones humanas».
-  - **Hecha** en los tres PR, antes de cada merge: A2a, por los fundadores el 5 dic 2026; A2b, por Alejandro con las 52 capturas; A2c, por Alejandro con las 36 capturas (literal: «Las vi, juntia-dev sí»). Detalle en «Cierre de A2».
+  - **Hecha** en los tres PR, antes de cada merge: A2a, por los fundadores el 5 dic 2026; A2b, por Alejandro con las 52 capturas (literal: «creo q acabo vi las imagenes y als veo bien»); A2c, por Alejandro con las 36 capturas (literal: «Las vi, juntia-dev sí»). Detalle en «Cierre de A2».
 - [x] T081 (gestor) Revisión adversarial de GPT del PR A2. Con el GO sobre el HEAD final y T080, marcarlo listo. **Merge solo con todos los checks obligatorios en verde sobre ese HEAD** y después de A1.2 (A2 no tiene migraciones). Depende de: T050, T078, T080. Cumple: reglas 3 y 4.
   - **Hecha** en los tres PR y en #158: GO de GPT, gate completo sobre el mismo HEAD y merge, con los runs de la tabla de «Cierre de A2». Con P1–P8, cada PR se marcó listo antes de la revisión (P3). El merge de cada uno dependía de A1.2: el estado de T050 está en esa tarea.
 
