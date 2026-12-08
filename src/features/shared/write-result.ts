@@ -59,7 +59,9 @@ export type WriteAction = "create_invitation" | "regenerate_invitation" | "cance
   // 007 PR A2a: crear, editar y cambiar la frecuencia de una recurrencia.
   | "create_recurring_rule" | "update_recurring_rule" | "change_recurring_frequency"
   // 007 PR A2b: confirmar, vincular, omitir y deshacer una omisión.
-  | "confirm_expense_occurrence" | "confirm_income_occurrence" | "confirm_contribution_occurrence" | "link_occurrence" | "skip_occurrence" | "unskip_occurrence";
+  | "confirm_expense_occurrence" | "confirm_income_occurrence" | "confirm_contribution_occurrence" | "link_occurrence" | "skip_occurrence" | "unskip_occurrence"
+  // 007 PR A2c: pausar, reanudar, finalizar y eliminar una recurrencia.
+  | "pause_recurring_rule" | "resume_recurring_rule" | "end_recurring_rule" | "delete_recurring_rule";
 /** T045: las escrituras del PR C que «Comprobar estado» consulta (las de `idempotency_records`). */
 export const SHARED_WRITE_ACTIONS = ["create_shared_expense", "update_shared_expense", "void_shared_expense", "reclassify_to_shared", "undo_reclassify_to_shared"] as const satisfies readonly WriteAction[];
 

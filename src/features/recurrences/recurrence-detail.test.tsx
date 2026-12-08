@@ -2,7 +2,7 @@
 // Criterio literal (tasks.md, T056): «Componentes del detalle, editar y «Cambiar frecuencia» (07·3–07·5): lo editable de ADR-016
 // §3.4; la unidad, el intervalo y el origen solo por «Cambiar frecuencia»; la vista previa con la lista exacta, lo que la anterior
 // conserva y N′; c = 0 y N′ = 0 (R19); con N′ ≥ 2, «una sola fecha» no se ofrece como destino (F143-11); el conflicto de
-// versión». Y F142-9 (corte de A2): A2b añade a las filas confirmar, vincular y omitir; pausar, finalizar y eliminar llegan con A2c.
+// versión». Y F142-9 (corte de A2): A2b añade a las filas confirmar, vincular y omitir; A2c, pausar, finalizar y eliminar (07·11).
 // Cumple: FR-004, FR-005; ADR-016 §3.4, §6.1; research R19. Datos de contracts/dataset.md (D-1, D-2), ficticios.
 import { configure, render, screen, within } from "@testing-library/react";
 import { shortDate } from "@/lib/format";
@@ -17,6 +17,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => 
 const actions = vi.hoisted(() => ({ updateRecurrenceAction: vi.fn(), changeFrequencyAction: vi.fn(), recurrenceWriteStatusAction: vi.fn(async () => ({ state: "not_found" })) }));
 vi.mock("./actions", () => actions);
 // A2b: las filas abiertas montan las hojas de la instancia, que importan sus Server Actions; esta prueba no escribe.
+// A2c: las Server Actions del ciclo de vida (07·11) y de las metas de 07·8e no corren en el navegador de prueba.
+vi.mock("./lifecycle-actions", () => ({ endPreviewAction: vi.fn(async () => ({ ok: false })), pauseRecurrenceAction: vi.fn(), resumeRecurrenceAction: vi.fn(), endRecurrenceAction: vi.fn(), deleteRecurrenceAction: vi.fn(), lifecycleWriteStatusAction: vi.fn() }));
+vi.mock("@/features/expenses/goal-funding/actions", () => ({ loadFundingGoalsAction: vi.fn(async () => ({ ok: true, goals: [] })) }));
 vi.mock("./occurrence-actions", () => ({ confirmOccurrenceAction: vi.fn(), linkOccurrenceAction: vi.fn(), skipOccurrenceAction: vi.fn(), unskipOccurrenceAction: vi.fn(),
   occurrenceWriteStatusAction: vi.fn(), linkSuggestionsAction: vi.fn(), linkSearchAction: vi.fn() }));
 // ADR-020: estas pruebas fijan la fecha por props; la del dispositivo (openedToday) se prueba en recurrences-opened-today.test.tsx.
@@ -74,14 +77,18 @@ describe("Detalle (07·3)", () => {
     expect(within(list).getAllByRole("link", { name: d.seeActivity })).toHaveLength(2);
   });
 
-  it("A2b: Editar y Cambiar frecuencia, y en las filas abiertas Confirmar, Vincular y Omitir; nada de A2c (F142-9)", () => {
+  it("A2b y A2c: Editar y Cambiar frecuencia, en las filas abiertas Confirmar, Vincular y Omitir, y el ciclo de vida de la regla", () => {
     render(<RecurrenceDetail data={data()} />);
     expect(screen.getByRole("link", { name: d.edit }).getAttribute("href")).toBe(`/plan/recurrentes/${ID}/editar`);
     expect(screen.getByRole("link", { name: d.changeFrequency }).getAttribute("href")).toBe(`/plan/recurrentes/${ID}/editar?vista=frecuencia`);
     const a = copy.recurrences.occurrence.actions;
     expect(screen.getAllByRole("button", { name: new RegExp(`^${a.confirm}`) })).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: new RegExp(`^${a.skip}`) })).toHaveLength(2);
-    expect(document.body.textContent).not.toMatch(/Pausar|Finalizar|Eliminar|pagad/);
+    const l = copy.recurrences.lifecycle;
+    const life = screen.getByRole("group", { name: l.label });
+    expect(within(life).getAllByRole("button")).toHaveLength(3);
+    for (const name of [l.pause, l.end, l.remove]) expect(within(life).getByRole("button", { name })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/pagad/);
   });
 
   it("compartida: responsable, quién suele pagar con su reparto, y la autoría", () => {

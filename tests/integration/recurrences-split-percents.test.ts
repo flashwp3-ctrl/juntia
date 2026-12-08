@@ -257,4 +257,28 @@ describe("split_percents con null de JSON (F147-2, F149-1, F149-2)", { timeout: 
     }
     for (const [label, value, code] of REJECTED_EQUAL) await expectRejected(label, confirmSql(rule, pos + 1, GOAL_DRAFT({ split_percents: value })), code);
   }, TIMEOUT);
+
+  // F157-3 (revisión de GPT, ronda 1 de #157): el rechazo real por fondos insuficientes por la cadena de confirmación recurrente
+  // (confirm_expense_occurrence → create_expense_with_goal), con un borrador con meta y un reparto válido para su importe, de
+  // modo que la base llega a la validación de fondos (en T079 · 3a, sin reparto, llegaba antes invalidSplit). Cada integrante
+  // tiene 5.000.000 en la meta; el gasto es de 6.000.000 a partes iguales, así que el uso cabe en el gasto y solo fallan los
+  // fondos. Ni movimiento, ni vínculo, ni instancia, ni uso de la meta, ni solicitud, ni auditoría, ni clave; sigue por confirmar.
+  it("confirmar con meta: fondos propios o pedidos mayores que lo disponible se rechazan con JT204 sin efectos y la instancia sigue por confirmar", async () => {
+    const rule = await createShared(sharedVersion({ name: "Muebles", amount_minor: "3000000", category_id: "home", parts: equalParts(3000000) }), daysAgo(3));
+    const big = (extra: Json) => GOAL_DRAFT({ amount_minor: "600000000", category_id: "home", parts: equalParts(600000000), ...extra });
+    const available = (user: string) => Number(runnerSql(`select juntia_private.goal_member_available('${ids.goal}','${user}');`));
+    expect(available(ids.sara), "Sara tiene menos que los fondos propios del borrador").toBeLessThan(550000000);
+    expect(available(ids.tomas), "Tomás tiene menos que lo pedido en el borrador").toBeLessThan(550000000);
+    for (const [label, draft] of [["fondos propios mayores que lo disponible de Sara", big({ own_minor: "550000000", requested_minor: "0" })],
+      ["fondos pedidos mayores que lo disponible de Tomás", big({ own_minor: "0", requested_minor: "550000000" })]] as [string, Json][]) {
+      const before = footprint();
+      const r = await a.run(confirmSql(rule, 1, draft));
+      expect(r.error?.code, label).toBe("JT204");
+      expect(r.error?.message, label).toContain("insufficientMemberFunds");
+      expect(footprint(), `${label}: nada creado`).toBe(before);
+    }
+    const state = await a.run(`select x.state from public.recurring_occurrences_between(null,'${today}'::date,'us','${rule}') x where x.position=1;`);
+    expect(state.error).toBeUndefined();
+    expect(state.rows[0], "la instancia sigue por confirmar").toBe("pending");
+  }, TIMEOUT);
 });

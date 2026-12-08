@@ -47,6 +47,26 @@ describe("confirmOccurrenceAction", () => {
     expect(db.confirmExpenseOccurrence).toHaveBeenCalledTimes(2);
   });
 
+  // 007 PR A2c · 07·8e (US2.10): con meta, el borrador lleva goal_id, own_minor y requested_minor, juntos y con el importe.
+  it("07·8e: la meta viaja completa (meta, uso propio y pedido, con el importe); en Yo nunca se pide nada al otro", async () => {
+    const GOAL = "55555555-5555-4555-8555-555555555555";
+    const goal = { amount_minor: "20000000", goal_id: GOAL, own_minor: "20000000", requested_minor: "0" };
+    expect(await confirm({ draft: goal })).toMatchObject({ status: "ok" });
+    expect(db.confirmExpenseOccurrence).toHaveBeenLastCalledWith({}, expect.objectContaining({ draft: goal }));
+    expect(await confirm({ context: "us", draft: { ...goal, own_minor: "10000000", requested_minor: "10000000", payer_user_id: TOMAS } })).toMatchObject({ status: "ok" });
+    expect(await confirm({ context: "us", draft: { ...goal, own_minor: "0", requested_minor: "20000000" } })).toMatchObject({ status: "ok" });
+    for (const draft of [
+      { ...goal, requested_minor: "100" }, // Yo: nada pedido
+      { ...goal, goal_id: "no-uuid" },
+      { amount_minor: "20000000", goal_id: GOAL, own_minor: "20000000" }, // sin requested_minor
+      { goal_id: GOAL, own_minor: "100", requested_minor: "0" }, // sin importe
+      { amount_minor: "20000000", own_minor: "100", requested_minor: "0" }, // fondos sin meta
+      { ...goal, own_minor: "0" }, // uso cero
+      { ...goal, own_minor: "-1" },
+    ]) expect(await confirm({ draft })).toEqual(INVALID);
+    expect(await confirm({ kind: "income", draft: { amount_minor: "100", goal_id: GOAL, own_minor: "100", requested_minor: "0" } })).toEqual(INVALID);
+  });
+
   it("los porcentajes: dos enteros que suman 100 y solo con split_mode percent; percent sin porcentajes no viaja", async () => {
     for (const draft of [{ split_mode: "percent", split_percents: [60, 30] }, { split_mode: "equal", split_percents: [50, 50] }, { split_mode: "percent" }, { split_mode: "amount" }]) {
       expect(await confirm({ context: "us", draft })).toEqual(INVALID);

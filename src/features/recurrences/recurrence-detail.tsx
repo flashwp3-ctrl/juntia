@@ -1,7 +1,8 @@
 // 007 PR A2a · T059 · Detalle de una recurrencia (07·3): estado, importe en su forma, frecuencia y las instancias. «n de N» solo
 // con N; las ocurrencias de una pausa no se presentan como pagadas ni como pendientes, sino en un aviso neutro. Las acciones de
-// la regla son Editar y Cambiar frecuencia; las de cada instancia abierta (confirmar, vincular y omitir) son de A2b, y pausar,
-// finalizar y eliminar llegan con A2c (F142-9). Las pendientes se ven como lo que son, por confirmar, sin aspecto de error.
+// la regla son Editar y Cambiar frecuencia; las de cada instancia abierta (confirmar, vincular y omitir) son de A2b. 007 PR A2c
+// (T073; 07·11 y 07·12, pausa): pausar, reanudar, finalizar y eliminar (RecurrenceLifecycle) y, en un aporte cuya meta dejó de
+// estar activa, el aviso de la pausa derivada (ADR-018 §3), que no se reanuda sola. Las pendientes se ven como lo que son.
 import Link from "next/link";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import { categories, type Category } from "@/components/ui/category-icon";
@@ -10,6 +11,7 @@ import { copy } from "@/lib/copy/es";
 import { shortDate } from "@/lib/format";
 import { dateWithYear, frequencyText, type DetailData } from "./model";
 import { InstanceList } from "./instance-list";
+import { RecurrenceLifecycle } from "./lifecycle";
 import { RuleStateBadge } from "./recurrences-list";
 
 const money = (minor: string) => formatMoney({ amountMinor: BigInt(minor), currency: "COP" });
@@ -43,6 +45,29 @@ function NeutralNote({ icon, children }: { icon: AppIconName; children: React.Re
       <AppIcon name={icon} weight="bold" size={17} className="mt-px shrink-0 text-ink-secondary" />
       <span>{children}</span>
     </p>
+  );
+}
+
+/**
+ * 07·12f (D7, F101-7; ADR-018 §3): la pausa derivada de un aporte cuya meta se dio por lograda o se archivó. Dice desde cuándo y
+ * que no se reanuda sola; con la meta todavía inactiva, que reanudar exige la meta activa y que el 100 % no pausa nada. Si la
+ * meta volvió a estar activa, la recurrencia sigue en pausa hasta que su dueña la reanude (FR-034).
+ */
+function GoalPause({ data }: { data: DetailData }) {
+  const { rule } = data;
+  const pause = rule.kind === "goal_contribution" && rule.state === "paused" ? data.pauses.find((p) => p.reason === "goal_inactive" && p.to === null) : undefined;
+  if (!pause) return null;
+  const l = copy.recurrences.lifecycle;
+  const goal = data.goalName ?? l.goalFallback;
+  const when = shortDate(pause.from);
+  const status = data.goalStatus ?? null;
+  return (
+    <>
+      <NeutralNote icon="pause">
+        {status === "active" ? l.goalPaused.reactivated(goal, when) : status === "archived" ? l.goalPaused.archived(goal, when) : l.goalPaused.completed(goal, when)}
+      </NeutralNote>
+      {status === "active" ? null : <p className="text-[0.8125rem] text-ink-secondary">{l.goalResumeNote}</p>}
+    </>
   );
 }
 
@@ -80,6 +105,7 @@ export function RecurrenceDetail({ data, headingLevel = 1 }: { data: DetailData;
         {progress ? <p className="text-[length:var(--body-m-size)] text-ink">{progress}</p> : null}
       </header>
 
+      <GoalPause data={data} />
       {data.pauses.filter((p) => p.k > 0).map((p) => (
         <NeutralNote key={p.from} icon="pause">
           {p.to ? d.pause(p.k, shortDate(p.from), shortDate(p.to), rule.total) : d.pauseOpen(p.k, shortDate(p.from), rule.total)}
@@ -112,6 +138,7 @@ export function RecurrenceDetail({ data, headingLevel = 1 }: { data: DetailData;
           )}
         </div>
       ) : null}
+      <RecurrenceLifecycle data={data} />
       {rule.state === "archived" && rule.archivedAt ? <p className="text-[0.8125rem] text-ink-secondary">{d.archived(shortDate(rule.archivedAt.slice(0, 10)))}</p> : null}
       {rule.state === "ended_auto" || rule.state === "ended_manual" ? <p className="text-[0.8125rem] text-ink-secondary">{d.notDebt}</p> : null}
     </article>

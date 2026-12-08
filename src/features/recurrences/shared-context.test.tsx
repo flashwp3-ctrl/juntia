@@ -19,6 +19,9 @@ const actions = vi.hoisted(() => ({
   confirmOccurrenceAction: vi.fn(), linkOccurrenceAction: vi.fn(), skipOccurrenceAction: vi.fn(), unskipOccurrenceAction: vi.fn(),
   occurrenceWriteStatusAction: vi.fn(), linkSuggestionsAction: vi.fn(async () => ({ ok: true, value: [] })), linkSearchAction: vi.fn(),
 }));
+// A2c: las Server Actions del ciclo de vida (07·11) y de las metas de 07·8e no corren en el navegador de prueba.
+vi.mock("./lifecycle-actions", () => ({ endPreviewAction: vi.fn(async () => ({ ok: false })), pauseRecurrenceAction: vi.fn(), resumeRecurrenceAction: vi.fn(), endRecurrenceAction: vi.fn(), deleteRecurrenceAction: vi.fn(), lifecycleWriteStatusAction: vi.fn() }));
+vi.mock("@/features/expenses/goal-funding/actions", () => ({ loadFundingGoalsAction: vi.fn(async () => ({ ok: true, goals: [] })) }));
 vi.mock("./occurrence-actions", () => actions);
 vi.mock("./actions", () => ({ updateRecurrenceAction: vi.fn(), changeFrequencyAction: vi.fn(), recurrenceWriteStatusAction: vi.fn() }));
 
@@ -258,13 +261,16 @@ const detail = (rows: OccurrenceView[], over: Partial<DetailData> = {}): DetailD
 describe("Las acciones de las filas del detalle (07·3 con A2b)", () => {
   it("por confirmar y la siguiente prevista: Confirmar, Vincular y Omitir; confirmada: solo «Ver en Actividad», sin Deshacer", () => {
     render(<RecurrenceDetail data={detail([row(12, "2026-12-12", "forecast"), row(11, "2026-11-12", "pending"), row(10, "2026-10-12", "confirmed")])} />);
-    const items = within(screen.getByRole("list", { name: copy.recurrences.detail.instances })).getAllByRole("listitem");
+    const list = screen.getByRole("list", { name: copy.recurrences.detail.instances });
+    const items = within(list).getAllByRole("listitem");
     for (const item of items.slice(0, 2)) {
       for (const name of [a.confirm, a.link, a.skip]) expect(within(item).getByRole("button", { name: new RegExp(`^${name}`) })).toBeTruthy();
     }
     expect(within(items[2]!).queryByRole("button")).toBeNull();
     expect(within(items[2]!).getByRole("link", { name: copy.recurrences.detail.seeActivity })).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/Pausar|Finalizar|Eliminar|pagad/);
+    // Las filas no llevan acciones de la regla: pausar, finalizar y eliminar son del ciclo de vida (07·11, A2c), fuera de la lista.
+    expect(within(list).queryByRole("button", { name: /^(Pausar|Finalizar|Eliminar)/ })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/pagad/);
   });
 
   it("los botones nombran la instancia para el lector de pantalla", () => {
