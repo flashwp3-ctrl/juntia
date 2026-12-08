@@ -42,7 +42,7 @@ const rows = [
 ];
 const totals = [expenseTotalView(totalRaw({ fixed: [3, 2_158_900], range: [1, 60_000, 90_000] })), expenseTotalView(totalRaw({ fixed: [1, 120_000] }))];
 const months = (over: { couple?: number | null; totals?: typeof totals } = {}) =>
-  calendarMonthsOf("2026-11", rows, rules, new Map(), over.totals ?? totals, over.couple === null ? null : Array.from({ length: over.couple ?? 4 }, () => row(rule({ context: "us" }), { planned_date: "2026-11-05" })));
+  calendarMonthsOf("2026-11", rows, rules, new Map(), over.totals ?? totals, over.couple === null ? null : [...Array(over.couple ?? 4).keys()].map(() => row(rule({ context: "us" }), { planned_date: "2026-11-05" })));
 const view = (m: CalendarMonth[] = months(), context: "me" | "us" = "me") =>
   render(<Calendar context={context} first="2026-11" months={m} today={TODAY} members={members} />);
 const panel = () => screen.getByRole("region", { name: c.selected });

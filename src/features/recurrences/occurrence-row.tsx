@@ -36,7 +36,8 @@ export function OccurrenceStateBadge({ state }: { state: VisibleOccurrenceState 
 
 const isCategory = (id: string | null): id is Category => id !== null && id in categories;
 
-function Chip({ occurrence }: { occurrence: OccurrenceView }) {
+/** 007 PR B2: también la usa el calendario (calendar/calendar.tsx), con la misma ficha. */
+export function Chip({ occurrence }: { occurrence: OccurrenceView }) {
   if (occurrence.state === "confirmed") {
     if (occurrence.kind === "goal_contribution") return <CategoryIcon kind="saving" />;
     const category = isCategory(occurrence.categoryId) ? occurrence.categoryId : occurrence.kind === "income" ? "income" : "other";
