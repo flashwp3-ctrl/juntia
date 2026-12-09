@@ -250,3 +250,153 @@ commit;
 -- authenticated no tiene uso sobre juntia_data (C3): el tamaño guardado se lee como dueño, ya fuera de la transacción de Sara.
 select jsonb_build_object('home_dismissals_me_bytes',(select octet_length(d.acknowledged::text) from juntia_data.home_dismissals d where d.user_id='${sara}' and d.context='me'))::text;`;
 }
+
+// ----- T093 · diagnóstico (PR aparte, después de B2) -----------------------------------------------------------------------
+// Cuatro guiones de psql. Los tres de medición corren dentro de begin … rollback (el descarte de la parte C escribe
+// home_dismissals y se deshace); el de contexto solo lee. Ninguno cambia el esquema, un permiso ni un ajuste fuera de su
+// sesión. Es laboratorio en juntia-dev, no p75 ni evidencia de CI. Las secciones se separan con «### nombre».
+
+/** Las firmas de las lecturas que se explican como sentencia preparada (parte B) y el orden de sus parámetros. */
+const BETWEEN = { fn: "public.recurring_occurrences_between(date,date,text,uuid,integer)", name: "recurring_occurrences_between",
+  params: ["p_from", "p_to", "p_context", "p_rule_id", "p_position"], types: "date,date,text,uuid,integer" };
+const MODULE = { fn: "public.home_pending_module(text)", name: "home_pending_module", params: ["p_context"], types: "text" };
+const NO_RULE = "00000000-0000-4000-8000-000000000000";
+
+/**
+ * El cuerpo SQL estándar de una función (pg_get_functiondef), con sus parámetros como $1…$n, en la variable de psql t093_q.
+ * Lo analiza el dueño: authenticated no tiene usage sobre juntia_data (C3) y no podría analizar el texto.
+ */
+function bodyAsPrepared(spec) {
+  let expr = `substring(pg_get_functiondef('${spec.fn}'::regprocedure) from 'BEGIN ATOMIC(.*);\\s*END\\s*$')`;
+  // \m…\M delimita la palabra; el prefijo «función.» es opcional porque el deparse lo pone solo cuando hace falta.
+  spec.params.forEach((p, i) => { expr = `regexp_replace(${expr},'(\\m${spec.name}\\.)?\\m${p}\\M','$${i + 1}','g')`; });
+  return `select ${expr} as q \\gset t093_`;
+}
+
+/**
+ * SQL del diagnóstico de T093 (protocolo: specs/007-recurrentes-calendario/t093-diagnostico.md, §3):
+ * - `context`: como dueño y solo lectura, la versión, los ajustes del planificador y las filas de las tablas que recorren
+ *   las lecturas (no solo las de D-8: juntia-dev tiene datos de otras pruebas);
+ * - `autoExplain` (parte A): los planes REALES y anidados de recurring_pending, home_pending_module y dismiss_home_pending
+ *   como Sara (authenticated con sus claims: con la RLS), con auto_explain (log_nested_statements) en NOTICE. Si el rol no
+ *   puede fijar auto_explain.* o el módulo no está cargado, esta parte falla o sale vacía y las otras siguen;
+ * - `ownerPlans` (parte B): EXPLAIN (ANALYZE, BUFFERS, VERBOSE) del cuerpo de recurring_occurrences_between y de
+ *   home_pending_module como sentencia preparada con plan genérico (así planifica PG 17 una función SQL), como dueño y SIN
+ *   RLS. Respaldo de la parte A y, comparada con ella, el coste de la RLS;
+ * - `timings` (parte C): ms de cada lectura (`repeats` veces) con sus filas o bytes, y la ablación: ventana de 60 días con la
+ *   misma generación, llamada vacía (coste fijo), Tomás (tercer punto de la recta), sin RLS (dueño) y el descarte desglosado,
+ *   con el módulo antes y después de descartar.
+ * @param {{ sara: string, tomas: string, today: string, repeats?: number }} options
+ */
+export function volumeD8ExplainSql({ sara, tomas, today, repeats = 5 }) {
+  for (const [name, value] of Object.entries({ sara, tomas })) if (!UUID.test(value)) throw new Error(`${name} no es un UUID`);
+  if (!DAY.test(today)) throw new Error("today no es una fecha YYYY-MM-DD");
+  if (!Number.isInteger(repeats) || repeats < 1 || repeats > 20) throw new Error("repeats va de 1 a 20");
+  const d60 = addDays(today, -60);
+  const jwt = (id) => `'{"sub":"${id}","role":"authenticated"}'`;
+  const tables = ["recurring_rules", "recurring_rule_versions", "recurring_rule_pauses", "recurring_occurrences", "recurring_occurrence_links",
+    "transactions", "goal_ledger_entries", "goal_status_events", "savings_goals", "group_members", "home_dismissals"];
+
+  const context = `\\echo '### contexto'
+select jsonb_build_object('version',version(),'today','${today}',
+ 'rol',(select jsonb_build_object('nombre',rolname,'bypassrls',rolbypassrls,'superuser',rolsuper) from pg_roles where rolname=current_user),
+ 'duenos',(select jsonb_object_agg(c.relname,pg_get_userbyid(c.relowner)) from pg_class c join pg_namespace s on s.oid=c.relnamespace
+  where s.nspname='juntia_data' and c.relname in (${tables.map((t) => `'${t}'`).join(",")})),
+ 'ajustes',(select jsonb_object_agg(name,setting) from pg_settings where name in ('jit','work_mem','shared_buffers','effective_cache_size',
+  'random_page_cost','max_parallel_workers_per_gather','plan_cache_mode','statement_timeout','track_functions')),
+ 'auto_explain',(select coalesce(jsonb_object_agg(name,setting),'{}') from pg_settings where name like 'auto_explain.%'),
+ 'filas',jsonb_build_object(${tables.map((t) => `'${t}',(select count(*) from juntia_data.${t})`).join(",")}))::text;`;
+
+  const autoExplain = `set auto_explain.log_min_duration=5;
+set auto_explain.log_analyze=on;
+set auto_explain.log_buffers=on;
+set auto_explain.log_timing=on;
+set auto_explain.log_nested_statements=on;
+set auto_explain.log_level=notice;
+set client_min_messages=notice;
+begin; ${claims(sara)}
+${[["recurring_pending_page_me", "select count(*) from public.recurring_pending('me',null,null,null,31)"],
+    ["recurring_pending_page_us", "select count(*) from public.recurring_pending('us',null,null,null,31)"],
+    ["home_pending_module_me_sin_descartes", "select octet_length(public.home_pending_module('me')::text)"],
+    ["dismiss_home_pending_me", "select octet_length(public.dismiss_home_pending('me',public.home_pending_module('me')->'entries')::text)"],
+    ["home_pending_module_me_con_descartes", "select octet_length(public.home_pending_module('me')::text)"]]
+    .map(([label, query]) => `\\echo '### A ${label}'\n${query};`).join("\n")}
+rollback;`;
+
+  const ownerPlans = `begin;
+set local "request.jwt.claims"=${jwt(sara)};
+set local plan_cache_mode=force_generic_plan;
+${bodyAsPrepared(BETWEEN)}
+prepare t093_between(${BETWEEN.types}) as :t093_q;
+${bodyAsPrepared(MODULE)}
+prepare t093_module(${MODULE.types}) as :t093_q;
+${[["between_me_completo", `t093_between(null,'${today}','me',null,null)`], ["between_us_completo", `t093_between(null,'${today}','us',null,null)`],
+    ["between_me_60_dias", `t093_between('${d60}','${today}','me',null,null)`], ["home_pending_module_me", "t093_module('me')"]]
+    .map(([label, call]) => `\\echo '### B ${label}'\nexplain (analyze,buffers,verbose,settings) execute ${call};`).join("\n")}
+deallocate t093_between;
+deallocate t093_module;
+rollback;`;
+
+  // Parte C. El acumulador es un ajuste local de la transacción, como en volumeD8MeasureSql, y sobrevive a los cambios de rol.
+  const acc = "coalesce(nullif(current_setting('juntia.t093',true),''),'{}')::jsonb";
+  const timed = (name, expr) => `
+ for n in 1..${repeats} loop
+  t0:=clock_timestamp(); v:=(${expr}); ms:=extract(epoch from clock_timestamp()-t0)*1000;
+  out:=jsonb_set(out,'{${name}}',jsonb_build_object('ms',coalesce(out->'${name}'->'ms','[]')||to_jsonb(round(ms::numeric,2)),'valor',v));
+ end loop;`;
+  const block = (body) => `do $t$
+declare out jsonb:=${acc}; v bigint; t0 timestamptz; ms double precision; n integer; e jsonb; a jsonb;
+begin${body}
+ perform set_config('juntia.t093',out::text,true);
+end $t$;`;
+  const count = (call) => `select count(*) from ${call} x`;
+  const bytes = (call) => `select octet_length((${call})::text)`;
+  const reads = (suffix) => [
+    [`between_me_completo${suffix}`, count(`public.recurring_occurrences_between(null,'${today}','me')`)],
+    [`between_us_completo${suffix}`, count(`public.recurring_occurrences_between(null,'${today}','us')`)],
+    [`between_me_60_dias${suffix}`, count(`public.recurring_occurrences_between('${d60}','${today}','me')`)],
+    [`between_us_60_dias${suffix}`, count(`public.recurring_occurrences_between('${d60}','${today}','us')`)],
+    [`between_llamada_vacia${suffix}`, count(`public.recurring_occurrences_between('${today}','${today}','me','${NO_RULE}')`)],
+    [`pending_me${suffix}`, count("public.recurring_pending('me',null,null,null,null)")],
+    [`pending_us${suffix}`, count("public.recurring_pending('us',null,null,null,null)")],
+    [`pending_page_me${suffix}`, count("public.recurring_pending('me',null,null,null,31)")],
+    [`counts_me${suffix}`, bytes("public.recurring_pending_counts('me')")],
+    [`counts_us${suffix}`, bytes("public.recurring_pending_counts('us')")],
+    [`home_pending_module_me${suffix}`, bytes("public.home_pending_module('me')")],
+    [`home_pending_module_us${suffix}`, bytes("public.home_pending_module('us')")],
+  ];
+  const ownerReads = new Set(["between_me_completo", "between_us_completo", "between_me_60_dias", "between_llamada_vacia", "home_pending_module_me"]);
+  const timings = `begin; ${claims(sara)}
+${block(reads("").map(([name, expr]) => timed(name, expr)).join(""))}
+${block(`
+ perform set_config('request.jwt.claims',${jwt(tomas)},true);${timed("between_me_completo_tomas", count(`public.recurring_occurrences_between(null,'${today}','me')`))}
+ perform set_config('request.jwt.claims',${jwt(sara)},true);`)}
+reset role;
+${block(reads("_sin_rls").filter(([name]) => ownerReads.has(name.replace(/_sin_rls$/, ""))).map(([name, expr]) => timed(name, expr)).join(""))}
+set local role authenticated;
+${block(`
+ e:=public.home_pending_module('me')->'entries';
+ out:=out||jsonb_build_object('entradas_me',jsonb_array_length(e),'entradas_me_bytes',octet_length(e::text));
+ t0:=clock_timestamp(); select count(*) into v from jsonb_array_elements(e) s(x) where e @> jsonb_build_array(s.x); ms:=extract(epoch from clock_timestamp()-t0)*1000;
+ out:=out||jsonb_build_object('interseccion_en_memoria',jsonb_build_object('ms',round(ms::numeric,2),'valor',v));
+ t0:=clock_timestamp(); a:=public.dismiss_home_pending('me',e); ms:=extract(epoch from clock_timestamp()-t0)*1000;
+ out:=out||jsonb_build_object('dismiss_home_pending_me',jsonb_build_object('ms',round(ms::numeric,2),'show_despues',a->'show'));
+ t0:=clock_timestamp(); select count(*) into v from jsonb_array_elements(e) s(x) where not e @> jsonb_build_array(s.x); ms:=extract(epoch from clock_timestamp()-t0)*1000;
+ out:=out||jsonb_build_object('show_en_memoria',jsonb_build_object('ms',round(ms::numeric,2),'valor',v));${timed("home_pending_module_me_con_descartes", bytes("public.home_pending_module('me')"))}`)}
+\\echo '### C tiempos'
+select current_setting('juntia.t093');
+rollback;`;
+  return { context, autoExplain, ownerPlans, timings };
+}
+
+/** Separa la salida de psql por sus marcas «### nombre». Lo anterior a la primera marca va a «_». */
+export function parseExplainOutput(text) {
+  const sections = {};
+  let current = "_";
+  for (const line of String(text).split(/\r?\n/)) {
+    const mark = /^### (.+)$/.exec(line);
+    if (mark) { current = mark[1].trim(); sections[current] ??= []; continue; }
+    (sections[current] ??= []).push(line);
+  }
+  return sections;
+}

@@ -7,6 +7,8 @@
 //   node scripts/dev-target/seed-volume-d8.mjs            siembra y comprueba el recuento por tabla
 //   node scripts/dev-target/seed-volume-d8.mjs --measure [--repeats=N]  mide (20 repeticiones por lectura por defecto, como Sara)
 //   node scripts/dev-target/seed-volume-d8.mjs --cleanup  borra las dos cuentas con el borrado administrativo de la 005
+//   node scripts/dev-target/seed-volume-d8.mjs --explain [--repeats=N]  diagnóstico de T093 (PR aparte): planes y ablación,
+//     cada parte dentro de begin … rollback; deja la salida completa en el directorio temporal del sistema y no escribe en la base
 //
 // Destino: SOLO juntia-dev (itfrhnadovezpahikuol). El guardia de destino va antes de crear cualquier cliente y rechaza cualquier
 // otro ref; además, el ref que devuelve el guardia se vuelve a comparar aquí con DEV_REF (tests/dev-target-volume-d8.test.ts).
@@ -24,7 +26,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkDevTarget, cleanPgEnv, DEV_REF, DevTargetError } from "./guard.mjs";
-import { VOLUME_EMAILS, volumeD8CountSql, volumeD8Counts, volumeD8MeasureSql, volumeD8Plan, volumeD8Sql } from "./volume-d8.mjs";
+import { parseExplainOutput, VOLUME_EMAILS, volumeD8CountSql, volumeD8Counts, volumeD8ExplainSql, volumeD8MeasureSql, volumeD8Plan, volumeD8Sql } from "./volume-d8.mjs";
 
 const todayInBogota = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
 const sha = (text) => createHash("sha256").update(text).digest("hex");
@@ -40,16 +42,44 @@ export function volumeTarget({ fileEnv, processEnv = {}, linkedRefs = [] }) {
 }
 
 /**
- * Siembra (mode "seed"), mide ("measure") o limpia ("cleanup"). `deps` crea los clientes solo después del guardia (inyectable en
- * la prueba): `sql(text)` corre como dueño en juntia-dev; `admin` crea y busca cuentas; `deleteAccounts` es el borrado de la 005.
- * @param {{ mode?: "seed" | "measure" | "cleanup", fileEnv: Record<string, string | undefined>, processEnv?: Record<string, string | undefined>,
+ * T093 · el diagnóstico (mode "explain"): las cuatro partes de volumeD8ExplainSql, en orden. El contexto y la parte C son
+ * obligatorios; la A (auto_explain) y la B (plan sin RLS) pueden fallar solas, con su error en la salida, sin detener el resto.
+ * `sqlRaw(text)` devuelve { status, stdout, stderr } sin lanzar: auto_explain escribe los planes como NOTICE, en stderr.
+ */
+export async function explainRun({ sqlRaw, sara, tomas, today, repeats, log = () => {} }) {
+  const scripts = volumeD8ExplainSql({ sara, tomas, today, repeats });
+  /** @type {Record<string, { status: number | null, seconds: number, stdout: string, stderr: string }>} */
+  const files = {};
+  for (const part of ["context", "autoExplain", "ownerPlans", "timings"]) {
+    const started = Date.now();
+    const res = sqlRaw(scripts[part]);
+    files[part] = { status: res.status, seconds: Math.round((Date.now() - started) / 100) / 10, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
+    log(`${part}: estado ${res.status}, ${files[part].seconds} s`);
+    if (res.status !== 0 && (part === "context" || part === "timings")) {
+      throw new Error(`el diagnóstico se detuvo en ${part}: ${files[part].stderr.split("\n").find((l) => /ERROR/.test(l)) ?? res.status}`);
+    }
+  }
+  const line = (parseExplainOutput(files.timings.stdout)["C tiempos"] ?? []).find((l) => l.trim().startsWith("{"));
+  const timings = line ? JSON.parse(line) : {};
+  const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)];
+  const summary = Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, v && Array.isArray(v.ms) && v.ms.length
+    ? { mediana_ms: median(v.ms), min_ms: Math.min(...v.ms), max_ms: Math.max(...v.ms), valor: v.valor } : v]));
+  return { files, summary };
+}
+
+/**
+ * Siembra (mode "seed"), mide ("measure"), diagnostica ("explain") o limpia ("cleanup"). `deps` crea los clientes solo después
+ * del guardia (inyectable en la prueba): `sql(text)` corre como dueño en juntia-dev; `sqlRaw(text)` igual, sin lanzar y con
+ * stderr; `admin` crea y busca cuentas; `deleteAccounts` es el borrado de la 005.
+ * @param {{ mode?: "seed" | "measure" | "explain" | "cleanup", fileEnv: Record<string, string | undefined>, processEnv?: Record<string, string | undefined>,
  *   linkedRefs?: { where: string, ref: string }[], deps: (target: ReturnType<typeof checkDevTarget>) => { sql: (text: string) => string,
+ *   sqlRaw?: (text: string) => { status: number | null, stdout: string, stderr: string },
  *   admin: { createUser: (attrs: object) => Promise<{ id: string }>, findUser: (email: string) => Promise<string | null> },
  *   deleteAccounts?: (input: { users: string[], groupId: string }) => Promise<unknown> }, password?: string, today?: string, log?: (line: string) => void }} options
  */
 export async function volumeD8({ mode = "seed", fileEnv, processEnv = {}, linkedRefs = [], deps, password, today = todayInBogota(), repeats = 20, log = () => {} }) {
   const target = volumeTarget({ fileEnv, processEnv, linkedRefs });
-  const { sql, admin, deleteAccounts } = deps(target);
+  const { sql, sqlRaw, admin, deleteAccounts } = deps(target);
   const ensure = async (email, displayName) => {
     let id = await admin.findUser(email);
     if (!id && mode === "seed") {
@@ -71,6 +101,13 @@ export async function volumeD8({ mode = "seed", fileEnv, processEnv = {}, linked
     await deleteAccounts({ users: [sara, tomas], groupId });
     log("cuentas del volumen D-8 borradas con el borrado administrativo de la 005 (juntia-dev)");
     return { mode, done: true };
+  }
+  if (mode === "explain") {
+    if (!sqlRaw) throw new Error("falta sqlRaw para el diagnóstico");
+    // Sin cuentas no hay nada que explicar; la parte C necesita las dos (Tomás es el tercer punto de la recta).
+    const result = await explainRun({ sqlRaw, sara, tomas, today, repeats, log });
+    log(JSON.stringify(result.summary));
+    return { mode, done: true, result };
   }
   if (mode === "measure") {
     const lines = sql(volumeD8MeasureSql({ sara, today, repeats })).trim().split("\n").filter(Boolean);
@@ -114,7 +151,8 @@ async function main(argv) {
     console.log("La medición añade además 1 fila en juntia_data.home_dismissals (el descarte del módulo en Yo).");
     return;
   }
-  const mode = flag === "--measure" ? "measure" : flag === "--cleanup" ? "cleanup" : "seed";
+  const mode = flag === "--measure" ? "measure" : flag === "--explain" ? "explain" : flag === "--cleanup" ? "cleanup" : "seed";
+  const repeats = Number(argv.find((a) => a.startsWith("--repeats="))?.slice(10) ?? (mode === "explain" ? 5 : 20));
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const { devTargetEnv, loadEnvTest, linkedRefs } = await import("./env.mjs");
   const { runInSession } = await import("./session.mjs");
@@ -122,14 +160,18 @@ async function main(argv) {
   const { fileEnv, commonDir } = loadEnvTest(root);
   const { psqlBin, branch } = devTargetEnv(root);
   await runInSession({ lockDir: join(commonDir, "juntia-dev.lock"), branch, command: `seed-volume-d8 ${mode}` }, async () => {
-    await volumeD8({
-      mode, fileEnv, processEnv: process.env, linkedRefs: linkedRefs(root, commonDir), password: process.env.JUNTIA_VOLUME_PASSWORD, repeats: Number(argv.find((a) => a.startsWith("--repeats="))?.slice(10) ?? 20), log: (line) => console.log(line),
+    const done = await volumeD8({
+      mode, fileEnv, processEnv: process.env, linkedRefs: linkedRefs(root, commonDir), password: process.env.JUNTIA_VOLUME_PASSWORD, repeats, log: (line) => console.log(line),
       deps: (target) => {
         const env = { ...cleanPgEnv(process.env, target.dbUrl), PGAPPNAME: "juntia-seed-volume-d8" };
         const sql = (text) => {
           const result = spawnSync(psqlBin, ["-X", "-v", "ON_ERROR_STOP=1", "-qAt", "-f", "-"], { input: text, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
           if (result.status !== 0) throw new Error(`psql falló: ${(result.stderr || "").split("\n").find((line) => /ERROR/.test(line)) ?? result.status}`);
           return result.stdout;
+        };
+        const sqlRaw = (text) => {
+          const result = spawnSync(psqlBin, ["-X", "-v", "ON_ERROR_STOP=1", "-qAt", "-f", "-"], { input: text, env, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+          return { status: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
         };
         const client = createClient(target.apiUrl, target.secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
         const deleteAccounts = async ({ users, groupId }) => {
@@ -144,12 +186,24 @@ async function main(argv) {
           const db = psqlDatabase({ env: { ...cleanPgEnv(process.env, target.dbUrl), PGAPPNAME: "juntia-account-deletion" }, psql: psqlBin });
           return runDeletion({ manifestPath, mode: "run", auth: supabaseAuth({ admin: client, db }), db, target: "juntia-dev", log: (line) => console.log(line) });
         };
-        return { sql, deleteAccounts, admin: {
+        return { sql, sqlRaw, deleteAccounts, admin: {
           findUser: async (email) => sql(`select id from auth.users where email='${email}'`).trim() || null,
           createUser: async (attrs) => { const { data, error } = await client.auth.admin.createUser(attrs); if (error || !data.user) throw new Error(`createUser: ${error?.status ?? ""}`); return { id: data.user.id }; },
         } };
       },
     });
+    // La salida completa del diagnóstico (planes incluidos) va al directorio temporal del sistema, fuera del repositorio.
+    if (mode === "explain" && done.result) {
+      const dir = join(tmpdir(), "juntia-volumen-d8", `t093-explain-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+      mkdirSync(dir, { recursive: true });
+      for (const [part, f] of Object.entries(done.result.files)) writeFileSync(join(dir, `${part}.txt`), `estado ${f.status}, ${f.seconds} s
+--- stdout
+${f.stdout}
+--- stderr
+${f.stderr}`);
+      writeFileSync(join(dir, "resumen.json"), JSON.stringify(done.result.summary, null, 2));
+      console.log(`salida completa: ${dir}`);
+    }
   });
 }
 

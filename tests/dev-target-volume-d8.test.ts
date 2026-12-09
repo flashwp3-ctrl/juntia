@@ -1,12 +1,13 @@
 // 007 PR B2 · T093 — capa: unidad (Vitest). El volumen D-8 (scripts/dev-target/volume-d8.mjs y seed-volume-d8.mjs): el guardia de
 // destino rechaza cualquier ref que no sea juntia-dev ANTES de crear un cliente; el recuento exacto por tabla; solo importes
 // hipotéticos de contracts/dataset.md; la siembra se detiene si el recuento no cuadra; y el manifiesto de la limpieza es válido
-// para el borrado administrativo de la 005 solo con target juntia-dev.
+// para el borrado administrativo de la 005 solo con target juntia-dev. T093 (PR de diagnóstico): el modo --explain pasa por el
+// mismo guardia, sus guiones de medición terminan en rollback y no escriben nada, y la parte C es obligatoria.
 import { describe, expect, it, vi } from "vitest";
 import { validateManifest } from "../scripts/account-deletion/run.mjs";
 import { DEV_REF, PROD_REF } from "../scripts/dev-target/guard.mjs";
-import { seedDeletionManifest, volumeD8, volumeTarget } from "../scripts/dev-target/seed-volume-d8.mjs";
-import { NAME_PREFIX, VOLUME_D8, volumeD8Counts, volumeD8MeasureSql, volumeD8Plan, volumeD8Sql } from "../scripts/dev-target/volume-d8.mjs";
+import { explainRun, seedDeletionManifest, volumeD8, volumeTarget } from "../scripts/dev-target/seed-volume-d8.mjs";
+import { NAME_PREFIX, parseExplainOutput, VOLUME_D8, volumeD8Counts, volumeD8ExplainSql, volumeD8MeasureSql, volumeD8Plan, volumeD8Sql } from "../scripts/dev-target/volume-d8.mjs";
 
 const env = (ref: string) => ({
   JUNTIA_DEV_SUPABASE_URL: `https://${ref}.supabase.co`, JUNTIA_DEV_PUBLISHABLE_KEY: "sb_publishable_x", JUNTIA_DEV_SECRET_KEY: "sb_secret_y",
@@ -20,7 +21,7 @@ const TODAY = "2026-12-08";
 describe("volumen D-8 · guardia de destino (solo itfrhnadovezpahikuol)", () => {
   it.each([["producción", PROD_REF], ["otro proyecto", "otroproyectoabcdefgh"]])("rechaza %s antes de crear ningún cliente", async (_name, ref) => {
     const deps = vi.fn();
-    for (const mode of ["seed", "measure", "cleanup"] as const) {
+    for (const mode of ["seed", "measure", "explain", "cleanup"] as const) {
       await expect(volumeD8({ mode, fileEnv: env(ref), deps, password: "x".repeat(12), today: TODAY })).rejects.toThrow(/Guardia de destino/);
     }
     expect(() => volumeTarget({ fileEnv: env(ref) })).toThrow(/Guardia de destino/);
@@ -119,5 +120,57 @@ describe("volumen D-8 · siembra y limpieza", () => {
     const manifest = seedDeletionManifest({ users: [SARA, TOMAS], groupId: GROUP, accessTokenLifetime: 3600 });
     expect(validateManifest(manifest, { target: "juntia-dev" })).toBeTruthy();
     expect(() => validateManifest(manifest, { target: "production" })).toThrow(/target no coincide/);
+  });
+});
+
+describe("volumen D-8 · T093, el diagnóstico (--explain)", () => {
+  const scripts = volumeD8ExplainSql({ sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 });
+
+  it("las tres partes de medición corren dentro de begin … rollback y nunca hacen commit", () => {
+    for (const part of [scripts.autoExplain, scripts.ownerPlans, scripts.timings]) {
+      expect(part).toMatch(/\bbegin;/);
+      expect(part.trim().endsWith("rollback;")).toBe(true);
+      expect(part.toLowerCase()).not.toMatch(/\bcommit\b/);
+    }
+  });
+
+  it("ninguna parte cambia el esquema, un permiso ni un ajuste persistente, y ninguna nombra producción", () => {
+    const all = Object.values(scripts).join("\n").toLowerCase();
+    expect(all).not.toMatch(/\b(alter|grant|revoke|create|drop|truncate|insert into|delete from|update juntia)\b/);
+    expect(all).not.toContain(PROD_REF);
+  });
+
+  it("mide como Sara con la RLS (authenticated y sus claims) y suma a Tomás como tercer punto", () => {
+    expect(scripts.autoExplain).toContain(`set local role authenticated; set local "request.jwt.claims"='{"sub":"${SARA}","role":"authenticated"}'`);
+    expect(scripts.timings).toContain(`'{"sub":"${TOMAS}","role":"authenticated"}'`);
+    expect(scripts.timings).toContain("between_me_completo_tomas");
+    // La ablación sin RLS vuelve al dueño y regresa a authenticated antes del descarte.
+    expect(scripts.timings.indexOf("reset role;")).toBeLessThan(scripts.timings.indexOf("set local role authenticated;\ndo"));
+  });
+
+  it("la parte B prepara el cuerpo con sus parámetros en orden y con plan genérico", () => {
+    expect(scripts.ownerPlans).toContain("set local plan_cache_mode=force_generic_plan;");
+    ["p_from", "p_to", "p_context", "p_rule_id", "p_position"].forEach((p, i) => expect(scripts.ownerPlans).toContain(`\\m${p}\\M','$${i + 1}'`));
+    expect(scripts.ownerPlans).toContain("prepare t093_between(date,date,text,uuid,integer) as :t093_q;");
+  });
+
+  it("valida sus entradas", () => {
+    expect(() => volumeD8ExplainSql({ sara: "x", tomas: TOMAS, today: TODAY })).toThrow(/UUID/);
+    expect(() => volumeD8ExplainSql({ sara: SARA, tomas: TOMAS, today: TODAY, repeats: 21 })).toThrow(/repeats/);
+  });
+
+  it("separa la salida por sus marcas", () => {
+    expect(parseExplainOutput("x\n### A uno\na\nb\n### C tiempos\n{}")).toEqual({ _: ["x"], "A uno": ["a", "b"], "C tiempos": ["{}"] });
+  });
+
+  it("la parte A puede fallar sola; el contexto y la parte C detienen el diagnóstico", async () => {
+    const ok = { status: 0, stdout: '### C tiempos\n{"pending_me":{"ms":[30,10,20],"valor":776}}', stderr: "" };
+    const sqlRaw = vi.fn((text: string) => (text.startsWith("set auto_explain") ? { status: 3, stdout: "", stderr: "ERROR: permission denied" } : ok));
+    const run = await explainRun({ sqlRaw, sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 });
+    expect(sqlRaw).toHaveBeenCalledTimes(4);
+    expect(run.files.autoExplain.status).toBe(3);
+    expect(run.summary.pending_me).toEqual({ mediana_ms: 20, min_ms: 10, max_ms: 30, valor: 776 });
+    const failing = vi.fn((text: string) => (text.includes("juntia.t093") ? { status: 3, stdout: "", stderr: "ERROR: x" } : ok));
+    await expect(explainRun({ sqlRaw: failing, sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 })).rejects.toThrow(/timings/);
   });
 });
