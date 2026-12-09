@@ -173,7 +173,7 @@ Una sola sesión en `juntia-dev`, con el candado y sin Playwright ni Vitest cont
 | 2. Línea base, `--measure --repeats=3` | Reproduce #161: todas las lecturas dentro del +5 %, muy por debajo del umbral de parada del 25 % (§5.2) |
 | 3. `--explain --repeats=5`, primera corrida | **Falló en la parte C** por el `statement_timeout` de 120 s. Era un defecto de la herramienta: todas las lecturas iban en un solo bloque `do`, que cuenta como una sola sentencia. No escribió nada (`rollback`), pero el error cortó antes de guardar la salida, y se perdieron los planes de A y B de esa corrida. **Corrección** (en este PR): un bloque `do` por lectura, como en `--measure`, y la salida se guarda aunque una parte falle. **El timeout no se tocó** |
 | 3. `--explain --repeats=5`, segunda corrida | Completa en 283 s: contexto, A (`auto_explain` sí funcionó con el rol `postgres`), B y C |
-| 4 y 5. Limpieza y cero | **En curso** al subir este informe (§5.6) |
+| 4 y 5. Limpieza y cero | **Hecha:** borrado administrativo de la 005 hasta la fase `verified` (61 min), y el cero de solo lectura en todas las tablas; el candado quedó libre (§5.6) |
 
 ### 5.2 Línea base contra #161 (Sara; mediana de 3; ms)
 
@@ -262,7 +262,25 @@ Nested Loop  (actual time=60.965..4964.060 rows=1096 loops=1)                   
 
 ### 5.6 Limpieza y verificación en cero
 
-**En curso.** La limpieza con el borrado administrativo de la 005 (`--cleanup`) empezó al terminar el paso 3. Como en B2, dura cerca de una hora, porque espera a que venza la vida del token de acceso (3600 s, la de `supabase/config.toml`, que coincide con la duración de la limpieza de B2). Su resultado se añade en un comentario del PR: el cero tabla por tabla con la consulta de solo lectura de §4.5. No se da por hecha hasta entonces.
+**Hecha.** La limpieza con el borrado administrativo de la 005 (`--cleanup`) empezó al terminar el paso 3, a las 22:36, y terminó a las 23:36 con código 0 (61 min). Como en B2, espera a que venza la vida del token de acceso (3600 s durante estas corridas, la de `supabase/config.toml`; desde el 8 dic, 300 s en dev). Pasó por las fases `locked`, `data_deleted`, `auth_deleted` y **`verified`**.
+
+La consulta posterior de §4.5 corrió como dueño, en una transacción `begin read only`, sin escribir nada. Todos los recuentos son **0**:
+
+| Qué se cuenta | Filas |
+| --- | --- |
+| Cuentas de `auth.users` del volumen (`volumen-%@seed.test`) | 0 |
+| `signup_allowlist` del volumen | 0 |
+| `group_invitations` del volumen | 0 |
+| Versiones de regla «Volumen D-8…» | 0 |
+| Reglas sin autor | 0 |
+| Movimientos sin autor | 0 |
+| Auditoría sin actor | 0 |
+| Idempotencia sin actor | 0 |
+| `profiles` huérfanos | 0 |
+| `home_dismissals` huérfanos | 0 |
+| Grupos activos sin miembros | 0 |
+
+Después, el candado de `juntia-dev` quedó libre: no queda `juntia-dev.lock` en el directorio común de git. Los puertos 3400 y 3500 están libres.
 
 ## 6. Opciones de solución (**ninguna está implementada**; la dirección aprobada está en §6.1)
 
