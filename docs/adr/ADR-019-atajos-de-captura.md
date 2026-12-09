@@ -167,9 +167,10 @@ Las cuatro escrituras y la vista de `contracts/db-api.md`:
   `security definer` en `juntia_private`, de dueño `juntia_writer`, con un envoltorio
   `public.<nombre>` `security invoker`. Las cuatro entran en el inventario exacto de
   `execute` (`contracts/db-api.md`, «En C, cuatro»), que comprueba la sonda.
-- Editar o borrar un atajo de la pareja lo puede hacer cualquiera de los dos miembros,
-  como un plan compartido (ADR-015 §5). Uno privado, solo su dueña.
 - **`[P]` de este ADR, sin documento superior que lo fije:**
+  - **Editar o borrar un atajo de la pareja lo puede hacer cualquiera de los dos
+    miembros**, como cerrar o reabrir un plan compartido (ADR-015 §5). Uno privado,
+    solo su dueña.
   - **Idempotencia en las dos altas**, con `idempotency_records` como en P0: un
     reintento por red perdida no crea un segundo atajo ni consume el tope dos veces.
     Editar y borrar ya se protegen con la versión.
