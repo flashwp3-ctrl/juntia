@@ -10,7 +10,8 @@
 -- instancias en rango, y después se une a inrange por occurrence_id. Nada más cambia: ni la firma, ni las columnas, ni
 -- la precedencia de estados (ADR-016 §5), ni las cadenas, ni la RLS, ni los permisos. eff2 no llama a nada volátil, así
 -- que materializarla no cambia el resultado; lo acreditan las pruebas de equivalencia canónica
--- (supabase/tests/15m_recurring_between_equivalence.test.sql) contra la definición anterior, con la RLS real.
+-- (supabase/tests/15g_recurring_between_o1.test.sql y el bloque final de 15_recurring, 15b_recurring_privacy,
+-- 15c_recurring_chain, 15e_recurring_total y 15f_home_dismissals) contra la definición anterior, con la RLS real.
 --
 -- `create or replace` conserva el dueño, los grants y las dependencias. Se revierte con la definición de
 -- 20261203120200_recurring_functions.sql (la misma, sin `materialized` en eff2). Sin cambios de esquema ni de permisos.
