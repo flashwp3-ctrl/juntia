@@ -321,3 +321,12 @@ Por mandato de la revisión quedan **fuera** como sustituto del diagnóstico:
 - topes funcionales en «Por confirmar» o en el módulo;
 - cambiar los presupuestos;
 - ampliar la caché.
+
+## 7. La solución (PR de la solución, en curso)
+
+**Estado: candidata O1 escrita, sin medir.** No hay cifras de después todavía: salen de la corrida en `juntia-dev`, que necesita el «sí» de un fundador.
+
+- **Candidata:** `eff2` como CTE `materialized` en `public.recurring_occurrences_between` (migración `20261209120000_recurring_between_eff2.sql`). Es `create or replace` con el mismo cuerpo salvo esa palabra: la firma, las columnas, la precedencia de estados, las cadenas, la RLS, el dueño y los permisos no cambian. Es la primera candidata de §6.1, no una decisión cerrada: si no basta o cambia algo, se prueba otra reescritura localizada.
+- **Equivalencia canónica:** la definición de antes queda en `seed.sql` (solo pruebas) como `tests.recurring_between_before`. `tests.between_equivalence()` compara las dos, fila a fila y en orden, en Yo, Nosotros y las dos, en cinco ventanas, y por regla y posición, con la RLS real de quien llama. La corren al final `15_recurring`, `15b`, `15c`, `15e` y `15f` como Sara, Tomás y Ana. `15g_recurring_between_o1` acredita que la referencia es fiel: el cuerpo nuevo, sin `MATERIALIZED` en `eff2`, es el de antes. También fija la forma del plan: si alguien quita la materialización, la prueba falla.
+- **Antes y después con D-8:** pendiente (§4.2, con la ablación corregida de §4.4).
+- **Validación en la app:** pendiente.
