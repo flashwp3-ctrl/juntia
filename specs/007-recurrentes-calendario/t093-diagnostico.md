@@ -324,7 +324,7 @@ Por mandato de la revisión quedan **fuera** como sustituto del diagnóstico:
 
 ## 7. La solución (PR de la solución, en curso)
 
-**Estado: O1 medida en `juntia-dev`; falta producción.** La corrida del 9 de diciembre de 2026 fue autorizada por Alejandro («Sí, corre»), con el «antes» de #163 y la app medida con un script de Playwright en dev. Corrieron los pasos 1 a 7 del plan, con candado y P1–P8, como mucho con 2 workers. La única salvedad es P5: el paso de la app (§7.6) usó Playwright contra `juntia-dev`, la excepción que aprobó Alejandro el 9 de diciembre de 2026 (literal: «Script Playwright en dev (Recomendado)»; §4.1). No se tocó producción. **Ningún agente lanzó CI:** la del borrador corrió sola, por cada push a la rama, y el `db-sql` cancelado que se menciona abajo es de la corrida que abrió el push de `73f99f0`. T093 sigue `[ ]` hasta que O1 esté en producción y medida (R15, con el «sí» de un fundador en cada paso).
+**Estado: O1 medida en `juntia-dev`; falta producción.** La corrida del 9 de diciembre de 2026 fue autorizada por Alejandro («Sí, corre»), con el «antes» de #163 y la app medida con un script de Playwright en dev. Corrieron los pasos 1 a 7 del plan, con candado y P1–P8, como mucho con 2 workers. La única salvedad es P5: el paso de la app (§7.6) usó Playwright contra `juntia-dev`, la excepción que aprobó Alejandro el 9 de diciembre de 2026 (literal: «Script Playwright en dev (Recomendado)»; §4.1). Por F164-1, la medición de la app se repitió el mismo día en **una sola corrida dirigida del navegador**, con la misma autorización, y sustituye a la primera (§7.6). No se tocó producción. **Ningún agente lanzó CI:** la del borrador corrió sola, por cada push a la rama, y el `db-sql` cancelado que se menciona abajo es de la corrida que abrió el push de `73f99f0`. T093 sigue `[ ]` hasta que O1 esté en producción y medida (R15, con el «sí» de un fundador en cada paso).
 
 - **Candidata:** `eff2` como CTE `materialized` en `public.recurring_occurrences_between` (migración `20261209120000_recurring_between_eff2.sql`). Es `create or replace` con el mismo cuerpo salvo esa palabra: la firma, las columnas, la precedencia de estados, las cadenas, la RLS, el dueño y los permisos no cambian. Es la primera candidata de §6.1, no una decisión cerrada: si no basta o cambia algo, se prueba otra reescritura localizada.
 - **Equivalencia canónica:** la definición de antes queda en `seed.sql` (solo pruebas) como `tests.recurring_between_before`. `tests.between_equivalence()` compara las dos, fila a fila y en orden, con la RLS real de quien llama: en Yo, Nosotros y las dos desde el principio hasta hoy + 400 días (todas las filas pasadas y las futuras cercanas, con sus estados y cadenas), en una regla en esa ventana, y en una regla y posición con `'infinity'`, como la llaman las escrituras. Hay también un caso de posición **con vínculo** (`link_id is not null`), que pasa por `eff2` (revisión interna de #164): la última fila suele ser una previsión sin vínculo. Si la semilla de un archivo no tiene ninguna posición con vínculo, el caso no se compara; `15_recurring` exige al menos una entre las tres personas. En el gate sobre `8a39cb4`, la posición con vínculo quedó acreditada **por Sara en `15_recurring`**: Ana y Tomás no ven ninguna en casi ningún archivo. Los avisos con `diag()` que lo decían se quitaron: con ellos, pg_prove partía la línea de cada archivo y el lector del informe de `db-sql` no contaba esos cinco archivos como corridos (gate sobre `696248b`, C1 sin acreditar). Ningún otro archivo de la suite usa `diag` ni `note`. **Permisos:** `seed.sql` no deja EXECUTE persistente sobre las dos funciones de `tests` (ni PUBLIC, ni anon, ni authenticated), así que el inventario F40-2 de `01_privileges` sigue sin excepciones nuevas. Cada archivo que las usa las concede a `authenticated` dentro de su propia transacción, que se revierte, y las llama como `authenticated` con los claims de cada persona: la RLS sigue siendo la real. `15g` comprueba que no hay concesión persistente. **Medianoche:** cada función calcula el estado con su propio `clock_timestamp()`, en hora de Bogotá. Si la medianoche cae entre las dos llamadas de un caso, ese caso puede salir «distinto» sin serlo; en ese caso, se repite la prueba. Tres ventanas más van una sola vez, como Sara en `15_recurring` (`p_windows`). **Ventanas acotadas a propósito:** la primera versión usaba `p_to = 'infinity'` sin posición, y la función genera entonces instancias hasta 9999-12-30. Con los datos de `15b` son 669 750 filas: 41 s la nueva y 84 s la de antes, en `juntia-dev`. En el CI, `db-sql` pasó de su presupuesto y se canceló, y en `juntia-dev` la conexión se cayó a mitad de `15_recurring`. Ninguna lectura de la app pide ese caso; con una ventana acotada, cada lado tarda unos 110 ms. La corren al final `15_recurring`, `15b`, `15c`, `15e` y `15f` como Sara, Tomás y Ana. `15g_recurring_between_o1` acredita que la referencia es fiel: el cuerpo nuevo, sin `MATERIALIZED` en `eff2`, es el de antes. También fija la forma del plan: si alguien quita la materialización, la prueba falla.
@@ -391,25 +391,52 @@ El diagnóstico salió completo, con un plan por cada marca de las partes A y B.
 
 Leer y comparar el conjunto guardado cuesta unos 94 ms (247,7 − 153,7), del orden de la intersección en memoria. El descarte cuesta 487 ms: dos módulos más el upsert.
 
-### 7.6 La app (`scripts/dev-target/app-timing-d8.mjs`; Sara de D-8; 1440 px; mediana de 5, tras un calentamiento; ms)
+### 7.6 La app (`scripts/dev-target/app-timing-d8.mjs`; Sara de D-8; 1440 px; 5 pasadas tras un calentamiento)
 
-`next start` corre en este equipo contra `juntia-dev` (us-east-1). Cada viaje a Supabase suma la latencia de la red del equipo: esto es laboratorio, no un p75. No hay una medición de la app antes de O1, porque B2 solo midió SQL. Lo que se compara aquí es el SQL de §7.2 contra el tiempo de la página.
+**Corrida válida: la segunda, del 9 de diciembre de 2026 (14:23–14:25 Z).** La primera (madrugada del mismo día) **queda invalidada** por F164-1 (NO-GO acotado de GPT sobre `e8cc8da`): el script fijaba el contexto solo con la cookie `juntia_context`, pero la app resuelve la preferencia desde `localStorage` (`juntia:context`, Yo por defecto), y `ContextView` reescribe la cookie y refresca cuando no coinciden. El selector de contenido (`pending-name`) es el mismo en Yo y en Nosotros, así que esa corrida no acreditaba qué contexto midió. La autorizó Alejandro el 9 de diciembre de 2026 («Sí, corre (Recomendado)») como **una sola corrida dirigida del navegador**: candado, siembra de D-8, la medición con el script corregido y la limpieza hasta el cero (§7.8). No se repitieron la equivalencia, los planes ni la ablación, y no se tocó la migración.
 
-| Pantalla | Hasta el contenido | Documento (responseEnd) | Mínimo y máximo |
-| --- | --- | --- | --- |
-| Inicio, Yo, con el módulo | **647** | 567 | 605–686 |
-| «Por confirmar», Yo | 1 280 | 1 116 | 1 261–1 338 |
-| «Por confirmar», Nosotros | 2 317 | 1 042 | 2 274–2 345 |
-| Detalle de la regla D-3 diaria | 1 786 | 1 216 | 1 761–1 827 |
-| Calendario | 1 508 | 1 129 | 1 061–1 525 |
-| Descarte del módulo (clic → respuesta) | **871** | — | 720–934 |
+**Lo que cambió en el instrumento** (no en la app):
+- **Sincronización:** antes de cada documento, un script de inicio copia la cookie `juntia_context` a `localStorage`.
+- **Verificación después de hidratar,** con la red en reposo (así ContextView tiene tiempo de refrescar si fuera a cambiar de contexto). Cada medida exige que digan lo mismo: la cookie, `localStorage`, `<html data-context>`, el selector Yo/Nosotros hidratado (`aria-checked`) y **un contenido propio del contexto**. En «Por confirmar» de Nosotros, solo reglas «compartida»; en el de Yo, alguna propia de Sara; en Inicio, el detalle y el calendario, la vista de Yo de ContextView visible. También exige la URL completa, con la búsqueda. Si algo no cuadra, la corrida se detiene sin medir esa pantalla.
+- **Sonda de discrepancia** con el navegador real, antes de medir: un contexto de navegador aparte, sin sincronizar, con la cookie en Nosotros y `localStorage` en Yo, en «Por confirmar». La app terminó en **Yo**: reescribió la cookie a `me`, marcó Yo y enseñó reglas propias. La verificación lo detectó por las cinco vías. Si no lo hubiera detectado, la corrida se habría detenido antes de medir. Las pruebas de unidad cubren cada vía por separado, la corrida que se detiene y la sonda que no detecta (`tests/dev-target-app-timing.test.ts`).
 
-- El SQL que antes dominaba Inicio (unos 6 s) y el descarte (unos 12,8 s) ya no domina: Inicio en Yo sale en 0,65 s y el descarte en 0,87 s.
-- Lo que queda son los viajes de la página a Supabase y el render. En «Por confirmar», Nosotros, el documento llega en 1,0 s y el contenido en 2,3 s. Esa diferencia es del cliente: el cambio de contexto y su refresco. No es de T093 y queda anotada como observación.
+**Las métricas, cada una con su nombre.** Todas son de laboratorio: `next start` en este equipo contra `juntia-dev` (us-east-1), Chromium sin limitar la CPU ni la red, y cada viaje a Supabase suma la red del equipo.
+- **Hasta el contenido:** desde `goto` hasta que el elemento de la pantalla es visible. Es la columna principal.
+- **TTFB** (`responseStart`) y **documento** (`responseEnd`), de la entrada de navegación.
+- **LCP** (`largest-contentful-paint`): el mayor pintado, que puede ser el encabezado o el esqueleto y no el contenido. Por eso sale por debajo de «hasta el contenido».
+- **CLS**, por pantalla, sin las entradas con interacción reciente.
+- **INP de laboratorio** solo en el descarte: la mayor duración de un evento con `interactionId` (umbral de observación de 16 ms). No es el INP de campo de una sesión.
+- **p75 de laboratorio:** el percentil 75 por rango más cercano de las 5 pasadas. **No es un p75 de campo** y no sustituye al de T117.
+
+| Pantalla (contexto verificado) | Hasta el contenido, mediana | p75 lab | Mín.–máx. | TTFB | Documento | LCP | CLS |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Inicio, Yo, con el módulo | **747** | 760 | 587–842 | 434 | 614 | 736 | 0 |
+| «Por confirmar», Yo | 1 378 | 1 402 | 1 293–1 430 | 429 | 1 215 | 524 | 0 |
+| «Por confirmar», **Nosotros** | **1 444** | 1 445 | 1 262–1 478 | 464 | 1 081 | 584 | 0 |
+| Detalle de la regla D-3 diaria | 2 273 | 2 430 | 1 795–2 716 | 404 | 1 538 | 516 | 0 |
+| Calendario | 1 506 | 1 604 | 1 422–2 161 | 523 | 1 378 | 1 100 | 0 |
+| Descarte del módulo (clic → respuesta) | **931** | 1 030 | 787–1 237 | — | — | — | — |
+
+El descarte tiene además un **INP de laboratorio de 40 ms** (mediana). En ms.
+
+- **El SQL ya no domina.** Antes, Inicio esperaba unos 6 s y el descarte unos 12,8 s solo en SQL (§7.2). Ahora Inicio en Yo sale en 0,75 s y el descarte en 0,93 s. Lo que queda es el documento (TTFB de 0,4–0,5 s, con la red de este equipo hasta us-east-1) y el render.
+- **«Por confirmar» en Nosotros: 1 444 ms,** con el contexto verificado en cada pasada. La cifra de 2 317 ms de la primera corrida **no se atribuye a nada**: se midió sin saber en qué contexto terminaba la página, y la sonda muestra que, con la cookie en Nosotros y sin `localStorage`, la app pasa a Yo. Retiramos la explicación anterior («el cambio de contexto y su refresco»), porque no se apoyaba en evidencia válida.
+- **Las otras cifras de la primera corrida** (las de Yo y el descarte) quedan sustituidas por estas. Las pantallas de Yo no cambian mucho (Inicio 647 → 747, «Por confirmar» 1 280 → 1 378, detalle 1 786 → 2 273, calendario 1 508 → 1 506, descarte 871 → 931): ahora cada medida espera además a la hidratación y a la red en reposo antes de verificar, aunque el tiempo se toma antes, y el ruido de la instancia entre corridas es de ese orden (H9). El detalle es la pantalla más lenta y la de más dispersión: carga las instancias de la D-3 diaria, unas 400. No se investiga aquí: queda como observación, sin atribución.
+- **CLS = 0** en las cinco pantallas y las 25 cargas medidas (y en el calentamiento).
+
+**Conciliación con los criterios pendientes de T093** (`tasks.md`; maestro §15.7; ADR-016 P7; ADR-017 `[V]` 8). No cambia ningún presupuesto y no reabre T117.
+
+| Criterio | Qué hay | Estado |
+| --- | --- | --- |
+| Calendario de dos meses, «Por confirmar», Inicio y el total del mes **dentro de los umbrales de §15.7** | §15.7 no fija una latencia por pantalla; sus umbrales medibles aquí son **CLS = 0** e **INP < 200 ms** al abrir Anotar y al guardar. CLS = 0 en todas las pantallas medidas (laboratorio). El INP de §15.7 es de Anotar, que T093 no mide; el del descarte (40 ms) es solo una referencia. El total del mes no tiene pantalla propia: su SQL baja de 303 a 52 ms (§7.2) | **Cumplido en laboratorio** para el CLS. El CLS de las cargas con esqueleto sigue acreditándose en el gate (`tests/a11y/recurrences.a11y.ts`) y en el tramo de T117, no aquí |
+| La medición del `jsonb` (bytes de `home_dismissals` y de `home_pending_module`, con su tiempo) | Hecha en B2 (#161; `tasks.md`, «Cierre de B»). O1 no cambia el contenido, solo el plan | **Cumplido** (B2) |
+| El diagnóstico y la validación del rendimiento de la app | El diagnóstico está en §5 y la solución medida en §7.1–§7.5. La app, en esta tabla, con el contexto verificado | **Cumplido en la rama**, en laboratorio |
+| **O1 en producción y medida** (R15) | La migración no se aplica hasta el GO definitivo, con el «sí» de un fundador en cada paso | **Pendiente.** T093 sigue `[ ]` |
+| p75 de campo | No es de T093: es laboratorio y se reporta así. El p75 es de T117 | **Fuera de T093**, sin cambios |
 
 ### 7.7 O4
 
-**No se justifica.** Tras O1, `home_pending_module('me')` cuesta 146 ms y `recurring_pending_counts('me')` 141 ms. Lo que O4 ahorraría (la evaluación de Nosotros dentro de Yo y un módulo del descarte) es del orden de 70 ms por lectura y unos 150 ms en el descarte, frente a pantallas de 0,6 a 2,3 s que dominan la red y el render. No se implementa.
+**No se justifica.** Tras O1, `home_pending_module('me')` cuesta 146 ms y `recurring_pending_counts('me')` 141 ms. Lo que O4 ahorraría (la evaluación de Nosotros dentro de Yo y un módulo del descarte) es del orden de 70 ms por lectura y unos 150 ms en el descarte, frente a pantallas de 0,7 a 2,3 s que dominan la red y el render (§7.6, la corrida con el contexto verificado). No se implementa.
 
 ### 7.8 Limpieza y cero
 

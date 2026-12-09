@@ -514,7 +514,14 @@ prueba, mide. Pasa el mismo guardia de D-8 y además exige `PORT` 3400 o 3500 li
 candado y construye la app como `e2e:dev`, sin la clave secreta ni la conexión. Después de
 una pasada de calentamiento, entra como la Sara de D-8 y mide hasta el contenido Inicio con
 el módulo, «Por confirmar» en Yo y en Nosotros, el detalle de la regla D-3 diaria y el
-calendario, más el descarte del módulo. Escribe la tabla en el directorio temporal del
+calendario, más el descarte del módulo. **El contexto (F164-1):** la app resuelve Yo o Nosotros
+desde `localStorage`, no desde la cookie; el script copia la cookie `juntia_context` a
+`localStorage` antes de cada documento y, tras hidratar, exige que la cookie, `localStorage`,
+`<html data-context>`, el selector y un contenido propio del contexto digan lo mismo. Si no,
+se detiene sin medir. Antes de medir, una sonda con la cookie en Nosotros y `localStorage` en
+Yo tiene que salir detectada. Además de «hasta el contenido», da TTFB, documento, LCP, CLS,
+el INP de laboratorio del descarte y un p75 de laboratorio de las pasadas, que no es un p75
+de campo. Escribe la tabla en el directorio temporal del
 sistema. Termina con código 2 si falta alguna medida.
 
 ---
