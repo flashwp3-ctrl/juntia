@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { validateManifest } from "../scripts/account-deletion/run.mjs";
 import { DEV_REF, PROD_REF } from "../scripts/dev-target/guard.mjs";
-import { explainRun, planStatus, seedDeletionManifest, volumeD8, volumeTarget } from "../scripts/dev-target/seed-volume-d8.mjs";
+import { checkTimings, DEV_TOKEN_OLD_LIFETIME_S, DEV_TOKEN_REDUCED_BY, devTokenWait, explainRun, planStatus, seedDeletionManifest, volumeD8, volumeTarget } from "../scripts/dev-target/seed-volume-d8.mjs";
 import { NAME_PREFIX, parseExplainOutput, VOLUME_D8, volumeD8Counts, volumeD8ExplainSql, volumeD8MeasureSql, volumeD8Plan, volumeD8Sql } from "../scripts/dev-target/volume-d8.mjs";
 
 const env = (ref: string) => ({
@@ -129,15 +129,21 @@ describe("volumen D-8 · T093, el diagnóstico (--explain)", () => {
   const fullC = (repeats: number, drop: string[] = []) => {
     const { required } = volumeD8ExplainSql({ sara: SARA, tomas: TOMAS, today: TODAY, repeats });
     const out: Record<string, unknown> = {};
-    for (const k of required.timed) out[k] = { ms: Array.from({ length: repeats }, (_, i) => 10 * (i + 1)), valor: 1 };
-    for (const k of required.states) out[k] = { ms: 1, valor: 1 };
+    for (const k of required.timed) out[k] = { ms: Array.from({ length: repeats }, (_, i) => 10 * (i + 1)), valor: k.startsWith("between_llamada_vacia") ? 0 : 1 };
+    Object.assign(out, {
+      ablacion_me_vacio: { show: true, entradas: 964 }, ablacion_us_vacio: { show: true, entradas: 190 }, entradas_me: 964, entradas_me_bytes: 109951,
+      interseccion_en_memoria: { ms: 79, valor: 964 }, show_en_memoria: { ms: 79, valor: 0 }, dismiss_home_pending_me: { ms: 12271, show_despues: false },
+    });
     out.pending_me = { ms: [30, 10, 20].slice(0, repeats), valor: 776 };
     for (const k of drop) delete out[k];
     return ["### C tiempos", JSON.stringify(out)].join("\n");
   };
+  // Un plan por marca: en A, las marcas van por \warn a stderr, intercaladas con los NOTICE; en B, por \echo al stdout.
+  const withPlans = (part: "A" | "B", skip: string[] = []) =>
+    scripts.marks[part].map((m) => `### ${part} ${m}\n${skip.includes(m) ? "" : "NOTICE:  Nested Loop Left Join (actual time=1..2 rows=1 loops=1)"}`).join("\n");
   const plansOk = (text: string) =>
-    text.includes("set local auto_explain") ? { status: 0, stdout: "", stderr: "NOTICE: Nested Loop Left Join (actual time=1..2)" }
-      : text.includes("prepare t093_between") ? { status: 0, stdout: "Function Scan (actual time=1..2)", stderr: "" } : null;
+    text.includes("set local auto_explain") ? { status: 0, stdout: "", stderr: withPlans("A") }
+      : text.includes("prepare t093_between") ? { status: 0, stdout: withPlans("B"), stderr: "" } : null;
 
   it("las tres partes de medición corren dentro de begin … rollback y nunca hacen commit", () => {
     for (const part of [scripts.autoExplain, scripts.ownerPlans, scripts.timings]) {
@@ -252,9 +258,9 @@ describe("volumen D-8 · T093, el diagnóstico (--explain)", () => {
       ["", /falta su resultado/],
       [["### C tiempos", "{no es json"].join("\n"), /no es un objeto JSON/],
       [["### C tiempos", "[]"].join("\n"), /no es un objeto JSON/],
-      [["### C tiempos", "{}"].join("\n"), /faltan o son inválidas/],
-      [fullC(3, ["counts_me", "ablacion_us_vacio"]), /counts_me, ablacion_us_vacio/],
-      [fullC(2), /between_me_completo/], // medida menos veces de las pedidas
+      [["### C tiempos", "{}"].join("\n"), /between_me_completo: faltan sus 3 tiempos/],
+      [fullC(3, ["counts_me", "ablacion_us_vacio"]), /counts_me: faltan sus 3 tiempos.*; ablacion_us_vacio: falta/],
+      [fullC(2), /between_me_completo: faltan sus 3 tiempos/], // medida menos veces de las pedidas
     ];
     for (const [stdout, reason] of cases) {
       const run = await explainRun({ sqlRaw: withC(stdout), sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 });
@@ -273,7 +279,67 @@ describe("volumen D-8 · T093, el diagnóstico (--explain)", () => {
     const full = await explainRun({ sqlRaw: vi.fn((text: string) => plansOk(text) ?? { status: 0, stdout: fullC(3), stderr: "" }), sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 });
     expect(full).toMatchObject({ error: null, complete: true, plans: "completos" });
     const ok = { status: 0, stdout: "", stderr: "" };
-    expect(planStatus({ autoExplain: ok, ownerPlans: { ...ok, stdout: "x (actual time=1..2)" } })).toBe("faltan planes: A (auto_explain)");
-    expect(planStatus({ autoExplain: { ...ok, stderr: "Seq Scan" }, ownerPlans: { ...ok, status: 1 } })).toBe("faltan planes: B (plan sin RLS)");
+    const files = (a: object, b: object) => ({ autoExplain: { ...ok, ...a }, ownerPlans: { ...ok, ...b } });
+    expect(planStatus(files({ stderr: withPlans("A") }, { stdout: withPlans("B") }), scripts.marks)).toBe("completos");
+    // Un NOTICE cualquiera ya no basta: cada marca necesita su plan (menor 3 de la ronda 2).
+    expect(planStatus(files({ stderr: withPlans("A", ["dismiss_home_pending_me"]) }, { stdout: withPlans("B") }), scripts.marks))
+      .toBe("faltan planes: A dismiss_home_pending_me");
+    expect(planStatus(files({ stderr: "NOTICE:  Seq Scan (actual time=1..2)" }, { stdout: withPlans("B") }), scripts.marks)).toMatch(/^faltan planes: A ablacion_me_vacio, A recurring_pending_page_me/);
+    expect(planStatus(files({ stderr: withPlans("A") }, { status: 1 }), scripts.marks)).toBe("faltan planes: B (la parte falló)");
+  });
+
+  it("las marcas y los obligatorios contienen, al menos, esta lista literal (menor 5 de la ronda 2)", () => {
+    expect(scripts.marks.A).toEqual(["ablacion_me_vacio", "recurring_pending_page_me", "recurring_pending_page_us",
+      "home_pending_module_me_sin_descartes", "dismiss_home_pending_me", "home_pending_module_me_con_descartes"]);
+    expect(scripts.marks.B).toEqual(["between_me_completo", "between_us_completo", "between_me_60_dias", "home_pending_module_me"]);
+    expect(scripts.required.timed).toEqual(expect.arrayContaining(["between_me_completo", "between_us_completo", "between_me_60_dias", "between_llamada_vacia",
+      "pending_me", "pending_us", "pending_page_me", "counts_me", "home_pending_module_me", "home_pending_module_us", "between_me_completo_tomas",
+      "between_me_completo_sin_rls", "home_pending_module_me_sin_rls", "home_pending_module_me_con_descartes"]));
+    expect(scripts.required.states).toEqual(["ablacion_me_vacio", "ablacion_us_vacio", "entradas_me", "interseccion_en_memoria", "dismiss_home_pending_me", "show_en_memoria"]);
+  });
+
+  it("valida la estructura, los tipos y el significado de cada valor (a)", () => {
+    const ok = () => JSON.parse(fullC(3).split("\n")[1]);
+    const check = (mutate: (t: Parameters<typeof checkTimings>[0]) => void) => { const t = ok(); mutate(t); return checkTimings(t, { required: scripts.required, repeats: 3 }); };
+    expect(check(() => {})).toEqual([]);
+    expect(check((t) => { t.counts_me.valor = "6084"; })).toEqual(["counts_me: valor no es un entero ≥ 0"]);
+    expect(check((t) => { t.pending_me.valor = 0; })[0]).toMatch(/^pending_me: valor 0 no tiene sentido/);
+    expect(check((t) => { t.between_llamada_vacia.valor = 3; })[0]).toMatch(/^between_llamada_vacia: valor 3 .*vacía devuelve 0/);
+    expect(check((t) => { t.pending_us.ms[1] = -1; })[0]).toMatch(/^pending_us: faltan sus 3 tiempos/);
+    expect(check((t) => { t.ablacion_us_vacio.show = false; })).toEqual(["ablacion_us_vacio: el conjunto vacío debe dar show=true y entradas > 0"]);
+    expect(check((t) => { t.ablacion_me_vacio = { show: "true", entradas: 964 }; })).toHaveLength(1);
+    expect(check((t) => { t.entradas_me = 0; })).toEqual(expect.arrayContaining(["entradas_me: debe ser un entero > 0"]));
+    expect(check((t) => { t.interseccion_en_memoria.valor = 963; })).toEqual(["interseccion_en_memoria: valor debe ser igual a entradas_me"]);
+    expect(check((t) => { t.show_en_memoria.valor = 2; })).toEqual(["show_en_memoria: valor debe ser 0"]);
+    expect(check((t) => { t.dismiss_home_pending_me.show_despues = true; })).toEqual(["dismiss_home_pending_me: show_despues debe ser false"]);
+    expect(check((t) => { delete t.show_en_memoria; })).toEqual(["show_en_memoria: falta"]);
+  });
+
+  it("la parte A fija el conjunto vacío antes de «sin descartes» y exige show=false tras descartar (b)", () => {
+    const a = scripts.autoExplain;
+    const at = (needle: string) => { const i = a.indexOf(needle); expect(i, needle).toBeGreaterThanOrEqual(0); return i; };
+    const empty = at("public.dismiss_home_pending('me','[]'::jsonb)->>'show')::boolean is distinct from true then raise exception");
+    expect(empty).toBeLessThan(at("\\warn '### A home_pending_module_me_sin_descartes'"));
+    const dismissed = at("public.dismiss_home_pending('me',public.home_pending_module('me')->'entries')->>'show')::boolean is distinct from false then raise exception");
+    expect(dismissed).toBeGreaterThan(at("\\warn '### A home_pending_module_me_sin_descartes'"));
+    expect(dismissed).toBeLessThan(at("\\warn '### A home_pending_module_me_con_descartes'"));
+    expect(a).not.toContain("\\echo '### A");
+    expect(a.trim().endsWith("rollback;")).toBe(true);
+  });
+});
+
+describe("volumen D-8 · la vida de los tokens de juntia-dev (solo dev)", () => {
+  const reducedBy = Date.parse(DEV_TOKEN_REDUCED_BY);
+  it("no asume 300 s mientras pueda quedar un token emitido con 3600 s", () => {
+    expect(devTokenWait({ lifetime: 300, now: new Date(reducedBy) })).toBe(DEV_TOKEN_OLD_LIFETIME_S);
+    expect(devTokenWait({ lifetime: 300, now: new Date(reducedBy + 3000e3) })).toBe(600);
+    expect(devTokenWait({ lifetime: 300, now: new Date(reducedBy + 3500e3) })).toBe(300);
+  });
+  it("pasado el margen, espera el valor declarado del panel, y nunca menos", () => {
+    expect(devTokenWait({ lifetime: 300, now: new Date(reducedBy + 3700e3) })).toBe(300);
+    expect(devTokenWait({ lifetime: 3600, now: new Date(reducedBy + 9e6) })).toBe(3600);
+  });
+  it("exige el valor", () => {
+    for (const lifetime of [NaN, 0, -5, 1.5]) expect(() => devTokenWait({ lifetime })).toThrow(/JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S/);
   });
 });

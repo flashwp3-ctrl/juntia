@@ -496,6 +496,17 @@ medición es laboratorio en la rama, no p75 ni evidencia de CI:
   `--measure` y `--explain` y la limpieza al final (literal: «Sí, limpiando al final»;
   `specs/007-recurrentes-calendario/t093-diagnostico.md`).
 
+`--cleanup` exige `JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S`, la vida de los tokens de acceso del
+panel de Auth de **`juntia-dev`, solo para dev**. Desde el 8 de diciembre de 2026 vale `300`
+(Alejandro la bajó de 3600 en el panel; producción sigue en 3600 y este script no la toca).
+La espera nunca asume 300 s para un token emitido antes del cambio: `devTokenWait` no baja de
+lo que le quede a un token de 3600 s emitido, como muy tarde, al final del 8 de diciembre
+(hora de Bogotá). Pasado ese margen, la limpieza espera 300 s en vez de una hora.
+
+`--explain` termina con código 0 solo con el diagnóstico completo: tiempos válidos y un plan
+por cada marca de las partes A y B. Con los tiempos completos y algún plan de menos, termina
+con código 2 y el estado «faltan planes: …»; con la parte C ausente o inválida, con error.
+
 ---
 
 ## 3. Qué corre dónde

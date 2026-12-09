@@ -307,6 +307,21 @@ select jsonb_build_object('version',version(),'today','${today}',
  'auto_explain',(select coalesce(jsonb_object_agg(name,setting),'{}') from pg_settings where name like 'auto_explain.%'),
  'filas',jsonb_build_object(${tables.map((t) => `'${t}',(select count(*) from juntia_data.${t})`).join(",")}))::text;`;
 
+  // Parte A. El estado del descarte se fija y se comprueba como en la parte C (F163-1; conciliado en el PR de la solución):
+  // «sin descartes» es el conjunto reconocido vacío, con show=true, y «con descartes» llega tras descartar, con show=false.
+  // Cada marca va con \warn, a stderr, para que quede intercalada con los NOTICE de auto_explain y planStatus pueda exigir
+  // un plan por marca.
+  const assertShow = (call, expected, label) => `do $a$ begin
+ if (${call}->>'show')::boolean is distinct from ${expected} then raise exception 'T093: ${label}: se esperaba show=${expected}'; end if;
+end $a$;`;
+  const planA = [
+    ["ablacion_me_vacio", assertShow("public.dismiss_home_pending('me','[]'::jsonb)", "true", "me con el conjunto reconocido vacio")],
+    ["recurring_pending_page_me", "select count(*) from public.recurring_pending('me',null,null,null,31);"],
+    ["recurring_pending_page_us", "select count(*) from public.recurring_pending('us',null,null,null,31);"],
+    ["home_pending_module_me_sin_descartes", "select octet_length(public.home_pending_module('me')::text);"],
+    ["dismiss_home_pending_me", assertShow("public.dismiss_home_pending('me',public.home_pending_module('me')->'entries')", "false", "me despues de descartar")],
+    ["home_pending_module_me_con_descartes", "select octet_length(public.home_pending_module('me')::text);"],
+  ];
   // Todo `set local`, dentro de la transacción: con el pooler de sesión, un `set` de sesión podría quedarse en una conexión
   // reutilizada (revisión de #163, M-1). Los de auto_explain van antes del cambio de rol: los fija el dueño.
   const autoExplain = `begin;
@@ -318,14 +333,11 @@ set local auto_explain.log_nested_statements=on;
 set local auto_explain.log_level=notice;
 set local client_min_messages=notice;
 ${claims(sara)}
-${[["recurring_pending_page_me", "select count(*) from public.recurring_pending('me',null,null,null,31)"],
-    ["recurring_pending_page_us", "select count(*) from public.recurring_pending('us',null,null,null,31)"],
-    ["home_pending_module_me_sin_descartes", "select octet_length(public.home_pending_module('me')::text)"],
-    ["dismiss_home_pending_me", "select octet_length(public.dismiss_home_pending('me',public.home_pending_module('me')->'entries')::text)"],
-    ["home_pending_module_me_con_descartes", "select octet_length(public.home_pending_module('me')::text)"]]
-    .map(([label, query]) => `\\echo '### A ${label}'\n${query};`).join("\n")}
+${planA.map(([label, query]) => `\\warn '### A ${label}'\n${query}`).join("\n")}
 rollback;`;
 
+  const planB = [["between_me_completo", `t093_between(null,'${today}','me',null,null)`], ["between_us_completo", `t093_between(null,'${today}','us',null,null)`],
+    ["between_me_60_dias", `t093_between('${d60}','${today}','me',null,null)`], ["home_pending_module_me", "t093_module('me')"]];
   const ownerPlans = `begin;
 set local "request.jwt.claims"=${jwt(sara)};
 set local plan_cache_mode=force_generic_plan;
@@ -333,9 +345,7 @@ ${bodyAsPrepared(BETWEEN)}
 prepare t093_between(${BETWEEN.types}) as :t093_q;
 ${bodyAsPrepared(MODULE)}
 prepare t093_module(${MODULE.types}) as :t093_q;
-${[["between_me_completo", `t093_between(null,'${today}','me',null,null)`], ["between_us_completo", `t093_between(null,'${today}','us',null,null)`],
-    ["between_me_60_dias", `t093_between('${d60}','${today}','me',null,null)`], ["home_pending_module_me", "t093_module('me')"]]
-    .map(([label, call]) => `\\echo '### B ${label}'\nexplain (analyze,buffers,verbose,settings) execute ${call};`).join("\n")}
+${planB.map(([label, call]) => `\\echo '### B ${label}'\nexplain (analyze,buffers,verbose,settings) execute ${call};`).join("\n")}
 deallocate t093_between;
 deallocate t093_module;
 rollback;`;
@@ -410,7 +420,9 @@ ${block(timed("home_pending_module_me_con_descartes", bytes("public.home_pending
 \\echo '### C tiempos'
 select current_setting('juntia.t093');
 rollback;`;
-  return { context, autoExplain, ownerPlans, timings, required };
+  // Las marcas de los planes que planStatus exige, una por lectura de las partes A y B.
+  const marks = { A: planA.map(([label]) => label), B: planB.map(([label]) => label) };
+  return { context, autoExplain, ownerPlans, timings, required, marks };
 }
 
 /** Separa la salida de psql por sus marcas «### nombre». Lo anterior a la primera marca va a «_». */
