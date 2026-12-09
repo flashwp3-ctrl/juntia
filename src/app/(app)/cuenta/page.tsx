@@ -29,6 +29,8 @@ export default async function AccountPage() {
           <AccountMenuItem href="/cuenta/pareja" icon="users-three" tone="restaurants" title={copy.account.menu.partner} hint={partnerHint} last />
         </MenuGroup>
         <MenuGroup title={copy.account.groups.preferences}>
+          {/* 007 PR C (07·14e, [P]): los Atajos de Anotar; la ubicación se aprueba con las pantallas del PR C (T113). */}
+          <AccountMenuItem href="/cuenta/atajos" icon="lightning" tone="services" title={copy.account.menu.presets} hint={copy.account.menu.presetsHint} />
           <AccountMenuItem href="/cuenta/apariencia" icon="circle-half" tone="entertainment" title={copy.account.menu.appearance} value={theme} last />
         </MenuGroup>
         <MenuGroup title={copy.account.groups.privacySecurity}>

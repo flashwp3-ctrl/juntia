@@ -97,6 +97,7 @@ export function PasswordChange({ email }: { email: string }) {
 const sections: readonly { href: string; icon: AppIconName; tone: TileTone; label: string; also?: string }[] = [
   { href: "/cuenta/perfil", icon: "user-circle", tone: "home", label: copy.account.menu.profile, also: "/cuenta" },
   { href: "/cuenta/pareja", icon: "users-three", tone: "restaurants", label: copy.account.menu.partner },
+  { href: "/cuenta/atajos", icon: "lightning", tone: "services", label: copy.account.menu.presets },
   { href: "/cuenta/apariencia", icon: "circle-half", tone: "entertainment", label: copy.account.menu.appearance },
   { href: "/cuenta/privacidad", icon: "shield-check", tone: "health", label: copy.account.menu.privacy },
   { href: "/cuenta/seguridad", icon: "key", tone: "transport", label: copy.account.menu.security },

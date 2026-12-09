@@ -64,7 +64,7 @@ const save = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.get
 const chip = (name: string) => screen.queryByRole("button", { name: copy.presets.row.use(name) });
 const group = () => screen.queryByRole("group", { name: copy.presets.row.label });
 /** La carga sin la clave de idempotencia, que nace con cada apertura. */
-const payloadOf = (fn: unknown) => { const { idempotencyKey: _key, ...rest } = vi.mocked(fn as ExpenseActions["create"]).mock.calls[0]![0] as { idempotencyKey: string }; return rest; };
+const payloadOf = (fn: unknown) => ({ ...(vi.mocked(fn as ExpenseActions["create"]).mock.calls[0]![0] as object), idempotencyKey: "—" });
 
 afterEach(() => vi.clearAllMocks());
 

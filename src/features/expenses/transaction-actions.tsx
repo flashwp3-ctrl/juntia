@@ -22,6 +22,7 @@ import { newIdempotencyKey } from "./idempotency";
 import type { SavedTransaction, VoidedTransaction, VoidPayload } from "./types";
 import { useExpenseFunding } from "./goal-funding/funding-context";
 import { reactivationMessage } from "./goal-funding/reactivation";
+import { SaveAsPreset } from "@/features/presets/save-as-preset";
 
 export function TransactionActions({ transaction, backHref, funding }: { transaction: SavedTransaction; backHref: string; funding?: { goalName: string } }) {
   const router = useRouter();
@@ -76,6 +77,8 @@ export function TransactionActions({ transaction, backHref, funding }: { transac
       <Button variant="secondary" size="lg" icon="pencil-simple" className="w-full" onClick={(event) => openEdit(transaction, event.currentTarget, () => router.refresh())}>
         {copy.detail.edit}
       </Button>
+      {/* 007 PR C (07·14d, [P]): un atajo a partir de este movimiento; el movimiento no cambia. */}
+      <SaveAsPreset movement={{ transactionId: transaction.id, type: transaction.type, categoryId: transaction.categoryId, description: transaction.description, shared: false }} />
       <Button ref={deleteButton} variant="danger" size="lg" icon="trash" className="w-full" onClick={openDialog}>
         {copy.remove.action[transaction.type]}
       </Button>
