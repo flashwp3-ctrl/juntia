@@ -6,7 +6,7 @@
 //   - «Por confirmar» en Yo y en Nosotros;
 //   - el detalle de la regla D-3 diaria;
 //   - el calendario de Recurrentes;
-//   - el descarte del módulo en Yo (del clic a la respuesta de la acción, con la fila guardada).
+//   - el descarte del módulo en Yo (del clic a la respuesta de la acción; luego comprueba la fila guardada).
 // «Hasta el contenido» es del inicio de la navegación a que el elemento de la pantalla es visible; «documento» es el
 // responseEnd de la navegación (el HTML completo, con el streaming). Laboratorio en dev, no p75 de usuarios reales.
 //
@@ -201,8 +201,10 @@ async function main(argv) {
                 const response = page.waitForResponse((r) => r.request().method() === "POST" && r.request().headers()["next-action"] !== undefined, { timeout: 180_000 });
                 const start = Date.now();
                 await page.getByRole("button", { name: label }).click();
-                const r = await response;
-                await r.finished();
+                // Hasta la respuesta de la acción: Next la envía cuando la acción terminó (la fila ya está guardada, y
+                // appTiming lo comprueba). No se espera a que cierre el flujo: en la primera corrida, `finished()` no
+                // resolvió en 18 min (el flujo RSC de la respuesta queda abierto) y no tiene plazo propio.
+                await response;
                 return { ms: Date.now() - start };
               },
               close: () => browser.close(),
