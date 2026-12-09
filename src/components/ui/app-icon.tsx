@@ -1,6 +1,7 @@
 // FR-008; DESIGN_SYSTEM.md §3; maestro §15.2: Phosphor con wrapper tipado e imports individuales (SSR).
 import { ArrowDownLeft } from "@phosphor-icons/react/dist/ssr/ArrowDownLeft";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/ssr/BookmarkSimple";
+import { Lightning } from "@phosphor-icons/react/dist/ssr/Lightning";
 import { Minus } from "@phosphor-icons/react/dist/ssr/Minus";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
 import { Confetti } from "@phosphor-icons/react/dist/ssr/Confetti";
@@ -192,6 +193,8 @@ const icons = {
   pause: Pause,
   stop: Stop,
   play: Play,
+  // 007 PR C: el atajo de captura (comp 07·14: el rayo de cada atajo en Anotar y en Mi cuenta › Atajos).
+  lightning: Lightning,
 } as const satisfies Record<string, Icon>;
 
 export type AppIconName = keyof typeof icons;

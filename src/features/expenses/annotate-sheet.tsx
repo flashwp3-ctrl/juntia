@@ -30,6 +30,9 @@
 // «NO SE REGISTRÓ» solo con un rechazo confirmado. No se ofrece al editar ni en un ingreso (Q16: una meta, elegida al anotar).
 // Forma compacta (UX 2: la hoja de 390 px abre ajustada al contenido y deja ver el saludo): «Cómo se pagó» es una ficha en la
 // fila de «Hoy · Solo tú», con el valor elegido, que abre la subhoja; ahí está el selector «Dinero del mes · Con una meta».
+// 007 PR C (T110; FR-070–FR-072; ADR-019 §3 y §6; 07·14a, 07·14b): al anotar, la fila opcional de Atajos bajo la rejilla.
+// Elegir uno rellena el borrador (también el contexto y, en uno de la pareja, el pagador y el reparto) y nunca guarda: se
+// guarda con el mismo Guardar, la misma función y las mismas validaciones. Sin atajos del contexto, la fila no existe.
 import { useCallback, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
@@ -64,6 +67,9 @@ import type { Contributor, FundingGoal, GoalExpensePayload, GoalFundingActions, 
 import { cop } from "@/features/goals/format";
 import { dropOnContextChange, outingRejection, type PickerPlan } from "@/features/outings/model";
 import { PlanDropped, PlanList, PlanRow, useExpensePlan, usePicker, usePickerPlans, type ExpensePlanSource, type OutingPickerSource } from "@/features/outings/outing-picker";
+import { fillFromPreset, presetsFor, type CapturePreset } from "@/domain/presets";
+import type { PresetSource } from "@/features/presets/http-source";
+import { PresetRow, usePresets } from "./preset-row";
 
 const MAX_PESOS = 999_999_999;
 const pesosOf = (amountMinor: string) => Number(BigInt(amountMinor) / 100n);
@@ -99,6 +105,8 @@ type AnnotateSheetProps = {
   outingPicker?: OutingPickerSource;
   /** 006 PR B: el campo «Plan» de Editar gasto (06·5f). Sin él, no se ofrece. */
   expensePlan?: ExpensePlanSource;
+  /** 007 PR C: los atajos de quien anota, leídos al abrir. Sin ella, o sin atajos, la fila no se ofrece. */
+  presetSource?: PresetSource;
 };
 
 type PaidWith = "month" | "goal";
@@ -266,7 +274,7 @@ function sharedRejection(error: WriteError, plan = "") {
   }
 }
 
-export default function AnnotateSheet({ open, mode, idempotencyKey, today: renderedToday, actions, onClose, onSaved, onTrack, returnFocusTo, couple = null, sharedActions, initialContext = "me", openedWith = "keyboard", onSharedSaved, onMove, goalFunding, onGoalSaved, outingPicker, expensePlan }: AnnotateSheetProps) {
+export default function AnnotateSheet({ open, mode, idempotencyKey, today: renderedToday, actions, onClose, onSaved, onTrack, returnFocusTo, couple = null, sharedActions, initialContext = "me", openedWith = "keyboard", onSharedSaved, onMove, goalFunding, onGoalSaved, outingPicker, expensePlan, presetSource }: AnnotateSheetProps) {
   const editing = mode.kind === "edit" || mode.kind === "editShared";
   const editingShared = mode.kind === "editShared";
   const members = useMemo(() => couple?.members ?? [], [couple]);
@@ -312,6 +320,8 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
   const [funds, setFunds] = useState<Funds>({});
   const [fundsTouched, setFundsTouched] = useState(false);
   const loadSeq = useRef(0);
+  const allPresets = usePresets(presetSource, open && mode.kind === "create");
+  const [presetId, setPresetId] = useState<string | null>(null);
 
   const shared = sheetContext === "us" && couple !== null && split !== null && sharedActions !== undefined;
   // 006 PR B (F130-1): un alta con plan registra su intención como «…_in_outing» (create_*_in_outing en la base), con la clave
@@ -417,6 +427,20 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
     if (lost) { setOuting(null); setDropped({ plan: lost, from: sheetContext }); } else setDropped(null);
     setSheetContext(next);
     forgetGoal();
+  };
+  // P4: en Yo, los privados y los de la pareja; en Nosotros, solo los de la pareja. Sin pareja activa (o sin sus
+  // escrituras), uno de la pareja no se puede guardar desde aquí: no se ofrece.
+  const presets = mode.kind === "create" ? presetsFor(allPresets, sheetContext).filter((preset) => preset.scope === "me" || (couple !== null && sharedActions !== undefined)) : [];
+  /** ADR-019 §6: rellena el borrador con los campos del atajo y no guarda. Lo que el atajo no trae se queda como estaba. */
+  const applyPreset = (preset: CapturePreset) => {
+    const filled = fillFromPreset(preset);
+    setPresetId(preset.id);
+    update({ type: filled.type, categoryId: filled.categoryId, amount: filled.amountPesos ?? draft.amount, description: filled.description || draft.description });
+    if (filled.context !== sheetContext) chooseContext(filled.context);
+    if (filled.split && couple) {
+      changeSplit(splitFromSaved({ payerUserId: filled.split.payerUserId, splitMode: filled.split.splitMode, splitPercents: filled.split.splitPercents ? [...filled.split.splitPercents] : null,
+        parts: { ...(filled.split.parts ?? {}) } }, couple.members));
+    }
   };
   const undoDrop = () => {
     if (!dropped) return;
@@ -803,6 +827,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
               <span aria-hidden="true" className="text-[0.75rem] font-medium text-ink-secondary">{copy.annotate.category}</span>
               <CategoryGrid ids={choices} value={categoryId} onSelect={(next) => update({ categoryId: next })} onEnter={(next) => { update({ categoryId: next }); void save({ categoryId: next }); }} />
             </div>
+            <PresetRow presets={presets} selectedId={presetId} onSelect={applyPreset} members={members} />
             {/* Siempre a la vista: la descripción de una línea (opcional). */}
             <div className="flex flex-col gap-1.5">
               <label className="flex min-h-12 items-center gap-2.5 rounded-[14px] bg-sunken px-3.5 text-[0.9375rem] font-medium text-ink shadow-[var(--comp-field-inset)] focus-within:outline-[length:var(--border-focus)] focus-within:outline-offset-[var(--focus-offset)] focus-within:outline-focus focus-within:outline-solid">
