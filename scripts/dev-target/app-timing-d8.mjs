@@ -32,15 +32,47 @@ export const DISMISS_LABEL = "Descartar el aviso de por confirmar";
 /** La regla del detalle: la D-3 diaria de Sara, la de más instancias. */
 export const DETAIL_RULE = `${NAME_PREFIX} · D-3 diaria`;
 
-/** Las pantallas, en el orden de cada pasada. `ready` es el elemento que dice que el contenido llegó. */
+/**
+ * Las pantallas, en el orden de cada pasada. `ready` es el elemento que dice que el contenido llegó; `specific`, el
+ * contenido propio del contexto que acredita cuál se midió (F164-1): «pending», los nombres de «Por confirmar» (en
+ * Nosotros, solo reglas compartidas; en Yo, alguna propia de Sara); «meView», la vista de Yo de ContextView, visible.
+ */
 export const APP_TIMING_SCREENS = [
-  { key: "inicio_yo", context: "me", path: () => "/", ready: 'section[aria-labelledby="home-pending-me"]', clearDismissal: true },
-  { key: "por_confirmar_yo", context: "me", path: () => "/plan/recurrentes/por-confirmar", ready: '[data-testid="pending-name"]' },
-  { key: "por_confirmar_nosotros", context: "us", path: () => "/plan/recurrentes/por-confirmar", ready: '[data-testid="pending-name"]' },
-  { key: "detalle_yo", context: "me", path: ({ rule }) => `/plan/recurrentes/${rule}`, ready: 'ul[aria-labelledby^="instancias-"] > li' },
-  { key: "calendario_yo", context: "me", path: () => "/plan/recurrentes?vista=calendario", ready: "li[data-state]" },
+  { key: "inicio_yo", context: "me", path: () => "/", ready: 'section[aria-labelledby="home-pending-me"]', specific: "meView", clearDismissal: true },
+  { key: "por_confirmar_yo", context: "me", path: () => "/plan/recurrentes/por-confirmar", ready: '[data-testid="pending-name"]', specific: "pending" },
+  { key: "por_confirmar_nosotros", context: "us", path: () => "/plan/recurrentes/por-confirmar", ready: '[data-testid="pending-name"]', specific: "pending" },
+  { key: "detalle_yo", context: "me", path: ({ rule }) => `/plan/recurrentes/${rule}`, ready: 'ul[aria-labelledby^="instancias-"] > li', specific: "meView" },
+  { key: "calendario_yo", context: "me", path: () => "/plan/recurrentes?vista=calendario", ready: "li[data-state]", specific: "meView" },
 ];
 export const DISMISS_KEY = "descarte_yo";
+
+/** Las etiquetas del selector (copy.context; la prueba las compara con el copy) y la clave de localStorage de la app. */
+export const CONTEXT_LABELS = { me: "Yo", us: "Nosotros" };
+export const CONTEXT_STORAGE_KEY = "juntia:context";
+
+/**
+ * F164-1: el contexto efectivo de una visita, ya hidratada. La app resuelve la preferencia desde localStorage
+ * (`juntia:context`, Yo por defecto) y ContextView reescribe la cookie y refresca si no coincide con lo que pintó el
+ * servidor; por eso no basta con la cookie. Devuelve la lista de discrepancias: vacía solo si la cookie, localStorage,
+ * `<html data-context>`, el selector Yo/Nosotros (todos los visibles, hidratados) y el contenido propio del contexto dicen
+ * lo mismo que `expected`.
+ * @param {"me" | "us"} expected
+ * @param {"pending" | "meView"} specific
+ * @param {{ cookie: string | null, storage: string | null, html: string | null, selected: string[], names: string[], meView: boolean, url: string }} seen
+ */
+export function checkEffectiveContext(expected, specific, seen) {
+  const problems = [];
+  for (const [what, value] of [["cookie juntia_context", seen.cookie], [`localStorage ${CONTEXT_STORAGE_KEY}`, seen.storage], ["<html data-context>", seen.html]])
+    if (value !== expected) problems.push(`${what} = ${value ?? "—"}, se esperaba ${expected}`);
+  if (!seen.selected.length) problems.push("ningún selector Yo/Nosotros hidratado con una opción marcada");
+  else if (seen.selected.some((label) => label !== CONTEXT_LABELS[expected])) problems.push(`selector marcado en ${seen.selected.join(", ")}, se esperaba ${CONTEXT_LABELS[expected]}`);
+  if (specific === "pending") {
+    if (!seen.names.length) problems.push("«Por confirmar» sin filas");
+    else if (expected === "us" && !seen.names.every((n) => n.includes("compartida"))) problems.push("Nosotros enseña reglas que no son compartidas");
+    else if (expected === "me" && !seen.names.some((n) => n.includes("· Sara") || n.includes("D-3 diaria"))) problems.push("Yo no enseña ninguna regla propia de Sara");
+  } else if (!seen.meView) problems.push("la vista de Yo ([data-context-view=me]) no está visible");
+  return problems.map((p) => `${p} (${seen.url})`);
+}
 
 /**
  * El guardia: el de D-8 (solo juntia-dev, también por la URL de la API) y un puerto de Juntia.
@@ -53,10 +85,13 @@ export function appTimingTarget({ fileEnv, processEnv = {}, linkedRefs = [], por
 }
 
 const median = (values) => { const s = [...values].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+/** El percentil 75 por rango más cercano. Con 5 muestras de laboratorio no es un p75 de campo: el informe lo rotula así. */
+const p75 = (values) => { const s = [...values].sort((a, b) => a - b); return s[Math.max(0, Math.ceil(0.75 * s.length) - 1)]; };
+const med = (list, field) => { const v = list.map((x) => x[field]).filter((x) => Number.isFinite(x)); return v.length ? Math.round(median(v) * 1000) / 1000 : null; };
 
 /**
  * La tabla por pantalla (mediana, mínimo y máximo en ms) y los problemas: cada clave con `repeats` valores finitos y > 0.
- * @param {Record<string, { ms: number, documento_ms?: number | null }[]>} samples
+ * @param {Record<string, { ms: number, ttfb_ms?: number | null, documento_ms?: number | null, lcp_ms?: number | null, cls?: number | null, inp_ms?: number | null }[]>} samples
  */
 export function summarize(samples, { repeats, keys = [...APP_TIMING_SCREENS.map((s) => s.key), DISMISS_KEY] }) {
   const rows = [];
@@ -65,8 +100,8 @@ export function summarize(samples, { repeats, keys = [...APP_TIMING_SCREENS.map(
     const list = samples[key] ?? [];
     const ms = list.map((s) => s.ms);
     if (list.length !== repeats || !ms.every((v) => Number.isFinite(v) && v > 0)) { problems.push(`${key}: ${list.length} de ${repeats} medidas válidas`); continue; }
-    const docs = list.map((s) => s.documento_ms).filter((v) => Number.isFinite(v));
-    rows.push({ pantalla: key, n: ms.length, mediana_ms: Math.round(median(ms)), min_ms: Math.round(Math.min(...ms)), max_ms: Math.round(Math.max(...ms)), documento_mediana_ms: docs.length ? Math.round(median(docs)) : null });
+    rows.push({ pantalla: key, n: ms.length, mediana_ms: Math.round(median(ms)), p75_lab_ms: Math.round(p75(ms)), min_ms: Math.round(Math.min(...ms)), max_ms: Math.round(Math.max(...ms)),
+      ttfb_ms: med(list, "ttfb_ms"), documento_ms: med(list, "documento_ms"), lcp_ms: med(list, "lcp_ms"), cls: med(list, "cls"), inp_ms: med(list, "inp_ms") });
   }
   return { rows, problems };
 }
@@ -78,8 +113,10 @@ export function summarize(samples, { repeats, keys = [...APP_TIMING_SCREENS.map(
  *   deps: (target: ReturnType<typeof appTimingTarget>) => {
  *     assertPortFree: (port: number) => Promise<void>, build: () => Promise<void>, start: () => Promise<{ stop: () => Promise<void> }>,
  *     sql: (text: string) => string, signIn: (email: string, password: string) => Promise<unknown[]>,
- *     openBrowser: (cookies: unknown[]) => Promise<{ visit: (path: string, context: "me" | "us", ready: string) => Promise<{ ms: number, documento_ms: number | null }>,
- *       dismiss: (label: string) => Promise<{ ms: number }>, close: () => Promise<void> }> } }} options
+ *     openBrowser: (cookies: unknown[]) => Promise<{ visit: (path: string, context: "me" | "us", ready: string) => Promise<{ ms: number, ttfb_ms: number | null,
+ *       documento_ms: number | null, lcp_ms: number | null, cls: number | null, seen: Parameters<typeof checkEffectiveContext>[2] }>,
+ *       probeMismatch: (path: string, cookie: "me" | "us", storage: "me" | "us", ready: string) => Promise<Parameters<typeof checkEffectiveContext>[2]>,
+ *       dismiss: (label: string) => Promise<{ ms: number, inp_ms: number | null }>, close: () => Promise<void> }> } }} options
  */
 export async function appTiming({ fileEnv, processEnv = {}, linkedRefs = [], port, password, repeats = 5, log = () => {}, deps }) {
   const target = appTimingTarget({ fileEnv, processEnv, linkedRefs, port });
@@ -99,25 +136,39 @@ export async function appTiming({ fileEnv, processEnv = {}, linkedRefs = [], por
   try {
     const cookies = await d.signIn(VOLUME_EMAILS.sara, password);
     browser = await d.openBrowser(cookies);
-    /** @type {Record<string, { ms: number, documento_ms?: number | null }[]>} */
+    /** @type {Record<string, any[]>} */
     const samples = {};
+    // F164-1: una visita que no terminó en el contexto pedido no se mide; la corrida se detiene y dice por qué.
+    const visit = async (path, context, ready, specific, label) => {
+      const { seen, ...result } = await browser.visit(path, context, ready);
+      const problems = checkEffectiveContext(context, specific, seen);
+      if (problems.length) throw new Error(`${label}: el contexto efectivo no es ${context}: ${problems.join("; ")}`);
+      return { ...result, url: seen.url };
+    };
+    // F164-1, sonda de discrepancia: cookie en Nosotros y localStorage en Yo, sin sincronizar. La verificación tiene que
+    // detectarlo con el navegador real; si no, no acredita nada y la corrida se detiene antes de medir.
+    const screen = APP_TIMING_SCREENS.find((s) => s.key === "por_confirmar_nosotros");
+    const probeSeen = await browser.probeMismatch(screen.path({ rule }), "us", "me", screen.ready);
+    const probe = checkEffectiveContext("us", screen.specific, probeSeen);
+    if (!probe.length) throw new Error("la sonda de discrepancia (cookie us, localStorage me) no detectó nada: la verificación del contexto no sirve");
+    log(`sonda de discrepancia · cookie us, localStorage me: detectada (${probe.join("; ")})`);
     for (let round = 0; round <= repeats; round++) {
       const warmup = round === 0;
       for (const screen of APP_TIMING_SCREENS) {
         if (screen.clearDismissal) clear();
-        const result = await browser.visit(screen.path({ rule }), screen.context, screen.ready);
+        const result = await visit(screen.path({ rule }), screen.context, screen.ready, screen.specific, screen.key);
         if (!warmup) (samples[screen.key] ??= []).push(result);
-        log(`${warmup ? "calentamiento" : `pasada ${round}`} · ${screen.key}: ${result.ms} ms (documento ${result.documento_ms ?? "—"} ms)`);
+        log(`${warmup ? "calentamiento" : `pasada ${round}`} · ${screen.key} (${screen.context}, ${result.url}): ${result.ms} ms; TTFB ${result.ttfb_ms ?? "—"}, documento ${result.documento_ms ?? "—"}, LCP ${result.lcp_ms ?? "—"} ms; CLS ${result.cls ?? "—"}`);
       }
       clear();
-      await browser.visit("/", "me", APP_TIMING_SCREENS[0].ready);
+      await visit("/", "me", APP_TIMING_SCREENS[0].ready, APP_TIMING_SCREENS[0].specific, "descarte");
       const dismissed = await browser.dismiss(DISMISS_LABEL);
       const stored = d.sql(`select count(*) from juntia_data.home_dismissals where user_id='${sara}' and context='me'`).trim();
       if (stored !== "1") throw new Error(`el descarte no se guardó (filas: ${stored})`);
-      if (!warmup) (samples[DISMISS_KEY] ??= []).push({ ms: dismissed.ms, documento_ms: null });
-      log(`${warmup ? "calentamiento" : `pasada ${round}`} · ${DISMISS_KEY}: ${dismissed.ms} ms`);
+      if (!warmup) (samples[DISMISS_KEY] ??= []).push({ ms: dismissed.ms, inp_ms: dismissed.inp_ms });
+      log(`${warmup ? "calentamiento" : `pasada ${round}`} · ${DISMISS_KEY}: ${dismissed.ms} ms (INP de laboratorio ${dismissed.inp_ms ?? "—"} ms)`);
     }
-    return { ...summarize(samples, { repeats }), samples };
+    return { ...summarize(samples, { repeats }), samples, sonda: { cookie: "us", storage: "me", visto: probeSeen, detectado: probe } };
   } finally {
     if (browser) await browser.close();
     await server.stop();
@@ -185,8 +236,49 @@ async function main(argv) {
             const browser = await chromium.launch();
             const context = await browser.newContext({ baseURL: origin, viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
             await context.addCookies(cookies);
+            // F164-1: antes de cada documento, localStorage toma el valor de la cookie juntia_context (la app resuelve la
+            // preferencia desde localStorage); y un observador guarda LCP, CLS y la duración de las interacciones (INP).
+            await context.addInitScript(({ key }) => {
+              const m = document.cookie.match(/(?:^|;\s*)juntia_context=(me|us)(?:;|$)/);
+              try { if (m) window.localStorage.setItem(key, m[1]); } catch { /* sin almacenamiento: la verificación lo dirá */ }
+              const w = /** @type {any} */ (window);
+              w.__t093 = { lcp: null, cls: 0, events: [] };
+              try {
+                new PerformanceObserver((l) => { for (const e of l.getEntries()) w.__t093.lcp = e.renderTime || e.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
+                new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) w.__t093.cls += e.value; }).observe({ type: "layout-shift", buffered: true });
+                new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) w.__t093.events.push(e.duration); }).observe({ type: "event", buffered: true, durationThreshold: 16 });
+              } catch { /* sin observadores: las métricas salen vacías */ }
+            }, { key: "juntia:context" });
             const page = await context.newPage();
-            const setContext = (value) => context.addCookies([{ name: "juntia_context", value, domain: "localhost", path: "/" }]);
+            const contextCookie = (value) => ({ name: "juntia_context", value, domain: "localhost", path: "/" });
+            const setContext = (value) => context.addCookies([contextCookie(value)]);
+            // Después de hidratar, y con tiempo para que ContextView refresque si tuviera que cambiar de contexto: así una
+            // discrepancia sale en la verificación y no pasa como medida válida.
+            const settle = async (p, path, ready) => {
+              const want = new URL(path, origin);
+              const landed = new URL(p.url());
+              if (landed.pathname + landed.search !== want.pathname + want.search) throw new Error(`${path} terminó en ${landed.pathname}${landed.search}`);
+              await p.locator("[data-context-selector][data-hydrated]").first().waitFor({ state: "attached", timeout: 60_000 });
+              await p.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+              await p.locator(ready).first().waitFor({ state: "visible", timeout: 60_000 });
+            };
+            const collect = (p) => p.evaluate(({ key }) => {
+                  const n = /** @type {any} */ (performance.getEntriesByType("navigation")[0]);
+                  const w = /** @type {any} */ (window);
+                  const visible = (el) => !!el && el.getClientRects().length > 0;
+                  let storage = null;
+                  try { storage = window.localStorage.getItem(key); } catch { storage = null; }
+                  return {
+                    ttfb_ms: n ? Math.round(n.responseStart) : null, documento_ms: n ? Math.round(n.responseEnd) : null,
+                    lcp_ms: w.__t093?.lcp == null ? null : Math.round(w.__t093.lcp), cls: w.__t093 ? Math.round(w.__t093.cls * 1000) / 1000 : null,
+                    seen: {
+                      cookie: document.cookie.match(/(?:^|;\s*)juntia_context=([^;]*)/)?.[1] ?? null, storage, html: document.documentElement.getAttribute("data-context"),
+                      selected: [...document.querySelectorAll("[data-context-selector][data-hydrated] [role=radio][aria-checked=true]")].filter(visible).map((el) => (el.textContent ?? "").trim()),
+                      names: [...document.querySelectorAll('[data-testid="pending-name"]')].map((el) => (el.textContent ?? "").trim()),
+                      meView: visible(document.querySelector('[data-context-view="me"]')), url: location.href,
+                    },
+                  };
+                }, { key: "juntia:context" });
             return {
               visit: async (path, ctx, ready) => {
                 await setContext(ctx);
@@ -194,10 +286,24 @@ async function main(argv) {
                 await page.goto(path, { waitUntil: "commit", timeout: 180_000 });
                 await page.locator(ready).first().waitFor({ state: "visible", timeout: 180_000 });
                 const ms = Date.now() - start;
-                const landed = new URL(page.url());
-                if (landed.pathname !== new URL(path, origin).pathname) throw new Error(`${path} terminó en ${landed.pathname}`);
-                const documento = await page.evaluate(() => { const n = performance.getEntriesByType("navigation")[0]; return n ? Math.round(n.responseEnd) : null; });
-                return { ms, documento_ms: documento };
+                await settle(page, path, ready);
+                return { ms, ...(await collect(page)) };
+              },
+              // La sonda de F164-1: un contexto de navegador aparte, sin la sincronización, con la cookie en `cookieCtx` y
+              // localStorage en `storageCtx` (el caso de la primera medición). Devuelve lo que la página terminó enseñando.
+              probeMismatch: async (path, cookieCtx, storageCtx, ready) => {
+                const probe = await browser.newContext({ baseURL: origin, viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+                try {
+                  await probe.addCookies([...cookies, contextCookie(cookieCtx)]);
+                  await probe.addInitScript(({ key, value }) => { try { window.localStorage.setItem(key, value); } catch { /* nada */ } }, { key: "juntia:context", value: storageCtx });
+                  const p = await probe.newPage();
+                  await p.goto(path, { waitUntil: "commit", timeout: 180_000 });
+                  await p.locator(ready).first().waitFor({ state: "visible", timeout: 180_000 });
+                  await settle(p, path, ready);
+                  return (await collect(p)).seen;
+                } finally {
+                  await probe.close();
+                }
               },
               dismiss: async (label) => {
                 const response = page.waitForResponse((r) => r.request().method() === "POST" && r.request().headers()["next-action"] !== undefined
@@ -208,7 +314,9 @@ async function main(argv) {
                 // appTiming lo comprueba). No se espera a que cierre el flujo: en la primera corrida, `finished()` no
                 // resolvió en 18 min (el flujo RSC de la respuesta queda abierto) y no tiene plazo propio.
                 await response;
-                return { ms: Date.now() - start };
+                const ms = Date.now() - start;
+                const inp = await page.evaluate(() => { const e = /** @type {any} */ (window).__t093?.events ?? []; return e.length ? Math.round(Math.max(...e)) : null; });
+                return { ms, inp_ms: inp };
               },
               close: () => browser.close(),
             };

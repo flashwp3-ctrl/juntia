@@ -3,7 +3,7 @@
 // sea 3400 o 3500, ANTES de construir, arrancar o consultar nada; el botón de descartar es el del copy; la tabla exige todas las
 // medidas; y la corrida borra el descarte antes de Inicio y de cada descarte, comprueba que se guardó y cierra el servidor siempre.
 import { describe, expect, it, vi } from "vitest";
-import { APP_TIMING_PORTS, APP_TIMING_SCREENS, appTiming, appTimingTarget, DETAIL_RULE, DISMISS_KEY, DISMISS_LABEL, summarize } from "../scripts/dev-target/app-timing-d8.mjs";
+import { APP_TIMING_PORTS, APP_TIMING_SCREENS, appTiming, appTimingTarget, checkEffectiveContext, CONTEXT_LABELS, DETAIL_RULE, DISMISS_KEY, DISMISS_LABEL, summarize } from "../scripts/dev-target/app-timing-d8.mjs";
 import { DEV_REF, PROD_REF } from "../scripts/dev-target/guard.mjs";
 import { copy } from "@/lib/copy/es";
 
@@ -14,7 +14,16 @@ const env = (ref: string) => ({
 const SARA = "11111111-1111-4111-8111-111111111111";
 const RULE = "44444444-4444-4444-8444-444444444444";
 
-function fakeDeps({ dismissStored = "1", failVisit = false } = {}) {
+type Ctx = "me" | "us";
+/** Lo que ve una página que terminó en `ctx` (todas las fuentes de acuerdo), con lo que se quiera cambiar. */
+const seenIn = (ctx: Ctx, over: Record<string, unknown> = {}) => ({
+  cookie: ctx, storage: ctx, html: ctx, selected: [CONTEXT_LABELS[ctx]],
+  names: ctx === "us" ? ["Volumen D-8 · compartida 01"] : ["Volumen D-8 · Sara 01", "Volumen D-8 · compartida 01"], meView: ctx === "me", url: "http://localhost:3400/x", ...over,
+});
+
+function fakeDeps({ dismissStored = "1", failVisit = false, seen = (ctx: Ctx) => seenIn(ctx), probe = () => seenIn("me") }: {
+  dismissStored?: string; failVisit?: boolean; seen?: (ctx: Ctx) => ReturnType<typeof seenIn>; probe?: () => ReturnType<typeof seenIn>;
+} = {}) {
   const calls: string[] = [];
   const deps = vi.fn(() => ({
     assertPortFree: async (port: number) => { calls.push(`puerto ${port}`); },
@@ -29,8 +38,9 @@ function fakeDeps({ dismissStored = "1", failVisit = false } = {}) {
     },
     signIn: async () => { calls.push("entra"); return []; },
     openBrowser: async () => ({
-      visit: async (path: string, context: string) => { if (failVisit) throw new Error("falla la visita"); calls.push(`visita ${path} ${context}`); return { ms: 100, documento_ms: 50 }; },
-      dismiss: async (label: string) => { calls.push(`descarta ${label}`); return { ms: 200 }; },
+      visit: async (path: string, context: string) => { if (failVisit) throw new Error("falla la visita"); calls.push(`visita ${path} ${context}`); return { ms: 100, ttfb_ms: 40, documento_ms: 50, lcp_ms: 90, cls: 0, seen: seen(context as Ctx) }; },
+      probeMismatch: async (path: string, cookie: string, storage: string) => { calls.push(`sonda ${path} ${cookie}/${storage}`); return probe(); },
+      dismiss: async (label: string) => { calls.push(`descarta ${label}`); return { ms: 200, inp_ms: 120 }; },
       close: async () => { calls.push("cierra navegador"); },
     }),
   }));
@@ -87,12 +97,16 @@ describe("medición de la app con D-8 · pantallas y tabla", () => {
       ["calendario_yo", "me", "/plan/recurrentes?vista=calendario"],
     ]);
     expect(DISMISS_KEY).toBe("descarte_yo");
+    expect(APP_TIMING_SCREENS.map((s) => s.specific)).toEqual(["meView", "pending", "pending", "meView", "meView"]);
+    expect(CONTEXT_LABELS).toEqual({ me: copy.context.me, us: copy.context.us });
   });
 
   it("mediana, mínimo y máximo; una clave incompleta o con un valor inválido es un problema", () => {
-    const ok = [300, 100, 200].map((ms) => ({ ms, documento_ms: ms / 2 }));
-    expect(summarize({ a: ok }, { repeats: 3, keys: ["a"] })).toEqual({ rows: [{ pantalla: "a", n: 3, mediana_ms: 200, min_ms: 100, max_ms: 300, documento_mediana_ms: 100 }], problems: [] });
+    const ok = [300, 100, 200, 400].map((ms) => ({ ms, ttfb_ms: ms / 4, documento_ms: ms / 2, lcp_ms: ms, cls: 0.01 }));
+    expect(summarize({ a: ok }, { repeats: 4, keys: ["a"] })).toEqual({ rows: [{ pantalla: "a", n: 4, mediana_ms: 250, p75_lab_ms: 300, min_ms: 100, max_ms: 400,
+      ttfb_ms: 62.5, documento_ms: 125, lcp_ms: 250, cls: 0.01, inp_ms: null }], problems: [] });
     expect(summarize({ a: ok.slice(0, 2) }, { repeats: 3, keys: ["a"] }).problems).toEqual(["a: 2 de 3 medidas válidas"]);
+    expect(summarize({ d: [{ ms: 500, inp_ms: 80 }, { ms: 700, inp_ms: 120 }] }, { repeats: 2, keys: ["d"] }).rows[0]).toMatchObject({ mediana_ms: 600, p75_lab_ms: 700, inp_ms: 100, lcp_ms: null });
     expect(summarize({ a: [...ok.slice(0, 2), { ms: Number.NaN, documento_ms: null }] }, { repeats: 3, keys: ["a"] }).problems).toHaveLength(1);
     expect(summarize({}, { repeats: 3, keys: ["a"] }).problems).toEqual(["a: 0 de 3 medidas válidas"]);
   });
@@ -102,9 +116,10 @@ describe("medición de la app con D-8 · la corrida", () => {
   it("puerto, build y arranque antes de entrar; borra el descarte antes de Inicio y de cada descarte; calentamiento fuera de la tabla", async () => {
     const { deps, calls } = fakeDeps();
     const done = await appTiming({ fileEnv: env(DEV_REF), port: 3400, password: "x".repeat(12), repeats: 2, deps });
-    expect(calls.slice(0, 4)).toEqual(["puerto 3400", "build", "start", "entra"]);
+    expect(calls.slice(0, 5)).toEqual(["puerto 3400", "build", "start", "entra", "sonda /plan/recurrentes/por-confirmar us/me"]);
     const round = ["borra descarte", "visita / me", "visita /plan/recurrentes/por-confirmar me", "visita /plan/recurrentes/por-confirmar us", `visita /plan/recurrentes/${RULE} me`, "visita /plan/recurrentes?vista=calendario me", "borra descarte", "visita / me", `descarta ${DISMISS_LABEL}`];
-    expect(calls.slice(4)).toEqual([...round, ...round, ...round, "cierra navegador", "stop"]);
+    expect(calls.slice(5)).toEqual([...round, ...round, ...round, "cierra navegador", "stop"]);
+    expect(done.sonda.detectado.length).toBeGreaterThan(0);
     expect(done.problems).toEqual([]);
     expect(done.rows.map((r: { pantalla: string; n: number }) => [r.pantalla, r.n])).toEqual([...APP_TIMING_SCREENS.map((s) => [s.key, 2]), [DISMISS_KEY, 2]]);
   });
@@ -118,6 +133,53 @@ describe("medición de la app con D-8 · la corrida", () => {
   it("si una pantalla falla, cierra el navegador y el servidor", async () => {
     const { deps, calls } = fakeDeps({ failVisit: true });
     await expect(appTiming({ fileEnv: env(DEV_REF), port: 3400, password: "x".repeat(12), repeats: 1, deps })).rejects.toThrow(/falla la visita/);
+    expect(calls.slice(-2)).toEqual(["cierra navegador", "stop"]);
+  });
+});
+
+describe("medición de la app con D-8 · contexto efectivo (F164-1)", () => {
+  it("de acuerdo en todo: ninguna discrepancia, en Yo y en Nosotros", () => {
+    expect(checkEffectiveContext("me", "meView", seenIn("me"))).toEqual([]);
+    expect(checkEffectiveContext("me", "pending", seenIn("me"))).toEqual([]);
+    expect(checkEffectiveContext("us", "pending", seenIn("us"))).toEqual([]);
+  });
+
+  it("la cookie dice Nosotros y localStorage Yo: lo detecta (el caso de la primera medición)", () => {
+    // La app resuelve desde localStorage: termina en Yo, reescribe la cookie y enseña lo de Yo.
+    const problems = checkEffectiveContext("us", "pending", seenIn("me")).join("; ");
+    expect(problems).toMatch(/cookie juntia_context = me/);
+    expect(problems).toMatch(/localStorage juntia:context = me/);
+    expect(problems).toMatch(/selector marcado en Yo/);
+    expect(problems).toMatch(/Nosotros enseña reglas que no son compartidas/);
+    // Aunque la cookie siguiera diciendo us, localStorage y el selector bastan para detectarlo.
+    expect(checkEffectiveContext("us", "pending", seenIn("me", { cookie: "us" }))).not.toEqual([]);
+  });
+
+  it("cada fuente por separado basta: cookie, localStorage, <html>, selector, contenido y vista de Yo", () => {
+    const cases: [Ctx, "pending" | "meView", Record<string, unknown>, RegExp][] = [
+      ["us", "pending", { cookie: "me" }, /cookie/],
+      ["us", "pending", { storage: null }, /localStorage juntia:context = —/],
+      ["us", "pending", { html: "me" }, /<html data-context>/],
+      ["us", "pending", { selected: [] }, /ningún selector/],
+      ["us", "pending", { selected: ["Nosotros", "Yo"] }, /selector marcado en Nosotros, Yo/],
+      ["us", "pending", { names: [] }, /sin filas/],
+      ["us", "pending", { names: ["Volumen D-8 · compartida 01", "Volumen D-8 · Sara 01"] }, /no son compartidas/],
+      ["me", "pending", { names: ["Volumen D-8 · compartida 01"] }, /ninguna regla propia de Sara/],
+      ["me", "meView", { meView: false }, /vista de Yo/],
+    ];
+    for (const [ctx, specific, over, re] of cases) expect(checkEffectiveContext(ctx, specific, seenIn(ctx, over)).join("; "), JSON.stringify(over)).toMatch(re);
+  });
+
+  it("una pantalla que terminó en otro contexto detiene la corrida, sin medirla, y cierra todo", async () => {
+    const { deps, calls } = fakeDeps({ seen: (ctx) => seenIn("me", ctx === "us" ? { cookie: "us" } : {}) });
+    await expect(appTiming({ fileEnv: env(DEV_REF), port: 3400, password: "x".repeat(12), repeats: 1, deps })).rejects.toThrow(/por_confirmar_nosotros: el contexto efectivo no es us/);
+    expect(calls.slice(-2)).toEqual(["cierra navegador", "stop"]);
+  });
+
+  it("si la sonda de discrepancia no detecta nada, no mide", async () => {
+    const { deps, calls } = fakeDeps({ probe: () => seenIn("us") });
+    await expect(appTiming({ fileEnv: env(DEV_REF), port: 3400, password: "x".repeat(12), repeats: 1, deps })).rejects.toThrow(/sonda de discrepancia .* no detectó nada/);
+    expect(calls.some((c) => c.startsWith("visita"))).toBe(false);
     expect(calls.slice(-2)).toEqual(["cierra navegador", "stop"]);
   });
 });
