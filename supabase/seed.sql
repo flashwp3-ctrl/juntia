@@ -123,7 +123,9 @@ begin atomic
  left join eff2 e on e.occurrence_id=i.occurrence_id
  order by i.planned_date,i.rule_id,i."position";
 end;
-grant execute on function tests.recurring_between_before(date,date,text,uuid,integer) to authenticated;
+-- Sin EXECUTE persistente para nadie (F40-2, inventario de 01_privileges): cada archivo pgTAP que la usa la concede a
+-- authenticated dentro de su propia transacción, que se revierte. Así se llama como authenticated, con la RLS real.
+revoke all on function tests.recurring_between_before(date,date,text,uuid,integer) from public, anon, authenticated;
 
 -- T093 (O1): compara, con el rol y los claims de quien llama, la función nueva con la de antes. Las filas, en su orden,
 -- deben ser idénticas columna a columna. Devuelve los casos, las filas comparadas y los casos distintos.
@@ -165,4 +167,5 @@ begin
  end loop;
  return jsonb_build_object('casos',v_cases,'filas',v_rows,'distintos',to_jsonb(v_bad),'posicion_vinculada',v_linked);
 end $$;
-grant execute on function tests.between_equivalence(boolean) to authenticated;
+-- Igual que tests.recurring_between_before: sin EXECUTE persistente; la concede cada archivo pgTAP en su transacción.
+revoke all on function tests.between_equivalence(boolean) from public, anon, authenticated;

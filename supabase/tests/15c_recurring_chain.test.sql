@@ -186,6 +186,8 @@ select throws_ok(format($$insert into juntia_data.recurring_occurrence_links(occ
 -- =====================================================================================================================
 reset role;
 create temp table o1_eq(who text primary key, r jsonb);
+-- T093: concesión solo dentro de esta transacción, que se revierte (seed.sql no deja EXECUTE persistente; F40-2).
+grant execute on function tests.between_equivalence(boolean), tests.recurring_between_before(date,date,text,uuid,integer) to authenticated;
 grant all on o1_eq to authenticated;
 select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
 insert into o1_eq select 'Sara',tests.between_equivalence();

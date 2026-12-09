@@ -42,6 +42,11 @@ select is((select count(*) from aclexplode((select proacl from pg_proc where oid
 
 -- Sin datos, la equivalencia es trivial pero corre: lo ejercitan de verdad los archivos con datos.
 select tests.create_user('11111111-1111-4111-8111-111111111111','sara@seed.test');
+select ok(not has_function_privilege('authenticated','tests.between_equivalence(boolean)','execute') and not has_function_privilege('authenticated','tests.recurring_between_before(date,date,text,uuid,integer)','execute')
+  and not has_function_privilege('anon','tests.between_equivalence(boolean)','execute') and not has_function_privilege('anon','tests.recurring_between_before(date,date,text,uuid,integer)','execute'),
+  'O1 · las funciones de equivalencia (tests) no tienen EXECUTE persistente para authenticated ni anon (F40-2)');
+-- T093: concesión solo dentro de esta transacción, que se revierte (seed.sql no deja EXECUTE persistente; F40-2).
+grant execute on function tests.between_equivalence(boolean), tests.recurring_between_before(date,date,text,uuid,integer) to authenticated;
 select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
 select is(tests.between_equivalence()->'distintos','[]'::jsonb,'O1 · equivalencia · sin reglas: ningún caso distinto');
 reset role;
