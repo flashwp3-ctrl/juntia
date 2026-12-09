@@ -3,7 +3,7 @@
 // sea 3400 o 3500, ANTES de construir, arrancar o consultar nada; el botón de descartar es el del copy; la tabla exige todas las
 // medidas; y la corrida borra el descarte antes de Inicio y de cada descarte, comprueba que se guardó y cierra el servidor siempre.
 import { describe, expect, it, vi } from "vitest";
-import { APP_TIMING_PORTS, APP_TIMING_SCREENS, appTiming, appTimingTarget, checkEffectiveContext, CONTEXT_LABELS, DETAIL_RULE, DISMISS_KEY, DISMISS_LABEL, summarize } from "../scripts/dev-target/app-timing-d8.mjs";
+import { APP_TIMING_PORTS, APP_TIMING_SCREENS, appTiming, appTimingTarget, checkEffectiveContext, CONTEXT_LABELS, DETAIL_RULE, DISMISS_KEY, DISMISS_LABEL, missingProbeEvidence, summarize } from "../scripts/dev-target/app-timing-d8.mjs";
 import { DEV_REF, PROD_REF } from "../scripts/dev-target/guard.mjs";
 import { copy } from "@/lib/copy/es";
 
@@ -18,7 +18,7 @@ type Ctx = "me" | "us";
 /** Lo que ve una página que terminó en `ctx` (todas las fuentes de acuerdo), con lo que se quiera cambiar. */
 const seenIn = (ctx: Ctx, over: Record<string, unknown> = {}) => ({
   cookie: ctx, storage: ctx, html: ctx, selected: [CONTEXT_LABELS[ctx]],
-  names: ctx === "us" ? ["Volumen D-8 · compartida 01"] : ["Volumen D-8 · Sara 01", "Volumen D-8 · compartida 01"], meView: ctx === "me", url: "http://localhost:3400/x", ...over,
+  names: ctx === "us" ? ["Volumen D-8 · compartida 01"] : ["Volumen D-8 · Sara 01", "Volumen D-8 · Sara 02"], meView: ctx === "me", url: "http://localhost:3400/x", ...over,
 });
 
 function fakeDeps({ dismissStored = "1", failVisit = false, seen = (ctx: Ctx) => seenIn(ctx), probe = () => seenIn("me") }: {
@@ -98,15 +98,21 @@ describe("medición de la app con D-8 · pantallas y tabla", () => {
     ]);
     expect(DISMISS_KEY).toBe("descarte_yo");
     expect(APP_TIMING_SCREENS.map((s) => s.specific)).toEqual(["meView", "pending", "pending", "meView", "meView"]);
+    // M-1: en las pantallas de Yo, el «listo» se busca dentro de la vista de Yo (li[data-state] existe también en Nosotros).
+    for (const s of APP_TIMING_SCREENS.filter((x) => x.specific === "meView")) expect(s.ready.startsWith('[data-context-view="me"] ')).toBe(true);
     expect(CONTEXT_LABELS).toEqual({ me: copy.context.me, us: copy.context.us });
   });
 
   it("mediana, mínimo y máximo; una clave incompleta o con un valor inválido es un problema", () => {
     const ok = [300, 100, 200, 400].map((ms) => ({ ms, ttfb_ms: ms / 4, documento_ms: ms / 2, lcp_ms: ms, cls: 0.01 }));
     expect(summarize({ a: ok }, { repeats: 4, keys: ["a"] })).toEqual({ rows: [{ pantalla: "a", n: 4, mediana_ms: 250, p75_lab_ms: 300, min_ms: 100, max_ms: 400,
-      ttfb_ms: 62.5, documento_ms: 125, lcp_ms: 250, cls: 0.01, inp_ms: null }], problems: [] });
+      ttfb_ms: 62.5, documento_ms: 125, lcp_ms: 250, cls_suma: 0.01, inp_ms: null, inp_n: 0 }], problems: [] });
     expect(summarize({ a: ok.slice(0, 2) }, { repeats: 3, keys: ["a"] }).problems).toEqual(["a: 2 de 3 medidas válidas"]);
-    expect(summarize({ d: [{ ms: 500, inp_ms: 80 }, { ms: 700, inp_ms: 120 }] }, { repeats: 2, keys: ["d"] }).rows[0]).toMatchObject({ mediana_ms: 600, p75_lab_ms: 700, inp_ms: 100, lcp_ms: null });
+    expect(summarize({ d: [{ ms: 500, inp_ms: 80 }, { ms: 700, inp_ms: 120 }] }, { repeats: 2, keys: ["d"] }).rows[0]).toMatchObject({ mediana_ms: 600, p75_lab_ms: 700, inp_ms: 100, inp_n: 2, lcp_ms: null });
+    // M-5: en el descarte, el INP se exige en todas las medidas; si falta alguno, es un problema y la fila dice cuántos hay.
+    const short = summarize({ [DISMISS_KEY]: [{ ms: 500, inp_ms: 80 }, { ms: 700, inp_ms: null }] }, { repeats: 2, keys: [DISMISS_KEY] });
+    expect(short.rows[0]).toMatchObject({ inp_n: 1 });
+    expect(short.problems).toEqual([`${DISMISS_KEY}: INP en 1 de 2 medidas`]);
     expect(summarize({ a: [...ok.slice(0, 2), { ms: Number.NaN, documento_ms: null }] }, { repeats: 3, keys: ["a"] }).problems).toHaveLength(1);
     expect(summarize({}, { repeats: 3, keys: ["a"] }).problems).toEqual(["a: 0 de 3 medidas válidas"]);
   });
@@ -176,9 +182,27 @@ describe("medición de la app con D-8 · contexto efectivo (F164-1)", () => {
     expect(calls.slice(-2)).toEqual(["cierra navegador", "stop"]);
   });
 
-  it("si la sonda de discrepancia no detecta nada, no mide", async () => {
-    const { deps, calls } = fakeDeps({ probe: () => seenIn("us") });
-    await expect(appTiming({ fileEnv: env(DEV_REF), port: 3400, password: "x".repeat(12), repeats: 1, deps })).rejects.toThrow(/sonda de discrepancia .* no detectó nada/);
+  it("la sonda exige las vías que decide la app; localStorage no cuenta (I-1)", () => {
+    // Lo que vio la sonda de la corrida real (cookie us, localStorage me): la app terminó en Yo por todas las vías.
+    expect(missingProbeEvidence(seenIn("me"))).toEqual([]);
+    // localStorage lo fija la sonda: aunque «discrepe», no basta.
+    expect(missingProbeEvidence(seenIn("me", { storage: "us" }))).toEqual([]);
+    const cases: [Record<string, unknown>, RegExp][] = [
+      [{ cookie: "us" }, /la cookie no se reescribió a me \(us\)/],
+      [{ html: "us" }, /<html data-context> no es me/],
+      [{ selected: [] }, /el selector no está en Yo \(—\)/],
+      [{ selected: ["Nosotros"] }, /el selector no está en Yo \(Nosotros\)/],
+      [{ names: [] }, /no hay filas propias de Sara/],
+      [{ names: ["Volumen D-8 · Sara 01", "Volumen D-8 · compartida 01"] }, /hay filas compartidas/],
+    ];
+    for (const [over, re] of cases) expect(missingProbeEvidence(seenIn("me", over)).join("; "), JSON.stringify(over)).toMatch(re);
+    // Si la app no cambiara nada (se quedara en Nosotros), faltarían todas.
+    expect(missingProbeEvidence(seenIn("us"))).toHaveLength(5);
+  });
+
+  it("si la app no reescribe la cookie en la sonda, no mide", async () => {
+    const { deps, calls } = fakeDeps({ probe: () => seenIn("me", { cookie: "us" }) });
+    await expect(appTiming({ fileEnv: env(DEV_REF), port: 3400, password: "x".repeat(12), repeats: 1, deps })).rejects.toThrow(/sonda de discrepancia .* no acredita la detección: la cookie no se reescribió a me/);
     expect(calls.some((c) => c.startsWith("visita"))).toBe(false);
     expect(calls.slice(-2)).toEqual(["cierra navegador", "stop"]);
   });

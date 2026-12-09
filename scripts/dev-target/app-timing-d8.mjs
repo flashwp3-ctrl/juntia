@@ -33,22 +33,42 @@ export const DISMISS_LABEL = "Descartar el aviso de por confirmar";
 export const DETAIL_RULE = `${NAME_PREFIX} · D-3 diaria`;
 
 /**
- * Las pantallas, en el orden de cada pasada. `ready` es el elemento que dice que el contenido llegó; `specific`, el
+ * Las pantallas, en el orden de cada pasada. `ready` es el elemento que dice que el contenido llegó (en las de Yo, dentro de
+ * la vista de Yo de ContextView: `li[data-state]` del calendario existe también en Nosotros, M-1 de la revisión interna); `specific`, el
  * contenido propio del contexto que acredita cuál se midió (F164-1): «pending», los nombres de «Por confirmar» (en
  * Nosotros, solo reglas compartidas; en Yo, alguna propia de Sara); «meView», la vista de Yo de ContextView, visible.
  */
 export const APP_TIMING_SCREENS = [
-  { key: "inicio_yo", context: "me", path: () => "/", ready: 'section[aria-labelledby="home-pending-me"]', specific: "meView", clearDismissal: true },
+  { key: "inicio_yo", context: "me", path: () => "/", ready: '[data-context-view="me"] section[aria-labelledby="home-pending-me"]', specific: "meView", clearDismissal: true },
   { key: "por_confirmar_yo", context: "me", path: () => "/plan/recurrentes/por-confirmar", ready: '[data-testid="pending-name"]', specific: "pending" },
   { key: "por_confirmar_nosotros", context: "us", path: () => "/plan/recurrentes/por-confirmar", ready: '[data-testid="pending-name"]', specific: "pending" },
-  { key: "detalle_yo", context: "me", path: ({ rule }) => `/plan/recurrentes/${rule}`, ready: 'ul[aria-labelledby^="instancias-"] > li', specific: "meView" },
-  { key: "calendario_yo", context: "me", path: () => "/plan/recurrentes?vista=calendario", ready: "li[data-state]", specific: "meView" },
+  { key: "detalle_yo", context: "me", path: ({ rule }) => `/plan/recurrentes/${rule}`, ready: '[data-context-view="me"] ul[aria-labelledby^="instancias-"] > li', specific: "meView" },
+  { key: "calendario_yo", context: "me", path: () => "/plan/recurrentes?vista=calendario", ready: '[data-context-view="me"] li[data-state]', specific: "meView" },
 ];
 export const DISMISS_KEY = "descarte_yo";
 
 /** Las etiquetas del selector (copy.context; la prueba las compara con el copy) y la clave de localStorage de la app. */
 export const CONTEXT_LABELS = { me: "Yo", us: "Nosotros" };
 export const CONTEXT_STORAGE_KEY = "juntia:context";
+
+/**
+ * I-1 (revisión interna de #164): lo que la sonda de discrepancia tiene que ver, con la cookie en Nosotros y `localStorage`
+ * en Yo. `localStorage` no cuenta: lo fija la propia sonda y la app solo lo escribe al elegir (`writeStoredContext`, desde
+ * `choose`), así que siempre «discrepa». Cuentan las vías que decide la app al resolver Yo desde `localStorage`
+ * (`context-selector.tsx`, `stored ?? visit?.value ?? "me"`): la cookie reescrita a `me` por ContextView, `<html
+ * data-context>` en `me`, el selector en Yo y filas propias de Sara, sin ninguna compartida. Devuelve las vías que faltan:
+ * vacía solo si están todas.
+ * @param {{ cookie: string | null, html: string | null, selected: string[], names: string[] }} seen
+ */
+export function missingProbeEvidence(seen) {
+  const missing = [];
+  if (seen.cookie !== "me") missing.push(`la cookie no se reescribió a me (${seen.cookie ?? "—"})`);
+  if (seen.html !== "me") missing.push(`<html data-context> no es me (${seen.html ?? "—"})`);
+  if (!seen.selected.length || seen.selected.some((label) => label !== CONTEXT_LABELS.me)) missing.push(`el selector no está en Yo (${seen.selected.join(", ") || "—"})`);
+  if (!seen.names.some((n) => n.includes("· Sara") || n.includes("D-3 diaria"))) missing.push("no hay filas propias de Sara");
+  if (seen.names.some((n) => n.includes("compartida"))) missing.push("hay filas compartidas");
+  return missing;
+}
 
 /**
  * F164-1: el contexto efectivo de una visita, ya hidratada. La app resuelve la preferencia desde localStorage
@@ -87,7 +107,8 @@ export function appTimingTarget({ fileEnv, processEnv = {}, linkedRefs = [], por
 const median = (values) => { const s = [...values].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 /** El percentil 75 por rango más cercano. Con 5 muestras de laboratorio no es un p75 de campo: el informe lo rotula así. */
 const p75 = (values) => { const s = [...values].sort((a, b) => a - b); return s[Math.max(0, Math.ceil(0.75 * s.length) - 1)]; };
-const med = (list, field) => { const v = list.map((x) => x[field]).filter((x) => Number.isFinite(x)); return v.length ? Math.round(median(v) * 1000) / 1000 : null; };
+const finite = (list, field) => list.map((x) => x[field]).filter((x) => Number.isFinite(x));
+const med = (list, field) => { const v = finite(list, field); return v.length ? Math.round(median(v) * 1000) / 1000 : null; };
 
 /**
  * La tabla por pantalla (mediana, mínimo y máximo en ms) y los problemas: cada clave con `repeats` valores finitos y > 0.
@@ -101,7 +122,12 @@ export function summarize(samples, { repeats, keys = [...APP_TIMING_SCREENS.map(
     const ms = list.map((s) => s.ms);
     if (list.length !== repeats || !ms.every((v) => Number.isFinite(v) && v > 0)) { problems.push(`${key}: ${list.length} de ${repeats} medidas válidas`); continue; }
     rows.push({ pantalla: key, n: ms.length, mediana_ms: Math.round(median(ms)), p75_lab_ms: Math.round(p75(ms)), min_ms: Math.round(Math.min(...ms)), max_ms: Math.round(Math.max(...ms)),
-      ttfb_ms: med(list, "ttfb_ms"), documento_ms: med(list, "documento_ms"), lcp_ms: med(list, "lcp_ms"), cls: med(list, "cls"), inp_ms: med(list, "inp_ms") });
+      ttfb_ms: med(list, "ttfb_ms"), documento_ms: med(list, "documento_ms"), lcp_ms: med(list, "lcp_ms"),
+      // M-4: el CLS es la SUMA de todos los layout-shift sin interacción reciente de la carga, no la ventana de sesión.
+      cls_suma: med(list, "cls"),
+      // M-5: el INP de laboratorio, con cuántas medidas lo forman; en el descarte se exigen todas.
+      inp_ms: med(list, "inp_ms"), inp_n: finite(list, "inp_ms").length });
+    if (key === DISMISS_KEY && finite(list, "inp_ms").length !== repeats) problems.push(`${key}: INP en ${finite(list, "inp_ms").length} de ${repeats} medidas`);
   }
   return { rows, problems };
 }
@@ -145,12 +171,15 @@ export async function appTiming({ fileEnv, processEnv = {}, linkedRefs = [], por
       if (problems.length) throw new Error(`${label}: el contexto efectivo no es ${context}: ${problems.join("; ")}`);
       return { ...result, url: seen.url };
     };
-    // F164-1, sonda de discrepancia: cookie en Nosotros y localStorage en Yo, sin sincronizar. La verificación tiene que
-    // detectarlo con el navegador real; si no, no acredita nada y la corrida se detiene antes de medir.
+    // F164-1, sonda de discrepancia: cookie en Nosotros y localStorage en Yo, sin sincronizar. La app tiene que terminar en
+    // Yo por todas las vías que decide ella (I-1: missingProbeEvidence; localStorage no cuenta) y la verificación tiene que
+    // rechazarlo; si falta alguna, la corrida se detiene antes de medir.
     const screen = APP_TIMING_SCREENS.find((s) => s.key === "por_confirmar_nosotros");
     const probeSeen = await browser.probeMismatch(screen.path({ rule }), "us", "me", screen.ready);
+    const missing = missingProbeEvidence(probeSeen);
+    if (missing.length) throw new Error(`la sonda de discrepancia (cookie us, localStorage me) no acredita la detección: ${missing.join("; ")}`);
     const probe = checkEffectiveContext("us", screen.specific, probeSeen);
-    if (!probe.length) throw new Error("la sonda de discrepancia (cookie us, localStorage me) no detectó nada: la verificación del contexto no sirve");
+    if (!probe.length) throw new Error("la sonda de discrepancia (cookie us, localStorage me): la verificación no rechazó la página");
     log(`sonda de discrepancia · cookie us, localStorage me: detectada (${probe.join("; ")})`);
     for (let round = 0; round <= repeats; round++) {
       const warmup = round === 0;
@@ -259,7 +288,8 @@ async function main(argv) {
               const landed = new URL(p.url());
               if (landed.pathname + landed.search !== want.pathname + want.search) throw new Error(`${path} terminó en ${landed.pathname}${landed.search}`);
               await p.locator("[data-context-selector][data-hydrated]").first().waitFor({ state: "attached", timeout: 60_000 });
-              await p.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+              // M-3: si la red no queda en reposo en 30 s, no se verifica a medias: es un error.
+              await p.waitForLoadState("networkidle", { timeout: 30_000 }).catch((error) => { throw new Error(`${path}: la red no quedó en reposo en 30 s (${error instanceof Error ? error.message.split("\n")[0] : String(error)})`); });
               await p.locator(ready).first().waitFor({ state: "visible", timeout: 60_000 });
             };
             const collect = (p) => p.evaluate(({ key }) => {
