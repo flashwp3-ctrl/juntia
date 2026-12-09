@@ -219,7 +219,7 @@ describe("auditoría (P5, P7; ADR-019 §8)", () => {
     expect(await failure(rpc(p.sara.client, "delete_capture_preset", { p_preset_id: preset.id, p_expected_version: 1 }))).toMatchObject({ code: "JT011" });
     await rpc(p.sara.client, "delete_capture_preset", { p_preset_id: preset.id, p_expected_version: 2 });
     expect(count(`id='${preset.id}'`)).toBe(0);
-    const events = JSON.parse(runnerSql(`select jsonb_agg(jsonb_build_object('action',action,'actor',actor_user_id,'after',"after",'visible',visible_to_user_id) order by id)::text
+    const events = JSON.parse(runnerSql(`select jsonb_agg(jsonb_build_object('action',action,'actor',actor_user_id,'after',"after",'visible',visible_to_user_id) order by occurred_at)::text
  from juntia_data.audit_events where entity_type='capture_preset' and entity_id='${preset.id}';`));
     expect(events.map((e: { action: string; actor: string }) => [e.action, e.actor])).toEqual([["create", p.sara.id], ["update", p.tomas.id], ["delete", p.sara.id]]);
     for (const event of events) {
@@ -245,7 +245,8 @@ describe("SC-001 y FR-071: un atajo no es dinero", () => {
     // El mismo dataset de MVP-1 en las dos fotos: un gasto privado, uno de la pareja, un ingreso y un presupuesto.
     const priv = await rpc(p.sara.client, "create_transaction", { p_idempotency_key: randomUUID(), p_type: "expense", p_amount_minor: "4500000", p_category_id: "market",
       p_transaction_date: today(), p_description: "Mercado" });
-    const shared = await rpc(p.sara.client, "create_shared_expense", expense(p, { p_amount_minor: "1000000", p_transaction_date: today() }));
+    const shared = await rpc(p.sara.client, "create_shared_expense", expense(p, { p_amount_minor: "1000000", p_transaction_date: today(),
+      p_parts: { [p.sara.id]: "500000", [p.tomas.id]: "500000" } }));
     await rpc(p.tomas.client, "create_transaction", { p_idempotency_key: randomUUID(), p_type: "income", p_amount_minor: "90000000", p_category_id: "income",
       p_transaction_date: today(), p_description: null });
     await rpc(p.sara.client, "create_budget", { p_idempotency_key: randomUUID(), p_context: "me", p_category_id: "market", p_limit_minor: "50000000" });
