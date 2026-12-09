@@ -131,11 +131,15 @@ grant execute on function tests.recurring_between_before(date,date,text,uuid,int
 -- datos de 15b, 669 750 filas: 41 s la nueva y 84 s la de antes, en juntia-dev). Ninguna lectura de la app lo hace; las
 -- escrituras usan 'infinity' solo con regla y posición, y ese caso sí va aquí, como lo llaman. Siempre: los tres contextos
 -- desde el principio hasta hoy + 400 días (todas las filas pasadas y futuras cercanas, con sus estados y cadenas), una regla
--- en esa ventana y una regla y posición con 'infinity'. Con p_windows, además, tres ventanas más en los tres contextos.
+-- en esa ventana, una regla y posición con 'infinity' y, si hay alguna, una posición CON vínculo con 'infinity' (la última
+-- fila suele ser una previsión sin vínculo y no pasa por eff2). `posicion_vinculada` dice si hubo una: si no, cada archivo
+-- lo anota con diag() y 15_recurring exige al menos una. Con p_windows, además, tres ventanas más en los tres contextos.
+-- Medianoche: cada función calcula el estado con su propio clock_timestamp() (hora de Bogotá); si la medianoche cae entre
+-- las dos llamadas de un caso, ese caso puede salir «distinto» sin que lo sea. Si pasa, se repite la prueba.
 create or replace function tests.between_equivalence(p_windows boolean default false) returns jsonb language plpgsql security invoker set search_path='' as $$
 declare
  v_today date:=(clock_timestamp() at time zone 'America/Bogota')::date;
- v_bad text[]:='{}'; v_cases integer:=0; v_rows bigint:=0; v_new jsonb[]; v_old jsonb[];
+ v_bad text[]:='{}'; v_cases integer:=0; v_rows bigint:=0; v_new jsonb[]; v_old jsonb[]; v_linked boolean:=false;
  c record;
 begin
  for c in
@@ -149,12 +153,16 @@ begin
   union all
   (select 'any',null,'infinity'::date,'posición',b.rule_id,b."position" from public.recurring_occurrences_between(null,v_today+400,'any') b
    order by b.planned_date desc,b.rule_id,b."position" desc limit 1)
+  union all
+  (select 'any',null,'infinity'::date,'posición vinculada',b.rule_id,b."position" from public.recurring_occurrences_between(null,v_today+400,'any') b
+   where b.link_id is not null order by b.planned_date desc,b.rule_id,b."position" desc limit 1)
  loop
   v_new:=array(select to_jsonb(x) from public.recurring_occurrences_between(c.f,c.t,c.ctx,c.rule,c.pos) x);
   v_old:=array(select to_jsonb(x) from tests.recurring_between_before(c.f,c.t,c.ctx,c.rule,c.pos) x);
   v_cases:=v_cases+1; v_rows:=v_rows+coalesce(cardinality(v_new),0);
+  if c.l='posición vinculada' then v_linked:=true; end if;
   if v_new is distinct from v_old then v_bad:=v_bad||(c.ctx||' · '||c.l||coalesce(' · '||c.rule::text,'')||coalesce(' · '||c.pos::text,'')); end if;
  end loop;
- return jsonb_build_object('casos',v_cases,'filas',v_rows,'distintos',to_jsonb(v_bad));
+ return jsonb_build_object('casos',v_cases,'filas',v_rows,'distintos',to_jsonb(v_bad),'posicion_vinculada',v_linked);
 end $$;
 grant execute on function tests.between_equivalence(boolean) to authenticated;

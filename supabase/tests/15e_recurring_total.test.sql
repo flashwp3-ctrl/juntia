@@ -34,7 +34,7 @@ select is(array(select distinct coalesce(n2.nspname||'.'||v.relname,n3.nspname||
   left join pg_rewrite rw on d.classid='pg_rewrite'::regclass and rw.oid=d.objid left join pg_class v on v.oid=rw.ev_class left join pg_namespace n2 on n2.oid=v.relnamespace
   left join pg_proc p on d.classid='pg_proc'::regclass and p.oid=d.objid left join pg_namespace n3 on n3.oid=p.pronamespace
   -- T093: sin el esquema tests (solo pruebas; seed.sql), donde vive la referencia de antes de O1, tests.recurring_between_before.
-  where d.classid in ('pg_rewrite'::regclass,'pg_proc'::regclass) and coalesce(n2.nspname,n3.nspname)<>'tests' order by 1),
+  where d.classid in ('pg_rewrite'::regclass,'pg_proc'::regclass) and coalesce(n2.nspname,n3.nspname) is distinct from 'tests' order by 1),
  array(select o from recurrentes where o in ('public.recurring_end_preview','public.recurring_link_search','public.recurring_link_suggestions','public.recurring_occurrences_between',
   'public.recurring_pending','public.recurring_rule_detail')
   union all select unnest(array['public.occurrence_links','public.recurring_link_history','public.recurring_rules_overview']) order by 1),
@@ -206,6 +206,7 @@ insert into o1_eq select 'Ana',tests.between_equivalence();
 reset role;
 select is(r->'distintos','[]'::jsonb,'O1 · equivalencia · '||who||': ningún caso distinto de la definición de antes') from o1_eq order by who;
 select ok((select sum((r->>'filas')::bigint) from o1_eq)>0,'O1 · equivalencia · se compararon filas de verdad');
+select diag('O1 · equivalencia · '||who||': sin ninguna posición con vínculo visible en la semilla de este archivo; ese caso no se comparó') from o1_eq where not coalesce((r->>'posicion_vinculada')::boolean,false) order by who;
 
 select * from finish();
 rollback;
