@@ -1,6 +1,6 @@
 # ADR-019 — Atajos de captura: entidad propia, contexto, tope, exportación y borrado
 
-**Estado:** **Propuesto** (9 de diciembre de 2026). Alejandro respondió el mismo día las seis preguntas del ADR (P1 a P6, «Decisiones de un fundador», abajo), y este texto ya las recoge. **La aceptación formal es 007-T101 y va después del GO de la revisión adversarial**: confirmará esas respuestas. Sin ella, el PR C no empieza (D5) · **Origen:** spec 007, D5 del Plan («Sí, las dos (Recomendado)», 3 de diciembre de 2026), 007-T100 · **Alcance:** MVP-2, PR C de la spec 007. No bloquea A1, A2 ni B (FR-075).
+**Estado:** **Propuesto** (9 de diciembre de 2026). Alejandro respondió el mismo día las siete preguntas del ADR (P1 a P7, «Decisiones de un fundador», abajo), y este texto ya las recoge. **La aceptación formal es 007-T101 y va después del GO de la revisión adversarial**: confirmará esas respuestas. Sin ella, el PR C no empieza (D5) · **Origen:** spec 007, D5 del Plan («Sí, las dos (Recomendado)», 3 de diciembre de 2026), 007-T100 · **Alcance:** MVP-2, PR C de la spec 007. No bloquea A1, A2 ni B (FR-075).
 
 ## Contexto
 
@@ -16,7 +16,7 @@ R13; data-model §9). Como es una tabla nueva, entra en la exportación y en el 
 de cuenta, y la frontera entre atajo y recurrencia no conviene reabrirla en la
 revisión del PR C, los fundadores pidieron un ADR antes del código (D5; `CLAUDE.md`
 §9). Este es ese ADR. **Recoge lo que ya fijan la spec, el Plan y sus contratos, más
-las respuestas P1 a P6 de un fundador.** Lo que no viene de ninguno de los dos va
+las respuestas P1 a P7 de un fundador.** Lo que no viene de ninguno de los dos va
 marcado `[P]`.
 
 Lo que no se puede romper:
@@ -42,7 +42,7 @@ Lo que no se puede romper:
   `split_mode`, `split_percents` y `parts`; `note`; `version`; `created_by`,
   **`updated_by`** y las fechas. Las columnas exactas las fija 007-T106, que las
   contrasta con este ADR línea por línea.
-- **`updated_by`**, como en `outings` (ADR-015 §1): con P5, la otra persona puede
+- **`updated_by`**, como en `outings` (`supabase/migrations/20261130120000_outings.sql:25`) y en el alcance `del_outings` de `scripts/account-deletion/scope.sql`: con P5, la otra persona puede
   editar un atajo de la pareja, y la fila tiene que decir quién lo editó por última
   vez. El borrado de cuenta lo usa para su alcance (§9).
 - **Sin** estado, calendario, instancias, fecha del movimiento, plan (la etiqueta de
@@ -143,7 +143,9 @@ Plan (research R13, que la marcaba `[P]`; data-model §9), y Alejandro la aprob�
   persona lo escribe si quiere; el importe del atajo sigue siendo opcional.
 - **El contexto empieza en «Solo yo»** (P3), también desde un gasto de la pareja.
   Elegir «La pareja» es la acción explícita de FR-074, y solo entonces se copian el
-  pagador y el reparto del gasto. Con «Solo yo» van vacíos.
+  pagador y el reparto del gasto. Con «Solo yo» van vacíos. **Se aparta del comp 07·14d**, que
+  enseña «La pareja» marcado al crear desde un gasto de la pareja: la presentación se
+  ajusta en el PR C y la aprueban los fundadores en T113.
 - La copia la hace la función en el servidor, con una lista cerrada de columnas, no
   el cliente. El movimiento de origen **no cambia**.
 
@@ -185,19 +187,18 @@ Las cuatro escrituras y la vista de `contracts/db-api.md`:
 - **El patrón de P0** (ADR-013; research, inventario de `execute`): cada escritura es
   `security definer` en `juntia_private`, de dueño `juntia_writer`, con un envoltorio
   `public.<nombre>` `security invoker`. Las cuatro entran en el inventario exacto de
-  `execute` (`contracts/db-api.md`, «En C, cuatro»), que comprueba la sonda.
+  `execute` (`specs/007-recurrentes-calendario/research.md:106`, «En C, cuatro»), que comprueba la sonda.
 - **Quién escribe** (P5): un atajo de la pareja lo puede editar o borrar cualquiera de
   los dos miembros activos. Uno privado, solo su dueña.
 - **Idempotencia en las dos altas** (P6), con `idempotency_records` como en P0: un
   reintento por una respuesta perdida no crea un segundo atajo ni consume el tope dos
   veces. Editar y borrar ya se protegen con la versión.
-- **Auditoría** (P5: «con auditoría»), en `juntia_data.audit_events`, con el patrón de
+- **Auditoría de las cuatro escrituras** (P5 y P7), en `juntia_data.audit_events`, con el patrón de
   ADR-015 §1 y §5 («con versión y auditoría»):
   - editar o borrar un atajo de la pareja deja un evento con quién
     (`actor_user_id = auth.uid()`) y cuándo;
-  - **`[P]` de este ADR, por coherencia con ADR-015 §1, que audita las cinco
-    operaciones del plan sean de quien sean:** también se auditan las altas, y
-    también los atajos privados. Los eventos de un atajo privado llevan
+  - **también se auditan las altas y los atajos privados** (P7), como ADR-015 §1
+    audita las cinco operaciones del plan, sean de quien sean. Los eventos de un atajo privado llevan
     `visible_to_user_id` = su dueña, la clasificación que ya usan los planes y las
     recurrencias privadas (ADR-015 §1; data-model §7);
   - el evento de un borrado no copia los campos del atajo: guarda la entidad, la
@@ -293,7 +294,7 @@ Todas son del PR C; ninguna se da por cerrada aquí.
 
 ## Decisiones de un fundador (9 de diciembre de 2026)
 
-Alejandro respondió las preguntas del ADR el 9 de diciembre de 2026, y el gestor
+Alejandro respondió las siete preguntas del ADR el 9 de diciembre de 2026, y el gestor
 transmitió sus respuestas. **La aceptación formal del ADR (007-T101) las
 confirmará** después del GO de la revisión adversarial. Hasta entonces, el estado
 sigue siendo Propuesto.
@@ -306,6 +307,7 @@ sigue siendo Propuesto.
 | P4 | Qué atajos enseña Anotar en Yo | «Yo ve los suyos y los de la pareja (Recomendado)» | §3 |
 | P5 | Quién edita o borra un atajo de la pareja | «Cualquiera, con auditoría (Recomendado)» | §8 |
 | P6 | Idempotencia en las altas, y el contexto no editable (se crea otro) | «Sí, las dos (Recomendado)» | §2 y §8 |
+| P7 | Si también se auditan las altas y los atajos privados, además de editar y borrar los de la pareja | «Sí, todo se audita (Recomendado)» | §8 |
 
 **P4** cambia el borrador anterior de este ADR, que decía, sin marca y en contra de
 los comps, que Anotar en Yo enseñaba solo los privados. Con P4, en Yo se ven los
