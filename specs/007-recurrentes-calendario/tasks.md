@@ -711,6 +711,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
 ## Phase 20: ADR de los Atajos (D5) — antes del código del PR C
 
 - [ ] T100 (agente, PR documental) Redactar el ADR corto de los Atajos, `docs/adr/ADR-019-atajos-de-captura.md` (el número libre siguiente), que recoja la entidad propia `capture_presets`, el contexto privado XOR compartido, el tope (la propuesta del plan, **10 privados por persona y 10 compartidos por pareja**, que el ADR confirma o cambia), los campos de FR-073, la exportación y el borrado. Solo `.md`, en su propio PR, por GPT → GO. No bloquea A1, A2 ni B. Cumple: D5; FR-070–FR-075; research R13; `CLAUDE.md` §9.
+  - **Redactado** el 9 dic 2026, con estado **Propuesto**: [ADR-019](../../docs/adr/ADR-019-atajos-de-captura.md). Confirma el tope de 10 y 10 con su argumento (§3) y deja a los fundadores tres preguntas: P1 (el tope), P2 (el importe al crear desde un movimiento: FR-073 frente al comp 07·14d) y P3 (el contexto al crear desde un gasto compartido: FR-074 frente al comp 07·14d). Va en el mismo PR documental que el cierre de T093 y los pendientes de #165, por la regla de PR más grandes del 8 dic 2026. Sigue `[ ]` hasta el GO de GPT.
 - [ ] T101 (fundadores) Aceptar el ADR de T100 (y, si quieren, cambiar el tope). Sin esa aceptación, el PR C no empieza. Depende de: T100. Cumple: D5.
 
 ---
