@@ -318,7 +318,7 @@ el módulo de pantallas y los Atajos (`capture_presets`) entran con sus PR.
 | Total de gastos previstos | `recurring_expense_total` | «Gastos de {mes} sin confirmar». Suma previstas y por confirmar del mes; no es un total gastado |
 | Exportación | `recurrences` · `recurrence_pauses` · `recurrence_occurrences` · `recurrence_link_history`; `recurrence_ref`, `movement_ref` | Referencias locales del archivo, sin identificadores internos |
 
-### Identificadores incorporados por la 007 (PR A2, B y C)
+### Identificadores incorporados por la 007 (A1 a C, los que no entraron con su PR)
 
 Añadidos en el cierre documental de la 007 (T121), porque no entraron con sus PR.
 Fuente: los nombres tal como están en las migraciones y en el código de `main`
@@ -331,7 +331,7 @@ Fuente: los nombres tal como están en las migraciones y en el código de `main`
 | Módulo de Inicio | `home_pending_module`; `HomePendingModule` en TS | Solo recuentos, sin importes; «Revisar» lleva a «Por confirmar» (C-1) |
 | Descarte del módulo | `home_dismissals`; `dismiss_home_pending` | Conjunto opaco de entradas descartadas; el módulo reaparece con una entrada nueva (C-4) |
 | Tarjeta del total | `ExpenseTotalCard` en TS, sobre `recurring_expense_total` | «Gastos de {mes} sin confirmar». Fijos y estimados por separado (b2) |
-| Atajo | `capture_presets`; vista `capture_presets_list`; `PresetRow` en TS | «Atajo». Rellena el borrador de Anotar y nunca guarda solo. Tope de 10 privados por persona y 10 de la pareja (ADR-019) |
+| Preset de captura | `capture_presets`; vista `capture_presets_list`; `PresetRow` en TS | «Atajo». Rellena el borrador de Anotar y nunca guarda solo. Tope de 10 privados por persona y 10 de la pareja (ADR-019) |
 | Escrituras de los atajos | `create_capture_preset` · `create_capture_preset_from_transaction` · `update_capture_preset` · `delete_capture_preset` | Con versión y borrado físico; las cuatro se auditan con `entity_type = 'capture_preset'` |
 | Errores de los atajos | `presetNotFound` · `presetLimitReached` · `presetInvalid` | El del tope dice qué tope se alcanzó, nunca un recuento (FR-061) |
 | Ruta de los atajos | `/cuenta/atajos` | «Mi cuenta › Atajos» |

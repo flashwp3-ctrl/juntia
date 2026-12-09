@@ -360,7 +360,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
     - **(c) Levantamiento formal de la guardia operativa: no existe.** Ningún fundador lo ha registrado.
 
     **T050 sigue abierta y la guardia operativa sigue activa** (maestro, 29.17 y 29.18).
-  - **Estado (9 dic 2026, cierre documental):** sin cambios en (a), (b) ni (c). Las guardias de B (T099) y de C (T116) se levantaron; la de A1, no, así que el borrado administrativo de cuentas sigue suspendido por esta tarea. Falta la prueba de exportación de un fundador verificada aparte, `closure.sql` y el levantamiento formal, con el «sí» de un fundador ([evidence.md](evidence.md), sección 7).
+  - **Estado (9 dic 2026, cierre documental):** sin cambios en (a), (b) ni (c). Las guardias de B (T099) y de C (T116) se levantaron; la de A1, no, así que el borrado administrativo de cuentas sigue suspendido por esta tarea. Falta la verificación independiente de la exportación y de `closure.sql`, y el levantamiento formal, con el «sí» de un fundador. Los cierres de solo lectura del 9 dic (T099 y T116) podrían servir de insumo para `closure.sql`; no se decide aquí ([evidence.md](evidence.md), sección 7).
 
 ---
 
@@ -737,7 +737,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
 
 **El PR C empieza en borrador sobre `main` con A1 mergeado** (su desarrollo no depende de A2 ni de B; plan, «Orden de ejecución», paso 5), con el ADR de T101 aceptado. **Su producción sí va después de B.2** (T115; F142-7).
 
-**Estado de las marcas (9 dic 2026, PR #167):** T102, T103, T106, T108 y T109 quedan en `[x]` con el gate completo en verde sobre `a40914b` (run 48393749864), donde se validan pgTAP, integración y el ensayo de `scripts/restore-drill.sh`. Sus pruebas pasaron antes en `juntia-dev`, en corridas dirigidas que están en la descripción del PR. T113 queda en `[x]` con dos aprobaciones de Alejandro, las dos del 9 dic 2026: «apruebo las pantallas», sobre `0a97836`, y «La apruebo», sobre la edición con solo el pagador en `a40914b`. T112, T114 y T115 quedan en `[x]` el 9 dic 2026, cada una con su evidencia. T116, el merge, queda para los fundadores. **T116 queda en `[x]`** en el cierre documental del 9 dic 2026, con el merge `0a5ff14` (T116, abajo).
+**Estado de las marcas (9 dic 2026, PR #167):** T102, T103, T106, T108 y T109 quedan en `[x]` con el gate completo en verde sobre `a40914b` (run 48393749864), donde se validan pgTAP, integración y el ensayo de `scripts/restore-drill.sh`. Sus pruebas pasaron antes en `juntia-dev`, en corridas dirigidas que están en la descripción del PR. T113 queda en `[x]` con dos aprobaciones de Alejandro, las dos del 9 dic 2026: «apruebo las pantallas», sobre `0a97836`, y «La apruebo», sobre la edición con solo el pagador en `a40914b`. T112, T114 y T115 quedan en `[x]` el 9 dic 2026, cada una con su evidencia. T116, el merge, queda para los fundadores *(estado previo al merge)*. **T116 queda en `[x]`** en el cierre documental del 9 dic 2026, con el merge `0a5ff14` (T116, abajo).
 
 **T112 y T113, conciliadas (revisión de GPT sobre `ce41f01`):**
 - T113 aprobó las 40 capturas de 07·14 sobre `0a97836`. Literal: «apruebo las pantallas».
@@ -841,7 +841,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   - **Hecho el 9 dic 2026.** flashwp3-ctrl fusionó #167 a las 21:57:03Z: merge `0a5ff14`, con padres `4826dd7` y `fec6adb` y el árbol idéntico al de `fec6adb`. El despliegue de Vercel en producción quedó en success.
   - **R15:** la migración `20261210120000_capture_presets.sql` se aplicó en producción de 21:39:27Z a 21:39:39Z, **antes** del merge (T115).
   - **El gate, sobre el HEAD exacto:** [run 48412583998](https://github.com/flashwp3-ctrl/juntia/actions/runs/48412583998) sobre `fec6adb`, en verde. La excepción de T114 no se usó.
-  - **La guardia de C, levantada el 9 dic 2026**, como en B (literal de Alejandro: «Sí, vincula y córrelo (Recomendado)»). El gestor corrió el cierre en producción, de solo lectura: el `scope.sql` de `main` `0a5ff14`, que ya incluye `capture_presets`, sobre las 2 cuentas, dentro de `begin`/`rollback`, a las 22:34:08Z. **Salió sin paradas**: `capture_presets` en 0 y los demás recuentos iguales a los de T099. Después, `unlink` y vuelta a vincular con dev.
+  - **La guardia de C, levantada el 9 dic 2026**, como en B (literal de Alejandro: «Sí, vincula y córrelo (Recomendado)»). El gestor corrió el cierre en producción, de solo lectura: el `scope.sql` de `main` `0a5ff14`, que ya incluye `capture_presets`, sobre las 2 cuentas, dentro de `begin`/`rollback`, a las 22:34:08Z. Es un cierre distinto del de T099, que usó el `scope.sql` de `4826dd7`, anterior a C. **Salió sin paradas**: `capture_presets` en 0 y los demás recuentos iguales a los de T099. Después, `unlink` y vuelta a vincular con dev.
   - **El borrado administrativo de cuentas sigue suspendido por T050**, la guardia de A1, que sigue activa ([evidence.md](evidence.md), sección 7).
 
 ---
@@ -877,7 +877,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   Registrar un fallo **no** equivale a superarlo. Solo `.md` y `.png`. Depende de: T117–T119 para el núcleo; T120 para la adenda de C. Cumple: SC-001–SC-008; FR-075; plan, «Orden de ejecución», paso 8; quickstart §6; F142-11.
   - **Redactada el 9 dic 2026:** [evidence.md](evidence.md), con la tabla de aceptación del núcleo y la adenda de C.
   - **La aceptación:** los fundadores aceptaron la 007 **con salvedades** el 9 dic 2026, con una excepción expresa y condicionada al GO de GPT sobre el PR de cierre (Alejandro, literal: «Aceptar ya con excepción»). T117, T118, T119 y T120 quedan como **pendientes expresos**, con su responsable, sin darse por superados; SC-003 queda con la salvedad de T019 ([evidence.md](evidence.md), sección 9). Con ese GO, T121 se marca `[x]`.
-  - **Identificadores del glosario:** los de B y C que no entraron con su PR se añaden a `docs/GLOSSARY.md` en este mismo PR.
+  - **Identificadores del glosario:** los de A1 a C que no entraron con su PR se añaden a `docs/GLOSSARY.md` en este mismo PR.
 
 ---
 

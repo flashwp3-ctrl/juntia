@@ -8,7 +8,9 @@
 - los resultados de T093 y T117–T120;
 - la tabla de aceptación, SC-001 a SC-008, y la adenda de C;
 - lo que sigue abierto, con su responsable y si bloquea algo;
-- las desviaciones y excepciones registradas.
+- las desviaciones y excepciones registradas;
+- la declaración de aceptación de los fundadores;
+- la trazabilidad final del Anexo B (sección 10).
 
 **La aceptación es de los fundadores:** la declararon el 9 de diciembre de 2026, con salvedades y una excepción expresa, condicionada al GO de GPT sobre este PR (sección 9). Registrar un fallo no equivale a superarlo (F127-9), y una tarea que no se hizo no se da por pasada: cada fila dice qué pasó y con qué salvedad.
 
@@ -23,24 +25,27 @@ El detalle de cada tarea está en `tasks.md` y en la descripción de su PR. Este
 
 ## 1. Los PR de la 007
 
-Todos fusionados por flashwp3-ctrl, cada uno con el GO de la revisión adversarial y el gate completo en verde (CI). Desde el 5 de diciembre rige P1–P8: el gestor marca listo el candidato final antes de la revisión de GPT.
+Todos fusionados por flashwp3-ctrl, cada uno con el GO de la revisión adversarial y el gate completo en verde (CI), salvo donde la fila dice «—». Desde el 5 de diciembre rige P1–P8: el gestor marca listo el candidato final antes de la revisión de GPT.
 
-| PR | Qué | HEAD aprobado | Gate completo | Merge |
+**Criterio de fechas y horas:** las fechas del texto van en hora de Colombia; las horas, en UTC con Z. La columna del merge da el instante en UTC, y su fecha puede ser la del día siguiente en Colombia.
+
+| PR | Qué | HEAD aprobado | Gate completo | Merge (UTC) |
 | --- | --- | --- | --- | --- |
-| A1, #143 | Base de datos, seguridad y dominio | `45be595` (ronda 9) | [run 47453784994](https://github.com/flashwp3-ctrl/juntia/actions/runs/47453784994) | `5e9fd44`, 5 dic 2026, **antes** de A1.1 (desviación ratificada, 29.17) |
-| A2a, #147 | Reglas | `25ddf65` | [run 47546522616](https://github.com/flashwp3-ctrl/juntia/actions/runs/47546522616) | `81e211d`, 5 dic |
-| #149 | `split_percents` nulo | `c7e4d9d` | — | `f8a2e21`, 5 dic, 15:23:58Z |
-| A2b, #155 | Instancias | `becc60f` | [run 47692845951](https://github.com/flashwp3-ctrl/juntia/actions/runs/47692845951) | `87a8088`, 6 dic |
-| #158 | Corrección del reparto (F157-1, F158-1) | `a1154cf` | [run 47725595197](https://github.com/flashwp3-ctrl/juntia/actions/runs/47725595197) | `9f7b175`, 7 dic |
-| A2c, #157 | Ciclo de vida | `2387b05` | [run 47895647359](https://github.com/flashwp3-ctrl/juntia/actions/runs/47895647359) | `cf23dcb`, 8 dic |
-| B1, #160 | Avisos | `c7c943e` | [run 48112454321](https://github.com/flashwp3-ctrl/juntia/actions/runs/48112454321) | `4d2a7ba`, 8 dic |
-| B2, #161 | Calendario | `5d2f078` | [run 48178293556](https://github.com/flashwp3-ctrl/juntia/actions/runs/48178293556) | `413f3fa`, 8 dic |
-| #162 | Cierre documental de B | `d144e99` | — (solo documentos) | `0777cb6`, 8 dic |
-| #163 | Diagnóstico de T093 | `9520181` | [run 48230054645](https://github.com/flashwp3-ctrl/juntia/actions/runs/48230054645) | `e254f42`, 9 dic |
-| #164 | Solución de T093 (O1) | `b2f8325` | [run 48326829815](https://github.com/flashwp3-ctrl/juntia/actions/runs/48326829815) | `b3018fa`, 9 dic |
-| #165 | Lote de UX | `4d95086` | [run 48324514666](https://github.com/flashwp3-ctrl/juntia/actions/runs/48324514666) | `cdedd56`, 9 dic |
-| #166 | ADR-019 y cierre documental de T093 | GO documental sobre `c0c6855`; después, el push `3eea191` solo registró la aceptación del ADR y la ratificación de #164, que el GO definitivo de GPT permitía | — (solo documentos) | `4826dd7`, 9 dic |
-| C, #167 | Atajos de captura | GO sobre `0abb6c1`; HEAD final `fec6adb` | [run 48412583998](https://github.com/flashwp3-ctrl/juntia/actions/runs/48412583998), sobre `fec6adb` | `0a5ff14`, 9 dic, 21:57:03Z |
+| A1, #143 | Base de datos, seguridad y dominio | `45be595` (ronda 9) | [run 47453784994](https://github.com/flashwp3-ctrl/juntia/actions/runs/47453784994) | `5e9fd44`, 2026-12-05 00:46:16Z (4 dic en Colombia), **antes** de A1.1 (desviación ratificada, 29.17) |
+| A2a, #147 | Reglas | `25ddf65` | [run 47546522616](https://github.com/flashwp3-ctrl/juntia/actions/runs/47546522616) | `81e211d`, 2026-12-05 20:07:16Z |
+| #149 | `split_percents` nulo | `c7e4d9d` | — | `f8a2e21`, 2026-12-05 15:23:58Z |
+| A2b, #155 | Instancias | `becc60f` | [run 47692845951](https://github.com/flashwp3-ctrl/juntia/actions/runs/47692845951) | `87a8088`, 2026-12-06 20:24:22Z |
+| #158 | Corrección del reparto (F157-1, F158-1) | `a1154cf` | [run 47725595197](https://github.com/flashwp3-ctrl/juntia/actions/runs/47725595197) | `9f7b175`, 2026-12-07 16:19:57Z |
+| A2c, #157 | Ciclo de vida | `2387b05` | [run 47895647359](https://github.com/flashwp3-ctrl/juntia/actions/runs/47895647359) | `cf23dcb`, 2026-12-08 14:19:32Z |
+| B1, #160 | Avisos | `c7c943e` | [run 48112454321](https://github.com/flashwp3-ctrl/juntia/actions/runs/48112454321) | `4d2a7ba`, 2026-12-08 17:26:05Z |
+| B2, #161 | Calendario | `5d2f078` | [run 48178293556](https://github.com/flashwp3-ctrl/juntia/actions/runs/48178293556) | `413f3fa`, 2026-12-09 01:07:57Z (8 dic en Colombia) |
+| #162 | Cierre documental de B | `d144e99` | — (solo documentos) | `0777cb6`, 2026-12-09 02:40:36Z (8 dic en Colombia) |
+| #163 | Diagnóstico de T093 | `9520181` | [run 48230054645](https://github.com/flashwp3-ctrl/juntia/actions/runs/48230054645) | `e254f42`, 2026-12-09 05:03:38Z |
+| #164 | Solución de T093 (O1) | `b2f8325` | [run 48326829815](https://github.com/flashwp3-ctrl/juntia/actions/runs/48326829815) | `b3018fa`, 2026-12-09 15:14:55Z |
+| #166 | ADR-019 y cierre documental de T093 | GO documental sobre `c0c6855`; HEAD final `3eea191` (registro de la aceptación del ADR, autorizado por el GO definitivo) | — (solo documentos) | `4826dd7`, 2026-12-09 16:27:57Z |
+| C, #167 | Atajos de captura | GO sobre `0abb6c1`; HEAD final `fec6adb` | [run 48412583998](https://github.com/flashwp3-ctrl/juntia/actions/runs/48412583998), sobre `fec6adb` | `0a5ff14`, 2026-12-09 21:57:03Z |
+
+**#165 no es de la 007:** es el lote de UX de la 006 (`specs/006-planes/evidence.md`, sección 6), fusionado en `cdedd56` el 9 dic. Se nombra solo porque está entre #164 y #166 en `main`.
 
 **El merge de C (T116).** `0a5ff14` tiene por padres `4826dd7` (`main`) y `fec6adb` (el HEAD final), y su árbol es idéntico al de `fec6adb`. El despliegue de Vercel en producción quedó en success.
 
@@ -183,13 +188,13 @@ Nada de esto se da por superado. «Bloquea» dice qué detiene hoy, según los d
 
 | Pendiente | Qué falta | De quién depende | ¿Bloquea? |
 | --- | --- | --- | --- |
-| **T050 (A1.2)** · la guardia operativa de A1 | (a) la prueba de exportación en producción con la cuenta de un fundador y `closure.sql` en solo lectura: reportadas por el gestor el 5 dic, sin verificación independiente; (b) esa verificación; (c) el levantamiento formal de la guardia (29.17, 29.18) | **Un fundador** (la exportación con su cuenta y el «sí» para levantarla) y **el gestor** (`closure.sql` y el registro) | **El borrado administrativo de cuentas sigue suspendido por T050**: las guardias de B y de C están levantadas, la de A1 no. No figura entre las dependencias de la aceptación (T121) |
+| **T050 (A1.2)** · la guardia operativa de A1 | Falta la verificación independiente de la prueba de exportación en producción con la cuenta de un fundador y de `closure.sql` en solo lectura, que el gestor reportó el 5 dic, y falta el levantamiento formal de la guardia (29.17, 29.18). Los cierres de solo lectura del 9 dic (T099 y T116) podrían servir de insumo para `closure.sql`; no se decide aquí | **Un fundador** (la exportación con su cuenta y el «sí» para levantarla) y **el gestor** (`closure.sql` y el registro) | **El borrado administrativo de cuentas sigue suspendido por T050**: las guardias de B y de C están levantadas, la de A1 no. No figura entre las dependencias de la aceptación (T121) |
 | **T019** · `SQLSTATE 57014` en la exportación | El diagnóstico del tiempo de sentencia agotado en `planning-export.test.ts` (runs 47722378807 y el gate de #152). La nota de T019 lo ligaba a «antes del cierre de la 007»; **no se ha hecho**. GPT lo declaró no bloqueante, sin subir los timeouts | **Un agente**, en un PR de diagnóstico, coordinado por **el gestor** | No (GPT, #158). Es la salvedad de SC-003 en la aceptación (sección 9) |
 | **T117** · tramos de CLS | Lanzar una vez `release` con los dos tramos de Recurrentes | **El gestor** (lanza el run a mano) | **Pendiente expreso** de la excepción de la aceptación (SC-008, sección 9). No bloquea; no está superado |
 | **T118** · SC-004, parte humana | El toque único y los tiempos del gasto habitual, en un teléfono real, sin cifras | **Un fundador** | **Pendiente expreso** de la excepción (SC-004). No bloquea; no está superado |
 | **T119** · SC-005 | Los dos distinguen lo previsto de lo real, con un escenario ficticio (32.5); la prueba con sus datos queda en el nivel B | **Los dos fundadores** | **Pendiente expreso** de la excepción (SC-005). No bloquea; no está superado |
 | **T120** · US-12 con C | Los tiempos del gasto habitual sin atajo, con C en producción | **Un fundador** | **Pendiente expreso** de la excepción (adenda de C). No bloquea; no está superado |
-| **El p75 de campo** | T093 y T117 son laboratorio; el p75 con uso real no está medido | **Los fundadores**, con uso real | Nivel B. No bloquea la aceptación |
+| **El p75 de campo** | T093 y T117 son laboratorio; el p75 con uso real no está medido | **Los fundadores**, con uso real | MVP-2 (24.5): la medición de campo (RUM) pasa a MVP-2. No bloquea la aceptación |
 | **Validación del nivel B** | La revalidación de SC-005 con sus propios datos (32.5) y la validación combinada de Inicio: un plan en curso, «Por confirmar» y metas a la vez, a 390 px (posición de «Anotar gasto» frente a la barra y orden de foco; GO de GPT de #165) | **Los fundadores**, con datos reales | Nivel B. No bloquea la aceptación |
 | **Restauración de un atajo borrado** | Un caso en `restore-drill.sh` que compruebe que la auditoría de un atajo borrado se restaura tal cual (ADR-019 §10) | **Un agente**, en un PR | No. Mejora no bloqueante de la revisión de GPT de #167 |
 | **Backlog de UX · M3** | `rememberOrigin` con la visita de otra meta (revisión de #165) | **Un agente**, si un cambio permite cerrar una meta que no es la montada | No |
@@ -197,9 +202,9 @@ Nada de esto se da por superado. «Bloquea» dice qué detiene hoy, según los d
 
 **Lo que no está abierto:** las condiciones históricas por versión de `load.ts` y `pending-model.ts` (corregidas en #164, 29.20); T093 (cerrada, 29.20); T099 y la guardia de B (levantada el 9 dic 2026, literal: «Sí, levantarla (Recomendado)»); la guardia de C (levantada el 9 dic 2026, abajo); el umbral de 810 px (conciliado en #166).
 
-**La guardia de C, levantada (9 dic 2026)** (prod). Con el literal de Alejandro, «Sí, vincula y córrelo (Recomendado)», el gestor corrió el cierre de `closure.sql` en producción, de solo lectura: el `scope.sql` de `main` `0a5ff14`, que ya incluye `capture_presets`, sobre las 2 cuentas, dentro de `begin`/`rollback`, a las 22:34:08Z. **Salió sin paradas.** Los recuentos: `capture_presets` en 0, y los demás iguales a los de T099 (7 movimientos, 2 grupos y 15 eventos de auditoría, entre otros). Después, `unlink` y vuelta a vincular con dev. **El borrado administrativo de cuentas sigue suspendido por T050**, la guardia de A1.
+**La guardia de C, levantada (9 dic 2026)** (prod). Con el literal de Alejandro, «Sí, vincula y córrelo (Recomendado)», el gestor corrió el cierre en producción, de solo lectura: el `scope.sql` de `main` `0a5ff14`, que ya incluye `capture_presets`, sobre las 2 cuentas, dentro de `begin`/`rollback`, a las 22:34:08Z. Es un cierre distinto del de T099, que usó el `scope.sql` de `4826dd7`, anterior a C. **Salió sin paradas.** Los recuentos: `capture_presets` en 0, y los demás iguales a los de T099 (7 movimientos, 2 grupos y 15 eventos de auditoría, entre otros). Después, `unlink` y vuelta a vincular con dev. **El borrado administrativo de cuentas sigue suspendido por T050**, la guardia de A1.
 
-**Sobre T087.** El encargo de este cierre nombraba T087 junto a T118 y T120. T087 es el segmentado «Calendario · Recurrentes», y está hecha (B2, #161). Lo que queda del tiempo de US-12 y de SC-004 está en T118 y T120.
+**El tiempo de US-12 y de SC-004** está en T118 y T120. No está en T087, que es el segmentado «Calendario · Recurrentes» y está hecha (B2, #161).
 
 ## 8. Desviaciones y excepciones registradas
 
@@ -209,7 +214,7 @@ Nada de esto se da por superado. «Bloquea» dice qué detiene hoy, según los d
 | El orden de #149 en producción | 29.18 | Sin evidencia registrada; no se afirma una desviación ni se ratifica |
 | R15 reducido en #164 | 29.20; T093 | Ratificada solo para #164 (literal: «La ratifico solo para #164 (Recomendado)»); no es precedente |
 | La excepción de gate de #167 | T114 | **Autorizada y no usada:** el gate corrió sobre el HEAD exacto (sección 1) |
-| El prefijo `style(ux):` de `c755a4a` (#165) | `specs/006-planes/evidence.md`, sección 6 | Registrada; el repositorio no permite squash |
+| El prefijo `style(ux):` de `c755a4a` (#165, lote de UX de la 006) | `specs/006-planes/evidence.md`, sección 6 | Registrada; el repositorio no permite squash |
 | El módulo de Inicio a 1440 px | 29.19; T096 | Desviación visual aceptada |
 
 **El proceso cambió durante la 007** (Alejandro, 8 dic 2026, literal: «sigamos con revision externa pero entonces agrupar mas grandes los prs y ser mas detallistas»): la revisión de GPT por PR sigue; los PR van por parte funcional completa, con la documentación de cierre dentro, y el gestor hace una pre-revisión adversarial independiente antes de cada brief. Las reglas 2 y 3 de `tasks.md` no se reescriben: la nota que las acompaña lo cita.
@@ -242,8 +247,35 @@ La aceptación vale con el GO de la revisión de GPT sobre este PR; sin ese GO n
 
 - **SC-003 pasa con la salvedad de T019:** el `SQLSTATE 57014` de la exportación sigue sin diagnosticar, como pendiente no bloqueante y sin subir los timeouts;
 - **SC-004, SC-005 y SC-008 (CLS) y la adenda de C se aceptan por la excepción expresa,** con T117–T120 pendientes;
-- **el p75 de campo y el nivel B** (la revalidación de SC-005 con datos reales, 32.5, y la validación combinada de Inicio) siguen en el nivel B.
+- **el p75 de campo** pasa a MVP-2 (24.5), y **el nivel B** (la revalidación de SC-005 con datos reales, 32.5, y la validación combinada de Inicio) sigue en el nivel B.
 
 **Sigue pendiente, fuera de la aceptación** (sección 7): T050 y la guardia de A1, la mejora del ensayo de restauración y el backlog de UX de #165.
 
 **Lo siguiente** (Alejandro, 9 dic 2026, literal: «Presupuesto integral v1»): el Presupuesto integral v1.
+
+## 10. Trazabilidad final (Anexo B)
+
+Cada fila del Anexo B de `tasks.md`, con su estado. «Gate» es el gate completo del PR de la tarea (sección 1, CI).
+
+| Requisito | Tareas | Estado |
+| --- | --- | --- |
+| FR-001–FR-008 | T005, T008, T024, T031, T054–T059, T066, T067, T072, T073 | Hechas; gates de A1, A2a y A2c |
+| FR-009 · FR-009a · FR-009b | T004, T017, T022, T028, T034, T055, T058 | Hechas; gates de A1 y A2a |
+| FR-010–FR-019 · FR-012a · FR-012b · FR-013a · FR-014a · FR-018a | T009, T011, T014, T015, T022, T025, T032, T033, T060–T065, T074, T075, T091 | Hechas; gates de A1, A2b y B1 (T091) |
+| FR-020–FR-023 | T009, T068, T069 | Hechas; gates de A1, A2a y A2b |
+| FR-030–FR-034 · FR-034a | T009, T012, T016, T027, T030, T033, T070, T071 | Hechas; gates de A1, A2a, A2b y A2c |
+| FR-035–FR-038 · FR-038a | T008, T022, T031, T052, T072, T073 | Hechas; gates de A1 y A2c |
+| FR-040–FR-047 | T010, T013, T029, T054, T057, T086, T087 | Hechas; gates de A1, A2a y B2 |
+| FR-050–FR-051 | T010, T082, T084, T088–T090 | Hechas; gates de A1 y B1 |
+| FR-060–FR-062 | T010, T054, T066, T067 | Hechas; gates de A1 y A2 |
+| FR-070–FR-075 | T100–T110, T110a, T120 | Hechas en C (ADR-019 aceptado, T101; gate de C), **salvo T120**, pendiente expreso (sección 9) |
+| FR-076–FR-078 | T008, T019, T020, T031, T038–T041, T072, T073, T085, T103, T108, T109 | Hechas; gates de A1, A2c, B1 y C. **FR-077 sin tareas:** sigue bloqueada por ADR-003. T019, con la salvedad de la sección 7 |
+| FR-080–FR-082 | T036, T037, T051, T076, T077, T079, T080, T096, T113 | Hechas; las aprobaciones visuales, con sus literales (secciones 4 y 8) |
+| FR-090–FR-093 | T014–T017, T022 · T010, T102 · T091 | Hechas; gates de A1, B1 y C |
+| SC-001 a SC-008 | Sección 6 | Sección 6 y la aceptación de la sección 9 |
+| ADR-016 C1–C3 y P1–P10 | Sección 3 | Pasan, salvo P7 (laboratorio, T093) |
+| ADR-017 `[V]` 1–8 | Sección 3 | Pasan, salvo la 8 (laboratorio, T093) |
+| ADR-018 `[V]` 1–8 | Sección 3 | Pasan; la 4, también con el ensayo de T046 |
+| ADR-019 `[V]` 1–5 | Sección 3 | 1–4 pasan; la 5, mitad (T120 pendiente) |
+| D1–D7 | Reparto en A1, A2, B y C · T001–T003 · T091 · T082–T085, T090 · T100, T101 · T019 · T005, T025, T033, T082 | Hechas |
+| F141-x y F142-x | Las filas del Anexo B de `tasks.md` | Cubiertas por sus tareas en `[x]`. Las que dependen de una tarea abierta quedan con ella: F141-14 con T118; F141-26 con T118 y T119; F141-17, F142-11, F142-14 y F142-15 con T121, que este archivo cumple |
