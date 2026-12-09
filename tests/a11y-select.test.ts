@@ -181,6 +181,20 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
     expect(result.routeAreas).toEqual(["recurrentes"]);
   });
 
+  // 007 PR C (T110a): la fila de Atajos vive en Anotar, que es compartida. La fila, lo que importa, la hoja del atajo (que abre
+  // el detalle de Actividad), el dominio, la capa de datos y la migración piden todo, con el registro completo. Mi cuenta ›
+  // Atajos es del núcleo del registro, como el resto de /cuenta.
+  it.each(["src/features/expenses/preset-row.tsx", "src/features/presets/model.ts", "src/features/presets/http-source.ts",
+    "src/features/presets/preset-form-sheet.tsx", "src/features/presets/save-as-preset.tsx", "src/domain/presets/index.ts", "src/lib/db/presets.ts",
+    "supabase/migrations/20261210120000_capture_presets.sql"])("007 C: %s pide todo con el registro completo (vive en Anotar)", (path) => {
+    const result = select([path], exists);
+    expect(result.files).toEqual(ALL);
+    expect(result.routeAreas).toBeNull();
+  });
+  it("007 C: Mi cuenta › Atajos es del núcleo del registro", () => {
+    expect(select(["src/app/(app)/cuenta/atajos/page.tsx"], exists).routeAreas).toEqual(["nucleo"]);
+  });
+
   it("007 A2: el PR típico de Recurrentes corre solo su área, aunque /plan se lleve el resto de plan/", () => {
     const result = select(["src/app/(app)/plan/recurrentes/page.tsx", "src/features/recurrences/recurrences-list.tsx", "src/lib/copy/es.ts",
       "src/features/recurrences/recurrences-list.test.tsx"], exists);

@@ -87,6 +87,10 @@ const SHARED = [
   // rule-input y el dominio de Recurrentes).
   /^src\/features\/recurrences\/(?:pending-load|pending-actions|pending-model|load|model|rule-payload|rule-input)\.ts$/,
   /^src\/domain\/recurrences\//,
+  // 007 PR C (T110a): los Atajos viven en Anotar, que es compartida. La fila (src/features/expenses/, ya compartido por
+  // defecto), lo que importa (model, http-source), la hoja del atajo que abre el detalle de Actividad, el dominio, la capa de
+  // datos y la migración piden el registro completo.
+  /^src\/features\/presets\//, /^src\/domain\/presets\//, /^src\/lib\/db\/presets\.ts$/, /^supabase\/migrations\/[^/]*_capture_presets[^/]*\.sql$/,
 ];
 
 /**
