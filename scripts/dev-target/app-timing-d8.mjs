@@ -148,12 +148,14 @@ async function main(argv) {
         return {
           assertPortFree,
           sql: (text) => {
-            const result = spawnSync(psqlBin, ["-X", "-v", "ON_ERROR_STOP=1", "-qAt", "-f", "-"], { input: text, env: pgEnv, encoding: "utf8" });
+            const result = spawnSync(psqlBin, ["-X", "-v", "ON_ERROR_STOP=1", "-qAt", "-f", "-"], { input: text, env: pgEnv, encoding: "utf8", timeout: 60_000 });
+            if (result.error) throw new Error(`psql no terminó en 60 s (${result.error.message})`);
             if (result.status !== 0) throw new Error(`psql falló: ${(result.stderr || "").split("\n").find((line) => /ERROR/.test(line)) ?? result.status}`);
             return result.stdout;
           },
           build: async () => {
-            const result = spawnSync(process.execPath, [next, "build"], { cwd: root, env: appEnv, stdio: "inherit" });
+            const result = spawnSync(process.execPath, [next, "build"], { cwd: root, env: appEnv, stdio: "inherit", timeout: 15 * 60_000 });
+            if (result.error) throw new Error(`next build no terminó en 15 min (${result.error.message})`);
             if (result.status !== 0) throw new Error("next build falló");
           },
           start: async () => {
@@ -198,7 +200,8 @@ async function main(argv) {
                 return { ms, documento_ms: documento };
               },
               dismiss: async (label) => {
-                const response = page.waitForResponse((r) => r.request().method() === "POST" && r.request().headers()["next-action"] !== undefined, { timeout: 180_000 });
+                const response = page.waitForResponse((r) => r.request().method() === "POST" && r.request().headers()["next-action"] !== undefined
+                  && new URL(r.url()).pathname === new URL(page.url()).pathname && r.status() < 400, { timeout: 180_000 });
                 const start = Date.now();
                 await page.getByRole("button", { name: label }).click();
                 // Hasta la respuesta de la acción: Next la envía cuando la acción terminó (la fila ya está guardada, y
