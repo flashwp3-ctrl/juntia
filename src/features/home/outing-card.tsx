@@ -98,9 +98,11 @@ export function HomePlanCard({ plan, context, size, slot = "empty" }: { plan: Ou
  *
  * Lote de UX de diciembre (fundadores: la lista de Planes, que solo vive en Actividad › Planes por D6, «se siente
  * escondida»): debajo de la tarjeta, «Ver todos los planes» enlaza a esa lista. No es un destino nuevo de la navegación
- * (maestro 28.8 y §15.3): enlaza a uno que ya existe, como «Ver todas» al pie de la pila de metas. El comp 12 no lo cubre ni
- * lo prohíbe; es la propuesta mínima `[P]`, pendiente de la aprobación visual del fundador. La tarjeta sigue siendo un
- * solo enlace: el nuevo va fuera de ella.
+ * (maestro 28.8 y §15.3): enlaza a uno que ya existe, como «Ver todas» al pie de la pila de metas, con su mismo estilo (el
+ * anillo de foco no queda pegado al texto; `-mr-2` deja el texto alineado con el borde de la tarjeta). Es una propuesta `[P]`
+ * fuera del comp 12, que no la cubre ni la prohíbe, aprobada por el fundador el 9 dic 2026 («Lo apruebo»; PR #165,
+ * specs/006-planes/evidence.md §6). La tarjeta sigue siendo un solo enlace: el nuevo va fuera de ella.
+ * Pantallas bajas: el umbral de 740 px sigue valiendo con los 44 px del enlace (cálculo en evidence.md §6).
  */
 export function HomePlanSlot({ plan, context, position }: { plan: OutingSummary | null; context: ViewContext; position: "before" | "after" | "lg" | "empty" }) {
   if (!plan) return null;
@@ -114,7 +116,7 @@ export function HomePlanSlot({ plan, context, position }: { plan: OutingSummary 
     <div data-home-plan={position} className={where}>
       <HomePlanCard plan={plan} context={context} size={position === "lg" ? "l" : "m"} slot={position} />
       <div className="flex justify-end">
-        <Link href="/actividad/planes" data-home-plans-all="" className="inline-flex min-h-11 items-center text-[length:var(--label-m-size)] font-semibold text-ink underline underline-offset-4">
+        <Link href="/actividad/planes" data-home-plans-all="" className="-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] px-2 text-[length:var(--label-m-size)] font-semibold text-ink underline underline-offset-4 hover:bg-sunken">
           {copy.outings.home.seeAll}
         </Link>
       </div>
