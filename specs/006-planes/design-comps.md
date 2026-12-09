@@ -113,11 +113,11 @@ oscuro. Sale del prompt de T067; manda la spec (FR-040a, D1(b), D3).
   - Nosotros: héroe → apartado → línea de saldo → **tarjeta** → «Anotar gasto» →
     metas.
   - Va debajo del héroe, nunca encima.
-- **Pantallas bajas.** Con menos de 740 px de alto útil, la tarjeta va justo
-  **después** de «Anotar gasto», con el mismo tamaño.
+- **Pantallas bajas.** Con menos de **810 px** de alto útil, la tarjeta va justo
+  **después** de «Anotar gasto», con el mismo tamaño. El comp pedía 740 px.
   - **Lote de UX de diciembre (PR #165):** con «Ver todos los planes» debajo de la
-    tarjeta (aprobado el 9 dic 2026), el umbral sube a **810 px**. Medición y motivo
-    en `evidence.md` §6.
+    tarjeta (aprobado el 9 dic 2026), el umbral sube a 810 px. Lo aprobó Alejandro
+    el 9 dic 2026 («810 px (Recomendado)»). Medición y motivo en `evidence.md` §6.
 - **Medidas a 390 × 844.**
   - Márgenes de 14 px a los lados y 12 px arriba y abajo.
   - Yo: tarjeta de 360 a 506 px y «Anotar gasto» de 518 a 613 px.
@@ -127,15 +127,17 @@ oscuro. Sale del prompt de T067; manda la spec (FR-040a, D1(b), D3).
 - **Sitio a 1440.** En la fila del héroe, en las columnas 8–12 de la rejilla de 12
   (el carril de 5/12 de las filas de abajo), alineada abajo con la cifra del mes.
   No crea columnas; sin plan, el carril queda vacío, como hoy.
-- **Orden de tabulación.**
-  - 390: selector Yo/Nosotros → (Ver balance) → tarjeta → «Anotar gasto» → resto.
-  - 390 con menos de 740 px de alto: selector Yo/Nosotros → (Ver balance) → «Anotar
-    gasto» → tarjeta → resto.
+- **Orden de tabulación.** Con «Ver todos los planes» desde el PR #165, que va
+  después de la tarjeta.
+  - 390: selector Yo/Nosotros → (Ver balance) → tarjeta → «Ver todos los planes» →
+    «Anotar gasto» → resto.
+  - 390 con menos de 810 px de alto (740 en el comp): selector Yo/Nosotros → (Ver
+    balance) → «Anotar gasto» → tarjeta → «Ver todos los planes» → resto.
   - El orden de foco sigue siempre al orden visual: en las dos variantes de 390, lo
     que se ve antes se enfoca antes. No cambia el diseño.
-  - 1440: barra lateral (con «Anotar gasto») → tarjeta → Metas y Balance
-    (Nosotros) o En qué se fue y Recientes (Yo).
-  - La tarjeta es un solo enlace.
+  - 1440: barra lateral (con «Anotar gasto») → tarjeta → «Ver todos los planes» →
+    Metas y Balance (Nosotros) o En qué se fue y Recientes (Yo).
+  - La tarjeta es un solo enlace. «Ver todos los planes» va fuera de ella.
 - **Forma horizontal compacta,** no la tarjeta de 06·1.
   - Alto: 146 px con presupuesto y 104 sin él; a 1440, 158 y 116.
   - Conserva lo de 06·1: nombre en serif, fechas en mono, «Gastaron» o «Gastaste»
@@ -208,7 +210,7 @@ no las cierra. Cada una lleva su clase:
 
 | `[V]` | Qué se verifica | Clase y cómo se cierra |
 | --- | --- | --- |
-| Pantallas bajas | En un iPhone SE (667 px), con la tarjeta antes, «Anotar gasto» no cabe; con la variante de menos de 740 px va después | **(I)** con un viewport de 390×667 (prueba de axe y capturas de T068), y **(D)** en un iPhone de pantalla baja (tipo SE) con la letra grande del sistema (Dynamic Type), con V4 en el nivel B (D8, ampliación de V4) |
+| Pantallas bajas | En un iPhone SE (667 px), con la tarjeta antes, «Anotar gasto» no cabe; con la variante de menos de 740 px va después (810 px desde el PR #165, `evidence.md` §6) | **(I)** con un viewport de 390×667 (prueba de axe y capturas de T068), y **(D)** en un iPhone de pantalla baja (tipo SE) con la letra grande del sistema (Dynamic Type), con V4 en el nivel B (D8, ampliación de V4) |
 | Una sola función | Inicio usa `pickSuggestedOuting` con la elegibilidad por contexto (Yo: personales y de la pareja; Anotar · Yo: solo personales): un parámetro, nunca dos lógicas de fecha | **(I)** con las pruebas de unidad de D-10 y D-10b, y con D-10c para los dos ([contracts/dataset.md](contracts/dataset.md)) |
 | Total compartido, con datos de prueba | Sara, con $150.000 privados en Cartagena, ve en Yo «Gastaron $2.400.000», igual que Tomás: el total sale del mismo cálculo compartido, no de una suma en el cliente | **(I)** con datos de prueba en `juntia-dev` (D-10b y D-10c, con la respuesta del servidor de cada uno sin datos privados del otro), **nunca con datos reales en producción** antes de la condición de la decisión 32 |
 | Cambio de día | A medianoche en Bogotá, con la app abierta, la tarjeta aparece o se va al volver a Inicio, no en vivo | **(I)** con las pruebas de medianoche de D-10; la tarjeta se calcula en el servidor en cada visita a Inicio |

@@ -253,6 +253,12 @@ Borde inferior de «Anotar gasto», con el enlace:
 | Yo con la línea de lo apartado (metas) | 651 px | ≈ 675 px |
 | Yo sin pareja | 506 px | ≈ 530 px |
 
+**Aprobación del umbral.** Es una modificación del `[P]` del comp 12 («menos de 740 px»). Alejandro la aprobó el 9 de diciembre de 2026, después de ver la medida del CI. La transmitió el gestor. Su respuesta literal:
+
+> «810 px (Recomendado)»
+
+Esta aprobación sustituye a la anterior, del mismo día, para 784 px, que se había dado con una medición local que se quedó corta. Aquella respuesta literal fue «Sí, 784 px (Recomendado)».
+
 **Decisión.** El umbral sube a **810 px de alto útil** (`max-height: 809px`, en `outing-card.tsx` y en `plan-morph.tsx`, que repite la media query). La cuenta: 696,7 + 74 (la barra) + ≈ 37 de holgura, la que el diseño tenía en su umbral sin el enlace. Da 807,7, que se redondea a 810.
 
 Holgura sobre la barra con la tarjeta en `before`:
@@ -271,3 +277,8 @@ A 809 px la tarjeta ya va después de «Anotar gasto». A 844 px (390×844, el t
 - **«Por confirmar»** (`{pending}`, que va encima del sitio `before`): ni las mediciones ni la prueba lo siembran. Con ese módulo, «Anotar gasto» baja tanto como mida el módulo, con el enlace o sin él, como ya pasaba antes del lote.
 - **Las metas en Yo:** en la prueba no hay metas de Sara.
 - **El iPhone real:** la comprobación sigue con V4, en el nivel B (D8).
+
+### Pendientes no bloqueantes (revisión de GPT del #165)
+
+- **Inicio con todo a la vez.** Validar Inicio con un plan en curso, «Por confirmar» y metas visibles al mismo tiempo, a 390 px. La posición de «Anotar gasto» frente a la barra y el orden de foco no están cubiertos por ninguna prueba ni medición con los tres módulos juntos. Va al nivel B, con datos reales.
+- **El atrás desde las archivadas.** El retorno con el «atrás» del navegador desde una meta que se abrió en las filas de metas archivadas de Metas. Esas filas llevan `data-goal-return`, pero no recuerdan un origen al tocarlas: hoy el foco vuelve con × o Escape, no con el atrás. Hay que confirmarlo y decidir si se iguala a la tarjeta.
