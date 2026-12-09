@@ -150,7 +150,7 @@ test("Cambiar Yo/Nosotros: ni el HTML, ni el RSC, ni el prefetch de Nosotros lle
   expect(inMe.some(({ body }) => body.includes("Regalo de cumpleaños")), "el RSC de Actividad en Yo trae los privados").toBe(true);
   await page.getByRole("navigation", { name: copy.shell.navigation }).getByRole("link", { name: copy.nav.home }).click();
   await expect(page.getByRole("link", { name: /^Regalo de cumpleaños, / })).toBeVisible();
-  await page.getByRole("link", { name: copy.home.seeAll }).hover();
+  await page.getByRole("link", { name: copy.home.seeAll, exact: true }).hover();
   await page.locator("[data-context-selector]:visible").getByRole("radio", { name: copy.context.us }).click();
   await expect(page.getByRole("heading", { name: /gastaron juntos/ })).toBeVisible();
   // El cambio Yo → Nosotros pide / otra vez (`router.refresh()`) con la cookie nueva: esa respuesta es de Nosotros, se

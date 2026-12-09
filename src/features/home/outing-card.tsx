@@ -8,6 +8,7 @@
 // los privados de quien mira no aparecen aquí. Toda la tarjeta es un solo enlace al detalle; su nombre accesible es su texto
 // visible (la barra, que repite lo que dicen «Quedan» o «Se pasaron por», no lo alarga). En Yo, el ícono de una o dos
 // personas distingue un plan personal de uno de la pareja, sin texto de privacidad.
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { budgetState } from "@/domain/budgets";
@@ -94,6 +95,12 @@ export function HomePlanCard({ plan, context, size, slot = "empty" }: { plan: Ou
  * 740 px de alto útil, justo después de «Anotar gasto», para no empujarlo fuera de la primera pantalla; `lg`, desde 1024, en
  * la fila del héroe (columnas 8 a 12, alineada abajo; con la raíz al 200 %, debajo del héroe, como la rejilla de Inicio).
  * `empty`: Inicio sin movimientos del mes (no lo cubre el comp), un solo sitio antes del estado vacío. Sin plan, nada.
+ *
+ * Lote de UX de diciembre (fundadores: la lista de Planes, que solo vive en Actividad › Planes por D6, «se siente
+ * escondida»): debajo de la tarjeta, «Ver todos los planes» enlaza a esa lista. No es un destino nuevo de la navegación
+ * (maestro 28.8 y §15.3): enlaza a uno que ya existe, como «Ver todas» al pie de la pila de metas. El comp 12 no lo cubre ni
+ * lo prohíbe; es la propuesta mínima `[P]`, pendiente de la aprobación visual del fundador. La tarjeta sigue siendo un
+ * solo enlace: el nuevo va fuera de ella.
  */
 export function HomePlanSlot({ plan, context, position }: { plan: OutingSummary | null; context: ViewContext; position: "before" | "after" | "lg" | "empty" }) {
   if (!plan) return null;
@@ -103,7 +110,16 @@ export function HomePlanSlot({ plan, context, position }: { plan: OutingSummary 
     lg: "hidden lg:block lg:@min-[55.75rem]/home:col-span-5 lg:@min-[55.75rem]/home:col-start-8 lg:@min-[55.75rem]/home:self-end",
     empty: "lg:max-w-[560px]",
   }[position];
-  return <div data-home-plan={position} className={where}><HomePlanCard plan={plan} context={context} size={position === "lg" ? "l" : "m"} slot={position} /></div>;
+  return (
+    <div data-home-plan={position} className={where}>
+      <HomePlanCard plan={plan} context={context} size={position === "lg" ? "l" : "m"} slot={position} />
+      <div className="flex justify-end">
+        <Link href="/actividad/planes" data-home-plans-all="" className="inline-flex min-h-11 items-center text-[length:var(--label-m-size)] font-semibold text-ink underline underline-offset-4">
+          {copy.outings.home.seeAll}
+        </Link>
+      </div>
+    </div>
+  );
 }
 
 /**
