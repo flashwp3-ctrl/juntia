@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { validateManifest } from "../scripts/account-deletion/run.mjs";
 import { DEV_REF, PROD_REF } from "../scripts/dev-target/guard.mjs";
-import { explainRun, seedDeletionManifest, volumeD8, volumeTarget } from "../scripts/dev-target/seed-volume-d8.mjs";
+import { explainRun, planStatus, seedDeletionManifest, volumeD8, volumeTarget } from "../scripts/dev-target/seed-volume-d8.mjs";
 import { NAME_PREFIX, parseExplainOutput, VOLUME_D8, volumeD8Counts, volumeD8ExplainSql, volumeD8MeasureSql, volumeD8Plan, volumeD8Sql } from "../scripts/dev-target/volume-d8.mjs";
 
 const env = (ref: string) => ({
@@ -125,6 +125,19 @@ describe("volumen D-8 · siembra y limpieza", () => {
 
 describe("volumen D-8 · T093, el diagnóstico (--explain)", () => {
   const scripts = volumeD8ExplainSql({ sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 });
+  // Una parte C completa: cada lectura obligatoria medida `repeats` veces y cada estado presente.
+  const fullC = (repeats: number, drop: string[] = []) => {
+    const { required } = volumeD8ExplainSql({ sara: SARA, tomas: TOMAS, today: TODAY, repeats });
+    const out: Record<string, unknown> = {};
+    for (const k of required.timed) out[k] = { ms: Array.from({ length: repeats }, (_, i) => 10 * (i + 1)), valor: 1 };
+    for (const k of required.states) out[k] = { ms: 1, valor: 1 };
+    out.pending_me = { ms: [30, 10, 20].slice(0, repeats), valor: 776 };
+    for (const k of drop) delete out[k];
+    return ["### C tiempos", JSON.stringify(out)].join("\n");
+  };
+  const plansOk = (text: string) =>
+    text.includes("set local auto_explain") ? { status: 0, stdout: "", stderr: "NOTICE: Nested Loop Left Join (actual time=1..2)" }
+      : text.includes("prepare t093_between") ? { status: 0, stdout: "Function Scan (actual time=1..2)", stderr: "" } : null;
 
   it("las tres partes de medición corren dentro de begin … rollback y nunca hacen commit", () => {
     for (const part of [scripts.autoExplain, scripts.ownerPlans, scripts.timings]) {
@@ -166,12 +179,16 @@ describe("volumen D-8 · T093, el diagnóstico (--explain)", () => {
   });
 
   it("la parte A puede fallar sola; el contexto y la parte C detienen el diagnóstico", async () => {
-    const ok = { status: 0, stdout: '### C tiempos\n{"pending_me":{"ms":[30,10,20],"valor":776}}', stderr: "" };
+    const ok = { status: 0, stdout: fullC(3), stderr: "" };
     const sqlRaw = vi.fn((text: string) => (text.includes("set local auto_explain") ? { status: 3, stdout: "", stderr: "ERROR: permission denied" } : ok));
     const run = await explainRun({ sqlRaw, sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 });
     expect(sqlRaw).toHaveBeenCalledTimes(4);
     expect(run.files.autoExplain.status).toBe(3);
     expect(run.summary.pending_me).toEqual({ mediana_ms: 20, min_ms: 10, max_ms: 30, valor: 776 });
+    // Sin la parte A los tiempos valen, pero el diagnóstico no es completo: faltan planes (F163-2).
+    expect(run.error).toBeNull();
+    expect(run.complete).toBe(false);
+    expect(run.plans).toMatch(/^faltan planes: A/);
     const failing = vi.fn((text: string) => (text.includes("juntia.t093") ? { status: 3, stdout: "", stderr: "ERROR: x" } : ok));
     const stopped = await explainRun({ sqlRaw: failing, sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 });
     expect(stopped.error).toMatch(/timings/);
@@ -193,10 +210,10 @@ describe("volumen D-8 · T093, el diagnóstico (--explain)", () => {
     const rawCalls: string[] = [];
     const deps = () => ({
       sql: (text: string) => { sqlCalls.push(text); return text.includes("from juntia_data.group_members") ? GROUP : ""; },
-      sqlRaw: (text: string) => { rawCalls.push(text); return { status: 0, stdout: "### C tiempos\n{}", stderr: "" }; },
+      sqlRaw: (text: string) => { rawCalls.push(text); return plansOk(text) ?? { status: 0, stdout: fullC(1), stderr: "" }; },
       admin: { findUser: async (email: string) => (email.startsWith("volumen-sara") ? SARA : TOMAS), createUser: vi.fn() },
     });
-    await expect(volumeD8({ mode: "explain", fileEnv: env(DEV_REF), deps, today: TODAY, repeats: 1 })).resolves.toMatchObject({ done: true });
+    await expect(volumeD8({ mode: "explain", fileEnv: env(DEV_REF), deps, today: TODAY, repeats: 1 })).resolves.toMatchObject({ done: true, complete: true });
     expect(sqlCalls.length).toBeGreaterThan(0);
     for (const text of sqlCalls) expect(text.trim().toLowerCase()).toMatch(/^select\b/);
     expect(rawCalls).toHaveLength(4);
@@ -207,5 +224,56 @@ describe("volumen D-8 · T093, el diagnóstico (--explain)", () => {
       expect(text.trim().endsWith("rollback;")).toBe(true);
       expect(text.toLowerCase()).not.toMatch(/\bcommit\b/);
     }
+  });
+
+  it("la ablación del descarte fija y comprueba sus dos estados dentro de la transacción (F163-1)", () => {
+    const t = scripts.timings;
+    const at = (needle: string, from = 0) => { const i = t.indexOf(needle, from); expect(i, needle).toBeGreaterThanOrEqual(0); return i; };
+    const mustBe = (value: "true" | "false", from: number) => at(`if (a->>'show')::boolean is distinct from ${value} then raise exception`, from);
+    // 1. El conjunto reconocido vacío, por la vía de la app, en me y en us, con show=true exigido, antes de cualquier lectura.
+    const emptyMe = at("a:=public.dismiss_home_pending('me','[]'::jsonb);");
+    const emptyUs = at("a:=public.dismiss_home_pending('us','[]'::jsonb);");
+    expect(mustBe("true", emptyMe)).toBeLessThan(emptyUs);
+    const firstModule = at("'{home_pending_module_me}'");
+    expect(mustBe("true", emptyUs)).toBeLessThan(firstModule);
+    // 2. El descarte de las entradas, con show=false exigido, y solo después el módulo «con descartes».
+    const dismiss = at("a:=public.dismiss_home_pending('me',e);");
+    expect(dismiss).toBeGreaterThan(firstModule);
+    expect(mustBe("false", dismiss)).toBeLessThan(at("'{home_pending_module_me_con_descartes}'"));
+    // 3. Todo se revierte: rollback al final, sin commit ni escritura directa en las tablas.
+    expect(t.trim().endsWith("rollback;")).toBe(true);
+    expect(t.toLowerCase()).not.toMatch(/\bcommit\b|insert into|update juntia_data|delete from/);
+    expect(scripts.required.states).toEqual(expect.arrayContaining(["ablacion_me_vacio", "ablacion_us_vacio"]));
+  });
+
+  it("un resultado de la parte C ausente, inválido o incompleto no es un éxito; lo obtenido se conserva (F163-2)", async () => {
+    const withC = (stdout: string) => vi.fn((text: string) => plansOk(text) ?? { status: 0, stdout, stderr: "" });
+    const cases: [string, RegExp][] = [
+      ["", /falta su resultado/],
+      [["### C tiempos", "{no es json"].join("\n"), /no es un objeto JSON/],
+      [["### C tiempos", "[]"].join("\n"), /no es un objeto JSON/],
+      [["### C tiempos", "{}"].join("\n"), /faltan o son inválidas/],
+      [fullC(3, ["counts_me", "ablacion_us_vacio"]), /counts_me, ablacion_us_vacio/],
+      [fullC(2), /between_me_completo/], // medida menos veces de las pedidas
+    ];
+    for (const [stdout, reason] of cases) {
+      const run = await explainRun({ sqlRaw: withC(stdout), sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 });
+      expect(run.error, stdout).toMatch(reason);
+      expect(run.complete).toBeUndefined();
+      expect(run.files.ownerPlans.status).toBe(0);
+      expect(run.files.timings.stdout).toBe(stdout);
+    }
+    // Por el camino de volumeD8, done es false.
+    const deps = () => ({ sql: (text: string) => (text.includes("from juntia_data.group_members") ? GROUP : ""), sqlRaw: withC(""),
+      admin: { findUser: async (email: string) => (email.startsWith("volumen-sara") ? SARA : TOMAS), createUser: vi.fn() } });
+    await expect(volumeD8({ mode: "explain", fileEnv: env(DEV_REF), deps, today: TODAY, repeats: 3 })).resolves.toMatchObject({ done: false, complete: false });
+  });
+
+  it("distingue «faltan planes» de «diagnóstico completo» (F163-2)", async () => {
+    const full = await explainRun({ sqlRaw: vi.fn((text: string) => plansOk(text) ?? { status: 0, stdout: fullC(3), stderr: "" }), sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 });
+    expect(full).toMatchObject({ error: null, complete: true, plans: "completos" });
+    const ok = { status: 0, stdout: "", stderr: "" };
+    expect(planStatus({ autoExplain: ok, ownerPlans: { ...ok, stdout: "x (actual time=1..2)" } })).toBe("faltan planes: A (auto_explain)");
+    expect(planStatus({ autoExplain: { ...ok, stderr: "Seq Scan" }, ownerPlans: { ...ok, status: 1 } })).toBe("faltan planes: B (plan sin RLS)");
   });
 });

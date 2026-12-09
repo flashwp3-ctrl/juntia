@@ -45,6 +45,8 @@ export function volumeTarget({ fileEnv, processEnv = {}, linkedRefs = [] }) {
  * T093 · el diagnóstico (mode "explain"): las cuatro partes de volumeD8ExplainSql, en orden. El contexto y la parte C son
  * obligatorios; la A (auto_explain) y la B (plan sin RLS) pueden fallar solas, con su error en la salida, sin detener el resto.
  * `sqlRaw(text)` devuelve { status, stdout, stderr } sin lanzar: auto_explain escribe los planes como NOTICE, en stderr.
+ * Devuelve `error` si la parte C falta, no es JSON o está incompleta; si no, `complete` y `plans` dicen si hay planes de A y B
+ * («diagnóstico completo») o si faltan.
  */
 export async function explainRun({ sqlRaw, sara, tomas, today, repeats, log = () => {} }) {
   const scripts = volumeD8ExplainSql({ sara, tomas, today, repeats });
@@ -57,15 +59,48 @@ export async function explainRun({ sqlRaw, sara, tomas, today, repeats, log = ()
     log(`${part}: estado ${res.status}, ${files[part].seconds} s`);
     if (res.status !== 0 && (part === "context" || part === "timings")) {
       // Devuelve lo ya obtenido (los planes de A y B) junto con el error, para no perderlo.
-      return { files, summary: /** @type {Record<string, any>} */ ({}), error: `el diagnóstico se detuvo en ${part}: ${files[part].stderr.split("\n").find((l) => /ERROR/.test(l)) ?? res.status}` };
+      return { files, summary: /** @type {Record<string, any>} */ ({}), plans: planStatus(files), error: `el diagnóstico se detuvo en ${part}: ${files[part].stderr.split("\n").find((l) => /ERROR/.test(l)) ?? res.status}` };
     }
   }
-  const line = (parseExplainOutput(files.timings.stdout)["C tiempos"] ?? []).find((l) => l.trim().startsWith("{"));
-  const timings = line ? JSON.parse(line) : {};
+  // F163-2 (ronda 1 de GPT sobre #163): un estado 0 no basta. Si falta la línea de la parte C, no es JSON o le falta una
+  // lectura o un estado obligatorio (scripts.required), el diagnóstico NO está completo: se devuelve el error junto con lo
+  // ya obtenido, nunca un resumen vacío con error null.
+  const line = (parseExplainOutput(files.timings.stdout)["C tiempos"] ?? []).find((l) => l.trim() !== "");
+  let timings;
+  try {
+    timings = line ? JSON.parse(line) : null;
+  } catch {
+    timings = null;
+  }
+  const incomplete = (reason) => ({ files, summary: /** @type {Record<string, any>} */ ({}), plans: planStatus(files), error: `la parte C no está completa: ${reason}` });
+  if (!timings || typeof timings !== "object" || Array.isArray(timings)) return incomplete(line ? "su resultado no es un objeto JSON" : "falta su resultado («### C tiempos»)");
+  const badTimed = scripts.required.timed.filter((k) => {
+    const v = timings[k];
+    return !v || !Array.isArray(v.ms) || v.ms.length !== repeats || !v.ms.every((x) => typeof x === "number" && Number.isFinite(x)) || v.valor === undefined || v.valor === null;
+  });
+  const badStates = scripts.required.states.filter((k) => timings[k] === undefined || timings[k] === null);
+  if (badTimed.length || badStates.length) {
+    const result = incomplete(`faltan o son inválidas ${[...badTimed, ...badStates].join(", ")}`);
+    result.summary = timings;
+    return result;
+  }
   const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)];
   const summary = Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, v && Array.isArray(v.ms) && v.ms.length
     ? { mediana_ms: median(v.ms), min_ms: Math.min(...v.ms), max_ms: Math.max(...v.ms), valor: v.valor } : v]));
-  return { files, summary, error: null };
+  const plans = planStatus(files);
+  return { files, summary, plans, complete: plans === "completos", error: null };
+}
+
+/**
+ * Los planes (partes A y B) pueden fallar sin detener los tiempos, pero entonces el diagnóstico no es completo: «faltan
+ * planes» se distingue de «diagnóstico completo» en el registro, en el resumen y en el resultado (F163-2).
+ * @param {Record<string, { status: number | null, stdout: string, stderr: string }>} files
+ */
+export function planStatus(files) {
+  const missing = [];
+  if (!files.autoExplain || files.autoExplain.status !== 0 || !/Nested Loop|Seq Scan|Function Scan|Hash/.test(files.autoExplain.stderr + files.autoExplain.stdout)) missing.push("A (auto_explain)");
+  if (!files.ownerPlans || files.ownerPlans.status !== 0 || !/actual time=/.test(files.ownerPlans.stdout)) missing.push("B (plan sin RLS)");
+  return missing.length ? `faltan planes: ${missing.join(", ")}` : "completos";
 }
 
 /**
@@ -110,7 +145,8 @@ export async function volumeD8({ mode = "seed", fileEnv, processEnv = {}, linked
     // Sin cuentas no hay nada que explicar; la parte C necesita las dos (Tomás es el tercer punto de la recta).
     const result = await explainRun({ sqlRaw, sara, tomas, today, repeats, log });
     log(JSON.stringify(result.summary));
-    return { mode, done: !result.error, result };
+    log(`estado: ${result.error ? `incompleto (${result.error})` : result.complete ? "diagnóstico completo" : result.plans}`);
+    return { mode, done: !result.error, complete: !result.error && result.complete === true, result };
   }
   if (mode === "measure") {
     const lines = sql(volumeD8MeasureSql({ sara, today, repeats })).trim().split("\n").filter(Boolean);
@@ -204,8 +240,10 @@ async function main(argv) {
 ${f.stdout}
 --- stderr
 ${f.stderr}`);
-      writeFileSync(join(dir, "resumen.json"), JSON.stringify(done.result.summary, null, 2));
+      const estado = done.result.error ? "incompleto" : done.result.complete ? "diagnóstico completo" : done.result.plans;
+      writeFileSync(join(dir, "resumen.json"), JSON.stringify({ estado, planes: done.result.plans, error: done.result.error, tiempos: done.result.summary }, null, 2));
       console.log(`salida completa: ${dir}`);
+      console.log(`estado: ${estado}`);
       if (done.result.error) throw new Error(done.result.error);
     }
   });

@@ -371,7 +371,25 @@ end $t$;`;
     [`home_pending_module_us${suffix}`, bytes("public.home_pending_module('us')")],
   ];
   const ownerReads = new Set(["between_me_completo", "between_us_completo", "between_me_60_dias", "between_llamada_vacia", "home_pending_module_me"]);
+  // F163-1 (ronda 1 de GPT sobre #163). La ablación del descarte compara dos estados controlados DENTRO de esta transacción,
+  // que se revierte: primero el conjunto reconocido vacío, fijado por la vía de la app (dismiss_home_pending con '[]' guarda
+  // la intersección vacía), con show=true comprobado; luego el descarte de las entradas, con show=false comprobado. Si un
+  // estado no es el esperado, la parte C falla con su nombre y no se mide sobre un estado heredado (la corrida del 8 dic 2026
+  // midió «sin descartes» sobre el descarte que la medición anterior ya había guardado).
+  const showIs = (expected, label) =>
+    ` if (a->>'show')::boolean is distinct from ${expected} then raise exception 'T093: ${label}: show=%, se esperaba ${expected}',a->>'show'; end if;`;
+  const emptyAck = (ctx) => block(`
+ a:=public.dismiss_home_pending('${ctx}','[]'::jsonb);${showIs("true", `${ctx} con el conjunto reconocido vacio`)}
+ out:=out||jsonb_build_object('ablacion_${ctx}_vacio',jsonb_build_object('show',a->'show','entradas',jsonb_array_length(a->'entries')));`);
+  // F163-2: lo que la parte C debe devolver para que el diagnóstico cuente como completo (explainRun lo comprueba).
+  const required = {
+    timed: [...reads("").map(([name]) => name), "between_me_completo_tomas",
+      ...reads("_sin_rls").map(([name]) => name).filter((name) => ownerReads.has(name.replace(/_sin_rls$/, ""))), "home_pending_module_me_con_descartes"],
+    states: ["ablacion_me_vacio", "ablacion_us_vacio", "entradas_me", "interseccion_en_memoria", "dismiss_home_pending_me", "show_en_memoria"],
+  };
   const timings = `begin; ${claims(sara)}
+${emptyAck("me")}
+${emptyAck("us")}
 ${reads("").map(([name, expr]) => block(timed(name, expr))).join("\n")}
 ${block(`
  perform set_config('request.jwt.claims',${jwt(tomas)},true);${timed("between_me_completo_tomas", count(`public.recurring_occurrences_between(null,'${today}','me')`))}
@@ -384,7 +402,7 @@ ${block(`
  out:=out||jsonb_build_object('entradas_me',jsonb_array_length(e),'entradas_me_bytes',octet_length(e::text));
  t0:=clock_timestamp(); select count(*) into v from jsonb_array_elements(e) s(x) where e @> jsonb_build_array(s.x); ms:=extract(epoch from clock_timestamp()-t0)*1000;
  out:=out||jsonb_build_object('interseccion_en_memoria',jsonb_build_object('ms',round(ms::numeric,2),'valor',v));
- t0:=clock_timestamp(); a:=public.dismiss_home_pending('me',e); ms:=extract(epoch from clock_timestamp()-t0)*1000;
+ t0:=clock_timestamp(); a:=public.dismiss_home_pending('me',e); ms:=extract(epoch from clock_timestamp()-t0)*1000;${showIs("false", "me despues de descartar")}
  out:=out||jsonb_build_object('dismiss_home_pending_me',jsonb_build_object('ms',round(ms::numeric,2),'show_despues',a->'show'));
  t0:=clock_timestamp(); select count(*) into v from jsonb_array_elements(e) s(x) where not e @> jsonb_build_array(s.x); ms:=extract(epoch from clock_timestamp()-t0)*1000;
  out:=out||jsonb_build_object('show_en_memoria',jsonb_build_object('ms',round(ms::numeric,2),'valor',v));`)}
@@ -392,7 +410,7 @@ ${block(timed("home_pending_module_me_con_descartes", bytes("public.home_pending
 \\echo '### C tiempos'
 select current_setting('juntia.t093');
 rollback;`;
-  return { context, autoExplain, ownerPlans, timings };
+  return { context, autoExplain, ownerPlans, timings, required };
 }
 
 /** Separa la salida de psql por sus marcas «### nombre». Lo anterior a la primera marca va a «_». */
