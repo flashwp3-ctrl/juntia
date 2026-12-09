@@ -29,6 +29,8 @@ const MERCADO = preset({ id: "a0000000-0000-4000-8000-000000000002", name: "Merc
 const SUELDO = preset({ id: "a0000000-0000-4000-8000-000000000003", name: "Sueldo", kind: "income", categoryId: "income" });
 const TAXI = preset({ id: "a0000000-0000-4000-8000-000000000004", name: "Taxi", categoryId: "transport" });
 // I1: copiado de un gasto por importe: el pagador, sin reparto.
+const BUS = preset({ id: "a0000000-0000-4000-8000-000000000006", name: "Bus", categoryId: "transport" });
+const INTERNET = preset({ id: "a0000000-0000-4000-8000-000000000007", name: "Internet", scope: "couple", categoryId: "services" });
 const CENA = preset({ id: "a0000000-0000-4000-8000-000000000005", name: "Cena", scope: "couple", split: { payerUserId: TOMAS, splitMode: null, splitPercents: null, parts: null } });
 
 const savedPrivate = (): SavedTransaction => ({ id: "7d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10", type: "expense", categoryId: "restaurants", transactionDate: "2026-12-01", description: "Corrientazo", amountMinor: "2500000", version: 1 });
@@ -65,7 +67,7 @@ const open = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 const save = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: /^Guardar/ }));
 const chip = (name: string) => screen.queryByRole("button", { name: copy.presets.row.use(name) });
-const group = () => screen.queryByRole("group", { name: copy.presets.row.label });
+const group = () => screen.queryByRole("toolbar", { name: copy.presets.row.label });
 /** La carga sin la clave de idempotencia, que nace con cada apertura. */
 const payloadOf = (fn: unknown) => ({ ...(vi.mocked(fn as ExpenseActions["create"]).mock.calls[0]![0] as object), idempotencyKey: "—" });
 
@@ -94,12 +96,12 @@ describe("La fila de Atajos en Anotar (07·14)", { timeout: 15000 }, () => {
   it("P4: en Yo, los privados y los de la pareja; en Nosotros, solo los de la pareja", async () => {
     const first = setup({ context: "me" });
     await open(first.user);
-    const row = await screen.findByRole("group", { name: copy.presets.row.label });
+    const row = await screen.findByRole("toolbar", { name: copy.presets.row.label });
     expect(within(row).getAllByRole("button").map((b) => b.textContent)).toEqual(["Almuerzo del trabajo", "Mercado de la semana", "Sueldo"]);
     cleanup();
     const second = setup({ context: "us" });
     await open(second.user);
-    const us = await screen.findByRole("group", { name: copy.presets.row.label });
+    const us = await screen.findByRole("toolbar", { name: copy.presets.row.label });
     expect(within(us).getAllByRole("button").map((b) => b.textContent)).toEqual(["Mercado de la semana"]);
   });
 
@@ -166,7 +168,44 @@ describe("La fila de Atajos en Anotar (07·14)", { timeout: 15000 }, () => {
     expect(amount()).toMatch(/8\.000/);
   });
 
-  it("I2: uno de la pareja y después uno privado vuelve a Yo", async () => {
+  it("I2 (ronda 2): lo editado a mano después de un atajo se conserva al elegir otro que no lo trae", async () => {
+    const { user } = setup({ presets: [ALMUERZO, TAXI, BUS] });
+    await open(user);
+    const amount = () => (screen.getByRole("textbox", { name: copy.annotate.amount }) as HTMLInputElement).value;
+    const note = () => (screen.getByRole("textbox", { name: copy.annotate.description }) as HTMLInputElement).value;
+    await user.click(chip("Taxi")!);
+    await user.type(screen.getByRole("textbox", { name: copy.annotate.amount }), "32000");
+    await user.type(screen.getByRole("textbox", { name: copy.annotate.description }), "Al aeropuerto");
+    await user.click(chip("Bus")!);
+    expect(amount()).toMatch(/32\.000/);
+    expect(note()).toBe("Al aeropuerto");
+    // Uno que sí trae importe y nota los pone; el siguiente sin ellos vuelve a lo que dejó la persona.
+    await user.click(chip("Almuerzo del trabajo")!);
+    expect(amount()).toMatch(/25\.000/);
+    await user.click(chip("Taxi")!);
+    expect(amount()).toMatch(/32\.000/);
+    expect(note()).toBe("Al aeropuerto");
+  });
+
+  it("I2 (ronda 2): el reparto ajustado a mano se conserva al elegir un atajo de la pareja sin reparto", async () => {
+    const { user } = setup({ presets: [MERCADO, INTERNET] });
+    await open(user);
+    await user.click(chip("Mercado de la semana")!);
+    expect(screen.getByText(/Tomás paga · 60\/40/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: new RegExp(`^${copy.shared.summary.open}`) }));
+    await screen.findByRole("heading", { name: copy.shared.split.title });
+    await user.click(within(screen.getByRole("radiogroup", { name: copy.shared.split.payer })).getByRole("radio", { name: /Sara/ }));
+    await user.click(screen.getByRole("button", { name: copy.shared.split.back }));
+    // El resumen del reparto de Anotar dice el reparto vigente: el de Sara como pagadora, 60/40.
+    const summary = () => screen.getByRole("button", { name: new RegExp(`^${copy.shared.summary.open}`) }).textContent;
+    const edited = summary();
+    expect(edited).toMatch(/60/);
+    expect(edited).toMatch(/Pagó Sara · 60\/40/);
+    await user.click(chip("Internet")!);
+    expect(summary()).toBe(edited);
+  });
+
+  it("I2: uno de la pareja, de vuelta a Yo a mano, y después uno privado", async () => {
     const { user } = setup({ presets: [MERCADO, TAXI] });
     await open(user);
     await user.click(chip("Mercado de la semana")!);

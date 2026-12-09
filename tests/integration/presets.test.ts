@@ -192,11 +192,27 @@ describe("ninguna fuga de lo privado ajeno (SC-003; FR-061)", () => {
     }
     // Menor 8 de la revisión del PR #167 (R14; T108): el CSV lleva las mismas filas, con record_type «capture_presets», la
     // persona por su nombre y ningún UUID; outing_name sigue siendo la última columna. Tomás no ve nada privado de Sara.
+    // Con un lector RFC 4180 (comillas, comas y saltos de línea dentro de una celda), no con split(",").
+    const parseCsv = (text: string) => {
+      const rows: string[][] = [[]];
+      let cell = "", quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i]!;
+        if (quoted) {
+          if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c;
+        } else if (c === '"') quoted = true;
+        else if (c === ",") { rows.at(-1)!.push(cell); cell = ""; }
+        else if (c === "\r" && text[i + 1] === "\n") { rows.at(-1)!.push(cell); cell = ""; rows.push([]); i++; }
+        else cell += c;
+      }
+      if (cell !== "" || rows.at(-1)!.length > 0) rows.at(-1)!.push(cell);
+      return rows.filter((row) => row.length > 0);
+    };
     const csv = async (client: typeof p.sara.client) => {
-      const [header, ...rows] = (await exportTransactions(client, "csv")).body.replace(/^﻿/, "").trimEnd().split("\r\n");
-      const columns = header!.split(",");
-      return { columns, body: rows.join("\n"), presets: rows.map((line) => line.split(",")).filter((cells) => cells[columns.indexOf("record_type")] === "capture_presets")
-        .map((cells) => Object.fromEntries(columns.map((column, i) => [column, cells[i]]))) };
+      const body = (await exportTransactions(client, "csv")).body.replace(/^\uFEFF/, "");
+      const [columns, ...rows] = parseCsv(body);
+      return { columns: columns!, body, presets: rows.filter((cells) => cells[columns!.indexOf("record_type")] === "capture_presets")
+        .map((cells) => Object.fromEntries(columns!.map((column, i) => [column, cells[i]]))) };
     };
     const saraCsv = await csv(p.sara.client);
     expect(saraCsv.columns.at(-1)).toBe("outing_name");

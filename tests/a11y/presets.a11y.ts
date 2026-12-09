@@ -43,7 +43,7 @@ if (JOB === "e2e") test.describe("Atajos · la lista, el tope y la fila en Anota
       await page.locator("body").focus();
       await page.keyboard.press("n");
       const sheet = page.getByRole("dialog", { name: copy.annotate.title.expense });
-      await expect(sheet.getByRole("group", { name: t.row.label }).getByRole("button")).toHaveCount(12);
+      await expect(sheet.getByRole("toolbar", { name: t.row.label }).getByRole("button")).toHaveCount(12);
       await axe(page, label("Anotar con la fila de Atajos"));
       await sheet.getByRole("button", { name: t.row.use("Arriendo") }).click();
       await expect(sheet.getByText(new RegExp(t.row.notSaved))).toBeVisible();

@@ -66,9 +66,19 @@ test("Atajos · capturas a 390 y 1440, claro y oscuro (07·14)", async ({ browse
       await page.locator("body").focus();
       await page.keyboard.press("n");
       const sheet = page.getByRole("dialog", { name: copy.annotate.title.expense });
-      await expect(sheet.getByRole("group", { name: t.row.label }).getByRole("button")).toHaveCount(20);
-      await expect(sheet.getByRole("button", { name: /^Guardar/ })).toBeInViewport();
-      console.log("07-14a-anotar-20-atajos: 20 atajos en la fila y Guardar a la vista");
+      await expect(sheet.getByRole("toolbar", { name: t.row.label }).getByRole("button")).toHaveCount(20);
+      const save = sheet.getByRole("button", { name: /^Guardar/ });
+      await expect(save).toBeInViewport();
+      // Guardar va en el pie fijo, así que estar a la vista no basta (revisión del PR #167, menor 7): la descripción, que va
+      // después de la fila, tiene que poder alcanzarse por encima del pie, y la fila no puede ocupar más de media pantalla.
+      const row = await sheet.getByRole("toolbar", { name: t.row.label }).boundingBox();
+      expect(row!.height, "la fila de 20 atajos ocupa como mucho media pantalla a 390").toBeLessThanOrEqual(844 / 2);
+      const description = sheet.getByRole("textbox", { name: copy.annotate.description });
+      await description.scrollIntoViewIfNeeded();
+      await expect(description).toBeInViewport();
+      const [field, footer] = [await description.boundingBox(), await save.boundingBox()];
+      expect(field!.y + field!.height, "la descripción queda por encima del pie con Guardar").toBeLessThanOrEqual(footer!.y);
+      console.log(`07-14a-anotar-20-atajos: 20 atajos, fila de ${Math.round(row!.height)} px, descripción alcanzable y Guardar a la vista`);
     } },
     { name: "07-14a-anotar-yo", path: "/", view: "me", act: annotate },
     { name: "07-14a-anotar-elegido", path: "/", view: "me", act: async (page) => {
