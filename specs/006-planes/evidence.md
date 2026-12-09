@@ -282,3 +282,5 @@ A 809 px la tarjeta ya va después de «Anotar gasto». A 844 px (390×844, el t
 
 - **Inicio con todo a la vez.** Validar Inicio con un plan en curso, «Por confirmar» y metas visibles al mismo tiempo, a 390 px. La posición de «Anotar gasto» frente a la barra y el orden de foco no están cubiertos por ninguna prueba ni medición con los tres módulos juntos. Va al nivel B, con datos reales.
 - **El atrás desde las archivadas.** El retorno con el «atrás» del navegador desde una meta que se abrió en las filas de metas archivadas de Metas. Esas filas llevan `data-goal-return`, pero no recuerdan un origen al tocarlas: hoy el foco vuelve con × o Escape, no con el atrás. Hay que confirmarlo y decidir si se iguala a la tarjeta.
+- **Conciliar el umbral de 810 px en los documentos que todavía dicen 740.** Son el maestro 27.17 (comp 12), `spec.md:384` y `tasks.md:596`. Va en el próximo cierre documental.
+- **Backlog (M3 de la revisión del gestor del #165).** Si se llama a `rememberOrigin` mientras la visita montada es de otra meta, el origen queda sin visita, porque solo se ata a la visita de su misma meta. Hoy no ocurre: la × y Escape siempre cierran la meta montada.
