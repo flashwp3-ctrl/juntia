@@ -40,9 +40,9 @@ export function PlanMorph({ id, active = true, children }: { id: string; active?
 
 // Inicio pinta la tarjeta en hasta tres sitios y deja visible uno con CSS (outing-card.tsx de home). React no admite dos
 // `<ViewTransition>` montados con el mismo nombre, así que solo lo lleva la copia visible, con las mismas condiciones que su
-// CSS: lg (min-width: 64rem) y pantallas bajas (max-height: 783px; 739 px hasta el lote de UX de diciembre). En el servidor, ninguna (no hay navegación que animar).
+// CSS: lg (min-width: 64rem) y pantallas bajas (max-height: 809px; 739 px hasta el lote de UX de diciembre). En el servidor, ninguna (no hay navegación que animar).
 export type HomeSlot = "before" | "after" | "lg" | "empty";
-const QUERIES = ["(min-width: 64rem)", "(max-height: 783px)"] as const;
+const QUERIES = ["(min-width: 64rem)", "(max-height: 809px)"] as const;
 const media = () => typeof window.matchMedia === "function";
 function subscribe(onChange: () => void) {
   if (!media()) return () => {};

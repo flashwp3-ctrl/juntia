@@ -131,7 +131,7 @@ export function HomeView({ rows, month, today, shared, goals, plan = null, pendi
       {/* DEC-G04: el ahorro del mes, aparte del héroe y nunca sumado a él. */}
       {goals ? <div className="lg:-mt-4 lg:max-w-[560px]"><SetAsideLine goals={goals} context="me" /></div> : null}
       {pending}
-      {/* 006-T068 (comp 12): en móvil, antes de «Anotar gasto»; con menos de 784 px de alto (lote de UX de diciembre), justo después. */}
+      {/* 006-T068 (comp 12): en móvil, antes de «Anotar gasto»; con menos de 810 px de alto (lote de UX de diciembre), justo después. */}
       <HomePlanSlot plan={plan} context="me" position="before" />
       <AnnotateCta />
       <HomePlanSlot plan={plan} context="me" position="after" />

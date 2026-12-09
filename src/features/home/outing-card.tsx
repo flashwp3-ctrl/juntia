@@ -92,7 +92,7 @@ export function HomePlanCard({ plan, context, size, slot = "empty" }: { plan: Ou
 /**
  * Los tres sitios del comp 12, con una sola copia visible (las demás con `display: none`, fuera del árbol de accesibilidad y
  * de la tabulación): `before`, en móvil, debajo de lo apartado y antes de «Anotar gasto»; `after`, en móvil con menos de
- * 784 px de alto útil (740 hasta el lote de UX de diciembre), justo después de «Anotar gasto», para no empujarlo fuera de la primera pantalla; `lg`, desde 1024, en
+ * 810 px de alto útil (740 hasta el lote de UX de diciembre), justo después de «Anotar gasto», para no empujarlo fuera de la primera pantalla; `lg`, desde 1024, en
  * la fila del héroe (columnas 8 a 12, alineada abajo; con la raíz al 200 %, debajo del héroe, como la rejilla de Inicio).
  * `empty`: Inicio sin movimientos del mes (no lo cubre el comp), un solo sitio antes del estado vacío. Sin plan, nada.
  *
@@ -102,14 +102,14 @@ export function HomePlanCard({ plan, context, size, slot = "empty" }: { plan: Ou
  * para alinear el texto con la tarjeta (queda 8 px a la derecha del de Metas). Es una propuesta `[P]`
  * fuera del comp 12, que no la cubre ni la prohíbe, aprobada por el fundador el 9 dic 2026 («Lo apruebo»; PR #165,
  * specs/006-planes/evidence.md §6). La tarjeta sigue siendo un solo enlace: el nuevo va fuera de ella.
- * Pantallas bajas: con los 44 px del enlace, el umbral sube de 740 a 784 px de alto útil, la misma holgura de antes sobre la
- * barra inferior (medición en evidence.md §6). `plan-morph.tsx` repite esta media query: cambian juntas.
+ * Pantallas bajas: con los 44 px del enlace, el umbral sube de 740 a 810 px de alto útil: el borde de «Anotar gasto» medido en
+ * CI en Nosotros (696,7 px), la barra (74) y unos 37 px de holgura, la que el diseño tenía sin el enlace (evidence.md §6). `plan-morph.tsx` repite esta media query: cambian juntas.
  */
 export function HomePlanSlot({ plan, context, position }: { plan: OutingSummary | null; context: ViewContext; position: "before" | "after" | "lg" | "empty" }) {
   if (!plan) return null;
   const where = {
-    before: "lg:hidden [@media(max-height:783px)]:hidden",
-    after: "hidden [@media(max-height:783px)]:block lg:hidden [@media(max-height:783px)]:lg:hidden",
+    before: "lg:hidden [@media(max-height:809px)]:hidden",
+    after: "hidden [@media(max-height:809px)]:block lg:hidden [@media(max-height:809px)]:lg:hidden",
     lg: "hidden lg:block lg:@min-[55.75rem]/home:col-span-5 lg:@min-[55.75rem]/home:col-start-8 lg:@min-[55.75rem]/home:self-end",
     empty: "lg:max-w-[560px]",
   }[position];
