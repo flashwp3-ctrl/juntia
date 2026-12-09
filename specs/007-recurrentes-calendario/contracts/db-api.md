@@ -116,5 +116,5 @@ F141-2).
 | --- | --- | --- |
 | B (D4) | `dismiss_home_pending(context, entries jsonb)` | Guarda la intersección de `entries` con las entradas visibles hoy para quien llama (research R11). Una entrada ajena o inventada se descarta sin error y sin revelar nada. No usa idempotencia: repetir la llamada da el mismo resultado |
 | B (D4) | `home_pending_module(context)` | `{own, couple, entries, show}`. `entries` son las entradas `(rule_id, position, entered_at)` visibles para quien llama. `show` es verdadero si alguna no está en el conjunto reconocido |
-| C | `create_capture_preset`, `create_capture_preset_from_transaction`, `update_capture_preset`, `delete_capture_preset` | con tope y versión; borrado físico (un atajo no es un movimiento) |
-| C | vista `capture_presets_list` | los atajos visibles por contexto |
+| C | `create_capture_preset`, `create_capture_preset_from_transaction`, `update_capture_preset`, `delete_capture_preset` | con tope y versión; borrado físico (un atajo no es un movimiento). Ajuste de ADR-019 §8: idempotencia en las dos altas, auditoría de las cuatro escrituras y el contexto no editable |
+| C | vista `capture_presets_list` | los atajos visibles por contexto: en Yo, los privados de quien llama y los de su pareja; en Nosotros, los de la pareja (ADR-019 §3) |

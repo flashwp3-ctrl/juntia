@@ -1,6 +1,6 @@
 # ADR-019 — Atajos de captura: entidad propia, contexto, tope, exportación y borrado
 
-**Estado:** **Propuesto** (9 de diciembre de 2026). Lo aceptan los fundadores en 007-T101. Sin esa aceptación, el PR C no empieza (D5). Las preguntas que tienen que responder están en «Preguntas para los fundadores» (P1 a P3) · **Origen:** spec 007, D5 del Plan («Sí, las dos (Recomendado)», 3 de diciembre de 2026), 007-T100 · **Alcance:** MVP-2, PR C de la spec 007. No bloquea A1, A2 ni B (FR-075).
+**Estado:** **Propuesto** (9 de diciembre de 2026). Alejandro respondió el mismo día las seis preguntas del ADR (P1 a P6, «Decisiones de un fundador», abajo), y este texto ya las recoge. **La aceptación formal es 007-T101 y va después del GO de la revisión adversarial**: confirmará esas respuestas. Sin ella, el PR C no empieza (D5) · **Origen:** spec 007, D5 del Plan («Sí, las dos (Recomendado)», 3 de diciembre de 2026), 007-T100 · **Alcance:** MVP-2, PR C de la spec 007. No bloquea A1, A2 ni B (FR-075).
 
 ## Contexto
 
@@ -15,8 +15,9 @@ El Plan propuso una entidad propia, privada XOR compartida, con un tope (researc
 R13; data-model §9). Como es una tabla nueva, entra en la exportación y en el borrado
 de cuenta, y la frontera entre atajo y recurrencia no conviene reabrirla en la
 revisión del PR C, los fundadores pidieron un ADR antes del código (D5; `CLAUDE.md`
-§9). Este es ese ADR. **Recoge lo que ya fijan la spec, el Plan y sus contratos, y no
-añade reglas de negocio** fuera de lo marcado como `[P]` y de las preguntas P1 a P3.
+§9). Este es ese ADR. **Recoge lo que ya fijan la spec, el Plan y sus contratos, más
+las respuestas P1 a P6 de un fundador.** Lo que no viene de ninguno de los dos va
+marcado `[P]`.
 
 Lo que no se puede romper:
 
@@ -35,27 +36,35 @@ Lo que no se puede romper:
 - **No comparte tabla ni funciones con las recurrencias** (research R13). Un atajo no
   tiene calendario, estado, versiones por posición ni instancias. Compartir la tabla
   obligaría a excluir los atajos en cada lectura de lo previsto (FR-072).
-- **Columnas** (data-model §9): `id`; `owner_user_id` **XOR** `group_id`; `kind`
-  (`expense` · `income`); `name` (1–40 caracteres); `category_id`; `amount_minor`
-  (opcional); `payer_user_id`, `split_mode`, `split_percents` y `parts`; `note`;
-  `version`; `created_by` y las fechas. Las columnas exactas las fija 007-T106, que
-  las contrasta con este ADR línea por línea.
+- **Columnas** (data-model §9, con `updated_by`, que este ADR añade): `id`;
+  `owner_user_id` **XOR** `group_id`; `kind` (`expense` · `income`); `name` (1–40
+  caracteres); `category_id`; `amount_minor` (opcional); `payer_user_id`,
+  `split_mode`, `split_percents` y `parts`; `note`; `version`; `created_by`,
+  **`updated_by`** y las fechas. Las columnas exactas las fija 007-T106, que las
+  contrasta con este ADR línea por línea.
+- **`updated_by`**, como en `outings` (ADR-015 §1): con P5, la otra persona puede
+  editar un atajo de la pareja, y la fila tiene que decir quién lo editó por última
+  vez. El borrado de cuenta lo usa para su alcance (§9).
 - **Sin** estado, calendario, instancias, fecha del movimiento, plan (la etiqueta de
   ADR-015) ni ningún vínculo financiero.
 - **Los campos son los de FR-073:** tipo, contexto, categoría, importe opcional,
   reparto, pagador y nota. A eso se suma el **nombre visible** (research R13; los
   comps 07·14c y 07·14d lo piden). El reparto y el pagador solo tienen sentido en
-  un gasto compartido; en un atajo privado van vacíos.
+  un gasto de la pareja; en un atajo privado van vacíos.
 - Vive en `juntia_data`, con RLS activada y sin privilegios de escritura para
   `authenticated` (ADR-013 §2; data-model, encabezado).
 
 ### 2. Contexto: privado XOR de la pareja; el ingreso, solo privado
 
 - Un atajo es **privado** (`owner_user_id`) **o de la pareja** (`group_id`), nunca
-  las dos cosas (Q17 de la spec, como las recurrencias en Q8; FR-074).
+  las dos cosas (la recomendación aceptada de Q17 en `spec.md`, «privado XOR
+  compartido como las recurrencias»; research R13; data-model §9).
 - **Privado por defecto.** Solo queda compartido por una acción explícita de su autor
-  (FR-074; US9.5). La forma de esa acción al crear desde un gasto compartido es la
-  pregunta **P3**.
+  (FR-074; US9.5). Al crear desde un gasto de la pareja, la acción explícita es
+  elegir «La pareja» (P3; §4).
+- **El contexto no se edita** (P6). Un atajo privado no pasa a la pareja editándolo:
+  se crea otro de la pareja, como un gasto, que no cambia de contexto sino que se crea
+  de nuevo (ADR-001).
 - **El ingreso es solo privado** (data-model §9). Sigue la decisión 28.9 (el ingreso
   es privado en v1) y la restricción que ya tiene `transactions`
   (`transactions_income_private`). Un atajo de ingreso de la pareja se rechaza en la
@@ -63,52 +72,59 @@ Lo que no se puede romper:
 - **Visibilidad** (RLS): un atajo privado, solo su dueña; uno de la pareja, los dos
   miembros activos de esa pareja. Una tercera persona no ve ninguno (D-9: «Ana no ve
   ninguno»).
-- **Anotar enseña los atajos del contexto en el que se anota** (`capture_presets_list`,
-  «los atajos visibles por contexto», `contracts/db-api.md`): en Yo, los privados de
-  quien anota; en Nosotros, los de la pareja.
 
-### 3. El tope
+### 3. Qué atajos enseña Anotar
 
-**Este ADR confirma la propuesta del Plan: 10 atajos privados por persona y 10 de la
-pareja por pareja** (research R13, que la marca `[P]`; data-model §9). Los
-fundadores pueden cambiarla al aceptar (**P1**).
+Lo decidió un fundador (**P4**), como en los comps 07·14a, 07·14b y 07·14g:
 
-**Por qué 10 y 10, y no otro número:**
+- **Anotar en Yo:** los atajos privados de quien anota **y** los de su pareja.
+- **Anotar en Nosotros:** solo los de la pareja.
+- La vista `capture_presets_list` devuelve los atajos visibles para quien llama con
+  esa regla por contexto (`contracts/db-api.md`, «los atajos visibles por contexto»).
+- Elegir un atajo rellena el borrador con sus campos, también el contexto: un atajo
+  de la pareja elegido en Yo rellena un gasto de la pareja, igual que si la persona lo
+  hubiera anotado así a mano (§5). Cómo se enseña ese cambio en el borrador es de la
+  presentación del PR C (P-11; T113).
 
-- **Cada contexto se cuenta por separado** porque Anotar enseña los atajos de un solo
-  contexto (§2). Con 10 y 10, la fila de Anotar nunca pasa de 10 atajos, en Yo ni en
-  Nosotros. Un tope único de 20 dejaría llegar a 20 en uno de los dos.
-- **Por separado, también, para que nadie bloquee a nadie:** si los atajos privados
-  contaran contra el tope de la pareja, una persona podría agotarlo con atajos que la
-  otra no ve, y el mensaje de «llegaste al máximo» revelaría que existen (FR-061).
-  Con dos topes, el de la pareja solo cuenta lo que los dos ven, y el privado, solo
-  lo de quien escribe.
-- **10 es «bajo»** (FR-075) frente a lo que se anota: un atajo sirve para lo que se
-  repite con los mismos datos (el almuerzo, el mercado), no para cada gasto. La rejilla de
-  categorías de Anotar ya cubre el resto en un toque.
+### 4. El tope
+
+**10 atajos privados por persona y 10 de la pareja por pareja.** Es la propuesta del
+Plan (research R13, que la marcaba `[P]`; data-model §9), y Alejandro la aprobó (P1).
+
+**Por qué dos topes y no uno:**
+
+- **Para que nadie bloquee a nadie ni se revele nada.** Si los atajos privados
+  contaran contra un tope común, una persona podría agotarlo con atajos que la otra no
+  ve, y el aviso de «llegaste al máximo» revelaría que existen (FR-061). Con dos
+  topes, el de la pareja solo cuenta lo que ven los dos, y el privado solo lo de quien
+  escribe.
+- **El tamaño de la fila.** Con P4, la fila de Yo enseña los privados y los de la
+  pareja: **puede llegar a 20 atajos** (10 propios y 10 de la pareja). La de Nosotros
+  llega a 10. Por eso cada tope es de 10 y no más.
+- **10 es «bajo»** (FR-075): un atajo sirve para lo que se repite con los mismos
+  datos (el almuerzo, el mercado), no para cada gasto. La rejilla de categorías de
+  Anotar ya cubre el resto en un toque.
 - **Es un tope, no un objetivo.** Sin atajos, la fila no existe y el flujo E1–E5 no
-  cambia (research R13; US-12). Cuánto ocupa la fila a 390 px con 10 atajos lo
-  comprueba el PR C con sus capturas (T112) y lo aprueban los fundadores (T113); si
-  la fila con 10 empujara «Guardar» fuera de la pantalla, eso es un hallazgo de T113
-  y se resuelve en la presentación, no subiendo ni bajando el tope sin decisión.
-- **Lo que no cambia con el número:** la prueba de carrera, el mensaje y el borrado.
-  Cambiar 10 por otro valor es un cambio de una constante y de D-9.
+  cambia (research R13; US-12). Cómo se ve la fila de Yo con 20 atajos a 390 px lo
+  comprueba el PR C con sus capturas (T112) y lo aprueban los fundadores (T113). Si
+  la fila empujara «Guardar» fuera de la pantalla, es un hallazgo de T113 y se
+  resuelve en la presentación, no cambiando el tope sin una decisión.
 
 **Cómo se aplica:**
 
 - El `check` va en las dos funciones de alta (`create_capture_preset` y
-  `create_capture_preset_from_transaction`). Editar no cuenta: no crea filas.
+  `create_capture_preset_from_transaction`). Editar no cuenta, porque no crea filas.
 - **Carrera** (research R13): dos altas simultáneas no superan el tope. El alta
-  bloquea el agregado antes de contar: el perfil de la dueña para un atajo privado,
+  bloquea el agregado antes de contar: el perfil de la dueña para un atajo privado, y
   la pareja para uno compartido (`lock_active_couple`, el patrón de P0).
-- **Al llegar al tope**, el alta se rechaza con un error que dice qué tope se alcanzó
-  (privado o de la pareja). El comp 07·14f escribe «Llegaste al máximo de 12 atajos»
-  con un número provisional («El número lo fija la etapa Plan»): el texto final dice
-  el tope del contexto y su número, y lo aprueban los fundadores con las pantallas
-  del PR C (T113). El tope restante de los atajos privados de una persona nunca se
-  revela a la otra (T103).
+- **Al llegar al tope**, el alta se rechaza con un error que dice qué tope se alcanzó:
+  el privado o el de la pareja. El comp 07·14f escribe «Llegaste al máximo de 12
+  atajos», con un número provisional («El número lo fija la etapa Plan»). El texto
+  final dice el tope de su contexto y su número, y lo aprueban los fundadores con las
+  pantallas del PR C (T113). El tope restante de los atajos privados de una persona
+  nunca se revela a la otra (T103).
 
-### 4. Crear: a mano o desde un movimiento
+### 5. Crear: a mano o desde un movimiento
 
 - **A mano** (07·14c): nombre, tipo, categoría, importe opcional, contexto y, si es de
   la pareja y de gasto, pagador y reparto.
@@ -123,12 +139,15 @@ fundadores pueden cambiarla al aceptar (**P1**).
   - usos de metas;
   - datos de una instancia recurrente ni su vínculo;
   - la fecha del movimiento ni su plan (ADR-015).
+- **El importe empieza vacío** (P2), como en el comp: el comp no copia el importe. La
+  persona lo escribe si quiere; el importe del atajo sigue siendo opcional.
+- **El contexto empieza en «Solo yo»** (P3), también desde un gasto de la pareja.
+  Elegir «La pareja» es la acción explícita de FR-074, y solo entonces se copian el
+  pagador y el reparto del gasto. Con «Solo yo» van vacíos.
 - La copia la hace la función en el servidor, con una lista cerrada de columnas, no
   el cliente. El movimiento de origen **no cambia**.
-- Qué pasa con el **importe** del movimiento es la pregunta **P2**, y con el
-  **contexto** cuando el movimiento es compartido, la **P3**.
 
-### 5. Usar: rellena el borrador de Anotar y nunca guarda
+### 6. Usar: rellena el borrador de Anotar y nunca guarda
 
 - Elegir un atajo en Anotar **rellena el borrador** con sus campos. **No guarda nada.**
   La persona revisa, escribe el importe si falta y guarda como cualquier movimiento,
@@ -143,7 +162,7 @@ fundadores pueden cambiarla al aceptar (**P1**).
   función de guardar los rechaza como rechazaría el mismo borrador escrito a mano. Un
   atajo no salta ninguna validación.
 
-### 6. Fuera de lo previsto y de las cifras
+### 7. Fuera de lo previsto y de las cifras
 
 Los atajos **no aparecen** en el calendario, en «Por confirmar», en los avisos ni en
 el módulo de Inicio, ni en el total de gastos previstos de ADR-017 §4 (FR-072;
@@ -151,35 +170,42 @@ US9.2). No crean instancias, compromisos de presupuesto ni ninguna cifra (FR-070
 SC-001). Ninguna lectura de recurrencias lee `capture_presets`, y ninguna lectura de
 atajos lee recurrencias.
 
-### 7. Escrituras y lectura
+### 8. Escrituras, lectura, idempotencia y auditoría
 
 Las cuatro escrituras y la vista de `contracts/db-api.md`:
 
 | Función | Hace |
 | --- | --- |
-| `create_capture_preset` | Alta a mano, con el tope (§3) |
-| `create_capture_preset_from_transaction` | Alta desde un movimiento visible, con la copia cerrada (§4) y el tope |
-| `update_capture_preset` | Edita nombre, categoría, importe, nota, pagador y reparto, con la `version` vista (control optimista, ADR-013 §3.5) |
-| `delete_capture_preset` | **Borrado físico**, con la `version` vista: un atajo no es un movimiento, así que §5.4 del maestro («los movimientos no se borran») no aplica |
-| vista `capture_presets_list` | Los atajos visibles para quien llama, por contexto |
+| `create_capture_preset` | Alta a mano, con el tope (§4) y la idempotencia |
+| `create_capture_preset_from_transaction` | Alta desde un movimiento visible, con la copia cerrada (§5), el tope y la idempotencia |
+| `update_capture_preset` | Edita nombre, categoría, importe, nota, pagador y reparto, con la `version` vista (control optimista, ADR-013 §3.5). **No** edita el contexto (P6) |
+| `delete_capture_preset` | **Borrado físico**, con la `version` vista. Un atajo no es un movimiento, así que §5.4 del maestro («los movimientos no se borran») no aplica |
+| vista `capture_presets_list` | Los atajos visibles para quien llama, por contexto (§3) |
 
 - **El patrón de P0** (ADR-013; research, inventario de `execute`): cada escritura es
   `security definer` en `juntia_private`, de dueño `juntia_writer`, con un envoltorio
   `public.<nombre>` `security invoker`. Las cuatro entran en el inventario exacto de
   `execute` (`contracts/db-api.md`, «En C, cuatro»), que comprueba la sonda.
-- **`[P]` de este ADR, sin documento superior que lo fije:**
-  - **Editar o borrar un atajo de la pareja lo puede hacer cualquiera de los dos
-    miembros**, como cerrar o reabrir un plan compartido (ADR-015 §5). Uno privado,
-    solo su dueña.
-  - **Idempotencia en las dos altas**, con `idempotency_records` como en P0: un
-    reintento por red perdida no crea un segundo atajo ni consume el tope dos veces.
-    Editar y borrar ya se protegen con la versión.
-  - **Sin auditoría en `audit_events`:** un atajo no es dinero ni membresía, y se
-    borra físicamente. Es el mismo criterio que `home_dismissals` (data-model §8).
-- **El contexto de un atajo no se edita** con `update_capture_preset` `[P]`: pasar de
-  privado a la pareja es la pregunta **P3**.
+- **Quién escribe** (P5): un atajo de la pareja lo puede editar o borrar cualquiera de
+  los dos miembros activos. Uno privado, solo su dueña.
+- **Idempotencia en las dos altas** (P6), con `idempotency_records` como en P0: un
+  reintento por una respuesta perdida no crea un segundo atajo ni consume el tope dos
+  veces. Editar y borrar ya se protegen con la versión.
+- **Auditoría** (P5: «con auditoría»), en `juntia_data.audit_events`, con el patrón de
+  ADR-015 §1 y §5 («con versión y auditoría»):
+  - editar o borrar un atajo de la pareja deja un evento con quién
+    (`actor_user_id = auth.uid()`) y cuándo;
+  - **`[P]` de este ADR, por coherencia con ADR-015 §1, que audita las cinco
+    operaciones del plan sean de quien sean:** también se auditan las altas, y
+    también los atajos privados. Los eventos de un atajo privado llevan
+    `visible_to_user_id` = su dueña, la clasificación que ya usan los planes y las
+    recurrencias privadas (ADR-015 §1; data-model §7);
+  - el evento de un borrado no copia los campos del atajo: guarda la entidad, la
+    acción, el actor y la fecha;
+  - las parejas de `entity_type` y `action`: `capture_preset` con `create`, `update`
+    y `delete`. `delete` ya existe desde la 006; `capture_preset` es nuevo.
 
-### 8. Exportación
+### 9. Exportación
 
 - `src/lib/db/export.ts` gana la colección **`capture_presets`** al final de
   `planningMoney`. Las colecciones existentes no cambian, ni sus filas ni su orden
@@ -188,15 +214,21 @@ Las cuatro escrituras y la vista de `contracts/db-api.md`:
   de la otra persona (FR-061; FR-078; T103), con la forma de referencias que fija
   research R14 para las colecciones de la 007. La forma exacta la fija T108.
 
-### 9. Borrado de cuenta y restauración
+### 10. Borrado de cuenta y restauración
 
 - **Borrado administrativo completo** para `capture_presets`, con el patrón de
-  `outings` y de `home_dismissals` (`specs/005-gate-mvp-1/contracts/account-deletion.md`):
-  `scope.sql` (los atajos de las personas del alcance, por dueña, autora o última
-  editora, y los del `group_id` que se borra), `delete-account.sql`, `closure.sql`,
-  la consulta propia de la fase 3 de `run.mjs`, el contrato de la 005 y su ensayo en
-  `account-deletion.test.ts` (research R14; T109). Con pareja activa se borra la
-  pareja completa, y con ella sus atajos compartidos (contrato de la 005).
+  `outings` (`specs/005-gate-mvp-1/contracts/account-deletion.md`; T109):
+  - **alcance** (`scope.sql`): los atajos cuya dueña, autora (`created_by`) o última
+    editora (`updated_by`) está en el alcance, y los del `group_id` que se borra. Es
+    la misma forma que `del_outings`, y por eso §1 añade `updated_by`;
+  - los eventos de auditoría de esos atajos entran en el alcance por `entity_id`, como
+    los de los planes; y la regla F87-1 se mantiene: si un actor de fuera del alcance
+    dejó auditoría sobre un atajo del alcance, el procedimiento se detiene y la nombra,
+    sin borrar nada;
+  - `delete-account.sql`, `closure.sql`, la consulta propia de la fase 3 de `run.mjs`,
+    el contrato de la 005 y su ensayo en `account-deletion.test.ts` (research R14);
+  - con pareja activa se borra la pareja completa, y con ella sus atajos y su
+    auditoría (contrato de la 005).
 - **Restauración:** `capture_presets` entra en el inventario de
   `scripts/order-restore-data.mjs`, después de `categories` y de `groups`, con
   `check-invariants.sql`, `12_restore_schema.test.sql` y el ensayo de
@@ -215,18 +247,28 @@ Las cuatro escrituras y la vista de `contracts/db-api.md`:
 - **Sin tope.** Descartada: FR-075 lo exige.
 - **Un tope único por persona, que cuente los privados y los de la pareja.**
   Descartada: una persona podría agotar el tope de la otra con atajos que la otra no
-  ve (§3).
+  ve (§4).
 - **Un atajo que guarda en un toque.** Descartada: FR-070 («nunca guarda un movimiento
   por sí solo»).
+- **Sin auditoría**, como `home_dismissals`. Descartada por P5: la otra persona puede
+  editar y borrar los atajos de la pareja.
 
 ## Consecuencias
 
 - Una tabla nueva, cuatro funciones y una vista; ningún cambio en `transactions`, en
   las recurrencias ni en ninguna cifra.
+- **Se amplían dos restricciones existentes**, con una migración versionada, como
+  hicieron la 006 y la 007 (borrar la restricción y crearla con la lista ampliada):
+  - `idempotency_records_action_check`, con las dos altas (P6);
+  - `audit_events_entity_type_check`, con `capture_preset` (P5). La de `action` no
+    cambia: `create`, `update` y `delete` ya están.
 - La exportación, el borrado de cuenta y el restaurador se amplían en el PR C, con su
-  gate completo (F141-12), y la guardia operativa se rige por lo que ya dicen T099 y
+  gate completo (F141-12). La guardia operativa se rige por lo que ya dicen T099 y
   research R14.
 - Anotar gana una fila opcional (P-11). Sin atajos, nada cambia (US-12; T120).
+- **Documentos de diseño de la spec que este ADR ajusta**, en el mismo PR:
+  `data-model.md` §9 (`updated_by`, la idempotencia y la auditoría) y
+  `contracts/db-api.md` («B y C»). Donde difieran de este ADR, manda el ADR.
 
 ## Verificación pendiente [V]
 
@@ -235,50 +277,52 @@ Todas son del PR C; ninguna se da por cerrada aquí.
 1. RLS con Sara, Tomás y Ana; privado XOR de la pareja; ingreso solo privado; el
    undécimo privado rechazado (D-9); el inventario de `execute` con las cuatro
    escrituras (T102).
-2. Dos altas simultáneas no superan el tope; crear desde un movimiento copia solo los
-   campos permitidos; la exportación; el ensayo de borrado y de restauración (T103,
+2. Dos altas simultáneas no superan el tope; el reintento de un alta no crea otro
+   atajo; crear desde un movimiento copia solo los campos permitidos, con el importe
+   vacío y «Solo yo»; la exportación; el ensayo de borrado y de restauración (T103,
    T109).
 3. SC-001 con y sin atajos, con el comparador de T014; la equivalencia con el
-   movimiento manual (FR-071); ninguna fuga en la exportación, en los errores ni en
-   los metadatos (T103).
-4. Rellena el borrador sin guardar; sin atajos, la fila no existe; fuera del
-   calendario, los avisos y el total (T104, T105).
-5. Las pantallas implementadas son las aprobadas (P-11), con el texto del tope (T113),
-   y el gasto habitual sin atajo mantiene su tiempo (T120).
+   movimiento manual (FR-071); ninguna fuga en la exportación, en los errores, en los
+   metadatos ni en la auditoría (T103).
+4. Rellena el borrador sin guardar; sin atajos, la fila no existe; en Yo, los propios
+   y los de la pareja, y en Nosotros, solo los de la pareja; fuera del calendario, los
+   avisos y el total (T104, T105).
+5. Las pantallas implementadas son las aprobadas (P-11), con la fila de Yo con 20
+   atajos y el texto del tope (T113), y el gasto habitual sin atajo mantiene su
+   tiempo (T120).
 
-## Preguntas para los fundadores (007-T101)
+## Decisiones de un fundador (9 de diciembre de 2026)
 
-Al aceptar este ADR, los fundadores responden:
+Alejandro respondió las preguntas del ADR el 9 de diciembre de 2026, y el gestor
+transmitió sus respuestas. **La aceptación formal del ADR (007-T101) las
+confirmará** después del GO de la revisión adversarial. Hasta entonces, el estado
+sigue siendo Propuesto.
 
-- **P1 · El tope.** ¿10 atajos privados por persona y 10 de la pareja por pareja, como
-  propone el Plan y confirma este ADR (§3)? Pueden cambiar los números.
-- **P2 · El importe al crear desde un movimiento.** FR-073 incluye el importe entre los
-  campos que se pueden copiar, pero el comp 07·14d enseña «Copia: … · sin importe»
-  desde un gasto que tenía importe, con el campo «Importe · Opcional» vacío. Opciones:
-  **(a)** el importe del movimiento se copia y se puede borrar; **(b)** el campo empieza
-  vacío, como en el comp, y la persona lo escribe si quiere. Recomendación: **(b)**,
-  la del comp aprobado: un atajo suele servir para gastos que cambian de importe.
-- **P3 · El contexto al crear desde un gasto compartido, y compartir después.** FR-074
-  dice «privado por defecto», y el comp 07·14d, desde un gasto de la pareja, enseña
-  «La pareja» marcado, con la nota «Privado salvo que lo compartas». Opciones:
-  **(a)** desde un gasto compartido, el selector «De quién es» empieza en «Solo yo»
-  (sin pagador ni reparto) y elegir «La pareja» es la acción explícita; **(b)** empieza
-  en «La pareja», porque crear el atajo desde un gasto compartido ya es la acción
-  explícita. Y, en los dos casos, un atajo privado **no** pasa a la pareja editándolo
-  (§7): se crea otro de la pareja. Recomendación: **(a)**, que es la lectura literal de
-  FR-074 y no deja que un atajo privado cambie de contexto, como un gasto (ADR-001).
+| # | Pregunta | Respuesta literal | Dónde |
+| --- | --- | --- | --- |
+| P1 | El tope | «10 y 10 (Recomendado)» | §4 |
+| P2 | El importe al crear desde un movimiento: copiarlo o que empiece vacío, como en el comp | «Empieza vacío (Recomendado)» | §5 |
+| P3 | El contexto al crear desde un gasto de la pareja: «Solo yo» o «La pareja» | «Empieza en «Solo yo» (Recomendado)» | §2 y §5 |
+| P4 | Qué atajos enseña Anotar en Yo | «Yo ve los suyos y los de la pareja (Recomendado)» | §3 |
+| P5 | Quién edita o borra un atajo de la pareja | «Cualquiera, con auditoría (Recomendado)» | §8 |
+| P6 | Idempotencia en las altas, y el contexto no editable (se crea otro) | «Sí, las dos (Recomendado)» | §2 y §8 |
+
+**P4** cambia el borrador anterior de este ADR, que decía, sin marca y en contra de
+los comps, que Anotar en Yo enseñaba solo los privados. Con P4, en Yo se ven los
+privados y los de la pareja, como en 07·14a, 07·14b y 07·14g; en Nosotros, solo los
+de la pareja.
 
 **Fuera de este ADR:** dónde se gestionan los atajos. El comp 07·14e los pone en «Mi
-cuenta › Atajos» con una marca `[P]` que no está entre las propuestas P-1 a P-14
+cuenta › Atajos», con una marca `[P]` que no está entre las propuestas P-1 a P-14
 aprobadas en la 29.14. Esa pantalla se aprueba en el PR C, viendo lo construido
 (T113; maestro §15.9).
 
 ## Referencias
 
 - Maestro §15.10, decisiones 28.6, 28.9, 28.11 y 29.14 (P-4, P-11).
-- Spec 007: Q1, Q17, Q18; US9; FR-061, FR-070 a FR-075, FR-077, FR-078, FR-092;
-  SC-001, SC-003, SC-004; US-12.
-- Plan de la 007, D5; research R13 y R14; data-model §9;
+- Spec 007: Q1, Q17 (recomendación, `spec.md`, «Q17 · Presets de captura»), Q18; US9;
+  FR-061, FR-070 a FR-075, FR-077, FR-078, FR-092; SC-001, SC-003, SC-004; US-12.
+- Plan de la 007, D5; research R13 y R14; data-model §7 y §9;
   `contracts/db-api.md` («B y C»); `contracts/dataset.md`, D-9; tasks T100 a T116.
-- ADR-001, ADR-003, ADR-013, ADR-015 y ADR-016 §11.
+- ADR-001, ADR-003, ADR-013, ADR-015 (§1 y §5) y ADR-016 §11.
 - Comps 07·14a a 07·14g (`specs/007-recurrentes-calendario/comps/07-14.png`).
