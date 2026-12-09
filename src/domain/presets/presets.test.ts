@@ -94,6 +94,11 @@ describe("saveEntry (FR-071: la misma entrada de guardado que el borrador escrit
     expect(filled).toEqual({ context: "us", type: "expense", amountMinor: "25000000", categoryId: "market", transactionDate: TODAY, description: "Mercado",
       payerUserId: TOMAS, splitMode: "percent", splitPercents: [60, 40], parts: { [SARA]: "15000000", [TOMAS]: "10000000" } });
   });
+  it("I1: con solo el pagador (copiado de un gasto por importe), el borrador no está completo hasta elegir el reparto", () => {
+    const payerOnly: CapturePreset = { ...market, id: "p-payer", split: { payerUserId: TOMAS, splitMode: null, splitPercents: null, parts: null } };
+    expect(fillFromPreset(payerOnly).split).toEqual({ payerUserId: TOMAS, splitMode: null, splitPercents: null, parts: null });
+    expect(saveEntry(fromPreset(payerOnly), members)).toBeNull();
+  });
   it("de la pareja por importe: las partes de la plantilla", () => {
     expect(saveEntry(fromPreset(rent), members)).toEqual(saveEntry(manual({ amountPesos: 1800000, categoryId: "home", context: "us",
       split: { payerUserId: SARA, splitMode: "amount", splitPercents: null, parts: { [SARA]: "100000000", [TOMAS]: "80000000" } } }), members));

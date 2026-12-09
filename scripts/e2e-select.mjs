@@ -11,7 +11,7 @@
 // y la 6, como annotate-sheet.tsx, que la renderiza. (10) Los datos de los Atajos (PRESETS_DATA: dominio, capa de datos y
 // migración) los cubre la spec de Anotar, que corre siempre; el dominio y la capa de datos, además, están en el cierre de
 // imports de la spec 6 (los importan Anotar y el detalle de Actividad), así que RECURRENCES_DEPS les suma la 6. Lo nuevo
-// que no entra en ninguna regla (la hoja del atajo, Mi cuenta › Atajos, /api/atajos) cae en el fallback: las seis.
+// que no entra en ninguna regla (la hoja del atajo, Mi cuenta › Atajos) cae en el fallback: las seis.
 // Uso en CI: `node scripts/e2e-select.mjs --base <sha>` escribe `specs=<archivos>` en $GITHUB_OUTPUT y el resumen en
 // $GITHUB_STEP_SUMMARY. Si el mapa no da lo que espera un fixture de su prueba (tests/e2e-select.test.ts), se corrige aquí o
 // el fixture, nunca a mano en el workflow.
@@ -72,8 +72,8 @@ const RECURRENCES_DEPS = [
   // 007 PR C (T110a): el dominio y la capa de datos de los Atajos, que importan Anotar y el detalle de Actividad.
   /^src\/domain\/presets\//, /^src\/lib\/db\/presets\.ts$/,
 ];
-/** Regla 9: la fila de Atajos de Anotar y lo que importa de su área (model, http-source). */
-const PRESETS_ROW = [/^src\/features\/expenses\/preset-row\.tsx$/, /^src\/features\/presets\/(?:model|http-source)\.ts$/];
+/** Regla 9: la fila de Atajos de Anotar y lo que importa de su área (model, y load, que lee el layout para Anotar). */
+const PRESETS_ROW = [/^src\/features\/expenses\/preset-row\.tsx$/, /^src\/features\/presets\/(?:model|load)\.ts$/];
 /** Regla 10: los datos de los Atajos, cubiertos por la spec de Anotar (que corre siempre). */
 const PRESETS_DATA = [/^src\/domain\/presets\//, /^src\/lib\/db\/presets\.ts$/, /^supabase\/(?:migrations|tests)\/[^/]*_capture_presets[^/]*\.sql$/];
 

@@ -151,7 +151,7 @@ describe("Atajos (T110a; F142-3)", () => {
   it.each([
     ["la fila de Atajos", ["src/features/expenses/preset-row.tsx"], [1, 2, 3, 4, 6]],
     ["sus dependencias de interfaz (model)", ["src/features/presets/model.ts"], [1, 2, 3, 4, 6]],
-    ["sus dependencias de interfaz (la fuente de lectura)", ["src/features/presets/http-source.ts"], [1, 2, 3, 4, 6]],
+    ["sus dependencias de interfaz (la lectura del layout)", ["src/features/presets/load.ts"], [1, 2, 3, 4, 6]],
     ["Anotar con la fila: lo mismo de antes", ["src/features/expenses/annotate-sheet.tsx"], [1, 2, 3, 4, 6]],
     ["el dominio (en el cierre de la spec 6)", ["src/domain/presets/index.ts"], [1, 2, 3, 6]],
     ["la capa de datos (en el cierre de la spec 6)", ["src/lib/db/presets.ts"], [1, 2, 3, 6]],
@@ -159,7 +159,6 @@ describe("Atajos (T110a; F142-3)", () => {
     ["la prueba pgTAP *_capture_presets*", ["supabase/tests/16_capture_presets.test.sql"], [1, 2, 3]],
     ["la hoja del atajo (sin regla: fallback)", ["src/features/presets/preset-form-sheet.tsx"], SIX],
     ["Mi cuenta › Atajos (sin regla: fallback)", ["src/app/(app)/cuenta/atajos/page.tsx"], SIX],
-    ["/api/atajos (sin regla: fallback)", ["src/app/api/atajos/route.ts"], SIX],
   ] as const)("%s", (_name, changed, specs) => {
     const result = select([...changed], afterC);
     expect(result.specs).toEqual(specs);
@@ -248,7 +247,7 @@ describe("guardia de imports de la spec 6 (T092a)", () => {
   // 007 PR C (T110a): la guardia se amplía a la fila de Atajos. Anotar (en el layout) y el detalle de Actividad la traen al
   // cierre, con su dominio, su capa de datos y la hoja del atajo; todos piden la 6 (la prueba de abajo).
   it("el cierre incluye la fila de Atajos, su hoja, su dominio y su capa de datos", () => {
-    expect(["src/features/expenses/preset-row.tsx", "src/features/presets/model.ts", "src/features/presets/http-source.ts", "src/features/presets/save-as-preset.tsx",
+    expect(["src/features/expenses/preset-row.tsx", "src/features/presets/model.ts", "src/features/presets/load.ts", "src/features/presets/save-as-preset.tsx",
       "src/features/presets/preset-form-sheet.tsx", "src/domain/presets/index.ts", "src/lib/db/presets.ts"].filter((file) => !seen.has(file))).toEqual([]);
   });
 

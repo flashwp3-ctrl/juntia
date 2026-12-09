@@ -121,7 +121,7 @@ describe("reintentos idempotentes (ADR-019 §8; ADR-013 §3)", () => {
 });
 
 describe("crear desde un movimiento (FR-073; P2, P3)", () => {
-  it("copia solo la lista cerrada, con el importe vacío; «Solo yo» sin pagador ni reparto, «La pareja» con los del gasto", async () => {
+  it("copia solo la lista cerrada, con el importe vacío; «Solo yo» sin pagador ni reparto, «La pareja» con los del gasto (por importe, solo el pagador)", async () => {
     const p = await fixtures.couple();
     const priv = await rpc(p.sara.client, "create_transaction", { p_idempotency_key: randomUUID(), p_type: "expense", p_amount_minor: "4500000", p_category_id: "market",
       p_transaction_date: today(), p_description: "Mercado del barrio" });
@@ -141,10 +141,11 @@ describe("crear desde un movimiento (FR-073; P2, P3)", () => {
     expect(row((await fromTx(p.sara.client, priv.id, "me", "Mercado")).id)).toEqual({ ...mine, name: "Mercado", category_id: "market", note: "Mercado del barrio" });
     // De un gasto de la pareja con «Solo yo»: nunca su pagador ni su reparto.
     expect(row((await fromTx(p.sara.client, byAmount.id, "me", "Cena")).id)).toEqual({ ...mine, name: "Cena", category_id: "restaurants", note: "Cena" });
-    // Con «La pareja» (la acción explícita), el pagador y el reparto del gasto; en «amount», sus partes.
+    // Con «La pareja» (la acción explícita), el pagador y el reparto del gasto. De uno por importe, solo el pagador: el
+    // reparto se elige al anotar (decisión de Alejandro del 9 dic 2026, «Copiar pagador, no el reparto»).
     const couple = { ...base, owner_user_id: null, group_id: p.groupId };
     expect(row((await fromTx(p.sara.client, byAmount.id, "couple", "Cena juntos")).id)).toEqual({ ...couple, name: "Cena juntos", category_id: "restaurants", note: "Cena",
-      payer_user_id: p.sara.id, split_mode: "amount", split_percents: null, parts: { [p.sara.id]: "700000", [p.tomas.id]: "300000" } });
+      payer_user_id: p.sara.id, split_mode: null, split_percents: null, parts: null });
     expect(row((await fromTx(p.sara.client, byPercent.id, "couple", "Servicios")).id)).toEqual({ ...couple, name: "Servicios", category_id: "services", note: null,
       payer_user_id: p.tomas.id, split_mode: "percent", split_percents: [60, 40], parts: null });
     // De un movimiento privado con «La pareja»: no hay reparto que copiar.
@@ -189,6 +190,24 @@ describe("ninguna fuga de lo privado ajeno (SC-003; FR-061)", () => {
       expect(["me", "us"]).toContain(record.context);
       for (const field of ["id", "version", "created_by", "updated_by", "owner_user_id", "group_id", "payer_user_id", "category_id"]) expect(record).not.toHaveProperty(field);
     }
+    // Menor 8 de la revisión del PR #167 (R14; T108): el CSV lleva las mismas filas, con record_type «capture_presets», la
+    // persona por su nombre y ningún UUID; outing_name sigue siendo la última columna. Tomás no ve nada privado de Sara.
+    const csv = async (client: typeof p.sara.client) => {
+      const [header, ...rows] = (await exportTransactions(client, "csv")).body.replace(/^﻿/, "").trimEnd().split("\r\n");
+      const columns = header!.split(",");
+      return { columns, body: rows.join("\n"), presets: rows.map((line) => line.split(",")).filter((cells) => cells[columns.indexOf("record_type")] === "capture_presets")
+        .map((cells) => Object.fromEntries(columns.map((column, i) => [column, cells[i]]))) };
+    };
+    const saraCsv = await csv(p.sara.client);
+    expect(saraCsv.columns.at(-1)).toBe("outing_name");
+    for (const column of ["context", "kind", "name", "category", "category_name", "payer", "split_mode", "note"]) expect(saraCsv.columns).toContain(column);
+    for (const column of ["id", "payer_user_id", "owner_user_id", "group_id", "created_by"]) expect(saraCsv.columns).not.toContain(column);
+    expect(saraCsv.presets.map((row) => `${row.name}|${row.context}|${row.payer?.split(" ")[0]}|${row.split_mode}`).sort())
+      .toEqual(["Mercado compartido|us|Tomás|equal", "Regalo sorpresa|me||"]);
+    for (const uuid of [p.sara.id, p.tomas.id, secret.id, ours.id]) expect(saraCsv.body).not.toContain(uuid);
+    const tomasCsv = await csv(p.tomas.client);
+    expect(tomasCsv.presets.map((row) => row.name)).toEqual(["Mercado compartido"]);
+    for (const leak of ["Regalo sorpresa", "Solo para Sara", "3456700", secret.id]) expect(tomasCsv.body).not.toContain(leak);
     // Errores: uno ajeno o de otra pareja responde igual que uno inventado.
     const invented = await failure(rpc(p.tomas.client, "update_capture_preset", { p_preset_id: randomUUID(), p_expected_version: 1, p_name: "X", p_category_id: "transport",
       p_amount_minor: null, p_note: null, p_payer_user_id: null, p_split_mode: null, p_split_percents: null, p_parts: null }));

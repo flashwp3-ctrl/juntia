@@ -5,7 +5,7 @@
 // test-results/evidence/atajos/{pantalla}--{ancho}--{claro|oscuro}.png.
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
-import { test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { copy } from "../../src/lib/copy/es";
 import { seedCouple, type SeededUser } from "../support/seed";
 import { runnerSql } from "../integration/support/sql";
@@ -51,12 +51,25 @@ test("Atajos · capturas a 390 y 1440, claro y oscuro (07·14)", async ({ browse
   await preset(pair.tomas, "couple", "Internet", "services", { p_payer_user_id: pair.tomas.id, p_split_mode: "equal" });
   // Tomás, en el tope privado (P1).
   for (let i = 1; i <= 10; i++) await preset(pair.tomas, "me", `Atajo ${i}`, "transport");
+  // I4 (ADR-019 §4; [V]5): la fila de Yo con 20 atajos (10 privados y 10 de la pareja) a 390, con Guardar a la vista.
+  const full = await seedCouple({ index: test.info().parallelIndex + 50 });
+  for (let i = 1; i <= 10; i++) await preset(full.sara, "me", `Privado ${i}`, i % 2 ? "market" : "transport", i % 3 ? {} : { p_amount_minor: "2500000" });
+  for (let i = 1; i <= 10; i++) await preset(i % 2 ? full.sara : full.tomas, "couple", `Pareja ${i}`, "home", { p_payer_user_id: full.sara.id, p_split_mode: "equal" });
   const today = runnerSql(`select (now() at time zone 'America/Bogota')::date;`);
   const tx = await rpc(pair.sara, "create_transaction", { p_idempotency_key: randomUUID(), p_type: "expense", p_amount_minor: "3500000", p_category_id: "restaurants",
     p_transaction_date: today, p_description: "Almuerzo con el equipo" });
 
   const t = copy.presets;
-  const screens: { name: string; path: string; view: "me" | "us"; who?: "sara" | "tomas"; act?: (page: Page) => Promise<void> }[] = [
+  const screens: { name: string; path: string; view: "me" | "us"; who?: "sara" | "tomas" | "full"; widths?: readonly number[]; act?: (page: Page) => Promise<void> }[] = [
+    { name: "07-14a-anotar-20-atajos", path: "/", view: "me", who: "full", widths: [390], act: async (page) => {
+      await page.locator("[data-context-selector][data-hydrated]").first().waitFor({ state: "attached" });
+      await page.locator("body").focus();
+      await page.keyboard.press("n");
+      const sheet = page.getByRole("dialog", { name: copy.annotate.title.expense });
+      await expect(sheet.getByRole("group", { name: t.row.label }).getByRole("button")).toHaveCount(20);
+      await expect(sheet.getByRole("button", { name: /^Guardar/ })).toBeInViewport();
+      console.log("07-14a-anotar-20-atajos: 20 atajos en la fila y Guardar a la vista");
+    } },
     { name: "07-14a-anotar-yo", path: "/", view: "me", act: annotate },
     { name: "07-14a-anotar-elegido", path: "/", view: "me", act: async (page) => {
       await annotate(page); await page.getByRole("button", { name: t.row.use("Mercado de la semana") }).click();
@@ -71,7 +84,7 @@ test("Atajos · capturas a 390 y 1440, claro y oscuro (07·14)", async ({ browse
       await page.getByRole("button", { name: t.screen.new }).click(); await page.getByRole("dialog").waitFor();
     } },
     { name: "07-14c-editar-pareja", path: "/cuenta/atajos", view: "me", act: async (page) => {
-      await page.getByRole("button", { name: t.screen.edit("Arriendo") }).click(); await page.getByRole("dialog").waitFor();
+      await page.getByRole("button", { name: t.screen.edit("Arriendo", "couple") }).click(); await page.getByRole("dialog").waitFor();
     } },
     { name: "07-14d-detalle", path: `/actividad/${tx.id}`, view: "me" },
     { name: "07-14d-desde-movimiento", path: `/actividad/${tx.id}`, view: "me", act: async (page) => {
@@ -79,7 +92,8 @@ test("Atajos · capturas a 390 y 1440, claro y oscuro (07·14)", async ({ browse
     } },
   ];
   for (const theme of THEMES) for (const width of WIDTHS) for (const screen of screens) {
-    const user = screen.who === "tomas" ? pair.tomas : pair.sara;
+    if (screen.widths && !screen.widths.includes(width)) continue;
+    const user = screen.who === "full" ? full.sara : screen.who === "tomas" ? pair.tomas : pair.sara;
     const context = await contextFor(browser, baseURL!, user, theme, width, screen.view);
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
@@ -91,6 +105,8 @@ test("Atajos · capturas a 390 y 1440, claro y oscuro (07·14)", async ({ browse
       await shot(page, screen.name, width, theme, !screen.act);
     } catch (error) {
       console.log(`no se capturó ${screen.name} ${width} ${theme}: ${(error as Error).message.split("\n")[0]}`);
+      // I4: la fila de 20 con Guardar a la vista es una comprobación, no solo una captura.
+      if (screen.who === "full") throw error;
     } finally {
       await context.close();
     }
