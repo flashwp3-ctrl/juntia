@@ -2,7 +2,7 @@
 
 **Estado: diagnóstico hecho (fases 1 y 2).** La fase 2 se corrió en `juntia-dev` el 8 de diciembre de 2026, con la autorización de Alejandro (literal: «Sí, limpiando al final»). Los resultados están en §5 y las opciones en §6. **Este documento no elige ni implementa ninguna solución.**
 
-**En una frase:** en cada fila del calendario dentro del rango, el plan vuelve a recorrer **toda la tabla `transactions`**, con su RLS (`is_couple_member` por fila). La causa es un *nested loop* que el planificador elige porque estima mal las filas: 1096 recorridos × 518 movimientos en Yo, unos 4,3 ms por fila. Sin la RLS la misma forma cuesta 22 veces menos, pero sigue siendo cuadrática.
+**En una frase:** en cada fila del calendario dentro del rango, el plan vuelve a recorrer **toda la tabla `transactions`**, con su RLS (`is_couple_member` por fila). La causa es un *nested loop* que el planificador elige porque estima mal las filas: 1096 recorridos × 518 movimientos en Yo, unos 4,3 ms por fila. Sin la RLS, la misma forma de plan cuesta 22 veces menos. Que el coste crezca con el tamaño de `transactions` es una **extrapolación** a partir del plan: solo se midió con 518 filas (§5.4).
 
 PR independiente aprobado por Alejandro el 8 de diciembre de 2026 (literal: «Sí, después de B2»). Va después de B2 y antes del cierre de la 007 (`tasks.md`, T093 y «Cierre de B»; maestro, 29.19).
 
@@ -143,7 +143,8 @@ Cada parte es un guion de psql aparte: si una falla, las demás siguen. Toda la 
 
 ### 4.4 Garantías del modo `--explain`
 - Pasa por el mismo guardia de destino que el resto del script: **solo acepta `juntia-dev`** (`itfrhnadovezpahikuol`), antes de crear ningún cliente. Su prueba de unidad lo comprueba también para `explain`.
-- Cada guion de medición termina en `rollback`. El descarte de la parte C escribe `home_dismissals` dentro de la transacción y se deshace. No hay DDL, `grant` ni `alter`. Los `set` son de sesión o locales a la transacción.
+- Cada guion de medición termina en `rollback`. El descarte de la parte C escribe `home_dismissals` dentro de la transacción y se deshace. No hay DDL, `grant` ni `alter`. Todos los `set` son `set local`, dentro de la transacción, así que no se quedan en una conexión reutilizada por el pooler de sesión (revisión de #163, M-1).
+- Fuera de esas transacciones, el script solo lee: busca las cuentas y la pareja. La fila de `profiles` se crea solo al sembrar (revisión de #163, I-1); antes también se creaba al medir y al diagnosticar, con `on conflict do nothing`, lo que habría podido romper el cero después de una limpieza parcial.
 - Lo prueban las pruebas de unidad del bloque «T093, el diagnóstico (--explain)» de `tests/dev-target-volume-d8.test.ts`.
 
 ### 4.5 Limpieza y verificación en cero
@@ -198,7 +199,7 @@ Una sola sesión en `juntia-dev`, con el candado y sin Playwright ni Vitest cont
 | `recurring_pending('me')` completo | 774 pendientes | 4 780 | — | — |
 | `recurring_pending('us')` completo | 190 pendientes | 1 219 | — | — |
 | Página de «Por confirmar», Yo (31) | 31 | 4 779 (igual que la lista entera) | — | — |
-| `recurring_pending_counts('me')` | — | 7 160 (mínimo 5 958, máximo 9 730) | — | — |
+| `recurring_pending_counts('me')` | — | 7 160; los 5 valores, en orden: 6 038, 7 321, 9 730, 7 160 y 5 958 | — | — |
 | `recurring_pending_counts('us')` | — | 1 218 | — | — |
 | `home_pending_module('me')`, sin descartes | 109 951 bytes | 6 129 | **362** | — |
 | `home_pending_module('me')`, con las 964 descartadas | 109 951 bytes | 6 103 | — | — |
@@ -236,7 +237,9 @@ Nested Loop  (actual time=60.965..4964.060 rows=1096 loops=1)                   
 - **En la parte B (dueño, sin RLS) la forma es idéntica**, con el mismo *nested loop* y las mismas `Rows Removed by Join Filter: 352590`. Solo cambia el precio: sin la llamada a `is_couple_member` por fila, el núcleo en Yo ejecuta en 270 ms, con 3 ms de planificación.
 - **El descarte** (parte A, 13 245 ms con la instrumentación): dos módulos, es decir, cuatro núcleos de unos 5 s y 1,26 s. La intersección cuesta 80 ms y el upsert, 9,6 ms.
 
-**El coste crece con el producto de dos tamaños.** Las filas del calendario en rango del contexto se multiplican por **las filas de toda la tabla `transactions`**, de todas las personas, porque el recorrido aplica la RLS fila por fila. En `juntia-dev`, `transactions` tenía 518 filas. En producción, la tabla crece con la historia de los dos fundadores. Con la misma forma de plan, el coste por fila en rango crecería en proporción: unos 8 µs por movimiento. Es una extrapolación a partir del plan, **no una medición**.
+**Extrapolación, no medición: el coste crecería con el producto de dos tamaños.** Con esta forma de plan, cada fila en rango recorre **toda la tabla `transactions`**, de todas las personas, y aplica la RLS fila por fila. Por eso el coste por fila en rango dependería del tamaño de esa tabla. En `juntia-dev` tenía 518 filas, y solo se midió con ese tamaño. En producción, la tabla crece con la historia de los dos fundadores. La cifra de unos 8 µs por movimiento (4,29 ms / 518) **no** recoge dos dependencias que pueden moverla en cualquier sentido:
+- **las páginas leídas por vuelta:** 355 104 buffers / 1096 vueltas ≈ 324 páginas para 518 filas vivas, lo que apunta a *bloat* en `juntia-dev`; en otra tabla el número de páginas por fila puede ser distinto;
+- **la proporción de filas propias y compartidas:** `is_couple_member` solo se evalúa cuando falla la condición del dueño (`owner_user_id = auth.uid()`), así que el coste por movimiento depende de cuántas filas son de otra persona o de una pareja.
 
 ### 5.5 Las hipótesis
 
@@ -245,12 +248,12 @@ Nested Loop  (actual time=60.965..4964.060 rows=1096 loops=1)                   
 | H1 · Subconsulta o lado interior por fila en rango | **Confirmada**: el `left join eff2` como lado interior de un *nested loop* con `loops = filas en rango` | §5.4: 4,70 de 4,97 s en Yo y 1,14 de 1,25 s en Nosotros |
 | H2 · Coste de la RLS por fila | **Confirmada como multiplicador**, en la RLS de `transactions` (`is_couple_member` por fila del recorrido secuencial), no en la RLS anidada de las tablas hijas, que cuesta microsegundos | Sin RLS, el núcleo es 22 veces más rápido en Yo (210 contra 4 737 ms) y 17 veces en Nosotros. El módulo pasa de 6 129 a 362 ms |
 | H3 · Recorrido secuencial por fila, por estimaciones malas | **Confirmada** | `Seq Scan on transactions … loops=1096`. El *join* exterior se estima en 1 fila y son 1096 (CTE `rules` estimada en 1, son 21) |
-| H4 · Faltan índices | **Descartada** | Todos los accesos por fila usan índice. El recorrido secuencial viene de la forma del plan (un *hash join* que se reconstruye en cada vuelta), no de un índice que falte: `transactions_pkey` existe |
+| H4 · Faltan índices | **Descartada** | Todos los accesos por fila usan índice. El recorrido secuencial viene de la forma del plan (el lado recorrido del *hash join* se vuelve a ejecutar en cada vuelta; la tabla hash se construye una sola vez), no de un índice que falte: `transactions_pkey` existe |
 | H5 · Las cadenas | **Descartada** | `chain` y `chain_end` cuestan 39 ms en total |
 | H6 · Coste fijo por llamada | **Descartada** | Llamada vacía: 6,6 ms. Planificación del cuerpo: 3 ms |
 | H7 · El jsonb de `home_dismissals` | **Descartada** | Intersección y `show` en memoria: 79 ms cada uno. Módulo con y sin las 964 descartadas: 6 103 contra 6 129 ms. Sin señal de descompresión repetida |
-| H8 · Trabajo repetido entre lecturas | **Confirmada como multiplicador** | Contador en Yo ≈ núcleo de Yo + núcleo de Nosotros. Descarte (12,3 s) ≈ 2 módulos. La página de 31 cuesta lo mismo que la lista entera (4 779 contra 4 780 ms) |
-| H9 · La instancia | **Descartada como causa**; queda como ruido | Solo `shared hit`, ninguna lectura de disco. Las repeticiones son estables (±2 %), salvo un valor atípico en `counts_me` (9,7 s) |
+| H8 · Trabajo repetido entre lecturas | **Confirmada como multiplicador** | En el código, el contador en Yo evalúa el núcleo de Yo y el de Nosotros. En la medición, sus 2 valores más bajos (5 958 y 6 038 ms) coinciden con la suma `pending_me` + `pending_us` (unos 5 999 ms); su mediana (7 160) la supera en un 19 %, por la dispersión que se explica en H9. En la línea base del paso 2, el contador dio 5 961–6 365 ms. Descarte (12,3 s) ≈ 2 módulos. La página de 31 cuesta lo mismo que la lista entera (4 779 contra 4 780 ms) |
+| H9 · La instancia | **Descartada como causa**; queda como ruido | Solo `shared hit`, ninguna lectura de disco. Las demás lecturas son estables (la mayoría de los valores a ±2 % de la mediana; hay valores sueltos de hasta +10 %, como 1 335 contra 1 213 ms en el núcleo de Nosotros, y de +27 % en una lectura corta sin RLS: 91 contra 72 ms). **`counts_me` no lo es:** sus 5 valores van de 5 958 a 9 730 ms (6 038, 7 321, 9 730, 7 160 y 5 958), una dispersión del 63 %. No se midió su causa. Los planes de la parte A no la muestran, porque esa parte no ejecutó el contador. Es lo único que este diagnóstico deja sin explicar |
 
 **Por qué Yo cuesta unas 5 veces lo de Nosotros:** el coste por fila en rango es el mismo en los dos contextos (unos 4,3–4,8 ms, también con Tomás). Yo tiene 4,1 veces más filas (1096 contra 267), y además el contador y el módulo en Yo recalculan Nosotros.
 

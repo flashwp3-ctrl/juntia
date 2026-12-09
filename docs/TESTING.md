@@ -489,9 +489,12 @@ propia cuenta sembrada, y el límite por defecto del Auth alojado se queda corto
 la siembra con su recuento por tabla, `--measure [--repeats=N]`, `--explain [--repeats=N]` (el
 diagnóstico de T093, en su PR aparte: planes y ablación dentro de `begin … rollback`; ver
 `specs/007-recurrentes-calendario/t093-diagnostico.md`) y `--cleanup`, que usa el
-borrado administrativo de la 005. Pasa por el guardia de destino. Se usó una sola vez, en la
-sesión de B2 del 8 de diciembre de 2026, autorizada por un fundador; su medición es laboratorio
-en la rama, no p75 ni evidencia de CI (tasks.md de la 007, T093 y «Cierre de B»).
+borrado administrativo de la 005. Pasa por el guardia de destino. Se usó dos veces, cada una autorizada por un fundador, y su
+medición es laboratorio en la rama, no p75 ni evidencia de CI:
+- en la sesión de B2 del 8 de diciembre de 2026 (tasks.md de la 007, T093 y «Cierre de B»);
+- en la sesión de diagnóstico de T093 de #163, el mismo día: la segunda siembra, con
+  `--measure` y `--explain` y la limpieza al final (literal: «Sí, limpiando al final»;
+  `specs/007-recurrentes-calendario/t093-diagnostico.md`).
 
 ---
 

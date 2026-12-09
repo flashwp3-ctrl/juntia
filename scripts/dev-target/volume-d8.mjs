@@ -307,14 +307,17 @@ select jsonb_build_object('version',version(),'today','${today}',
  'auto_explain',(select coalesce(jsonb_object_agg(name,setting),'{}') from pg_settings where name like 'auto_explain.%'),
  'filas',jsonb_build_object(${tables.map((t) => `'${t}',(select count(*) from juntia_data.${t})`).join(",")}))::text;`;
 
-  const autoExplain = `set auto_explain.log_min_duration=5;
-set auto_explain.log_analyze=on;
-set auto_explain.log_buffers=on;
-set auto_explain.log_timing=on;
-set auto_explain.log_nested_statements=on;
-set auto_explain.log_level=notice;
-set client_min_messages=notice;
-begin; ${claims(sara)}
+  // Todo `set local`, dentro de la transacción: con el pooler de sesión, un `set` de sesión podría quedarse en una conexión
+  // reutilizada (revisión de #163, M-1). Los de auto_explain van antes del cambio de rol: los fija el dueño.
+  const autoExplain = `begin;
+set local auto_explain.log_min_duration=5;
+set local auto_explain.log_analyze=on;
+set local auto_explain.log_buffers=on;
+set local auto_explain.log_timing=on;
+set local auto_explain.log_nested_statements=on;
+set local auto_explain.log_level=notice;
+set local client_min_messages=notice;
+${claims(sara)}
 ${[["recurring_pending_page_me", "select count(*) from public.recurring_pending('me',null,null,null,31)"],
     ["recurring_pending_page_us", "select count(*) from public.recurring_pending('us',null,null,null,31)"],
     ["home_pending_module_me_sin_descartes", "select octet_length(public.home_pending_module('me')::text)"],

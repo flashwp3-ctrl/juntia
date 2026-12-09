@@ -76,7 +76,7 @@ export async function explainRun({ sqlRaw, sara, tomas, today, repeats, log = ()
  *   linkedRefs?: { where: string, ref: string }[], deps: (target: ReturnType<typeof checkDevTarget>) => { sql: (text: string) => string,
  *   sqlRaw?: (text: string) => { status: number | null, stdout: string, stderr: string },
  *   admin: { createUser: (attrs: object) => Promise<{ id: string }>, findUser: (email: string) => Promise<string | null> },
- *   deleteAccounts?: (input: { users: string[], groupId: string }) => Promise<unknown> }, password?: string, today?: string, log?: (line: string) => void }} options
+ *   deleteAccounts?: (input: { users: string[], groupId: string }) => Promise<unknown> }, password?: string, today?: string, repeats?: number, log?: (line: string) => void }} options
  */
 export async function volumeD8({ mode = "seed", fileEnv, processEnv = {}, linkedRefs = [], deps, password, today = todayInBogota(), repeats = 20, log = () => {} }) {
   const target = volumeTarget({ fileEnv, processEnv, linkedRefs });
@@ -89,7 +89,9 @@ export async function volumeD8({ mode = "seed", fileEnv, processEnv = {}, linked
       id = (await admin.createUser({ email, password, email_confirm: true, user_metadata: { display_name: displayName } })).id;
       log(`cuenta creada: ${email}`);
     }
-    if (id) sql(`insert into juntia_data.profiles(user_id,display_name,first_entry_completed_at) values ('${id}','${displayName}',now()) on conflict (user_id) do nothing`);
+    // Solo al sembrar: medir, diagnosticar o limpiar no escriben (revisión de #163, I-1). Si no, --explain después de una
+    // limpieza parcial recrearía la fila de profiles y rompería el cero.
+    if (id && mode === "seed") sql(`insert into juntia_data.profiles(user_id,display_name,first_entry_completed_at) values ('${id}','${displayName}',now()) on conflict (user_id) do nothing`);
     return id;
   };
   const sara = await ensure(VOLUME_EMAILS.sara, "Sara");

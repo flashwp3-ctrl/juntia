@@ -167,7 +167,7 @@ describe("volumen D-8 · T093, el diagnóstico (--explain)", () => {
 
   it("la parte A puede fallar sola; el contexto y la parte C detienen el diagnóstico", async () => {
     const ok = { status: 0, stdout: '### C tiempos\n{"pending_me":{"ms":[30,10,20],"valor":776}}', stderr: "" };
-    const sqlRaw = vi.fn((text: string) => (text.startsWith("set auto_explain") ? { status: 3, stdout: "", stderr: "ERROR: permission denied" } : ok));
+    const sqlRaw = vi.fn((text: string) => (text.includes("set local auto_explain") ? { status: 3, stdout: "", stderr: "ERROR: permission denied" } : ok));
     const run = await explainRun({ sqlRaw, sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 });
     expect(sqlRaw).toHaveBeenCalledTimes(4);
     expect(run.files.autoExplain.status).toBe(3);
@@ -177,5 +177,35 @@ describe("volumen D-8 · T093, el diagnóstico (--explain)", () => {
     expect(stopped.error).toMatch(/timings/);
     // Lo ya obtenido (los planes de A y B) no se pierde.
     expect(stopped.files.ownerPlans.status).toBe(0);
+  });
+
+  it("ningún `set` de sesión: antes de cada begin no hay ningún set, y dentro todos son `set local` (M-1)", () => {
+    for (const part of [scripts.autoExplain, scripts.ownerPlans, scripts.timings]) {
+      const [before] = part.split(/\bbegin;/);
+      expect(before).not.toMatch(/\bset\b/i);
+      for (const line of part.split("\n")) if (/^\s*set\s/i.test(line)) expect(line).toMatch(/^\s*set local\s/i);
+    }
+    expect(scripts.autoExplain.trim().startsWith("begin;")).toBe(true);
+  });
+
+  it("--explain no escribe en la base: `sql` solo recibe lecturas y `sqlRaw`, el contexto o guiones dentro de begin … rollback (I-1)", async () => {
+    const sqlCalls: string[] = [];
+    const rawCalls: string[] = [];
+    const deps = () => ({
+      sql: (text: string) => { sqlCalls.push(text); return text.includes("from juntia_data.group_members") ? GROUP : ""; },
+      sqlRaw: (text: string) => { rawCalls.push(text); return { status: 0, stdout: "### C tiempos\n{}", stderr: "" }; },
+      admin: { findUser: async (email: string) => (email.startsWith("volumen-sara") ? SARA : TOMAS), createUser: vi.fn() },
+    });
+    await expect(volumeD8({ mode: "explain", fileEnv: env(DEV_REF), deps, today: TODAY, repeats: 1 })).resolves.toMatchObject({ done: true });
+    expect(sqlCalls.length).toBeGreaterThan(0);
+    for (const text of sqlCalls) expect(text.trim().toLowerCase()).toMatch(/^select\b/);
+    expect(rawCalls).toHaveLength(4);
+    const [context, ...measured] = rawCalls;
+    expect(context.toLowerCase()).not.toMatch(/\b(insert|update|delete|begin|commit)\b/);
+    for (const text of measured) {
+      expect(text.trim().startsWith("begin;")).toBe(true);
+      expect(text.trim().endsWith("rollback;")).toBe(true);
+      expect(text.toLowerCase()).not.toMatch(/\bcommit\b/);
+    }
   });
 });
