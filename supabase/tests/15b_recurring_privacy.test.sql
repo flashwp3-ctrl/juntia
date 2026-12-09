@@ -184,8 +184,8 @@ reset role;
 
 -- =====================================================================================================================
 -- T093 (O1): equivalencia canónica con los datos de este archivo y la RLS real de cada persona (15g; seed.sql). La función
--- nueva y la de antes de O1 deben devolver las mismas filas, en el mismo orden, en Yo, Nosotros y las dos, en varias
--- ventanas y por regla y posición.
+-- nueva y la de antes de O1 deben devolver las mismas filas, en el mismo orden, en Yo, Nosotros y las dos desde el
+-- principio hasta hoy + 400 días, y en una regla y una posición (lo mínimo: db-sql tiene presupuesto; más ventanas, una vez, en 15).
 -- =====================================================================================================================
 reset role;
 create temp table o1_eq(who text primary key, r jsonb);

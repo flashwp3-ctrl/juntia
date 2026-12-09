@@ -125,24 +125,30 @@ begin atomic
 end;
 grant execute on function tests.recurring_between_before(date,date,text,uuid,integer) to authenticated;
 
--- T093 (O1): compara, con el rol y los claims de quien llama, la función nueva con la de antes en los tres contextos, en
--- varias ventanas y, por cada regla visible, con la regla y con sus primeras posiciones (como las escrituras). Las filas,
--- en su orden, deben ser idénticas columna a columna. Devuelve los casos, las filas comparadas y los casos distintos.
-create or replace function tests.between_equivalence() returns jsonb language plpgsql security invoker set search_path='' as $$
+-- T093 (O1): compara, con el rol y los claims de quien llama, la función nueva con la de antes. Las filas, en su orden,
+-- deben ser idénticas columna a columna. Devuelve los casos, las filas comparadas y los casos distintos.
+-- Las ventanas son acotadas: con p_to = 'infinity' y sin posición, la función genera instancias hasta 9999-12-30 (con los
+-- datos de 15b, 669 750 filas: 41 s la nueva y 84 s la de antes, en juntia-dev). Ninguna lectura de la app lo hace; las
+-- escrituras usan 'infinity' solo con regla y posición, y ese caso sí va aquí, como lo llaman. Siempre: los tres contextos
+-- desde el principio hasta hoy + 400 días (todas las filas pasadas y futuras cercanas, con sus estados y cadenas), una regla
+-- en esa ventana y una regla y posición con 'infinity'. Con p_windows, además, tres ventanas más en los tres contextos.
+create or replace function tests.between_equivalence(p_windows boolean default false) returns jsonb language plpgsql security invoker set search_path='' as $$
 declare
  v_today date:=(clock_timestamp() at time zone 'America/Bogota')::date;
  v_bad text[]:='{}'; v_cases integer:=0; v_rows bigint:=0; v_new jsonb[]; v_old jsonb[];
- c record; r uuid; p integer;
+ c record;
 begin
  for c in
   select x.ctx,w.f,w.t,w.l,null::uuid as rule,null::integer as pos from unnest(array['me','us','any']) x(ctx)
-   cross join (values (null::date,'infinity'::date,'toda'),(null,v_today,'hasta hoy'),(v_today-60,v_today,'60 días'),
-    (v_today,v_today+120,'futuro'),(v_today-400,v_today+400,'dos años')) w(f,t,l)
+   cross join (values (null::date,v_today+400,'historia',true),(null,v_today,'hasta hoy',false),(v_today-60,v_today,'60 días',false),
+    (v_today,v_today+120,'futuro',false)) w(f,t,l,always)
+   where w.always or p_windows
   union all
-  select 'any',null,'infinity'::date,'regla',q.rule_id,null from (select distinct b.rule_id from public.recurring_occurrences_between(null,'infinity'::date,'any') b) q
+  (select 'any',null,v_today+400,'regla',b.rule_id,null from public.recurring_occurrences_between(null,v_today+400,'any') b
+   order by b.planned_date,b.rule_id,b."position" limit 1)
   union all
-  select 'any',null,'infinity'::date,'posición',q.rule_id,q."position" from (select b.rule_id,b."position" from public.recurring_occurrences_between(null,'infinity'::date,'any') b
-   where b."position"<=3) q
+  (select 'any',null,'infinity'::date,'posición',b.rule_id,b."position" from public.recurring_occurrences_between(null,v_today+400,'any') b
+   order by b.planned_date desc,b.rule_id,b."position" desc limit 1)
  loop
   v_new:=array(select to_jsonb(x) from public.recurring_occurrences_between(c.f,c.t,c.ctx,c.rule,c.pos) x);
   v_old:=array(select to_jsonb(x) from tests.recurring_between_before(c.f,c.t,c.ctx,c.rule,c.pos) x);
@@ -151,4 +157,4 @@ begin
  end loop;
  return jsonb_build_object('casos',v_cases,'filas',v_rows,'distintos',to_jsonb(v_bad));
 end $$;
-grant execute on function tests.between_equivalence() to authenticated;
+grant execute on function tests.between_equivalence(boolean) to authenticated;
