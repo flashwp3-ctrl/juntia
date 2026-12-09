@@ -481,7 +481,7 @@ export type Database = {
 { Args: { "p_budget_id": string,"p_expected_version": number,"p_idempotency_key": string,"p_limit_minor": string }; Returns: Json
                            },
 "update_capture_preset":
-{ Args: { "p_amount_minor": string,"p_category_id": string,"p_expected_version": number,"p_name": string,"p_note": string,"p_parts": Json,"p_payer_user_id": string,"p_split_mode": string,"p_split_percents": (number)[],"p_preset_id": string }; Returns: Json
+{ Args: { "p_amount_minor": string,"p_category_id": string,"p_expected_version": number,"p_name": string,"p_note": string,"p_parts": Json,"p_payer_user_id": string,"p_preset_id": string,"p_split_mode": string,"p_split_percents": (number)[] }; Returns: Json
                            },
 "update_display_name":
 { Args: { "p_display_name": string }; Returns: Json
