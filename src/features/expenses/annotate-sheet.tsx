@@ -68,6 +68,7 @@ import { cop } from "@/features/goals/format";
 import { dropOnContextChange, outingRejection, type PickerPlan } from "@/features/outings/model";
 import { PlanDropped, PlanList, PlanRow, useExpensePlan, usePicker, usePickerPlans, type ExpensePlanSource, type OutingPickerSource } from "@/features/outings/outing-picker";
 import { fillFromPreset, presetsFor, type CapturePreset } from "@/domain/presets";
+import { presetSplitDraft } from "@/features/presets/model";
 import { PresetRow } from "./preset-row";
 
 const MAX_PESOS = 999_999_999;
@@ -417,8 +418,9 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
     setSplit(next);
     if (!byPreset && beforePresets.current) beforePresets.current = { ...beforePresets.current, split: next };
     setPresetId(null);
-    // F20: si los fondos siguen siendo la propuesta, siguen al reparto nuevo.
-    if (withGoal && goal && !fundsTouched) setFunds(proposeFunds(contributors, usage, ownShareOf(next, draft.amount)));
+    // F20: si los fondos siguen siendo la propuesta, siguen al reparto nuevo. Desde un atajo, la propuesta la hace
+    // applyPreset con el importe y el reparto efectivos (F167-2): aquí draft.amount todavía es el de antes del atajo.
+    if (!byPreset && withGoal && goal && !fundsTouched) setFunds(proposeFunds(contributors, usage, ownShareOf(next, draft.amount)));
     if (sharedWrite.state.phase === "rejected") sharedWrite.reset();
   };
   const setType = (next: TransactionType) => {
@@ -451,17 +453,26 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
     const filled = fillFromPreset(preset);
     const base = beforePresets.current ?? { draft: { type: draft.type, categoryId: draft.categoryId, amount: draft.amount, description: draft.description }, split };
     beforePresets.current = base;
-    update({ type: filled.type, categoryId: filled.categoryId, amount: filled.amountPesos ?? base.draft.amount, description: filled.description || base.draft.description }, true);
-    if (filled.context !== sheetContext) chooseContext(filled.context);
+    const amountNow = filled.amountPesos ?? base.draft.amount;
+    update({ type: filled.type, categoryId: filled.categoryId, amount: amountNow, description: filled.description || base.draft.description }, true);
+    const contextChanges = filled.context !== sheetContext;
+    // Cambiar de contexto olvida la meta (chooseContext → forgetGoal), así que entonces no hay fondos que proponer.
+    if (contextChanges) chooseContext(filled.context);
+    let splitNow = split;
     if (filled.split && couple) {
       const s = filled.split;
       // I1: un atajo con pagador y sin reparto (copiado de un gasto por importe) fija el pagador y deja el reparto inicial.
-      changeSplit(s.splitMode === null
+      splitNow = s.splitMode === null
         ? { ...(base.split ?? initialSplit(couple.members, couple.last)), payerUserId: s.payerUserId }
-        : splitFromSaved({ payerUserId: s.payerUserId, splitMode: s.splitMode, splitPercents: s.splitPercents ? [...s.splitPercents] : null, parts: { ...(s.parts ?? {}) } }, couple.members), true);
+        : presetSplitDraft({ ...s, splitMode: s.splitMode }, couple.members);
+      changeSplit(splitNow, true);
     } else if (base.split) {
-      changeSplit(base.split, true);
+      splitNow = base.split;
+      changeSplit(splitNow, true);
     }
+    // F167-2 (F20, F77-3): la propuesta de fondos sigue al reparto efectivo con el importe efectivo, los del atajo. Los
+    // fondos escritos a mano (fundsTouched) no se tocan.
+    if (!contextChanges && withGoal && goal && !fundsTouched) setFunds(proposeFunds(contributors, usage, ownShareOf(splitNow, amountNow)));
     // Después de update y changeSplit, que lo limpian: este es el atajo elegido.
     setPresetId(preset.id);
   };

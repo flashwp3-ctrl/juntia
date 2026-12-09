@@ -59,3 +59,36 @@ describe("Editar un atajo con solo el pagador (I1)", () => {
     expect(actions.updatePresetAction.mock.calls[0]).toMatchObject([{ split: { payerUserId: TOMAS, splitMode: "equal" } }]);
   });
 });
+
+// F167-1 (GPT sobre ce41f01): renombrar un atajo no altera su reparto. Uno por importe conserva sus dos partes, también
+// la que es cero (no pasa a 100/0 por porcentaje), y un 100/0 por porcentaje sigue siendo 100/0.
+describe("Renombrar un atajo conserva su reparto (F167-1)", () => {
+  const rename = async (preset: CapturePreset) => {
+    const user = userEvent.setup();
+    render(<PresetFormSheet mode={{ kind: "edit", preset }} members={members} onClose={vi.fn()} onDone={vi.fn()} />);
+    const name = screen.getByRole("textbox", { name: t.name });
+    await user.clear(name);
+    await user.type(name, "Otro nombre");
+    await user.click(screen.getByRole("button", { name: t.save }));
+    expect(actions.updatePresetAction).toHaveBeenCalledTimes(1);
+    return (actions.updatePresetAction.mock.calls[0] as unknown as [{ split: unknown }])[0].split;
+  };
+  const base = { ...CENA, scope: "couple" as const, categoryId: "home" as const };
+
+  it("por importe con una parte en cero, con importe: las dos partes, en importe", async () => {
+    const split = await rename({ ...base, amountMinor: "100000000", split: { payerUserId: SARA, splitMode: "amount", splitPercents: null, parts: { [SARA]: "100000000", [TOMAS]: "0" } } });
+    expect(split).toEqual({ payerUserId: SARA, splitMode: "amount", splitPercents: null, partsPesos: { [SARA]: "1000000", [TOMAS]: "0" } });
+  });
+  it("por importe con una parte en cero, sin importe (plantilla): igual", async () => {
+    const split = await rename({ ...base, split: { payerUserId: TOMAS, splitMode: "amount", splitPercents: null, parts: { [SARA]: "0", [TOMAS]: "50000000" } } });
+    expect(split).toEqual({ payerUserId: TOMAS, splitMode: "amount", splitPercents: null, partsPesos: { [SARA]: "0", [TOMAS]: "500000" } });
+  });
+  it("100/0 por porcentaje sigue siendo 100/0", async () => {
+    const split = await rename({ ...base, split: { payerUserId: SARA, splitMode: "percent", splitPercents: [100, 0], parts: null } });
+    expect(split).toEqual({ payerUserId: SARA, splitMode: "percent", splitPercents: [100, 0], partsPesos: null });
+  });
+  it("60/40 no cambia", async () => {
+    expect(await rename({ ...base, split: { payerUserId: TOMAS, splitMode: "percent", splitPercents: [60, 40], parts: null } }))
+      .toEqual({ payerUserId: TOMAS, splitMode: "percent", splitPercents: [60, 40], partsPesos: null });
+  });
+});

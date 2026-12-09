@@ -5,7 +5,7 @@
 // ningún paso nuevo. Los atajos llegan con el layout (I3 de la revisión del PR #167): la fila está desde el primer
 // pintado y abrir Anotar no consulta nada. La fila es una barra de herramientas (APG toolbar) con un solo punto de
 // tabulación (roving tabindex): las flechas, Inicio y Fin se mueven entre los atajos.
-import { useId, useRef, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import type { CapturePreset } from "@/domain/presets";
 import { presetLine } from "@/features/presets/model";
@@ -27,9 +27,13 @@ export function PresetRow({ presets, selectedId, onSelect, members, disabled = f
   const labelId = useId();
   const noteId = useId();
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  // Roving tabindex (APG toolbar): el punto de tabulación es el último atajo que tuvo el foco; antes de eso, el elegido o
+  // el primero. Un id que ya no está en la lista (otro contexto) vuelve al elegido o al primero.
+  const [focusedId, setFocusedId] = useState<string | null>(null);
   if (presets.length === 0) return null;
   const selected = presets.find((preset) => preset.id === selectedId) ?? null;
-  const tabStop = Math.max(0, presets.findIndex((preset) => preset.id === selectedId));
+  const focusedIndex = presets.findIndex((preset) => preset.id === focusedId);
+  const tabStop = focusedIndex >= 0 ? focusedIndex : Math.max(0, presets.findIndex((preset) => preset.id === selectedId));
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = presets.length - 1;
     const next = event.key === "ArrowRight" || event.key === "ArrowDown" ? (index === last ? 0 : index + 1)
@@ -57,6 +61,7 @@ export function PresetRow({ presets, selectedId, onSelect, members, disabled = f
               aria-describedby={active ? noteId : undefined}
               onClick={() => onSelect(preset)}
               onKeyDown={(event) => move(event, index)}
+              onFocus={() => setFocusedId(preset.id)}
               className={`flex min-h-11 max-w-full min-w-0 items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] font-semibold text-ink motion-safe:transition-colors motion-safe:duration-[var(--duration-instant)] disabled:cursor-not-allowed disabled:opacity-60 max-md:scroll-mb-[7.5rem] ${active ? "bg-overlay shadow-[inset_0_0_0_1.5px_var(--color-text-primary)]" : "bg-sunken shadow-[var(--comp-field-inset)] hover:bg-raised"}`}
             >
               <AppIcon name="lightning" weight={active ? "fill" : "regular"} size={15} className="shrink-0" />

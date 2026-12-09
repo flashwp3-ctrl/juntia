@@ -83,17 +83,22 @@ const normalize = (text: string) => (text.trim() === "" ? null : text.trim());
 /**
  * FR-071: la entrada de guardado de un borrador, con las mismas validaciones que Anotar (validateDraft y ADR-002). No
  * distingue de dónde salió el borrador. Sin un borrador completo devuelve `null`: un atajo sin importe nunca guarda.
+ * `initial` es el reparto inicial efectivo de la hoja (el de antes del primer atajo, o el último que usó la pareja):
+ * con un atajo de solo el pagador (I1), la hoja guarda ese reparto con ese pagador. Sin él, el de una pareja sin
+ * historial, 50/50.
  */
-export function saveEntry(values: DraftValues, members: readonly OrderedMember[]): SaveEntry | null {
-  const { type, amountPesos, categoryId, transactionDate, description, context, split } = values;
+export function saveEntry(values: DraftValues, members: readonly OrderedMember[],
+  initial: Pick<PresetSplit, "splitMode" | "splitPercents" | "parts"> = { splitMode: "equal", splitPercents: null, parts: null }): SaveEntry | null {
+  const { type, amountPesos, categoryId, transactionDate, description, context } = values;
   if (amountPesos === null || !Number.isInteger(amountPesos) || amountPesos <= 0 || categoryId === null) return null;
   const amount = moneyFromPesos(BigInt(amountPesos));
   const base = { type, amountMinor: amount.amountMinor.toString(), categoryId, transactionDate, description: normalize(description) };
   if (validateDraft({ type, amount, categoryId, transactionDate, description: base.description }).length > 0) return null;
   if (context === "me") return { context: "me", ...base };
-  if (type !== "expense" || split === null || members.length !== 2) return null;
-  // Con solo el pagador (I1), la hoja usa su reparto inicial con ese pagador; sin historial de la pareja, el reparto
-  // inicial de Anotar es 50/50 (initialSplit). Así lo modela el dominio, para que SC-001 compare lo que hace la interfaz.
+  if (type !== "expense" || values.split === null || members.length !== 2) return null;
+  // Con solo el pagador (I1), la hoja usa su reparto inicial efectivo con ese pagador (concilia la revisión de GPT
+  // sobre ce41f01): así lo modela el dominio, para que SC-001 compare lo que hace la interfaz.
+  const split = values.split.splitMode === null ? { ...values.split, splitMode: initial.splitMode ?? "equal", splitPercents: initial.splitPercents, parts: initial.parts } : values.split;
   const mode = split.splitMode ?? "equal";
   try {
     const values = mode === "percent"

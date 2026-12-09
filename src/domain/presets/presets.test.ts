@@ -102,6 +102,16 @@ describe("saveEntry (FR-071: la misma entrada de guardado que el borrador escrit
       split: { payerUserId: TOMAS, splitMode: "equal", splitPercents: null, parts: null } }), members));
     expect(filled).toMatchObject({ payerUserId: TOMAS, splitMode: "equal", parts: { [SARA]: "12500000", [TOMAS]: "12500000" } });
   });
+  it("I1: con solo el pagador y el reparto inicial efectivo de la hoja (70/30), ese reparto con ese pagador", () => {
+    const payerOnly: CapturePreset = { ...market, id: "p-payer", split: { payerUserId: TOMAS, splitMode: null, splitPercents: null, parts: null } };
+    expect(saveEntry(fromPreset(payerOnly), members, { splitMode: "percent", splitPercents: [70, 30], parts: null }))
+      .toMatchObject({ payerUserId: TOMAS, splitMode: "percent", splitPercents: [70, 30], parts: { [SARA]: "17500000", [TOMAS]: "7500000" } });
+  });
+  it("F167-1: por importe con una parte en cero, las dos partes, también la de cero", () => {
+    const fixed: CapturePreset = { ...market, id: "p-fixed", amountMinor: "8000000", split: { payerUserId: SARA, splitMode: "amount", splitPercents: null, parts: { [SARA]: "8000000", [TOMAS]: "0" } } };
+    expect(saveEntry(fromPreset(fixed), members)).toMatchObject({ splitMode: "amount", parts: { [SARA]: "8000000", [TOMAS]: "0" } });
+    expect(saveEntry(fromPreset(fixed, { amountPesos: 90000 }), members)).toBeNull();
+  });
   it("de la pareja por importe: las partes de la plantilla", () => {
     expect(saveEntry(fromPreset(rent), members)).toEqual(saveEntry(manual({ amountPesos: 1800000, categoryId: "home", context: "us",
       split: { payerUserId: SARA, splitMode: "amount", splitPercents: null, parts: { [SARA]: "100000000", [TOMAS]: "80000000" } } }), members));

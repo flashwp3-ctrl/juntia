@@ -19,13 +19,13 @@ import { CATEGORY_CATALOG, type CategoryId, type TransactionType } from "@/domai
 import { ConfirmDialog } from "@/features/expenses/confirm-dialog";
 import type { SheetMember } from "@/features/expenses/shared-types";
 import { SplitEditor } from "@/features/expenses/split-editor";
-import { evaluateSplit, initialSplit, splitFromSaved, type SplitDraft } from "@/features/expenses/split-state";
+import { evaluateSplit, initialSplit, type SplitDraft } from "@/features/expenses/split-state";
 import { SheetError } from "@/features/goals/goal-sheet-frame";
 import { OutingSheetFrame } from "@/features/outings/outing-sheet-frame";
 import type { WriteError, WriteOutcome, WriteRejectionDetail } from "@/features/shared/write-result";
 import { copy } from "@/lib/copy/es";
 import { createPresetAction, createPresetFromTransactionAction, deletePresetAction, updatePresetAction } from "./actions";
-import { payerLabel, presetRejection, validatePresetFields, type PresetFieldErrors } from "./model";
+import { payerLabel, presetRejection, presetSplitDraft, validatePresetFields, type PresetFieldErrors } from "./model";
 
 const t = copy.presets.form;
 
@@ -82,7 +82,7 @@ export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
     if (!s) return initialSplit(members, null);
     // I1: con solo el pagador, el reparto inicial con ese pagador queda listo por si la persona elige «Elegir reparto».
     if (s.splitMode === null) return { ...initialSplit(members, null), payerUserId: s.payerUserId };
-    return splitFromSaved({ payerUserId: s.payerUserId, splitMode: s.splitMode, splitPercents: s.splitPercents ? [...s.splitPercents] : null, parts: { ...(s.parts ?? {}) } }, members);
+    return presetSplitDraft({ ...s, splitMode: s.splitMode }, members);
   });
   // Un atajo de la pareja sin reparto (creado desde un movimiento privado) se edita sin él hasta que alguien lo elige. Uno
   // con solo el pagador (I1; ADR-019 §5) también: se edita su pagador y el reparto sigue vacío hasta «Elegir reparto».

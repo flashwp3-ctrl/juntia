@@ -31,6 +31,9 @@ const TAXI = preset({ id: "a0000000-0000-4000-8000-000000000004", name: "Taxi", 
 // I1: copiado de un gasto por importe: el pagador, sin reparto.
 const BUS = preset({ id: "a0000000-0000-4000-8000-000000000006", name: "Bus", categoryId: "transport" });
 const INTERNET = preset({ id: "a0000000-0000-4000-8000-000000000007", name: "Internet", scope: "couple", categoryId: "services" });
+// F167-1: un reparto por importe con una parte en cero: Sara pone $80.000 y Tomás $0.
+const FIJO = preset({ id: "a0000000-0000-4000-8000-000000000008", name: "Regalo para Tomás", scope: "couple", categoryId: "shopping",
+  split: { payerUserId: SARA, splitMode: "amount", splitPercents: null, parts: { [SARA]: "8000000", [TOMAS]: "0" } } });
 const CENA = preset({ id: "a0000000-0000-4000-8000-000000000005", name: "Cena", scope: "couple", split: { payerUserId: TOMAS, splitMode: null, splitPercents: null, parts: null } });
 
 const savedPrivate = (): SavedTransaction => ({ id: "7d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10", type: "expense", categoryId: "restaurants", transactionDate: "2026-12-01", description: "Corrientazo", amountMinor: "2500000", version: 1 });
@@ -228,6 +231,27 @@ describe("La fila de Atajos en Anotar (07·14)", { timeout: 15000 }, () => {
     expect(vi.mocked(sharedActions.create).mock.calls[0]![0]).toMatchObject({ categoryId: "restaurants", payerUserId: TOMAS, splitMode: "equal" });
   });
 
+  it("F167-1: un reparto por importe con una parte en cero se conserva: con el importe que cuadra, guarda esas partes", async () => {
+    const { user, sharedActions } = setup({ presets: [FIJO] });
+    await open(user);
+    await user.click(chip("Regalo para Tomás")!);
+    await user.type(screen.getByRole("textbox", { name: copy.annotate.amount }), "80000");
+    expect(screen.getByRole("button", { name: /^Guardar/ }).getAttribute("aria-disabled")).not.toBe("true");
+    await save(user);
+    expect(vi.mocked(sharedActions.create).mock.calls[0]![0]).toMatchObject({ payerUserId: SARA, splitMode: "amount", amountsPesos: { [SARA]: "80000", [TOMAS]: "0" } });
+  });
+
+  it("F167-1: con un importe que no cuadra con las partes fijas, la hoja lo dice y no guarda", async () => {
+    const { user, sharedActions } = setup({ presets: [FIJO] });
+    await open(user);
+    await user.click(chip("Regalo para Tomás")!);
+    await user.type(screen.getByRole("textbox", { name: copy.annotate.amount }), "90000");
+    expect(screen.getByRole("button", { name: new RegExp(`^${copy.shared.summary.open}`) }).textContent).toMatch(/Faltan \$10\.000/);
+    expect(screen.getByRole("button", { name: /^Guardar/ }).getAttribute("aria-disabled")).toBe("true");
+    await save(user);
+    expect(sharedActions.create).not.toHaveBeenCalled();
+  });
+
   it("editar a mano deja de marcar el atajo como pulsado (menor 3)", async () => {
     const { user } = setup();
     await open(user);
@@ -249,6 +273,9 @@ describe("La fila de Atajos en Anotar (07·14)", { timeout: 15000 }, () => {
     expect(document.activeElement).toBe(buttons[2]);
     await user.keyboard("{ArrowRight}");
     expect(document.activeElement).toBe(buttons[0]);
+    // El punto de tabulación sigue al foco: salir y volver con Tab devuelve al último atajo enfocado.
+    await user.keyboard("{ArrowLeft}");
+    expect(buttons.map((b) => b.getAttribute("tabindex"))).toEqual(["-1", "-1", "0"]);
   });
 
   it("un ingreso rellena el tipo Ingreso y su categoría", async () => {
