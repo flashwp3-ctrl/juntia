@@ -277,6 +277,15 @@ Las cuatro escrituras y la vista de `contracts/db-api.md`:
   `scripts/order-restore-data.mjs`, después de `categories` y de `groups`, con
   `check-invariants.sql`, `12_restore_schema.test.sql` y el ensayo de
   `scripts/restore-drill.sh` (research R14; T109).
+  - **La auditoría de un atajo borrado** (revisión del PR #167): se restaura tal como
+    está en el respaldo, con sus eventos de alta, edición y borrado, aunque el atajo ya no
+    exista. `audit_events` no tiene clave foránea al atajo, y el evento del borrado
+    debe sobrevivir al borrado físico (§8). La restauración **no** vuelve a crear el
+    atajo: el evento solo lleva `{scope, version}` (§8), así que no hay con qué
+    reconstruirlo, y hacerlo desharía un borrado que la persona eligió. No se añade un
+    invariante de huérfanos en `check-invariants.sql`: un evento sin su atajo es el
+    estado esperado después de borrar. En el borrado de cuenta, esos eventos salen por
+    su actor o por `visible_to_user_id`, como los demás.
 - **La salida de la pareja** sigue bloqueada por ADR-003. Cuando exista su ADR, los
   atajos de la pareja seguirán lo que fije para los datos del grupo (FR-077).
 

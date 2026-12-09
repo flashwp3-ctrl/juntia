@@ -729,7 +729,17 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
 
 **El PR C empieza en borrador sobre `main` con A1 mergeado** (su desarrollo no depende de A2 ni de B; plan, «Orden de ejecución», paso 5), con el ADR de T101 aceptado. **Su producción sí va después de B.2** (T115; F142-7).
 
-**Estado de las marcas (9 dic 2026, revisión del PR #167):** T102, T103, T106, T108 y T109 están implementadas en el PR #167, y sus pruebas pasaron en `juntia-dev` (corridas dirigidas, en la descripción del PR). El ensayo de `scripts/restore-drill.sh` de T109 queda para T112. Sus marcas `[x]` llegan con el gate de base de datos en verde, que es donde se valida pgTAP e integración (regla «sin Docker»); T112 se marca con su validación completa.
+**Estado de las marcas (9 dic 2026, revisión del PR #167):** T102, T103, T106, T108 y T109 están implementadas en el PR #167, y sus pruebas pasaron en `juntia-dev` (corridas dirigidas, en la descripción del PR). El ensayo de `scripts/restore-drill.sh` de T109 queda para T112.
+
+**T112 y T113, conciliadas (revisión de GPT sobre `ce41f01`):**
+- T113 aprobó las 40 capturas de 07·14 sobre `0a97836`. Literal: «apruebo las pantallas».
+- El juego final de T112 son 42 capturas sobre `ce41f01`: las mismas 10 pantallas a 390 y 1440 px, en claro y oscuro, más `07-14a-anotar-20-atajos` a 390 px en los dos temas (I4). Están en la carpeta de notas del gestor y en la descripción del PR.
+- **Diferencias a la vista desde T113**, todas de la revisión:
+  - «Copia» ya no repite el contexto (menor 1);
+  - la fila de 20 atajos (I4);
+  - en la lista, el nombre accesible de cada fila, que no se ve;
+  - un atajo con solo el pagador dice «Reparto al anotar» y se edita con «Quién paga» y «Elegir reparto» (I1). Ninguna captura lo enseña, por indicación del gestor.
+- El reparto fijo por importe con una parte en cero (F167-1) no cambia ninguna pantalla capturada. Las capturas dirigidas, si hacen falta, van en la ronda de GPT. Sus marcas `[x]` llegan con el gate de base de datos en verde, que es donde se valida pgTAP e integración (regla «sin Docker»); T112 se marca con su validación completa.
 
 - [ ] T102 [P] [US9] (PR C · agente) pgTAP en `supabase/tests/16_capture_presets.test.sql` (en rojo): RLS con Sara, Tomás y Ana; privado XOR compartido; ingreso solo privado; el tope del ADR (D-9: el undécimo privado, rechazado); el inventario de `execute` ampliado con las cuatro escrituras. **Con ADR-019** (§2–§4, §8):
   - **el tope de la pareja:** el undécimo atajo de la pareja, rechazado, lo cree quien lo cree; los atajos privados no cuentan para él, y el error de uno no revela el recuento del otro;
