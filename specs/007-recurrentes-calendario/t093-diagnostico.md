@@ -483,18 +483,43 @@ La corrida completa fue de 14:22 a 14:31 Z: candado, siembra con el recuento esp
 
 ### 7.10 En producción (R15) y cierre de T093
 
-**GO técnico definitivo** de la revisión adversarial sobre `b2f8325` (gate [run 48326829815](https://github.com/flashwp3-ctrl/juntia/actions/runs/48326829815)). Después, R15 en producción, el 9 de diciembre de 2026, con el «sí» de Alejandro antes de cada escritura (literales: «Sí, vincula», «Sí, aplica», «Sí, ciérralo»):
+**GO técnico definitivo** de la revisión adversarial sobre `b2f8325` (gate [run 48326829815](https://github.com/flashwp3-ctrl/juntia/actions/runs/48326829815)). Después, R15 en producción, el 9 de diciembre de 2026, con el «sí» de Alejandro antes de cada escritura (literales: «Sí, vincula», «Sí, aplica», «Sí, ciérralo»), antes del merge.
 
-1. **Inventario** de las migraciones de producción, en seco: solo faltaba `20261209120000_recurring_between_eff2.sql`.
-2. **Respaldo** de la definición anterior de `public.recurring_occurrences_between`: md5 `63b9c21b793b9b0388dbd83339131e4d`.
-3. **Aplicada** solo esa migración, desde `b2f8325`. Etiqueta **`db-prod-2026-12-09` → `b2f8325`**.
-4. **Verificación después de aplicar:**
-   - la definición desplegada difiere de la anterior **solo en `eff2 AS MATERIALIZED`**; md5 después: `f7f00659068cffff2aeabc569ac24e31`;
-   - dueño `postgres`, `stable`, `security invoker`, `search_path` vacío, y la ACL igual (`postgres`, `authenticated`, `juntia_writer`);
-   - las dependencias iguales: `pg_proc` 6 y `pg_rewrite` 1;
-   - la migración figura registrada.
-5. **Medición en producción, no destructiva y sin D-8:** `EXPLAIN ANALYZE` como `postgres`, contexto `any`, desde el 1 de enero de 2026 hasta hoy + 400 días: **7,3 ms y 0 filas**. **No es representativa:** producción tiene 0 reglas recurrentes, 7 movimientos y 2 usuarios (solo recuentos), así que el plan con RLS real no ejerce `eff2`. **La evidencia de rendimiento es la de D-8 en `juntia-dev`** (§7.1–§7.6).
-6. El proyecto de Supabase se desvinculó de producción y se volvió a vincular a `juntia-dev`, comprobado.
+**Evidencia de R15, conciliada** (F166-2 de la revisión de GPT sobre `347c747`). Lo que sigue es lo que hizo el gestor el 9 de diciembre de 2026, según su registro contemporáneo. Donde falta evidencia, se declara la limitación; no se reconstruye ninguna salida.
+
+**Orden de los pasos.** No quedó un sello de hora de cada paso. El orden es este:
+1. el GO técnico definitivo de GPT sobre `b2f8325`;
+2. el «sí» del fundador para vincular la CLI a producción (literal: «Sí, vincula»);
+3. las comprobaciones previas, solo de lectura (abajo);
+4. el «sí» para aplicar (literal: «Sí, aplica») y la aplicación con `supabase db push --linked`;
+5. la verificación posterior, de solo lectura;
+6. el «sí» para cerrar (literal: «Sí, ciérralo»): la etiqueta `db-prod-2026-12-09` → `b2f8325`, la desvinculación de producción y la nueva vinculación a `juntia-dev`, comprobada;
+7. el merge de #164, `b3018fa`, a las **15:14 Z** (la hora de GitHub).
+
+**Limitación:** la hora exacta de la aplicación no quedó registrada. Sí consta que fue **antes** del merge, como pide R15.
+
+**Comprobaciones previas, solo de lectura:**
+- `supabase migration list`: solo faltaba `20261209120000_recurring_between_eff2.sql`. El dry-run listaba solo ese archivo.
+- **Recuentos de producción:** 7 movimientos, 0 reglas recurrentes y 2 usuarios de auth. Solo recuentos, sin datos.
+- **La definición vigente de `public.recurring_occurrences_between`**, con su dueño, sus atributos, su ACL y sus dependencias, guardada **fuera del repo** (md5 `63b9c21b793b9b0388dbd83339131e4d`). Es la referencia para verificar y para revertir: la reversión sería volver a aplicar esa definición. **No es un respaldo de datos.**
+- **La guardia operativa estaba activa**, sin cambios (T050 y T099 abiertas).
+
+**Copia de datos: no se hizo.** Esto es lo que dicen R15 y la decisión 32.4 frente a lo que se hizo:
+- **Lo que piden:** R15 (paso 1) y la 32.4 piden, antes de cada migración, comprobar en solo lectura que producción no tiene datos reales, con la consulta del caso de 002-T097. Si no los tiene, se registra «no hay copia, lo esperado». Con datos reales, la copia es obligatoria.
+- **Lo que se hizo:** los recuentos de arriba, sin repetir esa consulta en su forma completa. La del 5 de diciembre (maestro, 29.17) comprobó además que ningún movimiento era posterior al 21 de noviembre.
+- **La conclusión:** los recuentos coinciden con los de esa consulta (2 cuentas y 7 movimientos) y son compatibles con «sin datos reales». Pero **la comprobación de 002-T097 no se repitió exactamente así, y se declara como limitación.**
+- **Riesgo de la migración:** solo hace `create or replace` de una función `stable` de lectura, sin DML ni DDL de tablas.
+- **Sin copias gestionadas:** el proyecto está en el plan Free y no tiene backups gestionados.
+
+**Verificación después de aplicar, solo de lectura:**
+- la definición desplegada difiere de la guardada **solo en `eff2 AS MATERIALIZED`**; md5 después: `f7f00659068cffff2aeabc569ac24e31`;
+- dueño `postgres`, `stable`, `security invoker`, `search_path` vacío, y la ACL igual (`postgres`, `authenticated`, `juntia_writer`);
+- las dependencias iguales: `pg_proc` 6 y `pg_rewrite` 1;
+- la migración figura registrada en `supabase migration list`.
+
+**Medición en producción, no destructiva y sin D-8:** `EXPLAIN ANALYZE` como `postgres`, contexto `any`, desde el 1 de enero de 2026 hasta hoy + 400 días: **7,3 ms y 0 filas**. **No es representativa:** con 0 reglas, el plan con RLS real no ejerce `eff2`. **La evidencia de rendimiento es la de D-8 en `juntia-dev`** (§7.1–§7.6).
+
+**Lo que no está en el repo:** las salidas de estas comprobaciones están en el registro del gestor, fuera del repo, junto con la definición guardada. Este informe las resume y no las reproduce.
 
 **Merge** de #164 por flashwp3-ctrl el 9 de diciembre de 2026: `b3018fa` (padres `cdedd56` y `b2f8325`). La diferencia entre `b2f8325` y ese `main` es exactamente #165. El despliegue de Vercel quedó en success.
 

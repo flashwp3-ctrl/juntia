@@ -44,7 +44,7 @@ Lo que no se puede romper:
   contrasta con este ADR línea por línea.
 - **`updated_by`**, como en `outings` (`supabase/migrations/20261130120000_outings.sql:25`) y en el alcance `del_outings` de `scripts/account-deletion/scope.sql`: con P5, la otra persona puede
   editar un atajo de la pareja, y la fila tiene que decir quién lo editó por última
-  vez. El borrado de cuenta lo usa para su alcance (§9).
+  vez. El borrado de cuenta lo usa para su alcance (§10).
 - **Sin** estado, calendario, instancias, fecha del movimiento, plan (la etiqueta de
   ADR-015) ni ningún vínculo financiero.
 - **Los campos son los de FR-073:** tipo, contexto, categoría, importe opcional,
@@ -193,6 +193,11 @@ Las cuatro escrituras y la vista de `contracts/db-api.md`:
 - **Idempotencia en las dos altas** (P6), con `idempotency_records` como en P0: un
   reintento por una respuesta perdida no crea un segundo atajo ni consume el tope dos
   veces. Editar y borrar ya se protegen con la versión.
+- **El orden de ADR-013 §3** en las dos altas: **primero la idempotencia** (la misma
+  clave con la misma huella devuelve el resultado guardado, también si el tope ya se
+  alcanzó después; con otra huella, falla con su error propio), **después el
+  bloqueo** de la raíz (el perfil o la pareja, §4) y **solo entonces** contar el tope
+  e insertar.
 - **Auditoría de las cuatro escrituras** (P5 y P7), en `juntia_data.audit_events`, con el patrón de
   ADR-015 §1 y §5 («con versión y auditoría»):
   - editar o borrar un atajo de la pareja deja un evento con quién
@@ -205,6 +210,8 @@ Las cuatro escrituras y la vista de `contracts/db-api.md`:
     acción, el actor y la fecha;
   - las parejas de `entity_type` y `action`: `capture_preset` con `create`, `update`
     y `delete`. `delete` ya existe desde la 006; `capture_preset` es nuevo.
+  - **nadie lee `audit_events` directamente:** `authenticated` sigue sin ninguna
+    política de lectura sobre la tabla (ADR-015 §1), y este ADR no la concede.
 
 ### 9. Exportación
 
@@ -217,19 +224,49 @@ Las cuatro escrituras y la vista de `contracts/db-api.md`:
 
 ### 10. Borrado de cuenta y restauración
 
-- **Borrado administrativo completo** para `capture_presets`, con el patrón de
-  `outings` (`specs/005-gate-mvp-1/contracts/account-deletion.md`; T109):
-  - **alcance** (`scope.sql`): los atajos cuya dueña, autora (`created_by`) o última
-    editora (`updated_by`) está en el alcance, y los del `group_id` que se borra. Es
-    la misma forma que `del_outings`, y por eso §1 añade `updated_by`;
-  - los eventos de auditoría de esos atajos entran en el alcance por `entity_id`, como
-    los de los planes; y la regla F87-1 se mantiene: si un actor de fuera del alcance
-    dejó auditoría sobre un atajo del alcance, el procedimiento se detiene y la nombra,
-    sin borrar nada;
-  - `delete-account.sql`, `closure.sql`, la consulta propia de la fase 3 de `run.mjs`,
-    el contrato de la 005 y su ensayo en `account-deletion.test.ts` (research R14);
-  - con pareja activa se borra la pareja completa, y con ella sus atajos y su
+- **Borrado administrativo completo** para `capture_presets`
+  (`specs/005-gate-mvp-1/contracts/account-deletion.md`; research R14; T109). La
+  tabla nombra personas en **cinco sitios**, y todos entran en cada paso:
+  `owner_user_id`, `created_by`, `updated_by`, `payer_user_id` y **las claves de
+  `parts`** (el reparto de un atajo de la pareja nombra a cada persona por su
+  identificador). `split_percents` no nombra a nadie. Es el patrón de
+  `recurring_rule_versions` (`scripts/account-deletion/scope.sql`, `del_rec_versions`,
+  con `payer_user_id` y `parts ?|`), más el de `del_outings` para la dueña, la autora,
+  la última editora y el grupo.
+  - **Alcance** (`scope.sql`, una tabla `del_capture_presets`): los atajos con
+    `group_id` en `del_groups`, o con cualquiera de esas cinco referencias en
+    `del_users`.
+  - **Cierre, antes de cualquier `delete`** (las comprobaciones de `scope.sql` que
+    usan `closure.sql` y la fase 1): el procedimiento **se detiene** con
+    `ACCOUNT_DELETION_CLOSURE: capture_presets <id>`, sin borrar nada, si un atajo
+    del alcance tiene `group_id` de **fuera** de `del_groups` (el caso de
+    `recurring_rules` y de `outings`). Así, un atajo de otra pareja que nombre a una
+    persona del alcance como pagadora o en su reparto no se borra en silencio: se
+    detiene. Con una pareja activa, el alcance ya es la pareja completa, así que ese
+    caso solo aparece con datos incoherentes.
+  - **Recuentos e identificadores** (`del_counts` y `del_ids`): ganan
+    `capture_presets`.
+  - **Borrado** (`delete-account.sql`): `capture_presets`, en el orden que fije
+    T109, antes de los grupos y de las personas que referencia.
+  - **Restos** (`delete-account.sql`, paso 7): ninguna fila de `capture_presets`
+    nombra a una persona del alcance por ninguna de las cinco referencias.
+  - **Fase 3 de `run.mjs`:** su consulta propia, independiente de `scope.sql`, suma
+    una rama de `capture_presets` con las cinco referencias, y una clave
+    `capture_presets_group` con los atajos del `group_id` del manifiesto (como
+    `outings_group` y `recurring_group`). Si alguna da filas, no pasa a `verified`.
+  - **La auditoría de los atajos** entra en el alcance por `entity_id`
+    (`del_entities`, como la de los planes), y la clasificada por
+    `visible_to_user_id`. **F87-1 se mantiene:** si un actor de fuera del alcance dejó
+    auditoría sobre un atajo del alcance, el procedimiento se detiene y la nombra,
+    sin borrar nada.
+  - Con pareja activa se borra la pareja completa, y con ella sus atajos y su
     auditoría (contrato de la 005).
+  - **Pruebas** (T109): el ensayo de `account-deletion.test.ts` con atajos privados y
+    de la pareja, incluido uno de la pareja cuyo pagador y cuyo reparto nombran a la
+    otra persona; el positivo (la tercera persona conserva los suyos); el negativo de
+    cierre (un atajo del alcance con `group_id` de fuera detiene el procedimiento sin
+    borrar nada); los restos en 0 por las cinco referencias; y la fase 3 con su rama
+    y con `capture_presets_group`.
 - **Restauración:** `capture_presets` entra en el inventario de
   `scripts/order-restore-data.mjs`, después de `categories` y de `groups`, con
   `check-invariants.sql`, `12_restore_schema.test.sql` y el ensayo de
