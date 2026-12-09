@@ -554,6 +554,70 @@ B se entrega en **dos PR**, apilados y en borrador: **B1 (avisos) → B2 (calend
 - **CLS = 0 con el esqueleto** (abierta en «Cierre de A2»): se reparte por pantallas. B1 cubre las que existen al abrirlo (la lista, el detalle, «Por confirmar» e Inicio con el módulo, también el paso del esqueleto al contenido de lista → «Por confirmar»), en `tests/a11y/recurrences.a11y.ts`; B2, el calendario. Se cierra con el gate de cada PR y el tramo de T117.
 - **Orden:** B2 se apila sobre B1. La migración de B1 se aplica en producción antes de su merge (T098, research R15); B2 no tiene migración. T097 se hace en cada PR, y el merge de B2 va después del de B1.
 
+## Cierre de B (8 de diciembre de 2026)
+
+B1 y B2 están en `main` y en producción. La migración de B1 se aplicó en producción **antes** de su merge, como pide R15 (T098); B2 no tiene migración. Rige P1–P8: el gestor marcó listo el candidato final antes de la revisión de GPT y el GO llegó después, para el merge. Las evidencias de cada tarea están en la descripción de su PR.
+
+| PR | Rondas de GPT | HEAD con el GO de GPT | Gate completo sobre ese HEAD | Merge |
+| --- | --- | --- | --- | --- |
+| B1 · avisos, #160 | 3. Ronda 1: NO-GO acotado (F160-1, el tope de 5000 entradas no autorizado; F160-2, la paginación con respuestas obsoletas). Ronda 2: NO-GO acotado (F160-2a, el rechazo de la promesa de «Cargar más»). Ronda 3: GO técnico definitivo | `c7c943e` | [run 48112454321](https://github.com/flashwp3-ctrl/juntia/actions/runs/48112454321) | `4d2a7ba`, 8 dic 2026; despliegue de Vercel en producción, respuesta 200 |
+| B2 · calendario, #161 | 2. Ronda 1: NO-GO acotado sobre `9503247` (F161-1, la condición según la versión efectiva de cada instancia; F161-2, el esqueleto obsoleto del segmentado; F161-3, la evidencia de privacidad). Ronda 2: GO técnico definitivo | `5d2f078` | [run 48178293556](https://github.com/flashwp3-ctrl/juntia/actions/runs/48178293556) | `413f3fa`, 8 dic 2026 (padres `4d2a7ba` y `5d2f078`, árbol idéntico al HEAD aprobado); despliegue de Vercel en producción en success |
+
+**T098, la migración de B1 en producción.** `20261208120000_home_dismissals.sql`, aplicada el 8 de diciembre de 2026 con el GO técnico definitivo sobre `c7c943e` y el «sí» de un fundador (Alejandro, literal: «Sí»), antes del merge. Etiqueta `db-prod-2026-12-08` sobre `c7c943e`. La evidencia está en el comentario T098 de #160:
+- el inventario previo, de solo lectura: 19 migraciones, idénticas a `main`;
+- sin datos reales que respaldar, como en la comprobación del 5 dic: sin copia;
+- la guardia operativa, activa;
+- el dry-run, solo con esa migración;
+- la verificación posterior, de solo lectura, idéntica a la de `juntia-dev`: 20 migraciones, la tabla con RLS y 0 filas, las funciones con su dueño, su `search_path` vacío y sus permisos.
+
+El inventario previo encontró `20261205120000` (#149) aplicada en producción. Eso dice que está presente; no dice en qué orden se aplicó respecto de su merge («Cierre de A2»).
+
+**Defecto del borrado de cuenta, encontrado en B2 y corregido dentro de B2.** La limpieza del volumen D-8 en `juntia-dev` se detuvo en la comprobación previa del borrado administrativo de la 005 (`ACCOUNT_DELETION_CLOSURE: recurring_occurrence_links`), sin borrar nada.
+- **La causa:** el cierre de `scripts/account-deletion/scope.sql` comparaba con `not in` columnas que admiten NULL. Faltaban guardas `is not null`:
+  - en `recurring_occurrence_links` (`transaction_id` y `goal_entry_id`), que viene del PR A de la 007 (`9d90a41`);
+  - en `goal_ledger_entries` (`transaction_id` y `voids_entry_id`), latente desde P0-4 de la 005 (`12ba8ee`).
+- **El efecto:** fallaba cerrado, sin borrar nada, pero bloqueaba el borrado de esas cuentas.
+- **La decisión:** Alejandro decidió corregirlo dentro de B2 (8 dic 2026, literal: «Dentro de B2»).
+- **El arreglo:** las guardas y dos pruebas de integración en `tests/integration/account-deletion.test.ts`. Con el `scope.sql` anterior las dos fallan en `juntia-dev`; con el nuevo, las dos pasan. La frase correspondiente está en el contrato de borrado de la 005 (`specs/005-gate-mvp-1/contracts/account-deletion.md`).
+- **Lo que no autoriza:** ningún borrado en producción ni el levantamiento de la guardia operativa.
+
+**La sesión única de B2 en `juntia-dev`** (8 dic 2026), autorizada por adelantado por Alejandro (literal: «autorizo de una vez»), con 2 workers como máximo. Su salida no es evidencia de CI:
+1. la siembra D-8: el recuento sembrado cuadró tabla por tabla con el esperado (descripción de #161);
+2. T095 pasó: la E2E de la recurrencia mensual, el axe de B1 y del calendario en los dos temas y CLS = 0 en los 14 pasos;
+3. la medición de T093 (abajo);
+4. la limpieza con el borrado administrativo de la 005: la primera corrida se detuvo por el defecto, sin borrar nada. Con el arreglo llegó a `verified` y dejó 0 filas; una consulta de solo lectura posterior lo confirma.
+
+**T093, aceptada solo como medición de laboratorio SQL**, no como p75 ni como validación del rendimiento en el navegador. Sara, con D-8 y 3 repeticiones (descripción de #161):
+
+| Lectura | Yo | Nosotros |
+| --- | --- | --- |
+| `home_pending_module` | 5,90 s; 109 951 bytes | 1,18 s; 21 632 bytes |
+| `recurring_pending_counts` | 5,83 s | 1,18 s |
+| una página de «Por confirmar» | 4,64 s | 1,19 s |
+| el calendario de dos meses | 0,54 s | 0,13 s |
+| `recurring_expense_total` | 0,29 s | 0,08 s |
+| `dismiss_home_pending('me')` | 12,2 s, con 964 entradas | — |
+| `home_dismissals` guardado | 109 896 bytes | — |
+
+**Queda pendiente de diagnóstico** el coste con D-8 de `home_pending_module`, `recurring_pending_counts`, `recurring_pending` y `dismiss_home_pending`. No se optimizó en B2.
+
+**Decisiones de un fundador durante B** (maestro, 29.19):
+- **B en dos PR** (Alejandro, 8 dic 2026, literal: «En dos»), arriba.
+- **T095 de B1 en `juntia-dev`** (literal: «Sí, juntia-dev»), en tres corridas autorizadas («Sí, segunda corrida» y «Tercera corrida»): las dos primeras no llegaron a correr la E2E ni el axe porque el puerto 3400 estaba ocupado por un proceso de la sesión; la tercera pasó.
+- **T096 de B1:** Alejandro aprobó las 36 capturas (literal: «Las apruebo»). La colocación del módulo de Inicio a 1440 px, debajo del héroe y no a su derecha como en el comp 07·7g, es una **desviación visual aceptada** (literal: «Lo acepto»).
+- **El defecto del borrado, dentro de B2** (literal: «Dentro de B2»), arriba.
+- **La sesión única de B2 en `juntia-dev`** (literal: «autorizo de una vez»), arriba.
+- **T096 de B2:** Alejandro aprobó las 8 capturas del calendario 07·6 (Yo y Nosotros, a 390 y 1440 px, en claro y en oscuro, con datos ficticios) (literal: «Las apruebo»).
+- **Un PR independiente de diagnóstico y rendimiento de T093** (Alejandro, 8 dic 2026, literal: «Sí, después de B2»). Va después de B2 y antes del cierre de la 007. Empieza por el diagnóstico y no compromete ninguna solución de arquitectura. GPT prohibió, como sustituto del diagnóstico, cambiar presupuestos, introducir topes funcionales, subir timeouts y ampliar la caché.
+
+**Lo que queda abierto de B, sin darlo por cerrado:**
+- **T099 (B.2):** los merges están hechos, pero **la guardia operativa sigue activa**. El ensayo de borrado está en verde en los dos gates; no consta `closure.sql` en producción después de B ni el registro formal del levantamiento, y ni GPT ni ningún fundador lo han autorizado (detalle en T099).
+- **T050 (A1.2):** abierta, como en «Cierre de A2».
+- **T019 (`SQLSTATE 57014`):** pendiente de diagnóstico, no bloqueante, ligado a T121.
+- **T093:** abierta. La medición de laboratorio SQL está hecha y aceptada; faltan el diagnóstico, en el PR aparte aprobado, y la validación del rendimiento de la aplicación.
+- **La condición histórica por versión** en el detalle de una regla (`src/features/recurrences/load.ts`) y en «Por confirmar» (`pending-model.ts`): toman la condición de la versión vigente para las instancias de otra versión. Se corrige con el mismo patrón que F161-1, aparte y **antes del cierre de la 007** (T087).
+- **CLS = 0 con el esqueleto:** pasó en el gate de cada PR; falta el tramo de T117, que se lanza después de B.2.
+
 ## Phase 16: PR B · migración, borrado y restaurador de `home_dismissals` (D4)
 
 - [x] T082 (PR B · agente) pgTAP en `supabase/tests/15f_home_dismissals.test.sql` (en rojo): el conjunto reconocido; una entrada ajena o inventada se descarta sin error y sin revelar nada; tres cuentas, con el módulo de Tomás idéntico con y sin las programaciones privadas de Sara en Yo y en Nosotros; deshacer una omisión y una regla retroactiva hacen reaparecer el módulo; el **caso E de D-7**, pasos 1 a 5 (al omitir y deshacer antes de la fecha, el módulo reaparece), comprobando que `entered_at` nunca es una fecha futura. **El PR B empieza en borrador, apilado sobre el HEAD del PR A2 con GO** (T081). Cumple: FR-050, FR-051; C-4; research R11; D4, D7; F141-7, F141-23.
@@ -581,7 +645,8 @@ B se entrega en **dos PR**, apilados y en borrador: **B1 (avisos) → B2 (calend
 ## Phase 19: PR B · transversal, gate, producción y merge
 
 - [x] T091 (PR B · agente) **Spec E2E nueva `tests/e2e/recurrences.e2e.ts`** (D3; el sexto hueco, tope 6 de 6): crear una recurrencia mensual de gasto fijo con fecha inicial pasada, confirmarla en un toque desde «Por confirmar», ver el gasto en Actividad y deshacer (C-3). Con fechas relativas al día real (research R18). Depende de: T063, T089. Cumple: FR-093; Q19; D3; 28.13.
-- [ ] T092 [P] (PR B · agente) Accesibilidad y CLS: el calendario y «Por confirmar» en `tests/a11y/recurrences.a11y.ts` y en `tests/a11y/route-registry.ts`, en claro y en oscuro, con el texto al 200 % sin cortar importes ni fechas (F142-8), sin scroll horizontal a 360, 390, 430, 1024 y 1440; las rutas nuevas en `CLS_ROUTES` de `scripts/release-leg.mjs` y en sus rutas de prueba, sin lanzar el job. Cumple: FR-081, SC-008. **B1:** hecha para «Por confirmar», su entrada y el módulo de Inicio (axe en los dos temas, 200 %, sin scroll horizontal; registro «Por confirmar vacío en Yo»; tramo `cls-recurrentes-por-confirmar`, sin lanzar). **B2:** el calendario en Yo y en Nosotros (axe a 390 y a 1440 con el panel, los dos temas, 200 %, sin scroll horizontal), CLS = 0 de su carga y del paso lista → calendario con el esqueleto, el registro «Calendario vacío en Yo» y el tramo `cls-recurrentes-calendario` (29 tramos), sin lanzar.
+- [x] T092 [P] (PR B · agente) Accesibilidad y CLS: el calendario y «Por confirmar» en `tests/a11y/recurrences.a11y.ts` y en `tests/a11y/route-registry.ts`, en claro y en oscuro, con el texto al 200 % sin cortar importes ni fechas (F142-8), sin scroll horizontal a 360, 390, 430, 1024 y 1440; las rutas nuevas en `CLS_ROUTES` de `scripts/release-leg.mjs` y en sus rutas de prueba, sin lanzar el job. Cumple: FR-081, SC-008. **B1:** hecha para «Por confirmar», su entrada y el módulo de Inicio (axe en los dos temas, 200 %, sin scroll horizontal; registro «Por confirmar vacío en Yo»; tramo `cls-recurrentes-por-confirmar`, sin lanzar). **B2:** el calendario en Yo y en Nosotros (axe a 390 y a 1440 con el panel, los dos temas, 200 %, sin scroll horizontal), CLS = 0 de su carga y del paso lista → calendario con el esqueleto, el registro «Calendario vacío en Yo» y el tramo `cls-recurrentes-calendario` (29 tramos), sin lanzar.
+  - **Hecha** en B1 (#160, gate [run 48112454321](https://github.com/flashwp3-ctrl/juntia/actions/runs/48112454321) sobre `c7c943e`) y en B2 (#161, gate [run 48178293556](https://github.com/flashwp3-ctrl/juntia/actions/runs/48178293556) sobre `5d2f078`). Los dos tramos de CLS están definidos y **sin lanzar**: se miden en T117, después de B.2. Un tramo no medido no equivale a pasado.
 - [x] T092a (PR B · agente) **Selectores de E2E y de accesibilidad** (F142-3), primero la prueba y después el mapa:
   - **el problema** (F142-3): `classify()` de `scripts/e2e-select.mjs` devuelve la **primera** regla que coincide. Hoy `src/features/expenses/annotate-sheet.tsx` y cualquier `*_goal_status_events.sql` (por `_goal`) caen en Metas (spec 4), `src/app/(app)/plan/**` cae en Presupuestos (spec 5) y `src/features/home/`, `src/features/activity/` y el resto de `src/features/expenses/` son neutros. Si solo se añade otra regla, Recurrentes quedaría detrás de esas y la spec 6 no correría;
   - **el algoritmo** (F142-3), con **dos conjuntos de archivos separados**:
@@ -605,8 +670,9 @@ B se entrega en **dos PR**, apilados y en borrador: **B1 (avisos) → B2 (calend
 
   Cumple: FR-093, SC-008; F142-3.
 - [ ] T093 (PR B · agente) **Rendimiento** contra `juntia-dev`, con el volumen D-8 y D-3 diaria: el calendario de dos meses, «Por confirmar», Inicio y el total del mes dentro de los umbrales de §15.7 (ADR-016 P7; ADR-017 `[V]` 8); y la **medición del `jsonb`**: el tamaño en bytes del conjunto guardado en `home_dismissals` y el de la respuesta de `home_pending_module`, con su tiempo. Es una medición, no un tope nuevo. Es laboratorio en la rama y se reporta así, no como p75. Los resultados van a la descripción del PR B. Cumple: ADR-016 P7; ADR-017 `[V]` 8; research R11; F141-23. **B2:** el generador y la siembra están en la rama (`scripts/dev-target/volume-d8.mjs`, `seed-volume-d8.mjs`, con el guardia probado); la siembra, la medición y la limpieza se ejecutan en la única sesión de B2 en `juntia-dev`, con autorización de un fundador. Hechas el 8 de diciembre de 2026; los resultados están en la descripción de #161. Se acepta como medición de laboratorio SQL, no como p75 ni como validación completa del rendimiento en el navegador. **Pendiente de diagnóstico:** el coste con D-8 de `home_pending_module`, `recurring_pending_counts`, `recurring_pending` y `dismiss_home_pending` (de 5 a 12 s en Yo). No se optimiza en B2; el PR aparte de diagnóstico lo propone el gestor.
+  - **Medición de laboratorio SQL completada y aceptada; la tarea sigue abierta** por el diagnóstico y la validación del rendimiento de la aplicación. La medición se hizo en la sesión única de B2 en `juntia-dev` (8 dic 2026), con las cifras de Yo y de Nosotros en «Cierre de B» y en la descripción de #161. No es p75 ni validación del rendimiento en el navegador. **El diagnóstico sigue abierto:** Alejandro aprobó un PR independiente de diagnóstico y rendimiento, después de B2 y antes del cierre de la 007 (8 dic 2026, literal: «Sí, después de B2»; maestro, 29.19).
 - [x] T094 (PR B · agente) **Precondición del gate de B:** auditar las tareas de test de B contra la matriz de capas (ADR-012 §4), con «Las specs E2E nuevas son 1 (D3)», y dejar constancia en la descripción del PR B. Cumple: ADR-012 §4. **B2:** en la descripción del PR de B2; 0 specs E2E nuevas.
-- [ ] T095 (PR B · agente) Validación del quickstart, §3, contra `juntia-dev`: `npm run e2e:dev -- tests/e2e/recurrences.e2e.ts` y después `npm run e2e:dev` completo antes del push; el total b2 cuadra con D-6; el módulo de Inicio no muestra importes y reaparece solo con una entrada nueva; capturas PNG a 390 y 1440 px, en claro y en oscuro, de 07·6 (b2), 07·7 y 07·15, comparadas con sus comps; el ensayo de borrado y de restauración en verde. **Las verificaciones de los comps que tocan a B** ([design-comps.md](design-comps.md) de esta spec, «Verificaciones `[V]` abiertas»; F142-8, F142-14), cada una con su salida o su captura:
+- [x] T095 (PR B · agente) Validación del quickstart, §3, contra `juntia-dev`: `npm run e2e:dev -- tests/e2e/recurrences.e2e.ts` y después `npm run e2e:dev` completo antes del push; el total b2 cuadra con D-6; el módulo de Inicio no muestra importes y reaparece solo con una entrada nueva; capturas PNG a 390 y 1440 px, en claro y en oscuro, de 07·6 (b2), 07·7 y 07·15, comparadas con sus comps; el ensayo de borrado y de restauración en verde. **Las verificaciones de los comps que tocan a B** ([design-comps.md](design-comps.md) de esta spec, «Verificaciones `[V]` abiertas»; F142-8, F142-14), cada una con su salida o su captura:
   - **Tomás, con y sin las programaciones privadas de Sara**, en 07·7 (el módulo de Inicio y «Por confirmar») y en el calendario, **en Yo y en Nosotros** (F142-14): en cada contexto, las capturas de Tomás son idénticas;
   - **las cifras y la ausencia según el contexto** (D-6): en Nosotros, las cifras de b2; en Yo de Tomás sin programaciones, ninguna cifra, la ausencia dicha como ausencia;
   - la **variante sin total** (Q15 (a)) completa y usable por sí sola, sin depender de la tarjeta del total;
@@ -616,10 +682,19 @@ B se entrega en **dos PR**, apilados y en borrador: **B1 (avisos) → B2 (calend
 
   Solo informa (regla 2). Depende de: T082–T094 (**solo tareas del PR B**). Cumple: [quickstart.md](quickstart.md) §3; FR-081.
   **B2:** la corrida dirigida de juntia-dev del 8 de diciembre de 2026 (e2e de recurrencia mensual; axe de B1 y del calendario en los dos temas; CLS = 0) y las capturas de 07·6 están en la descripción de #161. **F161-3:** Tomás, con y sin las privadas de Sara, en el calendario y en «Por confirmar» (en Yo y en Nosotros: HTML, RSC, el texto pintado con sus totales y recuentos) y en Inicio (HTML y RSC), dentro de la prueba de privacidad de F147-6, que corre en el gate. D-6 queda conciliado así: la cadena en `15c_recurring_chain` (pgTAP), el filtro y la ausencia del total en `15e_recurring_total` (pgTAP) y las cifras de los tres momentos en `expense-total-card.test.tsx`.
-- [ ] T096 (fundadores) Comprobar, viendo las pantallas implementadas del PR B **antes del merge**, que lo implementado es lo aprobado (P-1 a P-3, P-6, P-10 y C-4). Depende de: T095. Cumple: FR-082; maestro §15.9.
-- [ ] T097 (gestor) Revisión adversarial de GPT del PR B. Con el GO sobre el HEAD final y T096, marcarlo listo; gate completo sobre ese HEAD. Depende de: T081, T094, T096. Cumple: reglas 3 y 4.
-- [ ] T098 (gestor, con el «sí» de un fundador) **Paso B.1:** el protocolo de T049 para la migración de `home_dismissals` (consulta de solo lectura, copia si hay datos reales, «sí» antes de cada escritura, guardia operativa activa), aplicarla y verificarla con `supabase migration list` y el catálogo. Depende de: T097. Cumple: research R15; FR-065 (005); decisión 32.4.
+  - **Hecha** en los dos PR, con P1–P8 (sin `e2e:dev` completo obligatorio desde el 5 dic; P2):
+    - **B1 (#160):** corrida dirigida en `juntia-dev` sobre `2e3958a`, con 2 workers, autorizada por Alejandro (literal: «Sí, juntia-dev»), en tres corridas: la 1.ª, con `--schema`, aplicó la migración en `juntia-dev` y pasó pgTAP `15f_home_dismissals` (86 de 86); la 3.ª pasó la spec E2E 6 (1 de 1) y el axe de B1 (3 de 3, con CLS = 0 con el esqueleto a 390 y a 1440). Las 36 capturas, de una página local con datos ficticios;
+    - **B2 (#161):** la sesión única del 8 dic 2026 («Cierre de B») y F161-3, arriba.
+
+    La salida de `juntia-dev` no es evidencia de CI; la evidencia definitiva es el gate de cada PR, que incluye el ensayo de borrado y de restauración («Cierre de B»).
+- [x] T096 (fundadores) Comprobar, viendo las pantallas implementadas del PR B **antes del merge**, que lo implementado es lo aprobado (P-1 a P-3, P-6, P-10 y C-4). Depende de: T095. Cumple: FR-082; maestro §15.9.
+  - **Hecha** en los dos PR, antes de cada merge: B1, por Alejandro con las 36 capturas (8 dic 2026, literal: «Las apruebo»), con la colocación del módulo de Inicio a 1440 px aceptada como desviación visual respecto del comp 07·7g (literal: «Lo acepto»); B2, por Alejandro con las 8 capturas del calendario 07·6 (8 dic 2026, literal: «Las apruebo»). Detalle en «Cierre de B».
+- [x] T097 (gestor) Revisión adversarial de GPT del PR B. Con el GO sobre el HEAD final y T096, marcarlo listo; gate completo sobre ese HEAD. Depende de: T081, T094, T096. Cumple: reglas 3 y 4.
+  - **Hecha** en los dos PR: B1, GO técnico definitivo en la ronda 3 sobre `c7c943e`, gate [run 48112454321](https://github.com/flashwp3-ctrl/juntia/actions/runs/48112454321); B2, GO técnico definitivo en la ronda 2 sobre `5d2f078`, gate [run 48178293556](https://github.com/flashwp3-ctrl/juntia/actions/runs/48178293556). Con P1–P8, cada PR se marcó listo antes de la revisión (P3). Las rondas, en «Cierre de B».
+- [x] T098 (gestor, con el «sí» de un fundador) **Paso B.1:** el protocolo de T049 para la migración de `home_dismissals` (consulta de solo lectura, copia si hay datos reales, «sí» antes de cada escritura, guardia operativa activa), aplicarla y verificarla con `supabase migration list` y el catálogo. Depende de: T097. Cumple: research R15; FR-065 (005); decisión 32.4.
+  - **Hecha** el 8 dic 2026, **antes** del merge de B1: `20261208120000_home_dismissals.sql`, con el «sí» de Alejandro (literal: «Sí») y la guardia operativa activa. Etiqueta `db-prod-2026-12-08` sobre `c7c943e`; la evidencia, en el comentario T098 de #160. Detalle en «Cierre de B».
 - [ ] T099 (gestor) **Paso B.2:** merge del PR B, después de A2, con todos los checks en verde sobre el HEAD. La guardia operativa se levanta con el PR mergeado, el ensayo de borrado en verde y `closure.sql` ejecutado en producción sin paradas. Depende de: T098. Cumple: research R14, R15.
+  - **Estado (8 dic 2026):** los merges están hechos, cada uno sobre su HEAD aprobado y con su gate en verde: B1 en `4d2a7ba` y B2 en `413f3fa`, con su despliegue en producción. **Sigue abierta: la guardia operativa sigue activa.** El ensayo de borrado está en verde en los dos gates, pero no consta una ejecución de `closure.sql` en producción después de B, y nadie ha registrado el levantamiento formal de la guardia; GPT no lo autorizó. El arreglo del borrado de B2 tampoco autoriza borrados en producción ni levantar la guardia («Cierre de B»).
 
 ---
 
