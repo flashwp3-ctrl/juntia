@@ -9,6 +9,7 @@ import { UsUnavailable } from "@/features/context/us-unavailable";
 import { activeCouple } from "@/features/couple/shared-load";
 import { today } from "@/features/activity/load";
 import { goalActions } from "@/features/goals/goal-actions";
+import { GoalReturnWait } from "@/features/goals/goal-journey";
 import { GoalsScreen } from "@/features/goals/goals-screen";
 import { GoalsSkeleton } from "@/features/goals/goals-skeleton";
 import { goalPeople, loadGoalsScreen } from "@/features/goals/load";
@@ -25,6 +26,10 @@ export default async function GoalsPage() {
   return (
     <>
       <PageHeader title={copy.nav.goals} />
+      {/* F165-1a (revisión de GPT del #165): fuera de ContextView, para toda la visita a /metas. Si Metas no monta GoalsScreen
+          (LoadError, UsUnavailable o el esqueleto del contexto), nadie consume el origen de vuelta: al salir de /metas se
+          descarta y no salta el foco en la visita siguiente. Si GoalsScreen lo consume, no hace nada. */}
+      <GoalReturnWait />
       <ContextView server={context} pending={<GoalsSkeleton />} me={context === "me" ? view : null} us={context !== "us" ? undefined : !members ? <UsUnavailable /> : view} />
     </>
   );

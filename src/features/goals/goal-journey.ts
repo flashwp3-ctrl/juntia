@@ -78,6 +78,8 @@ export function useGoalOriginLifetime(goalId: string) {
 /**
  * F165-1: el esqueleto de Metas (`metas/(lista)/loading.tsx`) sostiene el origen mientras espera la página. Si la página llega,
  * Metas lo consume antes (su efecto corre en el mismo commit); si la navegación sigue hacia otra ruta, se descarta.
+ * F165-1a: la página de Metas también lo pinta, fuera de `ContextView`, para toda la visita: si no se monta `GoalsScreen`
+ * (`LoadError`, `UsUnavailable` o el esqueleto del contexto), nadie consume el origen y, al salir de /metas, se descarta.
  */
 export function GoalReturnWait() {
   useEffect(() => {
