@@ -14,7 +14,7 @@ import { copy } from "@/lib/copy/es";
 import { accessibleName, cop, longestWordEm, overlineOf, paceOf, reached, surplusOf, targetMonthLabel } from "./format";
 import { GoalRibbon } from "./goal-ribbon";
 import { isEmptyMember } from "./members";
-import { rememberOrigin, useViewTransitionsSupported } from "./goal-journey";
+import { rememberCardOrigin, useViewTransitionsSupported } from "./goal-journey";
 import type { GoalMemberView, GoalType, GoalView, PlanningContext } from "./types";
 
 export const goalTypeIcon: Record<GoalType, AppIconName> = {
@@ -80,7 +80,8 @@ export function GoalCard({ goal, members, today, context, peek = false, fanned =
   const [scope, when] = overlineOf(goal).split(" · ");
   const open = (event: MouseEvent<HTMLAnchorElement>) => {
     if (onPeekClick) { onPeekClick(event); if (event.defaultPrevented) return; }
-    rememberOrigin(goal.id);
+    // Con un modificador (otra pestaña) no hay visita que recordar aquí.
+    if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) rememberCardOrigin(goal.id);
   };
   return (
     <ViewTransition name={`goal-photo-${goal.id}`} share="goal-morph" default="none">

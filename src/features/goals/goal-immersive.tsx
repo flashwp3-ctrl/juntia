@@ -25,7 +25,7 @@ import { GoalFormSheet } from "./goal-form-sheet";
 import { GoalHistory } from "./goal-history";
 import { UsageRequests } from "@/features/expenses/goal-funding/usage-request-card";
 import type { UsageRequestView } from "@/features/expenses/goal-funding/types";
-import { rememberOrigin, useViewTransitionsSupported } from "./goal-journey";
+import { rememberOrigin, useGoalOriginLifetime, useViewTransitionsSupported } from "./goal-journey";
 import { GoalRibbon } from "./goal-ribbon";
 import { GoalStatusDialog } from "./goal-status-dialog";
 import { WithdrawSheet } from "./withdraw-sheet";
@@ -47,6 +47,8 @@ export function GoalImmersive({ goal, members, entries, people, today, context, 
   const reduced = usePrefersReducedMotion();
   const supported = useViewTransitionsSupported();
   const title = useRef<HTMLHeadingElement>(null);
+  // El origen de la tarjeta vale solo para esta visita (goal-journey, lote de UX de diciembre).
+  useGoalOriginLifetime(goal.id);
   const [open, setOpen] = useState<Open>(null);
   const pace = paceOf(goal, today);
   const active = goal.status === "active";

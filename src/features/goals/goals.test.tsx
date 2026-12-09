@@ -1139,3 +1139,72 @@ describe("abanico: will-change solo en las capas visibles (F90-2)", () => {
     expect(view.container.querySelectorAll("[data-fan-card]")).toHaveLength(6);
   });
 });
+
+// Lote de UX de diciembre: el foco saltaba en Metas. Misma causa raíz que F137-8 en Planes (plan-journey, `useOriginLifetime`):
+// el origen de una tarjeta de Inicio sobrevivía al atrás del navegador y lo consumía la siguiente visita a Metas.
+describe("El origen de una tarjeta vale solo para la visita que abrió", { timeout: 15000 }, () => {
+  const media = () => vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  const nextTask = () => act(() => new Promise<void>((resolve) => { window.setTimeout(resolve, 0); }));
+  const metas = () => render(
+    <main><h1>{copy.nav.goals}</h1><GoalsScreen data={{ context: "us", goals: [japan()], members: { [JAPAN]: japanMembers }, totals: null }} people={people} today={TODAY} actions={actions()} /></main>,
+  );
+  const card = () => document.querySelector<HTMLElement>(`[data-goal-card="${JAPAN}"]`)!;
+  /** Toca la tarjeta (sin navegar: jsdom no tiene router) y, si `open`, monta y desmonta la meta inmersiva en `leaveTo`. */
+  async function openFromCard(options: { open: boolean; leaveTo?: string; modifier?: boolean }) {
+    media();
+    takeReturnFocus();
+    window.history.replaceState(null, "", "/");
+    const tapped = render(<GoalCard goal={japan()} members={japanMembers} today={TODAY} context="us" />);
+    card().addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(card(), options.modifier ? { ctrlKey: true } : {});
+    tapped.unmount();
+    if (!options.open) return;
+    window.history.replaceState(null, "", `/metas/${JAPAN}`);
+    const detail = render(<GoalImmersive goal={japan()} members={japanMembers} entries={[]} people={people} today={TODAY} context="us" actions={actions()} />);
+    await act(async () => {});
+    window.history.replaceState(null, "", options.leaveTo ?? "/");
+    detail.unmount();
+    await nextTask();
+  }
+  afterEach(() => { window.history.replaceState(null, "", "/"); vi.unstubAllGlobals(); });
+
+  it("Inicio → meta → atrás a Inicio → Metas desde la barra: el foco no salta a esa meta", async () => {
+    await openFromCard({ open: true, leaveTo: "/" });
+    metas();
+    expect(document.activeElement).not.toBe(card());
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("Metas → meta → atrás a Metas: el foco sigue volviendo a su tarjeta", async () => {
+    await openFromCard({ open: true, leaveTo: "/metas" });
+    metas();
+    expect(document.activeElement).toBe(card());
+  });
+
+  it("una tarjeta tocada cuya meta nunca se abrió (clic con modificador o navegación abortada) no vale para Metas", async () => {
+    await openFromCard({ open: false, modifier: true });
+    metas();
+    expect(document.activeElement).toBe(document.body);
+    await openFromCard({ open: false });
+    metas();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("× sigue diciendo la tarjeta de origen aunque se haya llegado desde Inicio", async () => {
+    media();
+    takeReturnFocus();
+    const tapped = render(<GoalCard goal={japan()} members={japanMembers} today={TODAY} context="us" />);
+    card().addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(card());
+    tapped.unmount();
+    const detail = render(<GoalImmersive goal={japan()} members={japanMembers} entries={[]} people={people} today={TODAY} context="us" actions={actions()} />);
+    await act(async () => {});
+    const close = screen.getByRole("link", { name: copy.goals.immersive.close });
+    close.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(close);
+    detail.unmount();
+    await nextTask();
+    metas();
+    expect(document.activeElement).toBe(card());
+  });
+});
