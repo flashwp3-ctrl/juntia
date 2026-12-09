@@ -711,7 +711,11 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   - **Hecha** en los dos PR: B1, GO técnico definitivo en la ronda 3 sobre `c7c943e`, gate [run 48112454321](https://github.com/flashwp3-ctrl/juntia/actions/runs/48112454321); B2, GO técnico definitivo en la ronda 2 sobre `5d2f078`, gate [run 48178293556](https://github.com/flashwp3-ctrl/juntia/actions/runs/48178293556). Con P1–P8, cada PR se marcó listo antes de la revisión (P3). Las rondas, en «Cierre de B».
 - [x] T098 (gestor, con el «sí» de un fundador) **Paso B.1:** el protocolo de T049 para la migración de `home_dismissals` (consulta de solo lectura, copia si hay datos reales, «sí» antes de cada escritura, guardia operativa activa), aplicarla y verificarla con `supabase migration list` y el catálogo. Depende de: T097. Cumple: research R15; FR-065 (005); decisión 32.4.
   - **Hecha** el 8 dic 2026, **antes** del merge de B1: `20261208120000_home_dismissals.sql`, con el «sí» de Alejandro (literal: «Sí») y la guardia operativa activa. Etiqueta `db-prod-2026-12-08` sobre `c7c943e`; la evidencia, en el comentario T098 de #160. Detalle en «Cierre de B».
-- [ ] T099 (gestor) **Paso B.2:** merge del PR B, después de A2, con todos los checks en verde sobre el HEAD. La guardia operativa se levanta con el PR mergeado, el ensayo de borrado en verde y `closure.sql` ejecutado en producción sin paradas. Depende de: T098. Cumple: research R14, R15.
+- [x] T099 (gestor) **Paso B.2:** merge del PR B, después de A2, con todos los checks en verde sobre el HEAD. La guardia operativa se levanta con el PR mergeado, el ensayo de borrado en verde y `closure.sql` ejecutado en producción sin paradas. Depende de: T098. Cumple: research R14, R15.
+  - **Hecho el 9 dic 2026 por el gestor**, con R15 completo. El PR B ya estaba en `main` (`4826dd7`, la base del PR C).
+  - Se corrió el cierre contra producción: el `scope.sql` de `main`, sobre las 2 cuentas, dentro de `begin`/`rollback` y sin escribir. **Salió sin paradas**, y sus recuentos coinciden con el inventario de T115.
+  - **La guardia operativa de B queda levantada.** Literal de Alejandro: «Sí, levantarla (Recomendado)».
+  - T050, la guardia de A1, sigue aparte y abierta.
   - **Estado (8 dic 2026):** los merges están hechos, cada uno sobre su HEAD aprobado y con su gate en verde: B1 en `4d2a7ba` y B2 en `413f3fa`, con su despliegue en producción. **Sigue abierta: la guardia operativa sigue activa.** El ensayo de borrado está en verde en los dos gates, pero no consta una ejecución de `closure.sql` en producción después de B, y nadie ha registrado el levantamiento formal de la guardia; GPT no lo autorizó. El arreglo del borrado de B2 tampoco autoriza borrados en producción ni levantar la guardia («Cierre de B»).
 
 ---
@@ -729,7 +733,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
 
 **El PR C empieza en borrador sobre `main` con A1 mergeado** (su desarrollo no depende de A2 ni de B; plan, «Orden de ejecución», paso 5), con el ADR de T101 aceptado. **Su producción sí va después de B.2** (T115; F142-7).
 
-**Estado de las marcas (9 dic 2026, PR #167):** T102, T103, T106, T108 y T109 quedan en `[x]` con el gate completo en verde sobre `a40914b` (run 48393749864), donde se validan pgTAP, integración y el ensayo de `scripts/restore-drill.sh`. Sus pruebas pasaron antes en `juntia-dev`, en corridas dirigidas que están en la descripción del PR. T113 queda en `[x]` con dos aprobaciones de Alejandro, las dos del 9 dic 2026: «apruebo las pantallas», sobre `0a97836`, y «La apruebo», sobre la edición con solo el pagador en `a40914b`. T112 y T114 siguen abiertas: T112 hasta su validación después de T099, y T114 la marca el gestor.
+**Estado de las marcas (9 dic 2026, PR #167):** T102, T103, T106, T108 y T109 quedan en `[x]` con el gate completo en verde sobre `a40914b` (run 48393749864), donde se validan pgTAP, integración y el ensayo de `scripts/restore-drill.sh`. Sus pruebas pasaron antes en `juntia-dev`, en corridas dirigidas que están en la descripción del PR. T113 queda en `[x]` con dos aprobaciones de Alejandro, las dos del 9 dic 2026: «apruebo las pantallas», sobre `0a97836`, y «La apruebo», sobre la edición con solo el pagador en `a40914b`. T112, T114 y T115 quedan en `[x]` el 9 dic 2026, cada una con su evidencia. T116, el merge, queda para los fundadores.
 
 **T112 y T113, conciliadas (revisión de GPT sobre `ce41f01`):**
 - T113 aprobó las 40 capturas de 07·14 sobre `0a97836`. Literal: «apruebo las pantallas».
@@ -738,11 +742,11 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   - «Copia» ya no repite el contexto (menor 1);
   - la fila de 20 atajos (I4);
   - en la lista, el nombre accesible de cada fila, que no se ve;
-  - un atajo con solo el pagador dice «Reparto al anotar» y se edita con «Quién paga» y «Elegir reparto» (I1). Ninguna captura lo enseña, por indicación del gestor.
+  - un atajo con solo el pagador dice «Reparto al anotar» y se edita con «Quién paga» y «Elegir reparto» (I1). En la ronda 2 no se capturó, por indicación del gestor. Se capturó después para T113, en el punto siguiente.
 - El reparto fijo por importe con una parte en cero (F167-1) no cambia ninguna pantalla capturada.
 - La edición de un atajo con solo el pagador se capturó aparte para T113, con «Sin reparto guardado: se elige al anotar.» y «Elegir reparto». Son 4 capturas, a 390 y 1440 px, en claro y oscuro, sobre `a40914b`, en la carpeta de notas del gestor. Alejandro las aprobó el 9 dic 2026: «La apruebo».
 
-**T112 · la evidencia efectiva, contra el quickstart §4 (GO técnico de GPT sobre `a40914b`):**
+**T112 · la evidencia efectiva, contra el quickstart §4.** La tabla es sobre `a40914b` y vale para `0abb6c1`, porque entre los dos solo cambian `.md`:
 
 | Lo que pide §4 o T112 | Dónde quedó cubierto |
 | --- | --- |
@@ -752,11 +756,10 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
 | Captura de 07·14 a 390 y 1440 px, en claro y oscuro | `juntia-dev`, corridas 3, 8 y 12: 42 capturas. La corrida 14 añadió las 4 de la edición con solo el pagador |
 | Ensayo de borrado | `account-deletion.test.ts` en `juntia-dev` (corrida 1) y en el job `db-integration` del gate |
 | Ensayo de restauración | **Solo en el gate:** el job `restore-drill`, más `12_restore_schema` en `juntia-dev`. No se corrió `restore-drill.sh` en `juntia-dev` |
-| El gasto habitual sin atajo mantiene su tiempo (US-12) | **Solo cubierto de forma estructural:** sin atajos no hay fila (`preset-row.test.tsx`), la ruta mínima de Anotar sigue en verde en la E2E, y los atajos llegan con el layout, sin consulta al abrir. El tiempo real lo mide SC-004 en el teléfono de un fundador (T087), no este PR |
+| El gasto habitual sin atajo mantiene su tiempo (US-12) | **Solo cubierto de forma estructural:** sin atajos no hay fila (`preset-row.test.tsx`), la ruta mínima de Anotar sigue en verde en la E2E, y los atajos llegan con el layout, sin consulta al abrir. El tiempo real lo registra un fundador con C en producción: T120 para US-12, y T118 para SC-004. No es de este PR |
 | Auditoría de capas | T111, en la descripción del PR |
 
-- **T112 sigue sin marcar.** Su validación definitiva es sobre el HEAD de C actualizado con `main` después de T099, con T092a en la rama (la «secuencia» de arriba).
-- Lo de esta tabla vale para `a40914b` y se repite, dirigido, sobre ese HEAD.
+- **T112 queda en `[x]`.** No hizo falta actualizar con `main`: sigue en `4826dd7`, la base de C, con T092a ya dentro (la «secuencia» de T110a).
 - **Mejora no bloqueante:** el ensayo de restauración no tiene un caso específico para la auditoría de un atajo borrado. ADR-019 §10 fija que esa auditoría se restaura tal cual; falta un caso en `restore-drill.sh` que lo compruebe.
 
 - [x] T102 [P] [US9] (PR C · agente) pgTAP en `supabase/tests/16_capture_presets.test.sql` (en rojo): RLS con Sara, Tomás y Ana; privado XOR compartido; ingreso solo privado; el tope del ADR (D-9: el undécimo privado, rechazado); el inventario de `execute` ampliado con las cuatro escrituras. **Con ADR-019** (§2–§4, §8):
@@ -795,14 +798,40 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   - `*_capture_presets*`, `src/domain/presets/**` y `src/lib/db/presets.ts` se clasifican explícitamente (cubiertos por la spec de Anotar, que corre siempre), con un fixture que fija su conjunto completo;
   - los archivos nuevos que no entren en ninguna regla caen en el fallback y piden las seis;
   - la prueba de no regresión contra el snapshot inmutable de `0b1fb13` (T092a) se vuelve a correr con estas reglas, sin regenerarlo;
-  - **secuencia:** C sigue desarrollándose en paralelo con B desde A1 (D1 y el orden de producción no cambian), pero **la integración definitiva de T110a necesita T092a en su rama**: se hace después de actualizar la rama de C con `main` por merge una vez mergeado B (T099), y se valida sobre ese HEAD actualizado (T112, T114 y T115). Antes, T110a puede prepararse en borrador, pero no se da por cerrada;
+  - **secuencia:** C sigue desarrollándose en paralelo con B desde A1 (D1 y el orden de producción no cambian), pero **la integración definitiva de T110a necesita T092a en su rama**: se hace después de actualizar la rama de C con `main` por merge una vez mergeado B (T099), y se valida sobre ese HEAD actualizado (T112, T114 y T115). Antes, T110a puede prepararse en borrador, pero no se da por cerrada. **Conciliado el 9 dic 2026:** el PR B ya estaba en `main` cuando nació la rama de C, y `main` sigue en `4826dd7`, la base de C. Por eso T092a ya estaba en la rama, no hace falta integrar `main`, y la integración definitiva de T110a es la del candidato `0abb6c1`. La no regresión contra `0b1fb13` y los fixtures de los dos selectores pasaron en el gate verde sobre `a40914b`, y de `a40914b` a `0abb6c1` solo cambian `.md`;
 
   Además, la guardia de imports de E2E (cierre transitivo, layouts e imports no resolubles como fallo) se amplía a la fila de Atajos. El tope sigue en seis specs. Cumple: SC-008; F142-3.
 - [x] T111 (PR C · agente) **Precondición del gate de C:** auditar las tareas de test de C contra la matriz de capas (ADR-012 §4) y dejar constancia en la descripción del PR C. Cumple: ADR-012 §4.
-- [ ] T112 (PR C · agente) Validación del quickstart, §4, contra `juntia-dev`: `npm run test:db:dev` y `npm run test:integration:dev` con `16_capture_presets.test.sql` y `presets.test.ts`, y `npm run e2e:dev` completo antes del push; captura de 07·14 a 390 y 1440 px, en claro y en oscuro; el ensayo de borrado y de restauración en verde. Solo informa (regla 2). Depende de: T102–T111 (**solo tareas del PR C**). Cumple: [quickstart.md](quickstart.md) §4.
+- [x] T112 (PR C · agente) Validación del quickstart, §4, contra `juntia-dev`: `npm run test:db:dev` y `npm run test:integration:dev` con `16_capture_presets.test.sql` y `presets.test.ts`, y `npm run e2e:dev` completo antes del push; captura de 07·14 a 390 y 1440 px, en claro y en oscuro; el ensayo de borrado y de restauración en verde. Solo informa (regla 2). Depende de: T102–T111 (**solo tareas del PR C**). Cumple: [quickstart.md](quickstart.md) §4.
+  - **Cerrada el 9 dic 2026 sobre el candidato definitivo `0abb6c1`**, con la evidencia que ya existía y sin corridas nuevas. Detalle en la tabla de evidencia de arriba y en la descripción del PR #167.
+  - Lo que cubrió el gate y no `juntia-dev`: la E2E completa y `restore-drill.sh`.
+  - El tiempo de US-12 no es de esta tarea: es de T120, con C en producción.
 - [x] T113 (fundadores) Comprobar, viendo la pantalla implementada del PR C **antes del merge**, que la fila de Atajos es la aprobada (P-11). Depende de: T112. Cumple: FR-082.
-- [ ] T114 (gestor) Revisión adversarial de GPT del PR C; con el GO sobre el HEAD final y T113, marcarlo listo; gate completo sobre ese HEAD. Depende de: T101, T111, T113. Cumple: reglas 3 y 4.
-- [ ] T115 (gestor, con el «sí» de un fundador) **Paso C.1**, solo **después de B.2** (T099; F142-7). La rama del PR C ya se actualizó con `main` por merge (sin rebase) antes de la integración definitiva de T110a, y T114 obtuvo el GO de GPT y el gate en verde sobre ese HEAD actualizado. T115 **verifica** que el GO y el gate son de ese mismo HEAD, sin un segundo merge si `main` no cambió desde entonces (si cambió, se vuelve a T114); después, el protocolo de T049 para la migración de `capture_presets`, con la comprobación de su catálogo (tabla, tope, RLS, las cuatro escrituras en el inventario de `execute` y la vista); aplicarla y verificarla. Depende de: T099, T114. Cumple: research R15; FR-065 (005); decisión 32.4; F142-7.
+- [x] T114 (gestor) Revisión adversarial de GPT del PR C; con el GO sobre el HEAD final y T113, marcarlo listo; gate completo sobre ese HEAD. Depende de: T101, T111, T113. Cumple: reglas 3 y 4.
+  - **GO técnico y documental definitivo de GPT sobre `0abb6c1`** (9 dic 2026), después del NO-GO acotado sobre `ce41f01` y del GO técnico de código sobre `a40914b`.
+  - **Excepción de gate**, literal de Alejandro: «Sí, autorizo la excepción (Recomendado)». El gate completo verde sobre `a40914b` (run 48393749864) vale para el HEAD final del PR #167 **solo mientras la diferencia con `a40914b` sea exclusivamente `.md`**. Vale solo para el PR #167 y no es precedente.
+- [x] T115 (gestor, con el «sí» de un fundador) **Paso C.1**, solo **después de B.2** (T099; F142-7). La rama del PR C ya se actualizó con `main` por merge (sin rebase) antes de la integración definitiva de T110a, y T114 obtuvo el GO de GPT y el gate en verde sobre ese HEAD actualizado. T115 **verifica** que el GO y el gate son de ese mismo HEAD, sin un segundo merge si `main` no cambió desde entonces (si cambió, se vuelve a T114); después, el protocolo de T049 para la migración de `capture_presets`, con la comprobación de su catálogo (tabla, tope, RLS, las cuatro escrituras en el inventario de `execute` y la vista); aplicarla y verificarla. Depende de: T099, T114. Cumple: research R15; FR-065 (005); decisión 32.4; F142-7.
+  - **Hecho el 9 dic 2026 por el gestor**, con R15 completo y antes del merge. `main` no cambió desde la base de C, así que no hubo un segundo merge.
+  - **Literales de Alejandro:**
+    - vincular: «Sí, vincula (Recomendado)»;
+    - datos: «Confirmo: solo pruebas»;
+    - aplicar: «Sí, aplica»;
+    - cerrar: «Sí, ciérralo».
+  - **Comprobaciones previas, de solo lectura**, con el checkout en `0abb6c1`:
+    - `migration list` y el dry-run: solo faltaba `20261210120000_capture_presets.sql`;
+    - el recuento de todas las tablas de `juntia_data`: 2 cuentas, 2 grupos, 3 miembros, 7 movimientos (3 activos), 15 eventos de auditoría, 15 registros de idempotencia, 2 invitaciones, 2 entradas de la allowlist y 12 categorías. En cero: metas, presupuestos, planes, recurrencias, liquidaciones, descartes y repartos.
+  - **Sin datos reales**, también por la confirmación del fundador. Se registra «no hay copia, lo esperado» (decisión 32.4). Esta comprobación fue completa, a diferencia de la desviación del PR #164.
+  - **Aplicación:** `db push --linked`, de 21:39:27Z a 21:39:39Z.
+  - **Verificación posterior:**
+    - `capture_presets` con RLS, 4 políticas (lectura, alta, edición y borrado), 0 filas y 19 restricciones;
+    - las 4 escrituras `definer` de `juntia_writer`, con `execute` para `authenticated`;
+    - los auxiliares de `juntia_private`, con `execute` solo para `juntia_writer`;
+    - los envoltorios de `public`, `invoker`;
+    - `search_path` vacío en todas;
+    - la vista `capture_presets_list` con `security_invoker`;
+    - `audit_events_entity_type_check` ampliado;
+    - la migración registrada.
+  - **Etiqueta** `db-prod-2026-12-09-atajos` → `0abb6c1`. Después, `unlink` y vuelta a vincular con dev.
 - [ ] T116 (gestor) **Paso C.2:** merge del PR C, el último de los cuatro (A1 → A2 → B → C). La guardia operativa se levanta como en B. Depende de: T115. Cumple: research R14, R15; F142-7.
 
 ---
