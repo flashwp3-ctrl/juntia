@@ -729,7 +729,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
 
 **El PR C empieza en borrador sobre `main` con A1 mergeado** (su desarrollo no depende de A2 ni de B; plan, «Orden de ejecución», paso 5), con el ADR de T101 aceptado. **Su producción sí va después de B.2** (T115; F142-7).
 
-**Estado de las marcas (9 dic 2026, PR #167):** T102, T103, T106, T108 y T109 quedan en `[x]` con el gate completo en verde sobre `a40914b` (run 48393749864), donde se validan pgTAP, integración y el ensayo de `scripts/restore-drill.sh`. Sus pruebas pasaron antes en `juntia-dev`, en corridas dirigidas que están en la descripción del PR. T113 y T114 siguen abiertas: T113 espera la aprobación de la captura de la edición con solo el pagador, y T114 la marca el gestor.
+**Estado de las marcas (9 dic 2026, PR #167):** T102, T103, T106, T108 y T109 quedan en `[x]` con el gate completo en verde sobre `a40914b` (run 48393749864), donde se validan pgTAP, integración y el ensayo de `scripts/restore-drill.sh`. Sus pruebas pasaron antes en `juntia-dev`, en corridas dirigidas que están en la descripción del PR. T113 queda en `[x]` con dos aprobaciones de Alejandro, las dos del 9 dic 2026: «apruebo las pantallas», sobre `0a97836`, y «La apruebo», sobre la edición con solo el pagador en `a40914b`. T112 y T114 siguen abiertas: T112 hasta su validación después de T099, y T114 la marca el gestor.
 
 **T112 y T113, conciliadas (revisión de GPT sobre `ce41f01`):**
 - T113 aprobó las 40 capturas de 07·14 sobre `0a97836`. Literal: «apruebo las pantallas».
@@ -740,7 +740,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   - en la lista, el nombre accesible de cada fila, que no se ve;
   - un atajo con solo el pagador dice «Reparto al anotar» y se edita con «Quién paga» y «Elegir reparto» (I1). Ninguna captura lo enseña, por indicación del gestor.
 - El reparto fijo por importe con una parte en cero (F167-1) no cambia ninguna pantalla capturada.
-- La edición de un atajo con solo el pagador se capturó aparte para T113, con «Sin reparto guardado: se elige al anotar.» y «Elegir reparto». Son 4 capturas, a 390 y 1440 px, en claro y oscuro, sobre `a40914b`, en la carpeta de notas del gestor. Esperan la aprobación de los fundadores.
+- La edición de un atajo con solo el pagador se capturó aparte para T113, con «Sin reparto guardado: se elige al anotar.» y «Elegir reparto». Son 4 capturas, a 390 y 1440 px, en claro y oscuro, sobre `a40914b`, en la carpeta de notas del gestor. Alejandro las aprobó el 9 dic 2026: «La apruebo».
 
 **T112 · la evidencia efectiva, contra el quickstart §4 (GO técnico de GPT sobre `a40914b`):**
 
@@ -800,7 +800,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   Además, la guardia de imports de E2E (cierre transitivo, layouts e imports no resolubles como fallo) se amplía a la fila de Atajos. El tope sigue en seis specs. Cumple: SC-008; F142-3.
 - [x] T111 (PR C · agente) **Precondición del gate de C:** auditar las tareas de test de C contra la matriz de capas (ADR-012 §4) y dejar constancia en la descripción del PR C. Cumple: ADR-012 §4.
 - [ ] T112 (PR C · agente) Validación del quickstart, §4, contra `juntia-dev`: `npm run test:db:dev` y `npm run test:integration:dev` con `16_capture_presets.test.sql` y `presets.test.ts`, y `npm run e2e:dev` completo antes del push; captura de 07·14 a 390 y 1440 px, en claro y en oscuro; el ensayo de borrado y de restauración en verde. Solo informa (regla 2). Depende de: T102–T111 (**solo tareas del PR C**). Cumple: [quickstart.md](quickstart.md) §4.
-- [ ] T113 (fundadores) Comprobar, viendo la pantalla implementada del PR C **antes del merge**, que la fila de Atajos es la aprobada (P-11). Depende de: T112. Cumple: FR-082.
+- [x] T113 (fundadores) Comprobar, viendo la pantalla implementada del PR C **antes del merge**, que la fila de Atajos es la aprobada (P-11). Depende de: T112. Cumple: FR-082.
 - [ ] T114 (gestor) Revisión adversarial de GPT del PR C; con el GO sobre el HEAD final y T113, marcarlo listo; gate completo sobre ese HEAD. Depende de: T101, T111, T113. Cumple: reglas 3 y 4.
 - [ ] T115 (gestor, con el «sí» de un fundador) **Paso C.1**, solo **después de B.2** (T099; F142-7). La rama del PR C ya se actualizó con `main` por merge (sin rebase) antes de la integración definitiva de T110a, y T114 obtuvo el GO de GPT y el gate en verde sobre ese HEAD actualizado. T115 **verifica** que el GO y el gate son de ese mismo HEAD, sin un segundo merge si `main` no cambió desde entonces (si cambió, se vuelve a T114); después, el protocolo de T049 para la migración de `capture_presets`, con la comprobación de su catálogo (tabla, tope, RLS, las cuatro escrituras en el inventario de `execute` y la vista); aplicarla y verificarla. Depende de: T099, T114. Cumple: research R15; FR-065 (005); decisión 32.4; F142-7.
 - [ ] T116 (gestor) **Paso C.2:** merge del PR C, el último de los cuatro (A1 → A2 → B → C). La guardia operativa se levanta como en B. Depende de: T115. Cumple: research R14, R15; F142-7.
