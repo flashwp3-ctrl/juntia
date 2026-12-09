@@ -507,6 +507,16 @@ lo que le quede a un token de 3600 s emitido, como muy tarde, al final del 8 de 
 por cada marca de las partes A y B. Con los tiempos completos y algún plan de menos, termina
 con código 2 y el estado «faltan planes: …»; con la parte C ausente o inválida, con error.
 
+**La validación de la app con D-8** (T093, PR de la solución; fundadores, 9 dic 2026):
+`node scripts/dev-target/app-timing-d8.mjs [--repeats=5]`, con el volumen ya sembrado y
+`JUNTIA_VOLUME_PASSWORD`. Corre fuera de la CI y fuera del tope de specs E2E: no es una
+prueba, mide. Pasa el mismo guardia de D-8 y además exige `PORT` 3400 o 3500 libre. Toma el
+candado y construye la app como `e2e:dev`, sin la clave secreta ni la conexión. Después de
+una pasada de calentamiento, entra como la Sara de D-8 y mide hasta el contenido Inicio con
+el módulo, «Por confirmar» en Yo y en Nosotros, el detalle de la regla D-3 diaria y el
+calendario, más el descarte del módulo. Escribe la tabla en el directorio temporal del
+sistema. Termina con código 2 si falta alguna medida.
+
 ---
 
 ## 3. Qué corre dónde
