@@ -220,3 +220,67 @@ Las salvedades:
 - la observación (U) del comp 12, «Dos planes en curso» (`design-comps.md`): si las parejas esperan ver los dos. Queda para el nivel B, **sin obligación de implementar una segunda tarjeta**;
 - la revalidación de SC-006 con datos reales en el nivel B (32.5);
 - la revisión de la 26.1 y su ampliación con D-01, después de MVP-1.
+
+## 6. Después de la aceptación · «Ver todos los planes» en Inicio (lote de UX de diciembre, PR #165)
+
+- **Qué:** debajo de la tarjeta del plan en curso, en sus cuatro sitios, un enlace de texto, «Ver todos los planes», hacia la lista que ya existe (Actividad › Planes, D6). Lo pidieron los fundadores porque la lista «se siente escondida».
+- **Encaje:** no añade destinos a la navegación (maestro 28.8 y §15.3). La tarjeta sigue siendo un solo enlace; el nuevo va fuera de ella, con el estilo de «Ver todas» de la pila de metas.
+- **Qué es:** una propuesta `[P]` **fuera del comp 12**, que no la cubre ni la prohíbe. Por el maestro §15.9, una propuesta visual se aprueba viendo la pantalla construida en la revisión del PR.
+- **Aprobación:** Alejandro, el 9 de diciembre de 2026, sobre las capturas a 390 y 1440, en claro y oscuro, transmitida por el gestor. Su respuesta literal:
+
+  > «Lo apruebo»
+
+### Revisión de la `[V]` «Pantallas bajas» del comp 12: el umbral sube de 740 a 810 px
+
+La `[V]` de pantallas bajas del comp 12 se revisa con el umbral nuevo.
+
+**Por qué.** El enlace mide 44 px (`min-h-11`) y va pegado debajo de la tarjeta. Entre el enlace y «Anotar gasto» queda el `gap-6` (24 px) de Inicio. El umbral de 740 px se había calculado con la tarjeta sola y con las medidas del comp, que no coinciden con el código: el hueco es de 24 px y no de 12, y «Anotar gasto» mide 102 px a 390, con «Monto y categoría» en dos líneas, y no 95. Las dos primeras cuentas de esta sección eran erróneas: la del comp, y una local que se quedó corta frente a los datos sembrados.
+
+**Medición en CI (la que decide).** El gate completo sobre `c755a4a` (run 48242863818, a11y-session, claro y oscuro) falló en la comprobación de 390×740 en Nosotros, con la pareja y el plan de `seedPlans`:
+
+> «Expected: <= 666, Received: 696.671875»
+
+El borde inferior de «Anotar gasto» queda en **696,7 px**, 30,7 px por debajo del borde superior de la barra (740 − 74 = 666). Con la tarjeta en `before`, ese borde no depende del alto de la pantalla.
+
+**Medición local de apoyo.** **(local)**, 9 dic 2026, Chromium a 390 px. Una página interna temporal, que no se commiteó, con `HomeHeader` y `HomeView` o `CoupleHomeView` reales y los datos dorados de octubre. Esos datos dan 24 px menos que la siembra de CI en Nosotros, así que sirven para comparar variantes, no como cifra absoluta.
+
+Borde inferior de «Anotar gasto», con el enlace:
+
+| Variante | Local | Estimado con la siembra de CI (+24) |
+| --- | --- | --- |
+| Nosotros | 673 px | **696,7 px (medido en CI)** |
+| Yo con la pareja | 562 px | ≈ 586 px |
+| Yo con la línea de lo apartado (metas) | 651 px | ≈ 675 px |
+| Yo sin pareja | 506 px | ≈ 530 px |
+
+**Aprobación del umbral.** Es una modificación del `[P]` del comp 12 («menos de 740 px»). Alejandro la aprobó el 9 de diciembre de 2026, después de ver la medida del CI. La transmitió el gestor. Su respuesta literal:
+
+> «810 px (Recomendado)»
+
+Esta aprobación sustituye a la anterior, del mismo día, para 784 px, que se había dado con una medición local que se quedó corta. Aquella respuesta literal fue «Sí, 784 px (Recomendado)».
+
+**Decisión.** El umbral sube a **810 px de alto útil** (`max-height: 809px`, en `outing-card.tsx` y en `plan-morph.tsx`, que repite la media query). La cuenta: 696,7 + 74 (la barra) + ≈ 37 de holgura, la que el diseño tenía en su umbral sin el enlace. Da 807,7, que se redondea a 810.
+
+Holgura sobre la barra con la tarjeta en `before`:
+
+| Variante | A 810 px | A 844 px |
+| --- | --- | --- |
+| Nosotros (CI) | 39,3 px | 73,3 px |
+| Yo con la línea de lo apartado (estimado) | ≈ 61 px | ≈ 95 px |
+| Yo con la pareja (estimado) | ≈ 150 px | ≈ 184 px |
+
+A 809 px la tarjeta ya va después de «Anotar gasto». A 844 px (390×844, el tamaño del comp) sigue antes, con todo dentro. Los presupuestos y las aserciones no cambian.
+
+**Prueba.** `home-plan.a11y.ts` (`atThreshold`) comprueba, en Nosotros y en Yo, que a 390×810 la tarjeta va antes y a 390×809 después, y que en los dos casos «Anotar gasto» queda entero por encima de la barra. Corre en CI.
+
+**Fuera de la medición:**
+- **«Por confirmar»** (`{pending}`, que va encima del sitio `before`): ni las mediciones ni la prueba lo siembran. Con ese módulo, «Anotar gasto» baja tanto como mida el módulo, con el enlace o sin él, como ya pasaba antes del lote.
+- **Las metas en Yo:** en la prueba no hay metas de Sara.
+- **El iPhone real:** la comprobación sigue con V4, en el nivel B (D8).
+
+### Pendientes no bloqueantes (revisión de GPT del #165)
+
+- **Inicio con todo a la vez.** Validar Inicio con un plan en curso, «Por confirmar» y metas visibles al mismo tiempo, a 390 px. La posición de «Anotar gasto» frente a la barra y el orden de foco no están cubiertos por ninguna prueba ni medición con los tres módulos juntos. Va al nivel B, con datos reales.
+- **El atrás desde las archivadas.** El retorno con el «atrás» del navegador desde una meta que se abrió en las filas de metas archivadas de Metas. Esas filas llevan `data-goal-return`, pero no recuerdan un origen al tocarlas: hoy el foco vuelve con × o Escape, no con el atrás. Hay que confirmarlo y decidir si se iguala a la tarjeta.
+- **Conciliar el umbral de 810 px en los documentos que todavía dicen 740.** Son el maestro 27.17 (comp 12), `spec.md:384` y `tasks.md:596`. Va en el próximo cierre documental.
+- **Backlog (M3 de la revisión del gestor del #165).** Si se llama a `rememberOrigin` mientras la visita montada es de otra meta, el origen queda sin visita, porque solo se ata a la visita de su misma meta. Hoy no ocurre: la × y Escape siempre cierran la meta montada.

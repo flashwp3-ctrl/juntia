@@ -8,6 +8,7 @@
 // los privados de quien mira no aparecen aquí. Toda la tarjeta es un solo enlace al detalle; su nombre accesible es su texto
 // visible (la barra, que repite lo que dicen «Quedan» o «Se pasaron por», no lo alarga). En Yo, el ícono de una o dos
 // personas distingue un plan personal de uno de la pareja, sin texto de privacidad.
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { budgetState } from "@/domain/budgets";
@@ -91,19 +92,37 @@ export function HomePlanCard({ plan, context, size, slot = "empty" }: { plan: Ou
 /**
  * Los tres sitios del comp 12, con una sola copia visible (las demás con `display: none`, fuera del árbol de accesibilidad y
  * de la tabulación): `before`, en móvil, debajo de lo apartado y antes de «Anotar gasto»; `after`, en móvil con menos de
- * 740 px de alto útil, justo después de «Anotar gasto», para no empujarlo fuera de la primera pantalla; `lg`, desde 1024, en
+ * 810 px de alto útil (740 hasta el lote de UX de diciembre), justo después de «Anotar gasto», para no empujarlo fuera de la primera pantalla; `lg`, desde 1024, en
  * la fila del héroe (columnas 8 a 12, alineada abajo; con la raíz al 200 %, debajo del héroe, como la rejilla de Inicio).
  * `empty`: Inicio sin movimientos del mes (no lo cubre el comp), un solo sitio antes del estado vacío. Sin plan, nada.
+ *
+ * Lote de UX de diciembre (fundadores: la lista de Planes, que solo vive en Actividad › Planes por D6, «se siente
+ * escondida»): debajo de la tarjeta, «Ver todos los planes» enlaza a esa lista. No es un destino nuevo de la navegación
+ * (maestro 28.8 y §15.3): enlaza a uno que ya existe, como «Ver todas» al pie de la pila de metas: mismo estilo, con `-mr-2`
+ * para alinear el texto con la tarjeta (queda 8 px a la derecha del de Metas). Es una propuesta `[P]`
+ * fuera del comp 12, que no la cubre ni la prohíbe, aprobada por el fundador el 9 dic 2026 («Lo apruebo»; PR #165,
+ * specs/006-planes/evidence.md §6). La tarjeta sigue siendo un solo enlace: el nuevo va fuera de ella.
+ * Pantallas bajas: con los 44 px del enlace, el umbral sube de 740 a 810 px de alto útil: el borde de «Anotar gasto» medido en
+ * CI en Nosotros (696,7 px), la barra (74) y unos 37 px de holgura, la que el diseño tenía sin el enlace (evidence.md §6). `plan-morph.tsx` repite esta media query: cambian juntas.
  */
 export function HomePlanSlot({ plan, context, position }: { plan: OutingSummary | null; context: ViewContext; position: "before" | "after" | "lg" | "empty" }) {
   if (!plan) return null;
   const where = {
-    before: "lg:hidden [@media(max-height:739px)]:hidden",
-    after: "hidden [@media(max-height:739px)]:block lg:hidden [@media(max-height:739px)]:lg:hidden",
+    before: "lg:hidden [@media(max-height:809px)]:hidden",
+    after: "hidden [@media(max-height:809px)]:block lg:hidden [@media(max-height:809px)]:lg:hidden",
     lg: "hidden lg:block lg:@min-[55.75rem]/home:col-span-5 lg:@min-[55.75rem]/home:col-start-8 lg:@min-[55.75rem]/home:self-end",
     empty: "lg:max-w-[560px]",
   }[position];
-  return <div data-home-plan={position} className={where}><HomePlanCard plan={plan} context={context} size={position === "lg" ? "l" : "m"} slot={position} /></div>;
+  return (
+    <div data-home-plan={position} className={where}>
+      <HomePlanCard plan={plan} context={context} size={position === "lg" ? "l" : "m"} slot={position} />
+      <div className="flex justify-end">
+        <Link href="/actividad/planes" data-home-plans-all="" className="-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] px-2 text-[length:var(--label-m-size)] font-semibold text-ink underline underline-offset-4 hover:bg-sunken">
+          {copy.outings.home.seeAll}
+        </Link>
+      </div>
+    </div>
+  );
 }
 
 /**

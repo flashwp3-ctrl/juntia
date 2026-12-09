@@ -82,7 +82,7 @@ export function CoupleHomeView({ month, today, summary, balance, rows, members, 
         {/* PR D (T061; 04·7, RESPONSIVE «Shared Balance»): por debajo de 1024, la línea de saldo con «Ver balance»; desde
             1024, el módulo con barras de 16 px, «Desglose» y «Registrar liquidación». */}
         <div className="lg:hidden"><BalanceLine balance={balance} members={members} /></div>
-        {/* 006-T068 (comp 12): en móvil, después de la línea de saldo y antes de «Anotar gasto»; con menos de 740 px de alto, justo después. */}
+        {/* 006-T068 (comp 12): en móvil, después de la línea de saldo y antes de «Anotar gasto»; con menos de 810 px de alto (lote de UX de diciembre), justo después. */}
         <HomePlanSlot plan={plan} context="us" position="before" />
         <AnnotateCta />
         <HomePlanSlot plan={plan} context="us" position="after" />

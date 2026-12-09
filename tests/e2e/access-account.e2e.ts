@@ -400,7 +400,7 @@ test("F44-1: sin cookie de contexto o con una no válida no viaja nada privado; 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await expect(page.getByRole("link", { name: /^Regalo de cumpleaños, / })).toBeVisible();
-    await page.getByRole("link", { name: copy.home.seeAll }).hover();
+    await page.getByRole("link", { name: copy.home.seeAll, exact: true }).hover();
     await page.locator("[data-context-selector]:visible").getByRole("radio", { name: copy.context.us }).click();
     await expect(page.getByRole("heading", { name: copy.us.title })).toBeVisible();
     await page.getByRole("navigation", { name: copy.shell.navigation }).getByRole("link", { name: copy.nav.activity }).click();

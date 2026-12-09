@@ -4,6 +4,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { OutingSummary } from "@/features/outings/model";
+import { copy } from "@/lib/copy/es";
 import { HomePlanCard, HomePlanSlot } from "./outing-card";
 
 const plan = (over: Partial<OutingSummary>): OutingSummary => ({ id: "ctg", scope: "couple", name: "Cartagena", startsOn: "2026-12-05", endsOn: "2026-12-09",
@@ -61,5 +62,26 @@ describe("12·4 · sin plan elegible", () => {
   it("con plan, cada sitio lleva su marca para la colocación (antes de Anotar, después en pantallas bajas, escritorio)", () => {
     const { container } = render(<><HomePlanSlot plan={finca} context="me" position="before" /><HomePlanSlot plan={finca} context="me" position="after" /><HomePlanSlot plan={finca} context="me" position="lg" /></>);
     expect([...container.querySelectorAll("[data-home-plan]")].map((n) => n.getAttribute("data-home-plan"))).toEqual(["before", "after", "lg"]);
+  });
+});
+
+// Lote de UX de diciembre: la lista de Planes «se siente escondida» (fundadores). Debajo de la tarjeta, un enlace a la lista
+// que ya existe (Actividad › Planes, D6), fuera de la tarjeta, que sigue siendo un solo enlace. Sin plan, tampoco hay enlace.
+describe("«Ver todos los planes» desde Inicio", () => {
+  it("en cada sitio, debajo de la tarjeta y fuera de ella, enlaza a Actividad › Planes", () => {
+    for (const position of ["before", "after", "lg", "empty"] as const) {
+      const { container, unmount } = render(<HomePlanSlot plan={plan({})} context="us" position={position} />);
+      const all = screen.getByRole("link", { name: copy.outings.home.seeAll });
+      expect(all.getAttribute("href")).toBe("/actividad/planes");
+      const card = screen.getByRole("link", { name: /^Cartagena/ });
+      expect(card.contains(all)).toBe(false);
+      expect(card.compareDocumentPosition(all) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(container.querySelectorAll("a")).toHaveLength(2);
+      unmount();
+    }
+  });
+  it("sin plan en curso no hay tarjeta ni enlace", () => {
+    render(<HomePlanSlot plan={null} context="us" position="before" />);
+    expect(screen.queryByRole("link", { name: copy.outings.home.seeAll })).toBeNull();
   });
 });
