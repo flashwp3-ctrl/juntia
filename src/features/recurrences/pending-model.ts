@@ -2,7 +2,7 @@
 // lista. Ninguna regla nueva: el estado, el orden y el cursor son los de recurring_pending (research R10); aquí solo se arma cada
 // fila con su regla para abrir las hojas de A2b.
 import type { OccurrenceTransport } from "@/lib/db/recurrences";
-import { occurrenceView, targetOf, type OccurrenceTarget, type OccurrenceView, type RuleView } from "./model";
+import { conditionOf, occurrenceView, targetOf, type OccurrenceTarget, type OccurrenceView, type RuleView, type VersionConditions } from "./model";
 
 /** R10: páginas de 30 por cursor (planned_date, rule_id, position). */
 export const PENDING_PAGE = 30;
@@ -23,9 +23,13 @@ export type PendingPage = { items: PendingItem[]; next: PendingCursor | null };
 /** El recuento autorizado de recurring_pending_counts: `own` solo en Yo (FR-050). */
 export type PendingCounts = { own?: number; couple: number };
 
-/** `goalStatus`: el estado de la meta del aporte, o `undefined` si no hay meta o no se sabe (como en el detalle). */
-export function pendingItem(o: OccurrenceTransport, rule: RuleView | undefined, goalStatus: string | null | undefined): PendingItem | null {
-  const view = occurrenceView(o, { condition: rule?.condition ?? null, archived: rule?.state === "archived", withName: true });
+/**
+ * `goalStatus`: el estado de la meta del aporte, o `undefined` si no hay meta o no se sabe (como en el detalle). `history`: la
+ * condición de cada versión anterior de las reglas que la necesitan (F161-1); una instancia de otra versión muestra la de SU
+ * versión, nunca la de la vigente (condición histórica, corregida en el PR de la solución de T093).
+ */
+export function pendingItem(o: OccurrenceTransport, rule: RuleView | undefined, goalStatus: string | null | undefined, history: VersionConditions = new Map()): PendingItem | null {
+  const view = occurrenceView(o, { condition: conditionOf(o, rule, history), archived: rule?.state === "archived", withName: true });
   if (!view || view.state !== "pending") return null;
   const target = rule && rule.currentVersionNo === o.version_no ? targetOf(view, { rule, versions: [] }) : null;
   const goalClosed = o.kind === "goal_contribution" && goalStatus !== undefined && goalStatus !== "active";
@@ -36,10 +40,11 @@ export function pendingItem(o: OccurrenceTransport, rule: RuleView | undefined, 
  * Una página a partir de las filas leídas con `PENDING_PAGE + 1` de límite: la fila de más solo dice que hay otra página. El
  * cursor es la última fila mostrada, en el orden del servidor.
  */
-export function pendingPageOf(rows: readonly OccurrenceTransport[], rules: ReadonlyMap<string, RuleView>, goals: ReadonlyMap<string, string>): PendingPage {
+export function pendingPageOf(rows: readonly OccurrenceTransport[], rules: ReadonlyMap<string, RuleView>, goals: ReadonlyMap<string, string>,
+  history: VersionConditions = new Map()): PendingPage {
   const shown = rows.slice(0, PENDING_PAGE);
   const last = shown.at(-1);
-  const items = shown.map((o) => pendingItem(o, rules.get(o.rule_id), o.goal_id ? goals.get(o.goal_id) : undefined)).filter((x): x is PendingItem => x !== null);
+  const items = shown.map((o) => pendingItem(o, rules.get(o.rule_id), o.goal_id ? goals.get(o.goal_id) : undefined, history)).filter((x): x is PendingItem => x !== null);
   return { items, next: rows.length > PENDING_PAGE && last ? { plannedDate: last.planned_date, ruleId: last.rule_id, position: last.position } : null };
 }
 
