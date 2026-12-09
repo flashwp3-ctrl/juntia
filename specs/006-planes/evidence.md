@@ -284,3 +284,23 @@ A 809 px la tarjeta ya va después de «Anotar gasto». A 844 px (390×844, el t
 - **El atrás desde las archivadas.** El retorno con el «atrás» del navegador desde una meta que se abrió en las filas de metas archivadas de Metas. Esas filas llevan `data-goal-return`, pero no recuerdan un origen al tocarlas: hoy el foco vuelve con × o Escape, no con el atrás. Hay que confirmarlo y decidir si se iguala a la tarjeta.
 - **Conciliar el umbral de 810 px en los documentos que todavía dicen 740.** Son el maestro 27.17 (comp 12), `spec.md:384` y `tasks.md:596`. Va en el próximo cierre documental.
 - **Backlog (M3 de la revisión del gestor del #165).** Si se llama a `rememberOrigin` mientras la visita montada es de otra meta, el origen queda sin visita, porque solo se ata a la visita de su misma meta. Hoy no ocurre: la × y Escape siempre cierran la meta montada.
+
+### Cierre documental del #165 (9 de diciembre de 2026)
+
+**GO técnico definitivo** de la revisión de GPT sobre `4d95086` (gate [run 48324514666](https://github.com/flashwp3-ctrl/juntia/actions/runs/48324514666)). Merge de #165 por flashwp3-ctrl el 9 de diciembre de 2026: `cdedd56` (padres `e254f42` y `4d95086`), con el árbol idéntico al HEAD aprobado. El despliegue de Vercel quedó en success.
+
+**El umbral de 810 px, conciliado** (M4 de la ronda 2 de GPT). La lista de arriba se conserva como estaba; este es su estado:
+
+- **Maestro 27.17:** una nota al final de la fila y el texto literal de las dos aprobaciones, debajo de la tabla de la decisión 27. El «menos de 740 px» de la fila se conserva como el umbral aprobado el 2 de diciembre de 2026.
+- **`spec.md`** («Aprobación del comp 12») y **`tasks.md`** (T068): una adenda con 810 px y un puntero a esta sección, sin borrar los 740 px.
+- `design-comps.md` ya decía 810 px desde el #165.
+
+**El backlog que GPT aceptó en su GO**, sin implementarlo y sin bloquear nada:
+
+| Punto | Qué es | Dónde queda |
+| --- | --- | --- |
+| **M3** · `rememberOrigin` con la visita de otra meta | Si se llama mientras la visita montada es de otra meta, el origen queda sin visita. Hoy no ocurre: la × y Escape siempre cierran la meta montada | Backlog; se retoma si un cambio permite cerrar una meta que no es la montada |
+| **Inicio con todo a la vez** | Inicio con un plan en curso, «Por confirmar» y metas visibles al mismo tiempo, a 390 px: la posición de «Anotar gasto» frente a la barra y el orden de foco | **Nivel B**, con datos reales |
+| **El atrás desde las metas archivadas** | El retorno con el «atrás» del navegador desde una meta abierta en las filas de archivadas, que no recuerdan un origen | Backlog: confirmarlo y decidir si se iguala a la tarjeta |
+
+**Desviación de forma: el prefijo del commit `c755a4a`.** Ese commit del #165 quedó con el prefijo `style(ux):`, que `docs/CONVENTIONS.md` B.4 no admite (solo `feat:`, `fix:`, `chore:`, `docs:` y `test:`). GPT pidió corregirlo en el mensaje del squash, pero el repositorio no permite squash (solo merge commit), así que no se pudo corregir sin reescribir la historia. Alejandro eligió el merge normal (literal: «Merge normal (Recomendado)»). El commit queda como está y esta nota es su registro, como en otras correcciones de historia que no se reescriben (maestro, decisión 13).

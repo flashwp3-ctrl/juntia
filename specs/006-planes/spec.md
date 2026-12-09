@@ -383,6 +383,13 @@ literales:
 - Con eso se aprueban las `[P]` del comp (ver `design-comps.md`), incluida la
   variante de pantallas bajas: con menos de 740 px de alto útil, la tarjeta va justo
   después de «Anotar gasto», con el mismo tamaño.
+  - **Adenda del 9 dic 2026 (PR #165):** con el enlace «Ver todos los planes» debajo
+    de la tarjeta, el umbral sube a **810 px** de alto útil (`max-height: 809px`).
+    Lo aprobó Alejandro el 9 dic 2026, después de ver la medida del CI. Literal:
+    «810 px (Recomendado)». Sustituye a una aprobación anterior del mismo día para
+    784 px («Sí, 784 px (Recomendado)»). Medición y motivo en
+    [evidence.md](evidence.md) §6; maestro, 27.17. Los 740 px de arriba son el
+    umbral aprobado el 2 dic 2026, y se conservan como estaban.
 - Las `[V]` siguen siendo verificaciones pendientes, no decisiones.
 
 #### D4 · La continuidad de la franja con el héroe del detalle se hace ya, también desde la lista

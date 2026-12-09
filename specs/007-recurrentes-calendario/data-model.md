@@ -189,6 +189,13 @@ privado), `name` (1–40), `category_id`, `amount_minor null`, `payer_user_id`,
 Sin estado, calendario ni instancias. Tope en la función de alta: 10 privados por
 persona, 10 compartidos por pareja (research R13).
 
+**Ajuste de ADR-019** (9 dic 2026; manda el ADR): la tabla lleva también
+`updated_by`, como `outings`, para el alcance del borrado de cuenta (ADR-019 §1 y
+§10). Las dos altas usan idempotencia (`idempotency_records.action` + las dos) y las
+cuatro escrituras se auditan en `audit_events` (`entity_type` + `capture_preset`; los
+eventos de un atajo privado con `visible_to_user_id` = su dueña) (ADR-019 §8). El
+contexto no se edita.
+
 ## 10. Funciones y lecturas
 
 Inventario y firmas: [contracts/db-api.md](contracts/db-api.md).
