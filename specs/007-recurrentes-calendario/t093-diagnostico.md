@@ -1,6 +1,8 @@
 # T093 · Diagnóstico del rendimiento de «Por confirmar», su contador, el módulo de Inicio y su descarte
 
-**Estado: borrador de la fase 1 (sin `juntia-dev`).** Las hipótesis y el protocolo están escritos; los resultados de la fase 2 están pendientes de la autorización de un fundador. Este documento no elige ninguna solución.
+**Estado: diagnóstico hecho (fases 1 y 2).** La fase 2 se corrió en `juntia-dev` el 8 de diciembre de 2026, con la autorización de Alejandro (literal: «Sí, limpiando al final»). Los resultados están en §5 y las opciones en §6. **Este documento no elige ni implementa ninguna solución.**
+
+**En una frase:** en cada fila del calendario dentro del rango, el plan vuelve a recorrer **toda la tabla `transactions`**, con su RLS (`is_couple_member` por fila). La causa es un *nested loop* que el planificador elige porque estima mal las filas: 1096 recorridos × 518 movimientos en Yo, unos 4,3 ms por fila. Sin la RLS la misma forma cuesta 22 veces menos, pero sigue siendo cuadrática.
 
 PR independiente aprobado por Alejandro el 8 de diciembre de 2026 (literal: «Sí, después de B2»). Va después de B2 y antes del cierre de la 007 (`tasks.md`, T093 y «Cierre de B»; maestro, 29.19).
 
@@ -155,13 +157,120 @@ La limpieza es el borrado administrativo de la 005 (`--cleanup`), que debe llega
 
 Al terminar, el candado queda libre.
 
-## 5. Resultados
+## 5. Resultados (fase 2, 8 de diciembre de 2026)
 
-*Pendiente de la fase 2.* Aquí irán la línea base (paso 2), la tabla de la parte C y, para cada hipótesis, «confirmada», «descartada» o «sin evidencia», con el extracto del plan que lo sostiene.
+Una sola sesión en `juntia-dev`, con el candado y sin Playwright ni Vitest contra la base. Antes de empezar, los puertos 3400 y 3500 estaban libres y no quedaba ningún proceso huérfano de Juntia. No se tocó producción ni se lanzó CI. La salida de `juntia-dev` es laboratorio en la rama, no un p75 ni evidencia de CI.
 
-## 6. Opciones de solución
+**Ajustes de `juntia-dev`** (sección de contexto): PostgreSQL 17.11, `jit` apagado, `work_mem` de 2 MB, `max_parallel_workers_per_gather` 1. El rol de conexión (`postgres`) no es superusuario y tiene `bypassrls`; es dueño de las tablas de `juntia_data`. Su `statement_timeout` es de 120 s. Las filas de **toda** la base en ese momento, incluidas las de otras pruebas: `transactions` 518, `recurring_rules` 96, `recurring_occurrences` 506, `recurring_occurrence_links` 507, `group_members` 24.
 
-*Se redactan después de los resultados*, con sus compromisos, y la elección pasa por GPT y por los fundadores. Si una opción cambia el esquema o es difícil de revertir, va a un ADR antes de implementarse.
+### 5.1 Pasos y su resultado
+
+| Paso | Resultado |
+| --- | --- |
+| 1. Siembra D-8 | El recuento sembrado cuadró tabla por tabla con `--plan`: 41 reglas, 500 instancias, 500 vínculos y 500 movimientos, 154 repartos, y 1041 auditorías y 1041 registros de idempotencia |
+| 2. Línea base, `--measure --repeats=3` | Reproduce #161: todas las lecturas dentro del +5 %, muy por debajo del umbral de parada del 25 % (§5.2) |
+| 3. `--explain --repeats=5`, primera corrida | **Falló en la parte C** por el `statement_timeout` de 120 s. Era un defecto de la herramienta: todas las lecturas iban en un solo bloque `do`, que cuenta como una sola sentencia. No escribió nada (`rollback`), pero el error cortó antes de guardar la salida, y se perdieron los planes de A y B de esa corrida. **Corrección** (en este PR): un bloque `do` por lectura, como en `--measure`, y la salida se guarda aunque una parte falle. **El timeout no se tocó** |
+| 3. `--explain --repeats=5`, segunda corrida | Completa en 283 s: contexto, A (`auto_explain` sí funcionó con el rol `postgres`), B y C |
+| 4 y 5. Limpieza y cero | **En curso** al subir este informe (§5.6) |
+
+### 5.2 Línea base contra #161 (Sara; mediana de 3; ms)
+
+| Lectura | Yo, #161 | Yo, ahora | Nosotros, #161 | Nosotros, ahora |
+| --- | --- | --- | --- | --- |
+| `home_pending_module` | 5 900 | 5 975 | 1 180 | 1 210 |
+| `recurring_pending_counts` | 5 830 | 6 084 | 1 180 | 1 203 |
+| Página de «Por confirmar» (31) | 4 640 | 4 751 | 1 190 | 1 196 |
+| Calendario de dos meses | 540 | 549 | 130 | 126 |
+| `recurring_expense_total` | 290 | 303 | 80 | 79 |
+| `dismiss_home_pending('me')` | 12 200 (964 entradas) | 12 767 (964 entradas) | — | — |
+| `home_dismissals` guardado | 109 896 bytes | 109 896 bytes | — | — |
+
+### 5.3 Parte C: tiempos y ablación (mediana de 5; ms)
+
+| Lectura | Filas o bytes | Con RLS (Sara) | Sin RLS (dueño) | ms por fila en rango |
+| --- | --- | --- | --- | --- |
+| Núcleo, Yo, toda la historia | 1096 filas | 4 737 | 210 | 4,32 (sin RLS: 0,19) |
+| Núcleo, Nosotros, toda la historia | 267 filas | 1 213 | 72 | 4,54 |
+| Núcleo, Yo, 60 días (con la misma generación) | 117 filas | 539 | 52 | 4,61 |
+| Núcleo, Nosotros, 60 días | 22 filas | 132 | — | 6,0 (pesa el coste fijo) |
+| **Tomás**, Yo, toda la historia | 348 filas | 1 670 | — | **4,80**; la predicción lineal de §2.3 era de unos 1,5 s |
+| Llamada vacía (regla inexistente) | 0 | **6,6** | 3,9 | — |
+| `recurring_pending('me')` completo | 774 pendientes | 4 780 | — | — |
+| `recurring_pending('us')` completo | 190 pendientes | 1 219 | — | — |
+| Página de «Por confirmar», Yo (31) | 31 | 4 779 (igual que la lista entera) | — | — |
+| `recurring_pending_counts('me')` | — | 7 160 (mínimo 5 958, máximo 9 730) | — | — |
+| `recurring_pending_counts('us')` | — | 1 218 | — | — |
+| `home_pending_module('me')`, sin descartes | 109 951 bytes | 6 129 | **362** | — |
+| `home_pending_module('me')`, con las 964 descartadas | 109 951 bytes | 6 103 | — | — |
+| `home_pending_module('us')` | 21 632 bytes | 1 223 | — | — |
+| Intersección del descarte, en memoria (964 × 964 con `@>`) | 964 | **79** | — | — |
+| `show`, en memoria (964 × 964 con `@>`) | 0 sin reconocer | **79** | — | — |
+| `dismiss_home_pending('me')` | 964 entradas | 12 271 | — | — |
+
+### 5.4 Lo que muestran los planes
+
+En la parte A, el plan real del cuerpo del núcleo dentro de `recurring_pending('me', …, 31)`, como Sara y con la RLS, dura 4 972 ms. El extracto que concentra el tiempo:
+
+```
+Nested Loop  (actual time=60.965..4964.060 rows=1096 loops=1)                      Buffers: shared hit=368704
+  ->  Nested Loop Left Join  (actual time=60.874..4941.562 rows=1096 loops=1)
+        Join Filter: (l.occurrence_id = i.occurrence_id)
+        Rows Removed by Join Filter: 352590
+        ->  Hash Join  (cost=0.03..2.68 rows=1 …) (actual … rows=1096 loops=1)      <- estima 1 fila; son 1096
+              ->  CTE Scan on inrange i  (rows=111 estimadas; 1096 reales)
+              ->  CTE Scan on rules r    (rows=1 estimada; 21 reales)
+        ->  Hash Right Join  (actual time=0.041..4.464 rows=322 loops=1096)          <- eff2, una vez por fila en rango
+              Hash Cond: (t.id = CASE WHEN l.transaction_id IS NOT NULL THEN COALESCE(ce.tx_id, l.transaction_id) END)
+              ->  Seq Scan on transactions t  (actual time=0.004..4.286 rows=399 loops=1096)
+                    Filter: ((owner_user_id = (InitPlan 90).col1) OR ((group_id IS NOT NULL) AND juntia_private.is_couple_member(group_id)))
+                    Rows Removed by Filter: 119
+                    Buffers: shared hit=355104
+              ->  Hash  (… rows=322 loops=1)   <- links ⨝ chain_end, se construye una sola vez
+```
+
+- **El `left join eff2`** (`recurring_occurrences_between`, líneas 180–190 y 220) es una CTE que el planificador inserta en línea: los vínculos, el final de la cadena y el `left join juntia_data.transactions t on t.id = e.eff_tx`.
+- **El planificador estima que el lado exterior tiene 1 fila.** La CTE `rules` se estima en 1 fila (son 21) e `inrange` en 111 (son 1096). Por eso elige un *nested loop* con `eff2` como lado interior. Ese lado interior **se vuelve a ejecutar una vez por cada fila en rango** (`loops=1096`).
+- **En cada vuelta, `transactions` se recorre entera** (`Seq Scan`, 518 filas de toda la base, no solo las de Sara) y aplica su RLS a cada fila: `owner_user_id = auth.uid() or (group_id is not null and is_couple_member(group_id))`. `is_couple_member` es `security definer` con `set search_path`, no se puede insertar en línea y llama a `current_uid()`, que también lleva `set`. Cada vuelta cuesta unos 4,3 ms, es decir, unos 8 µs por movimiento.
+- **Ese nodo explica casi todo el tiempo:** 4,286 ms × 1096 = 4,70 s de los 4,97 s. Nosotros tiene el mismo plan con `loops=267`: 4,28 ms × 267 = 1,14 s de 1,25 s. La misma forma aparece en las 16 ejecuciones del núcleo que registró la parte A.
+- **El resto es pequeño.** Las cadenas (`chain` y `chain_end`) cuestan 39 ms en total. Las subconsultas por fila, con su RLS anidada, cuestan microsegundos por iteración: la versión (`loops=1096` y `loops=774`), `pauses` (`loops=774`) y la RLS de `recurring_occurrence_links`, de `recurring_occurrences` y de `recurring_rule_versions` (`loops=322`). Todos los accesos son `shared hit`, sin lecturas de disco.
+- **En la parte B (dueño, sin RLS) la forma es idéntica**, con el mismo *nested loop* y las mismas `Rows Removed by Join Filter: 352590`. Solo cambia el precio: sin la llamada a `is_couple_member` por fila, el núcleo en Yo ejecuta en 270 ms, con 3 ms de planificación.
+- **El descarte** (parte A, 13 245 ms con la instrumentación): dos módulos, es decir, cuatro núcleos de unos 5 s y 1,26 s. La intersección cuesta 80 ms y el upsert, 9,6 ms.
+
+**El coste crece con el producto de dos tamaños.** Las filas del calendario en rango del contexto se multiplican por **las filas de toda la tabla `transactions`**, de todas las personas, porque el recorrido aplica la RLS fila por fila. En `juntia-dev`, `transactions` tenía 518 filas. En producción, la tabla crece con la historia de los dos fundadores. Con la misma forma de plan, el coste por fila en rango crecería en proporción: unos 8 µs por movimiento. Es una extrapolación a partir del plan, **no una medición**.
+
+### 5.5 Las hipótesis
+
+| # | Veredicto | Evidencia |
+| --- | --- | --- |
+| H1 · Subconsulta o lado interior por fila en rango | **Confirmada**: el `left join eff2` como lado interior de un *nested loop* con `loops = filas en rango` | §5.4: 4,70 de 4,97 s en Yo y 1,14 de 1,25 s en Nosotros |
+| H2 · Coste de la RLS por fila | **Confirmada como multiplicador**, en la RLS de `transactions` (`is_couple_member` por fila del recorrido secuencial), no en la RLS anidada de las tablas hijas, que cuesta microsegundos | Sin RLS, el núcleo es 22 veces más rápido en Yo (210 contra 4 737 ms) y 17 veces en Nosotros. El módulo pasa de 6 129 a 362 ms |
+| H3 · Recorrido secuencial por fila, por estimaciones malas | **Confirmada** | `Seq Scan on transactions … loops=1096`. El *join* exterior se estima en 1 fila y son 1096 (CTE `rules` estimada en 1, son 21) |
+| H4 · Faltan índices | **Descartada** | Todos los accesos por fila usan índice. El recorrido secuencial viene de la forma del plan (un *hash join* que se reconstruye en cada vuelta), no de un índice que falte: `transactions_pkey` existe |
+| H5 · Las cadenas | **Descartada** | `chain` y `chain_end` cuestan 39 ms en total |
+| H6 · Coste fijo por llamada | **Descartada** | Llamada vacía: 6,6 ms. Planificación del cuerpo: 3 ms |
+| H7 · El jsonb de `home_dismissals` | **Descartada** | Intersección y `show` en memoria: 79 ms cada uno. Módulo con y sin las 964 descartadas: 6 103 contra 6 129 ms. Sin señal de descompresión repetida |
+| H8 · Trabajo repetido entre lecturas | **Confirmada como multiplicador** | Contador en Yo ≈ núcleo de Yo + núcleo de Nosotros. Descarte (12,3 s) ≈ 2 módulos. La página de 31 cuesta lo mismo que la lista entera (4 779 contra 4 780 ms) |
+| H9 · La instancia | **Descartada como causa**; queda como ruido | Solo `shared hit`, ninguna lectura de disco. Las repeticiones son estables (±2 %), salvo un valor atípico en `counts_me` (9,7 s) |
+
+**Por qué Yo cuesta unas 5 veces lo de Nosotros:** el coste por fila en rango es el mismo en los dos contextos (unos 4,3–4,8 ms, también con Tomás). Yo tiene 4,1 veces más filas (1096 contra 267), y además el contador y el módulo en Yo recalculan Nosotros.
+
+### 5.6 Limpieza y verificación en cero
+
+**En curso.** La limpieza con el borrado administrativo de la 005 (`--cleanup`) empezó al terminar el paso 3. Como en B2, dura cerca de una hora, porque espera a que venza la vida del token de acceso (3600 s, la de `supabase/config.toml`, que coincide con la duración de la limpieza de B2). Su resultado se añade en un comentario del PR: el cero tabla por tabla con la consulta de solo lectura de §4.5. No se da por hecha hasta entonces.
+
+## 6. Opciones de solución (para GPT y los fundadores; **ninguna está implementada ni elegida**)
+
+Las cifras esperadas son estimaciones a partir de los planes, no mediciones. Cualquier opción se valida con este mismo protocolo: la misma rama, la siembra D-8 y las partes A y C antes y después, comparando los «ms por fila en rango» y comprobando que desaparece el `loops = filas en rango` del recorrido de `transactions`.
+
+| # | Opción | Qué ataca | Efecto esperado | Compromisos |
+| --- | --- | --- | --- | --- |
+| O1 | **Reescribir la unión con los movimientos en `recurring_occurrences_between`.** El estado y la anulación del movimiento efectivo se calculan **una vez por vínculo**, no por fila en rango. Por ejemplo, `eff2` como CTE `materialized`, o una búsqueda por clave primaria en un `lateral` o en una subconsulta escalar sobre `transactions` por `eff_tx`. Después se une a `inrange` por `occurrence_id`. La precedencia de estados (ADR-016 §5) y la salida no cambian | H1, H3 y, de paso, H2: la RLS de `transactions` se evalúa en ~322 búsquedas por clave primaria, no en 1096 × 518 filas | El núcleo debería quedar en el orden de los cientos de ms en Yo, y desaparece el factor que crece con el tamaño de `transactions`. Arregla de una vez las cuatro lecturas lentas, el calendario y el total | Es una migración que redefine una función de la 007 (A1), no una de MVP-1 ni de Planes. No cambia el esquema ni los permisos, y se revierte redefiniendo la función. Exige el protocolo de R15 en producción (T049 y el «sí» antes de escribir), con la guardia operativa activa, y el pgTAP de la 007 (15c, 15e, 15f) como red contra regresiones. Hay que fijar la forma con una prueba de rendimiento o de plan (opción de ADR-011) para que el planificador no vuelva a elegirla. **No parece necesitar ADR** (no hay decisión de arquitectura); lo deciden GPT y los fundadores |
+| O2 | **Corregir las estimaciones** sin cambiar la consulta: por ejemplo, dejar de materializar `rules`, o fijar ajustes del planificador en la función (`set enable_nestloop = off` o similares) | H3 | Puede evitar el *nested loop* hoy | Frágil: depende del planificador y de los datos, y un ajuste por función afecta a todo su cuerpo. No elimina el recorrido de `transactions` si el plan cambia por otra razón. **No la recomiendo como solución única** |
+| O3 | **Abaratar la RLS de `transactions`**: que la política no llame a `is_couple_member` por fila, por ejemplo comparando `group_id` con la pareja activa calculada una sola vez (`(select …)`, que el planificador convierte en InitPlan) | H2, en toda la aplicación | Abarata cualquier lectura de `transactions` con RLS, no solo esta | **Cambia una política de seguridad de una tabla de MVP-1:** necesita ADR y revisión de privacidad, toca contratos de dinero y privacidad, y tiene un radio de impacto grande. Con O1 deja de hacer falta para T093. Si se quiere, va como decisión aparte |
+| O4 | **Evitar el trabajo repetido** (H8): `recurring_pending_counts('me')` y `home_pending_module('me')` hacen una sola evaluación del núcleo con `'any'` y la reparten por contexto; `dismiss_home_pending` reutiliza el módulo ya calculado para devolverlo en vez de calcularlo otra vez | H8 | Ahorra la evaluación de Nosotros en Yo y la mitad del descarte | Redefine funciones de B1 (la 007) sin cambiar su contrato. Sobre O1 el ahorro absoluto es pequeño; como complemento, opcional. Hay que cuidar que `'any'` no filtre nada privado de la otra persona: hoy el filtro por contexto está en el núcleo, y lo cubre la prueba de privacidad de F147-6 |
+| O5 | **Bajar el `limit` y el cursor al núcleo** («Por confirmar» y «Cargar más») | Que una página cueste lo mismo que la lista entera | Menos trabajo por página | La precedencia de estados necesita la historia completa de cada regla; acotar la ventana cambia la semántica de «pendiente». Con O1 el coste total ya sería bajo. **No la recomiendo ahora** |
+
+**Recomendación del diagnóstico, sin implementar:** O1 primero, porque es la causa raíz, el cambio más pequeño y reversible y sin cambios de esquema. Después, medirla con este protocolo. O4 solo si, tras O1, las cifras de Yo lo justifican. O3 queda como decisión aparte, con ADR, si los fundadores quieren abaratar la RLS de `transactions` en toda la aplicación.
 
 Por mandato de la revisión quedan **fuera** como sustituto del diagnóstico:
 - subir los timeouts;
