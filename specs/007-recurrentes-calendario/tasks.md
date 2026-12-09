@@ -241,7 +241,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
   Cumple: FR-078; ADR-016 §13, P4; research R14; D6; F141-11.
   - **Pendiente de diagnóstico para el cierre de la spec (revisión de GPT de #158, ronda 1, 6 dic 2026):** «T019: Recurrentes en la exportación; la de Tomás es idéntica byte a byte…» de `tests/integration/planning-export.test.ts` falló por segunda vez con `SQLSTATE 57014` (tiempo de sentencia agotado en la exportación), en el CI del borrador de #158 sobre `3e66c5c` ([run 47722378807](https://github.com/flashwp3-ctrl/juntia/actions/runs/47722378807), job `db-integration`). En el gate completo del mismo HEAD pasó ([run 47723330123](https://github.com/flashwp3-ctrl/juntia/actions/runs/47723330123)). La primera vez fue en el gate de #152, y de ahí salió el proyecto `integration-locks` (`vitest.config.mts`). No bloquea y **no se suben los timeouts**. Se diagnostica antes del cierre de la 007 (T121).
-  - **Estado en el cierre documental (9 dic 2026): sin diagnosticar.** No hubo PR de diagnóstico. Sigue como pendiente no bloqueante, sin subir los timeouts; si la aceptación de la spec espera a ese diagnóstico lo deciden los fundadores ([evidence.md](evidence.md), secciones 7 y 9).
+  - **Estado en el cierre documental (9 dic 2026): sin diagnosticar.** No hubo PR de diagnóstico. Sigue como pendiente no bloqueante, sin subir los timeouts, y es la salvedad de SC-003 en la aceptación con salvedades del 9 dic 2026 ([evidence.md](evidence.md), secciones 7 y 9).
 - [x] T020 [P] (PR A1 · agente) Ensayo de borrado administrativo en `tests/integration/account-deletion.test.ts` (research R14; F141-12):
   - **positivo:** una pareja con reglas privadas y compartidas, instancias con hechos, vínculos, pausas y eventos de `goal_status_events`; después, cero filas del alcance en las **seis** tablas, los triggers activos (ninguno suspendido) y la otra pareja intacta; la verificación independiente de la fase 3 de `run.mjs`, en verde;
   - **C1 definitiva, casos 4 y 5**, con el script real ampliado;
@@ -360,7 +360,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
     - **(c) Levantamiento formal de la guardia operativa: no existe.** Ningún fundador lo ha registrado.
 
     **T050 sigue abierta y la guardia operativa sigue activa** (maestro, 29.17 y 29.18).
-  - **Estado (9 dic 2026, cierre documental):** sin cambios en (a), (b) ni (c). La guardia de B se levantó en T099; la de A1, no. Falta la prueba de exportación de un fundador verificada aparte, `closure.sql` y el levantamiento formal, con el «sí» de un fundador ([evidence.md](evidence.md), sección 7).
+  - **Estado (9 dic 2026, cierre documental):** sin cambios en (a), (b) ni (c). Las guardias de B (T099) y de C (T116) se levantaron; la de A1, no, así que el borrado administrativo de cuentas sigue suspendido por esta tarea. Falta la prueba de exportación de un fundador verificada aparte, `closure.sql` y el levantamiento formal, con el «sí» de un fundador ([evidence.md](evidence.md), sección 7).
 
 ---
 
@@ -841,7 +841,8 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   - **Hecho el 9 dic 2026.** flashwp3-ctrl fusionó #167 a las 21:57:03Z: merge `0a5ff14`, con padres `4826dd7` y `fec6adb` y el árbol idéntico al de `fec6adb`. El despliegue de Vercel en producción quedó en success.
   - **R15:** la migración `20261210120000_capture_presets.sql` se aplicó en producción de 21:39:27Z a 21:39:39Z, **antes** del merge (T115).
   - **El gate, sobre el HEAD exacto:** [run 48412583998](https://github.com/flashwp3-ctrl/juntia/actions/runs/48412583998) sobre `fec6adb`, en verde. La excepción de T114 no se usó.
-  - **La guardia:** no consta en el registro de T115 ni en el de este merge si C tuvo una guardia operativa propia ni si se levantó. Mientras T050 siga abierta, la guardia de A1 mantiene suspendido el borrado administrativo de cuentas ([evidence.md](evidence.md), sección 7).
+  - **La guardia de C, levantada el 9 dic 2026**, como en B (literal de Alejandro: «Sí, vincula y córrelo (Recomendado)»). El gestor corrió el cierre en producción, de solo lectura: el `scope.sql` de `main` `0a5ff14`, que ya incluye `capture_presets`, sobre las 2 cuentas, dentro de `begin`/`rollback`, a las 22:34:08Z. **Salió sin paradas**: `capture_presets` en 0 y los demás recuentos iguales a los de T099. Después, `unlink` y vuelta a vincular con dev.
+  - **El borrado administrativo de cuentas sigue suspendido por T050**, la guardia de A1, que sigue activa ([evidence.md](evidence.md), sección 7).
 
 ---
 
@@ -874,7 +875,8 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   - **el cierre de C** (presets) es una **adenda** de `evidence.md`, con T120 (US-12; FR-075) y la parte de SC-001 y SC-003 que dan los presets; mientras C no esté en producción, la adenda lista sus tareas abiertas y el núcleo no espera por ella.
 
   Registrar un fallo **no** equivale a superarlo. Solo `.md` y `.png`. Depende de: T117–T119 para el núcleo; T120 para la adenda de C. Cumple: SC-001–SC-008; FR-075; plan, «Orden de ejecución», paso 8; quickstart §6; F142-11.
-  - **Redactada el 9 dic 2026:** [evidence.md](evidence.md), con la tabla de aceptación del núcleo y la adenda de C. **Sigue `[ ]`:** T117, T118, T119 y T120 no se han hecho, y la aceptación es de los fundadores (sección 9 de `evidence.md`). Se cierra cuando ellos respondan, con su literal.
+  - **Redactada el 9 dic 2026:** [evidence.md](evidence.md), con la tabla de aceptación del núcleo y la adenda de C.
+  - **La aceptación:** los fundadores aceptaron la 007 **con salvedades** el 9 dic 2026, con una excepción expresa y condicionada al GO de GPT sobre el PR de cierre (Alejandro, literal: «Aceptar ya con excepción»). T117, T118, T119 y T120 quedan como **pendientes expresos**, con su responsable, sin darse por superados; SC-003 queda con la salvedad de T019 ([evidence.md](evidence.md), sección 9). Con ese GO, T121 se marca `[x]`.
   - **Identificadores del glosario:** los de B y C que no entraron con su PR se añaden a `docs/GLOSSARY.md` en este mismo PR.
 
 ---

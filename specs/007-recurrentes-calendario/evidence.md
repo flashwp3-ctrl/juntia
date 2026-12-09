@@ -10,7 +10,7 @@
 - lo que sigue abierto, con su responsable y si bloquea algo;
 - las desviaciones y excepciones registradas.
 
-**La aceptación de la spec no se declara aquí.** Es de los fundadores (sección 9). Registrar un fallo no equivale a superarlo (F127-9), y una tarea que no se hizo no se da por pasada: cada fila dice qué pasó y con qué salvedad.
+**La aceptación es de los fundadores:** la declararon el 9 de diciembre de 2026, con salvedades y una excepción expresa, condicionada al GO de GPT sobre este PR (sección 9). Registrar un fallo no equivale a superarlo (F127-9), y una tarea que no se hizo no se da por pasada: cada fila dice qué pasó y con qué salvedad.
 
 **Fuentes de la evidencia**, como en la 006. Cada fila dice de cuál sale:
 
@@ -29,7 +29,7 @@ Todos fusionados por flashwp3-ctrl, cada uno con el GO de la revisión adversari
 | --- | --- | --- | --- | --- |
 | A1, #143 | Base de datos, seguridad y dominio | `45be595` (ronda 9) | [run 47453784994](https://github.com/flashwp3-ctrl/juntia/actions/runs/47453784994) | `5e9fd44`, 5 dic 2026, **antes** de A1.1 (desviación ratificada, 29.17) |
 | A2a, #147 | Reglas | `25ddf65` | [run 47546522616](https://github.com/flashwp3-ctrl/juntia/actions/runs/47546522616) | `81e211d`, 5 dic |
-| #149 | `split_percents` nulo | `c7e4d9d` | — (no se registra aquí; ver «Cierre de A2») | `f8a2e21`, 5 dic, 15:23:58Z |
+| #149 | `split_percents` nulo | `c7e4d9d` | — | `f8a2e21`, 5 dic, 15:23:58Z |
 | A2b, #155 | Instancias | `becc60f` | [run 47692845951](https://github.com/flashwp3-ctrl/juntia/actions/runs/47692845951) | `87a8088`, 6 dic |
 | #158 | Corrección del reparto (F157-1, F158-1) | `a1154cf` | [run 47725595197](https://github.com/flashwp3-ctrl/juntia/actions/runs/47725595197) | `9f7b175`, 7 dic |
 | A2c, #157 | Ciclo de vida | `2387b05` | [run 47895647359](https://github.com/flashwp3-ctrl/juntia/actions/runs/47895647359) | `cf23dcb`, 8 dic |
@@ -39,7 +39,7 @@ Todos fusionados por flashwp3-ctrl, cada uno con el GO de la revisión adversari
 | #163 | Diagnóstico de T093 | `9520181` | [run 48230054645](https://github.com/flashwp3-ctrl/juntia/actions/runs/48230054645) | `e254f42`, 9 dic |
 | #164 | Solución de T093 (O1) | `b2f8325` | [run 48326829815](https://github.com/flashwp3-ctrl/juntia/actions/runs/48326829815) | `b3018fa`, 9 dic |
 | #165 | Lote de UX | `4d95086` | [run 48324514666](https://github.com/flashwp3-ctrl/juntia/actions/runs/48324514666) | `cdedd56`, 9 dic |
-| #166 | ADR-019 y cierre documental de T093 | GO documental sobre `c0c6855` | — (solo documentos) | `4826dd7`, 9 dic |
+| #166 | ADR-019 y cierre documental de T093 | GO documental sobre `c0c6855`; después, el push `3eea191` solo registró la aceptación del ADR y la ratificación de #164, que el GO definitivo de GPT permitía | — (solo documentos) | `4826dd7`, 9 dic |
 | C, #167 | Atajos de captura | GO sobre `0abb6c1`; HEAD final `fec6adb` | [run 48412583998](https://github.com/flashwp3-ctrl/juntia/actions/runs/48412583998), sobre `fec6adb` | `0a5ff14`, 9 dic, 21:57:03Z |
 
 **El merge de C (T116).** `0a5ff14` tiene por padres `4826dd7` (`main`) y `fec6adb` (el HEAD final), y su árbol es idéntico al de `fec6adb`. El despliegue de Vercel en producción quedó en success.
@@ -155,12 +155,12 @@ Por T121, el núcleo se acepta solo si se cumplen SC-001 a SC-008 en lo que le t
 | SC-001 · cifras idénticas con y sin recurrencias | T014 | Gate de A1 (CI) | **Pasa** |
 | SC-002 · cero duplicados en las tres garantías | T014, T015, T016 | Gate de A1 (CI) | **Pasa** |
 | SC-003 · cero fugas | T010, T019, T082 | Gates de A1 y B1 (CI); F161-3 en el de B2 | **Pasa.** Salvedad: T019 falló dos veces con `57014` en CI de borrador y pasó en los gates; sin diagnosticar (sección 7) |
-| SC-004 · toque único y gasto habitual | T009, T060, T118 | T009 en el gate de A1 y T060 en el de A2b (CI) | **Pasa en lo automático; falta T118**, la prueba humana |
-| SC-005 · lo previsto frente a lo real, sin ayuda | T119 | — | **No hecho** |
+| SC-004 · toque único y gasto habitual | T009, T060, T118 | T009 en el gate de A1 y T060 en el de A2b (CI) | **Pasa en lo automático; falta T118**, la prueba humana. Aceptado por la excepción expresa (sección 9) |
+| SC-005 · lo previsto frente a lo real, sin ayuda | T119 | — | **No hecho.** Aceptado por la excepción expresa (sección 9) |
 | SC-006 · transiciones | T009, T022 | Gate de A1 (CI) | **Pasa** |
 | SC-007 · ningún vínculo incompatible | T011, T014 | Gate de A1 (CI) | **Pasa** |
 | SC-008 · sin scroll horizontal | T077, T092 | Gates de A2a, A2b, A2c, B1 y B2 (CI), a 360, 390, 430, 1024 y 1440 | **Pasa** |
-| SC-008 · CLS = 0 con esqueleto | T077, T092, T117 | Las pruebas de CLS de los gates de A2 y B (CI); T095 de B1 y B2 (local) | **Pasa en los gates; falta el tramo de laboratorio de T117** |
+| SC-008 · CLS = 0 con esqueleto | T077, T092, T117 | Las pruebas de CLS de los gates de A2 y B (CI); T095 de B1 y B2 (local) | **Pasa en los gates; falta el tramo de laboratorio de T117.** Aceptado por la excepción expresa (sección 9) |
 
 ### Adenda de C (Atajos)
 
@@ -168,7 +168,7 @@ Por T121, el núcleo se acepta solo si se cumplen SC-001 a SC-008 en lo que le t
 | --- | --- | --- | --- |
 | SC-001 con y sin atajos | T103 | Gate de C (CI) | **Pasa** |
 | SC-003 con atajos | T102, T103 | Gate de C (CI) | **Pasa** |
-| US-12 y FR-075 · el gasto habitual sin atajo no se vuelve más lento | T120 | Solo estructural en T112: sin atajos no hay fila y Anotar no consulta al abrir | **No hecho** |
+| US-12 y FR-075 · el gasto habitual sin atajo no se vuelve más lento | T120 | Solo estructural en T112: sin atajos no hay fila y Anotar no consulta al abrir | **No hecho.** Aceptado por la excepción expresa (sección 9) |
 
 ### El cierre de los ADR y del quickstart
 
@@ -179,24 +179,25 @@ Por T121, el núcleo se acepta solo si se cumplen SC-001 a SC-008 en lo que le t
 
 ## 7. Lo que sigue abierto
 
-Nada de esto se da por superado. «Bloquea» dice qué detiene hoy, según los documentos; lo que dependa de una decisión nueva va en la pregunta de la sección 9.
+Nada de esto se da por superado. «Bloquea» dice qué detiene hoy, según los documentos y la aceptación con excepción de la sección 9.
 
 | Pendiente | Qué falta | De quién depende | ¿Bloquea? |
 | --- | --- | --- | --- |
-| **T050 (A1.2)** · la guardia operativa de A1 | (a) la prueba de exportación en producción con la cuenta de un fundador y `closure.sql` en solo lectura: reportadas por el gestor el 5 dic, sin verificación independiente; (b) esa verificación; (c) el levantamiento formal de la guardia (29.17, 29.18) | **Un fundador** (la exportación con su cuenta y el «sí» para levantarla) y **el gestor** (`closure.sql` y el registro) | Mantiene suspendido el borrado administrativo de cuentas. No figura entre las dependencias de la aceptación (T121) |
-| **La guardia de C** | T116 dice que «se levanta como en B». No consta en el registro de T115 ni de T116 si se activó una guardia propia para C ni si se levantó | **El gestor** (aclararlo) | Mientras T050 siga abierta, el borrado administrativo sigue suspendido de todos modos |
-| **T019** · `SQLSTATE 57014` en la exportación | El diagnóstico del tiempo de sentencia agotado en `planning-export.test.ts` (runs 47722378807 y el gate de #152). La nota de T019 lo ligaba a «antes del cierre de la 007»; **no se ha hecho**. GPT lo declaró no bloqueante, sin subir los timeouts | **Un agente**, en un PR de diagnóstico, coordinado por **el gestor** | Según GPT (#158), no. Si la aceptación espera al diagnóstico lo deciden los fundadores |
-| **T117** · tramos de CLS | Lanzar una vez `release` con los dos tramos de Recurrentes | **El gestor** (lanza el run a mano) | **Sí, la aceptación del núcleo** (SC-008), salvo excepción expresa |
-| **T118** · SC-004, parte humana | El toque único y los tiempos del gasto habitual, en un teléfono real, sin cifras | **Un fundador** | **Sí, la aceptación del núcleo** (SC-004), salvo excepción expresa |
-| **T119** · SC-005 | Los dos distinguen lo previsto de lo real, con un escenario ficticio (32.5); la prueba con sus datos queda en el nivel B | **Los dos fundadores** | **Sí, la aceptación del núcleo**, salvo excepción expresa |
-| **T120** · US-12 con C | Los tiempos del gasto habitual sin atajo, con C en producción | **Un fundador** | **Sí, la adenda de C.** No bloquea el núcleo (T121) |
+| **T050 (A1.2)** · la guardia operativa de A1 | (a) la prueba de exportación en producción con la cuenta de un fundador y `closure.sql` en solo lectura: reportadas por el gestor el 5 dic, sin verificación independiente; (b) esa verificación; (c) el levantamiento formal de la guardia (29.17, 29.18) | **Un fundador** (la exportación con su cuenta y el «sí» para levantarla) y **el gestor** (`closure.sql` y el registro) | **El borrado administrativo de cuentas sigue suspendido por T050**: las guardias de B y de C están levantadas, la de A1 no. No figura entre las dependencias de la aceptación (T121) |
+| **T019** · `SQLSTATE 57014` en la exportación | El diagnóstico del tiempo de sentencia agotado en `planning-export.test.ts` (runs 47722378807 y el gate de #152). La nota de T019 lo ligaba a «antes del cierre de la 007»; **no se ha hecho**. GPT lo declaró no bloqueante, sin subir los timeouts | **Un agente**, en un PR de diagnóstico, coordinado por **el gestor** | No (GPT, #158). Es la salvedad de SC-003 en la aceptación (sección 9) |
+| **T117** · tramos de CLS | Lanzar una vez `release` con los dos tramos de Recurrentes | **El gestor** (lanza el run a mano) | **Pendiente expreso** de la excepción de la aceptación (SC-008, sección 9). No bloquea; no está superado |
+| **T118** · SC-004, parte humana | El toque único y los tiempos del gasto habitual, en un teléfono real, sin cifras | **Un fundador** | **Pendiente expreso** de la excepción (SC-004). No bloquea; no está superado |
+| **T119** · SC-005 | Los dos distinguen lo previsto de lo real, con un escenario ficticio (32.5); la prueba con sus datos queda en el nivel B | **Los dos fundadores** | **Pendiente expreso** de la excepción (SC-005). No bloquea; no está superado |
+| **T120** · US-12 con C | Los tiempos del gasto habitual sin atajo, con C en producción | **Un fundador** | **Pendiente expreso** de la excepción (adenda de C). No bloquea; no está superado |
 | **El p75 de campo** | T093 y T117 son laboratorio; el p75 con uso real no está medido | **Los fundadores**, con uso real | Nivel B. No bloquea la aceptación |
 | **Validación del nivel B** | La revalidación de SC-005 con sus propios datos (32.5) y la validación combinada de Inicio: un plan en curso, «Por confirmar» y metas a la vez, a 390 px (posición de «Anotar gasto» frente a la barra y orden de foco; GO de GPT de #165) | **Los fundadores**, con datos reales | Nivel B. No bloquea la aceptación |
 | **Restauración de un atajo borrado** | Un caso en `restore-drill.sh` que compruebe que la auditoría de un atajo borrado se restaura tal cual (ADR-019 §10) | **Un agente**, en un PR | No. Mejora no bloqueante de la revisión de GPT de #167 |
 | **Backlog de UX · M3** | `rememberOrigin` con la visita de otra meta (revisión de #165) | **Un agente**, si un cambio permite cerrar una meta que no es la montada | No |
 | **Backlog de UX · el atrás desde las metas archivadas** | Confirmar el comportamiento y decidir si se iguala a la tarjeta | **Los fundadores** deciden; **un agente** implementa | No |
 
-**Lo que no está abierto:** las condiciones históricas por versión de `load.ts` y `pending-model.ts` (corregidas en #164, 29.20); T093 (cerrada, 29.20); T099 y la guardia de B (levantada el 9 dic 2026, literal: «Sí, levantarla (Recomendado)»); el umbral de 810 px (conciliado en #166).
+**Lo que no está abierto:** las condiciones históricas por versión de `load.ts` y `pending-model.ts` (corregidas en #164, 29.20); T093 (cerrada, 29.20); T099 y la guardia de B (levantada el 9 dic 2026, literal: «Sí, levantarla (Recomendado)»); la guardia de C (levantada el 9 dic 2026, abajo); el umbral de 810 px (conciliado en #166).
+
+**La guardia de C, levantada (9 dic 2026)** (prod). Con el literal de Alejandro, «Sí, vincula y córrelo (Recomendado)», el gestor corrió el cierre de `closure.sql` en producción, de solo lectura: el `scope.sql` de `main` `0a5ff14`, que ya incluye `capture_presets`, sobre las 2 cuentas, dentro de `begin`/`rollback`, a las 22:34:08Z. **Salió sin paradas.** Los recuentos: `capture_presets` en 0, y los demás iguales a los de T099 (7 movimientos, 2 grupos y 15 eventos de auditoría, entre otros). Después, `unlink` y vuelta a vincular con dev. **El borrado administrativo de cuentas sigue suspendido por T050**, la guardia de A1.
 
 **Sobre T087.** El encargo de este cierre nombraba T087 junto a T118 y T120. T087 es el segmentado «Calendario · Recurrentes», y está hecha (B2, #161). Lo que queda del tiempo de US-12 y de SC-004 está en T118 y T120.
 
@@ -213,13 +214,36 @@ Nada de esto se da por superado. «Bloquea» dice qué detiene hoy, según los d
 
 **El proceso cambió durante la 007** (Alejandro, 8 dic 2026, literal: «sigamos con revision externa pero entonces agrupar mas grandes los prs y ser mas detallistas»): la revisión de GPT por PR sigue; los PR van por parte funcional completa, con la documentación de cierre dentro, y el gestor hace una pre-revisión adversarial independiente antes de cada brief. Las reglas 2 y 3 de `tasks.md` no se reescriben: la nota que las acompaña lo cita.
 
-## 9. Declaración de aceptación · **pendiente de los fundadores**
+## 9. Declaración de aceptación · **Recurrentes y calendario, aceptada con salvedades (9 dic 2026), condicionada al GO de GPT sobre este PR**
 
-No se declara aquí. Hoy, con la tabla de la sección 6:
+**El estado que vieron**, con la tabla de la sección 6:
 
 - **pasan sin salvedad:** SC-001, SC-002, SC-006 y SC-007, y SC-008 en su parte sin scroll horizontal;
-- **pasan con salvedad:** SC-003 (T019 sin diagnosticar);
+- **pasa con salvedad:** SC-003 (T019 sin diagnosticar);
 - **incompletos:** SC-004 (falta T118), SC-005 (falta T119) y SC-008 en su parte de CLS (falta T117);
 - **la adenda de C:** falta T120.
 
-La pregunta para los fundadores la transmite el gestor. Su respuesta literal se registrará aquí, en el PR que corresponda.
+**La respuesta de los fundadores.** El gestor transmitió la pregunta de aceptación con ese estado. Alejandro respondió el 9 de diciembre de 2026, literal:
+
+> «Aceptar ya con excepción»
+
+La aceptación vale con el GO de la revisión de GPT sobre este PR; sin ese GO no rige.
+
+**La excepción expresa** (la que admite T121: «o con una excepción autorizada expresamente por los fundadores»). Estas tareas no se dan por pasadas: quedan como **pendientes expresos**, con su responsable:
+
+| Pendiente | Criterio | Responsable |
+| --- | --- | --- |
+| T117 · el tramo de CLS del laboratorio | SC-008, parte de CLS | El gestor |
+| T118 · el toque único y los tiempos del gasto habitual, en un teléfono real | SC-004, parte humana | Un fundador |
+| T119 · lo previsto frente a lo real, sin ayuda, con un escenario ficticio | SC-005 | Los dos fundadores |
+| T120 · el gasto habitual sin atajo no se vuelve más lento | Adenda de C (US-12, FR-075) | Un fundador |
+
+**Las salvedades:**
+
+- **SC-003 pasa con la salvedad de T019:** el `SQLSTATE 57014` de la exportación sigue sin diagnosticar, como pendiente no bloqueante y sin subir los timeouts;
+- **SC-004, SC-005 y SC-008 (CLS) y la adenda de C se aceptan por la excepción expresa,** con T117–T120 pendientes;
+- **el p75 de campo y el nivel B** (la revalidación de SC-005 con datos reales, 32.5, y la validación combinada de Inicio) siguen en el nivel B.
+
+**Sigue pendiente, fuera de la aceptación** (sección 7): T050 y la guardia de A1, la mejora del ensayo de restauración y el backlog de UX de #165.
+
+**Lo siguiente** (Alejandro, 9 dic 2026, literal: «Presupuesto integral v1»): el Presupuesto integral v1.
