@@ -395,20 +395,38 @@ Leer y comparar el conjunto guardado cuesta unos 94 ms (247,7 − 153,7), del or
 
 **Corrida válida: la segunda, del 9 de diciembre de 2026 (14:23–14:25 Z).** La primera (madrugada del mismo día) **queda invalidada** por F164-1 (NO-GO acotado de GPT sobre `e8cc8da`): el script fijaba el contexto solo con la cookie `juntia_context`, pero la app resuelve la preferencia desde `localStorage` (`juntia:context`, Yo por defecto), y `ContextView` reescribe la cookie y refresca cuando no coinciden. El selector de contenido (`pending-name`) es el mismo en Yo y en Nosotros, así que esa corrida no acreditaba qué contexto midió. La autorizó Alejandro el 9 de diciembre de 2026 («Sí, corre (Recomendado)») como **una sola corrida dirigida del navegador**: candado, siembra de D-8, la medición con el script corregido y la limpieza hasta el cero (§7.8). No se repitieron la equivalencia, los planes ni la ablación, y no se tocó la migración.
 
+**La versión que corrió: `dcc78ac`.** Después, sin repetir la medición, la revisión interna de #164 endureció el instrumento para futuras corridas:
+- I-1, la sonda exige las vías que decide la app (abajo);
+- M-1, en Inicio, el detalle y el calendario, el «listo» se busca dentro de la vista de Yo (`li[data-state]` existe también en Nosotros);
+- M-3, si la red no queda en reposo en 30 s, es un error (antes se ignoraba);
+- M-4, el CLS se rotula como suma;
+- M-5, el descarte exige el INP en todas las medidas, y la tabla dice cuántas tiene;
+- M-6, el fixture de Yo de las pruebas ya no lleva reglas compartidas.
+
+**Nada de eso invalida las cifras, que no cambian.** En «Por confirmar», el contenido verificado es exclusivo de cada contexto: en Nosotros, solo reglas compartidas; en Yo, reglas de Sara. En Inicio, el detalle y el calendario, el contexto pedido era Yo, que también es el de por defecto de la app, y cada pasada verificó además la cookie, `localStorage`, `<html data-context>` y el selector. Con `dcc78ac`, ninguna pasada se detuvo por la red ni le faltó un INP: el descarte tiene sus 5 valores (24, 56, 40, 40 y 40 ms).
+
 **Lo que cambió en el instrumento** (no en la app):
 - **Sincronización:** antes de cada documento, un script de inicio copia la cookie `juntia_context` a `localStorage`.
 - **Verificación después de hidratar,** con la red en reposo (así ContextView tiene tiempo de refrescar si fuera a cambiar de contexto). Cada medida exige que digan lo mismo: la cookie, `localStorage`, `<html data-context>`, el selector Yo/Nosotros hidratado (`aria-checked`) y **un contenido propio del contexto**. En «Por confirmar» de Nosotros, solo reglas «compartida»; en el de Yo, alguna propia de Sara; en Inicio, el detalle y el calendario, la vista de Yo de ContextView visible. También exige la URL completa, con la búsqueda. Si algo no cuadra, la corrida se detiene sin medir esa pantalla.
-- **Sonda de discrepancia** con el navegador real, antes de medir: un contexto de navegador aparte, sin sincronizar, con la cookie en Nosotros y `localStorage` en Yo, en «Por confirmar». La app terminó en **Yo**: reescribió la cookie a `me`, marcó Yo y enseñó reglas propias. La verificación lo detectó por las cinco vías. Si no lo hubiera detectado, la corrida se habría detenido antes de medir. Las pruebas de unidad cubren cada vía por separado, la corrida que se detiene y la sonda que no detecta (`tests/dev-target-app-timing.test.ts`).
+- **Sonda de discrepancia** con el navegador real, antes de medir: un contexto de navegador aparte, sin sincronizar, con la cookie en Nosotros y `localStorage` en Yo, en «Por confirmar». La app terminó en **Yo**: ContextView reescribió la cookie a `me`, `<html data-context>` quedó en `me`, el selector marcó Yo y la página enseñó solo filas propias de Sara. Salida literal de `sonda.detectado` (`resumen.json` de la corrida, en el directorio temporal del sistema):
+  ```
+  cookie juntia_context = me, se esperaba us (http://localhost:3400/plan/recurrentes/por-confirmar)
+  localStorage juntia:context = me, se esperaba us (http://localhost:3400/plan/recurrentes/por-confirmar)
+  <html data-context> = me, se esperaba us (http://localhost:3400/plan/recurrentes/por-confirmar)
+  selector marcado en Yo, se esperaba Nosotros (http://localhost:3400/plan/recurrentes/por-confirmar)
+  Nosotros enseña reglas que no son compartidas (http://localhost:3400/plan/recurrentes/por-confirmar)
+  ```
+  La línea de `localStorage` no acredita nada: ese valor lo fijó la propia sonda, y la app solo escribe `localStorage` al elegir (`writeStoredContext`, desde `choose`). **Con la versión que corrió (`dcc78ac`), la sonda no podía fallar:** esa vía siempre daba una discrepancia. Desde la revisión interna (I-1), la sonda **exige** las vías que decide la app (la cookie reescrita a `me`, `<html data-context>` en `me`, el selector en Yo y filas propias de Sara, sin ninguna compartida) y se detiene si falta alguna. En esta corrida estaban las cuatro, como muestra la salida. Las pruebas de unidad cubren cada vía, la corrida que se detiene y la sonda sin una de ellas (`tests/dev-target-app-timing.test.ts`).
 
 **Las métricas, cada una con su nombre.** Todas son de laboratorio: `next start` en este equipo contra `juntia-dev` (us-east-1), Chromium sin limitar la CPU ni la red, y cada viaje a Supabase suma la red del equipo.
 - **Hasta el contenido:** desde `goto` hasta que el elemento de la pantalla es visible. Es la columna principal.
 - **TTFB** (`responseStart`) y **documento** (`responseEnd`), de la entrada de navegación.
 - **LCP** (`largest-contentful-paint`): el mayor pintado, que puede ser el encabezado o el esqueleto y no el contenido. Por eso sale por debajo de «hasta el contenido».
-- **CLS**, por pantalla, sin las entradas con interacción reciente.
+- **CLS**, por pantalla: la **suma** de todos los `layout-shift` de la carga sin interacción reciente, no la ventana de sesión de Web Vitals (M-4). Con 0, las dos coinciden.
 - **INP de laboratorio** solo en el descarte: la mayor duración de un evento con `interactionId` (umbral de observación de 16 ms). No es el INP de campo de una sesión.
 - **p75 de laboratorio:** el percentil 75 por rango más cercano de las 5 pasadas. **No es un p75 de campo** y no sustituye al de T117.
 
-| Pantalla (contexto verificado) | Hasta el contenido, mediana | p75 lab | Mín.–máx. | TTFB | Documento | LCP | CLS |
+| Pantalla (contexto verificado) | Hasta el contenido, mediana | p75 lab | Mín.–máx. | TTFB | Documento | LCP | CLS (suma) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Inicio, Yo, con el módulo | **747** | 760 | 587–842 | 434 | 614 | 736 | 0 |
 | «Por confirmar», Yo | 1 378 | 1 402 | 1 293–1 430 | 429 | 1 215 | 524 | 0 |
@@ -417,10 +435,10 @@ Leer y comparar el conjunto guardado cuesta unos 94 ms (247,7 − 153,7), del or
 | Calendario | 1 506 | 1 604 | 1 422–2 161 | 523 | 1 378 | 1 100 | 0 |
 | Descarte del módulo (clic → respuesta) | **931** | 1 030 | 787–1 237 | — | — | — | — |
 
-El descarte tiene además un **INP de laboratorio de 40 ms** (mediana). En ms.
+El descarte tiene además un **INP de laboratorio de 40 ms** (mediana de 5: n = 5). En ms.
 
 - **El SQL ya no domina.** Antes, Inicio esperaba unos 6 s y el descarte unos 12,8 s solo en SQL (§7.2). Ahora Inicio en Yo sale en 0,75 s y el descarte en 0,93 s. Lo que queda es el documento (TTFB de 0,4–0,5 s, con la red de este equipo hasta us-east-1) y el render.
-- **«Por confirmar» en Nosotros: 1 444 ms,** con el contexto verificado en cada pasada. La cifra de 2 317 ms de la primera corrida **no se atribuye a nada**: se midió sin saber en qué contexto terminaba la página, y la sonda muestra que, con la cookie en Nosotros y sin `localStorage`, la app pasa a Yo. Retiramos la explicación anterior («el cambio de contexto y su refresco»), porque no se apoyaba en evidencia válida.
+- **«Por confirmar» en Nosotros: 1 444 ms,** con el contexto verificado en cada pasada y acreditado por contenido exclusivo y no vacío (solo reglas «compartida»). La cifra de 2 317 ms de la primera corrida **sigue sin atribuir**, y retiramos la explicación anterior («el cambio de contexto y su refresco»). Lo que se sabe sale del código, no de la sonda (que usó `localStorage` en `me`): sin `localStorage`, la app resuelve Yo (`src/components/shell/context-selector.tsx:29`, `stored ?? visit?.value ?? "me"`), y ContextView reescribe entonces la cookie y refresca. Pero en la primera corrida, con la cookie en `us`, el servidor ya pintaba las filas de Nosotros antes de hidratar, así que tampoco se sabe a qué contenido corresponden esos 2 317 ms: a Nosotros antes del cambio, a Yo después, o al paso de uno a otro.
 - **Las otras cifras de la primera corrida** (las de Yo y el descarte) quedan sustituidas por estas. Las pantallas de Yo no cambian mucho (Inicio 647 → 747, «Por confirmar» 1 280 → 1 378, detalle 1 786 → 2 273, calendario 1 508 → 1 506, descarte 871 → 931): ahora cada medida espera además a la hidratación y a la red en reposo antes de verificar, aunque el tiempo se toma antes, y el ruido de la instancia entre corridas es de ese orden (H9). El detalle es la pantalla más lenta y la de más dispersión: carga las instancias de la D-3 diaria, unas 400. No se investiga aquí: queda como observación, sin atribución.
 - **CLS = 0** en las cinco pantallas y las 25 cargas medidas (y en el calentamiento).
 

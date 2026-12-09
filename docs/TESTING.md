@@ -519,8 +519,10 @@ desde `localStorage`, no desde la cookie; el script copia la cookie `juntia_cont
 `localStorage` antes de cada documento y, tras hidratar, exige que la cookie, `localStorage`,
 `<html data-context>`, el selector y un contenido propio del contexto digan lo mismo. Si no,
 se detiene sin medir. Antes de medir, una sonda con la cookie en Nosotros y `localStorage` en
-Yo tiene que salir detectada. Además de «hasta el contenido», da TTFB, documento, LCP, CLS,
-el INP de laboratorio del descarte y un p75 de laboratorio de las pasadas, que no es un p75
+Yo exige que la app termine en Yo por las vías que decide ella (la cookie reescrita, `<html
+data-context>`, el selector y filas propias de Sara); `localStorage` no cuenta, porque lo fija
+la sonda. Además de «hasta el contenido», da TTFB, documento, LCP, el CLS como suma de la carga,
+el INP de laboratorio del descarte (con cuántas medidas) y un p75 de laboratorio de las pasadas, que no es un p75
 de campo. Escribe la tabla en el directorio temporal del
 sistema. Termina con código 2 si falta alguna medida.
 
