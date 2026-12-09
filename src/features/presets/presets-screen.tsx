@@ -57,12 +57,13 @@ export function PresetsScreen({ presets }: { presets: CapturePreset[] | null }) 
         <ul aria-label={t.list} className="flex flex-col">
           {presets.map((preset, index) => (
             <li key={preset.id} className={index === presets.length - 1 ? "" : "border-b-[length:var(--border-hairline)] border-border"}>
-              <button type="button" onClick={() => open({ kind: "edit", preset })} aria-label={t.edit(preset.name, preset.scope)}
+              <button type="button" onClick={() => open({ kind: "edit", preset })}
                 className="row-stack grid min-h-16 w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-left hover:bg-sunken/60">
                 <span aria-hidden="true" className={`grid size-10 place-items-center rounded-[13px] ${categories[preset.categoryId].tone}`}>
                   <AppIcon name={categories[preset.categoryId].icon} weight="duotone" size={20} />
                 </span>
                 <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="sr-only">{t.edit}: </span>
                   <span className="truncate text-[0.9375rem] font-semibold text-ink">{preset.name}</span>
                   <span className="truncate text-[0.8125rem] text-ink-secondary">{presetLine(preset, members ?? [])}</span>
                 </span>

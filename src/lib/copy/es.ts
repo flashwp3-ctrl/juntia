@@ -979,8 +979,9 @@ export const copy = {
     screen: {
       title: "Atajos", list: "Tus atajos", new: "Nuevo atajo",
       empty: "Todavía no tienes atajos. Crea uno para anotar más rápido lo que repites seguido.",
-      // Menor 6 de la revisión del PR #167: el nombre accesible de cada fila incluye su marca (Privado o De la pareja).
-      edit: (name: string, scope: "me" | "couple") => `Editar el atajo ${name}, ${scope === "me" ? "privado" : "de la pareja"}`,
+      // Menor 6 de la revisión del PR #167: el nombre accesible de cada fila sale de su texto visible (nombre, línea y marca
+      // Privado o De la pareja), con este prefijo solo para lectores de pantalla (axe label-content-name-mismatch).
+      edit: "Editar el atajo",
       // ADR-019 P1: el tope de cada contexto, por separado. El número llega de PRESET_LIMIT (src/domain/presets).
       limit: {
         me: (limit: number) => `Llegaste al máximo de ${limit} atajos privados. Borra uno para crear otro.`,

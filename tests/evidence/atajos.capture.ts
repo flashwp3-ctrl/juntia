@@ -84,7 +84,7 @@ test("Atajos · capturas a 390 y 1440, claro y oscuro (07·14)", async ({ browse
       await page.getByRole("button", { name: t.screen.new }).click(); await page.getByRole("dialog").waitFor();
     } },
     { name: "07-14c-editar-pareja", path: "/cuenta/atajos", view: "me", act: async (page) => {
-      await page.getByRole("button", { name: t.screen.edit("Arriendo", "couple") }).click(); await page.getByRole("dialog").waitFor();
+      await page.getByRole("button", { name: new RegExp(`^${t.screen.edit}: Arriendo`) }).click(); await page.getByRole("dialog").waitFor();
     } },
     { name: "07-14d-detalle", path: `/actividad/${tx.id}`, view: "me" },
     { name: "07-14d-desde-movimiento", path: `/actividad/${tx.id}`, view: "me", act: async (page) => {
