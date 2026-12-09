@@ -145,6 +145,8 @@ export const registry: readonly RouteEntry[] = [
   { route: "/cuenta/pareja", state: "M4 vencida", path: "/cuenta/pareja", session: "user", couple: "expired" },
   { route: "/cuenta/pareja", state: "M4 confirmación de anular", path: "/cuenta/pareja", session: "user", couple: "pending", prepare: "cancelDialog" },
   { route: "/cuenta/pareja", state: "M1 activa", path: "/cuenta/pareja", session: "user", couple: "active" },
+  // 007 PR C (T110; 07·14e, [P]): Mi cuenta › Atajos, del núcleo como el resto de /cuenta.
+  { route: "/cuenta/atajos", state: "A1 lista", path: "/cuenta/atajos", session: "user" },
   { route: "/cuenta/apariencia", state: "T1", path: "/cuenta/apariencia", session: "user" },
   { route: "/cuenta/privacidad", state: "D1", path: "/cuenta/privacidad", session: "user" },
   { route: "/cuenta/privacidad", state: "D2 · hoja de exportar", path: "/cuenta/privacidad", session: "user", prepare: "exportSheet" },

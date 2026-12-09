@@ -60,8 +60,8 @@ it("T019: Recurrentes en la exportación; la de Tomás es idéntica byte a byte 
   await rpc(p.sara.client,"complete_goal",{p_idempotency_key:key(),p_goal_id:goal,p_expected_version:Number(runnerSql(`select version from juntia_data.savings_goals where id='${goal}';`))});
 
   const sara=JSON.parse((await exportTransactions(p.sara.client,"json",now)).body);
-  expect(Object.keys(sara).slice(-11)).toEqual(["transactions","settlements","goals","goal_entries","usage_requests","budgets","outings",
-    "recurrences","recurrence_pauses","recurrence_occurrences","recurrence_link_history"]);
+  expect(Object.keys(sara).slice(-12)).toEqual(["transactions","settlements","goals","goal_entries","usage_requests","budgets","outings",
+    "recurrences","recurrence_pauses","recurrence_occurrences","recurrence_link_history","capture_presets"]);
   const text=JSON.stringify(sara);
   expect(text).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/);
   expect(text).not.toContain("goal_status");

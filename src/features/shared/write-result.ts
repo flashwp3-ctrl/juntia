@@ -30,9 +30,11 @@ export type WriteError =
   | "recurrenceNotFound" | "occurrenceChanged" | "recurrenceNotEditable" | "recurrenceInvalid" | "frequencyChangeEmpty"
   // 007 PR A2b: las escrituras de una instancia (JT403–JT405, JT409–JT412).
   | "occurrenceAlreadyResolved" | "occurrenceNotEligible" | "linkNotAllowed" | "occurrenceChainTooLong" | "skipNotReversible" | "occurrenceDateInFuture"
-  | "confirmKeyCollision";
+  | "confirmKeyCollision"
+  // 007 PR C: los Atajos (JT501–JT503; src/features/presets/model.ts dice su texto).
+  | "presetNotFound" | "presetLimitReached" | "presetInvalid";
 /** 004 PR C: `detail` lleva lo que el servidor dijo del rechazo (JT204: el disponible vigente, en unidades menores). */
-export type WriteRejectionDetail = { availableMinor?: string; transactionIds?: string[] };
+export type WriteRejectionDetail = { availableMinor?: string; transactionIds?: string[]; presetScope?: "me" | "couple" };
 export type WriteOutcome<T> = { status: "ok"; value: T } | { status: "rejected"; error: WriteError; detail?: WriteRejectionDetail } | { status: "unknown" };
 /**
  * Lo que devuelve «Comprobar estado», ya normalizado por la Server Action. `error`: no se pudo comprobar (red); el
@@ -143,6 +145,10 @@ const REJECTED: Partial<Record<DbErrorKind, WriteError>> = {
   skipNotReversible: "skipNotReversible",
   occurrenceDateInFuture: "occurrenceDateInFuture",
   confirmKeyCollision: "confirmKeyCollision",
+  // 007 PR C: Atajos. Uno ajeno responde igual que uno inexistente; el tope trae en detail el contexto lleno.
+  presetNotFound: "presetNotFound",
+  presetLimitReached: "presetLimitReached",
+  presetInvalid: "presetInvalid",
 };
 
 /**

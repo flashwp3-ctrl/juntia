@@ -13,6 +13,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PsqlClient as Client } from "./support/psql-client";
+import { figuresSnapshot } from "./support/sc001";
 import { runnerSql } from "./support/sql";
 
 type Inner = "create_transaction" | "create_shared_expense" | "create_expense_with_goal" | "contribute_to_goal";
@@ -535,17 +536,8 @@ describe("confirmar y vincular (T014)", { timeout: 240_000 }, () => {
   });
 
   it("SC-001: las cifras de Inicio, Actividad, Balance, presupuestos, Análisis, Metas y DEC-G04 no cambian con las recurrencias", async () => {
-    const views = ["me_month_summary", "couple_month_summary", "couple_balance", "couple_expenses", "couple_settlements", "my_transactions", "my_transaction_months",
-      "couple_transaction_months", "my_shared_parts", "budget_months", "budget_history", "metric_months", "goals_overview", "goals_totals", "goal_entries", "goal_activity",
-      "goal_member_balances", "expense_goal_funding"];
-    const snapshot = async () => {
-      const out: Record<string, string> = {};
-      for (const [who, c] of [[ids.sara, a], [ids.tomas, b]] as const) {
-        await c.as(who);
-        for (const v of views) out[`${who}:${v}`] = await c.value(`select coalesce(jsonb_agg(to_jsonb(x) order by to_jsonb(x)::text),'[]')::text from public.${v} x;`);
-      }
-      return out;
-    };
+    // El comparador vive en support/sc001.ts (T103 lo reutiliza para los Atajos).
+    const snapshot = () => figuresSnapshot([[ids.sara, a], [ids.tomas, b]]);
     await a.as(ids.sara);
     await a.value(`select public.create_budget(${q(randomUUID())},'me','transport','50000000')::text;`);
     // F143-8: los movimientos que se vincularán existen ANTES de la foto inicial. Vincularlos después es solo de

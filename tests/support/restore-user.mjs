@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import {planningRestoreFixture,planningDump} from "./restore-planning.mjs";
 import {outingsRestoreFixture} from "./restore-outings.mjs";
 import {recurrencesRestoreFixture} from "./restore-recurrences.mjs";
+import {presetsRestoreFixture} from "./restore-presets.mjs";
 import {orderRestoreData} from "../../scripts/order-restore-data.mjs";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
@@ -41,5 +42,9 @@ if (process.argv[2] === "seed") {
   if (error) throw new Error("Synthetic restore transaction failed");
   // 007 · F143-6: las seis tablas de Recurrentes no vacías en el respaldo, con el ancla histórica.
   await recurrencesRestoreFixture(publicClient);
+  // 007 · PR C (T109): atajos privados y de la pareja, con su auditoría, en el respaldo.
+  const drill=JSON.parse(readFileSync(process.env.DRILL_USER_FILE,"utf8"));
+  const {data:me}=await publicClient.auth.getUser();
+  await presetsRestoreFixture(publicClient,{owner:me.user.id,member:drill.negativeMemberId});
 }
 console.log(process.argv[2] === "seed" ? "Synthetic restore fixture created" : "Restored synthetic user signed in");

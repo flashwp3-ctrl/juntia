@@ -63,6 +63,11 @@ export function setupCoupleFixtures(slots=1) {
           delete from juntia_data.outing_transactions where outing_id in(select id from juntia_data.outings where created_by=any(${actors})) or tagged_by=any(${actors});
           delete from juntia_data.outings where created_by=any(${actors});
         end if;
+        -- 007 PR C: los atajos del propio archivo (privados de sus personas y de sus parejas), antes que las parejas.
+        if to_regclass('juntia_data.capture_presets') is not null then
+          delete from juntia_data.capture_presets where created_by=any(${actors}) or owner_user_id=any(${actors})
+            or group_id in(select id from juntia_data.groups where owner_user_id=any(${actors}));
+        end if;
         if to_regclass('juntia_data.transaction_allocations') is not null then
           delete from juntia_data.transaction_allocations where transaction_id in(select id from juntia_data.transactions where created_by=any(${actors}));
         end if;

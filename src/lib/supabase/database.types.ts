@@ -24,6 +24,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"capture_presets_list": {
+                  Row: {
+                    "amount_minor": string | null,"category_id": string | null,"created_at": string | null,"id": string | null,"kind": string | null,"name": string | null,"note": string | null,"parts": Json | null,"payer_user_id": string | null,"scope": string | null,"split_mode": string | null,"split_percents": (number)[] | null,"updated_at": string | null,"version": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "amount_minor"?: never,"category_id"?: string | null,"created_at"?: string | null,"id"?: string | null,"kind"?: string | null,"name"?: string | null,"note"?: string | null,"parts"?: Json | null,"payer_user_id"?: string | null,"scope"?: never,"split_mode"?: string | null,"split_percents"?: (number)[] | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Update: {
+                           "amount_minor"?: never,"category_id"?: string | null,"created_at"?: string | null,"id"?: string | null,"kind"?: string | null,"name"?: string | null,"note"?: string | null,"parts"?: Json | null,"payer_user_id"?: string | null,"scope"?: never,"split_mode"?: string | null,"split_percents"?: (number)[] | null,"updated_at"?: string | null,"version"?: number | null
+                         }
+                        Relationships: [
+                    
+                  ]
                 },"couple_balance": {
                   Row: {
                     "net_minor": string | null,"paid_minor": string | null,"settled_in_minor": string | null,"settled_out_minor": string | null,"share_minor": string | null,"user_id": string | null
@@ -315,6 +329,12 @@ export type Database = {
 "create_budget":
 { Args: { "p_category_id": string,"p_context": string,"p_idempotency_key": string,"p_limit_minor": string }; Returns: Json
                            },
+"create_capture_preset":
+{ Args: { "p_amount_minor": string,"p_category_id": string,"p_context": string,"p_idempotency_key": string,"p_kind": string,"p_name": string,"p_note": string,"p_parts": Json,"p_payer_user_id": string,"p_split_mode": string,"p_split_percents": (number)[] }; Returns: Json
+                           },
+"create_capture_preset_from_transaction":
+{ Args: { "p_amount_minor": string,"p_context": string,"p_idempotency_key": string,"p_name": string,"p_transaction_id": string }; Returns: Json
+                           },
 "create_expense_with_goal":
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_context": string,"p_description": string,"p_goal_id": string,"p_idempotency_key": string,"p_own_minor": string,"p_parts": Json,"p_payer_user_id": string,"p_requested_minor": string,"p_split_mode": string,"p_split_percents": (number)[],"p_transaction_date": string,"p_type"?: string }; Returns: Json
                            },
@@ -344,6 +364,9 @@ export type Database = {
                            },
 "create_transaction_in_outing":
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_description": string,"p_idempotency_key": string,"p_outing_id": string,"p_transaction_date": string,"p_type": string }; Returns: Json
+                           },
+"delete_capture_preset":
+{ Args: { "p_expected_version": number,"p_preset_id": string }; Returns: Json
                            },
 "delete_outing":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_outing_id": string }; Returns: Json
@@ -456,6 +479,9 @@ export type Database = {
                            },
 "update_budget":
 { Args: { "p_budget_id": string,"p_expected_version": number,"p_idempotency_key": string,"p_limit_minor": string }; Returns: Json
+                           },
+"update_capture_preset":
+{ Args: { "p_amount_minor": string,"p_category_id": string,"p_expected_version": number,"p_name": string,"p_note": string,"p_parts": Json,"p_payer_user_id": string,"p_preset_id": string,"p_split_mode": string,"p_split_percents": (number)[] }; Returns: Json
                            },
 "update_display_name":
 { Args: { "p_display_name": string }; Returns: Json

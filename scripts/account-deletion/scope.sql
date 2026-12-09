@@ -77,16 +77,26 @@ create temp table del_goal_events on commit drop as
 -- 007 · PR B (D4; research R14): el descarte del módulo de Inicio, una fila por persona y contexto. Solo nombra a su dueña.
 create temp table del_home_dismissals on commit drop as
  select user_id,context from juntia_data.home_dismissals where user_id in(select id from del_users);
+-- 007 · PR C (ADR-019 §10): los Atajos del alcance. La tabla nombra personas en cinco sitios, y todos entran: la dueña,
+-- la autora, la última editora, el pagador y las claves de `parts` (el reparto por importe de uno de la pareja). Más
+-- los de los grupos del alcance. `split_percents` no nombra a nadie.
+create temp table del_capture_presets on commit drop as
+ select id from juntia_data.capture_presets
+ where group_id in(select id from del_groups) or owner_user_id in(select id from del_users)
+  or created_by in(select id from del_users) or updated_by in(select id from del_users) or payer_user_id in(select id from del_users)
+  or parts ?| (select array_agg(id::text) from del_users);
 create temp table del_audit_classified on commit drop as
  select id from juntia_data.audit_events where visible_to_user_id in(select id from del_users);
 -- Entidades que una auditoría puede nombrar por `entity_id` (transaction, settlement, group, invitation, budget, goal,
--- goal_entry, usage_request, outing, outing_tag y, desde la 007, regla, pausa, instancia y vínculo de Recurrentes).
+-- goal_entry, usage_request, outing, outing_tag y, desde la 007, regla, pausa, instancia y vínculo de Recurrentes y,
+-- desde el PR C, el atajo: F87-1 se mantiene para su auditoría).
 create temp table del_entities on commit drop as
  select id from del_transactions union select id from del_settlements union select id from del_groups
  union select id from del_invitations union select id from del_budgets union select id from del_goals
  union select id from del_entries union select id from del_confirmations
  union select id from del_outings union select transaction_id from del_outing_tags
- union select id from del_rec_rules union select id from del_rec_pauses union select id from del_rec_occurrences union select id from del_rec_links;
+ union select id from del_rec_rules union select id from del_rec_pauses union select id from del_rec_occurrences union select id from del_rec_links
+ union select id from del_capture_presets;
 
 -- Cierre del alcance (§3). Cada fila nombra la tabla y el id de la primera fila que lo rompe; nunca sus datos.
 do $closure$
@@ -155,7 +165,12 @@ begin
     and o.rule_id not in(select id from del_rec_rules) limit 1),
   (select 'recurring_occurrence_links '||l.id from juntia_data.recurring_occurrence_links l where l.id in(select id from del_rec_links)
     and (l.occurrence_id not in(select id from del_rec_occurrences) or (l.transaction_id is not null and l.transaction_id not in(select id from del_transactions))
-     or (l.goal_entry_id is not null and l.goal_entry_id not in(select id from del_entries))) limit 1)
+     or (l.goal_entry_id is not null and l.goal_entry_id not in(select id from del_entries))) limit 1),
+  -- 007 · PR C (ADR-019 §10): un atajo del alcance de un grupo de FUERA del alcance (el caso de recurring_rules y de
+  -- outings). Un atajo de otra pareja que nombre a una persona del alcance como pagadora o en su reparto no se borra
+  -- en silencio: se detiene. Con una pareja activa el alcance ya es la pareja completa; solo aparece con datos incoherentes.
+  (select 'capture_presets '||p.id from juntia_data.capture_presets p where p.id in(select id from del_capture_presets)
+    and p.group_id is not null and p.group_id not in(select id from del_groups) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_CLOSURE: %', hit; end if;
 end $closure$;
@@ -170,6 +185,7 @@ create temp view del_counts as select jsonb_build_object(
  'goal_status_events',(select count(*) from juntia_data.goal_status_events where (goal_id,goal_version) in(select goal_id,goal_version from del_goal_events)),
  'outing_transactions',(select count(*) from juntia_data.outing_transactions where transaction_id in(select transaction_id from del_outing_tags)),
  'outings',(select count(*) from juntia_data.outings where id in(select id from del_outings)),
+ 'capture_presets',(select count(*) from juntia_data.capture_presets where id in(select id from del_capture_presets)),
  'goal_usage_confirmations',(select count(*) from juntia_data.goal_usage_confirmations where id in(select id from del_confirmations)),
  'goal_usage_allocations',(select count(*) from juntia_data.goal_usage_allocations where entry_id in(select id from del_entries)),
  'goal_ledger_entries',(select count(*) from juntia_data.goal_ledger_entries where id in(select id from del_entries)),
@@ -200,6 +216,7 @@ create temp view del_ids as select jsonb_build_object(
  'goal_status_events',(select coalesce(jsonb_agg(goal_id||':'||goal_version order by goal_id||':'||goal_version),'[]') from juntia_data.goal_status_events where (goal_id,goal_version) in(select goal_id,goal_version from del_goal_events)),
  'outing_transactions',(select coalesce(jsonb_agg(transaction_id||':'||outing_id order by transaction_id||':'||outing_id),'[]') from juntia_data.outing_transactions where transaction_id in(select transaction_id from del_outing_tags)),
  'outings',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.outings where id in(select id from del_outings)),
+ 'capture_presets',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.capture_presets where id in(select id from del_capture_presets)),
  'goal_usage_confirmations',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.goal_usage_confirmations where id in(select id from del_confirmations)),
  'goal_usage_allocations',(select coalesce(jsonb_agg(entry_id||':'||member_user_id order by entry_id||':'||member_user_id),'[]') from juntia_data.goal_usage_allocations where entry_id in(select id from del_entries)),
  'goal_ledger_entries',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.goal_ledger_entries where id in(select id from del_entries)),

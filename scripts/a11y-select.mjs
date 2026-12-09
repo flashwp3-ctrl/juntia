@@ -31,6 +31,8 @@ export const FILES = {
   "tests/a11y/home-plan.a11y.ts": "planes",
   // 007 T077a (F142-3): Recurrentes, con su área.
   "tests/a11y/recurrences.a11y.ts": "recurrentes",
+  // 007 PR C (menor 7 de la revisión del PR #167): los Atajos con datos (la lista, el tope y Anotar con la fila).
+  "tests/a11y/presets.a11y.ts": "atajos",
 };
 export const ROUTES_FILE = "tests/a11y/routes.a11y.ts";
 /**
@@ -87,6 +89,10 @@ const SHARED = [
   // rule-input y el dominio de Recurrentes).
   /^src\/features\/recurrences\/(?:pending-load|pending-actions|pending-model|load|model|rule-payload|rule-input)\.ts$/,
   /^src\/domain\/recurrences\//,
+  // 007 PR C (T110a): los Atajos viven en Anotar, que es compartida. La fila (src/features/expenses/, ya compartido por
+  // defecto), lo que importa (model, load), la hoja del atajo que abre el detalle de Actividad, el dominio, la capa de
+  // datos y la migración piden el registro completo.
+  /^src\/features\/presets\//, /^src\/domain\/presets\//, /^src\/lib\/db\/presets\.ts$/, /^supabase\/migrations\/[^/]*_capture_presets[^/]*\.sql$/,
 ];
 
 /**

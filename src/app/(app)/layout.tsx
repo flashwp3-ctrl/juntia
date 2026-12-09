@@ -20,6 +20,7 @@ import { AnnotateProvider } from "@/features/expenses/annotate-provider";
 import { settleAction, voidSettlementAction } from "@/features/balance/actions";
 import { todayInBogota } from "@/domain/transactions";
 import { goalActions } from "@/features/goals/goal-actions";
+import { loadPresetsForSheet } from "@/features/presets/load";
 
 // 004 PR D (F69-1): editar y eliminar un privado, con «Comprobar estado».
 const actions = { create: createTransactionAction, update: updateTransactionAction, voidTransaction: voidTransactionAction, check: privateWriteStatusAction };
@@ -36,12 +37,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   if (!account) redirect("/entrar");
   if (!account.profile.firstEntryCompleted) redirect("/primera-entrada");
   // La pareja activa para la hoja de Anotar y Mover a Pareja, con lo último que usó esta persona en Nosotros (Q5).
-  const sheetCouple = await loadCoupleForSheet(couple?.status === "active" ? couple.members.map(({ userId, name, joinOrder, isMe }) => ({ userId, name, joinOrder, isMe })) : null);
+  // 007 PR C (I3): los atajos para la fila de Anotar, en paralelo con la pareja; Anotar no lee nada al abrirse.
+  const [sheetCouple, sheetPresets] = await Promise.all([loadCoupleForSheet(couple?.status === "active" ? couple.members.map(({ userId, name, joinOrder, isMe }) => ({ userId, name, joinOrder, isMe })) : null), loadPresetsForSheet()]);
   return (
     <AccountProvider displayName={account.profile.displayName} theme={account.profile.theme} person={personOf(couple)} partnerName={partnerOf(couple)} couple={couple?.status ?? null}>
       <InvitationReturn />
       <ContextProvider>
-        <AnnotateProvider actions={actions} today={todayInBogota()} couple={sheetCouple} sharedActions={sharedActions} goalActions={goalActions} plans>
+        <AnnotateProvider actions={actions} today={todayInBogota()} couple={sheetCouple} sharedActions={sharedActions} goalActions={goalActions} plans presets={sheetPresets}>
           <AppShell>
             <main id="contenido">{children}</main>
           </AppShell>

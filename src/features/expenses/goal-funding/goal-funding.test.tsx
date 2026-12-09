@@ -863,3 +863,56 @@ describe("«Revisar» con la máquina de escritura (F111-8, F111-9)", { timeout:
     expect(router.refresh).not.toHaveBeenCalled();
   });
 });
+
+// F167-2 (GPT sobre ce41f01): un atajo aplicado sobre un gasto compartido con meta propone los fondos con el importe y el
+// reparto del atajo, no con el importe de antes. Sara pone $2.400.000 de $3.000.000 (80 %): del uso de $2.000.000, su parte
+// es $1.600.000 y la de Tomás $400.000. Con el importe viejo, el reparto fijo no cuadraba y salía lo proporcional a lo
+// disponible ($1.079.000 y $921.000).
+describe("Atajo sobre un gasto con meta (F167-2)", { timeout: 15000 }, () => {
+  const tiquetes = {
+    id: "a0000000-0000-4000-8000-000000000009", scope: "couple" as const, kind: "expense" as const, name: "Tiquetes", categoryId: "transport" as const,
+    amountMinor: minor(3000000n), note: null, version: 1,
+    split: { payerUserId: SARA, splitMode: "amount" as const, splitPercents: null, parts: { [SARA]: minor(2400000n), [TOMAS]: minor(600000n) } },
+  };
+  it("los fondos siguen al reparto efectivo del atajo, y la carga lo lleva", async () => {
+    const user = userEvent.setup();
+    const funding = goalFunding();
+    render(
+      <AnnotateProvider actions={expenseActions()} sharedActions={sharedActions()} couple={couple} context="us" today="2026-11-05" goalFunding={funding} presets={[tiquetes]}>
+        <Trigger />
+      </AnnotateProvider>,
+    );
+    await openSheet(user);
+    await fillExpense(user, "2000000");
+    await chooseGoal(user, "Japón");
+    expect((field(copy.goalExpense.ledger.mine) as HTMLInputElement).value).toBe("1.000.000");
+    await user.click(screen.getByRole("button", { name: copy.goalExpense.back }));
+    await user.click(screen.getByRole("button", { name: copy.presets.row.use("Tiquetes") }));
+    await user.click(paidChip()!);
+    expect((field(copy.goalExpense.ledger.mine) as HTMLInputElement).value).toBe("1.600.000");
+    expect((field(copy.goalExpense.ledger.theirs("Tomás")) as HTMLInputElement).value).toBe("400.000");
+    await user.click(screen.getByRole("button", { name: copy.goalExpense.submit.ask("Tomás") }));
+    await waitFor(() => expect(funding.create).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(funding.create).mock.calls[0][0]).toMatchObject({ context: "us", amountPesos: "3000000", goalId: JAPAN, ownPesos: "1600000", requestedPesos: "400000", splitMode: "amount" });
+  });
+
+  it("los fondos escritos a mano no los cambia el atajo", async () => {
+    const user = userEvent.setup();
+    const funding = goalFunding();
+    render(
+      <AnnotateProvider actions={expenseActions()} sharedActions={sharedActions()} couple={couple} context="us" today="2026-11-05" goalFunding={funding} presets={[tiquetes]}>
+        <Trigger />
+      </AnnotateProvider>,
+    );
+    await openSheet(user);
+    await fillExpense(user, "2000000");
+    await chooseGoal(user, "Japón");
+    await setField(user, copy.goalExpense.ledger.mine, "1200000");
+    await setField(user, copy.goalExpense.ledger.theirs("Tomás"), "800000");
+    await user.click(screen.getByRole("button", { name: copy.goalExpense.back }));
+    await user.click(screen.getByRole("button", { name: copy.presets.row.use("Tiquetes") }));
+    await user.click(paidChip()!);
+    expect((field(copy.goalExpense.ledger.mine) as HTMLInputElement).value).toBe("1.200.000");
+    expect((field(copy.goalExpense.ledger.theirs("Tomás")) as HTMLInputElement).value).toBe("800.000");
+  });
+});

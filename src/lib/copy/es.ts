@@ -963,6 +963,63 @@ export const copy = {
   nav: { home: "Inicio", activity: "Actividad", goals: "Metas", plan: "Plan", balance: "Balance", account: "Mi cuenta", annotate: "Anotar", annotateBlock: "Anotar gasto", shortcut: "N" },
   context: { me: "Yo", us: "Nosotros", label: "Contexto", announce: (label: string) => `Ahora ves: ${label}` },
   // P0-1, PR D (02·5, 02·6, 02·1, 04·1). Copy nuevo para revisión de los fundadores en el PR.
+  // 007 PR C · Atajos de captura (ADR-019; comp 07·14). Copy nuevo para revisión de los fundadores (T113). Un atajo es una
+  // plantilla: rellena el borrador y nunca guarda; no prevé nada.
+  presets: {
+    row: {
+      label: "Atajos · opcional", group: "Atajos",
+      use: (name: string) => `Usar el atajo ${name}`,
+      notSaved: "Nada se guarda hasta que tú guardes.",
+    },
+    scope: { me: "Solo yo", couple: "De la pareja" },
+    badge: { me: "PRIVADO", couple: "DE LA PAREJA" },
+    youPay: "Tú pagas", pays: (name: string) => `${name} paga`, noAmount: "sin importe",
+    kind: { expense: "Gasto", income: "Ingreso" },
+    split: { equal: "50/50", percent: (a: number, b: number) => `${a}/${b}`, amount: "Por importe", atSave: "Reparto al anotar" },
+    screen: {
+      title: "Atajos", list: "Tus atajos", new: "Nuevo atajo",
+      empty: "Todavía no tienes atajos. Crea uno para anotar más rápido lo que repites seguido.",
+      // Menor 6 de la revisión del PR #167: el nombre accesible de cada fila sale de su texto visible (nombre, línea y marca
+      // Privado o De la pareja), con este prefijo solo para lectores de pantalla (axe label-content-name-mismatch).
+      edit: "Editar el atajo",
+      // ADR-019 P1: el tope de cada contexto, por separado. El número llega de PRESET_LIMIT (src/domain/presets). El número
+      // final lo aprueban los fundadores (T113).
+      limit: {
+        me: (limit: number) => `Llegaste al máximo de ${limit} atajos privados. Borra uno para crear otro.`,
+        couple: (limit: number) => `Llegaron al máximo de ${limit} atajos de la pareja. Borren uno para crear otro.`,
+        both: (limit: number) => `Llegaste al máximo de ${limit} atajos privados y ${limit} de la pareja. Borra uno para crear otro.`,
+      },
+      loadError: "No pudimos cargar tus atajos. Revisa tu conexión e inténtalo de nuevo.",
+    },
+    form: {
+      newTitle: "Nuevo atajo", editTitle: "Editar atajo", fromTitle: "Guardar como atajo",
+      name: "Nombre", namePlaceholder: "Ej.: Mercado de la semana",
+      type: "Tipo", category: "Categoría",
+      amount: "Importe · Opcional", amountPlaceholder: "Sin importe",
+      whose: "De quién es", me: "Solo yo", couple: "La pareja", privateHint: "Privado salvo que lo compartas.",
+      fixedScope: "De quién es no se cambia: para compartir uno privado, crea otro.",
+      split: "Reparto", note: "Nota (opcional)",
+      // I1 (ADR-019 §5): un atajo de la pareja con solo el pagador se edita así, sin convertirse en 50/50.
+      payer: "Quién paga", chooseSplit: "Elegir reparto", splitAtSave: "Sin reparto guardado: se elige al anotar.",
+      copies: "Copia", noCopies: "No copia", noCopiesText: "El importe, la fecha, el plan, el uso de una meta, las liquidaciones ni los datos de una recurrencia.",
+      // Decisión de Alejandro del 9 dic 2026 (ADR-019 §5): «Copiar pagador, no el reparto», si el reparto es por importe.
+      copiesSplit: "Con «La pareja», también quién paga y, si es 50/50 o por porcentaje, el reparto. Un reparto por importe lo eliges al anotar.",
+      noForecast: "Un atajo no prevé nada: no aparece en el calendario, en los avisos ni en ningún total.",
+      save: "Guardar atajo", saving: "Guardando…", close: "Cerrar",
+      delete: "Eliminar atajo",
+      deleteConfirm: { title: "¿Eliminar este atajo?", description: "Los movimientos que anotaste con él no cambian.", keep: "Conservar", confirm: "Eliminar" },
+      saved: "Atajo guardado", updated: "Atajo actualizado", deleted: "Atajo eliminado",
+      unknown: "No pudimos confirmar si se guardó. Revisa la lista de atajos antes de volver a intentarlo.", retry: "Reintentar",
+    },
+    errors: {
+      name: "Escribe un nombre de 1 a 40 caracteres.", amount: "El importe va de $1 a $999.999.999.", note: "La nota llega hasta 140 caracteres.",
+      category: "Elige una categoría.",
+      notFound: "Este atajo ya no existe.", versionConflict: "Este atajo cambió en otro lugar. Ciérralo y vuelve a abrirlo.",
+      invalid: "Revisa el atajo: algún campo no es válido.", invalidSplit: "Revisa el reparto: las partes deben sumar el importe.",
+      coupleNotActive: "Tu pareja ya no está activa: el atajo de la pareja no se puede guardar.",
+      transactionNotFound: "No encontramos ese movimiento.",
+    },
+  },
   annotate: {
     split: { errors: { invalid: "Revisa el reparto: las partes deben sumar el monto." } },
     title: { expense: "Anotar gasto", income: "Anotar ingreso" }, editTitle: { expense: "Editar gasto", income: "Editar ingreso" },
@@ -1241,6 +1298,8 @@ export const copy = {
       profile: "Mi perfil", profileHint: "Nombre visible", partner: "Mi pareja",
       // PR B (T034): la fila de Mi pareja dice el estado real.
       partnerNone: "Invita a tu pareja", partnerPending: "Invitación pendiente", partnerActive: (name: string) => `Con ${name} · activa`,
+      // 007 PR C (comp 07·14e, [P]): dónde se gestionan los atajos; se aprueba con las pantallas del PR C (T113).
+      presets: "Atajos", presetsHint: "Para anotar más rápido",
       appearance: "Apariencia", privacy: "Privacidad y datos", privacyHint: "Qué es solo tuyo, exportar", security: "Seguridad y sesión", securityHint: "Contraseña y esta sesión",
     },
     signOut: { label: "Cerrar sesión", hint: "No borra nada: vuelves a entrar con tu correo.", loading: "Cerrando sesión…" },

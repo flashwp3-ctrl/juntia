@@ -50,7 +50,9 @@ const tableOrder=['auth.users','auth.identities','juntia_data.profiles',
   // 007 (research R14): la historia de estados tras metas y asientos; reglas, versiones, pausas e instancias tras las metas;
   // los vínculos tras movimientos y asientos. Todas antes de audit_events.
   'juntia_data.goal_status_events','juntia_data.recurring_rules','juntia_data.recurring_rule_versions','juntia_data.recurring_rule_pauses',
-  'juntia_data.recurring_occurrences','juntia_data.recurring_occurrence_links','juntia_data.audit_events','juntia_data.idempotency_records'];
+  'juntia_data.recurring_occurrences','juntia_data.recurring_occurrence_links',
+  // 007 · PR C (research R14; ADR-019 §10): los Atajos, después de categories y de groups, antes de audit_events. Sin triggers.
+  'juntia_data.capture_presets','juntia_data.audit_events','juntia_data.idempotency_records'];
 
 export function orderRestoreData(sql) {
   const {items,tail}=statements(sql);const before=[],inserts=[],after=[];let seen=false;

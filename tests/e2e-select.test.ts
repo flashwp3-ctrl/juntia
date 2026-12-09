@@ -143,6 +143,34 @@ describe("spec 6 · Recurrentes (T092a; F142-3)", () => {
   });
 });
 
+// 007 PR C · T110a (F142-3): los Atajos. La fila y sus dependencias de interfaz piden 1–3, la 4 y la 6 (PRESETS_ROW), como
+// annotate-sheet.tsx, que la renderiza; los datos los cubre la spec de Anotar (PRESETS_DATA), y el dominio y la capa de datos
+// suman la 6 porque están en el cierre de imports de la spec 6. Lo nuevo sin regla cae en el fallback. Cada fixture fija su
+// conjunto completo.
+describe("Atajos (T110a; F142-3)", () => {
+  it.each([
+    ["la fila de Atajos", ["src/features/expenses/preset-row.tsx"], [1, 2, 3, 4, 6]],
+    ["sus dependencias de interfaz (model)", ["src/features/presets/model.ts"], [1, 2, 3, 4, 6]],
+    ["sus dependencias de interfaz (la lectura del layout)", ["src/features/presets/load.ts"], [1, 2, 3, 4, 6]],
+    ["Anotar con la fila: lo mismo de antes", ["src/features/expenses/annotate-sheet.tsx"], [1, 2, 3, 4, 6]],
+    ["el dominio (en el cierre de la spec 6)", ["src/domain/presets/index.ts"], [1, 2, 3, 6]],
+    ["la capa de datos (en el cierre de la spec 6)", ["src/lib/db/presets.ts"], [1, 2, 3, 6]],
+    ["la migración *_capture_presets*", ["supabase/migrations/20261210120000_capture_presets.sql"], [1, 2, 3]],
+    ["la prueba pgTAP *_capture_presets*", ["supabase/tests/16_capture_presets.test.sql"], [1, 2, 3]],
+    ["la hoja del atajo (sin regla: fallback)", ["src/features/presets/preset-form-sheet.tsx"], SIX],
+    ["Mi cuenta › Atajos (sin regla: fallback)", ["src/app/(app)/cuenta/atajos/page.tsx"], SIX],
+  ] as const)("%s", (_name, changed, specs) => {
+    const result = select([...changed], afterC);
+    expect(result.specs).toEqual(specs);
+    expect(result.run).toHaveLength(specs.length);
+  });
+
+  it("la fila y los datos se piden por su regla, no por el fallback", () => {
+    expect(select(["src/features/expenses/preset-row.tsx"], afterC).reasons.some((reason) => reason.includes("fila de Atajos"))).toBe(true);
+    expect(select(["supabase/migrations/20261210120000_capture_presets.sql"], afterC).all).toBe(false);
+  });
+});
+
 // F142-3 · no regresión contra una referencia independiente: el snapshot de cada ruta del árbol de 0b1fb13 con el selector de
 // ese commit, congelado en tests/fixtures/e2e-select-0b1fb13.mjs (copia byte a byte de `git show 0b1fb13:scripts/e2e-select.mjs`,
 // comprobada por su hash de blob). Nunca se regenera desde el selector nuevo.
@@ -214,6 +242,13 @@ describe("guardia de imports de la spec 6 (T092a)", () => {
   it("las rutas de la spec 6 existen y el cierre no está vacío", () => {
     expect(ENTRIES.filter((entry) => !seen.has(entry))).toEqual([]);
     expect(seen.size).toBeGreaterThan(100);
+  });
+
+  // 007 PR C (T110a): la guardia se amplía a la fila de Atajos. Anotar (en el layout) y el detalle de Actividad la traen al
+  // cierre, con su dominio, su capa de datos y la hoja del atajo; todos piden la 6 (la prueba de abajo).
+  it("el cierre incluye la fila de Atajos, su hoja, su dominio y su capa de datos", () => {
+    expect(["src/features/expenses/preset-row.tsx", "src/features/presets/model.ts", "src/features/presets/load.ts", "src/features/presets/save-as-preset.tsx",
+      "src/features/presets/preset-form-sheet.tsx", "src/domain/presets/index.ts", "src/lib/db/presets.ts"].filter((file) => !seen.has(file))).toEqual([]);
   });
 
   it("ningún import del cierre queda sin seguir", () => {

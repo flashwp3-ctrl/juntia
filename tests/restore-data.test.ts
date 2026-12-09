@@ -115,3 +115,23 @@ it("007 B: carga home_dismissals después de profiles, con sus literales intacto
  expect(at("INSERT INTO juntia_data.profiles")).toBeLessThan(at("INSERT INTO juntia_data.home_dismissals"));
  expect(ordered).not.toMatch(/(?:DISABLE|ENABLE) TRIGGER|session_replication_role/i);
 });
+// 007 · PR C · T109 (research R14; ADR-019 §10): el restaurador conoce capture_presets y la carga después de categories y
+// de groups (su categoría, su grupo y sus personas), antes de audit_events (sus eventos), sin suspender ningún trigger.
+it("007 C: carga capture_presets después de categories y groups y antes de audit_events, con sus literales intactos",async()=>{
+ const {orderRestoreData}=await import("../scripts/order-restore-data.mjs");
+ const statements=[
+  "INSERT INTO juntia_data.audit_events (id, actor_user_id, entity_type, entity_id, action) VALUES ('e','u','capture_preset','p','create');",
+  "INSERT INTO juntia_data.capture_presets (id, group_id, kind, name, category_id, payer_user_id, split_mode, parts, created_by, updated_by) VALUES ('p','g','expense','Mercado de la semana','market','u','amount','{\"u\": \"10000000\", \"v\": \"8000000\"}','u','u');",
+  "INSERT INTO juntia_data.groups (id) VALUES ('g');",
+  "INSERT INTO juntia_data.categories (id) VALUES ('market');",
+  "INSERT INTO auth.users (id) VALUES ('u');",
+ ];
+ const ordered=orderRestoreData(statements.join("\n"));
+ for(const statement of statements)expect(ordered).toContain(statement);
+ const at=(text:string)=>ordered.indexOf(text);
+ expect(at("INSERT INTO juntia_data.categories")).toBeLessThan(at("INSERT INTO juntia_data.capture_presets"));
+ expect(at("INSERT INTO juntia_data.groups")).toBeLessThan(at("INSERT INTO juntia_data.capture_presets"));
+ expect(at("INSERT INTO auth.users")).toBeLessThan(at("INSERT INTO juntia_data.capture_presets"));
+ expect(at("INSERT INTO juntia_data.capture_presets")).toBeLessThan(at("INSERT INTO juntia_data.audit_events"));
+ expect(ordered).not.toMatch(/(?:DISABLE|ENABLE) TRIGGER|session_replication_role/i);
+});

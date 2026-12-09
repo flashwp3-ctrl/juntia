@@ -51,15 +51,18 @@ restore_step unpack.tar tar -xf "$WORK/copy.tar" -C "$WORK"
 restore_mark manifest.tables
 # 007 (research R14): también las seis tablas de Recurrentes. 007 · PR B (F142-5): y home_dismissals, que puede tener cero filas.
 for table in budgets budget_versions savings_goals goal_ledger_entries goal_usage_allocations goal_usage_confirmations outings outing_transactions \
-  home_dismissals goal_status_events recurring_rules recurring_rule_versions recurring_rule_pauses recurring_occurrences recurring_occurrence_links; do
+  home_dismissals goal_status_events recurring_rules recurring_rule_versions recurring_rule_pauses recurring_occurrences recurring_occurrence_links \
+  capture_presets; do
   grep -Eq "^table=juntia_data[.]$table[|][0-9]+[|][0-9a-f]{32}$" "$WORK/manifest.txt"
 done
 # 006 · F128-3: la semilla trae planes y etiquetas; el manifiesto no admite cero filas en esas dos tablas. Los dos caminos
 # (A y B) verifican después recuento y huella contra este manifiesto.
 # 007 · F143-6: la semilla trae programaciones (tests/support/restore-recurrences.mjs), así que las seis tablas de
 # Recurrentes tampoco admiten cero filas; los dos caminos verifican después su recuento y su huella.
+# 007 · PR C (T109; ADR-019 §10; F142-5): la semilla trae atajos privados y de la pareja (tests/support/restore-presets.mjs),
+# así que capture_presets tampoco admite cero filas: recuento y huella iguales antes y después en los dos caminos.
 for table in outings outing_transactions goal_status_events recurring_rules recurring_rule_versions recurring_rule_pauses recurring_occurrences \
-  recurring_occurrence_links; do
+  recurring_occurrence_links capture_presets; do
   grep -Eq "^table=juntia_data[.]$table[|][1-9][0-9]*[|][0-9a-f]{32}$" "$WORK/manifest.txt"
 done
 # Camino A: db reset destruye los datos anteriores; nunca usa la semilla.

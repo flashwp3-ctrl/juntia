@@ -40,5 +40,16 @@ select has_table('juntia_data','home_dismissals','la restauración carga home_di
 select ok(pg_get_constraintdef((select oid from pg_constraint where conrelid='juntia_data.home_dismissals'::regclass and contype='f'))
   ~ 'REFERENCES auth.users','el descarte referencia a su persona: la carga pone auth.users y profiles antes');
 select is((select count(*)::int from pg_trigger where not tgisinternal and tgrelid='juntia_data.home_dismissals'::regclass),0,'home_dismissals no tiene triggers que la carga deba suspender');
+-- 007 · PR C · T109 (research R14; ADR-019 §10): la restauración conoce capture_presets, que se carga tras categories y
+-- groups, referencia su categoría, su grupo y sus personas, y no tiene triggers que suspender. Sus eventos de auditoría
+-- (entity_type capture_preset) los admite la restricción ampliada.
+select has_table('juntia_data','capture_presets','la restauración carga capture_presets');
+select is((select array_agg(confrelid::regclass::text order by confrelid::regclass::text) from (select distinct confrelid from pg_constraint
+  where conrelid='juntia_data.capture_presets'::regclass and contype='f') f),array['auth.users','juntia_data.categories','juntia_data.groups'],
+  'capture_presets referencia auth.users, categories y groups: la carga los pone antes');
+select is((select count(*)::int from pg_trigger where not tgisinternal and tgrelid='juntia_data.capture_presets'::regclass),0,
+  'capture_presets no tiene triggers que la carga deba suspender');
+select ok(pg_get_constraintdef((select oid from pg_constraint where conrelid='juntia_data.audit_events'::regclass and conname='audit_events_entity_type_check')) ~ 'capture_preset',
+  'la auditoría de los atajos se restaura: audit_events admite capture_preset');
 select * from finish();
 rollback;

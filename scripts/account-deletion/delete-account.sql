@@ -17,7 +17,7 @@ set local lock_timeout = :'lock_timeout';
 lock table juntia_data.recurring_occurrence_links, juntia_data.recurring_occurrences, juntia_data.recurring_rule_pauses,
   juntia_data.recurring_rule_versions, juntia_data.recurring_rules, juntia_data.goal_status_events, juntia_data.goal_usage_confirmations, juntia_data.goal_usage_allocations, juntia_data.goal_ledger_entries,
   juntia_data.savings_goals, juntia_data.budget_versions, juntia_data.budgets, juntia_data.outing_transactions,
-  juntia_data.outings, juntia_data.transaction_allocations,
+  juntia_data.outings, juntia_data.capture_presets, juntia_data.transaction_allocations,
   juntia_data.transactions, juntia_data.settlements, juntia_data.group_invitations, juntia_data.group_members,
   juntia_data.groups, juntia_data.home_dismissals, juntia_data.idempotency_records, juntia_data.audit_events, juntia_data.profiles,
   juntia_data.signup_allowlist in access exclusive mode;
@@ -61,6 +61,9 @@ delete from juntia_data.budget_versions where budget_id in(select id from del_bu
 delete from juntia_data.budgets where id in(select id from del_budgets);
 delete from juntia_data.outing_transactions where transaction_id in(select transaction_id from del_outing_tags);
 delete from juntia_data.outings where id in(select id from del_outings);
+-- 007 · PR C (ADR-019 §10): los Atajos, antes de los grupos y de las personas que referencian. Sin triggers; su
+-- auditoría sale con la de las personas (actor o visible_to_user_id), y la de un actor externo ya detuvo el cierre.
+delete from juntia_data.capture_presets where id in(select id from del_capture_presets);
 delete from juntia_data.transaction_allocations where transaction_id in(select id from del_transactions);
 delete from juntia_data.transactions where id in(select id from del_transactions);
 delete from juntia_data.settlements where id in(select id from del_settlements);
@@ -127,6 +130,10 @@ begin
     or cancelled_by in(select id from del_users) or unskipped_by in(select id from del_users) limit 1),
   (select 'recurring_occurrence_links' from juntia_data.recurring_occurrence_links where created_by in(select id from del_users) limit 1),
   (select 'goal_status_events' from juntia_data.goal_status_events where goal_id in(select id from del_goals) limit 1),
+  -- 007 · PR C (ADR-019 §10): las cinco referencias a personas y los grupos del alcance.
+  (select 'capture_presets' from juntia_data.capture_presets where owner_user_id in(select id from del_users) or created_by in(select id from del_users)
+    or updated_by in(select id from del_users) or payer_user_id in(select id from del_users) or parts ?| (select array_agg(id::text) from del_users)
+    or group_id in(select id from del_groups) limit 1),
   (select 'signup_allowlist' from juntia_data.signup_allowlist where email in(select lower(email) from auth.users where id in(select id from del_users)) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_LEFTOVER: %', hit; end if;

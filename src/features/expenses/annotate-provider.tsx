@@ -28,6 +28,7 @@ import type { GoalFundingActions, SavedGoalExpense } from "./goal-funding/types"
 import type { ExpensePlanSource, OutingPickerSource } from "@/features/outings/outing-picker";
 import { undoNotice } from "@/features/outings/model";
 import { httpExpensePlanSource, httpPickerSource } from "@/features/outings/http-sources";
+import type { CapturePreset } from "@/domain/presets";
 import { AnnotateNotices } from "./annotate/annotate-notices";
 import { NO_FLIGHTS } from "./annotate/flights";
 import { initialSheet, isBusy, reduceSheet, type SheetMode } from "./annotate/sheet-machine";
@@ -120,6 +121,11 @@ type AnnotateProviderProps = {
   expensePlan?: ExpensePlanSource;
   /** 006 PR B: activa Planes en Anotar, Editar gasto y Mover a Pareja con las fuentes de la app (lectura por GET). */
   plans?: boolean;
+  /**
+   * 007 PR C (I3 de la revisión del PR #167): los atajos de quien anota, leídos con el layout. Anotar no consulta nada al
+   * abrirse y la fila está desde el primer pintado; cada escritura de atajos revalida el layout. Sin atajos, no hay fila.
+   */
+  presets?: readonly CapturePreset[];
   /** El contexto de la app; por defecto, el del selector (ContextProvider). Las pruebas lo fijan aquí. */
   context?: ContextChoice;
 };
@@ -143,7 +149,7 @@ function useLatest<T>(value: T) {
   return ref;
 }
 
-export function AnnotateProvider({ children, actions, today, couple = null, sharedActions, goalActions, goalFunding, context, outingPicker: pickerProp, expensePlan: expensePlanProp, plans = false }: AnnotateProviderProps) {
+export function AnnotateProvider({ children, actions, today, couple = null, sharedActions, goalActions, goalFunding, context, outingPicker: pickerProp, expensePlan: expensePlanProp, plans = false, presets }: AnnotateProviderProps) {
   const outingPicker = pickerProp ?? (plans ? httpPickerSource : undefined);
   const expensePlan = expensePlanProp ?? (plans ? httpExpensePlanSource : undefined);
   const funding = goalFunding ?? goalActions?.funding ?? null;
@@ -448,6 +454,7 @@ export function AnnotateProvider({ children, actions, today, couple = null, shar
             goalFunding={funding ?? undefined}
             outingPicker={outingPicker}
             expensePlan={expensePlan}
+            presets={presets}
             onGoalSaved={onGoalExpenseSaved}
             onMove={(transaction) => openMove(transaction, returnFocusTo.current)}
           />

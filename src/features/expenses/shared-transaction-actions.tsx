@@ -21,6 +21,8 @@ import type { SavedShared, SharedActions, SharedVoidPayload } from "./shared-typ
 import { useExpenseFunding } from "./goal-funding/funding-context";
 import { reactivationMessage } from "./goal-funding/reactivation";
 
+import { SaveAsPreset } from "@/features/presets/save-as-preset";
+
 export function SharedTransactionActions({ expense, backHref }: { expense: SavedShared; backHref: string }) {
   const router = useRouter();
   const { openEditShared, notify, sharedActions, couple } = useAnnotate();
@@ -67,6 +69,8 @@ export function SharedTransactionActions({ expense, backHref }: { expense: Saved
       <Button variant="secondary" size="lg" icon="pencil-simple" className="w-full" onClick={(event) => openEditShared(expense, event.currentTarget, () => router.refresh())}>
         {copy.detail.edit}
       </Button>
+      {/* 007 PR C (07·14d, [P]): un atajo a partir de este gasto; «La pareja» copia el pagador y el reparto (P3). */}
+      <SaveAsPreset movement={{ transactionId: expense.id, type: "expense", categoryId: expense.categoryId, description: expense.description, shared: true }} />
       <Button ref={deleteButton} variant="danger" size="lg" icon="trash" className="w-full" onClick={openDialog}>
         {copy.remove.action.expense}
       </Button>
