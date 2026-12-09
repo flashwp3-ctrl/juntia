@@ -81,3 +81,21 @@ describe("«Por confirmar» · la lectura del historial (pending-load.ts)", () =
     expect(db.recurringRuleDetail).not.toHaveBeenCalled();
   });
 });
+
+describe("detalle de una regla · condición de la versión efectiva (load.ts)", () => {
+  it("cada fila muestra la condición de su versión, con las versiones que el detalle ya trae", async () => {
+    db.recurringRuleDetail.mockResolvedValue({ rule: overview(), versions: versiones, pauses: [], consumed: [] });
+    db.occurrencesBetween.mockResolvedValue([
+      viejaPendiente, nuevaPendiente,
+      row(bono, { planned_date: "2026-12-03", position: 3, version_no: 2, state: "forecast", ...conditional }),
+    ]);
+    const loaded = await loadRecurrenceDetail(BONO, "/plan/recurrentes", null);
+    if (!loaded.ok || !loaded.value) throw new Error("el detalle no cargó");
+    const byPosition = new Map(loaded.value.rows.map((r) => [r.position, r.condition]));
+    expect(byPosition.get(1)).toBe(ANTES);
+    expect(byPosition.get(2)).toBe(AHORA);
+    expect(byPosition.get(3)).toBe(AHORA);
+    // Una sola lectura del detalle: el historial no cuesta otra.
+    expect(db.recurringRuleDetail).toHaveBeenCalledTimes(1);
+  });
+});
