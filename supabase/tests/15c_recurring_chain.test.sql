@@ -198,7 +198,6 @@ insert into o1_eq select 'Ana',tests.between_equivalence();
 reset role;
 select is(r->'distintos','[]'::jsonb,'O1 · equivalencia · '||who||': ningún caso distinto de la definición de antes') from o1_eq order by who;
 select ok((select sum((r->>'filas')::bigint) from o1_eq)>0,'O1 · equivalencia · se compararon filas de verdad');
-select diag('O1 · equivalencia · '||who||': sin ninguna posición con vínculo visible en la semilla de este archivo; ese caso no se comparó') from o1_eq where not coalesce((r->>'posicion_vinculada')::boolean,false) order by who;
 
 select * from finish();
 rollback;

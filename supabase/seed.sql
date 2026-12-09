@@ -134,8 +134,8 @@ revoke all on function tests.recurring_between_before(date,date,text,uuid,intege
 -- escrituras usan 'infinity' solo con regla y posición, y ese caso sí va aquí, como lo llaman. Siempre: los tres contextos
 -- desde el principio hasta hoy + 400 días (todas las filas pasadas y futuras cercanas, con sus estados y cadenas), una regla
 -- en esa ventana, una regla y posición con 'infinity' y, si hay alguna, una posición CON vínculo con 'infinity' (la última
--- fila suele ser una previsión sin vínculo y no pasa por eff2). `posicion_vinculada` dice si hubo una: si no, cada archivo
--- lo anota con diag() y 15_recurring exige al menos una. Con p_windows, además, tres ventanas más en los tres contextos.
+-- fila suele ser una previsión sin vínculo y no pasa por eff2). `posicion_vinculada` dice si hubo una; si no, el caso no se
+-- compara, sin aviso (un diag() rompe el lector del informe de db-sql). 15_recurring exige al menos una. Con p_windows, además, tres ventanas más en los tres contextos.
 -- Medianoche: cada función calcula el estado con su propio clock_timestamp() (hora de Bogotá); si la medianoche cae entre
 -- las dos llamadas de un caso, ese caso puede salir «distinto» sin que lo sea. Si pasa, se repite la prueba.
 create or replace function tests.between_equivalence(p_windows boolean default false) returns jsonb language plpgsql security invoker set search_path='' as $$
