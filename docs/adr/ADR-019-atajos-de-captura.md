@@ -1,6 +1,6 @@
 # ADR-019 — Atajos de captura: entidad propia, contexto, tope, exportación y borrado
 
-**Estado:** **Propuesto** (9 de diciembre de 2026). Alejandro respondió el mismo día las siete preguntas del ADR (P1 a P7, «Decisiones de un fundador», abajo), y este texto ya las recoge. **La aceptación formal es 007-T101 y va después del GO de la revisión adversarial**: confirmará esas respuestas. Sin ella, el PR C no empieza (D5) · **Origen:** spec 007, D5 del Plan («Sí, las dos (Recomendado)», 3 de diciembre de 2026), 007-T100 · **Alcance:** MVP-2, PR C de la spec 007. No bloquea A1, A2 ni B (FR-075).
+**Estado:** **Aceptado** (9 de diciembre de 2026; 007-T101), tras el GO documental definitivo de GPT sobre `c0c6855` (PR #166). Alejandro lo aceptó ese día (literal: «Acepto el ADR-019 (Recomendado)»), y la aceptación confirma sus respuestas a las siete preguntas del ADR (P1 a P7, «Decisiones de un fundador», abajo). Era la condición de D5 para que empiece el PR C · **Origen:** spec 007, D5 del Plan («Sí, las dos (Recomendado)», 3 de diciembre de 2026), 007-T100 · **Alcance:** MVP-2, PR C de la spec 007. No bloquea A1, A2 ni B (FR-075).
 
 ## Contexto
 
@@ -332,9 +332,9 @@ Todas son del PR C; ninguna se da por cerrada aquí.
 ## Decisiones de un fundador (9 de diciembre de 2026)
 
 Alejandro respondió las siete preguntas del ADR el 9 de diciembre de 2026, y el gestor
-transmitió sus respuestas. **La aceptación formal del ADR (007-T101) las
-confirmará** después del GO de la revisión adversarial. Hasta entonces, el estado
-sigue siendo Propuesto.
+transmitió sus respuestas. **La aceptación formal del ADR (007-T101), el 9 de diciembre de 2026, las
+confirmó** después del GO de la revisión adversarial (literal: «Acepto el ADR-019
+(Recomendado)»).
 
 | # | Pregunta | Respuesta literal | Dónde |
 | --- | --- | --- | --- |

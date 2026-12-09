@@ -494,7 +494,7 @@ La corrida completa fue de 14:22 a 14:31 Z: candado, siembra con el recuento esp
 4. el «sí» para aplicar (literal: «Sí, aplica») y la aplicación con `supabase db push --linked`;
 5. la verificación posterior, de solo lectura;
 6. el «sí» para cerrar (literal: «Sí, ciérralo»): la etiqueta `db-prod-2026-12-09` → `b2f8325`, la desvinculación de producción y la nueva vinculación a `juntia-dev`, comprobada;
-7. el merge de #164, `b3018fa`, a las **15:14 Z** (la hora de GitHub).
+7. el merge de #164, `b3018fa`, a las **15:14:54 UTC** (la hora del commit de merge, confirmada por GPT; el campo `merged_at` de la API de GitHub dice 15:14:55).
 
 **Limitación:** la hora exacta de la aplicación no quedó registrada. Sí consta que fue **antes** del merge, como pide R15.
 
@@ -520,6 +520,8 @@ La corrida completa fue de 14:22 a 14:31 Z: candado, siembra con el recuento esp
 **Medición en producción, no destructiva y sin D-8:** `EXPLAIN ANALYZE` como `postgres`, contexto `any`, desde el 1 de enero de 2026 hasta hoy + 400 días: **7,3 ms y 0 filas**. **No es representativa:** con 0 reglas, el plan con RLS real no ejerce `eff2`. **La evidencia de rendimiento es la de D-8 en `juntia-dev`** (§7.1–§7.6).
 
 **Lo que no está en el repo:** las salidas de estas comprobaciones están en el registro del gestor, fuera del repo, junto con la definición guardada. Este informe las resume y no las reproduce.
+
+**Ratificación de la desviación, solo para #164.** Alejandro la ratificó el 9 de diciembre de 2026 (literal: «La ratifico solo para #164 (Recomendado)»). Ratifica dos cosas: la comprobación previa de 002-T097 se redujo a recuentos, y la hora exacta de la aplicación no quedó sellada; consta solo que fue antes del merge de #164, a las 15:14:54 UTC. **No es precedente:** el PR C hace R15 completo. No se repite nada en producción. **El GO documental de GPT sobre este informe no certifica el cumplimiento íntegro de R15**: registra lo que se hizo y lo que faltó, y la ratificación cubre lo que faltó.
 
 **Merge** de #164 por flashwp3-ctrl el 9 de diciembre de 2026: `b3018fa` (padres `cdedd56` y `b2f8325`). La diferencia entre `b2f8325` y ese `main` es exactamente #165. El despliegue de Vercel quedó en success.
 
