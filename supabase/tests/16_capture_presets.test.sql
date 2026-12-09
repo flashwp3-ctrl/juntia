@@ -257,7 +257,7 @@ insert into k select 'from_amount',public.create_capture_preset_from_transaction
 select is((select (v->>'payer_user_id')||'|'||coalesce(v->>'split_mode','-')||'|'||coalesce(v->>'split_percents','-')||'|'||coalesce(v->>'parts','-') from k where name='from_amount'),
  '11111111-1111-4111-8111-111111111111|-|-|-',
  'desde un movimiento · de un reparto por importe, solo el pagador; el reparto se elige al anotar («Copiar pagador, no el reparto», 9 dic 2026)');
-select is(pg_temp.err($select public.create_capture_preset(gen_random_uuid()::text,'couple','expense','Sin pagador','home',null,null,null,'equal',null,null)$),
+select is(pg_temp.err($$select public.create_capture_preset(gen_random_uuid()::text,'couple','expense','Sin pagador','home',null,null,null,'equal',null,null)$$),
  'JT111|notCoupleMember|','§1 · un reparto sin pagador se rechaza');
 select is((select public.create_capture_preset(gen_random_uuid()::text,'couple','expense','Solo pagador','home',null,null,'22222222-2222-4222-8222-222222222222',null,null,null)->>'split_mode'),
  null,'§1 · un atajo de la pareja con el pagador y sin reparto es válido');

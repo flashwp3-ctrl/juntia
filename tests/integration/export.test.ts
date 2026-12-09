@@ -75,7 +75,9 @@ it("JSON: la estructura del contrato, importes como texto y nada interno, anulad
   const body = JSON.parse(text);
   expect(Object.keys(body)).toEqual(["exported_at", "currency", "note", "transactions", "settlements", "goals", "goal_entries", "usage_requests", "budgets", "outings",
     // 007 (research R14): las cuatro colecciones de Recurrentes, al final; las anteriores no cambian.
-    "recurrences", "recurrence_pauses", "recurrence_occurrences", "recurrence_link_history"]);
+    "recurrences", "recurrence_pauses", "recurrence_occurrences", "recurrence_link_history",
+    // 007 PR C (ADR-019 §9): los Atajos, al final.
+    "capture_presets"]);
   expect(body.currency).toBe("COP");
   expect(body.note).toBe(copy.export.fileNote);
   expect(body.exported_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}-05:00$/);
