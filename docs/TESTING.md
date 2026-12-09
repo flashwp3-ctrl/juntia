@@ -484,6 +484,13 @@ cuentas que se usen a mano en dev (las cuentas de Auth no se borran).
 subir el límite de inicios de sesión. Cada estado de axe con sesión entra con su
 propia cuenta sembrada, y el límite por defecto del Auth alojado se queda corto.
 
+**El volumen D-8 de la 007** (`scripts/dev-target/seed-volume-d8.mjs`, con el generador puro
+`volume-d8.mjs` y su prueba de unidad en `tests/dev-target-volume-d8.test.ts`) tiene `--plan`,
+la siembra con su recuento por tabla, `--measure [--repeats=N]` y `--cleanup`, que usa el
+borrado administrativo de la 005. Pasa por el guardia de destino. Se usó una sola vez, en la
+sesión de B2 del 8 de diciembre de 2026, autorizada por un fundador; su medición es laboratorio
+en la rama, no p75 ni evidencia de CI (tasks.md de la 007, T093 y «Cierre de B»).
+
 ---
 
 ## 3. Qué corre dónde
