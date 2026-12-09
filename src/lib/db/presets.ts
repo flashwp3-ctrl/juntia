@@ -25,7 +25,8 @@ export function toPreset(row: PresetTransport): CapturePreset {
   }));
   return {
     id: row.id, scope: row.scope, kind: row.kind, name: row.name, categoryId: row.category_id as CategoryId, amountMinor: row.amount_minor,
-    split: row.payer_user_id !== null && row.split_mode !== null
+    // Un atajo de la pareja puede tener el pagador sin reparto (I1): split con `splitMode: null`.
+    split: row.payer_user_id !== null
       ? { payerUserId: row.payer_user_id, splitMode: row.split_mode, splitPercents: row.split_percents, parts }
       : null,
     note: row.note, version: row.version,

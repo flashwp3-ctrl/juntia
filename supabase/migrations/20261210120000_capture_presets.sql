@@ -47,9 +47,10 @@ create table juntia_data.capture_presets (
  constraint capture_presets_income_private check(kind<>'income' or group_id is null),
  -- §1: el pagador y el reparto solo en un atajo de la pareja; en uno privado van vacíos.
  constraint capture_presets_split_couple check(group_id is not null or (payer_user_id is null and split_mode is null and split_percents is null and parts is null)),
- -- Un atajo de la pareja lleva pagador y reparto juntos, o ninguno (desde un movimiento privado con «La pareja», §5:
- -- no hay nada que copiar y Anotar usa su reparto inicial de siempre).
- constraint capture_presets_split_pair check((payer_user_id is null)=(split_mode is null)),
+ -- Un reparto lleva siempre pagador. Un atajo de la pareja puede llevar el pagador sin reparto (decisión de Alejandro
+ -- del 9 dic 2026 sobre §5, «Copiar pagador, no el reparto»: copiado de un gasto por importe) o ninguno de los dos
+ -- (desde un movimiento privado con «La pareja»: no hay nada que copiar). Sin reparto, Anotar usa su reparto inicial.
+ constraint capture_presets_split_pair check(split_mode is null or payer_user_id is not null),
  -- Los porcentajes solo en «percent»; las partes solo en «amount» (en «equal» y «percent» las partes se derivan del
  -- importe al guardar, con ADR-002, igual que en Anotar).
  constraint capture_presets_split_percents check((split_percents is not null)=(split_mode is not distinct from 'percent')),
@@ -166,6 +167,8 @@ begin
  if p_payer is null or not exists(select 1 from juntia_data.group_members where group_id=p_group and user_id=p_payer and status='active') then
   raise exception using errcode='JT111',message='notCoupleMember';
  end if;
+ -- Solo el pagador, sin reparto (§5 con la decisión del 9 dic 2026): válido; el reparto se elige al anotar.
+ if p_mode is null and p_percents is null and p_parts is null then return; end if;
  if p_mode is null or p_mode not in ('equal','percent','amount') then raise exception using errcode='JT118',message='invalidSplitMode'; end if;
  if p_mode='percent' then
   if p_percents is null or cardinality(p_percents)<>2 or array_ndims(p_percents)<>1 or array_lower(p_percents,1)<>1 or array_position(p_percents,null) is not null
@@ -268,7 +271,8 @@ end $$;
 
 -- Alta desde un movimiento visible (07·14d; §5). La copia la hace el servidor con una lista cerrada: el tipo, la
 -- categoría y la descripción como nota; y, solo con 'couple' (la acción explícita, P3) y desde un gasto de la pareja,
--- el pagador, el modo, los porcentajes y, en «amount», las partes del gasto. Nunca vínculos financieros, liquidaciones,
+-- el pagador y, si el reparto es 50/50 o por porcentaje, el modo y los porcentajes. De uno por importe, solo el pagador
+-- (decisión del 9 dic 2026, «Copiar pagador, no el reparto»). Nunca vínculos financieros, liquidaciones,
 -- usos de metas, plan, fecha, identificadores ni datos de una instancia recurrente. El importe NO se copia (P2): es
 -- p_amount_minor, que la interfaz deja vacío al abrir. El movimiento de origen no cambia. Uno ajeno, anulado o
 -- inexistente responde igual: transactionNotFound (FR-061).
@@ -276,7 +280,7 @@ create function juntia_private.create_capture_preset_from_transaction(p_idempote
  p_amount_minor text) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare uid uuid:=juntia_private.current_uid(); a text:='create_capture_preset_from_transaction'; saved jsonb; gid uuid; v_amount bigint;
- t juntia_data.transactions; p juntia_data.capture_presets; v_parts jsonb; n integer;
+ t juntia_data.transactions; p juntia_data.capture_presets; n integer;
 begin
  saved:=juntia_private.begin_write(a,p_idempotency_key,jsonb_build_object('transaction_id',p_transaction_id,'context',p_context,'name',btrim(p_name),
   'amount_minor',p_amount_minor));
@@ -293,17 +297,18 @@ begin
  if p_context='couple' and t.type<>'expense' then raise exception using errcode='JT503',message='presetInvalid'; end if;
  if gid is not null and t.group_id is not null then
   if t.group_id<>gid then raise exception using errcode='JT010',message='transactionNotFound'; end if;
-  if t.split_mode='amount' then
-   select jsonb_object_agg(x.user_id::text,x.amount_minor::text) into v_parts from juntia_data.transaction_allocations x where x.transaction_id=t.id;
-  end if;
-  perform juntia_private.capture_preset_split(gid,v_amount,t.payer_user_id,t.split_mode,case when t.split_mode='percent' then t.split_percents end,v_parts);
+  -- Decisión de Alejandro del 9 dic 2026 sobre §5, «Copiar pagador, no el reparto»: de un gasto por importe se copia
+  -- el pagador y el reparto queda vacío, para elegirlo al anotar (las partes dependen del importe, que no se copia, P2).
+  -- El 50/50 y los porcentajes sí se copian.
+  perform juntia_private.capture_preset_split(gid,v_amount,t.payer_user_id,case when t.split_mode<>'amount' then t.split_mode end,
+   case when t.split_mode='percent' then t.split_percents end,null);
  end if;
  insert into juntia_data.capture_presets(owner_user_id,group_id,kind,name,category_id,amount_minor,payer_user_id,split_mode,split_percents,parts,note,created_by,updated_by)
   values(case when gid is null then uid end,gid,t.type,btrim(p_name),t.category_id,v_amount,
    case when gid is not null and t.group_id is not null then t.payer_user_id end,
-   case when gid is not null and t.group_id is not null then t.split_mode end,
+   case when gid is not null and t.group_id is not null and t.split_mode<>'amount' then t.split_mode end,
    case when gid is not null and t.group_id is not null and t.split_mode='percent' then t.split_percents end,
-   v_parts,
+   null,
    nullif(left(btrim(t.description),140),''),uid,uid) returning * into p;
  get diagnostics n=row_count; if n<>1 then raise exception using errcode='42501',message='writeDenied'; end if;
  perform juntia_private.capture_preset_event(p,'create');

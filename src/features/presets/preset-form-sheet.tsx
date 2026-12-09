@@ -79,7 +79,10 @@ export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
   const [split, setSplit] = useState<SplitDraft | null>(() => {
     if (!members) return null;
     const s = editing?.split;
-    return s ? splitFromSaved({ payerUserId: s.payerUserId, splitMode: s.splitMode, splitPercents: s.splitPercents ? [...s.splitPercents] : null, parts: { ...(s.parts ?? {}) } }, members) : initialSplit(members, null);
+    if (!s) return initialSplit(members, null);
+    // I1: con solo el pagador, el editor parte del reparto inicial con ese pagador; guardar fija el reparto que se ve.
+    if (s.splitMode === null) return { ...initialSplit(members, null), payerUserId: s.payerUserId };
+    return splitFromSaved({ payerUserId: s.payerUserId, splitMode: s.splitMode, splitPercents: s.splitPercents ? [...s.splitPercents] : null, parts: { ...(s.parts ?? {}) } }, members);
   });
   // Un atajo de la pareja sin reparto (creado desde un movimiento privado) se edita sin él hasta que alguien lo elige.
   const [withSplit, setWithSplit] = useState(editing ? editing.split !== null : true);
@@ -134,12 +137,12 @@ export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
 
   const title = editing ? t.editTitle : movement ? t.fromTitle : t.newTitle;
   const frame = phase.kind === "unknown" ? "unknown" : phase.kind === "pending" ? "pending" : "idle";
-  const copied = movement ? [copy.presets.kind[movement.type], movement.shared ? copy.presets.scope.couple : copy.presets.scope.me, copy.categories[movement.categoryId], movement.description, copy.presets.noAmount].filter(Boolean).join(" · ") : null;
+  const copied = movement ? [copy.presets.kind[movement.type], copy.categories[movement.categoryId], movement.description, copy.presets.noAmount].filter(Boolean).join(" · ") : null;
 
   return (
     <OutingSheetFrame title={title} onClose={onClose} phase={frame} onRetry={retry}>
       <form noValidate onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); submit(); }} className="flex flex-col gap-4">
-        <Input id={nameId} label={t.name} value={name} maxLength={PRESET_NAME_MAX} placeholder={t.namePlaceholder} disabled={locked} error={errors.name}
+        <Input id={nameId} label={t.name} value={name} placeholder={t.namePlaceholder} disabled={locked} error={errors.name}
           onChange={(event) => { setName(event.target.value); setErrors((e) => ({ ...e, name: undefined })); }} />
         {movement ? (
           <div className="flex flex-col gap-2.5 rounded-[16px] bg-sunken px-3.5 py-3 text-[0.8125rem] leading-[1.45] shadow-[var(--comp-field-inset)]">
@@ -199,7 +202,7 @@ export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
           <Button variant="secondary" icon="users-three" onClick={() => setWithSplit(true)} disabled={locked}>{t.split}</Button>
         ) : null}
         {movement ? null : (
-          <Input label={t.note} value={note} maxLength={200} disabled={locked} error={errors.note} onChange={(event) => { setNote(event.target.value); setErrors((e) => ({ ...e, note: undefined })); }} />
+          <Input label={t.note} value={note} disabled={locked} error={errors.note} onChange={(event) => { setNote(event.target.value); setErrors((e) => ({ ...e, note: undefined })); }} />
         )}
         <p className="text-[0.75rem] leading-[1.45] text-ink-secondary">{t.noForecast}</p>
         {phase.kind === "rejected" ? <SheetError id={`${nameId}-error`}>{presetRejection(phase.error, phase.detail)}</SheetError> : null}

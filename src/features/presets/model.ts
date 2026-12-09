@@ -1,6 +1,6 @@
 // 007 · PR C · lógica de pantalla de los Atajos, sin React (ADR-019; comp 07·14). Lo que dice cada atajo en una línea,
 // el texto de cada rechazo y la validación previa del formulario. La definitiva es la de la base (JT501–JT503).
-import { PRESET_NAME_MAX, type CapturePreset, type PresetScope, type PresetSplit } from "@/domain/presets";
+import { PRESET_LIMIT, PRESET_NAME_MAX, type CapturePreset, type PresetScope, type PresetSplit } from "@/domain/presets";
 import type { CategoryId } from "@/domain/transactions";
 import type { WriteError, WriteRejectionDetail } from "@/features/shared/write-result";
 import type { SheetMember } from "@/features/expenses/shared-types";
@@ -9,8 +9,9 @@ import { copy } from "@/lib/copy/es";
 
 const t = copy.presets;
 
-/** «50/50», «60/40» o «Por importe». Un 50/50 por porcentaje se dice igual que el reparto igual. */
+/** «50/50», «60/40», «Por importe» o, con solo el pagador (I1), «Reparto al anotar». */
 export function splitLabel(split: Pick<PresetSplit, "splitMode" | "splitPercents">): string {
+  if (split.splitMode === null) return t.split.atSave;
   if (split.splitMode === "equal") return t.split.equal;
   if (split.splitMode === "percent" && split.splitPercents?.length === 2) return t.split.percent(split.splitPercents[0], split.splitPercents[1]);
   return t.split.amount;
@@ -37,7 +38,7 @@ export function presetLine(preset: CapturePreset, members: readonly SheetMember[
 /** El texto de un rechazo confirmado. El tope dice cuál de los dos se alcanzó (ADR-019 P1). */
 export function presetRejection(error: WriteError, detail?: WriteRejectionDetail): string {
   switch (error) {
-    case "presetLimitReached": return t.screen.limit[detail?.presetScope ?? "me"];
+    case "presetLimitReached": return t.screen.limit[detail?.presetScope ?? "me"](PRESET_LIMIT);
     case "presetNotFound": return t.errors.notFound;
     case "versionConflict": return t.errors.versionConflict;
     case "invalidSplit": return t.errors.invalidSplit;

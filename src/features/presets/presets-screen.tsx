@@ -41,7 +41,7 @@ export function PresetsScreen({ presets }: { presets: CapturePreset[] | null }) 
   const full = limits(presets, PRESET_LIMIT);
   // Sin pareja activa, solo cuenta el tope privado.
   const blocked = full.me && (full.couple || members === null);
-  const limitText = blocked && full.couple ? t.limit.both : full.me ? t.limit.me : full.couple ? t.limit.couple : null;
+  const limitText = (blocked && full.couple ? t.limit.both : full.me ? t.limit.me : full.couple ? t.limit.couple : null)?.(PRESET_LIMIT) ?? null;
 
   return (
     <div className="mt-[22px] flex flex-col gap-4">
@@ -57,7 +57,7 @@ export function PresetsScreen({ presets }: { presets: CapturePreset[] | null }) 
         <ul aria-label={t.list} className="flex flex-col">
           {presets.map((preset, index) => (
             <li key={preset.id} className={index === presets.length - 1 ? "" : "border-b-[length:var(--border-hairline)] border-border"}>
-              <button type="button" onClick={() => open({ kind: "edit", preset })} aria-label={t.edit(preset.name)}
+              <button type="button" onClick={() => open({ kind: "edit", preset })} aria-label={t.edit(preset.name, preset.scope)}
                 className="row-stack grid min-h-16 w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-left hover:bg-sunken/60">
                 <span aria-hidden="true" className={`grid size-10 place-items-center rounded-[13px] ${categories[preset.categoryId].tone}`}>
                   <AppIcon name={categories[preset.categoryId].icon} weight="duotone" size={20} />

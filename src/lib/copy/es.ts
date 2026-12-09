@@ -975,14 +975,18 @@ export const copy = {
     badge: { me: "PRIVADO", couple: "DE LA PAREJA" },
     youPay: "Tú pagas", pays: (name: string) => `${name} paga`, noAmount: "sin importe",
     kind: { expense: "Gasto", income: "Ingreso" },
-    split: { equal: "50/50", percent: (a: number, b: number) => `${a}/${b}`, amount: "Por importe" },
+    split: { equal: "50/50", percent: (a: number, b: number) => `${a}/${b}`, amount: "Por importe", atSave: "Reparto al anotar" },
     screen: {
       title: "Atajos", list: "Tus atajos", new: "Nuevo atajo",
       empty: "Todavía no tienes atajos. Crea uno para anotar más rápido lo que repites seguido.",
-      edit: (name: string) => `Editar el atajo ${name}`,
-      // ADR-019 P1: el tope de cada contexto, por separado. El número final lo aprueban los fundadores (T113).
-      limit: { me: "Llegaste al máximo de 10 atajos privados. Borra uno para crear otro.", couple: "Llegaron al máximo de 10 atajos de la pareja. Borren uno para crear otro.",
-        both: "Llegaste al máximo de atajos privados y de la pareja. Borra uno para crear otro." },
+      // Menor 6 de la revisión del PR #167: el nombre accesible de cada fila incluye su marca (Privado o De la pareja).
+      edit: (name: string, scope: "me" | "couple") => `Editar el atajo ${name}, ${scope === "me" ? "privado" : "de la pareja"}`,
+      // ADR-019 P1: el tope de cada contexto, por separado. El número llega de PRESET_LIMIT (src/domain/presets).
+      limit: {
+        me: (limit: number) => `Llegaste al máximo de ${limit} atajos privados. Borra uno para crear otro.`,
+        couple: (limit: number) => `Llegaron al máximo de ${limit} atajos de la pareja. Borren uno para crear otro.`,
+        both: (limit: number) => `Llegaste al máximo de ${limit} atajos privados y ${limit} de la pareja. Borra uno para crear otro.`,
+      },
       loadError: "No pudimos cargar tus atajos. Revisa tu conexión e inténtalo de nuevo.",
     },
     form: {
@@ -994,7 +998,8 @@ export const copy = {
       fixedScope: "De quién es no se cambia: para compartir uno privado, crea otro.",
       split: "Reparto", note: "Nota (opcional)",
       copies: "Copia", noCopies: "No copia", noCopiesText: "El importe, la fecha, el plan, el uso de una meta, las liquidaciones ni los datos de una recurrencia.",
-      copiesSplit: "Con «La pareja», también quién paga y el reparto.",
+      // Decisión de Alejandro del 9 dic 2026 (ADR-019 §5): «Copiar pagador, no el reparto», si el reparto es por importe.
+      copiesSplit: "Con «La pareja», también quién paga y, si es 50/50 o por porcentaje, el reparto. Un reparto por importe lo eliges al anotar.",
       noForecast: "Un atajo no prevé nada: no aparece en el calendario, en los avisos ni en ningún total.",
       save: "Guardar atajo", saving: "Guardando…", close: "Cerrar",
       delete: "Eliminar atajo",

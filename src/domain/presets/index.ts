@@ -15,9 +15,13 @@ export type PresetScope = "me" | "couple";
 /** El contexto de Anotar (FR-062): Yo o Nosotros. */
 export type AnnotateContext = "me" | "us";
 
-/** El pagador y el reparto de un atajo de la pareja (§1). Las partes, en unidades menores y solo en «amount». */
+/**
+ * El pagador y el reparto de un atajo de la pareja (§1). Las partes, en unidades menores y solo en «amount». `splitMode`
+ * `null`: solo el pagador, sin reparto (decisión de Alejandro del 9 dic 2026 sobre ADR-019 §5, «Copiar pagador, no el
+ * reparto»: un atajo copiado de un gasto por importe). El reparto se elige al anotar.
+ */
 export type PresetSplit = Readonly<{
-  payerUserId: string; splitMode: SplitMode; splitPercents: readonly number[] | null; parts: Readonly<Record<string, string>> | null;
+  payerUserId: string; splitMode: SplitMode | null; splitPercents: readonly number[] | null; parts: Readonly<Record<string, string>> | null;
 }>;
 
 export type CapturePreset = Readonly<{
@@ -88,16 +92,19 @@ export function saveEntry(values: DraftValues, members: readonly OrderedMember[]
   if (validateDraft({ type, amount, categoryId, transactionDate, description: base.description }).length > 0) return null;
   if (context === "me") return { context: "me", ...base };
   if (type !== "expense" || split === null || members.length !== 2) return null;
+  // Con solo el pagador, falta elegir el reparto: el borrador no está completo.
+  const mode = split.splitMode;
+  if (mode === null) return null;
   try {
-    const values = split.splitMode === "percent"
+    const values = mode === "percent"
       ? Object.fromEntries(members.map((member, index) => [member.userId, split.splitPercents?.[index] ?? -1]))
-      : split.splitMode === "amount"
+      : mode === "amount"
         ? Object.fromEntries(members.map((member) => [member.userId, BigInt(split.parts?.[member.userId] ?? "-1")]))
         : {};
-    const parts = splitAmount(amount, split.splitMode, members, values);
+    const parts = splitAmount(amount, mode, members, values);
     return {
-      context: "us", ...base, payerUserId: split.payerUserId, splitMode: split.splitMode,
-      splitPercents: split.splitMode === "percent" ? [...(split.splitPercents ?? [])] : null,
+      context: "us", ...base, payerUserId: split.payerUserId, splitMode: mode,
+      splitPercents: mode === "percent" ? [...(split.splitPercents ?? [])] : null,
       parts: Object.fromEntries(parts.map((part) => [part.userId, part.amount.amountMinor.toString()])),
     };
   } catch {

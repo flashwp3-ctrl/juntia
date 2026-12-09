@@ -68,8 +68,7 @@ import { cop } from "@/features/goals/format";
 import { dropOnContextChange, outingRejection, type PickerPlan } from "@/features/outings/model";
 import { PlanDropped, PlanList, PlanRow, useExpensePlan, usePicker, usePickerPlans, type ExpensePlanSource, type OutingPickerSource } from "@/features/outings/outing-picker";
 import { fillFromPreset, presetsFor, type CapturePreset } from "@/domain/presets";
-import type { PresetSource } from "@/features/presets/http-source";
-import { PresetRow, usePresets } from "./preset-row";
+import { PresetRow } from "./preset-row";
 
 const MAX_PESOS = 999_999_999;
 const pesosOf = (amountMinor: string) => Number(BigInt(amountMinor) / 100n);
@@ -105,8 +104,8 @@ type AnnotateSheetProps = {
   outingPicker?: OutingPickerSource;
   /** 006 PR B: el campo «Plan» de Editar gasto (06·5f). Sin él, no se ofrece. */
   expensePlan?: ExpensePlanSource;
-  /** 007 PR C: los atajos de quien anota, leídos al abrir. Sin ella, o sin atajos, la fila no se ofrece. */
-  presetSource?: PresetSource;
+  /** 007 PR C: los atajos de quien anota, leídos con el layout (I3). Sin atajos, la fila no se ofrece. */
+  presets?: readonly CapturePreset[];
 };
 
 type PaidWith = "month" | "goal";
@@ -274,7 +273,9 @@ function sharedRejection(error: WriteError, plan = "") {
   }
 }
 
-export default function AnnotateSheet({ open, mode, idempotencyKey, today: renderedToday, actions, onClose, onSaved, onTrack, returnFocusTo, couple = null, sharedActions, initialContext = "me", openedWith = "keyboard", onSharedSaved, onMove, goalFunding, onGoalSaved, outingPicker, expensePlan, presetSource }: AnnotateSheetProps) {
+const NO_PRESETS: readonly CapturePreset[] = [];
+
+export default function AnnotateSheet({ open, mode, idempotencyKey, today: renderedToday, actions, onClose, onSaved, onTrack, returnFocusTo, couple = null, sharedActions, initialContext = "me", openedWith = "keyboard", onSharedSaved, onMove, goalFunding, onGoalSaved, outingPicker, expensePlan, presets: allPresets = NO_PRESETS }: AnnotateSheetProps) {
   const editing = mode.kind === "edit" || mode.kind === "editShared";
   const editingShared = mode.kind === "editShared";
   const members = useMemo(() => couple?.members ?? [], [couple]);
@@ -320,8 +321,10 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
   const [funds, setFunds] = useState<Funds>({});
   const [fundsTouched, setFundsTouched] = useState(false);
   const loadSeq = useRef(0);
-  const allPresets = usePresets(presetSource, open && mode.kind === "create");
   const [presetId, setPresetId] = useState<string | null>(null);
+  // I2 (revisión del PR #167): la foto del borrador antes del primer atajo. Cada atajo parte de ella, así que nada del
+  // atajo anterior (importe, nota, reparto, contexto) se arrastra al siguiente.
+  const beforePresets = useRef<{ draft: Pick<Draft, "type" | "categoryId" | "amount" | "description">; split: SplitDraft | null; context: ContextChoice } | null>(null);
 
   const shared = sheetContext === "us" && couple !== null && split !== null && sharedActions !== undefined;
   // 006 PR B (F130-1): un alta con plan registra su intención como «…_in_outing» (create_*_in_outing en la base), con la clave
@@ -397,6 +400,8 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
 
   const update = (patch: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...patch }));
+    // Editar a mano deja de ser «el atajo elegido» (menor 3): el chip ya no se marca como pulsado.
+    setPresetId(null);
     // Lo escrito después de un error lo deja atrás; el siguiente Guardar es el reintento con la misma clave.
     setStatus((current) => (current.kind === "error" ? { kind: "idle" } : current));
     if (sharedWrite.state.phase === "rejected") sharedWrite.reset();
@@ -405,6 +410,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
   };
   const changeSplit = (next: SplitDraft) => {
     setSplit(next);
+    setPresetId(null);
     // F20: si los fondos siguen siendo la propuesta, siguen al reparto nuevo.
     if (withGoal && goal && !fundsTouched) setFunds(proposeFunds(contributors, usage, ownShareOf(next, draft.amount)));
     if (sharedWrite.state.phase === "rejected") sharedWrite.reset();
@@ -431,16 +437,27 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
   // P4: en Yo, los privados y los de la pareja; en Nosotros, solo los de la pareja. Sin pareja activa (o sin sus
   // escrituras), uno de la pareja no se puede guardar desde aquí: no se ofrece.
   const presets = mode.kind === "create" ? presetsFor(allPresets, sheetContext).filter((preset) => preset.scope === "me" || (couple !== null && sharedActions !== undefined)) : [];
-  /** ADR-019 §6: rellena el borrador con los campos del atajo y no guarda. Lo que el atajo no trae se queda como estaba. */
+  /**
+   * ADR-019 §6: rellena el borrador con los campos del atajo y no guarda. Lo que el atajo no trae (importe, nota, reparto)
+   * vuelve a lo que había antes del primer atajo (I2), nunca a lo que puso otro atajo.
+   */
   const applyPreset = (preset: CapturePreset) => {
     const filled = fillFromPreset(preset);
-    setPresetId(preset.id);
-    update({ type: filled.type, categoryId: filled.categoryId, amount: filled.amountPesos ?? draft.amount, description: filled.description || draft.description });
+    const base = beforePresets.current ?? { draft: { type: draft.type, categoryId: draft.categoryId, amount: draft.amount, description: draft.description }, split, context: sheetContext };
+    beforePresets.current = base;
+    update({ type: filled.type, categoryId: filled.categoryId, amount: filled.amountPesos ?? base.draft.amount, description: filled.description || base.draft.description });
     if (filled.context !== sheetContext) chooseContext(filled.context);
     if (filled.split && couple) {
-      changeSplit(splitFromSaved({ payerUserId: filled.split.payerUserId, splitMode: filled.split.splitMode, splitPercents: filled.split.splitPercents ? [...filled.split.splitPercents] : null,
-        parts: { ...(filled.split.parts ?? {}) } }, couple.members));
+      const s = filled.split;
+      // I1: un atajo con pagador y sin reparto (copiado de un gasto por importe) fija el pagador y deja el reparto inicial.
+      changeSplit(s.splitMode === null
+        ? { ...(base.split ?? initialSplit(couple.members, couple.last)), payerUserId: s.payerUserId }
+        : splitFromSaved({ payerUserId: s.payerUserId, splitMode: s.splitMode, splitPercents: s.splitPercents ? [...s.splitPercents] : null, parts: { ...(s.parts ?? {}) } }, couple.members));
+    } else if (base.split) {
+      changeSplit(base.split);
     }
+    // Después de update y changeSplit, que lo limpian: este es el atajo elegido.
+    setPresetId(preset.id);
   };
   const undoDrop = () => {
     if (!dropped) return;
@@ -827,7 +844,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
               <span aria-hidden="true" className="text-[0.75rem] font-medium text-ink-secondary">{copy.annotate.category}</span>
               <CategoryGrid ids={choices} value={categoryId} onSelect={(next) => update({ categoryId: next })} onEnter={(next) => { update({ categoryId: next }); void save({ categoryId: next }); }} />
             </div>
-            <PresetRow presets={presets} selectedId={presetId} onSelect={applyPreset} members={members} />
+            <PresetRow presets={presets} selectedId={presetId} onSelect={applyPreset} members={members} disabled={isSaving} />
             {/* Siempre a la vista: la descripción de una línea (opcional). */}
             <div className="flex flex-col gap-1.5">
               <label className="flex min-h-12 items-center gap-2.5 rounded-[14px] bg-sunken px-3.5 text-[0.9375rem] font-medium text-ink shadow-[var(--comp-field-inset)] focus-within:outline-[length:var(--border-focus)] focus-within:outline-offset-[var(--focus-offset)] focus-within:outline-focus focus-within:outline-solid">
