@@ -729,7 +729,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
 
 **El PR C empieza en borrador sobre `main` con A1 mergeado** (su desarrollo no depende de A2 ni de B; plan, «Orden de ejecución», paso 5), con el ADR de T101 aceptado. **Su producción sí va después de B.2** (T115; F142-7).
 
-**Estado de las marcas (9 dic 2026, revisión del PR #167):** T102, T103, T106, T108 y T109 están implementadas en el PR #167, y sus pruebas pasaron en `juntia-dev` (corridas dirigidas, en la descripción del PR). El ensayo de `scripts/restore-drill.sh` de T109 queda para T112.
+**Estado de las marcas (9 dic 2026, PR #167):** T102, T103, T106, T108 y T109 quedan en `[x]` con el gate completo en verde sobre `a40914b` (run 48393749864), donde se validan pgTAP, integración y el ensayo de `scripts/restore-drill.sh`. Sus pruebas pasaron antes en `juntia-dev`, en corridas dirigidas que están en la descripción del PR. T113 y T114 siguen abiertas: T113 espera la aprobación de la captura de la edición con solo el pagador, y T114 la marca el gestor.
 
 **T112 y T113, conciliadas (revisión de GPT sobre `ce41f01`):**
 - T113 aprobó las 40 capturas de 07·14 sobre `0a97836`. Literal: «apruebo las pantallas».
@@ -739,9 +739,27 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   - la fila de 20 atajos (I4);
   - en la lista, el nombre accesible de cada fila, que no se ve;
   - un atajo con solo el pagador dice «Reparto al anotar» y se edita con «Quién paga» y «Elegir reparto» (I1). Ninguna captura lo enseña, por indicación del gestor.
-- El reparto fijo por importe con una parte en cero (F167-1) no cambia ninguna pantalla capturada. Las capturas dirigidas, si hacen falta, van en la ronda de GPT. Sus marcas `[x]` llegan con el gate de base de datos en verde, que es donde se valida pgTAP e integración (regla «sin Docker»); T112 se marca con su validación completa.
+- El reparto fijo por importe con una parte en cero (F167-1) no cambia ninguna pantalla capturada.
+- La edición de un atajo con solo el pagador se capturó aparte para T113, con «Sin reparto guardado: se elige al anotar.» y «Elegir reparto». Son 4 capturas, a 390 y 1440 px, en claro y oscuro, sobre `a40914b`, en la carpeta de notas del gestor. Esperan la aprobación de los fundadores.
 
-- [ ] T102 [P] [US9] (PR C · agente) pgTAP en `supabase/tests/16_capture_presets.test.sql` (en rojo): RLS con Sara, Tomás y Ana; privado XOR compartido; ingreso solo privado; el tope del ADR (D-9: el undécimo privado, rechazado); el inventario de `execute` ampliado con las cuatro escrituras. **Con ADR-019** (§2–§4, §8):
+**T112 · la evidencia efectiva, contra el quickstart §4 (GO técnico de GPT sobre `a40914b`):**
+
+| Lo que pide §4 o T112 | Dónde quedó cubierto |
+| --- | --- |
+| `test:db:dev` con `16_capture_presets.test.sql` | `juntia-dev`, corridas 1, 5 y 7: pgTAP 16 76/76, con 01, 04, 12_restore_schema y 15a en verde. Después, el job `db-sql` del gate |
+| `test:integration:dev` con `presets.test.ts` | `juntia-dev`, corridas 1, 2, 5 y 11: 9/9, con `export` y `planning-export` 10/10. Después, el job `db-integration` del gate |
+| `e2e:dev` completo antes del push | **No se corrió completo en `juntia-dev`.** Se corrieron dirigidos: Anotar 22/22 y axe de Atajos 2/2 (corridas 3, 8, 9 y 12). La E2E completa la cubrió el job `e2e` del gate en verde |
+| Captura de 07·14 a 390 y 1440 px, en claro y oscuro | `juntia-dev`, corridas 3, 8 y 12: 42 capturas. La corrida 14 añadió las 4 de la edición con solo el pagador |
+| Ensayo de borrado | `account-deletion.test.ts` en `juntia-dev` (corrida 1) y en el job `db-integration` del gate |
+| Ensayo de restauración | **Solo en el gate:** el job `restore-drill`, más `12_restore_schema` en `juntia-dev`. No se corrió `restore-drill.sh` en `juntia-dev` |
+| El gasto habitual sin atajo mantiene su tiempo (US-12) | **Solo cubierto de forma estructural:** sin atajos no hay fila (`preset-row.test.tsx`), la ruta mínima de Anotar sigue en verde en la E2E, y los atajos llegan con el layout, sin consulta al abrir. El tiempo real lo mide SC-004 en el teléfono de un fundador (T087), no este PR |
+| Auditoría de capas | T111, en la descripción del PR |
+
+- **T112 sigue sin marcar.** Su validación definitiva es sobre el HEAD de C actualizado con `main` después de T099, con T092a en la rama (la «secuencia» de arriba).
+- Lo de esta tabla vale para `a40914b` y se repite, dirigido, sobre ese HEAD.
+- **Mejora no bloqueante:** el ensayo de restauración no tiene un caso específico para la auditoría de un atajo borrado. ADR-019 §10 fija que esa auditoría se restaura tal cual; falta un caso en `restore-drill.sh` que lo compruebe.
+
+- [x] T102 [P] [US9] (PR C · agente) pgTAP en `supabase/tests/16_capture_presets.test.sql` (en rojo): RLS con Sara, Tomás y Ana; privado XOR compartido; ingreso solo privado; el tope del ADR (D-9: el undécimo privado, rechazado); el inventario de `execute` ampliado con las cuatro escrituras. **Con ADR-019** (§2–§4, §8):
   - **el tope de la pareja:** el undécimo atajo de la pareja, rechazado, lo cree quien lo cree; los atajos privados no cuentan para él, y el error de uno no revela el recuento del otro;
   - **la versión:** editar o borrar con una `version` vieja falla con su error propio y no cambia nada;
   - **el contexto no se edita:** `update_capture_preset` no cambia `owner_user_id` ni `group_id`;
@@ -749,7 +767,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   - **la auditoría:** las cuatro escrituras dejan su evento (`capture_preset` con `create`, `update` o `delete`) con su actor; los de un atajo privado llevan `visible_to_user_id` = su dueña; editar o borrar uno de la pareja lo puede hacer cualquiera de los dos y deja el actor de quien lo hizo; y `authenticated` sigue sin poder leer `audit_events`.
 
   Cumple: FR-073–FR-075, FR-092; D-9; ADR-019.
-- [ ] T103 [P] [US9] (PR C · agente) Integración en `tests/integration/presets.test.ts` (en rojo): dos altas simultáneas no superan el tope; crear desde un movimiento copia solo los campos permitidos, nunca vínculos, liquidaciones, usos de metas ni datos de una instancia; la exportación con `capture_presets`; el ensayo de borrado y de restauración con la tabla. Además (F142-10):
+- [x] T103 [P] [US9] (PR C · agente) Integración en `tests/integration/presets.test.ts` (en rojo): dos altas simultáneas no superan el tope; crear desde un movimiento copia solo los campos permitidos, nunca vínculos, liquidaciones, usos de metas ni datos de una instancia; la exportación con `capture_presets`; el ensayo de borrado y de restauración con la tabla. Además (F142-10):
   - **SC-001 con y sin presets** (F142-10): todas las cifras que nombra SC-001 (Inicio, Actividad, Balance, presupuestos, Análisis, Metas y DEC-G04) son idénticas con atajos creados y sin ellos, porque un atajo no es dinero. Se **reutiliza el comparador completo de T014**: se extrae de la sección SC-001 de `recurrences.test.ts` a un helper compartido en `tests/integration/support/` (sin importar un `.test.ts` desde otro), y se llama dos veces sobre el mismo dataset, sin atajos y con atajos privados y compartidos, sin copiar sus casos ni duplicar la suite;
   - **la equivalencia con el movimiento manual** (FR-071): un movimiento guardado desde un borrador rellenado con un atajo es igual, campo por campo, al mismo movimiento anotado a mano;
   - **ninguna fuga de datos privados ajenos** (SC-003, FR-061): con Sara, Tomás y Ana, los atajos privados de Sara no aparecen en la exportación de Tomás, ni en los errores (un atajo ajeno o inventado responde igual que uno inexistente) ni en los metadatos (recuentos, tope restante);
@@ -760,10 +778,10 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   Sin otra spec E2E: el tope sigue en 6 de 6. Cumple: FR-061, FR-071, FR-073, FR-075, FR-078; SC-001, SC-003; research R13, R14; F142-10.
 - [x] T104 [P] [US9] (PR C · agente) Dominio en `src/domain/presets/*.test.ts`: rellenar el borrador de Anotar desde un atajo, sin guardar nada; el borrador rellenado produce la misma entrada de guardado que el borrador escrito a mano con los mismos valores (FR-071; F142-10). Cumple: FR-070, FR-071; F142-10.
 - [x] T105 [P] [US9] (PR C · agente) Componentes de `PresetRow` en `src/features/expenses/preset-row.test.tsx`: rellena el borrador, nunca guarda; sin atajos, la fila no existe y el flujo E1–E5 no cambia (US-12); los atajos no aparecen en el calendario, los avisos ni el total. Cumple: FR-070–FR-072; P-11.
-- [ ] T106 (PR C · agente) Migración `supabase/migrations/<ts>_capture_presets.sql`: la tabla de data-model §9 con el tope del ADR, las cuatro escrituras (`create_capture_preset`, `create_capture_preset_from_transaction`, `update_capture_preset`, `delete_capture_preset`) con versión y borrado físico, y la vista `capture_presets_list`. Pone T102 en verde. Cumple: FR-073–FR-075; data-model §9.
+- [x] T106 (PR C · agente) Migración `supabase/migrations/<ts>_capture_presets.sql`: la tabla de data-model §9 con el tope del ADR, las cuatro escrituras (`create_capture_preset`, `create_capture_preset_from_transaction`, `update_capture_preset`, `delete_capture_preset`) con versión y borrado físico, y la vista `capture_presets_list`. Pone T102 en verde. Cumple: FR-073–FR-075; data-model §9.
 - [x] T107 [P] [US9] (PR C · agente) `src/domain/presets/`. Pone T104 en verde. Cumple: FR-070, FR-071.
-- [ ] T108 (PR C · agente) Adaptadores en `src/lib/db/presets.ts` y la colección `capture_presets` en `src/lib/db/export.ts`. Cumple: FR-078.
-- [ ] T109 (PR C · agente) Borrado administrativo completo para `capture_presets` (`scope.sql`, `delete-account.sql`, `closure.sql`, la fase 3 de `run.mjs` y el contrato de la 005) y restaurador (`order-restore-data.mjs`, después de `categories` y de `groups`; `check-invariants.sql`; `12_restore_schema.test.sql`), con el **ensayo de `scripts/restore-drill.sh`** sobre un respaldo con `capture_presets`: el recuento de filas y la huella de la tabla, antes y después, iguales (F142-5). Junto con T108, pone T103 en verde. **Con ADR-019 §10:**
+- [x] T108 (PR C · agente) Adaptadores en `src/lib/db/presets.ts` y la colección `capture_presets` en `src/lib/db/export.ts`. Cumple: FR-078.
+- [x] T109 (PR C · agente) Borrado administrativo completo para `capture_presets` (`scope.sql`, `delete-account.sql`, `closure.sql`, la fase 3 de `run.mjs` y el contrato de la 005) y restaurador (`order-restore-data.mjs`, después de `categories` y de `groups`; `check-invariants.sql`; `12_restore_schema.test.sql`), con el **ensayo de `scripts/restore-drill.sh`** sobre un respaldo con `capture_presets`: el recuento de filas y la huella de la tabla, antes y después, iguales (F142-5). Junto con T108, pone T103 en verde. **Con ADR-019 §10:**
   - **las cinco referencias a personas** (`owner_user_id`, `created_by`, `updated_by`, `payer_user_id` y las claves de `parts`) en el alcance (`del_capture_presets`), en los restos (paso 7 de `delete-account.sql`) y en la consulta propia de la fase 3 de `run.mjs`, con la clave `capture_presets_group`; `del_counts` y `del_ids` ganan la tabla;
   - **la parada de cierre:** un atajo del alcance con `group_id` de fuera de `del_groups` detiene el procedimiento con `ACCOUNT_DELETION_CLOSURE: capture_presets <id>` sin borrar nada (prueba negativa);
   - **F87-1:** la auditoría de los atajos entra por `entity_id` (`del_entities`) y por `visible_to_user_id`; la de un actor de fuera del alcance sobre un atajo del alcance detiene el procedimiento;
