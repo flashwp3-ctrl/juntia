@@ -322,9 +322,10 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
   const [fundsTouched, setFundsTouched] = useState(false);
   const loadSeq = useRef(0);
   const [presetId, setPresetId] = useState<string | null>(null);
-  // I2 (revisión del PR #167): la foto del borrador antes del primer atajo. Cada atajo parte de ella, así que nada del
-  // atajo anterior (importe, nota, reparto, contexto) se arrastra al siguiente.
-  const beforePresets = useRef<{ draft: Pick<Draft, "type" | "categoryId" | "amount" | "description">; split: SplitDraft | null; context: ContextChoice } | null>(null);
+  // I2 (revisión del PR #167): la foto del borrador como lo dejó la persona. Se toma antes del primer atajo y la actualiza
+  // cada edición a mano (no las de un atajo). Cada atajo parte de ella: lo que el atajo no trae (importe, nota, reparto)
+  // queda como lo dejó la persona, nunca como lo dejó el atajo anterior.
+  const beforePresets = useRef<{ draft: Pick<Draft, "type" | "categoryId" | "amount" | "description">; split: SplitDraft | null } | null>(null);
 
   const shared = sheetContext === "us" && couple !== null && split !== null && sharedActions !== undefined;
   // 006 PR B (F130-1): un alta con plan registra su intención como «…_in_outing» (create_*_in_outing en la base), con la clave
@@ -398,8 +399,12 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
   const canSave = isComplete(draft) && (!editing || dirty) && (!shared || payload !== null) && (!withGoal || fundingStatus?.kind === "ok");
   const lines = shared && split && splitStatus ? summaryLines(split, splitStatus, members) : null;
 
-  const update = (patch: Partial<Draft>) => {
+  const update = (patch: Partial<Draft>, byPreset = false) => {
     setDraft((current) => ({ ...current, ...patch }));
+    if (!byPreset && beforePresets.current) {
+      const { type: nextType, categoryId, amount, description } = { ...beforePresets.current.draft, ...patch };
+      beforePresets.current = { ...beforePresets.current, draft: { type: nextType, categoryId, amount, description } };
+    }
     // Editar a mano deja de ser «el atajo elegido» (menor 3): el chip ya no se marca como pulsado.
     setPresetId(null);
     // Lo escrito después de un error lo deja atrás; el siguiente Guardar es el reintento con la misma clave.
@@ -408,8 +413,9 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
     if (goalWrite.state.phase === "rejected") goalWrite.reset();
     if (editWrite.state.phase === "rejected") editWrite.reset();
   };
-  const changeSplit = (next: SplitDraft) => {
+  const changeSplit = (next: SplitDraft, byPreset = false) => {
     setSplit(next);
+    if (!byPreset && beforePresets.current) beforePresets.current = { ...beforePresets.current, split: next };
     setPresetId(null);
     // F20: si los fondos siguen siendo la propuesta, siguen al reparto nuevo.
     if (withGoal && goal && !fundsTouched) setFunds(proposeFunds(contributors, usage, ownShareOf(next, draft.amount)));
@@ -439,22 +445,22 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
   const presets = mode.kind === "create" ? presetsFor(allPresets, sheetContext).filter((preset) => preset.scope === "me" || (couple !== null && sharedActions !== undefined)) : [];
   /**
    * ADR-019 §6: rellena el borrador con los campos del atajo y no guarda. Lo que el atajo no trae (importe, nota, reparto)
-   * vuelve a lo que había antes del primer atajo (I2), nunca a lo que puso otro atajo.
+   * vuelve a como lo dejó la persona (I2), nunca a lo que puso otro atajo.
    */
   const applyPreset = (preset: CapturePreset) => {
     const filled = fillFromPreset(preset);
-    const base = beforePresets.current ?? { draft: { type: draft.type, categoryId: draft.categoryId, amount: draft.amount, description: draft.description }, split, context: sheetContext };
+    const base = beforePresets.current ?? { draft: { type: draft.type, categoryId: draft.categoryId, amount: draft.amount, description: draft.description }, split };
     beforePresets.current = base;
-    update({ type: filled.type, categoryId: filled.categoryId, amount: filled.amountPesos ?? base.draft.amount, description: filled.description || base.draft.description });
+    update({ type: filled.type, categoryId: filled.categoryId, amount: filled.amountPesos ?? base.draft.amount, description: filled.description || base.draft.description }, true);
     if (filled.context !== sheetContext) chooseContext(filled.context);
     if (filled.split && couple) {
       const s = filled.split;
       // I1: un atajo con pagador y sin reparto (copiado de un gasto por importe) fija el pagador y deja el reparto inicial.
       changeSplit(s.splitMode === null
         ? { ...(base.split ?? initialSplit(couple.members, couple.last)), payerUserId: s.payerUserId }
-        : splitFromSaved({ payerUserId: s.payerUserId, splitMode: s.splitMode, splitPercents: s.splitPercents ? [...s.splitPercents] : null, parts: { ...(s.parts ?? {}) } }, couple.members));
+        : splitFromSaved({ payerUserId: s.payerUserId, splitMode: s.splitMode, splitPercents: s.splitPercents ? [...s.splitPercents] : null, parts: { ...(s.parts ?? {}) } }, couple.members), true);
     } else if (base.split) {
-      changeSplit(base.split);
+      changeSplit(base.split, true);
     }
     // Después de update y changeSplit, que lo limpian: este es el atajo elegido.
     setPresetId(preset.id);

@@ -3,8 +3,8 @@
 // Anotar, debajo de la rejilla de categorías. Elegir un atajo rellena el borrador y nunca guarda: el aviso lo dice
 // («Nada se guarda hasta que tú guardes»). Sin atajos del contexto, la fila no existe y Anotar es el de siempre (US-12):
 // ningún paso nuevo. Los atajos llegan con el layout (I3 de la revisión del PR #167): la fila está desde el primer
-// pintado y abrir Anotar no consulta nada. La fila es un solo punto de tabulación (roving tabindex): las flechas, Inicio y
-// Fin se mueven entre los atajos.
+// pintado y abrir Anotar no consulta nada. La fila es una barra de herramientas (APG toolbar) con un solo punto de
+// tabulación (roving tabindex): las flechas, Inicio y Fin se mueven entre los atajos.
 import { useId, useRef, type KeyboardEvent } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import type { CapturePreset } from "@/domain/presets";
@@ -42,7 +42,7 @@ export function PresetRow({ presets, selectedId, onSelect, members, disabled = f
   return (
     <div className="flex flex-col gap-2" data-preset-row="">
       <span id={labelId} className="text-[0.75rem] font-medium text-ink-secondary">{copy.presets.row.label}</span>
-      <div role="group" aria-labelledby={labelId} className="flex flex-wrap gap-2">
+      <div role="toolbar" aria-labelledby={labelId} className="flex flex-wrap gap-2">
         {presets.map((preset, index) => {
           const active = preset.id === selectedId;
           return (

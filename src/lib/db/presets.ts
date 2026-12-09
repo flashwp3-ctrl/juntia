@@ -44,7 +44,7 @@ export const listPresets = async (c: SupabaseClient): Promise<CapturePreset[]> =
 /** Los campos editables: los mismos en el alta a mano y en la edición. Sin contexto ni tipo en la edición (P6). */
 export type PresetFields = {
   name: string; categoryId: CategoryId; amountMinor: string | null; note: string | null;
-  split: { payerUserId: string; splitMode: SplitMode; splitPercents: readonly number[] | null; parts: Readonly<Record<string, string>> | null } | null;
+  split: { payerUserId: string; splitMode: SplitMode | null; splitPercents: readonly number[] | null; parts: Readonly<Record<string, string>> | null } | null;
 };
 const fields = (i: PresetFields) => ({
   p_name: i.name, p_category_id: i.categoryId, p_amount_minor: i.amountMinor, p_note: i.note,

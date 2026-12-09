@@ -982,7 +982,8 @@ export const copy = {
       // Menor 6 de la revisión del PR #167: el nombre accesible de cada fila sale de su texto visible (nombre, línea y marca
       // Privado o De la pareja), con este prefijo solo para lectores de pantalla (axe label-content-name-mismatch).
       edit: "Editar el atajo",
-      // ADR-019 P1: el tope de cada contexto, por separado. El número llega de PRESET_LIMIT (src/domain/presets).
+      // ADR-019 P1: el tope de cada contexto, por separado. El número llega de PRESET_LIMIT (src/domain/presets). El número
+      // final lo aprueban los fundadores (T113).
       limit: {
         me: (limit: number) => `Llegaste al máximo de ${limit} atajos privados. Borra uno para crear otro.`,
         couple: (limit: number) => `Llegaron al máximo de ${limit} atajos de la pareja. Borren uno para crear otro.`,
@@ -998,6 +999,8 @@ export const copy = {
       whose: "De quién es", me: "Solo yo", couple: "La pareja", privateHint: "Privado salvo que lo compartas.",
       fixedScope: "De quién es no se cambia: para compartir uno privado, crea otro.",
       split: "Reparto", note: "Nota (opcional)",
+      // I1 (ADR-019 §5): un atajo de la pareja con solo el pagador se edita así, sin convertirse en 50/50.
+      payer: "Quién paga", chooseSplit: "Elegir reparto", splitAtSave: "Sin reparto guardado: se elige al anotar.",
       copies: "Copia", noCopies: "No copia", noCopiesText: "El importe, la fecha, el plan, el uso de una meta, las liquidaciones ni los datos de una recurrencia.",
       // Decisión de Alejandro del 9 dic 2026 (ADR-019 §5): «Copiar pagador, no el reparto», si el reparto es por importe.
       copiesSplit: "Con «La pareja», también quién paga y, si es 50/50 o por porcentaje, el reparto. Un reparto por importe lo eliges al anotar.",

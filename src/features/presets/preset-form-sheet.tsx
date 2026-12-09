@@ -25,7 +25,7 @@ import { OutingSheetFrame } from "@/features/outings/outing-sheet-frame";
 import type { WriteError, WriteOutcome, WriteRejectionDetail } from "@/features/shared/write-result";
 import { copy } from "@/lib/copy/es";
 import { createPresetAction, createPresetFromTransactionAction, deletePresetAction, updatePresetAction } from "./actions";
-import { presetRejection, validatePresetFields, type PresetFieldErrors } from "./model";
+import { payerLabel, presetRejection, validatePresetFields, type PresetFieldErrors } from "./model";
 
 const t = copy.presets.form;
 
@@ -69,7 +69,7 @@ type Props = {
 export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
   const editing = mode.kind === "edit" ? mode.preset : null;
   const movement = mode.kind === "fromTransaction" ? mode.movement : null;
-  const [name, setName] = useState(editing?.name ?? movement?.description?.slice(0, PRESET_NAME_MAX) ?? "");
+  const [name, setName] = useState(editing?.name ?? (movement?.description ? [...movement.description].slice(0, PRESET_NAME_MAX).join("") : undefined) ?? "");
   const [kind, setKind] = useState<TransactionType>(editing?.kind ?? movement?.type ?? "expense");
   const [categoryId, setCategoryId] = useState<CategoryId | null>(editing?.categoryId ?? null);
   const [amount, setAmount] = useState<number | null>(pesos(editing?.amountMinor ?? null));
@@ -80,12 +80,14 @@ export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
     if (!members) return null;
     const s = editing?.split;
     if (!s) return initialSplit(members, null);
-    // I1: con solo el pagador, el editor parte del reparto inicial con ese pagador; guardar fija el reparto que se ve.
+    // I1: con solo el pagador, el reparto inicial con ese pagador queda listo por si la persona elige «Elegir reparto».
     if (s.splitMode === null) return { ...initialSplit(members, null), payerUserId: s.payerUserId };
     return splitFromSaved({ payerUserId: s.payerUserId, splitMode: s.splitMode, splitPercents: s.splitPercents ? [...s.splitPercents] : null, parts: { ...(s.parts ?? {}) } }, members);
   });
-  // Un atajo de la pareja sin reparto (creado desde un movimiento privado) se edita sin él hasta que alguien lo elige.
-  const [withSplit, setWithSplit] = useState(editing ? editing.split !== null : true);
+  // Un atajo de la pareja sin reparto (creado desde un movimiento privado) se edita sin él hasta que alguien lo elige. Uno
+  // con solo el pagador (I1; ADR-019 §5) también: se edita su pagador y el reparto sigue vacío hasta «Elegir reparto».
+  const [withSplit, setWithSplit] = useState(editing ? editing.split !== null && editing.split.splitMode !== null : true);
+  const [payerOnly, setPayerOnly] = useState<string | null>(editing?.split?.splitMode === null ? editing.split.payerUserId : null);
   const [errors, setErrors] = useState<PresetFieldErrors>({});
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [deleting, setDeleting] = useState(false);
@@ -120,6 +122,7 @@ export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
       return;
     }
     let presetSplit = null;
+    if (showSplit && !withSplit && payerOnly !== null) presetSplit = { payerUserId: payerOnly, splitMode: null, splitPercents: null, partsPesos: null };
     if (showSplit && withSplit) {
       const result = splitOf(split!, amount, members!);
       if (!result.ok) { setPhase({ kind: "rejected", error: "invalidSplit" }); return; }
@@ -198,6 +201,21 @@ export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
             <span className="text-[length:var(--label-m-size)] font-semibold text-ink">{t.split}</span>
             <SplitEditor members={members!} draft={split!} onChange={setSplit} amountPesos={amount} statusId={statusId} disabled={locked} />
           </div>
+        ) : showSplit && !withSplit && payerOnly !== null ? (
+          <fieldset disabled={locked} className="flex flex-col gap-2">
+            <legend className="pb-2 text-[length:var(--label-m-size)] font-semibold text-ink">{t.payer}</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {members!.map((member) => (
+                <label key={member.userId} className={`${field} cursor-pointer`}>
+                  <input type="radio" name={`${nameId}-payer`} checked={payerOnly === member.userId} onChange={() => setPayerOnly(member.userId)} className={radio} />
+                  {payerOnly === member.userId ? <AppIcon name="check" weight="bold" size={16} /> : null}
+                  {payerLabel(member.userId, members!)}
+                </label>
+              ))}
+            </div>
+            <p className="text-[0.75rem] text-ink-secondary">{t.splitAtSave}</p>
+            <Button variant="secondary" icon="users-three" onClick={() => { setSplit((s) => (s ? { ...s, payerUserId: payerOnly } : s)); setWithSplit(true); }}>{t.chooseSplit}</Button>
+          </fieldset>
         ) : showSplit && !withSplit ? (
           <Button variant="secondary" icon="users-three" onClick={() => setWithSplit(true)} disabled={locked}>{t.split}</Button>
         ) : null}

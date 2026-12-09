@@ -92,9 +92,9 @@ export function saveEntry(values: DraftValues, members: readonly OrderedMember[]
   if (validateDraft({ type, amount, categoryId, transactionDate, description: base.description }).length > 0) return null;
   if (context === "me") return { context: "me", ...base };
   if (type !== "expense" || split === null || members.length !== 2) return null;
-  // Con solo el pagador, falta elegir el reparto: el borrador no está completo.
-  const mode = split.splitMode;
-  if (mode === null) return null;
+  // Con solo el pagador (I1), la hoja usa su reparto inicial con ese pagador; sin historial de la pareja, el reparto
+  // inicial de Anotar es 50/50 (initialSplit). Así lo modela el dominio, para que SC-001 compare lo que hace la interfaz.
+  const mode = split.splitMode ?? "equal";
   try {
     const values = mode === "percent"
       ? Object.fromEntries(members.map((member, index) => [member.userId, split.splitPercents?.[index] ?? -1]))

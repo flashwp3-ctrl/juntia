@@ -30,11 +30,19 @@ function parseCommon(raw: Record<string, unknown>) {
   return { name: name.trim(), amountMinor: amountPesos === null ? null : minor(amountPesos) };
 }
 
-/** El reparto de uno de la pareja: pagador, modo y, según el modo, los dos porcentajes o las partes en pesos. */
+/**
+ * El reparto de uno de la pareja: pagador, modo y, según el modo, los dos porcentajes o las partes en pesos. Con
+ * `splitMode: null`, solo el pagador (I1; ADR-019 §5), sin porcentajes ni partes.
+ */
 function parseSplit(value: unknown): PresetFields["split"] | undefined {
   if (value === null) return null;
   const raw = record(value);
-  if (!raw || !isUuid(raw.payerUserId) || !MODES.includes(raw.splitMode as SplitMode)) return undefined;
+  if (!raw || !isUuid(raw.payerUserId)) return undefined;
+  if (raw.splitMode === null) {
+    const empty = (v: unknown) => v === null || v === undefined;
+    return empty(raw.splitPercents) && empty(raw.partsPesos) ? { payerUserId: raw.payerUserId, splitMode: null, splitPercents: null, parts: null } : undefined;
+  }
+  if (!MODES.includes(raw.splitMode as SplitMode)) return undefined;
   const splitMode = raw.splitMode as SplitMode;
   const percents = raw.splitPercents;
   const parts = record(raw.partsPesos);
