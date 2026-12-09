@@ -171,6 +171,16 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
     expect(result.routeAreas).toBeNull();
   });
 
+  // 007 PR B2 (T092): el calendario, su carga, su total y el segmentado son del área: piden recurrences.a11y.ts y solo recurrentes.
+  it.each(["src/features/recurrences/calendar/calendar.tsx", "src/features/recurrences/calendar/calendar-load.ts", "src/features/recurrences/calendar/calendar-model.ts",
+    "src/features/recurrences/calendar/expense-total-card.tsx", "src/features/recurrences/calendar/calendar-skeleton.tsx", "src/features/recurrences/recurrences-segmented.tsx",
+    "src/app/(app)/plan/recurrentes/loading.tsx"])("007 B2: %s pide recurrences.a11y.ts y el área recurrentes", (path) => {
+    const result = select([path], exists);
+    expect(result.files).toContain("tests/a11y/recurrences.a11y.ts");
+    expect(result.files).toContain(ROUTES_FILE);
+    expect(result.routeAreas).toEqual(["recurrentes"]);
+  });
+
   it("007 A2: el PR típico de Recurrentes corre solo su área, aunque /plan se lleve el resto de plan/", () => {
     const result = select(["src/app/(app)/plan/recurrentes/page.tsx", "src/features/recurrences/recurrences-list.tsx", "src/lib/copy/es.ts",
       "src/features/recurrences/recurrences-list.test.tsx"], exists);

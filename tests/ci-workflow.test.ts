@@ -338,7 +338,7 @@ describe("guardia de entradas y job release (005 T035; contracts/ci.md)", () => 
     expect(field("release", "if")).toBe("github.event_name == 'workflow_dispatch' && inputs.release_lab && !inputs.capture_evidence && !inputs.a11y_sweep && !inputs.measure_workers");
   });
 
-  it("release: ubuntu-24.04, 20 min, fail-fast false y la matriz de los tramos de scripts/release-leg.mjs (28 tras la 007 B1, T092)", () => {
+  it("release: ubuntu-24.04, 20 min, fail-fast false y la matriz de los tramos de scripts/release-leg.mjs (29 tras la 007 B2, T092)", () => {
     expect(field("release", "runs-on")).toBe("ubuntu-24.04");
     expect(field("release", "timeout-minutes")).toBe("20");
     const job = jobs().get("release") ?? "";

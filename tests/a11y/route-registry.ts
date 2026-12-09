@@ -116,6 +116,9 @@ export const registry: readonly RouteEntry[] = [
   { route: "/plan/recurrentes/[id]/editar", state: "Editar sin regla", path: "/plan/recurrentes/00000000-0000-4000-8000-000000000000/editar", session: "user" },
   // 007 PR B1 (T092): «Por confirmar» de una cuenta sin recurrencias (Todo confirmado); con instancias, en recurrences.a11y.ts.
   { route: "/plan/recurrentes/por-confirmar", state: "Por confirmar vacío en Yo", path: "/plan/recurrentes/por-confirmar", session: "user" },
+  // 007 PR B2 (T092): el calendario de una cuenta sin recurrencias (meses sin nada y el total sin cifra); con reglas, en
+  // recurrences.a11y.ts.
+  { route: "/plan/recurrentes", state: "Calendario vacío en Yo", path: "/plan/recurrentes?vista=calendario", session: "user" },
   // 005 T019 (FR-041; specs/005-gate-mvp-1/states-matrix.md, «Altas propuestas para T019»): estados de la matriz que no tenían
   // axe en ningún tema. Nivel ligero: cada uno una vez, a 390, en los dos temas.
   { route: "/", state: "Nosotros sin gastos compartidos", path: "/", session: "user", couple: "active", prepare: "us" },

@@ -9,6 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { moneyFromPesos } from "../../src/domain/money";
 import { todayInBogota } from "../../src/domain/transactions";
 import { copy } from "../../src/lib/copy/es";
+import { monthTitle } from "../../src/lib/format";
 import { archiveGoal, completeGoal, contributeToGoal, createGoal, getGoal } from "../../src/lib/db/goals";
 import { reclassifyToShared, undoReclassifyToShared } from "../../src/lib/db/reclassify";
 import { confirmExpenseOccurrence, createRecurringRule, occurrencesBetween, pauseRecurringRule, recurringRuleDetail, resumeRecurringRule, skipOccurrence } from "../../src/lib/db/recurrences";
@@ -388,8 +389,41 @@ if (JOB === "e2e") test.describe("Recurrentes · «Por confirmar» y el módulo 
   }
 });
 
+// 007 PR B2 · T092 (FR-081; SC-008): el calendario (07·6) en Yo y en Nosotros, en claro y en oscuro: axe a 390 (lista con las
+// acciones bajo la fila elegida) y a 1440 (lista ancha con el panel), sin scroll horizontal a 360–1440 y texto al 200 % sin cortar
+// fechas, nombres ni el total b2. Las reglas sembradas tienen instancias en el mes en curso, así que el primer mes nunca está vacío.
+const CALENDAR = "/plan/recurrentes?vista=calendario";
+if (JOB === "e2e") test.describe("Recurrentes · el calendario y su total (PR B2 de la 007)", () => {
+  const c = r.calendar;
+  for (const colorScheme of THEMES) {
+    test(`Recurrentes · axe del calendario en Yo y en Nosotros · ${colorScheme} · con sesión`, async ({ browser, baseURL }, testInfo) => {
+      test.slow();
+      const label = (state: string) => `${colorScheme} · ${state}`;
+      const pair = await seedCouple({ index: testInfo.parallelIndex });
+      await seedRecurrences(pair);
+      const month = monthTitle(todayInBogota().slice(0, 7));
+      for (const view of ["me", "us"] as const) {
+        const { page, context } = await signedContext(browser, baseURL!, pair.sara, colorScheme, view);
+        const name = view === "me" ? "Yo" : "Nosotros";
+        await page.goto("/plan/recurrentes");
+        await page.getByRole("navigation", { name: r.segment.label }).getByRole("link", { name: r.segment.calendar }).click();
+        await expect(page.getByRole("region", { name: month })).toBeVisible();
+        await axe(page, label(`calendario en ${name} · 390`));
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await expect(page.getByRole("region", { name: c.selected })).toBeVisible();
+        await axe(page, label(`calendario en ${name} · 1440 con el panel`));
+        await page.setViewportSize({ width: 390, height: 900 });
+        await noHorizontalScroll(page, label(`calendario en ${name}`));
+        await largeText(page, label(`calendario en ${name}`));
+        await context.close();
+      }
+    });
+  }
+});
+
 // «Cierre de A2» (tasks.md): CLS = 0 con el esqueleto de las pantallas de Recurrentes, que A2b dejó para el PR B (T092 y T117).
-// B1 cubre las que existen: la lista, el detalle, «Por confirmar» e Inicio con el módulo; el calendario llega con B2. Umbral
+// B1 cubre las que existen: la lista, el detalle, «Por confirmar» e Inicio con el módulo; B2 (T092) suma el calendario, con su
+// carga y el paso lista → calendario por el segmentado (la carga es la de loading.tsx, con el segmentado ya en su sitio). Umbral
 // existente: CLS = 0 (maestro §15.7; SC-008). Laboratorio como el de Planes (home-plan.a11y.ts, F136-9): `layout-shift` sin
 // las de entrada reciente, desde la carga hasta 1,5 s después de las fuentes. En la navegación lista → «Por confirmar» la
 // respuesta se retiene hasta ver el esqueleto (loading.tsx), así que se mide de verdad el paso del esqueleto al contenido.
@@ -409,7 +443,7 @@ const takeCls = (page: Page) => page.evaluate(async () => {
 });
 
 if (JOB === "e2e") test.describe("Recurrentes · CLS = 0 con el esqueleto (cierre de A2; PR B1 de la 007)", () => {
-  test("CLS = 0 en la lista, el detalle, «Por confirmar» e Inicio, y en el paso del esqueleto al contenido · con sesión", async ({ browser, baseURL }, testInfo) => {
+  test("CLS = 0 en la lista, el detalle, «Por confirmar», el calendario e Inicio, y en el paso del esqueleto al contenido · con sesión", async ({ browser, baseURL }, testInfo) => {
     test.slow();
     const pair = await seedCouple({ index: testInfo.parallelIndex });
     const ids = await seedRecurrences(pair);
@@ -449,6 +483,26 @@ if (JOB === "e2e") test.describe("Recurrentes · CLS = 0 con el esqueleto (cierr
       await page.goto(`/plan/recurrentes/${ids.arriendo}`);
       await expect(page.getByRole("heading", { level: 1, name: "Arriendo" })).toBeVisible();
       results.push({ paso: `detalle · carga · ${at}`, cls: await takeCls(page) });
+
+      // 007 PR B2 (T092): lista → calendario por el segmentado, con la respuesta retenida hasta ver el esqueleto; y su carga.
+      const month = monthTitle(todayInBogota().slice(0, 7));
+      const isCalendar = (url: URL) => url.pathname === "/plan/recurrentes" && url.searchParams.get("vista") === "calendario";
+      await page.goto("/plan/recurrentes");
+      await expect(page.getByRole("heading", { name: r.list.sections.expense })).toBeVisible();
+      let releaseCalendar!: () => void;
+      const heldCalendar = new Promise<void>((resolve) => { releaseCalendar = resolve; });
+      await page.route(isCalendar, async (route) => { await heldCalendar; await route.continue(); });
+      await takeCls(page);
+      await page.getByRole("navigation", { name: r.segment.label }).getByRole("link", { name: r.segment.calendar }).click();
+      await expect(page.locator("[data-skeleton-of][data-skeleton-visible]")).toBeAttached();
+      releaseCalendar();
+      await expect(page.getByRole("region", { name: month })).toBeVisible();
+      await page.unroute(isCalendar);
+      results.push({ paso: `lista → calendario, esqueleto → contenido · ${at}`, cls: await takeCls(page) });
+
+      await page.goto(CALENDAR);
+      await expect(page.getByRole("region", { name: month })).toBeVisible();
+      results.push({ paso: `calendario · carga · ${at}`, cls: await takeCls(page) });
     }
     console.table(results);
     await testInfo.attach("recurrentes-cls.json", { body: JSON.stringify(results, null, 2), contentType: "application/json" });
@@ -479,11 +533,21 @@ if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privad
       await expect(link).toHaveCount(1);
       return { html: await link.evaluate((node) => node.outerHTML), text: await page.locator("main").innerText() };
     };
+    // F161-3 (revisión de #161; T095, F142-14, D-6): el calendario (07·6) y «Por confirmar» (07·7) de Tomás, pintados: con su total
+    // b2, sus ausencias y el recuento de la pareja, el texto tiene que ser el mismo con y sin las privadas de Sara.
+    const CALENDAR = "/plan/recurrentes?vista=calendario";
+    const PENDING = "/plan/recurrentes/por-confirmar";
+    const painted = async (page: Page, path: string) => {
+      await page.goto(path, { waitUntil: "networkidle" });
+      await expect(page.locator("main")).toBeVisible();
+      await expect(page.locator("[data-skeleton-of]")).toHaveCount(0);
+      return page.locator("main").innerText();
+    };
     const cards = async () => {
-      const out: Partial<Record<"me" | "us", { html: string; text: string }>> = {};
+      const out: Partial<Record<"me" | "us", { html: string; text: string; calendar: string; pending: string }>> = {};
       for (const c of ["me", "us"] as const) {
         const tomas = await signedContext(browser, baseURL!, pair.tomas, "light", c);
-        out[c] = await card(tomas.page);
+        out[c] = { ...(await card(tomas.page)), calendar: await painted(tomas.page, CALENDAR), pending: await painted(tomas.page, PENDING) };
         await tomas.context.close();
       }
       return out;
@@ -505,7 +569,9 @@ if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privad
     // Cada ruta del servidor pinta la lista entera del contexto (también el detalle y sus hojas, con la lista a su izquierda): la
     // lista, Plan y las tres rutas de una privada cubren lo que viaja. El acceso directo usa una sola privada, Servicios.
     const SUFFIXES = ["", "/editar", "/editar?vista=frecuencia"];
-    const routes = ["/plan", "/plan/recurrentes", ...SUFFIXES.map((s) => `/plan/recurrentes/${ids.servicios}${s}`)];
+    // F161-3: el calendario, «Por confirmar» e Inicio (el módulo de 07·7) entran en el barrido de HTML y RSC, antes de las rutas
+    // de la privada (que van al final: se comparan con las de una inexistente).
+    const routes = ["/plan", "/plan/recurrentes", CALENDAR, PENDING, "/", ...SUFFIXES.map((s) => `/plan/recurrentes/${ids.servicios}${s}`)];
     /** HTML y RSC de las rutas, en serie: qué filtra cada respuesta y su estado HTTP. */
     const sweep = async (page: Page, paths: string[]) => {
       const out: { label: string; path: string; status: number; body: string }[] = [];
@@ -558,12 +624,19 @@ if (JOB === "e2e") test.describe("Recurrentes · privacidad de las reglas privad
       await context.close();
     }
 
-    // Tarjeta de Plan de Tomás: la misma con y sin las reglas privadas de Sara, en Yo y en Nosotros.
+    // Tarjeta de Plan, calendario y «Por confirmar» de Tomás: los mismos con y sin las reglas privadas de Sara, en Yo y en Nosotros.
     const after = await cards();
     for (const c of ["me", "us"] as const) {
       expect(after[c]!.html, `tarjeta de Plan de Tomás · ${c}: mismo marcado`).toBe(before[c]!.html);
       expect(after[c]!.text, `Plan de Tomás · ${c}: mismo texto`).toBe(before[c]!.text);
+      expect(after[c]!.calendar, `calendario de Tomás · ${c}: mismo texto, con su total y sus recuentos`).toBe(before[c]!.calendar);
+      expect(after[c]!.pending, `«Por confirmar» de Tomás · ${c}: mismo texto`).toBe(before[c]!.pending);
+      expect(leaks(after[c]!.calendar + after[c]!.pending), `calendario y «Por confirmar» de Tomás · ${c}: pintado`).toEqual([]);
     }
+    // Control positivo (D-6): en Nosotros, el calendario de Tomás trae la compartida y su total b2; en Yo, sin programaciones
+    // propias, la ausencia dicha como ausencia y la compartida solo como recuento aparte.
+    expect(after.us!.calendar, "calendario de Tomás · Nosotros: la compartida").toContain("Internet");
+    expect(after.me!.calendar, "calendario de Tomás · Yo: sin la compartida sumada").not.toContain("Internet");
 
     // Cambio Yo → Nosotros: Sara abre el detalle de una privada en Yo (control positivo de la captura) y cambia a Nosotros:
     // ningún RSC pedido con la cookie de Nosotros trae contenido privado y el detalle queda como el de una inexistente.

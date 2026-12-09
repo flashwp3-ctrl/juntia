@@ -201,6 +201,36 @@ export const copy = {
     loading:"Cargando lo que está por confirmar",
     load:{title:"No pudimos cargar lo que está por confirmar",body:"Revisa tu conexión. No se envió nada: es un error al cargar."},
   },
+  // 007 PR B2 · el segmentado «Calendario · Recurrentes» de /plan/recurrentes (P-7; F142-9) y el calendario (07·6; FR-040–FR-044).
+  // En móvil, lista por fecha con flechas de mes; en escritorio, lista ancha con panel (P-6). Lo real vive en Actividad (FR-044).
+  segment:{label:"Vista de Recurrentes",calendar:"Calendario",list:"Recurrentes"},
+  calendar:{
+    prev:"Mes anterior",next:"Mes siguiente",
+    loading:"Cargando el calendario",
+    emptyMe:"No tienes recurrencias propias este mes.",
+    emptyUs:"Nada previsto para este mes.",
+    couple:(n:number)=>`De la pareja este mes · ${n}`,
+    seeUs:"Ver en Nosotros",
+    selected:"Instancia seleccionada",
+    plannedOn:(date:string)=>`prevista el ${date}`,
+    seeRule:"Ver la recurrencia",
+    // El nombre accesible de una fila que se elige: su nombre y su fecha, como «Por confirmar» (WCAG 2.5.3).
+    choose:(name:string,date:string)=>`${name} · ${date}`,
+    // Una instancia fijada en otra versión se resuelve en su detalle, que conoce todas las versiones (FR-012a).
+    inDetail:"Se resuelve desde su recurrencia.",
+  },
+  // 007 PR B2 · el total de gastos del mes (Q15 (b), variante b2; FR-045–FR-047; ADR-017 §4; P-2, P-3, P-5). Solo en el
+  // calendario, por contexto, sin mezclar con lo real. Rótulo y notas literales de P-3; la ausencia, sin cifra (regla 1).
+  total:{
+    label:{me:(month:string)=>`Gastos de ${month} sin confirmar · solo tuyos`,us:(month:string)=>`Gastos de ${month} sin confirmar · de la pareja`},
+    note:{me:"Previstos y por confirmar de tus gastos privados. No es lo pagado ni dinero disponible.",
+      us:"Previstos y por confirmar de los gastos compartidos. No es lo pagado ni dinero disponible."},
+    fixedCount:(n:number)=>` en ${n===1?"1 gasto fijo":`${n} gastos fijos`}`,
+    estimated:(n:number,min:string,max:string)=>`${n===1?"1 estimado":`${n} estimados`} entre ${min} y ${max}`,
+    // Regla 3: un desconocido nunca suma cero; la cifra dice que es incompleta y cuántos faltan. Hoy no ocurre en gastos (§1).
+    unknown:(n:number)=>`Cifra incompleta: ${n===1?"falta 1 gasto":`faltan ${n} gastos`} con importe desconocido.`,
+    absence:"No hay gastos previstos por confirmar este mes.",
+  },
   // 007 PR B1 · el módulo de Inicio (07·7b–07·7d, 07·7g; FR-050; C-1, C-4; P-10). Solo recuentos de un contexto, nunca importes
   // (P3 (a)); «Revisar» lleva a «Por confirmar» y desde aquí no se confirma. Descartarlo lo oculta solo para quien lo descarta,
   // hasta que otra instancia del contexto pase a por confirmar.

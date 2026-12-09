@@ -37,6 +37,9 @@ export const SESSION_ROUTES = {
   // 007 PR B1 (T092; SC-008): «Por confirmar» en Yo, con las reglas de seedRecurrences (sus instancias pasadas quedan por
   // confirmar). Retiene `recurring_rules`, que leen recurring_pending y sus recuentos; el layout no la lee.
   "recurrentes-por-confirmar": { path: "/plan/recurrentes/por-confirmar", context: "me", table: "recurring_rules", recurrences: true },
+  // 007 PR B2 (T092; SC-008): el calendario en Yo, con los dos meses, el total b2 y, a 1440, el panel. Retiene `recurring_rules`,
+  // que leen recurring_occurrences_between y recurring_expense_total.
+  "recurrentes-calendario": { path: "/plan/recurrentes?vista=calendario", context: "me", table: "recurring_rules", recurrences: true },
 } as const;
 export type SessionRoute = keyof typeof SESSION_ROUTES;
 /** Sin sesión (A1, A2, A4): sin retención (contrato del comparador §6). */

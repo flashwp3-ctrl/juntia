@@ -4,11 +4,15 @@
 // solo con N; la ausencia en Nosotros dicha como ausencia, nunca $0». Cumple: FR-002, FR-040, FR-062; P-7.
 // Datos de contracts/dataset.md (D-1, D-2, D-4), ficticios: Sara y Tomás, en pesos colombianos.
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { copy } from "@/lib/copy/es";
 import type { RuleView } from "./model";
 import { firstShownId, frequencyText } from "./model";
 import { RecurrencesList } from "./recurrences-list";
+
+// Gate de #161: el segmentado navega con el router mientras pinta el esqueleto de la vista pedida.
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useRouter: () => ({ push, refresh: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }) }));
 
 const minor = (pesos: number) => String(pesos * 100);
 let seq = 0;
@@ -144,5 +148,114 @@ describe("frequencyText", () => {
     expect(frequencyText(rule({ unit: "week", day: { ref_day: null, weekday: 1, semimonth_days: null, once_date: null } }))).toBe("Cada semana, el lunes");
     expect(frequencyText(rule({ unit: "once", day: { ref_day: null, weekday: null, semimonth_days: null, once_date: "2026-12-20" } }))).toBe("Una sola vez, el 20 dic");
     expect(frequencyText(rule({ unit: "day", interval: 3, day: { ref_day: null, weekday: null, semimonth_days: null, once_date: null } }))).toBe("Cada 3 días");
+  });
+});
+
+// 007 PR B2 · T087 (P-7; F142-9): el segmentado «Calendario · Recurrentes» de /plan/recurrentes llega con B2. Es navegación entre
+// dos vistas de la misma ruta (enlaces con aria-current), no pestañas: cada vista tiene su URL (`?vista=calendario&mes=AAAA-MM`).
+describe("T087 · el segmentado «Calendario · Recurrentes» (P-7)", async () => {
+  const { RecurrencesSegmented } = await import("./recurrences-segmented");
+  const s = copy.recurrences.segment;
+
+  it("en la lista: los dos segmentos, con «Recurrentes» como el actual y «Calendario» hacia ?vista=calendario", () => {
+    render(<RecurrencesSegmented current="list" />);
+    const nav = screen.getByRole("navigation", { name: s.label });
+    const [calendar, list] = within(nav).getAllByRole("link");
+    expect(calendar!.textContent).toBe(s.calendar);
+    expect(calendar!.getAttribute("href")).toBe("/plan/recurrentes?vista=calendario");
+    expect(calendar!.getAttribute("aria-current")).toBeNull();
+    expect(list!.textContent).toBe(s.list);
+    expect(list!.getAttribute("href")).toBe("/plan/recurrentes");
+    expect(list!.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("en el calendario, «Calendario» es el actual; en la carga, ninguno", () => {
+    const { unmount } = render(<RecurrencesSegmented current="calendar" />);
+    expect(screen.getByRole("link", { name: s.calendar }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: s.list }).getAttribute("aria-current")).toBeNull();
+    unmount();
+    render(<RecurrencesSegmented current={null} />);
+    for (const link of screen.getAllByRole("link")) expect(link.getAttribute("aria-current")).toBeNull();
+  });
+});
+
+// Gate de #161 (T092, CLS con el esqueleto): pasar de la lista al calendario solo cambia `?vista`, así que loading.tsx no vuelve a
+// salir; mientras la navegación está pendiente, el contenido es el esqueleto de la vista pedida y el encabezado no cambia.
+describe("T087 · el esqueleto de la vista pedida mientras el segmentado navega", async () => {
+  const { fireEvent } = await import("@testing-library/react");
+  const { RecurrencesSegmented, RecurrencesViews } = await import("./recurrences-segmented");
+  const s = copy.recurrences.segment;
+  const screenOf = (current: "list" | "calendar") => (
+    <RecurrencesViews current={current}>
+      <RecurrencesSegmented current={current} />
+      <p>Contenido de la vista</p>
+    </RecurrencesViews>
+  );
+
+  // Un router de prueba que se comporta como el de Next: `push` dispara una actualización en la transición que la llamó, y la
+  // página nueva suspende hasta que «responde el servidor» (la promesa `server`). Mientras tanto React conserva la vista anterior
+  // y la transición sigue pendiente; al resolverla, llega la vista que el servidor diga (`lands`, por defecto la pedida).
+  async function harness(initial: "list" | "calendar", lands?: "list" | "calendar") {
+    const { act } = await import("@testing-library/react");
+    const { Suspense, use, useState } = await import("react");
+    let release: () => void = () => {};
+    let goBack: () => void = () => {};
+    const Gate = ({ server }: { server: Promise<void> | null }) => { if (server) use(server); return null; };
+    function Router() {
+      const [state, setState] = useState<{ current: "list" | "calendar"; server: Promise<void> | null }>({ current: initial, server: null });
+      push.mockImplementation((href: string) => {
+        const server = new Promise<void>((resolve) => { release = resolve; });
+        setState({ current: lands ?? (href.includes("vista=calendario") ? "calendar" : "list"), server });
+      });
+      goBack = () => setState({ current: initial, server: null });
+      return <Suspense fallback={null}><Gate server={state.server} />{screenOf(state.current)}</Suspense>;
+    }
+    const view = render(<Router />);
+    return { ...view, respond: () => act(async () => { release(); }),
+      // La actualización que suspende va dentro de un act esperado; si no, React no reintenta al resolverse la promesa.
+      ask: (name: string) => act(async () => { fireEvent.click(screen.getByRole("link", { name })); }), back: () => act(() => { goBack(); }) };
+  }
+  const skeleton = (c: HTMLElement) => c.querySelector("[data-skeleton-of]");
+
+  it("al pedir el calendario: su esqueleto en lugar del contenido, la navegación por el router y, al llegar, el contenido", async () => {
+    const { container, respond, ask } = await harness("list");
+    await ask(s.calendar);
+    expect(push).toHaveBeenCalledWith("/plan/recurrentes?vista=calendario");
+    expect(container.querySelector('[data-skeleton-of="recurrentes-calendario"]')).not.toBeNull();
+    expect(screen.queryByText("Contenido de la vista")).toBeNull();
+    expect(screen.getByRole("navigation", { name: s.label })).toBeTruthy();
+    await respond();
+    expect(screen.getByRole("link", { name: s.calendar }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByText("Contenido de la vista")).toBeTruthy();
+    expect(skeleton(container)).toBeNull();
+  });
+
+  it("F161-2 · al volver a la vista de origen (atrás del navegador), el esqueleto del pedido ya terminado no reaparece", async () => {
+    const { container, respond, back, ask } = await harness("list");
+    await ask(s.calendar);
+    await respond();
+    back();
+    expect(screen.getByRole("link", { name: s.list }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByText("Contenido de la vista")).toBeTruthy();
+    expect(skeleton(container)).toBeNull();
+  });
+
+  it("F161-2 · una navegación que termina sin cambiar de vista quita el esqueleto y deja el contenido", async () => {
+    const { container, respond, ask } = await harness("list", "list");
+    await ask(s.calendar);
+    expect(skeleton(container)).not.toBeNull();
+    await respond();
+    expect(screen.getByRole("link", { name: s.list }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByText("Contenido de la vista")).toBeTruthy();
+    expect(skeleton(container)).toBeNull();
+  });
+
+  it("con una tecla modificadora, o sobre la vista actual, el enlace navega como siempre", () => {
+    push.mockReset();
+    const { container } = render(screenOf("list"));
+    fireEvent.click(screen.getByRole("link", { name: s.calendar }), { ctrlKey: true });
+    fireEvent.click(screen.getByRole("link", { name: s.list }));
+    expect(push).not.toHaveBeenCalled();
+    expect(container.querySelector("[data-skeleton-of]")).toBeNull();
   });
 });

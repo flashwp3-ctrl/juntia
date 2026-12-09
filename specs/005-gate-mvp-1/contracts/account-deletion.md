@@ -110,6 +110,9 @@ Además, el script calcula el **cierre** del alcance: todas las filas que nombra
 personas o a su grupo, y las que esas filas referencian o las referencian a ellas. Si una
 fila **fuera** del alcance apunta a una de dentro (por ejemplo, un movimiento de otra
 persona movido desde uno de esta), se detiene y la nombra por tabla e id, sin datos.
+La comprobación en sentido contrario (una fila de dentro que cuelga de otra que no se borra)
+solo mira las referencias que tienen valor: una columna que admite NULL, vacía, no cuelga
+de nada (defecto del PR A encontrado en B2 de la 007; `scope.sql`, guardas `is not null`).
 
 **En la evidencia:** solo el `request_id`, los ocho primeros caracteres de la SHA-256 de
 cada UUID, las fechas de las aprobaciones y exportaciones, y los recuentos por tabla.
@@ -357,7 +360,8 @@ compartida) nombran personas. `goal_status_events` no nombra a nadie: entra por 
    evento de auditoría puede nombrarlos por `entity_id`.
 4. **Cierre, antes de cualquier `delete`:** una regla del alcance con `group_id` o `goal_id`
    de fuera; una versión, una pausa o una instancia del alcance cuya regla no se borra; y un
-   vínculo del alcance cuya instancia, movimiento o asiento no se borra. Todas paran con
+   vínculo del alcance cuya instancia, movimiento o asiento no se borra (un vínculo tiene
+   movimiento o asiento, nunca los dos: solo se mira el que tiene valor). Todas paran con
    `ACCOUNT_DELETION_CLOSURE: <tabla> <id>`. Fuera → dentro no puede ocurrir: el alcance ya
    recoge todo lo que apunta a una regla, una instancia, un movimiento o un asiento de dentro.
 5. **`del_counts` y `del_ids`** ganan las seis tablas. `ids_at_plan` las guarda sin cambios

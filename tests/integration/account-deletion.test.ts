@@ -963,3 +963,55 @@ describe("borrado manual · home_dismissals (007 B)", { timeout: 240_000 }, () =
   });
 
 });
+
+// 007 · B2 (defecto del código del PR A, encontrado al limpiar el volumen D-8): el cierre «dentro → fuera» comparaba con
+// `not in` columnas que admiten NULL. Con el conjunto vacío, `NULL not in (...)` es verdadero, y una cuenta sin asientos de
+// metas (o sin movimientos) se paraba con ACCOUNT_DELETION_CLOSURE en un vínculo o un asiento que no cuelga de nada.
+describe("borrado manual · referencias vacías en el cierre (007 B2)", { timeout: 240_000 }, () => {
+  const today = () => runnerSql(`select (now() at time zone 'America/Bogota')::date;`);
+  const ago = (n: number) => runnerSql(`select '${today()}'::date-${n};`);
+  const rule = async (who: SeededUser, kind: string, goal: string | null, version: Record<string, unknown>) =>
+    ((await call(who, "create_recurring_rule", { p_idempotency_key: randomUUID(), p_kind: kind, p_context: "me", p_goal_id: goal, p_unit: "day", p_interval: 1,
+      p_start_date: ago(1), p_day: null, p_end_date: null, p_occurrence_count: null, p_version: version })) as { rule_id: string }).rule_id;
+  const rows = (table: string, where: string) => Number(runnerSql(`select count(*) from juntia_data.${table} where ${where}`));
+
+  it("un gasto recurrente confirmado y ningún asiento de metas: el cierre pasa y el borrado termina en verified", async () => {
+    const lone = await seedUser({ role: "borrado-recurrente", index: ++seq, displayName: "Ana" });
+    const gym = await rule(lone, "expense", null, { name: "Gimnasio", amount_kind: "fixed", amount_minor: "5000000", category_id: "entertainment" });
+    await call(lone, "confirm_expense_occurrence", { p_idempotency_key: randomUUID(), p_rule_id: gym, p_position: 1, p_planned_date: ago(1), p_version_no: 1,
+      p_effective_date: today(), p_draft: null });
+    expect(rows("recurring_occurrence_links", `created_by='${lone.id}' and transaction_id is not null and goal_entry_id is null`)).toBe(1);
+    expect(rows("goal_ledger_entries", `created_by='${lone.id}' or member_user_id='${lone.id}'`)).toBe(0);
+    const before = counts([lone.id]);
+    expect(before.recurring_occurrence_links).toBe(1);
+    expect(before.goal_ledger_entries).toBe(0);
+    const path = manifest([lone.id], null);
+    const result = await runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(total(counts([lone.id]))).toBe(0);
+    expect(await inAuth(lone.id)).toBe(false);
+    expect(triggersEnabled()).toBe(allEnabled);
+  });
+
+  it("simétrica: un aporte programado confirmado a una meta propia y ningún movimiento: el cierre pasa y el borrado termina en verified", async () => {
+    const lone = await seedUser({ role: "borrado-aporte", index: ++seq, displayName: "Bruno" });
+    const goal = (await call(lone, "create_goal", { p_idempotency_key: randomUUID(), p_context: "me", p_name: "Meta sintética", p_goal_type: "other",
+      p_target_minor: "100000000", p_target_month: null }) as { id: string }).id;
+    const saving = await rule(lone, "goal_contribution", goal, { name: "Aporte sintético", amount_kind: "fixed", amount_minor: "2000000", funding_mode: "reserved" });
+    await call(lone, "confirm_contribution_occurrence", { p_idempotency_key: randomUUID(), p_rule_id: saving, p_position: 1, p_planned_date: ago(1), p_version_no: 1,
+      p_effective_date: today(), p_draft: null });
+    // El asiento de aporte no tiene movimiento, y el vínculo no tiene movimiento sino asiento.
+    expect(rows("goal_ledger_entries", `created_by='${lone.id}' and kind='contribution' and transaction_id is null and voids_entry_id is null`)).toBe(1);
+    expect(rows("recurring_occurrence_links", `created_by='${lone.id}' and transaction_id is null and goal_entry_id is not null`)).toBe(1);
+    expect(rows("transactions", `created_by='${lone.id}' or owner_user_id='${lone.id}'`)).toBe(0);
+    const before = counts([lone.id]);
+    expect(before.transactions).toBe(0);
+    expect(before.goal_ledger_entries).toBe(1);
+    const path = manifest([lone.id], null);
+    const result = await runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(total(counts([lone.id]))).toBe(0);
+    expect(await inAuth(lone.id)).toBe(false);
+    expect(triggersEnabled()).toBe(allEnabled);
+  });
+});

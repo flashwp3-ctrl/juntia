@@ -50,7 +50,10 @@ function* walk(node: unknown, path: string): Generator<[string, string]> {
   if (node && typeof node === "object") for (const [k, v] of Object.entries(node)) yield* walk(v, `${path}.${k}`);
 }
 
-const entries = [...walk(copy.recurrences, "recurrences")];
+// 007 PR B2 (P-3; FR-045): la nota aprobada del total niega las dos lecturas prohibidas («No es lo pagado ni dinero
+// disponible»). Es la única excepción: se quita esa frase exacta antes de buscar, y el resto de cada texto se sigue revisando.
+const APPROVED_NEGATION = "No es lo pagado ni dinero disponible.";
+const entries = [...walk(copy.recurrences, "recurrences")].map(([path, text]) => [path, text.replace(APPROVED_NEGATION, "")] as [string, string]);
 
 describe("copy de Recurrentes (T076)", () => {
   it("recorre las claves nuevas", () => {
@@ -66,6 +69,14 @@ describe("copy de Recurrentes (T076)", () => {
     // `errors` es el copy de A1 (los rechazos del servidor).
     const hits = entries.filter(([path, text]) => !path.startsWith("recurrences.errors.") && NOT_YET.test(text)).map(([path, text]) => `${path}: ${text}`);
     expect(hits).toEqual([]);
+  });
+
+  it("P-3: el rótulo y las dos notas del total son los literales aprobados, con la negación completa", () => {
+    expect(copy.recurrences.total.label.me("noviembre")).toBe("Gastos de noviembre sin confirmar · solo tuyos");
+    expect(copy.recurrences.total.label.us("noviembre")).toBe("Gastos de noviembre sin confirmar · de la pareja");
+    expect(copy.recurrences.total.note.me).toBe(`Previstos y por confirmar de tus gastos privados. ${APPROVED_NEGATION}`);
+    expect(copy.recurrences.total.note.us).toBe(`Previstos y por confirmar de los gastos compartidos. ${APPROVED_NEGATION}`);
+    expect(copy.recurrences.total.absence).toBe("No hay gastos previstos por confirmar este mes.");
   });
 
   it("un importe desconocido se nombra, nunca es $0 (P-5)", () => {
