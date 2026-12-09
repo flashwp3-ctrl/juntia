@@ -360,5 +360,23 @@ select is((public.link_occurrence(gen_random_uuid()::text,pg_temp.rid('ap'),1,(s
  (select (v->>'id')::uuid from k where name='entry')))->>'state','confirmed','instancias · aporte · vínculo histórico a una meta lograda (ADR-018 §6)');
 reset role;
 
+-- =====================================================================================================================
+-- T093 (O1): equivalencia canónica con los datos de este archivo y la RLS real de cada persona (15g; seed.sql). La función
+-- nueva y la de antes de O1 deben devolver las mismas filas, en el mismo orden, en Yo, Nosotros y las dos, en varias
+-- ventanas y por regla y posición.
+-- =====================================================================================================================
+reset role;
+create temp table o1_eq(who text primary key, r jsonb);
+grant all on o1_eq to authenticated;
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
+insert into o1_eq select 'Sara',tests.between_equivalence();
+select tests.authenticate_as('22222222-2222-4222-8222-222222222222');
+insert into o1_eq select 'Tomás',tests.between_equivalence();
+select tests.authenticate_as('33333333-3333-4333-8333-333333333333');
+insert into o1_eq select 'Ana',tests.between_equivalence();
+reset role;
+select is(r->'distintos','[]'::jsonb,'O1 · equivalencia · '||who||': ningún caso distinto de la definición de antes') from o1_eq order by who;
+select ok((select sum((r->>'filas')::bigint) from o1_eq)>0,'O1 · equivalencia · se compararon filas de verdad');
+
 select * from finish();
 rollback;
