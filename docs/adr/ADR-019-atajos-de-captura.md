@@ -146,6 +146,12 @@ Plan (research R13, que la marcaba `[P]`; data-model §9), y Alejandro la aprob�
   pagador y el reparto del gasto. Con «Solo yo» van vacíos. **Se aparta del comp 07·14d**, que
   enseña «La pareja» marcado al crear desde un gasto de la pareja: la presentación se
   ajusta en el PR C y la aprueban los fundadores en T113.
+- **Precisión de P2 (Alejandro, 9 de diciembre de 2026; revisión del PR #167):** con
+  «La pareja», desde un gasto cuyo reparto es **por importe**, se copia el pagador y el
+  reparto queda vacío, para elegirlo al anotar. Las partes por importe dependen del
+  importe, que no se copia. El 50/50 y los porcentajes sí se copian. Literal: «Copiar
+  pagador, no el reparto (Recomendado)». No es una decisión nueva: precisa P2. Por eso
+  un atajo de la pareja puede llevar el pagador sin reparto (§1).
 - La copia la hace la función en el servidor, con una lista cerrada de columnas, no
   el cliente. El movimiento de origen **no cambia**.
 

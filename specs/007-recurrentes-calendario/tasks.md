@@ -729,6 +729,8 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
 
 **El PR C empieza en borrador sobre `main` con A1 mergeado** (su desarrollo no depende de A2 ni de B; plan, «Orden de ejecución», paso 5), con el ADR de T101 aceptado. **Su producción sí va después de B.2** (T115; F142-7).
 
+**Estado de las marcas (9 dic 2026, revisión del PR #167):** T102, T103, T106, T108 y T109 están implementadas en el PR #167, y sus pruebas pasaron en `juntia-dev` (corridas dirigidas, en la descripción del PR). El ensayo de `scripts/restore-drill.sh` de T109 queda para T112. Sus marcas `[x]` llegan con el gate de base de datos en verde, que es donde se valida pgTAP e integración (regla «sin Docker»); T112 se marca con su validación completa.
+
 - [ ] T102 [P] [US9] (PR C · agente) pgTAP en `supabase/tests/16_capture_presets.test.sql` (en rojo): RLS con Sara, Tomás y Ana; privado XOR compartido; ingreso solo privado; el tope del ADR (D-9: el undécimo privado, rechazado); el inventario de `execute` ampliado con las cuatro escrituras. **Con ADR-019** (§2–§4, §8):
   - **el tope de la pareja:** el undécimo atajo de la pareja, rechazado, lo cree quien lo cree; los atajos privados no cuentan para él, y el error de uno no revela el recuento del otro;
   - **la versión:** editar o borrar con una `version` vieja falla con su error propio y no cambia nada;

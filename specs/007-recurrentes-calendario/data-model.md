@@ -199,7 +199,10 @@ contexto no se edita.
 **Lo que fijó la implementación del PR C** (`20261210120000_capture_presets.sql`;
 detalles de implementación dentro del ADR, que la revisión puede objetar):
 
-- el reparto va completo o vacío: `payer_user_id` y `split_mode` juntos o ninguno;
+- un reparto lleva siempre pagador (`split_mode is null or payer_user_id is not null`).
+  Un atajo de la pareja puede llevar solo el pagador: así se crea desde un gasto con
+  reparto por importe (precisión de P2 del 9 dic 2026, «Copiar pagador, no el reparto
+  (Recomendado)»; ADR-019 §5), y el reparto se elige al anotar.
   `split_percents` solo en `percent` y `parts` solo en `amount` (en `equal` y
   `percent` las partes se derivan del importe al guardar, con ADR-002, como en
   Anotar). Un atajo de la pareja sin reparto usa el reparto inicial de Anotar;
