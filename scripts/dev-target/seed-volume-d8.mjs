@@ -56,7 +56,8 @@ export async function explainRun({ sqlRaw, sara, tomas, today, repeats, log = ()
     files[part] = { status: res.status, seconds: Math.round((Date.now() - started) / 100) / 10, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
     log(`${part}: estado ${res.status}, ${files[part].seconds} s`);
     if (res.status !== 0 && (part === "context" || part === "timings")) {
-      throw new Error(`el diagnóstico se detuvo en ${part}: ${files[part].stderr.split("\n").find((l) => /ERROR/.test(l)) ?? res.status}`);
+      // Devuelve lo ya obtenido (los planes de A y B) junto con el error, para no perderlo.
+      return { files, summary: /** @type {Record<string, any>} */ ({}), error: `el diagnóstico se detuvo en ${part}: ${files[part].stderr.split("\n").find((l) => /ERROR/.test(l)) ?? res.status}` };
     }
   }
   const line = (parseExplainOutput(files.timings.stdout)["C tiempos"] ?? []).find((l) => l.trim().startsWith("{"));
@@ -64,7 +65,7 @@ export async function explainRun({ sqlRaw, sara, tomas, today, repeats, log = ()
   const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)];
   const summary = Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, v && Array.isArray(v.ms) && v.ms.length
     ? { mediana_ms: median(v.ms), min_ms: Math.min(...v.ms), max_ms: Math.max(...v.ms), valor: v.valor } : v]));
-  return { files, summary };
+  return { files, summary, error: null };
 }
 
 /**
@@ -107,7 +108,7 @@ export async function volumeD8({ mode = "seed", fileEnv, processEnv = {}, linked
     // Sin cuentas no hay nada que explicar; la parte C necesita las dos (Tomás es el tercer punto de la recta).
     const result = await explainRun({ sqlRaw, sara, tomas, today, repeats, log });
     log(JSON.stringify(result.summary));
-    return { mode, done: true, result };
+    return { mode, done: !result.error, result };
   }
   if (mode === "measure") {
     const lines = sql(volumeD8MeasureSql({ sara, today, repeats })).trim().split("\n").filter(Boolean);
@@ -203,6 +204,7 @@ ${f.stdout}
 ${f.stderr}`);
       writeFileSync(join(dir, "resumen.json"), JSON.stringify(done.result.summary, null, 2));
       console.log(`salida completa: ${dir}`);
+      if (done.result.error) throw new Error(done.result.error);
     }
   });
 }

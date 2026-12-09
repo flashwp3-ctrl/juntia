@@ -338,6 +338,8 @@ deallocate t093_module;
 rollback;`;
 
   // Parte C. El acumulador es un ajuste local de la transacción, como en volumeD8MeasureSql, y sobrevive a los cambios de rol.
+  // Un bloque do por lectura: el statement_timeout rige cada sentencia, y un bloque con todas las lecturas lo agota (corrida
+  // del 8 dic 2026). Así una lectura lenta falla sola y con su nombre; el timeout no se toca.
   const acc = "coalesce(nullif(current_setting('juntia.t093',true),''),'{}')::jsonb";
   const timed = (name, expr) => `
  for n in 1..${repeats} loop
@@ -367,12 +369,12 @@ end $t$;`;
   ];
   const ownerReads = new Set(["between_me_completo", "between_us_completo", "between_me_60_dias", "between_llamada_vacia", "home_pending_module_me"]);
   const timings = `begin; ${claims(sara)}
-${block(reads("").map(([name, expr]) => timed(name, expr)).join(""))}
+${reads("").map(([name, expr]) => block(timed(name, expr))).join("\n")}
 ${block(`
  perform set_config('request.jwt.claims',${jwt(tomas)},true);${timed("between_me_completo_tomas", count(`public.recurring_occurrences_between(null,'${today}','me')`))}
  perform set_config('request.jwt.claims',${jwt(sara)},true);`)}
 reset role;
-${block(reads("_sin_rls").filter(([name]) => ownerReads.has(name.replace(/_sin_rls$/, ""))).map(([name, expr]) => timed(name, expr)).join(""))}
+${reads("_sin_rls").filter(([name]) => ownerReads.has(name.replace(/_sin_rls$/, ""))).map(([name, expr]) => block(timed(name, expr))).join("\n")}
 set local role authenticated;
 ${block(`
  e:=public.home_pending_module('me')->'entries';
@@ -382,7 +384,8 @@ ${block(`
  t0:=clock_timestamp(); a:=public.dismiss_home_pending('me',e); ms:=extract(epoch from clock_timestamp()-t0)*1000;
  out:=out||jsonb_build_object('dismiss_home_pending_me',jsonb_build_object('ms',round(ms::numeric,2),'show_despues',a->'show'));
  t0:=clock_timestamp(); select count(*) into v from jsonb_array_elements(e) s(x) where not e @> jsonb_build_array(s.x); ms:=extract(epoch from clock_timestamp()-t0)*1000;
- out:=out||jsonb_build_object('show_en_memoria',jsonb_build_object('ms',round(ms::numeric,2),'valor',v));${timed("home_pending_module_me_con_descartes", bytes("public.home_pending_module('me')"))}`)}
+ out:=out||jsonb_build_object('show_en_memoria',jsonb_build_object('ms',round(ms::numeric,2),'valor',v));`)}
+${block(timed("home_pending_module_me_con_descartes", bytes("public.home_pending_module('me')")))}
 \\echo '### C tiempos'
 select current_setting('juntia.t093');
 rollback;`;

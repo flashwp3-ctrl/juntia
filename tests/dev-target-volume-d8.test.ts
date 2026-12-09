@@ -144,6 +144,8 @@ describe("volumen D-8 · T093, el diagnóstico (--explain)", () => {
     expect(scripts.autoExplain).toContain(`set local role authenticated; set local "request.jwt.claims"='{"sub":"${SARA}","role":"authenticated"}'`);
     expect(scripts.timings).toContain(`'{"sub":"${TOMAS}","role":"authenticated"}'`);
     expect(scripts.timings).toContain("between_me_completo_tomas");
+    // Un bloque do por lectura: el statement_timeout rige cada sentencia (corrida del 8 dic 2026).
+    expect(scripts.timings.match(/^do \$t\$/gm)?.length).toBeGreaterThan(15);
     // La ablación sin RLS vuelve al dueño y regresa a authenticated antes del descarte.
     expect(scripts.timings.indexOf("reset role;")).toBeLessThan(scripts.timings.indexOf("set local role authenticated;\ndo"));
   });
@@ -171,6 +173,9 @@ describe("volumen D-8 · T093, el diagnóstico (--explain)", () => {
     expect(run.files.autoExplain.status).toBe(3);
     expect(run.summary.pending_me).toEqual({ mediana_ms: 20, min_ms: 10, max_ms: 30, valor: 776 });
     const failing = vi.fn((text: string) => (text.includes("juntia.t093") ? { status: 3, stdout: "", stderr: "ERROR: x" } : ok));
-    await expect(explainRun({ sqlRaw: failing, sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 })).rejects.toThrow(/timings/);
+    const stopped = await explainRun({ sqlRaw: failing, sara: SARA, tomas: TOMAS, today: TODAY, repeats: 3 });
+    expect(stopped.error).toMatch(/timings/);
+    // Lo ya obtenido (los planes de A y B) no se pierde.
+    expect(stopped.files.ownerPlans.status).toBe(0);
   });
 });
