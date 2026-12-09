@@ -964,6 +964,112 @@ describe("borrado manual · home_dismissals (007 B)", { timeout: 240_000 }, () =
 
 });
 
+// 007 · PR C · T109 (ADR-019 §10; research R14; F141-12): el borrado administrativo con capture_presets. La tabla nombra
+// personas en cinco sitios (dueña, autora, última editora, pagador y claves de `parts`), y todos entran en el alcance, el
+// recuento, el orden de borrado, los restos y la verificación independiente de la fase 3.
+describe("borrado manual · Atajos (007 C)", { timeout: 240_000 }, () => {
+  const preset = async (who: SeededUser, context: "me" | "couple", name: string, split: Record<string, unknown> = {}) =>
+    (await call(who, "create_capture_preset", { p_idempotency_key: randomUUID(), p_context: context, p_kind: "expense", p_name: name,
+      p_category_id: "market", p_amount_minor: null, p_note: null, p_payer_user_id: null, p_split_mode: null, p_split_percents: null, p_parts: null, ...split })) as { id: string; version: number };
+  /** Las filas que nombran a alguien de `users` por cualquiera de las cinco referencias, o que son de `groupId`. */
+  const presetRows = (users: string[], groupId: string | null) => {
+    const list = users.map((u) => `'${u}'`).join(",");
+    return Number(runnerSql(`select count(*) from juntia_data.capture_presets where owner_user_id in(${list}) or created_by in(${list}) or updated_by in(${list})
+      or payer_user_id in(${list}) or parts ?| array[${list}]${groupId ? ` or group_id='${groupId}'` : ""}`));
+  };
+  async function withPresets() {
+    const pair = await couple();
+    const third = await loner();
+    await preset(pair.sara, "me", "Mercado de Sara");
+    await preset(pair.tomas, "me", "Gasolina de Tomás");
+    // Uno de la pareja con reparto por importe, cuyas partes nombran a las dos personas; Tomás lo edita (updated_by).
+    const parts = { [pair.sara.id]: "60000", [pair.tomas.id]: "40000" };
+    const shared = await preset(pair.sara, "couple", "Arriendo", { p_amount_minor: "100000", p_payer_user_id: pair.sara.id, p_split_mode: "amount", p_parts: parts });
+    await call(pair.tomas, "update_capture_preset", { p_preset_id: shared.id, p_expected_version: shared.version, p_name: "Arriendo del mes", p_category_id: "market",
+      p_amount_minor: "100000", p_note: null, p_payer_user_id: pair.sara.id, p_split_mode: "amount", p_split_percents: null, p_parts: parts });
+    // Otro de la pareja cuyo pagador es la otra persona.
+    await preset(pair.sara, "couple", "Cena", { p_payer_user_id: pair.tomas.id, p_split_mode: "equal" });
+    await preset(third, "me", "Atajo de Lucía");
+    return { pair, third };
+  }
+
+  it("positivo: el plan cuenta y nombra los cuatro atajos; después, cero filas por las cinco referencias y la tercera persona intacta", async () => {
+    const { pair, third } = await withPresets();
+    const users = [pair.sara.id, pair.tomas.id];
+    expect(presetRows(users, pair.groupId)).toBe(4);
+    const thirdBefore = counts([third.id]);
+    expect(thirdBefore.capture_presets).toBe(1);
+    expect(counts(users, pair.groupId).capture_presets).toBe(4);
+    const ids = db.files([join("scripts", "account-deletion", "closure.sql")], { users: `{${users.join(",")}}`, group_id: pair.groupId })
+      .split("\n").find((l: string) => l.startsWith("IDS "))!;
+    expect(JSON.parse(ids.slice(4)).capture_presets).toHaveLength(4);
+    const path = manifest(users, pair.groupId);
+    const result = await runDeletion({ manifestPath: path, auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(presetRows(users, pair.groupId)).toBe(0);
+    // La auditoría de los atajos de la pareja sale con la de sus actores; la del atajo de Lucía sobrevive.
+    expect(Number(runnerSql(`select count(*) from juntia_data.audit_events where entity_type='capture_preset' and actor_user_id in(${users.map((u) => `'${u}'`).join(",")})`))).toBe(0);
+    expect(Number(runnerSql(`select count(*) from juntia_data.audit_events where entity_type='capture_preset' and actor_user_id='${third.id}'`))).toBe(1);
+    expect(presetRows([third.id], null)).toBe(1);
+    expect(counts([third.id])).toEqual(thirdBefore);
+    expect(triggersEnabled()).toBe(allEnabled);
+  });
+
+  it("negativo · cierre: un atajo de otra pareja que nombra a Sara como pagadora y en su reparto detiene el script antes de cualquier delete", async () => {
+    const { pair } = await withPresets();
+    const other = await couple();
+    const outside = randomUUID();
+    // En replica: la pareja de fuera no podría nombrar a Sara por las funciones; es el dato incoherente que el cierre detecta.
+    runnerSql(`begin; set local session_replication_role='replica';
+      insert into juntia_data.capture_presets(id,group_id,kind,name,category_id,payer_user_id,split_mode,parts,created_by,updated_by)
+      values('${outside}','${other.groupId}','expense','Ajeno','market','${pair.sara.id}','amount','{"${pair.sara.id}":"1000"}','${other.sara.id}','${other.sara.id}'); commit;`);
+    try {
+      const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+      const before = presetRows([pair.sara.id, pair.tomas.id], pair.groupId);
+      const { auth, calls } = testAuth(fakeClock());
+      await expect(runDeletion({ manifestPath: path, auth, db, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/ACCOUNT_DELETION_CLOSURE: capture_presets/);
+      expect(calls).toEqual([]);
+      expect(presetRows([pair.sara.id, pair.tomas.id], pair.groupId)).toBe(before);
+    } finally {
+      runnerSql(`delete from juntia_data.capture_presets where id='${outside}'`);
+    }
+  });
+
+  const lateRow = (branch: string, late: string, pair: { sara: SeededUser; groupId: string }) => ({
+    "dueña": `insert into juntia_data.capture_presets(id,owner_user_id,kind,name,category_id,created_by,updated_by)
+      values('${late}','${pair.sara.id}','expense','Tardío','market','${pair.sara.id}','${pair.sara.id}');`,
+    "pagador": `insert into juntia_data.capture_presets(id,group_id,kind,name,category_id,payer_user_id,split_mode,created_by,updated_by)
+      values('${late}','${randomUUID()}','expense','Tardío','market','${pair.sara.id}','equal','${randomUUID()}','${randomUUID()}');`,
+    "parts": `insert into juntia_data.capture_presets(id,group_id,kind,name,category_id,payer_user_id,split_mode,parts,created_by,updated_by)
+      values('${late}','${randomUUID()}','expense','Tardío','market','${randomUUID()}','amount','{"${pair.sara.id}":"1000"}','${randomUUID()}','${randomUUID()}');`,
+    "atajos de la pareja": `insert into juntia_data.capture_presets(id,group_id,kind,name,category_id,created_by,updated_by)
+      values('${late}','${pair.groupId}','expense','Tardío','market','${randomUUID()}','${randomUUID()}');`,
+  } as Record<string, string>)[branch];
+
+  it.each(["dueña", "pagador", "parts", "atajos de la pareja"])(
+    "negativo · atajo tardío por %s después de la fase 1: la verificación de la fase 3 se para con «quedan filas»", async (branch) => {
+      const pair = await couple();
+      const path = manifest([pair.sara.id, pair.tomas.id], pair.groupId);
+      const base = testAuth(fakeClock()).auth;
+      let inserted = false;
+      const late = randomUUID();
+      const auth: Auth = { ...base, async getUser(id) {
+        const user = await base.getUser(id);
+        if (!user.exists && !inserted) {
+          inserted = true;
+          runnerSql(`begin; set local session_replication_role='replica'; ${lateRow(branch, late, pair)} commit;`);
+        }
+        return user;
+      } };
+      try {
+        await expect(runDeletion({ manifestPath: path, auth, db, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/^verify: quedan filas/);
+        expect(inserted).toBe(true);
+      } finally {
+        runnerSql(`begin; set local session_replication_role='replica'; delete from juntia_data.capture_presets where id='${late}'; commit;`);
+      }
+    });
+});
+
 // 007 · B2 (defecto del código del PR A, encontrado al limpiar el volumen D-8): el cierre «dentro → fuera» comparaba con
 // `not in` columnas que admiten NULL. Con el conjunto vacío, `NULL not in (...)` es verdadero, y una cuenta sin asientos de
 // metas (o sin movimientos) se paraba con ACCOUNT_DELETION_CLOSURE en un vínculo o un asiento que no cuelga de nada.

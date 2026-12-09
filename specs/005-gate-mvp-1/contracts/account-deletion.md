@@ -413,3 +413,37 @@ home_dismissals (007 B)»: el positivo (la tercera persona conserva sus filas) y
 tardía en la rama nueva de la fase 3. Esta sección se mergea con el PR B1 de la 007.
 Mientras su migración está aplicada en producción y el PR B1 no, el borrado administrativo
 queda suspendido, como en §10.
+
+## 12. Atajos de captura (spec 007, PR C; ADR-019 §10; research R14)
+
+La 007 añade `capture_presets`: los atajos de Anotar, privados de una persona
+(`owner_user_id`) o de la pareja (`group_id`), nunca las dos cosas. La tabla nombra
+personas en **cinco sitios**, con claves foráneas hacia `auth.users` **sin `on delete`**
+(§1) salvo la última: `owner_user_id`, `created_by`, `updated_by`, `payer_user_id` y las
+**claves de `parts`** (el reparto por importe de un atajo de la pareja). `split_percents`
+no nombra a nadie. No tiene triggers. Su auditoría (`entity_type = 'capture_preset'`) lleva
+`actor_user_id` y, en uno privado, `visible_to_user_id` = su dueña; sobrevive al borrado
+físico de un atajo, porque `audit_events` no tiene clave foránea hacia la tabla.
+
+1. **Bloqueo:** entra en el `lock table` de `delete-account.sql`, después de `outings`.
+2. **Alcance:** `del_capture_presets`: los de un grupo del alcance y los que nombran a una
+   persona del alcance por cualquiera de las cinco referencias (`parts ?|`). Suma en
+   `del_entities`, porque un evento de auditoría lo nombra por `entity_id` (F87-1).
+3. **Cierre, antes de cualquier `delete`:** un atajo del alcance con `group_id` de fuera (el
+   de otra pareja que nombra a una persona del alcance como pagadora o en su reparto) para
+   con `ACCOUNT_DELETION_CLOSURE: capture_presets <id>`. Con datos coherentes no ocurre: un
+   atajo de la pareja solo nombra a sus miembros.
+4. **`del_counts` y `del_ids`** ganan `capture_presets`, después de `outings`.
+5. **Borrado:** después de `outings` y antes de los movimientos, los grupos y las personas.
+6. **Restos** (paso 7) y **fase 3 de `run.mjs`:** ninguna fila nombra a las personas por
+   las cinco referencias ni es del grupo; la fase 3 suma la rama por persona y una clave
+   `capture_presets_group` con los atajos del `group_id` del manifiesto. Si alguna da filas,
+   `quedan filas`.
+
+Las pruebas están en `tests/integration/account-deletion.test.ts`, bloque «borrado manual ·
+Atajos (007 C)»: el positivo (cuatro atajos de la pareja, uno con partes que nombran a las
+dos personas y otro con la otra persona como pagadora; la tercera persona conserva el suyo
+y su auditoría), el cierre con un atajo de otra pareja, y un atajo tardío por la dueña, el
+pagador, las partes y el grupo en la fase 3. Esta sección se mergea con el PR C de la 007.
+Mientras su migración está aplicada en producción y el PR C no, el borrado administrativo
+queda suspendido, como en §10.
