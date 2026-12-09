@@ -220,3 +220,28 @@ Las salvedades:
 - la observación (U) del comp 12, «Dos planes en curso» (`design-comps.md`): si las parejas esperan ver los dos. Queda para el nivel B, **sin obligación de implementar una segunda tarjeta**;
 - la revalidación de SC-006 con datos reales en el nivel B (32.5);
 - la revisión de la 26.1 y su ampliación con D-01, después de MVP-1.
+
+## 6. Después de la aceptación · «Ver todos los planes» en Inicio (lote de UX de diciembre, PR #165)
+
+- **Qué:** debajo de la tarjeta del plan en curso, en sus cuatro sitios, un enlace de texto, «Ver todos los planes», hacia la lista que ya existe (Actividad › Planes, D6). Lo pidieron los fundadores porque la lista «se siente escondida».
+- **Encaje:** no añade destinos a la navegación (maestro 28.8 y §15.3). La tarjeta sigue siendo un solo enlace; el nuevo va fuera de ella, con el estilo de «Ver todas» de la pila de metas.
+- **Qué es:** una propuesta `[P]` **fuera del comp 12**, que no la cubre ni la prohíbe. Por el maestro §15.9, una propuesta visual se aprueba viendo la pantalla construida en la revisión del PR.
+- **Aprobación:** Alejandro, el 9 de diciembre de 2026, sobre las capturas a 390 y 1440, en claro y oscuro, transmitida por el gestor. Su respuesta literal:
+
+  > «Lo apruebo»
+
+### Revisión de la `[V]` «Pantallas bajas» del comp 12
+
+El enlace mide 44 px (`min-h-11`) y alarga el sitio `before` en esa medida. El umbral de 740 px de alto útil se calculó con la tarjeta sola, así que se rehace la cuenta con las medidas del comp a 390 (`design-comps.md`):
+
+| | Nosotros | Yo |
+| --- | --- | --- |
+| Borde inferior de «Anotar gasto» sin el enlace | 582 px | 613 px |
+| Con el enlace (+44) | 626 px | 657 px |
+| Borde superior de la barra inferior a 740 px de alto (740 − 8 − 6 − 54 − 6) | 666 px | 666 px |
+| Holgura a 740 px | 40 px | 9 px |
+| Borde superior de la barra a 844 px | 770 px | 770 px |
+
+**El umbral de 740 px sigue valiendo**, y no se cambia. La holgura en Yo es corta (9 px), y es **(cálculo)** con las medidas del comp, no una medición con datos reales.
+
+La prueba `home-plan.a11y.ts` añade la comprobación en el mismo umbral, a 390×740 en Nosotros: «Anotar gasto» entero por encima de la barra. Corre en CI. La comprobación en un iPhone real sigue con V4, en el nivel B (D8).

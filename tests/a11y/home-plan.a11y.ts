@@ -1,8 +1,9 @@
 // 006 · T068 · La tarjeta del plan en curso en Inicio (FR-040a; comp 12, aprobado el 2 dic 2026; D3). Con el plan
 // «Cartagena» de seedPlans (de la pareja, en curso, $2.400.000 compartidos de $3.000.000 y un privado de Sara de $150.000):
 // a 390×844 va antes de «Anotar gasto» y no lo empuja fuera de la primera pantalla; a 390×667 (menos de 740 px de alto
-// útil, la [V] del comp), justo después; a 1440, en la fila del héroe. En Yo, solo el total compartido. Un solo enlace por
-// pantalla, con nombre accesible igual a su texto visible; sin movimiento con movimiento reducido. Axe en claro y oscuro.
+// útil, la [V] del comp), justo después; a 1440, en la fila del héroe. En Yo, solo el total compartido. La tarjeta es un solo
+// enlace, con nombre accesible igual a su texto visible, y debajo, fuera de ella, «Ver todos los planes» (lote de UX de
+// diciembre, aprobado por el fundador el 9 dic 2026); sin movimiento con movimiento reducido. Axe en claro y oscuro.
 // Necesita la pareja sembrada por las funciones reales: va con A11Y_JOB=e2e, y cada título termina en «con sesión».
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { copy } from "../../src/lib/copy/es";
@@ -77,10 +78,15 @@ if (JOB === "e2e") test.describe("Inicio · tarjeta del plan en curso (T068 de l
       expect(cardBox!.height, "146 px con presupuesto").toBeCloseTo(146, -1);
       expect(cardBox!.y + cardBox!.height, "la tarjeta va antes de «Anotar gasto»").toBeLessThanOrEqual(ctaBox!.y);
       expect(ctaBox!.y + ctaBox!.height, "«Anotar gasto» entero en la primera pantalla a 390×844, por encima de la barra").toBeLessThanOrEqual(await firstScreenBottom(page));
-      // Tabulación: la tarjeta antes que «Anotar gasto».
+      // Tabulación: la tarjeta, «Ver todos los planes» (debajo de la tarjeta, fuera de ella; aprobado por el fundador el 9 dic
+      // 2026) y después «Anotar gasto». El foco sigue al orden visual.
       await page.locator("body").focus();
       await tabTo(page, /Cartagena En curso/, 40);
       await expect(card).toBeFocused();
+      await page.keyboard.press("Tab");
+      const allPlans = page.getByRole("link", { name: copy.outings.home.seeAll, exact: true }).filter({ visible: true });
+      await expect(allPlans).toBeFocused();
+      await expect(allPlans).toHaveAttribute("href", "/actividad/planes");
       await page.keyboard.press("Tab");
       await expect(annotate(page)).toBeFocused();
       // Movimiento reducido: sin la escala al tocar.
@@ -88,6 +94,14 @@ if (JOB === "e2e") test.describe("Inicio · tarjeta del plan en curso (T068 de l
       await expect(foreign(page)).toHaveCount(0);
       await axe(page, label("Nosotros 390×844"));
       await noHorizontalScroll(page, label("Nosotros 390×844"));
+
+      // I1 (revisión del gestor del #165): en el umbral, 740 px de alto útil, la tarjeta sigue antes y, con los 44 px de «Ver
+      // todos los planes» debajo, «Anotar gasto» sigue entero por encima de la barra (cálculo en evidence.md §6 de la 006).
+      await page.setViewportSize({ width: 390, height: 740 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await onlySlot(page, "before", "after");
+      const edge = await annotate(page).boundingBox();
+      expect(edge!.y + edge!.height, "«Anotar gasto» entero en la primera pantalla a 390×740, por encima de la barra").toBeLessThanOrEqual(await firstScreenBottom(page));
 
       // Menos de 740 px de alto útil: justo después de «Anotar gasto», que sigue entero en la primera pantalla.
       await page.setViewportSize({ width: 390, height: 667 });
