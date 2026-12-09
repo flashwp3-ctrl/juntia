@@ -13,7 +13,7 @@
 import { act, configure, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
-import { Profiler } from "react";
+import { Profiler, StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/lib/copy/es";
 import type { GoalActions, GoalEntryView, GoalMemberView, GoalPerson, GoalView, SavedEntry } from "./types";
@@ -1188,6 +1188,44 @@ describe("El origen de una tarjeta vale solo para la visita que abrió", { timeo
     await openFromCard({ open: false });
     metas();
     expect(document.activeElement).toBe(document.body);
+  });
+
+  // I2 (revisión del gestor del #165): en desarrollo React monta, desmonta y vuelve a montar la meta. El descarte del
+  // origen espera una tarea; si fuera síncrono, ese primer desmontaje (aún en /metas/{id}) lo tiraría y el atrás a Metas
+  // ya no devolvería el foco.
+  it("con StrictMode, Metas → meta → atrás a Metas sigue devolviendo el foco a su tarjeta", async () => {
+    media();
+    takeReturnFocus();
+    window.history.replaceState(null, "", "/metas");
+    const tapped = render(<GoalCard goal={japan()} members={japanMembers} today={TODAY} context="us" />);
+    card().addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(card());
+    tapped.unmount();
+    window.history.replaceState(null, "", `/metas/${JAPAN}`);
+    const detail = render(<StrictMode><GoalImmersive goal={japan()} members={japanMembers} entries={[]} people={people} today={TODAY} context="us" actions={actions()} /></StrictMode>);
+    await act(async () => {});
+    await nextTask();
+    window.history.replaceState(null, "", "/metas");
+    detail.unmount();
+    await nextTask();
+    metas();
+    expect(document.activeElement).toBe(card());
+  });
+
+  // M1 (revisión del gestor del #165): la × con Ctrl o Cmd abre Metas en otra pestaña; aquí no se cierra nada.
+  it("la × con un modificador no deja dicho ningún origen", async () => {
+    media();
+    takeReturnFocus();
+    const detail = render(<GoalImmersive goal={japan()} members={japanMembers} entries={[]} people={people} today={TODAY} context="us" actions={actions()} />);
+    await act(async () => {});
+    const close = screen.getByRole("link", { name: copy.goals.immersive.close });
+    close.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(close, { ctrlKey: true, detail: 1 });
+    fireEvent.click(close, { metaKey: true, detail: 1 });
+    expect(takeReturnFocus()).toBeNull();
+    fireEvent.click(close, { detail: 1 });
+    expect(takeReturnFocus()).toEqual({ goalId: JAPAN, keyboard: false });
+    detail.unmount();
   });
 
   it("× sigue diciendo la tarjeta de origen aunque se haya llegado desde Inicio", async () => {

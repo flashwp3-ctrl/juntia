@@ -22,6 +22,10 @@ export function rememberOrigin(goalId: string, keyboard = false) {
   origin = { goalId, keyboard, pending: false, holders: 0 };
 }
 
+/** Un clic normal (botón principal, sin modificadores): con Ctrl o Cmd el enlace se abre en otra pestaña y aquí no hay visita. */
+export const plainClick = (event: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
+  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+
 /** Al tocar una tarjeta (en Metas o en Inicio): queda pendiente hasta que la meta inmersiva de esa meta lo adopta. */
 export function rememberCardOrigin(goalId: string) {
   origin = { goalId, keyboard: false, pending: true, holders: 0 };
