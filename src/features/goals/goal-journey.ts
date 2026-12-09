@@ -9,17 +9,27 @@
 // el origen de una tarjeta vale solo para la visita que abrió. Queda pendiente hasta que la meta inmersiva de esa meta lo
 // adopta (`useGoalOriginLifetime`), que lo sostiene mientras está montada. Si se desmonta sin pasar por × o Escape y no se
 // vuelve a Metas (atrás hacia Inicio, otro destino), se descarta. Un origen que ninguna meta adoptó no vale para Metas.
+// F165-1 (revisión de GPT del #165): el origen de cierre (× o Escape) también es de su visita. La meta montada sostiene una
+// visita y el origen de cierre queda atado a ella: si la navegación a Metas se interrumpe y termina en otra ruta, se descarta.
+// Como Next confirma `/metas` con su esqueleto antes de que llegue la página, el esqueleto también lo sostiene
+// (`GoalReturnWait`): si se va a otra ruta antes de que Metas lo consuma, tampoco sobrevive.
 import { useEffect, useSyncExternalStore } from "react";
 
 // F80-1 (revisión de ChatGPT del PR #80): el destino de vuelta no es solo la tarjeta de la pila. Toda entrada a una meta en
 // Metas (tarjeta o fila de «Archivadas») lleva `data-goal-return` con su id. Si la meta cerrada no está en la pantalla (otro
 // contexto, o ya no se lista), el foco va al título de la página, nunca a BODY. Sin teclado, sin anillo (como F04).
-type Origin = { goalId: string; keyboard: boolean; pending: boolean; holders: number };
+type Visit = { goalId: string; holders: number };
+type Origin = { goalId: string; keyboard: boolean; pending: boolean; visit: Visit | null };
 let origin: Origin | null = null;
+/** La meta inmersiva montada ahora (una sola: el montaje doble de React en desarrollo reutiliza la misma visita). */
+let visit: Visit | null = null;
+const discardOutsideMetas = (from: Visit | null) => {
+  if (origin && origin.visit === from && !origin.pending && window.location.pathname !== "/metas") origin = null;
+};
 
 /** Al cerrar la meta con × o Escape. `keyboard`: se cerró con el teclado (Escape, o Enter sobre la ×); entonces el destino sí pinta el anillo. */
 export function rememberOrigin(goalId: string, keyboard = false) {
-  origin = { goalId, keyboard, pending: false, holders: 0 };
+  origin = { goalId, keyboard, pending: false, visit: visit?.goalId === goalId ? visit : null };
 }
 
 /** Un clic normal (botón principal, sin modificadores): con Ctrl o Cmd el enlace se abre en otra pestaña y aquí no hay visita. */
@@ -28,7 +38,7 @@ export const plainClick = (event: { button: number; metaKey: boolean; ctrlKey: b
 
 /** Al tocar una tarjeta (en Metas o en Inicio): queda pendiente hasta que la meta inmersiva de esa meta lo adopta. */
 export function rememberCardOrigin(goalId: string) {
-  origin = { goalId, keyboard: false, pending: true, holders: 0 };
+  origin = { goalId, keyboard: false, pending: true, visit: null };
 }
 
 /** Al volver a Metas: la meta de la que se vuelve, una sola vez. Un origen que ninguna meta adoptó se descarta sin usarse. */
@@ -39,27 +49,44 @@ export function takeReturnFocus(): { goalId: string; keyboard: boolean } | null 
 }
 
 /**
- * La meta inmersiva sostiene el origen mientras está montada (el patrón de `useOriginLifetime` en plan-journey). Si se monta
- * otra meta, el origen se descarta. Al desmontarse, el descarte espera una tarea (así el montaje doble de React en desarrollo
- * no lo pierde) y solo perdona la vuelta a Metas, que lo consume: el atrás desde una meta abierta en Metas sigue devolviendo
- * el foco a su tarjeta.
+ * La meta inmersiva sostiene su visita mientras está montada (el patrón de `useOriginLifetime` en plan-journey): el origen de
+ * la tarjeta que la abrió y el de cierre (× o Escape) quedan atados a ella. Si se monta otra meta, el origen se descarta. Al
+ * desmontarse, el descarte espera una tarea (así el montaje doble de React en desarrollo no lo pierde) y solo perdona la
+ * llegada a Metas, que lo consume: el atrás, la × y Escape que sí terminan en Metas siguen devolviendo el foco a su tarjeta.
  */
 export function useGoalOriginLifetime(goalId: string) {
   useEffect(() => {
-    const held = origin;
-    if (!held || held.goalId !== goalId) {
-      origin = null;
-      return;
+    if (origin && origin.goalId !== goalId) origin = null;
+    const mine = visit?.goalId === goalId ? visit : { goalId, holders: 0 };
+    mine.holders += 1;
+    visit = mine;
+    if (origin) {
+      origin.pending = false;
+      origin.visit = mine;
     }
-    held.pending = false;
-    held.holders += 1;
     return () => {
-      held.holders -= 1;
+      mine.holders -= 1;
       window.setTimeout(() => {
-        if (origin === held && held.holders === 0 && window.location.pathname !== "/metas") origin = null;
+        if (mine.holders > 0) return;
+        if (visit === mine) visit = null;
+        discardOutsideMetas(mine);
       }, 0);
     };
   }, [goalId]);
+}
+
+/**
+ * F165-1: el esqueleto de Metas (`metas/(lista)/loading.tsx`) sostiene el origen mientras espera la página. Si la página llega,
+ * Metas lo consume antes (su efecto corre en el mismo commit); si la navegación sigue hacia otra ruta, se descarta.
+ */
+export function GoalReturnWait() {
+  useEffect(() => {
+    const waiting = origin;
+    return () => {
+      window.setTimeout(() => { if (origin === waiting && waiting) discardOutsideMetas(waiting.visit); }, 0);
+    };
+  }, []);
+  return null;
 }
 
 // F80-2 (revisión de ChatGPT del PR #80): GoalStack deja montadas, dentro de `li.sr-only`, las metas a partir de la cuarta. Una

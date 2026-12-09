@@ -27,7 +27,7 @@ import { GoalEntryRow } from "./goal-entry-row";
 import { GoalHistory } from "./goal-history";
 import { GoalImmersive } from "./goal-immersive";
 import { GoalStatusDialog } from "./goal-status-dialog";
-import { takeReturnFocus } from "./goal-journey";
+import { GoalReturnWait, takeReturnFocus } from "./goal-journey";
 import { membersByGoal } from "./members";
 import type { GoalMemberTransport } from "@/lib/db/types";
 // ADR-020: estas pruebas fijan la fecha por props; la del dispositivo (openedToday) se prueba en settle-opened-today.test.tsx.
@@ -1240,9 +1240,62 @@ describe("El origen de una tarjeta vale solo para la visita que abrió", { timeo
     const close = screen.getByRole("link", { name: copy.goals.immersive.close });
     close.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(close);
+    // La navegación de la × termina en Metas.
+    window.history.replaceState(null, "", "/metas");
     detail.unmount();
     await nextTask();
     metas();
+    expect(document.activeElement).toBe(card());
+  });
+
+  // F165-1 (revisión de GPT del #165): el origen de cierre también es de su visita. Si la navegación de × o Escape se interrumpe
+  // y termina en otra ruta, una visita posterior a Metas no salta el foco.
+  async function closeFromDetail(how: "x" | "escape") {
+    media();
+    takeReturnFocus();
+    window.history.replaceState(null, "", `/metas/${JAPAN}`);
+    const detail = render(<GoalImmersive goal={japan()} members={japanMembers} entries={[]} people={people} today={TODAY} context="us" actions={actions()} />);
+    await act(async () => {});
+    if (how === "escape") fireEvent.keyDown(window, { key: "Escape" });
+    else {
+      const close = screen.getByRole("link", { name: copy.goals.immersive.close });
+      close.addEventListener("click", (event) => event.preventDefault());
+      fireEvent.click(close, { detail: 1 });
+    }
+    return detail;
+  }
+
+  it.each(["x", "escape"] as const)("%s → la navegación se interrumpe antes de Metas y termina en Inicio: Metas no salta el foco después", async (how) => {
+    const detail = await closeFromDetail(how);
+    window.history.replaceState(null, "", "/");
+    detail.unmount();
+    await nextTask();
+    metas();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it.each(["x", "escape"] as const)("%s → Metas confirma su esqueleto y se sale a Inicio antes de la página: Metas no salta el foco después", async (how) => {
+    const detail = await closeFromDetail(how);
+    window.history.replaceState(null, "", "/metas");
+    detail.unmount();
+    const waiting = render(<GoalReturnWait />);
+    await nextTask();
+    window.history.replaceState(null, "", "/");
+    waiting.unmount();
+    await nextTask();
+    metas();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it.each(["x", "escape"] as const)("%s que sí llega a Metas, pasando por su esqueleto, devuelve el foco a la tarjeta", async (how) => {
+    const detail = await closeFromDetail(how);
+    window.history.replaceState(null, "", "/metas");
+    detail.unmount();
+    const waiting = render(<GoalReturnWait />);
+    await nextTask();
+    waiting.unmount();
+    metas();
+    await nextTask();
     expect(document.activeElement).toBe(card());
   });
 });
