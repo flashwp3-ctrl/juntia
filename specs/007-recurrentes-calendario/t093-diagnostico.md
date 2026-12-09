@@ -288,7 +288,7 @@ La consulta posterior de §4.5 corrió como dueño, en una transacción `begin r
 
 Después, el candado de `juntia-dev` quedó libre: no queda `juntia-dev.lock` en el directorio común de git. Los puertos 3400 y 3500 están libres.
 
-## 6. Opciones de solución (**ninguna está implementada**; la dirección aprobada está en §6.1)
+## 6. Opciones de solución (la dirección aprobada está en §6.1; **O1 está implementada y medida en el PR de la solución**, §7)
 
 Las cifras esperadas son estimaciones a partir de los planes, no mediciones. Cualquier opción se valida con este mismo protocolo: la misma rama, la siembra D-8 y las partes A y C antes y después, comparando los «ms por fila en rango» y comprobando que desaparece el `loops = filas en rango` del recorrido de `transactions`.
 
@@ -324,9 +324,97 @@ Por mandato de la revisión quedan **fuera** como sustituto del diagnóstico:
 
 ## 7. La solución (PR de la solución, en curso)
 
-**Estado: candidata O1 escrita, sin medir.** No hay cifras de después todavía: salen de la corrida en `juntia-dev`, que necesita el «sí» de un fundador.
+**Estado: O1 medida en `juntia-dev`; falta producción.** La corrida del 9 de diciembre de 2026 fue autorizada por Alejandro («Sí, corre»), con el «antes» de #163 y la app medida con un script de Playwright en dev. Corrieron los pasos 1 a 7 del plan, con candado, P1–P8 y, como mucho, 2 workers. No se tocó producción ni se lanzó CI. T093 sigue `[ ]` hasta que O1 esté en producción y medida (R15, con el «sí» de un fundador en cada paso).
 
 - **Candidata:** `eff2` como CTE `materialized` en `public.recurring_occurrences_between` (migración `20261209120000_recurring_between_eff2.sql`). Es `create or replace` con el mismo cuerpo salvo esa palabra: la firma, las columnas, la precedencia de estados, las cadenas, la RLS, el dueño y los permisos no cambian. Es la primera candidata de §6.1, no una decisión cerrada: si no basta o cambia algo, se prueba otra reescritura localizada.
 - **Equivalencia canónica:** la definición de antes queda en `seed.sql` (solo pruebas) como `tests.recurring_between_before`. `tests.between_equivalence()` compara las dos, fila a fila y en orden, con la RLS real de quien llama: en Yo, Nosotros y las dos desde el principio hasta hoy + 400 días (todas las filas pasadas y las futuras cercanas, con sus estados y cadenas), en una regla en esa ventana y en una regla y posición con `'infinity'`, como la llaman las escrituras. Tres ventanas más van una sola vez, como Sara en `15_recurring` (`p_windows`). **Ventanas acotadas a propósito:** la primera versión usaba `p_to = 'infinity'` sin posición, y la función genera entonces instancias hasta 9999-12-30. Con los datos de `15b` son 669 750 filas: 41 s la nueva y 84 s la de antes, en `juntia-dev`. En el CI, `db-sql` pasó de su presupuesto y se canceló, y en `juntia-dev` la conexión se cayó a mitad de `15_recurring`. Ninguna lectura de la app pide ese caso; con una ventana acotada, cada lado tarda unos 110 ms. La corren al final `15_recurring`, `15b`, `15c`, `15e` y `15f` como Sara, Tomás y Ana. `15g_recurring_between_o1` acredita que la referencia es fiel: el cuerpo nuevo, sin `MATERIALIZED` en `eff2`, es el de antes. También fija la forma del plan: si alguien quita la materialización, la prueba falla.
-- **Antes y después con D-8:** pendiente (§4.2, con la ablación corregida de §4.4).
-- **Validación en la app:** pendiente.
+- **Incidencias de la corrida, resueltas en la rama:**
+  - La primera versión de la equivalencia colgó el paso 1 (la ventana `'infinity'`, arriba). Se cortó a mano: se mató el `psql` local, se canceló el backend con `pg_cancel_backend` sobre esa misma consulta y se liberó el candado huérfano con `dev:unlock --force`, comprobando antes que no quedara ningún proceso. No quedaron datos, porque los pgTAP se revierten.
+  - Al repetir el paso 1 salió a la luz un fallo de `15e`: el control `pg_depend` contaba la referencia `tests.recurring_between_before`. Ese control ahora excluye el esquema `tests`, como ya hacen sus dos vecinos.
+  - En la primera pasada del script de la app, el descarte esperaba `response.finished()`, que no tiene plazo propio, y se colgó. Ahora mide del clic a la respuesta de la acción y después comprueba la fila guardada.
+
+### 7.1 La equivalencia en `juntia-dev` (paso 1, `--schema=reset`)
+
+- **Equivalencia:** ningún caso distinto en `15_recurring` (124), `15b` (58), `15c` (46), `15e` (44) ni `15f` (93), como Sara, Tomás y Ana. `15g` también pasa (12).
+- **Duración de cada archivo, completo, en `session:dev`:** 23,2 s, 12,9 s, 12,7 s, 10,1 s y 18,5 s.
+- **Lo que suma la equivalencia**, medido con `\timing` en transacciones revertidas, con la latencia de red incluida: 2,2 + 1,8 + 2,8 + 1,7 + 1,6 ≈ **10 s** en total.
+- **`db-sql` esperado:** la línea base del CI, sin este cambio, va de 283 a 463 s (#163: 384 y 416 s), y la equivalencia le suma 10 s como mucho. El corte de unos 10 min (619 s) también le ocurrió a otra rama sin esta prueba.
+
+### 7.2 Latencia con D-8 (`--measure --repeats=3`; Sara; mediana; ms)
+
+D-8 se sembró igual que en #163: el recuento sembrado cuadró tabla por tabla con `--plan`.
+
+| Lectura | Yo, antes (#163) | Yo, después | Nosotros, antes | Nosotros, después |
+| --- | --- | --- | --- | --- |
+| `home_pending_module` | 5 975 | **146** | 1 210 | 74 |
+| `recurring_pending_counts` | 6 084 | **141** | 1 203 | 73 |
+| Página de «Por confirmar» (31) | 4 751 | **66** | 1 196 | 73 |
+| Calendario de dos meses | 549 | 55 | 126 | 38 |
+| `recurring_expense_total` | 303 | 52 | 79 | 36 |
+| `dismiss_home_pending('me')` | 12 767 (964 entradas) | **492** (966 entradas) | — | — |
+
+### 7.3 Ms por fila en rango (`--explain --repeats=5`, parte C; mediana)
+
+D-8 depende de la fecha: entre el 8 y el 9 de diciembre cambió en dos filas.
+
+| Lectura | Antes (#163) | Después | Antes, ms/fila | Después, ms/fila |
+| --- | --- | --- | --- | --- |
+| Núcleo, Yo, toda la historia | 4 737 ms, 1096 filas | 64,2 ms, 1098 filas | 4,32 | **0,058** |
+| Núcleo, Nosotros, toda la historia | 1 213 ms, 267 filas | 70,3 ms, 267 filas | 4,54 | **0,26** |
+| Núcleo, Yo, 60 días | 539 ms, 117 filas | 52,4 ms, 118 filas | 4,61 | **0,44** |
+| Tomás, Yo, toda la historia | 1 670 ms, 348 filas | 37,6 ms, 348 filas | 4,80 | **0,11** |
+| Llamada vacía | 6,6 ms | 5,7 ms | — | — |
+| Núcleo, Yo, sin RLS (dueño) | 210 ms | 56,2 ms | 0,19 | 0,051 |
+
+Con O1, el núcleo con la RLS cuesta casi lo mismo que sin ella: 64 ms contra 56 ms en Yo. El factor que crecía con el tamaño de `transactions` desapareció. En Nosotros, el coste fijo pesa más que las filas.
+
+### 7.4 Los planes (partes A y B)
+
+El diagnóstico salió completo, con un plan por cada marca de las partes A y B. En el plan real de la parte A, como Sara y con la RLS:
+
+- `CTE eff2` se ejecuta **una sola vez**.
+- `Seq Scan on transactions t_2` tiene `loops=1` (4,5 ms, 399 filas visibles). Antes eran `loops=1096`, unos 4,3 ms por vuelta.
+- El resto de `transactions` son `Index Scan using transactions_pkey`, por vínculo (`loops=322`, 0,001 ms).
+- `CTE Scan on eff2` tiene `loops=1`.
+- En la parte B (dueño, sin RLS), el núcleo en Yo ejecuta en 55 ms, en Nosotros en 27 ms y en 60 días en 42 ms.
+
+### 7.5 La ablación del descarte, corregida (parte C)
+
+| Medida | ms |
+| --- | --- |
+| `home_pending_module('me')`, con el conjunto vacío (comprobado: `show = true`, 966 entradas) | 153,7 |
+| `home_pending_module('me')`, sin RLS | 94,0 |
+| `dismiss_home_pending('me')` (después: `show = false`) | 487 |
+| `home_pending_module('me')` con el descarte guardado (unos 110 KB) | 247,7 |
+| Intersección en memoria (966 × 966 con `@>`) | 79 |
+| `show` en memoria | 79 |
+
+Leer y comparar el conjunto guardado cuesta unos 94 ms (247,7 − 153,7), del orden de la intersección en memoria. El descarte cuesta 487 ms: dos módulos más el upsert.
+
+### 7.6 La app (`scripts/dev-target/app-timing-d8.mjs`; Sara de D-8; 1440 px; mediana de 5, tras un calentamiento; ms)
+
+`next start` corre en este equipo contra `juntia-dev` (us-east-1). Cada viaje a Supabase suma la latencia de la red del equipo: esto es laboratorio, no un p75. No hay una medición de la app antes de O1, porque B2 solo midió SQL. Lo que se compara aquí es el SQL de §7.2 contra el tiempo de la página.
+
+| Pantalla | Hasta el contenido | Documento (responseEnd) | Mínimo y máximo |
+| --- | --- | --- | --- |
+| Inicio, Yo, con el módulo | **647** | 567 | 605–686 |
+| «Por confirmar», Yo | 1 280 | 1 116 | 1 261–1 338 |
+| «Por confirmar», Nosotros | 2 317 | 1 042 | 2 274–2 345 |
+| Detalle de la regla D-3 diaria | 1 786 | 1 216 | 1 761–1 827 |
+| Calendario | 1 508 | 1 129 | 1 061–1 525 |
+| Descarte del módulo (clic → respuesta) | **871** | — | 720–934 |
+
+- El SQL que antes dominaba Inicio (unos 6 s) y el descarte (unos 12,8 s) ya no domina: Inicio en Yo sale en 0,65 s y el descarte en 0,87 s.
+- Lo que queda son los viajes de la página a Supabase y el render. En «Por confirmar», Nosotros, el documento llega en 1,0 s y el contenido en 2,3 s. Esa diferencia es del cliente: el cambio de contexto y su refresco. No es de T093 y queda anotada como observación.
+
+### 7.7 O4
+
+**No se justifica.** Tras O1, `home_pending_module('me')` cuesta 146 ms y `recurring_pending_counts('me')` 141 ms. Lo que O4 ahorraría (la evaluación de Nosotros dentro de Yo y un módulo del descarte) es del orden de 70 ms por lectura y unos 150 ms en el descarte, frente a pantallas de 0,6 a 2,3 s que dominan la red y el render. No se implementa.
+
+### 7.8 Limpieza y cero
+
+**Hecha.** La limpieza con el borrado administrativo de la 005 (`--cleanup`, con `JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S=300`) empezó a las 07:36 Z y terminó a las 07:42 Z con código 0: unos 5,5 min, frente a unos 60 min en #163, que esperaba los 3600 s del token. Pasó por las fases `locked`, `data_deleted`, `auth_deleted` y **`verified`**.
+
+Después corrió la consulta de §4.5, como dueño y en una transacción `begin read only`. Sus 11 recuentos dan **0**: las cuentas, `signup_allowlist` e `group_invitations` del volumen; las versiones «Volumen D-8…»; las reglas, movimientos, auditoría e idempotencia sin autor; los `profiles` y `home_dismissals` huérfanos; y los grupos activos sin miembros.
+
+Al terminar, el candado de `juntia-dev` quedó libre y los puertos 3400 y 3500 también. No quedó ningún proceso de Juntia.
