@@ -33,7 +33,8 @@ select is(array(select distinct coalesce(n2.nspname||'.'||v.relname,n3.nspname||
   join pg_class t on t.oid=d.refobjid and d.refclassid='pg_class'::regclass and t.relnamespace='juntia_data'::regnamespace and t.relname~'^recurring_'
   left join pg_rewrite rw on d.classid='pg_rewrite'::regclass and rw.oid=d.objid left join pg_class v on v.oid=rw.ev_class left join pg_namespace n2 on n2.oid=v.relnamespace
   left join pg_proc p on d.classid='pg_proc'::regclass and p.oid=d.objid left join pg_namespace n3 on n3.oid=p.pronamespace
-  where d.classid in ('pg_rewrite'::regclass,'pg_proc'::regclass) order by 1),
+  -- T093: sin el esquema tests (solo pruebas; seed.sql), donde vive la referencia de antes de O1, tests.recurring_between_before.
+  where d.classid in ('pg_rewrite'::regclass,'pg_proc'::regclass) and coalesce(n2.nspname,n3.nspname) is distinct from 'tests' order by 1),
  array(select o from recurrentes where o in ('public.recurring_end_preview','public.recurring_link_search','public.recurring_link_suggestions','public.recurring_occurrences_between',
   'public.recurring_pending','public.recurring_rule_detail')
   union all select unnest(array['public.occurrence_links','public.recurring_link_history','public.recurring_rules_overview']) order by 1),
@@ -187,6 +188,26 @@ select throws_ok(format($$insert into juntia_data.recurring_rule_versions(rule_i
 select lives_ok($$insert into juntia_data.recurring_rule_versions(rule_id,version_no,effective_from_position,day_from_position,name,amount_kind,income_type,certainty,condition_text,
   ref_day,created_by) values('15e00001-0000-4000-8000-000000000001',1,1,1,'Bono','unknown','extraordinary','conditional','Si se cumple la meta',1,'11111111-1111-4111-8111-111111111111')$$,
  'contrato · contraste: un ingreso condicional desconocido con su condición se admite');
+
+-- =====================================================================================================================
+-- T093 (O1): equivalencia canónica con los datos de este archivo y la RLS real de cada persona (15g; seed.sql). La función
+-- nueva y la de antes de O1 deben devolver las mismas filas, en el mismo orden, en Yo, Nosotros y las dos desde el
+-- principio hasta hoy + 400 días, y en una regla y una posición (lo mínimo: db-sql tiene presupuesto; más ventanas, una vez, en 15).
+-- =====================================================================================================================
+reset role;
+create temp table o1_eq(who text primary key, r jsonb);
+-- T093: concesión solo dentro de esta transacción, que se revierte (seed.sql no deja EXECUTE persistente; F40-2).
+grant execute on function tests.between_equivalence(boolean), tests.recurring_between_before(date,date,text,uuid,integer) to authenticated;
+grant all on o1_eq to authenticated;
+select tests.authenticate_as('11111111-1111-4111-8111-111111111111');
+insert into o1_eq select 'Sara',tests.between_equivalence();
+select tests.authenticate_as('22222222-2222-4222-8222-222222222222');
+insert into o1_eq select 'Tomás',tests.between_equivalence();
+select tests.authenticate_as('33333333-3333-4333-8333-333333333333');
+insert into o1_eq select 'Ana',tests.between_equivalence();
+reset role;
+select is(r->'distintos','[]'::jsonb,'O1 · equivalencia · '||who||': ningún caso distinto de la definición de antes') from o1_eq order by who;
+select ok((select sum((r->>'filas')::bigint) from o1_eq)>0,'O1 · equivalencia · se compararon filas de verdad');
 
 select * from finish();
 rollback;

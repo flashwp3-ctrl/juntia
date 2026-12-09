@@ -6,6 +6,7 @@
 //   $env:JUNTIA_VOLUME_PASSWORD = "…"   (solo al crear las cuentas; nunca se imprime)
 //   node scripts/dev-target/seed-volume-d8.mjs            siembra y comprueba el recuento por tabla
 //   node scripts/dev-target/seed-volume-d8.mjs --measure [--repeats=N]  mide (20 repeticiones por lectura por defecto, como Sara)
+//   $env:JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S = "300"   (solo dev: la vida de los tokens del panel de Auth de juntia-dev)
 //   node scripts/dev-target/seed-volume-d8.mjs --cleanup  borra las dos cuentas con el borrado administrativo de la 005
 //   node scripts/dev-target/seed-volume-d8.mjs --explain [--repeats=N]  diagnóstico de T093 (PR aparte): planes y ablación,
 //     cada parte dentro de begin … rollback; deja la salida completa en el directorio temporal del sistema y no escribe en la base
@@ -59,7 +60,7 @@ export async function explainRun({ sqlRaw, sara, tomas, today, repeats, log = ()
     log(`${part}: estado ${res.status}, ${files[part].seconds} s`);
     if (res.status !== 0 && (part === "context" || part === "timings")) {
       // Devuelve lo ya obtenido (los planes de A y B) junto con el error, para no perderlo.
-      return { files, summary: /** @type {Record<string, any>} */ ({}), plans: planStatus(files), error: `el diagnóstico se detuvo en ${part}: ${files[part].stderr.split("\n").find((l) => /ERROR/.test(l)) ?? res.status}` };
+      return { files, summary: /** @type {Record<string, any>} */ ({}), plans: planStatus(files, scripts.marks), error: `el diagnóstico se detuvo en ${part}: ${files[part].stderr.split("\n").find((l) => /ERROR/.test(l)) ?? res.status}` };
     }
   }
   // F163-2 (ronda 1 de GPT sobre #163): un estado 0 no basta. Si falta la línea de la parte C, no es JSON o le falta una
@@ -72,34 +73,68 @@ export async function explainRun({ sqlRaw, sara, tomas, today, repeats, log = ()
   } catch {
     timings = null;
   }
-  const incomplete = (reason) => ({ files, summary: /** @type {Record<string, any>} */ ({}), plans: planStatus(files), error: `la parte C no está completa: ${reason}` });
+  const incomplete = (reason) => ({ files, summary: /** @type {Record<string, any>} */ ({}), plans: planStatus(files, scripts.marks), error: `la parte C no está completa: ${reason}` });
   if (!timings || typeof timings !== "object" || Array.isArray(timings)) return incomplete(line ? "su resultado no es un objeto JSON" : "falta su resultado («### C tiempos»)");
-  const badTimed = scripts.required.timed.filter((k) => {
-    const v = timings[k];
-    return !v || !Array.isArray(v.ms) || v.ms.length !== repeats || !v.ms.every((x) => typeof x === "number" && Number.isFinite(x)) || v.valor === undefined || v.valor === null;
-  });
-  const badStates = scripts.required.states.filter((k) => timings[k] === undefined || timings[k] === null);
-  if (badTimed.length || badStates.length) {
-    const result = incomplete(`faltan o son inválidas ${[...badTimed, ...badStates].join(", ")}`);
+  const problems = checkTimings(timings, { required: scripts.required, repeats });
+  if (problems.length) {
+    const result = incomplete(problems.join("; "));
     result.summary = timings;
     return result;
   }
   const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)];
   const summary = Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, v && Array.isArray(v.ms) && v.ms.length
     ? { mediana_ms: median(v.ms), min_ms: Math.min(...v.ms), max_ms: Math.max(...v.ms), valor: v.valor } : v]));
-  const plans = planStatus(files);
+  const plans = planStatus(files, scripts.marks);
   return { files, summary, plans, complete: plans === "completos", error: null };
+}
+
+const isCount = (x) => Number.isInteger(x) && x >= 0;
+const isMs = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0;
+
+/**
+ * La estructura, los tipos y el significado del resultado de la parte C (F163-2; endurecido en el PR de la solución). Devuelve
+ * la lista de problemas; vacía si el resultado vale:
+ * - cada lectura obligatoria: `ms`, una lista de `repeats` milisegundos, y `valor`, un recuento o unos bytes enteros. La llamada
+ *   vacía (`between_llamada_vacia*`) devuelve 0 filas; el resto de lecturas, más de 0 (D-8 sembrado);
+ * - `ablacion_me_vacio` y `ablacion_us_vacio`: `show` true y `entradas` > 0, el conjunto reconocido vacío de verdad;
+ * - `entradas_me` > 0; la intersección en memoria encuentra todas (`valor` = `entradas_me`); `show` en memoria, ninguna sin
+ *   reconocer (`valor` = 0); y el descarte deja `show_despues` en false.
+ * @param {Record<string, any>} timings
+ * @param {{ required: { timed: string[], states: string[] }, repeats: number }} options
+ */
+export function checkTimings(timings, { required, repeats }) {
+  const problems = [];
+  for (const k of required.timed) {
+    const v = timings[k];
+    if (!v || typeof v !== "object" || !Array.isArray(v.ms) || v.ms.length !== repeats || !v.ms.every(isMs)) problems.push(`${k}: faltan sus ${repeats} tiempos o no son números`);
+    else if (!isCount(v.valor)) problems.push(`${k}: valor no es un entero ≥ 0`);
+    else if (/^between_llamada_vacia/.test(k) ? v.valor !== 0 : v.valor === 0) problems.push(`${k}: valor ${v.valor} no tiene sentido (${/^between_llamada_vacia/.test(k) ? "la llamada vacía devuelve 0" : "D-8 debe dar más de 0"})`);
+  }
+  const state = (k, ok, why) => { if (!required.states.includes(k)) return; if (timings[k] === undefined || timings[k] === null) problems.push(`${k}: falta`); else if (!ok(timings[k])) problems.push(`${k}: ${why}`); };
+  for (const ctx of ["me", "us"]) state(`ablacion_${ctx}_vacio`, (v) => v.show === true && isCount(v.entradas) && v.entradas > 0, "el conjunto vacío debe dar show=true y entradas > 0");
+  state("entradas_me", (v) => isCount(v) && v > 0, "debe ser un entero > 0");
+  state("interseccion_en_memoria", (v) => isMs(v.ms) && v.valor === timings.entradas_me, "valor debe ser igual a entradas_me");
+  state("show_en_memoria", (v) => isMs(v.ms) && v.valor === 0, "valor debe ser 0");
+  state("dismiss_home_pending_me", (v) => isMs(v.ms) && v.show_despues === false, "show_despues debe ser false");
+  for (const k of required.states) if (timings[k] === undefined || timings[k] === null) { if (!problems.some((p) => p.startsWith(`${k}:`))) problems.push(`${k}: falta`); }
+  return problems;
 }
 
 /**
  * Los planes (partes A y B) pueden fallar sin detener los tiempos, pero entonces el diagnóstico no es completo: «faltan
- * planes» se distingue de «diagnóstico completo» en el registro, en el resumen y en el resultado (F163-2).
+ * planes» se distingue de «diagnóstico completo» en el registro, en el resumen y en el resultado (F163-2). Exige un plan
+ * por marca: en A, cada «### A …» (que psql escribe con \warn en stderr, intercalada con los NOTICE de auto_explain) va
+ * seguida de al menos un plan con `actual time=` antes de la marca siguiente; en B, cada «### B …» del stdout, igual.
  * @param {Record<string, { status: number | null, stdout: string, stderr: string }>} files
+ * @param {{ A: string[], B: string[] }} marks
  */
-export function planStatus(files) {
-  const missing = [];
-  if (!files.autoExplain || files.autoExplain.status !== 0 || !/Nested Loop|Seq Scan|Function Scan|Hash/.test(files.autoExplain.stderr + files.autoExplain.stdout)) missing.push("A (auto_explain)");
-  if (!files.ownerPlans || files.ownerPlans.status !== 0 || !/actual time=/.test(files.ownerPlans.stdout)) missing.push("B (plan sin RLS)");
+export function planStatus(files, marks) {
+  const missingIn = (file, part, text) => {
+    if (!file || file.status !== 0) return marks[part].length ? [`${part} (la parte falló)`] : [];
+    const sections = parseExplainOutput(text);
+    return marks[part].filter((label) => !(sections[`${part} ${label}`] ?? []).some((l) => /actual time=/.test(l))).map((label) => `${part} ${label}`);
+  };
+  const missing = [...missingIn(files.autoExplain, "A", files.autoExplain?.stderr ?? ""), ...missingIn(files.ownerPlans, "B", files.ownerPlans?.stdout ?? "")];
   return missing.length ? `faltan planes: ${missing.join(", ")}` : "completos";
 }
 
@@ -165,6 +200,22 @@ export async function volumeD8({ mode = "seed", fileEnv, processEnv = {}, linked
   return { mode, done: true, expected, actual };
 }
 
+/**
+ * La vida de los tokens de acceso de juntia-dev SOLO PARA DEV (producción sigue en 3600 s y no pasa por aquí). El 8 dic 2026
+ * Alejandro la bajó de 3600 a 300 s en el panel de Auth de juntia-dev; `JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S` debe decir el
+ * valor del panel. Un token emitido antes del cambio vive todavía sus 3600 s, así que mientras pueda quedar alguno (hasta
+ * DEV_TOKEN_REDUCED_BY, el final del 8 dic en Bogotá y cota superior del momento del cambio, más 3600 s) la espera no baja de
+ * lo que le quede a ese token. Nunca devuelve menos que el valor declarado.
+ */
+export const DEV_TOKEN_REDUCED_BY = "2026-12-09T05:00:00Z";
+export const DEV_TOKEN_OLD_LIFETIME_S = 3600;
+export function devTokenWait({ lifetime, now = new Date() }) {
+  if (!Number.isInteger(lifetime) || lifetime <= 0) throw new Error("define JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S con la vida de los tokens del panel de Auth de juntia-dev (300 desde el 8 dic 2026)");
+  const oldUntil = Date.parse(DEV_TOKEN_REDUCED_BY) + DEV_TOKEN_OLD_LIFETIME_S * 1000;
+  const oldLeft = Math.ceil((oldUntil - now.getTime()) / 1000);
+  return Math.max(lifetime, oldLeft);
+}
+
 /** El manifiesto del borrado administrativo de la 005 para dos cuentas de siembra: sin personas reales, con canales sintéticos. */
 export function seedDeletionManifest({ users, groupId, accessTokenLifetime, now = new Date() }) {
   const at = now.toISOString();
@@ -214,8 +265,8 @@ async function main(argv) {
         };
         const client = createClient(target.apiUrl, target.secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
         const deleteAccounts = async ({ users, groupId }) => {
-          const lifetime = Number(process.env.JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S);
-          if (!Number.isInteger(lifetime) || lifetime <= 0) throw new Error("define JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S con la vida de los tokens del panel de Auth de juntia-dev");
+          const lifetime = devTokenWait({ lifetime: Number(process.env.JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S) });
+          console.log(`vida de los tokens que espera la limpieza: ${lifetime} s`);
           const { runDeletion, psqlDatabase, supabaseAuth } = await import("../account-deletion/run.mjs");
           const dir = join(tmpdir(), "juntia-volumen-d8");
           if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
@@ -245,6 +296,8 @@ ${f.stderr}`);
       console.log(`salida completa: ${dir}`);
       console.log(`estado: ${estado}`);
       if (done.result.error) throw new Error(done.result.error);
+      // Tiempos completos sin todos los planes no es un éxito: el código de salida lo distingue de 0 (y del 1 de un error).
+      if (done.complete !== true) process.exitCode = 2;
     }
   });
 }

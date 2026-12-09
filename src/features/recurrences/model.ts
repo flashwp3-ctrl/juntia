@@ -57,6 +57,35 @@ export function occurrenceView(o: OccurrenceTransport, extra: { condition: strin
   };
 }
 
+/**
+ * F161-1: el texto de la condición de cada versión que no es la vigente, por regla y número de versión. La vista general de las
+ * reglas solo trae el de la vigente; el de una versión anterior sale del detalle autorizado (recurring_rule_detail). Lo usan el
+ * calendario, «Por confirmar» y el detalle de una regla (T093, el PR de la solución).
+ */
+export type VersionConditions = ReadonlyMap<string, ReadonlyMap<number, string | null>>;
+
+/** La condición de la versión EFECTIVA de la instancia, nunca la de la vigente si la instancia pertenece a otra. */
+export function conditionOf(o: OccurrenceTransport, rule: RuleView | undefined, history: VersionConditions): string | null {
+  if (o.certainty !== "conditional" || !rule) return null;
+  if (rule.currentVersionNo === o.version_no) return rule.condition;
+  return history.get(o.rule_id)?.get(o.version_no) ?? null;
+}
+
+/** Las reglas con alguna instancia condicional de otra versión: solo de esas se lee el detalle (una lectura por regla, no por instancia). */
+export function rulesNeedingHistory(rows: readonly OccurrenceTransport[], rules: ReadonlyMap<string, RuleView>): string[] {
+  const ids = new Set<string>();
+  for (const o of rows) {
+    const rule = rules.get(o.rule_id);
+    if (o.certainty === "conditional" && rule && rule.currentVersionNo !== o.version_no) ids.add(o.rule_id);
+  }
+  return [...ids];
+}
+
+/** Del detalle de una regla, el texto de la condición de cada versión. */
+export function versionConditionsOf(versions: readonly (Record<string, unknown> & { version_no: number })[]): Map<number, string | null> {
+  return new Map(versions.map((v) => [v.version_no, typeof v.condition_text === "string" ? v.condition_text : null]));
+}
+
 /** Una regla tal como la pintan la lista y el detalle. */
 export type RuleView = {
   id: string;

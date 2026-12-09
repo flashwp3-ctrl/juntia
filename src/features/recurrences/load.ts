@@ -9,7 +9,7 @@ import { listRecurringRules, occurrencesBetween, recurringEndPreview, recurringR
 import { isConsumed, originFor, plannedDateOf, type Calendar, type DaySpec } from "@/domain/recurrences/calendar";
 import { today } from "@/features/activity/load";
 import { createClient } from "@/lib/supabase/server";
-import { amountOf, isVisibleState, occurrenceView, ruleView, type ChangePreview, type DetailData, type RuleView, type VersionData, type VisibleOccurrenceState } from "./model";
+import { amountOf, conditionOf, isVisibleState, occurrenceView, ruleView, versionConditionsOf, type ChangePreview, type DetailData, type RuleView, type VersionData, type VisibleOccurrenceState } from "./model";
 
 export type Loaded<T> = { ok: true; value: T } | { ok: false };
 
@@ -93,7 +93,10 @@ export async function loadRecurrenceDetail(id: string, volver: string, members: 
       const c = occurrences.reduce((m, o) => (o.planned_date <= now && o.position > m ? o.position : m), 0);
       const facts = occurrences.filter((o) => o.occurrence_id !== null && isVisibleState(o.state))
         .map((o) => ({ position: o.position, plannedDate: o.planned_date, state: o.state as VisibleOccurrenceState }));
-      const view = (o: OccurrenceTransport) => occurrenceView(o, { condition: rule.condition, archived: rule.state === "archived", withName: false });
+      // F161-1, como el calendario: cada fila con la condición de SU versión, nunca la de la vigente. El detalle ya trae todas las
+      // versiones, así que no hace falta otra lectura (condición histórica, corregida en el PR de la solución de T093).
+      const history = new Map([[id, versionConditionsOf(versions)]]);
+      const view = (o: OccurrenceTransport) => occurrenceView(o, { condition: conditionOf(o, rule, history), archived: rule.state === "archived", withName: false });
       const pending = occurrences.filter((o) => o.state === "pending");
       const next = occurrences.find((o) => o.state === "forecast" && o.planned_date > now);
       // El historial completo (F147-7): el detalle lo muestra por tramos («Ver 12 más»), sin un límite silencioso.

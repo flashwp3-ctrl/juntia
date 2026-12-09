@@ -496,6 +496,36 @@ medición es laboratorio en la rama, no p75 ni evidencia de CI:
   `--measure` y `--explain` y la limpieza al final (literal: «Sí, limpiando al final»;
   `specs/007-recurrentes-calendario/t093-diagnostico.md`).
 
+`--cleanup` exige `JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S`, la vida de los tokens de acceso del
+panel de Auth de **`juntia-dev`, solo para dev**. Desde el 8 de diciembre de 2026 vale `300`
+(Alejandro la bajó de 3600 en el panel; producción sigue en 3600 y este script no la toca).
+La espera nunca asume 300 s para un token emitido antes del cambio: `devTokenWait` no baja de
+lo que le quede a un token de 3600 s emitido, como muy tarde, al final del 8 de diciembre
+(hora de Bogotá). Pasado ese margen, la limpieza espera 300 s en vez de una hora.
+
+`--explain` termina con código 0 solo con el diagnóstico completo: tiempos válidos y un plan
+por cada marca de las partes A y B. Con los tiempos completos y algún plan de menos, termina
+con código 2 y el estado «faltan planes: …»; con la parte C ausente o inválida, con error.
+
+**La validación de la app con D-8** (T093, PR de la solución; fundadores, 9 dic 2026):
+`node scripts/dev-target/app-timing-d8.mjs [--repeats=5]`, con el volumen ya sembrado y
+`JUNTIA_VOLUME_PASSWORD`. Corre fuera de la CI y fuera del tope de specs E2E: no es una
+prueba, mide. Pasa el mismo guardia de D-8 y además exige `PORT` 3400 o 3500 libre. Toma el
+candado y construye la app como `e2e:dev`, sin la clave secreta ni la conexión. Después de
+una pasada de calentamiento, entra como la Sara de D-8 y mide hasta el contenido Inicio con
+el módulo, «Por confirmar» en Yo y en Nosotros, el detalle de la regla D-3 diaria y el
+calendario, más el descarte del módulo. **El contexto (F164-1):** la app resuelve Yo o Nosotros
+desde `localStorage`, no desde la cookie; el script copia la cookie `juntia_context` a
+`localStorage` antes de cada documento y, tras hidratar, exige que la cookie, `localStorage`,
+`<html data-context>`, el selector y un contenido propio del contexto digan lo mismo. Si no,
+se detiene sin medir. Antes de medir, una sonda con la cookie en Nosotros y `localStorage` en
+Yo exige que la app termine en Yo por las vías que decide ella (la cookie reescrita, `<html
+data-context>`, el selector y filas propias de Sara); `localStorage` no cuenta, porque lo fija
+la sonda. Además de «hasta el contenido», da TTFB, documento, LCP, el CLS como suma de la carga,
+el INP de laboratorio del descarte (con cuántas medidas) y un p75 de laboratorio de las pasadas, que no es un p75
+de campo. Escribe la tabla en el directorio temporal del
+sistema. Termina con código 2 si falta alguna medida.
+
 ---
 
 ## 3. Qué corre dónde

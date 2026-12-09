@@ -102,7 +102,7 @@ Cada hipótesis dice qué la confirmaría o la descartaría en el protocolo (§4
 ### 4.1 Condiciones previas
 - **P8.** Un fundador confirma en el panel de Supabase que el Disk IO de `juntia-dev` está recuperado.
 - **El candado** de `juntia-dev` está libre: el script lo toma con `runInSession`. Una sola sesión a la vez.
-- **P5.** Ninguna corrida usa más de 2 workers; este protocolo no lanza Playwright ni Vitest contra `juntia-dev`.
+- **P5.** Ninguna corrida usa más de 2 workers; este protocolo no lanza Playwright ni Vitest contra `juntia-dev`. **Una excepción:** la validación en la app del PR de la solución (§7.6) usa Playwright contra `juntia-dev`, con un solo navegador. La aprobó Alejandro el 9 de diciembre de 2026 (literal: «Script Playwright en dev (Recomendado)»).
 - **Los puertos 3400 y 3500 están libres** y no queda ningún proceso huérfano. Se comprueba antes, aunque este protocolo no levanta la aplicación.
 - El `.env.test` de un fundador existe.
 - Están definidas `JUNTIA_VOLUME_PASSWORD` (solo para crear las cuentas) y `JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S` (para la limpieza).
@@ -146,6 +146,12 @@ Cada parte es un guion de psql aparte: si una falla, las demás siguen. Toda la 
 - Cada guion de medición termina en `rollback`. El descarte de la parte C escribe `home_dismissals` dentro de la transacción y se deshace. No hay DDL, `grant` ni `alter`. Todos los `set` son `set local`, dentro de la transacción, así que no se quedan en una conexión reutilizada por el pooler de sesión (revisión de #163, M-1).
 - Fuera de esas transacciones, el script solo lee: busca las cuentas y la pareja. La fila de `profiles` se crea solo al sembrar (revisión de #163, I-1); antes también se creaba al medir y al diagnosticar, con `on conflict do nothing`, lo que habría podido romper el cero después de una limpieza parcial.
 - Un estado 0 no basta para dar el diagnóstico por bueno (ronda 1 de GPT, F163-2). Si falta el resultado de la parte C, no es un objeto JSON o le falta una lectura obligatoria (medida las veces pedidas) o un estado obligatorio, el diagnóstico **no está completo**: devuelve el error y conserva lo ya obtenido. Si los tiempos están completos pero faltan los planes de A o de B, la salida dice «faltan planes: …», no «diagnóstico completo», en el registro, en `resumen.json` y en el resultado.
+- **Endurecido en el PR de la solución** (menores 1–5 de la revisión del gestor sobre `9520181` y lo que añadió GPT):
+  - **Coste y orden de los `emptyAck`, para quien compare corridas:** fijar el conjunto vacío cuesta, en cada contexto, dos evaluaciones del módulo (la que hace `dismiss_home_pending` para intersectar y la que devuelve): unos 14 s en total con D-8 antes de la solución, muy por debajo del `statement_timeout`. Corren antes de la primera lectura medida, así que **calientan la caché**: las lecturas de la parte C empiezan en caliente. Una corrida antigua (sin ellos) y una nueva no se comparan lectura a lectura en la primera repetición.
+  - **La parte A también fija el estado del descarte:** empieza con el conjunto vacío (`ablacion_me_vacio`, con `show = true` exigido), y el descarte exige `show = false`. Antes, su «sin descartes» heredaba el estado guardado, como en la parte C.
+  - **Un plan por marca:** las marcas de la parte A van con `\warn`, a stderr, intercaladas con los NOTICE de `auto_explain`; `planStatus` exige al menos un plan con `actual time=` después de cada marca de A y de B. Un NOTICE cualquiera ya no basta.
+  - **El significado de cada valor:** los recuentos y bytes son enteros; la llamada vacía devuelve 0 y el resto más de 0; el conjunto vacío da `show = true` con entradas; la intersección en memoria encuentra las `entradas_me`; `show` en memoria da 0; y el descarte deja `show_despues = false`.
+  - **El código de salida:** 0 solo con el diagnóstico completo; 2 con tiempos completos y algún plan de menos; error con la parte C ausente o inválida.
 - Lo prueban las pruebas de unidad del bloque «T093, el diagnóstico (--explain)» de `tests/dev-target-volume-d8.test.ts`.
 
 ### 4.5 Limpieza y verificación en cero
@@ -173,7 +179,7 @@ Una sola sesión en `juntia-dev`, con el candado y sin Playwright ni Vitest cont
 | 2. Línea base, `--measure --repeats=3` | Reproduce #161: todas las lecturas dentro del +5 %, muy por debajo del umbral de parada del 25 % (§5.2) |
 | 3. `--explain --repeats=5`, primera corrida | **Falló en la parte C** por el `statement_timeout` de 120 s. Era un defecto de la herramienta: todas las lecturas iban en un solo bloque `do`, que cuenta como una sola sentencia. No escribió nada (`rollback`), pero el error cortó antes de guardar la salida, y se perdieron los planes de A y B de esa corrida. **Corrección** (en este PR): un bloque `do` por lectura, como en `--measure`, y la salida se guarda aunque una parte falle. **El timeout no se tocó** |
 | 3. `--explain --repeats=5`, segunda corrida | Completa en 283 s: contexto, A (`auto_explain` sí funcionó con el rol `postgres`), B y C |
-| 4 y 5. Limpieza y cero | **Hecha:** borrado administrativo de la 005 hasta la fase `verified` (61 min), y el cero de solo lectura en todas las tablas; el candado quedó libre (§5.6) |
+| 4 y 5. Limpieza y cero | **Hecha:** borrado administrativo de la 005 hasta la fase `verified` (unos 60 min), y el cero de solo lectura en todas las tablas; el candado quedó libre (§5.6) |
 
 ### 5.2 Línea base contra #161 (Sara; mediana de 3; ms)
 
@@ -256,13 +262,13 @@ Nested Loop  (actual time=60.965..4964.060 rows=1096 loops=1)                   
 | H6 · Coste fijo por llamada | **Descartada** | Llamada vacía: 6,6 ms. Planificación del cuerpo: 3 ms |
 | H7 · El jsonb de `home_dismissals` | **No es la causa dominante; su peso exacto queda provisional** | Lo medido: intersección y `show` en memoria, 79 ms cada uno; y el módulo entero sin RLS, con el conjunto de unos 110 KB guardado, 362 ms, que acota por arriba el coste de `show` leído de la tabla frente a los 6,1 s del módulo con RLS. Lo que **no** se midió: el módulo con el conjunto vacío contra el módulo con el conjunto lleno. 6 129 y 6 103 ms eran el mismo estado (nota de §5.3, F163-1). Tampoco se midió la descompresión repetida aislada. La ablación corregida se corre en la validación de la solución |
 | H8 · Trabajo repetido entre lecturas | **Confirmada como multiplicador** | En el código, el contador en Yo evalúa el núcleo de Yo y el de Nosotros. En la medición, sus 2 valores más bajos (5 958 y 6 038 ms) coinciden con la suma `pending_me` + `pending_us` (unos 5 999 ms); su mediana (7 160) la supera en un 19 %, por la dispersión que se describe en H9, sin causa medida. En la línea base del paso 2, el contador dio 5 961–6 365 ms. Descarte (12,3 s) ≈ 2 módulos. La página de 31 cuesta lo mismo que la lista entera (4 779 contra 4 780 ms) |
-| H9 · La instancia | **No descartada.** Descartada solo la E/S de disco; la contención de CPU sigue abierta | El coste dominante no depende de la instancia: lo prueban el plan (`loops = 1096`, 352 590 filas eliminadas por el filtro del *join*) y la ablación sin RLS en la misma instancia y la misma corrida (22 veces más rápido). Pero `shared hit` solo descarta las lecturas de disco: **no descarta la contención de CPU** de una instancia Nano compartida, que este diagnóstico no midió (ni `steal` ni la carga del host). Las cifras absolutas y la dispersión pueden deberle una parte. Solo `shared hit`, ninguna lectura de disco. Las demás lecturas son estables (la mayoría de los valores a ±2 % de la mediana; hay valores sueltos de hasta +10 %, como 1 335 contra 1 213 ms en el núcleo de Nosotros, y de +27 % en una lectura corta sin RLS: 91 contra 72 ms). **`counts_me` no lo es:** sus 5 valores van de 5 958 a 9 730 ms (6 038, 7 321, 9 730, 7 160 y 5 958), una dispersión del 63 %. No se midió su causa. Los planes de la parte A no la muestran, porque esa parte no ejecutó el contador. Queda sin explicar; la contención de CPU es una candidata, no medida |
+| H9 · La instancia | **No descartada.** Descartada solo la E/S de disco; la contención de CPU sigue abierta | El coste dominante no depende de la instancia: lo prueban el plan (`loops = 1096`, 352 590 filas eliminadas por el filtro del *join*) y la ablación sin RLS en la misma instancia y la misma corrida (22 veces más rápido). Pero `shared hit` solo descarta las lecturas de disco: **no descarta la contención de CPU** de una instancia Nano compartida, que este diagnóstico no midió (ni `steal` ni la carga del host). Las cifras absolutas y la dispersión pueden deberle una parte. Salvo `counts_me`, las lecturas son estables (la mayoría de los valores a ±2 % de la mediana; hay valores sueltos de hasta +10 %, como 1 335 contra 1 213 ms en el núcleo de Nosotros, y de +27 % en una lectura corta sin RLS: 91 contra 72 ms). **`counts_me` no lo es:** sus 5 valores van de 5 958 a 9 730 ms (6 038, 7 321, 9 730, 7 160 y 5 958), una dispersión del 63 %. No se midió su causa. Los planes de la parte A no la muestran, porque esa parte no ejecutó el contador. Queda sin explicar; la contención de CPU es una candidata, no medida |
 
 **Por qué Yo cuesta unas 5 veces lo de Nosotros:** el coste por fila en rango es el mismo en los dos contextos (unos 4,3–4,8 ms, también con Tomás). Yo tiene 4,1 veces más filas (1096 contra 267), y además el contador y el módulo en Yo recalculan Nosotros.
 
 ### 5.6 Limpieza y verificación en cero
 
-**Hecha.** La limpieza con el borrado administrativo de la 005 (`--cleanup`) empezó al terminar el paso 3, a las 22:36, y terminó a las 23:36 con código 0 (61 min). Como en B2, espera a que venza la vida del token de acceso (3600 s durante estas corridas, la de `supabase/config.toml`; desde el 8 dic, 300 s en dev). Pasó por las fases `locked`, `data_deleted`, `auth_deleted` y **`verified`**.
+**Hecha.** La limpieza con el borrado administrativo de la 005 (`--cleanup`) empezó al terminar el paso 3, a las 22:36, y terminó a las 23:36 con código 0 (unos 60 min). Como en B2, espera a que venza la vida del token de acceso (3600 s durante estas corridas, la de `supabase/config.toml`; desde el 8 dic, 300 s en dev). Pasó por las fases `locked`, `data_deleted`, `auth_deleted` y **`verified`**.
 
 La consulta posterior de §4.5 corrió como dueño, en una transacción `begin read only`, sin escribir nada. Todos los recuentos son **0**:
 
@@ -282,7 +288,7 @@ La consulta posterior de §4.5 corrió como dueño, en una transacción `begin r
 
 Después, el candado de `juntia-dev` quedó libre: no queda `juntia-dev.lock` en el directorio común de git. Los puertos 3400 y 3500 están libres.
 
-## 6. Opciones de solución (**ninguna está implementada**; la dirección aprobada está en §6.1)
+## 6. Opciones de solución (la dirección aprobada está en §6.1; **O1 está implementada y medida en el PR de la solución**, §7)
 
 Las cifras esperadas son estimaciones a partir de los planes, no mediciones. Cualquier opción se valida con este mismo protocolo: la misma rama, la siembra D-8 y las partes A y C antes y después, comparando los «ms por fila en rango» y comprobando que desaparece el `loops = filas en rango` del recorrido de `transactions`.
 
@@ -315,3 +321,145 @@ Por mandato de la revisión quedan **fuera** como sustituto del diagnóstico:
 - topes funcionales en «Por confirmar» o en el módulo;
 - cambiar los presupuestos;
 - ampliar la caché.
+
+## 7. La solución (PR de la solución, en curso)
+
+**Estado: O1 medida en `juntia-dev`; falta producción.** La corrida del 9 de diciembre de 2026 fue autorizada por Alejandro («Sí, corre»), con el «antes» de #163 y la app medida con un script de Playwright en dev. Corrieron los pasos 1 a 7 del plan, con candado y P1–P8, como mucho con 2 workers. La única salvedad es P5: el paso de la app (§7.6) usó Playwright contra `juntia-dev`, la excepción que aprobó Alejandro el 9 de diciembre de 2026 (literal: «Script Playwright en dev (Recomendado)»; §4.1). Por F164-1, la medición de la app se repitió el mismo día en **una sola corrida dirigida del navegador**, con la misma autorización, y sustituye a la primera (§7.6). No se tocó producción. **Ningún agente lanzó CI:** la del borrador corrió sola, por cada push a la rama, y el `db-sql` cancelado que se menciona abajo es de la corrida que abrió el push de `73f99f0`. T093 sigue `[ ]` hasta que O1 esté en producción y medida (R15, con el «sí» de un fundador en cada paso).
+
+- **Candidata:** `eff2` como CTE `materialized` en `public.recurring_occurrences_between` (migración `20261209120000_recurring_between_eff2.sql`). Es `create or replace` con el mismo cuerpo salvo esa palabra: la firma, las columnas, la precedencia de estados, las cadenas, la RLS, el dueño y los permisos no cambian. Es la primera candidata de §6.1, no una decisión cerrada: si no basta o cambia algo, se prueba otra reescritura localizada.
+- **Equivalencia canónica:** la definición de antes queda en `seed.sql` (solo pruebas) como `tests.recurring_between_before`. `tests.between_equivalence()` compara las dos, fila a fila y en orden, con la RLS real de quien llama: en Yo, Nosotros y las dos desde el principio hasta hoy + 400 días (todas las filas pasadas y las futuras cercanas, con sus estados y cadenas), en una regla en esa ventana, y en una regla y posición con `'infinity'`, como la llaman las escrituras. Hay también un caso de posición **con vínculo** (`link_id is not null`), que pasa por `eff2` (revisión interna de #164): la última fila suele ser una previsión sin vínculo. Si la semilla de un archivo no tiene ninguna posición con vínculo, el caso no se compara; `15_recurring` exige al menos una entre las tres personas. En el gate sobre `8a39cb4`, la posición con vínculo quedó acreditada **por Sara en `15_recurring`**: Ana y Tomás no ven ninguna en casi ningún archivo. Los avisos con `diag()` que lo decían se quitaron: con ellos, pg_prove partía la línea de cada archivo y el lector del informe de `db-sql` no contaba esos cinco archivos como corridos (gate sobre `696248b`, C1 sin acreditar). Ningún otro archivo de la suite usa `diag` ni `note`. **Permisos:** `seed.sql` no deja EXECUTE persistente sobre las dos funciones de `tests` (ni PUBLIC, ni anon, ni authenticated), así que el inventario F40-2 de `01_privileges` sigue sin excepciones nuevas. Cada archivo que las usa las concede a `authenticated` dentro de su propia transacción, que se revierte, y las llama como `authenticated` con los claims de cada persona: la RLS sigue siendo la real. `15g` comprueba que no hay concesión persistente. **Medianoche:** cada función calcula el estado con su propio `clock_timestamp()`, en hora de Bogotá. Si la medianoche cae entre las dos llamadas de un caso, ese caso puede salir «distinto» sin serlo; en ese caso, se repite la prueba. Tres ventanas más van una sola vez, como Sara en `15_recurring` (`p_windows`). **Ventanas acotadas a propósito:** la primera versión usaba `p_to = 'infinity'` sin posición, y la función genera entonces instancias hasta 9999-12-30. Con los datos de `15b` son 669 750 filas: 41 s la nueva y 84 s la de antes, en `juntia-dev`. En el CI, `db-sql` pasó de su presupuesto y se canceló, y en `juntia-dev` la conexión se cayó a mitad de `15_recurring`. Ninguna lectura de la app pide ese caso; con una ventana acotada, cada lado tarda unos 110 ms. La corren al final `15_recurring`, `15b`, `15c`, `15e` y `15f` como Sara, Tomás y Ana. `15g_recurring_between_o1` acredita que la referencia es fiel: el cuerpo nuevo, sin `MATERIALIZED` en `eff2`, es el de antes. También fija la forma del plan: si alguien quita la materialización, la prueba falla.
+- **Incidencias de la corrida, resueltas en la rama:**
+  - La primera versión de la equivalencia colgó el paso 1 (la ventana `'infinity'`, arriba). Se cortó a mano: se mató el `psql` local, se canceló el backend con `pg_cancel_backend` sobre esa misma consulta y se liberó el candado huérfano con `dev:unlock --force`, comprobando antes que no quedara ningún proceso. No quedaron datos, porque los pgTAP se revierten.
+  - Al repetir el paso 1 salió a la luz un fallo de `15e`: el control `pg_depend` contaba la referencia `tests.recurring_between_before`. Ese control ahora excluye el esquema `tests`, como ya hacen sus dos vecinos.
+  - En la primera pasada del script de la app, el descarte esperaba `response.finished()`, que no tiene plazo propio, y se colgó. Ahora mide del clic a la respuesta de la acción y después comprueba la fila guardada.
+
+### 7.1 La equivalencia en `juntia-dev` (paso 1, `--schema=reset`)
+
+- **Equivalencia:** ningún caso distinto en `15_recurring` (124), `15b` (58), `15c` (46), `15e` (44) ni `15f` (93), como Sara, Tomás y Ana. `15g` también pasa (12).
+- **Duración de cada archivo, completo, en `session:dev`:** 23,2 s, 12,9 s, 12,7 s, 10,1 s y 18,5 s.
+- **Lo que suma la equivalencia**, medido con `\timing` en transacciones revertidas, con la latencia de red incluida: 2,2 + 1,8 + 2,8 + 1,7 + 1,6 ≈ **10 s** en total.
+- **`db-sql` esperado:** la línea base del CI, sin este cambio, va de 283 a 463 s (#163: 384 y 416 s), y la equivalencia le suma 10 s como mucho. El corte de unos 10 min (619 s) también le ocurrió a otra rama sin esta prueba.
+
+### 7.2 Latencia con D-8 (`--measure --repeats=3`; Sara; mediana; ms)
+
+D-8 se sembró igual que en #163: el recuento sembrado cuadró tabla por tabla con `--plan`.
+
+| Lectura | Yo, antes (#163) | Yo, después | Nosotros, antes | Nosotros, después |
+| --- | --- | --- | --- | --- |
+| `home_pending_module` | 5 975 | **146** | 1 210 | 74 |
+| `recurring_pending_counts` | 6 084 | **141** | 1 203 | 73 |
+| Página de «Por confirmar» (31) | 4 751 | **66** | 1 196 | 73 |
+| Calendario de dos meses | 549 | 55 | 126 | 38 |
+| `recurring_expense_total` | 303 | 52 | 79 | 36 |
+| `dismiss_home_pending('me')` | 12 767 (964 entradas) | **492** (966 entradas) | — | — |
+
+### 7.3 Ms por fila en rango (`--explain --repeats=5`, parte C; mediana)
+
+D-8 depende de la fecha: entre el 8 y el 9 de diciembre cambió en dos filas.
+
+| Lectura | Antes (#163) | Después | Antes, ms/fila | Después, ms/fila |
+| --- | --- | --- | --- | --- |
+| Núcleo, Yo, toda la historia | 4 737 ms, 1096 filas | 64,2 ms, 1098 filas | 4,32 | **0,058** |
+| Núcleo, Nosotros, toda la historia | 1 213 ms, 267 filas | 70,3 ms, 267 filas | 4,54 | **0,26** |
+| Núcleo, Yo, 60 días | 539 ms, 117 filas | 52,4 ms, 118 filas | 4,61 | **0,44** |
+| Tomás, Yo, toda la historia | 1 670 ms, 348 filas | 37,6 ms, 348 filas | 4,80 | **0,11** |
+| Llamada vacía | 6,6 ms | 5,7 ms | — | — |
+| Núcleo, Yo, sin RLS (dueño) | 210 ms | 56,2 ms | 0,19 | 0,051 |
+
+Con O1, el núcleo con la RLS cuesta casi lo mismo que sin ella: 64 ms contra 56 ms en Yo. El factor que crecía con el tamaño de `transactions` desapareció. En Nosotros, el coste fijo pesa más que las filas.
+
+### 7.4 Los planes (partes A y B)
+
+El diagnóstico salió completo, con un plan por cada marca de las partes A y B. En el plan real de la parte A, como Sara y con la RLS:
+
+- `CTE eff2` se ejecuta **una sola vez**.
+- `Seq Scan on transactions t_2` tiene `loops=1` (4,5 ms, 399 filas visibles). Antes eran `loops=1096`, unos 4,3 ms por vuelta.
+- El resto de `transactions` son `Index Scan using transactions_pkey`, por vínculo (`loops=322`, 0,001 ms).
+- `CTE Scan on eff2` tiene `loops=1`.
+- En la parte B (dueño, sin RLS), el núcleo en Yo ejecuta en 55 ms, en Nosotros en 27 ms y en 60 días en 42 ms.
+
+### 7.5 La ablación del descarte, corregida (parte C)
+
+| Medida | ms |
+| --- | --- |
+| `home_pending_module('me')`, con el conjunto vacío (comprobado: `show = true`, 966 entradas) | 153,7 |
+| `home_pending_module('me')`, sin RLS | 94,0 |
+| `dismiss_home_pending('me')` (después: `show = false`) | 487 |
+| `home_pending_module('me')` con el descarte guardado (unos 110 KB) | 247,7 |
+| Intersección en memoria (966 × 966 con `@>`) | 79 |
+| `show` en memoria | 79 |
+
+Leer y comparar el conjunto guardado cuesta unos 94 ms (247,7 − 153,7), del orden de la intersección en memoria. El descarte cuesta 487 ms: dos módulos más el upsert.
+
+### 7.6 La app (`scripts/dev-target/app-timing-d8.mjs`; Sara de D-8; 1440 px; 5 pasadas tras un calentamiento)
+
+**Corrida válida: la segunda, del 9 de diciembre de 2026 (14:23–14:25 Z).** La primera (madrugada del mismo día) **queda invalidada** por F164-1 (NO-GO acotado de GPT sobre `e8cc8da`): el script fijaba el contexto solo con la cookie `juntia_context`, pero la app resuelve la preferencia desde `localStorage` (`juntia:context`, Yo por defecto), y `ContextView` reescribe la cookie y refresca cuando no coinciden. El selector de contenido (`pending-name`) es el mismo en Yo y en Nosotros, así que esa corrida no acreditaba qué contexto midió. La autorizó Alejandro el 9 de diciembre de 2026 («Sí, corre (Recomendado)») como **una sola corrida dirigida del navegador**: candado, siembra de D-8, la medición con el script corregido y la limpieza hasta el cero (§7.8). No se repitieron la equivalencia, los planes ni la ablación, y no se tocó la migración.
+
+**La versión que corrió: `dcc78ac`.** Después, sin repetir la medición, la revisión interna de #164 endureció el instrumento para futuras corridas:
+- I-1, la sonda exige las vías que decide la app (abajo);
+- M-1, en Inicio, el detalle y el calendario, el «listo» se busca dentro de la vista de Yo (`li[data-state]` existe también en Nosotros);
+- M-3, si la red no queda en reposo en 30 s, es un error (antes se ignoraba);
+- M-4, el CLS se rotula como suma;
+- M-5, el descarte exige el INP en todas las medidas, y la tabla dice cuántas tiene;
+- M-6, el fixture de Yo de las pruebas ya no lleva reglas compartidas.
+
+**Nada de eso invalida las cifras, que no cambian.** En «Por confirmar», el contenido verificado es exclusivo de cada contexto: en Nosotros, solo reglas compartidas; en Yo, reglas de Sara. En Inicio, el detalle y el calendario, el contexto pedido era Yo, que también es el de por defecto de la app, y cada pasada verificó además la cookie, `localStorage`, `<html data-context>` y el selector. Con `dcc78ac`, ninguna pasada se detuvo por la red ni le faltó un INP: el descarte tiene sus 5 valores (24, 56, 40, 40 y 40 ms).
+
+**Lo que cambió en el instrumento** (no en la app):
+- **Sincronización:** antes de cada documento, un script de inicio copia la cookie `juntia_context` a `localStorage`.
+- **Verificación después de hidratar,** con la red en reposo (así ContextView tiene tiempo de refrescar si fuera a cambiar de contexto). Cada medida exige que digan lo mismo: la cookie, `localStorage`, `<html data-context>`, el selector Yo/Nosotros hidratado (`aria-checked`) y **un contenido propio del contexto**. En «Por confirmar» de Nosotros, solo reglas «compartida»; en el de Yo, alguna propia de Sara; en Inicio, el detalle y el calendario, la vista de Yo de ContextView visible. También exige la URL completa, con la búsqueda. Si algo no cuadra, la corrida se detiene sin medir esa pantalla.
+- **Sonda de discrepancia** con el navegador real, antes de medir: un contexto de navegador aparte, sin sincronizar, con la cookie en Nosotros y `localStorage` en Yo, en «Por confirmar». La app terminó en **Yo**: ContextView reescribió la cookie a `me`, `<html data-context>` quedó en `me`, el selector marcó Yo y la página enseñó solo filas propias de Sara. Salida literal de `sonda.detectado` (`resumen.json` de la corrida, en el directorio temporal del sistema):
+  ```
+  cookie juntia_context = me, se esperaba us (http://localhost:3400/plan/recurrentes/por-confirmar)
+  localStorage juntia:context = me, se esperaba us (http://localhost:3400/plan/recurrentes/por-confirmar)
+  <html data-context> = me, se esperaba us (http://localhost:3400/plan/recurrentes/por-confirmar)
+  selector marcado en Yo, se esperaba Nosotros (http://localhost:3400/plan/recurrentes/por-confirmar)
+  Nosotros enseña reglas que no son compartidas (http://localhost:3400/plan/recurrentes/por-confirmar)
+  ```
+  La línea de `localStorage` no acredita nada: ese valor lo fijó la propia sonda, y la app solo escribe `localStorage` al elegir (`writeStoredContext`, desde `choose`). **Con la versión que corrió (`dcc78ac`), la sonda no podía fallar:** esa vía siempre daba una discrepancia. Desde la revisión interna (I-1), la sonda **exige** las vías que decide la app (la cookie reescrita a `me`, `<html data-context>` en `me`, el selector en Yo y filas propias de Sara, sin ninguna compartida) y se detiene si falta alguna. En esta corrida estaban las cuatro, como muestra la salida. Las pruebas de unidad cubren cada vía, la corrida que se detiene y la sonda sin una de ellas (`tests/dev-target-app-timing.test.ts`).
+
+**Las métricas, cada una con su nombre.** Todas son de laboratorio: `next start` en este equipo contra `juntia-dev` (us-east-1), Chromium sin limitar la CPU ni la red, y cada viaje a Supabase suma la red del equipo.
+- **Hasta el contenido:** desde `goto` hasta que el elemento de la pantalla es visible. Es la columna principal.
+- **TTFB** (`responseStart`) y **documento** (`responseEnd`), de la entrada de navegación.
+- **LCP** (`largest-contentful-paint`): el mayor pintado, que puede ser el encabezado o el esqueleto y no el contenido. Por eso sale por debajo de «hasta el contenido».
+- **CLS**, por pantalla: la **suma** de todos los `layout-shift` de la carga sin interacción reciente, no la ventana de sesión de Web Vitals (M-4). Con 0, las dos coinciden.
+- **INP de laboratorio** solo en el descarte: la mayor duración de un evento con `interactionId` (umbral de observación de 16 ms). No es el INP de campo de una sesión.
+- **p75 de laboratorio:** el percentil 75 por rango más cercano de las 5 pasadas. **No es un p75 de campo** y no sustituye al de T117.
+
+| Pantalla (contexto verificado) | Hasta el contenido, mediana | p75 lab | Mín.–máx. | TTFB | Documento | LCP | CLS (suma) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Inicio, Yo, con el módulo | **747** | 760 | 587–842 | 434 | 614 | 736 | 0 |
+| «Por confirmar», Yo | 1 378 | 1 402 | 1 293–1 430 | 429 | 1 215 | 524 | 0 |
+| «Por confirmar», **Nosotros** | **1 444** | 1 445 | 1 262–1 478 | 464 | 1 081 | 584 | 0 |
+| Detalle de la regla D-3 diaria | 2 273 | 2 430 | 1 795–2 716 | 404 | 1 538 | 516 | 0 |
+| Calendario | 1 506 | 1 604 | 1 422–2 161 | 523 | 1 378 | 1 100 | 0 |
+| Descarte del módulo (clic → respuesta) | **931** | 1 030 | 787–1 237 | — | — | — | — |
+
+El descarte tiene además un **INP de laboratorio de 40 ms** (mediana de 5: n = 5). En ms.
+
+- **El SQL ya no domina.** Antes, Inicio esperaba unos 6 s y el descarte unos 12,8 s solo en SQL (§7.2). Ahora Inicio en Yo sale en 0,75 s y el descarte en 0,93 s. Lo que queda es el documento (TTFB de 0,4–0,5 s, con la red de este equipo hasta us-east-1) y el render.
+- **«Por confirmar» en Nosotros: 1 444 ms,** con el contexto verificado en cada pasada y acreditado por contenido exclusivo y no vacío (solo reglas «compartida»). La cifra de 2 317 ms de la primera corrida **sigue sin atribuir**, y retiramos la explicación anterior («el cambio de contexto y su refresco»). Lo que se sabe sale del código, no de la sonda (que usó `localStorage` en `me`): sin `localStorage`, la app resuelve Yo (`src/components/shell/context-selector.tsx:29`, `stored ?? visit?.value ?? "me"`), y ContextView reescribe entonces la cookie y refresca. Pero en la primera corrida, con la cookie en `us`, el servidor ya pintaba las filas de Nosotros antes de hidratar, así que tampoco se sabe a qué contenido corresponden esos 2 317 ms: a Nosotros antes del cambio, a Yo después, o al paso de uno a otro.
+- **Las otras cifras de la primera corrida** (las de Yo y el descarte) quedan sustituidas por estas. Las pantallas de Yo no cambian mucho (Inicio 647 → 747, «Por confirmar» 1 280 → 1 378, detalle 1 786 → 2 273, calendario 1 508 → 1 506, descarte 871 → 931): ahora cada medida espera además a la hidratación y a la red en reposo antes de verificar, aunque el tiempo se toma antes, y el ruido de la instancia entre corridas es de ese orden (H9). El detalle es la pantalla más lenta y la de más dispersión: carga las instancias de la D-3 diaria, unas 400. No se investiga aquí: queda como observación, sin atribución.
+- **CLS = 0** en las cinco pantallas y las 25 cargas medidas (y en el calentamiento).
+
+**Conciliación con los criterios pendientes de T093** (`tasks.md`; maestro §15.7; ADR-016 P7; ADR-017 `[V]` 8). No cambia ningún presupuesto y no reabre T117.
+
+| Criterio | Qué hay | Estado |
+| --- | --- | --- |
+| Calendario de dos meses, «Por confirmar», Inicio y el total del mes **dentro de los umbrales de §15.7** | §15.7 no fija una latencia por pantalla; sus umbrales medibles aquí son **CLS = 0** e **INP < 200 ms** al abrir Anotar y al guardar. CLS = 0 en todas las pantallas medidas (laboratorio). El INP de §15.7 es de Anotar, que T093 no mide; el del descarte (40 ms) es solo una referencia. El total del mes no tiene pantalla propia: su SQL baja de 303 a 52 ms (§7.2) | **Cumplido en laboratorio** para el CLS. El CLS de las cargas con esqueleto sigue acreditándose en el gate (`tests/a11y/recurrences.a11y.ts`) y en el tramo de T117, no aquí |
+| La medición del `jsonb` (bytes de `home_dismissals` y de `home_pending_module`, con su tiempo) | Hecha en B2 (#161; `tasks.md`, «Cierre de B»). O1 no cambia el contenido, solo el plan | **Cumplido** (B2) |
+| El diagnóstico y la validación del rendimiento de la app | El diagnóstico está en §5 y la solución medida en §7.1–§7.5. La app, en esta tabla, con el contexto verificado | **Cumplido en la rama**, en laboratorio |
+| **O1 en producción y medida** (R15) | La migración no se aplica hasta el GO definitivo, con el «sí» de un fundador en cada paso | **Pendiente.** T093 sigue `[ ]` |
+| p75 de campo | No es de T093: es laboratorio y se reporta así. El p75 es de T117 | **Fuera de T093**, sin cambios |
+
+### 7.7 O4
+
+**No se justifica.** Tras O1, `home_pending_module('me')` cuesta 146 ms y `recurring_pending_counts('me')` 141 ms. Lo que O4 ahorraría (la evaluación de Nosotros dentro de Yo y un módulo del descarte) es del orden de 70 ms por lectura y unos 150 ms en el descarte, frente a pantallas de 0,7 a 2,3 s que dominan la red y el render (§7.6, la corrida con el contexto verificado). No se implementa.
+
+### 7.8 Limpieza y cero
+
+**Hecha.** La limpieza con el borrado administrativo de la 005 (`--cleanup`, con `JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S=300`) empezó a las 07:36 Z y terminó a las 07:42 Z con código 0: unos 5,5 min, frente a unos 60 min en #163, que esperaba los 3600 s del token. Pasó por las fases `locked`, `data_deleted`, `auth_deleted` y **`verified`**.
+
+Después corrió la consulta de §4.5, como dueño y en una transacción `begin read only`. Sus 11 recuentos dan **0**: las cuentas, `signup_allowlist` e `group_invitations` del volumen; las versiones «Volumen D-8…»; las reglas, movimientos, auditoría e idempotencia sin autor; los `profiles` y `home_dismissals` huérfanos; y los grupos activos sin miembros.
+
+Al terminar, el candado de `juntia-dev` quedó libre y los puertos 3400 y 3500 también. No quedó ningún proceso de Juntia.
