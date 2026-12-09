@@ -196,6 +196,23 @@ cuatro escrituras se auditan en `audit_events` (`entity_type` + `capture_preset`
 eventos de un atajo privado con `visible_to_user_id` = su dueña) (ADR-019 §8). El
 contexto no se edita.
 
+**Lo que fijó la implementación del PR C** (`20261210120000_capture_presets.sql`;
+detalles de implementación dentro del ADR, que la revisión puede objetar):
+
+- el reparto va completo o vacío: `payer_user_id` y `split_mode` juntos o ninguno;
+  `split_percents` solo en `percent` y `parts` solo en `amount` (en `equal` y
+  `percent` las partes se derivan del importe al guardar, con ADR-002, como en
+  Anotar). Un atajo de la pareja sin reparto usa el reparto inicial de Anotar;
+- sin importe, las partes de `amount` se guardan como plantilla y Anotar las
+  contrasta con el importe que se escriba;
+- desde un movimiento, la descripción se copia como nota (hasta 140 caracteres);
+- el evento de auditoría lleva solo `{scope, version}`, nunca los campos del
+  atajo, para que sobreviva al borrado sin copiar datos;
+- el tope privado se serializa con el advisory lock por la persona que usan las
+  escrituras privadas de P0; el de la pareja, con `lock_active_couple`;
+- la lectura es `public.capture_presets_list` (`security_invoker`), con `scope`
+  `me` · `couple` y el importe como texto.
+
 ## 10. Funciones y lecturas
 
 Inventario y firmas: [contracts/db-api.md](contracts/db-api.md).
