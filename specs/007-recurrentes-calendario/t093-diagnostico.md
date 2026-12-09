@@ -322,7 +322,9 @@ Por mandato de la revisión quedan **fuera** como sustituto del diagnóstico:
 - cambiar los presupuestos;
 - ampliar la caché.
 
-## 7. La solución (PR de la solución, en curso)
+## 7. La solución (PR de la solución, #164)
+
+**Actualización del 9 de diciembre de 2026: O1 está en producción y T093 está cerrada** (§7.10). El párrafo siguiente es el estado al cerrar la medición en `juntia-dev`, y se conserva tal cual.
 
 **Estado: O1 medida en `juntia-dev`; falta producción.** La corrida del 9 de diciembre de 2026 fue autorizada por Alejandro («Sí, corre»), con el «antes» de #163 y la app medida con un script de Playwright en dev. Corrieron los pasos 1 a 7 del plan, con candado y P1–P8, como mucho con 2 workers. La única salvedad es P5: el paso de la app (§7.6) usó Playwright contra `juntia-dev`, la excepción que aprobó Alejandro el 9 de diciembre de 2026 (literal: «Script Playwright en dev (Recomendado)»; §4.1). Por F164-1, la medición de la app se repitió el mismo día en **una sola corrida dirigida del navegador**, con la misma autorización, y sustituye a la primera (§7.6). No se tocó producción. **Ningún agente lanzó CI:** la del borrador corrió sola, por cada push a la rama, y el `db-sql` cancelado que se menciona abajo es de la corrida que abrió el push de `73f99f0`. T093 sigue `[ ]` hasta que O1 esté en producción y medida (R15, con el «sí» de un fundador en cada paso).
 
@@ -393,7 +395,7 @@ Leer y comparar el conjunto guardado cuesta unos 94 ms (247,7 − 153,7), del or
 
 ### 7.6 La app (`scripts/dev-target/app-timing-d8.mjs`; Sara de D-8; 1440 px; 5 pasadas tras un calentamiento)
 
-**Corrida válida: la segunda, del 9 de diciembre de 2026 (14:23–14:25 Z).** La primera (madrugada del mismo día) **queda invalidada** por F164-1 (NO-GO acotado de GPT sobre `e8cc8da`): el script fijaba el contexto solo con la cookie `juntia_context`, pero la app resuelve la preferencia desde `localStorage` (`juntia:context`, Yo por defecto), y `ContextView` reescribe la cookie y refresca cuando no coinciden. El selector de contenido (`pending-name`) es el mismo en Yo y en Nosotros, así que esa corrida no acreditaba qué contexto midió. La autorizó Alejandro el 9 de diciembre de 2026 («Sí, corre (Recomendado)») como **una sola corrida dirigida del navegador**: candado, siembra de D-8, la medición con el script corregido y la limpieza hasta el cero (§7.8). No se repitieron la equivalencia, los planes ni la ablación, y no se tocó la migración.
+**Corrida válida: la segunda, del 9 de diciembre de 2026 (14:23–14:25 Z).** La primera (madrugada del mismo día) **queda invalidada** por F164-1 (NO-GO acotado de GPT sobre `e8cc8da`): el script fijaba el contexto solo con la cookie `juntia_context`, pero la app resuelve la preferencia desde `localStorage` (`juntia:context`, Yo por defecto), y `ContextView` reescribe la cookie y refresca cuando no coinciden. El selector de contenido (`pending-name`) es el mismo en Yo y en Nosotros, así que esa corrida no acreditaba qué contexto midió. La autorizó Alejandro el 9 de diciembre de 2026 («Sí, corre (Recomendado)») como **una sola corrida dirigida del navegador**: candado, siembra de D-8, la medición con el script corregido y la limpieza hasta el cero (§7.9; la limpieza de §7.8 es la de la primera corrida). No se repitieron la equivalencia, los planes ni la ablación, y no se tocó la migración.
 
 **La versión que corrió: `dcc78ac`.** Después, sin repetir la medición, la revisión interna de #164 endureció el instrumento para futuras corridas:
 - I-1, la sonda exige las vías que decide la app (abajo);
@@ -418,6 +420,8 @@ Leer y comparar el conjunto guardado cuesta unos 94 ms (247,7 − 153,7), del or
   ```
   La línea de `localStorage` no acredita nada: ese valor lo fijó la propia sonda, y la app solo escribe `localStorage` al elegir (`writeStoredContext`, desde `choose`). **Con la versión que corrió (`dcc78ac`), la sonda no podía fallar:** esa vía siempre daba una discrepancia. Desde la revisión interna (I-1), la sonda **exige** las vías que decide la app (la cookie reescrita a `me`, `<html data-context>` en `me`, el selector en Yo y filas propias de Sara, sin ninguna compartida) y se detiene si falta alguna. En esta corrida estaban las cuatro, como muestra la salida. Las pruebas de unidad cubren cada vía, la corrida que se detiene y la sonda sin una de ellas (`tests/dev-target-app-timing.test.ts`).
 
+  **Precisión (a) de la revisión de GPT sobre `b2f8325`: qué acredita cada salida.** La última línea de `sonda.detectado` («Nosotros enseña reglas que no son compartidas») solo acredita que había **al menos una** fila no compartida; no que todas fueran de Sara. Lo de «solo filas propias de Sara» sale de otro campo del mismo `resumen.json`, `sonda.visto.names`, que sí quedó guardado (el archivo está en el directorio temporal del equipo donde corrió, `juntia-volumen-d8/t093-app-2026-12-09T14-25-33-415Z/`, y no se versiona). Son **30 nombres, la primera página de «Por confirmar»: los 30 de la forma «Volumen D-8 · Sara NN»** (datos de la siembra, sin cifras ni identificadores), y **ninguno contiene «compartida»**. En las pasadas medidas, el script comprobaba los nombres pero no los guardó (`samples` no los lleva): en Nosotros exigía que **todas** las filas fueran «compartida»; en Yo, con `dcc78ac`, **alguna** propia de Sara, no que todas lo fueran. La frase de más arriba («en Yo, reglas de Sara») se lee así: hay reglas de Sara en cada pasada de Yo, no exclusividad.
+
 **Las métricas, cada una con su nombre.** Todas son de laboratorio: `next start` en este equipo contra `juntia-dev` (us-east-1), Chromium sin limitar la CPU ni la red, y cada viaje a Supabase suma la red del equipo.
 - **Hasta el contenido:** desde `goto` hasta que el elemento de la pantalla es visible. Es la columna principal.
 - **TTFB** (`responseStart`) y **documento** (`responseEnd`), de la entrada de navegación.
@@ -441,6 +445,7 @@ El descarte tiene además un **INP de laboratorio de 40 ms** (mediana de 5: n = 
 - **«Por confirmar» en Nosotros: 1 444 ms,** con el contexto verificado en cada pasada y acreditado por contenido exclusivo y no vacío (solo reglas «compartida»). La cifra de 2 317 ms de la primera corrida **sigue sin atribuir**, y retiramos la explicación anterior («el cambio de contexto y su refresco»). Lo que se sabe sale del código, no de la sonda (que usó `localStorage` en `me`): sin `localStorage`, la app resuelve Yo (`src/components/shell/context-selector.tsx:29`, `stored ?? visit?.value ?? "me"`), y ContextView reescribe entonces la cookie y refresca. Pero en la primera corrida, con la cookie en `us`, el servidor ya pintaba las filas de Nosotros antes de hidratar, así que tampoco se sabe a qué contenido corresponden esos 2 317 ms: a Nosotros antes del cambio, a Yo después, o al paso de uno a otro.
 - **Las otras cifras de la primera corrida** (las de Yo y el descarte) quedan sustituidas por estas. Las pantallas de Yo no cambian mucho (Inicio 647 → 747, «Por confirmar» 1 280 → 1 378, detalle 1 786 → 2 273, calendario 1 508 → 1 506, descarte 871 → 931): ahora cada medida espera además a la hidratación y a la red en reposo antes de verificar, aunque el tiempo se toma antes, y el ruido de la instancia entre corridas es de ese orden (H9). El detalle es la pantalla más lenta y la de más dispersión: carga las instancias de la D-3 diaria, unas 400. No se investiga aquí: queda como observación, sin atribución.
 - **CLS = 0** en las cinco pantallas y las 25 cargas medidas (y en el calentamiento).
+  - **Precisión (b) de la revisión de GPT sobre `b2f8325`: qué no acredita esa cifra.** La columna «CLS (suma)» (`cls` en el `resumen.json` de `dcc78ac`; `cls_suma` desde M-4, `f9c7c18`) es la **mediana** de las 5 cargas de cada pantalla, y cada carga se guarda **redondeada a tres decimales** (`Math.round(cls * 1000) / 1000`). Los 25 valores por carga del `resumen.json` son 0, así que lo que se acredita es que la suma de cada carga quedó por debajo de 0,0005, no que fuera exactamente cero. El calentamiento no se guarda en el `resumen.json`: su 0 sale del registro de la consola de la corrida. **Esta cifra no cierra T117** ni sustituye al CLS = 0 del gate (`tests/a11y/recurrences.a11y.ts`) ni al tramo de `release` de T117, que siguen como estaban.
 
 **Conciliación con los criterios pendientes de T093** (`tasks.md`; maestro §15.7; ADR-016 P7; ADR-017 `[V]` 8). No cambia ningún presupuesto y no reabre T117.
 
@@ -452,14 +457,45 @@ El descarte tiene además un **INP de laboratorio de 40 ms** (mediana de 5: n = 
 | **O1 en producción y medida** (R15) | La migración no se aplica hasta el GO definitivo, con el «sí» de un fundador en cada paso | **Pendiente.** T093 sigue `[ ]` |
 | p75 de campo | No es de T093: es laboratorio y se reporta así. El p75 es de T117 | **Fuera de T093**, sin cambios |
 
+La fila «O1 en producción y medida» quedó **cumplida el 9 de diciembre de 2026** (§7.10); la tabla se conserva como estaba al cerrar la medición.
+
 ### 7.7 O4
 
 **No se justifica.** Tras O1, `home_pending_module('me')` cuesta 146 ms y `recurring_pending_counts('me')` 141 ms. Lo que O4 ahorraría (la evaluación de Nosotros dentro de Yo y un módulo del descarte) es del orden de 70 ms por lectura y unos 150 ms en el descarte, frente a pantallas de 0,7 a 2,3 s que dominan la red y el render (§7.6, la corrida con el contexto verificado). No se implementa.
 
-### 7.8 Limpieza y cero
+### 7.8 Limpieza y cero (primera corrida)
 
 **Hecha.** La limpieza con el borrado administrativo de la 005 (`--cleanup`, con `JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S=300`) empezó a las 07:36 Z y terminó a las 07:42 Z con código 0: unos 5,5 min, frente a unos 60 min en #163, que esperaba los 3600 s del token. Pasó por las fases `locked`, `data_deleted`, `auth_deleted` y **`verified`**.
 
 Después corrió la consulta de §4.5, como dueño y en una transacción `begin read only`. Sus 11 recuentos dan **0**: las cuentas, `signup_allowlist` e `group_invitations` del volumen; las versiones «Volumen D-8…»; las reglas, movimientos, auditoría e idempotencia sin autor; los `profiles` y `home_dismissals` huérfanos; y los grupos activos sin miembros.
 
 Al terminar, el candado de `juntia-dev` quedó libre y los puertos 3400 y 3500 también. No quedó ningún proceso de Juntia.
+
+### 7.9 Limpieza y cero (segunda corrida, la de §7.6)
+
+**Precisión (c) de la revisión de GPT sobre `b2f8325`.** La corrida dirigida del navegador del 9 de diciembre de 2026 (§7.6) sembró D-8 otra vez, así que tuvo **su propia limpieza**, aparte de la de §7.8:
+
+- **De 14:25 a 14:31 Z**, con el borrado administrativo de la 005 (`--cleanup`) y `JUNTIA_DEV_ACCESS_TOKEN_LIFETIME_S=300`. Llegó a **`verified`**.
+- Después, la consulta de §4.5, como dueño y de solo lectura: **los 11 recuentos en 0**.
+- Al terminar, el candado de `juntia-dev` y los puertos 3400 y 3500 quedaron libres.
+
+La corrida completa fue de 14:22 a 14:31 Z: candado, siembra con el recuento esperado, medición (14:23–14:25 Z) y esta limpieza. `juntia-dev` quedó sin D-8 tras cada una de las dos corridas.
+
+### 7.10 En producción (R15) y cierre de T093
+
+**GO técnico definitivo** de la revisión adversarial sobre `b2f8325` (gate [run 48326829815](https://github.com/flashwp3-ctrl/juntia/actions/runs/48326829815)). Después, R15 en producción, el 9 de diciembre de 2026, con el «sí» de Alejandro antes de cada escritura (literales: «Sí, vincula», «Sí, aplica», «Sí, ciérralo»):
+
+1. **Inventario** de las migraciones de producción, en seco: solo faltaba `20261209120000_recurring_between_eff2.sql`.
+2. **Respaldo** de la definición anterior de `public.recurring_occurrences_between`: md5 `63b9c21b793b9b0388dbd83339131e4d`.
+3. **Aplicada** solo esa migración, desde `b2f8325`. Etiqueta **`db-prod-2026-12-09` → `b2f8325`**.
+4. **Verificación después de aplicar:**
+   - la definición desplegada difiere de la anterior **solo en `eff2 AS MATERIALIZED`**; md5 después: `f7f00659068cffff2aeabc569ac24e31`;
+   - dueño `postgres`, `stable`, `security invoker`, `search_path` vacío, y la ACL igual (`postgres`, `authenticated`, `juntia_writer`);
+   - las dependencias iguales: `pg_proc` 6 y `pg_rewrite` 1;
+   - la migración figura registrada.
+5. **Medición en producción, no destructiva y sin D-8:** `EXPLAIN ANALYZE` como `postgres`, contexto `any`, desde el 1 de enero de 2026 hasta hoy + 400 días: **7,3 ms y 0 filas**. **No es representativa:** producción tiene 0 reglas recurrentes, 7 movimientos y 2 usuarios (solo recuentos), así que el plan con RLS real no ejerce `eff2`. **La evidencia de rendimiento es la de D-8 en `juntia-dev`** (§7.1–§7.6).
+6. El proyecto de Supabase se desvinculó de producción y se volvió a vincular a `juntia-dev`, comprobado.
+
+**Merge** de #164 por flashwp3-ctrl el 9 de diciembre de 2026: `b3018fa` (padres `cdedd56` y `b2f8325`). La diferencia entre `b2f8325` y ese `main` es exactamente #165. El despliegue de Vercel quedó en success.
+
+**T093 queda cerrada** con este estado: la medición SQL de B2, el diagnóstico de #163, la solución O1 medida con D-8 en `juntia-dev`, la app validada en laboratorio con el contexto verificado (§7.6, con las precisiones (a) y (b)) y O1 en producción. Lo que **no** cierra: el p75 de campo ni el tramo de CLS de T117, T050, T099 (la guardia operativa sigue activa) ni T019.
