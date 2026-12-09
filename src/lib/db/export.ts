@@ -10,6 +10,7 @@ import type {GoalTransport,GoalEntryTransport,UsageRequestTransport,SharedExpens
 import {withRetry} from "./retry";
 import { requireClaims } from "./session";
 import { buildRecurrences, readRecurrences } from "./export-recurrences";
+import { listPresetRows } from "./presets";
 
 export type ExportFormat = "json" | "csv";
 export const isExportFormat = (value: unknown): value is ExportFormat => value === "json" || value === "csv";
@@ -99,8 +100,13 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   const recurrence=buildRecurrences(await recurrenceReads,{name,goalName,categoryName:(id:string|null)=>id?copy.categories[id as CategoryId]??null:null,
     transactionIndex:(id:string)=>{const i=[...data.map(r=>r.id),...shared.map(r=>r.id)].indexOf(id);return i<0?null:i+1;},
     entryIndex:(id:string)=>{const i=entries.findIndex(e=>e.id===id);return i<0||entries[i].voided?null:i+1;}});
-  // 007 (research R14): cuatro colecciones al final; las anteriores no cambian ni de filas ni de orden (F103-18).
-  const collections=planningMoney({transactions,settlements,goals,goal_entries,usage_requests,budgets,outings,...recurrence});
+  // 007 PR C (ADR-019 §9; T108): los atajos que quien exporta ve por la RLS, sus privados y los de su pareja, nunca los
+  // privados de la otra persona. Sin id: la persona va por su nombre, como en transactions; el orden, el de creación.
+  const capture_presets=(await listPresetRows(client)).map(p=>({context:p.scope==="me"?"me":"us",kind:p.kind,name:p.name,category:p.category_id,
+    category_name:copy.categories[p.category_id as CategoryId]??null,amount_minor:p.amount_minor,payer:p.payer_user_id?name(p.payer_user_id):null,split_mode:p.split_mode,
+    split_percents:p.split_percents,parts:p.parts?Object.entries(p.parts).map(([id,amount_minor])=>({person:name(id),amount_minor})):null,note:p.note,created_at:p.created_at,updated_at:p.updated_at}));
+  // 007 (research R14): las colecciones nuevas van al final; las anteriores no cambian ni de filas ni de orden (F103-18).
+  const collections=planningMoney({transactions,settlements,goals,goal_entries,usage_requests,budgets,outings,...recurrence,capture_presets});
 
   const exportedAt = bogotaInstant(now);
   // F23 (propuesta aprobada por los fundadores, 11 nov 2026): el archivo trae movimientos, metas, aportes y presupuestos.

@@ -14,6 +14,8 @@ const kinds = {
   JT401: "recurrenceNotFound", JT402: "occurrenceChanged", JT403: "occurrenceAlreadyResolved", JT404: "occurrenceNotEligible",
   JT405: "linkNotAllowed", JT406: "recurrenceNotEditable", JT407: "recurrenceInvalid", JT408: "frequencyChangeEmpty",
   JT409: "occurrenceChainTooLong", JT410: "skipNotReversible", JT411: "occurrenceDateInFuture", JT412: "confirmKeyCollision",
+  // 007 PR C Atajos (ADR-019; migración 20261210120000_capture_presets.sql). JT502 trae en `detail` el contexto lleno.
+  JT501: "presetNotFound", JT502: "presetLimitReached", JT503: "presetInvalid",
   JT101: "alreadyInCouple", JT102: "invitationNotFound", JT103: "invitationAlreadyAccepted", JT104: "invitationInvalid",
   JT105: "coupleNotActive", JT106: "nothingToSettle", JT107: "settlementExceedsPending", JT108: "invalidEmail",
   JT109: "invalidTokenHash", JT110: "invalidSplit", JT111: "notCoupleMember", JT112: "settlementNotFound",
@@ -28,7 +30,7 @@ const kinds = {
 } as const;
 export type DbErrorKind = (typeof kinds)[keyof typeof kinds] | "unexpected" | "network" | "retryExhausted";
 /** 004 PR C (revisión del PR #68): datos del rechazo que el servidor da en `detail`; JT204 trae el disponible vigente. */
-export type DbErrorDetail = { availableMinor?: string; transactionIds?: string[] };
+export type DbErrorDetail = { availableMinor?: string; transactionIds?: string[]; presetScope?: "me" | "couple" };
 export class DbError extends Error {
   /**
    * `code`: el SQLSTATE de un error que no tiene tipo propio (gate del PR #152, run 47545187082: un 57014 por el
@@ -54,6 +56,11 @@ function selectionDetail(error: object): DbErrorDetail | undefined {
   } catch {
     return undefined;
   }
+}
+/** 007 · El `detail` de JT502: «me» o «couple», el contexto que llegó al límite (ADR-019 P1). */
+function presetDetail(error: object): DbErrorDetail | undefined {
+  const raw = "details" in error ? error.details : "detail" in error ? error.detail : undefined;
+  return raw === "me" || raw === "couple" ? { presetScope: raw } : undefined;
 }
 function detailOf(error: object): DbErrorDetail | undefined {
   const raw = "details" in error ? error.details : "detail" in error ? error.detail : undefined;
@@ -81,7 +88,7 @@ export function mapDbError(error: unknown): DbError {
       && /"occurrenceChainTooLong"/.test(error.message)) return new DbError("occurrenceChainTooLong");
     if ("code" in error && error.code === "23505" && "message" in error && typeof error.message === "string"
       && /unique constraint "(?:group_members_one_couple_per_person|group_invitations_one_pending)"/.test(error.message)) return new DbError("alreadyInCouple");
-    if ("code" in error && typeof error.code === "string" && Object.hasOwn(kinds, error.code)) return new DbError(kinds[error.code as keyof typeof kinds], error.code === "JT204" ? detailOf(error) : error.code === "JT305" ? selectionDetail(error) : undefined);
+    if ("code" in error && typeof error.code === "string" && Object.hasOwn(kinds, error.code)) return new DbError(kinds[error.code as keyof typeof kinds], error.code === "JT204" ? detailOf(error) : error.code === "JT305" ? selectionDetail(error) : error.code === "JT502" ? presetDetail(error) : undefined);
     // PostgREST envuelve los fallos de fetch en un objeto con code vacío.
     if ("code" in error && error.code === "" && "message" in error && typeof error.message === "string"
       && /^(?:TypeError: (?:fetch failed|Failed to fetch|Load failed)|AbortError:|FetchError:)/.test(error.message)) return new DbError("network");

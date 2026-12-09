@@ -190,6 +190,17 @@ begin
  then raise exception 'RESTORE_INVARIANTS: recurring-anchor';end if;
  if exists(select 1 from juntia_data.goal_status_events e left join juntia_data.savings_goals g on g.id=e.goal_id where g.id is null or e.goal_version>g.version)
  then raise exception 'RESTORE_INVARIANTS: goal-status-events';end if;
+ -- 007 · PR C (ADR-019 §2, §4 y §10): los Atajos. Uno de la pareja es de una pareja activa, y su pagador y las claves
+ -- de su reparto son miembros activos de ella; ninguno pasa del tope (10 privados por persona, 10 de la pareja por pareja).
+ if exists(select 1 from juntia_data.capture_presets p where p.group_id is not null and (
+   not exists(select 1 from juntia_data.groups g where g.id=p.group_id and g.status='active')
+   or (p.payer_user_id is not null and not exists(select 1 from juntia_data.group_members m where m.group_id=p.group_id and m.user_id=p.payer_user_id and m.status='active'))
+   or (p.parts is not null and exists(select 1 from jsonb_object_keys(p.parts) k where not exists(select 1 from juntia_data.group_members m
+     where m.group_id=p.group_id and m.user_id::text=k and m.status='active')))))
+ then raise exception 'RESTORE_INVARIANTS: capture-preset-couple';end if;
+ if exists(select 1 from juntia_data.capture_presets where owner_user_id is not null group by owner_user_id having count(*)>10)
+  or exists(select 1 from juntia_data.capture_presets where group_id is not null group by group_id having count(*)>10)
+ then raise exception 'RESTORE_INVARIANTS: capture-preset-limit';end if;
  -- El indicador de la carga (recurring-load-start.sql) ya no está activo: recurring-load-end.sql lo apaga antes.
  if coalesce(current_setting('juntia.restore_load',true),'')='on'
  then raise exception 'RESTORE_INVARIANTS: restore-load-flag';end if;
