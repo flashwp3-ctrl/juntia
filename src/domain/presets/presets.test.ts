@@ -1,7 +1,6 @@
 // 007 · PR C · T104 (FR-070, FR-071; F142-10; ADR-019 §3 y §6). Escrita en rojo antes de T107.
 // Un atajo rellena el borrador de Anotar y nunca guarda: rellenar es una función pura, sin escrituras. El borrador
 // rellenado produce la misma entrada de guardado que el escrito a mano con los mismos valores, campo por campo.
-import { describe, expect, it } from "vitest";
 import { fillFromPreset, PRESET_LIMIT, PRESET_NAME_MAX, presetsFor, saveEntry, type CapturePreset, type DraftValues } from "./index";
 
 const SARA = "11111111-1111-4111-8111-111111111111";
