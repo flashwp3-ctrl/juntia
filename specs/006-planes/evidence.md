@@ -230,18 +230,37 @@ Las salvedades:
 
   > «Lo apruebo»
 
-### Revisión de la `[V]` «Pantallas bajas» del comp 12
+### Revisión de la `[V]` «Pantallas bajas» del comp 12: el umbral sube de 740 a 784 px
 
-El enlace mide 44 px (`min-h-11`) y alarga el sitio `before` en esa medida. El umbral de 740 px de alto útil se calculó con la tarjeta sola, así que se rehace la cuenta con las medidas del comp a 390 (`design-comps.md`):
+El enlace mide 44 px (`min-h-11`) y va pegado debajo de la tarjeta. Entre el enlace y «Anotar gasto» queda el `gap-6` (24 px) de Inicio. El umbral de 740 px se había calculado con la tarjeta sola y con las medidas del comp, que no coinciden con el código: el hueco es de 24 px y no de 12, y «Anotar gasto» mide 102 px a 390, con el rótulo «Monto y categoría» en dos líneas, y no 95.
 
-| | Nosotros | Yo |
+La primera cuenta de esta sección usaba las medidas del comp y daba una holgura de 40 px en Nosotros y de 9 en Yo. **Era errónea.** Se rehízo midiendo el código.
+
+**Cómo se midió.** **(local)**, 9 dic 2026, Chromium a 390 px de ancho. Una página interna temporal, que no se commiteó, renderiza `HomeHeader` con `HomeView` o `CoupleHomeView` reales y los datos dorados de octubre (`october-2026`): el saldo «Tomás le debe a Sara», el desglose de Yo con la pareja y la tarjeta de «Cartagena» con presupuesto. El borde superior de la barra inferior es el alto menos 74 px.
+
+**Borde inferior de «Anotar gasto»**, con la tarjeta en `before`:
+
+| Variante | Con el enlace | Sin el enlace (−44) |
 | --- | --- | --- |
-| Borde inferior de «Anotar gasto» sin el enlace | 582 px | 613 px |
-| Con el enlace (+44) | 626 px | 657 px |
-| Borde superior de la barra inferior a 740 px de alto (740 − 8 − 6 − 54 − 6) | 666 px | 666 px |
-| Holgura a 740 px | 40 px | 9 px |
-| Borde superior de la barra a 844 px | 770 px | 770 px |
+| Nosotros | 673 px | 629 px |
+| Yo con la pareja | 562 px | 518 px |
+| Yo con la línea de lo apartado (metas) | 651 px | 607 px |
+| Yo sin pareja | 506 px | 462 px |
 
-**El umbral de 740 px sigue valiendo**, y no se cambia. La holgura en Yo es corta (9 px), y es **(cálculo)** con las medidas del comp, no una medición con datos reales.
+**Holgura sobre la barra:**
 
-La prueba `home-plan.a11y.ts` añade la comprobación en el mismo umbral, a 390×740 en Nosotros: «Anotar gasto» entero por encima de la barra. Corre en CI. La comprobación en un iPhone real sigue con V4, en el nivel B (D8).
+| Variante | A 740 px (umbral anterior), con el enlace | A 784 px (umbral nuevo) | A 844 px |
+| --- | --- | --- | --- |
+| Nosotros | **−7 px: no cabe** | 37 px | 97 px |
+| Yo con la pareja | 104 px | 148 px | 208 px |
+| Yo con la línea de lo apartado | 15 px | 59 px | 119 px |
+| Yo sin pareja | 160 px | 204 px | 264 px |
+
+**Decisión.** Con el enlace, a 740 px «Anotar gasto» queda debajo de la barra en Nosotros. El umbral sube a **784 px de alto útil** (`max-height: 783px`, en `outing-card.tsx` y en `plan-morph.tsx`, que repite la media query). Es 740 + 44: deja en el umbral la misma holgura que el diseño tenía sin el enlace, 37 px en Nosotros. A 783 px la tarjeta ya va después de «Anotar gasto». A 844 px sigue antes. Los presupuestos y las aserciones no cambian.
+
+**Prueba.** `home-plan.a11y.ts` (`atThreshold`) comprueba, en Nosotros y en Yo, que a 390×784 la tarjeta va antes y a 390×783 después, y que en los dos casos «Anotar gasto» queda entero por encima de la barra. Corre en CI.
+
+**Fuera de la medición:**
+- **«Por confirmar»** (`{pending}`, que va encima del sitio `before`): ni esta medición ni la prueba lo siembran. Con ese módulo, «Anotar gasto» baja tanto como mida el módulo, con el enlace o sin él, como ya pasaba antes del lote.
+- **Las metas en Yo:** en la prueba no hay metas de Sara.
+- **El iPhone real:** la comprobación sigue con V4, en el nivel B (D8).

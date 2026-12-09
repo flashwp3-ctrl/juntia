@@ -1,7 +1,7 @@
 // 006 · T068 · La tarjeta del plan en curso en Inicio (FR-040a; comp 12, aprobado el 2 dic 2026; D3). Con el plan
 // «Cartagena» de seedPlans (de la pareja, en curso, $2.400.000 compartidos de $3.000.000 y un privado de Sara de $150.000):
-// a 390×844 va antes de «Anotar gasto» y no lo empuja fuera de la primera pantalla; a 390×667 (menos de 740 px de alto
-// útil, la [V] del comp), justo después; a 1440, en la fila del héroe. En Yo, solo el total compartido. La tarjeta es un solo
+// a 390×844 va antes de «Anotar gasto» y no lo empuja fuera de la primera pantalla; a 390×667 (menos de 784 px de alto
+// útil, la [V] del comp, con el umbral subido de 740 a 784 en el lote de UX de diciembre), justo después; a 1440, en la fila del héroe. En Yo, solo el total compartido. La tarjeta es un solo
 // enlace, con nombre accesible igual a su texto visible, y debajo, fuera de ella, «Ver todos los planes» (lote de UX de
 // diciembre, aprobado por el fundador el 9 dic 2026); sin movimiento con movimiento reducido. Axe en claro y oscuro.
 // Necesita la pareja sembrada por las funciones reales: va con A11Y_JOB=e2e, y cada título termina en «con sesión».
@@ -32,6 +32,19 @@ const slot = (page: Page, where: "before" | "after" | "lg") => page.locator(`[da
 async function onlySlot(page: Page, shown: "before" | "after" | "lg", hidden?: "before" | "after") {
   await expect(slot(page, shown).filter({ visible: true }), `ranura ${shown}: visible una sola vez`).toHaveCount(1);
   if (hidden) await expect(slot(page, hidden).filter({ visible: true }), `ranura ${hidden}: ninguna copia visible`).toHaveCount(0);
+}
+
+// I1 y I-a (revisión del gestor del #165): el umbral de pantallas bajas, con los 44 px de «Ver todos los planes». A 784 px de
+// alto útil la tarjeta va antes y «Anotar gasto» sigue entero por encima de la barra; a 783, ya va después y también. Se
+// comprueba en Nosotros y en Yo (medición con el código en specs/006-planes/evidence.md §6).
+async function atThreshold(page: Page, label: string) {
+  for (const [height, shown, hidden] of [[784, "before", "after"], [783, "after", "before"]] as const) {
+    await page.setViewportSize({ width: 390, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await onlySlot(page, shown, hidden);
+    const edge = await annotate(page).boundingBox();
+    expect(edge!.y + edge!.height, `${label}: «Anotar gasto» entero en la primera pantalla a 390×${height}, por encima de la barra`).toBeLessThanOrEqual(await firstScreenBottom(page));
+  }
 }
 
 async function noHorizontalScroll(page: Page, label: string) {
@@ -95,15 +108,9 @@ if (JOB === "e2e") test.describe("Inicio · tarjeta del plan en curso (T068 de l
       await axe(page, label("Nosotros 390×844"));
       await noHorizontalScroll(page, label("Nosotros 390×844"));
 
-      // I1 (revisión del gestor del #165): en el umbral, 740 px de alto útil, la tarjeta sigue antes y, con los 44 px de «Ver
-      // todos los planes» debajo, «Anotar gasto» sigue entero por encima de la barra (cálculo en evidence.md §6 de la 006).
-      await page.setViewportSize({ width: 390, height: 740 });
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await onlySlot(page, "before", "after");
-      const edge = await annotate(page).boundingBox();
-      expect(edge!.y + edge!.height, "«Anotar gasto» entero en la primera pantalla a 390×740, por encima de la barra").toBeLessThanOrEqual(await firstScreenBottom(page));
+      await atThreshold(page, label("Nosotros"));
 
-      // Menos de 740 px de alto útil: justo después de «Anotar gasto», que sigue entero en la primera pantalla.
+      // Menos de 784 px de alto útil: justo después de «Anotar gasto», que sigue entero en la primera pantalla.
       await page.setViewportSize({ width: 390, height: 667 });
       await onlySlot(page, "after", "before");
       await expect(cards(page)).toHaveCount(1);
@@ -114,6 +121,9 @@ if (JOB === "e2e") test.describe("Inicio · tarjeta del plan en curso (T068 de l
       await annotate(page).focus();
       await page.keyboard.press("Tab");
       await expect(cards(page).first()).toBeFocused();
+      // M-b (revisión del gestor del #165): después de la tarjeta, «Ver todos los planes».
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("link", { name: copy.outings.home.seeAll, exact: true }).filter({ visible: true })).toBeFocused();
       await axe(page, label("Nosotros 390×667"));
 
       // 1440: en la fila del héroe, a la derecha (columnas 8 a 12), alineada abajo.
@@ -138,6 +148,8 @@ if (JOB === "e2e") test.describe("Inicio · tarjeta del plan en curso (T068 de l
       await expect(mine).not.toContainText(/Solo tú lo ves|privad/i);
       await expect(foreign(me.page)).toHaveCount(0);
       await axe(me.page, label("Yo 390×844"));
+      // En Yo, sin metas ni «Por confirmar» sembrados en esta prueba (no hay recurrentes ni metas de Sara aquí).
+      await atThreshold(me.page, label("Yo"));
       await me.page.setViewportSize({ width: 1440, height: 900 });
       await onlySlot(me.page, "lg");
       await axe(me.page, label("Yo 1440"));

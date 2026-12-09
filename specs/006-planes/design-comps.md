@@ -115,6 +115,9 @@ oscuro. Sale del prompt de T067; manda la spec (FR-040a, D1(b), D3).
   - Va debajo del héroe, nunca encima.
 - **Pantallas bajas.** Con menos de 740 px de alto útil, la tarjeta va justo
   **después** de «Anotar gasto», con el mismo tamaño.
+  - **Lote de UX de diciembre (PR #165):** con «Ver todos los planes» debajo de la
+    tarjeta (aprobado el 9 dic 2026), el umbral sube a **784 px**. Medición y motivo
+    en `evidence.md` §6.
 - **Medidas a 390 × 844.**
   - Márgenes de 14 px a los lados y 12 px arriba y abajo.
   - Yo: tarjeta de 360 a 506 px y «Anotar gasto» de 518 a 613 px.
