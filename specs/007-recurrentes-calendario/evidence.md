@@ -27,21 +27,21 @@ El detalle de cada tarea está en `tasks.md` y en la descripción de su PR. Este
 
 Todos fusionados por flashwp3-ctrl, cada uno con el GO de la revisión adversarial y el gate completo en verde (CI), salvo donde la fila dice «—». Desde el 5 de diciembre rige P1–P8: el gestor marca listo el candidato final antes de la revisión de GPT.
 
-**Criterio de fechas y horas:** las fechas del texto van en hora de Colombia; las horas, en UTC con Z. La columna del merge da el instante en UTC, y su fecha puede ser la del día siguiente en Colombia.
+**Criterio de fechas y horas:** las fechas del texto van en hora de Colombia (UTC−5); las horas, en UTC con Z. La columna del merge da la hora UTC del commit de merge. Entre las 00:00Z y las 05:00Z, la fecha UTC es la del día siguiente a la de Colombia: por eso A1, #161 y #162 llevan además su fecha en Colombia.
 
 | PR | Qué | HEAD aprobado | Gate completo | Merge (UTC) |
 | --- | --- | --- | --- | --- |
 | A1, #143 | Base de datos, seguridad y dominio | `45be595` (ronda 9) | [run 47453784994](https://github.com/flashwp3-ctrl/juntia/actions/runs/47453784994) | `5e9fd44`, 2026-12-05 00:46:16Z (4 dic en Colombia), **antes** de A1.1 (desviación ratificada, 29.17) |
 | A2a, #147 | Reglas | `25ddf65` | [run 47546522616](https://github.com/flashwp3-ctrl/juntia/actions/runs/47546522616) | `81e211d`, 2026-12-05 20:07:16Z |
 | #149 | `split_percents` nulo | `c7e4d9d` | — | `f8a2e21`, 2026-12-05 15:23:58Z |
-| A2b, #155 | Instancias | `becc60f` | [run 47692845951](https://github.com/flashwp3-ctrl/juntia/actions/runs/47692845951) | `87a8088`, 2026-12-06 20:24:22Z |
+| A2b, #155 | Instancias | `becc60f` | [run 47692845951](https://github.com/flashwp3-ctrl/juntia/actions/runs/47692845951) | `87a8088`, 2026-12-06 20:24:21Z |
 | #158 | Corrección del reparto (F157-1, F158-1) | `a1154cf` | [run 47725595197](https://github.com/flashwp3-ctrl/juntia/actions/runs/47725595197) | `9f7b175`, 2026-12-07 16:19:57Z |
 | A2c, #157 | Ciclo de vida | `2387b05` | [run 47895647359](https://github.com/flashwp3-ctrl/juntia/actions/runs/47895647359) | `cf23dcb`, 2026-12-08 14:19:32Z |
-| B1, #160 | Avisos | `c7c943e` | [run 48112454321](https://github.com/flashwp3-ctrl/juntia/actions/runs/48112454321) | `4d2a7ba`, 2026-12-08 17:26:05Z |
+| B1, #160 | Avisos | `c7c943e` | [run 48112454321](https://github.com/flashwp3-ctrl/juntia/actions/runs/48112454321) | `4d2a7ba`, 2026-12-08 17:26:04Z |
 | B2, #161 | Calendario | `5d2f078` | [run 48178293556](https://github.com/flashwp3-ctrl/juntia/actions/runs/48178293556) | `413f3fa`, 2026-12-09 01:07:57Z (8 dic en Colombia) |
-| #162 | Cierre documental de B | `d144e99` | — (solo documentos) | `0777cb6`, 2026-12-09 02:40:36Z (8 dic en Colombia) |
-| #163 | Diagnóstico de T093 | `9520181` | [run 48230054645](https://github.com/flashwp3-ctrl/juntia/actions/runs/48230054645) | `e254f42`, 2026-12-09 05:03:38Z |
-| #164 | Solución de T093 (O1) | `b2f8325` | [run 48326829815](https://github.com/flashwp3-ctrl/juntia/actions/runs/48326829815) | `b3018fa`, 2026-12-09 15:14:55Z |
+| #162 | Cierre documental de B | `d144e99` | — (solo documentos) | `0777cb6`, 2026-12-09 02:40:35Z (8 dic en Colombia) |
+| #163 | Diagnóstico de T093 | `9520181` | [run 48230054645](https://github.com/flashwp3-ctrl/juntia/actions/runs/48230054645) | `e254f42`, 2026-12-09 05:03:37Z |
+| #164 | Solución de T093 (O1) | `b2f8325` | [run 48326829815](https://github.com/flashwp3-ctrl/juntia/actions/runs/48326829815) | `b3018fa`, 2026-12-09 15:14:54Z |
 | #166 | ADR-019 y cierre documental de T093 | GO documental sobre `c0c6855`; HEAD final `3eea191` (registro de la aceptación del ADR, autorizado por el GO definitivo) | — (solo documentos) | `4826dd7`, 2026-12-09 16:27:57Z |
 | C, #167 | Atajos de captura | GO sobre `0abb6c1`; HEAD final `fec6adb` | [run 48412583998](https://github.com/flashwp3-ctrl/juntia/actions/runs/48412583998), sobre `fec6adb` | `0a5ff14`, 2026-12-09 21:57:03Z |
 
@@ -49,7 +49,19 @@ Todos fusionados por flashwp3-ctrl, cada uno con el GO de la revisión adversari
 
 **El merge de C (T116).** `0a5ff14` tiene por padres `4826dd7` (`main`) y `fec6adb` (el HEAD final), y su árbol es idéntico al de `fec6adb`. El despliegue de Vercel en producción quedó en success.
 
-**El gate de C, sobre el HEAD exacto.** El gate completo corrió sobre `fec6adb`, el HEAD que se fusionó, y salió en verde: `gate-completo` en success, con `app`, `db-sql`, `db-integration`, `restore-drill`, `e2e` y `a11y-session` (CI). La excepción de gate que Alejandro había autorizado (T114; literal: «Sí, autorizo la excepción (Recomendado)»), que dejaba valer el gate de `a40914b` mientras la diferencia fuera solo `.md`, **no se llegó a usar**. Entre `0abb6c1`, el HEAD del GO de GPT, y `fec6adb` solo cambia `tasks.md` (T099, T112, T114 y T115 marcadas, con su evidencia).
+**La excepción de gate de C y su cronología.** Alejandro autorizó antes una excepción de gate (T114; literal: «Sí, autorizo la excepción (Recomendado)»): el gate completo en verde sobre `a40914b` ([run 48393749864](https://github.com/flashwp3-ctrl/juntia/actions/runs/48393749864)) valía para el HEAD de #167 mientras la diferencia con `a40914b` fuera solo `.md`. Valía solo para #167 y no es precedente. La cronología, comprobada con git y con la API de GitHub:
+
+| Hora | Qué |
+| --- | --- |
+| 21:39:27Z–21:39:39Z | La migración `capture_presets` se aplica en producción, con el checkout en `0abb6c1`, el HEAD del GO de GPT (T115) |
+| 21:43:56Z | Commit de `fec6adb`: solo `tasks.md` sobre `0abb6c1` (T099, T112, T114 y T115 marcadas) |
+| 21:44:47Z–21:51:18Z | El gate completo sobre `fec6adb`, [run 48412583998](https://github.com/flashwp3-ctrl/juntia/actions/runs/48412583998), en success: `gate-completo`, con `app`, `db-sql`, `db-integration`, `restore-drill`, `e2e` y `a11y-session` (CI) |
+| 21:57:03Z | Merge `0a5ff14` (T116) |
+
+- **Para T115, la excepción sí se usó.** La migración se aplicó desde `0abb6c1`, que no tenía gate propio, con el gate en verde de `a40914b` y la equivalencia documental autorizada: de `a40914b` a `0abb6c1` solo cambian `.md`.
+- **Para T116 ya no hizo falta.** El merge fue después del gate completo sobre `fec6adb`, el HEAD que se fusionó.
+- **No es una desviación nueva** ni pide otra ratificación: es el uso de una excepción autorizada antes, solo para #167 y sin precedente.
+- **R15 y la excepción de gate son cosas distintas.** R15 se cumplió íntegro: la comprobación de datos reales, el «sí» de un fundador antes de cada escritura y la migración antes del merge (sección 2). La excepción solo decide qué gate acredita el HEAD desde el que se aplicó la migración.
 
 ## 2. Migraciones en producción
 
@@ -61,7 +73,7 @@ Todas se aplicaron con el «sí» de un fundador antes de cada escritura (prod).
 | `20261205120000_recurring_split_percents_null` | #149 | **Sin evidencia registrada del orden** (29.18). Consta presente en producción en el inventario de T098 | `db-prod-2026-12-05` | «Cierre de A2» y «Cierre de B» |
 | `20261208120000_home_dismissals` | B1, #160 | **Antes** del merge (R15) | `db-prod-2026-12-08` → `c7c943e` | T098; comentario T098 de #160 |
 | `20261209120000_recurring_between_eff2` | #164 | **Antes** del merge, con R15 reducido y ratificado solo para #164 (29.20) | `db-prod-2026-12-09` → `b2f8325` | T093; `t093-diagnostico.md` §7.10 |
-| `20261210120000_capture_presets` | C, #167 | **Antes** del merge: de 21:39:27Z a 21:39:39Z, con R15 completo | `db-prod-2026-12-09-atajos` → `0abb6c1` | T115 |
+| `20261210120000_capture_presets` | C, #167 | **Antes** del merge: de 21:39:27Z a 21:39:39Z, con R15 completo. Desde `0abb6c1`, acreditado por la excepción de gate de T114 (sección 1) | `db-prod-2026-12-09-atajos` → `0abb6c1` | T115 |
 
 En las aplicaciones con registro (todas menos #149), la comprobación de datos reales dio «no hay copia, lo esperado» (decisión 32.4), con las limitaciones declaradas de A1 (29.17) y de #164 (29.20). La de C fue completa: el recuento de todas las tablas de `juntia_data` y la confirmación del fundador («Confirmo: solo pruebas»).
 
@@ -199,6 +211,7 @@ Nada de esto se da por superado. «Bloquea» dice qué detiene hoy, según los d
 | **Restauración de un atajo borrado** | Un caso en `restore-drill.sh` que compruebe que la auditoría de un atajo borrado se restaura tal cual (ADR-019 §10) | **Un agente**, en un PR | No. Mejora no bloqueante de la revisión de GPT de #167 |
 | **Backlog de UX · M3** | `rememberOrigin` con la visita de otra meta (revisión de #165) | **Un agente**, si un cambio permite cerrar una meta que no es la montada | No |
 | **Backlog de UX · el atrás desde las metas archivadas** | Confirmar el comportamiento y decidir si se iguala a la tarjeta | **Los fundadores** deciden; **un agente** implementa | No |
+| **FR-077** | Sin tareas en esta spec: **bloqueada explícitamente por ADR-003**, como en el Anexo B de `tasks.md` | **Los fundadores**, solo si cambian ADR-003 | No bloquea la aceptación; tampoco se da por cumplida |
 
 **Lo que no está abierto:** las condiciones históricas por versión de `load.ts` y `pending-model.ts` (corregidas en #164, 29.20); T093 (cerrada, 29.20); T099 y la guardia de B (levantada el 9 dic 2026, literal: «Sí, levantarla (Recomendado)»); la guardia de C (levantada el 9 dic 2026, abajo); el umbral de 810 px (conciliado en #166).
 
@@ -213,7 +226,7 @@ Nada de esto se da por superado. «Bloquea» dice qué detiene hoy, según los d
 | A1 fusionado antes de aplicar sus migraciones (R15) | 29.17; T049 | Ratificada como excepción histórica exclusiva de A1 (literal: «Ratificar (Recomendado)») |
 | El orden de #149 en producción | 29.18 | Sin evidencia registrada; no se afirma una desviación ni se ratifica |
 | R15 reducido en #164 | 29.20; T093 | Ratificada solo para #164 (literal: «La ratifico solo para #164 (Recomendado)»); no es precedente |
-| La excepción de gate de #167 | T114 | **Autorizada y no usada:** el gate corrió sobre el HEAD exacto (sección 1) |
+| La excepción de gate de #167 | T114, T115, T116 | **Autorizada antes y usada para T115:** la migración se aplicó desde `0abb6c1` con el gate de `a40914b`. Para T116 no hizo falta, porque el merge fue después del gate sobre `fec6adb`. No es una desviación nueva ni pide otra ratificación; R15 se cumplió íntegro (sección 1) |
 | El prefijo `style(ux):` de `c755a4a` (#165, lote de UX de la 006) | `specs/006-planes/evidence.md`, sección 6 | Registrada; el repositorio no permite squash |
 | El módulo de Inicio a 1440 px | 29.19; T096 | Desviación visual aceptada |
 
@@ -277,5 +290,5 @@ Cada fila del Anexo B de `tasks.md`, con su estado. «Gate» es el gate completo
 | ADR-017 `[V]` 1–8 | Sección 3 | Pasan, salvo la 8 (laboratorio, T093) |
 | ADR-018 `[V]` 1–8 | Sección 3 | Pasan; la 4, también con el ensayo de T046 |
 | ADR-019 `[V]` 1–5 | Sección 3 | 1–4 pasan; la 5, mitad (T120 pendiente) |
-| D1–D7 | Reparto en A1, A2, B y C · T001–T003 · T091 · T082–T085, T090 · T100, T101 · T019 · T005, T025, T033, T082 | Hechas |
+| D1–D7 | Reparto en A1, A2, B y C · T001–T003 · T091 · T082–T085, T090 · T100, T101 · T019 · T005, T025, T033, T082 | Hechas. **D6** (`goal_status_events` no sale como colección propia) se prueba en T019, que pasa en los gates con la salvedad del `57014` sin diagnosticar (sección 7; salvedad de SC-003) |
 | F141-x y F142-x | Las filas del Anexo B de `tasks.md` | Cubiertas por sus tareas en `[x]`. Las que dependen de una tarea abierta quedan con ella: F141-14 con T118; F141-26 con T118 y T119; F141-17, F142-11, F142-14 y F142-15 con T121, que este archivo cumple |
