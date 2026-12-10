@@ -765,6 +765,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
 
 - **T112 queda en `[x]`.** No hizo falta actualizar con `main`: sigue en `4826dd7`, la base de C, con T092a ya dentro (la «secuencia» de T110a).
 - **Mejora no bloqueante:** el ensayo de restauración no tiene un caso específico para la auditoría de un atajo borrado. ADR-019 §10 fija que esa auditoría se restaura tal cual; falta un caso en `restore-drill.sh` que lo compruebe.
+  - **Resuelto en un PR posterior (9 dic 2026):** `restore-drill.sh` añade el caso. La semilla crea, edita y borra un atajo privado, y el ensayo compara su auditoría antes de la copia y después del camino A, comprueba que es coherente y que no hay huérfanos, y que el atajo no vuelve. Lo prueba el job `restore-drill` del gate completo.
 
 - [x] T102 [P] [US9] (PR C · agente) pgTAP en `supabase/tests/16_capture_presets.test.sql` (en rojo): RLS con Sara, Tomás y Ana; privado XOR compartido; ingreso solo privado; el tope del ADR (D-9: el undécimo privado, rechazado); el inventario de `execute` ampliado con las cuatro escrituras. **Con ADR-019** (§2–§4, §8):
   - **el tope de la pareja:** el undécimo atajo de la pareja, rechazado, lo cree quien lo cree; los atajos privados no cuentan para él, y el error de uno no revela el recuento del otro;
