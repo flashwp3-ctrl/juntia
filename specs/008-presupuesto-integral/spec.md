@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-09
 
-**Status**: Draft · Specify. Los fundadores decidieron el alcance el 9 de diciembre de 2026, antes de esta spec («Clarifications», «Session 2026-12-09 · Decisiones de los fundadores»). Revisión adversarial del gestor sobre `b88693a` (NO-GO acotado, I1–I4 y M1–M8) aplicada en `fc2405a`. **Clarify hecho** el 9 de diciembre de 2026: Alejandro respondió las cinco marcas (C-1 a C-5, «Session 2026-12-09 · Clarify»), y las doce decisiones de alcance y las cinco de Clarify quedan registradas en el maestro §15.10, **decisión 34**. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6): `speckit_new_target`, `create-new-feature.sh` y `speckit_check` dieron `OK` el 9 de diciembre de 2026.
+**Status**: Draft · Specify. Los fundadores decidieron el alcance el 9 de diciembre de 2026, antes de esta spec («Clarifications», «Session 2026-12-09 · Decisiones de los fundadores»). Revisión adversarial del gestor sobre `b88693a` (NO-GO acotado, I1–I4 y M1–M8) aplicada en `fc2405a`. **Clarify hecho** el 9 de diciembre de 2026: Alejandro respondió las cinco marcas (C-1 a C-5, «Session 2026-12-09 · Clarify»), y las doce decisiones de alcance y las cinco de Clarify quedan registradas en el maestro §15.10, **decisión 34**. Ronda 1 de GPT sobre `0e160b1` (F170-1 a F170-5) resuelta, con dos aclaraciones nuevas de Alejandro, C-5 y C-6 (34.13 y 34.14). Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6): `speckit_new_target`, `create-new-feature.sh` y `speckit_check` dieron `OK` el 9 de diciembre de 2026.
 
 **Input**: Descripción con que Alejandro invocó `/speckit-specify` el 9 de diciembre de 2026, redactada a partir de la decisión 28 (filas 28.3, 28.7 a 28.11, 28.13 y 28.16), la propuesta de los fundadores (bloque B), el análisis (§4 fila «P1», §6 y §8) y las respuestas de los fundadores del 9 de diciembre de 2026:
 
@@ -134,13 +134,35 @@ cinco marcas.
 - **Ningún peso perdido ni contado dos veces en Yo.** Cada peso propio de lo
   compartido cae en un solo destino: con «Lo de Nosotros», ahí; sin él, la
   parte de gastos en el día a día (o en compromisos, si está vinculada, FR-043)
-  y los aportes netos en metas. Lo financiado con meta sigue sin ejecutarse
-  (FR-042). Yo y Nosotros siguen siendo vistas no aditivas (FR-046).
+  y los aportes netos en metas. El uso de meta se descuenta según FR-042 (C-5).
+  Yo y Nosotros siguen siendo vistas no aditivas (FR-046).
 - **FR-047a no revela nada por resta en Nosotros.** Lo ejecutado de Yo no sale
-  de Yo (FR-047b) y, aunque saliera, solo tiene datos que la pareja ya ve.
-- **Precisión del redactor, a revisar:** sin «Lo de Nosotros», la parte de un
-  gasto compartido vinculado a una instancia va a compromisos (FR-043), no al
-  día a día literal de C-4, del mismo modo que FR-034 precisa la decisión 4.
+  de Yo (FR-047b).
+- **Precisión del redactor:** sin «Lo de Nosotros», la parte de un gasto
+  compartido con vínculo ordinario a una instancia va a compromisos (FR-043),
+  no al día a día literal de C-4, del mismo modo que FR-034 precisa la decisión 4.
+
+### Session 2026-12-09 · Revisión GPT, ronda 1 (#170)
+
+La ronda 1 de GPT sobre `0e160b1` (NO-GO documental acotado, F170-1 a F170-5 y
+menores) dejó dos preguntas que el redactor no podía cerrar. El gestor se las
+hizo a Alejandro el 9 de diciembre de 2026. Respuestas literales:
+
+| # | Pregunta | Respuesta literal | Lo que queda |
+| --- | --- | --- | --- |
+| C-5 | F170-1 · Cuando las metas pagan un gasto compartido en proporción distinta del reparto, ¿dónde se ve la diferencia en el Yo de cada uno? | «En el mismo destino (Recomendado)» | En Yo, cada gasto se ejecuta en su destino por la parte de la persona menos el uso de sus propias metas en ese gasto, sin truncar; puede quedar negativo, en tono neutro. La suma coincide con DEC-G04. «Pagado con meta» queda como línea informativa (FR-042, FR-071) |
+| C-6 | F170-4 · Al editar la distribución del mes en curso, ¿cómo se elige entre cambiar solo este mes o desde este mes? | «Juntia pregunta (Recomendado)» | «Solo este mes» crea o edita el ajuste de este mes; «Desde este mes» cambia la vigente desde el mes en curso y reemplaza el ajuste de este mes, si lo había, conservando los de los meses siguientes. Un mes futuro siempre se edita como ajuste (FR-053a) |
+
+**Precisiones sin decisión nueva** (F170-2 a F170-5 y menores): solo los
+vínculos ordinarios clasifican y lo que viene de una programación privada es
+indistinguible del manual equivalente (FR-043, FR-043a); destino único y
+exhaustivo de aportes y retiros, y marca de provisión exclusiva (FR-031,
+FR-032, FR-032a); un ajuste es la distribución completa de su mes, sigue
+ganando al llegar al mes en curso y hereda la base vigente con su fecha si no
+tiene una propia (FR-052, FR-052a); lo asignado pasado es inmutable y lo
+ejecutado pasado se recalcula (FR-054); ciclo mensual completo con reloj
+controlado (FR-114, SC-009); y los menores en FR-025, FR-035, FR-036, FR-061,
+FR-083, SC-003 y US8.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -189,10 +211,11 @@ FR-049, comparar lo ejecutado por destino con el valor esperado calculado a mano
 1. **Given** Ana registra un gasto privado de $50.000 sin vínculo, **When** ve la distribución, **Then** lo ejecutado del día a día sube $50.000 y ningún otro destino cambia.
 2. **Given** Ana confirma una instancia recurrente de $200.000 (ADR-016), **When** ve la distribución, **Then** el gasto cuenta en compromisos recurrentes y no en el día a día.
 3. **Given** Ana aporta $100.000 a una meta y retira $30.000 en el mes, **When** ve el destino de metas, **Then** lo ejecutado es $70.000 neto. Si retiró más de lo que aportó, el neto es negativo y se muestra en tono neutro.
-4. **Given** Ana paga un gasto con una meta (ADR-010), **When** ve la distribución, **Then** ese gasto no se ejecuta en ningún destino y aparece aparte como «Pagado con meta», solo como información.
-5. **Given** Ana anula un gasto (ADR-007), **When** ve la distribución, **Then** sale de lo ejecutado; si lo edita, se recalcula.
-6. **Given** Ana registra un reembolso como ingreso, **When** ve la distribución, **Then** lo ejecutado no baja, y la interfaz dice que los reembolsos anotados como ingreso no se descuentan (§5.4).
-7. **Given** hay instancias recurrentes aún por confirmar, **When** Ana ve compromisos recurrentes, **Then** no aparecen como ejecutadas ni como comprometidas: hay un enlace a Recurrentes.
+4. **Given** Ana paga un gasto privado entero con una meta (ADR-010), **When** ve la distribución, **Then** ese gasto ejecuta $0 en su destino y aparece aparte como «Pagado con meta», solo como información.
+5. **Given** un gasto compartido de $1.000.000, 50/50, pagado entero con una meta compartida con fondos de Ana y de Bruno en proporción 80/20, **When** cada uno ve su Yo, **Then** Ana ve −$300.000 en el destino del gasto y Bruno +$300.000, en tono neutro y con explicación; Nosotros ve 0 (FR-042).
+6. **Given** Ana anula un gasto (ADR-007), **When** ve la distribución, **Then** sale de lo ejecutado; si lo edita, se recalcula.
+7. **Given** Ana registra un reembolso como ingreso, **When** ve la distribución, **Then** lo ejecutado no baja, y la interfaz dice que los reembolsos anotados como ingreso no se descuentan (§5.4).
+8. **Given** hay instancias recurrentes aún por confirmar, **When** Ana ve compromisos recurrentes, **Then** no aparecen como ejecutadas ni como comprometidas: hay un enlace a Recurrentes.
 
 ---
 
@@ -249,13 +272,13 @@ largo plazo (propuesta B.3) sin cambiar Metas.
 
 **Independent Test**: marcar una meta como provisión, aportar varios meses y
 pagar con meta; comprobar que los aportes cuentan una vez (en provisiones, en su
-mes) y el pago con meta no se ejecuta en compromisos ni en el día a día.
+mes) y el pago con la propia meta ejecuta $0 en su destino (FR-042).
 
 **Acceptance Scenarios**:
 
 1. **Given** una meta privada con fecha, **When** Ana la marca como provisión en su distribución, **Then** en Metas la meta no cambia: ni tipo, ni estado, ni ledger.
 2. **Given** la provisión, **When** Ana aporta en el mes, **Then** lo ejecutado de provisiones sube por el neto del mes.
-3. **Given** el vencimiento, **When** Ana paga con la meta, **Then** el gasto aparece como «Pagado con meta» y no se ejecuta en ningún destino.
+3. **Given** el vencimiento, **When** Ana paga con la meta, **Then** el gasto aparece como «Pagado con meta» y ejecuta $0 en su destino, porque lo pagó entero con sus propias metas (FR-042).
 4. **Given** una meta compartida, **When** Ana o Bruno asignan una cifra en la distribución de Nosotros, **Then** los dos ven esa cifra y los aportes reales con autor; lo que cada uno programó (ADR-018) solo lo ve su dueño en su Yo, y la cifra de Nosotros no se deriva de ello.
 
 ---
@@ -306,13 +329,15 @@ Ana usa la distribución en el celular y en el computador.
 
 **Why this priority**: 390 y 1440 px son obligatorios (`CLAUDE.md` 5).
 
-**Independent Test**: recorrer US1 a US7 a 390 y a 1440 px, en claro y en oscuro,
-con el texto al 200 %.
+**Independent Test**: recorrer US1 a US7 a 390 y a 1440 px, en Yo y en Nosotros,
+en claro y en oscuro, con el texto al 200 %, y comprobar SC-008.
 
 **Acceptance Scenarios**:
 
-1. **Given** 390 px, **When** Ana crea y revisa su distribución, **Then** no hay scroll horizontal, los importes no se cortan y cada destino se lee sin abrir otra pantalla.
-2. **Given** 1440 px, **When** Ana la revisa, **Then** el diseño aprovecha el ancho según los comps aprobados, sin estirar filas hasta perder la lectura.
+1. **Given** 390 px, **When** Ana crea y revisa su distribución en Yo, **Then** no hay scroll horizontal, los importes no se cortan y lo asignado y lo ejecutado de cada destino se leen en la misma vista.
+2. **Given** 1440 px, **When** Ana la revisa, **Then** el diseño sigue los comps aprobados (FR-101), sin estirar filas hasta perder la lectura.
+3. **Given** 390 y 1440 px, **When** Ana abre Nosotros, **Then** la cifra de lo común de cada uno, el «Sin asignar» (también el parcial, FR-025) y el aviso de conflicto (FR-060) se leen completos, sin cortar nombres ni importes.
+4. **Given** el texto al 200 %, **When** Ana abre el historial y un mes futuro con ajuste, **Then** se leen autor, fecha y la marca del ajuste sin scroll horizontal.
 
 ---
 
@@ -323,7 +348,8 @@ con el texto al 200 %.
 - **Base vacía:** se puede asignar sin base; no hay «Sin asignar» y se dice por qué, sin tratar la base como cero.
 - **Destino sin asignación:** se ve lo ejecutado sin barra de progreso inventada; sin asignación no es cero (DEC-R01).
 - **«Otro»:** muestra lo asignado; lo real que la persona piense para él cae en el día a día, y la interfaz lo dice (FR-036).
-- **Gasto con meta y fondos ajenos pendientes:** la parte pendiente cuenta como dinero nuevo y cae en compromisos o en el día a día (FR-043, FR-045) hasta que se apruebe; si se aprueba o se rechaza, el mes se recalcula (§15.5; FR-042).
+- **Gasto con meta y fondos ajenos pendientes:** el uso pendiente no es uso de nadie hasta que se apruebe, así que la parte del gasto se ejecuta entera como consumo en su destino; al aprobarse, rechazarse o retirarse el uso, el mes se recalcula (§15.5; FR-042).
+- **Metas propias que pagan más que la parte propia de un gasto compartido:** el destino del gasto queda negativo en el Yo de esa persona, en tono neutro y con explicación (FR-042; C-5).
 - **Gasto movido de Yo a Nosotros (Mover a Pareja):** lo ejecutado de los dos contextos se recalcula sobre el estado efectivo.
 - **Anulación de un aporte (22.13):** baja el neto de metas o provisiones.
 - **Liquidación:** no se ejecuta en ningún destino.
@@ -353,7 +379,7 @@ con el texto al 200 %.
 - **FR-010**: En Yo, la persona escribe una base mensual en pesos enteros. Es privada: solo la ve su dueña.
 - **FR-011**: La base no se deriva de recurrencias de ingreso, de ingresos reales ni de nada más. Ninguna asignación se precarga ni se deriva de lo previsto: ni de Recurrentes ni de los aportes programados (29.4; ADR-017 §3; ADR-018 §5).
 - **FR-012**: Cada mes rige la versión vigente o, si existe, su ajuste de ese mes (FR-051 y FR-052); un ajuste nunca se arrastra al mes siguiente. La base se mantiene hasta que la persona la cambia. **Un ajuste de un mes puede tener su propia base, solo para ese mes** (Clarify C-1): por ejemplo, el mes con prima reparte una base mayor y el siguiente vuelve a la base vigente. Cambiar la base de la vigente rige desde el mes en curso (FR-053).
-- **FR-013**: Se muestra la fecha en que se escribió la base. Pasado un umbral calibrable del tipo «base declarada» (28.16), se marca como desactualizada, con una acción para revisarla. **Valor inicial del umbral: 90 días** desde que se escribió la base que rige el mes, calibrable con evidencia de uso (Clarify C-2; 28.16). La base propia de un ajuste (FR-012) lleva su fecha y se juzga por ella.
+- **FR-013**: Se muestra la fecha en que se escribió la base que rige el mes (la propia del ajuste o la heredada, FR-052a). Pasado un umbral calibrable del tipo «base declarada» (28.16), se marca como desactualizada, con una acción para revisarla. **Valor inicial del umbral: 90 días** desde que se escribió la base que rige el mes, calibrable con evidencia de uso (Clarify C-2; 28.16). La base propia de un ajuste (FR-012) lleva su fecha y se juzga por ella.
 - **FR-014**: Un ingreso real, una prima o un ingreso extra no cambian la base solos.
 - **FR-015**: Nunca se muestra ingreso previsto frente a real, ni se compara la base con los ingresos reales (29.4; ADR-017 §3).
 - **FR-016**: Toda cifra de la distribución (base, asignaciones y lo común) es un entero en pesos COP (§5.2), con los mismos límites de importe que la captura de movimientos, y sin negativos. Una base vacía es «sin base», no cero; una asignación vacía es «sin asignación», no cero (DEC-R01). **Un 0 escrito es una asignación declarada** y se muestra como «$0 asignado», distinta de «sin asignación» (Clarify C-3). Lo mismo para la cifra de lo común: un 0 declarado no es «no indicó nada» (FR-023).
@@ -365,32 +391,45 @@ con el texto al 200 %.
 - **FR-022**: Nada de Nosotros depende de la base privada: ni cifras, ni recuentos, ni errores, ni rótulos, ni estados. Tampoco por canales laterales: guardar la base o la distribución de Yo no sube la versión de Nosotros, ni cambia su fecha de actualización, ni causa conflictos o avisos allí. Solo un cambio de la cifra de lo común (FR-020) se refleja en Nosotros.
 - **FR-023**: Si una persona no declaró nada para el mes, Nosotros lo dice expresamente y no lo trata como cero.
 - **FR-024**: La cifra no es un ingreso de Nosotros ni de la otra persona, ni un movimiento, ni una transferencia. No entra en Balance, `net_owed` ni ninguna métrica de §5.1. Se rotula como intención; nunca «aportaste», «recibió» ni «ingreso».
-- **FR-025**: La distribución de Nosotros reparte entre sus destinos (FR-030, salvo «Lo de Nosotros») lo que los dos declararon. Su «Sin asignar» es lo declarado por los dos menos lo asignado en Nosotros, y se muestra junto al desglose por persona. Si alguno no declaró, se dice que la cifra está incompleta.
+- **FR-025**: La distribución de Nosotros reparte entre sus destinos (FR-030, salvo «Lo de Nosotros») lo que los dos declararon. Su «Sin asignar» es lo declarado por los dos menos lo asignado en Nosotros, y se muestra junto al desglose por persona. Si alguno no declaró, «Sin asignar» se calcula solo con lo declarado, se rotula como parcial y nombra a quien no indicó nada; la falta nunca se suma como $0 (DEC-R01). Un $0 declarado sí cuenta (C-3).
 - **FR-026**: Lo asignado a una meta compartida en Nosotros es una cifra declarada en Nosotros, nunca derivada de los aportes programados de cada uno, que siguen siendo privados (ADR-018 §5).
 - **FR-027**: La cifra de lo común de cada persona solo la cambia su dueña.
 
 #### Destinos (P-3; P-4; P-7; ADR-015)
 
 - **FR-030**: Lista cerrada de destinos: día a día, compromisos recurrentes, provisiones, metas, «Lo de Nosotros» (solo en Yo) y «otro», con nombre propio.
-- **FR-031**: Provisiones y metas se asignan por meta: la persona elige metas a su alcance (privadas suyas en Yo; compartidas en Nosotros) y les asigna una cifra.
-- **FR-032**: Una provisión es una meta normal, con fecha, que la persona marca como «provisión» **en la distribución**. La marca no cambia la meta, su tipo, su estado, su ledger ni ADR-010.
+- **FR-031**: Provisiones y metas se asignan por meta: en Yo, solo metas privadas de la persona; en Nosotros, solo metas compartidas. **En Yo no hay asignaciones a metas compartidas** (P-8; 34.6).
+- **FR-032**: Una provisión es una meta normal, con fecha, que la persona marca como «provisión» **en la distribución**. La marca no cambia la meta, su tipo, su estado, su ledger ni ADR-010. **La marca es exclusiva:** en la distribución que rige un mes, una meta es provisión o no lo es, y su asignación, si la tiene, está en un solo destino (provisiones o metas). La marca de una meta privada vive en el Yo de su dueña; la de una compartida, en Nosotros.
+- **FR-032a**: **Destino único y exhaustivo de cada aporte o retiro real** del mes, con o sin asignación (sin asignación no se inventa una: se muestra lo ejecutado sin barra ni porcentaje, DEC-R01):
+  - en Yo, a una meta privada propia: en provisiones si la meta está marcada como provisión en la distribución que rige el mes, y en metas si no;
+  - en Yo, el aporte o retiro propio a una meta compartida: en «Lo de Nosotros» si la persona tiene ese destino ese mes, y en metas si no (FR-047a; 34.10). Nunca en provisiones de Yo;
+  - en Nosotros, todo aporte o retiro a una meta compartida: en provisiones si la meta está marcada como provisión en la distribución de Nosotros que rige el mes, y en metas si no.
+
+  «Tener el destino ese mes» significa que la distribución que rige el mes tiene una asignación declarada para «Lo de Nosotros», también de $0 (C-3).
 - **FR-033**: La distribución no suma ni muestra los presupuestos por categoría; ofrece un enlace a ellos. La 22.7 y la 22.8 quedan intactas.
 - **FR-034**: Un plan (ADR-015) no es un destino; su gasto cae por las reglas de lo ejecutado (FR-040 a FR-049), que precisan el «ya está en el día a día» de la decisión 4: en el día a día o, si está vinculado a una instancia, en compromisos. Los viajes se ahorran con metas (decisión 4).
-- **FR-035**: Los abonos a deudas van a «otro» hasta la spec de Créditos; la cuota de un crédito recurrente cae en compromisos completa, con nota (28.10).
-- **FR-036**: «Otro» muestra lo asignado. Como ningún movimiento real se clasifica en él, la interfaz dice que lo real correspondiente aparece en el día a día.
+- **FR-035**: Lo que se planea para abonos a deudas se **asigna** en «otro» hasta la spec de Créditos. Su pago real se **ejecuta** por las reglas de siempre: en compromisos si es una instancia recurrente vinculada (la cuota entra completa, con nota, 28.10) y en el día a día si no (FR-036).
+- **FR-036**: «Otro» solo tiene lo asignado: ningún movimiento real se ejecuta en él. La interfaz dice que lo real correspondiente aparece en el día a día o en compromisos.
 
 #### Lo ejecutado (no doble conteo; ADR-007; ADR-010; ADR-016; §5.1)
 
 - **FR-040**: Cada peso real del mes cae en **un solo destino, o en ninguno**, calculado sobre el estado efectivo de los movimientos.
-- **FR-041**: **Metas y provisiones:** lo ejecutado es neto, aportes menos retiros del mes en las metas de ese destino. Puede ser negativo y se muestra en tono neutro.
-- **FR-042**: **Gasto financiado con meta** (`gasto_financiado_con_meta`): no se ejecuta en ningún destino; aparece aparte como «Pagado con meta», solo como información. La parte con fondos ajenos todavía pendiente cuenta como dinero nuevo hasta que se apruebe (§15.5): cae en compromisos recurrentes si el gasto está vinculado a una instancia (FR-043) y en el día a día si no (FR-045). Al aprobarse pasa a «Pagado con meta»; al rechazarse sigue como dinero nuevo; en los dos casos el mes se recalcula.
-- **FR-043**: **Compromisos recurrentes:** los gastos reales vinculados a una instancia (ADR-016), por la parte no financiada con meta.
+- **FR-041**: **Metas y provisiones:** lo ejecutado es neto, aportes menos retiros del mes que FR-032a lleva a ese destino. Puede ser negativo y se muestra en tono neutro.
+- **FR-042**: **Gasto financiado con meta** (`gasto_financiado_con_meta`; Clarify C-5, 34.13). Cada gasto se ejecuta en el destino que le toca (FR-043, FR-045, FR-047) por **su consumo en el contexto menos el uso de meta atribuido en ese contexto**, sin truncar:
+  - **en Yo**: `personal_consumption` del gasto menos el uso de **los fondos propios** de la persona en ese gasto (`goal_usage_allocations` propias; ADR-010; 004 FR-058 y FR-061), independiente del reparto;
+  - **en Nosotros**: `group_total` del gasto menos todo el uso de metas compartidas en él.
+
+  El resultado puede ser negativo (las metas propias pagaron más que la parte propia) y se muestra en tono neutro, con su explicación. Un gasto privado financiado del todo con meta da 0, como antes. Ejemplo ficticio: gasto compartido de $1.000.000, 50/50, pagado entero con una meta compartida con fondos 80/20: en el Yo de Ana, −$300.000; en el de Bruno, +$300.000; en Nosotros, 0. «Pagado con meta» se muestra además como línea informativa, que no se suma.
+
+  **Ciclo de vida**, siempre sobre el estado efectivo: la financiación parcial es el mismo cálculo con el uso que haya; el uso de fondos ajenos todavía **pendiente** no es uso de nadie (§15.5) y su parte cuenta como dinero nuevo del consumo de cada uno; al **aprobarse**, pasa a ser uso de su dueño y el mes se recalcula; al **rechazarse**, retirarse el uso o **anularse** el gasto o el uso, se recalcula igual. ADR-010 no cambia.
+- **FR-043**: **Compromisos recurrentes:** los gastos reales con un **vínculo ordinario** a una instancia del mismo contexto (ADR-016; 007 FR-014a), por lo que dice FR-042. La trazabilidad privada de una sustitución técnica (Mover a Pareja y su Deshacer; 007 FR-018a) **no es un vínculo ordinario y nunca clasifica**, ni en Yo ni en Nosotros: un gasto compartido que viene de una recurrencia privada se clasifica en Nosotros igual que el gasto manual equivalente mientras no tenga un vínculo ordinario compartido, y en Yo su parte sigue FR-047. Ninguna clasificación, importe, agregado, rótulo ni error revela que exista una programación privada (007 F101-2).
+- **FR-043a**: Un aporte confirmado desde un aporte programado se ejecuta exactamente igual que un aporte manual equivalente (FR-032a): la distribución no distingue su origen en ningún destino, importe ni agregado (ADR-018 §5; 007 F101-2).
 - **FR-044**: Lo previsto sin confirmar no aparece como ejecutado ni como comprometido; hay un enlace a Recurrentes (P-5).
 - **FR-045**: **Día a día:** el resto del consumo real del mes.
 - **FR-046**: **Yo** cuenta lo compartido por la parte asignada a la persona (`personal_consumption`), nunca por lo pagado (`gross_paid`); **Nosotros** cuenta `group_total`. Las dos vistas no son aditivas, y la interfaz no las suma.
-- **FR-047**: En Yo, la parte de la persona en los gastos compartidos (`personal_consumption`, FR-046) se ejecuta en «Lo de Nosotros» si tiene ese destino ese mes, y en el día a día si no (Clarify C-4). Sigue las reglas de FR-042 y FR-043: lo financiado con meta no se ejecuta; con «Lo de Nosotros», también la parte vinculada a una instancia compartida va ahí; sin ese destino, esa parte va a compromisos recurrentes (FR-043), que precisa el «día a día» de la respuesta igual que FR-034 precisa el de la decisión 4.
+- **FR-047**: En Yo, la parte de la persona en los gastos compartidos (`personal_consumption`, FR-046) se ejecuta en «Lo de Nosotros» si tiene ese destino ese mes, y en el día a día si no (Clarify C-4). Sigue las reglas de FR-042 y FR-043: se ejecuta la parte propia menos el uso de los fondos propios en ese gasto; con «Lo de Nosotros», también la parte vinculada a una instancia compartida va ahí; sin ese destino, esa parte va a compromisos recurrentes (FR-043), que precisa el «día a día» de la respuesta igual que FR-034 precisa el de la decisión 4.
 - **FR-047a**: En Yo, el aporte propio a una meta compartida, neto de los retiros propios como en FR-041, se ejecuta en «Lo de Nosotros» si la persona tiene ese destino ese mes, y en metas si no (Clarify C-4). Así cae en un solo destino de Yo y ninguno queda fuera.
-- **FR-047b**: Lo ejecutado de Yo, también el de «Lo de Nosotros», nunca se muestra en Nosotros ni en ningún otro lugar fuera del Yo de su dueña. Aunque se mostrara, solo se compone de datos que la pareja ya ve (su parte en gastos compartidos y sus aportes con autor a metas compartidas), así que no revela por resta la base, otras asignaciones ni nada privado. Lo único de Yo que llega a Nosotros sigue siendo la cifra de lo común (FR-021, FR-080).
+- **FR-047b**: Lo ejecutado de Yo, también el de «Lo de Nosotros», nunca se muestra en Nosotros ni en ningún otro lugar fuera del Yo de su dueña. Lo único de Yo que llega a Nosotros es la cifra de lo común (FR-021, FR-080).
 - **FR-048**: **Correcciones:** una anulación saca el movimiento de lo ejecutado; una edición lo recalcula; una anulación de aporte (22.13) baja el neto de metas; un reembolso completo representado como anulación lo baja. Un reembolso anotado como ingreso **no** baja lo ejecutado, y la interfaz lo dice (§5.4).
 - **FR-049**: Ingresos reales y liquidaciones no se ejecutan en ningún destino.
 
@@ -398,22 +437,24 @@ con el texto al 200 %.
 
 - **FR-050**: Se puede ver y ajustar hasta 12 meses adelante; el horizonte es calibrable.
 - **FR-051**: La distribución vigente se repite cada mes hasta que se cambia.
-- **FR-052**: Cada mes futuro puede tener su ajuste, que gana sobre la vigente solo en ese mes.
+- **FR-052**: Cada mes futuro puede tener su ajuste, que gana sobre la vigente solo en ese mes. **Un ajuste es la distribución completa de su mes** (todas sus asignaciones y marcas): un cambio posterior de la vigente no lo altera. Cuando el mes de un ajuste llega a ser el mes en curso, el ajuste sigue ganando.
+- **FR-052a**: **Base de un ajuste.** Si tiene base propia (C-1), rige solo en su mes, con su fecha. Si no la tiene, hereda la base de la vigente **y su fecha**, sigue sus cambios y se juzga por esa fecha para la desactualización (FR-013).
 - **FR-053**: Cambiar la vigente a mitad de mes rige desde el mes en curso y conserva los ajustes futuros, que siguen ganando en su mes.
-- **FR-054**: Los meses pasados no cambian y conservan su historial.
+- **FR-053a**: **Editar el mes en curso** (Clarify C-6, 34.14): Juntia pregunta. «Solo este mes» crea o edita el ajuste de este mes. «Desde este mes» cambia la vigente desde el mes en curso (FR-053); si este mes tenía un ajuste, el cambio lo reemplaza en este mes, y los ajustes de los meses siguientes se conservan. **Un mes futuro siempre se edita como ajuste.**
+- **FR-054**: Los meses pasados no cambian y conservan su historial. **Lo asignado** de un mes pasado (vigente o ajuste, con su base) es inmutable; **lo ejecutado** de un mes pasado se recalcula sobre el estado efectivo cuando hay correcciones o movimientos con fecha en ese mes (FR-048).
 - **FR-055**: Es un modelo propio de la capa nueva; no cambia la regla de versiones de presupuestos de la 22.7.
 - **FR-056**: Un mes futuro muestra lo asignado; lo ejecutado solo existe para el mes en curso y los pasados.
 
 #### Edición, versión e historial (P-12; §15.5)
 
 - **FR-060**: Cualquiera de los dos edita la distribución de Nosotros sin segunda aprobación. Toda escritura parte de una versión; si otra escritura la cambió antes, se avisa con lo cambiado y no se sobrescribe en silencio. Lo mismo rige para la de Yo entre dispositivos.
-- **FR-061**: Cada cambio queda con autor, fecha y versión, y el historial se puede consultar desde la distribución.
+- **FR-061**: **Contrato de auditoría.** Cada escritura (crear, cambiar la vigente, crear o cambiar un ajuste, cambiar la base, la cifra de lo común o una marca de provisión) queda registrada con autor, fecha y hora, versión anterior y nueva, y qué cambió. El registro solo se añade: no se edita ni se borra fuera del borrado de cuenta (FR-091), y una corrección es una versión nueva. El historial se consulta desde la distribución: el de Yo, solo su dueña; el de Nosotros, los dos.
 - **FR-062**: Las escrituras son idempotentes: reintentar el mismo envío no crea versiones ni duplicados.
 
 #### Copy y tono (DEC-R17; DEC-G04; 29.4)
 
 - **FR-070**: «Sin asignar» lleva siempre la nota fija de que no es dinero disponible; asignar de más se dice en tono neutro.
-- **FR-071**: La distribución nunca afirma «te alcanza», «puedes pagarlo», «dinero disponible», «excedente» ni «Total gastado», ni presenta `total_destinado_neto` como número héroe. La suma de lo ejecutado de Yo equivale en la práctica a `total_destinado_neto` (`docs/CONVENTIONS.md`): no se muestra un «total ejecutado» como cifra héroe ni rotulado «gastado» (DEC-G04).
+- **FR-071**: La distribución nunca afirma «te alcanza», «puedes pagarlo», «dinero disponible», «excedente» ni «Total gastado», ni presenta `total_destinado_neto` como número héroe. **Equivalencia exacta:** la suma de lo ejecutado de todos los destinos de un contexto en un mes es igual a su `total_destinado_neto` de ese mes (§15.4; `docs/CONVENTIONS.md`), en Yo y en Nosotros, sin truncar negativos; la línea «Pagado con meta» no se suma. Aun así, no se muestra un «total ejecutado» como cifra héroe ni rotulado «gastado» (DEC-G04).
 - **FR-072**: El copy final sale de los comps y de `docs/CONVENTIONS.md`; el nombre visible, de la 28.7.
 
 #### Privacidad (28.11; 28.9; ADR-018)
@@ -421,6 +462,7 @@ con el texto al 200 %.
 - **FR-080**: La distribución de Yo, su base y sus destinos son visibles solo para su dueña. Salvo lo que revela la cifra de lo común (FR-021, FR-023), nada permite a la otra persona ni a un tercero inferir la existencia ni el contenido de su Yo. Con n = 2, que alguien declaró o no declaró lo común sí se sabe, por diseño; ADR-021 lo fija en su sección de privacidad.
 - **FR-081**: De Yo hacia Nosotros solo pasa la cifra de lo común de cada uno (FR-021).
 - **FR-082**: No hay «total del hogar» ni agregado que combine lo privado de los dos.
+- **FR-083**: La privacidad de FR-080 y FR-081 rige también en el **historial**, las **versiones**, la **exportación** y los **errores**. El historial y las versiones de Nosotros no contienen nada de Yo salvo la cifra de lo común y su autor. La exportación de una persona no incluye el Yo de la otra. Ningún error, aviso de conflicto ni validación que vea una persona menciona o depende del Yo de la otra.
 
 #### Ciclo de vida, exportación, borrado y auditoría (ADR-013; 25.3)
 
@@ -437,8 +479,9 @@ con el texto al 200 %.
 #### Pruebas y CI (ADR-011; 28.13)
 
 - **FR-110**: Dominio: cada regla de FR-040 a FR-049, incluidas las correcciones; la vigencia de FR-050 a FR-056; e invariancia de §5.1, Balance, presupuestos y DEC-G04 con y sin distribución.
-- **FR-111**: Integración de servidor: escrituras con versión y conflicto, idempotencia, copia al mes siguiente y la marca de desactualizada con reloj controlado.
-- **FR-112**: pgTAP con tres cuentas: privacidad de Yo y de la base, lo común por persona en Nosotros, la cifra de lo común solo editable por su dueña, sin acceso de terceros.
+- **FR-111**: Integración de servidor: escrituras con versión y conflicto, idempotencia, la vigencia y los ajustes al cambiar de mes (FR-050 a FR-054) y la marca de desactualizada con reloj controlado.
+- **FR-112**: pgTAP con tres cuentas: privacidad de Yo y de la base, lo común por persona en Nosotros, la cifra de lo común solo editable por su dueña, sin acceso de terceros, también en el historial, las versiones y la exportación (FR-083). **Pruebas comparativas** (FR-043, FR-043a): dos conjuntos de datos idénticos salvo que, en uno, un gasto compartido viene de una recurrencia privada de Ana por Mover a Pareja y, en el otro, se anotó a mano; y lo mismo con un aporte confirmado desde un aporte programado frente a uno manual. Para Bruno, la distribución de Nosotros, sus destinos, importes, historial, exportación y errores son idénticos en los dos.
+- **FR-114**: **Ciclo mensual completo con reloj controlado** (32.2, que sustituye la observación real por esta prueba ficticia; 32.3). Una prueba integrada recorre un mes de punta a punta en Yo y en Nosotros: distribución y base; gastos privados y compartidos, instancias confirmadas, aportes, retiros, gastos con meta (con fondos ajenos aprobados, rechazados y retirados) y liquidaciones; las correcciones de FR-048; el cierre del mes (lo asignado de ese mes queda inmutable y lo ejecutado se sigue recalculando con correcciones posteriores); el paso al mes siguiente con la vigencia de FR-050 a FR-054, un ajuste y la marca de desactualizada a los 90 días. **La revalidación longitudinal con datos reales** de al menos un ciclo mensual completo (32.3; análisis §8.3) **se conserva en el nivel B** y es distinta de la validación inicial de 7 días.
 - **FR-113**: **Ninguna spec E2E nueva**: el tope está en 6 de 6 desde la 007 (`docs/TESTING.md`; 007 `tasks.md`). Si hace falta un recorrido de punta a punta, va como caso dentro de una spec E2E existente; el Plan elige cuál. Si no cabe, se detiene y se plantea, sin aumentar el tope (28.13).
 
 #### Fuera de alcance (explícito)
@@ -459,13 +502,14 @@ con el texto al 200 %.
 ### Key Entities *(conceptuales; la forma la fijan ADR-021 y el Plan)*
 
 - **Distribución**: de una persona (Yo) o de la pareja (Nosotros); tiene una versión vigente y ajustes por mes.
-- **Versión vigente**: la base (solo en Yo) y las asignaciones por destino que rigen desde un mes hasta que se cambian; con autor, fecha y versión.
-- **Ajuste de mes**: asignaciones que ganan sobre la vigente solo en un mes futuro, dentro del horizonte.
-- **Base declarada**: cifra privada de Yo, con su fecha de escritura y su estado de desactualización.
-- **Asignación**: cifra declarada para un destino del mes (y, en metas y provisiones, para una meta concreta); incluye la de «Lo de Nosotros».
-- **Marca de provisión**: atributo de una asignación a una meta dentro de la distribución; no de la meta.
-- **Ejecutado del mes**: valor calculado por destino, sin almacenarse como movimiento; nunca entra en §5.1.
-- **Historial**: registro de cambios con autor, fecha y versión.
+- **Versión vigente**: la base (solo en Yo), las asignaciones por destino y las marcas de provisión que rigen desde un mes hasta que se cambian («Desde este mes», FR-053a); con autor, fecha y versión.
+- **Ajuste de mes**: la distribución completa de un mes, del en curso o de uno futuro dentro del horizonte, que gana sobre la vigente solo en ese mes (FR-052); con base propia opcional (C-1) o heredada con su fecha (FR-052a).
+- **Base declarada**: cifra privada de Yo, con su fecha de escritura y su estado de desactualización (90 días, calibrable).
+- **Asignación**: cifra declarada para un destino del mes (y, en metas y provisiones, para una meta concreta: privadas en Yo, compartidas en Nosotros); incluye la de «Lo de Nosotros». Vacía ≠ $0 (C-3).
+- **Marca de provisión**: atributo exclusivo de una meta dentro de la distribución que rige un mes; no de la meta (FR-032).
+- **Mes rige**: para cada contexto y mes, la vigente o su ajuste. Lo asignado de un mes pasado es inmutable; lo ejecutado se recalcula (FR-054).
+- **Ejecutado del mes**: valor calculado por destino sobre el estado efectivo, sin almacenarse como movimiento; nunca entra en §5.1. Su suma por contexto es `total_destinado_neto` (FR-071).
+- **Historial**: registro de auditoría de solo añadir, con autor, fecha, versiones y cambio (FR-061), con la privacidad de FR-083.
 
 ## Success Criteria *(mandatory)*
 
@@ -475,20 +519,20 @@ Todos se verifican con datos ficticios (32.2, 32.5); la revalidación con datos
 reales va al nivel B (32.3).
 
 - **SC-001**: Una persona crea su primera distribución en Yo, con base y al menos cuatro destinos, en menos de 3 minutos a 390 px, sin ayuda.
-- **SC-002**: Con el dataset ficticio de las reglas de lo ejecutado, el valor por destino coincide con el esperado calculado a mano en el 100 % de los casos, incluidas las cinco correcciones de FR-048, y ningún peso cae en dos destinos.
-- **SC-003**: Activar, editar o borrar una distribución deja exactamente iguales (0 diferencias) Inicio, Actividad, Balance, presupuestos, Análisis, DEC-G04 y las métricas de §5.1.
-- **SC-004**: En las pruebas con tres cuentas, 0 lecturas de la base o de la distribución de Yo por la otra persona o por un tercero; Nosotros muestra la cifra de lo común por persona en el 100 % de los casos.
+- **SC-002**: Con el dataset ficticio de las reglas de lo ejecutado, el valor por destino coincide con el esperado calculado a mano en el 100 % de los casos, incluidas las correcciones de FR-048 y el ciclo de vida de FR-042 (financiación parcial y completa, aprobación, rechazo, retiro del uso y anulación), ningún peso cae en dos destinos y la suma de los destinos es igual a `total_destinado_neto` del contexto en el 100 % de los meses (FR-071).
+- **SC-003**: Crear, editar o ajustar una distribución (la spec no define borrarla; su eliminación solo ocurre con el borrado de cuenta, FR-091) deja exactamente iguales (0 diferencias) Inicio, Actividad, Balance, presupuestos, Análisis, DEC-G04 y las métricas de §5.1.
+- **SC-004**: En las pruebas con tres cuentas, 0 lecturas de la base o de la distribución de Yo por la otra persona o por un tercero; Nosotros muestra la cifra de lo común por persona en el 100 % de los casos; y en las pruebas comparativas de FR-112, 0 diferencias para Bruno entre el gasto o el aporte que viene de una programación privada de Ana y el manual equivalente.
 - **SC-005**: En el 100 % de las escrituras concurrentes simuladas sobre la misma versión, la segunda recibe el aviso de conflicto y nada se sobrescribe en silencio.
 - **SC-006**: En los textos de la distribución, 0 afirmaciones de disponibilidad o de solvencia («te alcanza», «puedes pagarlo», «tienes disponible», «excedente») y 0 rótulos «Total gastado», «aportaste», «recibió» o «ingreso» aplicados a la cifra de lo común (FR-024, FR-071). La nota fija de «Sin asignar» (FR-070), que niega la disponibilidad, no cuenta como aparición.
-- **SC-007**: Los dos fundadores recorren US1 a US7 con escenarios ficticios representativos a 390 y a 1440 px y, sin ayuda, explican qué significa «Sin asignar» y por qué un gasto pagado con meta no cuenta en ningún destino.
+- **SC-007**: Los dos fundadores recorren US1 a US7 con escenarios ficticios representativos a 390 y a 1440 px y, sin ayuda, explican qué significa «Sin asignar» y por qué un gasto pagado con meta se ejecuta solo por la parte no pagada con sus propias metas, que puede ser negativa.
 - **SC-008**: 0 violaciones graves o críticas de axe en claro y en oscuro, sin scroll horizontal de 360 a 1440 px, y CLS = 0 en la carga de la ruta.
+- **SC-009**: La prueba del ciclo mensual completo de FR-114 pasa en el 100 % de sus comprobaciones, con datos ficticios y reloj controlado. Con datos reales, el ciclo mensual se revalida en el nivel B (32.3).
 
 ## Assumptions
 
 - La moneda es COP fija y el mes se determina en `America/Bogota` (§5.2).
 - «Otro» es **un** destino con nombre propio, como dice la respuesta P-4(a); si los comps muestran que hacen falta varios, vuelve a los fundadores.
 - La cifra de «Lo de Nosotros» se repite y se ajusta por mes como cualquier otra asignación de Yo (FR-051, FR-052). El umbral de desactualización de FR-013 rige solo para la base.
-- En Yo, las asignaciones de metas y de provisiones son solo a metas privadas de la persona; las compartidas se asignan en Nosotros (FR-031). Lo ejecutado del aporte propio a una meta compartida sigue FR-047a: en «Lo de Nosotros» o, sin ese destino, en metas.
 - Lo ejecutado se calcula al leer, no se guarda como movimiento; el Plan decide cómo, sin cambiar las métricas existentes.
 - Un gasto con fecha en un mes pasado cuenta en el mes de su fecha.
 - Los avisos de desactualización y de conflicto son solo dentro de la app (28.8).
