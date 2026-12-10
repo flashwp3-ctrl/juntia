@@ -2,11 +2,14 @@
 
 > La interfaz sigue los **comps aprobados** (artifact de `design-comps.md`, páginas
 > 13a y 13b; 34.24) en la dirección I2 Bosque & Arena, sin reabrirla. Este
-> contrato no transcribe el diseño: fija lo que la spec, ADR-021 y las notas de
-> los comps exigen y cómo se comprueba. Si el artifact difiere de algo de aquí,
-> manda lo de aquí (jerarquía de `design-comps.md`) y la diferencia se anota en el
-> PR B; si una respuesta visual no está clara, va a los fundadores **antes** de
-> implementarla.
+> contrato recoge lo que la spec, ADR-021, la decisión 34 y las notas de los
+> comps exigen y cómo se comprueba; **no tiene rango propio frente a los comps
+> aprobados** (M-10). La jerarquía es la de `design-comps.md`: si el artifact
+> contradice la spec, ADR-021 o la decisión 34, mandan ellos y la diferencia se
+> anota en el PR B; frente a todo lo demás, mandan los comps aprobados. Una
+> respuesta visual (D-1 a D-22) que no esté clara, o que no tenga respaldo en esos
+> documentos, va a los fundadores **antes** de implementarla (plan.md, «Preguntas
+> abiertas para los fundadores»; research R18).
 
 ## Ruta y navegación
 
@@ -54,8 +57,17 @@
 - Prohibidas en la distribución: «te alcanza», «puedes pagarlo», «tienes
   disponible», «dinero disponible», «excedente», «Total gastado»; y «aportaste»,
   «recibió», «ingreso» aplicadas a la cifra de lo común. La nota fija de «Sin
-  asignar» que niega la disponibilidad no cuenta (SC-006). Una prueba de
-  componentes recorre el copy de la distribución con la lista.
+  asignar» que niega la disponibilidad no cuenta (SC-006).
+- **FR-015:** nunca ingreso previsto frente a real ni la base comparada con los
+  ingresos reales. Prohibidas también: «ingreso previsto», «ingreso real»,
+  «previsto vs. real», «te faltó» o «te sobró» referidos al ingreso, y cualquier
+  texto o cifra que ponga la base junto a la suma de ingresos anotados.
+- **FR-046 y FR-082:** Yo y Nosotros son vistas no aditivas. Ningún texto ni
+  cifra suma las dos vistas, ni hay «total del hogar», «entre los dos» como
+  suma, ni un agregado de lo privado de los dos.
+- Una prueba de componentes recorre el copy de la distribución con la lista,
+  sobre los textos y los `aria-label` renderizados en Yo y en Nosotros, y
+  afirma que cambiar de vista no acumula importes (contracts/ci.md, RTL).
 - La cifra propia en segunda persona y la del otro en tercera (US3.1).
 - Notas fijas (D-21): «Otro» no ejecuta; reembolso anotado como ingreso no se
   descuenta; la cuota se cuenta completa; lo por confirmar está en Recurrentes.

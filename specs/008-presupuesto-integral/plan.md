@@ -17,8 +17,8 @@ diciembre de 2026 (PR #172; 34.15 a 34.23); los comps y el nombre visible
 > verificación humana. **No reabre** la decisión 34 (34.1 a 34.24), ni la spec, ni
 > ADR-021, ni P0. Lo que es **decisión del Plan** (local y reversible) está en
 > [research.md](research.md), con su alternativa. Lo que obliga a decidir algo
-> fuera de la spec o del ADR va a los fundadores en «Para los fundadores», al
-> final, con opciones y recomendación: son **F-1 y F-2**. En este archivo `[P]`
+> fuera de la spec o del ADR va a los fundadores, con opciones y recomendación.
+> F-1 y F-2 ya están respondidas («Respuestas de los fundadores», al final); lo que sigue abierto está en «Preguntas abiertas para los fundadores». En este archivo `[P]`
 > significa **propuesta** y `[V]`, **verificación pendiente** (maestro §15.9).
 > **Todos los importes son ficticios.**
 >
@@ -44,8 +44,11 @@ diciembre de 2026 (PR #172; 34.15 a 34.23); los comps y el nombre visible
   bloques aceptados y en producción); este es el tercero.
 - **Lo que este Plan conserva sin tocarlo** (encargo del gestor): **T050**
   (el borrado administrativo de cuentas sigue suspendido por la guardia de A1,
-  29.22; ADR-021 §7.3); la salvedad de **T019** (intermitente `57014` en la
-  prueba de privacidad de la 007, sin diagnosticar); **T117 a T120** de la 007,
+  29.22; ADR-021 §7.3); la salvedad de **T019** (el `SQLSTATE 57014`
+  intermitente de `tests/integration/planning-export.test.ts`, sin diagnosticar;
+  007 `evidence.md`, sección 7: la salvedad de SC-003). Por eso el PR A **no toca
+  `planning-export.test.ts`**: las aserciones de la exportación de la
+  distribución van en un archivo propio, `distribution-export.test.ts` (M-2); **T117 a T120** de la 007,
   pendientes expresos de su excepción; la **guardia operativa** del borrado en
   cada migración ([contracts/inventory.md](contracts/inventory.md) §2); y la
   prohibición de habilitar datos reales antes de la 32.1.
@@ -82,9 +85,10 @@ restauración con los dos módulos y los dos caminos.
   `src/domain/distribution/`, la capa de servidor sin pantallas
   (`src/lib/db/distribution.ts`, traducción de errores), la exportación, el
   borrado de cuenta y la restauración. Todas las pruebas de pgTAP, integración y
-  ensayo de [contracts/ci.md](contracts/ci.md) marcadas «A». Su primera tarea
-  bloqueante es la parte dinámica de `[V]` 5 (R14) y, según F-1, la medición de
-  `[V]` 8.
+  ensayo de [contracts/ci.md](contracts/ci.md) marcadas «A», y los selectores de
+  CI de la distribución (M-8). Sus primeras tareas bloqueantes son los selectores,
+  la parte dinámica de `[V]` 5 (R14) y la medición de `[V]` 8 (R10), que los
+  fundadores pusieron ahí (F-1).
 - **PR B · pantallas.** La ruta `/plan/distribucion` en Yo y Nosotros con todos
   los estados de 08·1 a 08·12, la edición con su diálogo, el historial, la entrada
   desde Plan, el copy, los requisitos de accesibilidad de los comps (R17), el
@@ -110,7 +114,7 @@ restauración con los dos módulos y los dos caminos.
 
 **Constraints**: tope de **6 de 6** specs E2E, sin aumentarlo (FR-113; 28.13); presupuestos de jobs de `docs/TESTING.md` §9, que no se mueven por una medición; ningún agente lanza CI ni toca producción; migraciones de producción por el gestor con el «sí» de Alejandro y la 32.4; sin cifras reales; sin Docker ni Supabase local; privacidad de Yo frente a la otra persona también en tiempos, historial, exportación y errores (ADR-021 §5).
 
-**Scale/Scope**: 2 personas y una pareja. 2 migraciones; 5 tablas; 1 rol (`juntia_figures_reader`); 3 escrituras (con 3 funciones privadas y 3 núcleos), 2 lecturas expuestas, 3 componentes, 3 funciones internas, ~8 triggers; 3 restricciones existentes ampliadas; **ninguna función existente redefinida**. 1 ruta; 12 comps (08·1–08·12). 5 archivos pgTAP nuevos y 2 ampliados; 6 de integración nuevos y 3 ampliados; 1 módulo de dominio; 1 archivo a11y nuevo; 0 specs E2E nuevas.
+**Scale/Scope**: 2 personas y una pareja. 2 migraciones; 5 tablas; 1 rol (`juntia_figures_reader`); 3 escrituras (con 3 funciones privadas y 3 núcleos), 2 lecturas expuestas, 3 componentes, 3 funciones internas, ~8 triggers; 3 restricciones existentes ampliadas; **ninguna función existente redefinida**. 1 ruta; 12 comps (08·1–08·12). 5 archivos pgTAP nuevos y 2 ampliados; 7 de integración nuevos y 2 ampliados (`planning-export.test.ts` no se toca); 1 script de medición fuera del CI; 1 módulo de dominio; 1 archivo a11y nuevo; 0 specs E2E nuevas.
 
 ## Constitution Check — comprobación de jerarquía
 
@@ -139,7 +143,7 @@ la jerarquía de `AGENTS.md` §2; la constitución es solo un puntero (ADR-012 �
 | ADR-021 `[V]` 5 · concurrencia e inventario de bloqueos | **Parte de lectura hecha** (R14): sin `for update` sobre `group_members`; la pareja antes que la meta en todas las funciones leídas; dos llamadores pendientes | La parte dinámica, **primera tarea bloqueante del PR A** | No |
 | ADR-021 `[V]` 6 · borrado y restauración | Comprueba | pendiente · PR A | No |
 | ADR-021 `[V]` 7 · el reloj | Comprueba | pendiente · PR A | No |
-| ADR-021 `[V]` 8 · rendimiento y medición temporal de privacidad, **«antes de cerrar el Plan»** | **Decide** | **No ejecutada**: este PR no tiene código ni puede tocar `juntia-dev`. Protocolo fijado (R10). **F-1** | **No** bloquea este merge si los fundadores eligen F-1 (a); sí si eligen (b) |
+| ADR-021 `[V]` 8 · rendimiento y medición temporal de privacidad, **«antes de cerrar el Plan»** | **Decide** | **No ejecutada** en este PR (sin código ni `juntia-dev`). Protocolo fijado (R10). **F-1 respondida:** primera tarea bloqueante del PR A | No |
 | ADR-021 `[V]` 9 · FR-114 y SC-009 | Comprueba | pendiente · PR A | No |
 | ADR-021 `[V]` 10 · una instantánea e historial paginado | Comprueba | pendiente · PR A | No |
 | ADR-021 `[V]` 11 · SC-001 y SC-007 | Humana | pendiente · cierre | No |
@@ -153,7 +157,7 @@ la jerarquía de `AGENTS.md` §2; la constitución es solo un puntero (ADR-012 �
 
 | ADR | Qué decide para este slice | Estado | ¿Bloquea el plan? |
 | --- | --- | --- | --- |
-| ADR-021 | Todo el modelo, la vigencia, lo ejecutado, la privacidad, la concurrencia, el inventario y las pruebas | Aceptado (34.11) | No (`[V]` 8: F-1) |
+| ADR-021 | Todo el modelo, la vigencia, lo ejecutado, la privacidad, la concurrencia, el inventario y las pruebas | Aceptado (34.11) | No (`[V]` 8: F-1, respondida) |
 | ADR-013 | Tablas controladas, escrituras por `juntia_private`, lecturas invoker | Aceptado; nota de inventario en el PR A | No |
 | ADR-004 · ADR-010 · ADR-015 · ADR-016 · ADR-017 · ADR-018 · ADR-019 · ADR-020 | Lo que ADR-021 cita; ninguno cambia (34.11) | Aceptados | No |
 | ADR-011 | Capas de prueba y tope E2E | Aceptado | No |
@@ -174,8 +178,8 @@ formas de cursor y protocolos de prueba (research).
 
 | Conflicto | Documentos | Qué dice la jerarquía | Resolución | ¿Bloquea el plan? |
 | --- | --- | --- | --- | --- |
-| ADR-021 pide medir el rendimiento y la privacidad temporal **antes de cerrar el Plan** (§4.7, §5.4, `[V]` 8), y este Plan no tiene código ni puede usar `juntia-dev` | ADR-021; encargo del gestor | Manda el ADR | **F-1** a los fundadores (precedente: 007 D2) | Según F-1 |
-| La ampliación del protocolo de restauración es un «cambio del protocolo» (AGENTS §17) que en la 006 y la 007 llevó un literal de los fundadores | `docs/TESTING.md`; ADR-021 §7.4 | ADR-021 aceptado ya describe el protocolo | **F-2** a los fundadores | No |
+| ADR-021 pide medir el rendimiento y la privacidad temporal **antes de cerrar el Plan** (§4.7, §5.4, `[V]` 8), y este Plan no tiene código ni puede usar `juntia-dev` | ADR-021; encargo del gestor | Manda el ADR | **F-1**, respondida: «1.ª tarea del PR A (Recomendado)» (precedente: 007 D2) | No |
+| La ampliación del protocolo de restauración es un «cambio del protocolo» (AGENTS §17) que en la 006 y la 007 llevó un literal de los fundadores | `docs/TESTING.md`; ADR-021 §7.4 | ADR-021 aceptado ya describe el protocolo | **F-2**, respondida: «Sí, ya lo autoriza (Recomendado)» | No |
 | `design-comps.md` apunta al artifact vivo, sin versión fija | GO de GPT sobre #171 | Menor, sin decisión | Pendiente del gestor (research R19.2) | No |
 | `spec.md`, `design-prompt.md` y ADR-021 hablan del nombre «de trabajo» o «sin cerrar» | 34.24 | Son registros fechados; manda la 34.24 | Conciliado en research R19.3, sin editar esos documentos | No |
 
@@ -185,7 +189,9 @@ formas de cursor y protocolos de prueba (research).
   R10 falla, ADR-021 §5.4 manda detener y plantear, y el diseño de la proyección
   (índices o forma de la fila de la cifra) volvería al ADR.
 - **Autorización para mergear este PR: todavía no.** Faltan la revisión
-  adversarial del gestor, el GO de GPT y las respuestas a F-1 y F-2.
+  adversarial del gestor (la de la primera versión fue un NO-GO acotado, corregido
+  en este mismo PR), el GO de GPT y las respuestas a las preguntas abiertas sobre
+  D-1 a D-22. F-1 y F-2 ya están respondidas.
 
 ## Las precisiones de ADR-021 y de los GO de GPT, resueltas
 
@@ -195,8 +201,8 @@ formas de cursor y protocolos de prueba (research).
 | Desempate completo del cursor | Clave única `(recorded_at, rango)`, con rangos fijos 0 (Nosotros) y 1–2 (integrantes por `user_id`); orden total descendente por `recorded_at` y ascendente por rango; cursor con una clave por fuente (la propia o la de la entrada más vieja de la página) | R7 |
 | `recorded_at` frente al reloj simulado y la comprobación final, como punto de referencia explícito | Un solo instante de referencia `ref` da el día y el mes; con `p_today`, `ref ≥` su inicio en Bogotá y el núcleo rechaza retrocesos (`JT612`); la comprobación final (restricción diferida contra el reloj **real**) **define** la validez del mes de la operación, sin identificarse con el `commit` | R6 |
 | Canonicalización de los tramos sin revelar fronteras privadas | Rachas maximales de meses consecutivos con el mismo par `(antes, después)`, función solo de las dos proyecciones; último tramo abierto | R8 |
-| Autorización propia de cada componente con `execute` concedido | Sin parámetros de identidad; persona y pareja desde la sesión; contexto cerrado; la revisión de lo ejecutado tiene que ser de quien llama; mes futuro → nulo; pruebas que los llaman directamente | R9 |
-| Condiciones y repeticiones de la medición temporal de privacidad | Primero estructura (filas leídas); después tiempos de servidor en `juntia-dev`: 3 parejas (A/A y A/B), 20 de calentamiento, 200 medidas intercaladas, mediana y p95, umbral `máx(2·δ_AA, 1 ms)` y `máx(2·δ_AA p95, 2 ms)` | R10 (cuándo: F-1) |
+| Autorización propia de cada componente con `execute` concedido | Sin parámetros de identidad; persona y pareja (activa, no provisional) desde la sesión; contexto cerrado; la revisión de lo ejecutado tiene que ser de quien llama; mes futuro → nulo; nada más allá del horizonte (`JT604`); la proyección con el juego completo de permisos de su rol; pruebas que los llaman directamente | R9 |
+| Condiciones y repeticiones de la medición temporal de privacidad | Cuatro lecturas (L1 cifras de la pantalla, L2 cambios paginados, L3 pantalla de Nosotros, L4 historial de Nosotros con todas sus páginas); primero estructura (filas leídas, también en el recálculo de tramos con `seq < k`); después tiempos de servidor en `juntia-dev` con 3 parejas y cambios de cifra intercalados en «muchas»: 20 de calentamiento, 1.000 medidas en caliente y 60 en frío por pareja y lectura, calibración A/A con 2.000 particiones, IC bootstrap de la diferencia y Holm sobre 8 + 4 comparaciones, umbral `máx(ruido A/A, 5 % de la lectura)` | R10 (cuándo: F-1, primera tarea del PR A) |
 | Restauración con los dos módulos y los dos caminos | Indicador propio; protocolos anidados con el final de la distribución primero; drenado específico; excepción solo del dueño; mismo SQL en A y B; equivalencia funcional; N12 | R11 |
 | Nombres de código | Los de trabajo de ADR-021 pasan a definitivos; el Plan fija funciones, componentes, errores `JT6xx`, ruta y dominio | R3; [data-model.md](data-model.md) §0 |
 | Largo del nombre de «Otro» | 1 a 40 caracteres tras `btrim`, como los Atajos | R4 |
@@ -204,13 +210,41 @@ formas de cursor y protocolos de prueba (research).
 | Notas de `design-comps.md` | Requisitos del PR B con su comprobación (44 × 44, semántica nativa, AA del texto explicativo, estados de guardado, CLS, foco y lector de pantalla por separado) | R17 |
 | Menores de GPT sobre #171 | Evidencia de axe conservada; referencia estable pendiente del gestor; nombre conciliado | R19 |
 
+## La revisión adversarial del gestor sobre #173, resuelta
+
+El gestor devolvió un NO-GO acotado sobre la primera versión. Todo se corrige en
+este PR, sin reabrir ADR-021 ni la decisión 34:
+
+| Punto | Resolución | Dónde |
+| --- | --- | --- |
+| I-1 · `juntia_figures_reader` no funcionaba con los permisos dados | Juego completo con el patrón de `juntia_goal_history` y `juntia_recurring_anchor`: rol, `usage` en los dos esquemas, `select` por columnas solo de `distribution_shared_figures`, `execute` aditivo sobre `current_uid`, `is_couple_member` y `shares_couple_with` (que ya exigen `g.status = 'active'`), política propia, propiedad con permisos temporales revocados en la misma migración. **Ninguna política nueva en `group_members`.** Sonda en `01_privileges` | [contracts/db-api.md](contracts/db-api.md), «`juntia_figures_reader`: el juego completo»; [contracts/inventory.md](contracts/inventory.md) §1 |
+| I-2 · R10 no medía el historial común | Cuatro lecturas (L1 a L4), con el historial de Nosotros entero y la proyección paginada; `explain` también del recálculo con `seq < k`; cambios de cifra intercalados en «muchas» | research R10; [contracts/dataset.md](contracts/dataset.md) DS-9 |
+| I-3 · cómo se invoca el núcleo `…_at` | `execute` solo para `postgres` y `juntia_writer`; llamada por conexión directa con `request.jwt.claims` y `set local role juntia_writer`; sonda | research R6, punto 7; db-api, «Privilegios» |
+| M-1 · el inventario pedía el literal | «Autorizado por F-2» | [contracts/inventory.md](contracts/inventory.md) §4 |
+| M-2 · T019 mal descrito | Es el `57014` de `planning-export.test.ts`; ese archivo no se toca y la exportación de la distribución va en `distribution-export.test.ts` | «Fase y dependencias»; inventory §3; ci.md |
+| M-3 · la proyección aceptaba meses más allá del horizonte | `p_to ≤` mes en curso + 12 con `JT604`; la pantalla, igual | research R9, puntos 6 y 7; db-api |
+| M-4 · el primer mes de `by_month` | Solo con datos que quien exporta ya ve | research R15 |
+| M-5 · `choice` exportaba el `op` | Vocabulario propio y prueba de que no aparece ningún literal de `op` | research R15; db-api |
+| M-6 · errores de las escrituras | `JT001` y `JT105` documentados, `JT605` solo en lecturas; traducción completa en `errors.ts` | db-api, «Errores» |
+| M-7 · la pareja provisional | `g.status = 'active'` en el trigger, en `JT608` y en la proyección; prueba con pareja provisional | data-model §5; db-api; ci.md (`17b`) |
+| M-8 · selectores E2E | Al PR A, como primera tarea; estimación de `e2e` rehecha: el PR A corre las seis specs en cada push, por los archivos compartidos que tiene que tocar | [contracts/ci.md](contracts/ci.md), «Selectores» y «Estimación» |
+| M-9 · la estadística de R10 | Calibración A/A con 2.000 particiones, 1.000 medidas, IC bootstrap y p-valor unilateral, Holm, piso del 5 % relativo, corrida en frío | research R10 |
+| M-10 · D-1 a D-22 | `ui.md` ya no dice «manda lo de aquí»; el recuento de «Por confirmar» pasa a pregunta condicional. **La transcripción de las D queda pendiente**: el artifact no es legible desde esta sesión | research R18; «Preguntas abiertas para los fundadores» |
+| N-1 · el piso deja `recorded_at` en el futuro | Documentado, con personas nuevas por prueba | research R6, punto 6; DS-10 |
+| N-2 · funciones de trigger | `security invoker` | data-model §5; db-api |
+| N-3 · el envoltorio de la instantánea | Derivado con `pg_get_functiondef` y un ancla en la migración | ci.md |
+| N-4 · tope de la cifra | 99.999.999.900 | data-model §5; db-api |
+| N-5 · meta inexistente y ajena | El mismo `JT610` | db-api |
+| N-6 · reintento | Misma clave ante `40P01` y `40001` | db-api, «Reglas comunes» |
+| Trazabilidad: FR-112, SC-002, §8 y FR-048, FR-046 y FR-082, FR-015 | Prueba pgTAP de la cifra solo editable por su dueña; sin solapes por hecho; DS-10 con todo §8 y las cinco correcciones; prueba de componentes sin suma de vistas ni total del hogar; FR-015 en el copy prohibido | ci.md; dataset DS-4 y DS-10; ui.md |
+
 ## Orden de ejecución y reparto
 
 | Paso | Qué | Quién | Condición |
 | --- | --- | --- | --- |
-| 0 | Merge de este PR de Plan | fundadores | GO de la revisión adversarial; F-1 y F-2 respondidas |
+| 0 | Merge de este PR de Plan | fundadores | GO de la revisión adversarial y de GPT; preguntas sobre D-1 a D-22 respondidas (F-1 y F-2 ya lo están) |
 | 1 | PR de Tasks (`tasks.md`), con `/speckit-tasks` invocado por una persona y el procedimiento de identidad; el gestor anota en él la versión del artifact (R19.2) | gestor y agente | merge del paso 0 |
-| 2 | **PR A**, en borrador, iterando contra `juntia-dev` (P1–P8). **Primera tarea bloqueante:** la parte dinámica de `[V]` 5 (R14) y, si F-1 es (a), la medición de `[V]` 8 (R10). Si alguna falla, se para y se vuelve a los fundadores | agente | merge de Tasks |
+| 2 | **PR A**, en borrador, iterando contra `juntia-dev` (P1–P8). **Primeras tareas bloqueantes:** los selectores de CI (M-8), la parte dinámica de `[V]` 5 (R14) y la medición de `[V]` 8 (R10; F-1). Si la medición o `[V]` 5 fallan, se para y se vuelve a los fundadores | agente | merge de Tasks |
 | 3 | **PR B**, en borrador, apilado sobre A | agente | A con GO |
 | 4 | Gate de CI de cada PR al marcarlo listo | gestor | GO de cada uno |
 | 5 | **Migraciones primero, después el merge** del PR A: consulta de solo lectura de datos reales, copia si los hay (32.4), las dos migraciones, verificación, `supabase migration list`, merge, `closure.sql` en solo lectura. **Guardia operativa** del borrado mientras tanto | gestor, con el «sí» de Alejandro antes de cada paso de escritura | GO y gate del PR A |
@@ -221,8 +255,8 @@ formas de cursor y protocolos de prueba (research).
 
 | PR | Archivos principales | Listo cuando |
 | --- | --- | --- |
-| A | `supabase/migrations/<ts>_distribution_tables.sql`, `<ts>_distribution_functions.sql`; `supabase/tests/17*.test.sql`, `01_privileges.test.sql`, `12_restore_schema.test.sql`; `src/domain/distribution/`; `src/lib/db/distribution.ts`, `src/lib/db/errors.ts`, `src/lib/db/export.ts`; `src/lib/copy/es.ts` (solo errores); `tests/fixtures/distribution/`; `tests/integration/distribution*.test.ts`, `restore-distribution.test.ts`, `account-deletion.test.ts`, `export.test.ts`, `planning-export.test.ts`; `tests/integration/support/` (envoltorios de prueba); `scripts/account-deletion/` y `specs/005-gate-mvp-1/contracts/account-deletion.md`; `scripts/order-restore-data.mjs`, `supabase/restore/distribution-*.sql`, `check-invariants.sql`, `scripts/restore-drill.sh`, `tests/support/corrupt-restore-distribution.mjs`, `tests/restore-data.test.ts`; `scripts/db-select.mjs`; `vitest.config.mts` (`TABLE_LOCKS`); la nota de ADR-013; `docs/TESTING.md` (protocolo); `docs/GLOSSARY.md` (identificadores) | ADR-021 `[V]` 1, 2, 3, 4, 5, 6, 7, 9 y 10 con su salida en el PR; `[V]` 8 según F-1; F-2 con su literal |
-| B | `src/app/(app)/plan/distribucion/`; `src/features/distribution/`; `src/features/plan/` (solo la entrada); `src/lib/copy/es.ts`; `tests/e2e/budgets.e2e.ts` (un caso); `tests/a11y/route-registry.ts`, `tests/a11y/distribution.a11y.ts`; `scripts/e2e-select.mjs`, `scripts/a11y-select.mjs` y sus pruebas; arnés de CLS; `docs/TESTING.md` (tabla del tope); `docs/GLOSSARY.md` (ruta) | Capturas 08·1–08·12 a 390 y 1440 en claro y oscuro; axe; CLS = 0; INP < 200 ms al guardar; R17 completo |
+| A | `supabase/migrations/<ts>_distribution_tables.sql`, `<ts>_distribution_functions.sql`; `supabase/tests/17*.test.sql`, `01_privileges.test.sql`, `12_restore_schema.test.sql`; `src/domain/distribution/`; `src/lib/db/distribution.ts`, `src/lib/db/errors.ts`, `src/lib/db/export.ts`; `src/lib/copy/es.ts` (solo errores); `tests/fixtures/distribution/`; `tests/integration/distribution*.test.ts`, `restore-distribution.test.ts`, `distribution-export.test.ts`, `account-deletion.test.ts`, `export.test.ts` (no `planning-export.test.ts`, T019); `tests/integration/support/` (envoltorios de prueba); `scripts/account-deletion/` y `specs/005-gate-mvp-1/contracts/account-deletion.md`; `scripts/order-restore-data.mjs`, `supabase/restore/distribution-*.sql`, `check-invariants.sql`, `scripts/restore-drill.sh`, `tests/support/corrupt-restore-distribution.mjs`, `tests/restore-data.test.ts`; `scripts/e2e-select.mjs`, `scripts/a11y-select.mjs`, `scripts/db-select.mjs` y sus pruebas (M-8); `tests/perf/distribution/` (R10); `vitest.config.mts` (`TABLE_LOCKS`); la nota de ADR-013; `docs/TESTING.md` (protocolo); `docs/GLOSSARY.md` (identificadores) | ADR-021 `[V]` 1, 2, 3, 4, 5, 6, 7, 9 y 10 con su salida en el PR; `[V]` 8 (primera tarea, F-1); el protocolo de restauración citando F-2 |
+| B | `src/app/(app)/plan/distribucion/`; `src/features/distribution/`; `src/features/plan/` (solo la entrada); `src/lib/copy/es.ts`; `tests/e2e/budgets.e2e.ts` (un caso); `tests/a11y/route-registry.ts`, `tests/a11y/distribution.a11y.ts`; la ruta en `route-registry.ts`; arnés de CLS; `docs/TESTING.md` (tabla del tope); `docs/GLOSSARY.md` (ruta) | Capturas 08·1–08·12 a 390 y 1440 en claro y oscuro; axe; CLS = 0; INP < 200 ms al guardar; R17 completo |
 | Cierre | `specs/008-presupuesto-integral/evidence.md`; el maestro (§15.1 y la decisión 34) | Cada `[V]` con su salida; SC-001 y SC-007; VoiceOver |
 
 ## Verificaciones humanas
@@ -245,6 +279,7 @@ formas de cursor y protocolos de prueba (research).
 | La restauración rompe Recurrentes | Indicador propio y protocolos anidados (R11); ensayo con los dos módulos |
 | La suite de integración se alarga o hereda la intermitencia de T019 | Carreras con `lock_timeout` corto y barreras de `locked-race.ts`; si aparece un `57014` en una prueba nueva, se diagnostica con el log del run existente, sin relanzar |
 | El caso E2E empuja `e2e` por encima de 600 s | Se planta en 600 s (R16) |
+| Los minutos de CI del PR A: corre las seis specs en cada push porque toca archivos compartidos | Pocos pushes agrupados (como mucho 6) e iteración contra `juntia-dev`; el gestor decide antes si hicieran falta más (ci.md, «Estimación») |
 | El artifact cambia después de la aprobación | Versión anotada en el PR de Tasks (R19.2) |
 | El PR A es grande para una ronda de revisión | Pre-revisión adversarial del gestor por flujo completo antes de GPT; si el diff no se puede revisar, el PR A se parte **en el mismo orden** (A1 tablas y escrituras; A2 lecturas, exportación, borrado y restauración) sin cambiar este Plan |
 
@@ -303,59 +338,67 @@ de funcionalidad nuevos, sin capas ni dependencias nuevas.
 | Cursor con una clave por fuente | Confirmaciones tardías entre fuentes sin bloqueos compartidos (F172-5a) | Cursor de un valor: pierde entradas (R7) |
 | Protocolo de restauración propio | Revisiones históricas con meses pasados (ADR-021 §7.4) | Suspender triggers: descartado por el patrón del proyecto |
 
-## Para los fundadores
+## Respuestas de los fundadores
 
-Dos preguntas. Ninguna reabre la decisión 34, la spec ni ADR-021; las dos tratan
-**cuándo** o **con qué autorización** se hace algo que el ADR ya describe.
+Las dos preguntas de la primera versión de este Plan. Ninguna reabría la decisión
+34, la spec ni ADR-021: trataban **cuándo** o **con qué autorización** se hace algo
+que el ADR ya describe. Alejandro las respondió el **10 de diciembre de 2026**; el
+gestor transmitió los literales en la revisión de #173. Quedan registradas aquí;
+el maestro no se toca en este PR.
 
 ### F-1 · ¿Cuándo se mide `[V]` 8 (rendimiento y privacidad temporal)?
 
-**Qué pasa.** ADR-021 dice que el Plan mide la lectura de lo ejecutado y la
+**Respuesta: «1.ª tarea del PR A (Recomendado)».**
+
+**Qué pasaba.** ADR-021 dice que el Plan mide la lectura de lo ejecutado y la
 proyección de la cifra de lo común con un dataset grande y ficticio **«antes de
 cerrar el Plan»** (§4.7, §5.4, `[V]` 8), y que si la diferencia de tiempos no
-queda dentro del ruido, se detiene y se plantea. Este PR **no puede** medirlo: no
-hay código y el encargo prohíbe `juntia-dev`. El protocolo ya está fijado (R10).
+queda dentro del ruido, se detiene y se plantea. Este PR no puede medirlo: no hay
+código y el encargo prohíbe `juntia-dev`.
 
-**Opciones:**
+**Qué queda decidido.** La medición, con el protocolo de R10 (L1 a L4, en caliente
+y en frío, calibración A/A, bootstrap y Holm), es la **primera tarea bloqueante del
+PR A**: el PR A no pasa de las migraciones y la proyección hasta que pase. Si
+falla la estructura o cualquier comparación, se detiene y vuelve a los fundadores
+antes de seguir, igual que manda el ADR. Precedente: la 007 (D2, C1–C3 de
+ADR-016). ADR-021 no se edita.
 
-- **(a) Trasladarla a la primera tarea bloqueante del PR A (Recomendado).** El PR
-  A no avanza más allá de las migraciones y la proyección hasta que pase la
-  medición en `juntia-dev`, con el protocolo de R10; si falla, se para y vuelve a
-  ustedes antes de seguir. Es el precedente de la 007 (D2, C1–C3 de ADR-016). El
-  ADR no se edita (el encargo lo prohíbe); el traslado se registra en el maestro
-  como una fila nueva de la decisión 34, con su literal.
-- **(b) Medir antes de mergear este Plan.** Una sesión aparte implementa un
-  prototipo desechable de las tablas y la proyección en `juntia-dev`, mide y
-  borra. Cumple el texto del ADR, pero cuesta una sesión y una ronda más, y el
-  prototipo no es el código que se va a mergear.
-
-**Recomendación: (a).** La medición de un prototipo no sustituye la del código
-real, y la regla de parada del ADR se conserva igual.
+Opción descartada: (b) medir antes de mergear el Plan con un prototipo desechable
+en `juntia-dev`.
 
 ### F-2 · ¿La aceptación de ADR-021 autoriza el cambio del protocolo de restauración?
 
-**Qué pasa.** En la 006 («autoriza», 30 de noviembre de 2026) y en la 007, la
+**Respuesta: «Sí, ya lo autoriza (Recomendado)».**
+
+**Qué pasaba.** En la 006 («autoriza», 30 de noviembre de 2026) y en la 007, la
 ampliación del protocolo de restauración (`docs/TESTING.md`, AGENTS §17) llevó un
 literal de los fundadores. ADR-021 §7.4, aceptado, ya describe el protocolo de la
 distribución completo: indicador propio, tres triggers con excepción del dueño,
 drenado específico y sus pruebas negativas.
 
-**Opciones:**
+**Qué queda decidido.** El PR A implementa el protocolo tal como lo describe el ADR
+(R11) y cita esta respuesta; no pide otro literal
+([contracts/inventory.md](contracts/inventory.md), §4). **Cualquier desviación**
+de ADR-021 §7.4 (otro trigger, otra excepción, suspender algo, otro orden de los
+protocolos) sí vuelve a los fundadores antes de implementarse.
 
-- **(a) Sí: la aceptación de ADR-021 lo autoriza (Recomendado).** El PR A lo
-  implementa tal como lo describe el ADR (R11) y cita la aceptación; cualquier
-  desviación del ADR (otro trigger, otra excepción, suspender algo) sí vuelve a
-  ustedes.
-- **(b) No: pedir el literal en el PR A**, como en la 006, antes de su merge.
+Opción descartada: (b) pedir el literal en el PR A.
 
-**Recomendación: (a).** El protocolo ya pasó tres rondas de GPT dentro del ADR;
-pedir otro literal para lo mismo no añade control, y (a) conserva la parada ante
-cualquier desviación.
+## Preguntas abiertas para los fundadores
 
-### Lo que no es pregunta, pero queda pendiente
+**D-1 a D-22** (M-10 de la revisión del gestor). `design-comps.md` dice que las
+respuestas a las preguntas visuales son las que muestran los comps aprobados y
+que, si una no está clara, el Plan la pregunta antes de implementarla. Esta
+sesión **no pudo leer el artifact** (la herramienta de artifacts responde «not
+found» y la página pide iniciar sesión con la cuenta que lo tiene), así que la
+transcripción de las D con su respaldo está **pendiente** en la tabla de research
+R18: cada D lleva la restricción que le imponen la spec, ADR-021 o la decisión 34,
+y su respuesta visual, cuando llegue, se coteja contra esa restricción. Las que no
+tengan respaldo pasan aquí como preguntas, con opciones y recomendación, **antes
+del merge de este PR**.
+
+## Lo que no es pregunta, pero queda pendiente
 
 - **La versión del artifact aprobado** (R19.2): el gestor la anota en el PR de
-  Tasks. Esta sesión no pudo leer el artifact.
-- **D-1 a D-22**: el PR B transcribe la respuesta del artifact contra R18; una
-  respuesta que no esté clara va a ustedes antes de implementarla.
+  Tasks.
 - **El defecto heredado de Inicio** (design-comps, nota 5): fuera de la 008.

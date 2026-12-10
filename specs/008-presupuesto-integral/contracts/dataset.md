@@ -64,7 +64,14 @@ En M0, con «Lo de Nosotros» declarado por Ana y no por Bruno:
 - Correcciones (FR-048): anular el gasto privado de $200.000; editar el
   compartido de $300.000 a $400.000; cambiar la fecha de un gasto a M−1 (sale de
   M0 y entra en M−1); anular el aporte de $100.000 (22.13); «Quitar el uso de la
-  meta» (22.17). Cada una recalcula y mantiene Σ.
+  meta» (22.17); **un reembolso completo representado como anulación** del gasto
+  privado de Ana de $200.000 confirmado de una instancia (sale de compromisos);
+  y el reembolso anotado como ingreso de la tabla, que **no** baja nada. Cada una
+  recalcula y mantiene Σ. El esperado de cada corrección se escribe **a mano** en
+  el fixture, antes de correr, y no se deriva del oráculo (SC-002).
+- **Sin solapes (SC-002):** cada fila de la tabla nombra un solo destino por
+  contexto; la prueba lo afirma hecho por hecho con el detalle por hecho del
+  oráculo y de la sentencia, no solo con la suma.
 
 ## DS-5 · Fondos ajenos pendientes (precisión 5; §15.5)
 
@@ -110,16 +117,40 @@ Pareja) va al día a día de Ana (ADR-021 §4.5).
 
 - Hechos de dinero: el D-8 de la 007 (`specs/007-recurrentes-calendario/contracts/dataset.md`).
 - Distribución: parejas «pocas», «pocas′» y «muchas» de R10 (5, 5 y 1.000
-  operaciones de Yo de su primera integrante; 2 con cambio de cifra en las tres),
-  con Nosotros igual en las tres.
+  operaciones de Yo de su primera integrante; **2 con cambio de cifra en las
+  tres**), con Nosotros igual en las tres. En «muchas», los dos cambios de cifra
+  van **intercalados** (operaciones 333 y 667), con cientos de operaciones
+  privadas sin cambio de cifra antes de cada uno, para que el recálculo de tramos
+  con `seq < k` (R8, punto 8) tenga que atravesarlas (I-2).
 - Solo en `juntia-dev` (P1–P8), nunca en el CI ni en producción.
 
-## DS-10 · Ciclo mensual (FR-114; SC-009)
+## DS-10 · Ciclo mensual (FR-114; SC-009; §8 de la spec y FR-048)
 
-Con el reloj de los núcleos, desde M0 y solo hacia adelante (R6): distribución y
-base en M0; hechos de DS-4 y DS-5 en M0; cierre de M0 (pasar el día a M+1: lo
-asignado de M0 inmutable, una corrección posterior sobre un gasto de M0 cambia lo
-ejecutado de M0); en M+1, la vigente rige sin escribir, un ajuste de M+2, «Solo
-este mes», «Desde este mes» y «Quitar ajuste»; la marca de desactualizada a los 91
-días de la base y su revisión. Las escrituras con `p_today` anterior al último de
-la raíz fallan con `JT612`.
+**Personas nuevas** para esta prueba (N-1): una Ana y un Bruno creados solo para
+el ciclo, porque sus raíces se escriben con `p_today` y después no admiten el
+reloj real (research R6, punto 6). Las escrituras de la distribución van por los
+núcleos `…_at`, con la invocación de research R6, punto 7 (conexión directa,
+claims de la persona, rol `juntia_writer`); los hechos de dinero, por las
+funciones de siempre, con su fecha dentro de cada mes.
+
+1. **M0 · distribución y base:** Yo de Ana con base, destinos, una meta marcada
+   como provisión y «Lo de Nosotros»; Yo de Bruno sin «Lo de Nosotros»; Nosotros.
+2. **M0 · todos los hechos de §8 de la spec:** gastos privados y compartidos;
+   instancias confirmadas (privada y compartida); aportes y retiros; gastos con
+   meta con fondos propios y con fondos ajenos **aprobados, rechazados y
+   retirados** (DS-5); una **liquidación** de Bruno a Ana (que no es gasto de
+   nadie); y un ingreso.
+3. **M0 · las correcciones de FR-048**, cada una con su esperado a mano:
+   anulación; edición; anulación de aporte (22.13); reembolso completo como
+   anulación; reembolso como ingreso (no baja). Σ = `total_destinado_neto` y sin
+   solapes después de cada una.
+4. **Cierre de M0:** se pasa el día a M+1. Lo asignado de M0 es inmutable (una
+   escritura sobre M0 da `JT603`); **una corrección posterior** sobre un gasto de
+   M0 cambia lo ejecutado de M0 y nada de lo asignado (FR-054).
+5. **M+1:** la vigente rige sin escribir; un ajuste de M+2; «Solo este mes»;
+   «Desde este mes» (que reemplaza el ajuste del mes en curso y conserva el de
+   M+2); «Quitar ajuste» de M+2.
+6. **A los 91 días de la base:** la marca de desactualizada; su revisión la quita
+   (34.22).
+7. **Negativos:** las escrituras con `p_today` anterior al último de la raíz fallan
+   con `JT612`.

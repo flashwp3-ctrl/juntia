@@ -13,6 +13,13 @@
 
 ## 1. Base de datos, seguridad y dominio (PR A)
 
+0. **Primero, lo bloqueante** (F-1; M-8): los selectores de CI con sus pruebas
+   (`npm run test -- tests/e2e-select.test.ts tests/a11y-select.test.ts`); con las
+   dos migraciones aplicadas en `juntia-dev`, la **medición de `[V]` 8** con el
+   protocolo de R10 (estructura con `explain` de L1 a L4, después tiempos en
+   caliente y en frío; script en `tests/perf/distribution/`); y la parte dinámica
+   de `[V]` 5. Si la medición falla, el PR A se detiene y vuelve a los
+   fundadores.
 1. **Dominio:** `npm run test -- --project domain src/domain/distribution` →
    resolución, «Sin asignar», desactualización, horizonte, tramos y oráculo en
    verde.
@@ -27,10 +34,10 @@
 4. **Restauración y borrado:** el job `restore-drill` del borrador (con N12) y
    `account-deletion.test.ts`; en `juntia-dev`, solo `restore-distribution.test.ts`
    con `rollback`.
-5. **Medición de `[V]` 8** (R10), en el momento que decidan los fundadores (F-1):
-   protocolo completo en `juntia-dev`; las cifras van a la evidencia.
+5. **Medición de `[V]` 8**: hecha en el paso 0; sus cifras, la semilla y los
+   `explain` van a la evidencia.
 6. **Resultado esperado:** ADR-021 `[V]` 1, 2, 4, 5, 6, 7, 9 y 10 con su salida en
-   el PR; `[V]` 3 (SC-003) en verde; `[V]` 8 según F-1.
+   el PR; `[V]` 3 (SC-003) en verde; `[V]` 8 con la medición del paso 0.
 
 ## 2. Pantallas (PR B)
 

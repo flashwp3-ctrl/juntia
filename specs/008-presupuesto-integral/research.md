@@ -246,6 +246,46 @@ operación:
    `month ≥ written_month ≥` mes real, no choca con `ref` adelantado ni con
    `p_today`.
 
+6. **Consecuencias del piso (N-1 de la revisión del gestor), aceptadas y
+   documentadas:**
+   - una raíz escrita con un `p_today` futuro deja `recorded_at` en el futuro; a
+     partir de ahí, una escritura con el reloj real sobre **esa raíz** calcula
+     `ref ≥ prev + 1 µs`, en el mes futuro, y falla con `JT602` (el mes visto no
+     es el de referencia). Por eso **cada prueba que use `p_today` usa personas
+     nuevas** (Ana y Bruno de esa prueba), nunca las de otra prueba ni las del
+     dataset compartido, y nunca mezcla reloj real y simulado sobre la misma raíz;
+   - si el reloj real retrocede, o si la operación anterior quedó a menos de 1 µs
+     de la medianoche del último día, `prev + 1 µs` puede caer en el mes
+     siguiente: `written_month` es ese mes y la escritura falla con `JT602` hasta
+     que el reloj real lo alcance (como mucho, lo que retrocedió). Es transitorio,
+     no escribe nada y la persona ve el aviso de mes cambiado; no se corrige,
+     porque la alternativa sería dejar que `recorded_at` retroceda (contra R5).
+7. **Cómo se invoca el núcleo `…_at`** (I-3; ADR-021 §3.7, `[V]` 7). No hay
+   precedente de `p_today` en el repositorio, así que se fija aquí:
+   - los tres núcleos son `security definer` de dueño `juntia_writer`, con
+     `revoke all … from public, anon, authenticated, juntia_writer,
+     juntia_figures_reader` y `grant execute … to postgres`, **y nada más**. La
+     función privada (definer de `juntia_writer`) los llama desde su propio
+     cuerpo; para eso `juntia_writer` necesita `execute`, así que se le concede
+     **solo** a él como dueño de la llamada interna. La lista exacta queda así:
+     `postgres` y `juntia_writer`, nadie más;
+   - la sonda de `01_privileges.test.sql` lo comprueba con
+     `has_function_privilege` sobre cada núcleo: `postgres` y `juntia_writer` sí;
+     `authenticated`, `anon`, `juntia_membership` y `juntia_figures_reader`, no;
+   - **la llamada de prueba** va por **conexión directa** (pgTAP, y en integración
+     el cliente `pg` de `tests/integration/support/`, el mismo de
+     `locked-race.ts`), dentro de una transacción: `set local
+     request.jwt.claims` con el `sub` de la persona y `set local role
+     juntia_writer` (el rol que en producción ejecuta el cuerpo de la función
+     privada; `postgres` puede tomarlo porque es miembro desde la base, como en
+     `04_writer.test.sql` y `13_goals.test.sql`), y `select juntia_private.<nombre>_at(p_today, …)`. Así se ejercitan
+     la identidad (`current_uid()` desde los claims) y la RLS de `juntia_writer`,
+     las mismas que en producción, y no `postgres`;
+   - `set local role authenticated` **no** sirve para llamar al núcleo: no tiene
+     `execute`, y precisamente eso es lo que prueba la sonda;
+   - ninguna Server Action ni cliente de la app lo llama nunca; una prueba
+     estática (`rg "_at\("` acotado a los tres nombres en `src/`) lo comprueba.
+
 **Prueba de la conciliación** (pgTAP con instantes fijos, porque el cruce real no
 se puede fijar en CI, PR #156): `month_bogota` y el predicado final como funciones
 puras, con `ref` = 23:59:59 del último día en Bogotá y comprobación a las 00:00:00
@@ -406,9 +446,26 @@ directamente: no pueden fiarse de que los llame la pantalla.
    ata la clasificación a una revisión que existe.
 6. **`distribution_figures(p_from, p_to, p_cursor, p_limit)`** (la proyección,
    definer de `juntia_figures_reader`): siempre para la pareja activa de quien
-   llama; sin pareja activa, vacía. Rango de meses acotado a 25 meses por llamada
-   (`JT611` si no). Su política de lectura le deja ver solo las filas de quien
-   llama y de los integrantes de su pareja activa (ADR-021 §2.3).
+   llama (miembro activo de un grupo con `groups.status = 'active'`; una pareja
+   provisional **no** cuenta, M-7); sin pareja activa, vacía. **Rango (M-3):**
+   `p_from ≤ p_to`, como mucho 25 meses por llamada (`JT611` si no), y **`p_to ≤
+   mes en curso + 12`**: un `p_to` más allá del horizonte falla con `JT604` (el
+   detalle lleva el último mes), así que ni llamándola directamente se ve la cifra
+   de nadie más allá del horizonte (ADR-021 §5.2, punto 1). Los meses pasados se
+   admiten: su cifra es visible por diseño. Su política le deja ver solo las filas
+   de quien llama y de los integrantes de su pareja activa (ADR-021 §2.3), con los
+   permisos exactos de [contracts/db-api.md](contracts/db-api.md),
+   «Privilegios».
+7. **`distribution_screen` y `distribution_effective` fuera del horizonte
+   (M-3):** un `p_month` posterior al mes en curso + 12 falla con `JT604` y el
+   último mes en el detalle, igual que las escrituras. La pantalla no deja navegar
+   más allá (US6.5), así que solo una llamada directa lo encuentra. Un mes pasado
+   se lee normalmente (FR-054). El historial común es otra cosa: un cambio que
+   solo afecta a meses posteriores al horizonte **sí** aparece como tramo (R8, caso
+   d), porque así lo fijan ADR-021 §2.3 y §8 («una vigente que cambia la cifra solo
+   más allá del horizonte»). El límite de `p_to` no lo cambia: lo que la
+   proyección paginada de cambios (`p_cursor`, `p_limit`) devuelve son tramos, no
+   cifras por mes.
 
 **Pruebas** (pgTAP, `17b_distribution_privacy.test.sql`): con `execute`
 concedido, Ana, Bruno y Carla (tercera cuenta) llaman **directamente** a los tres
@@ -416,7 +473,13 @@ componentes, con cada contexto, con una revisión de otro, con un mes futuro, co
 un contexto inválido y sin pareja. Ninguna llamada devuelve nada que no
 devolvería la pantalla de quien llama; la de Carla sobre Nosotros de Ana y Bruno
 responde igual que una inexistente; la proyección nunca devuelve `seq`, `kind`,
-`part`, `revision_id`, `written_on` ni filas sin cambio.
+`part`, `revision_id`, `written_on` ni filas sin cambio. Además: un `p_to` o un
+`p_month` más allá del horizonte da `JT604` (M-3); **una pareja provisional**
+(Ana con un grupo `provisional` y su fila `active`, antes de que Bruno acepte) no
+ve ninguna cifra ni puede declarar una (`JT608`) (M-7, 34.19); y **FR-112**: Bruno
+no puede escribir la cifra de Ana por ninguna vía (ni con `insert` directo, ni con
+una escritura de Nosotros, ni con una de su propio Yo que nombre a Ana), y la fila
+de Ana solo cambia con una escritura del Yo de Ana.
 
 **Alternativa.** Quitar `execute` de los componentes y hacer las lecturas
 expuestas `security definer`. Descartada: ADR-021 fija lecturas invoker con la RLS
@@ -429,46 +492,99 @@ como defensa adicional (§4.7, §6.6) y la proyección como única puerta define
 tiempo puede crecer con el número de revisiones de la otra persona. Pide medirla
 con condiciones, repeticiones, estadística y umbral explícitos.
 
-**Decisión: el protocolo.** Lo que puede variar sin decisión queda fijado aquí;
-**cuándo** se mide es la pregunta F-1 de [plan.md](plan.md).
+**Decisión: el protocolo.** Lo que puede variar sin decisión queda fijado aquí.
+**Cuándo** se mide lo respondieron los fundadores (F-1, «1.ª tarea del PR A»): es
+la primera tarea bloqueante del PR A, y el PR A no pasa de las migraciones y la
+proyección hasta que pase.
 
-1. **Primero, la estructura** (determinista, decide sola si falla): con
-   `explain (analyze, buffers, format json)` de la proyección y de
-   `distribution_screen('us', m)` para Bruno, las **filas leídas de
-   `distribution_shared_figures`** dependen solo de los meses pedidos y de las
-   filas con `changes_figure`, no del total de revisiones de Ana. Se comprueba con
-   los índices `(user_id, kind, month, seq, part)` y el parcial sobre
-   `changes_figure` (ADR-021 §5.4). Si las filas leídas crecen con el total de
-   revisiones, falla, sin mirar tiempos.
-2. **Datos.** Dos parejas ficticias en la misma base, **idénticas** salvo en el Yo
-   de su primera integrante: «pocas» (5 operaciones de Yo, 2 con cambio de cifra)
-   y «muchas» (1.000 operaciones de Yo, las mismas 2 con cambio de cifra, el resto
-   solo de base, destinos, marcas y ajustes en los 13 meses). Más una tercera
-   pareja «pocas′», copia de «pocas», para el control A/A. Volumen de hechos de
-   dinero: el D-8 de la 007 ([contracts/dataset.md](contracts/dataset.md), DS-9).
+**Qué se mide (I-2 de la revisión del gestor).** La proyección la llaman la
+pantalla **y** el historial de Nosotros (ADR-021 §4.7, §5.4), y R8, punto 8,
+recalcula los tramos de cada cambio con las filas de `seq < k`, así que las filas
+leídas del historial pueden depender de cuántas revisiones privadas haya antes de
+cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
+
+- **L1** · `distribution_figures(p_from, p_to)` sin cursor: las cifras por mes de
+  la pantalla (13 meses, del mes en curso al horizonte);
+- **L2** · `distribution_figures(p_from, p_to, p_cursor, p_limit)`: los cambios de
+  cifra paginados, **todas las páginas** con `p_limit = 20`, encadenando el
+  cursor;
+- **L3** · `distribution_screen('us', m)`;
+- **L4** · `distribution_history('us')`, **todas las páginas** (cada medida es el
+  recorrido completo, de la primera a la última página).
+
+1. **Primero, la estructura** (determinista, decide sola si falla): `explain
+   (analyze, buffers, format json)` de L1 a L4, en «pocas» y en «muchas». Las
+   **filas leídas de `distribution_shared_figures`** (y de cualquier tabla de Yo,
+   que tienen que ser cero) dependen solo de los meses pedidos y de las filas con
+   `changes_figure`, **no** del total de revisiones de Ana ni de cuántas haya entre
+   un cambio y el anterior. En L2 y L4 se comprueba en particular el recálculo de
+   tramos con `seq < k`: tiene que leer, por cada cambio, solo las filas que
+   rigen cada mes antes y después de `k` (índice `(user_id, kind, month, seq,
+   part)`), no todas las de `seq < k`. Si las filas leídas de «muchas» superan las
+   de «pocas», falla, sin mirar tiempos.
+2. **Datos (DS-9).** Tres parejas ficticias en la misma base, **idénticas** salvo
+   en el Yo de su primera integrante: «pocas» (5 operaciones de Yo, 2 con cambio
+   de cifra), «pocas′» (copia de «pocas», para el control A/A) y «muchas» (1.000
+   operaciones de Yo, **las mismas 2 con cambio de cifra, intercaladas**: en las
+   operaciones 333 y 667, con 332 y 333 operaciones privadas sin cambio de cifra
+   antes de cada una; el resto solo de base, destinos, marcas y ajustes en los 13
+   meses). Así el recálculo de tramos de cada cambio tiene cientos de revisiones
+   privadas anteriores. Volumen de hechos de dinero: el D-8 de la 007
+   ([contracts/dataset.md](contracts/dataset.md), DS-9).
 3. **Dónde.** En `juntia-dev`, con las reglas P1–P8 (candado, un solo agente), y
    nunca en producción. El CI no sirve para tiempos finos.
-4. **Carga y caché.** Una sola conexión, sin otra carga del agente; `vacuum
-   analyze` de las cinco tablas antes de empezar; **20 llamadas de calentamiento**
-   descartadas por pareja y función.
-5. **Repeticiones.** **200 medidas por pareja y función**, intercaladas al azar
-   entre «pocas», «muchas» y «pocas′» (semilla fija, anotada), para que la deriva
-   del servidor afecte por igual a las tres.
-6. **Qué se mide.** El tiempo **de servidor**: un `do` que toma
-   `clock_timestamp()` antes y después de un `perform` de la función, con la
-   sesión de Bruno simulada (`set local role authenticated` y sus claims), para
-   no medir la red. Se guardan las 600 cifras por función.
-7. **Estadística.** Mediana y p95 de cada pareja. `δ_AA` = |mediana(pocas) −
-   mediana(pocas′)| y `δ_AB` = |mediana(muchas) − mediana(pocas)|; igual con el
-   p95.
-8. **Umbral «dentro del ruido».** Pasa si `δ_AB ≤ máx(2 · δ_AA, 1 ms)` en la
-   mediana **y** `δ_AB(p95) ≤ máx(2 · δ_AA(p95), 2 ms)`. Las dos funciones
-   medidas son la proyección y `distribution_screen('us', m)`.
-9. **Si falla:** se detiene y se plantea a los fundadores **antes de seguir con el
-   PR B** (o antes de cerrar el Plan, según F-1), como dice ADR-021 §5.4. No se
-   relaja el umbral para pasar.
-10. **Evidencia.** Las cifras, la semilla, el `explain` y el HEAD van a
-    `evidence.md` del cierre; no se cuentan como evidencia de CI.
+4. **Carga y caché («en caliente»).** Una sola conexión, sin otra carga del
+   agente; `vacuum analyze` de las cinco tablas antes de empezar; **20 llamadas de
+   calentamiento** descartadas por pareja y lectura.
+5. **Repeticiones.** **1.000 medidas en caliente por pareja y lectura** (no 200:
+   con 200, el p95 depende de 10 observaciones y es inestable), intercaladas al
+   azar entre «pocas», «pocas′» y «muchas» con una semilla fija y anotada, para
+   que la deriva del servidor afecte por igual a las tres.
+6. **Corrida en frío.** Además, **60 medidas en frío por pareja y lectura**: cada
+   una es la **primera** llamada de una conexión nueva (backend nuevo, sin caché
+   de planes ni de catálogo), con el mismo orden intercalado. No se puede vaciar
+   el `shared_buffers` de un proyecto alojado; se anota como límite de la
+   medición, no se simula.
+7. **Qué se mide.** El tiempo **de servidor**: un `do` que toma
+   `clock_timestamp()` antes y después de un `perform` de la lectura (en L2 y L4,
+   del recorrido completo de páginas), con la sesión de Bruno simulada (`set local
+   role authenticated` y sus claims), para no medir la red. Se guardan todas las
+   cifras.
+8. **Estadística.**
+   - **Calibración A/A con muchas particiones** (M-9): se juntan las 2.000 medidas
+     en caliente de «pocas» y «pocas′» de cada lectura y se parten **al azar 2.000
+     veces** en dos mitades de 1.000; en cada partición se calcula |Δ mediana| y
+     |Δ p95|. `ruido_med` y `ruido_p95` son el **percentil 95** de esas 2.000
+     diferencias. Una sola extracción de `δ_AA` puede valer casi 0 y dejaría el
+     umbral en el piso; la distribución de particiones no.
+   - **La diferencia A/B** de cada lectura y estadístico (mediana y p95) es
+     `Δ = estadístico(muchas) − estadístico(pocas)`, con su **intervalo bootstrap**
+     (10.000 remuestreos estratificados por pareja, percentil) y un **p-valor
+     bootstrap unilateral** para `H0: Δ ≥ T` (no inferioridad: lo que se quiere
+     demostrar es que «muchas» no es más lenta que `T`).
+   - **Familia y corrección:** 4 lecturas × 2 estadísticos = **8 comparaciones en
+     caliente**, con **Holm** a α = 0,05 sobre la familia; la corrida en frío es
+     una segunda familia de 4 (solo mediana, porque con 60 medidas el p95 no es
+     estable), también con Holm.
+9. **Umbral «dentro del ruido».** Para cada lectura, `T_med = máx(ruido_med,
+   0,05 · mediana(pocas))` y `T_p95 = máx(ruido_p95, 0,05 · p95(pocas))`. **Pasa**
+   si se rechazan las 8 hipótesis en caliente y las 4 en frío tras Holm. **El piso
+   es relativo** (5 % de la propia lectura) y no absoluto (los 1 y 2 ms de la
+   versión anterior): un piso absoluto escondería que una lectura de 0,5 ms se
+   duplica, y uno relativo escala con el coste de cada lectura. El 5 % es una
+   elección del Plan, fijada **antes** de mirar datos y que no se ajusta después:
+   quien intentara inferir el Yo de la otra persona por tiempos lo haría desde el
+   navegador, a través de la red entre Vercel y Supabase y del render de la
+   página, y una diferencia de servidor de un 5 % de la lectura queda muy por
+   debajo de esa variación. Si la calibración A/A da un ruido mayor que el 5 %,
+   manda el ruido.
+10. **Si falla** la estructura o cualquier comparación: se detiene el PR A y se
+    plantea a los fundadores antes de seguir, como dice ADR-021 §5.4. No se
+    relaja el umbral para pasar.
+11. **Evidencia.** El script de la medición (en `tests/perf/`, fuera de las
+    suites del CI), las cifras crudas, la semilla, los `explain`, las 12 decisiones
+    con su p-valor ajustado y el HEAD van al PR A y a `evidence.md` del cierre; no
+    se cuentan como evidencia de CI.
 
 **Rendimiento de lo ejecutado** (`[V]` 8, primera parte). Con el volumen D-8 en
 `juntia-dev`, `distribution_screen` en Yo y en Nosotros. §15.7 no fija un umbral
@@ -643,8 +759,8 @@ y lee **solo** por `distribution_screen` y `distribution_history`:
 - **JSON**, claves nuevas al final del objeto, en este orden:
   - `distribution_me`: `{history: [entrada…]}` con el historial completo de Yo de
     quien exporta, una entrada por operación: `entry_ref` (entero 1..n propio de la
-    exportación, como `outing_ref` de la 006), `recorded_at`, `choice` (el `op` en
-    texto legible: `create`, `from_this_month`, …), `month`, `base` (`none` o
+    exportación, como `outing_ref` de la 006), `recorded_at`, `choice` (con el
+    **vocabulario propio** de abajo, nunca el `op`), `month`, `base` (`none` o
     `{amount_minor, written_on, mode}`), `allocations` (`[{destination,
     goal_name?, label?, amount_minor}]`), `provision_goals` (nombres) y
     `shared_figure` (`amount_minor` o `null`); si la operación tiene dos revisiones,
@@ -654,8 +770,26 @@ y lee **solo** por `distribution_screen` y `distribution_history`:
     contenido, sin base;
   - `distribution_shared_figures`: `{by_month: [{month, me, partner}], changes:
     [{recorded_at, author, segments: [tramo…]}]}`, la cifra por mes como la ve
-    Nosotros desde el primer mes con alguna cifra o revisión hasta el mes en curso
-    + 12, y los cambios con sus tramos de R8.
+    Nosotros hasta el mes en curso + 12, y los cambios con sus tramos de R8.
+    **El primer mes de `by_month` (M-4)** sale **solo de datos que quien exporta
+    ya ve**: el menor entre (a) el `month` de la primera operación de Nosotros,
+    (b) el `desde` más antiguo de los tramos de `changes` de cualquiera de los dos
+    (una cifra que pasa de «no indicó» a un importe siempre es un cambio, así que
+    el primer mes con una cifra declarada está ahí) y (c) el primer mes del Yo de
+    quien exporta, que es suyo. **Nunca** cuenta las revisiones de Yo de la otra
+    persona: si Ana tiene Yo sin declarar cifra, la exportación de Bruno es igual
+    byte a byte que si Ana no tuviera Yo (DS-6 (c); ADR-021 §5.2, punto 2). Sin
+    ninguno de los tres, `by_month` es `[]`.
+- **Vocabulario de `choice` (M-5).** Propio de la exportación y del historial, y
+  distinto de los literales de `op` (ADR-021 §5.4, §7.2): `first_distribution`
+  (crear), `from_now_on` («Desde este mes»), `this_month_only` («Solo este mes»),
+  `one_future_month` (ajuste de un mes futuro), `adjustment_removed` («Quitar
+  ajuste») y `base_reviewed` (revisar la base). La traducción vive en el dominio
+  (`src/domain/distribution/choice.ts`), con una prueba unitaria de que es
+  biyectiva, y la usan `distribution_history` y la exportación. **Prueba:** en la
+  exportación JSON y CSV de DS-6, ningún valor de `choice` es un literal de `op`, y
+  ninguno de `from_this_month`, `only_this_month`, `future_adjustment`,
+  `clear_adjustment` ni `review_base` aparece en ninguna parte del archivo.
 - **CSV**, filas nuevas después de las que ya existen, con `record_type`
   `distribution_me_entry`, `distribution_me_allocation`,
   `distribution_us_entry`, `distribution_us_allocation`,
@@ -728,12 +862,15 @@ implementación», pasan a requisitos del PR B, con su comprobación:
 
 ## R18 · Las `[V]` de los comps y D-1 a D-22
 
-**Acceso al artifact.** Esta sesión **no pudo leer** el artifact aprobado
-(`get_artifact` respondió «not found» el 10 de diciembre de 2026): el Plan no
-transcribe las respuestas visuales. Lo que sí hace es fijar lo que la spec y
-ADR-021 imponen a cada una, para que el PR B compare el artifact contra eso
-**antes de implementar**, y lleve a los fundadores cualquier diferencia o duda
-(`design-comps.md`, último párrafo).
+**Acceso al artifact.** Esta sesión **no pudo leer** el artifact aprobado: la
+herramienta de artifacts responde «not found» y su página pide iniciar sesión con
+la cuenta que lo tiene (10 de diciembre de 2026). La revisión del gestor sobre
+#173 (M-10) pide **transcribir aquí** cada respuesta, con su respaldo, y llevar a
+los fundadores las que no lo tengan. Hasta tener el texto de las notas del
+artifact, la tabla de abajo fija lo que la spec, ADR-021 y la decisión 34 imponen
+a cada D; la columna de la respuesta visual se completa en este mismo PR antes de
+su merge, y ninguna D sin respaldo se implementa sin respuesta de los fundadores
+(plan.md, «Preguntas abiertas para los fundadores»).
 
 **Las `[V]` de la sesión de diseño (nota 6), verificadas contra la spec y
 ADR-021:**
@@ -744,11 +881,11 @@ ADR-021:**
 | Los $950.000 de Tomás | Ídem | Ídem |
 | Las versiones del historial de Yo | Una entrada **por operación**, con autor, fecha y hora, versión nueva (`seq`) y anterior (`seq − 1`), elección y contenido (ADR-021 §3.1, §6.5); «Desde este mes» con dos revisiones es **una** entrada | Regla fijada; el PR B comprueba que el comp no muestre una entrada por revisión |
 | Los meses de ejemplo de Nosotros | Ficticios | Sin efecto |
-| Si «Por confirmar» respeta lo privado | La distribución solo **enlaza** a Recurrentes (FR-044, P-5), **sin cifra ni recuento**: no muestra lo comprometido ni cuenta instancias, y así no depende de lo privado de nadie (ADR-016 §11) | Regla fijada; si el comp muestra un recuento junto al enlace, se quita (manda la spec) |
+| Si «Por confirmar» respeta lo privado | La distribución **enlaza** a Recurrentes (FR-044, P-5) y no muestra lo previsto como ejecutado ni como comprometido. FR-044 **no prohíbe** un recuento junto al enlace (la versión anterior de este Plan lo quitaba sin respaldo). Un recuento sería admisible en privacidad si cuenta solo lo que quien mira ya ve en Recurrentes (en Nosotros, las instancias compartidas, que ADR-016 §11 hace indistinguibles de las manuales). P-5 dice «solo lo asignado y lo real, con enlace», que puede leerse como «sin recuento» | **Pregunta para los fundadores** si el comp aprobado muestra un recuento (plan.md, «Preguntas abiertas»); si no lo muestra, no hay nada que decidir |
 | La línea del cambio de cifra en el historial de Nosotros «y con qué versión» (`design-prompt.md`) | Resuelta por 34.20: entra en el historial, **sin versión de Nosotros** y con sus tramos (R8) | Resuelta |
 
-**D-1 a D-22**: lo que el Plan fija desde arriba (la respuesta visual es la del
-artifact, que el PR B transcribe):
+**D-1 a D-22**: el respaldo de cada una en la spec, ADR-021 o la decisión 34 (la
+respuesta visual del artifact se transcribe junto a cada fila en este PR, M-10):
 
 | D | Restricción de la spec, ADR-021 o la decisión 34 |
 | --- | --- |

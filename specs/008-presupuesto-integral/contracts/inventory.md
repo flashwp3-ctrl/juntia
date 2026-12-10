@@ -21,11 +21,20 @@ Se añade a ADR-013, en el PR A, una nota fechada con esta lista (ADR-021 §7.1)
 - **Funciones `security definer`**, con su justificación:
   - las tres de escritura en `juntia_private`, de `juntia_writer`: el patrón de
     ADR-013 (§3);
+  - los tres núcleos `…_at`, de `juntia_writer`, con `execute` solo para
+    `postgres` y `juntia_writer` (ADR-021 §3.7; I-3);
   - `juntia_private.distribution_figures`, de `juntia_figures_reader`: la única
     puerta de la pareja a la cifra de lo común (ADR-021 §2.3).
-- **Rol `juntia_figures_reader`**: `nologin`, sin `BYPASSRLS`, no es miembro de
-  `juntia_writer` ni al revés; grants y política de
-  [db-api.md](db-api.md), «Privilegios».
+- **Rol `juntia_figures_reader`** (I-1): `nologin`, sin `BYPASSRLS`, no es
+  miembro de `juntia_writer` ni al revés, sin miembros tras la migración. Tiene
+  `usage` sobre `juntia_data` y `juntia_private`; `select` solo sobre columnas de
+  `distribution_shared_figures`, con su política propia; y `execute` sobre
+  `current_uid`, `is_couple_member` y `shares_couple_with`, **concesiones
+  aditivas** sobre funciones de P0 sin redefinirlas (precedente: `current_uid` a
+  `juntia_recurring_anchor` en la 007). **Ninguna política nueva en
+  `group_members` ni en `groups`.** El juego completo, con los permisos
+  temporales de la regla 11 y su revocación en la misma migración, está en
+  [db-api.md](db-api.md), «`juntia_figures_reader`: el juego completo».
 - Las lecturas son `security invoker` y no dan `usage` sobre `juntia_data` a
   `authenticated` (como la 006 y la 007).
 
@@ -63,9 +72,14 @@ La forma exacta está en [research.md](../research.md) R15. Resumen del contrato
 - Solo por `distribution_screen` y `distribution_history`.
 - Sin UUID internos, sin `seq`, `part`, `op` crudo, `version`, claves ni cursores.
 - Byte a byte para Bruno con y sin cambios del Yo de Ana que no cambian su cifra.
-- Pruebas: `tests/integration/export.test.ts` y `planning-export.test.ts`
-  (las colecciones previas, intactas), y `distribution-privacy.test.ts` (byte a
-  byte).
+- Pruebas: `tests/integration/export.test.ts` (ampliado solo para afirmar que
+  las colecciones previas siguen intactas), un archivo **nuevo**,
+  `tests/integration/distribution-export.test.ts` (las tres colecciones nuevas, el
+  CSV, el vocabulario de `choice` sin literales de `op` y el primer mes de
+  `by_month` de research R15), y `distribution-privacy.test.ts` (byte a byte).
+  **`planning-export.test.ts` no se toca** (M-2): es el archivo del `57014`
+  intermitente sin diagnosticar de T019 (007 `evidence.md`, sección 7), y mezclar
+  ahí las aserciones de la distribución confundiría ese diagnóstico.
 
 ## 4. Copia y restauración (FR-092; ADR-021 §7.4)
 
@@ -86,7 +100,11 @@ PR A:
 | `tests/integration/restore-distribution.test.ts` | Nuevo, en `integration-locks`: carga real con `rollback` |
 | `docs/TESTING.md` | Sección «Distribución (008) · ampliación» del protocolo de restauración (AGENTS §17) |
 
-**Autorización del cambio del protocolo** (AGENTS §17, como la 006 y la 007): la
-ampliación del protocolo de restauración necesita la autorización de los
-fundadores en el PR A. ADR-021 §7.4 ya la describe; el PR A la cita y pide el
-literal antes del merge.
+**Autorización del cambio del protocolo** (AGENTS §17): **autorizado por F-2.**
+Alejandro respondió el 10 de diciembre de 2026: «Sí, ya lo autoriza
+(Recomendado)», es decir, la aceptación de ADR-021 §7.4 autoriza la ampliación del
+protocolo de restauración tal como la describe el ADR ([plan.md](../plan.md),
+«Respuestas de los fundadores»). El PR A cita esa respuesta y no pide otro
+literal. **Cualquier desviación de ADR-021 §7.4** (otro trigger, otra excepción,
+suspender algo, otro orden de los protocolos) sí vuelve a los fundadores antes de
+implementarse.

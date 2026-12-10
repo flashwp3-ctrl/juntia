@@ -147,7 +147,7 @@ operación y **estrictamente creciente** con `seq` en cada raíz (R5).
 | `user_id` | `uuid` not null | la dueña de la revisión |
 | `group_id` | `uuid` null | pareja activa al escribir, o nulo |
 | `kind`, `month`, `seq`, `part`, `recorded_at` | copia de su revisión | para resolver sin leer Yo |
-| `amount_minor` | `bigint` null | nulo = no declarada; ≥ 0, múltiplo de 100; **siempre nulo si `group_id` es nulo** (34.19) |
+| `amount_minor` | `bigint` null | nulo = no declarada; ≥ 0, múltiplo de 100, ≤ 99.999.999.900 (N-4); **siempre nulo si `group_id` es nulo** (34.19) |
 | `changes_figure` | `boolean` not null | de la operación entera (R8) |
 | `written_on` | `date` not null | día de la operación (R6) |
 | `created_at` | `timestamptz` not null | |
@@ -158,9 +158,22 @@ operación y **estrictamente creciente** con `seq` en cada raíz (R5).
   `(user_id, recorded_at) where changes_figure` (ADR-021 §5.4).
 - Trigger de **pareja activa al escribir** (`distribution_shared_figures_pair`):
   `user_id` es la dueña de la revisión y `group_id`, nula o una pareja de la que es
-  miembro activo; salvo restauración (R11). Trigger de **solo inserción**.
-- RLS: **solo su dueña** lee las filas. La pareja ve la cifra solo por
-  `distribution_figures` (§8).
+  miembro activo **y cuyo grupo tiene `groups.status = 'active'`** (M-7: la pareja
+  provisional también tiene fila `active` en `group_members`, así que ser
+  miembro activo no basta); salvo restauración (R11). La escritura calcula
+  `group_id` con la misma condición, y con un importe sin pareja así responde
+  `JT608`. Trigger de **solo inserción**. Prueba (34.19): Ana con su pareja
+  provisional (invitación pendiente) declara una cifra → `JT608`; con la cifra
+  nula → fila con `group_id` nulo.
+- RLS: **solo su dueña** lee las filas (política para `authenticated` y
+  `juntia_writer`). La pareja ve la cifra solo por `distribution_figures` (§8),
+  cuyo rol tiene su propia política y los permisos de
+  [contracts/db-api.md](contracts/db-api.md), «`juntia_figures_reader`: el juego
+  completo».
+- **Funciones de trigger** de las cinco tablas: `security invoker`, `set
+  search_path = ''`, sin `execute` para `public`, `anon`, `authenticated` ni
+  `juntia_writer` (N-2; precedente `recurring_rules_anchor` y
+  `goal_status_events_guard`).
 - Invariantes de la copia: 1:1 con las revisiones de Yo, ninguna en Nosotros;
   copia igual a su revisión; nulo con `group_id` nulo; mismo `changes_figure` en
   toda la operación.
@@ -200,10 +213,10 @@ rigiendo cuando `m` pasa a ser el mes en curso, sin escribir nada.
 | --- | --- | --- |
 | `public.save_distribution_standing`, `public.save_distribution_adjustment`, `public.clear_distribution_adjustment` | invoker | sí |
 | `juntia_private.save_distribution_standing` (y las otras dos) | definer, `juntia_writer` | sí |
-| `juntia_private.save_distribution_standing_at` (y las otras dos) | definer, `juntia_writer` | **no** |
+| `juntia_private.save_distribution_standing_at` (y las otras dos) | definer, `juntia_writer` | **no**: solo `postgres` y `juntia_writer` (I-3; research R6, punto 7) |
 | `public.distribution_screen`, `public.distribution_history` | invoker, `stable` | sí |
 | `juntia_private.distribution_effective`, `juntia_private.distribution_executed` | invoker, `stable` | sí (con autorización propia, R9) |
-| `juntia_private.distribution_figures` | definer, `juntia_figures_reader`, `stable` | sí (con autorización propia, R9) |
+| `juntia_private.distribution_figures` | definer, `juntia_figures_reader`, `stable` | sí (con autorización propia, R9; `p_to` hasta el horizonte, M-3) |
 | `juntia_private.month_bogota`, `juntia_private.distribution_horizon_months`, `juntia_private.distribution_reference_instant`, funciones de triggers | internas | **no** |
 
 ## 9. Cifras derivadas (dominio, `src/domain/distribution/`)
