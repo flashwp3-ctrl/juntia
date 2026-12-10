@@ -236,11 +236,12 @@ rigiendo cuando `m` pasa a ser el mes en curso, sin escribir nada.
 | `public.save_distribution_standing`, `public.save_distribution_adjustment`, `public.clear_distribution_adjustment` | invoker | sí |
 | `juntia_private.save_distribution_standing` (y las otras dos) | definer, `juntia_writer` | sí |
 | `juntia_private.save_distribution_standing_at` (y las otras dos) | definer, `juntia_writer` | **no**: solo `postgres` y `juntia_writer` (I-3; research R6, punto 7) |
-| `public.distribution_screen`, `public.distribution_history` | invoker, `stable` | sí |
-| `juntia_private.distribution_effective`, `juntia_private.distribution_executed` | invoker, `stable` | sí (con autorización propia, R9) |
-| `juntia_private.distribution_figures` | definer, `juntia_figures_reader`, `stable` | sí (con autorización propia, R9; `p_to` hasta el horizonte, M-3) |
+| `public.distribution_screen`, `public.distribution_history` | invoker, `stable`, `enable_seqscan = off` (errata B1) | sí |
+| `juntia_private.distribution_effective`, `juntia_private.distribution_executed` | invoker, `stable`, `enable_seqscan = off` (errata B1) | sí (con autorización propia, R9) |
+| `juntia_private.distribution_figures` | definer, `juntia_figures_reader`, `stable`, `enable_seqscan = off` (errata B1) | sí (con autorización propia, R9; `p_to` hasta el horizonte, M-3) |
 | `juntia_private.distribution_raise` | invoker, `volatile`, sin acceso a tablas | sí, solo `authenticated`: lanza `JT604`, `JT605` o `JT611` por las lecturas de cuerpo SQL estándar (errata del PR A) |
 | `juntia_private.distribution_today` | invoker, `stable`, sin parámetros | sí, y para `juntia_writer` y `juntia_figures_reader` (F173-2, F173-4) |
+| `juntia_private.active_partner_id` | definer, `juntia_membership`, `stable`, sin parámetros: la otra integrante activa de la pareja activa de quien llama, o nulo (errata A1) | **no**: solo `juntia_figures_reader`, para resolver a quién lee la proyección sin recorrer la tabla de la cifra |
 | `juntia_private.month_bogota`, `juntia_private.distribution_horizon_months`, `juntia_private.distribution_reference_instant`, funciones de triggers | internas | **no** (las tres primeras, solo `juntia_writer`); la matriz completa, en [contracts/db-api.md](contracts/db-api.md) |
 
 ## 9. Cifras derivadas (dominio, `src/domain/distribution/`)

@@ -752,6 +752,26 @@ de lo que muestran los valores por mes.
   (conexión nueva por medida) queda diferida y no ejecutada, como riesgo residual
   aceptado por los fundadores, y se recupera antes de abrir Juntia a terceros o
   de ampliar materialmente el modelo de amenazas (research R10).
+  **Nota arquitectónica (falla 1 de T018 y veredicto de GPT sobre `bdbf092`, 10 de
+  diciembre de 2026).** La primera corrida de la estructura de `[V] 8` falló por
+  tres caminos que no dependían de índices ausentes sino de cómo se leían: la
+  proyección sacaba las personas de recorrer entera la tabla de la cifra; las
+  lecturas de Nosotros elegían la raíz con un `or` entre contextos y leían las
+  asignaciones de una revisión sin un índice completo por `revision_id`; y, en
+  tablas pequeñas, el planificador prefería recorrerlas enteras y dejar que RLS
+  descartara las filas de Yo después de leerlas. Se corrige sin relajar esta
+  sección ni O175-1: (A1) la proyección resuelve solo a quien llama y a la persona
+  que devuelve `juntia_private.active_partner_id()`, `security definer` de
+  `juntia_membership` que da solo ese identificador, con `execute` solo para
+  `juntia_figures_reader`; (B1) las lecturas se escriben por ramas `me`/`us` y las
+  asignaciones por los dos índices parciales existentes, y las cinco lecturas
+  (pantalla, historial, `distribution_effective`, `distribution_executed` y la
+  proyección) llevan `set enable_seqscan = off` como atributo de función. El
+  atributo no es la garantía: lo es T018, que acredita planes acotados por índice
+  con la misma forma, filas por nodo, bucles y contadores para «pocas» y «muchas»,
+  y la trampa aparte. Sin índices nuevos, sin cambios de umbral, tiempo ni
+  `statement_timeout`, y sin decisión de producto (contracts/db-api.md, erratas A1
+  y B1).
 
 #### 5.5 Indistinguibilidad de lo que viene de una programación privada
 

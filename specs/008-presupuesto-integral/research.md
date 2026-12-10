@@ -678,6 +678,17 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
      cada mes antes y después de `k` (índice `(user_id, kind, month, seq,
      part)`), no todas las de `seq < k`. Si algo difiere, falla, sin mirar
      tiempos.
+   - **Criterio ampliado (falla 1 de T018; veredicto de GPT sobre `bdbf092`).**
+     También son iguales, nodo a nodo, las filas devueltas por cada nodo sobre las
+     cinco tablas; el número de planes internos y su correspondencia (los mismos,
+     en el mismo orden y con la misma forma); los bucles; y los contadores de las
+     cinco tablas. Ningún `Seq Scan` sobre ellas: cada acceso va por índice. Las
+     cinco lecturas llevan `set enable_seqscan = off` como atributo de función
+     (errata B1 de contracts/db-api.md), pero la evidencia son los planes, no el
+     atributo; y la proyección resuelve a quien llama y a la persona de
+     `active_partner_id()` (errata A1), sin recorrer la tabla de la cifra. La
+     trampa de accesos a Yo (O175-1, ii) corre aparte de los planes normales y
+     lleva un control positivo en cada una de las cuatro tablas vigiladas.
 2. **Datos (DS-9, F173-5: varias páginas de verdad).** Tres parejas ficticias en
    la misma base, **idénticas** salvo en el Yo de su primera integrante:
    - **«pocas»:** 50 operaciones de Yo de Ana, **45 con cambio de cifra** y 5

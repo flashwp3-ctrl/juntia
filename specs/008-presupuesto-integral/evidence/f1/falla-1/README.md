@@ -34,7 +34,8 @@ Lo que falla (R10, punto 1; O175-1; O175-2):
 - **L3 y L4 (O175-1, ii)**: la trampa ve filas de Yo que las lecturas de Nosotros
   recorren antes de que RLS las descarte. En L3 son 30 de `distributions`, 2.376 de
   `distribution_revisions` y 1.261 de `distribution_allocations`; en L4/«pocas»,
-  108 y 37.830. Son recorridos de la tabla entera: la condición exige cero.
+  108 de `distributions` y 37.830 de `distribution_allocations`. Son recorridos
+  de la tabla entera: la condición exige cero.
 
 Los planes JSON (hasta 89 MB cada uno) no van al repositorio. Se guardaron
 comprimidos en la carpeta de notas del gestor (`f1-t018-planes/`).
