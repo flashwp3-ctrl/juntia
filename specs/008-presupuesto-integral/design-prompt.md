@@ -1,16 +1,22 @@
-# Prompt para Claude Design · 008 Presupuesto integral v1 («distribución mensual»)
+# Prompt de los comps · 008 Presupuesto integral v1 («distribución mensual»)
 
-**Estado:** borrador para revisión (9 de diciembre de 2026), **ronda 0**. **No se
-pega en Claude Design hasta el GO** de la revisión adversarial del gestor y de
-GPT sobre este PR. Lo pegan **los fundadores**: Claude Design es de solo lectura
-para los agentes. Va en el proyecto de Claude Design
-`caabf357-a0df-4048-886f-8c46c8979c5a` («Juntia: Responsive design y design
-system»), como páginas nuevas, para que hereden los tokens, las fuentes y los
-componentes del sistema, igual que Planes (`specs/006-planes/design-prompt.md`) y
-Recurrentes (`specs/007-recurrentes-calendario/design-prompt.md`). Por su tamaño,
-conviene repartirlo en dos páginas, como en la 007: **«13a Distribución
-08-1-08-6»** y **«13b Distribución 08-7-08-12»** (nombres de trabajo; la «12» ya
-es «Planes en Inicio»).
+**Estado:** borrador para revisión (9 de diciembre de 2026), **ronda 0**.
+**Cambio de herramienta:** el diseño de Juntia ya no se hace en Claude Design,
+sino en **artifacts de diseño**. Los fundadores le pasan este prompt a Claude,
+que hace los comps como un artifact de diseño **a partir del artifact con el
+diseño actual del proyecto**, que es la referencia visual obligatoria:
+<https://claude.ai/artifact/7jf4PyxAZb8S1Jm3cPoCma#artboard-10ff2c1220a1>. Así se
+mantiene la dirección I2 Bosque & Arena sin reabrirla. **No se pasa hasta el GO**
+de la revisión adversarial del gestor y de GPT sobre este PR. Los agentes no
+publican el artifact: lo pide Alejandro. Hasta la 007 se usaba Claude Design
+(`specs/007-recurrentes-calendario/design-prompt.md`); este prompt conserva su
+estructura, su nivel de detalle y su forma de pedir variantes.
+
+**Autosuficiente.** Quien recibe el prompt no tiene el repositorio. Todo lo
+necesario de la spec y de la decisión 34 va copiado dentro: los estados, los
+casos, los textos obligatorios, los candidatos de nombre, las preguntas `[P]` y
+los criterios de aprobación. Las referencias entre paréntesis (FR-0xx, 34.x,
+DEC-…) son solo de trazabilidad.
 
 **Jerarquía** (`AGENTS.md` §2). De mayor a menor:
 
@@ -39,7 +45,7 @@ lo citado, no el resumen.
   si ADR-021 fija algo que contradiga una línea de aquí, manda ADR-021 y el prompt
   se corrige antes de pegarse.
 - **Las preguntas visuales** que el diseño deja a los fundadores son D-1 a D-22
-  («Preguntas visuales», dentro del texto que se pega). Ningún comp las cierra:
+  («Preguntas visuales», dentro del texto que se pasa). Ningún comp las cierra:
   las cierran los fundadores al aprobar.
 - **Preguntas de producto que el prompt no dibuja.** Al redactarlo salieron
   cuatro cosas que la spec no define y que no son visuales, así que no se piden
@@ -56,30 +62,45 @@ lo citado, no el resumen.
 
 ## Qué se pega
 
-**Todo el bloque de texto de abajo, de «Diseña» al final de «Preguntas
-visuales», tal cual**, en una conversación del proyecto de Claude Design. Va en un
-bloque de código para que GitHub muestre el botón de copiar y no se pierda el
-formato; las líneas están cortadas a mano y Claude Design las lee igual. **No se
-pegan** este encabezado, ni «Criterios de aprobación», ni «Lo que sigue».
+**Todo el bloque de texto de abajo, de «Haz los comps» al final de «Criterios de
+aprobación», tal cual**, en una conversación con Claude que pueda abrir el
+artifact de referencia y publicar artifacts. Va en un bloque de código para que
+GitHub muestre el botón de copiar y no se pierda el formato. **No se pegan** este
+encabezado, ni la sección «Criterios de aprobación» de fuera del bloque (que es la
+versión para los fundadores, con sus referencias), ni «Lo que sigue».
 
-Si Claude Design se queda corto con un solo mensaje, se puede pegar en dos: el
-primero, de «Diseña» al final de 08·6, y el segundo, de 08·7 al final, en una
-conversación nueva del mismo proyecto, añadiendo antes del segundo las secciones
-de reglas («Qué es», «Reglas que el diseño no puede romper», «Escrituras» y
-«Navegación») y, al final, «Datos de ejemplo» y «Preguntas visuales».
+Si un solo mensaje se queda corto, se puede pasar en dos: el primero, de «Haz los
+comps» al final de 08·6, y el segundo, de 08·7 al final, en la misma
+conversación, pidiendo que añada las pantallas al mismo artifact.
 
 ## Prompt
 
 ```text
-Diseña la DISTRIBUCIÓN MENSUAL de Juntia (nombre de trabajo; ver 08·11), app de
-finanzas para parejas, en la dirección I2 · Bosque & Arena, que está elegida y
-no se reabre. Usa el sistema de este proyecto tal cual: tokens de color de I2 en
-claro y oscuro, Brygada 1918 para titulares, Onest con cifras tabulares para
-interfaz y dinero, Spline Sans Mono solo para metadatos (fechas, versiones),
-radios, sombras, BottomSheet, Modal (desde 768 px anclado arriba;
-confirmaciones centradas), Segmented, CategoryIcon, Badge de estado,
-ChangePreview, LimitNote, Toast, Skeleton y los patrones de Plan y de
-Recurrentes ya diseñados en este proyecto. Iconos SOLO Phosphor con los pesos
+Haz los comps de la DISTRIBUCIÓN MENSUAL de Juntia (nombre de trabajo; ver
+08·11) como un ARTIFACT DE DISEÑO, con una mesa de trabajo (artboard) por
+pantalla y estado.
+
+REFERENCIA VISUAL OBLIGATORIA: el artifact con el diseño actual de Juntia,
+https://claude.ai/artifact/7jf4PyxAZb8S1Jm3cPoCma#artboard-10ff2c1220a1
+Ábrelo antes de empezar y parte de él: sus tokens, tipografía, componentes,
+navegación y pantallas de Plan. Es la dirección I2 · Bosque & Arena, que está
+elegida y NO se reabre: no propongas otra paleta, otras fuentes ni otro estilo.
+Si no puedes abrirlo, detente y dilo; no inventes el sistema.
+
+Juntia es una app de finanzas para parejas (dos personas, cada una con su
+contexto privado «Yo» y uno compartido «Nosotros», que se eligen con un
+selector Yo/Nosotros). Este texto trae todo lo que necesitas; las referencias
+entre paréntesis (FR-0xx, 34.x, DEC-…, ADR-…) son solo de trazabilidad para
+los revisores: no tienes que buscarlas.
+
+Del sistema, usa tal cual: tokens de color de I2 en claro y oscuro, Brygada
+1918 para titulares, Onest con cifras tabulares para interfaz y dinero, Spline
+Sans Mono solo para metadatos (fechas, versiones), radios, sombras y los
+componentes del artifact de referencia (hoja inferior, modal anclado arriba
+desde 768 px con las confirmaciones centradas, segmentado, ficha de categoría,
+badge de estado, vista previa de cambios, toast, skeleton, y los patrones de
+Plan y de Recurrentes si están). Si un componente no está en la referencia,
+créalo con el mismo lenguaje y márcalo `[P]`. Iconos SOLO Phosphor con los pesos
 del sistema (Regular en línea, Fill activo, Bold en botones, Duotone en
 fichas); nada de emojis. Copy en español de Colombia, tuteo, frases cortas, el
 nombre propio primero («Sara planea…»), COP sin decimales ($1.500.000), sin
@@ -148,8 +169,8 @@ REGLAS QUE EL DISEÑO NO PUEDE ROMPER:
    distribución» (SC-003) ni «Quitar ajuste». Si crees que falta una, anótala
    como pregunta en la nota de la pantalla, sin dibujarla.
 
-ESCRITURAS: el contrato de resultado de la app (el de use-write.ts, ya en
-producción, el mismo de Recurrentes). Toda acción que escribe (crear la
+ESCRITURAS: el contrato de resultado que la app ya usa en producción (el
+mismo de Recurrentes). Toda acción que escribe (crear la
 distribución, guardar cambios, cambiar la base, «Solo este mes» / «Desde este
 mes», crear o editar un ajuste, marcar una provisión) tiene cuatro estados, y
 hay que diseñarlos en GUARDAR LA DISTRIBUCIÓN y en el DIÁLOGO DE 08·7:
@@ -171,8 +192,11 @@ NAVEGACIÓN (28.8; §15.3). No hay pestaña nueva: la barra móvil sigue siendo
 Inicio · Actividad · + · Metas · Plan, y en escritorio, el rail de 76 px desde
 1024 y el sidebar de 248 px desde 1280, con Balance solo en escritorio. La
 distribución es una RUTA HIJA DE PLAN, como Análisis y Recurrentes (ruta de
-trabajo /plan/distribucion; la fija el Plan de la spec). Desde el resumen de Plan, que hoy tiene los
-presupuestos por categoría y la entrada a Recurrentes, se llega con una
+trabajo /plan/distribucion; se fija más adelante). Desde el resumen de
+Plan, que hoy tiene los presupuestos por categoría (límites opcionales por
+categoría, una capa aparte que no cambia) y la entrada a Recurrentes (las
+reglas de gastos, ingresos y aportes que se repiten, con sus fechas por
+confirmar), se llega con una
 tarjeta o fila propia (08·1). Dentro de la ruta, dos enlaces visibles:
 «Presupuestos por categoría» (vuelve a Plan; la distribución no los suma ni
 los muestra, FR-033) y «Recurrentes». INICIO NO CAMBIA: ningún módulo, aviso ni
@@ -202,7 +226,7 @@ mira cómo va», o tu propuesta) y UN solo llamado a crearla. Sin ceros, sin
 barras vacías, sin «todavía no has…», sin empujar: es opcional. En Nosotros,
 además: la pareja sin distribución pero con cifras de lo común declaradas
 («Sara planea destinar $1.500.000 a lo común en enero»), y Nosotros sin
-pareja, con el estado de la app de siempre.
+pareja, con el estado que ya tiene la referencia.
 
 08·3 CREAR Y EDITAR EN YO (FR-010 a FR-016, FR-020, FR-030 a FR-036).
 Propón dónde se edita a 390 y a 1440 (hoja, en línea o pantalla propia, D-13).
@@ -286,7 +310,8 @@ Variantes de Nosotros, con los datos de ejemplo:
 
 08·6 MESES: VIGENTE, AJUSTES, FUTURO Y PASADO (FR-050 a FR-056; 34.5). Un
 selector de mes (propón la forma, D-11; por ejemplo, flechas como en el
-calendario de Recurrentes) y cómo se ve cada tipo de mes:
+calendario de Recurrentes, si está en la referencia) y cómo se ve cada tipo
+de mes:
 - el mes en curso, con ejecutado;
 - un MES FUTURO SIN AJUSTE (febrero): rige la distribución vigente, repetida;
   solo lo asignado, sin ejecutado ni barras;
@@ -300,8 +325,8 @@ calendario de Recurrentes) y cómo se ve cada tipo de mes:
   ejecutado; sin acciones de edición. Un mes pasado sin distribución no
   permite crearla: se dice, sin ceros;
 - el LÍMITE DEL HORIZONTE: más allá del último mes no se puede ajustar, y se
-  dice hasta dónde llega («Puedes planear hasta {mes}»; el mes exacto lo
-  fija el Plan de la spec).
+  dice hasta dónde llega («Puedes planear hasta {mes}»; el mes exacto
+  se fija más adelante).
 
 08·7 EDITAR EL MES EN CURSO: «SOLO ESTE MES» O «DESDE ESTE MES» (34.14;
 FR-053a). Al guardar un cambio en el mes en curso, Juntia pregunta. Diseña el
@@ -325,7 +350,7 @@ prima NO cambian la base solos ni generan una comparación.
 08·9 CONFLICTO DE EDICIÓN (FR-060; §15.5). En Nosotros: Tomás edita la
 versión 4; mientras tanto, Sara guarda la versión 5 (día a día de $800.000 a
 $900.000). Al guardar, Tomás recibe un rechazo confirmado: «Sara cambió esta
-distribución mientras la editabas. Revisa sus cambios», con un ChangePreview
+distribución mientras la editabas. Revisa sus cambios», con una vista previa
 de lo que cambió ella; nada se sobrescribe; lo que escribió Tomás se conserva
 y él decide (D-16). Variante en Yo: la misma persona en dos dispositivos, sin
 nombrar a nadie. Y la cifra de lo común de Sara, de solo lectura para Tomás
@@ -364,7 +389,7 @@ nombre si alguno no se entiende, marcado `[P]`.
   en los futuros se dice que la meta ya no está activa (D-20).
 - Carga con skeleton que replica la geometría final (CLS 0).
 - Límites: un nombre largo de «Otro» (usa 40 caracteres de ejemplo; el
-  límite lo fija el Plan), nombres de metas largos, el importe más largo que
+  límite se fija más adelante), nombres de metas largos, el importe más largo que
   admite la captura de movimientos, texto al 200 %, de 360 a 1440 px sin scroll
   horizontal.
 
@@ -382,8 +407,11 @@ las barras, si las propones, con role="img" y sus cifras; foco que vuelve al
 disparador al cerrar hojas y diálogos; resultados de escritura con aria-live;
 44 × 44 como mínimo.
 
-ENTREGA: cada pantalla a 390 y a 1440, claro y oscuro, Yo y Nosotros donde
-aplique, con los estados pedidos, y una nota por pantalla con lo que propones
+ENTREGA: UN artifact de diseño, con una sección por pantalla (08·1 a 08·12)
+y, en cada una, sus mesas de trabajo a 390 y a 1440, claro y oscuro, Yo y
+Nosotros donde aplique, con los estados pedidos. Cada mesa con un título que
+diga pantalla, estado, contexto, ancho y tema («08·4 · Yo · 390 · claro ·
+destino negativo»). Junto a cada sección, una nota con lo que propones
 (`[P]`, con el número de la pregunta D que responde) y lo que habría que
 verificar (`[V]`), sin dar nada por verificado. Las variantes de 08·1, el
 tablero de 08·11 y la comparación de Tomás van lado a lado.
@@ -451,7 +479,7 @@ Historial de Nosotros (para 08·10, después del conflicto de 08·9):
 - 3 ene, 20:40 · Tomás · marcó «Seguro del carro» como provisión · versión 4;
 - 2 ene, 8:05 · Sara · cambió lo que planea destinar a lo común, de
   $1.200.000 a $1.500.000 (si esta línea va en el historial de Nosotros, y
-  con qué versión, lo fija ADR-021: márcalo `[V]`).
+  con qué versión, se decide aparte: márcalo `[V]`).
 
 PREGUNTAS VISUALES. Cada comp responde en su nota las que le tocan, con una
 propuesta `[P]`; ninguna se da por cerrada:
@@ -493,12 +521,50 @@ D-21 Notas fijas (Otro no ejecuta; reembolso anotado como ingreso; cuota de
      ocupar la vista.
 D-22 Distribución completa: cómo se dice que no falta nada por repartir sin
      un «$0» que parezca dinero.
+
+CRITERIOS DE APROBACIÓN. Los fundadores aprueban los comps viéndolos;
+compruébalos tú antes de entregar y di en una nota final cuáles cumples y
+cuáles no:
+1. Están 08·1 a 08·12, a 390 y a 1440, en claro y oscuro, en Yo y en Nosotros
+   donde aplica.
+2. Están todos los estados: sin distribución (sin «$0» y sin empujar),
+   parcial con y sin base, completa, asignado de más, base desactualizada,
+   conflicto de edición (Nosotros y Yo), error de carga y de guardado, y los
+   cuatro estados de escritura.
+3. Están todos los casos: mes futuro con ajuste; diálogo «Solo este mes /
+   Desde este mes»; ajuste con base propia (la prima); «$0 asignado» frente a
+   «sin asignación»; destino negativo neutro; «Pagado con meta» informativo;
+   provisión frente a meta; «Lo de Nosotros» en Yo; en Nosotros, la cifra
+   por persona con la del otro en tercera persona; alguien que no declaró
+   nada; nadie que declaró nada.
+4. La nota fija de «Sin asignar» dice que no es dinero disponible en todas
+   sus apariciones. Ninguna pantalla usa «te alcanza», «puedes pagarlo»,
+   «disponible» (salvo en esa negación), «saldo», «sobra», «excedente»,
+   «Total gastado», «gastado» para una suma de destinos, ni «aportaste»,
+   «recibió», «ingreso» o «transferencia» para la cifra de lo común.
+5. Ninguna cifra héroe de total ejecutado.
+6. Ningún «$0», guion ni barra vacía por algo que no existe; el «$0
+   asignado» escrito se distingue a simple vista.
+7. La comparación de Tomás de 08·12 sale idéntica en sus escenarios. Nada de
+   Yo aparece en Nosotros salvo la cifra de lo común por persona.
+8. La distribución es una ruta hija de Plan, con su entrada en el resumen de
+   Plan y los enlaces a Presupuestos por categoría y a Recurrentes. Inicio no
+   cambia y la pestaña Plan no lleva badge.
+9. El tablero de 08·11 muestra los tres candidatos de nombre en Yo y en
+   Nosotros.
+10. Dirección I2 del artifact de referencia sin reabrir, iconos solo
+   Phosphor, sin bento fuera de Inicio, contraste AA, estados con ícono y
+   texto, 44 × 44, texto al 200 % sin scroll horizontal ni importes cortados.
+11. Cada pregunta D-1 a D-22 tiene su propuesta `[P]` en la nota de su
+   pantalla.
+12. Nada se da por verificado (`[V]`) y ningún comp añade alcance: lo que
+   falte va como pregunta en la nota, sin dibujarlo.
 ```
 
 ## Criterios de aprobación
 
 Los aplican **los fundadores** al ver los comps, como en la 007 (decisión 29.14).
-No se pegan en Claude Design. Aprobar los comps cumple el punto 3 de «Lo que hace
+Son la versión de los fundadores, con sus referencias; el bloque del prompt lleva una versión autosuficiente. Aprobar los comps cumple el punto 3 de «Lo que hace
 falta para pasar a Plan» de la spec (34.12) solo si se cumple todo lo de abajo; lo
 que falte se pide en una ronda nueva de comps o queda escrito como salvedad en la
 aprobación.
@@ -548,14 +614,15 @@ aprobación.
 ## Lo que sigue
 
 El mismo camino que la 007 (PR #113 a #115 y decisión 29.14), con una diferencia:
-aquí los comps los generan **los fundadores**, pegando el prompt, porque Claude
-Design es de solo lectura para los agentes.
+los comps ya no se hacen en Claude Design sino como **artifact de diseño**, a
+partir del artifact de referencia, y los genera Claude con el prompt que le pasa
+Alejandro.
 
 1. Revisión adversarial del gestor y GPT sobre este PR, hasta el GO; los
    fundadores lo fusionan.
-2. Los fundadores pegan el bloque «Prompt» en el proyecto de Claude Design y
-   generan las páginas.
-3. Un PR documental con `design-comps.md` (cobertura, dónde están los comps, las
+2. Alejandro pasa el bloque «Prompt» a Claude, que hace los comps como artifact
+   de diseño.
+3. Un PR documental con `design-comps.md` (cobertura, dónde está el artifact, las
    respuestas propuestas a D-1 a D-22 y las `[V]`) y una captura PNG por sección
    en `specs/008-presupuesto-integral/comps/`, como el PR #114. Sin aprobación
    visual todavía.
