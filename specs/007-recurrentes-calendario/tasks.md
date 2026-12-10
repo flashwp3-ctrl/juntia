@@ -62,6 +62,8 @@ auditoría está en el [Anexo A](#anexo-a--auditoría-de-las-tareas-de-test-adr-
    - **la que acredita la CI**, sobre el HEAD final con GO: pgTAP, integración, dominio, componentes, E2E, accesibilidad, borrado y restauración. Es la evidencia definitiva de C1–C3 y de las `[V]` automatizables;
    - **las evidencias locales exigidas**, que la CI no puede producir y que se pegan en la descripción del PR antes del GO: la salida de las sondas C1–C3 (T001–T003, que deciden cómo se construye; su PASS definitivo sigue siendo el gate, T007 y T010); el ensayo real de medianoche (T046); las capturas comparadas con los comps y las verificaciones visuales (T079, T095, T112); y el rendimiento de laboratorio (T093). Sin ellas el GO no se pide, aunque la CI esté en verde. Las salidas de producción (T049, T098, T115) también son locales y exigidas, pero van después del GO y del gate, y se pegan en el PR antes del merge.
 3. **Cada PR va por GPT → GO → listo.** El PR se abre en borrador y se revisa en borrador con la revisión adversarial de GPT. Con el GO sobre el HEAD final, el gestor lo marca listo, lo que lanza **una** pasada del gate. Las correcciones de una ronda van en **un solo push**.
+
+   *Nota del cierre (9 dic 2026), sin reescribir las reglas 2 y 3:* desde el 5 dic rige P1–P8 (el gestor marca listo el candidato final antes de la revisión de GPT; ADR-011 §10), y desde el 8 dic los PR van por parte funcional completa, con la documentación de cierre dentro y una pre-revisión adversarial del gestor antes de cada brief (Alejandro, literal: «sigamos con revision externa pero entonces agrupar mas grandes los prs y ser mas detallistas»). Registro en [evidence.md](evidence.md), sección 8.
 4. **Ningún agente de implementación lanza CI** (`AGENTS.md` 15a). El gestor sí: marca cada PR como listo y lanza a mano los runs que este archivo nombra.
 5. **Presupuestos que no se mueven** (`AGENTS.md` 13a): `e2e` y `a11y-session` < 660 s; ninguna prueba nueva lleva un job por encima de ~600 s. Si el `db` pasa de ~570 s, los archivos `15*` y las integraciones nuevas pasan a un segundo job sin quitar casos ([contracts/ci.md](contracts/ci.md)).
 6. **Migraciones primero, después el merge del código que las usa** (research R15), con el protocolo de copia y «sí» de cada una (FR-065 de la 005, decisión 32.4; F141-6), en las tareas A1.1, B.1 y C.1.
@@ -239,6 +241,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 
   Cumple: FR-078; ADR-016 §13, P4; research R14; D6; F141-11.
   - **Pendiente de diagnóstico para el cierre de la spec (revisión de GPT de #158, ronda 1, 6 dic 2026):** «T019: Recurrentes en la exportación; la de Tomás es idéntica byte a byte…» de `tests/integration/planning-export.test.ts` falló por segunda vez con `SQLSTATE 57014` (tiempo de sentencia agotado en la exportación), en el CI del borrador de #158 sobre `3e66c5c` ([run 47722378807](https://github.com/flashwp3-ctrl/juntia/actions/runs/47722378807), job `db-integration`). En el gate completo del mismo HEAD pasó ([run 47723330123](https://github.com/flashwp3-ctrl/juntia/actions/runs/47723330123)). La primera vez fue en el gate de #152, y de ahí salió el proyecto `integration-locks` (`vitest.config.mts`). No bloquea y **no se suben los timeouts**. Se diagnostica antes del cierre de la 007 (T121).
+  - **Estado en el cierre documental (9 dic 2026): sin diagnosticar.** No hubo PR de diagnóstico. Sigue como pendiente no bloqueante, sin subir los timeouts, y es la salvedad de SC-003 en la aceptación con salvedades del 9 dic 2026 ([evidence.md](evidence.md), secciones 7 y 9).
 - [x] T020 [P] (PR A1 · agente) Ensayo de borrado administrativo en `tests/integration/account-deletion.test.ts` (research R14; F141-12):
   - **positivo:** una pareja con reglas privadas y compartidas, instancias con hechos, vínculos, pausas y eventos de `goal_status_events`; después, cero filas del alcance en las **seis** tablas, los triggers activos (ninguno suspendido) y la otra pareja intacta; la verificación independiente de la fase 3 de `run.mjs`, en verde;
   - **C1 definitiva, casos 4 y 5**, con el script real ampliado;
@@ -357,6 +360,7 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
     - **(c) Levantamiento formal de la guardia operativa: no existe.** Ningún fundador lo ha registrado.
 
     **T050 sigue abierta y la guardia operativa sigue activa** (maestro, 29.17 y 29.18).
+  - **Estado (9 dic 2026, cierre documental):** sin cambios en (a), (b) ni (c). Las guardias de B (T099) y de C (T116) se levantaron; la de A1, no, así que el borrado administrativo de cuentas sigue suspendido por esta tarea. Falta la verificación independiente de la exportación y de `closure.sql`, y el levantamiento formal, con el «sí» de un fundador. Los cierres de solo lectura del 9 dic (T099 y T116) podrían servir de insumo para `closure.sql`; no se decide aquí ([evidence.md](evidence.md), sección 7).
 
 ---
 
@@ -733,7 +737,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
 
 **El PR C empieza en borrador sobre `main` con A1 mergeado** (su desarrollo no depende de A2 ni de B; plan, «Orden de ejecución», paso 5), con el ADR de T101 aceptado. **Su producción sí va después de B.2** (T115; F142-7).
 
-**Estado de las marcas (9 dic 2026, PR #167):** T102, T103, T106, T108 y T109 quedan en `[x]` con el gate completo en verde sobre `a40914b` (run 48393749864), donde se validan pgTAP, integración y el ensayo de `scripts/restore-drill.sh`. Sus pruebas pasaron antes en `juntia-dev`, en corridas dirigidas que están en la descripción del PR. T113 queda en `[x]` con dos aprobaciones de Alejandro, las dos del 9 dic 2026: «apruebo las pantallas», sobre `0a97836`, y «La apruebo», sobre la edición con solo el pagador en `a40914b`. T112, T114 y T115 quedan en `[x]` el 9 dic 2026, cada una con su evidencia. T116, el merge, queda para los fundadores.
+**Estado de las marcas (9 dic 2026, PR #167):** T102, T103, T106, T108 y T109 quedan en `[x]` con el gate completo en verde sobre `a40914b` (run 48393749864), donde se validan pgTAP, integración y el ensayo de `scripts/restore-drill.sh`. Sus pruebas pasaron antes en `juntia-dev`, en corridas dirigidas que están en la descripción del PR. T113 queda en `[x]` con dos aprobaciones de Alejandro, las dos del 9 dic 2026: «apruebo las pantallas», sobre `0a97836`, y «La apruebo», sobre la edición con solo el pagador en `a40914b`. T112, T114 y T115 quedan en `[x]` el 9 dic 2026, cada una con su evidencia. T116, el merge, queda para los fundadores *(estado previo al merge)*. **T116 queda en `[x]`** en el cierre documental del 9 dic 2026, con el merge `0a5ff14` (T116, abajo).
 
 **T112 y T113, conciliadas (revisión de GPT sobre `ce41f01`):**
 - T113 aprobó las 40 capturas de 07·14 sobre `0a97836`. Literal: «apruebo las pantallas».
@@ -810,6 +814,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
 - [x] T114 (gestor) Revisión adversarial de GPT del PR C; con el GO sobre el HEAD final y T113, marcarlo listo; gate completo sobre ese HEAD. Depende de: T101, T111, T113. Cumple: reglas 3 y 4.
   - **GO técnico y documental definitivo de GPT sobre `0abb6c1`** (9 dic 2026), después del NO-GO acotado sobre `ce41f01` y del GO técnico de código sobre `a40914b`.
   - **Excepción de gate**, literal de Alejandro: «Sí, autorizo la excepción (Recomendado)». El gate completo verde sobre `a40914b` (run 48393749864) vale para el HEAD final del PR #167 **solo mientras la diferencia con `a40914b` sea exclusivamente `.md`**. Vale solo para el PR #167 y no es precedente.
+  - **Uso de la excepción (cierre documental, 9 dic 2026).** **Se usó para T115:** la migración se aplicó de 21:39:27Z a 21:39:39Z desde `0abb6c1`, que no tenía gate propio, con el gate en verde de `a40914b` y la equivalencia documental autorizada. **Para T116 ya no hizo falta:** `fec6adb` (solo `tasks.md` sobre `0abb6c1`) se commiteó a las 21:43:56Z; su gate completo, [run 48412583998](https://github.com/flashwp3-ctrl/juntia/actions/runs/48412583998), corrió de 21:44:47Z a 21:51:18Z en verde; y el merge fue a las 21:57:03Z. No es una desviación nueva ni pide otra ratificación. Cronología en [evidence.md](evidence.md), sección 1.
 - [x] T115 (gestor, con el «sí» de un fundador) **Paso C.1**, solo **después de B.2** (T099; F142-7). La rama del PR C ya se actualizó con `main` por merge (sin rebase) antes de la integración definitiva de T110a, y T114 obtuvo el GO de GPT y el gate en verde sobre ese HEAD actualizado. T115 **verifica** que el GO y el gate son de ese mismo HEAD, sin un segundo merge si `main` no cambió desde entonces (si cambió, se vuelve a T114); después, el protocolo de T049 para la migración de `capture_presets`, con la comprobación de su catálogo (tabla, tope, RLS, las cuatro escrituras en el inventario de `execute` y la vista); aplicarla y verificarla. Depende de: T099, T114. Cumple: research R15; FR-065 (005); decisión 32.4; F142-7.
   - **Hecho el 9 dic 2026 por el gestor**, con R15 completo y antes del merge. `main` no cambió desde la base de C, así que no hubo un segundo merge.
   - **Literales de Alejandro:**
@@ -822,6 +827,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
     - el recuento de todas las tablas de `juntia_data`: 2 cuentas, 2 grupos, 3 miembros, 7 movimientos (3 activos), 15 eventos de auditoría, 15 registros de idempotencia, 2 invitaciones, 2 entradas de la allowlist y 12 categorías. En cero: metas, presupuestos, planes, recurrencias, liquidaciones, descartes y repartos.
   - **Sin datos reales**, también por la confirmación del fundador. Se registra «no hay copia, lo esperado» (decisión 32.4). Esta comprobación fue completa, a diferencia de la desviación del PR #164.
   - **Aplicación:** `db push --linked`, de 21:39:27Z a 21:39:39Z.
+  - **El gate que acredita `0abb6c1`** (cierre documental, 9 dic 2026): el de `a40914b`, con la excepción de T114. De `a40914b` a `0abb6c1` solo cambian `.md`. Es el uso de una excepción autorizada antes, no una desviación nueva; R15 se cumplió íntegro ([evidence.md](evidence.md), sección 1).
   - **Verificación posterior:**
     - `capture_presets` con RLS, 4 políticas (lectura, alta, edición y borrado), 0 filas y 19 restricciones;
     - las 4 escrituras `definer` de `juntia_writer`, con `execute` para `authenticated`;
@@ -832,7 +838,12 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
     - `audit_events_entity_type_check` ampliado;
     - la migración registrada.
   - **Etiqueta** `db-prod-2026-12-09-atajos` → `0abb6c1`. Después, `unlink` y vuelta a vincular con dev.
-- [ ] T116 (gestor) **Paso C.2:** merge del PR C, el último de los cuatro (A1 → A2 → B → C). La guardia operativa se levanta como en B. Depende de: T115. Cumple: research R14, R15; F142-7.
+- [x] T116 (gestor) **Paso C.2:** merge del PR C, el último de los cuatro (A1 → A2 → B → C). La guardia operativa se levanta como en B. Depende de: T115. Cumple: research R14, R15; F142-7.
+  - **Hecho el 9 dic 2026.** flashwp3-ctrl fusionó #167 a las 21:57:03Z: merge `0a5ff14`, con padres `4826dd7` y `fec6adb` y el árbol idéntico al de `fec6adb`. El despliegue de Vercel en producción quedó en success.
+  - **R15:** la migración `20261210120000_capture_presets.sql` se aplicó en producción de 21:39:27Z a 21:39:39Z, **antes** del merge (T115).
+  - **El gate, sobre el HEAD exacto:** [run 48412583998](https://github.com/flashwp3-ctrl/juntia/actions/runs/48412583998) sobre `fec6adb`, en verde de 21:44:47Z a 21:51:18Z, antes del merge. Para el merge no hizo falta la excepción de T114, que sí se usó en T115.
+  - **La guardia de C, levantada el 9 dic 2026**, como en B (literal de Alejandro: «Sí, vincula y córrelo (Recomendado)»). El gestor corrió el cierre en producción, de solo lectura: el `scope.sql` de `main` `0a5ff14`, que ya incluye `capture_presets`, sobre las 2 cuentas, dentro de `begin`/`rollback`, a las 22:34:08Z. Es un cierre distinto del de T099, que usó el `scope.sql` de `4826dd7`, anterior a C. **Salió sin paradas**: `capture_presets` en 0 y los demás recuentos iguales a los de T099. Después, `unlink` y vuelta a vincular con dev.
+  - **El borrado administrativo de cuentas sigue suspendido por T050**, la guardia de A1, que sigue activa ([evidence.md](evidence.md), sección 7).
 
 ---
 
@@ -842,7 +853,7 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
 - [ ] T118 (un fundador) **SC-004, tal como lo aprobó la spec, sin ampliarlo ni reducirlo** (F141-14, F141-26). Literal: «Confirmar cuesta un toque desde el calendario o desde «Por confirmar» en Recurrentes (el aviso; el módulo de Inicio solo lleva allí, C-1) **solo** cuando la instancia es de importe fijo (en ingresos, además, de certeza fija; F101-17), nada cambió y no hay un movimiento compatible sugerido por resolver; el gasto habitual sin recurrencia ni preset sigue en mediana < 10 s en teléfono real (US-12).» Con B en producción, se registra sí o no por caso para el toque único y los tiempos del gasto habitual, sin cifras de dinero. La mediana < 10 s es del **gasto habitual**, no de confirmar una recurrencia. Depende de: T099. Cumple: SC-004.
 - [ ] T119 (los dos fundadores) **SC-005, tal como lo aprobó la spec, con la enmienda 32.5.** Literal: «Los dos fundadores distinguen sin ayuda, en una prueba con sus propios datos, lo previsto de lo real en el calendario, y ninguno interpreta un ingreso previsto, un aporte programado o el total de previstos, si existe, como dinero recibido, reservado o disponible.» Por la enmienda 32.5, la prueba de este slice usa un **escenario ficticio representativo**, sin rebajar nada más del criterio; la prueba con sus propios datos queda en la revalidación del nivel B. Con B en producción. Solo se registran las respuestas, sin cifras. Depende de: T099. Cumple: SC-005; decisión 32.5.
 - [ ] T120 (un fundador) **US-12:** con C en producción, el gasto habitual sin atajo no se vuelve más lento. Solo se registran los tiempos, sin datos de los gastos. Depende de: T116. Cumple: US-12; FR-075.
-- [ ] T121 (agente, PR de cierre solo documental) `specs/007-recurrentes-calendario/evidence.md`:
+- [x] T121 (agente, PR de cierre solo documental) `specs/007-recurrentes-calendario/evidence.md`:
   - C1–C3 con su salida local (T001–T003) y su evidencia definitiva en el gate de A1 (T048);
   - las `[V]` de ADR-016 P1–P10, ADR-017 `[V]` 1–8 y ADR-018 `[V]` 1–8, cada una con su run o su salida (la 4 de ADR-018, con el ensayo de T046);
   - las `[V]` de los comps ([design-comps.md](design-comps.md), «Verificaciones `[V]` abiertas»);
@@ -865,6 +876,10 @@ El inventario previo encontró `20261205120000` (#149) aplicada en producción. 
   - **el cierre de C** (presets) es una **adenda** de `evidence.md`, con T120 (US-12; FR-075) y la parte de SC-001 y SC-003 que dan los presets; mientras C no esté en producción, la adenda lista sus tareas abiertas y el núcleo no espera por ella.
 
   Registrar un fallo **no** equivale a superarlo. Solo `.md` y `.png`. Depende de: T117–T119 para el núcleo; T120 para la adenda de C. Cumple: SC-001–SC-008; FR-075; plan, «Orden de ejecución», paso 8; quickstart §6; F142-11.
+  - **Redactada el 9 dic 2026:** [evidence.md](evidence.md), con la tabla de aceptación del núcleo y la adenda de C.
+  - **La aceptación:** los fundadores aceptaron la 007 **con salvedades** el 9 dic 2026, con una excepción expresa y condicionada al GO de GPT sobre el PR de cierre (Alejandro, literal: «Aceptar ya con excepción»). T117, T118, T119 y T120 quedan como **pendientes expresos**, con su responsable, sin darse por superados; SC-003 queda con la salvedad de T019 ([evidence.md](evidence.md), sección 9). Con ese GO, T121 se marca `[x]`.
+  - **Cerrada el 9 dic 2026** con el GO documental definitivo de GPT sobre `2047378` (gates [run 48427521161](https://github.com/flashwp3-ctrl/juntia/actions/runs/48427521161) sobre `edff7fc` y [run 48429765353](https://github.com/flashwp3-ctrl/juntia/actions/runs/48429765353) sobre `2047378`, los dos en verde). La aceptación con salvedades queda **efectiva** con ese GO. Los pendientes de [evidence.md](evidence.md), sección 7, siguen igual: T050 activa, T019 sin diagnosticar, T117–T120 pendientes expresos y el nivel B sin superar.
+  - **Identificadores del glosario:** los de A1 a C que no entraron con su PR se añaden a `docs/GLOSSARY.md` en este mismo PR.
 
 ---
 
