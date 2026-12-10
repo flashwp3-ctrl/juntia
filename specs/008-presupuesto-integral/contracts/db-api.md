@@ -298,8 +298,8 @@ cambian; se documentan porque las tres escrituras pasan por las funciones de P0:
 | `JT105` | `coupleNotActive` | `juntia_private.lock_active_couple()` (misma migración, línea 41): una escritura de `us` sin pareja activa |
 
 `src/lib/db/errors.ts` ya traduce `JT001` y `JT105` (su tabla actual); el PR A
-añade `JT601` a `JT613` y una prueba de que **cada** código que puede salir de una
-escritura o una lectura de la distribución (los trece nuevos, `JT001`, `JT105` y
+añade `JT601` a `JT614` y una prueba de que **cada** código que puede salir de una
+escritura o una lectura de la distribución (los catorce nuevos, `JT001`, `JT105` y
 los de idempotencia que ya existen) tiene traducción y copy (`src/lib/copy/es.ts`).
 Ningún mensaje de Nosotros menciona ni depende del Yo de nadie (FR-083).
 

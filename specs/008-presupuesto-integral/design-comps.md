@@ -40,6 +40,17 @@ pueden no coincidir con las de los escenarios de la spec: las pruebas usan las d
 la spec. A diferencia de la 007, este PR no trae capturas PNG: si difieren, manda
 el artifact.
 
+**Referencia inmutable (PR de Tasks, 10 de diciembre de 2026).** El artifact es
+vivo y una sesión no lo puede leer (research R18 y R19.2). La versión aprobada
+quedó fijada en [comps/](comps/README.md): 27 capturas PNG con el SHA-256 de cada
+una y el del paquete aprobado del que salen
+(`0D3DD89B450A4060C1A73A4639828B87891595DCCAC8ADD575338893B96EF6C8`). **Desde
+ese PR, la implementación y el PR B se contrastan contra esas capturas, nunca
+contra el artifact vivo**: si el artifact cambia o difiere de ellas, mandan las
+capturas. La frase anterior («si difieren, manda el artifact») es del PR #171 y
+queda como registro. Las tareas que las usan están en [tasks.md](tasks.md) (T066 y
+T067).
+
 ## Cómo se revisaron
 
 Cuatro rondas antes de la aprobación:
