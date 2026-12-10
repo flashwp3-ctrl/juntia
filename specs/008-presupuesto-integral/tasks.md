@@ -730,7 +730,7 @@ No hay ningún contract test por endpoint. La duplicación entre capas que hay l
 | Propiedad y permisos de `distribution_today` | T005, T012 |
 | `p_bounds` validado en la proyección | T007, T013 |
 | `EXPLAIN` con el rol efectivo (filas descartadas × bucles; plan B sin permisos nuevos; `current_user` de cada plan) | T018 |
-| `JT614` (comprobar que no existe en `main` e inventario de errores) | T008, T026–T028, T030 |
+| `JT614` (comprobar que no existe en `main` e inventario de errores) | T004 (Fase 1: la comprobación de colisión contra `origin/main`), T008, T026–T028, T030 |
 | Financiación con fondos propios sin limitarla a la participación | T024, T031 |
 | Referencia inmutable de los comps (R19.2) | [comps/](comps/README.md); T066 |
 
