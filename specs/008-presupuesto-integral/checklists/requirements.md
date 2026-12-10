@@ -15,7 +15,7 @@
 
 - [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
-- [x] Success criteria are measurable
+- [x] Success criteria are measurable (definidos y medibles; **no ejecutados**: se ejecutan en la implementación y en la aceptación)
 - [x] Success criteria are technology-agnostic (no implementation details)
 - [x] All acceptance scenarios are defined
 - [x] Edge cases are identified
@@ -26,7 +26,7 @@
 
 - [x] All functional requirements have clear acceptance criteria
 - [x] User scenarios cover primary flows
-- [x] Feature meets measurable outcomes defined in Success Criteria
+- [x] Feature meets measurable outcomes defined in Success Criteria (en el sentido de que cada requisito tiene un SC que lo mide; los SC están definidos, no ejecutados)
 - [x] No implementation details leak into specification
 
 ## Notes
@@ -37,3 +37,5 @@
 - **Supuestos del redactor, que Clarify no tocó** (sección «Assumptions» de la spec): «otro» es un solo destino; la cifra de lo común se repite y se ajusta como cualquier asignación; el objetivo de 3 minutos de SC-001. Que en Yo las metas y provisiones solo incluyen metas privadas ya es requisito (FR-031).
 - **E2E:** 0 specs nuevas; el tope está en 6 de 6 desde la 007 (FR-113). El ciclo mensual completo se prueba en integración, no en E2E (FR-114).
 - Validación: cuatro iteraciones (tras la revisión del gestor sobre `b88693a`, tras Clarify y tras la ronda 1 de GPT sobre `0e160b1`); todo pasa.
+- **Estado de los SC:** SC-001 a SC-009 están **definidos, no ejecutados**. Las casillas marcadas de este checklist validan la calidad de la especificación, no que los criterios se cumplan; se ejecutan en la implementación (pruebas) y en la aceptación (SC-001 y SC-007, por los fundadores, con datos ficticios; 32.2 y 32.5).
+- GO documental definitivo de GPT sobre `7311e58` (9 de diciembre de 2026); sus precisiones no bloqueantes están en la spec, «Lo que hace falta para pasar a Plan», punto 5.

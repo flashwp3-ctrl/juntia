@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-09
 
-**Status**: Draft · Specify. Los fundadores decidieron el alcance el 9 de diciembre de 2026, antes de esta spec («Clarifications», «Session 2026-12-09 · Decisiones de los fundadores»). Revisión adversarial del gestor sobre `b88693a` (NO-GO acotado, I1–I4 y M1–M8) aplicada en `fc2405a`. **Clarify hecho** el 9 de diciembre de 2026: Alejandro respondió las cinco marcas (C-1 a C-5, «Session 2026-12-09 · Clarify»), y las doce decisiones de alcance y las cinco de Clarify quedan registradas en el maestro §15.10, **decisión 34**. Ronda 1 de GPT sobre `0e160b1` (F170-1 a F170-5) resuelta, con dos aclaraciones nuevas de Alejandro, C-5 y C-6 (34.13 y 34.14). Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6): `speckit_new_target`, `create-new-feature.sh` y `speckit_check` dieron `OK` el 9 de diciembre de 2026.
+**Status**: Draft · Specify. Los fundadores decidieron el alcance el 9 de diciembre de 2026, antes de esta spec («Clarifications», «Session 2026-12-09 · Decisiones de los fundadores»). Revisión adversarial del gestor sobre `b88693a` (NO-GO acotado, I1–I4 y M1–M8) aplicada en `fc2405a`. **Clarify hecho** el 9 de diciembre de 2026: Alejandro respondió las cinco marcas (C-1 a C-5, «Session 2026-12-09 · Clarify»), y las doce decisiones de alcance y las cinco de Clarify quedan registradas en el maestro §15.10, **decisión 34**. Ronda 1 de GPT sobre `0e160b1` (F170-1 a F170-5) resuelta, con dos aclaraciones nuevas de Alejandro, C-5 y C-6 (34.13 y 34.14). **GO documental definitivo de GPT sobre `7311e58`** el 9 de diciembre de 2026 (ronda 2, sin tercera ronda). El merge de este PR (#170) es el gate Specify → Plan (ADR-012). Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6): `speckit_new_target`, `create-new-feature.sh` y `speckit_check` dieron `OK` el 9 de diciembre de 2026.
 
 **Input**: Descripción con que Alejandro invocó `/speckit-specify` el 9 de diciembre de 2026, redactada a partir de la decisión 28 (filas 28.3, 28.7 a 28.11, 28.13 y 28.16), la propuesta de los fundadores (bloque B), el análisis (§4 fila «P1», §6 y §8) y las respuestas de los fundadores del 9 de diciembre de 2026:
 
@@ -543,3 +543,9 @@ reales va al nivel B (32.3).
 2. **ADR-021 · Distribución mensual** propuesto y aceptado, con su sección de privacidad (FR-020 a FR-027, FR-080 a FR-082), el modelo de vigencia (FR-050 a FR-056) y la regla de lo ejecutado (FR-040 a FR-049).
 3. Comps de Claude Design aprobados en Yo y en Nosotros, a 390 y 1440 px, con el nombre visible (28.7) y los estados de FR-003 y FR-004.
 4. Las notas de inventario (ADR-013, `scope.sql`, `closure.sql`, exportación) se escriben en el Plan.
+5. **Precisiones no bloqueantes para ADR-021 y el Plan** (GO de GPT sobre `7311e58`), sin cambiar ningún FR:
+   - probar el caso de participación económica cero en un gasto compartido con financiación propia positiva: el uso de los fondos propios se descuenta igual (FR-042), aunque la persona no tenga consumo individual en ese gasto;
+   - extender las pruebas comparativas de privacidad de FR-112 al Yo del otro integrante, no solo a Nosotros;
+   - distinguir en el modelo y en las pruebas la base heredada (FR-052a), la base vacía o «sin base» (FR-016) y la base de $0;
+   - si ninguno de los dos declara lo común, no fabricar un «Sin asignar» parcial ni una base de $0 en Nosotros (FR-023, FR-025; DEC-R01);
+   - en el caso límite de FR-042, los fondos ajenos pendientes no se descuentan, pero los propios ya aplicados en el mismo gasto sí.
