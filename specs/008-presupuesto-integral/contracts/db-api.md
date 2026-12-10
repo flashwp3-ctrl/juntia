@@ -16,8 +16,8 @@
   (mismos límites que la captura, FR-016). Meses como `'AAAA-MM-01'`.
 - **Idempotencia** primero (ADR-013 §3; ADR-021 §6.3): `idempotency_records`
   con la acción, la clave y la huella de la carga normalizada, que incluye la
-  elección (la función y `p_month`), `p_seen_month`, `p_expected_version` y
-  `p_review_base`. Misma clave y huella → el resultado guardado, sin escribir;
+  elección (la función y `p_month`), `p_seen_month`, `p_expected_version`,
+  `p_review_base` y `p_review_month`. Misma clave y huella → el resultado guardado, sin escribir;
   otra huella → el error de reutilización de clave existente.
 - **Orden de cada escritura** (ADR-021 §6.4, R5, R6): 1. idempotencia; 2. en
   `us`, `lock_active_couple()`; 3. la raíz (`for update`; en la creación de Yo,
@@ -47,7 +47,8 @@ save_distribution_standing(
   p_expected_version integer,   -- null = crear
   p_seen_month date,            -- el mes que la persona vio como en curso
   p_payload jsonb,              -- null solo con p_review_base
-  p_review_base boolean default false
+  p_review_base boolean default false,
+  p_review_month date default null  -- obligatorio con p_review_base; el mes que se ve (R12)
 ) returns jsonb
 ```
 
@@ -58,7 +59,9 @@ save_distribution_standing(
   después la `standing` (`part` 2), con una sola versión nueva.
 - **Revisar la base de la vigente** (`p_review_base`, R12): `op = review_base`,
   copia el contenido de la vigente que rige el mes en curso con la fecha nueva, sin
-  `adjustment_cleared`.
+  `adjustment_cleared`. Exige `p_review_month` (del mes en curso al horizonte), y
+  que en ese mes rija la base de la vigente, directa o heredada; si no, `JT613`
+  (F173-3).
 
 ### `public.save_distribution_adjustment`
 
@@ -104,8 +107,11 @@ clear_distribution_adjustment(
 ```
 
 - **Reemplaza, no fusiona** (ADR-021 §6.1): lo que no viene no rige.
-- `base`: en `us` solo `none` (o ausente); en una `standing`, `none` u `own`; en
-  un ajuste, `own` o `inherit` (34.16). La fecha de la base la pone la función:
+- `base` (F173-1): **en `us`, siempre `none` (o ausente), también en los
+  ajustes**: Nosotros no tiene base (FR-010), y `own` o `inherit` → `JT611`. **En
+  `me`**: en una `standing`, `none` u `own`; en un ajuste, `own` o `inherit`, nunca
+  `none` (34.16). `amount_minor` va si y solo si `mode = own`; con `none` o
+  `inherit`, un `amount_minor` presente → `JT611`. La fecha de la base la pone la función:
   se conserva si el importe no cambia (ADR-021 §3.6).
 - `shared_figure_minor`: solo en `me`; mismos límites que cualquier importe (de 0
   a 99.999.999.900, múltiplo de 100; N-4); con un importe y sin pareja activa
@@ -146,28 +152,90 @@ efectiva y, en `us`, `distribution_figures`:
 {
   "context": "me",
   "month": "2027-01-01",
+  "today": "2026-12-10",
   "current_month": "2026-12-01",
   "horizon_last_month": "2027-12-01",
   "version": 4,
   "effective_revision_id": "…" | null,
   "rule": {"kind": "standing" | "adjustment", "month": "…", "base": {"state": "none" | "own" | "inherited", "amount_minor": "…", "written_on": "…"}},
-  "allocations": [{"shown_as": "day_to_day" | "commitments" | "provisions" | "goals" | "other", "goal": {"id": "…", "name": "…", "active": true, "has_target_month": true} | null, "label": null, "amount_minor": "…"}],
+  "allocations": [{"destination": "day_to_day" | "commitments" | "goal" | "other", "goal_id": "…" | null, "label": "…" | null, "amount_minor": "…"}],
+  "provision_goal_ids": ["…"],
   "shared_figure_minor": "…" | null,
-  "executed": [{"shown_as": "…", "goal_id": "…" | null, "amount_minor": "-30000000"}] | null,
-  "paid_with_goal_minor": "…" | null,
-  "figures": [{"person": "me" | "partner", "name": "…", "amount_minor": "…" | null}] | null
+  "goals": [{"id": "…", "name": "…", "active": true, "has_target_month": true}],
+  "destinations": [{"shown_as": "day_to_day" | "commitments" | "provisions" | "goals" | "shared" | "other", "goal_id": "…" | null, "label": "…" | null,
+                    "assigned_minor": "…" | null, "executed_minor": "…" | null, "paid_with_goal_minor": "…" | null}],
+  "figures": [{"person": "me" | "partner", "rank": 1 | 2, "name": "…", "amount_minor": "…" | null}] | null
 }
 ```
+
+**Dos vistas de lo mismo, de la misma revisión y la misma instantánea** (F173-6):
+
+- **Lo guardado, para editar sin perder nada:** `allocations`,
+  `provision_goal_ids` y `shared_figure_minor` son **exactamente** el contenido de
+  la revisión efectiva, en la forma de la carga (`p_payload`). Las marcas van
+  **aparte** de las asignaciones: una marca sin asignación (FR-032a), una marca
+  sobre una meta inactiva (34.18) y una sobre una meta sin fecha (D-A) están en
+  `provision_goal_ids` aunque ninguna fila de `allocations` las nombre. La edición
+  parte de estos tres campos y, si la persona no toca nada, guardar envía la misma
+  carga: **la ida y vuelta no pierde ninguna marca ni asignación** (prueba abajo).
+- **Lo que se muestra:** `destinations`, una fila por destino mostrado (y por meta
+  en `goals` y `provisions`), calculada en SQL por `distribution_executed` y
+  `distribution_effective` en la misma sentencia:
+  - `shown_as` sale de las marcas de la revisión (exclusividad por construcción,
+    data-model §4); `shared` es «Lo de Nosotros», solo en Yo;
+  - `assigned_minor`: el importe asignado, o nulo si no hay asignación («sin
+    asignación», 34.9); en `shared`, la cifra propia;
+  - `executed_minor`: lo ejecutado (puede ser negativo, 34.13), o nulo en un mes
+    futuro (FR-056). Una meta con aportes y sin asignación ni marca también tiene
+    fila, con `assigned_minor` nulo;
+  - **`paid_with_goal_minor`, por destino** (D-7): la suma de lo que las metas
+    pagaron de los gastos que caen en **ese** destino ese mes (en Yo, de las metas
+    propias sobre la parte propia; en Nosotros, de las metas de la pareja), o nulo
+    si ninguna meta pagó nada ahí o el mes es futuro. Es **informativo**: ya está
+    descontado de `executed_minor` (ADR-021 §4.2) y no se suma a nada; la suma de
+    `executed_minor` de todas las filas sigue siendo `total_destinado_neto`
+    (DEC-G04, FR-071), sin tocar `metric_months`. No hay un «Pagado con meta»
+    total.
+  - `other` lleva `executed_minor` nulo siempre: «Otro» no ejecuta (FR-036).
+- `goals`: una entrada por cada meta que nombran `allocations`,
+  `provision_goal_ids` o `destinations`, con lo que la interfaz necesita para
+  rotularla (nombre, `active` para «ya no está activa», `has_target_month` para
+  «Esta meta ya no tiene fecha»).
+- **Sin cálculos financieros en el cliente** (F173-6): el PR B no recalcula lo
+  ejecutado, «Pagado con meta» ni la clasificación; los muestra. El dominio solo
+  hace lo que ADR-021 §4.7 le asigna: la regla de §3.2 para la edición, «Sin
+  asignar» a partir de la base y las asignaciones, la desactualización con `today`
+  y el horizonte. El oráculo del dominio (`classify`) se usa en las pruebas, no en
+  la interfaz.
+- `figures`: solo en `us`; los dos integrantes de la pareja activa, con su rango
+  (R7) y su cifra o nulo («La identidad y el rango de los dos integrantes»).
+
+**Pruebas de la forma** (pgTAP `17_distribution.test.sql` y RTL; F173-6): una
+revisión con una marca sin asignación, una marca sobre una meta archivada, una
+sobre una meta sin fecha y una asignación a una meta sin marca devuelve las tres
+marcas en `provision_goal_ids` y las filas correctas en `destinations`; **ida y
+vuelta**: pantalla → carga con `allocations`, `provision_goal_ids` y
+`shared_figure_minor` → guardar con «Desde este mes» → la revisión nueva tiene el
+mismo contenido, marca por marca; `paid_with_goal_minor` en cada destino de DS-4
+y DS-5 igual al esperado escrito a mano, y Σ `executed_minor` =
+`total_destinado_neto`; en RTL, la línea «Pagado con meta · $X» aparece bajo su
+destino y en ningún otro sitio.
 
 - **Meses admitidos (M-3):** cualquier mes pasado y hasta el mes en curso + 12. Un
   `p_month` posterior al horizonte falla con `JT604` y el último mes en el
   detalle, como las escrituras (research R9, punto 7); la pantalla no deja navegar
   más allá (US6.5), así que solo una llamada directa lo encuentra.
-- `executed` y `paid_with_goal_minor` son `null` en un mes futuro (FR-056).
+- En un mes futuro, `executed_minor` y `paid_with_goal_minor` son nulos en todas
+  las filas (FR-056).
 - `figures` solo en `us`, también sin distribución de Nosotros (34.21).
-- Sin distribución: `effective_revision_id` nulo y `allocations` vacía; nunca
-  ceros fabricados.
-- `version` y `effective_revision_id` viajan como «versión vista» al guardar.
+- Sin distribución: `effective_revision_id` nulo, `allocations` y
+  `provision_goal_ids` vacías, y `destinations` solo con lo ejecutado (todas las
+  filas con `assigned_minor` nulo); nunca ceros fabricados.
+- **Al guardar viaja** la `version` (`p_expected_version`), `current_month`
+  (`p_seen_month`) y, al revisar la vigente, `month` (`p_review_month`).
+  **`effective_revision_id` no viaja a ninguna escritura** (F173-3; research R12):
+  la versión detecta cualquier cambio de la raíz y lo que rige se recalcula bajo
+  el bloqueo. La interfaz lo usa para «Aplicar lo mío» (D-16).
 
 ### `public.distribution_history(p_context text, p_cursor text default null, p_limit integer default 20) returns jsonb`
 
@@ -199,8 +267,8 @@ efectiva y, en `us`, `distribution_figures`:
 | Firma | Devuelve |
 | --- | --- |
 | `distribution_effective(p_context text, p_month date) returns jsonb` | La revisión que rige, su base resuelta con fecha y origen, asignaciones, marcas y, en `me`, la cifra propia |
-| `distribution_executed(p_context text, p_month date, p_revision_id uuid) returns jsonb` | Lo ejecutado por destino y por meta, y «Pagado con meta»; `null` en un mes futuro |
-| `distribution_figures(p_from date, p_to date, p_cursor text default null, p_limit integer default null) returns jsonb` | Las cifras resueltas por persona y mes de la pareja activa de quien llama, y, con `p_limit`, los cambios de cifra paginados (R7). `p_to` no puede pasar del mes en curso + 12 (`JT604`) y el rango no pasa de 25 meses (`JT611`) (M-3) |
+| `distribution_executed(p_context text, p_month date, p_revision_id uuid) returns jsonb` | `[{shown_as, goal_id, executed_minor, paid_with_goal_minor}]`: lo ejecutado y «Pagado con meta» **por destino** y por meta (F173-6); los dos nulos en un mes futuro |
+| `distribution_figures(p_from date, p_to date, p_bounds jsonb default null, p_limit integer default null) returns jsonb` | `{"months": [{user_id, month, amount_minor}], "changes": [{user_id, recorded_at, segments}]}`: solo los pares con importe de quien llama y de su pareja actual (sin enumerar la pareja, «La identidad y el rango de los dos integrantes»), y, con `p_bounds` y `p_limit`, los cambios de cifra anteriores a cada límite (R7); un `user_id` que no puede ver se ignora. `p_to` no puede pasar del mes en curso + 12 (`JT604`) y el rango no pasa de 25 meses (`JT611`) (M-3) |
 
 ## Errores
 
@@ -218,7 +286,8 @@ efectiva y, en `us`, `distribution_figures`:
 | `JT610` | `distributionGoalOutOfContext` | Meta de otro contexto, de otra persona **o inexistente**, sin distinguirlas (FR-031; N-5) |
 | `JT611` | `distributionInvalidPayload` | Carga, mes, contexto, cursor o rango inválidos |
 | `JT612` | `distributionSimulatedDayInPast` | Solo núcleos: `p_today` anterior al día real o al de la última operación de la raíz (R6) |
-| `JT613` | `distributionReviewScopeMismatch` | Revisar una base que no rige en ese alcance, o sin base (R12) |
+| `JT613` | `distributionReviewScopeMismatch` | Revisar una base que no rige en el mes objetivo en ese alcance, o sin base (R12) |
+| `JT614` | `distributionClockBehind` | Solo sin `p_today`: el reloj leído tras los bloqueos no supera el `recorded_at` de la última operación de la raíz (R5). No escribe nada; el servidor lo reintenta con la misma clave hasta 2 s y después devuelve el error con «No pudimos guardar. Intenta de nuevo en un momento.» |
 
 **Errores existentes que también lanzan las escrituras** (M-6). No son nuevos ni
 cambian; se documentan porque las tres escrituras pasan por las funciones de P0:
@@ -238,7 +307,8 @@ Ningún mensaje de Nosotros menciona ni depende del Yo de nadie (FR-083).
 
 - `authenticated`: `execute` sobre los tres envoltorios de escritura, sus tres
   funciones `juntia_private`, las dos lecturas expuestas, los dos componentes
-  invoker y la proyección. Nada más de la distribución.
+  invoker, la proyección y `distribution_today` (sin parámetros, F173-2). Nada más
+  de la distribución. La matriz completa, abajo.
 - `anon`: nada.
 - **Los tres núcleos `…_at`** (I-3; research R6, punto 7): `execute` solo para
   `postgres` y para `juntia_writer` (que los llama desde la función privada); la
@@ -251,6 +321,102 @@ Ningún mensaje de Nosotros menciona ni depende del Yo de nadie (FR-083).
   `revoke all … from public, anon, authenticated, juntia_writer`.
 - Ninguna de las cinco tablas tiene `insert`, `update` ni `delete` para
   `authenticated`, ni `usage` sobre `juntia_data` (ADR-013 §2.1).
+
+### Matriz de rol efectivo y funciones auxiliares (F173-2)
+
+**Por qué hace falta.** Las lecturas invoker corren como `authenticated`. Sus
+cuerpos son SQL estándar (`begin atomic`, ADR-016 §11), así que los nombres se
+resuelven al crearlas y `authenticated` no necesita `usage` sobre `juntia_data`
+(no lo tiene, ADR-013 §2.1); pero **`execute` sí se comprueba al ejecutar**, y
+`authenticated` no lo tiene sobre `current_uid()` (`foundation.sql:29`,
+`couple_foundation.sql:48`), ni lo tendrá sobre `month_bogota` ni
+`distribution_horizon_months` (ADR-021 §6.6). Por eso las lecturas no llaman a
+esas tres:
+
+- **identidad:** `(select auth.uid())`, como las lecturas de la 007
+  (`recurring_functions.sql`, líneas 150 y 259);
+- **día y mes:** una sola función nueva, `juntia_private.distribution_today()`
+  (abajo), y el mes como `date_trunc('month', distribution_today())::date`;
+- **horizonte:** el literal `interval '12 months'` en el cuerpo, con la sonda de
+  abajo que lo ata a `distribution_horizon_months()`.
+
+**`juntia_private.distribution_today() returns date`**: `language sql stable
+security invoker`, cuerpo `return (clock_timestamp() at time zone
+'America/Bogota')::date`, la misma expresión que `today_bogota()`. **Sin
+parámetros: no deja elegir la fecha a nadie** (ADR-021 §3.7). Es el único punto
+del que las lecturas sacan el día; existe para que la prueba del ciclo pueda
+sustituirlo (research R6, punto 8). No es ninguna de las funciones internas que
+ADR-021 §6.6 deja sin `execute` (el horizonte, `month_bogota`, los triggers).
+
+| Función | Tipo · dueño | Rol efectivo dentro | `execute` para | Auxiliares que usa (todas con `execute` para ese rol) |
+| --- | --- | --- | --- | --- |
+| `public.save_distribution_standing`, `…_adjustment`, `clear_…` | invoker | `authenticated` | `authenticated` | Solo su `juntia_private.<nombre>` |
+| `juntia_private.save_distribution_standing`, `…_adjustment`, `clear_…` | definer · `juntia_writer` | `juntia_writer` | `authenticated` | Su núcleo `…_at` con `p_today` nulo |
+| `juntia_private.<nombre>_at` (los tres núcleos) | definer · `juntia_writer` | `juntia_writer` | `postgres`, `juntia_writer` | `current_uid`, `today_bogota`, `begin_write`/`finish_write`, `lock_active_couple`, `is_couple_member` (ya concedidas a `juntia_writer` en P0 y la 007); `month_bogota`, `distribution_horizon_months`, `distribution_reference_instant` (nuevas, `execute` solo para `juntia_writer`) |
+| Funciones de los triggers | invoker | el rol que inserta: `juntia_writer`, o `postgres` en la restauración | nadie (`revoke all`; un trigger no comprueba `execute` al dispararse) | `month_bogota` (`juntia_writer`; `postgres` es dueño); `select` de `distributions` y `savings_goals` con las políticas de `juntia_writer` |
+| `public.distribution_screen`, `public.distribution_history` | invoker, `begin atomic` | `authenticated` | `authenticated` | `auth.uid()`; `distribution_today`; `is_couple_member` (P0, ya concedida); los dos componentes y la proyección; `select` de `group_members` y `groups` con las políticas de P0 (`members_read`, `groups_read`) |
+| `juntia_private.distribution_effective`, `…_executed` | invoker, `begin atomic` | `authenticated` | `authenticated` | `auth.uid()`; `distribution_today`; `is_couple_member`; `select` de las cuatro tablas de la distribución (nuevo, con RLS) y de su propia fila de cifra (política de la dueña); `select` ya existente de `transactions`, `transaction_allocations`, `settlements`, `savings_goals`, `goal_ledger_entries`, `goal_usage_allocations` y `goal_usage_confirmations` |
+| `juntia_private.distribution_figures` (proyección) | definer · `juntia_figures_reader` | `juntia_figures_reader` | `authenticated` | `current_uid`, `is_couple_member`, `shares_couple_with` (P0, aditivas) y `distribution_today` (nueva); el literal del horizonte; `select` por columnas de `distribution_shared_figures` |
+
+**Sondas** (`01_privileges.test.sql`): para cada fila de la tabla,
+`has_function_privilege` del rol de la columna «`execute` para» (verdadero) y de
+`authenticated`, `anon`, `juntia_writer`, `juntia_membership` y
+`juntia_figures_reader` (falso donde la tabla no lo da). Para cada auxiliar de la
+última columna, `has_function_privilege(<rol efectivo>, <auxiliar>, 'execute')`
+verdadero: así una lectura que llamara a una auxiliar sin permiso falla en la
+sonda y no en producción. Y, con `pg_get_functiondef`, que ninguna función de rol
+efectivo `authenticated` nombra `current_uid`, `month_bogota`,
+`distribution_horizon_months` ni `today_bogota`. **El literal del horizonte**: una
+prueba de comportamiento en `17b` llama a la pantalla, a `distribution_effective`
+y a la proyección con el mes en curso + `distribution_horizon_months()` (aceptado)
+y + 1 (`JT604`), así que si el literal y la constante divergen, falla.
+
+**Pruebas directas de cada componente** (`17b`, como Ana, Bruno y Carla): cada uno
+corre sin error con su rol efectivo (ninguno depende de un permiso que solo tenga
+la pantalla) y devuelve lo mismo que la parte correspondiente de la pantalla.
+
+### La identidad y el rango de los dos integrantes (F173-2)
+
+`juntia_figures_reader` no puede enumerar `group_members` (no tiene `select` ni
+política allí, y no se le da). Por eso **la proyección nunca enumera la pareja**:
+
+- **Qué ve.** Su política deja ver **todas** las filas de quien llama y **todas**
+  las de la persona con la que hoy comparte pareja activa (`user_id =
+  current_uid() or shares_couple_with(user_id)`), incluidas las escritas sin
+  pareja o con otra: la cifra se resuelve **por persona, sobre todas sus filas**
+  (ADR-021 §2.3), y una fila sin pareja que rige un mes tiene que tapar la vigente
+  de ese mes (el ejemplo de Ana en julio del ADR). Las filas de un antiguo
+  integrante dejan de verse cuando deja la pareja.
+- **Qué devuelve.** Resuelve cada persona visible y devuelve **solo** los pares
+  `(user_id, mes)` cuya fila que rige tiene `group_id` de la pareja activa de quien
+  llama (`is_couple_member(group_id)`) **y** un importe: el importe, también `0`.
+  Todo lo demás (sin filas, importe nulo, fila sin pareja o de otra pareja) **no
+  sale**, sin distinguir el motivo (ADR-021 §2.3). Nunca necesita conocer `g` ni
+  el `user_id` de quien no tiene filas.
+- **Quién completa.** La capa invoker (la pantalla y el historial, como
+  `authenticated`) lee la membresía autorizada: `group_members` de la pareja de
+  quien llama con `m.status = 'active'` y `g.status = 'active'`, con las
+  políticas de P0. De ahí salen los **dos** `user_id`, quién es «yo» y quién
+  «pareja», y el **rango** de R7 (1 y 2 por `user_id` ascendente). Para cada
+  integrante y cada mes, la cifra es la de la proyección si está y **nula** («no
+  indicó», FR-023) si no.
+- **El historial.** La pantalla de historial traduce el cursor (R7) a límites por
+  persona y se los pasa a la proyección como `p_bounds` (`[{user_id, before_us,
+  before_rank, own_rank}]`); la proyección **ignora** cualquier `user_id` que no
+  pueda ver (no devuelve nada para él, igual que una fuente sin entradas, sin
+  error), así que un límite inventado no abre nada.
+
+**Pruebas** (`17b`, llamando a la proyección directamente y a la pantalla):
+
+| Caso | Proyección | Pantalla de Nosotros |
+| --- | --- | --- |
+| Vacío: ninguno de los dos tiene filas | `months` y `changes` vacíos | Los dos integrantes, con cifra nula |
+| Ausencia: solo Ana tiene filas | Solo los meses de Ana | Ana con su cifra, Bruno nulo, cada uno con su rango |
+| Cero: Ana declaró `0` | `"0"` para Ana | `"0"`, distinto de nulo (FR-032a) |
+| Nulo declarado | Nada para ese mes | Nulo, igual que la ausencia |
+| Fila de Ana escrita sin pareja que rige julio | Nada en julio, la vigente en los demás | Nulo en julio |
+| `p_bounds` con el `user_id` de Carla | Nada para Carla | — |
+| Como Carla | Vacío | `JT605` |
 
 ### `juntia_figures_reader`: el juego completo (I-1)
 
@@ -286,11 +452,12 @@ en la misma migración:
    ninguna política a `group_members`**: eso sí sería un cambio de P0.
 5. **La política propia**, `distribution_shared_figures_reader_read`, `for select
    to juntia_figures_reader using(user_id = juntia_private.current_uid() or
-   (group_id is not null and juntia_private.is_couple_member(group_id) and
-   juntia_private.shares_couple_with(user_id)))`: las filas propias, y las de la
-   otra persona escritas **para la pareja activa de quien llama** y mientras siga
-   en ella. Una fila con `group_id` nulo (escrita sin pareja) nunca es visible
-   para la otra persona, y su importe siempre es nulo (34.19).
+   juntia_private.shares_couple_with(user_id))`: todas las filas propias y todas
+   las de la persona con la que hoy se comparte pareja activa, porque la cifra se
+   resuelve por persona sobre todas sus filas (ADR-021 §2.3; F173-2, arriba). Lo
+   que sale de la función es solo lo proyectado: una fila con `group_id` nulo o de
+   otra pareja rige su mes pero nunca entrega su importe, que en las filas sin
+   pareja siempre es nulo (34.19).
 6. **Permisos temporales para la propiedad** (regla 11): `grant create on schema
    juntia_private to juntia_figures_reader` y `grant juntia_figures_reader to
    postgres`; `create function juntia_private.distribution_figures(…) … security
@@ -306,7 +473,7 @@ en la misma migración:
 (`has_table_privilege` falso sobre `group_members`, `groups`, `profiles`,
 `transactions` y las otras cuatro tablas de la distribución); tiene `execute`
 exactamente sobre `current_uid`, `is_couple_member` y `shares_couple_with` entre
-las funciones de P0; es dueño solo de `distribution_figures`; y
+las funciones de P0, y sobre `distribution_today` entre las nuevas; es dueño solo de `distribution_figures`; y
 `distribution_shared_figures` tiene exactamente dos políticas de `select` (la de
 la dueña y la del lector). **Prueba de humo** (`17b`): como Bruno, la proyección
 devuelve la cifra de Ana; como Carla, nada; como Ana con su pareja provisional,

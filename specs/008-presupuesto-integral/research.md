@@ -24,7 +24,7 @@
 - R9 · Autorización propia de cada componente con `execute` concedido
 - R10 · La medición temporal de privacidad (`[V]` 8)
 - R11 · Restauración con los dos módulos y los dos caminos
-- R12 · Revisar la base: forma de la carga
+- R12 · Revisar la base: forma de la carga y mes objetivo
 - R13 · Lo ejecutado en una sola sentencia y el oráculo
 - R14 · Inventario estático de bloqueos de fila (`[V]` 5, parte de lectura)
 - R15 · Exportación: forma exacta
@@ -104,7 +104,7 @@ lista completa, con firmas, está en [data-model.md](data-model.md) §0 y en
   (definer, dueño `juntia_figures_reader`).
 - **Internas** (`juntia_private`, sin `execute` para `authenticated` ni `anon`):
   `month_bogota(timestamptz)`, `distribution_horizon_months()`,
-  `distribution_reference_instant(uuid, date)` (R5, R6) y las funciones de los
+  `distribution_reference_instant(timestamptz, timestamptz, date)` (pura; R5, R6), `distribution_today()` (F173-4) y las funciones de los
   triggers.
 - **Rol**: `juntia_figures_reader` (sin login, sin `BYPASSRLS`).
 - **Indicador de restauración**: `juntia.distribution_restore_load` (ADR-021
@@ -151,49 +151,79 @@ confirmación. `clock_timestamp()` no lo garantiza solo: dos operaciones pueden
 caer en el mismo microsegundo, y el reloj del servidor se puede ajustar hacia
 atrás.
 
-**Decisión.** La función interna
-`juntia_private.distribution_reference_instant(p_root uuid, p_today date)` calcula
-el **instante de referencia** de la operación, **una sola vez y con la raíz ya
-bloqueada** (ADR-021 §3.5, §6.4):
+**Decisión** (revisada en la ronda 1 de GPT, F173-5: el caso extremo). La función
+interna `juntia_private.distribution_reference_instant(p_clock timestamptz,
+p_prev timestamptz, p_today date)` es **pura** (recibe el reloj, no lo lee), para
+poder probarla con instantes fijos. El núcleo la llama **una sola vez y con la raíz
+ya bloqueada** (ADR-021 §3.5, §6.4), con `p_clock = clock_timestamp()` leído en ese
+momento y `p_prev` = el `recorded_at` de la revisión con `seq = version`:
 
 ```text
-prev   := recorded_at de la última revisión de la raíz (seq = version), o nulo si la raíz es nueva
-piso   := inicio de p_today en America/Bogota, o nulo si p_today es nulo   (R6)
-ref    := greatest(clock_timestamp(), prev + 1 µs, piso)                     -- nulos ignorados
+sin p_today (producción y toda llamada de la app):
+  ref := p_clock                      si p_prev es nulo o p_clock > p_prev
+  si no: error JT614 distributionClockBehind (no escribe nada; se reintenta)
+con p_today (solo núcleos, solo pruebas, R6):
+  piso := inicio de p_today en America/Bogota
+  ref  := greatest(p_clock, p_prev + 1 µs, piso)          -- nulos ignorados
 ```
 
 - `recorded_at := ref` en **todas** las revisiones de la operación (las dos de
   «Desde este mes» llevan el mismo, ADR-021 §7.4).
-- **Monotonía estricta por raíz:** como la raíz está bloqueada y `ref > prev`, el
-  `recorded_at` de cada operación es estrictamente mayor que el de la anterior de
-  esa raíz, aunque caigan en el mismo microsegundo o el reloj haya retrocedido.
+- **En producción, `recorded_at` es siempre una lectura real del reloj**, nunca
+  `prev + 1 µs`. Por qué: el historial de Nosotros muestra el instante de los
+  cambios de cifra, que son operaciones de Yo. Si el instante pudiera ser `prev + 1
+  µs`, un cambio de cifra visible llevaría un valor derivado de una operación
+  **privada** anterior que no cambió la cifra, y la dejaría ver (contra ADR-021
+  §5.2, punto 3: «los cambios de Yo que no cambian la cifra no dejan rastro en
+  Nosotros»). Con la regla de arriba, el instante visible solo depende del reloj.
+  Es lo que dice ADR-021 §3.5: «cada operación de una misma raíz tiene un
+  `recorded_at` posterior al `commit` de la anterior»; el «por ejemplo» de su lista
+  para el Plan (`prev + 1 µs`) queda solo para el reloj simulado.
+- **Monotonía estricta por raíz:** la raíz está bloqueada y `ref > prev` en los dos
+  caminos (en producción porque si no, falla), así que cada operación de una raíz
+  tiene un `recorded_at` estrictamente mayor que la anterior.
 - **Monotonía por fuente.** Cada fuente del historial (R7) es una raíz (Nosotros)
   o un subconjunto de las operaciones de una raíz (los cambios de cifra de un
   integrante son operaciones de su Yo con `changes_figure`). Un subconjunto de una
   secuencia estrictamente creciente también lo es.
+- **Empates.** Dentro de una raíz no puede haber dos operaciones en el mismo
+  microsegundo: la segunda espera el bloqueo y el `commit` de la primera, y lee el
+  reloj después. Si aun así `p_clock ≤ p_prev` (mismo microsegundo o reloj
+  atrasado), falla con `JT614`. Entre raíces distintas sí puede haber empate de
+  `recorded_at`; lo desempata el rango de la fuente (R7).
+- **Reloj que retrocede.** Las escrituras de esa raíz fallan con `JT614` hasta que
+  el reloj supere el último `recorded_at`: como mucho, lo que retrocedió. La capa
+  de servidor reintenta `JT614` con la misma clave (como `40P01`, N-6) con espera
+  creciente durante hasta 2 s; si sigue, la persona ve «No pudimos guardar. Intenta
+  de nuevo en un momento.» y lo escrito se conserva (FR-062). No escribe nada ni
+  revela nada a la otra persona: el error es de la escritura de quien escribe.
 - **Raíz nueva.** No hay `prev`; la creación en Yo la serializa el
   `insert … on conflict do nothing` (ADR-021 §6.2), y la de Nosotros, el bloqueo
   de la pareja. La segunda creación recibe el conflicto sin escribir.
 - **Sin columna nueva.** `prev` se lee con el índice único
   `(distribution_id, seq, part)`; `distributions.updated_at` se fija a `ref`.
-- **Ajustes del reloj.** Si el reloj retrocede, las operaciones siguientes de esa
-  raíz llevan `prev + 1 µs` hasta que el reloj lo alcanza: la hora mostrada puede
-  adelantarse unos instantes al reloj, nunca retroceder. El mes de referencia sale
-  del mismo `ref` (R6), así que nunca cae en un mes anterior al real.
+- El mes de referencia sale del mismo `ref` (R6), así que nunca cae en un mes
+  anterior al real.
 
-**Pruebas** (pgTAP, `17c_distribution_clock.test.sql`): dos operaciones seguidas
-en la misma transacción de prueba (mismo `clock_timestamp()` simulado con una
-revisión previa insertada como dueño con `recorded_at` en el futuro cercano) dan
-`recorded_at` estrictamente crecientes y separados por 1 µs; una revisión previa
-con `recorded_at` una hora en el futuro hace que la siguiente lleve `prev + 1 µs`;
+**Pruebas** (pgTAP, `17c_distribution_clock.test.sql`, con instantes fijos sobre
+la función pura): sin `p_today`, `p_clock > p_prev` → `p_clock`; `p_clock = p_prev`
+y `p_clock < p_prev` → `JT614`; `p_prev` nulo → `p_clock`; con `p_today`, los tres
+casos dan `greatest(…)` y nunca fallan. En integración: un `recorded_at` previo
+puesto una hora en el futuro (insertado como dueño en una raíz de prueba) hace que
+la escritura real falle con `JT614` sin escribir, y que el servidor la reintente y
+devuelva el error; y, en el historial de Nosotros de DS-6, ningún `recorded_at` de
+un cambio de cifra es igual a otro `recorded_at` privado más 1 µs.
 `check-invariants.sql` comprueba la monotonía estricta por raíz en la copia
 (ADR-021 §7.4).
 
-**Alternativas.** (a) Una secuencia (`bigserial`) como clave de orden: ordena por
-raíz, pero el historial muestra la fecha y la clave tendría que ser otra cosa que
-la que se ve; además, una secuencia global ordenaría también entre fuentes y
-llevaría a pensar que hay un orden que no existe. (b) Confiar en
-`clock_timestamp()`: es lo que el ADR pidió no suponer.
+**Alternativas.** (a) `prev + 1 µs` también en producción (la versión anterior de
+este Plan): deja ver una operación privada en el instante de un cambio de cifra
+visible. (b) Esperar con `pg_sleep` hasta que el reloj supere `prev`: el instante
+resultante queda pegado a `prev` y lo deja ver igual. (c) Una secuencia
+(`bigserial`) como clave de orden: el historial muestra la fecha y la clave tendría
+que ser otra cosa; además ordenaría entre fuentes y llevaría a pensar que hay un
+orden que no existe. (d) Confiar en `clock_timestamp()` sin comprobar: es lo que el
+ADR pidió no suponer.
 
 ## R6 · `recorded_at`, el reloj simulado y la comprobación temporal final
 
@@ -211,9 +241,9 @@ operación:
    bloqueos.
 2. **El día de la operación** es `(ref at time zone 'America/Bogota')::date`, y
    **el mes de referencia**, `month_bogota(ref)`. Se guardan como
-   `base_written_on`/`written_on` (cuando corresponde) y `written_month`. En
-   condiciones normales coinciden con `today_bogota()`; solo difieren si el reloj
-   retrocedió (R5), y entonces van con `ref`.
+   `base_written_on`/`written_on` (cuando corresponde) y `written_month`. Sin
+   `p_today` coinciden con `today_bogota()` leído en ese mismo punto, porque `ref`
+   es esa lectura del reloj (R5).
 3. **Con `p_today` dado** (solo núcleos, solo pruebas, §3.7):
    - el núcleo rechaza con `JT612` un `p_today` anterior al día real de Bogotá
      (una prueba puede adelantar el reloj, nunca atrasarlo, ADR-021 §3.7);
@@ -249,17 +279,15 @@ operación:
 6. **Consecuencias del piso (N-1 de la revisión del gestor), aceptadas y
    documentadas:**
    - una raíz escrita con un `p_today` futuro deja `recorded_at` en el futuro; a
-     partir de ahí, una escritura con el reloj real sobre **esa raíz** calcula
-     `ref ≥ prev + 1 µs`, en el mes futuro, y falla con `JT602` (el mes visto no
-     es el de referencia). Por eso **cada prueba que use `p_today` usa personas
+     partir de ahí, una escritura con el reloj real sobre **esa raíz** tiene
+     `p_clock ≤ prev` y falla con `JT614` (R5) hasta que el reloj real alcance esa
+     fecha. Por eso **cada prueba que use `p_today` usa personas
      nuevas** (Ana y Bruno de esa prueba), nunca las de otra prueba ni las del
      dataset compartido, y nunca mezcla reloj real y simulado sobre la misma raíz;
-   - si el reloj real retrocede, o si la operación anterior quedó a menos de 1 µs
-     de la medianoche del último día, `prev + 1 µs` puede caer en el mes
-     siguiente: `written_month` es ese mes y la escritura falla con `JT602` hasta
-     que el reloj real lo alcance (como mucho, lo que retrocedió). Es transitorio,
-     no escribe nada y la persona ve el aviso de mes cambiado; no se corrige,
-     porque la alternativa sería dejar que `recorded_at` retroceda (contra R5).
+   - si el reloj real retrocede, la escritura falla con `JT614` (R5) hasta que el
+     reloj supere el último `recorded_at` de la raíz: transitorio, sin escribir
+     nada, con el reintento del servidor. En producción `recorded_at` nunca es
+     `prev + 1 µs`, así que tampoco puede saltar al mes siguiente.
 7. **Cómo se invoca el núcleo `…_at`** (I-3; ADR-021 §3.7, `[V]` 7). No hay
    precedente de `p_today` en el repositorio, así que se fija aquí:
    - los tres núcleos son `security definer` de dueño `juntia_writer`, con
@@ -285,6 +313,59 @@ operación:
      `execute`, y precisamente eso es lo que prueba la sonda;
    - ninguna Server Action ni cliente de la app lo llama nunca; una prueba
      estática (`rg "_at\("` acotado a los tres nombres en `src/`) lo comprueba.
+
+8. **El día de las lecturas y la prueba del ciclo (F173-4).** Las escrituras
+   adelantan el día con `p_today`; las lecturas no reciben ningún día. Sin más, la
+   prueba leería M+1 con el reloj real, lo vería futuro y obtendría lo ejecutado
+   nulo. Se resuelve así, sin ningún reloj que un cliente pueda elegir:
+   - **Un solo punto del día en las lecturas.** La pantalla, el historial, los
+     componentes y la proyección sacan el día **solo** de
+     `juntia_private.distribution_today()`, sin parámetros (contracts/db-api.md,
+     «Matriz de rol efectivo y funciones auxiliares»). La pantalla lo devuelve como
+     `today` en la misma instantánea, y el dominio calcula la desactualización con
+     ese `today`, nunca con el reloj del navegador: el mes en curso, el horizonte,
+     lo ejecutado nulo de un mes futuro y los 90 días salen de la misma
+     referencia.
+   - **En la prueba del ciclo, el día se sustituye dentro de una transacción que
+     nunca se confirma.** El soporte (`tests/integration/support/distribution-cycle-clock.ts`)
+     abre **una** conexión directa, hace `begin` y, cada vez que la prueba avanza
+     al día simulado `D`, ejecuta `create or replace function
+     juntia_private.distribution_today() … return 'D'::date` **dentro de esa
+     transacción**. En la misma transacción, las escrituras van por los núcleos
+     con `p_today = D` (invocación del punto 7) y las lecturas por
+     `public.distribution_screen` y `public.distribution_history` con `set local
+     role authenticated` y los claims de la persona. Al terminar, **siempre**
+     `rollback`, también si la prueba falla; el soporte no contiene `commit` (una
+     prueba estática lo busca).
+   - **Por qué no repite lo que la 007 descartó.** La 007 (research R18) rechazó
+     que el arnés reemplazara `today_bogota()` con `create or replace` porque, si
+     una prueba no lo restauraba, `juntia-dev` se quedaba con otro reloj; y
+     rechazó una tabla o un parámetro de sesión porque existirían en producción.
+     Aquí no hay tabla ni parámetro, la función de producción solo lee
+     `clock_timestamp()`, y la sustitución **no se puede quedar**: el DDL de
+     Postgres es transaccional, las demás sesiones siguen viendo la definición
+     confirmada y una conexión que se cae se deshace sola. Dos comprobaciones lo
+     prueban: durante la prueba, una **segunda conexión** lee
+     `pg_get_functiondef` de `distribution_today` y obtiene la expresión
+     canónica; y `17c_distribution_clock.test.sql` compara la definición
+     confirmada con la expresión canónica, así que una sustitución confirmada por
+     error rompe el CI. La prueba corre en el proyecto serie `integration-locks`,
+     para no sostener la sustitución mientras corren otras pruebas.
+   - **Coherencia en todos los pasos.** Con el día `D`: la escritura usa `p_today
+     = D` y su `recorded_at` tiene el piso de `D` (punto 3), así que
+     `written_month = month(D)`; la resolución recibe el mes; lo ejecutado se
+     calcula por mes y es nulo solo si el mes es posterior a `month(D)`; la
+     pantalla devuelve `today = D`; la desactualización se calcula con ese `today`.
+     Todo en una sola transacción, así que también lo ve la misma instantánea.
+   - **Lo que prueba** (DS-10, pasos 4 y 5): lo ejecutado de M+1 con `D` en M+1,
+     con los hechos fechados en M+1, igual al esperado escrito a mano, y nulo
+     leído con `D` en M0; las asignaciones de M0 idénticas antes y después de
+     todas las operaciones de M+1 y M+2; y una corrección posterior de un gasto de
+     M0 que cambia lo ejecutado de M0, leído con `D` en M+1, sin cambiar sus
+     asignaciones.
+   - **Lo que no cubre.** Las pruebas de concurrencia (`locked-race.ts`) necesitan
+     varias conexiones y transacciones confirmadas, así que **no** usan esta
+     sustitución: corren con el reloj real y personas propias, como la 007.
 
 **Prueba de la conciliación** (pgTAP con instantes fijos, porque el cruce real no
 se puede fijar en CI, PR #156): `month_bogota` y el predicado final como funciones
@@ -346,15 +427,38 @@ de la 007) y el ADR fija el núcleo `…_at`.
   `0`–`2`. Sin `seq`, `part`, `op`, identificadores de revisión ni la `version`
   de Yo. Una operación de Yo sin `changes_figure` no es entrada y no mueve ninguna
   clave. `user_id` no viaja: el rango se recalcula en el servidor.
-- **Validación:** un cursor mal formado, de otra versión o con más claves que
-  fuentes falla con `JT611`; un cursor bien formado pero arbitrario solo puede
-  pedir entradas que quien llama ya puede ver.
+- **Validación completa** (menor de la ronda 1 de GPT). Falla con `JT611`, sin
+  leer nada, si:
+  - el texto pasa de 512 caracteres o no es base64url sin relleno;
+  - el JSON no es un objeto con **exactamente** las claves `v` y `k`, o `v` no es
+    el entero `1`;
+  - `k` no es una lista con **exactamente** tantas claves como fuentes tiene el
+    contexto (3 en `us`, 1 en `me`): un cursor de Nosotros usado en Yo, o al
+    revés, falla;
+  - alguna clave no es una lista de dos enteros (sin decimales, sin texto, sin
+    nulos), el primero entre 0 y el máximo de `bigint` y el segundo un rango del
+    contexto (0 a 2 en `us`, 0 en `me`).
+  No se exige que la clave de una fuente sea anterior a su `newest`: una fuente
+  que no aportó a la página lleva la clave de la entrada más vieja de la página,
+  que puede ser posterior a todas las suyas.
+  Un cursor bien formado pero arbitrario solo puede pedir entradas que quien
+  llama ya puede ver: no lleva identidades, y la pareja y los rangos los recalcula
+  el servidor. `p_limit` fuera de 1 a 50 también da `JT611`.
 - **Tamaño de página:** 20 entradas por defecto, máximo 50.
 
 **Pruebas.** Las de ADR-021 §8, «Historial paginado», más dos de empate: una
 entrada de Nosotros y un cambio de cifra con el **mismo** `recorded_at` (insertados
 como dueño en pgTAP) aparecen una vez cada uno, en el orden `(r, rango)`, con el
-corte de página justo entre ellos y justo después de ellos.
+corte de página justo entre ellos y justo después de ellos. **Un cambio de cifra
+que no sube la versión** (34.20; menor de la ronda 1 de GPT): Bruno abre el
+historial de Nosotros (primera página y `newest`); Ana cambia su cifra desde su
+Yo; la `version` de Nosotros no cambia, la nueva primera página trae el cambio
+arriba y la `newest` de la fuente de Ana es mayor, así que «hay algo nuevo» sale
+sin la versión; y la página siguiente con el cursor viejo no lo repite ni pierde
+nada. **Validación del cursor:** un caso por cada regla de arriba (texto largo,
+base64 con relleno, claves de más o de menos, `v = 2`, decimales, nulos, rango 3,
+rango 1 en `me`, cursor de `us` en `me`, `p_limit` 0 y 51), todos `JT611` sin
+leer filas.
 
 **Alternativa.** Un cursor de un solo valor (la clave de la última entrada
 devuelta). Descartada: una confirmación tardía de otra fuente con un
@@ -425,8 +529,11 @@ directamente: no pueden fiarse de que los llame la pantalla.
 **Decisión.** Cada componente se autoriza solo, con estas reglas:
 
 1. **Sin parámetros de identidad.** Ningún componente recibe `user_id` ni
-   `group_id`. La persona sale de `juntia_private.current_uid()` (nula → error
-   `JT605`); la pareja, de su pertenencia **activa** a una pareja **activa**.
+   `group_id`. La persona sale de `(select auth.uid())` en los componentes invoker
+   (como las lecturas de la 007; `authenticated` no tiene `execute` sobre
+   `current_uid()`, F173-2) y de `current_uid()` en la proyección definer; nula →
+   `JT605`. El día y el mes, de `distribution_today()` (contracts/db-api.md,
+   «Matriz de rol efectivo y funciones auxiliares»); la pareja, de su pertenencia **activa** a una pareja **activa**.
 2. **Contexto cerrado.** `p_context` solo admite `me` o `us`; otro valor falla
    con `JT611`. En `us` sin pareja activa, el componente responde **igual que una
    distribución inexistente** (ADR-021 §5.4, errores).
@@ -444,7 +551,7 @@ directamente: no pueden fiarse de que los llame la pantalla.
    devuelve nulo** (FR-056), también si lo llama otro que la pantalla. Recibir la
    revisión, y no la lista de marcas, impide que quien llama invente marcas y
    ata la clasificación a una revisión que existe.
-6. **`distribution_figures(p_from, p_to, p_cursor, p_limit)`** (la proyección,
+6. **`distribution_figures(p_from, p_to, p_bounds, p_limit)`** (la proyección,
    definer de `juntia_figures_reader`): siempre para la pareja activa de quien
    llama (miembro activo de un grupo con `groups.status = 'active'`; una pareja
    provisional **no** cuenta, M-7); sin pareja activa, vacía. **Rango (M-3):**
@@ -464,8 +571,15 @@ directamente: no pueden fiarse de que los llame la pantalla.
    solo afecta a meses posteriores al horizonte **sí** aparece como tramo (R8, caso
    d), porque así lo fijan ADR-021 §2.3 y §8 («una vigente que cambia la cifra solo
    más allá del horizonte»). El límite de `p_to` no lo cambia: lo que la
-   proyección paginada de cambios (`p_cursor`, `p_limit`) devuelve son tramos, no
+   proyección paginada de cambios (`p_bounds`, `p_limit`) devuelve son tramos, no
    cifras por mes.
+8. **Identidad y rango de los dos integrantes (F173-2).** La proyección no
+   enumera la pareja: devuelve solo pares `(user_id, mes)` con importe, de quien
+   llama y de su pareja actual; la capa invoker lee la membresía autorizada
+   (`group_members` con las políticas de P0), fija los dos integrantes, «yo» y
+   «pareja» y el rango de R7, y completa con nulo lo que la proyección no trae.
+   Detalle, política y casos vacío, ausencia y cero en contracts/db-api.md, «La
+   identidad y el rango de los dos integrantes».
 
 **Pruebas** (pgTAP, `17b_distribution_privacy.test.sql`): con `execute`
 concedido, Ana, Bruno y Carla (tercera cuenta) llaman **directamente** a los tres
@@ -503,34 +617,61 @@ recalcula los tramos de cada cambio con las filas de `seq < k`, así que las fil
 leídas del historial pueden depender de cuántas revisiones privadas haya antes de
 cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
 
-- **L1** · `distribution_figures(p_from, p_to)` sin cursor: las cifras por mes de
+- **L1** · `distribution_figures(p_from, p_to)` sin límites: las cifras por mes de
   la pantalla (13 meses, del mes en curso al horizonte);
-- **L2** · `distribution_figures(p_from, p_to, p_cursor, p_limit)`: los cambios de
-  cifra paginados, **todas las páginas** con `p_limit = 20`, encadenando el
-  cursor;
+- **L2** · `distribution_figures(p_from, p_to, p_bounds, p_limit)`: los cambios de
+  cifra paginados, **todas las páginas** con `p_limit = 20`, encadenando los
+  límites;
 - **L3** · `distribution_screen('us', m)`;
 - **L4** · `distribution_history('us')`, **todas las páginas** (cada medida es el
   recorrido completo, de la primera a la última página).
 
-1. **Primero, la estructura** (determinista, decide sola si falla): `explain
-   (analyze, buffers, format json)` de L1 a L4, en «pocas» y en «muchas». Las
-   **filas leídas de `distribution_shared_figures`** (y de cualquier tabla de Yo,
-   que tienen que ser cero) dependen solo de los meses pedidos y de las filas con
-   `changes_figure`, **no** del total de revisiones de Ana ni de cuántas haya entre
-   un cambio y el anterior. En L2 y L4 se comprueba en particular el recálculo de
-   tramos con `seq < k`: tiene que leer, por cada cambio, solo las filas que
-   rigen cada mes antes y después de `k` (índice `(user_id, kind, month, seq,
-   part)`), no todas las de `seq < k`. Si las filas leídas de «muchas» superan las
-   de «pocas», falla, sin mirar tiempos.
-2. **Datos (DS-9).** Tres parejas ficticias en la misma base, **idénticas** salvo
-   en el Yo de su primera integrante: «pocas» (5 operaciones de Yo, 2 con cambio
-   de cifra), «pocas′» (copia de «pocas», para el control A/A) y «muchas» (1.000
-   operaciones de Yo, **las mismas 2 con cambio de cifra, intercaladas**: en las
-   operaciones 333 y 667, con 332 y 333 operaciones privadas sin cambio de cifra
-   antes de cada una; el resto solo de base, destinos, marcas y ajustes en los 13
-   meses). Así el recálculo de tramos de cada cambio tiene cientos de revisiones
-   privadas anteriores. Volumen de hechos de dinero: el D-8 de la 007
-   ([contracts/dataset.md](contracts/dataset.md), DS-9).
+1. **Primero, la estructura** (determinista, decide sola si falla). Para L1 a L4,
+   en «pocas» y en «muchas», con la sesión de Bruno, se obtiene **el plan de cada
+   sentencia interna**, no solo el de la llamada (un `explain` de la llamada solo
+   muestra un `Function Scan`):
+   - **Planes internos:** `load 'auto_explain'` en la sesión, con
+     `auto_explain.log_min_duration = 0`, `log_analyze`, `log_buffers`,
+     `log_nested_statements = on`, `log_format = json` y `log_level = notice`, así
+     que el plan de cada sentencia anidada (componentes, proyección y sus
+     subconsultas) llega al cliente como aviso y se guarda. Si `juntia-dev` no
+     permite cargar el módulo, el plan B queda fijado ya: el script lee el cuerpo
+     de cada función con `pg_get_functiondef` (las de `begin atomic` son una sola
+     sentencia) y corre `explain (analyze, buffers, format json)` de esa sentencia
+     con los parámetros de la llamada como literales, con el mismo rol y los
+     mismos claims, recorriendo las funciones que llama.
+   - **Filas examinadas:** por cada nodo que lee una tabla de la distribución,
+     `Actual Rows × Actual Loops` más `Rows Removed by Filter` y `Rows Removed by
+     Index Recheck`. Como control independiente de los planes, la diferencia de
+     `pg_stat_xact_user_tables` (`seq_tup_read`, `idx_tup_fetch`, `seq_scan`,
+     `idx_scan`) de cada tabla antes y después de la llamada, en la misma
+     transacción: cuenta también lo que leen las funciones anidadas.
+   - **Bucles:** `Actual Loops` de cada nodo sobre `distribution_shared_figures`
+     y de cada `SubPlan`; tienen que depender solo de los meses pedidos y del
+     número de cambios de cifra.
+   - **Criterio:** las filas examinadas y los bucles sobre
+     `distribution_shared_figures` son **iguales** en «muchas» y en «pocas» (los
+     dos tienen los mismos meses y los mismos cambios de cifra); de las otras
+     cuatro tablas de Yo, **cero** en los dos. En L2 y L4, el recálculo de tramos
+     con `seq < k` (R8, punto 8) lee, por cada cambio, solo las filas que rigen
+     cada mes antes y después de `k` (índice `(user_id, kind, month, seq,
+     part)`), no todas las de `seq < k`. Si algo difiere, falla, sin mirar
+     tiempos.
+2. **Datos (DS-9, F173-5: varias páginas de verdad).** Tres parejas ficticias en
+   la misma base, **idénticas** salvo en el Yo de su primera integrante:
+   - **«pocas»:** 50 operaciones de Yo de Ana, **45 con cambio de cifra** y 5
+     privadas;
+   - **«pocas′»:** copia exacta de «pocas», con otras personas (control A/A);
+   - **«muchas»:** 1.000 operaciones de Yo de Ana, **los mismos 45 cambios de
+     cifra en el mismo orden**, con 955 operaciones privadas **intercaladas**
+     (21 o 22 antes de cada cambio, y el resto después del último), solo de base,
+     destinos, marcas y ajustes en los 13 meses.
+   - En las tres, Bruno tiene **5 cambios de cifra** propios y Nosotros tiene **30
+     operaciones**. Con `p_limit = 20`, L2 recorre 50 cambios en **3 páginas** y L4
+     recorre 80 entradas en **4 páginas**, con cortes de página entre fuentes
+     distintas.
+   - Volumen de hechos de dinero: el D-8 de la 007
+     ([contracts/dataset.md](contracts/dataset.md), DS-9).
 3. **Dónde.** En `juntia-dev`, con las reglas P1–P8 (candado, un solo agente), y
    nunca en producción. El CI no sirve para tiempos finos.
 4. **Carga y caché («en caliente»).** Una sola conexión, sin otra carga del
@@ -550,40 +691,65 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
    del recorrido completo de páginas), con la sesión de Bruno simulada (`set local
    role authenticated` y sus claims), para no medir la red. Se guardan todas las
    cifras.
-8. **Estadística.**
-   - **Calibración A/A con muchas particiones** (M-9): se juntan las 2.000 medidas
-     en caliente de «pocas» y «pocas′» de cada lectura y se parten **al azar 2.000
-     veces** en dos mitades de 1.000; en cada partición se calcula |Δ mediana| y
-     |Δ p95|. `ruido_med` y `ruido_p95` son el **percentil 95** de esas 2.000
-     diferencias. Una sola extracción de `δ_AA` puede valer casi 0 y dejaría el
-     umbral en el piso; la distribución de particiones no.
-   - **La diferencia A/B** de cada lectura y estadístico (mediana y p95) es
-     `Δ = estadístico(muchas) − estadístico(pocas)`, con su **intervalo bootstrap**
-     (10.000 remuestreos estratificados por pareja, percentil) y un **p-valor
-     bootstrap unilateral** para `H0: Δ ≥ T` (no inferioridad: lo que se quiere
-     demostrar es que «muchas» no es más lenta que `T`).
-   - **Familia y corrección:** 4 lecturas × 2 estadísticos = **8 comparaciones en
-     caliente**, con **Holm** a α = 0,05 sobre la familia; la corrida en frío es
-     una segunda familia de 4 (solo mediana, porque con 60 medidas el p95 no es
-     estable), también con Holm.
-9. **Umbral «dentro del ruido».** Para cada lectura, `T_med = máx(ruido_med,
-   0,05 · mediana(pocas))` y `T_p95 = máx(ruido_p95, 0,05 · p95(pocas))`. **Pasa**
-   si se rechazan las 8 hipótesis en caliente y las 4 en frío tras Holm. **El piso
-   es relativo** (5 % de la propia lectura) y no absoluto (los 1 y 2 ms de la
-   versión anterior): un piso absoluto escondería que una lectura de 0,5 ms se
-   duplica, y uno relativo escala con el coste de cada lectura. El 5 % es una
-   elección del Plan, fijada **antes** de mirar datos y que no se ajusta después:
-   quien intentara inferir el Yo de la otra persona por tiempos lo haría desde el
-   navegador, a través de la red entre Vercel y Supabase y del render de la
-   página, y una diferencia de servidor de un 5 % de la lectura queda muy por
-   debajo de esa variación. Si la calibración A/A da un ruido mayor que el 5 %,
-   manda el ruido.
+8. **Estadística: equivalencia bilateral (TOST, F173-5).** Lo que se quiere
+   demostrar es que «muchas» **no se distingue** de «pocas», en ningún sentido:
+   una lectura que se volviera mucho más **rápida** con muchas revisiones también
+   revelaría información. Por eso no basta con probar que no es más lenta.
+   - **Márgenes, fijados antes de medir** (punto 9): `±T_med` para la mediana y
+     `±T_p95` para el p95 de cada lectura en caliente, `±T_frío` para la mediana en
+     frío.
+   - **Calibración A/A, conservando las identidades** (F173-5). Las medidas de
+     «pocas» y de «pocas′» **no se juntan ni se reparten al azar**: eso borraría
+     las diferencias sistemáticas entre dos parejas distintas (dónde caen sus
+     filas, sus `user_id` en los índices), que también existen entre «pocas» y
+     «muchas» sin que las cause el número de revisiones. Se calcula
+     `Δ_AA = estadístico(pocas′) − estadístico(pocas)` con **bootstrap
+     estratificado por pareja** (10.000 remuestreos, cada pareja con sus propias
+     medidas), y `ruido` es el **percentil 97,5 de |Δ_AA|** en esos remuestreos:
+     incluye la diferencia sistemática y la variación del muestreo.
+   - **La prueba A/B:** para cada lectura y estadístico,
+     `Δ = estadístico(muchas) − estadístico(pocas)`, con 10.000 remuestreos
+     bootstrap estratificados por pareja. TOST con dos hipótesis nulas,
+     `H0⁺: Δ ≥ +T` y `H0⁻: Δ ≤ −T`; el p-valor bootstrap de cada una es la
+     proporción de remuestreos que no la contradicen, y el p-valor de la
+     comparación es el **mayor** de los dos. Equivale a exigir que el intervalo
+     bootstrap al 90 % de `Δ` quede **entero dentro de `(−T, +T)`**.
+   - **Control A/A con la misma prueba:** el TOST de «pocas′» frente a «pocas» con
+     los mismos márgenes tiene que pasar; si no pasa, la medición no es válida (no
+     se puede distinguir nada con ese ruido) y se trata como un fallo (punto 10),
+     sin repetir hasta que salga.
+   - **Familias y corrección:** en caliente, 4 lecturas × 2 estadísticos = **8
+     comparaciones**; en frío, **4** (solo mediana, porque con 60 medidas el p95
+     no es estable). **Holm** a α = 0,05 sobre los p-valores TOST de cada familia.
+9. **Márgenes «dentro del ruido».** Para cada lectura:
+   - en caliente, `T_med = máx(ruido_med, 0,05 · mediana(pocas))` y
+     `T_p95 = máx(ruido_p95, 0,05 · p95(pocas))`;
+   - **en frío** (F173-5), `T_frío = máx(ruido_frío_med, 0,10 · mediana_frío(pocas))`.
+     El piso es el doble que en caliente porque la primera llamada de una conexión
+     incluye cargar el catálogo y planificar, que no depende de las revisiones pero
+     varía mucho más; con 60 medidas, un piso del 5 % haría fallar la prueba por
+     esa variación y no por lo que se mide;
+   - **pasa** si, tras Holm, se rechazan las dos nulas de las 8 comparaciones en
+     caliente y de las 4 en frío. **Los pisos son relativos** (5 % y 10 % de la
+     propia lectura) y no absolutos: un piso absoluto escondería que una lectura
+     de 0,5 ms se duplica o se reduce a la mitad. Son elecciones del Plan,
+     fijadas **antes** de mirar datos y que no se ajustan después: quien intentara
+     inferir el Yo de la otra persona por tiempos lo haría desde el navegador, a
+     través de la red entre Vercel y Supabase y del render, y una diferencia de
+     servidor de ese tamaño queda muy por debajo de esa variación. Si la
+     calibración A/A da un ruido mayor que el piso, manda el ruido.
+   - **El instante visible no deja ver nada.** El historial muestra el
+     `recorded_at` de los cambios de cifra; desde F173-5 ese instante es siempre
+     una lectura real del reloj y nunca `prev + 1 µs` de una operación privada
+     (R5), así que tampoco el contenido de una entrada depende del número de
+     operaciones privadas. La prueba de integración de R5 lo comprueba en DS-6.
 10. **Si falla** la estructura o cualquier comparación: se detiene el PR A y se
     plantea a los fundadores antes de seguir, como dice ADR-021 §5.4. No se
     relaja el umbral para pasar.
 11. **Evidencia.** El script de la medición (en `tests/perf/`, fuera de las
-    suites del CI), las cifras crudas, la semilla, los `explain`, las 12 decisiones
-    con su p-valor ajustado y el HEAD van al PR A y a `evidence.md` del cierre; no
+    suites del CI), las cifras crudas, la semilla, los planes internos y los
+    contadores de `pg_stat_xact_user_tables`, el TOST A/A, las 12 comparaciones
+    TOST con su p-valor ajustado y el HEAD van al PR A y a `evidence.md` del cierre; no
     se cuentan como evidencia de CI.
 
 **Rendimiento de lo ejecutado** (`[V]` 8, primera parte). Con el volumen D-8 en
@@ -664,34 +830,72 @@ Descartada: la red de `juntia-dev` mete más ruido que la diferencia que se busc
 
 **Alternativa.** Reutilizar `juntia.restore_load`. Descartada por ADR-021 (F172-2a).
 
-## R12 · Revisar la base: forma de la carga
+## R12 · Revisar la base: forma de la carga y mes objetivo
 
 **Decisión.** Revisar la base (34.22) es una llamada aparte con
 `p_review_base = true` y **sin carga** (`p_payload` nulo): la función copia el
-contenido del alcance que rige la base y solo renueva su fecha.
+contenido del alcance que rige la base y solo renueva su fecha. **La llamada lleva
+el mes objetivo** (F173-3): el mes que la persona está viendo, cuya base quiere
+confirmar. Sin él, la función solo conocería el mes en curso (`p_seen_month`) y no
+podría saber qué base rige el mes consultado.
 
-- Si la base que rige el mes que se ve es de la vigente (directa o heredada por un
-  ajuste `inherit`): `save_distribution_standing(…, p_review_base => true)`
-  escribe una `standing` del mes en curso, `op = review_base`, con el contenido de
-  la vigente que rige el mes en curso y `base_written_on` = el día de la
-  operación, sin `adjustment_cleared`.
-- Si rige la base propia de un ajuste del mes `m`:
+- **Si la base que rige el mes objetivo es de la vigente** (directa, o heredada
+  por un ajuste `inherit` de ese mes): `save_distribution_standing(…, p_review_base
+  => true, p_review_month => m)` escribe una `standing` del mes en curso, `op =
+  review_base`, con el contenido de la vigente que rige el mes en curso y
+  `base_written_on` = el día de la operación, sin `adjustment_cleared`. `m` va del
+  mes en curso al horizonte; si es otro, `JT603` (pasado) o `JT604` (más allá).
+- **Si rige la base propia de un ajuste del mes `m`:**
   `save_distribution_adjustment(…, p_month => m, p_review_base => true)` escribe
   una `adjustment` de `m`, `op = review_base`, con el contenido de ese ajuste y la
-  fecha nueva.
-- Si el alcance pedido no es el que rige la base (por ejemplo, revisar la vigente
-  cuando el mes se rige por la base propia de un ajuste), o si la vigente no tiene
-  base (`none`), falla con `JT613` (`distributionReviewScopeMismatch`).
-- La marca entra en la huella de idempotencia junto con el mes visto, la versión
-  esperada y el mes (ADR-021 §6.3).
+  fecha nueva. Aquí `p_month` ya es el mes objetivo.
+- **`JT613`** (`distributionReviewScopeMismatch`) si el alcance pedido no es el que
+  rige la base **del mes objetivo**: revisar la vigente con `p_review_month` en un
+  mes que tiene un ajuste con base propia, o revisar un ajuste que hereda la base;
+  y también si la vigente no tiene base (`none`). La comprobación se hace bajo el
+  bloqueo de la raíz, con la revisión que rige el mes objetivo en ese momento.
+- `p_review_month` es obligatorio con `p_review_base = true` en la vigente y está
+  prohibido sin ella (`JT611` en los dos casos); `save_distribution_adjustment` no
+  lo tiene.
+- **Huella de idempotencia:** la marca, el mes objetivo (`p_review_month` o
+  `p_month`), el mes visto y la versión esperada (ADR-021 §6.3). Dos revisiones
+  con el mismo mes visto y otra clave, para meses objetivo distintos, son dos
+  operaciones distintas; la misma clave con otro mes objetivo es reutilización de
+  clave.
 - `changes_figure` es falso por construcción (el contenido no cambia), pero se
   calcula igual, con la regla de R8.
+- **Lo que viaja desde la pantalla al guardar** (F173-3, db-api): la `version`
+  como `p_expected_version`, el mes en curso de la pantalla como `p_seen_month` y,
+  al revisar, el mes de la pantalla como `p_review_month`. **`effective_revision_id`
+  no viaja**: ninguna escritura lo recibe. La versión ya detecta cualquier cambio
+  de la raíz (ADR-021 §6.2), y la regla de qué rige se recalcula bajo el bloqueo.
+  La interfaz lo usa solo para «Aplicar lo mío» (D-16) y para la prueba de la
+  instantánea.
+
+**Pruebas** (pgTAP, `17_distribution.test.sql`; F173-3), en Yo, con la vigente con
+base propia y dos ajustes futuros:
+
+| Caso | Llamada | Resultado |
+| --- | --- | --- |
+| M+2 tiene un ajuste `inherit` | Vigente, `p_review_month` = M+2 | Aceptada: `standing` del mes en curso, fecha nueva; el ajuste de M+2 hereda la fecha nueva |
+| M+3 tiene un ajuste con base propia | Vigente, `p_review_month` = M+3 | `JT613`, sin escribir |
+| M+3 tiene un ajuste con base propia | Ajuste, `p_month` = M+3 | Aceptada: `adjustment` de M+3, fecha nueva; la vigente no cambia |
+| M+2 tiene un ajuste `inherit` | Ajuste, `p_month` = M+2 | `JT613` |
+| Mes sin ajuste | Vigente, `p_review_month` = ese mes | Aceptada |
+| Vigente sin base | Vigente, cualquier mes | `JT613` |
+| Vigente | `p_review_month` nulo, pasado o más allá del horizonte | `JT611`, `JT603`, `JT604` |
+| Misma clave | Otro `p_review_month` | Error de reutilización de clave |
+| Nosotros | Vigente o ajuste con `p_review_base` | `JT613` (sin base) |
 
 **Por qué.** Separa «confirmar la base» de «editar»: una revisión nunca cambia
-asignaciones por accidente, y la huella distingue los dos actos.
+asignaciones por accidente, y la huella distingue los dos actos. El mes objetivo
+hace que la validación sea la del mes que la persona ve, no la del mes en curso.
 
-**Alternativa.** Admitir carga con la marca y exigir que coincida con lo que rige.
-Descartada: añade un error más («la carga no coincide») sin ningún caso de uso.
+**Alternativas.** (a) Admitir carga con la marca y exigir que coincida con lo que
+rige: añade un error más sin ningún caso de uso. (b) Enviar
+`effective_revision_id` y exigir que siga rigiendo: duplica lo que ya hace la
+versión y ata la escritura a un identificador de revisión que la pareja no
+debería poder usar.
 
 ## R13 · Lo ejecutado en una sola sentencia y el oráculo
 
@@ -794,13 +998,34 @@ y lee **solo** por `distribution_screen` y `distribution_history`:
   `distribution_me_entry`, `distribution_me_allocation`,
   `distribution_us_entry`, `distribution_us_allocation`,
   `distribution_shared_figure` y `distribution_shared_figure_change`; cada fila de
-  asignación lleva el `entry_ref` de su operación.
+  asignación lleva el `entry_ref` de su operación **y el `revision_ref` de su
+  revisión dentro de ella** (1 o 2, el orden en `revisions`; menor de la ronda 1
+  de GPT). Las filas de entrada de una operación de dos revisiones salen una por
+  revisión, con su `revision_ref` y `revision_effect`: `month_adjustment_removed`
+  (la primera de «Desde este mes», que quita el ajuste del mes en curso y no tiene
+  asignaciones) o `distribution_set` (las demás). En JSON, cada objeto de
+  `revisions` lleva los mismos `revision_ref` y `revision_effect`. Así ninguna
+  asignación queda sin saber de cuál de las dos revisiones es, sin exportar `part`
+  ni `kind`.
 - **Reglas del archivo:** importes como texto, sin UUID internos (metas por
   nombre, personas como `me`/`partner`), sin `seq`, `part`, `op` crudos,
   `version`, claves ni cursores.
+- **Orden total, para comparar de forma determinista** (menor de la ronda 1 de
+  GPT). Cada lista sale de SQL con un orden total, sin depender del plan: las
+  entradas por `recorded_at` ascendente y, a igual instante, por el rango de su
+  fuente (R7); las revisiones por `revision_ref`; las asignaciones por destino en
+  el orden fijo `day_to_day`, `commitments`, `goal`, `other`, después por nombre de
+  meta o `label` con la intercalación `C` (no la del servidor) y, a igual nombre,
+  por la fecha de creación de la meta y su `id`, que no se exportan; las marcas,
+  igual que las metas; `by_month` por mes; los tramos por `from`. `entry_ref` se
+  asigna después de ordenar. Los instantes van en UTC con 6 decimales y los
+  importes como texto, así que la serialización no depende de la zona ni de la
+  configuración regional.
 - **Byte a byte:** la exportación de Bruno es idéntica con y sin cambios del Yo de
   Ana que no cambian su cifra (`[V]` 4), con `now` inyectado como el resto de las
-  pruebas de exportación.
+  pruebas de exportación. Las pruebas comparan el archivo entero (JSON y CSV), no
+  un subconjunto; una prueba añade dos metas con el mismo nombre y comprueba que
+  dos exportaciones seguidas son idénticas.
 
 **Alternativa.** Leer las tablas con el cliente de servicio. Descartada: ADR-021
 §7.2 exige leer por las dos lecturas expuestas, que ya llevan la privacidad.
@@ -957,9 +1182,11 @@ el 10 de diciembre de 2026 con «Se conserva con nota (Recomendado)» (plan.md,
    versión (R18). **Pendiente para el gestor**, sin decisión de producto: anotar
    en `design-comps.md`, en el PR de Tasks, el identificador de la versión
    aprobada el 10 de diciembre de 2026 y, si se puede, una captura PNG por página
-   (13a y 13b) bajo `specs/008-presupuesto-integral/comps/`, como la 007. Hasta
-   entonces, la referencia es «la versión vigente del artifact el 10 de diciembre
-   de 2026», y el PR B la contrasta antes de implementar.
+   (13a y 13b) bajo `specs/008-presupuesto-integral/comps/`, como la 007. **Es
+   condición del PR de Tasks** (menor de la ronda 1 de GPT): `tasks.md` cita esa
+   referencia inmutable (identificador de versión, o las capturas con su hash si
+   el identificador no se puede leer), y el PR de Tasks no se mergea sin ella. El
+   PR B se contrasta contra esa referencia, nunca contra el artifact vivo.
 3. **Referencias históricas al nombre.** Tres lugares dicen «nombre de trabajo» o
    «sin cerrar» con fecha anterior a la 34.24 y **quedan como están**, porque son
    registros fechados: `spec.md` (cabecera «Nombre visible», FR-072, Assumptions),

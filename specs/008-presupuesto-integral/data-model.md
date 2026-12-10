@@ -72,9 +72,15 @@
 **`check` estáticos** (ADR-021 §2.6), que una fila restaurada cumple igual:
 
 - `extract(day from month) = 1` y `extract(day from written_month) = 1`;
-- `(base_minor is not null and base_written_on is not null) = (base_mode = 'own')`;
-- `base_mode = 'inherit'` solo si `kind = 'adjustment'`; un `adjustment` nunca es
-  `none` (34.16); `adjustment_cleared` siempre `none`;
+- **la base, campo por campo** (F173-1): `case when base_mode = 'own' then
+  base_minor is not null and base_written_on is not null else base_minor is null
+  and base_written_on is null end`. Con `own`, los dos presentes; con `none` o
+  `inherit`, **los dos nulos**: un campo presente y el otro nulo se rechaza en los
+  tres modos;
+- **la base por `kind`**, que es lo que una restricción estática puede ver sin
+  leer la raíz: `standing` → `none` u `own`; `adjustment` → `none`, `own` o
+  `inherit`; `adjustment_cleared` → `none`. Lo que depende del contexto lo pone el
+  trigger de contexto (abajo);
 - por `op`:
 
 | `op` | `kind` · `part` | `month` |
@@ -97,7 +103,23 @@
 - `distribution_revisions_month_final` (constraint trigger `deferrable initially
   deferred`): `written_month ≥ month_bogota(clock_timestamp())` al final; salvo
   restauración, drenado antes de apagar el indicador (R11).
-- `distribution_revisions_context`: en Nosotros, `base_mode = 'none'`.
+- `distribution_revisions_context` (`before insert`, lee la raíz): **en Nosotros,
+  `base_mode = 'none'` en todo `kind`**, también en los ajustes (FR-010; ADR-021
+  §2.2 y §2.6: «`none` en toda revisión de Nosotros»); **en Yo, un `adjustment`
+  es `own` o `inherit`, nunca `none`** (34.16; ADR-021 §2.5: «un ajuste nunca
+  declara “sin base”», que es la regla de los ajustes de Yo, porque solo Yo tiene
+  base). `own` e `inherit` existen solo en Yo.
+
+**Pruebas de la base** (`17a_distribution_tables.test.sql`, filas insertadas como
+dueño; F173-1). Aceptadas: Yo `standing` `none` con los dos nulos; Yo `standing`
+`own` con los dos; Yo `adjustment` `own` con los dos; Yo `adjustment` `inherit`
+con los dos nulos; Nosotros `standing` y `adjustment` `none` con los dos nulos;
+`adjustment_cleared` `none` en los dos contextos. Rechazadas: `own` con
+`base_minor` nulo; `own` con `base_written_on` nulo; `none` con `base_minor` y
+fecha nula; `none` con fecha y `base_minor` nulo; `inherit` con cualquiera de
+los dos presente; `inherit` en `standing`; `own` o `inherit` en
+`adjustment_cleared`; Yo `adjustment` `none`; Nosotros `adjustment` `own` y
+`inherit`; Nosotros `standing` `own`.
 
 **Invariantes de la copia** (`check-invariants.sql`; ADR-021 §7.4): `seq` de 1 a
 `version` sin huecos; `part` desde 1 sin huecos y dos solo en
@@ -217,7 +239,8 @@ rigiendo cuando `m` pasa a ser el mes en curso, sin escribir nada.
 | `public.distribution_screen`, `public.distribution_history` | invoker, `stable` | sí |
 | `juntia_private.distribution_effective`, `juntia_private.distribution_executed` | invoker, `stable` | sí (con autorización propia, R9) |
 | `juntia_private.distribution_figures` | definer, `juntia_figures_reader`, `stable` | sí (con autorización propia, R9; `p_to` hasta el horizonte, M-3) |
-| `juntia_private.month_bogota`, `juntia_private.distribution_horizon_months`, `juntia_private.distribution_reference_instant`, funciones de triggers | internas | **no** |
+| `juntia_private.distribution_today` | invoker, `stable`, sin parámetros | sí, y para `juntia_writer` y `juntia_figures_reader` (F173-2, F173-4) |
+| `juntia_private.month_bogota`, `juntia_private.distribution_horizon_months`, `juntia_private.distribution_reference_instant`, funciones de triggers | internas | **no** (las tres primeras, solo `juntia_writer`); la matriz completa, en [contracts/db-api.md](contracts/db-api.md) |
 
 ## 9. Cifras derivadas (dominio, `src/domain/distribution/`)
 

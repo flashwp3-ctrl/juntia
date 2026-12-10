@@ -30,7 +30,7 @@
 | Vacío | Explicación y un único llamado a crearla, sin ceros ni barras (FR-003) | Las cifras declaradas por persona y el llamado (34.21) |
 | Con distribución | Base con fecha, destinos con asignado y ejecutado, «Sin asignar» con nota fija | Cifras por persona, destinos, «Sin asignar» con desglose |
 | Parcial | Sin base: sin «Sin asignar», con el motivo; destinos sin asignación sin barra | «Sin asignar» parcial con quién no indicó; «sin cifras declaradas» si nadie |
-| Desactualizada | Marca, fecha y «Revisar base» (34.22) | — (nunca depende de Yo) |
+| Desactualizada | Marca, fecha y «Revisar base» (34.22), que envía el mes de la pantalla como mes objetivo (research R12, F173-3) | — (nunca depende de Yo) |
 | Mes futuro | Solo lo asignado (FR-056); marca de ajuste; «Quitar ajuste» si lo hay | Ídem |
 | Guardando | `role="status"`, `aria-busy`, controles inactivos con texto explicativo en AA (R17) | Ídem |
 | Conflicto (`JT601`) | Aviso con lo cambiado (historial desde la versión vista) y la decisión de la persona (FR-060; D-16) | Ídem |

@@ -122,12 +122,14 @@ Pareja) va al día a día de Ana (ADR-021 §4.5).
 ## DS-9 · Volumen (`[V]` 8; R10)
 
 - Hechos de dinero: el D-8 de la 007 (`specs/007-recurrentes-calendario/contracts/dataset.md`).
-- Distribución: parejas «pocas», «pocas′» y «muchas» de R10 (5, 5 y 1.000
-  operaciones de Yo de su primera integrante; **2 con cambio de cifra en las
-  tres**), con Nosotros igual en las tres. En «muchas», los dos cambios de cifra
-  van **intercalados** (operaciones 333 y 667), con cientos de operaciones
-  privadas sin cambio de cifra antes de cada uno, para que el recálculo de tramos
-  con `seq < k` (R8, punto 8) tenga que atravesarlas (I-2).
+- Distribución: parejas «pocas», «pocas′» y «muchas» de R10, punto 2 (50, 50 y
+  1.000 operaciones de Yo de su primera integrante; **los mismos 45 cambios de
+  cifra, en el mismo orden, en las tres**). En «muchas», los 45 cambios van
+  **intercalados** con 955 operaciones privadas (21 o 22 antes de cada uno), para
+  que el recálculo de tramos con `seq < k` (R8, punto 8) tenga que atravesarlas
+  (I-2). En las tres, 5 cambios de cifra de la segunda integrante y 30 operaciones
+  de Nosotros, iguales: el historial ocupa **varias páginas de verdad** (3 en L2 y
+  4 en L4 con `p_limit = 20`; F173-5).
 - Solo en `juntia-dev` (P1–P8), nunca en el CI ni en producción.
 
 ## DS-10 · Ciclo mensual (FR-114; SC-009; §8 de la spec y FR-048)
@@ -137,7 +139,17 @@ el ciclo, porque sus raíces se escriben con `p_today` y después no admiten el
 reloj real (research R6, punto 6). Las escrituras de la distribución van por los
 núcleos `…_at`, con la invocación de research R6, punto 7 (conexión directa,
 claims de la persona, rol `juntia_writer`); los hechos de dinero, por las
-funciones de siempre, con su fecha dentro de cada mes.
+funciones de siempre, con su fecha dentro de cada mes (los gastos admiten fecha
+futura; la liquidación no, así que va en M0, que es el mes real).
+
+**Una referencia temporal para todo** (F173-4; research R6, punto 8): toda la
+prueba corre en **una transacción que siempre se deshace**, con
+`distribution_today()` sustituido por el día simulado `D` en esa transacción.
+Cada paso fija `D`; las escrituras usan `p_today = D` y las lecturas (pantalla e
+historial, como `authenticated`) ven el mismo `D`. Los hechos de dinero también
+van por esa conexión, como `authenticated` con los claims de la persona, llamando
+a las funciones públicas de siempre. Las personas se crean antes (confirmadas),
+pero nada de lo que escribe el ciclo queda en la base al terminar.
 
 1. **M0 · distribución y base:** Yo de Ana con base, destinos, una meta marcada
    como provisión y «Lo de Nosotros»; Yo de Bruno sin «Lo de Nosotros»; Nosotros.
@@ -150,12 +162,17 @@ funciones de siempre, con su fecha dentro de cada mes.
    anulación; edición; anulación de aporte (22.13); reembolso completo como
    anulación; reembolso como ingreso (no baja). Σ = `total_destinado_neto` y sin
    solapes después de cada una.
-4. **Cierre de M0:** se pasa el día a M+1. Lo asignado de M0 es inmutable (una
+4. **Cierre de M0:** se pasa `D` a M+1. Lo asignado de M0 es inmutable (una
    escritura sobre M0 da `JT603`); **una corrección posterior** sobre un gasto de
-   M0 cambia lo ejecutado de M0 y nada de lo asignado (FR-054).
-5. **M+1:** la vigente rige sin escribir; un ajuste de M+2; «Solo este mes»;
-   «Desde este mes» (que reemplaza el ajuste del mes en curso y conserva el de
-   M+2); «Quitar ajuste» de M+2.
+   M0 cambia lo ejecutado de M0, leído con `D` en M+1, y nada de lo asignado
+   (FR-054). Antes de pasar, con `D` en M0, la pantalla de M+1 trae lo ejecutado
+   nulo (FR-056).
+5. **M+1:** la vigente rige sin escribir; gastos, un aporte y un gasto con meta
+   fechados en M+1, y **lo ejecutado de M+1**, leído con `D` en M+1, igual al
+   esperado escrito a mano; un ajuste de M+2; «Solo este mes»; «Desde este mes»
+   (que reemplaza el ajuste del mes en curso y conserva el de M+2); «Quitar
+   ajuste» de M+2. Al final del paso, **las asignaciones de M0 son idénticas** a
+   las capturadas al cerrar M0 (pantalla de M0, campo por campo).
 6. **A los 91 días de la base:** la marca de desactualizada; su revisión la quita
    (34.22).
 7. **Negativos:** las escrituras con `p_today` anterior al último de la raíz fallan

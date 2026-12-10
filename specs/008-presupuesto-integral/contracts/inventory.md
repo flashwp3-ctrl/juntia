@@ -30,13 +30,20 @@ Se añade a ADR-013, en el PR A, una nota fechada con esta lista (ADR-021 §7.1)
   `usage` sobre `juntia_data` y `juntia_private`; `select` solo sobre columnas de
   `distribution_shared_figures`, con su política propia; y `execute` sobre
   `current_uid`, `is_couple_member` y `shares_couple_with`, **concesiones
-  aditivas** sobre funciones de P0 sin redefinirlas (precedente: `current_uid` a
+  aditivas** sobre funciones de P0 sin redefinirlas, y sobre la nueva
+  `distribution_today` (precedente: `current_uid` a
   `juntia_recurring_anchor` en la 007). **Ninguna política nueva en
   `group_members` ni en `groups`.** El juego completo, con los permisos
   temporales de la regla 11 y su revocación en la misma migración, está en
   [db-api.md](db-api.md), «`juntia_figures_reader`: el juego completo».
 - Las lecturas son `security invoker` y no dan `usage` sobre `juntia_data` a
-  `authenticated` (como la 006 y la 007).
+  `authenticated` (como la 006 y la 007). No llaman a `current_uid`,
+  `month_bogota` ni `distribution_horizon_months`; la matriz de rol efectivo y
+  funciones auxiliares está en [db-api.md](db-api.md) (F173-2).
+- **`juntia_private.distribution_today()`**: el día de Bogotá para las lecturas,
+  sin parámetros, `execute` para `authenticated`, `juntia_writer` y
+  `juntia_figures_reader`. Entra en el inventario de funciones de la
+  distribución.
 
 ## 2. Borrado de cuenta (FR-091; 25.3; ADR-021 §7.3)
 
