@@ -186,7 +186,10 @@ efectiva y, en `us`, `distribution_figures`:
   - `assigned_minor`: el importe asignado, o nulo si no hay asignación («sin
     asignación», 34.9); en `shared`, la cifra propia;
   - `executed_minor`: lo ejecutado (puede ser negativo, 34.13), o nulo en un mes
-    futuro (FR-056). Una meta con aportes y sin asignación ni marca también tiene
+    futuro (FR-056). **Una fila que la revisión muestra** (asignación, marca o «Lo
+    de Nosotros») **sin hechos** en un mes pasado o en curso lleva `"0"`: es un cero
+    calculado, no fabricado (errata del PR A, decidida por el gestor); nulo solo en
+    un mes futuro y en `other`. Una meta con aportes y sin asignación ni marca también tiene
     fila, con `assigned_minor` nulo;
   - **`paid_with_goal_minor`, por destino** (D-7): la suma de lo que las metas
     pagaron de los gastos que caen en **ese** destino ese mes (en Yo, de las metas
@@ -307,7 +310,8 @@ Ningún mensaje de Nosotros menciona ni depende del Yo de nadie (FR-083).
 
 - `authenticated`: `execute` sobre los tres envoltorios de escritura, sus tres
   funciones `juntia_private`, las dos lecturas expuestas, los dos componentes
-  invoker, la proyección y `distribution_today` (sin parámetros, F173-2). Nada más
+  invoker, la proyección, `distribution_today` (sin parámetros, F173-2) y
+  `distribution_raise` (errata del PR A). Nada más
   de la distribución. La matriz completa, abajo.
 - `anon`: nada.
 - **Los tres núcleos `…_at`** (I-3; research R6, punto 7): `execute` solo para
@@ -365,6 +369,7 @@ ADR-021 §6.6 deja sin `execute` (el horizonte, `month_bogota`, los triggers).
 | Funciones de los triggers | invoker | el rol que inserta: `juntia_writer`, o `postgres` en la restauración | nadie (`revoke all`; un trigger no comprueba `execute` al dispararse) | `month_bogota` (`juntia_writer`; `postgres` es dueño); `select` de `distributions` y `savings_goals` con las políticas de `juntia_writer` |
 | `public.distribution_screen`, `public.distribution_history` | invoker, `begin atomic` | `authenticated` | `authenticated` | `auth.uid()`; `distribution_today`; `is_couple_member` (P0, ya concedida); los dos componentes y la proyección; `select` de `group_members` y `groups` con las políticas de P0 (`members_read`, `groups_read`) |
 | `juntia_private.distribution_effective`, `…_executed` | invoker, `begin atomic` | `authenticated` | `authenticated` | `auth.uid()`; `distribution_today`; `is_couple_member`; `select` de las cuatro tablas de la distribución (nuevo, con RLS) y de su propia fila de cifra (política de la dueña); `select` ya existente de `transactions`, `transaction_allocations`, `settlements`, `savings_goals`, `goal_ledger_entries`, `goal_usage_allocations` y `goal_usage_confirmations` |
+| `juntia_private.distribution_raise(p_code, p_message, p_detail) returns jsonb` | invoker · `postgres`, `plpgsql volatile`, `set search_path = ''`, sin acceso a tablas | `authenticated` | `authenticated` | Ninguna. Solo admite `JT604`, `JT605` y `JT611`, cada uno con su mensaje; cualquier otro código, `22023` (errata del PR A: un cuerpo SQL estándar no puede lanzar un error propio) |
 | `juntia_private.distribution_figures` (proyección) | definer · `juntia_figures_reader` | `juntia_figures_reader` | `authenticated` | `current_uid`, `is_couple_member`, `shares_couple_with` (P0, aditivas) y `distribution_today` (nueva); el literal del horizonte; `select` por columnas de `distribution_shared_figures` |
 
 **Sondas** (`01_privileges.test.sql`): para cada fila de la tabla,
@@ -413,7 +418,9 @@ política allí, y no se le da). Por eso **la proyección nunca enumera la parej
   persona y se los pasa a la proyección como `p_bounds` (`[{user_id, before_us,
   before_rank, own_rank}]`); la proyección **ignora** cualquier `user_id` que no
   pueda ver (no devuelve nada para él, igual que una fuente sin entradas, sin
-  error), así que un límite inventado no abre nada.
+  error), así que un límite inventado no abre nada. **Una lista vacía o con un `user_id`
+  repetido** falla con `JT611`, como el resto de las formas inválidas (errata del
+  PR A, decidida por el gestor).
 
 **Pruebas** (`17b`, llamando a la proyección directamente y a la pantalla):
 

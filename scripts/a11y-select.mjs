@@ -25,6 +25,9 @@ export const FILES = {
   "tests/a11y/plan.a11y.ts": "presupuestos",
   // 004 PR E (T072): Análisis es del área de presupuestos (contracts/ci.md, «Selector de accesibilidad por área»).
   "tests/a11y/analysis.a11y.ts": "presupuestos",
+  // 008 PR A · T002 (M-8): la Distribución mensual, en el área de presupuestos (su ruta es /plan/distribucion). El archivo lo
+  // crea el PR B (T061); hasta entonces el selector lo anota como «todavía no existe» y no lo pasa a Playwright.
+  "tests/a11y/distribution.a11y.ts": "presupuestos",
   // 006 PR B (T070; research R16): Planes, con su área.
   "tests/a11y/outings.a11y.ts": "planes",
   // 006-T068 (FR-040a): la tarjeta del plan en curso en Inicio, del área de planes.

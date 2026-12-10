@@ -510,7 +510,7 @@ más**:
    `{desde: 'AAAA-MM', hasta: 'AAAA-MM' | null, antes: texto | null, después: texto | null}`,
    con importes como texto en pesos enteros, como el resto de la API.
 8. `changes_figure` es verdadero si y solo si la lista no está vacía, y lo calcula
-   **la misma función** bajo el bloqueo de la escritura (ADR-021 §2.3); la lectura
+   **el mismo algoritmo, verificado por equivalencia** (errata del PR A, decidida por el gestor: dos copias en línea, en la escritura y en la proyección, entre las anclas `-- @twin: distribution_spans` y `-- @twin-end`, que `17d` compara con los casos de abajo y con un conjunto generado con semilla fija) bajo el bloqueo de la escritura (ADR-021 §2.3); la lectura
    del historial vuelve a calcular la lista con ella.
 
 **Por qué no revela fronteras privadas.** Un corte entre tramos solo aparece

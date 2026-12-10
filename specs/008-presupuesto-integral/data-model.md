@@ -239,6 +239,7 @@ rigiendo cuando `m` pasa a ser el mes en curso, sin escribir nada.
 | `public.distribution_screen`, `public.distribution_history` | invoker, `stable` | sí |
 | `juntia_private.distribution_effective`, `juntia_private.distribution_executed` | invoker, `stable` | sí (con autorización propia, R9) |
 | `juntia_private.distribution_figures` | definer, `juntia_figures_reader`, `stable` | sí (con autorización propia, R9; `p_to` hasta el horizonte, M-3) |
+| `juntia_private.distribution_raise` | invoker, `volatile`, sin acceso a tablas | sí, solo `authenticated`: lanza `JT604`, `JT605` o `JT611` por las lecturas de cuerpo SQL estándar (errata del PR A) |
 | `juntia_private.distribution_today` | invoker, `stable`, sin parámetros | sí, y para `juntia_writer` y `juntia_figures_reader` (F173-2, F173-4) |
 | `juntia_private.month_bogota`, `juntia_private.distribution_horizon_months`, `juntia_private.distribution_reference_instant`, funciones de triggers | internas | **no** (las tres primeras, solo `juntia_writer`); la matriz completa, en [contracts/db-api.md](contracts/db-api.md) |
 
@@ -258,3 +259,12 @@ Funciones puras; ninguna fabrica ceros (DEC-R01):
 | `figureSegments(before, after, fromMonth)` | Los tramos canónicos de R8 |
 | `classify(facts, context, marks, hasShared)` | El oráculo de ADR-021 §4.2 y §4.3, por destino y meta, y «Pagado con meta» |
 | `signTone(amount)` | `neutral` siempre; el signo se escribe, no se colorea como alarma |
+
+**Lo ejecutado de una fila mostrada sin hechos** (errata del PR A, decidida por el
+gestor; contracts/db-api.md, `executed_minor`): una fila de `destinations` que la
+revisión efectiva muestra (asignación, marca o «Lo de Nosotros»), en un mes pasado
+o en curso y sin hechos clasificados ahí, lleva `executed_minor = "0"`: es un cero
+calculado sobre el estado efectivo, no un cero fabricado (DEC-R01 rige lo
+asignado: sin asignación sigue siendo nulo). En un mes futuro (FR-056) y en `other`
+(FR-036), `executed_minor` es nulo. Sin distribución, solo salen las filas con
+hechos. Pruebas de los tres casos en `17_distribution.test.sql`.

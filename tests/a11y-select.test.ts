@@ -20,6 +20,8 @@ const exists = () => true;
 const a = (...names: string[]) => names.map((name) => `tests/a11y/${name}.a11y.ts`);
 /** El orden de FILES, para comparar sin depender del orden de las áreas. */
 const ordered = (files: string[]) => ALL.filter((file) => files.includes(file));
+/** 008 PR A · T002: en el mapa desde el PR A; el archivo lo crea el PR B (T061). */
+const PLANNED_BY_PR_B = ["tests/a11y/distribution.a11y.ts"];
 
 // PR típicos de P0-3 (contracts/ci.md): con la copy, que todo PR toca y es neutra. Después de la guardia de imports (F70), un
 // PR de metas que toca su dominio, su capa de datos o lo que muestran Inicio y Actividad corre todo (ver los casos de abajo);
@@ -37,9 +39,9 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
   // [nombre, archivos cambiados, archivos a11y esperados, áreas del registro (null = completo)]
   it.each([
     ["PR típico de metas (con es.ts)", GOALS_PR, a("routes", "goals", "goal-expense"), ["metas"]],
-    ["PR típico de plan (con es.ts)", PLAN_PR, a("routes", "plan", "analysis"), ["presupuestos"]],
+    ["PR típico de plan (con es.ts)", PLAN_PR, a("routes", "plan", "analysis", "distribution"), ["presupuestos"]],
     ["006-T068: PR de plan que toca el dominio de presupuestos: todos (Inicio pinta el estado del presupuesto de un plan)", [...PLAN_PR, "src/domain/budgets/index.ts"], ALL, null],
-    ["PR típico de análisis (métricas del dominio, sin exportación)", ANALYSIS_PR, a("routes", "goals", "goal-expense", "plan", "analysis"), ["metas", "presupuestos"]],
+    ["PR típico de análisis (métricas del dominio, sin exportación)", ANALYSIS_PR, a("routes", "goals", "goal-expense", "plan", "analysis", "distribution"), ["metas", "presupuestos"]],
     ["PR de análisis que toca la exportación: todos", [...ANALYSIS_PR, "src/lib/db/export.ts"], ALL, null],
     ["PR de metas que toca su capa de datos o su dominio: todos (Inicio y Actividad los cargan)", [...GOALS_PR, "src/lib/db/goals.ts", "src/domain/goals/index.ts"], ALL, null],
     ["la tarjeta de meta (también en la pila de Inicio): todos", ["src/features/goals/goal-card.tsx"], ALL, null],
@@ -62,10 +64,10 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
     ["núcleo: acceso y cuenta", ["src/features/auth/sign-in-form.tsx", "src/app/(app)/cuenta/perfil/page.tsx"], a("routes"), ["nucleo"]],
     ["exportación aislada: todos (la importa la ruta de API)", ["src/lib/db/export.ts"], ALL, null],
     ["migración de metas: todos (alimenta la capa de datos que cargan Inicio y Actividad)", ["supabase/migrations/20261120000200_goal_fix.sql"], ALL, null],
-    ["migración de presupuestos", ["supabase/migrations/20261120000100_budget_fix.sql"], a("routes", "plan", "analysis"), ["presupuestos"]],
+    ["migración de presupuestos", ["supabase/migrations/20261120000100_budget_fix.sql"], a("routes", "plan", "analysis", "distribution"), ["presupuestos"]],
     ["un archivo a11y de área cambiado corre solo ese archivo", ["tests/a11y/balance.a11y.ts"], a("balance"), null],
     ["routes.a11y.ts cambiado: el registro completo", ["tests/a11y/routes.a11y.ts"], a("routes"), null],
-    ["dos áreas suman sus archivos y sus áreas del registro", [...GOALS_PR, ...PLAN_PR], a("routes", "goals", "goal-expense", "plan", "analysis"), ["metas", "presupuestos"]],
+    ["dos áreas suman sus archivos y sus áreas del registro", [...GOALS_PR, ...PLAN_PR], a("routes", "goals", "goal-expense", "plan", "analysis", "distribution"), ["metas", "presupuestos"]],
     ["src/components/ es compartido", [...GOALS_PR, "src/components/ui/button.tsx"], ALL, null],
     ["el shell es compartido", ["src/app/(app)/layout.tsx"], ALL, null],
     ["globals.css es compartido", ["src/app/globals.css"], ALL, null],
@@ -206,7 +208,7 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
   });
 
   it("las rutas de Windows se normalizan antes de clasificar", () => {
-    expect(select(["src\\features\\plan\\plan-screen.tsx"], exists).files).toEqual(a("routes", "plan", "analysis"));
+    expect(select(["src\\features\\plan\\plan-screen.tsx"], exists).files).toEqual(a("routes", "plan", "analysis", "distribution"));
   });
 
   // Como SPECS en e2e-select (F67-3): un archivo a11y que no esté en el mapa no correría nunca en un PR de área, en silencio.
@@ -214,7 +216,34 @@ describe("selector de accesibilidad de nivel ligero por área (decisión de los 
     const onDisk = readdirSync("tests/a11y", { recursive: true, encoding: "utf8" }).map((name) => name.replace(/\\/g, "/"))
       .filter((name) => name.endsWith(".a11y.ts")).map((name) => `tests/a11y/${name}`);
     expect(onDisk.filter((path) => !ALL.includes(path))).toEqual([]);
-    expect(ALL.filter((path) => !onDisk.includes(path))).toEqual([]);
+    // 008 PR A · T002: distribution.a11y.ts está en el mapa desde el PR A y lo crea el PR B (T061); mientras no existe, el
+    // selector lo anota como «todavía no existe» (caso de abajo). Cualquier otro archivo del mapa tiene que existir.
+    expect(ALL.filter((path) => !onDisk.includes(path) && !PLANNED_BY_PR_B.includes(path))).toEqual([]);
+  });
+
+  // 008 PR A · T002. Criterio literal (tasks.md, T002): «Todos los casos de tests/a11y-select.test.ts que necesita la 008 se
+  // escriben aquí, en el PR A: el de tests/a11y/distribution.a11y.ts y el de la ruta /plan/distribucion en el área de
+  // presupuestos». Cumple: M-8.
+  it("008: distribution.a11y.ts corre solo él, y es del área de presupuestos", () => {
+    expect(classify("tests/a11y/distribution.a11y.ts")).toMatchObject({ files: a("distribution"), routes: [] });
+    expect(select(["tests/a11y/distribution.a11y.ts"], exists)).toMatchObject({ files: a("distribution"), routeAreas: null, all: false });
+    expect((FILES as Record<string, string>)["tests/a11y/distribution.a11y.ts"]).toBe("presupuestos");
+  });
+
+  it("008: la ruta /plan/distribucion es del área de presupuestos (con distribution.a11y.ts y el registro de presupuestos)", () => {
+    const result = select(["src/app/(app)/plan/distribucion/page.tsx", "src/app/(app)/plan/distribucion/editar/page.tsx", "src/lib/copy/es.ts"], exists);
+    expect(result.files).toEqual(ordered(a("routes", "plan", "analysis", "distribution")));
+    expect(result.routeAreas).toEqual(["presupuestos"]);
+    expect(result.all).toBe(false);
+  });
+
+  it("008: mientras el PR B no crea distribution.a11y.ts, el selector lo anota y no lo pasa a Playwright", () => {
+    const missing = "tests/a11y/distribution.a11y.ts";
+    const result = select(["src/app/(app)/plan/distribucion/page.tsx"], (path) => path !== missing);
+    expect(result.files).toContain(missing);
+    expect(result.run).not.toContain(missing);
+    expect(result.missing).toEqual([missing]);
+    expect(summary(result) as string).toContain(`\`${missing}\`: todavía no existe`);
   });
 });
 

@@ -42,6 +42,14 @@ const BUDGETS = [
   /^src\/app\/\(app\)\/plan\//, /^src\/features\/plan\//, /^src\/features\/analysis\//, /^src\/domain\/budgets\//,
   /^src\/domain\/analysis\//, /^src\/lib\/db\/budgets\.ts$/, /^tests\/e2e\/budgets\.e2e\.ts$/,
   /^supabase\/(?:migrations|tests)\/[^/]*_budget[^/]*\.sql$/,
+  // 008 PR A · T001 (M-8; specs/008-presupuesto-integral/contracts/ci.md, «Selectores»): la Distribución mensual vive en
+  // Plan (área de presupuestos). Solo se añaden rutas nuevas, de archivos que crea la 008; ningún archivo existente cambia
+  // de regla. Lo compartido que toca el PR A (export.ts, el ordenador de la restauración, vitest.config.mts…) sigue
+  // pidiendo las seis.
+  /^src\/features\/distribution\//, /^src\/domain\/distribution\//, /^src\/lib\/db\/distribution\.ts$/,
+  /^supabase\/(?:migrations|tests)\/[^/]*_distribution[^/]*\.sql$/, /^supabase\/tests\/17[^/]*_distribution[^/]*\.test\.sql$/,
+  /^tests\/integration\/[^/]*distribution[^/]*\.test\.ts$/, /^tests\/integration\/support\/distribution-[^/]*\.ts$/,
+  /^tests\/fixtures\/distribution\//, /^tests\/perf\/distribution\//,
 ];
 /** Regla 4: las métricas alimentan Inicio, Metas y Análisis. */
 const BOTH = [/^src\/domain\/metrics\//, /^src\/lib\/db\/metrics\.ts$/];
