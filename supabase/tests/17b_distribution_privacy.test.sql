@@ -314,5 +314,73 @@ select tests.authenticate_as('d0080000-0000-4000-8000-0000000000b4');
 select is(juntia_private.distribution_figures((select m from c),(select m from c))->'months','[]'::jsonb,'humo · Dora con pareja provisional, nada');
 reset role;
 
+-- =====================================================================================================================
+-- A1 (veredicto de GPT sobre bdbf092): active_partner_id() devuelve solo la otra integrante activa de la pareja activa
+-- de quien llama, o nulo. Se llama con su dueño (juntia_membership, que ya ejecuta current_uid) y los claims de cada
+-- persona; el resultado se anota y se afirma después de reset role. Eva y Fede: pareja descartada con las dos
+-- membresías liberadas; Gabi y Hugo: pareja activa sin ninguna distribución.
+-- =====================================================================================================================
+select tests.create_user('e0080000-0000-4000-8000-0000000000b5','eva.privada@seed.test');
+select tests.create_user('f0080000-0000-4000-8000-0000000000b6','fede.privado@seed.test');
+select tests.create_user('a0080000-0000-4000-8000-0000000000b7','gabi.privada@seed.test');
+select tests.create_user('b0080000-0000-4000-8000-0000000000b8','hugo.privado@seed.test');
+insert into juntia_data.groups(id,owner_user_id,status,discarded_at) values('90080000-0000-4000-8000-0000000000b5','e0080000-0000-4000-8000-0000000000b5','discarded',now());
+insert into juntia_data.group_members(group_id,user_id,role,status,join_order,released_at) values
+ ('90080000-0000-4000-8000-0000000000b5','e0080000-0000-4000-8000-0000000000b5','owner','released',1,now()),
+ ('90080000-0000-4000-8000-0000000000b5','f0080000-0000-4000-8000-0000000000b6','member','released',2,now());
+select tests.seed_couple('90080000-0000-4000-8000-0000000000b7','a0080000-0000-4000-8000-0000000000b7','b0080000-0000-4000-8000-0000000000b8');
+create temp table ap(n serial,d text,who uuid,got uuid);
+grant insert,select on ap to juntia_membership;
+grant usage on sequence ap_n_seq to juntia_membership;
+create temp table ap_cases(d text,who uuid,want uuid);
+insert into ap_cases values
+ ('Ana → Bruno','a0080000-0000-4000-8000-0000000000b1','b0080000-0000-4000-8000-0000000000b2'),
+ ('Bruno → Ana','b0080000-0000-4000-8000-0000000000b2','a0080000-0000-4000-8000-0000000000b1'),
+ ('sin pareja (Carla) → nulo','c0080000-0000-4000-8000-0000000000b3',null),
+ ('pareja provisional (Dora) → nulo','d0080000-0000-4000-8000-0000000000b4',null),
+ ('pareja descartada, membresía liberada (Eva) → nulo','e0080000-0000-4000-8000-0000000000b5',null),
+ ('pareja descartada, membresía liberada (Fede) → nulo','f0080000-0000-4000-8000-0000000000b6',null),
+ ('integrante sin distribución (Gabi → Hugo)','a0080000-0000-4000-8000-0000000000b7','b0080000-0000-4000-8000-0000000000b8'),
+ ('integrante sin distribución (Hugo → Gabi)','b0080000-0000-4000-8000-0000000000b8','a0080000-0000-4000-8000-0000000000b7'),
+ ('tercera persona sin cuenta en ninguna pareja → nulo','00000000-0000-4000-8000-0000000000ff',null);
+do $$
+declare x record;
+begin
+ for x in select * from ap_cases loop
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',x.who,'role','authenticated')::text,true);
+  set local role juntia_membership;
+  insert into ap(d,who,got) values(x.d,x.who,juntia_private.active_partner_id());
+  reset role;
+ end loop;
+ perform set_config('request.jwt.claims','',true);
+ set local role juntia_membership;
+ insert into ap(d,who,got) values('identidad ausente (sin claims) → nulo',null,juntia_private.active_partner_id());
+ reset role;
+end $$;
+select is(a.got,k.want,'active_partner_id · '||a.d) from ap a left join ap_cases k on k.d=a.d order by a.n;
+select is((select count(*) from ap),10::bigint,'active_partner_id · los diez casos corrieron');
+-- Llamadas directas no autorizadas: authenticated y juntia_writer no la ejecutan.
+select tests.authenticate_as('a0080000-0000-4000-8000-0000000000b1');
+select is(split_part(pg_temp.err('select juntia_private.active_partner_id()'),'|',1),'42501','active_partner_id · authenticated no la ejecuta');
+reset role;
+select set_config('request.jwt.claims',jsonb_build_object('sub',(select ana from c),'role','authenticated')::text,true);
+set local role juntia_writer;
+select pg_temp.wtry('active_partner_id · juntia_writer no la ejecuta','select juntia_private.active_partner_id()','42501');
+reset role;
+select is(w.have,w.want,w.d) from pg_temp.wcheck w order by w.n;
+delete from wres;
+-- anon: sin execute, afirmado en 01_privileges (anon no tiene usage sobre el esquema de pgTAP).
+-- Por la proyección: la pareja sin distribución no ve nada ni falla; la descartada, tampoco; Bruno sigue viendo a Ana.
+select tests.authenticate_as('a0080000-0000-4000-8000-0000000000b7');
+select is(juntia_private.distribution_figures((select m from c),(select m from c)),'{"months":[],"changes":[]}'::jsonb,'proyección · Gabi, pareja sin distribución: vacía');
+reset role;
+select tests.authenticate_as('e0080000-0000-4000-8000-0000000000b5');
+select is(juntia_private.distribution_figures((select m from c),(select m from c)),'{"months":[],"changes":[]}'::jsonb,'proyección · Eva, pareja descartada: vacía');
+reset role;
+select tests.authenticate_as('b0080000-0000-4000-8000-0000000000b2');
+select is((select jsonb_agg(distinct x->>'user_id') from jsonb_array_elements(juntia_private.distribution_figures((select m from c),(select m from c))->'months') x),
+ jsonb_build_array((select ana::text from c),(select bruno::text from c)),'proyección · Bruno ve a Ana y a sí mismo (declaró en FR-112), nadie más');
+reset role;
+
 select * from finish();
 rollback;

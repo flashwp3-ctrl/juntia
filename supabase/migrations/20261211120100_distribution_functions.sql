@@ -526,7 +526,7 @@ grant execute on function juntia_private.distribution_raise(text,text,text) to a
 -- provision_goal_ids, shared_figure_minor}: lo guardado en la forma de la carga (F173-6).
 -- =====================================================================================================================
 create function juntia_private.distribution_effective(p_context text,p_month date) returns jsonb
-language sql stable security invoker set search_path=''
+language sql stable security invoker set search_path='' set enable_seqscan=off
 begin atomic
  select juntia_private.distribution_raise('JT611','distributionInvalidPayload',null)
   where p_context is null or p_context not in ('me','us') or p_month is null or extract(day from p_month)<>1;
@@ -536,11 +536,15 @@ begin atomic
  select juntia_private.distribution_raise('JT605','distributionNotFound',null)
   where (select auth.uid()) is null or (p_context='us' and not exists(select 1 from juntia_data.group_members gm
    where gm.user_id=(select auth.uid()) and gm.status='active' and juntia_private.is_couple_member(gm.group_id)));
+ -- La raíz por ramas, cada una por su índice único (owner_user_id o group_id), para que una lectura de Nosotros no
+ -- recorra raíces de Yo (B1 del veredicto de GPT sobre bdbf092; enable_seqscan=off es el atributo de las cinco lecturas).
  with root as (
   select d.id,d.version from juntia_data.distributions d
-  where (p_context='me' and d.owner_user_id=(select auth.uid()))
-   or (p_context='us' and d.group_id=(select gm.group_id from juntia_data.group_members gm
-    where gm.user_id=(select auth.uid()) and gm.status='active' and juntia_private.is_couple_member(gm.group_id)))),
+  where p_context='me' and d.owner_user_id=(select auth.uid())
+  union all
+  select d.id,d.version from juntia_data.distributions d
+  where p_context='us' and d.group_id=(select gm.group_id from juntia_data.group_members gm
+    where gm.user_id=(select auth.uid()) and gm.status='active' and juntia_private.is_couple_member(gm.group_id))),
  std as (
   select s.base_mode,s.base_minor,s.base_written_on from root,juntia_data.distribution_revisions s
   where s.distribution_id=root.id and s.kind='standing' and s.month<=p_month order by s.seq desc,s.part desc limit 1),
@@ -561,7 +565,9 @@ begin atomic
      else jsonb_build_object('state','none','amount_minor',null,'written_on',null) end) from rv),
   'allocations',coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('destination',a.destination,'goal_id',a.goal_id,'label',a.label,
      'amount_minor',a.amount_minor::text)) order by array_position(array['day_to_day','commitments','goal','other'],a.destination),a.goal_id,a.label)
-    from rv join juntia_data.distribution_allocations a on a.revision_id=rv.id),'[]'::jsonb),
+    -- Las asignaciones de la revisión por los dos índices parciales existentes (no hay uno completo por revision_id).
+    from rv,lateral (select x.destination,x.goal_id,x.label,x.amount_minor from juntia_data.distribution_allocations x where x.revision_id=rv.id and x.destination<>'goal'
+     union all select x.destination,x.goal_id,x.label,x.amount_minor from juntia_data.distribution_allocations x where x.revision_id=rv.id and x.destination='goal') a),'[]'::jsonb),
   'provision_goal_ids',coalesce((select jsonb_agg(k.goal_id order by k.goal_id) from rv join juntia_data.distribution_provision_marks k on k.revision_id=rv.id),'[]'::jsonb),
   'shared_figure_minor',case when p_context='me' then (select f.amount_minor::text from rv join juntia_data.distribution_shared_figures f on f.revision_id=rv.id) end);
 end;
@@ -576,7 +582,7 @@ grant execute on function juntia_private.distribution_effective(text,date) to au
 -- en ese contexto (R9, punto 5); nula clasifica sin marcas ni «Lo de Nosotros». Un mes futuro devuelve nulo (FR-056).
 -- =====================================================================================================================
 create function juntia_private.distribution_executed(p_context text,p_month date,p_revision_id uuid) returns jsonb
-language sql stable security invoker set search_path=''
+language sql stable security invoker set search_path='' set enable_seqscan=off
 begin atomic
  select juntia_private.distribution_raise('JT611','distributionInvalidPayload',null)
   where p_context is null or p_context not in ('me','us') or p_month is null or extract(day from p_month)<>1;
@@ -659,7 +665,8 @@ grant execute on function juntia_private.distribution_executed(text,date,uuid) t
 -- =====================================================================================================================
 -- Parte 2 · La proyección (ADR-021 §2.3 y §4.7; R7–R9; F173-2; I-1): la única puerta a distribution_shared_figures.
 -- Definer de juntia_figures_reader, que solo tiene el juego completo de contracts/db-api.md. Nunca enumera la pareja:
--- resuelve por persona, sobre todas sus filas visibles, y solo devuelve los pares (user_id, mes) cuya fila que rige es
+-- recibe de active_partner_id() solo la identidad de la otra integrante activa (A1); resuelve por persona, sobre
+-- todas sus filas visibles, y solo devuelve los pares (user_id, mes) cuya fila que rige es
 -- de la pareja activa de quien llama y tiene importe. Con p_bounds y p_limit, los cambios de cifra anteriores a cada
 -- límite (R7), con sus tramos (R8). La validación va antes de leer ninguna fila (precisión p_bounds; desviación 3: la
 -- lista vacía y el user_id repetido son JT611). Un user_id que no puede ver se ignora.
@@ -667,11 +674,12 @@ grant execute on function juntia_private.distribution_executed(text,date,uuid) t
 grant create on schema juntia_private to juntia_figures_reader;
 grant juntia_figures_reader to postgres;
 create function juntia_private.distribution_figures(p_from date,p_to date,p_bounds jsonb default null,p_limit integer default null) returns jsonb
-language plpgsql stable security definer set search_path='' as $$
+language plpgsql stable security definer set search_path='' set enable_seqscan=off as $$
 declare
  v_uid uuid:=juntia_private.current_uid();
  v_cur date:=date_trunc('month',juntia_private.distribution_today()::timestamp)::date;
  v_last date; v_bound jsonb; v_user uuid; v_ch record; v_segments jsonb; v_months jsonb; v_changes jsonb:='[]'::jsonb;
+ v_partner uuid;
 begin
  v_last:=(v_cur+interval '12 months')::date;
  if p_from is null or p_to is null or extract(day from p_from)<>1 or extract(day from p_to)<>1 or p_from>p_to then
@@ -704,15 +712,24 @@ begin
   end if;
  end if;
  if v_uid is null then raise exception using errcode='JT605',message='distributionNotFound'; end if;
+ -- La pareja activa, una sola vez por llamada (A1): la usa people.
+ v_partner:=juntia_private.active_partner_id();
 
  -- La cifra por persona y mes (§2.3, con la regla de §3.2), solo de la pareja activa de quien llama y con importe.
- -- Estructura (R10, punto 1; T018): las personas visibles salen de recorrer la tabla entera, que cuesta lo mismo para
- -- cualquier persona que llame; la fila que rige cada mes sale de sondas del índice
+ -- Estructura (R10, punto 1; T018): las personas son quien llama y su pareja activa, con una sonda cada una; la fila que rige cada mes sale de sondas del índice
  -- (user_id, kind, month, seq desc, part desc) que leen una fila cada una, nunca de todas las filas de la persona: el ajuste
  -- (o su retirada) más reciente del mes, con una sonda por clase porque el índice no ordena entre clases; y la vigente, con
  -- una sonda hacia atrás que da el último mes con vigente hasta m y otra que da, en ese mes, la de mayor seq.
- with people as (
-  select distinct f.user_id from juntia_data.distribution_shared_figures f where f.user_id=v_uid or juntia_private.shares_couple_with(f.user_id)),
+ -- people: quien llama y su pareja activa (active_partner_id, evaluada una vez por llamada), cada una solo si tiene alguna
+ -- fila, con una sonda de una fila del índice. Nunca recorre distribution_shared_figures (falla 1 de T018; A1 del
+ -- veredicto de GPT sobre bdbf092).
+ with known as (
+  select v_uid as user_id where v_uid is not null
+  union all
+  select v_partner where v_partner is not null),
+ people as (
+  select k.user_id from known k
+  where exists(select 1 from juntia_data.distribution_shared_figures f where f.user_id=k.user_id limit 1)),
  cal as (select gs::date as m from generate_series(p_from::timestamp,p_to::timestamp,interval '1 month') gs),
  res as (
   select p.user_id,cal.m,
@@ -832,7 +849,7 @@ revoke create on schema juntia_private from juntia_figures_reader;
 -- y pg_get_functiondef solo devuelve lo que se guardó.
 -- =====================================================================================================================
 create function public.distribution_screen(p_context text,p_month date) returns jsonb
-language sql stable security invoker set search_path=''
+language sql stable security invoker set search_path='' set enable_seqscan=off
 begin atomic
  select juntia_private.distribution_raise('JT611','distributionInvalidPayload',null)
   where p_context is null or p_context not in ('me','us') or p_month is null or extract(day from p_month)<>1;
@@ -912,7 +929,7 @@ grant execute on function public.distribution_screen(text,date) to authenticated
 -- revisión ni la versión de Yo en Nosotros; choice con el vocabulario de R15 (M-5).
 -- =====================================================================================================================
 create function public.distribution_history(p_context text,p_cursor text default null,p_limit integer default 20) returns jsonb
-language sql stable security invoker set search_path=''
+language sql stable security invoker set search_path='' set enable_seqscan=off
 begin atomic
  select juntia_private.distribution_raise('JT611','distributionInvalidPayload',null)
   where p_context is null or p_context not in ('me','us') or p_limit is null or p_limit<1 or p_limit>50
@@ -953,8 +970,9 @@ begin atomic
   select (x.i-1)::integer as src,(x.e->>0)::numeric as r_us,(x.e->>1)::integer as rk
   from cfg,jsonb_array_elements(cfg.k) with ordinality x(e,i)),
  root as (
-  select d.id from cfg,juntia_data.distributions d
-  where (p_context='me' and d.owner_user_id=cfg.uid) or (p_context='us' and d.group_id=cfg.gid)),
+  select d.id from cfg,juntia_data.distributions d where p_context='me' and d.owner_user_id=cfg.uid
+  union all
+  select d.id from cfg,juntia_data.distributions d where p_context='us' and d.group_id=cfg.gid),
  ops as (
   select r.seq,min(r.recorded_at) as recorded_at,(extract(epoch from min(r.recorded_at))*1000000)::bigint as r_us,
    (array_agg(r.op))[1] as op,(array_agg(r.created_by))[1] as created_by,(array_agg(r.month order by r.part desc))[1] as month
@@ -1012,7 +1030,8 @@ begin atomic
        'base',case when p_context='me' then jsonb_build_object('mode',r.base_mode,'amount_minor',r.base_minor::text,'written_on',r.base_written_on) end,
        'allocations',coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('destination',a.destination,'goal_id',a.goal_id,'label',a.label,
          'amount_minor',a.amount_minor::text)) order by array_position(array['day_to_day','commitments','goal','other'],a.destination),a.goal_id,a.label)
-        from juntia_data.distribution_allocations a where a.revision_id=r.id),'[]'::jsonb),
+        from (select x.destination,x.goal_id,x.label,x.amount_minor from juntia_data.distribution_allocations x where x.revision_id=r.id and x.destination<>'goal'
+         union all select x.destination,x.goal_id,x.label,x.amount_minor from juntia_data.distribution_allocations x where x.revision_id=r.id and x.destination='goal') a),'[]'::jsonb),
        'provision_goal_ids',coalesce((select jsonb_agg(k.goal_id order by k.goal_id) from juntia_data.distribution_provision_marks k where k.revision_id=r.id),'[]'::jsonb),
        'shared_figure_minor',case when p_context='me' then (select f.amount_minor::text from juntia_data.distribution_shared_figures f where f.revision_id=r.id) end)
        -- En us, sin las claves de Yo (contracts/db-api.md: nada de la base ni de la cifra propia en Nosotros).

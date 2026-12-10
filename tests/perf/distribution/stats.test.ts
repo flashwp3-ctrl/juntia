@@ -8,7 +8,7 @@ import {
   type BlockC, type BlockV, type Cell, type Read,
 } from "./stats";
 import { DEV_REF, PROD_REF } from "../../../scripts/dev-target/guard.mjs";
-import { extractPlans, measuredDo, ownReadDo, parseRegister, planFootprint, readBody, TRAP_SETUP, TRAP_TABLES, trapHits } from "./measure.mjs";
+import { extractPlans, measuredDo, ownReadDo, parseRegister, planFootprint, planShapes, readBody, tableAccesses, TRAP_SETUP, TRAP_TABLES, trapHits } from "./measure.mjs";
 import { pairIds } from "./ds9.mjs";
 import { perfTarget } from "./target.mjs";
 
@@ -200,6 +200,17 @@ describe("measure.mjs: piezas puras", () => {
     const fp = planFootprint(plans);
     expect(fp.tables.distribution_shared_figures).toEqual({ examined: 12, loops: [4], rows: [4] });
     expect(fp.subplans).toEqual([3]);
+  });
+  it("la correspondencia de planes compara la forma sin cifras y localiza los Seq Scan (T018 ampliado)", () => {
+    const idx = { Plan: { "Node Type": "Index Scan", "Relation Name": "distributions", "Index Name": "distributions_owner_key", "Actual Rows": 1, "Actual Loops": 1 } };
+    const idx2 = { Plan: { ...idx.Plan, "Actual Rows": 9, "Actual Loops": 3 } };
+    const seq = { Plan: { "Node Type": "Seq Scan", "Relation Name": "distribution_allocations", "Actual Rows": 1, "Actual Loops": 1 } };
+    expect(planShapes([idx])).toEqual(planShapes([idx2]));
+    expect(planShapes([idx])).not.toEqual(planShapes([seq]));
+    expect(tableAccesses([idx, seq])).toEqual([
+      { table: "distributions", node: "Index Scan", index: "distributions_owner_key" },
+      { table: "distribution_allocations", node: "Seq Scan", index: null },
+    ]);
   });
   it("un aviso truncado o ilegible cuenta y no se ignora (O175-2)", () => {
     const whole = `NOTICE:  plan:\n{"Plan":{"Node Type":"Result"}}\n`;

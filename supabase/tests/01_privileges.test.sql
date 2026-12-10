@@ -240,8 +240,27 @@ select is((select pg_get_userbyid(proowner)::text from pg_proc where oid=m.sig),
 select is((select prosecdef from pg_proc where oid=m.sig),
  m.sig::text ~ '_(standing|adjustment)_at\(|^juntia_private\.(save_distribution_standing|save_distribution_adjustment|clear_distribution_adjustment|distribution_figures)\(','008 definer solo donde la matriz lo dice: '||m.sig::text)
  from dist_matrix m;
-select ok((select proconfig=array['search_path=""'] from pg_proc where oid=m.sig),'008 search_path vacío: '||m.sig::text)
+-- B1 del veredicto de GPT sobre bdbf092: las cinco lecturas llevan además enable_seqscan=off como atributo, y ninguna
+-- otra función lo lleva. La sonda falla si falta en cualquiera de las cinco o si aparece otro ajuste.
+select is((select proconfig from pg_proc where oid=m.sig),
+ case when m.sig=any(array['public.distribution_screen(text,date)','public.distribution_history(text,text,integer)',
+   'juntia_private.distribution_effective(text,date)','juntia_private.distribution_executed(text,date,uuid)',
+   'juntia_private.distribution_figures(date,date,jsonb,integer)']::regprocedure[])
+  then array['search_path=""','enable_seqscan=off'] else array['search_path=""'] end,'008 configuración exacta: '||m.sig::text)
  from dist_matrix m where m.sig::text not like 'juntia_private.month_bogota%' and m.sig::text not like 'juntia_private.distribution_horizon_months%';
+select is((select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname in ('public','juntia_private') and 'enable_seqscan=off'=any(p.proconfig)),5::bigint,'008 enable_seqscan=off solo en las cinco lecturas');
+select is((select jsonb_agg(p.provolatile order by p.oid::regprocedure::text) from pg_proc p where p.oid in (
+  'public.distribution_screen(text,date)'::regprocedure,'public.distribution_history(text,text,integer)'::regprocedure,
+  'juntia_private.distribution_effective(text,date)'::regprocedure,'juntia_private.distribution_executed(text,date,uuid)'::regprocedure,
+  'juntia_private.distribution_figures(date,date,jsonb,integer)'::regprocedure)),'["s","s","s","s","s"]'::jsonb,'008 las cinco lecturas son stable');
+-- A1: active_partner_id, definer de juntia_membership, stable, sin argumentos; execute solo para juntia_figures_reader.
+select ok((select pg_get_userbyid(proowner)='juntia_membership' and prosecdef and provolatile='s' and pronargs=0
+  and proconfig=array['search_path=""'] and prorettype='uuid'::regtype from pg_proc where oid='juntia_private.active_partner_id()'::regprocedure),
+ '008 active_partner_id · dueño juntia_membership, definer, stable, sin argumentos, search_path vacío, uuid');
+select is(has_function_privilege(r,'juntia_private.active_partner_id()','EXECUTE'),r='juntia_figures_reader','008 active_partner_id · execute de '||r)
+ from unnest(array['anon','authenticated','juntia_writer','juntia_figures_reader']) r;
+select ok(not has_function_privilege('public','juntia_private.active_partner_id()','EXECUTE'),'008 active_partner_id · sin execute para public');
 -- Las auxiliares de cada fila, con execute para el rol efectivo (así una lectura con una auxiliar sin permiso falla aquí).
 select ok(has_function_privilege(x.r,x.f::regprocedure,'EXECUTE'),'008 auxiliar · '||x.r||' ejecuta '||x.f)
  from (values ('juntia_writer','juntia_private.current_uid()'),('juntia_writer','juntia_private.today_bogota()'),
@@ -252,7 +271,8 @@ select ok(has_function_privilege(x.r,x.f::regprocedure,'EXECUTE'),'008 auxiliar 
   ('authenticated','juntia_private.distribution_effective(text,date)'),('authenticated','juntia_private.distribution_executed(text,date,uuid)'),
   ('authenticated','juntia_private.distribution_figures(date,date,jsonb,integer)'),('authenticated','juntia_private.distribution_raise(text,text,text)'),
   ('juntia_figures_reader','juntia_private.current_uid()'),('juntia_figures_reader','juntia_private.is_couple_member(uuid)'),
-  ('juntia_figures_reader','juntia_private.shares_couple_with(uuid)'),('juntia_figures_reader','juntia_private.distribution_today()')) x(r,f);
+  ('juntia_figures_reader','juntia_private.shares_couple_with(uuid)'),('juntia_figures_reader','juntia_private.distribution_today()'),
+  ('juntia_figures_reader','juntia_private.active_partner_id()')) x(r,f);
 select ok(has_schema_privilege('authenticated','juntia_private','USAGE'),'008 authenticated ya tenía usage sobre juntia_private (no se concede nuevo)');
 -- Ninguna función de rol efectivo authenticated nombra lo que authenticated no puede ejecutar (F173-4a).
 select ok(pg_get_functiondef(f) !~ '(current_uid|month_bogota|distribution_horizon_months|today_bogota|clock_timestamp)',
@@ -302,7 +322,7 @@ select ok(not has_any_column_privilege('juntia_figures_reader','juntia_data.'||t
  from unnest(array['group_members','groups','profiles','transactions','distributions','distribution_revisions','distribution_allocations','distribution_provision_marks']) t;
 select is((select jsonb_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname in ('public','juntia_private') and p.proowner<>'juntia_figures_reader'::regrole and has_function_privilege('juntia_figures_reader',p.oid,'EXECUTE')),
- '["current_uid","distribution_today","is_couple_member","shares_couple_with"]'::jsonb,'008 lector · execute exactamente sobre sus cuatro auxiliares');
+ '["active_partner_id","current_uid","distribution_today","is_couple_member","shares_couple_with"]'::jsonb,'008 lector · execute exactamente sobre sus cinco auxiliares (A1)');
 select is((select jsonb_agg(format('%s.%s',n.nspname,p.proname)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where p.proowner='juntia_figures_reader'::regrole),
  '["juntia_private.distribution_figures"]'::jsonb,'008 lector · dueño solo de distribution_figures');
 select is((select count(*) from pg_class where relowner='juntia_figures_reader'::regrole),0::bigint,'008 lector · no posee tablas');

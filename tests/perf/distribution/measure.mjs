@@ -130,6 +130,27 @@ export function planFootprint(plans) {
   return { tables, subplans: subplans.sort((a, b) => a - b), statements: plans.length };
 }
 
+/**
+ * La forma de cada plan interno (T018 ampliado, veredicto de GPT sobre bdbf092): la secuencia de nodos con su tipo,
+ * relación, índice y relación con el padre, sin cifras. Dos celdas corresponden si ejecutan los mismos planes, en el
+ * mismo orden y con la misma forma. Además, los accesos de cada plan a las tablas de la distribución (Seq Scan,
+ * Index Scan, Index Only Scan, Bitmap Heap Scan), para acreditar que están acotados por índice.
+ */
+export function planShapes(plans) {
+  const shape = (node) => [node["Node Type"], node["Relation Name"] ?? "", node["Index Name"] ?? "", node["Parent Relationship"] ?? "",
+    (node.Plans ?? []).map(shape)];
+  return plans.map((p) => JSON.stringify(shape(p.Plan ?? p)));
+}
+export function tableAccesses(plans) {
+  const out = [];
+  const walk = (node) => {
+    if (node["Relation Name"] && TABLES.includes(node["Relation Name"])) out.push({ table: node["Relation Name"], node: node["Node Type"], index: node["Index Name"] ?? null });
+    for (const child of node.Plans ?? []) walk(child);
+  };
+  for (const p of plans) walk(p.Plan ?? p);
+  return out;
+}
+
 const COUNTERS = `select json_object_agg(relname,json_build_array(coalesce(seq_tup_read,0),coalesce(idx_tup_fetch,0),coalesce(seq_scan,0),coalesce(idx_scan,0)))
  from pg_stat_xact_user_tables where schemaname='juntia_data' and relname in (${TABLES.map((t) => `'${t}'`).join(",")});`;
 /**
@@ -179,12 +200,20 @@ const AUTO_EXPLAIN = `set local auto_explain.log_min_duration=0; set local auto_
 set local auto_explain.log_nested_statements=on; set local auto_explain.log_format='json'; set local auto_explain.log_level='notice';`;
 
 async function structure(session, month, out) {
-  const roles = JSON.parse(await session.value(`select json_object_agg(p.oid::regprocedure::text,json_build_object('definer',p.prosecdef,'owner',pg_get_userbyid(p.proowner)))
+  const roles = JSON.parse(await session.value(`select json_object_agg(p.oid::regprocedure::text,json_build_object('definer',p.prosecdef,'owner',pg_get_userbyid(p.proowner),
+  'volatile',p.provolatile,'config',p.proconfig))
  from pg_proc p where p.oid in ('juntia_private.distribution_figures(date,date,jsonb,integer)'::regprocedure,'juntia_private.distribution_effective(text,date)'::regprocedure,
-  'juntia_private.distribution_executed(text,date,uuid)'::regprocedure,'public.distribution_screen(text,date)'::regprocedure,'public.distribution_history(text,text,integer)'::regprocedure);`));
+  'juntia_private.distribution_executed(text,date,uuid)'::regprocedure,'public.distribution_screen(text,date)'::regprocedure,'public.distribution_history(text,text,integer)'::regprocedure,
+  'juntia_private.active_partner_id()'::regprocedure);`));
   const fig = roles["juntia_private.distribution_figures(date,date,jsonb,integer)"];
-  const rolesOk = fig?.definer === true && fig?.owner === "juntia_figures_reader"
-    && Object.entries(roles).filter(([k]) => !k.startsWith("juntia_private.distribution_figures")).every(([, v]) => v.definer === false);
+  const partner = roles["juntia_private.active_partner_id()"];
+  const five = Object.entries(roles).filter(([k]) => k !== "juntia_private.active_partner_id()");
+  // Huella (A1 y B1): la proyección definer de juntia_figures_reader; las otras cuatro invoker; las cinco stable con
+  // search_path vacío y enable_seqscan=off; la auxiliar definer de juntia_membership, stable, solo search_path.
+  const rolesOk = fig?.definer === true && fig?.owner === "juntia_figures_reader" && five.length === 5
+    && five.filter(([k]) => !k.startsWith("juntia_private.distribution_figures")).every(([, v]) => v.definer === false)
+    && five.every(([, v]) => v.volatile === "s" && JSON.stringify(v.config) === JSON.stringify(['search_path=""', "enable_seqscan=off"]))
+    && partner?.definer === true && partner?.owner === "juntia_membership" && partner?.volatile === "s" && JSON.stringify(partner?.config) === JSON.stringify(['search_path=""']);
   const probe = await session.run(`begin;\n${AUTO_EXPLAIN}\nrollback;`);
   if (probe.error) {
     const result = { ok: false, evaluated: false, reason: `auto_explain no disponible en juntia-dev (${probe.error.code} ${probe.error.message}); el plan B de T018 no está implementado en este script: se plantea al gestor (sin auto_explain ni plan B viable, F-1 no pasa)`, roles };
@@ -194,7 +223,7 @@ async function structure(session, month, out) {
   const cells = {};
   for (const read of READS) for (const pair of ["pocas", "muchas"]) {
     const ids = pairIds(pair);
-    const res = await session.run(`begin;\n${AUTO_EXPLAIN}\n${COUNTERS}\n${measuredDo(read, ids, month, { timed: false })}\nreset role;\n${COUNTERS}\nselect current_user||','||session_user;\nrollback;`);
+    const res = await session.run(`begin;\n${AUTO_EXPLAIN}\n${COUNTERS}\n${measuredDo(read, ids, month, { timed: false })}\nreset role;\n${COUNTERS}\nselect current_user||','||session_user;\nselect current_setting('enable_seqscan');\nrollback;`);
     if (res.error) {
       // Una celda que no termina (p. ej. 57014 por el statement_timeout del rol con auto_explain) no se salta: queda
       // anotada y hace fallar la estructura, sin cambiar ningún límite.
@@ -208,7 +237,8 @@ async function structure(session, month, out) {
     // O175-1 (ii), en otra transacción: la trampa de accesos a Yo, sin auto_explain.
     const trap = await session.run(`begin;\n${TRAP_SETUP}\n${measuredDo(read, ids, month, { timed: false })}\nrollback;`);
     if (trap.error) throw new Error(`trampa ${read}/${pair}: ${trap.error.code} ${trap.error.message}`);
-    cells[`${read}/${pair}`] = { footprint: planFootprint(plans), counters, marks, truncated, trap: trapHits(trap.notices), outerUser: "authenticated (set_config role dentro del do)", plans };
+    cells[`${read}/${pair}`] = { footprint: planFootprint(plans), counters, marks, truncated, trap: trapHits(trap.notices), outerUser: "authenticated (set_config role dentro del do)",
+      shapes: planShapes(plans), accesses: tableAccesses(plans), seqscanAfter: res.rows[3], plans };
     writeFileSync(join(out, `plans-${read}-${pair}.json`), JSON.stringify(plans, null, 2));
   }
   const diffs = [];
@@ -234,14 +264,29 @@ async function structure(session, month, out) {
       for (const t of TRAP_TABLES) if (c.trap[t] > 0) diffs.push(`${read}/${name}: la trampa vio ${c.trap[t]} fila(s) de Yo en ${t}`);
     }
     if (a.footprint.statements !== b.footprint.statements) diffs.push(`${read}: ${a.footprint.statements} planes en pocas y ${b.footprint.statements} en muchas`);
+    // Correspondencia de planes internos: los mismos, en el mismo orden y con la misma forma.
+    else {
+      const k = a.shapes.findIndex((sh, i) => sh !== b.shapes[i]);
+      if (k >= 0) diffs.push(`${read}: el plan interno ${k + 1} tiene otra forma en muchas`);
+    }
+    for (const [name, c] of [["pocas", a], ["muchas", b]]) {
+      // Accesos acotados (B1): ningún Seq Scan sobre las tablas de la distribución.
+      const seq = c.accesses.filter((x) => x.node === "Seq Scan");
+      if (seq.length) diffs.push(`${read}/${name}: ${seq.length} Seq Scan sobre ${[...new Set(seq.map((x) => x.table))].join(", ")}`);
+      // El atributo de la función no se filtra a la sesión.
+      if (c.seqscanAfter !== "on") diffs.push(`${read}/${name}: enable_seqscan quedó en ${c.seqscanAfter} después de la lectura`);
+    }
   }
   // Control positivo de la trampa: una lectura de Yo de Ana tiene que avisar; si no, la trampa no prueba nada.
   const own = await session.run(`begin;\n${TRAP_SETUP}\n${ownReadDo(pairIds("muchas"), month)}\nrollback;`);
   if (own.error) throw new Error(`control de la trampa: ${own.error.code} ${own.error.message}`);
   const trapControl = trapHits(own.notices);
-  if (!(trapControl.distributions > 0 && trapControl.distribution_revisions > 0)) diffs.push(`la trampa no avisa en la lectura de Yo de Ana: ${JSON.stringify(trapControl)}`);
+  // Las cuatro tablas vigiladas, cada una con su control positivo.
+  for (const t of TRAP_TABLES) if (!(trapControl[t] > 0)) diffs.push(`la trampa no avisa en ${t} en la lectura de Yo de Ana: ${JSON.stringify(trapControl)}`);
   const result = { ok: rolesOk && diffs.length === 0, evaluated: true, rolesOk, roles, diffs, trapControl,
-    summary: Object.fromEntries(Object.entries(cells).map(([k, v]) => [k, v.error ? { error: v.error } : { footprint: { ...v.footprint }, counters: v.counters, marks: v.marks, truncated: v.truncated, trap: v.trap, outerUser: v.outerUser }])) };
+    summary: Object.fromEntries(Object.entries(cells).map(([k, v]) => [k, v.error ? { error: v.error } : { footprint: { ...v.footprint }, counters: v.counters, marks: v.marks, truncated: v.truncated, trap: v.trap, outerUser: v.outerUser,
+      accessesByNode: v.accesses.reduce((m, x) => { const key = `${x.table} · ${x.node}${x.index ? ` · ${x.index}` : ""}`; m[key] = (m[key] ?? 0) + 1; return m; }, {}),
+      seqscanAfter: v.seqscanAfter }])) };
   writeFileSync(join(out, "structure.json"), JSON.stringify(result, null, 2));
   return result;
 }

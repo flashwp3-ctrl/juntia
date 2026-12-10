@@ -314,6 +314,26 @@ grant usage on schema juntia_data,juntia_private to juntia_figures_reader;
 grant select(user_id,group_id,kind,month,seq,part,recorded_at,amount_minor,changes_figure) on juntia_data.distribution_shared_figures to juntia_figures_reader;
 -- 4. La pertenencia a parejas por las funciones de P0, con concesiones aditivas (precedente: juntia_recurring_anchor).
 grant execute on function juntia_private.current_uid(),juntia_private.is_couple_member(uuid),juntia_private.shares_couple_with(uuid) to juntia_figures_reader;
+-- 4a. La otra integrante activa de la pareja activa de quien llama, o nulo (veredicto de GPT sobre bdbf092, A1; errata de
+--     contracts/db-api.md, F173-2). Definer de juntia_membership, como shares_couple_with: el rol sigue sin select ni
+--     política sobre group_members ni groups y no puede enumerar membresías; solo recibe un identificador, el de la
+--     persona con la que quien llama comparte hoy una pareja activa. La proyección resuelve `people` con las
+--     identidades conocidas (quien llama y esta) en lugar de recorrer distribution_shared_figures. Ninguna función de
+--     P0 cambia.
+--     Permiso temporal para la propiedad, como en couple_foundation.sql: create sobre juntia_private para juntia_membership,
+--     revocado en la misma migración.
+grant create on schema juntia_private to juntia_membership;
+create function juntia_private.active_partner_id() returns uuid
+language sql stable security definer set search_path='' as $$
+ select b.user_id from juntia_data.group_members a
+  join juntia_data.group_members b on b.group_id=a.group_id and b.user_id<>a.user_id
+  join juntia_data.groups g on g.id=a.group_id
+ where a.user_id=juntia_private.current_uid() and a.status='active' and b.status='active' and g.status='active'
+ order by b.user_id limit 1 $$;
+alter function juntia_private.active_partner_id() owner to juntia_membership;
+revoke all on function juntia_private.active_partner_id() from public,anon,authenticated,juntia_writer;
+grant execute on function juntia_private.active_partner_id() to juntia_figures_reader;
+revoke create on schema juntia_private from juntia_membership;
 -- 5. Su política: todas las filas propias y todas las de la persona con la que hoy comparte pareja activa; la cifra se
 --    resuelve por persona sobre todas sus filas (ADR-021 §2.3) y solo sale lo proyectado.
 create policy distribution_shared_figures_reader_read on juntia_data.distribution_shared_figures for select to juntia_figures_reader
