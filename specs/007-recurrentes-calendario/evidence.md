@@ -12,7 +12,7 @@
 - la declaración de aceptación de los fundadores;
 - la trazabilidad final del Anexo B (sección 10).
 
-**La aceptación es de los fundadores:** la declararon el 9 de diciembre de 2026, con salvedades y una excepción expresa, condicionada al GO de GPT sobre este PR (sección 9). Registrar un fallo no equivale a superarlo (F127-9), y una tarea que no se hizo no se da por pasada: cada fila dice qué pasó y con qué salvedad.
+**La aceptación es de los fundadores:** la declararon el 9 de diciembre de 2026, con salvedades y una excepción expresa, efectiva con el GO documental definitivo de GPT sobre `2047378` (sección 9). Registrar un fallo no equivale a superarlo (F127-9), y una tarea que no se hizo no se da por pasada: cada fila dice qué pasó y con qué salvedad.
 
 **Fuentes de la evidencia**, como en la 006. Cada fila dice de cuál sale:
 
@@ -232,7 +232,7 @@ Nada de esto se da por superado. «Bloquea» dice qué detiene hoy, según los d
 
 **El proceso cambió durante la 007** (Alejandro, 8 dic 2026, literal: «sigamos con revision externa pero entonces agrupar mas grandes los prs y ser mas detallistas»): la revisión de GPT por PR sigue; los PR van por parte funcional completa, con la documentación de cierre dentro, y el gestor hace una pre-revisión adversarial independiente antes de cada brief. Las reglas 2 y 3 de `tasks.md` no se reescriben: la nota que las acompaña lo cita.
 
-## 9. Declaración de aceptación · **Recurrentes y calendario, aceptada con salvedades (9 dic 2026), condicionada al GO de GPT sobre este PR**
+## 9. Declaración de aceptación · **Recurrentes y calendario, aceptada con salvedades (9 dic 2026), efectiva con el GO de GPT sobre `2047378`**
 
 **El estado que vieron**, con la tabla de la sección 6:
 
@@ -245,7 +245,7 @@ Nada de esto se da por superado. «Bloquea» dice qué detiene hoy, según los d
 
 > «Aceptar ya con excepción»
 
-La aceptación vale con el GO de la revisión de GPT sobre este PR; sin ese GO no rige.
+La aceptación quedó **efectiva el 9 de diciembre de 2026** con el GO documental definitivo de GPT sobre `2047378`, el HEAD de este PR (gates [run 48427521161](https://github.com/flashwp3-ctrl/juntia/actions/runs/48427521161) sobre `edff7fc` y [run 48429765353](https://github.com/flashwp3-ctrl/juntia/actions/runs/48429765353) sobre `2047378`, los dos en verde), con el literal «Aceptar ya con excepción». Los pendientes de la sección 7 siguen igual.
 
 **La excepción expresa** (la que admite T121: «o con una excepción autorizada expresamente por los fundadores»). Estas tareas no se dan por pasadas: quedan como **pendientes expresos**, con su responsable:
 
