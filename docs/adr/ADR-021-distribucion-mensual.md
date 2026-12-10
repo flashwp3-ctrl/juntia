@@ -1,6 +1,6 @@
 # ADR-021 — Distribución mensual: capa nueva, vigencia, lo ejecutado y privacidad
 
-**Estado:** **Propuesto** (9 de diciembre de 2026). Las nueve preguntas de producto quedaron respondidas por los fundadores el 9 de diciembre de 2026, hora de Bogotá (10 de diciembre en UTC; decisión 34, 34.15 a 34.23). La revisión adversarial del gestor (NO-GO acotado, I1–I4 y M1–M7) y la ronda 1 de GPT sobre `4b9678e` (NO-GO documental acotado, F172-1 a F172-5, menores e inventario) quedaron resueltas en este mismo PR. Pendiente de la siguiente ronda de GPT y de la aceptación de los fundadores. **Fechas:** todas las de este ADR son de Bogotá, salvo que digan UTC. Es la condición de la decisión 34.12 para pasar a Plan, junto con los comps aprobados · **Origen:** spec 008 (`specs/008-presupuesto-integral/spec.md`, fusionada el 9 de diciembre de 2026, hora de Bogotá, en `7494416`), «Lo que hace falta para pasar a Plan», punto 2; maestro §15.10, decisión 34 (34.1 a 34.23), en especial 34.11. Es el candidato **ADR-c** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6) y **absorbe la parte de ADR-g** (privacidad de los agregados) que toca a esta capa · **Alcance:** MVP-2, spec 008. No se implementa antes de los gates de ADR-012 ni habilita el uso con datos reales (32.1)
+**Estado:** **Propuesto** (9 de diciembre de 2026). Las nueve preguntas de producto quedaron respondidas por los fundadores el 9 de diciembre de 2026, hora de Bogotá (10 de diciembre en UTC; decisión 34, 34.15 a 34.23). La revisión adversarial del gestor (NO-GO acotado, I1–I4 y M1–M7), la ronda 1 de GPT sobre `4b9678e` (NO-GO documental acotado, F172-1 a F172-5, menores e inventario) y la ronda 2 sobre `ff90cac` (F172-2a, F172-2b y F172-5a) quedaron resueltas en este mismo PR. Pendiente de la siguiente ronda de GPT y de la aceptación de los fundadores. **Fechas:** todas las de este ADR son de Bogotá, salvo que digan UTC. Es la condición de la decisión 34.12 para pasar a Plan, junto con los comps aprobados · **Origen:** spec 008 (`specs/008-presupuesto-integral/spec.md`, fusionada el 9 de diciembre de 2026, hora de Bogotá, en `7494416`), «Lo que hace falta para pasar a Plan», punto 2; maestro §15.10, decisión 34 (34.1 a 34.23), en especial 34.11. Es el candidato **ADR-c** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6) y **absorbe la parte de ADR-g** (privacidad de los agregados) que toca a esta capa · **Alcance:** MVP-2, spec 008. No se implementa antes de los gates de ADR-012 ni habilita el uso con datos reales (32.1)
 
 **Cómo leer este ADR.** Decide **arquitectura**, no producto. Lo de producto ya
 lo decidieron los fundadores en la decisión 34 y la spec lo concreta en sus FR;
@@ -92,10 +92,10 @@ Cinco tablas nuevas en `juntia_data`, **controladas** en el sentido de ADR-013
 | Tabla | Qué guarda | Escritura |
 | --- | --- | --- |
 | `distributions` | La raíz de cada distribución: `id`, `owner_user_id` **XOR** `group_id`, `version`, `created_by`, `updated_by`, fechas. **Una por contexto:** índice único en `owner_user_id` y otro en `group_id` | Insertar al crear; actualizar solo `version`, `updated_by` y `updated_at` |
-| `distribution_revisions` | Cada revisión como fila inmutable: `id`, `distribution_id`, `seq` (la `version` de la raíz tras **la operación**; una operación puede tener dos revisiones, §3.1), `part` (1 o 2 dentro de la operación), `op` (qué operación la escribió, §3.3), `written_month` (el mes de referencia de la operación, §3.5), `kind` (`standing` · `adjustment` · `adjustment_cleared`), `month` (primer día del mes; en `standing`, el mes desde el que rige), `base_mode` (`none` · `own` · `inherit`), `base_minor`, `base_written_on`, `created_by`, `created_at` | Solo inserción |
+| `distribution_revisions` | Cada revisión como fila inmutable: `id`, `distribution_id`, `seq` (la `version` de la raíz tras **la operación**; una operación puede tener dos revisiones, §3.1), `part` (1 o 2 dentro de la operación), `op` (qué operación la escribió, §3.3), `written_month` (el mes de referencia de la operación, §3.5), `recorded_at` (el instante de referencia de la operación, §3.5), `kind` (`standing` · `adjustment` · `adjustment_cleared`), `month` (primer día del mes; en `standing`, el mes desde el que rige), `base_mode` (`none` · `own` · `inherit`), `base_minor`, `base_written_on`, `created_by`, `created_at` | Solo inserción |
 | `distribution_allocations` | Las asignaciones de una revisión: `revision_id`, `destination` (`day_to_day` · `commitments` · `goal` · `other`), `goal_id` (solo en `goal`), `label` (solo en `other`), `amount_minor` (≥ 0, en pesos enteros). **Únicos:** `(revision_id, destination)` para `day_to_day`, `commitments` y `other`, y `(revision_id, goal_id)` para `goal` | Solo inserción |
 | `distribution_provision_marks` | Las metas marcadas como provisión en una revisión: `revision_id`, `goal_id`; **único** `(revision_id, goal_id)` | Solo inserción |
-| `distribution_shared_figures` | La cifra declarada para «Lo de Nosotros» (34.1), en una tabla propia, **una fila por cada revisión de Yo**: `revision_id`, `user_id`, `group_id` (la pareja activa al escribir; nulo sin pareja; la integridad la da una clave foránea compuesta `(group_id, user_id)` a la clave primaria de `group_members`, no a `groups`, §6.4), `kind`, `month`, `seq`, `part`, `amount_minor` (nulo = no declarada; ≥ 0, en pesos enteros = declarada; siempre nulo si `group_id` es nulo), `changes_figure`, `written_on`, `created_at` | Solo inserción |
+| `distribution_shared_figures` | La cifra declarada para «Lo de Nosotros» (34.1), en una tabla propia, **una fila por cada revisión de Yo**: `revision_id`, `user_id`, `group_id` (la pareja activa al escribir; nulo sin pareja; la integridad la da una clave foránea compuesta `(group_id, user_id)` a la clave primaria de `group_members`, no a `groups`, §6.4), `kind`, `month`, `seq`, `part`, `recorded_at`, `amount_minor` (nulo = no declarada; ≥ 0, en pesos enteros = declarada; siempre nulo si `group_id` es nulo), `changes_figure`, `written_on`, `created_at` | Solo inserción |
 
 #### 2.2 Yo y Nosotros
 
@@ -207,7 +207,7 @@ spec, «Assumptions») y es lo único que la pareja ve. Por eso vive aparte:
 - **«Otro»** es una sola fila por revisión, con nombre propio (`label`, obligatorio
   y no vacío; spec, «Assumptions»). **Su largo máximo no lo fija este ADR:** no
   toca el modelo (es el valor de un `check`) y va al Plan, con los comps
-  («Lo que va al Plan», abajo). Nunca recibe nada ejecutado (FR-036).
+  («Lo que queda para el Plan», abajo). Nunca recibe nada ejecutado (FR-036).
 - **Un plan** (ADR-015) no es un destino (FR-034): no hay columna ni tabla que lo
   nombre.
 
@@ -351,8 +351,12 @@ sigue rigiendo por la regla 1 de §3.2, sin escribir nada (FR-052).
 
 - **Ninguna escritura tiene `month` anterior al mes en curso** (FR-005, FR-054).
 - **El mes de referencia de la operación** (revisión de GPT, F172-4). La función
-  lo calcula **una sola vez, después de tomar los bloqueos** (§6.4), y lo guarda
-  en cada revisión como `written_month`. **Todo lo que depende del mes se valida
+  lo calcula **una sola vez, después de tomar los bloqueos** (§6.4), a partir
+  de `clock_timestamp()` en ese momento, que es el **instante de referencia**.
+  Guarda los dos en cada revisión: el mes como `written_month` y el instante
+  como `recorded_at`. Como se toma con la raíz ya bloqueada, cada operación
+  de una misma raíz tiene un `recorded_at` posterior al `commit` de la anterior
+  (§4.7, historial). **Todo lo que depende del mes se valida
   contra él, en ese mismo punto:**
   - que sea el mes que vio la persona (§3.3);
   - el modo: la vigente, la `adjustment_cleared` de «Desde este mes» y «Solo
@@ -585,7 +589,7 @@ reembolso anotado como ingreso no baja nada**, porque los ingresos no se ejecuta
 | Las cifras de lo común de los dos, resueltas por mes, y sus cambios, para Nosotros | La **función de proyección** de §2.3: `security definer` en `juntia_private`, de dueño el rol dedicado `juntia_figures_reader`, `stable`, sin envoltorio propio: la llaman la pantalla y el historial de Nosotros. Solo lee `distribution_shared_figures` y la pertenencia a parejas | La pareja no puede leer las filas (§2.3). La frontera tiene una sola puerta y devuelve solo la proyección (§5) |
 | Lo ejecutado por destino y por meta, y «Pagado con meta» | Componente `security invoker`, `stable`, con el contexto, el mes y las marcas de la revisión efectiva, **una sola sentencia** | Una instantánea coherente. Es la fuente única de lo que se muestra, como `metric_months` lo es de DEC-G04 |
 | **Pantalla** de un contexto y un mes | **Lectura expuesta**: función `security invoker`, `stable`, que compone los tres componentes de arriba en una sola llamada | Una sola instantánea para toda la pantalla (abajo) |
-| **Historial** (§6.5) | **Lectura expuesta**: función `security invoker`, `stable`, paginada por cursor, una entrada por operación, con la `version` en cada página | Se lee de las revisiones, no de `audit_events` |
+| **Historial** (§6.5) | **Lectura expuesta**: función `security invoker`, `stable`, paginada por cursor estable, una entrada por operación (abajo) | Se lee de las revisiones, no de `audit_events` |
 | La regla de §3.2, «Sin asignar» (Yo y Nosotros, también el parcial), la desactualización, el horizonte y el tono del signo | **Dominio**, `src/domain/distribution/`, funciones puras | Son decisiones de presentación sobre datos ya autorizados |
 | Las reglas de §4.2 y §4.3 | **Dominio**, como oráculo puro de clasificación, y **SQL**, en la lectura de lo ejecutado | El patrón de ADR-013 §6.2: la regla en el dominio, verificada en SQL. Una prueba de equivalencia corre el dataset por los dos (§8) |
 
@@ -604,10 +608,45 @@ de otra. Por eso:
 - **La barrera de la proyección no cambia:** la pantalla de Nosotros llama a la
   función de proyección (§2.3), que sigue siendo la única puerta a
   `distribution_shared_figures`; ni la pantalla ni el historial leen esa tabla.
-- **El historial** se pide aparte, por páginas. Cada página lleva la `version`
-  con que se leyó; si cambia entre páginas, la interfaz vuelve a empezar
-  (revisión y reintento). El historial nunca se combina con las cifras de la
-  pantalla.
+- **El historial** se pide aparte, por páginas, con una **frontera de
+  paginación estable** (revisión de GPT, F172-5a). No usa la `version` de la
+  raíz para detectar cambios: en Nosotros, un cambio de cifra entra en el
+  historial sin subirla (34.20, §5.1).
+  - **Fuentes.** Las entradas del historial de Nosotros vienen de tres fuentes,
+    cada una serializada por su propio bloqueo: las operaciones de la raíz de
+    Nosotros, y los cambios de cifra de cada integrante (operaciones de su raíz
+    de Yo con `changes_figure`). El historial es de solo inserción: ninguna
+    entrada se edita ni se borra fuera del borrado de cuenta.
+  - **Clave.** Cada entrada se ordena por su `recorded_at` (§3.5), que es la
+    fecha y hora que ya muestra, y desempata la fuente, con un orden fijo. Dentro
+    de una fuente la clave crece en el mismo orden en que se confirman las
+    operaciones, porque cada una toma su instante con la raíz bloqueada, después
+    del `commit` de la anterior. Entre fuentes no hay ese orden (no comparten
+    ningún bloqueo, a propósito), y por eso la frontera es por fuente.
+  - **Cursor.** El cursor que recibe la interfaz es opaco y lleva **una clave por
+    fuente**: la de su entrada más vieja ya devuelta o, si una fuente no aportó
+    nada a la página, la de la entrada más vieja de la página. La página
+    siguiente pide, de cada fuente, solo las entradas **estrictamente
+    anteriores** a su clave, y mezcla. Una entrada que se confirma tarde es
+    posterior a todas las de su fuente ya existentes: o cae en una página
+    siguiente, en su sitio, o es más nueva que lo que ya se vio de su fuente. No
+    se repite ni se salta nada de lo que había, y no hace falta empezar otra
+    vez.
+  - **Lo nuevo desde que se abrió.** La primera página devuelve también la clave
+    más nueva **de cada fuente**. Para saber si hay entradas nuevas, la interfaz
+    vuelve a pedir la primera página y compara esas claves: una entrada tardía
+    siempre supera la más nueva de su fuente. El marcador sale solo del
+    historial visible, sin la versión de escritura, sin subirla y sin
+    bloqueos.
+  - **Nada privado:** las claves solo salen de entradas visibles (una operación
+    de Yo sin `changes_figure` no es entrada ni mueve ninguna clave), y no
+    contienen `seq`, `part`, `op`, identificadores de revisiones ni la
+    `version` de Yo. Una edición solo privada de Yo no cambia nada entre
+    páginas.
+  - El historial de Yo usa el mismo mecanismo, con una sola fuente, solo para su
+    dueña.
+
+  El historial nunca se combina con las cifras de la pantalla.
 - **A `authenticated` solo se exponen dos lecturas, la pantalla y el
   historial.** Los componentes y la proyección son funciones de `juntia_private`
   que ellas llaman (§6.6).
@@ -990,8 +1029,13 @@ mismo patrón que el ancla histórica de Recurrentes (007-T042;
   el mecanismo es el mismo en los dos.
 - `distribution-load-start.sql` comprueba las propiedades iniciales (los
   triggers de la distribución existen con su nombre y están activos; el
-  indicador está apagado) y enciende `juntia.restore_load` con
-  `set_config(…, true)`, local a la transacción.
+  indicador está apagado) y enciende **su propio indicador,
+  `juntia.distribution_restore_load`**, con `set_config(…, true)`, local a la
+  transacción. **No usa `juntia.restore_load`**, que es de Recurrentes
+  (`recurring-load-start.sql` exige encontrarlo apagado al empezar): como
+  `order-restore-data.mjs` compone los protocolos de los módulos presentes en la
+  misma carga, compartirlo haría fallar el segundo inicio en una copia con los
+  dos. Recurrentes queda intacto (revisión de GPT, F172-2a).
 - **Solo tres triggers reconocen el indicador, y solo en `insert`**: el de reloj
   de §3.5, su constraint trigger diferido y el de **pareja activa al escribir**
   de §2.6. Aceptan la fila si `current_user` es el **dueño de la tabla** y el
@@ -1008,15 +1052,39 @@ mismo patrón que el ancla histórica de Recurrentes (007-T042;
   ninguna función expuesta corre como él. Una prueba pgTAP lo intenta desde
   `authenticated`, directamente y por las escrituras, con el indicador
   encendido.
-- `distribution-load-end.sql` apaga el indicador antes de `check-invariants.sql`,
-  que comprueba que está apagado y después los **invariantes de la copia**:
+- **El drenado del constraint trigger diferido, antes de apagar el indicador**
+  (revisión de GPT, F172-2b). El de §3.5 (de trabajo,
+  `distribution_revisions_month_final`) se encola en cada inserción y, si nadie
+  lo adelanta, corre en el `set constraints all immediate` que los dos caminos
+  ejecutan al final, después del SQL ordenado y de `check-invariants.sql`: ya
+  con el indicador apagado, rechazaría toda revisión histórica. Por eso
+  `distribution-load-end.sql` hace, en este orden:
+  1. `set constraints juntia_data.distribution_revisions_month_final immediate`:
+     **solo esa restricción**, por su nombre calificado, nunca `all`. Corre los
+     eventos encolados de esa restricción mientras la excepción sigue activa, y
+     no adelanta las restricciones diferidas de P0 ni de otros protocolos (las
+     claves foráneas diferidas, `groups_check_state`, las de Planes o de
+     Recurrentes), que siguen como estaban hasta el final de la carga;
+  2. `set constraints juntia_data.distribution_revisions_month_final deferred`,
+     para devolverla a su modo;
+  3. apaga `juntia.distribution_restore_load`.
+
+  Después ya no hay inserciones en las cinco tablas, así que el
+  `set constraints all immediate` final no encuentra eventos de esa restricción.
+  Vale igual en los dos caminos, porque los dos cargan el mismo SQL ordenado
+  (`restore-drill.sh` y `restore-plain.sh` añaden después
+  `check-invariants.sql` y `set constraints all immediate`).
+- `check-invariants.sql` comprueba que `juntia.distribution_restore_load` está
+  apagado y después los **invariantes de la copia**:
   - una raíz por contexto, con su `version` igual al mayor `seq` de sus
     revisiones;
   - por raíz, `seq` de 1 a la `version` sin huecos; por `seq`, `part` desde 1
     sin huecos, y dos revisiones solo en «Desde este mes» (la
     `adjustment_cleared` y la `standing` del mismo mes);
-  - los `check` de `op`, `month` y `written_month` (§2.6), y `written_month` no
-    anterior a `month_bogota(created_at)`;
+  - los `check` de `op`, `month` y `written_month` (§2.6); `written_month`
+    igual a `month_bogota(recorded_at)` y no anterior a
+    `month_bogota(created_at)`; y `recorded_at` estrictamente creciente con el
+    `seq` en cada raíz, igual en las revisiones de una operación;
   - la cifra de lo común 1:1 con las revisiones de Yo, con su copia de `kind`,
     `month`, `seq` y `part` igual a la de su revisión, importe nulo si
     `group_id` es nulo, y el mismo `changes_figure` en toda la operación;
@@ -1025,13 +1093,30 @@ mismo patrón que el ancla histórica de Recurrentes (007-T042;
 **El ensayo** (`scripts/restore-drill.sh`, `12_restore_schema.test.sql`) siembra
 una historia con **revisiones de meses anteriores al real**, **ajustes
 retirados** (por «Quitar ajuste» y por «Desde este mes»), una operación de dos
-revisiones, **cifras declaradas en meses pasados** y una escrita sin pareja. La
+revisiones, **cifras declaradas en meses pasados** y una escrita sin pareja, en
+una copia que **también tiene datos de Recurrentes**, para que los dos
+protocolos de carga corran en la misma transacción, por los dos caminos.
+
+**Pruebas negativas del protocolo**, en pgTAP y en el ordenador
+(`order-restore-data` tiene sus pruebas de unidad):
+
+- con los dos módulos, cada inicio encuentra su indicador apagado y la carga
+  termina; con los dos indicadores encendidos a la vez, ninguno cambia el
+  comportamiento del otro módulo;
+- sin el drenado (un `distribution-load-end.sql` alterado en la prueba), el
+  `set constraints all immediate` final rechaza las revisiones históricas: la
+  prueba demuestra que el drenado hace falta;
+- después del drenado, una restricción diferida de otro módulo con una violación
+  pendiente sigue diferida, y la carga falla solo al final, por ella: el drenado
+  no la adelantó;
+- con el indicador ya apagado, una revisión histórica más falla, y un inicio con
+  el indicador encendido de antemano falla con `RESTORE_PROTOCOL`. La
 siembra usa el mismo camino administrativo, en una transacción aparte del
 soporte de pruebas, nunca desde la app. Antes de copiar y después de cada camino
 comprueba:
 
 - que las filas de las cinco tablas coinciden **exactamente**, con sus metadatos
-  copiados (`created_by`, `created_at`, `written_month`, `op`,
+  copiados (`created_by`, `created_at`, `recorded_at`, `written_month`, `op`,
   `base_written_on`, `written_on`, `changes_figure`), la `version` final de cada
   raíz y sus `seq` y `part`, por recuento y huella, como el resto;
 - que **la pantalla y el historial** dan lo mismo antes y después, para cada
@@ -1053,6 +1138,7 @@ se detiene y se plantea.
 | **pgTAP** | Privilegios y el inventario de `execute` de §6.6, con los núcleos `…_at` sin `execute` para `authenticated` ni `anon`; RLS con tres cuentas (Ana, Bruno y una tercera): Yo y su base solo para su dueña, Nosotros para los dos, nada para la tercera, también en el historial; **Bruno no lee ninguna fila de `distribution_shared_figures` de Ana**, ni directamente ni por ninguna función, y la proyección le devuelve solo la cifra resuelta por mes y los cambios (§2.3); el rol `juntia_figures_reader` solo lee lo de su política; `month_bogota` con instantes fijos: **23:59 en Bogotá del último día del mes** (ya el mes siguiente en UTC) da el mes de Bogotá, y **00:00 UTC del día 1** (19:00 del último día en Bogotá) también; el trigger de §3.5 contra `clock_timestamp()`; el núcleo que rechaza un `p_today` anterior al día real; los `check` y triggers de §2.6 (solo inserción, contexto de las metas, base solo en Yo, exclusividad por construcción); las escrituras: versión, idempotencia (misma huella y otra), mes pasado, mes visto distinto del en curso, horizonte, «Desde este mes» que reemplaza el ajuste del mes en curso y conserva los futuros, la revisión de la base que no escribe `adjustment_cleared`, «Quitar ajuste», un ajuste sin vigente rechazado (34.17), la cifra sin pareja rechazada (34.19), una asignación nueva a una meta inactiva rechazada y una conservada aceptada (34.18), `changes_figure` (también una vigente que cambia la cifra solo más allá del horizonte, y una que la cambia sin ningún ajuste), y que guardar Yo no cambia nada de Nosotros (versión, fecha, historial) ni lo hace un cambio de la cifra (34.20); **la operación de dos revisiones**: una sola versión, un solo evento de auditoría con las dos, un resultado de idempotencia con las dos, y `changes_figure` y el historial común con la diferencia de la operación entera (un cambio de la vigente enmascarado por un ajuste, uno que cambia varios tramos y uno que solo cambia más allá del horizonte); los únicos de destinos y marcas; los pesos enteros; la meta inactiva conservada con otro importe, la nueva rechazada y la quitada y vuelta a añadir rechazada; el protocolo de restauración de §7.4, que `authenticated` no puede usar ni con el indicador encendido |
 | **Integración de servidor** | Concurrencia: dos escrituras sobre la misma versión en Nosotros y en Yo entre dispositivos (SC-005); **dos creaciones a la vez**, en Nosotros y en Yo, con conflicto y sin ningún `idempotency_records` pendiente (§6.2); reintentos idempotentes; **la formación de la pareja a mitad de la historia** (el caso de §2.3: Ana ajusta julio sin pareja, forma la pareja y cambia la vigente; la cifra de julio que ve Bruno coincide con el Yo de Ana en cada mes); **equivalencia** de la lectura SQL de lo ejecutado con el oráculo del dominio sobre el dataset, que incluye los gastos de un plan, con y sin vínculo, y las metas logradas o archivadas; **Σ destinos = `total_destinado_neto`** de `metric_months` en cada contexto y mes del dataset (SC-002); invariancia de SC-003 con y sin distribución, con el comparador de 007-T014; **pruebas comparativas** de FR-112 (gasto de Mover a Pareja frente al manual; aporte programado frente al manual) con salida idéntica para Bruno en Nosotros, en su Yo (precisión 2), en su historial, su exportación y sus errores; Yo de Ana sin «Lo de Nosotros» frente a Ana sin Yo, idénticos para Bruno; la exportación; el ensayo de borrado (`account-deletion.test.ts`) y el de restauración |
 | **Ciclo mensual completo** (FR-114; SC-009) | Una prueba de integración con el reloj controlado del núcleo, que empieza en el mes real y avanza (§3.7): distribución y base; gastos privados y compartidos, instancias confirmadas, aportes, retiros, gastos con meta (fondos ajenos aprobados, rechazados y retirados) y liquidaciones; las correcciones de FR-048; el cierre del mes (lo asignado queda inmutable, lo ejecutado se recalcula con una corrección posterior); el paso al mes siguiente con la vigente, un ajuste, «Solo este mes», «Desde este mes» y «Quitar ajuste»; y la marca de desactualizada a los 90 días, con su revisión. La revalidación con datos reales sigue en el nivel B (32.3) |
+| **Historial paginado** (F172-5a) | Con dos conexiones, entre la página 1 y la 2: Ana cambia su cifra de lo común (entra una entrada nueva, sin subir la versión de Nosotros); Ana edita solo su base o sus destinos privados (no entra nada); Bruno guarda Nosotros. En los tres casos la página 2 sigue exactamente después de la 1, sin repetir ni saltar entradas; la primera página pedida de nuevo muestra la entrada nueva en el primer y el tercer caso, y las mismas claves por fuente en el segundo. Además, **una confirmación tardía**: una operación de una fuente toma su instante, espera (un envoltorio de prueba) mientras otra fuente confirma y se lee la página 1, y confirma después; la entrada aparece en una página siguiente o la detectan las claves por fuente, nunca se pierde. El cursor y la respuesta no contienen `seq`, `part`, `op`, identificadores de revisiones de Yo ni la `version` de Yo |
 | **Concurrencia real** (revisión de GPT, F172-1 y F172-5) | **Dos conexiones a la vez**, con `lock_timeout` corto: una escritura de Nosotros abierta y una de Yo de la otra persona (con cambio de cifra, sin él y solo de base), en los dos órdenes, y frente a una escritura abierta de dinero compartido de P0: ninguna espera. **Una escritura intercalada entre lecturas**: un envoltorio de prueba hace esperar a la lectura de pantalla entre sus componentes mientras otra conexión confirma una operación; la pantalla devuelve una sola revisión efectiva, con sus asignaciones, sus marcas y lo ejecutado clasificado con ellas. Como control, los componentes pedidos por separado sí ven la mezcla |
 | **Reloj y cruce de mes** (F172-4) | El cruce real de medianoche no se puede fijar en CI (PR #156). Se prueba con **instantes fijos** sobre las funciones puras que usan los triggers y la función (`month_bogota` y el predicado de la comprobación final): validada a las 23:59:59 del último día y comprobada a las 00:00:00 del día 1 (Bogotá), la operación falla y no deja ninguna revisión, para las tres escrituras y para la operación de dos revisiones; 19:00 de Bogotá frente a 00:00 UTC da el mes de Bogotá. La sonda comprueba que el constraint trigger diferido existe y se dispara en las seis formas de `op`, y los `check` de §2.6 se prueban con filas insertadas como dueño |
 | **Accesibilidad y responsive** | Lo de FR-100 y SC-008, con los selectores existentes de `a11y-session`; el Plan dice cuáles. **SC-001** (la primera distribución en menos de 3 minutos a 390 px) y **SC-007** (los fundadores recorren US1 a US7 y explican «Sin asignar» y el gasto pagado con meta) no son pruebas automáticas: siguen en la aceptación de la spec, con los comps, y este ADR no los da por cubiertos |
@@ -1189,8 +1275,10 @@ Ninguna se da por cerrada aquí.
 6. El borrado de cuenta con las cinco tablas, sin suspender ningún trigger nuevo
    (la excepción del dueño, como la `[V]` C1 de ADR-016), con el cierre negativo y
    la fase 3 por personas, raíces, revisiones, metas y grupos; y la restauración
-   por los dos caminos con el protocolo de §7.4, sus invariantes y la
-   equivalencia funcional de la pantalla y el historial.
+   por los dos caminos con el protocolo de §7.4: su indicador propio, junto al
+   de Recurrentes en la misma copia; el drenado específico del constraint
+   trigger diferido antes de apagarlo, sin adelantar otras restricciones; sus
+   invariantes y la equivalencia funcional de la pantalla y el historial.
 7. El reloj: el núcleo `_at` no es ejecutable por `authenticated`; el mes en
    curso se calcula después de los bloqueos; el trigger de §3.5 compara con
    `clock_timestamp()` en Bogotá, con el caso de las 23:59 de Bogotá frente a las
@@ -1205,7 +1293,9 @@ Ninguna se da por cerrada aquí.
    una diferencia dentro del ruido de la medición (§5.4).
 9. FR-114 y SC-009 completos.
 10. La lectura de pantalla da una sola instantánea, también con una escritura
-    intercalada (§4.7).
+    intercalada; y el historial paginado no repite ni pierde entradas con
+    cambios de cifra, ediciones solo privadas, escrituras de Nosotros y
+    confirmaciones tardías entre páginas (§4.7).
 11. SC-001 y SC-007, en la aceptación de la spec con los comps: no los cubre
     ninguna prueba de este ADR.
 
@@ -1263,14 +1353,31 @@ quitar un ajuste futuro (ya era la 1), el historial y la versión de Nosotros an
 la cifra de lo común (amplía la 6), el último mes del horizonte (la 9) y el largo
 máximo del nombre de «otro», que va al Plan (abajo).
 
-### Lo que va al Plan, sin pregunta a los fundadores
+### Lo que queda para el Plan
 
-No toca el modelo de este ADR; lo fija el Plan, con los comps:
+No cambia el modelo de este ADR y no necesita pregunta a los fundadores; lo fija
+el Plan, contra este ADR, y no se da por resuelto aquí:
 
 - **El largo máximo del nombre de «otro»** (`label`, §2.4): es el valor de un
   `check` y de la validación del formulario. Recomendación para el Plan: el mismo
   tope que ya usa la app para un nombre corto visible (el de los Atajos es 40,
   ADR-019 §1), comprobado a 390 px con el texto al 200 % (FR-100).
+- **La forma canónica de los tramos del historial común** (§2.3): cómo se
+  parten y se unen los tramos de meses de un cambio de cifra para que dependan
+  solo de la proyección antes y después, y nunca dejen ver dónde empiezan o
+  terminan las revisiones privadas de Yo (por ejemplo, unir tramos contiguos con
+  el mismo valor antes y después).
+- **La comprobación temporal final como punto de referencia explícito** (§3.5):
+  conservarla como el instante que define el mes de la operación, sin
+  identificarlo con el instante físico del `commit`.
+- **La autorización propia de cada componente** (§4.7, §6.6): como
+  `authenticated` necesita `execute` sobre los componentes y la proyección para
+  que la pantalla y el historial los llamen, cada uno tiene que comprobar por sí
+  mismo quién llama y qué contexto puede ver, y las pruebas lo llaman
+  directamente con `execute` concedido.
+- **La medición temporal de privacidad** (§5.4, `[V]` 8): las condiciones (datos,
+  tamaño, carga, calentamiento de la caché), el número de repeticiones, la
+  estadística que se compara y el umbral de «dentro del ruido».
 
 ## Referencias
 
