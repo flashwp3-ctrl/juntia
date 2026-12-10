@@ -202,7 +202,7 @@ formas de cursor y protocolos de prueba (research).
 | `recorded_at` frente al reloj simulado y la comprobación final, como punto de referencia explícito | Un solo instante de referencia `ref` da el día y el mes; con `p_today`, `ref ≥` su inicio en Bogotá y el núcleo rechaza retrocesos (`JT612`); la comprobación final (restricción diferida contra el reloj **real**) **define** la validez del mes de la operación, sin identificarse con el `commit` | R6 |
 | Canonicalización de los tramos sin revelar fronteras privadas | Rachas maximales de meses consecutivos con el mismo par `(antes, después)`, función solo de las dos proyecciones; último tramo abierto | R8 |
 | Autorización propia de cada componente con `execute` concedido | Sin parámetros de identidad; persona y pareja (activa, no provisional) desde la sesión; contexto cerrado; la revisión de lo ejecutado tiene que ser de quien llama; mes futuro → nulo; nada más allá del horizonte (`JT604`); la proyección con el juego completo de permisos de su rol; pruebas que los llaman directamente | R9 |
-| Condiciones y repeticiones de la medición temporal de privacidad | Cuatro lecturas (L1 cifras de la pantalla, L2 cambios paginados, L3 pantalla de Nosotros, L4 historial de Nosotros con todas sus páginas); primero estructura (planes internos con `auto_explain` o el plan B fijado, filas examinadas, bucles y `pg_stat_xact_user_tables`, también en el recálculo de tramos con `seq < k`); después tiempos de servidor en `juntia-dev` con 3 parejas, 45 cambios de cifra intercalados en «muchas» y un historial de varias páginas: 20 de calentamiento, 1.000 medidas en caliente y 60 en frío por pareja y lectura, calibración A/A por bootstrap estratificado que conserva las identidades, **equivalencia bilateral (TOST)** con Holm sobre 8 + 4 comparaciones, márgenes `máx(ruido A/A, 5 %)` en caliente y `máx(ruido A/A, 10 %)` en frío, fijados antes de medir (F173-5) | R10 (cuándo: F-1, primera tarea del PR A) |
+| Condiciones y repeticiones de la medición temporal de privacidad | Cuatro lecturas (L1 cifras de la pantalla, L2 cambios paginados, L3 pantalla de Nosotros, L4 historial de Nosotros con todas sus páginas); primero estructura (planes internos con `auto_explain` o el plan B fijado, filas examinadas, bucles y `pg_stat_xact_user_tables`, también en el recálculo de tramos con `seq < k`); después tiempos de servidor en `juntia-dev` con 3 parejas, 45 cambios de cifra intercalados en «muchas» y un historial de varias páginas: 20 de calentamiento, 1.000 medidas en caliente y 60 en frío por pareja y lectura, calibración A/A por bootstrap estratificado que conserva las identidades, en un bloque de medidas propio (C) separado del de validación (V), **equivalencia bilateral (TOST)** con Holm sobre 8 + 4 comparaciones, márgenes `máx(ruido A/A, 5 %)` en caliente y `máx(ruido A/A, 10 %)` en frío fijados antes de medir, techo del ruido (20 % y 30 %) por encima del cual la medición es inconclusa (F173-5, F173-5a) | R10 (cuándo: F-1, primera tarea del PR A) |
 | Restauración con los dos módulos y los dos caminos | Indicador propio; protocolos anidados con el final de la distribución primero; drenado específico; excepción solo del dueño; mismo SQL en A y B; equivalencia funcional; N12 | R11 |
 | Nombres de código | Los de trabajo de ADR-021 pasan a definitivos; el Plan fija funciones, componentes, errores `JT6xx`, ruta y dominio | R3; [data-model.md](data-model.md) §0 |
 | Largo del nombre de «Otro» | 1 a 40 caracteres tras `btrim`, como los Atajos | R4 |
@@ -255,6 +255,52 @@ P0.
 | F173-5 · la medición, bilateral | TOST con márgenes fijados antes de medir y Holm; calibración A/A por bootstrap estratificado que conserva las identidades, y control A/A que tiene que pasar; planes internos con `auto_explain` (o el plan B fijado), filas examinadas, bucles y `pg_stat_xact_user_tables`; 45 cambios de cifra y un historial de 3 y 4 páginas; margen en frío del 10 %. **Caso extremo:** en producción `recorded_at` es siempre una lectura real del reloj, nunca `prev + 1 µs`; si el reloj no supera el anterior, `JT614` y reintento | research R10 y R5; dataset DS-9; db-api, errores |
 | F173-6 · el contrato de pantalla | `destinations` con lo asignado, lo ejecutado y «Pagado con meta» **por destino**, sin total; lo guardado (`allocations`, `provision_goal_ids`, `shared_figure_minor`) aparte, para editar sin perder marcas sin asignación, inactivas o sin fecha; una sola instantánea; el cliente no recalcula nada financiero | db-api, `distribution_screen` |
 | Menores | Cursor: validación completa y prueba de un cambio de cifra que no sube la versión (R7). CSV: `revision_ref` y `revision_effect` en las operaciones de dos revisiones, y orden total para comparar de forma determinista (R15). La referencia inmutable del artifact es condición del PR de Tasks (R19.2; paso 1). El gate del candidato corre antes de la revisión externa (paso 4, P3). Cada PR conserva su alcance («Qué toca cada PR») | research R7, R15 y R19.2; este archivo |
+
+## La ronda 2 de GPT sobre #173 (`5162634`), resuelta
+
+NO-GO muy acotado. Quedaron cerrados F173-1, F173-2, F173-3 y F173-6, y aprobados
+en lo principal F173-4 y F173-5 (el reloj transaccional, `integration-locks`,
+TOST, el historial de varias páginas, la medición interna y `JT614`).
+
+| Punto | Qué se hizo | Dónde |
+| --- | --- | --- |
+| F173-4a · una sola referencia temporal en la lectura | `distribution_today()` usa `statement_timestamp()` convertido a Bogotá, igual en todas las funciones anidadas de una llamada; las escrituras, la restricción diferida y los triggers siguen con `clock_timestamp()`. Las sondas exigen `statement_timestamp()` en la definición confirmada, que ninguna lectura nombre `clock_timestamp()`, y el mismo día en varias evaluaciones de una sentencia | [contracts/db-api.md](contracts/db-api.md), «Matriz de rol efectivo y funciones auxiliares»; research R6, punto 8; ci.md (`01_privileges`, `17c`) |
+| F173-5a · la calibración A/A | Dos bloques que no comparten ninguna medida: C fija los márgenes con «pocas» y «pocas′»; V hace el control A/A y las comparaciones A/B con los márgenes ya fijados. Techo del ruido (20 % en caliente, 30 % en frío): por encima, la medición es **inconclusa**, no se agranda el margen. Tres resultados (pasa, falla, inconclusa), con una sola repetición completa permitida si es inconclusa; F-1 sigue bloqueando | research R10, puntos 5, 6, 8, 9 y 10 |
+
+### Precisiones para Tasks (ronda 2 de GPT, no bloquean el Plan)
+
+Pasan a `tasks.md` como criterios de las tareas del PR A, para no perderlas:
+
+- **`TABLE_LOCKS`:** añadir `distribution-cycle.test.ts` (y
+  `restore-distribution.test.ts`) a `TABLE_LOCKS` de `vitest.config.mts`, y
+  comprobar con la lista de archivos de cada proyecto que quedan **excluidos** del
+  proyecto `integration` ordinario y solo corren en `integration-locks`.
+- **`distribution_today` no se puede reemplazar desde la app:** `authenticated`
+  tiene `execute`, pero no es dueño ni tiene `create` en `juntia_private`. La sonda
+  comprueba el dueño (`postgres`), que `authenticated` no tiene `create` sobre el
+  esquema, y que un `create or replace function juntia_private.distribution_today()`
+  como `authenticated` falla con `42501`.
+- **`p_bounds` se valida en la proyección**, sin fiarse de la validación del cursor
+  público (R7): lista de como mucho 2 objetos con exactamente `user_id`,
+  `before_us`, `before_rank` y `own_rank`, `user_id` UUID, `before_us` entero entre
+  0 y el máximo de `bigint`, rangos de 0 a 2, `p_limit` de 1 a 50; si no,
+  `JT611` sin leer filas. Con pruebas directas en `17b`.
+- **`EXPLAIN` en la medición (R10, punto 1):** las filas descartadas
+  (`Rows Removed by Filter` y `Rows Removed by Index Recheck`) también se
+  multiplican por `Actual Loops`. **Los planes de la proyección** se acreditan con
+  su rol efectivo, `juntia_figures_reader`, con los claims de Bruno: con
+  `auto_explain`, los planes anidados ya son los de la función definer ejecutada
+  como su dueño; si hace falta el plan B, Tasks fija cómo se ejecuta con ese rol
+  sin dejar permisos nuevos en la base, y **nunca** se usan como sustituto los
+  resultados del dueño de las tablas ni de `postgres`. La evidencia anota el
+  `current_user` de cada plan. Sin evidencia suficiente del rol efectivo, F-1 no
+  pasa.
+- **La financiación con fondos propios** se descuenta del destino aunque la
+  participación económica de la persona en ese gasto sea cero o menor que lo
+  financiado (FR-042; R20; DS-4): ninguna tarea la limita a la participación.
+- **`JT614`:** al implementar, volver a comprobar que el código no existe en
+  `main` y que entra en el inventario de errores (`src/lib/db/errors.ts`, el copy
+  de `es.ts` y la tabla de errores de [contracts/db-api.md](contracts/db-api.md)).
 
 ## Orden de ejecución y reparto
 

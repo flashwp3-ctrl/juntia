@@ -341,8 +341,17 @@ esas tres:
   abajo que lo ata a `distribution_horizon_months()`.
 
 **`juntia_private.distribution_today() returns date`**: `language sql stable
-security invoker`, cuerpo `return (clock_timestamp() at time zone
-'America/Bogota')::date`, la misma expresión que `today_bogota()`. **Sin
+security invoker`, cuerpo `return (statement_timestamp() at time zone
+'America/Bogota')::date`. **Usa `statement_timestamp()`, no `clock_timestamp()`**
+(F173-4a): `stable` no garantiza que la función se evalúe una sola vez, ni una
+instantánea MVCC congela el reloj físico, así que con `clock_timestamp()` una
+lectura compuesta que cruzara la medianoche podría ver meses distintos en la
+pantalla, los componentes y la proyección. `statement_timestamp()` es el instante
+en que empezó la sentencia que mandó el cliente: igual en todas las funciones
+anidadas de esa llamada, por muchas veces que se evalúe. Las **escrituras** y las
+**comprobaciones finales** siguen con `clock_timestamp()` (`today_bogota()`,
+`distribution_reference_instant`, los triggers y la restricción diferida, R5 y
+R6), porque tienen que leer el día **después** de tomar los bloqueos. **Sin
 parámetros: no deja elegir la fecha a nadie** (ADR-021 §3.7). Es el único punto
 del que las lecturas sacan el día; existe para que la prueba del ciclo pueda
 sustituirlo (research R6, punto 8). No es ninguna de las funciones internas que
@@ -366,7 +375,7 @@ ADR-021 §6.6 deja sin `execute` (el horizonte, `month_bogota`, los triggers).
 verdadero: así una lectura que llamara a una auxiliar sin permiso falla en la
 sonda y no en producción. Y, con `pg_get_functiondef`, que ninguna función de rol
 efectivo `authenticated` nombra `current_uid`, `month_bogota`,
-`distribution_horizon_months` ni `today_bogota`. **El literal del horizonte**: una
+`distribution_horizon_months`, `today_bogota` ni `clock_timestamp` (F173-4a). **El literal del horizonte**: una
 prueba de comportamiento en `17b` llama a la pantalla, a `distribution_effective`
 y a la proyección con el mes en curso + `distribution_horizon_months()` (aceptado)
 y + 1 (`JT604`), así que si el literal y la constante divergen, falla.

@@ -326,6 +326,20 @@ operación:
      ese `today`, nunca con el reloj del navegador: el mes en curso, el horizonte,
      lo ejecutado nulo de un mes futuro y los 90 días salen de la misma
      referencia.
+   - **Una sola referencia aunque la lectura cruce la medianoche (F173-4a).**
+     `distribution_today()` lee `statement_timestamp()`, el instante en que
+     empezó la sentencia del cliente, y no `clock_timestamp()`: `stable` no
+     asegura una sola evaluación y la instantánea MVCC no congela el reloj físico,
+     así que con `clock_timestamp()` la pantalla y sus componentes podrían ver
+     meses distintos si la llamada empezara a las 23:59:59,999 del último día. Con
+     `statement_timestamp()`, todas las funciones anidadas de una misma llamada
+     ven el mismo día. Las escrituras no cambian: sus núcleos, la restricción
+     diferida y los triggers siguen con `clock_timestamp()` (puntos 1 a 5), porque
+     leen el día después de esperar los bloqueos. **Prueba** (`17c`): en una sola
+     sentencia, `distribution_today()` evaluada en varias funciones anidadas y
+     separada por `pg_sleep` dentro de la misma sentencia devuelve siempre el día
+     de `statement_timestamp()`; y la definición confirmada usa
+     `statement_timestamp()`, no `clock_timestamp()` ni `now()`.
    - **En la prueba del ciclo, el día se sustituye dentro de una transacción que
      nunca se confirma.** El soporte (`tests/integration/support/distribution-cycle-clock.ts`)
      abre **una** conexión directa, hace `begin` y, cada vez que la prueba avanza
@@ -342,7 +356,7 @@ operación:
      una prueba no lo restauraba, `juntia-dev` se quedaba con otro reloj; y
      rechazó una tabla o un parámetro de sesión porque existirían en producción.
      Aquí no hay tabla ni parámetro, la función de producción solo lee
-     `clock_timestamp()`, y la sustitución **no se puede quedar**: el DDL de
+     `statement_timestamp()`, y la sustitución **no se puede quedar**: el DDL de
      Postgres es transaccional, las demás sesiones siguen viendo la definición
      confirmada y una conexión que se cae se deshace sola. Dos comprobaciones lo
      prueban: durante la prueba, una **segunda conexión** lee
@@ -677,13 +691,23 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
 4. **Carga y caché («en caliente»).** Una sola conexión, sin otra carga del
    agente; `vacuum analyze` de las cinco tablas antes de empezar; **20 llamadas de
    calentamiento** descartadas por pareja y lectura.
-5. **Repeticiones.** **1.000 medidas en caliente por pareja y lectura** (no 200:
-   con 200, el p95 depende de 10 observaciones y es inestable), intercaladas al
-   azar entre «pocas», «pocas′» y «muchas» con una semilla fija y anotada, para
-   que la deriva del servidor afecte por igual a las tres.
-6. **Corrida en frío.** Además, **60 medidas en frío por pareja y lectura**: cada
-   una es la **primera** llamada de una conexión nueva (backend nuevo, sin caché
-   de planes ni de catálogo), con el mismo orden intercalado. No se puede vaciar
+5. **Repeticiones, en dos bloques que no comparten ninguna medida** (F173-5a).
+   - **Bloque de calibración (C):** **1.000 medidas en caliente** de «pocas» y
+     de «pocas′» por lectura, intercaladas al azar con una semilla fija y
+     anotada. Solo sirve para fijar los márgenes (punto 9).
+   - **Bloque de validación (V):** después, **1.000 medidas en caliente nuevas**
+     de «pocas», «pocas′» y «muchas» por lectura, intercaladas al azar con
+     **otra** semilla fija y anotada, para que la deriva del servidor afecte por
+     igual a las tres. Solo sirve para las pruebas TOST (punto 8), con los
+     márgenes ya fijados por C.
+   - Ninguna medida de C entra en V ni al revés. Los dos bloques comparten
+     servidor, datos y configuración (es lo que se quiere medir), así que son
+     independientes **como muestras**, no como entornos. 1.000 y no 200: con 200,
+     el p95 depende de 10 observaciones y es inestable.
+6. **Corrida en frío.** Además, **60 medidas en frío por pareja y lectura en cada
+   bloque** (C con «pocas» y «pocas′»; V con las tres): cada una es la
+   **primera** llamada de una conexión nueva (backend nuevo, sin caché de planes
+   ni de catálogo), con el mismo orden intercalado de su bloque. No se puede vaciar
    el `shared_buffers` de un proyecto alojado; se anota como límite de la
    medición, no se simula.
 7. **Qué se mide.** El tiempo **de servidor**: un `do` que toma
@@ -706,25 +730,37 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
      `Δ_AA = estadístico(pocas′) − estadístico(pocas)` con **bootstrap
      estratificado por pareja** (10.000 remuestreos, cada pareja con sus propias
      medidas), y `ruido` es el **percentil 97,5 de |Δ_AA|** en esos remuestreos:
-     incluye la diferencia sistemática y la variación del muestreo.
-   - **La prueba A/B:** para cada lectura y estadístico,
+     incluye la diferencia sistemática y la variación del muestreo. **Se calcula
+     solo con el bloque C** (F173-5a).
+   - **La prueba A/B**, solo con el bloque V: para cada lectura y estadístico,
      `Δ = estadístico(muchas) − estadístico(pocas)`, con 10.000 remuestreos
      bootstrap estratificados por pareja. TOST con dos hipótesis nulas,
      `H0⁺: Δ ≥ +T` y `H0⁻: Δ ≤ −T`; el p-valor bootstrap de cada una es la
      proporción de remuestreos que no la contradicen, y el p-valor de la
      comparación es el **mayor** de los dos. Equivale a exigir que el intervalo
      bootstrap al 90 % de `Δ` quede **entero dentro de `(−T, +T)`**.
-   - **Control A/A con la misma prueba:** el TOST de «pocas′» frente a «pocas» con
-     los mismos márgenes tiene que pasar; si no pasa, la medición no es válida (no
-     se puede distinguir nada con ese ruido) y se trata como un fallo (punto 10),
-     sin repetir hasta que salga.
+   - **Control A/A, con muestras que no fijaron el margen** (F173-5a): el TOST de
+     «pocas′» frente a «pocas» **del bloque V**, con los márgenes fijados por C,
+     tiene que pasar, con su propio Holm sobre sus 8 + 4 comparaciones. Como V no
+     comparte ninguna medida con C, el control es independiente de la calibración
+     y puede fallar de verdad: comprueba que el margen fijado en C basta para que
+     dos parejas iguales no se distingan en una muestra nueva. Si no pasa, la
+     medición queda **inconclusa** (punto 10).
    - **Familias y corrección:** en caliente, 4 lecturas × 2 estadísticos = **8
      comparaciones**; en frío, **4** (solo mediana, porque con 60 medidas el p95
      no es estable). **Holm** a α = 0,05 sobre los p-valores TOST de cada familia.
 9. **Márgenes «dentro del ruido».** Para cada lectura:
    - en caliente, `T_med = máx(ruido_med, 0,05 · mediana(pocas))` y
      `T_p95 = máx(ruido_p95, 0,05 · p95(pocas))`;
-   - **en frío** (F173-5), `T_frío = máx(ruido_frío_med, 0,10 · mediana_frío(pocas))`.
+   - **en frío** (F173-5), `T_frío = máx(ruido_frío_med, 0,10 · mediana_frío(pocas))`;
+   - `ruido` sale del bloque C y la mediana y el p95 de «pocas» del piso, también
+     de C: el margen queda fijado **antes** de mirar V;
+   - **techo** (F173-5a): el margen no crece sin límite. Si en alguna lectura
+     `ruido_med` o `ruido_p95` pasa del **20 %** del estadístico de «pocas» en
+     caliente, o `ruido_frío_med` del **30 %** de la mediana en frío, la medición es
+     **inconclusa** (punto 10) y no se calcula ningún margen con ese ruido. Con más
+     ruido que eso, «equivalente» admitiría diferencias que una persona podría ver
+     repitiendo la lectura. Los dos techos también se fijan antes de medir;
      El piso es el doble que en caliente porque la primera llamada de una conexión
      incluye cargar el catálogo y planificar, que no depende de las revisiones pero
      varía mucho más; con 60 medidas, un piso del 5 % haría fallar la prueba por
@@ -737,18 +773,30 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
      inferir el Yo de la otra persona por tiempos lo haría desde el navegador, a
      través de la red entre Vercel y Supabase y del render, y una diferencia de
      servidor de ese tamaño queda muy por debajo de esa variación. Si la
-     calibración A/A da un ruido mayor que el piso, manda el ruido.
+     calibración A/A da un ruido mayor que el piso y menor que el techo, manda el
+     ruido.
    - **El instante visible no deja ver nada.** El historial muestra el
      `recorded_at` de los cambios de cifra; desde F173-5 ese instante es siempre
      una lectura real del reloj y nunca `prev + 1 µs` de una operación privada
      (R5), así que tampoco el contenido de una entrada depende del número de
      operaciones privadas. La prueba de integración de R5 lo comprueba en DS-6.
-10. **Si falla** la estructura o cualquier comparación: se detiene el PR A y se
-    plantea a los fundadores antes de seguir, como dice ADR-021 §5.4. No se
-    relaja el umbral para pasar.
+10. **Tres resultados, no dos** (F173-5a):
+    - **pasa:** la estructura cumple, el ruido de C no pasa del techo, el control
+      A/A de V pasa y las 8 + 4 comparaciones A/B de V pasan tras Holm;
+    - **falla:** la estructura no cumple, o alguna comparación A/B no pasa con un
+      control A/A que sí pasa. Se detiene el PR A y se plantea a los fundadores,
+      como dice ADR-021 §5.4;
+    - **inconclusa:** el ruido de C pasa del techo, o el control A/A de V no pasa.
+      No es un pase: F-1 sigue bloqueando. Se permite **una** repetición completa
+      (C y V nuevos, con semillas nuevas anotadas antes de empezar, en otra franja
+      horaria de `juntia-dev`), y se anotan las dos corridas. Si la repetición
+      también es inconclusa, se detiene el PR A y se plantea a los fundadores,
+      igual que un fallo.
+    No se relaja ningún margen, piso ni techo para pasar, ni se repite una corrida
+    que falló.
 11. **Evidencia.** El script de la medición (en `tests/perf/`, fuera de las
     suites del CI), las cifras crudas, la semilla, los planes internos y los
-    contadores de `pg_stat_xact_user_tables`, el TOST A/A, las 12 comparaciones
+    contadores de `pg_stat_xact_user_tables`, los márgenes calculados con el bloque C, el TOST A/A del bloque V, las 12 comparaciones
     TOST con su p-valor ajustado y el HEAD van al PR A y a `evidence.md` del cierre; no
     se cuentan como evidencia de CI.
 
