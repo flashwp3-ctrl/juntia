@@ -540,8 +540,8 @@ reales va al nivel B (32.3).
 ## Lo que hace falta para pasar a Plan
 
 1. ~~Clarify de las cinco marcas `[NEEDS CLARIFICATION]` (FR-012, FR-013, FR-016, FR-047 y FR-047a).~~ **Hecho** el 9 de diciembre de 2026 («Session 2026-12-09 · Clarify»), registrado en el maestro §15.10, **decisión 34**.
-2. **ADR-021 · Distribución mensual** propuesto y aceptado, con su sección de privacidad (FR-020 a FR-027, FR-080 a FR-082), el modelo de vigencia (FR-050 a FR-056) y la regla de lo ejecutado (FR-040 a FR-049).
-3. Comps de Claude Design aprobados en Yo y en Nosotros, a 390 y 1440 px, con el nombre visible (28.7) y los estados de FR-003 y FR-004.
+2. ~~**ADR-021 · Distribución mensual** propuesto y aceptado, con su sección de privacidad (FR-020 a FR-027, FR-080 a FR-082), el modelo de vigencia (FR-050 a FR-056) y la regla de lo ejecutado (FR-040 a FR-049).~~ **Hecho**: aceptado el 10 de diciembre de 2026 (PR #172; maestro, decisión 34.11).
+3. ~~Comps de Claude Design aprobados en Yo y en Nosotros, a 390 y 1440 px, con el nombre visible (28.7) y los estados de FR-003 y FR-004.~~ **Hecho**: comps aprobados el 10 de diciembre de 2026 como artifact de diseño, con el nombre visible «Distribución mensual» (maestro, decisión 34.24; `design-comps.md`, con las notas para la implementación).
 4. Las notas de inventario (ADR-013, `scope.sql`, `closure.sql`, exportación) se escriben en el Plan.
 5. **Precisiones no bloqueantes para ADR-021 y el Plan** (GO de GPT sobre `7311e58`), sin cambiar ningún FR:
    - probar el caso de participación económica cero en un gasto compartido con financiación propia positiva: el uso de los fondos propios se descuenta igual (FR-042), aunque la persona no tenga consumo individual en ese gasto;

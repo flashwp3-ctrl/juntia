@@ -337,6 +337,18 @@ Fuente: los nombres tal como están en las migraciones y en el código de `main`
 | Ruta de los atajos | `/cuenta/atajos` | «Mi cuenta › Atajos» |
 | Exportación de los atajos | `capture_presets` | Colección de la exportación financiera |
 
+### Nombre visible aprobado por la 008 (decisión 34.24)
+
+Fuente: los comps de la spec 008, aprobados por los fundadores el 10 de diciembre
+de 2026, que eligieron el nombre entre los tres candidatos de la 28.7 (literal:
+«Distribución mensual (Recomendado)»; maestro §15.10, decisión 34.24;
+`specs/008-presupuesto-integral/design-comps.md`). Es un **nombre de interfaz**:
+los identificadores de código los fija el Plan de la 008.
+
+| Término | String de interfaz | Precisión |
+| --- | --- | --- |
+| Presupuesto integral v1 (capa de planificación mensual) | «Distribución mensual» | Ruta hija de Plan (28.8); no es un destino nuevo de la navegación (§15.3) ni cambia Inicio. Distinta de los presupuestos por categoría (ADR-004, 22.7 y 22.8), que no suma ni muestra. Se evita «plan del mes» (28.7). No es liquidez ni dinero disponible (DEC-R17) |
+
 - Un término de negocio nuevo entra al código **con su fila aquí**, no después.
 - Si el maestro o un documento de `docs/design/` ya da un identificador, se usa
   **tal cual**; este glosario no renombra nada.

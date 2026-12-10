@@ -1,5 +1,17 @@
 # Prompt de los comps · 008 Presupuesto integral v1 («distribución mensual»)
 
+> **Nota del 10 de diciembre de 2026 (decisión 34.24).** Este prompt describe el
+> **estado anterior a los comps y a las decisiones 34.15 a 34.23**: el nombre
+> visible sin elegir, «Quitar ajuste» prohibido y las preguntas de producto
+> abiertas. Es histórico y no se reescribe. Lo vigente: los fundadores aprobaron
+> los comps («Aprobados, con notas (Recomendado)») y eligieron **«Distribución
+> mensual»**; las preguntas de producto de abajo quedaron respondidas por la 34.15
+> («Quitar ajuste» existe), la 34.20 (la cifra de lo común entra en el historial
+> de Nosotros sin subir su versión) y la 34.23 (el horizonte llega al mes en curso
+> + 12); el largo máximo del nombre de «Otro» sigue para el Plan. Lo demás de la
+> 34.15 a la 34.23, las notas para la implementación y dónde están los comps:
+> `design-comps.md`.
+
 **Estado:** borrador para revisión (9 de diciembre de 2026), **ronda 0**.
 **Cambio de herramienta:** el diseño de Juntia ya no se hace en Claude Design,
 sino en **artifacts de diseño**. Los fundadores le pasan este prompt a Claude,
