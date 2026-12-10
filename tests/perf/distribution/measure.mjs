@@ -78,14 +78,19 @@ export function parseRegister(line) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Los planes de auto_explain (T018)
 // ---------------------------------------------------------------------------------------------------------------------
+/**
+ * Los planes JSON de los avisos de auto_explain (O175-2). Cada «plan:» tiene que traer un JSON completo: uno que no se
+ * cierra o no se puede analizar cuenta como truncado y hace fallar la estructura (nunca se ignora).
+ */
 export function extractPlans(notices) {
   const plans = [];
-  let at = 0;
+  let at = 0, marks = 0, truncated = 0;
   for (;;) {
     const mark = notices.indexOf("plan:", at);
     if (mark < 0) break;
+    marks++;
     const open = notices.indexOf("{", mark);
-    if (open < 0) break;
+    if (open < 0) { truncated++; break; }
     let depth = 0, end = -1, inString = false;
     for (let i = open; i < notices.length; i++) {
       const ch = notices[i];
@@ -94,16 +99,20 @@ export function extractPlans(notices) {
       else if (ch === "{") depth++;
       else if (ch === "}" && --depth === 0) { end = i; break; }
     }
-    if (end < 0) break;
-    try { plans.push(JSON.parse(notices.slice(open, end + 1))); } catch { /* aviso truncado: se ignora y se anota abajo */ }
+    if (end < 0) { truncated++; break; }
+    try { plans.push(JSON.parse(notices.slice(open, end + 1))); } catch { truncated++; }
     at = end + 1;
   }
-  return plans;
+  return { plans, marks, truncated };
 }
 
-/** Filas examinadas y bucles por tabla de la distribución (precisión de la ronda 2 de GPT), y los bucles de cada SubPlan. */
+/**
+ * Filas examinadas y bucles por tabla de la distribución (precisión de la ronda 2 de GPT), los bucles de cada SubPlan y,
+ * además, las filas devueltas por cada nodo sobre esas tablas (`rows`): un recorrido de la tabla entera examina las
+ * mismas filas para cualquier pareja (las tres viven en la misma tabla), así que la suma de examinadas sola no basta.
+ */
 export function planFootprint(plans) {
-  const tables = Object.fromEntries(TABLES.map((t) => [t, { examined: 0, loops: [] }]));
+  const tables = Object.fromEntries(TABLES.map((t) => [t, { examined: 0, loops: [], rows: [] }]));
   const subplans = [];
   const walk = (node) => {
     const loops = node["Actual Loops"] ?? 0;
@@ -112,18 +121,61 @@ export function planFootprint(plans) {
     if (rel && tables[rel]) {
       tables[rel].examined += (node["Actual Rows"] ?? 0) * loops + ((node["Rows Removed by Filter"] ?? 0) + (node["Rows Removed by Index Recheck"] ?? 0)) * loops;
       tables[rel].loops.push(loops);
+      tables[rel].rows.push((node["Actual Rows"] ?? 0) * loops);
     }
     for (const child of node.Plans ?? []) walk(child);
   };
   for (const p of plans) walk(p.Plan ?? p);
-  for (const t of TABLES) tables[t].loops.sort((a, b) => a - b);
+  for (const t of TABLES) { tables[t].loops.sort((a, b) => a - b); tables[t].rows.sort((a, b) => a - b); }
   return { tables, subplans: subplans.sort((a, b) => a - b), statements: plans.length };
 }
 
 const COUNTERS = `select json_object_agg(relname,json_build_array(coalesce(seq_tup_read,0),coalesce(idx_tup_fetch,0),coalesce(seq_scan,0),coalesce(idx_scan,0)))
  from pg_stat_xact_user_tables where schemaname='juntia_data' and relname in (${TABLES.map((t) => `'${t}'`).join(",")});`;
-const AUTO_EXPLAIN = `load 'auto_explain';
-set local auto_explain.log_min_duration=0; set local auto_explain.log_analyze=on; set local auto_explain.log_buffers=on;
+/**
+ * O175-1 (ii): la trampa de accesos a Yo. Dentro de una transacción que siempre termina en rollback, una política
+ * restrictiva de select sobre cada una de las cuatro tablas de Yo llama a una función barata que avisa (F1_TRAP) por
+ * cada fila de una distribución de Yo (owner_user_id no nulo) que la lectura llega a evaluar. Como es la condición de
+ * RLS más barata, se evalúa antes que las demás; no cambia el resultado (siempre devuelve verdadero). La función y las
+ * políticas no sobreviven al rollback.
+ */
+export const TRAP_TABLES = TABLES.filter((t) => t !== "distribution_shared_figures");
+export const TRAP_SETUP = `create function juntia_private.f1_trap(p_table text,p_dist uuid,p_rev uuid) returns boolean
+language plpgsql volatile security definer set search_path='' cost 0.0001 as $t$
+begin
+ if exists(select 1 from juntia_data.distributions d
+   where d.owner_user_id is not null
+   and d.id=coalesce(p_dist,(select r.distribution_id from juntia_data.distribution_revisions r where r.id=p_rev))) then
+  raise notice 'F1_TRAP %',p_table;
+ end if;
+ return true;
+end $t$;
+grant execute on function juntia_private.f1_trap(text,uuid,uuid) to public;
+create policy f1_trap on juntia_data.distributions as restrictive for select to public using (juntia_private.f1_trap('distributions',id,null));
+create policy f1_trap on juntia_data.distribution_revisions as restrictive for select to public using (juntia_private.f1_trap('distribution_revisions',distribution_id,null));
+create policy f1_trap on juntia_data.distribution_allocations as restrictive for select to public using (juntia_private.f1_trap('distribution_allocations',null,revision_id));
+create policy f1_trap on juntia_data.distribution_provision_marks as restrictive for select to public using (juntia_private.f1_trap('distribution_provision_marks',null,revision_id));`;
+
+export function trapHits(notices) {
+  const hits = Object.fromEntries(TRAP_TABLES.map((t) => [t, 0]));
+  for (const m of notices.matchAll(/F1_TRAP (\w+)/g)) if (m[1] in hits) hits[m[1]]++;
+  return hits;
+}
+
+/** Una lectura de Yo de Ana (control positivo de la trampa: tiene que avisar). */
+export function ownReadDo(ids, month) {
+  return `do $m$
+declare r jsonb;
+begin
+ perform set_config('role','authenticated',true);
+ perform set_config('request.jwt.claims','{"sub":"${ids.ana}","role":"authenticated"}',true);
+ r:=public.distribution_screen('me','${month}'::date);
+end $m$;`;
+}
+
+// juntia-dev precarga auto_explain (shared_preload_libraries) y no deja cargarlo con load (42501): solo se fijan
+// sus parámetros en la transacción.
+const AUTO_EXPLAIN = `set local auto_explain.log_min_duration=0; set local auto_explain.log_analyze=on; set local auto_explain.log_buffers=on;
 set local auto_explain.log_nested_statements=on; set local auto_explain.log_format='json'; set local auto_explain.log_level='notice';`;
 
 async function structure(session, month, out) {
@@ -135,7 +187,7 @@ async function structure(session, month, out) {
     && Object.entries(roles).filter(([k]) => !k.startsWith("juntia_private.distribution_figures")).every(([, v]) => v.definer === false);
   const probe = await session.run(`begin;\n${AUTO_EXPLAIN}\nrollback;`);
   if (probe.error) {
-    const result = { ok: false, evaluated: false, reason: `auto_explain no disponible en juntia-dev (${probe.error.code} ${probe.error.message}); el plan B de T018 no está implementado en este script: se plantea al gestor`, roles };
+    const result = { ok: false, evaluated: false, reason: `auto_explain no disponible en juntia-dev (${probe.error.code} ${probe.error.message}); el plan B de T018 no está implementado en este script: se plantea al gestor (sin auto_explain ni plan B viable, F-1 no pasa)`, roles };
     writeFileSync(join(out, "structure.json"), JSON.stringify(result, null, 2));
     return result;
   }
@@ -143,26 +195,53 @@ async function structure(session, month, out) {
   for (const read of READS) for (const pair of ["pocas", "muchas"]) {
     const ids = pairIds(pair);
     const res = await session.run(`begin;\n${AUTO_EXPLAIN}\n${COUNTERS}\n${measuredDo(read, ids, month, { timed: false })}\nreset role;\n${COUNTERS}\nselect current_user||','||session_user;\nrollback;`);
-    if (res.error) throw new Error(`estructura ${read}/${pair}: ${res.error.code} ${res.error.message}`);
+    if (res.error) {
+      // Una celda que no termina (p. ej. 57014 por el statement_timeout del rol con auto_explain) no se salta: queda
+      // anotada y hace fallar la estructura, sin cambiar ningún límite.
+      await session.run("rollback;");
+      cells[`${read}/${pair}`] = { error: res.error };
+      continue;
+    }
     const [before, after] = [JSON.parse(res.rows[0]), JSON.parse(res.rows[1])];
     const counters = Object.fromEntries(TABLES.map((t) => [t, (after[t] ?? [0, 0, 0, 0]).map((v, i) => v - (before[t] ?? [0, 0, 0, 0])[i])]));
-    const plans = extractPlans(res.notices);
-    cells[`${read}/${pair}`] = { footprint: planFootprint(plans), counters, outerUser: "authenticated (set_config role dentro del do)", plans };
+    const { plans, marks, truncated } = extractPlans(res.notices);
+    // O175-1 (ii), en otra transacción: la trampa de accesos a Yo, sin auto_explain.
+    const trap = await session.run(`begin;\n${TRAP_SETUP}\n${measuredDo(read, ids, month, { timed: false })}\nrollback;`);
+    if (trap.error) throw new Error(`trampa ${read}/${pair}: ${trap.error.code} ${trap.error.message}`);
+    cells[`${read}/${pair}`] = { footprint: planFootprint(plans), counters, marks, truncated, trap: trapHits(trap.notices), outerUser: "authenticated (set_config role dentro del do)", plans };
     writeFileSync(join(out, `plans-${read}-${pair}.json`), JSON.stringify(plans, null, 2));
   }
   const diffs = [];
   for (const read of READS) {
     const a = cells[`${read}/pocas`], b = cells[`${read}/muchas`];
+    if (a.error || b.error) {
+      for (const [name, c] of [["pocas", a], ["muchas", b]]) if (c.error) diffs.push(`${read}/${name}: no terminó (${c.error.code} ${c.error.message})`);
+      continue;
+    }
     for (const t of TABLES) {
+      if (JSON.stringify(a.footprint.tables[t].rows) !== JSON.stringify(b.footprint.tables[t].rows)) diffs.push(`${read} ${t}: filas devueltas por nodo distintas (${a.footprint.tables[t].rows.reduce((x, y) => x + y, 0)} ≠ ${b.footprint.tables[t].rows.reduce((x, y) => x + y, 0)})`);
       if (a.footprint.tables[t].examined !== b.footprint.tables[t].examined) diffs.push(`${read} ${t}: filas examinadas ${a.footprint.tables[t].examined} ≠ ${b.footprint.tables[t].examined}`);
       if (JSON.stringify(a.footprint.tables[t].loops) !== JSON.stringify(b.footprint.tables[t].loops)) diffs.push(`${read} ${t}: bucles distintos`);
       if (JSON.stringify(a.counters[t]) !== JSON.stringify(b.counters[t])) diffs.push(`${read} ${t}: contadores ${JSON.stringify(a.counters[t])} ≠ ${JSON.stringify(b.counters[t])}`);
     }
     if (JSON.stringify(a.footprint.subplans) !== JSON.stringify(b.footprint.subplans)) diffs.push(`${read}: bucles de SubPlan distintos`);
     if (a.footprint.statements === 0) diffs.push(`${read}: auto_explain no devolvió planes`);
+    // O175-2: completitud de los planes internos.
+    for (const [name, c] of [["pocas", a], ["muchas", b]]) {
+      if (c.truncated > 0) diffs.push(`${read}/${name}: ${c.truncated} aviso(s) de auto_explain truncado(s) o ilegible(s)`);
+      if (c.marks !== c.footprint.statements) diffs.push(`${read}/${name}: ${c.marks} avisos de plan y ${c.footprint.statements} planes`);
+      // O175-1 (ii): ningún acceso a filas de Yo, en planes, contadores y trampa.
+      for (const t of TRAP_TABLES) if (c.trap[t] > 0) diffs.push(`${read}/${name}: la trampa vio ${c.trap[t]} fila(s) de Yo en ${t}`);
+    }
+    if (a.footprint.statements !== b.footprint.statements) diffs.push(`${read}: ${a.footprint.statements} planes en pocas y ${b.footprint.statements} en muchas`);
   }
-  const result = { ok: rolesOk && diffs.length === 0, evaluated: true, rolesOk, roles, diffs,
-    summary: Object.fromEntries(Object.entries(cells).map(([k, v]) => [k, { footprint: { ...v.footprint }, counters: v.counters, outerUser: v.outerUser }])) };
+  // Control positivo de la trampa: una lectura de Yo de Ana tiene que avisar; si no, la trampa no prueba nada.
+  const own = await session.run(`begin;\n${TRAP_SETUP}\n${ownReadDo(pairIds("muchas"), month)}\nrollback;`);
+  if (own.error) throw new Error(`control de la trampa: ${own.error.code} ${own.error.message}`);
+  const trapControl = trapHits(own.notices);
+  if (!(trapControl.distributions > 0 && trapControl.distribution_revisions > 0)) diffs.push(`la trampa no avisa en la lectura de Yo de Ana: ${JSON.stringify(trapControl)}`);
+  const result = { ok: rolesOk && diffs.length === 0, evaluated: true, rolesOk, roles, diffs, trapControl,
+    summary: Object.fromEntries(Object.entries(cells).map(([k, v]) => [k, v.error ? { error: v.error } : { footprint: { ...v.footprint }, counters: v.counters, marks: v.marks, truncated: v.truncated, trap: v.trap, outerUser: v.outerUser }])) };
   writeFileSync(join(out, "structure.json"), JSON.stringify(result, null, 2));
   return result;
 }
@@ -284,6 +363,6 @@ async function run({ session, out, month }) {
   console.log(`resultado: ${report.outcome} · ${report.reason}`);
 }
 
-if (import.meta.url === `file://${process.argv[1].replace(/\\/g, "/").replace(/^([A-Za-z]):/, "/$1:")}` || process.argv[1]?.endsWith("measure.mjs")) {
+if (process.argv[1] && (import.meta.url === `file://${process.argv[1].replace(/\\/g, "/").replace(/^([A-Za-z]):/, "/$1:")}` || process.argv[1]?.endsWith("measure.mjs"))) {
   main().catch((e) => { console.error(e.message); process.exitCode = 1; });
 }

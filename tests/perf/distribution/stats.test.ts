@@ -8,7 +8,7 @@ import {
   type BlockC, type BlockV, type Cell, type Read,
 } from "./stats";
 import { DEV_REF, PROD_REF } from "../../../scripts/dev-target/guard.mjs";
-import { extractPlans, measuredDo, parseRegister, planFootprint, readBody } from "./measure.mjs";
+import { extractPlans, measuredDo, ownReadDo, parseRegister, planFootprint, readBody, TRAP_SETUP, TRAP_TABLES, trapHits } from "./measure.mjs";
 import { pairIds } from "./ds9.mjs";
 import { perfTarget } from "./target.mjs";
 
@@ -194,10 +194,24 @@ describe("measure.mjs: piezas puras", () => {
       { "Node Type": "Result", "Parent Relationship": "SubPlan", "Actual Loops": 3 },
     ] } };
     const notices = `NOTICE:  duration: 1.0 ms  plan:\n${JSON.stringify(plan)}\nNOTICE:  otra cosa {"no":"es plan"}\n`;
-    const plans = extractPlans(notices);
+    const { plans, marks, truncated } = extractPlans(notices);
     expect(plans).toHaveLength(1);
+    expect([marks, truncated]).toEqual([1, 0]);
     const fp = planFootprint(plans);
-    expect(fp.tables.distribution_shared_figures).toEqual({ examined: 12, loops: [4] });
+    expect(fp.tables.distribution_shared_figures).toEqual({ examined: 12, loops: [4], rows: [4] });
     expect(fp.subplans).toEqual([3]);
+  });
+  it("un aviso truncado o ilegible cuenta y no se ignora (O175-2)", () => {
+    const whole = `NOTICE:  plan:\n{"Plan":{"Node Type":"Result"}}\n`;
+    expect(extractPlans(whole + 'NOTICE:  plan:\n{"Plan":{"Node Type":"Seq').truncated).toBe(1);
+    expect(extractPlans(whole + 'NOTICE:  plan:\n{"Plan":{"Node Type" "x"}}\n')).toMatchObject({ marks: 2, truncated: 1 });
+    expect(extractPlans(whole + 'NOTICE:  plan: sin json').truncated).toBe(1);
+  });
+  it("la trampa de accesos a Yo cubre las cuatro tablas y solo vive en un rollback (O175-1)", () => {
+    expect(TRAP_TABLES).toEqual(["distributions", "distribution_revisions", "distribution_allocations", "distribution_provision_marks"]);
+    for (const t of TRAP_TABLES) expect(TRAP_SETUP).toContain(`create policy f1_trap on juntia_data.${t} as restrictive for select`);
+    expect(trapHits("NOTICE:  F1_TRAP distributions\nNOTICE:  F1_TRAP distribution_revisions\nNOTICE:  F1_TRAP distribution_revisions\n"))
+      .toEqual({ distributions: 1, distribution_revisions: 2, distribution_allocations: 0, distribution_provision_marks: 0 });
+    expect(ownReadDo(pairIds("muchas"), "2026-12-01")).toContain(`"sub":"${pairIds("muchas").ana}"`);
   });
 });
