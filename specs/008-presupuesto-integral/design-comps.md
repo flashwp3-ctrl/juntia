@@ -44,7 +44,7 @@ el artifact.
 vivo y una sesión no lo puede leer (research R18 y R19.2). La versión aprobada
 quedó fijada en [comps/](comps/README.md): 27 capturas PNG con el SHA-256 de cada
 una y el del paquete aprobado del que salen
-(`0D3DD89B450A4060C1A73A4639828B87891595DCCAC8ADD575338893B96EF6C8`). **Desde
+(`0d3dd89b450a4060c1a73a4639828b87891595dccac8add575338893b96ef6c8`). **Desde
 ese PR, la implementación y el PR B se contrastan contra esas capturas, nunca
 contra el artifact vivo**: si el artifact cambia o difiere de ellas, mandan las
 capturas. La frase anterior («si difieren, manda el artifact») es del PR #171 y

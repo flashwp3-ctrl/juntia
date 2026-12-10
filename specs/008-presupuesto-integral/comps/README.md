@@ -15,7 +15,7 @@
   aprobaron. El gestor lo descargó y capturó cada página antes de este PR. El
   paquete no se guarda en el repo; su huella sí:
 
-  `SHA-256 del paquete aprobado: 0D3DD89B450A4060C1A73A4639828B87891595DCCAC8ADD575338893B96EF6C8`
+  `SHA-256 del paquete aprobado: 0d3dd89b450a4060c1a73a4639828b87891595dccac8add575338893b96ef6c8`
 
 - **Capturas:** 27 PNG, las del nivel superior de la captura del gestor. Las
   versiones intermedias de las rondas de corrección **no** se copian: no son la

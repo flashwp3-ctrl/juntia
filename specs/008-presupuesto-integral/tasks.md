@@ -27,7 +27,7 @@ description: "Lista de tareas de la especificación 008 · Presupuesto integral 
 
 El artifact de diseño es vivo y una sesión no lo puede leer (research R18 y R19.2). La referencia que manda en el PR B es **[comps/](comps/README.md)**: 27 capturas PNG de la versión aprobada el 10 de diciembre de 2026, cada una con su SHA-256, y el SHA-256 del paquete aprobado del que salen:
 
-`0D3DD89B450A4060C1A73A4639828B87891595DCCAC8ADD575338893B96EF6C8`
+`0d3dd89b450a4060c1a73a4639828b87891595dccac8add575338893b96ef6c8`
 
 El README dice qué cubre cada captura (página 13a o 13b, sección 08·1 a 08·12 y 08·fin, y los tres recortes oscuros a 390 px). **El PR B se contrasta contra esas capturas y sus hashes, nunca contra el artifact vivo** (R19.2). Antes de usarlas, quien contrasta comprueba los hashes con `sha256sum` (T066).
 
@@ -70,7 +70,7 @@ El README dice qué cubre cada captura (página 13a o 13b, sección 08·1 a 08·
 1. **Prueba primero y en rojo** (`docs/TESTING.md` §4 y §6). Cada test copia como comentario el criterio literal que cubre, con su referencia. Una prueba de comportamiento que ya existe (regresión de MVP-1, exportación actual) pasa desde el principio; su capacidad de detectar el fallo se demuestra rompiendo el código a propósito en local, sin commitearlo, y se dice en la descripción del PR.
 2. **`juntia-dev` solo con pruebas dirigidas** (P1–P8, `docs/TESTING.md` §2): candado, un solo agente a la vez (lo concede el gestor), **2 workers como máximo** (P5), reinicio solo si cambia el esquema (P4), y en las ramas con migraciones, el reinicio, la prueba roja y verde dirigida y el pgTAP del área (P6). Su salida **no es evidencia**. Hay dos clases de evidencia, y ninguna sustituye a la otra:
    - **la que acredita la CI**, sobre el HEAD final: pgTAP, integración, dominio, componentes, E2E, accesibilidad, borrado y restauración;
-   - **las evidencias locales exigidas**, que la CI no puede producir y que se pegan en la descripción del PR antes del GO: la lectura de los llamadores (T004), la medición de `[V]` 8 (T017–T022), las capturas y las verificaciones visuales (T066–T067) y la medición de INP (T062).
+   - **las evidencias locales exigidas**, que la CI no puede producir y que se pegan en la descripción del PR antes del GO: la lectura de los llamadores (T004), la medición de `[V]` 8 (T017–T022), las capturas y las verificaciones visuales (T066–T067) y la medición de INP (T062). Los archivos de la medición de F-1 y las capturas van **además** al repo, en `specs/008-presupuesto-integral/evidence/f1/` (PR A) y `specs/008-presupuesto-integral/evidence/captures/` (PR B); ninguna evidencia queda solo en la carpeta de notas del gestor.
 3. **Candidato final, revisión y gate** (P3; `AGENTS.md` 15a; regla de los fundadores del 8 de diciembre de 2026): cada PR se itera en **borrador**; el gestor hace su pre-revisión adversarial por flujo completo; con el candidato final, el gestor lo **marca listo antes** de la revisión de GPT, lo que corre `gate-completo`; el merge exige el GO y el gate en verde sobre el último HEAD. Las correcciones de una ronda van en **un solo push**.
 4. **Ningún agente lanza CI** (`gh workflow run`, `gh run rerun`); un borrador corre con el push y con nada más. Si un run falla, se diagnostica con su log, sin relanzarlo. El PR A sube **como mucho 6 pushes** (corre las seis specs E2E en cada uno, [contracts/ci.md](contracts/ci.md), «Estimación»); si hicieran falta más, lo decide el gestor antes.
 5. **Presupuestos que no se mueven** (`AGENTS.md` 13a; `docs/TESTING.md` §9): `e2e` y `a11y-session` < 660 s, plantado en 600 s; `db-integration` con aviso a 360 s y umbral operativo ~570 s. Si una medición los supera, se detiene y se plantea.
@@ -108,7 +108,8 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   **Cumple:** M-8; FR-092.
 - [ ] T004 (PR A · agente) **`[V]` 5, lectura de los llamadores pendientes** (research R14). Rehacer sobre la base del PR A el `grep -n -i "for update\|for no key update\|for share\|for key share" supabase/migrations/*.sql` de R14 (si apareció alguna migración desde `635120b`, leerla), y leer **todos** los llamadores de `check_transaction_goal_amount` y `remove_transaction_goal_funding`.
   **Acepta:** en la descripción del PR, una tabla con cada llamador (archivo y línea), el contexto en que puede correr, si en `us` toma la pareja (`lock_active_couple()` o equivalente) **antes** de bloquear la meta, y el caso de la prueba de dos conexiones de T021 que lo cubre. Si algún llamador bloquea una meta compartida **sin** haber tomado la pareja, **parada**: se plantea al gestor antes de escribir ninguna migración (ADR-021 §6.4). Si nadie toma `for update` sobre `group_members`, se dice con la salida del `grep`.
-  **Cumple:** ADR-021 `[V]` 5 (parte estática); R14.
+  **Además, colisión de códigos de error** (`JT614`; precisión de la ronda 2 de GPT): `git fetch origin main` y `git grep -nE "JT6[0-9]{2}" origin/main -- src supabase`, contra `main` y no contra la rama, para que nada de lo que añade el PR A pueda esconder una colisión. **La salida vacía se pega en el PR.** Si devuelve algo, **parada**: se plantea al gestor antes de escribir ningún código de error.
+  **Cumple:** ADR-021 `[V]` 5 (parte estática); R14; `JT614`.
 
 **Checkpoint**: T001–T004 hechos y su salida en el PR. Sin eso no se escribe ninguna migración.
 
@@ -132,9 +133,9 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
 - [ ] T008 [P] (PR A · agente) **`supabase/tests/17c_distribution_clock.test.sql`**: `month_bogota` con instantes fijos (23:59:59 de Bogotá del último día; 00:00 UTC del día 1 = 19:00 de Bogotá); el predicado final de `distribution_revisions_month_final` con `ref` y comprobación en instantes fijos, para las tres escrituras y la operación de dos revisiones; el trigger `before insert` contra `clock_timestamp()`; `p_today` anterior al día real y anterior al de la raíz (`JT612`); **`distribution_reference_instant` pura** (R5): sin `p_today`, `p_clock > p_prev` → `p_clock`, `p_prev` nulo → `p_clock`, `p_clock = p_prev` y `p_clock < p_prev` → **`JT614`**, nunca `p_prev + 1 µs`; con `p_today`, los tres casos dan `greatest(p_clock, p_prev + 1 µs, piso)` y nunca fallan; la restricción diferida existe y se dispara en las seis formas de `op`; la definición confirmada de `distribution_today()` es la expresión canónica con `statement_timestamp()` (ni `clock_timestamp()` ni `now()`), y varias evaluaciones dentro de una sentencia, separadas por `pg_sleep`, dan el mismo día (F173-4, F173-4a).
   **Acepta:** rojo antes de T011, verde en T014.
   **Cumple:** ADR-021 §3.5, §3.7 y `[V]` 7; R5, R6; F173-4, F173-4a, F173-5 (caso extremo).
-- [ ] T009 [P] (PR A · agente) **`supabase/tests/17_distribution.test.sql`**, las escrituras: versión (`JT601` con la versión actual en el detalle), idempotencia (misma clave y huella → `completed` sin escribir; otra huella → reutilización de clave), mes pasado (`JT603`), mes visto (`JT602`), horizonte (`JT604` con el último mes), crear (34.17), «Desde este mes» con y sin ajuste (dos revisiones, **una** versión, **un** evento de auditoría, un resultado), «Solo este mes», ajuste futuro, «Quitar ajuste» (`JT607` sin ajuste; 34.15), ajuste sin vigente (`JT606`), cifra sin pareja (`JT608`), metas inactivas (nueva → `JT609`; conservada con otro importe → aceptada; quitada y vuelta a añadir → `JT609`; 34.18), **provisión cuya meta pierde la fecha** (D-A, DS-7: la marca guardada se conserva y se vuelve a guardar; una marca nueva o quitada y vuelta a poner sobre una meta sin fecha → `JT611` con `provisionNeedsDate`), la carga inválida (duplicados, destino desconocido, `label`, importes, base por contexto de F173-1 → `JT611`), **revisar la base** con la tabla de research R12 completa (F173-3), `changes_figure` (vigente que cambia solo más allá del horizonte, sin ajustes, enmascarada), guardar Yo no cambia Nosotros (versión, fecha, historial) ni lo hace un cambio de cifra (34.20); la auditoría de data-model §6 (`entity_type = distribution`, acción `create`, `update` o `adjust`, `after` solo con `revision_ids`, `op`, `month` y `version`, `visible_to_user_id`); y la **forma de `distribution_screen`** de db-api (F173-6: marcas sin asignación, sobre una meta archivada y sobre una sin fecha en `provision_goal_ids`; `paid_with_goal_minor` por destino de DS-4 y DS-5 igual al escrito a mano; Σ `executed_minor` = `total_destinado_neto`; mes futuro con `executed_minor` y `paid_with_goal_minor` nulos; sin distribución, `destinations` solo con lo ejecutado y nunca ceros fabricados; la ida y vuelta pantalla → carga → «Desde este mes» → misma revisión, marca por marca).
+- [ ] T009 [P] (PR A · agente) **`supabase/tests/17_distribution.test.sql`**, las escrituras: versión (`JT601` con la versión actual en el detalle), idempotencia (misma clave y huella → `completed` sin escribir; otra huella → reutilización de clave), mes pasado (`JT603`), mes visto (`JT602`), horizonte (`JT604` con el último mes), crear (34.17), «Desde este mes» con y sin ajuste (dos revisiones, **una** versión, **un** evento de auditoría, un resultado), «Solo este mes», ajuste futuro, **ajuste con base propia** (FR-012, C-1: rige solo ese mes y el mes siguiente vuelve a la base vigente, en `distribution_effective` y en la pantalla), «Quitar ajuste» (`JT607` sin ajuste; 34.15), ajuste sin vigente (`JT606`), cifra sin pareja (`JT608`), metas inactivas (nueva → `JT609`; conservada con otro importe → aceptada; quitada y vuelta a añadir → `JT609`; 34.18), **provisión cuya meta pierde la fecha** (D-A, DS-7: la marca guardada se conserva y se vuelve a guardar; una marca nueva o quitada y vuelta a poner sobre una meta sin fecha → `JT611` con `provisionNeedsDate`), la carga inválida (duplicados, destino desconocido, `label`, importes, base por contexto de F173-1 → `JT611`), **revisar la base** con la tabla de research R12 completa (F173-3), `changes_figure` (vigente que cambia solo más allá del horizonte, sin ajustes, enmascarada), guardar Yo no cambia Nosotros (versión, fecha, historial) ni lo hace un cambio de cifra (34.20); la auditoría de data-model §6 (`entity_type = distribution`, acción `create`, `update` o `adjust`, `after` solo con `revision_ids`, `op`, `month` y `version`, `visible_to_user_id`); y la **forma de `distribution_screen`** de db-api (F173-6: marcas sin asignación, sobre una meta archivada y sobre una sin fecha en `provision_goal_ids`; `paid_with_goal_minor` por destino de DS-4 y DS-5 igual al escrito a mano; Σ `executed_minor` = `total_destinado_neto`; mes futuro con `executed_minor` y `paid_with_goal_minor` nulos; `other` con `executed_minor` nulo siempre, también con gastos del mes (FR-036); sin distribución, `destinations` solo con lo ejecutado y nunca ceros fabricados; la ida y vuelta pantalla → carga → «Desde este mes» → misma revisión, marca por marca).
   **Acepta:** rojo antes de T011, verde en T014.
-  **Cumple:** FR-001, FR-005, FR-012, FR-020, FR-026, FR-031, FR-032, FR-050–FR-054, FR-060–FR-062; ADR-021 §3, §6; R12; F173-1, F173-3, F173-6; D-A; 34.14–34.20.
+  **Cumple:** FR-001, FR-005, FR-012, FR-020, FR-026, FR-036, FR-031, FR-032, FR-050–FR-054, FR-060–FR-062; ADR-021 §3, §6; R12; F173-1, F173-3, F173-6; D-A; 34.14–34.20.
 - [ ] T010 [P] (PR A · agente) **`supabase/tests/17d_distribution_history.test.sql`**: una entrada por operación (las dos revisiones de «Desde este mes» son una); los tramos de R8 en SQL con los casos (a) a (f), iguales a los del dominio (T024 usa la misma tabla); el cursor de R7 con los dos casos de empate (mismo `recorded_at` en Nosotros y en un cambio de cifra, con el corte de página entre ellos y después de ellos); la validación completa del cursor (un caso por regla, todos `JT611` sin leer filas); `choice` con el vocabulario de R15, nunca un literal de `op` (M-5); nada de Yo en Nosotros (sin `seq`, `part`, `op`, identificadores de revisión ni `version` de Yo).
   **Acepta:** rojo antes de T011, verde en T014.
   **Cumple:** FR-061, FR-083; ADR-021 §4.7; R7, R8, R15; M-5.
@@ -147,10 +148,10 @@ No son tareas, sino lo que debe ser cierto para empezar. Las comprueba el gestor
   **Acepta:** `npm run db:dev:reset` aplica la migración sin error; `rg -n "force row level" supabase/migrations/*.sql` sigue vacío; ninguna función existente aparece con `create or replace` en el diff.
   **Cumple:** ADR-021 §2, §5.4, §6.4; data-model; R2, R3; I-1; M-7; N-2, N-4.
 - [ ] T012 (PR A · agente) **Migración 2, parte 1**, `supabase/migrations/<ts>_distribution_functions.sql`: `distribution_reference_instant` (pura, R5), `distribution_today()` (`language sql stable security invoker`, cuerpo `return (statement_timestamp() at time zone 'America/Bogota')::date`, **dueño `postgres`**, `execute` para `authenticated`, `juntia_writer` y `juntia_figures_reader`, nada más; F173-2, F173-4a), los tres núcleos `…_at` (definer de `juntia_writer`; `revoke all … from public, anon, authenticated, juntia_writer, juntia_figures_reader`; `grant execute … to postgres, juntia_writer`), las tres funciones privadas y los tres envoltorios `public`, con el orden de escritura de db-api («Reglas comunes») y sin bloques `exception`.
-  **Acepta:** T005 (la parte de escrituras y de `distribution_today`), T008 y T009 pasan en `juntia-dev`.
+  **Acepta:** `npm run db:dev:reset` aplica las dos migraciones hasta aquí sin error, y **T008 pasa entero** en `juntia-dev`: solo usa objetos de la migración 1 y de esta parte (`month_bogota`, los triggers, `distribution_reference_instant`, `distribution_today()` y las escrituras), ninguna lectura. **T005 y T009 no se exigen aquí**, porque cada uno es un archivo pgTAP que también afirma sobre objetos de la parte 2 (T005, el inventario de `execute` de los componentes, la proyección y las lecturas; T009, la forma de `distribution_screen`) y un archivo no pasa a medias: su verde es de T013 y T014.
   **Cumple:** ADR-021 §3, §6; R5, R6, R12; I-3; F173-4a.
 - [ ] T013 (PR A · agente) **Migración 2, parte 2**: `distribution_effective` y `distribution_executed` (invoker, `begin atomic`, una sola sentencia que replica los filtros de `metric_months`, R13), la proyección `distribution_figures` (definer, dueño `juntia_figures_reader`, `set search_path = ''`, con la validación de `p_bounds` y `p_limit` de T007 **antes** de leer ninguna fila, el rango de 25 meses y `p_to ≤` mes en curso + 12), el paso 6 del juego completo (permisos temporales revocados en la misma migración), y las dos lecturas `distribution_screen` y `distribution_history`, con el comentario-ancla `-- @test-seam: between-components` **una sola vez** entre dos componentes de la pantalla (N-3).
-  **Acepta:** T005, T007 y T010 pasan; `select pg_has_role('postgres', 'juntia_figures_reader', 'member')` da falso y `juntia_figures_reader` no tiene `create` sobre `juntia_private` después de la migración.
+  **Acepta:** T005, T007, T009 y T010 pasan; `select pg_has_role('postgres', 'juntia_figures_reader', 'member')` da falso y `juntia_figures_reader` no tiene `create` sobre `juntia_private` después de la migración.
   **Cumple:** ADR-021 §2.3, §4, §5; R7–R9, R13; I-1; M-3; N-3; F173-2, F173-6; precisión `p_bounds`.
 - [ ] T014 (PR A · agente) **Base mínima en `juntia-dev`** (P4, P6): `npm run db:dev:reset` con las dos migraciones y `npm run test:db:dev -- supabase/tests/01_privileges.test.sql supabase/tests/17*.test.sql`.
   **Acepta:** los seis archivos en verde, con la salida pegada en el PR (no es evidencia de CI). **Desde aquí existe la base mínima de F-1**: tablas, índices, escrituras, componentes, proyección y las dos lecturas. Lo siguiente es la Fase 4, sin ninguna otra tarea en medio.
@@ -183,6 +184,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 
 **Carga sobre `juntia-dev`** (Nano, Free; presupuesto de Disk IO que ya se agotó una vez, P8):
 - una sola conexión de medida en caliente, en serie, sin otra carga del agente; en frío, **una** conexión nueva a la vez, que se cierra antes de abrir la siguiente. Como mucho dos conexiones abiertas (P5);
+- **una medida en frío solo vale si mide un backend nuevo** (R10, punto 6: «la primera llamada de un backend nuevo»). `juntia-dev` se usa por el pooler de sesión (`docs/TESTING.md`), que puede entregar a una conexión nueva un backend que ya existía y ya estaba caliente. Por eso, en cada medida en frío, `measure.mjs` anota la hora del cliente al abrir la conexión y, **después** de la lectura medida y en la misma conexión (para no calentar el backend antes de medir), `pg_backend_pid()`, el `backend_start` de su fila de `pg_stat_activity` y `statement_timestamp()`. La medida es válida solo si se cumplen las tres condiciones: el `pid` no apareció antes en la corrida, ni en caliente ni en frío; `backend_start` es posterior al `statement_timestamp()` anotado al final de la medida anterior (los dos con el reloj del servidor); y `backend_start` es posterior a la apertura de la conexión, traducida al reloj del servidor con el desfase medido al empezar el bloque (`select clock_timestamp()` en la conexión caliente, con la mitad del RTT de margen). Si una sola medida en frío reutiliza un backend, la corrida se aborta (criterio 5) y **se plantea al gestor antes de volver a medir, sin cambiar el protocolo**;
 - la escritura pesada es solo la siembra (las operaciones de DS-9 y el volumen D-8 de la 007), una vez por corrida 1, con `vacuum analyze` solo de las cinco tablas de la distribución;
 - las lecturas en caliente caen en caché; la corrida en frío no vacía `shared_buffers` (no se puede en un proyecto alojado; se anota como límite, R10 punto 6);
 - los datos de la medición usan **personas propias** y se quedan hasta que se decide F-1, para la repetición; después se van con el siguiente reinicio de `juntia-dev` (P4). No se borran a mano.
@@ -193,9 +195,12 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 1. cualquier error SQL o de conexión en una medida (`57014`, `53300`, `08xxx`, `XX000`, `DbError: unexpected`): la corrida se corta en ese punto;
 2. cualquier aviso de Disk IO o de CPU de Supabase durante la corrida, o un fundador que lo pida;
 3. **deriva del servidor**, calculada con las medidas de **todas** las parejas juntas por lectura (nunca por pareja, para no ver la diferencia que se mide): la mediana de una ventana de 200 medidas seguidas de una lectura pasa de 3 veces la mediana de las primeras 200 de esa lectura en el bloque;
-4. la corrida pasa de **4 horas**.
+4. la corrida pasa de **4 horas**;
+5. **una medida en frío sobre un backend reutilizado** (cualquiera de las tres condiciones de arriba falla): la corrida se corta en ese punto, y antes de volver a medir se plantea al gestor (sin cambiar el protocolo).
 
-**Qué es una corrida abortada:** **anulada**, no «pasa», «falla» ni «inconclusa». El script no calcula ninguna estadística de comparación sobre una corrida incompleta. Sus cifras crudas, la causa y la hora se guardan en la evidencia. Se puede volver a empezar con semillas nuevas, una vez resuelta la causa (en el caso 2, después de la comprobación de P8), con el visto bueno del gestor. Una corrida anulada **no cuenta** como la repetición de R10, punto 10. **Si se anulan dos corridas, se para** y se plantea a los fundadores.
+**Qué es una corrida abortada:** **anulada**, no «pasa», «falla» ni «inconclusa». El script no calcula ninguna estadística de comparación sobre una corrida incompleta. Sus cifras crudas, la causa y la hora se guardan en la evidencia.
+
+**El CSV crudo está sellado hasta el análisis.** Mientras una corrida está en marcha, nadie (ni el agente, ni el gestor, ni un fundador) abre su CSV crudo ni calcula nada con él: lo único que se lee es el informe de progreso de T016, que no tiene ninguna cifra por pareja. El CSV de una corrida **anulada** no se abre nunca para comparar parejas, ni en parte: no entra en ningún análisis de comparación, ni de esa corrida ni de otra. **Antes de cualquier análisis** (también el de una corrida completa posterior), la evidencia anota de la corrida anulada **quién la abortó** (el script, con el número del criterio, o la persona, con su nombre de rol: agente, gestor o fundador), **por qué** y a qué hora, con el último informe de progreso. Se puede volver a empezar con semillas nuevas, una vez resuelta la causa (en el caso 2, después de la comprobación de P8), con el visto bueno del gestor. Una corrida anulada **no cuenta** como la repetición de R10, punto 10. **Si se anulan dos corridas, se para** y se plantea a los fundadores.
 
 - [ ] T015 [P] (PR A · agente) **Estadística de la medición**, `tests/perf/distribution/stats.ts`, con su prueba unitaria `tests/perf/distribution/stats.test.ts` (pura, sin base de datos): bootstrap estratificado por pareja con 10.000 remuestreos y semilla; `ruido` = percentil 97,5 de |Δ_AA| del bloque C; márgenes `T_med`, `T_p95` y `T_frío` con los pisos del 5 % y del 10 % y los techos del 20 % y del 30 %; TOST bilateral (p-valor = el mayor de los dos; equivale al IC del 90 % dentro de `(−T, +T)`); Holm a α = 0,05 sobre 8 (caliente) y 4 (frío); el control A/A de V; y los **tres resultados** de R10, punto 10.
   **Acepta:** `npm run test -- tests/perf/distribution/stats.test.ts` en verde con datos sintéticos fijos: dos muestras de la misma distribución → pasa; «muchas» desplazada 2T → falla; ruido A/A por encima del techo → inconclusa sin calcular margen; control A/A de V desplazado → inconclusa; un caso de Holm a mano. La medición **no** está en ninguna suite de integración: `npx vitest list` no incluye ningún otro archivo de `tests/perf/`.
@@ -204,13 +209,14 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
   - lee la URL de `juntia-dev` solo de `.env.test` y **se niega a correr** si el destino no es `juntia-dev` (el mismo guardia que `scripts/dev-target/`);
   - hace la estructura (T018) antes que los tiempos y no mide si la estructura falla;
   - mide el tiempo de servidor con un `do` que toma `clock_timestamp()` antes y después de un `perform` de la lectura (en L2 y L4, del recorrido completo de páginas), con `set local role authenticated` y los claims de Bruno;
-  - intercala las parejas al azar con la semilla de cada bloque, separa C y V sin compartir ninguna medida y escribe cada medida en cuanto la tiene (cifras crudas en CSV con bloque, pareja, lectura, tipo y orden);
-  - aplica los cuatro criterios de aborto de arriba y escribe un informe de progreso cada 500 medidas (avance, tiempo, estimación de fin), sin ninguna estadística por pareja;
+  - intercala las parejas al azar con la semilla de cada bloque, separa C y V sin compartir ninguna medida y escribe cada medida en cuanto la tiene (cifras crudas en CSV con bloque, pareja, lectura, tipo y orden; en las de frío, también la apertura de la conexión, `pid`, `backend_start` y `statement_timestamp()`);
+  - **comprueba en cada medida en frío que el backend es nuevo**, con las tres condiciones de «Carga sobre `juntia-dev`» (`pid` no visto antes en la corrida, `backend_start` posterior al final de la medida anterior y a la apertura de la conexión), y si no, aborta por el criterio 5;
+  - aplica los cinco criterios de aborto de arriba y escribe un informe de progreso cada 500 medidas (avance, tiempo, estimación de fin, medidas en frío válidas), sin ninguna estadística por pareja; al abortar, escribe en la evidencia el criterio, la hora y el último informe, y no calcula nada más;
   - al terminar una corrida completa, llama a `stats.ts` y escribe el resultado (márgenes de C, TOST A/A de V, las 12 comparaciones con su p-valor ajustado, el resultado).
-  **Acepta:** una corrida en seco con 5 medidas por celda contra `juntia-dev` (dentro de T017) sin errores; el guardia rechaza una URL que no sea la de `juntia-dev` (prueba manual con una URL inventada, pegada en el PR); ningún secreto ni ruta personal en los archivos.
+  **Acepta:** una corrida en seco con 5 medidas por celda contra `juntia-dev` (dentro de T017) sin errores; el guardia rechaza una URL que no sea la de `juntia-dev` (prueba manual con una URL inventada, pegada en el PR); la comprobación del backend nuevo rechaza un caso simulado de reutilización (dos medidas en frío con el mismo `pid`, con una prueba unitaria de la función que decide la validez, pura y sin base de datos, dentro de `stats.test.ts` o una prueba propia de `tests/perf/distribution/`); ningún secreto ni ruta personal en los archivos.
   **Cumple:** R10, puntos 2 a 7 y 11; DS-9; notas de GPT (costo, controles).
-- [ ] T017 (PR A · agente) **Siembra y piloto.** Con las condiciones de «Cuándo empezar»: `seed-ds9.mjs` en `juntia-dev`, `vacuum analyze` de las cinco tablas y un **piloto** de 20 medidas por lectura solo con «pocas» (no cuenta ni se analiza) para recalcular la duración con el RTT y el `t_servidor` reales.
-  **Acepta:** en el PR, las filas sembradas por tabla y pareja (las mismas en «pocas» y «pocas′»; 1.000 operaciones de Yo en «muchas»), el balance de Disk IO anotado por el fundador, las semillas de C y V, y la duración estimada. Si pasa de 4 horas, no se sigue y se plantea al gestor.
+- [ ] T017 (PR A · agente) **Siembra y piloto.** Con las condiciones de «Cuándo empezar»: `seed-ds9.mjs` en `juntia-dev`, `vacuum analyze` de las cinco tablas y un **piloto** de 20 medidas por lectura solo con «pocas» (no cuenta ni se analiza) para recalcular la duración con el RTT y el `t_servidor` reales. **El piloto incluye 20 medidas en frío** con la comprobación del backend nuevo, para saber antes de la corrida si el pooler de sesión entrega backends nuevos.
+  **Acepta:** en el PR, las filas sembradas por tabla y pareja (las mismas en «pocas» y «pocas′»; 1.000 operaciones de Yo en «muchas»), el balance de Disk IO anotado por el fundador, las semillas de C y V, la duración estimada y **la tabla de las 20 medidas en frío del piloto** (`pid`, `backend_start`, apertura de la conexión y si es válida). Si pasa de 4 horas, no se sigue y se plantea al gestor. **Si alguna medida en frío del piloto reutiliza un backend, no se empieza T019**: se plantea al gestor sin cambiar el protocolo.
   **Depende de:** T014, T016.
 - [ ] T018 (PR A · agente) **Estructura de L1 a L4** (R10, punto 1), en «pocas» y en «muchas», como Bruno.
   - **Camino principal, `auto_explain`:** `load 'auto_explain'` en la sesión, con `log_min_duration = 0`, `log_analyze`, `log_buffers`, `log_nested_statements = on`, `log_format = json` y `log_level = notice`. Los planes anidados de la proyección son los de la función `security definer` ejecutada como su dueño: antes de medir, el script comprueba en `pg_proc` que `distribution_figures` tiene `prosecdef` y dueño `juntia_figures_reader`, y que los componentes son invoker; si no, falla.
@@ -220,9 +226,9 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
   **Acepta:** las filas examinadas y los bucles sobre `distribution_shared_figures` son **iguales** en «pocas» y en «muchas» en las cuatro lecturas; **cero** en las otras cuatro tablas de Yo; en L2 y L4, el recálculo de tramos con `seq < k` lee por cada cambio solo las filas que rigen cada mes antes y después de `k`. Los planes JSON, los contadores y el `current_user` de cada plan van al PR. **Sin evidencia suficiente del rol efectivo, F-1 no pasa.** Si algo difiere: **falla** (sin mirar tiempos) y se para.
   **Cumple:** ADR-021 §5.4 y `[V]` 8; R10, punto 1; I-2; precisión `EXPLAIN` con el rol efectivo.
 - [ ] T019 (PR A · agente) **Corrida 1 de tiempos**: bloque C (caliente y frío) y después bloque V, con `measure.mjs`, sin cambiar nada del protocolo, márgenes, pisos ni techos.
-  **Acepta:** en el PR, las cifras crudas (o su ubicación en la carpeta de notas del gestor si pesan), las semillas, la hora de inicio y fin, los márgenes calculados con C, el TOST A/A de V, las 12 comparaciones con su p-valor ajustado y el resultado: **pasa**, **falla**, **inconclusa** o **anulada** (con su causa). Además, el p95 de servidor de `distribution_screen` en Yo y en Nosotros con el volumen D-8, como alerta temprana: si pasa de 300 ms, se ajusta la consulta sin cambiar su contrato antes del PR B (R10, «Rendimiento de lo ejecutado»).
+  **Acepta:** en `specs/008-presupuesto-integral/evidence/f1/run-1/` (en el repo, dentro del PR A; nunca solo en la carpeta de notas del gestor): el CSV crudo, las semillas, la hora de inicio y fin, la tabla de validez de las medidas en frío (todas válidas, o la corrida es **anulada** por el criterio 5), los márgenes calculados con C, el TOST A/A de V, las 12 comparaciones con su p-valor ajustado y el resultado: **pasa**, **falla**, **inconclusa** o **anulada** (con quién la abortó, por qué y a qué hora). La descripción del PR resume el resultado y enlaza esa carpeta. Además, el p95 de servidor de `distribution_screen` en Yo y en Nosotros con el volumen D-8, como alerta temprana: si pasa de 300 ms, se ajusta la consulta sin cambiar su contrato antes del PR B (R10, «Rendimiento de lo ejecutado»).
   **Depende de:** T015, T017, T018 (estructura en verde).
-- [ ] T020 (PR A · agente) **Repetición, solo si la corrida 1 es inconclusa** (R10, punto 10; F173-5a). **Una sola** repetición completa: C y V nuevos, con semillas nuevas anotadas antes de empezar, en **otra franja horaria** de `juntia-dev`, con las mismas condiciones de «Cuándo empezar» (también la comprobación de P8). **Se conservan las dos corridas**: las cifras crudas, las semillas, los márgenes y el resultado de cada una van a la evidencia; los datos de una corrida nunca se mezclan con los de la otra ni se usan para fijar sus márgenes.
+- [ ] T020 (PR A · agente) **Repetición, solo si la corrida 1 es inconclusa** (R10, punto 10; F173-5a). **Una sola** repetición completa: C y V nuevos, con semillas nuevas anotadas antes de empezar, en **otra franja horaria** de `juntia-dev`, con las mismas condiciones de «Cuándo empezar» (también la comprobación de P8). **Se conservan las dos corridas**: las cifras crudas, las semillas, los márgenes y el resultado de cada una van a la evidencia (la repetición, en `specs/008-presupuesto-integral/evidence/f1/run-2/`; una corrida anulada, en su propia carpeta `evidence/f1/anulada-<n>/`, con la causa y sin análisis); los datos de una corrida nunca se mezclan con los de la otra ni se usan para fijar sus márgenes.
   **Acepta:** el resultado de la repetición en el PR junto al de la corrida 1. Si es **pasa**, F-1 puede pasar; si es **inconclusa** o **falla**, se para y se plantea a los fundadores. No se repite una corrida que **falló**.
   **Depende de:** T019 con resultado «inconclusa».
 - [ ] T021 (PR A · agente) **`[V]` 5 dinámica**, primera parte de `tests/integration/distribution-races.test.ts`, con `tests/integration/support/locked-race.ts` y `lock_timeout` corto: dos conexiones con Yo (con cambio de cifra, sin él y solo base) frente a Nosotros abierto, y frente a las funciones de dinero compartido de P0 (gasto con meta compartida, aporte, uso de meta, y **los llamadores de T004** de `check_transaction_goal_amount` y `remove_transaction_goal_funding`), en los dos órdenes.
@@ -253,7 +259,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 ## Phase 6: PR A · capa de servidor y errores
 
 - [ ] T026 (PR A · agente) **Inventario de errores en rojo** (`src/lib/db/errors.test.ts` o el archivo de pruebas que ya tenga `errors.ts`): **cada** código que puede salir de una escritura o lectura de la distribución —`JT601` a **`JT614`**, `JT001`, `JT105` y los de idempotencia existentes— tiene traducción y copy en `src/lib/copy/es.ts`; ningún mensaje de Nosotros nombra ni depende del Yo de nadie.
-  **`JT614`** (precisión de la ronda 2 de GPT): al empezar la tarea, sobre la base del PR, `rg -n "JT61[0-9]|JT6[0-9][0-9]" src supabase` no devuelve nada fuera de lo que añade este PR (salida pegada); el código entra en `errors.ts`, en el copy de `es.ts` («No pudimos guardar. Intenta de nuevo en un momento.») y en la tabla de errores de [contracts/db-api.md](contracts/db-api.md), que ya lo tiene.
+  **`JT614`** (precisión de la ronda 2 de GPT): la comprobación de colisión contra `main` es de T004 (Fase 1), con su salida vacía ya en el PR; aquí no se repite. El código entra en `errors.ts`, en el copy de `es.ts` («No pudimos guardar. Intenta de nuevo en un momento.») y en la tabla de errores de [contracts/db-api.md](contracts/db-api.md), que ya lo tiene.
   **Acepta:** rojo antes de T027, verde después.
   **Cumple:** FR-083; db-api, «Errores»; M-6; JT614.
 - [ ] T027 (PR A · agente) **`src/lib/db/errors.ts` y `src/lib/copy/es.ts`** (solo errores; ningún otro texto de interfaz en el PR A).
@@ -268,22 +274,22 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 ## Phase 7: PR A · integración
 
 - [ ] T029 (PR A · agente) **`TABLE_LOCKS`** (precisión de la ronda 2 de GPT): `vitest.config.mts` añade `tests/integration/distribution-cycle.test.ts` y `tests/integration/restore-distribution.test.ts` a `TABLE_LOCKS`.
-  **Acepta:** con la lista de archivos de cada proyecto (`npx vitest list --project integration` y `--project integration-locks`, o `--filesOnly` si la versión lo admite), los dos archivos **no** aparecen en `integration` y **sí** en `integration-locks`; ningún otro archivo cambia de proyecto. Salida pegada en el PR.
+  **Acepta:** el diff de `vitest.config.mts` solo añade esos dos nombres a `TABLE_LOCKS`; ningún otro archivo cambia de proyecto (la lista de `npx vitest list --project integration` y `--project integration-locks` antes y después del cambio es la misma, salvo por archivos que todavía no existen). La comprobación de que **cada** archivo cae en `integration-locks` y no en `integration` se hace cuando el archivo existe: en T034 (`distribution-cycle.test.ts`), en T039 (`restore-distribution.test.ts`) y, las dos juntas, en T042.
   **Cumple:** research R6 punto 8 y R11; ci.md.
 - [ ] T030 (PR A · agente) **`tests/integration/distribution.test.ts`**: conflicto en Nosotros y en Yo entre dispositivos (SC-005); dos creaciones a la vez sin `idempotency_records` pendiente; reintentos con la misma clave y con otra huella; pareja formada a mitad (DS-8); la constante del horizonte contra `distribution_horizon_months()`; **`[V]` 1 en SQL**: para cada persona, contexto y mes de DS-1 y DS-2, `distribution_effective` coincide con `resolveMonth` del dominio; `JT614` con un `recorded_at` previo puesto una hora en el futuro (insertado como dueño en una raíz de prueba): la escritura falla sin escribir, el servidor la reintenta hasta 2 s y devuelve el error.
-  **Acepta:** verde en `juntia-dev` (dirigida) y en el CI del borrador.
+  **Acepta:** verde en el job `db-integration` del CI del borrador (la evidencia), con la prueba dirigida en `juntia-dev` antes (no es evidencia, regla 2).
   **Cumple:** FR-060, FR-062, FR-111; SC-005; ADR-021 `[V]` 1; R5.
-- [ ] T031 (PR A · agente) **`tests/integration/distribution-executed.test.ts`**: SQL = oráculo por destino, por meta y en «Pagado con meta», en cada contexto y mes del dataset (R13); **Σ = `total_destinado_neto`** de `metric_months` en cada contexto y mes, incluidos negativos, participación cero, uso pendiente ajeno y cada corrección (`[V]` 2); **SC-002 sin solapes**, hecho por hecho, con el detalle por hecho del oráculo y de la sentencia; **FR-048**: las cinco correcciones de DS-4 con su esperado a mano; **SC-003**: con y sin distribución, 0 diferencias en Inicio, Actividad, Balance, presupuestos, Análisis, Metas, DEC-G04 y §5.1, con el comparador de 007-T014.
-  **Acepta:** verde; SC-003 compara el conjunto completo de lecturas y no un subconjunto.
-  **Cumple:** FR-014, FR-024, FR-032a, FR-034, FR-040–FR-049, FR-055, FR-071; SC-002, SC-003; ADR-021 `[V]` 2 y `[V]` 3; R13.
+- [ ] T031 (PR A · agente) **`tests/integration/distribution-executed.test.ts`**: SQL = oráculo por destino, por meta y en «Pagado con meta», en cada contexto y mes del dataset (R13); **Σ = `total_destinado_neto`** de `metric_months` en cada contexto y mes, incluidos negativos, participación cero, uso pendiente ajeno y cada corrección (`[V]` 2); **SC-002 sin solapes**, hecho por hecho, con el detalle por hecho del oráculo y de la sentencia; **FR-044**: una instancia de Recurrentes prevista y sin confirmar, en el mismo mes y destino, no cambia ni `executed_minor` ni Σ (la sentencia no lee instancias pendientes); **FR-048**: las cinco correcciones de DS-4 con su esperado a mano; **SC-003**: con y sin distribución, 0 diferencias en Inicio, Actividad, Balance, presupuestos, Análisis, Metas, DEC-G04 y §5.1, con el comparador de 007-T014.
+  **Acepta:** verde en el job `db-integration` del CI del borrador (la evidencia; la dirigida en `juntia-dev` no lo es); SC-003 compara el conjunto completo de lecturas y no un subconjunto.
+  **Cumple:** FR-014, FR-024, FR-032a, FR-034, FR-040–FR-049, FR-055, FR-071 (FR-044 incluido en FR-040–FR-049); SC-002, SC-003; ADR-021 `[V]` 2 y `[V]` 3; R13.
 - [ ] T032 (PR A · agente) **`tests/integration/distribution-privacy.test.ts`**: las comparativas DS-6 (a), (b) y (c) para Bruno, **byte a byte**: `distribution_screen` en Nosotros y en su Yo, `distribution_history` en los dos contextos, su exportación JSON y CSV (con `now` inyectado) y los errores de sus escrituras de Nosotros; guardar Yo sin cambiar la cifra no cambia ningún byte de lo que Bruno ve; en el historial de Nosotros de DS-6, ningún `recorded_at` de un cambio de cifra es igual a otro privado más 1 µs (R5).
-  **Acepta:** verde; los archivos se comparan enteros.
-  **Cumple:** FR-022, FR-043a, FR-047b, FR-080–FR-083, FR-112; SC-004; ADR-021 `[V]` 4; R5, R15.
+  **Acepta:** verde en el job `db-integration` del CI del borrador (la evidencia; la dirigida en `juntia-dev` no lo es); los archivos se comparan enteros.
+  **Cumple:** FR-022, FR-043a, FR-047b, FR-080–FR-083, FR-112; US1.4 (servidor); SC-004; ADR-021 `[V]` 4; R5, R15.
 - [ ] T033 (PR A · agente) **`tests/integration/distribution-races.test.ts`, completo**, con `tests/integration/support/distribution-wrappers.ts`: la **pantalla con una escritura intercalada** con el envoltorio derivado de `pg_get_functiondef` en el ancla `-- @test-seam: between-components` (falla si el ancla falta o se repite, N-3), y el control con componentes separados; el **historial paginado** (tres casos de ADR-021 §8 y la confirmación tardía entre páginas); un **cambio de cifra que no sube la versión** (R7: `newest` detecta lo nuevo sin la versión, y la página siguiente con el cursor viejo no repite ni pierde nada); un `40P01` forzado con `locked-race.ts` reintentado por T028 con **una sola operación escrita**.
-  **Acepta:** verde; los envoltorios solo existen en la base de pruebas (ninguna migración los crea; `rg -n "test-seam" supabase/migrations` da una sola línea).
+  **Acepta:** verde en el job `db-integration` del CI del borrador (la evidencia; la dirigida en `juntia-dev` no lo es). **El `40P01` forzado** puede no reproducirse en `juntia-dev` por la latencia, como admite `docs/TESTING.md` para el `40P01` real de `money.test.ts`: en `juntia-dev` ese caso se salta con el mismo mecanismo y sale por nombre en el resumen; **cuenta como evidencia solo su verde en `db-integration`**, con el nombre del caso en el log del job y la afirmación de que hubo exactamente un `40P01`, un reintento con la misma clave y una sola operación escrita. Si en CI tampoco se reproduce de forma fiable, se para y se plantea al gestor (no se marca como hecho). Los envoltorios solo existen en la base de pruebas (ninguna migración los crea; `rg -n "test-seam" supabase/migrations` da una sola línea).
   **Cumple:** ADR-021 `[V]` 5 y `[V]` 10; R7; N-3, N-6.
 - [ ] T034 (PR A · agente) **`tests/integration/distribution-cycle.test.ts`** con `tests/integration/support/distribution-cycle-clock.ts`: DS-10 completo (pasos 1 a 7) en **una transacción que siempre se deshace**, con `distribution_today()` sustituido por el día simulado `D` dentro de ella, las escrituras por los núcleos con `p_today = D` (invocación de R6, punto 7) y las lecturas como `authenticated`; una **segunda conexión** lee `pg_get_functiondef` de `distribution_today` durante la prueba y obtiene la expresión canónica; Σ y sin solapes después de cada corrección.
-  **Acepta:** verde en `integration-locks` (T029); prueba estática de que `distribution-cycle-clock.ts` no contiene `commit` (búsqueda en el mismo archivo de prueba); al terminar, `17c` sigue en verde (la definición confirmada no cambió).
+  **Acepta:** verde en `integration-locks` (T029); `npx vitest list --project integration-locks` lo incluye y `npx vitest list --project integration` no (salida pegada, o `--filesOnly` si la versión lo admite); prueba estática de que `distribution-cycle-clock.ts` no contiene `commit` (búsqueda en el mismo archivo de prueba); al terminar, `17c` sigue en verde (la definición confirmada no cambió).
   **Cumple:** FR-013, FR-054, FR-056, FR-111, FR-114; SC-009; ADR-021 `[V]` 7 y `[V]` 9; R6 punto 8; F173-4.
 
 ---
@@ -313,7 +319,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 ## Phase 10: PR A · copia y restauración
 
 - [ ] T039 (PR A · agente) **Pruebas en rojo**: `tests/restore-data.test.ts` (orden de las cinco tablas, composición con los dos módulos, `distribution` al final de los inicios y al principio de los finales); `supabase/tests/12_restore_schema.test.sql` ampliado (indicador, excepción solo del dueño, `authenticated` no la usa ni con el indicador encendido, los cuatro controles negativos de ADR-021 §7.4); `tests/integration/restore-distribution.test.ts` (nuevo, en `integration-locks`: carga real con `rollback`, bloqueos DDL conjuntos con `NOWAIT`, como `restore-planning`).
-  **Acepta:** rojo antes de T040.
+  **Acepta:** rojo antes de T040; `npx vitest list --project integration-locks` incluye `restore-distribution.test.ts` y `npx vitest list --project integration` no (salida pegada).
   **Cumple:** FR-092; ADR-021 §7.4; R11.
 - [ ] T040 (PR A · agente) **Restauración**: `scripts/order-restore-data.mjs`; `supabase/restore/distribution-load-start.sql` y `distribution-load-end.sql` (en el orden de R11); `check-invariants.sql` (indicador apagado, `written_month = month_bogota(recorded_at)` sin excepciones, monotonía estricta por raíz y los invariantes de §7.4); `distribution-equivalence.sql` (solo del ensayo); `scripts/restore-drill.sh` (siembra con Recurrentes y distribución, equivalencia funcional, N12); `tests/support/corrupt-restore-distribution.mjs` (una copia alterada por invariante nuevo). En `docs/TESTING.md`, la sección «Distribución (008) · ampliación» del protocolo, **citando F-2** («Sí, ya lo autoriza (Recomendado)», Alejandro, 10 de diciembre de 2026), sin pedir otro literal.
   **Acepta:** T039 en verde; `restore-drill` en verde en el CI del borrador con N12; los dos caminos usan el mismo SQL ordenado. **Cualquier desviación de ADR-021 §7.4** (otro trigger, otra excepción, suspender algo, otro orden) **se para** y vuelve a los fundadores.
@@ -324,11 +330,11 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 ## Phase 11: PR A · documentos, validación, gate y producción
 
 - [ ] T041 [P] (PR A · agente) **Documentos del PR A**: la nota fechada de inventario en `docs/adr/ADR-013-*.md` con la tabla y las funciones `security definer` de [contracts/inventory.md](contracts/inventory.md) §1; los identificadores del esquema y del dominio en `docs/GLOSSARY.md` (R3); `docs/TESTING.md` ya lo tocó T040.
-  **Acepta:** ninguna decisión nueva en esos textos; el GLOSSARY no cambia ningún término existente.
+  **Acepta:** ninguna decisión nueva, comprobable así: `git diff main…HEAD -- docs/adr` solo toca el archivo de ADR-013 y solo **añade** la nota fechada (ninguna línea quitada ni cambiada; ningún ADR nuevo); `git diff main…HEAD -- docs/JUNTIA_MASTER.md` vacío (§15 y la decisión 34 no se tocan en el PR A); el diff de `docs/GLOSSARY.md` solo añade filas (ningún término existente cambia). Las tres salidas, pegadas en el PR.
   **Cumple:** ADR-013; R3; inventory §1.
-- [ ] T042 (PR A · agente) **Validación del alcance**: `git diff --stat main…HEAD` comparado con la fila A de plan.md, «Qué toca cada PR»; ningún archivo de `src/app/`, `src/features/` ni copy de interfaz; ninguna función existente redefinida (`rg -n "create or replace function" supabase/migrations/<ts>_distribution_*.sql` solo nombra funciones nuevas); nada implementa la salida de la pareja (FR-093); ninguna cifra real, secreto, IP LAN ni ruta personal (`rg` de los patrones habituales); el resultado de los selectores sobre el propio diff.
-  **Acepta:** la salida de cada comprobación en el PR, con ADR-021 `[V]` 1, 2, 3, 4, 5, 6, 7, 9 y 10 enlazados a su prueba y `[V]` 8 a T019–T022.
-  **Cumple:** plan, «Qué toca cada PR»; FR-093; regla 13.
+- [ ] T042 (PR A · agente) **Validación del alcance**: `git diff --stat main…HEAD` comparado con la fila A de plan.md, «Qué toca cada PR»; ningún archivo de `src/app/`, `src/features/` ni copy de interfaz; ninguna función existente redefinida (`rg -n "create or replace function" supabase/migrations/<ts>_distribution_*.sql` solo nombra funciones nuevas); nada implementa la salida de la pareja (FR-093); **FR-055**: la regla de versiones de presupuestos de la 22.7 no cambia (`git diff --name-only main…HEAD` no lista ninguna migración existente ni ningún archivo de presupuestos de `src/lib/db/` o `src/domain/`, y SC-003 de T031 incluye presupuestos); ninguna cifra real, secreto, IP LAN ni ruta personal (`rg` de los patrones habituales, también sobre `specs/008-presupuesto-integral/evidence/f1/`); el resultado de los selectores sobre el propio diff; y, con los dos archivos ya creados, `npx vitest list --project integration-locks` incluye `distribution-cycle.test.ts` y `restore-distribution.test.ts`, y `npx vitest list --project integration` no incluye ninguno de los dos (T029).
+  **Acepta:** la salida de cada comprobación en el PR, con ADR-021 `[V]` 1, 2, 3, 4, 5, 6, 7, 9 y 10 enlazados a su prueba y `[V]` 8 a T019–T022 y a `evidence/f1/`.
+  **Cumple:** plan, «Qué toca cada PR»; FR-055; FR-093; regla 13.
 - [ ] T043 (gestor) **Pre-revisión, candidato y GPT**: pre-revisión adversarial por flujo completo; con el candidato final, el gestor marca el PR **listo** (corre `gate-completo`, P3) y lleva el brief a GPT; las correcciones de cada ronda en un solo push.
   **Acepta:** GO de GPT sobre el último HEAD y `gate-completo` en verde sobre ese HEAD.
   **Cumple:** regla 3; `AGENTS.md` 15a.
@@ -357,14 +363,15 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 **Goal**: crear la distribución de Yo con base y destinos, y leer «Sin asignar» con su nota fija.
 **Independent Test**: spec, US1.
 
-- [ ] T048 [P] [US1] (PR B · agente) **Pruebas de componentes en rojo**: vacío con un único llamado, sin ceros ni barras (FR-003); crear siempre como vigente desde el mes en curso (34.17); «Sin asignar» con la nota de D-9; asignado de más en tono neutro con el botón activo (D-10); sin base, sin «Sin asignar» y con el motivo; enlace a Presupuestos sin sumarlos (FR-033); nada precargado de Recurrentes ni de aportes programados (FR-011); «Otro» de 1 a 40 caracteres (R4); edición a 390 en `/plan/distribucion/editar` y en línea a 1440 con la misma acción (D-13); estados guardando (`role="status"`, `aria-busy`, motivo en AA), error (`role="alert"`, conserva lo escrito, reintenta con la misma clave) y resultado.
-  **Cumple:** FR-001, FR-003, FR-004, FR-010, FR-011, FR-016, FR-033, FR-070; US1.1–US1.3, US1.5; D-3, D-9, D-10, D-13, D-22; R17 (nota 4b).
+- [ ] T048 [P] [US1] (PR B · agente) **Pruebas de componentes en rojo**: vacío con un único llamado, sin ceros ni barras (FR-003); crear siempre como vigente desde el mes en curso (34.17); «Sin asignar» con la nota de D-9; asignado de más en tono neutro con el botón activo (D-10); sin base, sin «Sin asignar» y con el motivo; enlace a Presupuestos sin sumarlos (FR-033); nada precargado de Recurrentes ni de aportes programados (FR-011); la edición ofrece **solo** la lista cerrada de FR-030 (día a día, compromisos, provisiones, metas, «Lo de Nosotros» solo en Yo y «Otro» con nombre propio), sin ningún destino libre más; «Otro» de 1 a 40 caracteres (R4); edición a 390 en `/plan/distribucion/editar` y en línea a 1440 con la misma acción (D-13); estados guardando (`role="status"`, `aria-busy`, motivo en AA), error (`role="alert"`, conserva lo escrito, reintenta con la misma clave) y resultado.
+  **Acepta:** `npm run test -- --project components src/features/distribution` en **rojo** antes de T049, con la salida pegada en el PR; cada caso copia como comentario el criterio literal que cubre (FR, escenario de la US, D-n o decisión) con su referencia (regla 1); T049 los pone en verde.
+  **Cumple:** FR-001, FR-003, FR-004, FR-010, FR-011, FR-016, FR-030, FR-033, FR-070; US1.1–US1.3, US1.5; D-3, D-9, D-10, D-13, D-22; R17 (nota 4b).
 - [ ] T049 [US1] (PR B · agente) **Vista y edición de Yo** en `src/features/distribution/`: base con fecha, «Sin asignar», destinos, hoja de edición; iconos de D-19 por `AppIcon`.
   **Acepta:** T048 en verde.
   **Cumple:** FR-001, FR-003, FR-010, FR-101; D-3, D-13, D-19, D-22.
-- [ ] T050 [US1] (PR B · agente) **Entrada desde Plan** (D-2): tarjeta propia arriba de los límites y de Recurrentes, una frase de estado sin cifra, sin «$0» sin distribución, sin badge en Plan; **Inicio no cambia** (FR-002; P-11). Prueba de componentes primero.
-  **Acepta:** prueba en verde; ningún archivo de Inicio en el diff; en Nosotros nunca sale «Base por revisar» (R18).
-  **Cumple:** FR-002, FR-071; D-1, D-2; DEC-G04.
+- [ ] T050 [US1] (PR B · agente) **Entrada desde Plan** (D-2): tarjeta propia arriba de los límites y de Recurrentes, una frase de estado sin cifra, sin «$0» sin distribución, sin badge en Plan; **Inicio no cambia** (FR-002; P-11). Prueba de componentes primero. **US1.4**: con Ana con una distribución, la entrada de Plan de Bruno, en Yo y en Nosotros, sale solo de su propia lectura (`distribution_screen` como Bruno): ni la base de Ana, ni sus destinos, ni su «Sin asignar», ni una frase de estado que cambie porque Ana tenga o no distribución.
+  **Acepta:** prueba en verde, con el caso de US1.4 (Bruno con y sin distribución de Ana da el mismo render, comparado entero); ningún archivo de Inicio en el diff; en Nosotros nunca sale «Base por revisar» (R18). **`[V]` 3 en pantallas** (plan, «Verificación pendiente»: «PR A (y B en pantallas)»): `git diff --name-only` del PR B no lista ningún archivo de las pantallas de Inicio, Actividad, Balance, presupuestos, Análisis ni Metas (sus carpetas de `src/app/(app)/` y `src/features/`) salvo la entrada de Plan; y el comparador de SC-003 de T031 (el de 007-T014), **sin cambios**, corre dirigido en `juntia-dev` sobre el HEAD del PR B, con y sin una distribución, con 0 diferencias en las lecturas que alimentan Inicio y las demás pantallas (salida pegada en el PR; evidencia local, porque el PR B no activa `db-integration`).
+  **Cumple:** FR-002, FR-071; US1.4; D-1, D-2; DEC-G04; ADR-021 `[V]` 3 (pantallas).
 
 **Checkpoint**: US1 se puede probar sola en Yo.
 
@@ -373,6 +380,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 ## Phase 14: User Story 2 - Ver lo asignado frente a lo ejecutado (Priority: P1) · PR B
 
 - [ ] T051 [P] [US2] (PR B · agente) **Pruebas de componentes en rojo**: asignado y ejecutado en dos columnas con barra solo con asignación (`role="img"` con sus cifras; D-4); asignado de más con barra rayada y «Ejecutado: $X por encima de lo asignado», sin rojo (D-5); negativo con «−», ícono y línea explicativa, «menos … pesos» en el `aria-label` (D-6); «Pagado con meta · $X» **bajo su destino y en ningún otro sitio**, sin total (D-7); «Otro» con «No ejecuta» (FR-036); enlace a Recurrentes sin recuento (FR-044; R18); las notas fijas en «Cómo se lee esta vista» (D-21: «Otro» no ejecuta, el reembolso como ingreso no se descuenta, la cuota se cuenta completa, lo por confirmar está en Recurrentes); mes futuro solo con lo asignado (FR-056). **El cliente no recalcula** lo ejecutado ni «Pagado con meta»: los muestra desde `destinations`.
+  **Acepta:** `npm run test -- --project components src/features/distribution` en **rojo** antes de T052, con la salida pegada en el PR; cada caso copia como comentario el criterio literal que cubre (FR, escenario de la US, D-n o decisión) con su referencia (regla 1); T052 los pone en verde.
   **Cumple:** FR-032a, FR-035, FR-036, FR-041, FR-042, FR-044, FR-056, FR-070, FR-071; US2.1–US2.8; D-4–D-7, D-21; F173-6.
 - [ ] T052 [US2] (PR B · agente) **Destinos con lo ejecutado.**
   **Acepta:** T051 en verde.
@@ -383,6 +391,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 ## Phase 15: User Story 3 - Declarar lo común y ver Nosotros (Priority: P1) · PR B
 
 - [ ] T053 [P] [US3] (PR B · agente) **Pruebas de componentes en rojo**: «Lo de Nosotros» en Yo solo con pareja activa (34.19); tarjeta «Intención» con la cifra propia en segunda persona y la del otro en tercera, **sin total** (D-15; US3.1); «No indicó nada» frente a «indicó $0» (C-3); «Sin asignar · parcial» nombrando a quien no indicó, y sin «Sin asignar» ni $0 si nadie declaró (FR-025; D-15); asignado de más en Nosotros (D-10); vacío de Nosotros con las cifras por persona (34.21); la cifra del otro **solo lectura** con «Solo … la cambia, desde su Yo» (FR-027); ninguna marca de desactualizada en Nosotros.
+  **Acepta:** `npm run test -- --project components src/features/distribution` en **rojo** antes de T054, con la salida pegada en el PR; cada caso copia como comentario el criterio literal que cubre (FR, escenario de la US, D-n o decisión) con su referencia (regla 1); T054 los pone en verde.
   **Cumple:** FR-020–FR-025, FR-027, FR-082; US3.1–US3.4; D-10, D-15; 34.19, 34.21.
 - [ ] T054 [US3] (PR B · agente) **Vista de Nosotros.**
   **Acepta:** T053 en verde.
@@ -393,6 +402,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 ## Phase 16: User Story 4 - Mes siguiente y base desactualizada (Priority: P2) · PR B
 
 - [ ] T055 [P] [US4] (PR B · agente) **Pruebas en rojo**: la marca de desactualizada con `today` de la pantalla (nunca el reloj del navegador); la tarjeta de D-18 con «Sigue igual» (la revisión de R12, que envía el mes de la pantalla como `p_review_month`) y «Cambiar base»; ajuste que hereda la base y su fecha (FR-052a); ninguna comparación con ingresos (FR-015).
+  **Acepta:** `npm run test -- --project components src/features/distribution` en **rojo** antes de T056, con la salida pegada en el PR; cada caso copia como comentario el criterio literal que cubre (FR, escenario de la US, D-n o decisión) con su referencia (regla 1); T056 los pone en verde.
   **Cumple:** FR-012, FR-013, FR-014, FR-052a; US4.1–US4.3; D-18; 34.22; R12.
 - [ ] T056 [US4] (PR B · agente) **Base desactualizada y su revisión.**
   **Acepta:** T055 en verde.
@@ -403,6 +413,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 ## Phase 17: User Story 5 - Provisiones y metas (Priority: P2) · PR B
 
 - [ ] T057 [P] [US5] (PR B · agente) **Pruebas en rojo**: selector «Meta | Provisión» por meta, «Provisión» desactivada en las metas sin fecha con el motivo (D-8); **D-A**: la marca guardada sobre una meta que perdió la fecha se conserva, la meta sigue en «Provisiones» con «Esta meta ya no tiene fecha» en texto, y en la edición pasa a «Meta» pero no vuelve a «Provisión»; metas archivadas o logradas con «Ya no está activa…» y no elegibles para asignaciones nuevas (D-20; 34.18); en Yo solo metas privadas y en Nosotros solo compartidas (FR-031); la ayuda dice que la meta no cambia en Metas.
+  **Acepta:** `npm run test -- --project components src/features/distribution` en **rojo** antes de T058, con la salida pegada en el PR; cada caso copia como comentario el criterio literal que cubre (FR, escenario de la US, D-n o decisión) con su referencia (regla 1); T058 los pone en verde.
   **Cumple:** FR-026, FR-031, FR-032; US5.1–US5.4; D-8, D-20; D-A; 34.18.
 - [ ] T058 [US5] (PR B · agente) **Provisiones y metas en la vista y la edición.**
   **Acepta:** T057 en verde.
@@ -413,6 +424,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 ## Phase 18: User Story 6 - Planear meses futuros (Priority: P2) · PR B
 
 - [ ] T059 [P] [US6] (PR B · agente) **Pruebas en rojo**: flechas de mes y la insignia de D-11 («En curso · vigente», «Rige la vigente», «Ajuste de …», «Con base propia», «Pasado · solo lectura»); la flecha siguiente deshabilitada en el último mes del horizonte con su motivo (US6.5); mes futuro siempre como ajuste y mes en curso con el diálogo de D-12 («Solo este mes» / «Desde este mes», con «… ya tenía un ajuste: se reemplaza»); «Quitar ajuste» en un mes futuro con ajuste (34.15); mes pasado de solo lectura; a 1440, la lista lateral de meses.
+  **Acepta:** `npm run test -- --project components src/features/distribution` en **rojo** antes de T060, con la salida pegada en el PR; cada caso copia como comentario el criterio literal que cubre (FR, escenario de la US, D-n o decisión) con su referencia (regla 1); T060 los pone en verde.
   **Cumple:** FR-050–FR-056, FR-053a; US6.1–US6.5; D-11, D-12; 34.14, 34.15, 34.23.
 - [ ] T060 [US6] (PR B · agente) **Navegación de meses, ajustes y diálogo.**
   **Acepta:** T059 en verde.
@@ -423,6 +435,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 ## Phase 19: User Story 7 - Editar Nosotros a la vez, con historial (Priority: P2) · PR B
 
 - [ ] T061 [P] [US7] (PR B · agente) **Pruebas en rojo**: conflicto `JT601` con lo cambiado y las tres acciones de D-16 (**«Aplicar lo mío sobre la versión N» en el cliente**: toma la versión nueva, aplica solo los campos cambiados respecto de la vista, envía la carga completa con la versión nueva y una clave nueva; «Revisar los cambios de …»; «Descartar lo mío» sin escribir); conflicto repetido vuelve a avisar; `JT602` vuelve a leer y lo dice; historial detrás de «Ver historial» (hoja a 390, panel a 1440 que no tapa los destinos; D-17) con autor, fecha y versión, una entrada por operación, los cambios de cifra por tramos **sin versión** en Nosotros (34.20), y «hay algo nuevo» con `newest`; el foco vuelve al disparador al cerrar y va al mensaje en el conflicto.
+  **Acepta:** `npm run test -- --project components src/features/distribution` en **rojo** antes de T062, con la salida pegada en el PR; cada caso copia como comentario el criterio literal que cubre (FR, escenario de la US, D-n o decisión) con su referencia (regla 1); T062 los pone en verde.
   **Cumple:** FR-060, FR-061, FR-083; SC-005 (interfaz); US7.1–US7.4; D-16, D-17; 34.20; R7, R18.
 - [ ] T062 [US7] (PR B · agente) **Conflicto e historial**, y la **medición de INP < 200 ms al guardar** en Yo y en Nosotros (evidencia local exigida, con el HEAD).
   **Acepta:** T061 en verde; INP medido y pegado en el PR.
@@ -432,7 +445,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 
 ## Phase 20: User Story 8 y transversal · PR B
 
-- [ ] T063 [P] [US8] (PR B · agente) **Copy prohibido en rojo, después verde** (`src/features/distribution/copy.test.tsx` o equivalente): sobre los textos y los `aria-label` renderizados en Yo y en Nosotros, 0 «te alcanza», «puedes pagarlo», «tienes disponible», «dinero disponible», «excedente», «Total gastado», y «aportaste», «recibió» o «ingreso» aplicadas a la cifra de lo común (la nota fija de «Sin asignar» no cuenta); **FR-015**: ni «ingreso previsto», «ingreso real», «previsto vs. real», «te faltó/sobró» referidos al ingreso, ni la base junto a ingresos anotados; **FR-046 y FR-082**: ningún total que sume las dos vistas ni «total del hogar», y cambiar de vista no acumula importes.
+- [ ] T063 [P] (PR B · agente) **Copy prohibido en rojo, después verde** (`src/features/distribution/copy.test.tsx` o equivalente): sobre los textos y los `aria-label` renderizados en Yo y en Nosotros, 0 «te alcanza», «puedes pagarlo», «tienes disponible», «dinero disponible», «excedente», «Total gastado», y «aportaste», «recibió» o «ingreso» aplicadas a la cifra de lo común (la nota fija de «Sin asignar» no cuenta); **FR-015**: ni «ingreso previsto», «ingreso real», «previsto vs. real», «te faltó/sobró» referidos al ingreso, ni la base junto a ingresos anotados; **FR-046 y FR-082**: ningún total que sume las dos vistas ni «total del hogar», y cambiar de vista no acumula importes.
   **Acepta:** verde con todos los estados de las Fases 13 a 19.
   **Cumple:** FR-015, FR-024, FR-046, FR-070–FR-072, FR-082; SC-006; DEC-R17, DEC-G04.
 - [ ] T064 (PR B · agente) **Accesibilidad**: `tests/a11y/distribution.a11y.ts` (nuevo) con los estados interactivos de R16 (edición, diálogo, guardando, conflicto, error de guardado, historial abierto, «Quitar ajuste»), la **geometría de R17** (flechas ≥ 44 × 44 con nombre que incluye el mes de destino; chips con semántica nativa y ≥ 44 × 44; «Volver a Plan» como `link` de ≥ 44 px de alto) a 390 y 1440, `color-contrast` en el estado guardando sin la exención de los controles inactivos para el texto explicativo (nota 4), y el foco de teclado (orden lógico, foco visible, vuelta al disparador al cerrar hoja, diálogo e historial; al mensaje en el conflicto). Con `$env:A11Y_ROUTE_AREAS='presupuestos'`, `npm run e2e:dev -- tests/a11y/routes.a11y.ts tests/a11y/distribution.a11y.ts`.
@@ -442,7 +455,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
   **Acepta:** `npm run e2e:dev -- tests/e2e/budgets.e2e.ts` en verde; el job `e2e` del gate ≤ 600 s (si no, parada); **CLS = 0** en la carga; ninguna spec E2E nueva (siguen 6 de 6).
   **Cumple:** FR-113; SC-008; R16.
 - [ ] T066 (PR B · agente, y los fundadores en la comparación) **Capturas y contraste con la referencia inmutable**: primero, `cd specs/008-presupuesto-integral/comps && sha256sum *.png` igual a la tabla de [comps/README.md](comps/README.md) (si no, parada); después, 08·1 a 08·12 a 390 y 1440, en claro y en oscuro, con el HEAD del PR, comparadas sección por sección con esas capturas, nunca con el artifact vivo (R19.2). Sin scroll horizontal de 360 a 1440; texto al 200 % sin cortar importes; «Otro» con 40 caracteres anchos («W» y «M») a 390 y al 200 % en la fila, la edición y el historial, partido en líneas y no truncado (R4). Las diferencias con los comps que manda la spec, ADR-021 o la decisión 34 se anotan en el PR.
-  **Acepta:** las capturas en PNG bajo `specs/008-presupuesto-integral/` (o en la carpeta de notas del gestor si pesan), con la tabla de comparación; el visto bueno de los fundadores a las capturas.
+  **Acepta:** las capturas en PNG en `specs/008-presupuesto-integral/evidence/captures/` (en el repo, dentro del PR B; nunca solo en la carpeta de notas del gestor), con la tabla de comparación en `evidence/captures/README.md`; el visto bueno de los fundadores a las capturas.
   **Cumple:** FR-100, FR-101; US8.1–US8.4; SC-008; R4, R19.2; plan, «Verificaciones humanas».
 - [ ] T067 (PR B · agente) **Las `[V]` de los comps** (R18), cada una con su salida o llevada a los fundadores, sin darlas por hechas: las frases de estado de la entrada de Plan (D-2: texto exacto y cuándo sale cada una; en Nosotros nunca «Base por revisar»); «Por confirmar» en Nosotros sin recuento, comprobado contra Recurrentes real (ADR-016 §11) sin contar nada privado de quien mira; los fondos por persona del ejemplo de «Pagado con meta» (D-7); los iconos de D-19 contra la lista de categorías y el badge CON META (y los nombres de Phosphor en la versión instalada); el historial de Yo con una entrada por operación; los meses y cifras de ejemplo (sin efecto en la implementación).
   **Acepta:** una tabla en el PR con cada `[V]`, su comprobación y su resultado.
@@ -450,7 +463,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 - [ ] T068 [P] (PR B · agente) **Documentos del PR B**: en `docs/TESTING.md` §4, la tabla «Tope de specs E2E» con las seis specs y sin «una sexta plaza libre» (errata del Plan); en `docs/GLOSSARY.md`, la ruta `/plan/distribucion`.
   **Acepta:** el diff solo cambia esas filas.
   **Cumple:** FR-113; R3; plan, «Erratas».
-- [ ] T069 (PR B · agente) **Validación del alcance**: `git diff --stat` frente a la fila B de plan.md, «Qué toca cada PR»; ninguna migración, prueba SQL, `src/lib/db/`, exportación ni restauración; los scripts de CI sin cambios salvo `route-registry.ts`.
+- [ ] T069 (PR B · agente) **Validación del alcance**: `git diff --stat` frente a la fila B de plan.md, «Qué toca cada PR» (que incluye `specs/008-presupuesto-integral/evidence/captures/`, T066); ninguna migración, prueba SQL, `src/lib/db/`, exportación ni restauración; los scripts de CI sin cambios salvo `route-registry.ts`.
   **Acepta:** la salida en el PR.
   **Cumple:** regla 13.
 - [ ] T070 (gestor y fundadores) **Pre-revisión, candidato, GPT y merge**: como T043; sin migraciones; el merge lo hacen los fundadores.
@@ -491,7 +504,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 | 6 | T026 → T027 → T028 | T030, T033 |
 | 7 | T029, T030–T034 | T042 |
 | 8 | T035 → T036; T037 → T038; T039 → T040 | T042 |
-| 9 | T041, T042 → T043 → T044 (migraciones en producción, después merge) | el PR B |
+| 9 | T041, T042 → T043 → T044 (migraciones en producción, después merge) | **T043** (GO de A): el inicio del PR B; **T044**: el merge del PR B |
 | 10 | T045–T047, después US1 → US2 → US3 (P1) → US4 → US5 → US6 → US7 (P2) | T063–T069 |
 | 11 | T063–T069 → T070 (merge del PR B) | el cierre |
 | 12 | T071, T072 → T073 → T074 | — |
@@ -503,7 +516,7 @@ En total, **de 1 a 3 horas** por corrida, sin contar la siembra en una repetici�
 - **T004 → T021**: los llamadores leídos en T004 son casos de T021.
 - **T010 ↔ T024**: la tabla de tramos (R8, a–f) es la misma en SQL y en el dominio.
 - **T029 → T034, T039**: los archivos de `integration-locks` no corren en `integration`.
-- **T044 → PR B**: el PR B se apila sobre A mientras se itera, pero se mergea después de A, y A después de sus migraciones.
+- **T043 → inicio del PR B; T044 → merge del PR B** (plan, «Orden de ejecución», pasos 3 y 6): el PR B empieza, apilado sobre A, cuando A tiene el GO (T043); se mergea después del merge de A (T044), y A después de sus migraciones.
 - **T066 depende de [comps/](comps/README.md)**: sin hashes iguales, no hay contraste.
 
 ### Parallel Opportunities
@@ -580,7 +593,7 @@ No hay ningún contract test por endpoint. La duplicación entre capas que hay l
 | FR-005 | T009, T047, T059 |
 | FR-010 | T006, T007, T048, T049 |
 | FR-011 | T048, T063 |
-| FR-012 | T009, T024, T030, T055 |
+| FR-012 | T006, T009, T024, T055 |
 | FR-013 | T024, T034, T055 |
 | FR-014 | T031, T055 |
 | FR-015 | T055, T063 |
@@ -593,20 +606,20 @@ No hay ningún contract test por endpoint. La duplicación entre capas que hay l
 | FR-025 | T024, T053 |
 | FR-026 | T009, T057 |
 | FR-027 | T007, T053 |
-| FR-030 | T006, T024, T051 |
+| FR-030 | T006, T024, T048 |
 | FR-031 | T009, T057 |
 | FR-032 | T009, T057 |
 | FR-032a | T024, T031, T051 |
 | FR-033 | T048 |
 | FR-034 | T024, T031 |
 | FR-035 | T024, T051 |
-| FR-036 | T013, T024, T051 |
+| FR-036 | T009, T024, T051 |
 | FR-040 | T024, T031 |
 | FR-041 | T024, T031, T051 |
 | FR-042 | T024, T031, T051 |
 | FR-043 | T024, T031 |
 | FR-043a | T032 |
-| FR-044 | T013, T051, T067 |
+| FR-044 | T031, T051, T067 |
 | FR-045 | T024, T031 |
 | FR-046 | T024, T031, T063 |
 | FR-047 | T024, T031 |
@@ -621,7 +634,7 @@ No hay ningún contract test por endpoint. La duplicación entre capas que hay l
 | FR-053 | T009, T024, T059 |
 | FR-053a | T009, T059 |
 | FR-054 | T009, T034, T059 |
-| FR-055 | T031, T042 |
+| FR-055 | T031 (SC-003 incluye presupuestos), T042 |
 | FR-056 | T009, T034, T051 |
 | FR-060 | T030, T061 |
 | FR-061 | T009, T010, T061 |
@@ -651,7 +664,7 @@ No hay ningún contract test por endpoint. La duplicación entre capas que hay l
 | --- | --- |
 | SC-001 | T071 |
 | SC-002 | T023, T024, T031 |
-| SC-003 | T031 |
+| SC-003 | T031, T050 (pantallas) |
 | SC-004 | T007, T032 |
 | SC-005 | T030, T021, T061 |
 | SC-006 | T063 |
@@ -665,12 +678,12 @@ No hay ningún contract test por endpoint. La duplicación entre capas que hay l
 | --- | --- |
 | 1 · §3.2 en dominio y SQL | T024, T030 |
 | 2 · Σ = `total_destinado_neto` | T031 |
-| 3 · SC-003 | T031 |
+| 3 · SC-003 | T031 (PR A), T050 (PR B, pantallas) |
 | 4 · privacidad y byte a byte | T005, T007, T032 |
 | 5 · concurrencia e inventario de bloqueos | T004, T021, T033 |
 | 6 · borrado y restauración | T037–T040 |
-| 7 · el reloj | T008, T034 |
-| 8 · rendimiento y privacidad temporal (F-1) | T015–T022 |
+| 7 · el reloj | T005 (`distribution_today`: dueño, `execute`, sin `create`; núcleos sin `execute` para `authenticated`), T008, T034 |
+| 8 · rendimiento y privacidad temporal (F-1) | T015–T018, **T019** (corrida, con `evidence/f1/`), T020–T022; en pantalla, T062 (INP) y T065 (CLS) |
 | 9 · FR-114 y SC-009 | T034 |
 | 10 · una instantánea e historial paginado | T033 |
 | 11 · SC-001 y SC-007 | T071 |
@@ -726,3 +739,4 @@ No hay ningún contract test por endpoint. La duplicación entre capas que hay l
 - Las tareas de la 007 se citan con su prefijo (007-T050, 007-T019, 007-T014, 007-T117 a 007-T120) para no confundirlas con las de este archivo.
 - Una tarea se marca hecha solo con su criterio de aceptación cumplido y su salida en el PR; ninguna `[V]` se cierra sin salida.
 - Errata conciliada en este PR: [contracts/db-api.md](contracts/db-api.md), «Errores», decía que el PR A añade «`JT601` a `JT613`» y «los trece nuevos», con `JT614` ya en su tabla; ahora dice `JT601` a `JT614` y catorce. No cambia ninguna decisión.
+- Errata mínima conciliada en este PR (hallazgo N-3 de la pre-revisión del gestor): [plan.md](plan.md), «Qué toca cada PR», filas A y B, añaden la carpeta de evidencias en el repo, `specs/008-presupuesto-integral/evidence/f1/` (A, la medición de F-1) y `specs/008-presupuesto-integral/evidence/captures/` (B, las capturas de T066), para que la evidencia que la CI no produce quede en el PR que la valida y T042 y T069 la comparen con su fila. No cambia ninguna decisión: el Plan ya pedía esas evidencias en el PR; solo fija dónde. El PR de cierre sigue tocando solo `evidence.md` y el maestro, y enlaza esas carpetas.
