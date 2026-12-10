@@ -46,6 +46,17 @@
 - La carga es la distribución **completa** del alcance (ADR-021 §6.1); la interfaz
   manda `version`, `p_seen_month` y una clave de idempotencia nueva por intento
   de la persona (la misma al reintentar).
+- **Dónde se edita** (D-13): a 390, una pantalla propia, ruta hija
+  `/plan/distribucion/editar?contexto=me|us&mes=AAAA-MM`, con barra de guardado; a
+  1440, en línea en `/plan/distribucion`. Las dos usan la misma Server Action y la
+  misma carga.
+- **Conflicto** (D-16; FR-060): tres acciones. «Revisar los cambios de …» abre la
+  vista previa de la versión nueva; «Descartar lo mío» recarga sin escribir;
+  «Aplicar lo mío sobre la versión N» se hace **en el cliente**: toma la versión
+  nueva, le aplica solo los campos que la persona cambió respecto de la versión
+  que vio, y envía la carga completa con la versión nueva y una clave de
+  idempotencia nueva. El servidor no fusiona (ADR-021 §6.1); si vuelve a haber
+  conflicto, se repite el aviso. Una prueba de componentes cubre las tres.
 - «Lo de Nosotros» en Yo solo con pareja activa (34.19).
 - Metas archivadas o logradas con asignación: se ven con «ya no está activa»; no se
   ofrecen para asignaciones nuevas (34.18).

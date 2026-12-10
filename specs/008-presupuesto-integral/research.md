@@ -862,15 +862,10 @@ implementación», pasan a requisitos del PR B, con su comprobación:
 
 ## R18 · Las `[V]` de los comps y D-1 a D-22
 
-**Acceso al artifact.** Esta sesión **no pudo leer** el artifact aprobado: la
+**Acceso al artifact.** Esta sesión no pudo leer el artifact aprobado (la
 herramienta de artifacts responde «not found» y su página pide iniciar sesión con
-la cuenta que lo tiene (10 de diciembre de 2026). La revisión del gestor sobre
-#173 (M-10) pide **transcribir aquí** cada respuesta, con su respaldo, y llevar a
-los fundadores las que no lo tengan. Hasta tener el texto de las notas del
-artifact, la tabla de abajo fija lo que la spec, ADR-021 y la decisión 34 imponen
-a cada D; la columna de la respuesta visual se completa en este mismo PR antes de
-su merge, y ninguna D sin respaldo se implementa sin respuesta de los fundadores
-(plan.md, «Preguntas abiertas para los fundadores»).
+la cuenta que lo tiene). El texto de las notas lo transmitió el gestor desde el
+export del proyecto de diseño, y con él se transcriben abajo D-1 a D-22 (M-10).
 
 **Las `[V]` de la sesión de diseño (nota 6), verificadas contra la spec y
 ADR-021:**
@@ -881,32 +876,62 @@ ADR-021:**
 | Los $950.000 de Tomás | Ídem | Ídem |
 | Las versiones del historial de Yo | Una entrada **por operación**, con autor, fecha y hora, versión nueva (`seq`) y anterior (`seq − 1`), elección y contenido (ADR-021 §3.1, §6.5); «Desde este mes» con dos revisiones es **una** entrada | Regla fijada; el PR B comprueba que el comp no muestre una entrada por revisión |
 | Los meses de ejemplo de Nosotros | Ficticios | Sin efecto |
-| Si «Por confirmar» respeta lo privado | La distribución **enlaza** a Recurrentes (FR-044, P-5) y no muestra lo previsto como ejecutado ni como comprometido. FR-044 **no prohíbe** un recuento junto al enlace (la versión anterior de este Plan lo quitaba sin respaldo). Un recuento sería admisible en privacidad si cuenta solo lo que quien mira ya ve en Recurrentes (en Nosotros, las instancias compartidas, que ADR-016 §11 hace indistinguibles de las manuales). P-5 dice «solo lo asignado y lo real, con enlace», que puede leerse como «sin recuento» | **Pregunta para los fundadores** si el comp aprobado muestra un recuento (plan.md, «Preguntas abiertas»); si no lo muestra, no hay nada que decidir |
+| Si «Por confirmar» respeta lo privado | La distribución **enlaza** a Recurrentes (FR-044, P-5) y no muestra lo previsto como ejecutado ni como comprometido. FR-044 **no prohíbe** un recuento junto al enlace (la versión anterior de este Plan lo quitaba sin respaldo). Un recuento sería admisible en privacidad si cuenta solo lo que quien mira ya ve en Recurrentes (en Nosotros, las instancias compartidas, que ADR-016 §11 hace indistinguibles de las manuales). P-5 dice «solo lo asignado y lo real, con enlace», que puede leerse como «sin recuento» | **Resuelta por los comps aprobados (34.24):** en Nosotros, «Por confirmar» va **sin recuento** («para que lo programado en privado no sume ni deje huecos»), con su `[V]` de privacidad abierta (abajo); en Yo, los comps no dibujan recuento y la implementación no lo pone |
 | La línea del cambio de cifra en el historial de Nosotros «y con qué versión» (`design-prompt.md`) | Resuelta por 34.20: entra en el historial, **sin versión de Nosotros** y con sus tramos (R8) | Resuelta |
 
-**D-1 a D-22**: el respaldo de cada una en la spec, ADR-021 o la decisión 34 (la
-respuesta visual del artifact se transcribe junto a cada fila en este PR, M-10):
+**D-1 a D-22: transcripción (M-10).** Texto de las notas `[P]` de los comps
+aprobados, transmitido por el gestor el 10 de diciembre de 2026 desde el export
+del proyecto de diseño (`distribucion/screens-a.jsx` y `screens-b.jsx`), y
+resumido aquí. Los fundadores aprobaron los comps **con estas propuestas a la
+vista** (34.24): una D que coincide con lo dibujado y no contradice la spec,
+ADR-021 ni la decisión 34 queda **aprobada por la 34.24**. Va a pregunta solo lo
+que choca con esas fuentes o lo que la propia nota deja sin resolver. Las cifras y
+los nombres de los ejemplos (Sara, Tomás, enero) son del comp, no del dataset.
 
-| D | Restricción de la spec, ADR-021 o la decisión 34 |
-| --- | --- |
-| D-1 | Resuelta: «Distribución mensual» (34.24) |
-| D-2 | Entrada en Plan **sin cifra** de lo ejecutado como héroe; enlace a Presupuestos aparte (FR-033); la barra no gana destinos (FR-002) |
-| D-3 | Nunca un total ejecutado ni `total_destinado_neto` como héroe (FR-071; DEC-G04) |
-| D-4 | Lo asignado y lo ejecutado se leen juntos a 390 (US8.1); sin barra ni porcentaje sin asignación (DEC-R01); «quedan» nunca como dinero disponible (DEC-R17) |
-| D-5 · D-6 · D-10 | Tono neutro, sin rojo de alarma (US1.3, FR-041, FR-042) |
-| D-7 | «Pagado con meta» no se suma (FR-042, FR-071) |
-| D-8 | La marca no se distingue **solo** por color (FR-100) |
-| D-9 | Texto de la nota fija: el aprobado en el comp, sin «disponible» afirmado (SC-006) |
-| D-11 | Horizonte hasta el mes en curso + 12 (34.23); flechas de 44 × 44 (R17) |
-| D-12 | Las dos opciones y sus consecuencias de FR-053a (34.14) |
-| D-13 · D-14 · D-17 | Libres dentro de I2; 1440 sin estirar el móvil (US8.2) |
-| D-15 | «No indicó nada», «indicó $0» y el parcial con el nombre de quien no indicó (FR-023, FR-025; C-3); estado vacío con las cifras (34.21) |
-| D-16 | Sin sobrescritura silenciosa; la persona decide (FR-060) |
-| D-18 | «Revisar base» renueva la fecha (34.22; R12) |
-| D-19 | Phosphor con `AppIcon` (DEC-V03), sin repetir los de categorías ni el badge CON META |
-| D-20 | Asignación conservada con «ya no está activa»; sin añadir nuevas (34.18) |
-| D-21 | Las cuatro notas fijas existen (FR-036, FR-048, 28.10, FR-044) |
-| D-22 | Sin un «$0» que parezca dinero (DEC-R01, DEC-R17) |
+| D | Respuesta aprobada (resumen de la nota del comp) | Respaldo | Estado |
+| --- | --- | --- | --- |
+| D-1 | «Distribución mensual» | 34.24 | Resuelta |
+| D-2 | Tarjeta propia en «Este mes» de Plan, **arriba** de los límites y de Recurrentes, ícono `StackSimple` Duotone; rótulos de sección «Este mes», «Límites», «Lo que se repite». Variante **(a)**: una frase de estado («Sin crear», «Enero repartido», «Base por revisar»), sin cifra; sin distribución, una invitación sin «$0». Plan sin badge e Inicio igual | FR-002, P-11, FR-071, DEC-G04, DEC-R01; 28.8 | Aprobada por la 34.24. Las frases exactas, `[V]` (abajo) |
+| D-3 | El mes con su selector es el titular; la base y «Sin asignar», en tarjetas del mismo tamaño; **ninguna cifra héroe** | FR-071, DEC-G04 | Aprobada por la 34.24 |
+| D-4 | «Asignado» y «Ejecutado» en dos columnas a la vez, con barra fina (`role="img"` con sus cifras); sin «Quedan $X»; a 200 %, una columna | US8.1, DEC-R17; DEC-R01: **sin barra ni porcentaje cuando no hay asignación** (FR-032a) | Aprobada por la 34.24, con la barra solo con asignación |
+| D-5 | Barra rayada completa y «Ejecutado: $X por encima de lo asignado»; sin rojo | US1.3, FR-041, FR-070 | Aprobada por la 34.24 |
+| D-6 | Signo «−» con ícono de menos y una línea explicativa; el lector dice «menos … pesos» (solo en el `aria-label`); fondo neutro | FR-041, 34.13, FR-100 | Aprobada por la 34.24 |
+| D-7 | «Pagado con meta · $X», línea punteada en cursiva bajo su destino, sin columna de importe ni barra | FR-042, FR-071 | Aprobada por la 34.24. Los fondos por persona del ejemplo del 5 de enero, `[V]` |
+| D-8 | Selector «Meta \| Provisión» por meta en la edición; «Provisión» desactivada en las metas sin fecha, con el motivo «Solo las metas con fecha pueden ser provisión»; la ayuda dice que la meta no cambia en Metas. En la vista, forma (insignia con borde frente a relleno), ícono (calendario «para el …» frente a bandera) y texto | FR-032 («una meta normal, **con fecha**»), FR-100, 34.6 (P-7) | Aprobada por la 34.24. **La escritura también rechaza** una marca nueva sobre una meta con `target_month` nulo (`JT611`, detalle `provisionNeedsDate`), porque FR-032 lo exige y la interfaz sola no basta. Lo que pasa con una marca **ya guardada** cuando su meta pierde la fecha (Metas lo permite: `update_goal` acepta `target_month` nulo) **no tiene respaldo**: **pregunta D-A** |
+| D-9 | Yo: «Es lo que falta repartir en esta distribución, no dinero disponible.» Nosotros: «Es lo que falta repartir entre los dos en esta distribución, no dinero disponible.» («distribución» en vez de «plan») | FR-070, SC-006, `docs/GLOSSARY.md` | Aprobada por la 34.24 |
+| D-10 | Yo: «Asignaste $X más de lo que indicaste», neutro, el botón sigue activo. Nosotros: «Asignaron $X más de lo que declararon», neutro, con «Puedes guardarla así» | FR-070; spec, US3, escenario 4 (no se frena) | Aprobada por la 34.24 |
+| D-11 | Flechas a los lados del mes y una insignia con ícono y texto: «En curso · vigente», «Rige la vigente», «Ajuste de …», «Con base propia», «Pasado · solo lectura» (candado); a 1440, además, una lista lateral de meses | FR-054, 34.23, FR-100; flechas de 44 × 44 (R17) | Aprobada por la 34.24 |
+| D-12 | «¿Desde cuándo vale este cambio?»; «Solo este mes»: crea o edita el ajuste del mes y el siguiente sigue con la vigente; «Desde este mes»: cambia la vigente desde ese mes, los pasados no cambian y los ajustes futuros se conservan; «… ya tenía un ajuste: se reemplaza» | FR-053a, 34.14, ADR-021 §3.3 | Aprobada por la 34.24 |
+| D-13 | A 390, **pantalla propia** con barra de guardado; a 1440, edición en línea con «Sin asignar» y «Guardar» fijos a la derecha | US8.2; libre dentro de I2 | Aprobada por la 34.24. La pantalla propia es una ruta hija (`/plan/distribucion/editar`, [contracts/ui.md](contracts/ui.md)) |
+| D-14 | A 1440, destinos a la izquierda y la lectura (declarado, «Sin asignar», enlaces, notas, historial) a la derecha | US8.2 | Aprobada por la 34.24 |
+| D-15 | Tarjeta «Intención»: la propia en segunda persona y la del otro en tercera; sin total de las dos. «No indicó nada» en cursiva punteada con ícono; «indicó $0» en pastilla neutra con borde. Parcial: «Sin asignar · parcial» con «Solo con lo que indicó …; … no indicó nada»; si nadie indicó, ni «Sin asignar» ni $0 | FR-023, FR-024 («se rotula como intención»), FR-025, C-3, US3.1, FR-082, 34.21 | Aprobada por la 34.24 |
+| D-16 | Tres acciones: «Aplicar lo mío sobre la versión N» (vuelve a aplicar solo lo que tocó quien guarda), «Revisar los cambios de …» (vista previa) y «Descartar lo mío» | FR-060 (se avisa con lo cambiado y nadie sobrescribe en silencio: la persona elige); ADR-021 §6.1 (el servidor reemplaza, no fusiona) | Aprobada por la 34.24. «Aplicar lo mío» se hace **en el cliente**: rehace la carga sobre la versión nueva con solo los campos que la persona cambió y la envía completa, con la versión nueva y una clave nueva; el servidor no fusiona nada ([contracts/ui.md](contracts/ui.md)) |
+| D-17 | Detrás de «Ver historial», al pie de Yo y de Nosotros; hoja a 390 y panel lateral a 1440 que no tapa los destinos; texto que salta de línea, sin scroll horizontal a 200 % | FR-061, FR-100 | Aprobada por la 34.24 |
+| D-18 | Tarjeta con reloj y borde, no de alerta: «Escribiste esta base el … ¿Sigue igual?», «Pasaron más de 90 días.»; acciones «Sigue igual» (principal; la revisión de R12) y «Cambiar base» (hoja para editarla) | FR-013, 34.22, R12 | Aprobada por la 34.24. Solo en Yo: Nosotros no tiene base |
+| D-19 | Phosphor Duotone: `Basket`, `Repeat`, `Umbrella`, `Flag`, `UsersThree` (en tono ciruela, distinto del de ingresos), `DotsThreeCircle` | DEC-V03 (`AppIcon`); sin repetir los de categorías ni el badge CON META | Aprobada por la 34.24. `[V]`: hoy `Repeat` (enlace a una instancia) y `UsersThree` (pareja, contexto compartido) ya están en `AppIcon` con otros usos, ninguno de categoría; el PR B comprueba la lista de categorías y el badge |
+| D-20 | En la edición, las metas archivadas o logradas no se pueden elegir, con el motivo; en la vista, «Ya no está activa: no admite asignaciones nuevas. La de … se conserva; puedes quitarla.»; en un mes pasado, como quedó | 34.18, FR-054 | Aprobada por la 34.24 |
+| D-21 | Las notas fijas, en un desplegable «Cómo se lee esta vista» al final | FR-036, FR-048, 28.10, FR-044 | Aprobada por la 34.24 |
+| D-22 | «Todo repartido» con check, sin cifra | DEC-R01, DEC-R17 | Aprobada por la 34.24 |
+
+**`[V]` de las notas, inventariadas** (no se dan por hechas; el PR B las cierra
+con su salida o las lleva a los fundadores):
+
+- **Frases de estado de la entrada de Plan** (D-2): el texto exacto de «Enero
+  repartido» y «Base por revisar», y cuándo sale cada una. **En Nosotros nunca
+  sale «Base por revisar»**: Nosotros no tiene base y nada de Nosotros depende de
+  una base privada (FR-022; ADR-021 §5.3); la frase de la entrada de Plan, si la
+  entrada es de un contexto, sale solo de la distribución de quien mira en Yo.
+- **«Por confirmar» en Nosotros sin recuento** («para que lo programado en privado
+  no sume ni deje huecos»), con su `[V]`: que no cuente nada privado de quien
+  mira, comprobado contra Recurrentes real (ADR-016 §11). En **Yo**, las notas no
+  dibujan ningún recuento: la implementación no lo pone y no hay nada que decidir.
+- **Los fondos por persona del ejemplo de «Pagado con meta»** (D-7).
+- **Los iconos** (D-19), contra la lista de categorías y el badge CON META.
+- **Las `[V]` de la tabla de arriba** (variante del 5 de enero, $950.000 de Tomás,
+  versiones del historial de Yo, meses de ejemplo de Nosotros).
+
+**Preguntas para los fundadores** que salen de aquí: solo **D-A** (plan.md,
+«Preguntas abiertas para los fundadores»).
 
 ## R19 · Menores de GPT sobre #171
 

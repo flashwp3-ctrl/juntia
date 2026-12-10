@@ -116,6 +116,9 @@ clear_distribution_adjustment(
   no se distingue «no existe» de «no es tuya».
 - Duplicados, destinos desconocidos, `label` fuera de 1–40, importes inválidos →
   `JT611`.
+- Una marca de provisión **nueva** sobre una meta sin fecha (`target_month` nulo)
+  → `JT611` con el detalle `provisionNeedsDate` (FR-032; D-8 en research R18). Una
+  marca ya guardada cuya meta perdió la fecha: pendiente de la pregunta D-A.
 
 ### Resultado
 
