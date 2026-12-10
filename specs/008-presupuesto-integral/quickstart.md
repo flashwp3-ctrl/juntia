@@ -17,7 +17,7 @@
    (`npm run test -- tests/e2e-select.test.ts tests/a11y-select.test.ts`); con las
    dos migraciones aplicadas en `juntia-dev`, la **medición de `[V]` 8** con el
    protocolo de R10 (estructura con `explain` de L1 a L4, después tiempos en
-   caliente y en frío; script en `tests/perf/distribution/`); y la parte dinámica
+   caliente, con la parte en frío diferida por la decisión 34.25; script en `tests/perf/distribution/`); y la parte dinámica
    de `[V]` 5. Si la medición falla, el PR A se detiene y vuelve a los
    fundadores.
 1. **Dominio:** `npm run test -- --project domain src/domain/distribution` →

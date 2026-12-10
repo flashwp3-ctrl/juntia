@@ -621,6 +621,13 @@ tiempo puede crecer con el número de revisiones de la otra persona. Pide medirl
 con condiciones, repeticiones, estadística y umbral explícitos.
 
 **Decisión: el protocolo.** Lo que puede variar sin decisión queda fijado aquí.
+**Alcance revisado de F-1 (decisión 34.25 del maestro; veredicto de GPT sobre
+#175, opción 2):** la medición es **solo en caliente**. La medición en frío (las
+1.200 medidas de conexión nueva y sus cuatro comparaciones, antes en los puntos 6,
+8 y 9) queda **diferida y expresamente no ejecutada**, como riesgo residual
+aceptado por los fundadores; se recupera antes de abrir Juntia a terceros o de
+ampliar materialmente el modelo de amenazas. No se sustituye por ningún otro
+transporte ni se simula. Todo lo demás de este protocolo se conserva.
 **Cuándo** se mide lo respondieron los fundadores (F-1, «1.ª tarea del PR A»): es
 la primera tarea bloqueante del PR A, y el PR A no pasa de las migraciones y la
 proyección hasta que pase.
@@ -704,12 +711,18 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
      servidor, datos y configuración (es lo que se quiere medir), así que son
      independientes **como muestras**, no como entornos. 1.000 y no 200: con 200,
      el p95 depende de 10 observaciones y es inestable.
-6. **Corrida en frío.** Además, **60 medidas en frío por pareja y lectura en cada
-   bloque** (C con «pocas» y «pocas′»; V con las tres): cada una es la
-   **primera** llamada de una conexión nueva (backend nuevo, sin caché de planes
-   ni de catálogo), con el mismo orden intercalado de su bloque. No se puede vaciar
-   el `shared_buffers` de un proyecto alojado; se anota como límite de la
-   medición, no se simula.
+   - **Totales:** C son 2 parejas × 4 lecturas × 1.000 = **8.000** medidas; V,
+     3 × 4 × 1.000 = **12.000**; **20.000 analizadas**, más **400 de
+     calentamiento** (20 por pareja y lectura en cada bloque) que no se analizan.
+6. **Corrida en frío: diferida (34.25).** El protocolo anterior añadía 60 medidas
+   en frío por pareja y lectura en cada bloque (1.200 en total), cada una la
+   primera llamada de una conexión nueva por la conexión directa de `juntia-dev`.
+   Esa conexión solo tiene dirección IPv6 y la red de los fundadores no tiene
+   salida IPv6; no se contrata la dirección IPv4 ni se buscan otros transportes, y
+   el pooler (Supavisor) no sirve para simular backends nuevos. **No se ejecuta,
+   no se simula y no se informa ningún resultado en frío.** Tampoco se puede
+   vaciar el `shared_buffers` de un proyecto alojado; los dos son límites
+   anotados de la medición.
 7. **Qué se mide.** El tiempo **de servidor**: un `do` que toma
    `clock_timestamp()` antes y después de un `perform` de la lectura (en L2 y L4,
    del recorrido completo de páginas), con la sesión de Bruno simulada (`set local
@@ -720,8 +733,7 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
    una lectura que se volviera mucho más **rápida** con muchas revisiones también
    revelaría información. Por eso no basta con probar que no es más lenta.
    - **Márgenes, fijados antes de medir** (punto 9): `±T_med` para la mediana y
-     `±T_p95` para el p95 de cada lectura en caliente, `±T_frío` para la mediana en
-     frío.
+     `±T_p95` para el p95 de cada lectura en caliente.
    - **Calibración A/A, conservando las identidades** (F173-5). Las medidas de
      «pocas» y de «pocas′» **no se juntan ni se reparten al azar**: eso borraría
      las diferencias sistemáticas entre dos parejas distintas (dónde caen sus
@@ -741,32 +753,29 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
      bootstrap al 90 % de `Δ` quede **entero dentro de `(−T, +T)`**.
    - **Control A/A, con muestras que no fijaron el margen** (F173-5a): el TOST de
      «pocas′» frente a «pocas» **del bloque V**, con los márgenes fijados por C,
-     tiene que pasar, con su propio Holm sobre sus 8 + 4 comparaciones. Como V no
+     tiene que pasar, con su propio Holm sobre sus **8** comparaciones. Como V no
      comparte ninguna medida con C, el control es independiente de la calibración
      y puede fallar de verdad: comprueba que el margen fijado en C basta para que
      dos parejas iguales no se distingan en una muestra nueva. Si no pasa, la
      medición queda **inconclusa** (punto 10).
-   - **Familias y corrección:** en caliente, 4 lecturas × 2 estadísticos = **8
-     comparaciones**; en frío, **4** (solo mediana, porque con 60 medidas el p95
-     no es estable). **Holm** a α = 0,05 sobre los p-valores TOST de cada familia.
+   - **Familias y corrección:** 4 lecturas × 2 estadísticos = **8 comparaciones**
+     A/A de validación y, por separado, **8 comparaciones** A/B. **Holm** a
+     α = 0,05 sobre los p-valores TOST de cada una de las dos familias. (La familia
+     de 4 en frío queda diferida, 34.25.)
 9. **Márgenes «dentro del ruido».** Para cada lectura:
-   - en caliente, `T_med = máx(ruido_med, 0,05 · mediana(pocas))` y
-     `T_p95 = máx(ruido_p95, 0,05 · p95(pocas))`;
-   - **en frío** (F173-5), `T_frío = máx(ruido_frío_med, 0,10 · mediana_frío(pocas))`;
+   - `T_med = máx(ruido_med, 0,05 · mediana(pocas))` y
+     `T_p95 = máx(ruido_p95, 0,05 · p95(pocas))` (piso del **5 %**);
    - `ruido` sale del bloque C y la mediana y el p95 de «pocas» del piso, también
      de C: el margen queda fijado **antes** de mirar V;
    - **techo** (F173-5a): el margen no crece sin límite. Si en alguna lectura
-     `ruido_med` o `ruido_p95` pasa del **20 %** del estadístico de «pocas» en
-     caliente, o `ruido_frío_med` del **30 %** de la mediana en frío, la medición es
+     `ruido_med` o `ruido_p95` pasa del **20 %** del estadístico de «pocas»
+     (techo), la medición es
      **inconclusa** (punto 10) y no se calcula ningún margen con ese ruido. Con más
      ruido que eso, «equivalente» admitiría diferencias que una persona podría ver
-     repitiendo la lectura. Los dos techos también se fijan antes de medir;
-     El piso es el doble que en caliente porque la primera llamada de una conexión
-     incluye cargar el catálogo y planificar, que no depende de las revisiones pero
-     varía mucho más; con 60 medidas, un piso del 5 % haría fallar la prueba por
-     esa variación y no por lo que se mide;
-   - **pasa** si, tras Holm, se rechazan las dos nulas de las 8 comparaciones en
-     caliente y de las 4 en frío. **Los pisos son relativos** (5 % y 10 % de la
+     repitiendo la lectura. El techo también se fija antes de medir (el piso y
+     el techo en frío, 10 % y 30 %, quedan diferidos con la medición en frío, 34.25);
+   - **pasa** si, tras Holm, se rechazan las dos nulas de las 8 comparaciones
+     A/B. **El piso es relativo** (5 % de la
      propia lectura) y no absolutos: un piso absoluto escondería que una lectura
      de 0,5 ms se duplica o se reduce a la mitad. Son elecciones del Plan,
      fijadas **antes** de mirar datos y que no se ajustan después: quien intentara
@@ -782,7 +791,8 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
      operaciones privadas. La prueba de integración de R5 lo comprueba en DS-6.
 10. **Tres resultados, no dos** (F173-5a):
     - **pasa:** la estructura cumple, el ruido de C no pasa del techo, el control
-      A/A de V pasa y las 8 + 4 comparaciones A/B de V pasan tras Holm;
+      A/A de V pasa (sus 8 comparaciones, tras Holm) y las 8 comparaciones A/B de V
+      pasan tras Holm;
     - **falla:** la estructura no cumple, o alguna comparación A/B no pasa con un
       control A/A que sí pasa. Se detiene el PR A y se plantea a los fundadores,
       como dice ADR-021 §5.4;
@@ -796,8 +806,8 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
     que falló.
 11. **Evidencia.** El script de la medición (en `tests/perf/`, fuera de las
     suites del CI), las cifras crudas, la semilla, los planes internos y los
-    contadores de `pg_stat_xact_user_tables`, los márgenes calculados con el bloque C, el TOST A/A del bloque V, las 12 comparaciones
-    TOST con su p-valor ajustado y el HEAD van al PR A y a `evidence.md` del cierre; no
+    contadores de `pg_stat_xact_user_tables`, los márgenes calculados con el bloque C, las 8 comparaciones TOST A/A del bloque V, las 8
+    comparaciones A/B con su p-valor ajustado, la nota de la medición en frío diferida (34.25) y el HEAD van al PR A y a `evidence.md` del cierre; no
     se cuentan como evidencia de CI.
 
 **Rendimiento de lo ejecutado** (`[V]` 8, primera parte). Con el volumen D-8 en

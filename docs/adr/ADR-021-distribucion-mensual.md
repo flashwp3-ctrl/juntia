@@ -747,7 +747,11 @@ de lo que muestran los valores por mes.
   que la proyección lea solo las filas que rigen cada mes y las de cambio, no
   todas; y se mide en `[V]` 8: la diferencia de tiempo entre una persona con pocas
   revisiones y una con muchas tiene que quedar dentro del ruido de la medición. Si
-  no queda, se detiene y se plantea antes de cerrar el Plan.
+  no queda, se detiene y se plantea antes de cerrar el Plan. **Alcance de esa
+  medición (decisión 34.25 del maestro):** en caliente; la medición en frío
+  (conexión nueva por medida) queda diferida y no ejecutada, como riesgo residual
+  aceptado por los fundadores, y se recupera antes de abrir Juntia a terceros o
+  de ampliar materialmente el modelo de amenazas (research R10).
 
 #### 5.5 Indistinguibilidad de lo que viene de una programación privada
 
@@ -1290,7 +1294,9 @@ Ninguna se da por cerrada aquí.
 8. El rendimiento de la lectura de lo ejecutado con un dataset grande y ficticio,
    dentro de los umbrales de §15.7, antes de cerrar el Plan; y el de la
    proyección de la cifra de lo común con pocas y con muchas revisiones de Yo, con
-   una diferencia dentro del ruido de la medición (§5.4).
+   una diferencia dentro del ruido de la medición (§5.4). En el alcance de F-1, en
+   caliente; la parte en frío queda diferida por la decisión 34.25 y esta `[V]` no
+   se da por cerrada en frío.
 9. FR-114 y SC-009 completos.
 10. La lectura de pantalla da una sola instantánea, también con una escritura
     intercalada; y el historial paginado no repite ni pierde entradas con
