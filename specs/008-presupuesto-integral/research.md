@@ -897,7 +897,7 @@ los nombres de los ejemplos (Sara, Tomás, enero) son del comp, no del dataset.
 | D-5 | Barra rayada completa y «Ejecutado: $X por encima de lo asignado»; sin rojo | US1.3, FR-041, FR-070 | Aprobada por la 34.24 |
 | D-6 | Signo «−» con ícono de menos y una línea explicativa; el lector dice «menos … pesos» (solo en el `aria-label`); fondo neutro | FR-041, 34.13, FR-100 | Aprobada por la 34.24 |
 | D-7 | «Pagado con meta · $X», línea punteada en cursiva bajo su destino, sin columna de importe ni barra | FR-042, FR-071 | Aprobada por la 34.24. Los fondos por persona del ejemplo del 5 de enero, `[V]` |
-| D-8 | Selector «Meta \| Provisión» por meta en la edición; «Provisión» desactivada en las metas sin fecha, con el motivo «Solo las metas con fecha pueden ser provisión»; la ayuda dice que la meta no cambia en Metas. En la vista, forma (insignia con borde frente a relleno), ícono (calendario «para el …» frente a bandera) y texto | FR-032 («una meta normal, **con fecha**»), FR-100, 34.6 (P-7) | Aprobada por la 34.24. **La escritura también rechaza** una marca nueva sobre una meta con `target_month` nulo (`JT611`, detalle `provisionNeedsDate`), porque FR-032 lo exige y la interfaz sola no basta. Lo que pasa con una marca **ya guardada** cuando su meta pierde la fecha (Metas lo permite: `update_goal` acepta `target_month` nulo) **no tiene respaldo**: **pregunta D-A** |
+| D-8 | Selector «Meta \| Provisión» por meta en la edición; «Provisión» desactivada en las metas sin fecha, con el motivo «Solo las metas con fecha pueden ser provisión»; la ayuda dice que la meta no cambia en Metas. En la vista, forma (insignia con borde frente a relleno), ícono (calendario «para el …» frente a bandera) y texto | FR-032 («una meta normal, **con fecha**»), FR-100, 34.6 (P-7) | Aprobada por la 34.24. **La escritura también rechaza** una marca nueva sobre una meta con `target_month` nulo (`JT611`, detalle `provisionNeedsDate`), porque FR-032 lo exige y la interfaz sola no basta. Una marca **ya guardada** cuya meta pierde la fecha (Metas lo permite: `update_goal` acepta `target_month` nulo) no tenía respaldo: fue la **pregunta D-A**, respondida «Se conserva con nota (Recomendado)». La marca se conserva, la meta sigue contando como provisión y la vista dice «Esta meta ya no tiene fecha». «Nueva» se define como en la 34.18: no estaba en la revisión que regía ese alcance; conservarla al volver a guardar es válido, y quitarla y volver a ponerla en otra operación es nueva (`JT611`) |
 | D-9 | Yo: «Es lo que falta repartir en esta distribución, no dinero disponible.» Nosotros: «Es lo que falta repartir entre los dos en esta distribución, no dinero disponible.» («distribución» en vez de «plan») | FR-070, SC-006, `docs/GLOSSARY.md` | Aprobada por la 34.24 |
 | D-10 | Yo: «Asignaste $X más de lo que indicaste», neutro, el botón sigue activo. Nosotros: «Asignaron $X más de lo que declararon», neutro, con «Puedes guardarla así» | FR-070; spec, US3, escenario 4 (no se frena) | Aprobada por la 34.24 |
 | D-11 | Flechas a los lados del mes y una insignia con ícono y texto: «En curso · vigente», «Rige la vigente», «Ajuste de …», «Con base propia», «Pasado · solo lectura» (candado); a 1440, además, una lista lateral de meses | FR-054, 34.23, FR-100; flechas de 44 × 44 (R17) | Aprobada por la 34.24 |
@@ -930,8 +930,9 @@ con su salida o las lleva a los fundadores):
 - **Las `[V]` de la tabla de arriba** (variante del 5 de enero, $950.000 de Tomás,
   versiones del historial de Yo, meses de ejemplo de Nosotros).
 
-**Preguntas para los fundadores** que salen de aquí: solo **D-A** (plan.md,
-«Preguntas abiertas para los fundadores»).
+**Preguntas para los fundadores** que salen de aquí: solo **D-A**, **respondida**
+el 10 de diciembre de 2026 con «Se conserva con nota (Recomendado)» (plan.md,
+«Preguntas abiertas para los fundadores»). No queda ninguna abierta.
 
 ## R19 · Menores de GPT sobre #171
 

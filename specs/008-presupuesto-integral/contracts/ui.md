@@ -60,6 +60,12 @@
 - «Lo de Nosotros» en Yo solo con pareja activa (34.19).
 - Metas archivadas o logradas con asignación: se ven con «ya no está activa»; no se
   ofrecen para asignaciones nuevas (34.18).
+- **Provisión cuya meta perdió la fecha** (D-A, «Se conserva con nota»): la marca
+  se conserva y la meta sigue en «Provisiones», con la nota «Esta meta ya no tiene
+  fecha» en texto (no solo con color ni ícono) en la vista y en la edición. En la
+  edición, el selector «Meta | Provisión» de esa meta deja pasar a «Meta» pero, una
+  vez quitada la marca, «Provisión» queda desactivada con el motivo de D-8. Una
+  prueba de componentes cubre la nota y el selector.
 - «Otro»: nombre de 1 a 40 caracteres (R4); nota fija de que no ejecuta (FR-036).
 
 ## Copy (DEC-R17, DEC-G04; FR-070, FR-071; SC-006)

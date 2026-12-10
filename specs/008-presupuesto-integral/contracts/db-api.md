@@ -117,8 +117,13 @@ clear_distribution_adjustment(
 - Duplicados, destinos desconocidos, `label` fuera de 1–40, importes inválidos →
   `JT611`.
 - Una marca de provisión **nueva** sobre una meta sin fecha (`target_month` nulo)
-  → `JT611` con el detalle `provisionNeedsDate` (FR-032; D-8 en research R18). Una
-  marca ya guardada cuya meta perdió la fecha: pendiente de la pregunta D-A.
+  → `JT611` con el detalle `provisionNeedsDate` (FR-032; D-8 en research R18).
+  «Nueva» es como en la 34.18: no estaba en la revisión que regía ese alcance. Una
+  marca **ya guardada** cuya meta perdió la fecha **se conserva** y se puede volver
+  a guardar tal cual (D-A, «Se conserva con nota»); quitarla y volver a ponerla en
+  otra operación es nueva y da `JT611`. `distribution_effective` devuelve, por
+  cada marca, si su meta no tiene fecha (`goal.has_target_month`), para la nota de
+  la vista.
 
 ### Resultado
 
@@ -146,7 +151,7 @@ efectiva y, en `us`, `distribution_figures`:
   "version": 4,
   "effective_revision_id": "…" | null,
   "rule": {"kind": "standing" | "adjustment", "month": "…", "base": {"state": "none" | "own" | "inherited", "amount_minor": "…", "written_on": "…"}},
-  "allocations": [{"shown_as": "day_to_day" | "commitments" | "provisions" | "goals" | "other", "goal": {"id": "…", "name": "…", "active": true} | null, "label": null, "amount_minor": "…"}],
+  "allocations": [{"shown_as": "day_to_day" | "commitments" | "provisions" | "goals" | "other", "goal": {"id": "…", "name": "…", "active": true, "has_target_month": true} | null, "label": null, "amount_minor": "…"}],
   "shared_figure_minor": "…" | null,
   "executed": [{"shown_as": "…", "goal_id": "…" | null, "amount_minor": "-30000000"}] | null,
   "paid_with_goal_minor": "…" | null,

@@ -125,7 +125,7 @@ la jerarquía de `AGENTS.md` §2; la constitución es solo un puntero (ADR-012 �
 
 | Elemento `[P]` | ¿Afecta al alcance? | ¿Requiere aprobación antes de implementar? | Resolución | ¿Bloquea el plan? |
 | --- | --- | --- | --- | --- |
-| D-1 a D-22 (preguntas visuales de los comps) | Sí — 008 | No: aprobadas con los comps (34.24) | Transcritas en research R18 con su respaldo (M-10); todas aprobadas por la 34.24 salvo lo que pregunta **D-A** (provisión cuya meta pierde la fecha) | No, salvo D-A para el merge |
+| D-1 a D-22 (preguntas visuales de los comps) | Sí — 008 | No: aprobadas con los comps (34.24) | Transcritas en research R18 con su respaldo (M-10); todas aprobadas por la 34.24; la única sin respaldo, **D-A** (provisión cuya meta pierde la fecha), respondida: se conserva con nota | No |
 | Nombre visible (28.7) | Sí | No: decidido (34.24) | «Distribución mensual»; los identificadores, R3 | No |
 | Tratamiento visual de la meta archivada con asignación (spec, Edge Cases) | No | No: decidido (34.18) y en los comps | PR B | No |
 | Largo del nombre de «Otro» | No | No: lo fija el Plan (ADR-021, «Lo que queda para el Plan») | 40 caracteres (R4) | No |
@@ -190,7 +190,8 @@ formas de cursor y protocolos de prueba (research).
   (índices o forma de la fila de la cifra) volvería al ADR.
 - **Autorización para mergear este PR: todavía no.** Faltan la revisión
   adversarial del gestor (la de la primera versión fue un NO-GO acotado, corregido
-  en este mismo PR), el GO de GPT y las respuesta a la pregunta **D-A**. F-1 y F-2 ya están respondidas.
+  en este mismo PR) y el GO de GPT. F-1, F-2 y D-A ya están respondidas: no queda
+  ninguna pregunta abierta.
 
 ## Las precisiones de ADR-021 y de los GO de GPT, resueltas
 
@@ -228,7 +229,7 @@ este PR, sin reabrir ADR-021 ni la decisión 34:
 | M-7 · la pareja provisional | `g.status = 'active'` en el trigger, en `JT608` y en la proyección; prueba con pareja provisional | data-model §5; db-api; ci.md (`17b`) |
 | M-8 · selectores E2E | Al PR A, como primera tarea; estimación de `e2e` rehecha: el PR A corre las seis specs en cada push, por los archivos compartidos que tiene que tocar | [contracts/ci.md](contracts/ci.md), «Selectores» y «Estimación» |
 | M-9 · la estadística de R10 | Calibración A/A con 2.000 particiones, 1.000 medidas, IC bootstrap y p-valor unilateral, Holm, piso del 5 % relativo, corrida en frío | research R10 |
-| M-10 · D-1 a D-22 | `ui.md` ya no dice «manda lo de aquí»; D-1 a D-22 transcritas con su respaldo desde el texto de las notas que transmitió el gestor; el recuento de «Por confirmar» lo resuelven los comps (sin recuento en Nosotros, con su `[V]`); las `[V]` de las notas, inventariadas; **una pregunta, D-A** | research R18; [contracts/ui.md](contracts/ui.md); «Preguntas abiertas para los fundadores» |
+| M-10 · D-1 a D-22 | `ui.md` ya no dice «manda lo de aquí»; D-1 a D-22 transcritas con su respaldo desde el texto de las notas que transmitió el gestor; el recuento de «Por confirmar» lo resuelven los comps (sin recuento en Nosotros, con su `[V]`); las `[V]` de las notas, inventariadas; **una pregunta, D-A**, respondida: «Se conserva con nota (Recomendado)» | research R18; [contracts/ui.md](contracts/ui.md); «Preguntas abiertas para los fundadores» |
 | N-1 · el piso deja `recorded_at` en el futuro | Documentado, con personas nuevas por prueba | research R6, punto 6; DS-10 |
 | N-2 · funciones de trigger | `security invoker` | data-model §5; db-api |
 | N-3 · el envoltorio de la instantánea | Derivado con `pg_get_functiondef` y un ancla en la migración | ci.md |
@@ -241,7 +242,7 @@ este PR, sin reabrir ADR-021 ni la decisión 34:
 
 | Paso | Qué | Quién | Condición |
 | --- | --- | --- | --- |
-| 0 | Merge de este PR de Plan | fundadores | GO de la revisión adversarial y de GPT; D-A respondida (F-1 y F-2 ya lo están) |
+| 0 | Merge de este PR de Plan | fundadores | GO de la revisión adversarial y de GPT (F-1, F-2 y D-A ya están respondidas) |
 | 1 | PR de Tasks (`tasks.md`), con `/speckit-tasks` invocado por una persona y el procedimiento de identidad; el gestor anota en él la versión del artifact (R19.2) | gestor y agente | merge del paso 0 |
 | 2 | **PR A**, en borrador, iterando contra `juntia-dev` (P1–P8). **Primeras tareas bloqueantes:** los selectores de CI (M-8), la parte dinámica de `[V]` 5 (R14) y la medición de `[V]` 8 (R10; F-1). Si la medición o `[V]` 5 fallan, se para y se vuelve a los fundadores | agente | merge de Tasks |
 | 3 | **PR B**, en borrador, apilado sobre A | agente | A con GO |
@@ -385,12 +386,28 @@ Opción descartada: (b) pedir el literal en el PR A.
 
 ## Preguntas abiertas para los fundadores
 
-D-1 a D-22 están transcritas en research R18 (M-10), con el texto de las notas
-de los comps que transmitió el gestor. Los fundadores aprobaron los comps con
-esas propuestas a la vista (34.24), así que las D con respaldo en la spec,
-ADR-021 o la decisión 34 quedan aprobadas. **Solo una no lo tiene:**
+**Ninguna.** D-1 a D-22 están transcritas en research R18 (M-10), con el texto de
+las notas de los comps que transmitió el gestor. Los fundadores aprobaron los
+comps con esas propuestas a la vista (34.24), así que las D con respaldo en la
+spec, ADR-021 o la decisión 34 quedan aprobadas. La única sin respaldo, D-A, ya
+está respondida:
 
 ### D-A · ¿Qué pasa con una provisión cuya meta pierde la fecha?
+
+**Respuesta: «Se conserva con nota (Recomendado)»**, opción (a). Alejandro la dio
+el 10 de diciembre de 2026; el gestor transmitió el literal.
+
+**Qué queda decidido.** Una marca de provisión ya guardada se conserva cuando su
+meta pierde la fecha: la meta sigue contando como provisión y la vista lo dice con
+la nota «Esta meta ya no tiene fecha». Una marca **nueva** sobre una meta sin fecha
+sigue dando `JT611` (`provisionNeedsDate`). «Nueva» se define igual que en la
+34.18: una marca que no estaba en la revisión que regía ese alcance; conservarla
+al guardar otra vez es válido, y quitarla y volver a ponerla en otra operación es
+una marca nueva. Detalle en research R18 (D-8 y D-A), [contracts/db-api.md](contracts/db-api.md),
+[contracts/ui.md](contracts/ui.md), [contracts/dataset.md](contracts/dataset.md) DS-7 y
+[contracts/ci.md](contracts/ci.md).
+
+Lo que se preguntó:
 
 **Qué pasa.** FR-032 dice que una provisión es «una meta normal, con fecha», y el
 comp aprobado (D-8) desactiva «Provisión» en las metas sin fecha. Pero Metas

@@ -104,6 +104,12 @@ Pareja) va al día a día de Ana (ADR-021 §4.5).
   con otro importe → aceptado y marcado «ya no está activa»; quitarla y volver a
   añadirla en otra operación → `JT609`; añadir una nueva sobre otra meta
   archivada → `JT609`; marca de provisión, igual.
+- **Provisión cuya meta pierde la fecha** (D-A): meta privada de Ana con fecha y
+  marcada como provisión en la vigente, con un aporte en M0; Ana le quita la fecha
+  en Metas. Esperado: la marca se conserva y el aporte sigue en provisiones; la
+  pantalla trae la meta sin fecha para la nota; «Desde este mes» con la marca tal
+  cual → aceptado; quitar la marca y volver a ponerla en otra operación → `JT611`
+  (`provisionNeedsDate`); marcar otra meta sin fecha → `JT611`.
 - Gasto de un plan sin vínculo → día a día; gasto de un plan con vínculo
   ordinario → compromisos (por el vínculo, no por el plan).
 
