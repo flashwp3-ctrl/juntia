@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-09
 
-**Status**: Draft · Specify. Los fundadores decidieron el alcance el 9 de diciembre de 2026, antes de esta spec («Clarifications», «Session 2026-12-09 · Decisiones de los fundadores»). Quedan cinco preguntas para Clarify, marcadas `[NEEDS CLARIFICATION]` (FR-012, FR-013, FR-016, FR-047 y FR-047a). Revisión adversarial del gestor sobre `b88693a` (NO-GO acotado, I1–I4 y M1–M8) aplicada. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6): `speckit_new_target`, `create-new-feature.sh` y `speckit_check` dieron `OK` el 9 de diciembre de 2026.
+**Status**: Draft · Specify. Los fundadores decidieron el alcance el 9 de diciembre de 2026, antes de esta spec («Clarifications», «Session 2026-12-09 · Decisiones de los fundadores»). Revisión adversarial del gestor sobre `b88693a` (NO-GO acotado, I1–I4 y M1–M8) aplicada en `fc2405a`. **Clarify hecho** el 9 de diciembre de 2026: Alejandro respondió las cinco marcas (C-1 a C-5, «Session 2026-12-09 · Clarify»), y las doce decisiones de alcance y las cinco de Clarify quedan registradas en el maestro §15.10, **decisión 34**. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6): `speckit_new_target`, `create-new-feature.sh` y `speckit_check` dieron `OK` el 9 de diciembre de 2026.
 
 **Input**: Descripción con que Alejandro invocó `/speckit-specify` el 9 de diciembre de 2026, redactada a partir de la decisión 28 (filas 28.3, 28.7 a 28.11, 28.13 y 28.16), la propuesta de los fundadores (bloque B), el análisis (§4 fila «P1», §6 y §8) y las respuestas de los fundadores del 9 de diciembre de 2026:
 
@@ -22,9 +22,9 @@
 > (maestro §15.9).
 >
 > **Desviación de la plantilla, a propósito.** Como en la 003 a la 007, la
-> plantilla de Spec Kit limita a tres los `[NEEDS CLARIFICATION]`. Aquí hay
+> plantilla de Spec Kit limita a tres los `[NEEDS CLARIFICATION]`. Hubo
 > cinco, porque lo no decidido va a los fundadores en lugar de resolverse en la
-> spec.
+> spec. Están resueltas en «Session 2026-12-09 · Clarify».
 >
 > **Contexto de fase.** MVP-1 está declarado (aceptación técnica, nivel A, 2 de
 > diciembre de 2026). Planes (006) quedó aceptada con salvedades el 3 de
@@ -110,6 +110,37 @@ conciliación previo a esta spec (fuera del repo). Respuestas literales:
 - Sin sugerencias (28.6), avisos solo en la app (28.8), cuota sin desglosar (28.10).
 - Tope E2E (28.13).
 - Las doce respuestas de arriba.
+
+### Session 2026-12-09 · Clarify
+
+Alejandro respondió el 9 de diciembre de 2026 las cinco marcas `[NEEDS
+CLARIFICATION]` que dejó la spec tras la revisión adversarial del gestor; el
+gestor transmitió su texto a esta sesión. `/speckit-clarify` no se invocó: ADR-012
+no exige una invocación humana para Clarify, y las respuestas se registran aquí a
+mano, como en la 007. Respuestas literales:
+
+| # | Marca | Respuesta literal | Lo que queda |
+| --- | --- | --- | --- |
+| C-1 | FR-012 · ¿Un ajuste de un mes puede cambiar la base de ese mes? | «Sí, solo ese mes (Recomendado)» | El ajuste de un mes puede tener su propia base, solo para ese mes: el mes con prima la reparte y el siguiente vuelve a la base vigente (FR-012) |
+| C-2 | FR-013 · Valor inicial del umbral de desactualización de la base | «3 meses (Recomendado)» | 90 días, calibrable (FR-013) |
+| C-3 | FR-016 · ¿El cero es una asignación declarada? | «Sí, 0 es una decisión (Recomendado)» | Un 0 escrito es una asignación declarada, «$0 asignado», distinta de «sin asignación» (FR-016) |
+| C-4 | FR-047 y FR-047a · ¿Dónde se ejecuta en Yo lo propio de lo compartido? | «En «Lo de Nosotros» (Recomendado)» | La parte propia de los gastos compartidos y el aporte propio a una meta compartida se ejecutan en «Lo de Nosotros» si la persona tiene ese destino. Si no, la parte de los gastos va al día a día y los aportes, a metas (FR-047, FR-047a) |
+
+C-4 respondió las dos marcas de FR-047 y FR-047a; por eso hay cuatro filas para
+cinco marcas.
+
+**Comprobaciones tras Clarify** (sin decisión nueva):
+
+- **Ningún peso perdido ni contado dos veces en Yo.** Cada peso propio de lo
+  compartido cae en un solo destino: con «Lo de Nosotros», ahí; sin él, la
+  parte de gastos en el día a día (o en compromisos, si está vinculada, FR-043)
+  y los aportes netos en metas. Lo financiado con meta sigue sin ejecutarse
+  (FR-042). Yo y Nosotros siguen siendo vistas no aditivas (FR-046).
+- **FR-047a no revela nada por resta en Nosotros.** Lo ejecutado de Yo no sale
+  de Yo (FR-047b) y, aunque saliera, solo tiene datos que la pareja ya ve.
+- **Precisión del redactor, a revisar:** sin «Lo de Nosotros», la parte de un
+  gasto compartido vinculado a una instancia va a compromisos (FR-043), no al
+  día a día literal de C-4, del mismo modo que FR-034 precisa la decisión 4.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -300,7 +331,7 @@ con el texto al 200 %.
 - **Gasto de un plan (ADR-015):** cae donde caiga por las reglas (día a día o compromisos); el presupuesto propio del plan no se suma ni se resta.
 - **Gasto con fecha en un mes pasado registrado hoy:** cuenta en el mes de su fecha; el mes pasado cambia su ejecutado, no su asignación.
 - **Meta archivada o completada con asignación:** la asignación se conserva en los meses pasados; en los futuros se dice que la meta ya no está activa. `[P]` El tratamiento visual va a los comps.
-- **Meta compartida en la que solo uno aporta:** lo ejecutado de Nosotros cuenta todos los aportes reales; en Yo, el aporte propio sigue la pregunta de FR-047a.
+- **Meta compartida en la que solo uno aporta:** lo ejecutado de Nosotros cuenta todos los aportes reales; en Yo, el aporte propio de cada uno cae en su «Lo de Nosotros» o, sin ese destino, en metas (FR-047a).
 - **Conflicto de edición en Yo** (la misma persona en dos dispositivos): mismo aviso que en Nosotros (FR-060).
 - **Cambio de mes a medianoche en `America/Bogota`:** el mes se determina en esa zona.
 - **Salida de la pareja:** no existe en P0 (ADR-003). Queda pendiente para su ADR: qué pasa con la distribución de Nosotros y con lo que declaró quien se va.
@@ -321,11 +352,11 @@ con el texto al 200 %.
 
 - **FR-010**: En Yo, la persona escribe una base mensual en pesos enteros. Es privada: solo la ve su dueña.
 - **FR-011**: La base no se deriva de recurrencias de ingreso, de ingresos reales ni de nada más. Ninguna asignación se precarga ni se deriva de lo previsto: ni de Recurrentes ni de los aportes programados (29.4; ADR-017 §3; ADR-018 §5).
-- **FR-012**: Cada mes rige la versión vigente o, si existe, su ajuste de ese mes (FR-051 y FR-052); un ajuste nunca se arrastra al mes siguiente. La base se mantiene hasta que la persona la cambia. Pendiente: [NEEDS CLARIFICATION: ¿un ajuste de un mes puede cambiar la base de ese mes (por ejemplo, un mes con prima), o cambiar la base siempre cambia la vigente desde el mes en curso (FR-053)?].
-- **FR-013**: Se muestra la fecha en que se escribió la base. Pasado un umbral calibrable del tipo «base declarada» (28.16), se marca como desactualizada, con una acción para revisarla. Valor inicial del umbral: [NEEDS CLARIFICATION: valor inicial del umbral de desactualización de la base declarada].
+- **FR-012**: Cada mes rige la versión vigente o, si existe, su ajuste de ese mes (FR-051 y FR-052); un ajuste nunca se arrastra al mes siguiente. La base se mantiene hasta que la persona la cambia. **Un ajuste de un mes puede tener su propia base, solo para ese mes** (Clarify C-1): por ejemplo, el mes con prima reparte una base mayor y el siguiente vuelve a la base vigente. Cambiar la base de la vigente rige desde el mes en curso (FR-053).
+- **FR-013**: Se muestra la fecha en que se escribió la base. Pasado un umbral calibrable del tipo «base declarada» (28.16), se marca como desactualizada, con una acción para revisarla. **Valor inicial del umbral: 90 días** desde que se escribió la base que rige el mes, calibrable con evidencia de uso (Clarify C-2; 28.16). La base propia de un ajuste (FR-012) lleva su fecha y se juzga por ella.
 - **FR-014**: Un ingreso real, una prima o un ingreso extra no cambian la base solos.
 - **FR-015**: Nunca se muestra ingreso previsto frente a real, ni se compara la base con los ingresos reales (29.4; ADR-017 §3).
-- **FR-016**: Toda cifra de la distribución (base, asignaciones y lo común) es un entero en pesos COP (§5.2), con los mismos límites de importe que la captura de movimientos, y sin negativos. Una base vacía es «sin base», no cero; una asignación vacía es «sin asignación», no cero (DEC-R01). Si un cero escrito por la persona se admite como asignación declarada, distinta de la vacía: [NEEDS CLARIFICATION: ¿se admite el cero como asignación declarada, distinta de «sin asignación», o un cero equivale a quitar el destino?].
+- **FR-016**: Toda cifra de la distribución (base, asignaciones y lo común) es un entero en pesos COP (§5.2), con los mismos límites de importe que la captura de movimientos, y sin negativos. Una base vacía es «sin base», no cero; una asignación vacía es «sin asignación», no cero (DEC-R01). **Un 0 escrito es una asignación declarada** y se muestra como «$0 asignado», distinta de «sin asignación» (Clarify C-3). Lo mismo para la cifra de lo común: un 0 declarado no es «no indicó nada» (FR-023).
 
 #### Lo común y la distribución de Nosotros (P-1; P-8; P-12; 28.9; 28.11)
 
@@ -357,8 +388,9 @@ con el texto al 200 %.
 - **FR-044**: Lo previsto sin confirmar no aparece como ejecutado ni como comprometido; hay un enlace a Recurrentes (P-5).
 - **FR-045**: **Día a día:** el resto del consumo real del mes.
 - **FR-046**: **Yo** cuenta lo compartido por la parte asignada a la persona (`personal_consumption`), nunca por lo pagado (`gross_paid`); **Nosotros** cuenta `group_total`. Las dos vistas no son aditivas, y la interfaz no las suma.
-- **FR-047**: En Yo, la parte de la persona en lo compartido se ejecuta en «Lo de Nosotros» si tiene ese destino, y en el día a día si no: [NEEDS CLARIFICATION: confirmar que la parte de cada uno en los gastos compartidos se ejecuta en «Lo de Nosotros» de su Yo, y en el día a día cuando no tiene ese destino].
-- **FR-047a**: El aporte propio a una meta compartida tiene que caer en un destino de Yo (FR-040), o se perdería un peso: [NEEDS CLARIFICATION: ¿dónde se ejecuta en Yo el aporte propio a una meta compartida: en «Lo de Nosotros», en metas o en ninguno?].
+- **FR-047**: En Yo, la parte de la persona en los gastos compartidos (`personal_consumption`, FR-046) se ejecuta en «Lo de Nosotros» si tiene ese destino ese mes, y en el día a día si no (Clarify C-4). Sigue las reglas de FR-042 y FR-043: lo financiado con meta no se ejecuta; con «Lo de Nosotros», también la parte vinculada a una instancia compartida va ahí; sin ese destino, esa parte va a compromisos recurrentes (FR-043), que precisa el «día a día» de la respuesta igual que FR-034 precisa el de la decisión 4.
+- **FR-047a**: En Yo, el aporte propio a una meta compartida, neto de los retiros propios como en FR-041, se ejecuta en «Lo de Nosotros» si la persona tiene ese destino ese mes, y en metas si no (Clarify C-4). Así cae en un solo destino de Yo y ninguno queda fuera.
+- **FR-047b**: Lo ejecutado de Yo, también el de «Lo de Nosotros», nunca se muestra en Nosotros ni en ningún otro lugar fuera del Yo de su dueña. Aunque se mostrara, solo se compone de datos que la pareja ya ve (su parte en gastos compartidos y sus aportes con autor a metas compartidas), así que no revela por resta la base, otras asignaciones ni nada privado. Lo único de Yo que llega a Nosotros sigue siendo la cifra de lo común (FR-021, FR-080).
 - **FR-048**: **Correcciones:** una anulación saca el movimiento de lo ejecutado; una edición lo recalcula; una anulación de aporte (22.13) baja el neto de metas; un reembolso completo representado como anulación lo baja. Un reembolso anotado como ingreso **no** baja lo ejecutado, y la interfaz lo dice (§5.4).
 - **FR-049**: Ingresos reales y liquidaciones no se ejecutan en ningún destino.
 
@@ -456,14 +488,14 @@ reales va al nivel B (32.3).
 - La moneda es COP fija y el mes se determina en `America/Bogota` (§5.2).
 - «Otro» es **un** destino con nombre propio, como dice la respuesta P-4(a); si los comps muestran que hacen falta varios, vuelve a los fundadores.
 - La cifra de «Lo de Nosotros» se repite y se ajusta por mes como cualquier otra asignación de Yo (FR-051, FR-052). El umbral de desactualización de FR-013 rige solo para la base.
-- En Yo, el destino de metas y el de provisiones incluyen solo metas privadas de la persona; las compartidas se asignan en Nosotros (FR-031). Cómo cuenta en Yo el aporte propio a una meta compartida es la pregunta de FR-047a.
+- En Yo, las asignaciones de metas y de provisiones son solo a metas privadas de la persona; las compartidas se asignan en Nosotros (FR-031). Lo ejecutado del aporte propio a una meta compartida sigue FR-047a: en «Lo de Nosotros» o, sin ese destino, en metas.
 - Lo ejecutado se calcula al leer, no se guarda como movimiento; el Plan decide cómo, sin cambiar las métricas existentes.
 - Un gasto con fecha en un mes pasado cuenta en el mes de su fecha.
 - Los avisos de desactualización y de conflicto son solo dentro de la app (28.8).
 
 ## Lo que hace falta para pasar a Plan
 
-1. Clarify de las cinco marcas `[NEEDS CLARIFICATION]` (FR-012, FR-013, FR-016, FR-047 y FR-047a).
+1. ~~Clarify de las cinco marcas `[NEEDS CLARIFICATION]` (FR-012, FR-013, FR-016, FR-047 y FR-047a).~~ **Hecho** el 9 de diciembre de 2026 («Session 2026-12-09 · Clarify»), registrado en el maestro §15.10, **decisión 34**.
 2. **ADR-021 · Distribución mensual** propuesto y aceptado, con su sección de privacidad (FR-020 a FR-027, FR-080 a FR-082), el modelo de vigencia (FR-050 a FR-056) y la regla de lo ejecutado (FR-040 a FR-049).
 3. Comps de Claude Design aprobados en Yo y en Nosotros, a 390 y 1440 px, con el nombre visible (28.7) y los estados de FR-003 y FR-004.
 4. Las notas de inventario (ADR-013, `scope.sql`, `closure.sql`, exportación) se escriben en el Plan.
