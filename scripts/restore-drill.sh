@@ -20,6 +20,42 @@ cleanup() { rc=$?; trap - ERR; rm -rf "$WORK"; printf 'RESTORE drill exit=%s\n' 
 trap cleanup EXIT
 export DRILL_USER_FILE="$WORK/user.json"
 restore_quiet_step seed "$WORK/seed.log" node "$ROOT/tests/support/restore-user.mjs" seed
+# ADR-019 §10 (revisión del PR #167): la auditoría de un atajo borrado se restaura tal cual y el atajo no vuelve.
+# La semilla crea, edita y borra un atajo privado (tests/support/restore-presets.mjs). No hay invariante de huérfanos en
+# check-invariants.sql (un evento sin su atajo es lo esperado después de borrar): la coherencia se comprueba aquí, en el
+# ensayo, antes de la copia y después del camino A. El camino B la cubre con el recuento y la huella de audit_events.
+DELETED_PRESET=$(node -e 'process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.env.DRILL_USER_FILE,"utf8")).deletedPreset))')
+[[ $DELETED_PRESET =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+# Las filas completas (a::text), con id, actor, fechas, cuerpo y clasificación, en un orden fijo.
+deleted_preset_audit() {
+  psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select a::text from juntia_data.audit_events a where a.entity_type='capture_preset' and a.entity_id='$DELETED_PRESET' order by a.occurred_at,a.id"
+}
+# Coherencia: el atajo no existe; su auditoría es alta v1, edición v2 y borrado v2, de la dueña, clasificada para ella,
+# con solo {scope, version} (§8) y el borrado al final. En toda la tabla, sin huérfanos: cada atajo vivo tiene un alta y
+# ningún borrado, y cada entidad auditada sin atajo tiene un alta y un borrado, que es su último evento.
+deleted_preset_coherent() {
+  test "$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "
+    select count(*)=3
+      and count(*) filter(where action='create' and \"after\"->>'version'='1')=1
+      and count(*) filter(where action='update' and \"after\"->>'version'='2')=1
+      and count(*) filter(where action='delete' and \"after\"->>'version'='2')=1
+      and bool_and(\"after\"->>'scope'='me' and \"after\"-'scope'-'version'='{}'::jsonb and \"before\" is null and reason is null
+        and visible_to_user_id=actor_user_id)
+      and max(occurred_at) filter(where action='delete')=max(occurred_at)
+      and not exists(select 1 from juntia_data.capture_presets where id='$DELETED_PRESET')
+    from juntia_data.audit_events where entity_type='capture_preset' and entity_id='$DELETED_PRESET'")" = t
+  test "$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "
+    with e as (select entity_id,count(*) filter(where action='create') c,count(*) filter(where action='delete') d,
+        max(occurred_at) last,max(occurred_at) filter(where action='delete') del
+      from juntia_data.audit_events where entity_type='capture_preset' group by entity_id)
+    select (select count(*) from e left join juntia_data.capture_presets p on p.id=e.entity_id
+        where e.c<>1 or (p.id is null and (e.d<>1 or e.del<>e.last)) or (p.id is not null and e.d<>0))
+      +(select count(*) from juntia_data.capture_presets p where not exists(select 1 from e where e.entity_id=p.id))")" = 0
+}
+restore_mark presets.deleted-audit.before
+deleted_preset_coherent
+deleted_preset_audit > "$WORK/deleted-preset-audit.txt"
+test "$(wc -l < "$WORK/deleted-preset-audit.txt")" = 3
 mkdir "$WORK/good"
 # F40-1: «una escritura después de exportar la instantánea y antes del manifiesto
 # no cambia la copia». Se intercepta solo pg_dump del test, nunca el de producción.
@@ -82,6 +118,12 @@ test "$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_tr
 restore_mark path-a.recurrences
 test "$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select count(*) from juntia_data.recurring_rules r join juntia_data.goal_status_events e on e.goal_id=r.goal_id and e.status='completed' where r.kind='goal_contribution' and r.goal_ack_version<e.goal_version and not exists(select 1 from juntia_data.recurring_rule_pauses p where p.rule_id=r.id and p.ended_on is null)")" -ge 1
 test "$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_trigger where not tgisinternal and tgenabled<>'O' and tgrelid in('juntia_data.goal_status_events'::regclass,'juntia_data.recurring_rules'::regclass,'juntia_data.recurring_rule_versions'::regclass,'juntia_data.recurring_rule_pauses'::regclass,'juntia_data.recurring_occurrences'::regclass,'juntia_data.recurring_occurrence_links'::regclass)")" = 0
+# ADR-019 §10 (revisión del PR #167): la auditoría del atajo borrado vuelve fila por fila igual a la de antes de la copia,
+# sigue coherente y sin huérfanos, y la restauración no recrea el atajo.
+restore_mark path-a.deleted-preset-audit
+deleted_preset_coherent
+deleted_preset_audit | cmp -s - "$WORK/deleted-preset-audit.txt"
+echo 'Camino A: la auditoría del atajo borrado se restaura tal cual (alta, edición y borrado) y el atajo no vuelve'
 echo 'Camino A: MANIFIESTO COINCIDE; usuario restaurado entra'
 restore_mark snapshot.check
 test "$(cat "$DRILL_SNAPSHOT_MARKER")" = true

@@ -45,6 +45,8 @@ if (process.argv[2] === "seed") {
   // 007 · PR C (T109): atajos privados y de la pareja, con su auditoría, en el respaldo.
   const drill=JSON.parse(readFileSync(process.env.DRILL_USER_FILE,"utf8"));
   const {data:me}=await publicClient.auth.getUser();
-  await presetsRestoreFixture(publicClient,{owner:me.user.id,member:drill.negativeMemberId});
+  const presets=await presetsRestoreFixture(publicClient,{owner:me.user.id,member:drill.negativeMemberId});
+  // ADR-019 §10 (revisión del PR #167): el ensayo necesita el id del atajo borrado para comparar su auditoría.
+  writeFileSync(process.env.DRILL_USER_FILE,JSON.stringify({...drill,deletedPreset:presets.deleted}),{mode:0o600});
 }
 console.log(process.argv[2] === "seed" ? "Synthetic restore fixture created" : "Restored synthetic user signed in");
