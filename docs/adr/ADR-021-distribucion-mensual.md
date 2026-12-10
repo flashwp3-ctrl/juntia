@@ -1,0 +1,858 @@
+# ADR-021 — Distribución mensual: capa nueva, vigencia, lo ejecutado y privacidad
+
+**Estado:** **Propuesto** (9 de diciembre de 2026). Pendiente de la revisión adversarial del gestor, de la revisión de GPT y de la aceptación de los fundadores. Es la condición de la decisión 34.12 para pasar a Plan, junto con los comps aprobados · **Origen:** spec 008 (`specs/008-presupuesto-integral/spec.md`, fusionada el 9 de diciembre de 2026, hora de Bogotá, en `7494416`), «Lo que hace falta para pasar a Plan», punto 2; maestro §15.10, decisión 34 (34.1 a 34.14), en especial 34.11. Es el candidato **ADR-c** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6) y **absorbe la parte de ADR-g** (privacidad de los agregados) que toca a esta capa · **Alcance:** MVP-2, spec 008. No se implementa antes de los gates de ADR-012 ni habilita el uso con datos reales (32.1)
+
+**Cómo leer este ADR.** Decide **arquitectura**, no producto. Lo de producto ya
+lo decidieron los fundadores en la decisión 34 y la spec lo concreta en sus FR;
+aquí se cita y no se reabre. Lo de producto que no está decidido no se decide:
+va a «Preguntas para los fundadores», como pregunta cerrada con su
+recomendación. `[V]` es una **verificación pendiente** (maestro §15.9). Los
+nombres de tablas, columnas y funciones son **de trabajo**: el Plan los fija y
+los contrasta con este ADR línea por línea. «Distribución» es el nombre de
+trabajo de la capa; el nombre visible sale de los comps (28.7) y no cambia los
+identificadores. **Todos los importes y meses de los ejemplos son ficticios.**
+
+## Contexto
+
+La spec 008 define una capa nueva y opcional de planificación mensual, en una
+ruta hija de Plan. Cada persona reparte en Yo, entre unos pocos destinos, una
+base que declara para el mes; en Nosotros, la pareja reparte lo que cada uno
+declara para «Lo de Nosotros». Por destino se ve lo **asignado** frente a lo
+**ejecutado** real. No es liquidez, ni saldo, ni flujo (28.3).
+
+Lo que la decisión 34 deja para este ADR (34.11): una sección de privacidad
+(34.1), el modelo de vigencia (34.5, 34.7 y 34.14) y la regla de lo ejecutado
+(spec, FR-040 a FR-049, con 34.10 y 34.13).
+
+**Lo que no se puede romper:**
+
+- **Ninguna cifra existente cambia** con o sin distribución: Inicio, Actividad,
+  Balance, presupuestos, Análisis, Metas, DEC-G04 y las métricas de §5.1 dan
+  exactamente lo mismo (SC-003; FR-024; 34, «Lo que no cambia»).
+- **Lo de Yo no sale de Yo**, salvo la cifra declarada para lo común (FR-021,
+  FR-047b, FR-080 a FR-083; 28.11).
+- **Cada peso real del mes cae en un solo destino, o en ninguno** (FR-040), y la
+  suma de los destinos de un contexto es su `total_destinado_neto`, sin truncar
+  (FR-071; 34.13).
+- **Lo asignado de un mes pasado es inmutable; lo ejecutado se recalcula**
+  (FR-054).
+- **Nada se sobrescribe en silencio** (§15.5; FR-060), y reintentar no duplica
+  (FR-062).
+- **Ningún peso previsto entra en ninguna cifra** (ADR-017 §3; 29.4; FR-044).
+
+**Estado del esquema que importa aquí** (leído el 9 de diciembre de 2026 en
+`main`, sin modificarlo):
+
+- `public.metric_months` (`supabase/migrations/20261107230952_goal_funding.sql`)
+  es **la única fuente** de las cinco métricas de DEC-G04 por contexto y mes. En
+  `me` cuenta los gastos privados propios y la parte propia de los compartidos
+  (`transaction_allocations`), y los aportes, retiros y usos de
+  `public.goal_activity`. En `me`, un uso cuenta por la asignación propia
+  (`goal_usage_allocations` de quien lee); en `us`, el uso completo de las metas
+  compartidas. El mes de un uso es la fecha del gasto
+  (`coalesce(entry_date, transaction_date)`).
+- Los usos de fondos ajenos **pendientes** viven en `goal_usage_confirmations` y
+  no son asientos del ledger hasta que se aprueban (§15.5; ADR-010).
+- `juntia_private.today_bogota()` es el reloj de las funciones de Recurrentes. En
+  pgTAP no se puede fijar otra fecha (PR #156).
+- `recurring_occurrence_links` guarda el **vínculo ordinario** (ADR-016 §7.5); la
+  trazabilidad privada de Mover a Pareja se deriva de la cadena de ADR-001 y **no
+  es un vínculo** (ADR-016 §8).
+- `audit_events` no tiene política de lectura para `authenticated` (ADR-015 §1):
+  ninguna pantalla lee la auditoría.
+
+## Decisión
+
+### 1. Capa nueva: no toca ADR-004 ni ninguna métrica
+
+- La distribución es un **modelo propio**, con sus propias tablas y funciones.
+  **No comparte tabla, función ni vigencia con los presupuestos por categoría**
+  (ADR-004; 22.7 y 22.8; 34.3 y 34.5; FR-033 y FR-055). Ninguna tabla de la
+  distribución tiene clave foránea a `budgets` ni a sus versiones, y ninguna
+  lectura de presupuestos lee la distribución, ni al revés. La ruta enlaza a
+  Presupuestos; nada más.
+- **Ninguna función ni vista existente cambia** para la distribución: ni
+  `transactions`, ni el ledger de metas, ni las recurrencias, ni
+  `metric_months`, ni la exportación de lo existente. Ninguna escritura de dinero
+  lee las tablas de la distribución. Así la invariancia de SC-003 se cumple **por
+  construcción**, y además se prueba (§8).
+- Lo ejecutado **se lee** de los hechos que ya existen; nunca se escribe como
+  movimiento, ingreso, transferencia ni métrica nueva de §5.1 (FR-024; Key
+  Entities, «Ejecutado del mes»).
+
+### 2. Modelo de datos
+
+#### 2.1 Tablas
+
+Cinco tablas nuevas en `juntia_data`, **controladas** en el sentido de ADR-013
+§2 (guardan importes), con RLS activada y sin privilegios de escritura para
+`authenticated`:
+
+| Tabla | Qué guarda | Escritura |
+| --- | --- | --- |
+| `distributions` | La raíz de cada distribución: `id`, `owner_user_id` **XOR** `group_id`, `version`, `created_by`, `updated_by`, fechas. **Una por contexto:** índice único en `owner_user_id` y otro en `group_id` | Insertar al crear; actualizar solo `version`, `updated_by` y `updated_at` |
+| `distribution_revisions` | Cada escritura como fila inmutable: `id`, `distribution_id`, `seq` (la `version` de la raíz tras escribir), `kind` (`standing` · `adjustment` · `adjustment_cleared`), `month` (primer día del mes; en `standing`, el mes desde el que rige), `base_mode` (`none` · `own` · `inherit`), `base_minor`, `base_written_on`, `created_by`, `created_at` | Solo inserción |
+| `distribution_allocations` | Las asignaciones de una revisión: `revision_id`, `destination` (`day_to_day` · `commitments` · `goal` · `other`), `goal_id` (solo en `goal`), `label` (solo en `other`), `amount_minor` (≥ 0) | Solo inserción |
+| `distribution_provision_marks` | Las metas marcadas como provisión en una revisión: `revision_id`, `goal_id` | Solo inserción |
+| `distribution_shared_figures` | La cifra declarada para «Lo de Nosotros» (34.1), en una tabla propia: `revision_id` (de una revisión de Yo), `user_id`, `group_id`, `kind`, `month`, `seq`, `amount_minor` (nulo = no declarada; ≥ 0 = declarada), `changes_figure`, `written_on`, `created_at` | Solo inserción |
+
+#### 2.2 Yo y Nosotros
+
+- **Yo** es una distribución con `owner_user_id`; **Nosotros**, una con
+  `group_id` de una pareja activa. Son **dos raíces independientes**, con su
+  propia `version`, su propio historial y sus propios bloqueos. Ninguna escritura
+  de una toca la raíz de la otra (FR-022).
+- **La base solo existe en Yo** (FR-010): en una revisión de Nosotros,
+  `base_mode` es `none` y `base_minor` y `base_written_on` son nulos.
+- **«Lo de Nosotros» solo existe en Yo** (FR-030): su cifra no es una fila de
+  `distribution_allocations`, sino de `distribution_shared_figures` (§2.3).
+- **Lo único que Nosotros lee de Yo** es `distribution_shared_figures`, y solo a
+  través de su proyección (§5). Nosotros **no lee** `distribution_revisions`,
+  `distribution_allocations` ni `distribution_provision_marks` de una
+  distribución de Yo, ni para mostrar, ni para validar, ni para contar.
+
+#### 2.3 La cifra de lo común vive en su propia tabla
+
+La cifra de «Lo de Nosotros» es la frontera entre Yo y Nosotros: es parte de la
+distribución de Yo (se repite, se ajusta por mes y cuenta en su «Sin asignar»;
+spec, «Assumptions») y es lo único que la pareja ve. Por eso vive aparte:
+
+- **Una fila por cada revisión de Yo escrita mientras su dueña tiene una pareja
+  activa**, con el `group_id` de esa pareja (si la pregunta 5 se responde (b),
+  también sin pareja, con `group_id` nulo y visible solo para su dueña). Lleva
+  una copia de `kind`, `month` y
+  `seq` de su revisión, para que **la vigencia de la cifra se resuelva sin leer la
+  revisión de Yo** (§3.2).
+- **Un ajuste fija su cifra** aunque no la cambie: como un ajuste es la
+  distribución completa de su mes (FR-052), un cambio posterior de la vigente no
+  altera la cifra de ese mes. Por eso la fila existe en cada revisión, cambie o no
+  la cifra.
+- **`changes_figure`** lo calcula la función de escritura bajo el bloqueo: es
+  verdadero si la escritura cambia la cifra resuelta (o su presencia) de algún mes
+  desde `month` hasta el horizonte (§3.4). Solo las filas con `changes_figure`
+  aparecen en el historial de Nosotros (§5.4).
+- **Su RLS** la deja leer a su dueña y a los miembros activos de `group_id`. Como
+  `authenticated` no tiene `usage` sobre `juntia_data` (ADR-013 §2.1), la pareja
+  **solo** la ve a través de las dos lecturas de §5.4, que proyectan la cifra
+  resuelta por mes y los cambios de cifra, nunca las filas.
+- **Solo la escribe su dueña**, desde las escrituras de su Yo (FR-027; 34.6,
+  P-12). Ninguna escritura de Nosotros la toca.
+
+#### 2.4 Destinos, metas y la marca de provisión
+
+- **Lista cerrada** (FR-030; 34.3): `day_to_day`, `commitments`, `goal`, `other`
+  y la cifra de §2.3. **Provisiones** y **metas** no son dos destinos guardados:
+  son los dos grupos en que se muestran las filas `goal`, según la marca.
+- **Una asignación por meta y revisión** (índice único `(revision_id,
+  goal_id)`), y **el destino de esa fila se deriva de la marca**: si la meta está
+  en `distribution_provision_marks` de esa revisión, es provisión; si no, es meta.
+  Así **la exclusividad de FR-032 se cumple por construcción**: una meta no puede
+  estar asignada a la vez en provisiones y en metas.
+- **La marca existe sin asignación** (FR-032a: el aporte a una meta marcada cae en
+  provisiones «con o sin asignación»), por eso es una tabla aparte y no un
+  atributo de la asignación.
+- **La marca no toca Metas** (34.6, P-7; FR-032): `savings_goals`, su tipo, su
+  estado, su ledger y ADR-010 no cambian.
+- **Contexto de la meta**, con un trigger como el de ADR-015 §3: en Yo, solo
+  metas privadas de la dueña; en Nosotros, solo metas compartidas de esa pareja
+  (FR-031; 34.6, P-8). En Yo no hay asignaciones ni marcas sobre metas
+  compartidas.
+- **«Otro»** es una sola fila por revisión, con nombre propio (`label`, 1–40
+  caracteres; spec, «Assumptions»). Nunca recibe nada ejecutado (FR-036).
+- **Un plan** (ADR-015) no es un destino (FR-034): no hay columna ni tabla que lo
+  nombre.
+
+#### 2.5 Vacío, $0 y heredado (DEC-R01; 34.9; precisión 3 de GPT)
+
+El modelo distingue, sin `COALESCE` que fabrique ceros (maestro §5.3):
+
+| Dato | Ausente | $0 | Otro |
+| --- | --- | --- | --- |
+| Asignación a un destino | **No hay fila**: «sin asignación» | Fila con `amount_minor = 0`: «$0 asignado» (34.9) | — |
+| Cifra de lo común | Fila con `amount_minor` nulo, o ninguna fila: «no indicó nada» (FR-023) | `amount_minor = 0`: declaró $0, y **sí** tiene el destino (FR-032a) | — |
+| Base de la vigente | `base_mode = none`: «sin base», sin «Sin asignar» | `base_mode = own`, `base_minor = 0`: base de $0 | `own` con importe y su `base_written_on` |
+| Base de un ajuste | — | `own` con `0` | `inherit`: hereda la base de la vigente **y su fecha** (FR-052a); `own`: base propia, con su fecha (34.7) |
+
+Que un ajuste pueda declarar «sin base» cuando la vigente la tiene **no está
+decidido**: va a la pregunta 2 de los fundadores. Mientras tanto, el modelo
+admite en un ajuste solo `inherit` y `own`.
+
+#### 2.6 Invariantes en la base de datos, no solo en las funciones
+
+Como ADR-013 §2.4:
+
+- `check`: importes ≥ 0 y dentro de los límites de la captura (FR-016); `month`
+  es el primer día de un mes; `goal_id` sí y solo sí `destination = goal`;
+  `label` sí y solo sí `other`; `base_minor` y `base_written_on` sí y solo sí
+  `base_mode = own`; `inherit` solo en un `adjustment` de Yo; `none` en toda
+  revisión de Nosotros y en `adjustment_cleared`, que tampoco tiene
+  asignaciones ni marcas.
+- Trigger de **contexto**: base y cifra de lo común solo en revisiones de Yo;
+  `distribution_shared_figures.user_id` es la dueña de la revisión y `group_id`
+  una pareja de la que es miembro activo al escribir; las metas, como §2.4.
+- Trigger de **solo inserción** en las cuatro tablas hijas y de **actualización
+  restringida** en la raíz, con la excepción del **dueño de la tabla**, que solo
+  ocurre en el borrado administrativo de cuenta (como ADR-016 §12). Así ese
+  procedimiento no necesita suspender ningún trigger nuevo (`[V]` 6).
+- **Una cifra de lo común por revisión de Yo escrita en pareja**, y ninguna en
+  revisiones de Nosotros: lo comprueba `check-invariants.sql` (§7.4).
+
+### 3. Vigencia
+
+#### 3.1 Toda escritura es una revisión nueva
+
+La vigente y los ajustes **no se editan**: cada escritura inserta una revisión
+con `seq` creciente. La revisión es a la vez el registro de lo que regía y el
+historial (§6.5). Una corrección es una revisión nueva (FR-061).
+
+#### 3.2 Qué rige un mes
+
+Para un contexto y un mes `m`, la regla, que es una **función pura de las
+revisiones** y no depende del reloj:
+
+1. Si la última revisión (mayor `seq`) con `month = m` y `kind` en
+   `adjustment` o `adjustment_cleared` es un `adjustment`, **rige ese ajuste**
+   (FR-052).
+2. Si no, rige la **última vigente**: la revisión `standing` de mayor `seq` con
+   `month ≤ m` (FR-051).
+3. Si no hay ninguna, el mes **no tiene distribución** (FR-001, FR-003).
+
+**Base del mes:** la del ajuste si es `own`; la de la vigente que rige `m` si el
+ajuste es `inherit` o si rige la vigente (FR-052a). **La cifra de lo común** se
+resuelve igual sobre `distribution_shared_figures`, con su propia copia de
+`kind`, `month` y `seq`, sin leer la revisión de Yo (§2.3).
+
+Como las vigentes solo se escriben con `month` igual al mes en curso (§3.3), el
+mes de las `standing` no baja nunca, y la de mayor `seq` con `month ≤ m` es
+también la de mayor `month`.
+
+**Ejemplo ficticio.** Ana crea su vigente en marzo con base $1.000.000 (`seq` 1),
+ajusta julio con base propia $1.500.000 (`seq` 2) y en mayo cambia la vigente a
+base $1.200.000, «Desde este mes» (`seq` 3):
+
+| Mes | Rige | Base |
+| --- | --- | --- |
+| Marzo, abril | Vigente `seq` 1 | $1.000.000, con su fecha de marzo |
+| Mayo, junio | Vigente `seq` 3 | $1.200.000, con su fecha de mayo |
+| Julio | Ajuste `seq` 2 (FR-053: se conserva) | $1.500.000, su base propia |
+| Agosto en adelante | Vigente `seq` 3 | $1.200.000 |
+
+Si el ajuste de julio fuera `inherit`, julio tendría $1.200.000 con la fecha de
+mayo: sigue los cambios de la vigente (FR-052a).
+
+#### 3.3 «Solo este mes» y «Desde este mes» (34.14; FR-053a)
+
+| Lo que elige la persona | Lo que escribe la función, en una transacción |
+| --- | --- |
+| Crear la distribución | Una `standing` con `month` = mes en curso |
+| «Desde este mes» | Una `standing` con `month` = mes en curso. **Si el mes en curso tiene un ajuste que rige**, además una `adjustment_cleared` de ese mes, para que la vigente nueva lo reemplace en él. Los ajustes de los meses siguientes no se tocan (FR-053) |
+| «Solo este mes» | Una `adjustment` con `month` = mes en curso, con la distribución completa (FR-052) |
+| Editar un mes futuro | Siempre una `adjustment` de ese mes (FR-053a) |
+
+El mes en curso y la elección los recibe la función; **el mes en curso lo calcula
+la función con su reloj** (§3.7), nunca el cliente. Cuando el mes de un ajuste
+pasa a ser el mes en curso, el ajuste sigue rigiendo por la regla 1 de §3.2, sin
+escribir nada (FR-052).
+
+#### 3.4 Horizonte
+
+- Un ajuste se admite para `month` entre el mes en curso y el mes en curso + 12
+  (34.5; FR-050). Fuera de ahí, la función falla con un error propio que dice
+  hasta dónde llega (US6.5).
+- **El 12 vive en un solo sitio** del SQL (una función interna constante) y en
+  una constante del dominio; calibrarlo es una migración más un cambio de esa
+  constante, con una prueba que las compara. Una vigente no tiene horizonte: se
+  repite hasta que se cambia (FR-051); el horizonte limita lo que se ve y se
+  ajusta.
+
+#### 3.5 Meses pasados
+
+- **Ninguna escritura tiene `month` anterior al mes en curso.** La función lo
+  rechaza (FR-005, FR-054), y como defensa un trigger rechaza una revisión cuyo
+  `month` sea anterior al mes de su `created_at` en `America/Bogota` (`[V]` 7).
+- Con eso, **lo asignado de un mes pasado no puede cambiar**: la regla de §3.2
+  para un mes `m` pasado solo mira revisiones con `month ≤ m`, y ninguna
+  escritura nueva las tiene. No hace falta copiar ni congelar nada al cerrar el
+  mes, ni ningún proceso programado.
+- **Lo ejecutado de un mes pasado** se recalcula al leer (§4), con las
+  correcciones y los movimientos con fecha en ese mes (FR-054).
+
+#### 3.6 La base, su fecha y la desactualización (34.2, 34.8)
+
+- `base_written_on` es la **fecha en que se escribió el importe** de la base, en
+  `America/Bogota`. Si una vigente nueva conserva el mismo importe, la función
+  **conserva la fecha anterior**: cambiar las asignaciones no renueva la base. Si
+  confirmar la base sin cambiar su importe («revisarla», FR-013) renueva la fecha
+  es la pregunta 8 de los fundadores; el modelo admite las dos respuestas (una
+  vigente nueva con el mismo importe y la fecha de hoy, o ninguna escritura).
+- **La desactualización se calcula al leer, en el dominio**, con el día de hoy
+  inyectado: desactualizada si han pasado más de 90 días desde la
+  `base_written_on` de la base que rige el mes (la propia del ajuste o la heredada,
+  FR-013 y FR-052a). El 90 es una constante del dominio, calibrable (28.16).
+- **Nada cambia la base solo:** ninguna lectura de ingresos reales ni de
+  recurrencias la toca ni se compara con ella (FR-011, FR-014, FR-015; 29.4).
+
+#### 3.7 El reloj
+
+- Lo que depende del día es poco y está acotado: **qué mes es el en curso** al
+  escribir (§3.3 a §3.5), la fecha de la base (§3.6) y la desactualización. La
+  resolución de §3.2 y lo ejecutado de §4 **no dependen del reloj**: reciben el
+  mes.
+- Las escrituras se parten en un **núcleo interno** `…_at(p_today, …)` en
+  `juntia_private`, sin `execute` para `authenticated` ni `anon`, y el envoltorio
+  expuesto, que lo llama con `juntia_private.today_bogota()`. **Ningún cliente
+  puede elegir la fecha.**
+- La prueba del ciclo mensual (FR-114) llama al núcleo con fechas controladas,
+  como dueño, en la integración. Cómo se invoca sin abrir el parámetro a
+  `authenticated` lo fija el Plan (`[V]` 7).
+
+### 4. Lo ejecutado
+
+#### 4.1 Principio
+
+Lo ejecutado se **calcula al leer**, para un contexto y un mes, sobre el **estado
+efectivo**: gastos `active`, asientos no anulados y usos aplicados (§5.4;
+ADR-007; ADR-010). Nunca se guarda (spec, «Assumptions»). Lee los mismos hechos
+que `metric_months` y los reparte por destino.
+
+Lo que decide el destino de un hecho es solo esto:
+
+- su tipo y su contexto;
+- si es un gasto con **vínculo ordinario vigente** a una instancia del mismo
+  contexto (ADR-016 §7.5);
+- y, de la distribución que rige el mes **en ese mismo contexto**: si hay cifra
+  de lo común declarada (solo Yo; «tener el destino», FR-032a, también con $0) y
+  qué metas están marcadas como provisión.
+
+**Nunca** decide un importe previsto, un aporte programado, una instancia por
+confirmar ni nada del otro contexto.
+
+#### 4.2 Reglas en Yo (persona `u`, mes `m`)
+
+Sea `S` = la distribución de Yo que rige `m` tiene la cifra de lo común
+declarada.
+
+| Hecho del mes | Importe ejecutado | Destino |
+| --- | --- | --- |
+| Gasto privado propio | Importe − uso de **sus propios** fondos en ese gasto | `commitments` si tiene vínculo ordinario a una instancia privada propia; si no, `day_to_day` |
+| Gasto compartido de su pareja en el que `u` tiene parte **o** uso propio | Parte de `u` (`personal_consumption`) − uso de los fondos de `u` en ese gasto (`goal_usage_allocations` de `u`), **sin truncar** (34.13) | Con `S`: «Lo de Nosotros», también si está vinculado (FR-047). Sin `S`: `commitments` si tiene vínculo ordinario a una instancia **compartida** de esa pareja; si no, `day_to_day` (34.10; FR-043, FR-047) |
+| Aporte o retiro propio, a una meta privada propia | + aporte, − retiro | Provisiones si la meta está marcada en la distribución que rige `m`; si no, metas (FR-032a) |
+| Aporte o retiro propio, a una meta compartida | + aporte, − retiro | Con `S`: «Lo de Nosotros»; sin `S`: metas. **Nunca** provisiones (FR-032a, FR-047a) |
+| Ingreso, liquidación | — | Ninguno (FR-049) |
+
+- **La fila de un gasto compartido existe aunque la parte de `u` sea 0** si hay
+  uso de sus fondos en él: su ejecutado es negativo (precisión 1 de GPT). La
+  lectura recorre la unión de los gastos con parte de `u` y los gastos con uso de
+  `u`; `metric_months` ya los cuenta así, los primeros en `gasto_consumo` y los
+  segundos en `gasto_financiado_con_meta`.
+- **El uso de fondos ajenos pendiente no se descuenta**; el de fondos propios ya
+  aplicado en el mismo gasto, sí (§15.5; precisión 5 de GPT). Al aprobarse,
+  rechazarse o retirarse el uso, o al anularse el gasto, el mes se recalcula solo,
+  porque se lee del estado efectivo (FR-042).
+- **«Pagado con meta»** es una línea aparte: la suma del uso de los fondos de `u`
+  en los gastos del mes. Es informativa y no se suma a ningún destino (FR-042,
+  FR-071).
+
+#### 4.3 Reglas en Nosotros (pareja `g`, mes `m`)
+
+| Hecho del mes | Importe ejecutado | Destino |
+| --- | --- | --- |
+| Gasto compartido de `g` | Importe (`group_total`) − todo el uso de metas compartidas en él (34.13) | `commitments` si tiene vínculo ordinario a una instancia compartida de `g`; si no, `day_to_day` |
+| Aporte o retiro de cualquiera de los dos a una meta compartida de `g` | + aporte, − retiro | Provisiones si la meta está marcada en la distribución de Nosotros que rige `m`; si no, metas |
+| Ingreso, liquidación, cualquier hecho privado | — | Ninguno |
+
+Nosotros no tiene «Lo de Nosotros» ni lee nada de Yo para clasificar. «Pagado
+con meta» es la suma del uso de metas compartidas en los gastos del mes.
+
+#### 4.4 Equivalencia exacta con DEC-G04 (FR-071; 34.13)
+
+Por construcción, en cada contexto y mes:
+
+`Σ ejecutado de los destinos = gasto_consumo + aporte_a_metas − retiro_de_metas − gasto_financiado_con_meta = total_destinado_neto` de `metric_months`.
+
+Cada término de la fórmula entra en exactamente una fila de §4.2 o §4.3, con su
+signo. Es un **invariante probado** sobre todo el dataset, no un cálculo que se
+muestre: la distribución no enseña un «total ejecutado» como cifra héroe ni
+rotulado «gastado» (DEC-G04; FR-071).
+
+**Ejemplo ficticio** (mes de Ana, con «Lo de Nosotros» declarado):
+
+| Hecho | Destino en el Yo de Ana | Ejecutado |
+| --- | --- | ---: |
+| Gasto privado de $200.000, sin vínculo | Día a día | 200.000 |
+| Gasto compartido de $1.000.000, 50/50, pagado entero con una meta compartida con fondos 80/20 | Lo de Nosotros | 500.000 − 800.000 = −300.000 |
+| Aporte de $100.000 a una meta privada sin marca | Metas | 100.000 |
+| **Suma** | | **0** |
+
+DEC-G04 en `me`: `gasto_consumo` 700.000 + `aporte_a_metas` 100.000 −
+`retiro_de_metas` 0 − `gasto_financiado_con_meta` 800.000 = **0**. En el Yo de
+Bruno, el mismo gasto da 500.000 − 200.000 = +300.000; en Nosotros, 1.000.000 −
+1.000.000 = 0. «Pagado con meta» de Ana: $800.000, informativo.
+
+**Participación cero** (precisión 1 de GPT): un gasto compartido de $400.000
+asignado entero a Bruno y pagado con $400.000 de fondos de Ana en una meta
+compartida da −400.000 en el Yo de Ana, +400.000 en el de Bruno y 0 en Nosotros.
+
+#### 4.5 Compromisos: el vínculo ordinario, nunca la trazabilidad (FR-043)
+
+- Clasifica en `commitments` solo un gasto **activo** con un vínculo ordinario
+  **vigente** (`superseded_at` nulo) a una instancia **del mismo contexto que el
+  gasto**, con un filtro explícito en la consulta (la regla privada de la misma
+  dueña para un gasto privado; la compartida de la misma pareja para uno
+  compartido), no solo con la RLS (como ADR-016 §7.6).
+- **La trazabilidad privada de Mover a Pareja y de su Deshacer nunca clasifica**
+  (ADR-016 §8). Consecuencias, que se prueban:
+  - T1 (privado, vinculado) pasa a T2 (compartido): T1 está anulado y no cuenta;
+    T2 se clasifica como el gasto manual equivalente, sin vínculo ordinario
+    compartido. En Nosotros va al día a día; en el Yo de cada uno, por §4.2;
+  - si se deshace y aparece T3 (privado restaurado), **T3 no tiene vínculo
+    ordinario**: va al día a día de su dueña, aunque Recurrentes muestre la
+    instancia como confirmada por la cadena. Es la lectura literal de FR-043, y
+    evita que lo ejecutado dependa de la cadena.
+- **Los aportes nunca se clasifican por vínculo.** Un aporte confirmado desde un
+  aporte programado tiene vínculo ordinario (ADR-018 §2), pero las reglas de
+  aportes de §4.2 y §4.3 no leen `recurring_occurrence_links`: el aporte cae
+  donde caería el manual (FR-043a; ADR-018 §5).
+- **Lo previsto no aparece** como ejecutado ni como comprometido (FR-044; 34.4):
+  la lectura no toca instancias pendientes ni importes previstos (ADR-017 §3).
+
+#### 4.6 Correcciones (ADR-007, ADR-010; FR-048)
+
+Todas salen del estado efectivo, sin código propio: una anulación saca el gasto;
+una edición lo recalcula, también si cambia su fecha de mes; la anulación de un
+aporte (22.13) baja el neto; «Quitar el uso de la meta» (22.17) devuelve el gasto
+a su importe sin uso; un reembolso completo como anulación lo saca; **un
+reembolso anotado como ingreso no baja nada**, porque los ingresos no se ejecutan
+(FR-049). Una liquidación nunca cuenta.
+
+#### 4.7 Dónde vive cada lectura
+
+| Lectura | Dónde | Por qué |
+| --- | --- | --- |
+| Lo que rige un mes: revisión, base con su fecha y origen (`own` o heredada), asignaciones, marcas y la cifra propia de lo común | Función `security invoker` de cuerpo SQL estándar en `public`, con el contexto y el mes como parámetros (ADR-016 §11) | Una sola sentencia; el parámetro del mes deja al planificador acotar la consulta |
+| Las cifras de lo común de los dos, resueltas por mes, para Nosotros | Función `security invoker` aparte, que solo lee `distribution_shared_figures` | La frontera de §2.3 tiene una sola puerta (§5) |
+| Lo ejecutado por destino y por meta, y «Pagado con meta» | Función `security invoker` con el contexto y el mes, **una sola sentencia** | Una instantánea coherente. Es la fuente única de lo que se muestra, como `metric_months` lo es de DEC-G04 |
+| Historial (§6.5) | Función `security invoker` paginada por cursor | Se lee de las revisiones, no de `audit_events` |
+| La regla de §3.2, «Sin asignar» (Yo y Nosotros, también el parcial), la desactualización, el horizonte y el tono del signo | **Dominio**, `src/domain/distribution/`, funciones puras | Son decisiones de presentación sobre datos ya autorizados |
+| Las reglas de §4.2 y §4.3 | **Dominio**, como oráculo puro de clasificación, y **SQL**, en la lectura de lo ejecutado | El patrón de ADR-013 §6.2: la regla en el dominio, verificada en SQL. Una prueba de equivalencia corre el dataset por los dos (§8) |
+
+- **Filtros explícitos** de contexto en todas las lecturas; la RLS es la defensa
+  adicional, no el filtro (ADR-015, F94-3; ADR-017 §6).
+- **Rendimiento:** lo ejecutado cruza gastos, partes, el ledger y los vínculos.
+  Con la lección de T093 (29.20), el Plan mide la función con un dataset grande
+  y ficticio antes de cerrar y la ajusta sin cambiar su contrato (`[V]` 8).
+- **Meses futuros** (FR-056): la capa de servidor no pide lo ejecutado de un mes
+  posterior al en curso; un mes futuro muestra solo lo asignado.
+- **Sin «Sin asignar» fabricado** (precisión 4 de GPT): si nadie declaró lo común
+  en el mes, el dominio devuelve un estado «sin cifras declaradas», no un parcial
+  ni una base de $0 en Nosotros (FR-023, FR-025).
+
+### 5. Privacidad (34.1; FR-020 a FR-027, FR-080 a FR-083; absorbe ADR-g para esta capa)
+
+#### 5.1 El principio
+
+**Nada de Nosotros depende de la base privada ni de ninguna otra parte de Yo,
+salvo la cifra de lo común.** La cifra es **declarada**: no se valida contra la
+base, no se deriva de ella y no la limita (FR-020; US3.4). Se cumple por la forma
+del modelo, no por un filtro:
+
+- la base y las asignaciones de Yo viven en filas que la pareja no puede leer
+  (RLS de dueña) y que ninguna lectura ni escritura de Nosotros consulta;
+- la cifra vive en `distribution_shared_figures` (§2.3), y la pareja solo la ve
+  proyectada (§5.4);
+- **guardar la base o la distribución de Yo no sube la `version` de Nosotros, ni
+  cambia su fecha de actualización, ni causa conflictos o avisos allí** (FR-022):
+  son raíces distintas (§2.2). Un cambio de la cifra tampoco sube la `version` de
+  Nosotros (pregunta 6 de los fundadores).
+
+#### 5.2 Lo que revela, por diseño, con n = 2
+
+Con dos personas, cada cosa que se ve en Nosotros es de una de las dos. Esto se
+sabe **a propósito** y no es una fuga:
+
+1. **La cifra de cada uno, por mes**, dentro del horizonte y en los meses pasados,
+   y su variación de un mes a otro. Que la cifra de julio difiera de la de junio
+   deja ver que hubo un ajuste o un cambio: es la misma información que la cifra.
+2. **Que alguien declaró, o no, para un mes** (FR-080). Declarar implica que esa
+   persona tiene una distribución en Yo. **No declarar no revela nada más:** es
+   indistinguible no tener Yo, tener Yo sin «Lo de Nosotros» o no tener pareja
+   cuando se escribió. Una fila con `amount_minor` nulo y la falta de fila se
+   proyectan igual.
+3. **Quién cambió la cifra y cuándo**, solo cuando la cambió (`changes_figure`;
+   FR-061, FR-083). Revela que esa persona tocó su Yo ese día, y nada más; los
+   cambios de Yo que no cambian la cifra no dejan rastro en Nosotros.
+4. **Si cada uno declaró más o menos de lo que Nosotros asignó**, por el «Sin
+   asignar» con su desglose por persona (FR-025).
+
+**No revela:** la base, su fecha, su desactualización, los destinos, las
+asignaciones, las marcas, lo sin asignar ni lo ejecutado de Yo, cuántas
+revisiones hay en Yo, ni si la cifra salió de una vigente o de un ajuste más allá
+de lo que muestran los valores por mes.
+
+#### 5.3 El Yo del otro integrante
+
+- El Yo de Bruno se calcula solo con lo que Bruno ya ve: sus gastos, su parte y
+  su uso en los compartidos, sus aportes, sus metas y su distribución. **No lee
+  nada de Ana**, ni su cifra de lo común: «tener el destino» (§4.2) es de la
+  distribución de Bruno.
+- Lo ejecutado de Yo **nunca se muestra fuera de Yo** (FR-047b). El de «Lo de
+  Nosotros» de Ana se podría recomponer con datos compartidos que Bruno ya ve
+  (partes, usos por aportante y aportes con autor); no se muestra y no añade
+  información nueva.
+- **Ningún aviso de Bruno** (desactualización, conflicto, error) depende del Yo
+  de Ana.
+
+#### 5.4 Historial, versiones, exportación, errores, recuentos y tiempos (FR-083)
+
+- **Historial y versiones de Nosotros:** las revisiones de Nosotros, con autor,
+  fecha y versión, más los cambios de cifra de lo común de los dos
+  (`changes_figure`), con autor, fecha, mes y valores antes y después. **Nada
+  más de Yo.** La `version` y el `seq` de Yo no se proyectan nunca en Nosotros.
+- **Historial de Yo:** solo para su dueña.
+- **Exportación** (§7.2): la de una persona incluye su Yo completo y Nosotros; de
+  la otra persona, **solo** lo que ve en Nosotros (sus cifras resueltas y sus
+  cambios de cifra), nunca sus filas de Yo.
+- **Errores:** las escrituras de Nosotros no validan nada contra Yo, así que
+  ningún error, conflicto ni validación de Nosotros puede depender de Yo. Una
+  distribución que quien llama no ve responde igual que una inexistente (ADR-016
+  §11, punto 4).
+- **Recuentos:** ninguna lectura de Nosotros cuenta filas de Yo; los recuentos
+  siguen el filtro de las sumas (ADR-017 §6).
+- **Tiempos:** las lecturas de Nosotros no leen las tablas de Yo, así que su
+  coste no depende del tamaño de Yo; y una escritura de Yo no toma ningún bloqueo
+  que tome Nosotros (§6.4), así que no la hace esperar.
+
+#### 5.5 Indistinguibilidad de lo que viene de una programación privada
+
+- **Aportes programados** (ADR-018 §5; FR-043a): un aporte confirmado desde una
+  programación cae en el mismo destino, con el mismo importe, que el manual
+  equivalente, en Yo y en Nosotros, porque la clasificación de aportes no lee
+  vínculos (§4.5). Lo asignado a una meta compartida en Nosotros es una cifra
+  declarada, nunca derivada de lo programado (FR-026; 34.6, P-8).
+- **Mover a Pareja** (ADR-016 §8; FR-043): un gasto compartido que viene de una
+  recurrencia privada se clasifica igual que el manual equivalente mientras no
+  tenga vínculo ordinario compartido. Ninguna clasificación, importe, agregado,
+  rótulo ni error revela la programación (007 F101-2).
+- Las pruebas comparativas de §8 lo demuestran para Nosotros **y para el Yo del
+  otro integrante** (precisión 2 de GPT).
+
+### 6. Concurrencia e integridad
+
+#### 6.1 Escrituras
+
+Patrón de ADR-013: cada escritura es `security definer` en `juntia_private`, de
+dueño `juntia_writer`, con un envoltorio `security invoker` en `public` y el
+núcleo interno de §3.7.
+
+| Función (de trabajo) | Hace |
+| --- | --- |
+| `save_distribution_standing` | Crea la distribución o cambia la vigente («Desde este mes»), con la `adjustment_cleared` del mes en curso si hace falta (§3.3) |
+| `save_distribution_adjustment` | Crea o cambia el ajuste de un mes (el en curso con «Solo este mes», o uno futuro dentro del horizonte) |
+
+- **El contexto** (`me` o `us`) va en la llamada. En `us`, quien llama es miembro
+  activo de una pareja activa. En `me`, solo la dueña.
+- **La carga es la distribución completa** del alcance que se escribe: base (Yo),
+  asignaciones, marcas y, en Yo, la cifra de lo común. La función reemplaza, no
+  fusiona: lo que no viene no rige (FR-052). Así una escritura nunca deja una
+  revisión a medias.
+- Si los fundadores aprueban quitar un ajuste (pregunta 1), se añade una tercera
+  escritura que inserta una `adjustment_cleared` de un mes futuro.
+
+#### 6.2 Versión, sin sobrescritura silenciosa (§15.5; FR-060)
+
+- Toda escritura lleva la `version` que vio la persona. La función bloquea la
+  raíz y compara: si cambió, **falla con un error propio**, sin escribir nada, y
+  devuelve la versión actual. La interfaz enseña lo cambiado leyendo el historial
+  desde la versión vista y la persona decide antes de volver a guardar (US7.1).
+- **Crear** es la misma comparación con la versión «ninguna»: si dos personas
+  crean la de Nosotros a la vez, una gana y la otra recibe el conflicto (índice
+  único en `group_id`).
+- Rige igual en Yo entre dos dispositivos de la misma persona (FR-060).
+- En Nosotros cualquiera de los dos escribe, sin segunda aprobación (34.6, P-12).
+
+#### 6.3 Idempotencia (FR-062; §5.4)
+
+Primero la idempotencia, como ADR-013 §3: `idempotency_records` con la acción, la
+clave y la huella de la carga normalizada, **que incluye la elección** («Solo este
+mes», «Desde este mes» o el mes futuro). Misma clave y misma huella devuelve el
+resultado guardado sin escribir otra revisión, también si después cambió la
+versión. Otra huella falla con su error propio.
+
+#### 6.4 Bloqueos
+
+| Escritura | Orden |
+| --- | --- |
+| Yo | Idempotencia → raíz de Yo. La pareja activa se **lee**, sin bloquearla, para fijar el `group_id` de la cifra de lo común |
+| Nosotros | Idempotencia → pareja (`lock_active_couple`, el patrón de P0) → raíz de Nosotros |
+
+- **Una escritura de Yo no toma ningún bloqueo que tome Nosotros.** Si lo
+  tomara, una escritura de Bruno en Nosotros esperaría mientras Ana guarda su Yo,
+  y el tiempo de respuesta revelaría que Ana estaba escribiendo (§5.4, tiempos).
+  En P0 la pertenencia a la pareja solo cambia al formarla (ADR-003): si Ana se une
+  a una pareja mientras guarda su Yo, esa revisión queda sin cifra de lo común y
+  Nosotros dice que no indicó nada hasta su siguiente escritura. El ADR de la
+  salida de la pareja revisa este punto.
+
+- **Ninguna escritura de la distribución bloquea ni escribe** gastos, metas,
+  ledger, recurrencias ni presupuestos, y ninguna escritura de esas tablas
+  bloquea la distribución: **no hay ciclo posible** con las funciones existentes.
+- Las metas que nombra la carga se leen para validar el contexto (§2.4), sin
+  bloquearlas: su dueña o su pareja no cambian nunca (DEC-G01). Lo que se valida
+  de su estado depende de la pregunta 4.
+- Una escritura de Yo y una de Nosotros no se esperan nunca entre sí. Dos de
+  Nosotros se ordenan por la pareja y después por la raíz.
+- Interbloqueo o fallo de serialización: la capa de servidor reintenta con la
+  misma clave (ADR-013 §3.4).
+
+#### 6.5 Auditoría (FR-061)
+
+- **El historial que ve la persona son las revisiones** (§3.1): cada una tiene
+  autor (`created_by = auth.uid()`), fecha y hora, `seq` (versión nueva; la
+  anterior es `seq − 1`) y su contenido completo. **Qué cambió** se obtiene al
+  leer, comparando la revisión con la anterior del mismo alcance. Son de solo
+  inserción (§2.6), así que el historial no se edita ni se borra fuera del borrado
+  de cuenta (FR-091).
+- **Además, `audit_events`** recibe un evento por escritura, con el patrón de
+  ADR-015 §1 y ADR-019 §8: `entity_type = distribution`, `entity_id` = la raíz,
+  `actor_user_id = auth.uid()`, la acción (`create` y `update` existentes, y
+  `adjust`, nueva) y en `after` **solo** `{revision_id, kind, month, version}`.
+  **Sin importes, sin base, sin metas ni cifra de lo común:** las revisiones ya
+  son el registro inmutable, y no se duplica el dinero en una tabla más que
+  proteger y borrar.
+  - Los eventos de Yo llevan `visible_to_user_id` = la dueña; los de Nosotros, nulo.
+  - `authenticated` sigue sin ninguna política de lectura sobre `audit_events`.
+- Se amplían, con una migración versionada, `audit_events_entity_type_check`
+  (`distribution`), la restricción de `action` (`adjust`) e
+  `idempotency_records_action_check` (las escrituras nuevas), como hicieron la 006
+  y la 007.
+
+#### 6.6 RLS y privilegios: la función es la barrera principal
+
+- **Escritura:** solo por las funciones de §6.1. `authenticated` no tiene
+  `insert`, `update` ni `delete` sobre ninguna de las cinco tablas, ni `usage`
+  sobre `juntia_data` (ADR-013 §2.1). Las dos escrituras entran en el inventario
+  exacto de `execute` que comprueba la sonda.
+- **Dentro de la función**, la RLS sigue aplicando (`juntia_writer` sin
+  `BYPASSRLS`), con políticas propias que repiten la regla de propiedad o de
+  pareja; la función comprueba además, de forma explícita, la persona, el
+  contexto, la pareja activa, la versión, el mes, el horizonte y el contexto de
+  las metas. La autorización no depende de la función de entrada.
+- **Lectura (`authenticated`):** la raíz, las revisiones, las asignaciones y las
+  marcas de Yo, solo su dueña; las de Nosotros, los miembros activos de la
+  pareja; las cifras de lo común, su dueña y los miembros activos de su
+  `group_id` (§2.3). Siempre a través de las funciones de §4.7.
+
+#### 6.7 Caché del router (ADR-020)
+
+Las escrituras son Server Actions que invalidan con `ok` y al recuperar
+`completed` (ADR-020, G1). Lo que cambia la otra persona desde otro dispositivo
+(su cifra de lo común o la distribución de Nosotros) no lo detecta la caché
+(ADR-020, G2), igual que un gasto de la pareja; el conflicto de §6.2 protege la
+escritura.
+
+### 7. Inventario
+
+#### 7.1 Tablas controladas (ADR-013 §2)
+
+Las cinco tablas de §2.1 son controladas. La nota de inventario de ADR-013 se
+escribe en el Plan (34.11), con la lista exacta, los grants por tabla y las
+funciones `security definer` con su justificación.
+
+#### 7.2 Exportación (FR-090; §15.5)
+
+`src/lib/db/export.ts` gana colecciones nuevas **al final**; las existentes no
+cambian, ni sus filas ni su orden (como ADR-016 §13 y ADR-019 §9):
+
+- **la distribución de Yo de quien exporta**: todas sus revisiones con su base,
+  su fecha, sus asignaciones, sus marcas y su cifra de lo común;
+- **la de Nosotros**: todas sus revisiones, con asignaciones y marcas;
+- **las cifras de lo común de la otra persona**, solo como las ve Nosotros (§5.4).
+
+Importes como texto, sin UUID internos, con la forma de referencias de la 007. La
+forma exacta la fija el Plan. **La exportación de Bruno es idéntica byte a byte**
+con y sin cambios del Yo de Ana que no cambian su cifra (§8).
+
+#### 7.3 Borrado de cuenta (FR-091; 25.3)
+
+El procedimiento (`specs/005-gate-mvp-1/contracts/account-deletion.md`;
+`scripts/account-deletion/`) se amplía en todas sus partes, como ADR-016 §13 y
+ADR-019 §10:
+
+| Parte | Qué añade el Plan |
+| --- | --- |
+| **Alcance** (`scope.sql`) | `del_distributions` (con `owner_user_id` en `del_users` o `group_id` en `del_groups`) y, por su raíz, sus revisiones, asignaciones, marcas y cifras de lo común; además, toda fila que nombre a una persona del alcance |
+| **Columnas que nombran personas** | `owner_user_id`, `created_by` y `updated_by` de la raíz; `created_by` de las revisiones; `user_id` de las cifras de lo común |
+| **Cierre** (`closure.sql` y las comprobaciones de `scope.sql`) | Se detiene con `ACCOUNT_DELETION_CLOSURE: <tabla> <id>`, sin borrar nada, si una fila del alcance depende de una de fuera o al revés: una revisión de Nosotros de un grupo fuera de `del_groups` escrita por alguien del alcance; una asignación o una marca del alcance sobre una meta fuera de `del_goals`, o una de fuera sobre una meta del alcance; una cifra de lo común con `group_id` fuera de `del_groups`. Con pareja activa el alcance es la pareja completa, así que esos casos solo aparecen con datos incoherentes |
+| **Recuentos e identificadores** (`del_counts`, `del_ids`) | Las cinco tablas |
+| **Orden de borrado** (`delete-account.sql`) | Asignaciones, marcas y cifras antes que las revisiones; las revisiones antes que la raíz; la raíz antes que los grupos, las metas y las personas que referencia |
+| **Triggers** | Ninguno nuevo se suspende: los de §2.6 exceptúan al dueño de la tabla (`[V]` 6) |
+| **Auditoría** | `distribution` en `del_entities`, y la clasificada por `visible_to_user_id`. **F87-1 se mantiene** |
+| **Restos y fase 3 de `run.mjs`** | Ninguna fila de las cinco tablas nombra a una persona borrada; la consulta independiente de la fase 3 gana sus ramas y una clave `distributions_group` |
+
+**T050 sigue abierta** (29.22): el borrado administrativo de cuentas sigue
+suspendido por la guardia de A1. Este ADR **no la cierra, no la presupone ni
+autoriza ningún borrado**: amplía el procedimiento para cuando se use. Después de
+aplicar la migración en producción, el cierre de `scope.sql` corre en solo
+lectura (`begin`/`rollback`), como en 007-T099 y 007-T116. Levantar la guardia es
+de los fundadores.
+
+#### 7.4 Copia y restauración (FR-092)
+
+Las cinco tablas entran en `scripts/order-restore-data.mjs` (después de
+`groups` y de `savings_goals`), en `check-invariants.sql` (una raíz por contexto;
+`seq` creciente y sin huecos por raíz; la cifra de lo común 1:1 con las revisiones
+de Yo escritas en pareja; el contexto de las metas; ninguna revisión con `month`
+anterior al mes de su `created_at`), en `12_restore_schema.test.sql` y en el
+ensayo de `scripts/restore-drill.sh`. La copia de producción sigue la 32.4.
+
+### 8. Pruebas (ADR-011; `docs/TESTING.md`; 28.13)
+
+Cada invariante, en la capa más baja que detecta su fallo. **0 specs E2E
+nuevas** (FR-113): el tope está en 6 de 6. Si hace falta un recorrido de punta a
+punta, va como caso dentro de una spec existente que el Plan elige; si no cabe,
+se detiene y se plantea.
+
+| Capa | Qué prueba |
+| --- | --- |
+| **Dominio** (Vitest, funciones puras) | La regla de §3.2 con vigentes, ajustes, `adjustment_cleared`, ajustes que llegan al mes en curso, base `own` e `inherit` con su fecha (FR-050 a FR-056, FR-052a, FR-053a); «Sin asignar» en Yo y en Nosotros, el parcial, el $0 declarado y «nadie declaró» sin fabricar nada (precisión 4); base vacía, base de $0 y base heredada como tres casos distintos (precisión 3); la desactualización a los 90 días con el día inyectado; el horizonte; el oráculo de §4.2 y §4.3 con cada regla, incluidos el negativo, la participación cero (precisión 1) y el pendiente ajeno con lo propio aplicado (precisión 5) |
+| **pgTAP** | Privilegios y el inventario de `execute`; RLS con tres cuentas (Ana, Bruno y una tercera): Yo y su base solo para su dueña, Nosotros para los dos, la cifra de lo común proyectada y escrita solo por su dueña, nada para la tercera, también en el historial; los `check` y triggers de §2.6 (solo inserción, contexto de las metas, base solo en Yo, exclusividad por construcción); las escrituras: versión, idempotencia (misma huella y otra), mes pasado, horizonte, «Desde este mes» que reemplaza el ajuste del mes en curso y conserva los futuros, `changes_figure`, y que guardar Yo no cambia nada de Nosotros (versión, fecha, historial) |
+| **Integración de servidor** | Concurrencia: dos escrituras sobre la misma versión en Nosotros y en Yo entre dispositivos (SC-005); reintentos idempotentes; **equivalencia** de la lectura SQL de lo ejecutado con el oráculo del dominio sobre el dataset; **Σ destinos = `total_destinado_neto`** de `metric_months` en cada contexto y mes del dataset (SC-002); invariancia de SC-003 con y sin distribución, con el comparador de 007-T014; **pruebas comparativas** de FR-112 (gasto de Mover a Pareja frente al manual; aporte programado frente al manual) con salida idéntica para Bruno en Nosotros, en su Yo (precisión 2), en su historial, su exportación y sus errores; Yo de Ana sin «Lo de Nosotros» frente a Ana sin Yo, idénticos para Bruno; la exportación; el ensayo de borrado (`account-deletion.test.ts`) y el de restauración |
+| **Ciclo mensual completo** (FR-114; SC-009) | Una prueba de integración con el reloj controlado del núcleo (§3.7): distribución y base; gastos privados y compartidos, instancias confirmadas, aportes, retiros, gastos con meta (fondos ajenos aprobados, rechazados y retirados) y liquidaciones; las correcciones de FR-048; el cierre del mes (lo asignado queda inmutable, lo ejecutado se recalcula con una corrección posterior); el paso al mes siguiente con la vigente, un ajuste, «Solo este mes» y «Desde este mes»; y la marca de desactualizada a los 90 días. La revalidación con datos reales sigue en el nivel B (32.3) |
+| **Accesibilidad y responsive** | Lo de FR-100 y SC-008, con los selectores existentes de `a11y-session`; el Plan dice cuáles |
+
+## Alternativas consideradas
+
+- **Ampliar los presupuestos de ADR-004** con un total del mes, un ingreso y
+  meses futuros. Descartada: lo prohíben la 22.7, la 22.8 y la 34.3, y mezclaría
+  dos modelos de vigencia (FR-055).
+- **Derivar la base de las recurrencias de ingreso o de los ingresos reales.**
+  Descartada por la 34.2, la 29.4 y ADR-017 §3.
+- **Copiar la distribución a cada mes con un proceso programado** al cambiar de
+  mes. Descartada: Juntia no tiene procesos programados, la copia tendría que
+  rehacerse con cada cambio de la vigente, y la inmutabilidad del pasado ya sale
+  de §3.5 sin copiar nada.
+- **Filas editables con auditoría aparte**, en vez de revisiones de solo
+  inserción. Descartada: el pasado dejaría de ser inmutable por construcción y la
+  auditoría tendría que guardar importes que ya están en otra tabla.
+- **Guardar lo ejecutado al cerrar el mes.** Descartada por FR-054: lo ejecutado
+  pasado se recalcula, y un valor guardado podría divergir de `metric_months`.
+- **Calcular lo ejecutado en TypeScript** a partir de varias lecturas. Descartada
+  como fuente: no es una instantánea (una escritura entre lecturas rompe la
+  equivalencia con DEC-G04). El dominio se queda como oráculo y la fuente es una
+  sola sentencia SQL.
+- **Leer la cifra de lo común de las filas de Yo**, con una excepción de RLS para
+  la pareja. Descartada: expondría filas de Yo, su número y sus fechas, y abriría
+  los canales laterales de FR-022.
+- **Que la cifra de lo común sea un campo de Nosotros.** Descartada: la podría
+  cambiar la otra persona (FR-027) y dejaría de repetirse y ajustarse con el Yo de
+  su dueña.
+- **Guardar la cifra solo cuando cambia**, sin fijarla en cada ajuste.
+  Descartada: un cambio posterior de la vigente alteraría la cifra de un mes
+  ajustado, contra FR-052.
+- **La marca de provisión como columna de la meta.** Descartada por la 34.6
+  (P-7): Metas no cambia, y la marca es de la distribución que rige cada mes.
+- **Provisiones y metas como dos destinos con `goal_id`.** Descartada: permitiría
+  asignar la misma meta en los dos; derivar el destino de la marca hace la
+  exclusividad estructural.
+- **El historial desde `audit_events`.** Descartada: no tiene lector, y darle uno
+  abriría la auditoría de toda la app.
+- **Que el reloj de las escrituras lo dé el cliente**, para poder probar.
+  Descartada: permitiría escribir en meses pasados; el núcleo interno con fecha
+  no es accesible a `authenticated`.
+
+## Consecuencias
+
+- **Cinco tablas nuevas, dos escrituras** (tres si se aprueba la pregunta 1),
+  **cuatro lecturas** y un módulo de dominio. Ningún cambio en `transactions`, el
+  ledger de metas, las recurrencias, los presupuestos, `metric_months` ni ninguna
+  función existente.
+- **Se amplían tres restricciones** existentes con una migración versionada:
+  `audit_events_entity_type_check`, la de `action` y
+  `idempotency_records_action_check`.
+- **La exportación, el borrado de cuenta y el restaurador** se amplían en el PR de
+  implementación, con su gate completo. T050 no cambia.
+- **Lo ejecutado tiene dos implementaciones de la misma regla** (oráculo y SQL),
+  atadas por una prueba de equivalencia: es más código, a cambio de reglas
+  probadas en la capa más baja y de una sola sentencia como fuente.
+- **Una cifra de lo común por revisión de Yo escrita en pareja:** filas que la
+  pareja nunca ve como tales; el coste es pequeño frente a poder resolver la
+  cifra sin leer Yo.
+- **T3, el gasto restaurado tras deshacer Mover a Pareja, va al día a día** aunque
+  su instancia se lea confirmada en Recurrentes (§4.5). Es la lectura literal de
+  FR-043; si los comps muestran que confunde, se explica en la interfaz, sin
+  cambiar la regla sin una decisión.
+- **Documentos que el Plan ajusta:** la nota de inventario de ADR-013, el contrato
+  de borrado y `docs/GLOSSARY.md` (solo con el nombre visible aprobado). Donde
+  difieran de este ADR, manda el ADR.
+
+## Qué no decide este ADR
+
+- El **nombre visible** (28.7), el copy, los estados visuales y los flujos: van a
+  los comps y a `docs/CONVENTIONS.md`.
+- Los **nombres exactos** de tablas, columnas, funciones y códigos de error, y la
+  forma exacta de la exportación: los fija el Plan contra este ADR.
+- **La salida de la pareja** (ADR-003; FR-093): qué pasa con la distribución de
+  Nosotros y con las cifras de quien se va queda para su ADR, que también revisa
+  ADR-020 (33.4).
+- Ninguna de las preguntas de abajo.
+
+## Verificación pendiente [V]
+
+Ninguna se da por cerrada aquí.
+
+1. La regla de §3.2 en el dominio y en SQL da lo mismo para todo el dataset, con
+   ajustes que llegan al mes en curso y con `adjustment_cleared`.
+2. Σ destinos = `total_destinado_neto` de `metric_months` en cada contexto y mes,
+   incluidos negativos, participación cero, uso pendiente ajeno y cada corrección
+   (SC-002).
+3. SC-003: 0 diferencias con y sin distribución en Inicio, Actividad, Balance,
+   presupuestos, Análisis, Metas, DEC-G04 y §5.1.
+4. Privacidad: pgTAP con tres cuentas; las pruebas comparativas de §8 idénticas
+   para Bruno en Nosotros y en su Yo; guardar Yo sin cambiar la cifra no cambia
+   ningún byte de lo que Bruno ve ni de su exportación (SC-004).
+5. Concurrencia e idempotencia: SC-005, y ningún interbloqueo con las funciones de
+   dinero.
+6. El borrado de cuenta con las cinco tablas, sin suspender ningún trigger nuevo
+   (la excepción del dueño, como la `[V]` C1 de ADR-016), con el cierre negativo y
+   la fase 3; y la restauración.
+7. El reloj: el núcleo `_at` no es ejecutable por `authenticated`; el trigger de
+   §3.5 convive con la prueba de FR-114 con fechas controladas.
+8. El rendimiento de la lectura de lo ejecutado con un dataset grande y ficticio,
+   dentro de los umbrales de §15.7, antes de cerrar el Plan.
+9. FR-114 y SC-009 completos.
+
+## Preguntas para los fundadores
+
+Lo que sigue es de **producto** y la decisión 34 no lo cierra. Este ADR no lo
+decide; cada pregunta tiene su recomendación, y el modelo admite cualquiera de
+las respuestas sin cambiar su forma.
+
+| # | Pregunta | Opciones | Recomendación |
+| --- | --- | --- | --- |
+| 1 | ¿Se puede **quitar el ajuste de un mes futuro**, para que ese mes vuelva a la vigente? | (a) Sí, con una acción «Quitar ajuste», auditada como las demás · (b) No: para volver, se edita el ajuste hasta igualarlo | **(a)**. Sin ella, un ajuste puesto por error queda fijo y deja de seguir los cambios de la vigente |
+| 2 | ¿Un ajuste puede tener **«sin base»** cuando la vigente sí la tiene? | (a) No: un ajuste hereda la base o tiene una propia, también de $0 · (b) Sí, como tercera opción | **(a)**. «Sin base» en un solo mes no responde a ningún caso de la spec, y $0 ya cubre «este mes no reparto nada» |
+| 3 | ¿La **primera** distribución puede crearse solo para un mes futuro? | (a) No: se crea siempre como vigente desde el mes en curso, y después se ajustan los meses futuros · (b) Sí, como ajuste de ese mes sin vigente | **(a)**. Con (b) los meses intermedios quedan sin distribución y el modelo se vuelve más difícil de leer |
+| 4 | ¿Se puede **añadir una asignación** a una meta lograda o archivada? | (a) No las nuevas; las que ya estaban se conservan al repetirse la vigente, con la marca de «ya no está activa» (spec, Edge Cases) · (b) Sí, sin restricción | **(a)**. Coincide con que Metas no admite aportes nuevos en una meta inactiva (ADR-018) |
+| 5 | ¿Existe **«Lo de Nosotros»** en el Yo de quien no tiene pareja activa? | (a) No: el destino aparece solo con pareja activa · (b) Sí, como intención, visible para la pareja cuando la haya | **(a)**. Con (b), una cifra escrita antes de la pareja se le enseñaría a alguien que no existía al escribirla |
+| 6 | Si Ana cambia su cifra de lo común mientras Bruno edita Nosotros, ¿**Bruno recibe el aviso de conflicto**? | (a) No: la cifra no es parte de lo que Bruno edita; «Sin asignar» se recalcula al leer · (b) Sí: cualquier cambio de una cifra que Nosotros muestra cuenta como conflicto | **(a)**. El conflicto protege las asignaciones de Nosotros (FR-060), que no dependen de la cifra; (b) haría que cambios de Yo causaran conflictos en Nosotros |
+| 7 | Sin distribución de Nosotros, ¿se ven **las cifras declaradas** de los dos? | (a) Sí: el estado vacío de Nosotros las muestra por persona, con el llamado a crearla · (b) No: solo el estado vacío | **(a)**. Es la información que invita a crearla. Se puede cerrar con los comps |
+| 8 | ¿**Revisar la base sin cambiar su importe** renueva su fecha y quita la marca de desactualizada? | (a) Sí: confirmar el importe es una escritura nueva de la vigente, con la fecha de hoy, auditada · (b) No: la fecha solo cambia si cambia el importe | **(a)**. Con (b), una base correcta pero antigua quedaría marcada para siempre, y la acción de FR-013 no tendría efecto |
+
+## Referencias
+
+- Maestro §2.3, §2.4 (DEC-R17), §5.1, §5.2, §5.3 (DEC-R01), §5.4, §5.6 (DEC-G01
+  a DEC-G06), §15.4, §15.5, §15.7, §15.9 y §15.10, decisiones 22.7, 22.8, 22.13,
+  22.17, 25.3, 28 (28.3, 28.6 a 28.11, 28.13, 28.16), 29.4, 29.20, 29.22, 32 (32.1
+  a 32.5), 33 y 34 (34.1 a 34.14).
+- Spec 008: FR-001 a FR-114, SC-001 a SC-009, «Clarifications», Edge Cases,
+  «Assumptions» y «Lo que hace falta para pasar a Plan» (precisiones de GPT).
+- ADR-001, ADR-003, ADR-004, ADR-007, ADR-010, ADR-011, ADR-012, ADR-013 (§2,
+  §3, §5, §6 y su nota del 18 de noviembre de 2026), ADR-015 (§1, §3 y §4),
+  ADR-016 (§7.5, §7.6, §8, §11 a §13), ADR-017 (§3 y §6), ADR-018 (§2, §4 y §5),
+  ADR-019 (§8 a §10) y ADR-020.
+- `supabase/migrations/20261107230952_goal_funding.sql` (`metric_months`) y
+  `20261107221552_goals_tables.sql` (`goal_activity`).
+- `specs/005-gate-mvp-1/contracts/account-deletion.md` y
+  `scripts/account-deletion/`.
+- `docs/CONVENTIONS.md` A.4 (las cinco métricas), `docs/GLOSSARY.md` y
+  `docs/TESTING.md`.
