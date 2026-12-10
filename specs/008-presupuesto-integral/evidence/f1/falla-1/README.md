@@ -1,10 +1,10 @@
-# F-1 · evidencia de la medición de `[V]` 8 (PR A)
+# F-1 · falla 1 de la estructura (T018, primera corrida, `bdbf092`)
 
 Alcance revisado por la decisión 34.25 del maestro: solo en caliente.
 
 ## T017 · siembra de DS-9 (10 de diciembre de 2026)
 
-`t017/seed.json`: las tres parejas sembradas en `juntia-dev` en 235 s, prefijo de
+`../t017/seed.json`: las tres parejas sembradas en `juntia-dev` en 235 s, prefijo de
 correo `ds9-`, con los recuentos esperados. «pocas» y «pocas′» son idénticas (50
 operaciones de Yo de Ana, 45 cambios de cifra) y «muchas» tiene 1.000 operaciones con los
 mismos 45 cambios. Bruno tiene 5 cambios y Nosotros 30 operaciones en las tres.
@@ -12,7 +12,7 @@ No se hizo la corrida en seco ni el piloto: la estructura falló antes (abajo).
 
 ## T018 · estructura: **falla**
 
-`t018/structure.json`: la salida completa. `auto_explain` está precargado en
+`falla-1/t018/structure.json`: la salida completa. `auto_explain` está precargado en
 `juntia-dev`; `load` da 42501, pero sus parámetros se fijan con `set local`. Por eso
 no hizo falta el plan B. El rol efectivo es correcto (`distribution_figures`,
 definer de `juntia_figures_reader`; las demás, invoker). El control positivo de la
