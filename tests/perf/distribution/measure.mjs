@@ -1,26 +1,24 @@
 // 008 · T016 · La medición de [V] 8 en juntia-dev (ADR-021 §5.4; research R10; tasks.md, Fase 4). Fuera del CI.
 //
-//   node tests/perf/distribution/measure.mjs --preflight --out=<dir>     T017.1: la conexión directa (familia de direcciones)
-//                                                                         y 20 conexiones directas con la validez (a)–(c)
-//   node tests/perf/distribution/measure.mjs --pilot --out=<dir>          T017.2: 20 medidas por lectura con «pocas», en
-//                                                                         caliente y en frío; no cuenta ni se analiza
+//   node tests/perf/distribution/measure.mjs --pilot --out=<dir>          T017.2: 20 medidas en caliente por lectura con
+//                                                                         «pocas»; no cuenta ni se analiza
 //   node tests/perf/distribution/measure.mjs --structure --out=<dir>      T018: planes internos (auto_explain) y contadores
 //   node tests/perf/distribution/measure.mjs --run --seed-c=N --seed-v=M --out=<dir> [--dry]
-//        T019: la estructura y, solo si cumple, el bloque C (caliente y frío) y el bloque V; con --dry, 5 medidas por celda
+//        T019: la estructura y, solo si cumple, el bloque C y el bloque V en caliente; con --dry, 5 medidas por celda
 //        (la corrida en seco de T016, dentro de T017), sin análisis.
 //
-// Reglas (tasks.md, «Carga sobre juntia-dev», «Cuándo abortar»): una sola conexión en caliente; en frío, una conexión
-// directa nueva a la vez, sin ninguna consulta antes de la llamada medida y con el registro después; el CSV crudo se
-// escribe medida a medida y nadie lo abre mientras corre; el progreso cada 500 medidas no tiene cifras por pareja; un
-// archivo STOP en <dir> aborta por el criterio 2 (aviso de Disk IO o CPU, o un fundador que lo pide).
-import { lookup } from "node:dns/promises";
+// Solo en caliente (decisión 34.25 del maestro): la medición en frío queda diferida y no ejecutada. Este script no
+// tiene modo frío ni abre ninguna conexión además de la de .env.test; recuperarla es otra versión del script.
+//
+// Reglas (tasks.md, «Carga sobre juntia-dev», «Cuándo abortar»): una sola conexión, la de las medidas en caliente; el
+// CSV crudo se escribe medida a medida y nadie lo abre mientras corre; el progreso cada 500 medidas no tiene cifras por
+// pareja; un archivo STOP en <dir> aborta por el criterio 2 (aviso de Disk IO o CPU, o un fundador que lo pide).
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { analyze, coldBackendValid, driftExceeded, READS, shuffled } from "./stats.ts";
+import { analyze, driftExceeded, READS, shuffled } from "./stats.ts";
 import { DS9, pairIds } from "./ds9.mjs";
-import { coldRun, nowUs, openTarget, Session } from "./target.mjs";
+import { nowUs, openTarget, Session } from "./target.mjs";
 
-const CLOCK_RES_US = 1000;
 const MAX_RUN_US = 4 * 3600 * 1e6;
 const TABLES = ["distributions", "distribution_revisions", "distribution_allocations", "distribution_provision_marks", "distribution_shared_figures"];
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -170,73 +168,31 @@ async function structure(session, month, out) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Desfase cliente-servidor y medidas
+// Las medidas
 // ---------------------------------------------------------------------------------------------------------------------
-async function offset(session) {
-  const t0 = nowUs();
-  const server = Number(await session.value("select (extract(epoch from clock_timestamp())*1000000)::bigint;"));
-  const t1 = nowUs();
-  return { offsetUs: server - (t0 + t1) / 2, uncertaintyUs: t1 - t0 + CLOCK_RES_US, at: new Date().toISOString() };
-}
-
 class Aborted extends Error { constructor(criterion, reason) { super(`criterio ${criterion}: ${reason}`); this.criterion = criterion; this.reason = reason; } }
 
 async function main() {
   const out = arg("out");
   if (!out) throw new Error("falta --out=<carpeta de evidencia>");
   mkdirSync(out, { recursive: true });
-  const needDirect = has("preflight") || has("pilot") || has("run");
-  const { target, psql, release } = openTarget(process.cwd(), { direct: needDirect, command: "measure-ds9" });
+  const { target, psql, release } = openTarget(process.cwd(), { command: "measure-ds9" });
   const session = new Session(psql, target.dbUrl);
   try {
     const month = await session.value("select juntia_private.month_bogota(clock_timestamp())::text;");
-    const warmPid = Number(await session.value("select pg_backend_pid();"));
-    const seen = new Set([warmPid]);
-    if (has("preflight")) return await preflight({ session, psql, target, out, seen });
     if (has("structure")) { const s = await structure(session, month, out); console.log(JSON.stringify({ ok: s.ok, evaluated: s.evaluated, diffs: s.diffs, reason: s.reason }, null, 2)); return; }
-    if (has("pilot")) return await pilot({ session, psql, target, out, month, seen });
-    if (has("run")) return await run({ session, psql, target, out, month, seen });
-    throw new Error("falta el modo: --preflight, --pilot, --structure o --run");
+    if (has("pilot")) return await pilot({ session, out, month });
+    if (has("run")) return await run({ session, out, month });
+    throw new Error("falta el modo: --pilot, --structure o --run");
   } finally {
     await session.close();
     release();
   }
 }
 
-async function coldMeasure({ psql, target, measured, seen, prevEnd, off }) {
-  const res = await coldRun(psql, target.directUrl, measured, REGISTER);
-  if (res.error) throw new Aborted(1, `${res.error.code} ${res.error.message}`);
-  const reg = parseRegister(res.rows[res.rows.length - 1]);
-  const validity = coldBackendValid({ pid: reg.pid, backendStartUs: reg.backendStartUs, openedAtClientUs: res.openedAtClientUs, offsetUs: off.offsetUs, uncertaintyUs: off.uncertaintyUs },
-    { seenPids: seen, previousStatementEndUs: prevEnd });
-  seen.add(reg.pid);
-  return { reg, res, validity };
-}
-
-async function preflight({ session, psql, target, out, seen }) {
-  const host = new URL(target.directUrl).hostname;
-  const families = await lookup(host, { all: true }).then((xs) => [...new Set(xs.map((x) => `IPv${x.family}`))]).catch((e) => [`sin resolución (${e.code})`]);
-  const rows = [];
-  let prevEnd = null;
-  let off = await offset(session);
-  for (let i = 1; i <= 20; i++) {
-    try {
-      const { reg, res, validity } = await coldMeasure({ psql, target, session, measured: "do $m$ begin perform set_config('juntia.measure','0:0',false); end $m$;", seen, prevEnd, off });
-      rows.push({ i, pid: reg.pid, backend_start_us: reg.backendStartUs, opened_client_us: res.openedAtClientUs, offset_us: Math.round(off.offsetUs), uncertainty_us: off.uncertaintyUs, valid: validity.valid, why: validity.valid ? "" : validity.reason });
-      prevEnd = reg.statementUs;
-    } catch (e) {
-      rows.push({ i, error: e.message });
-      break;
-    }
-  }
-  const result = { host: "db.<ref>.supabase.co (juntia-dev)", families, connected: rows.some((r) => r.pid), allValid: rows.length === 20 && rows.every((r) => r.valid === true), rows };
-  writeFileSync(join(out, "preflight.json"), JSON.stringify(result, null, 2));
-  console.log(JSON.stringify({ families, connected: result.connected, allValid: result.allValid, invalid: rows.filter((r) => r.valid !== true) }, null, 2));
-}
-
-async function pilot({ session, psql, target, out, month, seen }) {
+async function pilot({ session, out, month }) {
   const ids = pairIds("pocas");
-  const warm = {}, cold = [];
+  const warm = {};
   for (const read of READS) {
     warm[read] = [];
     for (let i = 0; i < 20; i++) {
@@ -245,30 +201,22 @@ async function pilot({ session, psql, target, out, month, seen }) {
       warm[read].push({ serverUs: reg.serverUs, roundTripUs: nowUs() - t0, pages: reg.pages });
     }
   }
-  let prevEnd = null;
-  const off = await offset(session);
-  for (const read of READS) for (let i = 0; i < 5; i++) {
-    const { reg, res, validity } = await coldMeasure({ psql, target, session, measured: measuredDo(read, ids, month), seen, prevEnd, off });
-    cold.push({ read, pid: reg.pid, backend_start_us: reg.backendStartUs, opened_client_us: res.openedAtClientUs, connect_and_run_us: res.closedAtClientUs - res.openedAtClientUs, server_us: reg.serverUs, valid: validity.valid, why: validity.valid ? "" : validity.reason });
-    prevEnd = reg.statementUs;
-  }
   const med = (xs) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2)];
   const warmPer = Object.fromEntries(READS.map((r) => [r, { server_med_us: med(warm[r].map((x) => x.serverUs)), round_trip_med_us: med(warm[r].map((x) => x.roundTripUs)), pages: warm[r][0].pages }]));
   const meanWarmUs = READS.reduce((s, r) => s + warmPer[r].round_trip_med_us, 0) / READS.length;
-  const meanColdUs = cold.reduce((s, c) => s + c.connect_and_run_us, 0) / cold.length;
-  const estimate = { warm_min: Math.round((20_000 * meanWarmUs) / 60e6), cold_min: Math.round((1_200 * meanColdUs) / 60e6) };
-  const result = { note: "piloto: no cuenta ni se analiza", warm: warmPer, cold, estimate, total_min: estimate.warm_min + estimate.cold_min, overFourHours: estimate.warm_min + estimate.cold_min > 240 };
+  const total_min = Math.round((20_400 * meanWarmUs) / 60e6);
+  const result = { note: "piloto: no cuenta ni se analiza; solo en caliente (34.25)", warm: warmPer, total_min, overFourHours: total_min > 240 };
   writeFileSync(join(out, "pilot.json"), JSON.stringify(result, null, 2));
-  console.log(JSON.stringify({ warm: warmPer, estimate, total_min: result.total_min, coldInvalid: cold.filter((c) => !c.valid) }, null, 2));
+  console.log(JSON.stringify({ warm: warmPer, total_min, overFourHours: result.overFourHours }, null, 2));
 }
 
-async function run({ session, psql, target, out, month, seen }) {
+async function run({ session, out, month }) {
   const seedC = Number(arg("seed-c")), seedV = Number(arg("seed-v"));
   if (!Number.isInteger(seedC) || !Number.isInteger(seedV) || seedC === seedV) throw new Error("faltan --seed-c y --seed-v (enteros distintos, anotados en el PR antes de empezar)");
   const dry = has("dry");
-  const per = dry ? 5 : 1000, perCold = dry ? 5 : 60, warmup = dry ? 2 : 20;
+  const per = dry ? 5 : 1000, warmup = dry ? 2 : 20;
   const started = nowUs();
-  const meta = { started: new Date().toISOString(), month, seeds: { c: seedC, v: seedV }, dry, per, perCold, warmup };
+  const meta = { started: new Date().toISOString(), month, seeds: { c: seedC, v: seedV }, dry, per, warmup, cold: "diferida y no ejecutada (decisión 34.25)" };
   writeFileSync(join(out, "run.json"), JSON.stringify(meta, null, 2));
 
   const s = await structure(session, month, out);
@@ -279,14 +227,14 @@ async function run({ session, psql, target, out, month, seen }) {
   }
 
   const csv = join(out, "raw.csv");
-  writeFileSync(csv, "block,pair,read,type,order,server_us,pages,pid,backend_start_us,statement_us,opened_client_us,offset_us,uncertainty_us,valid\n");
-  let count = 0, coldValid = 0, lastProgress = null;
-  const total = (2 + 3) * READS.length * (per + perCold);
+  writeFileSync(csv, "block,pair,read,order,server_us,pages,pid,backend_start_us,statement_us\n");
+  let count = 0, lastProgress = null;
+  const total = (2 + 3) * READS.length * per;
   const progress = () => {
     const elapsed = (nowUs() - started) / 1e6;
-    lastProgress = { at: new Date().toISOString(), measures: count, of: total, elapsed_s: Math.round(elapsed), eta_s: count ? Math.round((elapsed / count) * (total - count)) : null, cold_valid: coldValid };
+    lastProgress = { at: new Date().toISOString(), measures: count, of: total, elapsed_s: Math.round(elapsed), eta_s: count ? Math.round((elapsed / count) * (total - count)) : null };
     appendFileSync(join(out, "progress.log"), `${JSON.stringify(lastProgress)}\n`);
-    console.log(`progreso: ${count}/${total} · ${lastProgress.elapsed_s} s · faltan ~${lastProgress.eta_s} s · frías válidas ${coldValid}`);
+    console.log(`progreso: ${count}/${total} · ${lastProgress.elapsed_s} s · faltan ~${lastProgress.eta_s} s`);
   };
   const guard = () => {
     if (existsSync(join(out, "STOP"))) throw new Aborted(2, "archivo STOP: aviso de Disk IO o CPU, o lo pidió una persona (anotar quién en la evidencia)");
@@ -295,9 +243,7 @@ async function run({ session, psql, target, out, month, seen }) {
   const data = { C: {}, V: {} };
   try {
     for (const [block, pairs, seed] of [["C", ["pocas", "pocasPrime"], seedC], ["V", ["pocas", "pocasPrime", "muchas"], seedV]]) {
-      for (const read of READS) data[block][read] = Object.fromEntries(pairs.map((p) => [p, { warm: [], cold: [] }]));
-      let off = await offset(session);
-      appendFileSync(join(out, "offsets.log"), `${JSON.stringify({ block, ...off })}\n`);
+      for (const read of READS) data[block][read] = Object.fromEntries(pairs.map((p) => [p, []]));
       // Calentamiento, descartado.
       for (const t of shuffled(pairs.flatMap((pair) => READS.flatMap((read) => Array.from({ length: warmup }, () => ({ pair, read })))), seed + 7)) {
         const r = await session.run(`${measuredDo(t.read, pairIds(t.pair), month)}\n${REGISTER}`);
@@ -311,23 +257,10 @@ async function run({ session, psql, target, out, month, seen }) {
         const r = await session.run(`${measuredDo(t.read, pairIds(t.pair), month)}\n${REGISTER}`);
         if (r.error) throw new Aborted(1, `${r.error.code} ${r.error.message}`);
         const reg = parseRegister(r.rows[r.rows.length - 1]);
-        appendFileSync(csv, `${block},${t.pair},${t.read},warm,${++order},${reg.serverUs},${reg.pages},${reg.pid},${reg.backendStartUs},${reg.statementUs},,,,\n`);
-        data[block][t.read][t.pair].warm.push(reg.serverUs / 1000);
+        appendFileSync(csv, `${block},${t.pair},${t.read},${++order},${reg.serverUs},${reg.pages},${reg.pid},${reg.backendStartUs},${reg.statementUs}\n`);
+        data[block][t.read][t.pair].push(reg.serverUs / 1000);
         series[t.read].push(reg.serverUs);
         if (driftExceeded(series[t.read])) throw new Aborted(3, `deriva del servidor en ${t.read} (todas las parejas juntas)`);
-        if (++count % 500 === 0) progress();
-      }
-      // En frío, por la conexión directa, un backend nuevo por medida.
-      let prevEnd = null, coldOrder = 0;
-      for (const t of shuffled(pairs.flatMap((pair) => READS.flatMap((read) => Array.from({ length: perCold }, () => ({ pair, read })))), seed)) {
-        guard();
-        if (coldOrder > 0 && coldOrder % 100 === 0) { off = await offset(session); appendFileSync(join(out, "offsets.log"), `${JSON.stringify({ block, coldOrder, ...off })}\n`); }
-        const { reg, res, validity } = await coldMeasure({ psql, target, session, measured: measuredDo(t.read, pairIds(t.pair), month), seen, prevEnd, off });
-        appendFileSync(csv, `${block},${t.pair},${t.read},cold,${++coldOrder},${reg.serverUs},${reg.pages},${reg.pid},${reg.backendStartUs},${reg.statementUs},${res.openedAtClientUs},${Math.round(off.offsetUs)},${off.uncertaintyUs},${validity.valid}\n`);
-        if (!validity.valid) throw new Aborted(5, `backend reutilizado (condición ${validity.condition}): ${validity.reason}`);
-        coldValid++;
-        prevEnd = reg.statementUs;
-        data[block][t.read][t.pair].cold.push(reg.serverUs / 1000);
         if (++count % 500 === 0) progress();
       }
     }

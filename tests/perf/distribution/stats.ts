@@ -4,27 +4,25 @@
 //
 // - Bootstrap estratificado por pareja: cada pareja se remuestrea solo con sus propias medidas (10.000 remuestreos).
 // - ruido = percentil 97,5 de |Δ_AA| («pocas′» − «pocas») del bloque C.
-// - Márgenes con pisos (5 % en caliente, 10 % en frío) y techos (20 % y 30 %): por encima del techo, inconclusa y sin
-//   margen.
+// - Márgenes con piso del 5 % y techo del 20 %: por encima del techo, inconclusa y sin margen.
 // - TOST bilateral por comparación: p = máx(p⁺, p⁻), con p⁺ = proporción de Δ* ≥ +T y p⁻ = proporción de Δ* ≤ −T.
 //   Solo para una comparación aislada y sin ajustar equivale a que el IC bootstrap del 90 % quede dentro de (−T, +T);
-//   la decisión no usa ese IC sino Holm a α = 0,05 sobre cada familia: 8 en caliente y 4 en frío.
-// - El control A/A del bloque V, con los márgenes de C y su propio Holm sobre sus 8 + 4.
+//   la decisión no usa ese IC sino Holm a α = 0,05 sobre las 8 comparaciones A/B.
+// - El control A/A del bloque V, con los márgenes de C y su propio Holm, aparte, sobre sus 8.
 // - Tres resultados: pasa, falla, inconclusa (R10, punto 10).
+// - Solo en caliente (decisión 34.25 del maestro): la medición en frío queda diferida y no ejecutada; aquí no hay
+//   ninguna medida, margen ni comparación en frío.
 
 export const READS = ["L1", "L2", "L3", "L4"] as const;
 export type Read = (typeof READS)[number];
 export type Stat = "median" | "p95";
-export type Family = "warm" | "cold";
 
 export const DEFAULTS = {
   resamples: 10_000,
   alpha: 0.05,
   noiseQuantile: 0.975,
-  floorWarm: 0.05,
-  floorCold: 0.1,
-  ceilingWarm: 0.2,
-  ceilingCold: 0.3,
+  floor: 0.05,
+  ceiling: 0.2,
 } as const;
 
 /** Generador sembrado (mulberry32): la misma semilla da los mismos remuestreos. */
@@ -128,15 +126,14 @@ export function holm(ps: readonly number[], alpha: number = DEFAULTS.alpha): { a
 // La corrida
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** Medidas de servidor (ms) de una lectura: caliente y frío, por pareja. */
-export type Cell = { warm: number[]; cold: number[] };
+/** Medidas de servidor en caliente (ms) de una lectura y una pareja. */
+export type Cell = number[];
 export type BlockC = Record<Read, { pocas: Cell; pocasPrime: Cell }>;
 export type BlockV = Record<Read, { pocas: Cell; pocasPrime: Cell; muchas: Cell }>;
-export type Margins = Record<Read, { T_med: number; T_p95: number; T_cold: number }>;
+export type Margins = Record<Read, { T_med: number; T_p95: number }>;
 
 export type NoiseRow = {
   read: Read;
-  family: Family;
   stat: Stat;
   noise: number;
   base: number;
@@ -149,7 +146,6 @@ export type NoiseRow = {
 export type ComparisonRow = {
   control: "AA" | "AB";
   read: Read;
-  family: Family;
   stat: Stat;
   T: number;
   delta: number;
@@ -174,38 +170,34 @@ export type Report = {
   resamples: number;
 };
 
-/** Márgenes del bloque C (R10, punto 9). Por encima de un techo, `margins` es nulo y no se calcula ningún margen. */
+/** Márgenes del bloque C (R10, punto 9). Por encima del techo, `margins` es nulo y no se calcula ningún margen. */
 export function marginsFromC(c: BlockC, opts: { seed: number; resamples?: number }): { noise: NoiseRow[]; margins: Margins | null } {
   const noise: NoiseRow[] = [];
   let seed = opts.seed;
   for (const read of READS) {
     const { pocas, pocasPrime } = c[read];
-    const warm = bootstrapDeltas(pocas.warm, pocasPrime.warm, ["median", "p95"], { seed: seed++, resamples: opts.resamples });
-    const cold = bootstrapDeltas(pocas.cold, pocasPrime.cold, ["median"], { seed: seed++, resamples: opts.resamples });
-    const rows: [Family, Stat, Float64Array, number, number, number][] = [
-      ["warm", "median", warm.median, median(pocas.warm), DEFAULTS.floorWarm, DEFAULTS.ceilingWarm],
-      ["warm", "p95", warm.p95, p95(pocas.warm), DEFAULTS.floorWarm, DEFAULTS.ceilingWarm],
-      ["cold", "median", cold.median, median(pocas.cold), DEFAULTS.floorCold, DEFAULTS.ceilingCold],
+    const deltas = bootstrapDeltas(pocas, pocasPrime, ["median", "p95"], { seed: seed++, resamples: opts.resamples });
+    const rows: [Stat, Float64Array, number][] = [
+      ["median", deltas.median, median(pocas)],
+      ["p95", deltas.p95, p95(pocas)],
     ];
-    for (const [family, stat, deltas, base, floorRate, ceilingRate] of rows) {
-      const n = noiseOf(deltas);
-      const overCeiling = n > ceilingRate * base;
+    for (const [stat, ds, base] of rows) {
+      const n = noiseOf(ds);
+      const overCeiling = n > DEFAULTS.ceiling * base;
       noise.push({
-        read, family, stat, noise: n, base, floor: floorRate * base, ceiling: ceilingRate * base, overCeiling,
-        margin: overCeiling ? null : Math.max(n, floorRate * base),
+        read, stat, noise: n, base, floor: DEFAULTS.floor * base, ceiling: DEFAULTS.ceiling * base, overCeiling,
+        margin: overCeiling ? null : Math.max(n, DEFAULTS.floor * base),
       });
     }
   }
   if (noise.some((row) => row.overCeiling)) return { noise: noise.map((row) => ({ ...row, margin: null })), margins: null };
-  const pick = (read: Read, family: Family, stat: Stat) => noise.find((r) => r.read === read && r.family === family && r.stat === stat)!.margin!;
-  const margins = Object.fromEntries(
-    READS.map((read) => [read, { T_med: pick(read, "warm", "median"), T_p95: pick(read, "warm", "p95"), T_cold: pick(read, "cold", "median") }]),
-  ) as Margins;
+  const pick = (read: Read, stat: Stat) => noise.find((r) => r.read === read && r.stat === stat)!.margin!;
+  const margins = Object.fromEntries(READS.map((read) => [read, { T_med: pick(read, "median"), T_p95: pick(read, "p95") }])) as Margins;
   return { noise, margins };
 }
 
-/** Las 8 + 4 comparaciones TOST de `b` frente a `a` en V, cada familia con su Holm. */
-export function compareFamilies(
+/** Las 8 comparaciones TOST de `b` frente a `a` en V (4 lecturas × mediana y p95), con un solo Holm sobre las 8. */
+export function compareFamily(
   control: "AA" | "AB",
   pairs: Record<Read, { a: Cell; b: Cell }>,
   margins: Margins,
@@ -215,25 +207,15 @@ export function compareFamilies(
   const raw: Omit<ComparisonRow, "pHolm" | "rejected">[] = [];
   for (const read of READS) {
     const { a, b } = pairs[read];
-    const warm = bootstrapDeltas(a.warm, b.warm, ["median", "p95"], { seed: seed++, resamples: opts.resamples });
-    const cold = bootstrapDeltas(a.cold, b.cold, ["median"], { seed: seed++, resamples: opts.resamples });
-    const cases: [Family, Stat, Float64Array, number, number][] = [
-      ["warm", "median", warm.median, margins[read].T_med, median(b.warm) - median(a.warm)],
-      ["warm", "p95", warm.p95, margins[read].T_p95, p95(b.warm) - p95(a.warm)],
-      ["cold", "median", cold.median, margins[read].T_cold, median(b.cold) - median(a.cold)],
+    const deltas = bootstrapDeltas(a, b, ["median", "p95"], { seed: seed++, resamples: opts.resamples });
+    const cases: [Stat, Float64Array, number, number][] = [
+      ["median", deltas.median, margins[read].T_med, median(b) - median(a)],
+      ["p95", deltas.p95, margins[read].T_p95, p95(b) - p95(a)],
     ];
-    for (const [family, stat, deltas, T, delta] of cases) raw.push({ control, read, family, stat, T, delta, ci90: ci90(deltas), ...tost(deltas, T) });
+    for (const [stat, ds, T, delta] of cases) raw.push({ control, read, stat, T, delta, ci90: ci90(ds), ...tost(ds, T) });
   }
-  const rows: ComparisonRow[] = raw.map((r) => ({ ...r, pHolm: Number.NaN, rejected: false }));
-  for (const family of ["warm", "cold"] as const) {
-    const idx = rows.map((r, i) => (r.family === family ? i : -1)).filter((i) => i >= 0);
-    const { adjusted, reject } = holm(idx.map((i) => rows[i].p), opts.alpha ?? DEFAULTS.alpha);
-    idx.forEach((i, k) => {
-      rows[i].pHolm = adjusted[k];
-      rows[i].rejected = reject[k];
-    });
-  }
-  return rows;
+  const { adjusted, reject } = holm(raw.map((r) => r.p), opts.alpha ?? DEFAULTS.alpha);
+  return raw.map((r, k) => ({ ...r, pHolm: adjusted[k], rejected: reject[k] }));
 }
 
 /**
@@ -254,35 +236,16 @@ export function analyze(input: {
   const { noise, margins } = marginsFromC(input.c, { seed: input.seeds.c, resamples });
   if (!margins) return { ...base, outcome: "inconclusa", reason: "El ruido A/A del bloque C pasa del techo; no se calcula ningún margen.", noise, margins: null, aa: [], ab: [] };
   const opts = { resamples, alpha: input.alpha };
-  const aa = compareFamilies("AA", Object.fromEntries(READS.map((r) => [r, { a: input.v[r].pocas, b: input.v[r].pocasPrime }])) as Record<Read, { a: Cell; b: Cell }>, margins, { ...opts, seed: input.seeds.v });
-  const ab = compareFamilies("AB", Object.fromEntries(READS.map((r) => [r, { a: input.v[r].pocas, b: input.v[r].muchas }])) as Record<Read, { a: Cell; b: Cell }>, margins, { ...opts, seed: input.seeds.v + 1000 });
+  const aa = compareFamily("AA", Object.fromEntries(READS.map((r) => [r, { a: input.v[r].pocas, b: input.v[r].pocasPrime }])) as Record<Read, { a: Cell; b: Cell }>, margins, { ...opts, seed: input.seeds.v });
+  const ab = compareFamily("AB", Object.fromEntries(READS.map((r) => [r, { a: input.v[r].pocas, b: input.v[r].muchas }])) as Record<Read, { a: Cell; b: Cell }>, margins, { ...opts, seed: input.seeds.v + 1000 });
   if (!aa.every((r) => r.rejected)) return { ...base, outcome: "inconclusa", reason: "El control A/A del bloque V no pasa con los márgenes de C.", noise, margins, aa, ab };
   if (!ab.every((r) => r.rejected)) return { ...base, outcome: "falla", reason: "Alguna comparación A/B no pasa tras Holm, con el control A/A en verde.", noise, margins, aa, ab };
-  return { ...base, outcome: "pasa", reason: "Estructura, techo, control A/A y las 8 + 4 comparaciones A/B tras Holm.", noise, margins, aa, ab };
+  return { ...base, outcome: "pasa", reason: "Estructura, techo, control A/A (8, Holm) y las 8 comparaciones A/B tras Holm.", noise, margins, aa, ab };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Controles operativos de measure.mjs (puros)
 // ---------------------------------------------------------------------------------------------------------------------
-
-/**
- * Validez de una medida en frío («Carga sobre juntia-dev», condiciones (a) a (c); criterio de aborto 5). Instantes en
- * microsegundos desde la época; `openedAtClient` es la apertura de la conexión en el reloj del cliente y `offsetUs` el
- * desfase servidor − cliente medido en la conexión caliente; `uncertaintyUs` es el RTT completo de esa medida del
- * desfase más la resolución del reloj del cliente.
- */
-export function coldBackendValid(
-  m: { pid: number; backendStartUs: number; openedAtClientUs: number; offsetUs: number; uncertaintyUs: number },
-  ctx: { seenPids: ReadonlySet<number>; previousStatementEndUs: number | null },
-): { valid: true } | { valid: false; condition: "a" | "b" | "c"; reason: string } {
-  if (ctx.seenPids.has(m.pid)) return { valid: false, condition: "a", reason: `pid ${m.pid} ya apareció en la corrida` };
-  if (ctx.previousStatementEndUs !== null && !(m.backendStartUs > ctx.previousStatementEndUs))
-    return { valid: false, condition: "b", reason: "backend_start no es posterior al final de la medida anterior" };
-  const openedAtServer = m.openedAtClientUs + m.offsetUs;
-  if (!(m.backendStartUs >= openedAtServer - m.uncertaintyUs))
-    return { valid: false, condition: "c", reason: "backend_start es anterior a la apertura de la conexión, con su incertidumbre" };
-  return { valid: true };
-}
 
 /**
  * Criterio de aborto 3: la mediana de la última ventana de `window` medidas seguidas de una lectura (todas las parejas

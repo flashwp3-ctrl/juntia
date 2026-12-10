@@ -1,15 +1,16 @@
 // 008 · T015 · Prueba pura de la estadística de la medición (sin base de datos). Datos sintéticos fijos, con semilla.
-// Para que la prueba corra en segundos, los casos de la corrida usan 300 medidas en caliente, 60 en frío y 2.000
-// remuestreos; la corrida real usa 1.000, 60 y 10.000 (DEFAULTS, comprobado abajo).
+// Para que la prueba corra en segundos, los casos de la corrida usan 300 medidas en caliente y 2.000 remuestreos; la
+// corrida real usa 1.000 y 10.000 (DEFAULTS, comprobado abajo). Solo en caliente: la medición en frío queda diferida y
+// no ejecutada (decisión 34.25 del maestro).
 import { describe, expect, it } from "vitest";
 import {
-  analyze, coldBackendValid, DEFAULTS, driftExceeded, holm, READS, rng, shuffled, tost, ci90, bootstrapDeltas, quantile,
+  analyze, DEFAULTS, driftExceeded, holm, READS, rng, shuffled, tost, ci90, bootstrapDeltas, quantile,
   type BlockC, type BlockV, type Cell, type Read,
 } from "./stats";
 import { DEV_REF, PROD_REF } from "../../../scripts/dev-target/guard.mjs";
 import { extractPlans, measuredDo, parseRegister, planFootprint, readBody } from "./measure.mjs";
 import { pairIds } from "./ds9.mjs";
-import { DIRECT_VAR, perfTarget } from "./target.mjs";
+import { perfTarget } from "./target.mjs";
 
 /** Normal sembrada (Box-Muller), en ms. */
 function normal(seed: number, n: number, mean: number, sd: number): number[] {
@@ -22,10 +23,7 @@ function normal(seed: number, n: number, mean: number, sd: number): number[] {
 }
 
 const MEAN: Record<Read, number> = { L1: 4, L2: 12, L3: 20, L4: 30 };
-const cell = (seed: number, read: Read, shift = 0, coldShift = 0): Cell => ({
-  warm: normal(seed, 300, MEAN[read] + shift, MEAN[read] * 0.05),
-  cold: normal(seed + 1, 60, MEAN[read] * 4 + coldShift, MEAN[read] * 0.2),
-});
+const cell = (seed: number, read: Read, shift = 0): Cell => normal(seed, 300, MEAN[read] + shift, MEAN[read] * 0.05);
 
 function blocks(opts: { cPrimeShift?: number; vPrimeShift?: number; muchasShift?: number } = {}): { c: BlockC; v: BlockV } {
   const c = {} as BlockC;
@@ -46,20 +44,22 @@ const RUN = { seeds: { c: 20261210, v: 20261211 }, resamples: 2000 } as const;
 
 describe("estadística de [V] 8 (R10, puntos 8 a 10)", () => {
   it("fija los parámetros de la corrida real", () => {
-    expect(DEFAULTS).toEqual({ resamples: 10_000, alpha: 0.05, noiseQuantile: 0.975, floorWarm: 0.05, floorCold: 0.1, ceilingWarm: 0.2, ceilingCold: 0.3 });
+    expect(DEFAULTS).toEqual({ resamples: 10_000, alpha: 0.05, noiseQuantile: 0.975, floor: 0.05, ceiling: 0.2 });
   });
 
   it("dos muestras de la misma distribución → pasa", () => {
     const r = analyze({ structureOk: true, ...blocks(), ...RUN });
     expect(r.outcome).toBe("pasa");
-    expect(r.aa).toHaveLength(12);
-    expect(r.ab).toHaveLength(12);
-    expect(r.ab.filter((x) => x.family === "warm")).toHaveLength(8);
-    expect(r.ab.filter((x) => x.family === "cold")).toHaveLength(4);
-    // Con el piso: T_med nunca baja del 5 % de la mediana de «pocas» en C, ni T_frío del 10 %.
+    // Dos familias de 8, cada una con su Holm: 4 lecturas × mediana y p95. Ninguna comparación en frío.
+    expect(r.aa).toHaveLength(8);
+    expect(r.ab).toHaveLength(8);
+    for (const rows of [r.aa, r.ab]) expect(new Set(rows.map((x) => `${x.read}/${x.stat}`)).size).toBe(8);
+    expect(Object.keys(r.margins!.L1).sort()).toEqual(["T_med", "T_p95"]);
+    expect(r.noise).toHaveLength(8);
+    // Con el piso: T_med y T_p95 nunca bajan del 5 % de la mediana y del p95 de «pocas» en C.
     for (const read of READS) {
-      expect(r.margins![read].T_med).toBeGreaterThanOrEqual(0.05 * quantile(blocks().c[read].pocas.warm, 0.5) - 1e-9);
-      expect(r.margins![read].T_cold).toBeGreaterThanOrEqual(0.1 * quantile(blocks().c[read].pocas.cold, 0.5) - 1e-9);
+      expect(r.margins![read].T_med).toBeGreaterThanOrEqual(0.05 * quantile(blocks().c[read].pocas, 0.5) - 1e-9);
+      expect(r.margins![read].T_p95).toBeGreaterThanOrEqual(0.05 * quantile(blocks().c[read].pocas, 0.95) - 1e-9);
     }
   }, 60_000);
 
@@ -69,7 +69,7 @@ describe("estadística de [V] 8 (R10, puntos 8 a 10)", () => {
     const r = analyze({ structureOk: true, ...blocks({ muchasShift: twoT }), ...RUN });
     expect(r.outcome).toBe("falla");
     expect(r.aa.every((x) => x.rejected)).toBe(true);
-    expect(r.ab.find((x) => x.read === "L3" && x.stat === "median" && x.family === "warm")!.rejected).toBe(false);
+    expect(r.ab.find((x) => x.read === "L3" && x.stat === "median")!.rejected).toBe(false);
   }, 60_000);
 
   it("también falla si «muchas» es mucho más rápida (bilateral)", () => {
@@ -98,6 +98,14 @@ describe("estadística de [V] 8 (R10, puntos 8 a 10)", () => {
     expect(r.outcome).toBe("falla");
     expect(r.noise).toHaveLength(0);
   });
+
+  it("Holm se aplica por separado a las 8 A/A y a las 8 A/B", () => {
+    const r = analyze({ structureOk: true, ...blocks(), ...RUN });
+    for (const rows of [r.aa, r.ab]) {
+      const { adjusted } = holm(rows.map((x) => x.p));
+      expect(rows.map((x) => x.pHolm)).toEqual(adjusted);
+    }
+  }, 60_000);
 
   it("Holm, a mano", () => {
     // Ordenados: 0,005·4 = 0,02; 0,01·3 = 0,03; 0,03·2 = 0,06; 0,04·1 = 0,04 → máx acumulado 0,06.
@@ -130,24 +138,6 @@ describe("estadística de [V] 8 (R10, puntos 8 a 10)", () => {
 });
 
 describe("controles operativos de measure.mjs", () => {
-  const ok = { pid: 200, backendStartUs: 1_000_500, openedAtClientUs: 1_000_000, offsetUs: 300, uncertaintyUs: 1_000 };
-  it("un backend nuevo vale", () => {
-    expect(coldBackendValid(ok, { seenPids: new Set([100]), previousStatementEndUs: 999_000 })).toEqual({ valid: true });
-  });
-  it("(a) dos medidas en frío con el mismo pid: reutilizado", () => {
-    const seen = new Set<number>();
-    expect(coldBackendValid(ok, { seenPids: seen, previousStatementEndUs: null }).valid).toBe(true);
-    seen.add(ok.pid);
-    expect(coldBackendValid({ ...ok, backendStartUs: 2_000_000, openedAtClientUs: 1_999_000 }, { seenPids: seen, previousStatementEndUs: 1_500_000 }))
-      .toMatchObject({ valid: false, condition: "a" });
-  });
-  it("(b) backend_start no posterior al final de la medida anterior", () => {
-    expect(coldBackendValid(ok, { seenPids: new Set(), previousStatementEndUs: 1_000_500 })).toMatchObject({ valid: false, condition: "b" });
-  });
-  it("(c) backend_start anterior a la apertura, más allá de la incertidumbre", () => {
-    expect(coldBackendValid({ ...ok, backendStartUs: 999_000 }, { seenPids: new Set(), previousStatementEndUs: null })).toMatchObject({ valid: false, condition: "c" });
-    expect(coldBackendValid({ ...ok, backendStartUs: 999_400 }, { seenPids: new Set(), previousStatementEndUs: null }).valid).toBe(true);
-  });
   it("deriva: la mediana de la última ventana de 200 pasa de 3 veces la de las primeras 200", () => {
     const flat = normal(1, 400, 10, 1);
     expect(driftExceeded(flat)).toBe(false);
@@ -157,7 +147,7 @@ describe("controles operativos de measure.mjs", () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
-// T016: el guardia de la medición (perfTarget, la conexión directa de juntia-dev y nada más) y las piezas puras de
+// T016: el guardia de la medición (perfTarget: juntia-dev y nada más) y las piezas puras de
 // measure.mjs. Van en este archivo para que la medición no sume ninguna otra prueba de tests/perf/ (T015).
 // ---------------------------------------------------------------------------------------------------------------------
 const base = {
@@ -166,26 +156,20 @@ const base = {
   JUNTIA_DEV_SECRET_KEY: "sb_secret_sintetica",
   JUNTIA_DEV_DB_URL: `postgresql://postgres.${DEV_REF}:clave%40sintetica@aws-1-us-east-1.pooler.supabase.com:5432/postgres`,
 };
-const directOk = `postgresql://postgres:clave%40sintetica@db.${DEV_REF}.supabase.co:5432/postgres`;
 
-describe("perfTarget: la conexión directa de juntia-dev y nada más", () => {
-  it("sin --direct no la pide; con --direct la exige", () => {
-    expect(perfTarget({ fileEnv: base }).directUrl).toBeNull();
-    expect(() => perfTarget({ fileEnv: base, direct: true })).toThrow(new RegExp(`falta ${DIRECT_VAR}`));
-  });
-  it("acepta db.<ref>.supabase.co:5432 con usuario postgres", () => {
-    expect(perfTarget({ fileEnv: { ...base, [DIRECT_VAR]: directOk }, direct: true }).directUrl).toBe(directOk);
+describe("perfTarget: juntia-dev y nada más (sin conexión directa, 34.25)", () => {
+  it("acepta la conexión de .env.test de juntia-dev y no pide ninguna otra", () => {
+    const t = perfTarget({ fileEnv: base });
+    expect(t.ref).toBe(DEV_REF);
+    expect(t).not.toHaveProperty("directUrl");
+    expect(perfTarget({ fileEnv: { ...base, JUNTIA_DEV_DB_DIRECT_URL: "postgresql://postgres:x@db.otro.supabase.co:5432/postgres" } })).not.toHaveProperty("directUrl");
   });
   it.each([
-    ["el pooler de sesión", base.JUNTIA_DEV_DB_URL, /no es la conexión directa/],
-    ["el pooler de transacción", `postgresql://postgres.${DEV_REF}:x@aws-1-us-east-1.pooler.supabase.com:6543/postgres`, /6543|5432|directa/],
-    ["otro proyecto", "postgresql://postgres:x@db.otroproyectootroproy.supabase.co:5432/postgres", /no es la conexión directa ni el pooler/],
-    ["producción", `postgresql://postgres:x@db.${PROD_REF}.supabase.co:5432/postgres`, /./],
-    ["parámetros de libpq", `${directOk}?hostaddr=10.0.0.1`, /sin parámetros/],
-    ["otro puerto", `postgresql://postgres:x@db.${DEV_REF}.supabase.co:6543/postgres`, /puerto 5432/],
-    ["otro usuario", `postgresql://otro:x@db.${DEV_REF}.supabase.co:5432/postgres`, /usuario postgres/],
-  ])("rechaza %s", (_name, url, message) => {
-    expect(() => perfTarget({ fileEnv: { ...base, [DIRECT_VAR]: url }, direct: true })).toThrow(message);
+    ["producción", { JUNTIA_DEV_DB_URL: `postgresql://postgres.${PROD_REF}:x@aws-1-us-east-1.pooler.supabase.com:5432/postgres` }],
+    ["otro proyecto", { JUNTIA_DEV_SUPABASE_URL: "https://otroproyectootroproy.supabase.co" }],
+    ["sin URL de base", { JUNTIA_DEV_DB_URL: "" }],
+  ])("rechaza %s", (_name, override) => {
+    expect(() => perfTarget({ fileEnv: { ...base, ...override } })).toThrow();
   });
 });
 
