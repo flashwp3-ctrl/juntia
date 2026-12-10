@@ -157,8 +157,10 @@ spec, «Assumptions») y es lo único que la pareja ve. Por eso vive aparte:
   metas privadas de la dueña; en Nosotros, solo metas compartidas de esa pareja
   (FR-031; 34.6, P-8). En Yo no hay asignaciones ni marcas sobre metas
   compartidas.
-- **«Otro»** es una sola fila por revisión, con nombre propio (`label`, 1–40
-  caracteres; spec, «Assumptions»). Nunca recibe nada ejecutado (FR-036).
+- **«Otro»** es una sola fila por revisión, con nombre propio (`label`, obligatorio
+  y no vacío; spec, «Assumptions»). **Su largo máximo no lo fija este ADR:** no
+  toca el modelo (es el valor de un `check`) y va al Plan, con los comps
+  («Lo que va al Plan», abajo). Nunca recibe nada ejecutado (FR-036).
 - **Un plan** (ADR-015) no es un destino (FR-034): no hay columna ni tabla que lo
   nombre.
 
@@ -256,8 +258,10 @@ escribir nada (FR-052).
 
 #### 3.4 Horizonte
 
-- Un ajuste se admite para `month` entre el mes en curso y el mes en curso + 12
-  (34.5; FR-050). Fuera de ahí, la función falla con un error propio que dice
+- Un ajuste se admite para `month` entre el mes en curso y **el último mes del
+  horizonte** (34.5; FR-050). Si ese último mes es el en curso + 12 o + 11 no
+  está decidido: es la pregunta 9 de los fundadores. El modelo no cambia con la
+  respuesta, solo el valor de la constante. Fuera de ahí, la función falla con un error propio que dice
   hasta dónde llega (US6.5).
 - **El 12 vive en un solo sitio** del SQL (una función interna constante) y en
   una constante del dominio; calibrarlo es una migración más un cambio de esa
@@ -834,9 +838,46 @@ las respuestas sin cambiar su forma.
 | 3 | ¿La **primera** distribución puede crearse solo para un mes futuro? | (a) No: se crea siempre como vigente desde el mes en curso, y después se ajustan los meses futuros · (b) Sí, como ajuste de ese mes sin vigente | **(a)**. Con (b) los meses intermedios quedan sin distribución y el modelo se vuelve más difícil de leer |
 | 4 | ¿Se puede **añadir una asignación** a una meta lograda o archivada? | (a) No las nuevas; las que ya estaban se conservan al repetirse la vigente, con la marca de «ya no está activa» (spec, Edge Cases) · (b) Sí, sin restricción | **(a)**. Coincide con que Metas no admite aportes nuevos en una meta inactiva (ADR-018) |
 | 5 | ¿Existe **«Lo de Nosotros»** en el Yo de quien no tiene pareja activa? | (a) No: el destino aparece solo con pareja activa · (b) Sí, como intención, visible para la pareja cuando la haya | **(a)**. Con (b), una cifra escrita antes de la pareja se le enseñaría a alguien que no existía al escribirla |
-| 6 | Si Ana cambia su cifra de lo común mientras Bruno edita Nosotros, ¿**Bruno recibe el aviso de conflicto**? | (a) No: la cifra no es parte de lo que Bruno edita; «Sin asignar» se recalcula al leer · (b) Sí: cualquier cambio de una cifra que Nosotros muestra cuenta como conflicto | **(a)**. El conflicto protege las asignaciones de Nosotros (FR-060), que no dependen de la cifra; (b) haría que cambios de Yo causaran conflictos en Nosotros |
+| 6 | Si Ana cambia su cifra de lo común, ¿**sube la versión de Nosotros**, y por tanto Bruno recibe el aviso de conflicto si estaba editando Nosotros? | (a) No: la cifra entra en el **historial** de Nosotros (eso ya lo dicen FR-061 y FR-083), pero no sube su versión ni causa conflictos; «Sin asignar» se recalcula al leer · (b) Sí: cualquier cambio de una cifra que Nosotros muestra sube su versión | **(a)**. Ver la nota de abajo |
+
+**Nota a la pregunta 6: historial, versión, FR-022 y privacidad.** Que la cifra
+entre en el historial de Nosotros, con su autor y su fecha, **no es una pregunta**:
+FR-061 y FR-083 lo dicen, y FR-022 lo permite expresamente («Solo un cambio de la
+cifra de lo común se refleja en Nosotros»). Lo que el ADR fija es que **solo** los
+cambios que mueven la cifra resuelta de algún mes dejan rastro (`changes_figure`,
+§2.3): un guardado de Yo que no la cambia no aparece, y así FR-022 se cumple
+también por el canal del historial. Lo abierto es **la versión**:
+
+- con **(a)**, la versión de Nosotros solo la mueven las escrituras de Nosotros.
+  Un cambio de la cifra se ve en el historial y en las cifras, pero no hace fallar
+  la escritura de Bruno. Lo que se revela es lo de §5.2, puntos 1 y 3, ya
+  aceptado por diseño;
+- con **(b)**, la raíz de Nosotros tendría que bloquearse y actualizarse desde
+  una escritura de Yo. Eso rompe la independencia de §2.2 y §6.4: el guardado de
+  Bruno esperaría mientras Ana guarda su Yo, también cuando la cifra no cambia
+  (la función tiene que bloquear antes de saber si cambia), y el tiempo de
+  respuesta revelaría que Ana escribía en su Yo. Evitarlo exigiría bloquear
+  Nosotros solo después de comparar, con otro orden de bloqueos y más riesgo de
+  interbloqueo. Además, el conflicto de FR-060 protege las asignaciones de
+  Nosotros, que no dependen de la cifra declarada.
 | 7 | Sin distribución de Nosotros, ¿se ven **las cifras declaradas** de los dos? | (a) Sí: el estado vacío de Nosotros las muestra por persona, con el llamado a crearla · (b) No: solo el estado vacío | **(a)**. Es la información que invita a crearla. Se puede cerrar con los comps |
 | 8 | ¿**Revisar la base sin cambiar su importe** renueva su fecha y quita la marca de desactualizada? | (a) Sí: confirmar el importe es una escritura nueva de la vigente, con la fecha de hoy, auditada · (b) No: la fecha solo cambia si cambia el importe | **(a)**. Con (b), una base correcta pero antigua quedaría marcada para siempre, y la acción de FR-013 no tendría efecto |
+| 9 | ¿Cuál es **el último mes del horizonte**: el mes en curso + 12 o + 11? | (a) + 12: los 12 meses siguientes al en curso, que se ve aparte · (b) + 11: 12 meses contando el en curso | **(a)**. Es la lectura literal de «hasta 12 meses adelante» (FR-050; US6.1) y deja ajustar el mismo mes del año siguiente (una prima o un seguro anual) |
+
+**Origen de las preguntas.** La 1 a la 8 salieron de la redacción del ADR. La
+sesión del prompt de diseño de los comps trajo cuatro el 9 de diciembre de 2026:
+quitar un ajuste futuro (ya era la 1), el historial y la versión de Nosotros ante
+la cifra de lo común (amplía la 6), el último mes del horizonte (la 9) y el largo
+máximo del nombre de «otro», que va al Plan (abajo).
+
+### Lo que va al Plan, sin pregunta a los fundadores
+
+No toca el modelo de este ADR; lo fija el Plan, con los comps:
+
+- **El largo máximo del nombre de «otro»** (`label`, §2.4): es el valor de un
+  `check` y de la validación del formulario. Recomendación para el Plan: el mismo
+  tope que ya usa la app para un nombre corto visible (el de los Atajos es 40,
+  ADR-019 §1), comprobado a 390 px con el texto al 200 % (FR-100).
 
 ## Referencias
 
