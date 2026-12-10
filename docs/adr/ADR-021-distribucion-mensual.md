@@ -1,6 +1,6 @@
 # ADR-021 — Distribución mensual: capa nueva, vigencia, lo ejecutado y privacidad
 
-**Estado:** **Propuesto** (9 de diciembre de 2026). Las nueve preguntas de producto quedaron respondidas por los fundadores el 9 de diciembre de 2026, hora de Bogotá (10 de diciembre en UTC; decisión 34, 34.15 a 34.23). La revisión adversarial del gestor (NO-GO acotado, I1–I4 y M1–M7), la ronda 1 de GPT sobre `4b9678e` (NO-GO documental acotado, F172-1 a F172-5, menores e inventario) y la ronda 2 sobre `ff90cac` (F172-2a, F172-2b y F172-5a) quedaron resueltas en este mismo PR. Pendiente de la siguiente ronda de GPT y de la aceptación de los fundadores. **Fechas:** todas las de este ADR son de Bogotá, salvo que digan UTC. Es la condición de la decisión 34.12 para pasar a Plan, junto con los comps aprobados · **Origen:** spec 008 (`specs/008-presupuesto-integral/spec.md`, fusionada el 9 de diciembre de 2026, hora de Bogotá, en `7494416`), «Lo que hace falta para pasar a Plan», punto 2; maestro §15.10, decisión 34 (34.1 a 34.23), en especial 34.11. Es el candidato **ADR-c** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6) y **absorbe la parte de ADR-g** (privacidad de los agregados) que toca a esta capa · **Alcance:** MVP-2, spec 008. No se implementa antes de los gates de ADR-012 ni habilita el uso con datos reales (32.1)
+**Estado:** **Aceptado** (10 de diciembre de 2026, hora de Bogotá). Alejandro lo aceptó formalmente con el literal «Acepto el ADR-021 (Recomendado)», después del **GO documental definitivo de GPT sobre `2df98a7`**, que cerró F172-2a, F172-2b y F172-5a. Propuesto el 9 de diciembre de 2026. Las nueve preguntas de producto quedaron respondidas por los fundadores el 9 de diciembre de 2026, hora de Bogotá (10 de diciembre en UTC; decisión 34, 34.15 a 34.23). La revisión adversarial del gestor (NO-GO acotado, I1–I4 y M1–M7), la ronda 1 de GPT sobre `4b9678e` (NO-GO documental acotado, F172-1 a F172-5, menores e inventario) y la ronda 2 sobre `ff90cac` (F172-2a, F172-2b y F172-5a) quedaron resueltas en este mismo PR. **Fechas:** todas las de este ADR son de Bogotá, salvo que digan UTC. Era una de las condiciones de la decisión 34.12 para pasar a Plan; quedan los comps aprobados y el nombre visible · **Origen:** spec 008 (`specs/008-presupuesto-integral/spec.md`, fusionada el 9 de diciembre de 2026, hora de Bogotá, en `7494416`), «Lo que hace falta para pasar a Plan», punto 2; maestro §15.10, decisión 34 (34.1 a 34.23), en especial 34.11. Es el candidato **ADR-c** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6) y **absorbe la parte de ADR-g** (privacidad de los agregados) que toca a esta capa · **Alcance:** MVP-2, spec 008. No se implementa antes de los gates de ADR-012 ni habilita el uso con datos reales (32.1)
 
 **Cómo leer este ADR.** Decide **arquitectura**, no producto. Lo de producto ya
 lo decidieron los fundadores en la decisión 34 y la spec lo concreta en sus FR;
@@ -1375,6 +1375,17 @@ el Plan, contra este ADR, y no se da por resuelto aquí:
   que la pantalla y el historial los llamen, cada uno tiene que comprobar por sí
   mismo quién llama y qué contexto puede ver, y las pruebas lo llaman
   directamente con `execute` concedido.
+- **La monotonía estricta de `recorded_at` por fuente** (§3.5, §4.7): cómo se
+  garantiza de verdad, sin suponer que `clock_timestamp()` la da sola, también
+  con dos operaciones en el mismo microsegundo y con ajustes del reloj del
+  servidor (por ejemplo, tomar el mayor entre el reloj y el `recorded_at`
+  anterior de la raíz más un microsegundo, bajo el bloqueo de la raíz).
+- **El desempate completo del cursor del historial** (§4.7): el orden total de
+  las claves entre fuentes y dentro de cada una, para que ningún empate deje
+  una entrada repetida o perdida.
+- **`recorded_at` frente al reloj simulado y a la comprobación final** (§3.5,
+  §3.7): cómo se concilia con el `p_today` de los núcleos `_at` en las pruebas y
+  con la comprobación temporal final de la operación.
 - **La medición temporal de privacidad** (§5.4, `[V]` 8): las condiciones (datos,
   tamaño, carga, calentamiento de la caché), el número de repeticiones, la
   estadística que se compara y el umbral de «dentro del ruido».
