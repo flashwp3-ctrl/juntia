@@ -484,7 +484,7 @@ en la misma migración:
    from juntia_figures_reader`.
 
 **Sonda** (`01_privileges.test.sql`, ampliada): el rol existe con `nologin`, sin
-`BYPASSRLS` ni miembros; tiene `usage` sobre los dos esquemas y no `create`; su
+`BYPASSRLS` ni miembros salvo la fila automática de la plataforma (errata del PR A: PostgreSQL ≥ 16 da a `postgres`, creador no superusuario, una membresía `admin` sin `inherit` ni `set` concedida por `supabase_admin`, que no se puede revocar; se afirma esa fila exacta, como `juntia_outing_relay` en la 14c, y que `postgres` no hereda ni asume el rol); tiene `usage` sobre los dos esquemas y no `create`; su
 único `select` es el de las columnas de `distribution_shared_figures`
 (`has_table_privilege` falso sobre `group_members`, `groups`, `profiles`,
 `transactions` y las otras cuatro tablas de la distribución); tiene `execute`
