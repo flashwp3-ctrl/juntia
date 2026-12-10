@@ -1,0 +1,78 @@
+# Contrato · Interfaz de la Distribución mensual (PR B)
+
+> La interfaz sigue los **comps aprobados** (artifact de `design-comps.md`, páginas
+> 13a y 13b; 34.24) en la dirección I2 Bosque & Arena, sin reabrirla. Este
+> contrato no transcribe el diseño: fija lo que la spec, ADR-021 y las notas de
+> los comps exigen y cómo se comprueba. Si el artifact difiere de algo de aquí,
+> manda lo de aquí (jerarquía de `design-comps.md`) y la diferencia se anota en el
+> PR B; si una respuesta visual no está clara, va a los fundadores **antes** de
+> implementarla.
+
+## Ruta y navegación
+
+- `/plan/distribucion`, hija de Plan (28.8). La barra no gana destinos y **Inicio
+  no cambia** (FR-002; P-11).
+- Mes en `?mes=AAAA-MM`; sin parámetro, el mes en curso. Un mes anterior al
+  primero con distribución o fuera del horizonte muestra su estado, sin crear nada
+  (FR-005; US6.5).
+- Contexto por el selector global de Yo y Nosotros; `<html data-context>`, el
+  selector y el contenido dicen lo mismo (`docs/TESTING.md`).
+- Entrada desde Plan (D-2) sin cifra ejecutada como héroe; enlace a Presupuestos
+  y a Recurrentes (FR-033, FR-044), **sin recuento** de lo por confirmar (R18).
+
+## Estados (FR-003, FR-004)
+
+| Estado | Yo | Nosotros |
+| --- | --- | --- |
+| Vacío | Explicación y un único llamado a crearla, sin ceros ni barras (FR-003) | Las cifras declaradas por persona y el llamado (34.21) |
+| Con distribución | Base con fecha, destinos con asignado y ejecutado, «Sin asignar» con nota fija | Cifras por persona, destinos, «Sin asignar» con desglose |
+| Parcial | Sin base: sin «Sin asignar», con el motivo; destinos sin asignación sin barra | «Sin asignar» parcial con quién no indicó; «sin cifras declaradas» si nadie |
+| Desactualizada | Marca, fecha y «Revisar base» (34.22) | — (nunca depende de Yo) |
+| Mes futuro | Solo lo asignado (FR-056); marca de ajuste; «Quitar ajuste» si lo hay | Ídem |
+| Guardando | `role="status"`, `aria-busy`, controles inactivos con texto explicativo en AA (R17) | Ídem |
+| Conflicto (`JT601`) | Aviso con lo cambiado (historial desde la versión vista) y la decisión de la persona (FR-060; D-16) | Ídem |
+| Error de guardado | Conserva lo escrito, reintenta con la misma clave (FR-062), `role="alert"` | Ídem |
+| Error de carga | Sin ceros ni distribución vacía en su lugar | Ídem |
+| Mes cambiado (`JT602`) | Vuelve a leer y lo dice | Ídem |
+
+## Edición
+
+- **Mes en curso:** Juntia pregunta «Solo este mes» o «Desde este mes» (FR-053a;
+  34.14). **Mes futuro:** siempre ajuste. **Crear:** siempre vigente desde el mes
+  en curso (34.17).
+- La carga es la distribución **completa** del alcance (ADR-021 §6.1); la interfaz
+  manda `version`, `p_seen_month` y una clave de idempotencia nueva por intento
+  de la persona (la misma al reintentar).
+- «Lo de Nosotros» en Yo solo con pareja activa (34.19).
+- Metas archivadas o logradas con asignación: se ven con «ya no está activa»; no se
+  ofrecen para asignaciones nuevas (34.18).
+- «Otro»: nombre de 1 a 40 caracteres (R4); nota fija de que no ejecuta (FR-036).
+
+## Copy (DEC-R17, DEC-G04; FR-070, FR-071; SC-006)
+
+- Todo texto en `src/lib/copy/es.ts`; ninguno inline (CONVENTIONS B.1).
+- Prohibidas en la distribución: «te alcanza», «puedes pagarlo», «tienes
+  disponible», «dinero disponible», «excedente», «Total gastado»; y «aportaste»,
+  «recibió», «ingreso» aplicadas a la cifra de lo común. La nota fija de «Sin
+  asignar» que niega la disponibilidad no cuenta (SC-006). Una prueba de
+  componentes recorre el copy de la distribución con la lista.
+- La cifra propia en segunda persona y la del otro en tercera (US3.1).
+- Notas fijas (D-21): «Otro» no ejecuta; reembolso anotado como ingreso no se
+  descuenta; la cuota se cuenta completa; lo por confirmar está en Recurrentes.
+
+## Accesibilidad y responsive (FR-100, FR-101; SC-008; R17)
+
+- 390 y 1440 px; sin scroll horizontal de 360 a 1440; claro y oscuro; texto al
+  200 % sin cortar importes.
+- Flechas de mes **44 × 44**; chips con semántica nativa y área de **44 × 44**;
+  «Volver a Plan» como enlace de **44 px** de alto.
+- Estado guardando con texto explicativo en AA; anuncios de estado y error.
+- Foco de teclado (automático) y lector de pantalla (humano, VoiceOver en iPhone
+  con Safari), por separado.
+- Iconos Phosphor por `AppIcon` (D-19).
+- CLS = 0 en la carga, con esqueleto.
+
+## Capturas del PR B
+
+08·1 a 08·12 a 390 y 1440, claro y oscuro, en PNG bajo `specs/008-presupuesto-integral/`
+(o en la carpeta de notas del gestor si pesan), con el HEAD del PR.

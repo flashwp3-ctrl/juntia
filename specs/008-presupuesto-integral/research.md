@@ -1,0 +1,824 @@
+# Research · 008 Presupuesto integral v1 («Distribución mensual») · fase Plan
+
+**Fecha:** 10 de diciembre de 2026 · **Base:** `main` en `635120b` (merge del PR #171).
+
+> **Qué es este documento.** Recoge las **decisiones del Plan**: locales,
+> reversibles y tomadas contra ADR-021, cada una con su alternativa para que el
+> revisor la pueda objetar. **No decide producto ni arquitectura nueva.** Lo que
+> obligaría a decidir algo fuera de la spec, de ADR-021 o de la decisión 34 va a
+> los fundadores en [plan.md](plan.md), «Para los fundadores», con opciones y
+> recomendación. Todos los importes y meses de los ejemplos son **ficticios**.
+> En este archivo `[P]` es **propuesta** y `[V]`, **verificación pendiente**
+> (maestro §15.9).
+
+Índice:
+
+- R1 · Dónde vive cada pieza
+- R2 · Migraciones y despliegue
+- R3 · Nombres de código (lo que ADR-021 deja abierto)
+- R4 · El largo del nombre de «Otro»
+- R5 · El instante de referencia: monotonía estricta de `recorded_at` por fuente
+- R6 · `recorded_at`, el reloj simulado y la comprobación temporal final
+- R7 · El cursor del historial: orden total y desempate completo
+- R8 · Forma canónica de los tramos del historial común
+- R9 · Autorización propia de cada componente con `execute` concedido
+- R10 · La medición temporal de privacidad (`[V]` 8)
+- R11 · Restauración con los dos módulos y los dos caminos
+- R12 · Revisar la base: forma de la carga
+- R13 · Lo ejecutado en una sola sentencia y el oráculo
+- R14 · Inventario estático de bloqueos de fila (`[V]` 5, parte de lectura)
+- R15 · Exportación: forma exacta
+- R16 · E2E dentro del tope y accesibilidad
+- R17 · Notas de los comps como requisitos de implementación
+- R18 · Las `[V]` de los comps y D-1 a D-22
+- R19 · Menores de GPT sobre #171
+- R20 · Las precisiones no bloqueantes de la spec (GO de GPT sobre `7311e58`)
+
+---
+
+## R1 · Dónde vive cada pieza
+
+**Decisión.** Lo mismo que ADR-021 §4.7, con los nombres de R3:
+
+| Pieza | Dónde |
+| --- | --- |
+| Cinco tablas, triggers, `check`, RLS, rol `juntia_figures_reader` | `juntia_data` y `juntia_private`, migración 1 (R2) |
+| Tres escrituras (envoltorio `public` invoker → función `juntia_private` definer de `juntia_writer` → núcleo `…_at`) | migración 2 |
+| Tres componentes y dos lecturas expuestas | migración 2 |
+| La regla de §3.2, «Sin asignar», desactualización, horizonte, tono del signo, oráculo de §4.2 y §4.3, tramos canónicos | `src/domain/distribution/` (funciones puras) |
+| Capa de servidor (lecturas, Server Actions, traducción de errores) | `src/lib/db/distribution.ts`, `src/features/distribution/actions.ts` |
+| Pantallas | `src/app/(app)/plan/distribucion/` y `src/features/distribution/` |
+| Copy | `src/lib/copy/es.ts` (B.1 y B.2 de `docs/CONVENTIONS.md`) |
+
+**Por qué.** Es el patrón de ADR-013 §6.2 que ya siguieron la 006 y la 007: la
+regla en el dominio, verificada en SQL, y la RLS como defensa adicional.
+
+**Alternativa.** Calcular la regla de §3.2 solo en SQL. Descartada: ADR-021 §4.7
+la pone en el dominio y pide la equivalencia con SQL (`[V]` 1).
+
+## R2 · Migraciones y despliegue
+
+**Decisión.** **Dos migraciones** en el PR A, aplicadas en este orden:
+
+1. `<ts>_distribution_tables.sql`: las cinco tablas, sus `check`, únicos,
+   índices (también los de ADR-021 §5.4), triggers de solo inserción, de
+   actualización restringida de la raíz, de contexto, de pareja activa al
+   escribir, de mes contra el reloj y el constraint trigger diferido; las
+   funciones internas `month_bogota` y `distribution_horizon_months`; RLS y
+   políticas; el rol `juntia_figures_reader`, sus grants y su política; y la
+   ampliación de `audit_events_entity_type_check` (`distribution`), de la
+   restricción de `action` (`adjust`) y de `idempotency_records_action_check`
+   (las tres escrituras de R3).
+2. `<ts>_distribution_functions.sql`: núcleos, escrituras, componentes,
+   proyección y lecturas expuestas, con sus `revoke` y `grant` exactos (§6.6).
+
+Primero la base, después el código, como la 007 (research R15 de la 007): el
+gestor aplica las dos migraciones en producción con el «sí» de Alejandro antes de
+cada paso de escritura y con el protocolo de copia (32.4); después se mergea el PR
+A. Ninguna migración redefine una función existente (ADR-021 §1).
+
+**Alternativa.** Una sola migración. Descartada: separar el esquema de las
+funciones deja que la sonda de privilegios y los `check` se prueben antes que las
+funciones, y acota el diff que revisa cada ronda.
+
+## R3 · Nombres de código (lo que ADR-021 deja abierto)
+
+**Decisión.** Los nombres de trabajo de ADR-021 pasan a ser los definitivos
+(tablas y columnas, tal cual), y el Plan fija los que el ADR no nombraba. La
+lista completa, con firmas, está en [data-model.md](data-model.md) §0 y en
+[contracts/db-api.md](contracts/db-api.md). En corto:
+
+- **Tablas** (`juntia_data`): `distributions`, `distribution_revisions`,
+  `distribution_allocations`, `distribution_provision_marks`,
+  `distribution_shared_figures`. Columnas: las de ADR-021 §2.1, sin cambios.
+- **Valores de `op`**: `create`, `from_this_month`, `only_this_month`,
+  `future_adjustment`, `clear_adjustment`, `review_base` (ADR-021 §3.3).
+- **Escrituras** (`public`, invoker): `save_distribution_standing`,
+  `save_distribution_adjustment`, `clear_distribution_adjustment`. Sus pares
+  `juntia_private.*` (definer, de `juntia_writer`) y los núcleos
+  `juntia_private.*_at`.
+- **Lecturas expuestas** (`public`, invoker, `stable`): `distribution_screen` y
+  `distribution_history`.
+- **Componentes** (`juntia_private`): `distribution_effective` (invoker),
+  `distribution_executed` (invoker) y la proyección `distribution_figures`
+  (definer, dueño `juntia_figures_reader`).
+- **Internas** (`juntia_private`, sin `execute` para `authenticated` ni `anon`):
+  `month_bogota(timestamptz)`, `distribution_horizon_months()`,
+  `distribution_reference_instant(uuid, date)` (R5, R6) y las funciones de los
+  triggers.
+- **Rol**: `juntia_figures_reader` (sin login, sin `BYPASSRLS`).
+- **Indicador de restauración**: `juntia.distribution_restore_load` (ADR-021
+  §7.4).
+- **Restricción diferida**: `distribution_revisions_month_final`.
+- **Errores**: la familia `JT6xx`, libre en `main` (las de la app llegan a
+  `JT5xx`, Atajos). La tabla está en [contracts/db-api.md](contracts/db-api.md).
+- **Ruta**: `/plan/distribucion` (carpetas en `kebab-case`, sin tilde, como
+  `plan/recurrentes`). El mes va en el parámetro `mes=AAAA-MM`; el contexto, en el
+  selector global de Yo y Nosotros.
+- **Dominio**: `src/domain/distribution/`.
+
+Los identificadores entran en `docs/GLOSSARY.md` **con el PR que los usa** (el A
+para el esquema y el dominio; el B para la ruta), como manda el glosario («Un
+término de negocio nuevo entra al código con su fila aquí, no después»).
+
+**Alternativa.** Prefijo `monthly_distribution_*`. Descartada: alarga todos los
+nombres sin quitar ninguna ambigüedad dentro del esquema, y los nombres de
+trabajo ya están citados en ADR-021 y en la decisión 34.
+
+## R4 · El largo del nombre de «Otro»
+
+**Decisión.** `label` de 1 a **40** caracteres tras `btrim`, igual que el nombre
+de un Atajo (`capture_presets.name`, `char_length(name) between 1 and 40`,
+`20261210120000_capture_presets.sql`; ADR-019 §1). El `check` es
+`label = btrim(label) and char_length(label) between 1 and 40`, y la función
+rechaza con `JT611` (`distributionInvalidPayload`) antes de llegar al `check`. El
+formulario usa el mismo tope.
+
+**Verificación.** El PR B lo comprueba con un nombre de 40 caracteres anchos
+(«W» y «M») a 390 px y con el texto al 200 %, en la fila de destino, en la edición
+y en el historial: sin scroll horizontal, sin cortar el importe y con el nombre
+partido en líneas, no truncado sin acceso al texto completo (FR-100).
+
+**Alternativa.** 60 caracteres, como algunas descripciones. Descartada: es la
+recomendación de ADR-021 («Lo que queda para el Plan»), el comp lo muestra como
+nombre corto y 40 ya está probado a 390 px con Atajos.
+
+## R5 · El instante de referencia: monotonía estricta de `recorded_at` por fuente
+
+**El problema** (ADR-021, «Lo que queda para el Plan»). §4.7 ordena el historial
+por `recorded_at` y supone que, dentro de una fuente, crece con el orden de
+confirmación. `clock_timestamp()` no lo garantiza solo: dos operaciones pueden
+caer en el mismo microsegundo, y el reloj del servidor se puede ajustar hacia
+atrás.
+
+**Decisión.** La función interna
+`juntia_private.distribution_reference_instant(p_root uuid, p_today date)` calcula
+el **instante de referencia** de la operación, **una sola vez y con la raíz ya
+bloqueada** (ADR-021 §3.5, §6.4):
+
+```text
+prev   := recorded_at de la última revisión de la raíz (seq = version), o nulo si la raíz es nueva
+piso   := inicio de p_today en America/Bogota, o nulo si p_today es nulo   (R6)
+ref    := greatest(clock_timestamp(), prev + 1 µs, piso)                     -- nulos ignorados
+```
+
+- `recorded_at := ref` en **todas** las revisiones de la operación (las dos de
+  «Desde este mes» llevan el mismo, ADR-021 §7.4).
+- **Monotonía estricta por raíz:** como la raíz está bloqueada y `ref > prev`, el
+  `recorded_at` de cada operación es estrictamente mayor que el de la anterior de
+  esa raíz, aunque caigan en el mismo microsegundo o el reloj haya retrocedido.
+- **Monotonía por fuente.** Cada fuente del historial (R7) es una raíz (Nosotros)
+  o un subconjunto de las operaciones de una raíz (los cambios de cifra de un
+  integrante son operaciones de su Yo con `changes_figure`). Un subconjunto de una
+  secuencia estrictamente creciente también lo es.
+- **Raíz nueva.** No hay `prev`; la creación en Yo la serializa el
+  `insert … on conflict do nothing` (ADR-021 §6.2), y la de Nosotros, el bloqueo
+  de la pareja. La segunda creación recibe el conflicto sin escribir.
+- **Sin columna nueva.** `prev` se lee con el índice único
+  `(distribution_id, seq, part)`; `distributions.updated_at` se fija a `ref`.
+- **Ajustes del reloj.** Si el reloj retrocede, las operaciones siguientes de esa
+  raíz llevan `prev + 1 µs` hasta que el reloj lo alcanza: la hora mostrada puede
+  adelantarse unos instantes al reloj, nunca retroceder. El mes de referencia sale
+  del mismo `ref` (R6), así que nunca cae en un mes anterior al real.
+
+**Pruebas** (pgTAP, `17c_distribution_clock.test.sql`): dos operaciones seguidas
+en la misma transacción de prueba (mismo `clock_timestamp()` simulado con una
+revisión previa insertada como dueño con `recorded_at` en el futuro cercano) dan
+`recorded_at` estrictamente crecientes y separados por 1 µs; una revisión previa
+con `recorded_at` una hora en el futuro hace que la siguiente lleve `prev + 1 µs`;
+`check-invariants.sql` comprueba la monotonía estricta por raíz en la copia
+(ADR-021 §7.4).
+
+**Alternativas.** (a) Una secuencia (`bigserial`) como clave de orden: ordena por
+raíz, pero el historial muestra la fecha y la clave tendría que ser otra cosa que
+la que se ve; además, una secuencia global ordenaría también entre fuentes y
+llevaría a pensar que hay un orden que no existe. (b) Confiar en
+`clock_timestamp()`: es lo que el ADR pidió no suponer.
+
+## R6 · `recorded_at`, el reloj simulado y la comprobación temporal final
+
+**El problema.** ADR-021 exige `written_month = month_bogota(recorded_at)`
+(§7.4). Los núcleos `…_at(p_today, …)` permiten adelantar el día en las pruebas
+(§3.7): si `recorded_at` saliera solo del reloj real, con un `p_today` en un mes
+futuro el mes de referencia y el `recorded_at` no coincidirían. Y el ADR pide
+fijar la comprobación final como **punto de referencia explícito**, sin
+identificarla con el instante físico del `commit`.
+
+**Decisión.** Un solo instante manda en todo lo que depende del reloj dentro de la
+operación:
+
+1. **El instante de referencia es `ref`** (R5), calculado una vez, después de los
+   bloqueos.
+2. **El día de la operación** es `(ref at time zone 'America/Bogota')::date`, y
+   **el mes de referencia**, `month_bogota(ref)`. Se guardan como
+   `base_written_on`/`written_on` (cuando corresponde) y `written_month`. En
+   condiciones normales coinciden con `today_bogota()`; solo difieren si el reloj
+   retrocedió (R5), y entonces van con `ref`.
+3. **Con `p_today` dado** (solo núcleos, solo pruebas, §3.7):
+   - el núcleo rechaza con `JT612` un `p_today` anterior al día real de Bogotá
+     (una prueba puede adelantar el reloj, nunca atrasarlo, ADR-021 §3.7);
+   - `piso` = inicio de `p_today` en Bogotá, así que `ref ≥ piso` y el día de la
+     operación es `p_today`… **salvo** que `prev + 1 µs` ya esté en un día
+     posterior. En ese caso el núcleo rechaza con `JT612`: **el reloj simulado
+     tampoco retrocede dentro de una raíz**. La prueba del ciclo (FR-114) solo
+     avanza, así que nunca lo encuentra; una prueba negativa lo comprueba;
+   - `written_month = month_bogota(ref)` se cumple también con el reloj simulado,
+     y `check-invariants.sql` lo puede exigir sin excepción.
+4. **La comprobación temporal final es el punto de referencia de validez.** Es
+   el predicado del constraint trigger diferido
+   `distribution_revisions_month_final`:
+   `written_month ≥ month_bogota(clock_timestamp())`, evaluado en el
+   `set constraints all immediate` con que la función cierra la idempotencia, que
+   es lo último que hace (ADR-021 §3.5). Se fija así:
+   - **define el mes al que pertenece la operación**: es `written_month`, y es
+     válida si, en ese punto, el mes real no pasó de `written_month`;
+   - **no es el instante del `commit`**: si la medianoche cae entre esa
+     comprobación y el `commit` físico, la operación sigue siendo del mes en que
+     se comprobó. Es la misma regla que ADR-021 §3.5 («después solo queda el
+     `commit`»), escrita como definición y no como suposición de que el `commit`
+     es instantáneo;
+   - compara siempre con el **reloj real**, nunca con `ref` ni con `p_today`: con
+     un `p_today` futuro, `written_month` es futuro y el predicado se cumple; con
+     el reloj real, una medianoche dentro de la operación lo rompe y la
+     transacción entera se deshace (`JT602`, el mismo error de mes cambiado).
+5. **El trigger `before insert`** sigue comparando `month` con
+   `month_bogota(clock_timestamp())` del momento de insertar (ADR-021 §3.5). Como
+   `month ≥ written_month ≥` mes real, no choca con `ref` adelantado ni con
+   `p_today`.
+
+**Prueba de la conciliación** (pgTAP con instantes fijos, porque el cruce real no
+se puede fijar en CI, PR #156): `month_bogota` y el predicado final como funciones
+puras, con `ref` = 23:59:59 del último día en Bogotá y comprobación a las 00:00:00
+del día 1 → falla, sin revisiones, para las tres escrituras y la operación de dos
+revisiones; 19:00 de Bogotá del último día (00:00 UTC del día 1) → mes de Bogotá;
+`p_today` en un mes futuro → `written_month = month_bogota(recorded_at)` y el
+predicado final se cumple.
+
+**Alternativas.** (a) `recorded_at` solo del reloj real y `written_month` del
+`p_today`: rompe el invariante de la copia o lo obliga a tener una excepción para
+las pruebas. (b) Una tabla de reloj de pruebas: la 007 la descartó (research R18
+de la 007) y el ADR fija el núcleo `…_at`.
+
+## R7 · El cursor del historial: orden total y desempate completo
+
+**El problema.** ADR-021 §4.7 ordena por `recorded_at` y desempata por fuente,
+«con un orden fijo», sin fijarlo; y entre fuentes puede haber empates exactos.
+
+**Decisión.**
+
+- **Fuentes del historial de Nosotros de la pareja `g`** y su **rango fijo**:
+  `0` = la raíz de Nosotros de `g`; `1` y `2` = los dos integrantes de `g`,
+  ordenados por `user_id` ascendente. El rango se calcula en el servidor en cada
+  llamada; no depende de quién llama, así que Ana y Bruno ven el mismo orden. El
+  historial de Yo tiene una sola fuente, de rango `0`.
+- **Clave de una entrada:** `(recorded_at, rango)`. Es **única** en el historial:
+  dentro de una fuente, `recorded_at` es estrictamente creciente (R5), y entre
+  fuentes desempata el rango. Una entrada es una **operación** (las dos revisiones
+  de «Desde este mes» son una sola entrada, con el mismo `recorded_at`).
+- **Orden total de presentación:** `recorded_at` descendente, y a igual
+  `recorded_at`, `rango` ascendente. «Anterior» en ese orden significa
+  `(r < R) o (r = R y rango > S)`.
+- **Cursor**: opaco para la interfaz, en base64url de un JSON versionado
+  `{"v":1,"k":[[r0,s0],[r1,s1],[r2,s2]]}` con **una clave por fuente**, cada una
+  una pareja `(recorded_at en µs desde la época, rango de desempate)`:
+  - si la fuente aportó entradas a la página, su clave es la de **su entrada más
+    vieja** de la página;
+  - si no aportó, su clave es la de **la entrada más vieja de la página** (que es
+    de otra fuente), con el rango de esa entrada.
+  La página siguiente pide, de cada fuente, solo las entradas **estrictamente
+  anteriores** a su clave en el orden total, y mezcla con el mismo orden.
+- **Por qué no se repite ni se pierde nada**, con empates incluidos:
+  - una fuente que aportó: la siguiente página empieza justo después de su última
+    entrada vista (su clave es única);
+  - una fuente que no aportó: todas sus entradas que ya existían eran anteriores a
+    la más vieja de la página (si no, la mezcla las habría incluido), así que
+    pedir «anteriores a esa clave», con el desempate por rango, no salta ninguna;
+  - una entrada que se confirma tarde (R5: tomó su instante bajo el bloqueo, antes
+    de que se leyera la página) es posterior a todas las de su fuente ya
+    existentes: o cae en una página siguiente, en su sitio, o es más nueva que la
+    clave de su fuente y la detectan las claves de «lo nuevo» (abajo). Es el caso
+    de ADR-021 §4.7.
+- **Lo nuevo desde que se abrió:** la primera página devuelve además
+  `newest`, la clave más nueva **de cada fuente** (o nula si no tiene entradas).
+  La interfaz vuelve a pedir la primera página y compara: hay algo nuevo si alguna
+  clave nueva es mayor que la anterior de su fuente.
+- **Nada privado en el cursor:** solo `recorded_at` de entradas visibles y rangos
+  `0`–`2`. Sin `seq`, `part`, `op`, identificadores de revisión ni la `version`
+  de Yo. Una operación de Yo sin `changes_figure` no es entrada y no mueve ninguna
+  clave. `user_id` no viaja: el rango se recalcula en el servidor.
+- **Validación:** un cursor mal formado, de otra versión o con más claves que
+  fuentes falla con `JT611`; un cursor bien formado pero arbitrario solo puede
+  pedir entradas que quien llama ya puede ver.
+- **Tamaño de página:** 20 entradas por defecto, máximo 50.
+
+**Pruebas.** Las de ADR-021 §8, «Historial paginado», más dos de empate: una
+entrada de Nosotros y un cambio de cifra con el **mismo** `recorded_at` (insertados
+como dueño en pgTAP) aparecen una vez cada uno, en el orden `(r, rango)`, con el
+corte de página justo entre ellos y justo después de ellos.
+
+**Alternativa.** Un cursor de un solo valor (la clave de la última entrada
+devuelta). Descartada: una confirmación tardía de otra fuente con un
+`recorded_at` anterior a ese valor se perdería, que es lo que el GO de GPT
+(F172-5a) pidió evitar.
+
+## R8 · Forma canónica de los tramos del historial común
+
+**El problema.** El historial de Nosotros muestra, por cada operación de Yo con
+`changes_figure`, los **tramos de meses** cuya cifra cambió (ADR-021 §2.3). La
+forma de partirlos no puede dejar ver dónde empiezan o terminan las revisiones
+privadas.
+
+**Decisión.** Los tramos son **una función de las dos proyecciones y de nada
+más**:
+
+1. Sea `P_antes(m)` la cifra que regía el mes `m` para la pareja `g` antes de la
+   operación (con las filas de `seq < k` de esa persona) y `P_después(m)` la de
+   después (`seq ≤ k`), cada una un importe o «no indicó» (`null`), resueltas con
+   la regla de §3.2 y la proyección de §2.3.
+2. El dominio de meses es `[written_month, ∞)`: ninguna operación cambia un mes
+   anterior al de referencia (ADR-021 §3.5).
+3. Las dos proyecciones son constantes a partir de
+   `M* = máx(written_month, último mes con ajuste de esa persona, mes de su última
+   vigente) + 1`; se evalúan mes a mes hasta `M*`, y el valor de `M*` vale para
+   todo lo que sigue.
+4. **Cambio** en `m` si `P_antes(m) ≠ P_después(m)` (con `null` distinto de
+   cualquier importe, también de `0`, C-3).
+5. **Tramo:** cada racha **maximal** de meses consecutivos con cambio y con el
+   **mismo par** `(antes, después)`. Dos meses contiguos con el mismo par van
+   siempre en el mismo tramo, vengan de una revisión o de otra; un tramo se corta
+   solo donde cambia el par o donde deja de haber cambio.
+6. El último tramo es **abierto** («de agosto en adelante») si contiene `M*`.
+7. **Forma:** lista ordenada por mes de inicio de
+   `{desde: 'AAAA-MM', hasta: 'AAAA-MM' | null, antes: texto | null, después: texto | null}`,
+   con importes como texto en pesos enteros, como el resto de la API.
+8. `changes_figure` es verdadero si y solo si la lista no está vacía, y lo calcula
+   **la misma función** bajo el bloqueo de la escritura (ADR-021 §2.3); la lectura
+   del historial vuelve a calcular la lista con ella.
+
+**Por qué no revela fronteras privadas.** Un corte entre tramos solo aparece
+donde cambia `antes` o `después`, y los dos valores por mes ya son visibles en
+Nosotros (ADR-021 §5.2, punto 1). Dos revisiones privadas distintas que dan la
+misma cifra se funden en un tramo; una revisión privada que no cambia la cifra no
+corta nada. Un ajuste que enmascara una vigente no aparece en su mes (el par es
+igual).
+
+**Pruebas** (dominio y pgTAP con el mismo caso): (a) una vigente de Ana que pasa
+de $300.000 a $400.000 con un ajuste de julio a $300.000: dos tramos, «del mes en
+curso a junio» y «de agosto en adelante», sin julio; (b) dos ajustes contiguos
+(julio y agosto) con la misma cifra nueva: **un** tramo «julio–agosto»; (c) el
+mismo cambio con los ajustes escritos en operaciones distintas: tramos
+idénticos; (d) una vigente que solo cambia más allá del horizonte: un tramo
+abierto que empieza en el mes 13 o después; (e) un cambio que solo toca la base o
+un destino privado: lista vacía, `changes_figure` falso, ninguna entrada; (f)
+`$0` frente a «no indicó»: cambio.
+
+**Alternativa.** Un tramo por revisión afectada. Descartada: deja ver cuántas
+revisiones privadas hay y dónde empiezan, contra ADR-021 §5.2.
+
+## R9 · Autorización propia de cada componente con `execute` concedido
+
+**El problema.** Las dos lecturas expuestas son `security invoker`, así que
+`authenticated` necesita `execute` sobre los tres componentes de
+`juntia_private` (ADR-021 §6.6). Cualquiera con sesión puede llamarlos
+directamente: no pueden fiarse de que los llame la pantalla.
+
+**Decisión.** Cada componente se autoriza solo, con estas reglas:
+
+1. **Sin parámetros de identidad.** Ningún componente recibe `user_id` ni
+   `group_id`. La persona sale de `juntia_private.current_uid()` (nula → error
+   `JT605`); la pareja, de su pertenencia **activa** a una pareja **activa**.
+2. **Contexto cerrado.** `p_context` solo admite `me` o `us`; otro valor falla
+   con `JT611`. En `us` sin pareja activa, el componente responde **igual que una
+   distribución inexistente** (ADR-021 §5.4, errores).
+3. **Filtros explícitos** de propiedad o de pareja en cada consulta, además de la
+   RLS (ADR-021 §4.7).
+4. **`distribution_effective(p_context, p_month)`**: devuelve la revisión que
+   rige `p_month` en la raíz de quien llama para ese contexto. `p_month` debe ser
+   el primer día de un mes (`JT611` si no).
+5. **`distribution_executed(p_context, p_month, p_revision_id)`**: clasifica los
+   hechos de quien llama (en `me`) o de su pareja (en `us`) con las marcas y la
+   cifra de lo común **de la revisión que recibe**, que tiene que ser de la raíz de
+   quien llama en ese contexto; si no lo es, responde como inexistente. Con
+   `p_revision_id` nulo clasifica sin marcas y sin «Lo de Nosotros» (lo usa la
+   prueba de Σ en meses sin distribución). **Un mes posterior al en curso
+   devuelve nulo** (FR-056), también si lo llama otro que la pantalla. Recibir la
+   revisión, y no la lista de marcas, impide que quien llama invente marcas y
+   ata la clasificación a una revisión que existe.
+6. **`distribution_figures(p_from, p_to, p_cursor, p_limit)`** (la proyección,
+   definer de `juntia_figures_reader`): siempre para la pareja activa de quien
+   llama; sin pareja activa, vacía. Rango de meses acotado a 25 meses por llamada
+   (`JT611` si no). Su política de lectura le deja ver solo las filas de quien
+   llama y de los integrantes de su pareja activa (ADR-021 §2.3).
+
+**Pruebas** (pgTAP, `17b_distribution_privacy.test.sql`): con `execute`
+concedido, Ana, Bruno y Carla (tercera cuenta) llaman **directamente** a los tres
+componentes, con cada contexto, con una revisión de otro, con un mes futuro, con
+un contexto inválido y sin pareja. Ninguna llamada devuelve nada que no
+devolvería la pantalla de quien llama; la de Carla sobre Nosotros de Ana y Bruno
+responde igual que una inexistente; la proyección nunca devuelve `seq`, `kind`,
+`part`, `revision_id`, `written_on` ni filas sin cambio.
+
+**Alternativa.** Quitar `execute` de los componentes y hacer las lecturas
+expuestas `security definer`. Descartada: ADR-021 fija lecturas invoker con la RLS
+como defensa adicional (§4.7, §6.6) y la proyección como única puerta definer.
+
+## R10 · La medición temporal de privacidad (`[V]` 8)
+
+**El problema.** ADR-021 §5.4 acepta una dependencia pequeña: la proyección lee
+`distribution_shared_figures`, que tiene una fila por revisión de Yo, así que su
+tiempo puede crecer con el número de revisiones de la otra persona. Pide medirla
+con condiciones, repeticiones, estadística y umbral explícitos.
+
+**Decisión: el protocolo.** Lo que puede variar sin decisión queda fijado aquí;
+**cuándo** se mide es la pregunta F-1 de [plan.md](plan.md).
+
+1. **Primero, la estructura** (determinista, decide sola si falla): con
+   `explain (analyze, buffers, format json)` de la proyección y de
+   `distribution_screen('us', m)` para Bruno, las **filas leídas de
+   `distribution_shared_figures`** dependen solo de los meses pedidos y de las
+   filas con `changes_figure`, no del total de revisiones de Ana. Se comprueba con
+   los índices `(user_id, kind, month, seq, part)` y el parcial sobre
+   `changes_figure` (ADR-021 §5.4). Si las filas leídas crecen con el total de
+   revisiones, falla, sin mirar tiempos.
+2. **Datos.** Dos parejas ficticias en la misma base, **idénticas** salvo en el Yo
+   de su primera integrante: «pocas» (5 operaciones de Yo, 2 con cambio de cifra)
+   y «muchas» (1.000 operaciones de Yo, las mismas 2 con cambio de cifra, el resto
+   solo de base, destinos, marcas y ajustes en los 13 meses). Más una tercera
+   pareja «pocas′», copia de «pocas», para el control A/A. Volumen de hechos de
+   dinero: el D-8 de la 007 ([contracts/dataset.md](contracts/dataset.md), DS-9).
+3. **Dónde.** En `juntia-dev`, con las reglas P1–P8 (candado, un solo agente), y
+   nunca en producción. El CI no sirve para tiempos finos.
+4. **Carga y caché.** Una sola conexión, sin otra carga del agente; `vacuum
+   analyze` de las cinco tablas antes de empezar; **20 llamadas de calentamiento**
+   descartadas por pareja y función.
+5. **Repeticiones.** **200 medidas por pareja y función**, intercaladas al azar
+   entre «pocas», «muchas» y «pocas′» (semilla fija, anotada), para que la deriva
+   del servidor afecte por igual a las tres.
+6. **Qué se mide.** El tiempo **de servidor**: un `do` que toma
+   `clock_timestamp()` antes y después de un `perform` de la función, con la
+   sesión de Bruno simulada (`set local role authenticated` y sus claims), para
+   no medir la red. Se guardan las 600 cifras por función.
+7. **Estadística.** Mediana y p95 de cada pareja. `δ_AA` = |mediana(pocas) −
+   mediana(pocas′)| y `δ_AB` = |mediana(muchas) − mediana(pocas)|; igual con el
+   p95.
+8. **Umbral «dentro del ruido».** Pasa si `δ_AB ≤ máx(2 · δ_AA, 1 ms)` en la
+   mediana **y** `δ_AB(p95) ≤ máx(2 · δ_AA(p95), 2 ms)`. Las dos funciones
+   medidas son la proyección y `distribution_screen('us', m)`.
+9. **Si falla:** se detiene y se plantea a los fundadores **antes de seguir con el
+   PR B** (o antes de cerrar el Plan, según F-1), como dice ADR-021 §5.4. No se
+   relaja el umbral para pasar.
+10. **Evidencia.** Las cifras, la semilla, el `explain` y el HEAD van a
+    `evidence.md` del cierre; no se cuentan como evidencia de CI.
+
+**Rendimiento de lo ejecutado** (`[V]` 8, primera parte). Con el volumen D-8 en
+`juntia-dev`, `distribution_screen` en Yo y en Nosotros. §15.7 no fija un umbral
+de lectura de servidor; los que aplican son **CLS = 0** en la carga de la ruta y
+**INP < 200 ms** al guardar (se miden en el PR B). Como **alerta temprana del
+Plan, no como umbral**, se anota el p95 de servidor de la pantalla; si pasa de
+300 ms, se ajusta la consulta sin cambiar su contrato (ADR-021 §4.7) antes del PR
+B.
+
+**Alternativa.** Medir solo tiempos de punta a punta desde el cliente.
+Descartada: la red de `juntia-dev` mete más ruido que la diferencia que se busca.
+
+## R11 · Restauración con los dos módulos y los dos caminos
+
+**Decisión.** Sigue ADR-021 §7.4 sin cambiar nada de Recurrentes ni de P0:
+
+- **Orden de tablas** en `scripts/order-restore-data.mjs`: `distributions`,
+  `distribution_revisions`, `distribution_allocations`,
+  `distribution_provision_marks`, `distribution_shared_figures`, después de
+  `groups`, `group_members` y `savings_goals` (sus claves foráneas) y antes de
+  `audit_events`. No dependen de las tablas de Recurrentes ni al revés: van después
+  de ellas para no mover ningún rango existente.
+- **Composición de protocolos.** El ordenador emite los de los módulos presentes,
+  anidados: inicio en el orden `planning`, `outings`, `recurring`,
+  **`distribution`**; final en el orden inverso, **`distribution` primero**:
+  `…, distribution-load-end.sql, recurring-load-end.sql, outings-load-end.sql,
+  planning-load-end.sql`. `distribution` se emite si hay alguna fila de
+  `distribution_revisions`. Así, cuando `planning-load-end.sql` hace su
+  `set constraints all immediate`, ya no queda ningún evento de
+  `distribution_revisions_month_final`.
+- **`distribution-load-start.sql`**: comprueba que existen y están activos, con
+  su nombre, los triggers de la distribución (los de §2.6 y la restricción
+  diferida) y que `juntia.distribution_restore_load` está apagado; si no, falla
+  con `RESTORE_PROTOCOL: propiedades iniciales inesperadas (Distribución)`.
+  Enciende su indicador con `set_config(…, true)`. No usa
+  `juntia.restore_load`.
+- **`distribution-load-end.sql`**, en este orden (ADR-021 §7.4, F172-2b):
+  `set constraints juntia_data.distribution_revisions_month_final immediate`;
+  `set constraints juntia_data.distribution_revisions_month_final deferred`;
+  apaga el indicador y comprueba que quedó apagado.
+- **Excepción solo del dueño de la tabla.** Los tres triggers (reloj, su
+  restricción diferida y pareja activa al escribir) aceptan la fila solo si
+  `current_user` es el dueño de la tabla (`pg_class.relowner`) **y** el indicador
+  está encendido, y solo en `insert`. En los dos caminos el dueño es `postgres`:
+  no superusuario en A (Supabase local), superusuario en B (PostgreSQL plano); la
+  sonda de metadatos de los dos caminos ya lo imprime (`docs/TESTING.md`,
+  «Diagnóstico del drill») y gana las cinco tablas.
+- **Los dos caminos usan el mismo SQL ordenado** (`restore-drill.sh` y
+  `restore-plain.sh` llaman al ordenador), seguido de `check-invariants.sql` y
+  `set constraints all immediate`.
+- **`check-invariants.sql`** gana el bloque de ADR-021 §7.4, con
+  `written_month = month_bogota(recorded_at)` sin excepciones (R6) y la
+  monotonía estricta por raíz (R5).
+- **Equivalencia funcional.** Un script de soporte del ensayo
+  (`supabase/restore/distribution-equivalence.sql`, solo del ensayo, no de la
+  carga) calcula, para cada persona, contexto y mes del dataset, la huella de
+  `distribution_screen` y de todas las páginas de `distribution_history`, con
+  `set local role authenticated` y los claims de cada persona; se compara antes de
+  copiar y después de cada camino.
+- **Ensayo** (`restore-drill.sh`, `12_restore_schema.test.sql`): siembra por el
+  camino administrativo una historia con revisiones de meses anteriores al real,
+  ajustes retirados por «Quitar ajuste» y por «Desde este mes», una operación de
+  dos revisiones, cifras declaradas en meses pasados y una sin pareja, **en una
+  copia que también tiene datos de Recurrentes**.
+- **Controles negativos** (pgTAP, `tests/restore-data.test.ts` y el ensayo): los
+  cuatro de ADR-021 §7.4 (dos módulos con sus indicadores; sin el drenado, el
+  `set constraints all immediate` final rechaza; el drenado no adelanta una
+  restricción diferida de otro módulo con una violación pendiente, que falla al
+  final; indicador ya apagado e inicio con el indicador encendido), más un control
+  **N12** por cada invariante nuevo de `check-invariants.sql`, con una copia
+  alterada (`tests/support/corrupt-restore-distribution.mjs`), como N11.
+- **Integración** con carga real y `rollback`:
+  `tests/integration/restore-distribution.test.ts`, en el proyecto
+  `integration-locks` (`vitest.config.mts`, `TABLE_LOCKS`), con los bloqueos DDL
+  conjuntos y `NOWAIT`, como `restore-planning` y `restore-outings`.
+- **La restauración real de producción** sigue la 32.4; este Plan no la ejecuta.
+
+**Alternativa.** Reutilizar `juntia.restore_load`. Descartada por ADR-021 (F172-2a).
+
+## R12 · Revisar la base: forma de la carga
+
+**Decisión.** Revisar la base (34.22) es una llamada aparte con
+`p_review_base = true` y **sin carga** (`p_payload` nulo): la función copia el
+contenido del alcance que rige la base y solo renueva su fecha.
+
+- Si la base que rige el mes que se ve es de la vigente (directa o heredada por un
+  ajuste `inherit`): `save_distribution_standing(…, p_review_base => true)`
+  escribe una `standing` del mes en curso, `op = review_base`, con el contenido de
+  la vigente que rige el mes en curso y `base_written_on` = el día de la
+  operación, sin `adjustment_cleared`.
+- Si rige la base propia de un ajuste del mes `m`:
+  `save_distribution_adjustment(…, p_month => m, p_review_base => true)` escribe
+  una `adjustment` de `m`, `op = review_base`, con el contenido de ese ajuste y la
+  fecha nueva.
+- Si el alcance pedido no es el que rige la base (por ejemplo, revisar la vigente
+  cuando el mes se rige por la base propia de un ajuste), o si la vigente no tiene
+  base (`none`), falla con `JT613` (`distributionReviewScopeMismatch`).
+- La marca entra en la huella de idempotencia junto con el mes visto, la versión
+  esperada y el mes (ADR-021 §6.3).
+- `changes_figure` es falso por construcción (el contenido no cambia), pero se
+  calcula igual, con la regla de R8.
+
+**Por qué.** Separa «confirmar la base» de «editar»: una revisión nunca cambia
+asignaciones por accidente, y la huella distingue los dos actos.
+
+**Alternativa.** Admitir carga con la marca y exigir que coincida con lo que rige.
+Descartada: añade un error más («la carga no coincide») sin ningún caso de uso.
+
+## R13 · Lo ejecutado en una sola sentencia y el oráculo
+
+**Decisión.** `distribution_executed` es una función SQL `stable` de **una sola
+sentencia** que replica los filtros de `public.metric_months`
+(`20261107230952_goal_funding.sql`): gastos `active`, partes de
+`transaction_allocations`, aportes, retiros y usos de `goal_activity` no anulados,
+`goal_usage_allocations` del contexto y vínculos ordinarios vigentes de
+`recurring_occurrence_links` (`superseded_at` nulo) a una regla **del mismo
+contexto que el gasto**, con el filtro explícito de ADR-021 §4.5. Cada hecho
+recibe un destino por un `case` que es la tabla de §4.2 (Yo) o §4.3 (Nosotros), y
+la salida es `{destino, goal_id, importe}` agregada, más «Pagado con meta».
+
+- **No lee** importes previstos, instancias pendientes,
+  `goal_usage_confirmations` pendientes ni los vínculos de los aportes
+  (ADR-021 §4.5).
+- **Oráculo:** `src/domain/distribution/classify.ts` aplica las mismas tablas
+  sobre hechos en memoria. La prueba de equivalencia (integración) carga el
+  dataset de [contracts/dataset.md](contracts/dataset.md), corre los dos y exige
+  igualdad por destino, por meta y en «Pagado con meta», en cada contexto y mes.
+- **Σ = `total_destinado_neto`** de `metric_months` en cada contexto y mes del
+  dataset, sin truncar (`[V]` 2), en la misma prueba.
+
+**Alternativa.** Leer de `metric_months` y repartir. Descartada: la vista agrega
+por mes y ya no tiene el detalle por hecho que decide el destino.
+
+## R14 · Inventario estático de bloqueos de fila (`[V]` 5, parte de lectura)
+
+ADR-021 §6.4 pide que el Plan vuelva a comprobar los bloqueos de fila de todas las
+migraciones. **Lectura hecha el 10 de diciembre de 2026 sobre `635120b`**
+(`grep -n -i "for update\|for no key update\|for share\|for key share"
+supabase/migrations/*.sql`):
+
+- **`group_members`:** ninguna función toma `for update` sobre ella. Sus `for
+  update` son políticas RLS (`members_writer_update`), no bloqueos. Su única
+  actualización (`20261106000300_couple_functions.sql`, línea 128) cambia
+  `status` y `released_at`, que no son clave: toma `for no key update`,
+  compatible con el `for key share` de la clave foránea `(group_id, user_id)` de
+  `distribution_shared_figures`. Su clave primaria es `(group_id, user_id)`
+  (`20261106000100_couple_foundation.sql`, línea 21).
+- **`groups`:** `for update` en `lock_active_couple()` (`… for update of g`) y en
+  las funciones de pareja; ninguna clave de Yo apunta a `groups` (ADR-021 §6.4).
+- **Metas compartidas, la pareja antes que la meta:** `lock_planning_goal`
+  (`20261107225953_goal_functions.sql`, líneas 10–13), `create_expense_with_goal`
+  (`20261107230952_goal_funding.sql`, 176 → 186) y `usage_request_write` (227 →
+  231) toman la pareja antes que la meta. `goal_write` toma la pareja en `us`
+  (línea 84). Las funciones de Recurrentes en `us` también (`lock_recurring_rule`,
+  línea 81; `create_recurring_rule`, 588; `confirm_expense_occurrence`, 997).
+- **Pendiente de la parte dinámica** (PR A): `check_transaction_goal_amount` y
+  `remove_transaction_goal_funding` bloquean la meta (`… for update`) desde
+  funciones de gasto; la lectura no deja ver en todos sus llamadores que la pareja
+  ya esté tomada en `us`. **No se da por resuelto**: lo cierran las pruebas de dos
+  conexiones de ADR-021 §8 (con `lock_timeout` corto) y una lectura de esos
+  llamadores en la primera tarea del PR A.
+
+**Resultado:** la condición de ADR-021 §6.4 sobre `group_members` **se cumple en
+la lectura**; el orden pareja → meta, **en todos los casos leídos**, con dos
+llamadores pendientes. `[V]` 5 sigue abierta hasta las pruebas.
+
+## R15 · Exportación: forma exacta
+
+**Decisión.** `src/lib/db/export.ts` se amplía **solo añadiendo** (ADR-021 §7.2),
+y lee **solo** por `distribution_screen` y `distribution_history`:
+
+- **JSON**, claves nuevas al final del objeto, en este orden:
+  - `distribution_me`: `{history: [entrada…]}` con el historial completo de Yo de
+    quien exporta, una entrada por operación: `entry_ref` (entero 1..n propio de la
+    exportación, como `outing_ref` de la 006), `recorded_at`, `choice` (el `op` en
+    texto legible: `create`, `from_this_month`, …), `month`, `base` (`none` o
+    `{amount_minor, written_on, mode}`), `allocations` (`[{destination,
+    goal_name?, label?, amount_minor}]`), `provision_goals` (nombres) y
+    `shared_figure` (`amount_minor` o `null`); si la operación tiene dos revisiones,
+    dos objetos en `revisions`, en orden;
+  - `distribution_us`: `{history: [entrada…]}` del historial de Nosotros:
+    las operaciones de Nosotros con su autor (`author`: `me` o `partner`) y su
+    contenido, sin base;
+  - `distribution_shared_figures`: `{by_month: [{month, me, partner}], changes:
+    [{recorded_at, author, segments: [tramo…]}]}`, la cifra por mes como la ve
+    Nosotros desde el primer mes con alguna cifra o revisión hasta el mes en curso
+    + 12, y los cambios con sus tramos de R8.
+- **CSV**, filas nuevas después de las que ya existen, con `record_type`
+  `distribution_me_entry`, `distribution_me_allocation`,
+  `distribution_us_entry`, `distribution_us_allocation`,
+  `distribution_shared_figure` y `distribution_shared_figure_change`; cada fila de
+  asignación lleva el `entry_ref` de su operación.
+- **Reglas del archivo:** importes como texto, sin UUID internos (metas por
+  nombre, personas como `me`/`partner`), sin `seq`, `part`, `op` crudos,
+  `version`, claves ni cursores.
+- **Byte a byte:** la exportación de Bruno es idéntica con y sin cambios del Yo de
+  Ana que no cambian su cifra (`[V]` 4), con `now` inyectado como el resto de las
+  pruebas de exportación.
+
+**Alternativa.** Leer las tablas con el cliente de servicio. Descartada: ADR-021
+§7.2 exige leer por las dos lecturas expuestas, que ya llevan la privacidad.
+
+## R16 · E2E dentro del tope y accesibilidad
+
+**Decisión.**
+
+- **0 specs E2E nuevas** (FR-113; 6 de 6). El recorrido de punta a punta va como
+  **un caso** en `tests/e2e/budgets.e2e.ts` (spec 5): la ruta
+  `src/app/(app)/plan/…` ya es del área de presupuestos en
+  `scripts/e2e-select.mjs` (`BUDGETS`), así que un PR que toca la distribución
+  corre esa spec sin cambiar el selector. Lo exclusivo de la distribución que no
+  esté bajo `plan/` (`src/features/distribution/`, `src/domain/distribution/`,
+  `src/lib/db/distribution.ts`, las migraciones y pruebas `*_distribution*`) se
+  añade a `BUDGETS`, con su caso en `tests/e2e-select.test.ts`.
+- **El caso** (una sesión, Ana, a 390): crear la distribución con base, día a día,
+  una meta y «Lo de Nosotros»; leer «Sin asignar» con su nota fija; ver lo
+  ejecutado de un gasto sembrado en el día a día; editar el mes en curso y elegir
+  «Solo este mes»; abrir el historial. Estimación: **+20 a +30 s** en el job
+  `e2e`. **Si el gate del PR B lo deja por encima de 600 s**, se detiene y se
+  plantea, sin subir el presupuesto (`docs/TESTING.md` §9) ni el tope.
+- **Lo que no va en E2E:** privacidad, concurrencia, conflicto, idempotencia,
+  ciclo mensual, restauración y exportación van en pgTAP e integración
+  (ADR-021 §8). El conflicto entre dos sesiones de la interfaz se prueba con un
+  componente (RTL) que recibe el error `JT601`.
+- **Axe con sesión** (job `a11y-session`, nivel ligero): la ruta entra en
+  `tests/a11y/route-registry.ts` con `routeArea: "presupuestos"` y estos estados:
+  Yo vacío, Yo con distribución (con negativo, «Pagado con meta» y asignado de
+  más), Yo sin base, Yo desactualizada, mes futuro con ajuste, Nosotros vacío con
+  cifras (34.21), Nosotros con «Sin asignar» parcial, Nosotros sin cifras
+  declaradas. Los estados interactivos (edición, diálogo «Solo este mes / Desde
+  este mes», guardando, conflicto, error de guardado, historial abierto, «Quitar
+  ajuste») van en `tests/a11y/distribution.a11y.ts`, nuevo, mapeado al área de
+  presupuestos en `scripts/a11y-select.mjs` y en su prueba.
+- **CLS = 0 en la carga de la ruta** (SC-008): la ruta entra en el arnés de
+  `scripts/cls-frames` y en `tests/evidence/release-cls.capture.ts`, con su
+  esqueleto. La 26.1 y su ampliación no cubren esta ruta: un residuo de fuentes
+  tardías aquí se plantea a los fundadores, no se asume.
+
+**Alternativa.** Un caso en `recurrences.e2e.ts` (spec 6). Descartada: el
+selector la corre por Recurrentes, no por Plan, y habría que tocar la regla 8.
+
+## R17 · Notas de los comps como requisitos de implementación
+
+**Decisión.** Las siete notas de `design-comps.md`, «Notas para la
+implementación», pasan a requisitos del PR B, con su comprobación:
+
+| Nota | Requisito | Cómo se comprueba |
+| --- | --- | --- |
+| 1 · Flechas de mes de 43 × 44 | «Mes anterior» y «Mes siguiente» de **44 × 44** como mínimo, `button` con nombre accesible que incluye el mes de destino; deshabilitadas (con `aria-disabled` y texto) en el último mes del horizonte | `distribution.a11y.ts`: `boundingBox` ≥ 44 × 44 a 390 y 1440 |
+| 2 · Chips sin rol | Los chips de 08·x con **semántica nativa** (`button` si actúan, `a` si navegan, `input type=radio` o `checkbox` si eligen) y **área de 44 × 44** (con relleno o pseudo-área, sin cambiar el aspecto aprobado) | axe sin `nested-interactive` ni `aria-*` prohibidos; geometría ≥ 44 × 44 |
+| 3 · «Plan» de vuelta | Enlace `a` real a `/plan`, con nombre «Volver a Plan», **44 px de alto** | rol `link` y altura ≥ 44 |
+| 4 · Contraste del estado guardando | Los controles inactivos siguen exentos (WCAG 1.4.3), pero el **texto explicativo** del estado «guardando» (08·3) y cualquier texto no interactivo de ese estado, en **AA** (4,5:1; 3:1 si es grande) en claro y en oscuro | axe con `color-contrast` en ese estado (sin la exención); estado registrado |
+| 4b · Estados accesibles de guardado | El guardado se anuncia con una región `role="status"` (`aria-live="polite"`) con «Guardando…» y el resultado; el formulario usa `aria-busy` y los controles, `disabled` real o `aria-disabled` con el motivo; un error de guardado se anuncia con `role="alert"`, conserva lo escrito y ofrece reintentar (FR-004, FR-062) | RTL del formulario (anuncios y foco) y axe en los tres estados |
+| 5 · Defecto heredado de Inicio | **Fuera de la 008** (34.6, P-11): se comprueba contra la app real **en otra tarea**, y si existe, va como defecto aparte | Ninguna en la 008 |
+| 6 · `[V]` de la sesión de diseño | R18 | R18 |
+| 7 · CLS y foco con lector de pantalla | **CLS = 0** en la carga (R16). **Foco**, en dos comprobaciones separadas: (a) **foco de teclado**, automática: orden lógico, foco visible, el foco vuelve al disparador al cerrar la hoja de edición, el diálogo y el historial, y va al mensaje en el conflicto; (b) **lector de pantalla**, humana: VoiceOver en iPhone con Safari (lo usan los fundadores) recorre US1, US3 y US7, y se anota en la evidencia del cierre | (a) `distribution.a11y.ts`; (b) gate visual humano |
+
+## R18 · Las `[V]` de los comps y D-1 a D-22
+
+**Acceso al artifact.** Esta sesión **no pudo leer** el artifact aprobado
+(`get_artifact` respondió «not found» el 10 de diciembre de 2026): el Plan no
+transcribe las respuestas visuales. Lo que sí hace es fijar lo que la spec y
+ADR-021 imponen a cada una, para que el PR B compare el artifact contra eso
+**antes de implementar**, y lleve a los fundadores cualquier diferencia o duda
+(`design-comps.md`, último párrafo).
+
+**Las `[V]` de la sesión de diseño (nota 6), verificadas contra la spec y
+ADR-021:**
+
+| `[V]` | Qué dicen la spec y ADR-021 | Estado |
+| --- | --- | --- |
+| Los fondos de la variante del 5 de enero | Cifras ficticias del comp; las pruebas usan las de la spec y del dataset (`design-comps.md`, «Dónde están») | Sin efecto en la implementación; **abierta** como comprobación visual del PR B |
+| Los $950.000 de Tomás | Ídem | Ídem |
+| Las versiones del historial de Yo | Una entrada **por operación**, con autor, fecha y hora, versión nueva (`seq`) y anterior (`seq − 1`), elección y contenido (ADR-021 §3.1, §6.5); «Desde este mes» con dos revisiones es **una** entrada | Regla fijada; el PR B comprueba que el comp no muestre una entrada por revisión |
+| Los meses de ejemplo de Nosotros | Ficticios | Sin efecto |
+| Si «Por confirmar» respeta lo privado | La distribución solo **enlaza** a Recurrentes (FR-044, P-5), **sin cifra ni recuento**: no muestra lo comprometido ni cuenta instancias, y así no depende de lo privado de nadie (ADR-016 §11) | Regla fijada; si el comp muestra un recuento junto al enlace, se quita (manda la spec) |
+| La línea del cambio de cifra en el historial de Nosotros «y con qué versión» (`design-prompt.md`) | Resuelta por 34.20: entra en el historial, **sin versión de Nosotros** y con sus tramos (R8) | Resuelta |
+
+**D-1 a D-22**: lo que el Plan fija desde arriba (la respuesta visual es la del
+artifact, que el PR B transcribe):
+
+| D | Restricción de la spec, ADR-021 o la decisión 34 |
+| --- | --- |
+| D-1 | Resuelta: «Distribución mensual» (34.24) |
+| D-2 | Entrada en Plan **sin cifra** de lo ejecutado como héroe; enlace a Presupuestos aparte (FR-033); la barra no gana destinos (FR-002) |
+| D-3 | Nunca un total ejecutado ni `total_destinado_neto` como héroe (FR-071; DEC-G04) |
+| D-4 | Lo asignado y lo ejecutado se leen juntos a 390 (US8.1); sin barra ni porcentaje sin asignación (DEC-R01); «quedan» nunca como dinero disponible (DEC-R17) |
+| D-5 · D-6 · D-10 | Tono neutro, sin rojo de alarma (US1.3, FR-041, FR-042) |
+| D-7 | «Pagado con meta» no se suma (FR-042, FR-071) |
+| D-8 | La marca no se distingue **solo** por color (FR-100) |
+| D-9 | Texto de la nota fija: el aprobado en el comp, sin «disponible» afirmado (SC-006) |
+| D-11 | Horizonte hasta el mes en curso + 12 (34.23); flechas de 44 × 44 (R17) |
+| D-12 | Las dos opciones y sus consecuencias de FR-053a (34.14) |
+| D-13 · D-14 · D-17 | Libres dentro de I2; 1440 sin estirar el móvil (US8.2) |
+| D-15 | «No indicó nada», «indicó $0» y el parcial con el nombre de quien no indicó (FR-023, FR-025; C-3); estado vacío con las cifras (34.21) |
+| D-16 | Sin sobrescritura silenciosa; la persona decide (FR-060) |
+| D-18 | «Revisar base» renueva la fecha (34.22; R12) |
+| D-19 | Phosphor con `AppIcon` (DEC-V03), sin repetir los de categorías ni el badge CON META |
+| D-20 | Asignación conservada con «ya no está activa»; sin añadir nuevas (34.18) |
+| D-21 | Las cuatro notas fijas existen (FR-036, FR-048, 28.10, FR-044) |
+| D-22 | Sin un «$0» que parezca dinero (DEC-R01, DEC-R17) |
+
+## R19 · Menores de GPT sobre #171
+
+1. **Evidencia cuantitativa de axe de los comps**, conservada aquí (fuente: el
+   resumen del gestor de las cuatro rondas, ronda 1 de GPT sobre #171):
+   - **ronda 1 de axe** (Playwright con `@axe-core/playwright`, WCAG 2.2 AA, a
+     1440, más objetivos táctiles y desbordes en los marcos de 390): 72 + 6 nodos
+     con contraste insuficiente, 4 `nested-interactive`, 4
+     `aria-prohibited-attr`, botones de 38 px y un desborde de 10 px en el marco
+     del horizonte;
+   - **ronda 2**: contraste de 72 a **16** nodos en 13a (todos controles
+     bloqueados del estado «guardando» de 08·3, exentos por 1.4.3) y de 6 a **0**
+     en 13b; `nested-interactive` y `aria-prohibited-attr` a **0**; desbordes del
+     horizonte y del 200 %, corregidos; 483 y 405 nodos que axe no pudo evaluar
+     (tapados por los velos de hoja y de modal), calculados con
+     `getComputedStyle`, pasan todos (sin aplicar el oscurecimiento del velo);
+     `<nav>` con `display:contents` conserva su nombre; consola sin errores.
+   Estas cifras son **de los comps**, no de la implementación: el PR B mide la
+   suya y no hereda estas.
+2. **Referencia estable del artifact.** La URL de `design-comps.md` apunta al
+   artifact vivo, que puede cambiar. Esta sesión no pudo leer su identificador de
+   versión (R18). **Pendiente para el gestor**, sin decisión de producto: anotar
+   en `design-comps.md`, en el PR de Tasks, el identificador de la versión
+   aprobada el 10 de diciembre de 2026 y, si se puede, una captura PNG por página
+   (13a y 13b) bajo `specs/008-presupuesto-integral/comps/`, como la 007. Hasta
+   entonces, la referencia es «la versión vigente del artifact el 10 de diciembre
+   de 2026», y el PR B la contrasta antes de implementar.
+3. **Referencias históricas al nombre.** Tres lugares dicen «nombre de trabajo» o
+   «sin cerrar» con fecha anterior a la 34.24 y **quedan como están**, porque son
+   registros fechados: `spec.md` (cabecera «Nombre visible», FR-072, Assumptions),
+   `design-prompt.md` (cabecera histórica, ya anotada) y ADR-021 («Cómo leer
+   este ADR»). **Lo vigente:** el nombre visible es «Distribución mensual»
+   (34.24; `docs/GLOSSARY.md`), y «distribución» es el nombre de los
+   identificadores (R3). Este Plan usa el nombre aprobado en todo texto de
+   interfaz.
+
+## R20 · Las precisiones no bloqueantes de la spec (GO de GPT sobre `7311e58`)
+
+| Precisión | Dónde queda |
+| --- | --- |
+| Participación cero con financiación propia | Dataset DS-4; dominio, integración (Σ) |
+| Pruebas comparativas también en el Yo del otro integrante | Integración `distribution-privacy.test.ts` (FR-112); DS-6 |
+| Base heredada, base vacía y base de $0 como tres casos | Dominio, pgTAP; DS-1 |
+| Sin «Sin asignar» parcial ni base de $0 en Nosotros si nadie declara | Dominio (`unassigned`); DS-3 |
+| Pendiente ajeno sin descontar y propio aplicado sí, en el mismo gasto | Dominio, integración; DS-5 |
+
+## Lo que no necesita investigación
+
+- **Tecnología:** la de `main`, sin dependencias nuevas (ni de fechas, ni de
+  gráficos).
+- **Caché del router:** ADR-020 G1 y G2, tal cual (ADR-021 §6.7).
+- **Navegación:** la barra no cambia (FR-002); la entrada vive en Plan.
