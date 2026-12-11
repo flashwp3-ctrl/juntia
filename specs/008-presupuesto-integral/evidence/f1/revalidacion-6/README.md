@@ -41,6 +41,17 @@ La consulta de cambios de cifra de L2 sigue con la forma del primer intento de T
 «pocas», agregado ordenado con 1–2 filas estimadas; en «muchas», `Hashed` con 8. Otra observación: L3 tiene 126 planes
 y L4 1.665/2.809, frente a 153 y 1.731/2.875 en la revalidación 5, en las dos parejas por igual.
 
+## Observaciones (registro, sin diagnosticar; el gestor las recoge tal cual)
+
+1. La forma «Sorted» de la consulta de cambios de cifra en «pocas» (1–2 filas estimadas frente a 8) **persiste después de
+   un ANALYZE nuevo**. La huella de antes del ANALYZE (`analyze/antes/`) registra el último análisis de la cifra: manual a
+   las 03:02:38 y automático a las 03:02:10, con el reloj del servidor. Los dos caen al terminar la siembra de la
+   revalidación 5, y no hubo otro hasta este ANALYZE. **La hipótesis de un autoanálisis entre la revalidación 5 y T019
+   queda debilitada**, sin diagnosticar. Hay otras explicaciones compatibles: un autovacuum sin análisis que actualice
+   reltuples, relpages o relallvisible (B los incluye en su hash, pero no registra las fechas de vacuum; el gestor decidió
+   no cambiar el instrumento ahora), o el plan genérico frente al plan a medida de PL/pgSQL.
+2. L3 tiene 126 planes, y L4 1.665/2.809, frente a 153 y 1.731/2.875 en la revalidación 5, igual en las dos parejas.
+
 ## Archivos
 
 `analyze/` (seed, huellas antes y después, comparador A); `t018/structure.json`, `t018/huella-fin/`, `t018/planes/` y
