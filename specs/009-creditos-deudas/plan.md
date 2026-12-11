@@ -95,14 +95,17 @@ spec no enmienda §5.1, DEC-G04, ADR-016 ni ADR-021 (C-1, C-7).
 
 ### Propuestas `[P]` que toca el slice
 
-Las tres son de ADR-022 y se cierran **con su aceptación**, que es el gate
-humano. No se cierran dentro del PR de código.
+Las tres son de ADR-022. **Las aceptaron los dos fundadores el 11 de diciembre
+de 2026**, con el literal «Sí, aceptamos» (Alejandro, en nombre de ambos;
+maestro, decisión 35.10). Aceptaron también la tolerancia del contraste
+externo. ADR-022 sigue Propuesto hasta el GO de GPT.
 
-| `[P]` | Dónde | Qué propone |
+| Propuesta | Dónde | Lo aceptado |
 | --- | --- | --- |
-| Día de pago | ADR-022 §2 | Del 1 al 31; en un mes sin ese día, el último |
-| Sin prorrateo por días | ADR-022 §4 | El abono reduce el interés desde la cuota siguiente; el anclaje corrige la diferencia con el banco |
-| Tolerancia del aviso | ADR-022 §3.7 | `máx($100, 0,05 %)` de la parte de capital e interés de la cuota, frente a la teórica del último tramo |
+| Día de pago | ADR-022 §2 | Del 1 al 31; en un mes sin ese día, el último, y el mes siguiente vuelve al día declarado |
+| Sin prorrateo por días | ADR-022 §4 y §9 | El abono reduce el interés desde la cuota siguiente; el simulador lo declara como supuesto, y el anclaje corrige la diferencia con el banco |
+| Tolerancia del aviso | ADR-022 §3.7 | `máx($100; 0,05 %)` de la parte de capital e interés de la cuota, frente a la teórica del último tramo; nunca bloquea |
+| Tolerancia del contraste externo | ADR-022, «Evidencia» | ≤ $5 por cuota, en interés y en capital de cada fila |
 
 ### Verificaciones `[V]` que toca el slice
 
@@ -196,7 +199,7 @@ Locales y reversibles. Cada una con su alternativa descartada.
 | Paso | Qué | Quién | Condición |
 | --- | --- | --- | --- |
 | 0 | Merge de este PR (Specify, Clarify, Plan, Tasks, ADR-022 Propuesto) | fundadores | revisión adversarial del gestor y GO de GPT |
-| 1 | **Aceptación de ADR-022**, con sus tres `[P]` | fundadores | tras el GO |
+| 1 | **Aceptación de ADR-022** (sus tres propuestas ya están aceptadas, 35.10) | fundadores | tras el GO de GPT |
 | 2 | **Comps** de los tres patrones nuevos ([design-prompt.md](design-prompt.md)) aprobados a 390 y 1440 px | fundadores | puede correr en paralelo con 1 |
 | 3 | **PR A**, en borrador; la primera tarea bloqueante son los casos sintéticos en verde | agente | 1 |
 | 4 | Gate del candidato del PR A y su revisión: pre-revisión adversarial del gestor y luego GPT | gestor | A listo |

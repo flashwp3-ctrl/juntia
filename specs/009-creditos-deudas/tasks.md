@@ -80,7 +80,7 @@ detiene y se plantea, sin subirlo.
 
 ## Condiciones de entrada (antes de T001)
 
-- [ ] T000 Merge de este PR documental, y aceptación de ADR-022 con sus tres propuestas (día de pago, sin prorrateo, tolerancia), con el texto literal de los fundadores — **fundadores**
+- [ ] T000 Merge de este PR documental y aceptación formal de ADR-022 tras el GO de GPT, con el texto literal de los fundadores. Sus tres propuestas y la tolerancia del contraste ya están aceptadas (maestro, 35.10) — **fundadores**
 
 ---
 
