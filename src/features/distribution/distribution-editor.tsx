@@ -86,7 +86,18 @@ export function DistributionEditor({ data, variant, onDone }: Props) {
   };
   // JT601: leer la versión nueva y lo cambiado (D-16); JT602: volver a leer y decirlo.
   const onRejected = (error: string) => {
-    if (error === "distributionMonthChanged") { setMonthChanged(true); router.refresh(); return; }
+    if (error === "distributionMonthChanged") {
+      // Pre-revisión del PR #176 (hallazgo 2): la pantalla nueva (mes en curso y versión) es la base del siguiente guardado;
+      // lo escrito se conserva (contracts/ui.md, «Mes cambiado»: vuelve a leer y lo dice).
+      setMonthChanged(true);
+      void readDistributionAction({ context: ctx, month: screen.month }).then((fresh) => {
+        if (fresh.status !== "ok") return;
+        setScreen(fresh.screen);
+        setSeen(draftFromScreen(fresh.screen));
+      }).catch(() => {});
+      router.refresh();
+      return;
+    }
     if (error !== "distributionVersionConflict") return;
     setConflict({ phase: "loading" });
     void Promise.all([

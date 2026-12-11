@@ -1269,6 +1269,7 @@ export const copy = {
     past:(month:string)=>`Así quedó ${month}. Es solo lectura: un mes pasado no se edita.`,
     last:(month:string)=>`Puedes planear hasta ${month}. Más allá no se puede crear un ajuste.`,
     monthChanged:"Empezó un mes nuevo. Volvimos a leer la distribución de este mes.",
+    changed:"La distribución cambió en otro lugar. Ya ves lo último; vuelve a intentarlo.",
   },
   empty:{
     me:{title:"Reparte tu mes entre lo que te importa y mira cómo va",body:"Es opcional. No cambia Inicio, Actividad ni tus presupuestos."},

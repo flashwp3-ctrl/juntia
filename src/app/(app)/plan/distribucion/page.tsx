@@ -22,7 +22,9 @@ async function view(context: DistributionContext, month: string | null, saved: s
   if (result.status === "beyond") return <div className="pt-4"><BeyondHorizon lastMonth={result.lastMonth} context={context} /></div>;
   if (result.status === "error") return <DistributionLoadError month={month ?? currentMonth()} />;
   const { screen } = result.data;
-  return <DistributionView key={`${screen.context}-${screen.month}-${screen.version}`} data={result.data} saved={saved} />;
+  // Sin la versión en la clave (pre-revisión del PR #176, punto 5): el refresco tras guardar en la vista no la vuelve a
+  // montar, así que el aviso de éxito y el de «volvimos a leer» se ven. La vista no guarda estado derivado de los datos.
+  return <DistributionView key={`${screen.context}-${screen.month}`} data={result.data} saved={saved} />;
 }
 
 export default async function DistributionPage({ searchParams }: { searchParams: Promise<Query> }) {

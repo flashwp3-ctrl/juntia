@@ -4,7 +4,7 @@ import "server-only";
 // (FR-031: privadas en Yo, compartidas en Nosotros) y si hay pareja activa (34.19). En Nosotros, la pareja se comprueba
 // antes de leer nada del grupo (FR-038 de la 003). Un mes más allá del horizonte llega como JT604 y su último mes.
 import { today } from "@/features/activity/load";
-import { activeCouple } from "@/features/couple/shared-load";
+import { loadCouple } from "@/features/couple/load";
 import { distributionScreen, type DistributionScreen } from "@/lib/db/distribution";
 import { DbError, mapDbError } from "@/lib/db/errors";
 import { listGoalsByScope } from "@/lib/db/goals";
@@ -21,11 +21,13 @@ export type DistributionLoad =
 export const currentMonth = () => `${today().slice(0, 7)}-01`;
 
 export async function loadDistribution(context: DistributionContext, month: string | null): Promise<DistributionLoad> {
-  let coupleActive = false;
+  // Pre-revisión del PR #176 (hallazgo 1): si la lectura de la pareja falla, la pantalla es un error de carga. Tomarlo
+  // como «sin pareja» ocultaba «Lo de Nosotros» en la edición y el guardado borraba la cifra en silencio.
+  let coupleActive: boolean;
   try {
-    coupleActive = (await activeCouple()) !== null;
+    coupleActive = (await loadCouple()).status === "active";
   } catch {
-    coupleActive = false;
+    return { status: "error" };
   }
   if (context === "us" && !coupleActive) return { status: "noCouple" };
   try {

@@ -46,13 +46,20 @@ export function DistributionView({ data, saved }: { data: DistributionData; save
   const [inline, setInline] = useState(false);
   const [localSaved, setLocalSaved] = useState<SavedKind | null>(null);
   const [clearOpen, setClearOpen] = useState(false);
+  /** Pre-revisión del PR #176 (hallazgo 3): ante JT601 o JT602, la vista vuelve a leer y lo dice (contracts/ui.md, Estados). */
+  const [reread, setReread] = useState<"changed" | "month" | null>(null);
 
   const onOk = (_: unknown, input: { kind: string }) => {
     setLocalSaved(input.kind === "clear" ? "cleared" : "reviewed");
     setClearOpen(false);
     router.refresh();
   };
-  const write = useDistributionWrite({ run: saveDistributionAction, check: checkDistributionWriteAction, onOk });
+  const onRejected = (error: string) => {
+    if (error !== "distributionVersionConflict" && error !== "distributionMonthChanged") return;
+    setReread(error === "distributionVersionConflict" ? "changed" : "month");
+    router.refresh();
+  };
+  const write = useDistributionWrite({ run: saveDistributionAction, check: checkDistributionWriteAction, onOk, onRejected });
 
   const message = localSaved === "reviewed" ? c.saved.reviewed(shortDate(screen.today)) : savedMessage(localSaved ?? saved, screen.month);
   const notice = message ? <InlineNotice tone="success" icon="check-circle">{message}</InlineNotice> : null;
@@ -93,14 +100,20 @@ export function DistributionView({ data, saved }: { data: DistributionData; save
   const editable = kind !== "past";
   const editName = kind === "future" ? (adjustment ? c.actions.editAdjustment(month) : c.actions.createAdjustment(month)) : c.actions.edit(month);
   const reviewKind = adjustment && rule.base.state === "own" ? "adjustment" as const : "standing" as const;
-  const review = () => void write.submit({
+  const review = () => { setReread(null); void write.submit({
     kind: reviewKind, idempotencyKey: newKey(), context: ctx, expectedVersion: screen.version, seenMonth: screen.current_month, month: screen.month, payload: null, reviewBase: true,
-  });
-  const clear = () => void write.submit({
+  }); };
+  const clear = () => { setReread(null); void write.submit({
     kind: "clear", idempotencyKey: newKey(), context: ctx, expectedVersion: screen.version, seenMonth: screen.current_month, month: screen.month, payload: null,
-  });
+  }); };
   const failed = write.state.phase === "rejected";
   const unknown = write.state.phase === "unknown" ? write.state : null;
+  const rejectedText = reread === "changed" ? c.notice.changed : reread === "month" ? c.notice.monthChanged
+    : write.state.phase === "rejected" ? c.editor.rejected(c.errors[write.state.error as keyof typeof c.errors]) : "";
+  /** Hallazgo 4: el rechazo y el resultado desconocido, donde la persona los ve (dentro del diálogo si está abierto). */
+  const writeFeedback = unknown
+    ? <WriteUnknown checking={unknown.checking} notFound={unknown.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+    : failed ? <p role="alert" className="text-[length:var(--body-s-size)] font-medium text-ink">{rejectedText}</p> : null;
 
   const monthNotice = kind === "past"
     ? c.notice.past(month)
@@ -127,8 +140,8 @@ export function DistributionView({ data, saved }: { data: DistributionData; save
                 <h3 className="text-[length:var(--body-m-size)] font-semibold text-pretty text-ink">{c.stale.title(shortDate(rule.base.written_on!))}</h3>
                 <p className="text-[length:var(--body-s-size)] text-ink-secondary">{c.stale.body}</p>
                 <p className="text-[length:var(--body-s-size)] text-pretty text-ink-secondary">{c.stale.hint}</p>
-                {failed ? <p role="alert" className="text-[length:var(--body-s-size)] font-medium text-ink">{c.stale.failed}</p> : null}
-                {unknown ? <WriteUnknown checking={unknown.checking} notFound={unknown.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
+                {failed && !reread ? <p role="alert" className="text-[length:var(--body-s-size)] font-medium text-ink">{c.stale.failed}</p> : clearOpen ? null : failed ? writeFeedback : null}
+                {unknown && !clearOpen ? writeFeedback : null}
                 <div className="flex flex-wrap gap-2">
                   <Button variant="secondary" icon="check" loading={write.pending} loadingLabel={c.editor.saving} disabled={write.locked} onClick={review}>{c.stale.keep}</Button>
                   <Link href={editHref(ctx, screen.month)} className={linkStyles.secondary}>{c.stale.change}</Link>
@@ -157,9 +170,7 @@ export function DistributionView({ data, saved }: { data: DistributionData; save
           ) : null}
           <DistributionHistory screen={screen} />
         </div>
-        {!stale && (unknown || failed) ? (unknown
-          ? <WriteUnknown checking={unknown.checking} notFound={unknown.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-          : <p role="alert" className="text-[length:var(--body-s-size)] font-medium text-ink">{c.editor.rejected(c.errors[(write.state as { error: keyof typeof c.errors }).error])}</p>) : null}
+        {!stale && !clearOpen ? writeFeedback : null}
         <Link href="/plan" className={`${linkStyles.chip} self-start`}><AppIcon name="chart-pie-slice" weight="bold" size={16} />{c.actions.budgets}</Link>
         <MonthList screen={screen} />
       </aside>
@@ -178,7 +189,9 @@ export function DistributionView({ data, saved }: { data: DistributionData; save
 
       <Modal open={clearOpen} onOpenChange={setClearOpen} role="alertdialog" size="confirm"
         onCloseAutoFocus={(event) => { event.preventDefault(); document.querySelector<HTMLElement>("[data-return=\"clear\"]")?.focus(); }} title={c.clear.title(month)} description={c.clear.body(upperMonth(screen.month))}
-        actions={<><Button variant="ghost" onClick={() => setClearOpen(false)}>{c.clear.cancel}</Button><Button variant="danger" icon="arrow-u-up-left" loading={write.pending} loadingLabel={c.editor.saving} onClick={clear}>{c.clear.confirm}</Button></>} />
+        actions={<><Button variant="ghost" onClick={() => setClearOpen(false)}>{c.clear.cancel}</Button><Button variant="danger" icon="arrow-u-up-left" loading={write.pending} loadingLabel={c.editor.saving} disabled={write.locked} onClick={clear}>{c.clear.confirm}</Button></>}>
+        {writeFeedback}
+      </Modal>
     </div>
   );
 }

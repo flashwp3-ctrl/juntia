@@ -8,10 +8,10 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/plan/distribucion", useSearchParams: () => new URLSearchParams() }));
 const actions = vi.hoisted(() => ({ saveDistributionAction: vi.fn(), checkDistributionWriteAction: vi.fn(), readDistributionAction: vi.fn(), readDistributionHistoryAction: vi.fn() }));
 vi.mock("./actions", () => actions);
-const db = vi.hoisted(() => ({ distributionScreen: vi.fn(), listGoalsByScope: vi.fn(), activeCouple: vi.fn() }));
+const db = vi.hoisted(() => ({ distributionScreen: vi.fn(), listGoalsByScope: vi.fn(), loadCouple: vi.fn() }));
 vi.mock("@/lib/db/distribution", () => ({ distributionScreen: db.distributionScreen }));
 vi.mock("@/lib/db/goals", () => ({ listGoalsByScope: db.listGoalsByScope }));
-vi.mock("@/features/couple/shared-load", () => ({ activeCouple: db.activeCouple }));
+vi.mock("@/features/couple/load", () => ({ loadCouple: db.loadCouple }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 
 const { DistributionView } = await import("./distribution-view");
@@ -87,10 +87,10 @@ describe("T057 · US5 · provisiones y metas", () => {
   it("Yo lee solo las metas privadas y Nosotros solo las compartidas", async () => {
     db.distributionScreen.mockResolvedValue(meScreen());
     db.listGoalsByScope.mockResolvedValue([]);
-    db.activeCouple.mockResolvedValue(null);
+    db.loadCouple.mockResolvedValue({ status: "none" });
     await loadDistribution("me", "2027-01-01");
     expect(db.listGoalsByScope).toHaveBeenLastCalledWith(expect.anything(), "personal");
-    db.activeCouple.mockResolvedValue([{ userId: "u1", name: "Tomás", joinOrder: 1, isMe: true }, { userId: "u2", name: "Sara", joinOrder: 2, isMe: false }]);
+    db.loadCouple.mockResolvedValue({ status: "active" });
     await loadDistribution("us", "2027-01-01");
     expect(db.listGoalsByScope).toHaveBeenLastCalledWith(expect.anything(), "shared");
   });
