@@ -9,11 +9,10 @@
 // Los datos se quedan hasta que se decide F-1 (tasks.md): no se borran a mano ni se reinicia juntia-dev para limpiarlos.
 import { writeFileSync } from "node:fs";
 import { volumeD8Counts, volumeD8Plan, volumeD8Sql } from "../../../scripts/dev-target/volume-d8.mjs";
-import { countSql, DS9, EMAIL_PREFIX, PAIRS, pairCounts, pairIds, pairSeedSql, pairUsersSql } from "./ds9.mjs";
+import { analyzeSql, countSql, DS9, EMAIL_PREFIX, PAIRS, pairCounts, pairIds, pairSeedSql, pairUsersSql } from "./ds9.mjs";
 import { nowUs, openTarget, runScript } from "./target.mjs";
 
 const todayInBogota = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
-const TABLES = ["distributions", "distribution_revisions", "distribution_allocations", "distribution_provision_marks", "distribution_shared_figures"];
 
 function main(argv) {
   const out = argv.find((a) => a.startsWith("--out="))?.slice(6);
@@ -32,7 +31,8 @@ function main(argv) {
       runScript(psql, target.dbUrl, d8);
       console.log(runScript(psql, target.dbUrl, pairSeedSql(pair)).trim());
     }
-    runScript(psql, target.dbUrl, TABLES.map((t) => `vacuum analyze juntia_data.${t};`).join("\n"));
+    // ANALYZE explícito tras la siembra (corrida 1 de T019): fija las estadísticas que la huella registra.
+    runScript(psql, target.dbUrl, analyzeSql());
     const counts = runScript(psql, target.dbUrl, countSql()).trim().split("\n").map((line) => JSON.parse(line));
     const report = { seededAt: new Date().toISOString(), today, prefix: EMAIL_PREFIX, seconds: Math.round((nowUs() - started) / 1e6), expected: Object.fromEntries(PAIRS.map((p) => [p, pairCounts(p)])), counts };
     const bad = counts.filter((c) => c.ana_operations !== pairCounts(c.pair).anaOps || c.ana_figure_changes !== DS9.changes || c.bruno_figure_changes !== DS9.brunoChanges || c.us_operations !== DS9.usOps);

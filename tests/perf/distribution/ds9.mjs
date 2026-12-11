@@ -13,6 +13,28 @@
 export const DS9 = { changes: 45, privatePerChange: 21, muchasTail: 10, pocasTail: 5, brunoChanges: 5, usOps: 30, pageLimit: 20 };
 export const EMAIL_PREFIX = "ds9-";
 export const PAIRS = ["pocas", "pocasPrime", "muchas"];
+
+// Las tablas cuyo estado del planificador fija lo que se mide (corrida 1 de T019): la siembra las analiza explícitamente
+// al terminar y la huella registra sus estadísticas, para que T018 y T019 midan el mismo estado y un autoanálisis entre
+// las dos cambie la huella.
+export const DISTRIBUTION_TABLES = ["distributions", "distribution_revisions", "distribution_allocations", "distribution_provision_marks", "distribution_shared_figures"];
+export const STATS_TABLES = [...DISTRIBUTION_TABLES, "group_members", "groups", "transactions", "transaction_allocations"];
+/** Tras la siembra: vacuum analyze de las tablas de la distribución y analyze del resto de las que lee la medida. */
+export const analyzeSql = () => [
+  ...DISTRIBUTION_TABLES.map((t) => `vacuum analyze juntia_data.${t};`),
+  ...STATS_TABLES.filter((t) => !DISTRIBUTION_TABLES.includes(t)).map((t) => `analyze juntia_data.${t};`),
+].join("\n");
+/** Las estadísticas del planificador de esas tablas (pg_class y pg_stats) y su estado de análisis (pg_stat_user_tables). */
+export const statisticsSql = () => `select json_build_object(
+ 'tables',(select json_object_agg(c.relname,json_build_object('reltuples',c.reltuples,'relpages',c.relpages,'relallvisible',c.relallvisible,
+   'columns',(select json_agg(json_build_object('att',s.attname,'inherited',s.inherited,'null_frac',s.null_frac,'avg_width',s.avg_width,'n_distinct',s.n_distinct,
+     'mcv',s.most_common_vals::text,'mcf',s.most_common_freqs,'hist',s.histogram_bounds::text,'corr',s.correlation,'mce',s.most_common_elems::text,
+     'mcef',s.most_common_elem_freqs,'elem_hist',s.elem_count_histogram) order by s.attname,s.inherited)
+    from pg_stats s where s.schemaname='juntia_data' and s.tablename=c.relname)) order by c.relname)
+  from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='juntia_data' and c.relname in (${STATS_TABLES.map((t) => `'${t}'`).join(",")})),
+ 'analyzed',(select json_object_agg(relname,json_build_object('last_analyze',last_analyze,'last_autoanalyze',last_autoanalyze,'analyze_count',analyze_count,
+   'autoanalyze_count',autoanalyze_count,'n_mod_since_analyze',n_mod_since_analyze) order by relname)
+  from pg_stat_user_tables where schemaname='juntia_data' and relname in (${STATS_TABLES.map((t) => `'${t}'`).join(",")})))::text;`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Identificadores fijos por pareja: Ana < Bruno en el orden de user_id, igual en las tres (rangos 1 y 2). */
