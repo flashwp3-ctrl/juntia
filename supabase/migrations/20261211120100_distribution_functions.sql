@@ -684,7 +684,7 @@ declare
  v_uid uuid:=juntia_private.current_uid();
  v_cur date:=date_trunc('month',juntia_private.distribution_today()::timestamp)::date;
  v_last date; v_bound jsonb; v_user uuid; v_ch record; v_segments jsonb; v_months jsonb; v_changes jsonb:='[]'::jsonb;
- v_partner uuid;
+ v_partner uuid; v_couple uuid;
 begin
  v_last:=(v_cur+interval '12 months')::date;
  if p_from is null or p_to is null or extract(day from p_from)<>1 or extract(day from p_to)<>1 or p_from>p_to then
@@ -719,6 +719,9 @@ begin
  if v_uid is null then raise exception using errcode='JT605',message='distributionNotFound'; end if;
  -- La pareja activa, una sola vez por llamada (A1): la usa people.
  v_partner:=juntia_private.active_partner_id();
+ -- La pareja activa, una sola vez por llamada (opción 4 de la revalidación 2 de F-1): las filas de la cifra se comparan
+ -- con ella en lugar de comprobar la pertenencia fila por fila (equivale: a lo sumo una membresía activa por persona).
+ v_couple:=juntia_private.active_couple_id();
 
  -- La cifra por persona y mes (§2.3, con la regla de §3.2), solo de la pareja activa de quien llama y con importe.
  -- Estructura (R10, punto 1; T018): las personas son quien llama y su pareja activa, con una sonda cada una; la fila que rige cada mes sale de sondas del índice
@@ -755,7 +758,7 @@ begin
     and r.month=(select s.month from juntia_data.distribution_shared_figures s where s.user_id=p.user_id and s.kind='standing' and s.month<=cal.m order by s.month desc limit 1)
    order by r.seq desc,r.part desc limit 1) st on true)
  select coalesce(jsonb_agg(jsonb_build_object('user_id',res.user_id,'month',res.m,'amount_minor',res.amount::text) order by res.user_id,res.m),'[]'::jsonb)
- into v_months from res where res.amount is not null and res.gid is not null and juntia_private.is_couple_member(res.gid);
+ into v_months from res where res.amount is not null and res.gid is not null and res.gid=v_couple;
 
  -- Los cambios de cifra anteriores a cada límite (R7), una entrada por operación, con sus tramos (R8).
  if p_bounds is not null then
@@ -780,7 +783,7 @@ begin
     -- no se aplane) y la sonda lo compara como columna. Con la RLS, un coalesce en la condición no es a prueba de fugas,
     -- así que quedaba como filtro detrás de las políticas y la sonda recorría todas las vigentes anteriores a k.
     r_before as (
-     select y.kind,y.month,y.seq,y.part,coalesce(juntia_private.is_couple_member(y.group_id),false) as in_couple,y.amount_minor from (
+     select y.kind,y.month,y.seq,y.part,coalesce(y.group_id=v_couple,false) as in_couple,y.amount_minor from (
       select a.* from prm,generate_series(prm.wm::timestamp,(prm.wm+interval '13 months')::timestamp,interval '1 month') gm(m),
        lateral (select r.kind,r.month,r.seq,r.part,r.group_id,r.amount_minor from juntia_data.distribution_shared_figures r
         where r.user_id=v_user and r.kind='adjustment' and r.month=gm.m::date and r.seq<v_ch.seq order by r.seq desc,r.part desc limit 1) a
@@ -798,7 +801,7 @@ begin
         where r.user_id=v_user and r.kind='standing' and r.month=k.m and r.seq<v_ch.seq
         order by r.seq desc,r.part desc limit 1) v) y),
     r_after as (
-     select y.kind,y.month,y.seq,y.part,coalesce(juntia_private.is_couple_member(y.group_id),false) as in_couple,y.amount_minor from (
+     select y.kind,y.month,y.seq,y.part,coalesce(y.group_id=v_couple,false) as in_couple,y.amount_minor from (
       select a.* from prm,generate_series(prm.wm::timestamp,(prm.wm+interval '13 months')::timestamp,interval '1 month') gm(m),
        lateral (select r.kind,r.month,r.seq,r.part,r.group_id,r.amount_minor from juntia_data.distribution_shared_figures r
         where r.user_id=v_user and r.kind='adjustment' and r.month=gm.m::date and r.seq<=v_ch.seq order by r.seq desc,r.part desc limit 1) a

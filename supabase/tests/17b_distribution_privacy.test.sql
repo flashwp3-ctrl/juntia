@@ -329,7 +329,7 @@ insert into juntia_data.group_members(group_id,user_id,role,status,join_order,re
  ('90080000-0000-4000-8000-0000000000b5','e0080000-0000-4000-8000-0000000000b5','owner','released',1,now()),
  ('90080000-0000-4000-8000-0000000000b5','f0080000-0000-4000-8000-0000000000b6','member','released',2,now());
 select tests.seed_couple('90080000-0000-4000-8000-0000000000b7','a0080000-0000-4000-8000-0000000000b7','b0080000-0000-4000-8000-0000000000b8');
-create temp table ap(n serial,d text,who uuid,got uuid);
+create temp table ap(n serial,d text,who uuid,got uuid,gc uuid);
 grant insert,select on ap to juntia_membership;
 grant usage on sequence ap_n_seq to juntia_membership;
 create temp table ap_cases(d text,who uuid,want uuid);
@@ -349,23 +349,31 @@ begin
  for x in select * from ap_cases loop
   perform set_config('request.jwt.claims',jsonb_build_object('sub',x.who,'role','authenticated')::text,true);
   set local role juntia_membership;
-  insert into ap(d,who,got) values(x.d,x.who,juntia_private.active_partner_id());
+  insert into ap(d,who,got,gc) values(x.d,x.who,juntia_private.active_partner_id(),juntia_private.active_couple_id());
   reset role;
  end loop;
  perform set_config('request.jwt.claims','',true);
  set local role juntia_membership;
- insert into ap(d,who,got) values('identidad ausente (sin claims) → nulo',null,juntia_private.active_partner_id());
+ insert into ap(d,who,got,gc) values('identidad ausente (sin claims) → nulo',null,juntia_private.active_partner_id(),juntia_private.active_couple_id());
  reset role;
 end $$;
 select is(a.got,k.want,'active_partner_id · '||a.d) from ap a left join ap_cases k on k.d=a.d order by a.n;
 select is((select count(*) from ap),10::bigint,'active_partner_id · los diez casos corrieron');
+-- Opción 4 (revalidación 2 de F-1): active_couple_id() es el grupo con el que is_couple_member da verdadero, y nada más.
+select is(a.gc,(select m.group_id from juntia_data.group_members m join juntia_data.groups g on g.id=m.group_id
+  where m.user_id=a.who and m.status='active' and g.status='active'),'active_couple_id · '||a.d) from ap a order by a.n;
+select is((select array_agg(gc order by gc) from ap where gc is not null),
+ array['90080000-0000-4000-8000-0000000000b0','90080000-0000-4000-8000-0000000000b0','90080000-0000-4000-8000-0000000000b7','90080000-0000-4000-8000-0000000000b7']::uuid[],
+ 'active_couple_id · solo Ana, Bruno, Gabi y Hugo tienen pareja activa');
 -- Llamadas directas no autorizadas: authenticated y juntia_writer no la ejecutan.
 select tests.authenticate_as('a0080000-0000-4000-8000-0000000000b1');
 select is(split_part(pg_temp.err('select juntia_private.active_partner_id()'),'|',1),'42501','active_partner_id · authenticated no la ejecuta');
+select is(split_part(pg_temp.err('select juntia_private.active_couple_id()'),'|',1),'42501','active_couple_id · authenticated no la ejecuta');
 reset role;
 select set_config('request.jwt.claims',jsonb_build_object('sub',(select ana from c),'role','authenticated')::text,true);
 set local role juntia_writer;
 select pg_temp.wtry('active_partner_id · juntia_writer no la ejecuta','select juntia_private.active_partner_id()','42501');
+select pg_temp.wtry('active_couple_id · juntia_writer no la ejecuta','select juntia_private.active_couple_id()','42501');
 reset role;
 select is(w.have,w.want,w.d) from pg_temp.wcheck w order by w.n;
 delete from wres;

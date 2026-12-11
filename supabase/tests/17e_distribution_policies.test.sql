@@ -5,7 +5,9 @@
 -- persona y rol por rol (authenticated, juntia_writer y juntia_figures_reader), que el conjunto exacto de filas visibles
 -- es el de las políticas anteriores, evaluadas como oráculo por postgres con los mismos claims. Personas: Ana y Bruno
 -- (pareja activa), Carla (sin pareja), Dora (pareja provisional), Eva y Fede (pareja descartada, membresías liberadas),
--- Gabi y Hugo (otra pareja activa; Hugo sin raíz de Yo), una identidad ajena sin cuenta y la identidad ausente.
+-- Gabi y Hugo (otra pareja activa; Hugo sin raíz de Yo), dos parejas inactivas escritas en la fixture (Iván y Juana,
+-- grupo descartado con membresías activas; Kike y Lía, grupo activo con una membresía liberada), una identidad ajena
+-- sin cuenta y la identidad ausente.
 -- Termina en rollback.
 begin;
 select no_plan();
@@ -77,6 +79,48 @@ reset role;
 insert into juntia_data.distributions(group_id,created_by,updated_by)
  values('90080000-0000-4000-8000-0000000000e5','e0080000-0000-4000-8000-0000000000e5','e0080000-0000-4000-8000-0000000000e5');
 
+-- Parejas inactivas (D5 del veredicto de GPT sobre de3381e). El modelo no tiene un estado «inactiva»: estos dos estados
+-- no los produce ninguna transición y groups_check_state (diferido, al confirmar) los rechazaría. Se escriben aquí, dentro
+-- de la transacción de la prueba, que termina en rollback, para comprobar que las políticas tampoco los dejan ver:
+--  · Iván y Juana: grupo descartado con las dos membresías todavía activas (grupo inactivo);
+--  · Kike y Lía: grupo activo con la membresía de Lía liberada (Kike queda solo en un grupo activo).
+-- Cada grupo tiene su raíz de Nosotros, escrita directamente.
+select tests.create_user('c0080000-0000-4000-8000-0000000000e9','ivan.politicas@seed.test');
+select tests.create_user('d0080000-0000-4000-8000-0000000000ea','juana.politicas@seed.test');
+select tests.create_user('e0080000-0000-4000-8000-0000000000eb','kike.politicas@seed.test');
+select tests.create_user('f0080000-0000-4000-8000-0000000000ec','lia.politicas@seed.test');
+-- Primero se acredita que ninguno de los dos estados puede confirmarse (veredicto de GPT sobre 1944479, D5): cada uno se
+-- escribe en una subtransacción y se adelanta la comprobación diferida de groups_check_state (set constraints all
+-- immediate), que es la que corre al confirmar. Tiene que fallar con JT119; la subtransacción se deshace con ella.
+select throws_ok($q$do $x$ begin
+ insert into juntia_data.groups(id,owner_user_id,status,discarded_at) values('90080000-0000-4000-8000-0000000000e9','c0080000-0000-4000-8000-0000000000e9','discarded',now());
+ insert into juntia_data.group_members(group_id,user_id,role,status,join_order) values
+  ('90080000-0000-4000-8000-0000000000e9','c0080000-0000-4000-8000-0000000000e9','owner','active',1),
+  ('90080000-0000-4000-8000-0000000000e9','d0080000-0000-4000-8000-0000000000ea','member','active',2);
+ set constraints all immediate;
+end $x$$q$,'JT119','invalidCoupleTransition','P0 · un grupo descartado con membresías activas no puede confirmarse (groups_check_state)');
+select throws_ok($q$do $x$ begin
+ insert into juntia_data.groups(id,owner_user_id,status,activated_at) values('90080000-0000-4000-8000-0000000000eb','e0080000-0000-4000-8000-0000000000eb','active',now());
+ insert into juntia_data.group_members(group_id,user_id,role,status,join_order,released_at) values
+  ('90080000-0000-4000-8000-0000000000eb','e0080000-0000-4000-8000-0000000000eb','owner','active',1,null),
+  ('90080000-0000-4000-8000-0000000000eb','f0080000-0000-4000-8000-0000000000ec','member','released',2,now());
+ set constraints all immediate;
+end $x$$q$,'JT119','invalidCoupleTransition','P0 · un grupo activo con una membresía liberada no puede confirmarse (groups_check_state)');
+select ok(not exists(select 1 from juntia_data.groups where id in ('90080000-0000-4000-8000-0000000000e9','90080000-0000-4000-8000-0000000000eb')),
+ 'P0 · las dos subtransacciones se deshicieron');
+-- Y ahora, solo dentro de esta transacción (la comprobación sigue diferida y el archivo termina en rollback), la fixture.
+insert into juntia_data.groups(id,owner_user_id,status,discarded_at) values('90080000-0000-4000-8000-0000000000e9','c0080000-0000-4000-8000-0000000000e9','discarded',now());
+insert into juntia_data.group_members(group_id,user_id,role,status,join_order) values
+ ('90080000-0000-4000-8000-0000000000e9','c0080000-0000-4000-8000-0000000000e9','owner','active',1),
+ ('90080000-0000-4000-8000-0000000000e9','d0080000-0000-4000-8000-0000000000ea','member','active',2);
+insert into juntia_data.groups(id,owner_user_id,status,activated_at) values('90080000-0000-4000-8000-0000000000eb','e0080000-0000-4000-8000-0000000000eb','active',now());
+insert into juntia_data.group_members(group_id,user_id,role,status,join_order,released_at) values
+ ('90080000-0000-4000-8000-0000000000eb','e0080000-0000-4000-8000-0000000000eb','owner','active',1,null),
+ ('90080000-0000-4000-8000-0000000000eb','f0080000-0000-4000-8000-0000000000ec','member','released',2,now());
+insert into juntia_data.distributions(group_id,created_by,updated_by) values
+ ('90080000-0000-4000-8000-0000000000e9','c0080000-0000-4000-8000-0000000000e9','c0080000-0000-4000-8000-0000000000e9'),
+ ('90080000-0000-4000-8000-0000000000eb','e0080000-0000-4000-8000-0000000000eb','e0080000-0000-4000-8000-0000000000eb');
+
 -- =====================================================================================================================
 -- D5 (veredicto de GPT sobre de3381e): conjuntos exactos de lo visible, persona por persona, con los roles reales.
 -- El oráculo (las políticas ANTERIORES, como postgres con los mismos claims) solo calcula lo esperado; lo visible se lee
@@ -91,9 +135,31 @@ insert into who values
  ('Eva, pareja descartada (membresía liberada)','e0080000-0000-4000-8000-0000000000e5'),
  ('Fede, pareja descartada (membresía liberada, sin raíz)','f0080000-0000-4000-8000-0000000000e6'),
  ('Gabi, otra pareja activa','a0080000-0000-4000-8000-0000000000e7'),('Hugo, otra pareja activa, sin raíz de Yo','b0080000-0000-4000-8000-0000000000e8'),
+ ('Iván, grupo descartado con membresías activas','c0080000-0000-4000-8000-0000000000e9'),('Juana, grupo descartado con membresías activas','d0080000-0000-4000-8000-0000000000ea'),
+ ('Kike, grupo activo con la otra membresía liberada','e0080000-0000-4000-8000-0000000000eb'),('Lía, membresía liberada de un grupo activo','f0080000-0000-4000-8000-0000000000ec'),
  ('identidad ajena, sin cuenta','00000000-0000-4000-8000-0000000000ff'),('sin identidad',null);
 create temp table vis(d text,tbl text,src text,id text);
 grant insert,select on vis to authenticated,juntia_writer,juntia_figures_reader;
+
+-- Kike (D5): active_couple_id devuelve su grupo, active_partner_id nulo (no queda otra integrante activa) e
+-- is_couple_member verdadero; Lía, nada. Con el dueño de las auxiliares y los claims de cada uno; se afirma después.
+create temp table kk(who text,couple uuid,partner uuid,member boolean);
+grant insert,select on kk to juntia_membership;
+do $$
+declare x record;
+begin
+ for x in select * from (values ('Kike','e0080000-0000-4000-8000-0000000000eb'::uuid),('Lía','f0080000-0000-4000-8000-0000000000ec'::uuid)) v(n,id) loop
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',x.id,'role','authenticated')::text,true);
+  set local role juntia_membership;
+  insert into kk values(x.n,juntia_private.active_couple_id(),juntia_private.active_partner_id(),juntia_private.is_couple_member('90080000-0000-4000-8000-0000000000eb'));
+  reset role;
+ end loop;
+ perform set_config('request.jwt.claims','',true);
+end $$;
+select is((select couple from kk where who='Kike'),'90080000-0000-4000-8000-0000000000eb'::uuid,'Kike · active_couple_id devuelve su grupo');
+select is((select partner from kk where who='Kike'),null::uuid,'Kike · active_partner_id devuelve nulo');
+select is((select member from kk where who='Kike'),true,'Kike · is_couple_member de su grupo es verdadero');
+select is((select row(couple,partner,member)::text from kk where who='Lía'),row(null::uuid,null::uuid,false)::text,'Lía · ninguna de las tres le da pareja');
 
 -- Las claves de fila (las asignaciones y las marcas no tienen id propio; la cifra, solo con las columnas del lector). Una
 -- función por tabla: un union all haría que el planificador, al excluir ramas por sus check (constraint_exclusion =
@@ -185,6 +251,12 @@ select is((select array_agg(id order by id) from vis where d='Bruno' and tbl='di
 select is((select array_agg(id order by id) from vis where d='Eva, pareja descartada (membresía liberada)' and tbl='distributions' and src='oráculo'),
  (select array[eva_me] from ids),'control · Eva: solo su Yo, no la raíz de la pareja descartada');
 select ok(not exists(select 1 from vis,ids where vis.id=ids.us_discarded and vis.src<>'oráculo'),'control · nadie ve la raíz de la pareja descartada');
+select ok(not exists(select 1 from vis v join juntia_data.distributions d on d.id::text=v.id where d.group_id='90080000-0000-4000-8000-0000000000e9'),
+ 'control · nadie ve la raíz del grupo descartado con membresías activas (Iván y Juana incluidos), con ningún rol');
+select ok(not exists(select 1 from vis v join juntia_data.distributions d on d.id::text=v.id where d.group_id='90080000-0000-4000-8000-0000000000eb' and v.d like 'Lía%'),
+ 'control · Lía, con la membresía liberada, no ve la raíz del grupo');
+select ok(exists(select 1 from vis v join juntia_data.distributions d on d.id::text=v.id where d.group_id='90080000-0000-4000-8000-0000000000eb' and v.d like 'Kike%' and v.src='oráculo'),
+ 'control · el oráculo deja ver a Kike (membresía activa en un grupo activo) la raíz de su grupo, y las políticas nuevas igual');
 select ok(not exists(select 1 from vis,ids where vis.id=ids.us_gh and vis.d in ('Ana','Bruno')),'control · Ana y Bruno no ven el Nosotros de Gabi y Hugo');
 select is((select count(*) from vis where d='Ana' and tbl='distribution_provision_marks' and src='authenticated'),1::bigint,'control · Ana ve su marca de provisión (authenticated)');
 select is((select count(*) from vis where d='Bruno' and tbl='distribution_provision_marks'),0::bigint,'control · Bruno no ve la marca de Ana con ningún rol');

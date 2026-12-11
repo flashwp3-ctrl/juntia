@@ -261,6 +261,16 @@ select ok((select pg_get_userbyid(proowner)='juntia_membership' and prosecdef an
 select is(has_function_privilege(r,'juntia_private.active_partner_id()','EXECUTE'),r='juntia_figures_reader','008 active_partner_id · execute de '||r)
  from unnest(array['anon','authenticated','juntia_writer','juntia_figures_reader']) r;
 select ok(not has_function_privilege('public','juntia_private.active_partner_id()','EXECUTE'),'008 active_partner_id · sin execute para public');
+-- Opción 4 (revalidación 2 de F-1): active_couple_id, igual que active_partner_id.
+select ok((select pg_get_userbyid(proowner)='juntia_membership' and prosecdef and provolatile='s' and pronargs=0
+  and proconfig=array['search_path=""'] and prorettype='uuid'::regtype from pg_proc where oid='juntia_private.active_couple_id()'::regprocedure),
+ '008 active_couple_id · dueño juntia_membership, definer, stable, sin argumentos, search_path vacío, uuid');
+select is(has_function_privilege(r,'juntia_private.active_couple_id()','EXECUTE'),r='juntia_figures_reader','008 active_couple_id · execute de '||r)
+ from unnest(array['anon','authenticated','juntia_writer','juntia_figures_reader']) r;
+select ok(not has_function_privilege('public','juntia_private.active_couple_id()','EXECUTE'),'008 active_couple_id · sin execute para public');
+select ok(not has_function_privilege('juntia_figures_reader','juntia_private.is_couple_member(uuid)','EXECUTE'),'008 lector · ya no ejecuta is_couple_member');
+select ok(pg_get_functiondef('juntia_private.distribution_figures(date,date,jsonb,integer)'::regprocedure) !~ 'is_couple_member',
+ '008 distribution_figures · sin is_couple_member por fila (opción 4)');
 -- Las auxiliares de cada fila, con execute para el rol efectivo (así una lectura con una auxiliar sin permiso falla aquí).
 select ok(has_function_privilege(x.r,x.f::regprocedure,'EXECUTE'),'008 auxiliar · '||x.r||' ejecuta '||x.f)
  from (values ('juntia_writer','juntia_private.current_uid()'),('juntia_writer','juntia_private.today_bogota()'),
@@ -270,7 +280,7 @@ select ok(has_function_privilege(x.r,x.f::regprocedure,'EXECUTE'),'008 auxiliar 
   ('authenticated','juntia_private.distribution_today()'),('authenticated','juntia_private.is_couple_member(uuid)'),
   ('authenticated','juntia_private.distribution_effective(text,date)'),('authenticated','juntia_private.distribution_executed(text,date,uuid)'),
   ('authenticated','juntia_private.distribution_figures(date,date,jsonb,integer)'),('authenticated','juntia_private.distribution_raise(text,text,text)'),
-  ('juntia_figures_reader','juntia_private.current_uid()'),('juntia_figures_reader','juntia_private.is_couple_member(uuid)'),
+  ('juntia_figures_reader','juntia_private.current_uid()'),('juntia_figures_reader','juntia_private.active_couple_id()'),
   ('juntia_figures_reader','juntia_private.shares_couple_with(uuid)'),('juntia_figures_reader','juntia_private.distribution_today()'),
   ('juntia_figures_reader','juntia_private.active_partner_id()')) x(r,f);
 select ok(has_schema_privilege('authenticated','juntia_private','USAGE'),'008 authenticated ya tenía usage sobre juntia_private (no se concede nuevo)');
@@ -322,7 +332,7 @@ select ok(not has_any_column_privilege('juntia_figures_reader','juntia_data.'||t
  from unnest(array['group_members','groups','profiles','transactions','distributions','distribution_revisions','distribution_allocations','distribution_provision_marks']) t;
 select is((select jsonb_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname in ('public','juntia_private') and p.proowner<>'juntia_figures_reader'::regrole and has_function_privilege('juntia_figures_reader',p.oid,'EXECUTE')),
- '["active_partner_id","current_uid","distribution_today","is_couple_member","shares_couple_with"]'::jsonb,'008 lector · execute exactamente sobre sus cinco auxiliares (A1)');
+ '["active_couple_id","active_partner_id","current_uid","distribution_today","shares_couple_with"]'::jsonb,'008 lector · execute exactamente sobre sus cinco auxiliares (A1; opción 4 de la revalidación 2: active_couple_id en lugar de is_couple_member)');
 select is((select jsonb_agg(format('%s.%s',n.nspname,p.proname)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where p.proowner='juntia_figures_reader'::regrole),
  '["juntia_private.distribution_figures"]'::jsonb,'008 lector · dueño solo de distribution_figures');
 select is((select count(*) from pg_class where relowner='juntia_figures_reader'::regrole),0::bigint,'008 lector · no posee tablas');

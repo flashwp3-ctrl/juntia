@@ -206,16 +206,17 @@ async function structure(session, month, out) {
   'volatile',p.provolatile,'config',p.proconfig))
  from pg_proc p where p.oid in ('juntia_private.distribution_figures(date,date,jsonb,integer)'::regprocedure,'juntia_private.distribution_effective(text,date)'::regprocedure,
   'juntia_private.distribution_executed(text,date,uuid)'::regprocedure,'public.distribution_screen(text,date)'::regprocedure,'public.distribution_history(text,text,integer)'::regprocedure,
-  'juntia_private.active_partner_id()'::regprocedure);`));
+  'juntia_private.active_partner_id()'::regprocedure,'juntia_private.active_couple_id()'::regprocedure);`));
   const fig = roles["juntia_private.distribution_figures(date,date,jsonb,integer)"];
   const partner = roles["juntia_private.active_partner_id()"];
-  const five = Object.entries(roles).filter(([k]) => k !== "juntia_private.active_partner_id()");
+  const couple = roles["juntia_private.active_couple_id()"];
+  const five = Object.entries(roles).filter(([k]) => k !== "juntia_private.active_partner_id()" && k !== "juntia_private.active_couple_id()");
   // Huella (A1 y B1): la proyección definer de juntia_figures_reader; las otras cuatro invoker; las cinco stable con
   // search_path vacío y enable_seqscan=off; la auxiliar definer de juntia_membership, stable, solo search_path.
   const rolesOk = fig?.definer === true && fig?.owner === "juntia_figures_reader" && five.length === 5
     && five.filter(([k]) => !k.startsWith("juntia_private.distribution_figures")).every(([, v]) => v.definer === false)
     && five.every(([, v]) => v.volatile === "s" && JSON.stringify(v.config) === JSON.stringify(['search_path=""', "enable_seqscan=off"]))
-    && partner?.definer === true && partner?.owner === "juntia_membership" && partner?.volatile === "s" && JSON.stringify(partner?.config) === JSON.stringify(['search_path=""']);
+    && [partner, couple].every((x) => x?.definer === true && x?.owner === "juntia_membership" && x?.volatile === "s" && JSON.stringify(x?.config) === JSON.stringify(['search_path=""']));
   const probe = await session.run(`begin;\n${AUTO_EXPLAIN}\nrollback;`);
   if (probe.error) {
     const result = { ok: false, evaluated: false, reason: `auto_explain no disponible en juntia-dev (${probe.error.code} ${probe.error.message}); el plan B de T018 no está implementado en este script: se plantea al gestor (sin auto_explain ni plan B viable, F-1 no pasa)`, roles };
