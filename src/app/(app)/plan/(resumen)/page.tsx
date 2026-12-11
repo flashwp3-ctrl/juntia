@@ -10,6 +10,7 @@ import { ContextView } from "@/features/context/context-view";
 import { LoadError } from "@/features/context/load-error";
 import { UsUnavailable } from "@/features/context/us-unavailable";
 import { activeCouple } from "@/features/couple/shared-load";
+import { loadDistributionEntry } from "@/features/distribution/load";
 import { checkBudgetWriteAction, createBudgetAction, updateBudgetAction } from "@/features/plan/actions";
 import { loadPlan } from "@/features/plan/load";
 import { loadPendingCounts } from "@/features/recurrences/pending-load";
@@ -25,11 +26,12 @@ const actions: PlanActions = { create: createBudgetAction, update: updateBudgetA
 
 async function meView(now: string) {
   const account = await loadAccount();
-  const [data, pending] = await Promise.all([
+  const [data, pending, distribution] = await Promise.all([
     account ? loadPlan("me", now, new Map([[account.userId, account.profile.displayName]]), account.userId) : { ok: false as const },
     loadPendingCounts("me", "/plan"),
+    loadDistributionEntry("me"),
   ]);
-  return data.ok ? <PlanScreen data={data.value} actions={actions} pending={pending} /> : <LoadError />;
+  return data.ok ? <PlanScreen data={data.value} actions={actions} pending={pending} distribution={distribution} /> : <LoadError />;
 }
 
 async function usView(now: string) {
@@ -37,11 +39,12 @@ async function usView(now: string) {
   if (!members) return <UsUnavailable />;
   const me = members.find((member) => member.isMe);
   if (!me) return <LoadError />;
-  const [data, pending] = await Promise.all([
+  const [data, pending, distribution] = await Promise.all([
     loadPlan("us", now, new Map(members.map((member) => [member.userId, member.name])), me.userId),
     loadPendingCounts("us", "/plan"),
+    loadDistributionEntry("us"),
   ]);
-  return data.ok ? <PlanScreen data={data.value} actions={actions} pending={pending} /> : <LoadError />;
+  return data.ok ? <PlanScreen data={data.value} actions={actions} pending={pending} distribution={distribution} /> : <LoadError />;
 }
 
 export default async function PlanPage() {

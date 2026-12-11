@@ -119,6 +119,16 @@ export const registry: readonly RouteEntry[] = [
   // 007 PR B2 (T092): el calendario de una cuenta sin recurrencias (meses sin nada y el total sin cifra); con reglas, en
   // recurrences.a11y.ts.
   { route: "/plan/recurrentes", state: "Calendario vacío en Yo", path: "/plan/recurrentes?vista=calendario", session: "user" },
+  // 008 PR B (T045; R16): la Distribución mensual, del área de presupuestos (routeArea: /plan). Aquí van los estados que la
+  // cuenta sembrada alcanza sin una distribución: Yo vacío, Nosotros sin pareja, Nosotros vacío sin cifras declaradas y la
+  // edición de la primera. Los que necesitan una distribución sembrada (Yo con negativo, «Pagado con meta» y asignado de más;
+  // Yo sin base; Yo desactualizada; mes futuro con ajuste; Nosotros vacío con cifras; Nosotros con «Sin asignar» parcial) y
+  // los interactivos (diálogo, guardando, conflicto, error de guardado, historial, «Quitar ajuste») van en
+  // tests/a11y/distribution.a11y.ts (T064), con las funciones reales.
+  { route: "/plan/distribucion", state: "Distribución vacía en Yo", path: "/plan/distribucion", session: "user" },
+  { route: "/plan/distribucion", state: "Distribución de Nosotros sin pareja", path: "/plan/distribucion", session: "user", prepare: "us" },
+  { route: "/plan/distribucion", state: "Distribución de Nosotros sin cifras declaradas", path: "/plan/distribucion", session: "user", couple: "active", prepare: "us" },
+  { route: "/plan/distribucion/editar", state: "Crear la distribución en Yo", path: "/plan/distribucion/editar?contexto=me", session: "user" },
   // 005 T019 (FR-041; specs/005-gate-mvp-1/states-matrix.md, «Altas propuestas para T019»): estados de la matriz que no tenían
   // axe en ningún tema. Nivel ligero: cada uno una vez, a 390, en los dos temas.
   { route: "/", state: "Nosotros sin gastos compartidos", path: "/", session: "user", couple: "active", prepare: "us" },
