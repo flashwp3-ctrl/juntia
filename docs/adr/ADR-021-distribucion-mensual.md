@@ -805,6 +805,16 @@ de lo que muestran los valores por mes.
   preflight de `6ae9440` sigue FAIL; nada se reinterpreta. Se recupera antes de
   abrir Juntia a terceros o de ampliar materialmente el modelo de amenazas.
 
+  **Nota de enmienda (decisión 34.27 del maestro, ratificada por los fundadores el
+  11 de diciembre de 2026).** La medición de canal temporal de esta sección
+  (`[V]` 8, F-1; tasks T017 a T022) **pasa al nivel C**, el gate de apertura al
+  público (31.4). **No se declara superada:** la evidencia de
+  `evidence/f1/` y el instrumento se conservan para retomarla. La 34.25 y la
+  34.26 quedan absorbidas. Siguen bloqueando la privacidad directa que protege
+  esta sección: las pgTAP de privacidad y de equivalencia (T014), RLS, roles y
+  privilegios, y que Nosotros nunca devuelva cifras de Yo. Las notas
+  arquitectónicas 1 a 3 y sus correcciones siguen vigentes.
+
 #### 5.5 Indistinguibilidad de lo que viene de una programación privada
 
 - **Aportes programados** (ADR-018 §5; FR-043a): un aporte confirmado desde una
@@ -1348,7 +1358,9 @@ Ninguna se da por cerrada aquí.
    proyección de la cifra de lo común con pocas y con muchas revisiones de Yo, con
    una diferencia dentro del ruido de la medición (§5.4). En el alcance de F-1, en
    caliente; la parte en frío queda diferida por la decisión 34.25 y esta `[V]` no
-   se da por cerrada en frío.
+   se da por cerrada en frío. **Enmienda (34.27.1):** la parte de privacidad temporal
+   de esta `[V]` pasa entera al nivel C y no se declara superada; la del
+   rendimiento queda como una alerta simple de p95 (34.27.5).
 9. FR-114 y SC-009 completos.
 10. La lectura de pantalla da una sola instantánea, también con una escritura
     intercalada; y el historial paginado no repite ni pierde entradas con

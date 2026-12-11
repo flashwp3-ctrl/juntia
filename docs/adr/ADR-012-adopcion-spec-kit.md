@@ -1,6 +1,6 @@
 # ADR-012 — Adopción parcial de GitHub Spec Kit
 
-**Estado:** Aceptado por los fundadores, 3 de noviembre de 2026 (maestro §15.10, decisión 2) · **Origen:** preflight de ingeniería y dos ensayos en clones desechables, 3 de noviembre de 2026 · **Condiciones aplicadas:** segunda revisión del PR #7, 3 de noviembre de 2026 · **Enmienda:** §3.4, decisión de los fundadores tras las dos demostraciones del PR #9, 3 de noviembre de 2026 · **Nota:** §3.1 y `[V]` 4, gates por spec con dos specs en vuelo, 25 de noviembre de 2026 (maestro §15.10, decisión 28) · **`[V]` 4 verificado, con condiciones de uso:** 25 de noviembre de 2026, para Spec Kit v1.2.6 y Git Bash en Windows (PR #100) · **Alcance:** P0, flujo de especificación de cada slice
+**Estado:** Aceptado por los fundadores, 3 de noviembre de 2026 (maestro §15.10, decisión 2) · **Origen:** preflight de ingeniería y dos ensayos en clones desechables, 3 de noviembre de 2026 · **Condiciones aplicadas:** segunda revisión del PR #7, 3 de noviembre de 2026 · **Enmienda:** §3.4, decisión de los fundadores tras las dos demostraciones del PR #9, 3 de noviembre de 2026 · **Nota:** §3.1 y `[V]` 4, gates por spec con dos specs en vuelo, 25 de noviembre de 2026 (maestro §15.10, decisión 28) · **`[V]` 4 verificado, con condiciones de uso:** 25 de noviembre de 2026, para Spec Kit v1.2.6 y Git Bash en Windows (PR #100) · **Enmienda:** los gates 1 a 3 en un solo PR documental por spec para los cuatro bloques restantes, 11 de diciembre de 2026 (maestro, decisión 34.27.6; nota en §3.1) · **Alcance:** P0, flujo de especificación de cada slice
 
 ## Contexto
 
@@ -162,6 +162,16 @@ versión.
 > verificar cómo eligen la spec activa los scripts de Spec Kit y que dos
 > worktrees no escriben en la spec equivocada (`[V]` 4 de este ADR).
 > Esta nota no cambia el estado del ADR ni ningún otro punto de la decisión.
+
+> **Nota de enmienda del 11 de diciembre de 2026** (maestro, decisión 34.27.6,
+> ratificada por los fundadores). Para los cuatro bloques restantes (Créditos y
+> deudas, Cuentas y patrimonio, Flujo y liquidez, y Proyecciones), los gates 1 a 3
+> se hacen en **un solo PR documental por spec**, con `spec.md`, `plan.md` y sus
+> auxiliares y `tasks.md` juntos, la revisión adversarial del gestor y **una**
+> revisión de GPT (34.27.4). Los tres gates siguen existiendo y siguen siendo
+> humanos: el merge de ese PR los cierra juntos, y no se escribe código antes. La
+> implementación va en un PR por spec, o dos si la migración debe ir antes. Las
+> specs anteriores conservan sus PR y sus gates tal como se hicieron.
 
 #### 3.2 `[P]` — **se conserva como «paralelizable», solo dentro de `specs/*/tasks.md`**
 
