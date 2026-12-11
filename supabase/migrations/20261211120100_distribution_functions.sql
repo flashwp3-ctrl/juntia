@@ -548,13 +548,16 @@ begin atomic
  std as (
   select s.base_mode,s.base_minor,s.base_written_on from root,juntia_data.distribution_revisions s
   where s.distribution_id=root.id and s.kind='standing' and s.month<=p_month order by s.seq desc,s.part desc limit 1),
+ -- La revisión que rige: primero su id, con las sondas del índice, y después una sonda de la clave primaria (falla 1 de la
+ -- revalidación 1: r.id=coalesce(…) correlacionado con root se planificaba como recorrido completo de la clave primaria).
  rv as (
-  select r.id,r.kind,r.month,r.base_mode,r.base_minor,r.base_written_on from root,juntia_data.distribution_revisions r
-  where r.id=coalesce(
+  select r.id,r.kind,r.month,r.base_mode,r.base_minor,r.base_written_on
+  from root cross join lateral (select coalesce(
    (select a.id from (select x.id,x.kind from juntia_data.distribution_revisions x where x.distribution_id=root.id and x.month=p_month
      and x.kind in ('adjustment','adjustment_cleared') order by x.seq desc,x.part desc limit 1) a where a.kind='adjustment'),
    (select s.id from juntia_data.distribution_revisions s where s.distribution_id=root.id and s.kind='standing' and s.month<=p_month
-     order by s.seq desc,s.part desc limit 1)))
+     order by s.seq desc,s.part desc limit 1)) as id) k
+  join juntia_data.distribution_revisions r on r.id=k.id)
  select jsonb_build_object(
   'version',(select root.version from root),
   'revision_id',(select rv.id from rv),

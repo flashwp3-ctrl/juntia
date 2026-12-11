@@ -146,8 +146,17 @@ grant select,insert on juntia_data.distributions,juntia_data.distribution_revisi
 grant update(version,updated_by,updated_at) on juntia_data.distributions to juntia_writer;
 
 -- La raíz: la dueña en Yo; un integrante activo de una pareja activa en Nosotros.
+-- Lectura (errata C1, revalidación 2 de F-1; veredicto de GPT sobre de3381e, D2 y D3). Cada política decide sobre su
+-- propia fila y nunca nombra la raíz de Yo de quien llama: la raíz, por sus columnas, con un CASE (una raíz de Nosotros se
+-- compara solo con la pareja activa de quien llama; una de Yo, solo con su dueño); las hijas, por una sonda escalar
+-- correlacionada de la clave primaria de su raíz o de su revisión, que hereda la política de esa fila. Una subconsulta
+-- escalar no se convierte en un hashed SubPlan sobre todas las raíces (revalidación 1) y no depende del orden de un or.
+-- Equivale a la anterior: con distributions_context_xor, una raíz con group_id no tiene dueño, y is_couple_member(g) es
+-- exactamente g = la pareja activa de quien llama (a lo sumo una, group_members_one_couple_per_person).
+-- Escritura: sin cambios.
 create policy distributions_read on juntia_data.distributions for select to authenticated,juntia_writer
- using(owner_user_id=(select auth.uid()) or (group_id is not null and juntia_private.is_couple_member(group_id)));
+ using(case when group_id is not null then group_id=(select gm.group_id from juntia_data.group_members gm where gm.user_id=(select auth.uid()) and gm.status='active' and juntia_private.is_couple_member(gm.group_id))
+  else owner_user_id=(select auth.uid()) end);
 create policy distributions_insert on juntia_data.distributions for insert to juntia_writer
  with check(created_by=(select auth.uid()) and updated_by=(select auth.uid())
   and ((group_id is null and owner_user_id=(select auth.uid())) or (owner_user_id is null and juntia_private.is_couple_member(group_id))));
@@ -157,15 +166,15 @@ create policy distributions_update on juntia_data.distributions for update to ju
   and (owner_user_id=(select auth.uid()) or (group_id is not null and juntia_private.is_couple_member(group_id))));
 -- Las hijas se leen si se lee su raíz (la subconsulta aplica la RLS de quien lee).
 create policy distribution_revisions_read on juntia_data.distribution_revisions for select to authenticated,juntia_writer
- using(exists(select 1 from juntia_data.distributions d where d.id=distribution_id));
+ using(coalesce((select true from juntia_data.distributions d where d.id=distribution_id),false));
 create policy distribution_revisions_insert on juntia_data.distribution_revisions for insert to juntia_writer
  with check(created_by=(select auth.uid()) and exists(select 1 from juntia_data.distributions d where d.id=distribution_id));
 create policy distribution_allocations_read on juntia_data.distribution_allocations for select to authenticated,juntia_writer
- using(exists(select 1 from juntia_data.distribution_revisions r where r.id=revision_id));
+ using(coalesce((select true from juntia_data.distribution_revisions r where r.id=revision_id),false));
 create policy distribution_allocations_insert on juntia_data.distribution_allocations for insert to juntia_writer
  with check(exists(select 1 from juntia_data.distribution_revisions r where r.id=revision_id));
 create policy distribution_provision_marks_read on juntia_data.distribution_provision_marks for select to authenticated,juntia_writer
- using(exists(select 1 from juntia_data.distribution_revisions r where r.id=revision_id));
+ using(coalesce((select true from juntia_data.distribution_revisions r where r.id=revision_id),false));
 create policy distribution_provision_marks_insert on juntia_data.distribution_provision_marks for insert to juntia_writer
  with check(exists(select 1 from juntia_data.distribution_revisions r where r.id=revision_id));
 -- La cifra: solo su dueña la lee y la escribe (ADR-021 §2.3; FR-027). La pareja la ve solo por la proyección.
@@ -336,8 +345,11 @@ grant execute on function juntia_private.active_partner_id() to juntia_figures_r
 revoke create on schema juntia_private from juntia_membership;
 -- 5. Su política: todas las filas propias y todas las de la persona con la que hoy comparte pareja activa; la cifra se
 --    resuelve por persona sobre todas sus filas (ADR-021 §2.3) y solo sale lo proyectado.
+-- Errata C1 (D1): las dos identidades se calculan una vez por sentencia; nada se llama por fila. Equivale a la anterior:
+-- shares_couple_with(x) es verdadero exactamente para la otra integrante activa de la pareja activa de quien llama, que
+-- es lo que devuelve active_partner_id(). El lector sigue sin acceso a group_members ni groups.
 create policy distribution_shared_figures_reader_read on juntia_data.distribution_shared_figures for select to juntia_figures_reader
- using(user_id=juntia_private.current_uid() or juntia_private.shares_couple_with(user_id));
+ using(user_id=(select juntia_private.current_uid()) or user_id=(select juntia_private.active_partner_id()));
 
 -- =====================================================================================================================
 -- Ampliaciones de tablas existentes (data-model §6). Las listas son las de la migración de Atajos
