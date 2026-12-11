@@ -643,6 +643,41 @@ acceso: no añade ninguna función expuesta, ningún rol ni ningún privilegio.
   está disponible en la app y cómo pedirla. ADR-007 y ADR-010 llevan su nota del
   mismo día.
 
+## Nota del 11 de diciembre de 2026 — inventario de la Distribución mensual (008)
+
+Nota de inventario, sin decisión nueva: aplica ADR-021 §7.1 y
+`specs/008-presupuesto-integral/contracts/inventory.md` §1 en el PR A de la 008.
+Las cinco tablas nuevas son **controladas** en el sentido de §2:
+
+| Tabla | Controlada | `authenticated` | `juntia_writer` | `juntia_figures_reader` |
+| --- | --- | --- | --- | --- |
+| `distributions` | sí (versión, §2) | sin privilegios directos; lee por las dos lecturas | `select`, `insert`, `update` (columnas del data model §1), por RLS | — |
+| `distribution_revisions` | sí (importes) | ídem | `select`, `insert`, por RLS | — |
+| `distribution_allocations` | sí (importes) | ídem | `select`, `insert`, por RLS | — |
+| `distribution_provision_marks` | sí (referencias a metas) | ídem | `select`, `insert`, por RLS | — |
+| `distribution_shared_figures` | sí (importes) | ídem; RLS de dueña | `select`, `insert`, por RLS | `select`, por su política propia |
+
+- **Funciones `security definer`**, con su justificación:
+  - las tres de escritura en `juntia_private`, de `juntia_writer`: el patrón de
+    §3;
+  - los tres núcleos `…_at`, de `juntia_writer`, con `execute` solo para
+    `postgres` y `juntia_writer` (ADR-021 §3.7);
+  - `juntia_private.distribution_figures`, de `juntia_figures_reader`: la única
+    puerta de la pareja a la cifra de lo común (ADR-021 §2.3).
+- **Rol `juntia_figures_reader`**: `nologin`, sin `BYPASSRLS`, no es miembro de
+  `juntia_writer` ni al revés, sin miembros tras la migración. Tiene `usage`
+  sobre `juntia_data` y `juntia_private`; `select` solo sobre columnas de
+  `distribution_shared_figures`, con su política propia; y `execute` sobre
+  `current_uid`, `is_couple_member`, `shares_couple_with` y
+  `distribution_today`, como concesiones aditivas sobre funciones de P0 sin
+  redefinirlas. Ninguna política nueva en `group_members` ni en `groups`. El
+  juego completo está en `specs/008-presupuesto-integral/contracts/db-api.md`.
+- Las lecturas (`distribution_screen`, `distribution_history`) son
+  `security invoker` y no dan `usage` sobre `juntia_data` a `authenticated`.
+- `juntia_private.distribution_today()`: el día de Bogotá para las lecturas,
+  sin parámetros, con `execute` para `authenticated`, `juntia_writer` y
+  `juntia_figures_reader`.
+
 ## Referencias
 
 - `docs/JUNTIA_MASTER.md` §5, §7.1–7.5, §10.1, §15.6.3 y §15.10 (decisión 1 y el
