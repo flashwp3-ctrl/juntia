@@ -5,6 +5,13 @@
 > hashes; nunca el artifact vivo, research R19.2). Solo PNG. La aprobación visual
 > es de los fundadores (T066, T070); esta carpeta no la da por hecha.
 
+## Aprobación
+
+Los fundadores aprobaron estas capturas (T066): Alejandro respondió «Aprobadas» el 11 de
+diciembre de 2026, a través del gestor. Con ellas aceptaron la diferencia de «Pagado con
+meta» sin el desglose por persona (primera viñeta de las diferencias). El resto de las
+diferencias de abajo va en las mismas capturas aprobadas. El merge sigue siendo de T070.
+
 ## Cómo se produjeron
 
 - **Arnés:** `tests/evidence/distribucion.capture.ts`, con
