@@ -52,7 +52,13 @@ const tableOrder=['auth.users','auth.identities','juntia_data.profiles',
   'juntia_data.goal_status_events','juntia_data.recurring_rules','juntia_data.recurring_rule_versions','juntia_data.recurring_rule_pauses',
   'juntia_data.recurring_occurrences','juntia_data.recurring_occurrence_links',
   // 007 · PR C (research R14; ADR-019 §10): los Atajos, después de categories y de groups, antes de audit_events. Sin triggers.
-  'juntia_data.capture_presets','juntia_data.audit_events','juntia_data.idempotency_records'];
+  'juntia_data.capture_presets',
+  // 008 (ADR-021 §7.4; research R11): las cinco tablas de la distribución, después de groups, group_members y
+  // savings_goals (sus claves foráneas) y después de Recurrentes y Atajos, para no mover ningún rango existente; la raíz
+  // antes que las revisiones y estas antes que sus hijas. Todas antes de audit_events.
+  'juntia_data.distributions','juntia_data.distribution_revisions','juntia_data.distribution_allocations',
+  'juntia_data.distribution_provision_marks','juntia_data.distribution_shared_figures',
+  'juntia_data.audit_events','juntia_data.idempotency_records'];
 
 export function orderRestoreData(sql) {
   const {items,tail}=statements(sql);const before=[],inserts=[],after=[];let seen=false;
@@ -98,7 +104,14 @@ export function orderRestoreData(sql) {
   // se apaga antes de check-invariants.sql, que los dos caminos corren a continuación en la misma transacción.
   const recurring=inserts.some(i=>i.rank===tableOrder.indexOf('juntia_data.recurring_rules'));
   const recurringProtocol=part=>recurring?readFileSync(new URL('../supabase/restore/recurring-load-'+part+'.sql',import.meta.url),'utf8'):'';
-  return [...before,protocol('start'),outingProtocol('start'),recurringProtocol('start'),...inserts.map(i=>i.item),...after,recurringProtocol('end'),outingProtocol('end'),protocol('end'),tail].join('\n');
+  // 008 (ADR-021 §7.4; research R11; autorizado por F-2, «Sí, ya lo autoriza (Recomendado)», 10 dic 2026): su propio
+  // indicador, solo si hay revisiones. Inicio al final de los inicios y final al principio de los finales: drena su
+  // restricción diferida con el indicador encendido antes de que planning-load-end.sql o el cierre de los dos caminos
+  // hagan SET CONSTRAINTS ALL IMMEDIATE. No suspende ningún trigger.
+  const distribution=inserts.some(i=>i.rank===tableOrder.indexOf('juntia_data.distribution_revisions'));
+  const distributionProtocol=part=>distribution?readFileSync(new URL('../supabase/restore/distribution-load-'+part+'.sql',import.meta.url),'utf8'):'';
+  return [...before,protocol('start'),outingProtocol('start'),recurringProtocol('start'),distributionProtocol('start'),...inserts.map(i=>i.item),...after,
+    distributionProtocol('end'),recurringProtocol('end'),outingProtocol('end'),protocol('end'),tail].join('\n');
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url) {
   const [input,output]=process.argv.slice(2);if(!input||!output)throw new Error('Faltan rutas de entrada/salida');

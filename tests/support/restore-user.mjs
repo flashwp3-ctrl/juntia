@@ -6,6 +6,7 @@ import {planningRestoreFixture,planningDump} from "./restore-planning.mjs";
 import {outingsRestoreFixture} from "./restore-outings.mjs";
 import {recurrencesRestoreFixture} from "./restore-recurrences.mjs";
 import {presetsRestoreFixture} from "./restore-presets.mjs";
+import {distributionRestoreFixture,distributionDump} from "./restore-distribution.mjs";
 import {orderRestoreData} from "../../scripts/order-restore-data.mjs";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
@@ -31,7 +32,14 @@ if (process.argv[2] === "seed") {
   // mismo protocolo que la restauración (orderRestoreData + check-invariants), para que el respaldo los traiga.
   const outingsFixture=outingsRestoreFixture({owner:created.data.user.id,group:negativeGroupId});
   execFileSync('psql',['-X','-q','-v','ON_ERROR_STOP=1','-1','-f','-','-f',fileURLToPath(new URL('../../supabase/restore/check-invariants.sql',import.meta.url))],{input:orderRestoreData(outingsFixture.dump),env:cleanPgEnv(process.env,process.env.DB_URL),stdio:'pipe'});
-  writeFileSync(process.env.DRILL_USER_FILE, JSON.stringify({...user,negativeGroupId,negativeMemberId,planningFixture,outingsFixture:outingsFixture.ids}), { mode: 0o600 });
+  // 008 · T040 (ADR-021 §7.4; research R11): la historia de la distribución (revisiones de meses anteriores al real,
+  // ajustes retirados, una operación de dos revisiones, cifras pasadas y una sin pareja) por el mismo camino
+  // administrativo de la restauración, en una transacción aparte, nunca desde la app. Sus metas son las del fixture de
+  // P0-3: la privada activa de la persona y la de la pareja. El respaldo trae así también datos de Recurrentes (abajo).
+  const distributionFixture=distributionRestoreFixture({owner:created.data.user.id,member:negativeMemberId,group:negativeGroupId,
+    privateGoal:planningFixture.ids.reactivated,sharedGoal:planningFixture.ids.goal});
+  execFileSync('psql',['-X','-q','-v','ON_ERROR_STOP=1','-1','-f','-','-f',fileURLToPath(new URL('../../supabase/restore/check-invariants.sql',import.meta.url))],{input:orderRestoreData(distributionDump(distributionFixture)),env:cleanPgEnv(process.env,process.env.DB_URL),stdio:'pipe'});
+  writeFileSync(process.env.DRILL_USER_FILE, JSON.stringify({...user,negativeGroupId,negativeMemberId,planningFixture,outingsFixture:outingsFixture.ids,distributionFixture}), { mode: 0o600 });
 }
 const {email,password}=JSON.parse(readFileSync(process.env.DRILL_USER_FILE, "utf8"));
 const user={email,password};
