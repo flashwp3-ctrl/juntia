@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-11
 
-**Status**: Draft · Specify. Un solo PR documental con Specify, Clarify, Plan y Tasks (decisión 34.27.6; nota de ADR-012 §3.1).
+**Status**: Draft · Specify y Clarify. **Clarify hecho** el 11 de diciembre de 2026: Alejandro respondió las ocho marcas en nombre de los dos fundadores («Session 2026-12-11 · Clarify»). Un solo PR documental con Specify, Clarify, Plan y Tasks (decisión 34.27.6; nota de ADR-012 §3.1). Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6): `speckit_new_target`, `create-new-feature.sh`, `speckit_check` y `speckit_scope` dieron `OK` el 11 de diciembre de 2026, antes y después de `/speckit-specify`.
 
 **Input**: Descripción con que Alejandro invocó `/speckit-specify` el 11 de diciembre de 2026, redactada por la sesión de la spec a partir de la decisión 28 (28.3, 28.8, 28.10 a 28.16), la 34.3, la 34.27 y la 34.28, la propuesta de los fundadores (C.5, C.6 y D.4) y el análisis (§4 fila «D», §6 ADR-e, §7, §9). Resumen:
 
@@ -20,7 +20,7 @@
 >
 > **Desviación de la plantilla, a propósito.** Como en la 003 a la 008, hay más
 > de tres `[NEEDS CLARIFICATION]` (ocho): lo no decidido va a los fundadores en
-> lugar de resolverse en la spec.
+> lugar de resolverse en la spec. Están resueltas en «Session 2026-12-11 · Clarify».
 >
 > **Proporcionalidad (34.27.5).** Esta spec se escribe para dos personas que
 > comparten la app. **Bloquean la aceptación:** la exactitud financiera, la
@@ -69,6 +69,51 @@
 
 ## Clarifications
 
+### Session 2026-12-11 · Clarify
+
+La sesión de la spec preparó ocho preguntas cerradas, una por marca, con una
+opción recomendada (a) y su razón, y el gestor las llevó a los fundadores.
+Alejandro respondió el 11 de diciembre de 2026 en nombre de los dos, y el gestor
+transmitió su texto a esta sesión. `/speckit-clarify` no se invocó: ADR-012 no
+exige una invocación humana para Clarify, y las respuestas se registran aquí a
+mano, como en la 007 y la 008. Respuesta literal, para las ocho:
+
+> «Sí, todas (a)»
+
+| # | Marca | Opción (a) elegida | Lo que queda |
+| --- | --- | --- | --- |
+| C-1 | FR-060 · ¿Cómo cuenta el dinero que va a un crédito? | La cuota sigue siendo un gasto real completo, como hoy (28.10), y **ninguna métrica cambia**. Los abonos extraordinarios son eventos del crédito, no gastos. Sacar el capital de la cuota del consumo queda para Cuentas y patrimonio (ADR-f). Las cuotas históricas no se reclasifican, solo se vinculan | FR-060, FR-054, SC-003 |
+| C-2 | FR-002 · ¿Qué es una deuda en v1? | Solo préstamos con tasa fija y cuota fija (hipotecario, vehículo, libre inversión, personal), con tasa 0 permitida. La cuota inicial a la constructora sigue como recurrencia (007) | FR-002 |
+| C-3 | FR-070 · ¿Puede un crédito ser de Nosotros? | Sí. Cada crédito es de Yo **o** de Nosotros desde que se crea, como las metas. **Responsabilidad acordada** por persona (por ejemplo 50/50), solo informativa: nunca crea deuda en Balance ni cambia la titularidad legal. Los abonos llevan autor y no cambian la responsabilidad. Sin conversión de Yo a Nosotros en v1 | FR-070, FR-075, FR-076 |
+| C-4 | FR-040 · ¿De dónde sale el saldo? | Lo calcula Juntia. Además, el saldo del extracto con su fecha, con la diferencia a la vista y la opción de tomarlo como nuevo punto de partida. Un crédito en curso se registra desde el saldo de hoy o desde el desembolso. El saldo del extracto se marca desactualizado a los **3 meses**, calibrable | FR-040, FR-043, FR-044 |
+| C-5 | FR-050 · ¿Qué cuota manda y cómo se declaran los seguros? | Manda la cuota del banco. Juntia separa interés y capital y avisa sin bloquear si no cuadra más allá de una tolerancia pequeña, que fija el ADR. Seguros y cargos son un importe fijo mensual declarado, editable con fecha | FR-050, FR-055 |
+| C-6 | FR-080 · ¿Entra el simulador en v1? | Sí, para un solo crédito: abono único o mensual, plazo frente a cuota, intereses que se dejarían de pagar y la nueva fecha estimada, en copy condicional. **No se guarda** | FR-080 |
+| C-7 | FR-063 · ¿Qué pasa con la distribución mensual? | Nada cambia: los abonos planeados siguen en «otro» (34.3) y la cuota entra completa en compromisos (28.10). **ADR-021 no se toca** | FR-063 |
+| C-8 | FR-003 · ¿Dónde vive en la app? | «Créditos», ruta hija de Plan, como Recurrentes y Distribución (28.8). **Inicio no cambia** | FR-003 |
+
+**Comprobaciones tras Clarify** (sin decisión nueva):
+
+- **Ningún peso contado dos veces (FR-061).** La cuota es gasto una sola vez, por
+  su recurrencia. El crédito solo la **desglosa** para mostrarla y no crea otro
+  movimiento. El abono no es gasto, así que no puede contarse junto a la cuota.
+  El saldo es una lectura, no un flujo.
+- **La limitación de la 28.10 sigue y se dice.** El capital de la cuota cuenta
+  como consumo hasta Cuentas y patrimonio (C-1). Donde Créditos muestre lo
+  pagado en capital, lo dice sin contradecir el gasto del mes (FR-064).
+- **El abono no aparece en el gasto del mes ni en la distribución.** Se ve en el
+  crédito. Así C-1 y C-7 son coherentes: la distribución no puede ejecutar algo
+  que no es un movimiento real.
+- **La responsabilidad acordada no toca Balance (C-3).** Balance sigue saliendo
+  solo de gastos y liquidaciones (§5.1). Que la cuota de un crédito de Nosotros
+  se reparta en su gasto es cosa del reparto de ese gasto, no del crédito.
+
+**Efecto documental** (lo concreta el Plan):
+
+- **ADR-022 · Créditos y amortización**, Propuesto en este PR (lo pide 28.15).
+- **ADR-021, ADR-016 y ADR-010 no llevan enmienda.** §5.1 y DEC-G04 no cambian.
+- Las notas de inventario (ADR-013, `scope.sql`, `closure.sql`, exportación)
+  van en el Plan.
+
 ### Lo que ya está decidido y esta spec no reabre
 
 - Crédito v1 (28.14): COP, tasa fija, cuota fija, método francés, componentes separados y abonos con reducción de plazo o de cuota. Sin UVR, tasa variable ni tarjetas.
@@ -94,7 +139,7 @@ Ana tiene un crédito de vehículo que empezó hace dos años. Lo registra con l
 **Acceptance Scenarios**:
 
 1. **Given** Ana no tiene créditos, **When** abre Créditos, **Then** ve un estado vacío que explica para qué sirve, sin cifras ni «$0 de deuda» (DEC-R01), y la acción para registrar uno.
-2. **Given** un crédito ficticio en curso, **When** Ana lo registra con los datos mínimos [NEEDS CLARIFICATION: ¿cómo se registra un crédito ya en curso: desde el desembolso, desde el saldo de hoy o ambos? — ver FR-040], **Then** ve el saldo de hoy, la próxima cuota con su desglose y la fecha estimada de terminación, rotulada como estimación.
+2. **Given** un crédito ficticio en curso, **When** Ana lo registra con los datos mínimos (desde el saldo de hoy o desde el desembolso, FR-040, C-4), **Then** ve el saldo de hoy, la próxima cuota con su desglose y la fecha estimada de terminación, rotulada como estimación.
 3. **Given** datos incoherentes (cuota que no cubre el interés del primer mes), **When** Ana intenta guardar, **Then** se le explica por qué el crédito nunca terminaría y no se guarda.
 4. **Given** el crédito registrado, **When** Ana mira Inicio, Actividad, Balance, presupuestos o la distribución, **Then** ninguna cifra cambió por haberlo registrado.
 
@@ -114,7 +159,7 @@ Ana hace un abono de $4.000.000 a su crédito y elige si reduce el plazo o la cu
 2. **Given** lo mismo, **When** elige «reducir cuota», **Then** el número de cuotas restantes no cambia y la cuota nueva se muestra, con la indicación de que el banco puede informar otra cifra.
 3. **Given** un abono mayor que el saldo, **When** Ana intenta guardarlo, **Then** se rechaza con un mensaje claro; uno igual al saldo salda el crédito.
 4. **Given** un abono registrado por error, **When** Ana lo anula, **Then** el crédito vuelve a calcularse sin él y la anulación queda auditada.
-5. **Given** el abono registrado, **When** Ana mira su gasto del mes [NEEDS CLARIFICATION: ¿el abono es un gasto, un evento del crédito fuera de las métricas o una dimensión nueva? — ver FR-060], **Then** lo que ve es coherente con la respuesta de Clarify y con DEC-G04.
+5. **Given** el abono registrado, **When** Ana mira su gasto del mes, sus presupuestos o la distribución, **Then** el abono no aparece: es un evento del crédito, no un gasto (FR-060, C-1), y se ve en el crédito.
 
 ---
 
@@ -144,7 +189,7 @@ Ana prueba qué pasaría con un abono único o con un abono mensual, comparando 
 
 **Acceptance Scenarios**:
 
-1. **Given** un crédito activo, **When** Ana simula [NEEDS CLARIFICATION: ¿entra el simulador en v1, y se guarda? — ver FR-080], **Then** ve las dos alternativas lado a lado, con los supuestos a la vista y copy condicional («con estos supuestos, terminarías en…»).
+1. **Given** un crédito activo, **When** Ana simula un abono (FR-080, C-6), **Then** ve las dos alternativas lado a lado, con los supuestos a la vista y copy condicional («con estos supuestos, terminarías en…»).
 2. **Given** una simulación, **When** Ana sale, **Then** nada del crédito cambió y nada de la simulación lo ve Beto.
 
 ---
@@ -176,7 +221,7 @@ Ana escribe el saldo que dice su extracto, con su fecha, y ve la diferencia con 
 
 **Acceptance Scenarios**:
 
-1. **Given** un crédito, **When** Ana declara el saldo del extracto [NEEDS CLARIFICATION: ¿el saldo es calculado, declarado o ambos, y cuál es su umbral de desactualización? — ver FR-040], **Then** ve la diferencia con lo calculado, sin presentarla como interés ni como capital.
+1. **Given** un crédito, **When** Ana declara el saldo del extracto con su fecha (FR-040, C-4), **Then** ve la diferencia con lo calculado, sin presentarla como interés ni como capital, y puede tomarlo como nuevo punto de partida.
 2. **Given** un saldo declarado viejo, **When** pasa el umbral de desactualización, **Then** se marca como desactualizado, con su fecha visible.
 
 ---
@@ -185,13 +230,13 @@ Ana escribe el saldo que dice su extracto, con su fecha, y ve la diferencia con 
 
 Ana y Beto tienen un crédito hipotecario de los dos. Los dos lo ven en Nosotros.
 
-**Why this priority**: Es el caso principal de los fundadores, pero toca la privacidad y depende de Clarify.
+**Why this priority**: Es el caso principal de los fundadores, y Clarify lo admitió (C-3), pero toca la privacidad.
 
 **Independent Test**: Con tres cuentas ficticias, el crédito de Nosotros lo ven solo Ana y Beto, y los créditos de Yo de cada uno no aparecen en Nosotros ni por agregados.
 
 **Acceptance Scenarios**:
 
-1. **Given** un crédito de Nosotros [NEEDS CLARIFICATION: ¿puede un crédito ser de Nosotros, y cómo se representa la responsabilidad acordada? — ver FR-070], **When** Beto lo abre, **Then** ve lo mismo que Ana, con los abonos de cada uno con su autor.
+1. **Given** un crédito de Nosotros con responsabilidad acordada 50/50 (FR-070, C-3), **When** Beto lo abre, **Then** ve lo mismo que Ana: la parte de cada uno del saldo y de la cuota, rotulada como acuerdo informativo, y los abonos de cada uno con su autor. Balance no cambia.
 2. **Given** que Ana tiene además un crédito de Yo, **When** Beto mira Nosotros, **Then** no hay ninguna pista de ese crédito: ni en totales, recuentos, errores, vínculos ni exportación.
 3. **Given** que Ana y Beto editan el mismo crédito a la vez, **When** el segundo guarda, **Then** recibe un aviso de conflicto y nada se sobrescribe en silencio (§15.5).
 
@@ -216,7 +261,7 @@ Ana usa Créditos en el teléfono y Beto en el escritorio.
 - **Tasa 0:** la cuota es el capital entre el número de cuotas y el residuo va en la última.
 - **Abono que salda el crédito:** el crédito pasa a pagado; uno mayor que el saldo se rechaza.
 - **Abono con fecha pasada:** se aplica en su fecha y recalcula lo posterior; no se admite antes del último punto de partida. **Con fecha futura:** no se registra; para eso está el simulador.
-- **Cuota declarada que no cuadra** con la tasa y el plazo: se avisa sin bloquear [NEEDS CLARIFICATION: ¿manda la cuota declarada o la calculada, y cómo se declaran los seguros? — ver FR-050].
+- **Cuota declarada que no cuadra** con la tasa y el plazo: manda la cuota del banco y se avisa sin bloquear (FR-050, C-5).
 - **Seguro que cambia:** se declara desde una fecha y no reescribe las cuotas anteriores.
 - **Crédito pagado:** se distingue de uno archivado; no admite abonos.
 - **Editar las condiciones por un error de digitación:** revisión auditada que recalcula todo; la refinanciación no existe en v1 (es un crédito nuevo).
@@ -233,8 +278,8 @@ Ana usa Créditos en el teléfono y Beto en el escritorio.
 #### Existencia y alcance (28.14; propuesta §8.6)
 
 - **FR-001**: Créditos es opcional. Sin créditos, ninguna pantalla existente cambia y Créditos muestra un estado vacío sin cifras (DEC-R01).
-- **FR-002**: Un crédito v1 es un préstamo en COP con tasa fija efectiva anual, cuota fija mensual y método francés [NEEDS CLARIFICATION: ¿qué es una deuda en v1: solo préstamos con entidad, o también compromisos de financiación sin interés y deudas informales sin tabla?].
-- **FR-003**: Vive en [NEEDS CLARIFICATION: ¿dónde vive en la navegación (ruta hija de Plan o destino nuevo) y cambia Inicio?] (28.8; §15.3).
+- **FR-002**: Un crédito v1 es un préstamo en COP con tasa fija efectiva anual, cuota fija mensual y método francés: hipotecario, vehículo, libre inversión o personal, con tasa 0 permitida (C-2). Los compromisos sin interés (como la cuota inicial a una constructora, que sigue en Recurrentes) y las deudas informales sin tabla no son créditos en v1.
+- **FR-003**: Vive en «Créditos», una ruta hija de Plan, como Recurrentes y la Distribución mensual (28.8; C-8). La navegación no gana destinos (§15.3) e **Inicio no cambia**.
 - **FR-004**: Estados del crédito: activo, pagado y archivado. Eliminar un crédito con eventos equivale a archivarlo.
 
 #### Datos del crédito
@@ -261,37 +306,43 @@ Ana usa Créditos en el teléfono y Beto en el escritorio.
 
 #### Saldo, punto de partida y desactualización (28.16)
 
-- **FR-040**: [NEEDS CLARIFICATION: ¿el saldo es calculado, declarado del extracto o ambos; cómo se registra un crédito ya en curso; cuál es el umbral de desactualización del saldo declarado?].
+- **FR-040**: Juntia **calcula** el saldo con las condiciones y los eventos registrados. Además, la persona puede declarar el **saldo del extracto** con su fecha: Juntia muestra la diferencia con lo calculado y permite tomarlo como **nuevo punto de partida** (C-4).
 - **FR-041**: Lo anterior a un punto de partida no se reconstruye: es «sin desglosar» y la diferencia con lo calculado nunca se presenta como interés ni como capital (28.10, condición 4).
 - **FR-042**: Todo dato declarado muestra su fecha.
+- **FR-043**: Un crédito en curso se registra, a elección, desde el **saldo de hoy** (saldo, cuotas restantes y tasa) o desde el **desembolso**.
+- **FR-044**: El saldo del extracto se marca desactualizado a los **3 meses** (90 días) desde su fecha, calibrable con evidencia de uso (28.16). El saldo calculado no se desactualiza.
 
 #### Cuota, seguros y recurrencia (28.10; ADR-016)
 
-- **FR-050**: [NEEDS CLARIFICATION: ¿manda la cuota declarada (la del banco) o la calculada, con qué tolerancia se avisa, y los seguros son un importe fijo o un porcentaje del saldo?].
+- **FR-050**: **Manda la cuota del banco**, la que la persona escribe. Juntia separa con la tasa cuánto es interés y cuánto capital. Si la cuota no cuadra con la tasa y el plazo más allá de una tolerancia pequeña, que fija el ADR, lo avisa **sin bloquear** (C-5).
 - **FR-051**: Seguros y cargos se muestran como componentes separados del capital y el interés.
 - **FR-052**: Un crédito puede vincularse con **una** recurrencia de gasto **del mismo contexto**. El vínculo no cambia la recurrencia, sus instancias ni sus gastos.
 - **FR-053**: Si la cuota cambia, Juntia avisa y ofrece abrir la edición de la recurrencia vinculada; nunca la edita en silencio.
 - **FR-054**: El crédito muestra las cuotas confirmadas en Juntia desde la recurrencia vinculada. La spec **evalúa** reclasificar las cuotas históricas (28.10): ninguna reclasificación inventa capital ni intereses, y conservarlas sin desglosar es válido.
+- **FR-055**: Seguros y cargos son un **importe fijo mensual declarado**; cuando cambia, se declara el nuevo desde una fecha, sin reescribir las cuotas anteriores (C-5).
 
 #### Métricas y no doble conteo (§5.1; DEC-G04; 34.3)
 
-- **FR-060**: [NEEDS CLARIFICATION: ¿cómo cuenta el dinero que va a un crédito? La cuota frente a `gasto_consumo` y DEC-G04, y si el abono es un gasto, un evento del crédito fuera de las métricas o una dimensión nueva].
+- **FR-060**: La cuota sigue siendo un gasto real completo, como hoy (28.10), y **ninguna métrica cambia**: `gasto_consumo`, DEC-G04, presupuestos, Balance, Análisis y la distribución. Los **abonos extraordinarios son eventos del crédito, no gastos**: bajan el saldo y no entran en el consumo, en Actividad ni en la distribución (C-1). Sacar el capital de la cuota del consumo queda para Cuentas y patrimonio (ADR-f).
 - **FR-061**: Un mismo peso nunca se cuenta dos veces entre la cuota-gasto, el abono y el saldo.
 - **FR-062**: `total_destinado_neto` no se rebautiza ni se presenta como «Total gastado» (DEC-G04).
-- **FR-063**: [NEEDS CLARIFICATION: ¿la Distribución mensual sigue igual (abonos en «otro», cuota completa en compromisos) o el crédito gana un destino, con enmienda de ADR-021?].
+- **FR-063**: La Distribución mensual **no cambia**: lo planeado para abonos sigue en «otro» (34.3) y la cuota entra completa en compromisos (28.10). ADR-021 no se toca (C-7). La distribución puede enlazar a Créditos.
+- **FR-064**: Donde Créditos muestre lo pagado en capital, dice que esa parte de la cuota sigue contando como gasto del mes (la limitación de la 28.10), sin contradecir las cifras de gasto.
 
 #### Nosotros, responsabilidad y privacidad (28.11; §15.5)
 
-- **FR-070**: [NEEDS CLARIFICATION: ¿puede un crédito ser de Nosotros; cómo se representa la responsabilidad acordada entre la pareja y si los abonos de cada uno la cambian?].
+- **FR-070**: Cada crédito es de Yo **o** de Nosotros desde que se crea, como las metas; sin conversión de Yo a Nosotros en v1 (C-3). En Nosotros lo ven los dos integrantes activos.
 - **FR-071**: Un crédito de Yo solo lo lee su dueño. Nada de él llega a Nosotros ni al Yo de la otra persona: ni totales, recuentos, errores, vínculos, tiempos de respuesta perceptibles ni exportación.
 - **FR-072**: No existe un «total del hogar». En Nosotros solo cuenta lo de Nosotros; en Yo, cualquier cifra que incluya algo de Nosotros lo dice.
 - **FR-073**: Ningún indicador combinado (por ejemplo, «% del ingreso» o «nivel de endeudamiento») se calcula en esta spec.
 - **FR-074**: Las ediciones simultáneas avisan y no sobrescriben en silencio.
+- **FR-075**: Un crédito de Nosotros declara la **responsabilidad acordada** de cada integrante en porcentajes enteros que suman 100 (por defecto 50/50). Es **solo informativa**: muestra la parte de cada uno del saldo y de la cuota, nunca crea deuda en Balance y no cambia la titularidad legal (FR-011).
+- **FR-076**: Los abonos de un crédito de Nosotros llevan su autor y **no cambian** la responsabilidad acordada; solo una edición explícita, auditada y con aviso de conflicto, la cambia.
 
 #### Simulador (28.12)
 
-- **FR-080**: [NEEDS CLARIFICATION: ¿entra el simulador de abonos en v1, y se guarda?].
-- **FR-081**: Si existe, usa el mismo motor que la tabla, muestra sus supuestos y su copy es condicional; nunca afirma una fecha ni recomienda una opción.
+- **FR-080**: Entra un simulador de abonos **de un solo crédito**: un abono único o mensual, comparando reducir plazo frente a reducir cuota, con los intereses que se dejarían de pagar y la nueva fecha estimada (C-6). **No se guarda**: es de quien lo usa, nadie más lo ve y se pierde al salir. Guardar escenarios es de Proyecciones.
+- **FR-081**: Usa el mismo motor que la tabla, muestra sus supuestos y su copy es condicional; nunca afirma una fecha ni recomienda una opción.
 
 #### Copy y tono (DEC-R17; GLOSSARY)
 
@@ -321,9 +372,9 @@ Ana usa Créditos en el teléfono y Beto en el escritorio.
 
 Esta spec deja, sin diseñar esas specs:
 
-- **Para Cuentas, activos y patrimonio:** el saldo de capital de cada crédito a una fecha, su contexto (Yo o Nosotros) y, si Clarify lo admite, la parte de cada persona según la responsabilidad acordada. Sin activo asociado: vincularlo es de esa spec.
+- **Para Cuentas, activos y patrimonio:** el saldo de capital de cada crédito a una fecha, su contexto (Yo o Nosotros) y, en los de Nosotros, la parte de cada persona según la responsabilidad acordada. Sin activo asociado: vincularlo es de esa spec.
 - **Para Flujo y liquidez:** las salidas futuras de cada crédito (cuota, seguros y cargos por fecha) y los abonos registrados con su fecha.
-- **Para Proyecciones y escenarios:** las condiciones del crédito y el motor determinista (y el simulador, si existe), para que el simulador integral no recalcule por su cuenta.
+- **Para Proyecciones y escenarios:** las condiciones del crédito y el motor determinista (y el simulador), para que el simulador integral no recalcule por su cuenta.
 
 Todo sale del mismo motor y lleva la versión del algoritmo. Ninguna de esas specs reimplementa la tabla.
 
@@ -337,7 +388,7 @@ Todo sale del mismo motor y lleva la versión del algoritmo. Ninguna de esas spe
 | Hoja de abono y de saldo del extracto | Reutiliza las hojas de Anotar y aportar | No |
 | **Detalle del crédito**: saldo, próxima cuota con su desglose, lo pagado en capital, interés y seguros, fecha estimada | **Patrón nuevo** | **Sí** |
 | **Tabla de cuotas** a 390 y 1440 px | **Patrón nuevo** | **Sí** |
-| **Comparación del simulador** (plazo frente a cuota) | **Patrón nuevo**, si el simulador entra | **Sí** |
+| **Comparación del simulador** (plazo frente a cuota) | **Patrón nuevo** | **Sí** |
 
 ### Nivel C (no bloquea la aceptación; 34.27.5)
 
@@ -359,7 +410,7 @@ UVR, tasa variable, tarjetas de crédito, leasing, sistemas distintos del franc�
 
 - **Crédito**: nombre, contexto (Yo o Nosotros), condiciones (capital o saldo de partida, tasa, cuota o plazo, día de pago), seguros y cargos, titularidad legal, estado, versión y versión del algoritmo.
 - **Evento del crédito**: abono, cambio de cuota, cambio de seguros o saldo del extracto, con fecha, autor y anulación auditada.
-- **Responsabilidad acordada**: la parte de cada integrante en un crédito de Nosotros, si Clarify lo admite.
+- **Responsabilidad acordada**: la parte de cada integrante en un crédito de Nosotros (FR-075), informativa.
 - **Vínculo con la recurrencia**: un crédito con una recurrencia de gasto del mismo contexto.
 
 ## Success Criteria *(mandatory)*
@@ -370,7 +421,7 @@ Todos se verifican con datos ficticios (32.2); la revalidación con datos reales
 
 - **SC-001**: Con los casos sintéticos (sin abonos, abono por plazo, abono por cuota, cambio de seguro, punto de partida y tasa 0), la tabla de Juntia coincide con la esperada al peso en el 100 % de las filas, y el capital amortizado suma exactamente el capital.
 - **SC-002**: El contraste externo de la 28.15 queda dentro de la tolerancia que fije el ADR, o cada diferencia tiene una causa declarada, antes de aceptar la spec.
-- **SC-003**: Registrar o anular créditos y abonos deja exactamente iguales (0 diferencias) Inicio, Actividad, Balance, presupuestos, Análisis, la distribución y DEC-G04, salvo lo que Clarify decida en FR-060 y FR-063.
+- **SC-003**: Registrar o anular créditos y abonos deja exactamente iguales (0 diferencias) Inicio, Actividad, Balance, presupuestos, Análisis, la distribución y DEC-G04 (FR-060, FR-063).
 - **SC-004**: En las pruebas con tres cuentas, 0 lecturas de un crédito de Yo por la otra persona o por un tercero, por cualquier vía.
 - **SC-005**: En el 100 % de las escrituras concurrentes simuladas, la segunda recibe el aviso o el rechazo y nada se sobrescribe ni se suma de más.
 - **SC-006**: 0 afirmaciones de disponibilidad, solvencia o recomendación en los textos de Créditos.
@@ -382,13 +433,13 @@ Todos se verifican con datos ficticios (32.2); la revalidación con datos reales
 
 - COP fija y mes en `America/Bogota` (§5.2).
 - Solo cuotas mensuales; el día de pago se adapta a los meses cortos como fije el ADR.
-- La tabla supone pagos puntuales; lo que se aparte de eso se corrige con el saldo del extracto (según Clarify, FR-040).
+- La tabla supone pagos puntuales; lo que se aparte de eso se corrige con el saldo del extracto (FR-040).
 - La pareja es de exactamente dos (§15.5); grupos de más de dos, detrás de la hoja de ruta (28.4).
 - Los avisos (cuota cambiada, saldo desactualizado, conflicto) son solo dentro de la app (28.8).
 
 ## Lo que hace falta para pasar a Plan
 
-1. **Clarify** de las ocho marcas `[NEEDS CLARIFICATION]` (FR-002, FR-003, FR-040, FR-050, FR-060, FR-063, FR-070 y FR-080).
+1. ~~**Clarify** de las ocho marcas `[NEEDS CLARIFICATION]` (FR-002, FR-003, FR-040, FR-050, FR-060, FR-063, FR-070 y FR-080).~~ **Hecho** el 11 de diciembre de 2026 («Session 2026-12-11 · Clarify»).
 2. **ADR-022 · Créditos y amortización** (ADR-e del análisis), Propuesto en este mismo PR: algoritmo, precisión y redondeo, tolerancia del aviso de la cuota, eventos, métricas, privacidad y contrato de salida.
-3. **Comps** de los patrones nuevos (detalle del crédito, tabla de cuotas y, si entra, el simulador) a 390 y 1440 px, en Yo y en Nosotros.
+3. **Comps** de los patrones nuevos (detalle del crédito, tabla de cuotas y comparación del simulador) a 390 y 1440 px, en Yo y en Nosotros.
 4. Las notas de inventario (ADR-013, `scope.sql`, `closure.sql`, exportación y restauración) se escriben en el Plan.
