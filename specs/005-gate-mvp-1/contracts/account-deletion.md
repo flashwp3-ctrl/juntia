@@ -447,3 +447,41 @@ y su auditoría), el cierre con un atajo de otra pareja, y un atajo tardío por 
 pagador, las partes y el grupo en la fase 3. Esta sección se mergea con el PR C de la 007.
 Mientras su migración está aplicada en producción y el PR C no, el borrado administrativo
 queda suspendido, como en §10.
+
+## 13. Distribución mensual (spec 008, PR A; ADR-021 §7.3 y `[V]` 6; inventory §2)
+
+La 008 añade cinco tablas: `distributions` (la raíz, una por contexto: Yo con
+`owner_user_id`, o Nosotros con `group_id`, nunca las dos), `distribution_revisions`,
+`distribution_allocations`, `distribution_provision_marks` y
+`distribution_shared_figures` (la cifra de lo común, una fila por revisión de Yo). Sus
+claves foráneas hacia `auth.users` **no tienen `on delete`** (§1). Nombran personas en
+`distributions.owner_user_id`, `created_by` y `updated_by`;
+`distribution_revisions.created_by`; y `distribution_shared_figures.user_id`. Las
+asignaciones y las marcas apuntan a metas (`goal_id`); la raíz de Nosotros, a `groups`; la
+cifra, a `group_members` por el par `(group_id, user_id)`. La auditoría
+(`entity_type = 'distribution'`, `entity_id` = la raíz) lleva `actor_user_id` y, en Yo,
+`visible_to_user_id` = su dueña.
+
+| Parte | Qué cambia |
+| --- | --- |
+| **Bloqueo** (`delete-account.sql`, paso 0) | Las cinco tablas entran en el `lock table`, al principio y en el orden del borrado |
+| **Alcance** (`scope.sql`) | `del_distributions`: las raíces con `owner_user_id` en `del_users` o `group_id` en `del_groups`, y las que nombran a una persona del alcance por `created_by` o `updated_by`. `del_distribution_revisions`: las de esas raíces y las escritas por una persona del alcance. Por sus revisiones, las asignaciones y las marcas (que no nombran a nadie), y `del_distribution_figures` (las cifras, por su revisión o por `user_id`) |
+| **`del_entities`** | Suma las raíces: la auditoría de la distribución las nombra por `entity_id` (F87-1) |
+| **Cierre** (`closure.sql` y las comprobaciones de `scope.sql`) | Se detiene con `ACCOUNT_DELETION_CLOSURE: <tabla> <id>`, sin borrar nada, si: una raíz del alcance es de una persona o de un grupo de fuera; una revisión del alcance es de una raíz de fuera (la de Nosotros de otro grupo escrita por alguien del alcance); una asignación o una marca del alcance apunta a una meta fuera de `del_goals`, o una de fuera a una meta del alcance (`<id>` es su `revision_id`); una cifra del alcance tiene `group_id` no nulo fuera de `del_groups` o su revisión no se borra (`<id>` es su `revision_id`). Con pareja activa el alcance es la pareja completa: estos casos solo aparecen con datos incoherentes |
+| **`del_counts` y `del_ids`** | Las cinco tablas, al principio y en el orden del borrado; `ids_at_plan` guarda los identificadores de las raíces y de las revisiones (`id`), y las claves de las hijas: `revision_id:destination:goal_id` en las asignaciones, `revision_id:goal_id` en las marcas y `revision_id` en las cifras |
+| **Orden de borrado** (paso 4) | Asignaciones, marcas y cifras → revisiones → raíz, antes que todo lo demás: antes que las metas, los miembros, los grupos y las personas a los que apuntan |
+| **Triggers** | **Ninguno nuevo se suspende** (`[V]` 6). `distributions_guard` y los cuatro `distribution_*_insert_only` dejan borrar al dueño de la tabla, que es quien corre el script; la raíz se borra después de sus hijas. Los de contexto, reloj y pareja solo actúan en `insert`. Si un ensayo demostrara que hace falta suspender alguno: **parada** y autorización expresa de los fundadores (`AGENTS.md` §17) |
+| **Auditoría** | Sale con la de las personas: la de Nosotros por `actor_user_id`; la de Yo, además, por `visible_to_user_id` (`del_audit_classified`). **F87-1 se mantiene**: la de un actor de fuera sobre una raíz del alcance detiene el cierre |
+| **Restos** (paso 7) | Ninguna fila de las cinco tablas nombra a las personas por sus cinco columnas, ni es de un grupo o de una raíz del alcance, ni apunta a una revisión o una meta del alcance |
+| **Fase 3 de `run.mjs`** | Su consulta propia, que no depende de `scope.sql`, suma la rama por **personas** (`owner_user_id`, `created_by`, `updated_by`, `user_id`) y una clave `distribution_refs` contra los `ids_at_plan`: **raíces** (`distribution_id`), **revisiones** (`revision_id`), **metas** (`goal_id`) y **grupos** (`group_id` de la raíz y de la cifra; el par de la cifra en `group_members` queda cubierto porque sus dos mitades, el grupo y la persona, se comprueban), más la clave `distributions_group` con las raíces del `group_id` del manifiesto. Si alguna da filas, `quedan filas` |
+
+Una sola transacción, como hoy. Las pruebas están en
+`tests/integration/account-deletion.test.ts`, bloque «borrado manual · Distribución
+mensual (008)»: la persona con Yo; la pareja completa con Nosotros y las dos Yo (la tercera
+persona conserva sus filas y su auditoría, y los triggers de las cinco tablas siguen
+activos); un cierre negativo por cada caso de la fila del cierre; y una fila tardía en cada
+rama de la fase 3. **T050 sigue abierta** (29.22): esta sección amplía el procedimiento,
+no autoriza ningún borrado. Desde que la migración del PR A está aplicada en producción y
+hasta que el PR A está mergeado, con su ensayo en verde y `closure.sql` ejecutado en solo
+lectura (`begin`/`rollback`) en producción sin paradas, el borrado administrativo queda
+suspendido, como en §10.

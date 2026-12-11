@@ -1121,3 +1121,239 @@ describe("borrado manual · referencias vacías en el cierre (007 B2)", { timeou
     expect(triggersEnabled()).toBe(allEnabled);
   });
 });
+
+// 008 · T037 (FR-091; ADR-021 §7.3 y `[V]` 6; contracts/inventory.md §2): el borrado administrativo con las cinco tablas
+// de la Distribución mensual. Persona con Yo; pareja completa con Nosotros y las dos Yo; un cierre negativo por cada caso
+// de la fila `closure.sql` de inventory §2; y la fase 3 sin restos por personas, raíces, revisiones, metas y grupos.
+// Ningún trigger de la distribución se suspende: sus guardias dejan borrar al dueño de la tabla.
+describe("borrado manual · Distribución mensual (008)", { timeout: 240_000 }, () => {
+  const DIST_TABLES = ["distributions", "distribution_revisions", "distribution_allocations", "distribution_provision_marks", "distribution_shared_figures"];
+  /** Los triggers de las cinco tablas, con su estado: todos «O» (activos) antes y después; ninguno se suspende. */
+  const distTriggers = () => runnerSql(`select string_agg(tgname||'='||tgenabled::text,',' order by tgname) from pg_trigger
+    where not tgisinternal and tgrelid in(${DIST_TABLES.map((t) => `'juntia_data.${t}'::regclass`).join(",")})`);
+  const month = (offset = 0) => runnerSql(`select to_char(date_trunc('month',now() at time zone 'America/Bogota')+interval '${offset} month','YYYY-MM-DD');`);
+  const key = () => randomUUID();
+  const goal = async (who: SeededUser, context: "me" | "us", name: string) =>
+    (await call(who, "create_goal", { p_idempotency_key: key(), p_context: context, p_name: name, p_goal_type: "other", p_target_minor: "100000000", p_target_month: "2027-12-01" }) as { id: string }).id;
+  const standing = async (who: SeededUser, context: "me" | "us", version: number | null, payload: Record<string, unknown>) =>
+    (await call(who, "save_distribution_standing", { p_idempotency_key: key(), p_context: context, p_expected_version: version, p_seen_month: month(), p_payload: payload }) as { version: number }).version;
+  const adjustment = async (who: SeededUser, context: "me" | "us", version: number, payload: Record<string, unknown>) =>
+    (await call(who, "save_distribution_adjustment", { p_idempotency_key: key(), p_context: context, p_expected_version: version, p_seen_month: month(), p_month: month(1), p_payload: payload }) as { version: number }).version;
+  /** Yo de una persona: base propia, día a día, una asignación a su meta con fecha y la marca de provisión de esa meta; después, un ajuste futuro. */
+  async function yo(who: SeededUser, figure: string | null) {
+    const own = await goal(who, "me", `Meta de ${who.displayName}`);
+    const v = await standing(who, "me", null, { base: { mode: "own", amount_minor: "500000000" },
+      allocations: [{ destination: "day_to_day", amount_minor: "100000000" }, { destination: "goal", goal_id: own, amount_minor: "20000000" }],
+      provision_goal_ids: [own], shared_figure_minor: figure });
+    await adjustment(who, "me", v, { base: { mode: "inherit" }, allocations: [{ destination: "day_to_day", amount_minor: "120000000" }], provision_goal_ids: [own], shared_figure_minor: figure });
+    return own;
+  }
+  const rootOf = (where: string) => runnerSql(`select id from juntia_data.distributions where ${where}`);
+  const firstRevision = (root: string) => runnerSql(`select id from juntia_data.distribution_revisions where distribution_id='${root}' order by seq,part limit 1`);
+  /** Las filas de las cinco tablas que pertenecen a unas personas, un grupo o unas metas, por tabla. */
+  const distRows = (users: string[], groupId: string | null, goals: string[]) => {
+    const list = users.map((u) => `'${u}'`).join(",");
+    const goalList = goals.length ? goals.map((g) => `'${g}'`).join(",") : "null";
+    const roots = `select id from juntia_data.distributions where owner_user_id in(${list}) or created_by in(${list}) or updated_by in(${list})${groupId ? ` or group_id='${groupId}'` : ""}`;
+    const revs = `select id from juntia_data.distribution_revisions where distribution_id in(${roots}) or created_by in(${list})`;
+    return JSON.parse(runnerSql(`select jsonb_build_object(
+      'distributions',(select count(*) from (${roots}) r),
+      'distribution_revisions',(select count(*) from (${revs}) r),
+      'distribution_allocations',(select count(*) from juntia_data.distribution_allocations where revision_id in(${revs}) or goal_id in(${goalList})),
+      'distribution_provision_marks',(select count(*) from juntia_data.distribution_provision_marks where revision_id in(${revs}) or goal_id in(${goalList})),
+      'distribution_shared_figures',(select count(*) from juntia_data.distribution_shared_figures where revision_id in(${revs}) or user_id in(${list})${groupId ? ` or group_id='${groupId}'` : ""}))::text`)) as Record<string, number>;
+  };
+  const zero = Object.fromEntries(DIST_TABLES.map((t) => [t, 0]));
+  const distAudit = (users: string[]) => Number(runnerSql(`select count(*) from juntia_data.audit_events where entity_type='distribution'
+    and (actor_user_id in(${users.map((u) => `'${u}'`).join(",")}) or visible_to_user_id in(${users.map((u) => `'${u}'`).join(",")}))`));
+
+  /** Pareja de couple() con las dos Yo (la de Sara con cifra de lo común) y su Nosotros, que escribe Sara y revisa Tomás. */
+  async function withCoupleDistribution() {
+    const pair = await couple();
+    const saraGoal = await yo(pair.sara, "30000000");
+    await yo(pair.tomas, null);
+    const shared = await goal(pair.sara, "us", "Meta compartida con fecha");
+    const v = await standing(pair.sara, "us", null, { allocations: [{ destination: "commitments", amount_minor: "80000000" }, { destination: "goal", goal_id: shared, amount_minor: "10000000" }],
+      provision_goal_ids: [shared] });
+    await standing(pair.tomas, "us", v, { allocations: [{ destination: "commitments", amount_minor: "90000000" }, { destination: "goal", goal_id: shared, amount_minor: "10000000" }],
+      provision_goal_ids: [shared] });
+    const saraRoot = rootOf(`owner_user_id='${pair.sara.id}'`);
+    const usRoot = rootOf(`group_id='${pair.groupId}'`);
+    return { pair, saraGoal, shared, saraRoot, usRoot, saraRev: firstRevision(saraRoot), usRev: firstRevision(usRoot) };
+  }
+  /** Una tercera persona con su Yo, que el borrado no toca. */
+  async function thirdWithYo() {
+    const third = await loner();
+    const thirdGoal = await yo(third, null);
+    const thirdRoot = rootOf(`owner_user_id='${third.id}'`);
+    return { third, thirdGoal, thirdRev: firstRevision(thirdRoot) };
+  }
+
+  it("positivo · persona con Yo: cero filas de las cinco tablas, su auditoría fuera, ningún trigger suspendido y la tercera persona intacta", async () => {
+    const lone = await loner();
+    const ownGoal = await yo(lone, null);
+    const { third } = await thirdWithYo();
+    const before = counts([lone.id]);
+    expect(before.distributions).toBe(1);
+    expect(before.distribution_revisions).toBe(2);
+    expect(before.distribution_allocations).toBe(3);
+    expect(before.distribution_provision_marks).toBe(2);
+    expect(before.distribution_shared_figures).toBe(2);
+    expect(distAudit([lone.id])).toBe(2);
+    const thirdBefore = counts([third.id]);
+    const thirdAudit = distAudit([third.id]);
+    const triggersBefore = distTriggers();
+    expect(triggersBefore).not.toMatch(/=[^O,]/);
+    const ids = JSON.parse(db.files([join("scripts", "account-deletion", "closure.sql")], { users: `{${lone.id}}`, group_id: "" }).split("\n").find((l: string) => l.startsWith("IDS "))!.slice(4));
+    expect(ids.distributions).toEqual([rootOf(`owner_user_id='${lone.id}'`)]);
+    expect(ids.distribution_revisions).toHaveLength(2);
+    const result = await runDeletion({ manifestPath: manifest([lone.id], null), auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(result.counts_before).toEqual(before);
+    expect(total(counts([lone.id]))).toBe(0);
+    expect(distRows([lone.id], null, [ownGoal])).toEqual(zero);
+    expect(distAudit([lone.id])).toBe(0);
+    expect(distAudit([third.id])).toBe(thirdAudit);
+    expect(counts([third.id])).toEqual(thirdBefore);
+    expect(distTriggers()).toBe(triggersBefore);
+    expect(triggersEnabled()).toBe(allEnabled);
+  });
+
+  it("positivo · pareja completa con Nosotros y las dos Yo: cero filas de las cinco tablas, ningún trigger suspendido y la tercera persona intacta", async () => {
+    const { pair, saraGoal, shared, usRoot } = await withCoupleDistribution();
+    const { third } = await thirdWithYo();
+    const users = [pair.sara.id, pair.tomas.id];
+    const before = counts(users, pair.groupId);
+    // Tres raíces (dos Yo y Nosotros); dos revisiones por Yo y dos de Nosotros; las cifras, una por revisión de Yo.
+    expect(before.distributions).toBe(3);
+    expect(before.distribution_revisions).toBe(6);
+    expect(before.distribution_shared_figures).toBe(4);
+    expect(before.distribution_allocations).toBeGreaterThan(0);
+    expect(before.distribution_provision_marks).toBeGreaterThan(0);
+    expect(Number(runnerSql(`select count(*) from juntia_data.distribution_shared_figures where user_id='${pair.sara.id}' and group_id='${pair.groupId}'`))).toBe(2);
+    expect(runnerSql(`select updated_by from juntia_data.distributions where id='${usRoot}'`)).toBe(pair.tomas.id);
+    const thirdBefore = counts([third.id]);
+    const thirdAudit = distAudit([third.id]);
+    const triggersBefore = distTriggers();
+    const result = await runDeletion({ manifestPath: manifest(users, pair.groupId), auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(total(result.counts_after)).toBe(0);
+    expect(distRows(users, pair.groupId, [saraGoal, shared])).toEqual(zero);
+    expect(distAudit(users)).toBe(0);
+    expect(distAudit([third.id])).toBe(thirdAudit);
+    expect(counts([third.id])).toEqual(thirdBefore);
+    expect(distTriggers()).toBe(triggersBefore);
+    expect(triggersEnabled()).toBe(allEnabled);
+  });
+
+  // Los casos de la fila `closure.sql` de inventory §2. Cada uno es un dato incoherente que las funciones no crean (con
+  // pareja activa el alcance es la pareja completa), sembrado en replica y retirado al final.
+  type Ctx = Awaited<ReturnType<typeof withCoupleDistribution>> & Awaited<ReturnType<typeof thirdWithYo>> & { other: Awaited<ReturnType<typeof couple>> };
+  const CLOSURE: { name: string; table: string; seed: (c: Ctx) => { sql: string; id: string; cleanup: string } }[] = [
+    { name: "una revisión de Nosotros de un grupo de fuera escrita por alguien del alcance", table: "distribution_revisions", seed: (c) => {
+      const id = randomUUID(), root = rootOf(`group_id='${c.other.groupId}'`);
+      return { id, sql: `insert into juntia_data.distribution_revisions(id,distribution_id,seq,part,op,kind,written_month,recorded_at,month,base_mode,created_by)
+        values('${id}','${root}',99,1,'create','standing','${month()}',now(),'${month()}','none','${c.pair.sara.id}');`,
+      cleanup: `delete from juntia_data.distribution_revisions where id='${id}';` };
+    } },
+    { name: "una asignación del alcance sobre una meta de fuera", table: "distribution_allocations", seed: (c) => ({ id: c.saraRev,
+      sql: `insert into juntia_data.distribution_allocations(revision_id,destination,goal_id,amount_minor) values('${c.saraRev}','goal','${c.thirdGoal}',100);`,
+      cleanup: `delete from juntia_data.distribution_allocations where revision_id='${c.saraRev}' and goal_id='${c.thirdGoal}';` }) },
+    { name: "una marca del alcance sobre una meta de fuera", table: "distribution_provision_marks", seed: (c) => ({ id: c.saraRev,
+      sql: `insert into juntia_data.distribution_provision_marks(revision_id,goal_id) values('${c.saraRev}','${c.thirdGoal}');`,
+      cleanup: `delete from juntia_data.distribution_provision_marks where revision_id='${c.saraRev}' and goal_id='${c.thirdGoal}';` }) },
+    { name: "una asignación de fuera sobre una meta del alcance", table: "distribution_allocations", seed: (c) => ({ id: c.thirdRev,
+      sql: `insert into juntia_data.distribution_allocations(revision_id,destination,goal_id,amount_minor) values('${c.thirdRev}','goal','${c.shared}',100);`,
+      cleanup: `delete from juntia_data.distribution_allocations where revision_id='${c.thirdRev}' and goal_id='${c.shared}';` }) },
+    { name: "una marca de fuera sobre una meta del alcance", table: "distribution_provision_marks", seed: (c) => ({ id: c.thirdRev,
+      sql: `insert into juntia_data.distribution_provision_marks(revision_id,goal_id) values('${c.thirdRev}','${c.shared}');`,
+      cleanup: `delete from juntia_data.distribution_provision_marks where revision_id='${c.thirdRev}' and goal_id='${c.shared}';` }) },
+    { name: "una cifra del alcance con group_id de un grupo de fuera", table: "distribution_shared_figures", seed: (c) => {
+      const id = randomUUID();
+      return { id, sql: `insert into juntia_data.distribution_revisions(id,distribution_id,seq,part,op,kind,written_month,recorded_at,month,base_mode,created_by)
+        values('${id}','${c.saraRoot}',99,1,'create','standing','${month()}',now(),'${month()}','none','${c.pair.sara.id}');
+        insert into juntia_data.distribution_shared_figures(revision_id,user_id,group_id,kind,month,seq,part,recorded_at,amount_minor,changes_figure,written_on)
+        values('${id}','${c.pair.sara.id}','${c.other.groupId}','standing','${month()}',99,1,now(),100,false,current_date);`,
+      cleanup: `delete from juntia_data.distribution_shared_figures where revision_id='${id}'; delete from juntia_data.distribution_revisions where id='${id}';` };
+    } },
+  ];
+
+  it.each(CLOSURE.map((c) => [c.name, c] as const))("negativo · cierre: %s detiene el script antes de cualquier delete", async (_name, kase) => {
+    const base = await withCoupleDistribution();
+    const thirdPart = await thirdWithYo();
+    const other = await couple();
+    await standing(other.sara, "us", null, { allocations: [{ destination: "day_to_day", amount_minor: "100000000" }], provision_goal_ids: [] });
+    const ctx: Ctx = { ...base, ...thirdPart, other };
+    const users = [base.pair.sara.id, base.pair.tomas.id];
+    const seeded = kase.seed(ctx);
+    runnerSql(`begin; set local session_replication_role='replica'; ${seeded.sql} commit;`);
+    try {
+      const rowsBefore = distRows(users, base.pair.groupId, [base.saraGoal, base.shared]);
+      const path = manifest(users, base.pair.groupId);
+      const { auth, calls } = testAuth(fakeClock());
+      await expect(runDeletion({ manifestPath: path, auth, db, sleep: noSleep, target: "juntia-dev" }))
+        .rejects.toThrow(new RegExp(`ACCOUNT_DELETION_CLOSURE: ${kase.table} ${seeded.id}`));
+      expect(existsSync(statePathFor(path))).toBe(false);
+      expect(calls).toEqual([]);
+      expect(distRows(users, base.pair.groupId, [base.saraGoal, base.shared])).toEqual(rowsBefore);
+    } finally {
+      runnerSql(`begin; set local session_replication_role='replica'; ${seeded.cleanup} commit;`);
+    }
+  });
+
+  // La fase 3 (consulta independiente de run.mjs): una fila tardía, escrita después de la fase 1, que nombra algo borrado
+  // por cada rama: personas, raíces, revisiones, metas y grupos (y la clave `distributions_group`).
+  type Late = { sql: string; cleanup: string };
+  const LATE: Record<string, (c: Awaited<ReturnType<typeof withCoupleDistribution>>) => Late> = {
+    "persona · dueña de una raíz": (c) => { const id = randomUUID(); return {
+      sql: `insert into juntia_data.distributions(id,owner_user_id,created_by,updated_by) values('${id}','${c.pair.sara.id}','${randomUUID()}','${randomUUID()}');`,
+      cleanup: `delete from juntia_data.distributions where id='${id}';` }; },
+    "persona · autora de una revisión": (c) => { const id = randomUUID(); return {
+      sql: `insert into juntia_data.distribution_revisions(id,distribution_id,seq,part,op,kind,written_month,recorded_at,month,base_mode,created_by)
+        values('${id}','${randomUUID()}',1,1,'create','standing','${month()}',now(),'${month()}','none','${c.pair.tomas.id}');`,
+      cleanup: `delete from juntia_data.distribution_revisions where id='${id}';` }; },
+    "persona · user_id de una cifra": (c) => { const rev = randomUUID(); return {
+      sql: `insert into juntia_data.distribution_shared_figures(revision_id,user_id,group_id,kind,month,seq,part,recorded_at,amount_minor,changes_figure,written_on)
+        values('${rev}','${c.pair.sara.id}',null,'standing','${month()}',1,1,now(),null,false,current_date);`,
+      cleanup: `delete from juntia_data.distribution_shared_figures where revision_id='${rev}';` }; },
+    "raíz borrada · distribution_id": (c) => { const id = randomUUID(); return {
+      sql: `insert into juntia_data.distribution_revisions(id,distribution_id,seq,part,op,kind,written_month,recorded_at,month,base_mode,created_by)
+        values('${id}','${c.usRoot}',99,1,'create','standing','${month()}',now(),'${month()}','none','${randomUUID()}');`,
+      cleanup: `delete from juntia_data.distribution_revisions where id='${id}';` }; },
+    "revisión borrada · revision_id": (c) => ({
+      sql: `insert into juntia_data.distribution_allocations(revision_id,destination,amount_minor) values('${c.usRev}','day_to_day',100);`,
+      cleanup: `delete from juntia_data.distribution_allocations where revision_id='${c.usRev}';` }),
+    "meta borrada · goal_id": (c) => { const rev = randomUUID(); return {
+      sql: `insert into juntia_data.distribution_provision_marks(revision_id,goal_id) values('${rev}','${c.shared}');`,
+      cleanup: `delete from juntia_data.distribution_provision_marks where revision_id='${rev}';` }; },
+    "grupo · group_id de la raíz (distributions_group)": (c) => { const id = randomUUID(); return {
+      sql: `insert into juntia_data.distributions(id,group_id,created_by,updated_by) values('${id}','${c.pair.groupId}','${randomUUID()}','${randomUUID()}');`,
+      cleanup: `delete from juntia_data.distributions where id='${id}';` }; },
+    "grupo · group_id de una cifra": (c) => { const rev = randomUUID(); return {
+      sql: `insert into juntia_data.distribution_shared_figures(revision_id,user_id,group_id,kind,month,seq,part,recorded_at,amount_minor,changes_figure,written_on)
+        values('${rev}','${randomUUID()}','${c.pair.groupId}','standing','${month()}',1,1,now(),null,false,current_date);`,
+      cleanup: `delete from juntia_data.distribution_shared_figures where revision_id='${rev}';` }; },
+  };
+
+  it.each(Object.keys(LATE))("negativo · fila tardía por %s después de la fase 1: la verificación de la fase 3 se para con «quedan filas»", async (branch) => {
+    const ctx = await withCoupleDistribution();
+    const late = LATE[branch](ctx);
+    const path = manifest([ctx.pair.sara.id, ctx.pair.tomas.id], ctx.pair.groupId);
+    const base = testAuth(fakeClock()).auth;
+    let inserted = false;
+    const auth: Auth = { ...base, async getUser(id) {
+      const user = await base.getUser(id);
+      if (!user.exists && !inserted) {
+        inserted = true;
+        runnerSql(`begin; set local session_replication_role='replica'; ${late.sql} commit;`);
+      }
+      return user;
+    } };
+    try {
+      await expect(runDeletion({ manifestPath: path, auth, db, sleep: noSleep, target: "juntia-dev" })).rejects.toThrow(/^verify: quedan filas/);
+      expect(inserted).toBe(true);
+    } finally {
+      runnerSql(`begin; set local session_replication_role='replica'; ${late.cleanup} commit;`);
+    }
+  });
+});
