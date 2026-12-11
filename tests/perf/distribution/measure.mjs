@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { analyze, driftExceeded, READS, shuffled } from "./stats.ts";
-import { DISTRIBUTION_TABLES, DS9, pairIds, STATS_TABLES, statisticsSql } from "./ds9.mjs";
+import { DISTRIBUTION_TABLES, DS9, PAIRS, pairCountSql, pairIds, STATS_TABLES, statisticsSql } from "./ds9.mjs";
 import { nowUs, openTarget, Session } from "./target.mjs";
 
 const MAX_RUN_US = 4 * 3600 * 1e6;
@@ -242,177 +242,196 @@ export function normalizeCond(c) {
 }
 const examinedOf = (n) => ((n["Actual Rows"] ?? 0) + (n["Rows Removed by Filter"] ?? 0) + (n["Rows Removed by Index Recheck"] ?? 0)) * (n["Actual Loops"] ?? 0);
 
-/**
- * Compara dos celdas (pocas y muchas) de una lectura. Cada celda: { plans, counters, marks, truncated, trap,
- * seqscanAfter, outputs? } o { error }. Devuelve:
- * - diffs: lo que BLOQUEA (decisión de los fundadores tras la corrida 1 de T019, que difiere la igualdad estructural
- *   exacta): cero accesos a Yo (trampa y contadores de las cuatro tablas), ningún Seq Scan ni índice sin condición,
- *   sondas acotadas con el mismo idx_scan, planes completos, ningún timeout y resultados públicos equivalentes. Todo es
- *   independiente de la forma de los planes;
- * - diagnostics: la igualdad estructural (número, orden y forma de los planes internos, conciliación del InitPlan del
- *   lector, bucles y filas nodo a nodo, L3 idéntica), que se registra pero no bloquea;
- * - detail: la variación admitida y la conciliación.
- */
-export function compareCells(read, a, b) {
-  const diffs = [];
-  const diagnostics = [];
-  const detail = { figuresVariation: [], reconciliation: null, probes: null };
-  if (a.error || b.error) {
-    for (const [name, c] of [["pocas", a], ["muchas", b]]) if (c.error) diffs.push(`${read}/${name}: no terminó (${c.error.code} ${c.error.message})`);
-    return { diffs, diagnostics, detail };
-  }
-  for (const [name, c] of [["pocas", a], ["muchas", b]]) {
-    if (!c.plans.length) diffs.push(`${read}/${name}: auto_explain no devolvió planes`);
-    if (c.truncated > 0) diffs.push(`${read}/${name}: ${c.truncated} aviso(s) de auto_explain truncado(s) o ilegible(s)`);
-    if (c.marks !== c.plans.length) diffs.push(`${read}/${name}: ${c.marks} avisos de plan y ${c.plans.length} planes`);
-    for (const t of TRAP_TABLES) if (c.trap[t] > 0) diffs.push(`${read}/${name}: la trampa vio ${c.trap[t]} fila(s) de Yo en ${t}`);
-    const acc = tableAccesses(c.plans);
-    const seq = acc.filter((x) => x.node === "Seq Scan");
-    const full = acc.filter((x) => x.unbounded);
-    if (full.length) diffs.push(`${read}/${name}: ${full.length} recorrido(s) de índice sin condición de índice sobre ${[...new Set(full.map((x) => x.table + " (" + x.index + ")"))].join(", ")}`);
-    if (seq.length) diffs.push(`${read}/${name}: ${seq.length} Seq Scan sobre ${[...new Set(seq.map((x) => x.table))].join(", ")}`);
-    if (c.seqscanAfter !== "on") diffs.push(`${read}/${name}: enable_seqscan quedó en ${c.seqscanAfter} después de la lectura`);
-  }
-  // Contadores: iguales en las cuatro tablas de Yo; en la cifra, el mismo número de sondas (idx_scan) y ningún recorrido
-  // secuencial; solo idx_tup_fetch puede variar (lo que encuentran las sondas).
-  for (const t of TABLES) {
-    const [x, y] = [a.counters[t] ?? [0, 0, 0, 0], b.counters[t] ?? [0, 0, 0, 0]];
-    if (t !== FIGURES) { if (JSON.stringify(x) !== JSON.stringify(y)) diffs.push(`${read} ${t}: contadores ${JSON.stringify(x)} ≠ ${JSON.stringify(y)}`); continue; }
-    if (x[0] || y[0] || x[2] || y[2]) diffs.push(`${read} ${t}: recorrido secuencial en los contadores (${JSON.stringify(x)} / ${JSON.stringify(y)})`);
-    if (x[3] !== y[3]) diffs.push(`${read} ${t}: ${x[3]} sondas en pocas y ${y[3]} en muchas`);
-    if (x[1] !== y[1]) detail.figuresVariation.push({ counter: "idx_tup_fetch", pocas: x[1], muchas: y[1] });
-  }
-  // Bloquea, sin depender de la forma de los planes: cada acceso a la cifra, uno por uno.
-  detail.probes = { pocas: figuresSummary(a.plans), muchas: figuresSummary(b.plans) };
-  for (const [name, c] of [["pocas", a], ["muchas", b]]) for (const f of figuresNodes(c.plans)) checkFiguresAccess(`${read}/${name}`, f, diffs);
-  const [pa, pb] = [detail.probes.pocas, detail.probes.muchas];
-  // El número de sondas acotadas lo fijan los meses, las personas y los cambios (D7.2): el mismo en las dos parejas.
-  if (pa.probeLoops !== pb.probeLoops) diffs.push(`${read}: ${pa.probeLoops} sondas acotadas en pocas y ${pb.probeLoops} en muchas`);
-  // Lo que no es una sonda acotada (las personas, los cambios de cifra, las filas de una revisión) lee lo mismo.
-  if (pa.otherExamined !== pb.otherExamined || pa.otherRows !== pb.otherRows)
-    diffs.push(`${read}: lecturas de la cifra que no son sondas acotadas: ${pa.otherRows}/${pa.otherExamined} filas devueltas/examinadas en pocas y ${pb.otherRows}/${pb.otherExamined} en muchas`);
-  // Diagnóstico, sin bloquear: la igualdad estructural exacta.
-  structuralDiagnostics(read, a, b, diagnostics, detail);
-  // D7.4: resultados públicos equivalentes.
-  if (a.outputs !== undefined || b.outputs !== undefined) {
-    if (a.outputs !== b.outputs) diffs.push(`${read}: los resultados públicos normalizados difieren entre pocas y muchas`);
-  }
-  return { diffs, diagnostics, detail };
-}
+// Versión del criterio: la misma en T018 y en el preflight de T019.
+export const CRITERION_VERSION = "D7 con la decisión 34.26 (validación por celda, bloqueantes sin árbol, diagnóstico de forma, número y D7.3)";
+// Las relaciones que pueden aparecer en los planes de L1 a L4 (inventario de la revalidación 5): una relación fuera de esta
+// lista bloquea aunque la forma de los planes difiera (34.26 no autoriza relaciones inesperadas).
+export const ALLOWED_RELATIONS = [...TABLES, "group_members", "groups", "profiles", "transactions", "transaction_allocations", "savings_goals",
+  "goal_ledger_entries", "goal_usage_allocations", "recurring_rules", "recurring_occurrences", "recurring_occurrence_links"];
+// La sentencia del propio instrumento que lee los contadores (pg_stat_xact_user_tables): la única que lee el catálogo.
+const COUNTERS_BODY = /from pg_stat_xact_user_tables/;
+export const isInstrument = (p) => COUNTERS_BODY.test(p["Query Text"] ?? "");
+const normalizeText = (t) => normalizeCond((t ?? "").replace(/\s+/g, " ").trim());
+const condOf = (n) => (n["Node Type"] === "Bitmap Heap Scan" ? n["Recheck Cond"] : n["Index Cond"]) ?? "";
+const rowsOf = (n) => (n["Actual Rows"] ?? 0) * (n["Actual Loops"] ?? 0);
+const blocksOf = (n) => (n["Shared Hit Blocks"] ?? 0) + (n["Shared Read Blocks"] ?? 0);
 
-/** Los nodos que leen distribution_shared_figures, con el texto de su sentencia. */
-export function figuresNodes(plans) {
+/**
+ * Las sondas de una fila (D7.2, clase i): existencia y resolución de la vigente, del ajuste o de la retirada de un mes.
+ * Index Scan o Index Only Scan con kind y mes en la condición de índice; a lo sumo una fila examinada por bucle. El
+ * resto de los accesos a la cifra (clase ii: las personas, los cambios de cifra de un límite, las filas de una revisión)
+ * puede devolver varias filas, con su condición de índice y sus límites.
+ */
+export const isProbe = (n) => n["Node Type"] !== "Bitmap Heap Scan" && /kind = '/.test(condOf(n)) && /month (=|<|<=) /.test(condOf(n));
+
+/** Los nodos que leen una relación, con el texto de su sentencia (para el recálculo, v_ch.seq). */
+export function relationNodes(plans) {
   const out = [];
-  for (const p of plans) {
+  plans.forEach((p, i) => {
     const text = p["Query Text"] ?? "";
-    const walk = (n) => { if (n["Relation Name"] === FIGURES) out.push({ node: n, recalc: /v_ch\.seq/.test(text) }); for (const c of n.Plans ?? []) walk(c); };
+    const walk = (n) => { if (n["Relation Name"]) out.push({ node: n, plan: i + 1, recalc: /v_ch\.seq/.test(text), instrument: isInstrument(p) }); for (const c of n.Plans ?? []) walk(c); };
     walk(p.Plan ?? p);
-  }
+  });
   return out;
 }
-const condOf = (n) => (n["Node Type"] === "Bitmap Heap Scan" ? n["Recheck Cond"] : n["Index Cond"]) ?? "";
-/** Una sonda acotada: Index Scan o Index Only Scan con kind y mes en la condición de índice. */
-export const isProbe = (n) => n["Node Type"] !== "Bitmap Heap Scan" && /kind = '/.test(condOf(n)) && /month (=|<|<=) /.test(condOf(n));
+
+/** Resumen de los accesos a la cifra, sin depender del árbol: sondas (clase i) y el resto (clase ii). */
 export function figuresSummary(plans) {
-  const r = { probeNodes: 0, probeLoops: 0, probeExamined: 0, otherNodes: 0, otherExamined: 0, otherRows: 0 };
-  for (const { node } of figuresNodes(plans)) {
-    if (isProbe(node)) { r.probeNodes++; r.probeLoops += node["Actual Loops"] ?? 0; r.probeExamined += examinedOf(node); }
-    else { r.otherNodes++; r.otherExamined += examinedOf(node); r.otherRows += (node["Actual Rows"] ?? 0) * (node["Actual Loops"] ?? 0); }
+  const r = { probeNodes: 0, probeLoops: 0, probeExamined: 0, probes: {}, otherNodes: 0, otherExamined: 0, otherRows: 0 };
+  for (const { node } of relationNodes(plans)) {
+    if (node["Relation Name"] !== FIGURES) continue;
+    if (isProbe(node)) {
+      r.probeNodes++; r.probeLoops += node["Actual Loops"] ?? 0; r.probeExamined += examinedOf(node);
+      const k = normalizeCond(condOf(node));
+      r.probes[k] = (r.probes[k] ?? 0) + (node["Actual Loops"] ?? 0);
+    } else { r.otherNodes++; r.otherExamined += examinedOf(node); r.otherRows += rowsOf(node); }
   }
   return r;
 }
-/** Las condiciones de cada acceso a la cifra que bloquean (no comparan planes): acotado, con límites y por el índice. */
-function checkFiguresAccess(where, { node, recalc }, diffs) {
-  const w = `${where}, ${FIGURES}`;
+
+/** Los accesos a una tabla, como multiconjunto ordenado de firmas (índice, condición normalizada, bucles, filas, examinadas). */
+export function accessSignatures(plans, table) {
+  return relationNodes(plans).filter((x) => x.node["Relation Name"] === table)
+    .map(({ node: n }) => [n["Index Name"] ?? "", normalizeCond(condOf(n)), n["Actual Loops"] ?? 0, rowsOf(n), examinedOf(n)].join(" | ")).sort();
+}
+
+/**
+ * (a) Validación individual de una celda y de TODOS sus planes. Se ejecuta íntegra siempre, difieran o no la forma, los
+ * nodos o el número de sentencias entre las parejas. La completitud de la captura dentro de la celda bloquea aquí.
+ */
+export function validateCell(where, c) {
+  const diffs = [];
+  if (c.error) return [`${where}: no terminó (${c.error.code} ${c.error.message})`];
+  if (!c.plans.length) diffs.push(`${where}: auto_explain no devolvió planes`);
+  if (c.truncated > 0) diffs.push(`${where}: ${c.truncated} aviso(s) de auto_explain truncado(s) o ilegible(s)`);
+  if (c.marks !== c.plans.length) diffs.push(`${where}: ${c.marks} avisos de plan y ${c.plans.length} planes`);
+  for (const t of TRAP_TABLES) if (c.trap[t] > 0) diffs.push(`${where}: la trampa vio ${c.trap[t]} fila(s) de Yo en ${t}`);
+  if (c.seqscanAfter !== "on") diffs.push(`${where}: enable_seqscan quedó en ${c.seqscanAfter} después de la lectura`);
+  const acc = tableAccesses(c.plans);
+  const seq = acc.filter((x) => x.node === "Seq Scan");
+  const full = acc.filter((x) => x.unbounded);
+  if (full.length) diffs.push(`${where}: ${full.length} recorrido(s) de índice sin condición de índice sobre ${[...new Set(full.map((x) => x.table + " (" + x.index + ")"))].join(", ")}`);
+  if (seq.length) diffs.push(`${where}: ${seq.length} Seq Scan sobre ${[...new Set(seq.map((x) => x.table))].join(", ")}`);
+  const fc = c.counters[FIGURES] ?? [0, 0, 0, 0];
+  if (fc[0] || fc[2]) diffs.push(`${where} ${FIGURES}: recorrido secuencial en los contadores (${JSON.stringify(fc)})`);
+  const ri = readerInitPlans(c.plans);
+  if (ri.outsideFigures) diffs.push(`${where}: ${ri.outsideFigures} InitPlan(s) de active_partner_id fuera de una sentencia sobre la cifra`);
+  for (const x of relationNodes(c.plans)) {
+    const rel = x.node["Relation Name"];
+    if (x.instrument) continue;
+    if (!ALLOWED_RELATIONS.includes(rel) || (x.node.Schema && x.node.Schema !== "juntia_data")) diffs.push(`${where}: plan ${x.plan} lee una relación inesperada (${x.node.Schema ?? "?"}.${rel})`);
+    else if (rel === FIGURES) checkFiguresAccess(`${where}: plan ${x.plan}, ${FIGURES}`, x, diffs);
+  }
+  return diffs;
+}
+
+/**
+ * Las condiciones de cada acceso a la cifra, uno por uno, aunque las dos parejas den lo mismo (F175-26-2): por índice,
+ * fijado por una persona o una revisión, con los límites de secuencia del recálculo, a lo sumo una fila por bucle en una
+ * sonda (clase i) y bajando por el índice en cada bucle. Limitación: Actual Rows, Actual Loops y los bloques son los que
+ * informa el ejecutor (Actual Rows es un promedio por bucle redondeado); no son una garantía física absoluta.
+ */
+function checkFiguresAccess(w, { node, recalc }, diffs) {
   const cond = condOf(node);
   const loops = node["Actual Loops"] ?? 0;
   if (!["Index Scan", "Index Only Scan", "Bitmap Heap Scan"].includes(node["Node Type"])) diffs.push(`${w}: acceso ${node["Node Type"]}`);
   if (!/(user_id|revision_id) = /.test(cond)) diffs.push(`${w}: la condición de índice no fija user_id ni revision_id (${cond || "sin condición"})`);
   const fixed = /kind = '(adjustment|adjustment_cleared)'/.test(cond) || (/kind = 'standing'/.test(cond) && /month = /.test(cond));
   if (recalc && fixed && !/seq <=? /.test(cond)) diffs.push(`${w}: la sonda del recálculo perdió su límite de secuencia (${cond})`);
-  if (isProbe(node) && examinedOf(node) > loops) diffs.push(`${w}: una sonda examina ${examinedOf(node)} filas en ${loops} bucles (más de una por bucle) (${cond})`);
-  if (node["Node Type"] !== "Bitmap Heap Scan") {
-    const blocks = (node["Shared Hit Blocks"] ?? 0) + (node["Shared Read Blocks"] ?? 0);
-    if (loops > 0 && blocks < loops) diffs.push(`${w}: ${loops} bucles y ${blocks} bloques: alguna sonda no bajó por el índice (${cond})`);
-  }
+  if (isProbe(node) && examinedOf(node) > loops) diffs.push(`${w}: una sonda examina ${examinedOf(node)} filas en ${loops} bucles, más de una por bucle (${cond})`);
+  if (node["Node Type"] !== "Bitmap Heap Scan" && loops > 0 && blocksOf(node) < loops)
+    diffs.push(`${w}: ${loops} bucles y ${blocksOf(node)} bloques: alguna sonda no bajó por el índice (${cond})`);
 }
 
-/** Diagnóstico (no bloquea): la igualdad estructural exacta del criterio D7 (forma, número y correspondencia de los planes). */
-function structuralDiagnostics(read, a, b, diffs, detail) {
-  // D7.3: las sentencias auxiliares del lector, fuera; el resto, los mismos planes, en el mismo orden y con la misma forma.
+/**
+ * Compara dos celdas (pocas y muchas) de una lectura (decisión 34.26). Cada celda: { plans, counters, marks, truncated,
+ * trap, seqscanAfter, outputs? } o { error }. Tres capas, que se ejecutan todas, sin retornos anticipados:
+ * (a) validateCell de cada celda, con todos sus planes;
+ * (b) comparaciones bloqueantes entre las parejas, sin depender de árboles idénticos: contadores de las cinco tablas
+ *     (idx_scan igual en la cifra), los mismos accesos a las cuatro tablas de Yo, las mismas sondas con los mismos
+ *     bucles, las mismas filas en los accesos de la clase ii, las mismas sentencias (ninguna desconocida), L3 sin
+ *     variación en la cifra y los resultados públicos (siempre);
+ * (c) diagnóstico de 34.26, que se captura, compara y guarda sin bloquear: la forma de los planes internos, el número de
+ *     planes anidados y las ecuaciones de conciliación de D7.3 (con la comparación nodo a nodo cuando los árboles
+ *     coinciden).
+ * Devuelve { diffs (bloquea), diagnostics, detail }.
+ */
+export function compareCells(read, a, b) {
+  const diagnostics = [];
+  const detail = { figuresVariation: [], reconciliation: null, probes: null };
+  // (a)
+  const diffs = [...validateCell(`${read}/pocas`, a), ...validateCell(`${read}/muchas`, b)];
+  if (a.error || b.error) return { diffs, diagnostics, detail };
+  // (b) Contadores: iguales en las cuatro tablas de Yo; en la cifra, el mismo idx_scan (criterio operativo: no se afirma
+  // que equivalga al número lógico de sondas con cualquier estrategia) y solo puede variar idx_tup_fetch.
+  for (const t of TABLES) {
+    const [x, y] = [a.counters[t] ?? [0, 0, 0, 0], b.counters[t] ?? [0, 0, 0, 0]];
+    if (t !== FIGURES) { if (JSON.stringify(x) !== JSON.stringify(y)) diffs.push(`${read} ${t}: contadores ${JSON.stringify(x)} ≠ ${JSON.stringify(y)}`); continue; }
+    if (x[3] !== y[3]) diffs.push(`${read} ${t}: ${x[3]} sondas (idx_scan) en pocas y ${y[3]} en muchas`);
+    if (x[1] !== y[1]) detail.figuresVariation.push({ counter: "idx_tup_fetch", pocas: x[1], muchas: y[1] });
+  }
+  // Los mismos accesos a las cuatro tablas de Yo (filas, examinadas, bucles), como multiconjunto, sin depender del árbol.
+  for (const t of TRAP_TABLES) {
+    const [x, y] = [accessSignatures(a.plans, t), accessSignatures(b.plans, t)];
+    if (JSON.stringify(x) !== JSON.stringify(y)) diffs.push(`${read} ${t}: accesos distintos en los planes (${x.length} en pocas, ${y.length} en muchas)`);
+  }
+  // La cifra: cada condición de sonda, con los mismos bucles (ninguna sonda se evalúa solo a veces); la clase ii, las
+  // mismas filas devueltas y examinadas.
+  const [pa, pb] = [figuresSummary(a.plans), figuresSummary(b.plans)];
+  detail.probes = { pocas: pa, muchas: pb };
+  for (const k of new Set([...Object.keys(pa.probes), ...Object.keys(pb.probes)]))
+    if ((pa.probes[k] ?? 0) !== (pb.probes[k] ?? 0)) diffs.push(`${read}: la sonda ${k} hace ${pa.probes[k] ?? 0} bucles en pocas y ${pb.probes[k] ?? 0} en muchas`);
+  if (pa.probeLoops !== pb.probeLoops) diffs.push(`${read}: ${pa.probeLoops} sondas acotadas en pocas y ${pb.probeLoops} en muchas`);
+  if (pa.otherExamined !== pb.otherExamined || pa.otherRows !== pb.otherRows)
+    diffs.push(`${read}: lecturas de la cifra que no son sondas de una fila: ${pa.otherRows}/${pa.otherExamined} filas devueltas/examinadas en pocas y ${pb.otherRows}/${pb.otherExamined} en muchas`);
+  if (pa.probeExamined !== pb.probeExamined) detail.figuresVariation.push({ probesExamined: [pa.probeExamined, pb.probeExamined] });
+  // Ninguna sentencia desconocida: las mismas sentencias no auxiliares (por su texto normalizado) en las dos parejas; el
+  // número de veces que corre cada una es diagnóstico (34.26).
+  const texts = (c) => new Set(c.plans.filter((p) => !helperKind(p)).map((p) => normalizeText(p["Query Text"])));
+  const [ta, tb] = [texts(a), texts(b)];
+  const only = [...[...ta].filter((t) => !tb.has(t)).map((t) => `pocas: ${t.slice(0, 80)}`), ...[...tb].filter((t) => !ta.has(t)).map((t) => `muchas: ${t.slice(0, 80)}`)];
+  if (only.length) diffs.push(`${read}: ${only.length} sentencia(s) que solo corren en una pareja (${only.join("; ")})`);
+  // D7.1: L3 sin ninguna variación en la cifra (su número de planes es diagnóstico, 34.26).
+  if (read === "L3" && detail.figuresVariation.length) diffs.push(`L3: ${detail.figuresVariation.length} variación(es) en la cifra; L3 tiene que ser idéntica`);
+  // D7.4: resultados públicos equivalentes, siempre.
+  if (a.outputs !== b.outputs) diffs.push(`${read}: los resultados públicos normalizados difieren entre pocas y muchas`);
+  // (c)
+  structuralDiagnostics(read, a, b, diagnostics, detail);
+  return { diffs, diagnostics, detail };
+}
+
+/** (c) Diagnóstico de 34.26 (no bloquea): forma y número de planes internos, conciliación de D7.3 y comparación nodo a nodo. */
+function structuralDiagnostics(read, a, b, out, detail) {
   const main = (c) => c.plans.filter((p) => !helperKind(p));
   const [ma, mb] = [main(a), main(b)];
   const count = (c, k) => c.plans.filter((p) => helperKind(p) === k).length;
   const [ia, ib] = [readerInitPlans(a.plans), readerInitPlans(b.plans)];
   const rec = { pocas: { partner: count(a, "partner"), uid: count(a, "uid"), ...ia, other: ma.length }, muchas: { partner: count(b, "partner"), uid: count(b, "uid"), ...ib, other: mb.length } };
   detail.reconciliation = rec;
-  for (const [name, r] of [["pocas", rec.pocas], ["muchas", rec.muchas]]) if (r.outsideFigures) diffs.push(`${read}/${name}: ${r.outsideFigures} InitPlan(s) de active_partner_id fuera de una sentencia sobre la cifra`);
   const d = (k) => rec.muchas[k] - rec.pocas[k];
-  if (d("partner") !== d("partnerRun")) diffs.push(`${read}: llamadas a active_partner_id no atribuidas al InitPlan del lector (Δ ${d("partner")} frente a Δ ${d("partnerRun")} ejecuciones)`);
-  if (d("uidRun") !== d("partnerRun")) diffs.push(`${read}: InitPlan de current_uid no conciliado (Δ ${d("uidRun")} frente a Δ ${d("partnerRun")})`);
-  if (d("uid") !== d("uidRun") + UID_PER_PARTNER * d("partner")) diffs.push(`${read}: llamadas a current_uid no atribuidas (Δ ${d("uid")} ≠ Δ ${d("uidRun")} + ${UID_PER_PARTNER}·Δ ${d("partner")})`);
-  if (ma.length !== mb.length) { diffs.push(`${read}: ${ma.length} planes no auxiliares en pocas y ${mb.length} en muchas`); return; }
+  if (d("partner") !== d("partnerRun")) out.push(`${read}: llamadas a active_partner_id no atribuidas al InitPlan del lector (Δ ${d("partner")} frente a Δ ${d("partnerRun")} ejecuciones)`);
+  if (d("uidRun") !== d("partnerRun")) out.push(`${read}: InitPlan de current_uid no conciliado (Δ ${d("uidRun")} frente a Δ ${d("partnerRun")})`);
+  if (d("uid") !== d("uidRun") + UID_PER_PARTNER * d("partner")) out.push(`${read}: llamadas a current_uid no atribuidas (Δ ${d("uid")} ≠ Δ ${d("uidRun")} + ${UID_PER_PARTNER}·Δ ${d("partner")})`);
+  if (a.plans.length !== b.plans.length) out.push(`${read}: ${a.plans.length} planes anidados en pocas y ${b.plans.length} en muchas`);
+  if (ma.length !== mb.length) { out.push(`${read}: ${ma.length} planes no auxiliares en pocas y ${mb.length} en muchas`); return; }
   const sa = planShapes(ma), sb = planShapes(mb);
   const k = sa.findIndex((s, i) => s !== sb[i]);
-  if (k >= 0) { diffs.push(`${read}: el plan interno no auxiliar ${k + 1} tiene otra forma en muchas`); return; }
-  // Nodo a nodo, en planes que se corresponden.
+  if (k >= 0) { out.push(`${read}: el plan interno no auxiliar ${k + 1} tiene otra forma en muchas`); return; }
   for (let i = 0; i < ma.length; i++) {
-    const text = ma[i]["Query Text"] ?? "";
-    const recalc = /v_ch\.seq/.test(text);
     const walk = (x, y, path) => {
       const rel = x["Relation Name"];
       const reader = x["Parent Relationship"] === "InitPlan" && /(active_partner_id|current_uid)\(\)/.test(JSON.stringify(x.Output ?? ""));
-      // Bucles: los de cada nodo sobre una tabla de la distribución y los de cada SubPlan e InitPlan (como antes, D7.1),
-      // salvo los InitPlan perezosos del lector, que concilia D7.3. Los nodos en memoria (CTE Scan, Limit, Sort…) no se
-      // comparan, como en el criterio anterior; lo que leen de las tablas sí, en sus nodos.
       const sub = ["SubPlan", "InitPlan"].includes(x["Parent Relationship"]);
       if (!reader && (rel && TABLES.includes(rel) || sub) && (x["Actual Loops"] ?? 0) !== (y["Actual Loops"] ?? 0))
-        diffs.push(`${read}: plan ${i + 1}, nodo ${path}: bucles ${x["Actual Loops"]} ≠ ${y["Actual Loops"]}`);
-      if (rel && TABLES.includes(rel) && rel !== FIGURES) {
-        if (x["Actual Rows"] !== y["Actual Rows"] || examinedOf(x) !== examinedOf(y)) diffs.push(`${read}: plan ${i + 1}, ${rel}: filas ${x["Actual Rows"]}/${examinedOf(x)} ≠ ${y["Actual Rows"]}/${examinedOf(y)}`);
-      }
-      if (rel === FIGURES) checkFiguresNode(read, i, x, y, recalc, diffs, detail);
+        out.push(`${read}: plan ${i + 1}, nodo ${path}: bucles ${x["Actual Loops"]} ≠ ${y["Actual Loops"]}`);
+      if (rel && TABLES.includes(rel) && (x["Actual Rows"] !== y["Actual Rows"] || examinedOf(x) !== examinedOf(y)) && !(rel === FIGURES && isProbe(x)))
+        out.push(`${read}: plan ${i + 1}, ${rel}: filas ${x["Actual Rows"]}/${examinedOf(x)} ≠ ${y["Actual Rows"]}/${examinedOf(y)}`);
+      if (rel === FIGURES && normalizeCond(condOf(x)) !== normalizeCond(condOf(y))) out.push(`${read}: plan ${i + 1}, ${FIGURES}: condición de índice distinta entre pocas y muchas`);
       const [cx, cy] = [x.Plans ?? [], y.Plans ?? []];
       for (let j = 0; j < cx.length; j++) walk(cx[j], cy[j], `${path}.${j + 1}`);
     };
     walk(ma[i].Plan ?? ma[i], mb[i].Plan ?? mb[i], "1");
   }
-  // D7.1: L3 sigue siendo idéntica; la excepción de D7.2 y D7.3 no rige para ella.
-  if (read === "L3") {
-    if (detail.figuresVariation.length) diffs.push(`L3: ${detail.figuresVariation.length} variación(es) en la cifra; L3 tiene que ser idéntica`);
-    if (a.plans.length !== b.plans.length) diffs.push(`L3: ${a.plans.length} planes en pocas y ${b.plans.length} en muchas; L3 tiene que ser idéntica`);
-  }
-}
-
-function checkFiguresNode(read, i, x, y, recalc, diffs, detail) {
-  const where = `${read}: plan ${i + 1}, ${FIGURES}`;
-  const bitmap = x["Node Type"] === "Bitmap Heap Scan";
-  const cond = bitmap ? (x["Recheck Cond"] ?? "") : (x["Index Cond"] ?? "");
-  if (!["Index Scan", "Index Only Scan", "Bitmap Heap Scan"].includes(x["Node Type"])) diffs.push(`${where}: acceso ${x["Node Type"]}`);
-  // Toda lectura de la cifra la fija una persona (user_id) o una revisión concreta (revision_id).
-  if (!/(user_id|revision_id) = /.test(cond)) diffs.push(`${where}: la condición de índice no fija user_id (${cond || "sin condición"})`);
-  if (normalizeCond(cond) !== normalizeCond(bitmap ? y["Recheck Cond"] : y["Index Cond"])) diffs.push(`${where}: condición de índice distinta entre pocas y muchas`);
-  if (x["Actual Loops"] !== y["Actual Loops"]) diffs.push(`${where}: ${x["Actual Loops"]} sondas en pocas y ${y["Actual Loops"]} en muchas`);
-  // Límites de secuencia del recálculo de tramos (R8, punto 8): toda sonda de ajuste, de retirada o de la vigente de un
-  // mes fijo conserva seq < k o seq <= k en su condición de índice; la del último mes con vigente anterior a wm no lo
-  // necesita (toda vigente de un mes anterior al de k es anterior a k) y lee una fila.
-  const probe = /kind = '(adjustment|adjustment_cleared)'/.test(cond) || (/kind = 'standing'/.test(cond) && /month = /.test(cond));
-  if (recalc && probe && !/seq <=? /.test(cond)) diffs.push(`${where}: la sonda del recálculo perdió su límite de secuencia (${cond})`);
-  // Revalidación 4: toda sonda baja por el índice en cada bucle (con clave nula, el btree la descarta sin leer bloques ni
-  // contar idx_scan): al menos un bloque por bucle, en las dos parejas.
-  if (!bitmap) for (const [name, n] of [["pocas", x], ["muchas", y]]) {
-    const blocks = (n["Shared Hit Blocks"] ?? 0) + (n["Shared Read Blocks"] ?? 0);
-    if ((n["Actual Loops"] ?? 0) > 0 && blocks < n["Actual Loops"]) diffs.push(`${where}/${name}: ${n["Actual Loops"]} bucles y ${blocks} bloques: alguna sonda no bajó por el índice (${cond})`);
-  }
-  const ex = [examinedOf(x), examinedOf(y)];
-  const rows = [(x["Actual Rows"] ?? 0) * (x["Actual Loops"] ?? 0), (y["Actual Rows"] ?? 0) * (y["Actual Loops"] ?? 0)];
-  if (ex[0] === ex[1] && rows[0] === rows[1]) return;
-  // D7.2: solo puede variar una sonda acotada: kind y mes en la condición de índice, una fila examinada como mucho por
-  // sonda, en los dos.
-  const loops = x["Actual Loops"] || 1;
-  const bounded = !bitmap && /kind = '/.test(cond) && /month (=|<|<=) /.test(cond) && ex[0] <= loops && ex[1] <= loops;
-  if (!bounded) diffs.push(`${where}: filas examinadas ${ex[0]} ≠ ${ex[1]} fuera de una sonda acotada (${cond})`);
-  else detail.figuresVariation.push({ plan: i + 1, cond: normalizeCond(cond), loops: x["Actual Loops"], examined: ex, rows });
 }
 
 /** D7.4: los resultados públicos, sin identidades, identificadores, instantes ni cursores que necesariamente difieren. */
@@ -526,7 +545,7 @@ async function structure(session, month, out) {
   const trapControl = trapHits(own.notices);
   // Las cuatro tablas vigiladas, cada una con su control positivo.
   for (const t of TRAP_TABLES) if (!(trapControl[t] > 0)) diffs.push(`la trampa no avisa en ${t} en la lectura de Yo de Ana: ${JSON.stringify(trapControl)}`);
-  const result = { ok: rolesOk && diffs.length === 0, evaluated: true, criterion: "bloqueante (decisión de los fundadores tras la corrida 1 de T019) y diagnóstico estructural (D7)", rolesOk, roles, diffs, diagnostics, trapControl, details,
+  const result = { ok: rolesOk && diffs.length === 0, evaluated: true, criterion: CRITERION_VERSION, rolesOk, roles, diffs, diagnostics, trapControl, details,
     summary: Object.fromEntries(Object.entries(cells).map(([k, v]) => [k, v.error ? { error: v.error } : { footprint: { ...v.footprint }, counters: v.counters, marks: v.marks, truncated: v.truncated, trap: v.trap, outerUser: v.outerUser,
       accessesByNode: v.accesses.reduce((m, x) => { const key = `${x.table} · ${x.node}${x.index ? ` · ${x.index}` : ""}`; m[key] = (m[key] ?? 0) + 1; return m; }, {}),
       seqscanAfter: v.seqscanAfter }])) };
@@ -559,9 +578,9 @@ async function fingerprint(session) {
   const triggers = await q(`select json_agg(json_build_object('table',c.relname,'name',t.tgname,'def',pg_get_triggerdef(t.oid)) order by c.relname,t.tgname)
  from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace
  where n.nspname='juntia_data' and c.relname in (${TABLES.map((t) => `'${t}'`).join(",")}) and not t.tgisinternal;`);
-  // Corrida 1 de T019: el plan depende de las estadísticas del planificador. Entran en la huella (su contenido, por tabla);
-  // el estado de análisis (fechas y cuentas) se registra aparte, sin entrar en el total, para ver si hubo un autoanálisis.
   const stats = await q(statisticsSql());
+  const pairs = {};
+  for (const pair of PAIRS) pairs[pair] = await q(pairCountSql(pair));
   const dataset = await q(`select json_object_agg(t,n order by t) from (${TABLES.map((t) => `select '${t}' t,count(*) n from juntia_data.${t}`).join(" union all ")}) x;`);
   const conditions = { server: await session.value("select current_setting('server_version');"), transport: "en caliente, una conexión (la de .env.test)",
     cold: "diferida y no ejecutada (decisión 34.25)", plans: "auto_explain con log_verbose (criterio revisado, opción 3)" };
@@ -569,13 +588,22 @@ async function fingerprint(session) {
   const files = Object.fromEntries(FINGERPRINT_FILES.map((f) => [f, git(["hash-object", f])]));
   const head = git(["rev-parse", "HEAD"]);
   const dirty = git(["status", "--porcelain", "--", "supabase/migrations", "tests/perf/distribution"]).length > 0;
-  const elements = {
+  // Huella en dos partes (F175-26-3). A, identidad del candidato: SQL y atributos, políticas, índices, triggers, scripts y
+  // dataset efectivo (por tabla y por pareja). B, entorno estadístico: estadísticas del planificador, fechas y cuentas del
+  // último análisis manual y automático, configuración del planificador, versión de Postgres y condiciones. Un cambio de
+  // B no cambia el candidato: se registra, y antes de muestrear obliga a recomprobar la estructura.
+  const identity = {
     functions: Object.fromEntries(Object.entries(functions).map(([k, v]) => [k, { def: sha256(v.def), owner: v.owner, definer: v.definer, volatile: v.volatile, config: v.config, acl: sha256(v.acl ?? "") }])),
-    policies: sha256(policies), indexes: sha256(indexes), triggers: sha256(triggers), dataset, files, conditions,
-    statistics: Object.fromEntries(Object.entries(stats.tables ?? {}).map(([t, v]) => [t, sha256(v)])),
+    policies: sha256(policies), indexes: sha256(indexes), triggers: sha256(triggers), dataset, pairs, files,
+  };
+  const analyzed = Object.fromEntries(Object.entries(stats.analyzed ?? {}).map(([t, v]) => [t, Object.fromEntries(Object.entries(v).filter(([k]) => k !== "n_mod_since_analyze"))]));
+  const modSinceAnalyze = Object.fromEntries(Object.entries(stats.analyzed ?? {}).map(([t, v]) => [t, v.n_mod_since_analyze]));
+  const environment = {
+    statistics: Object.fromEntries(Object.entries(stats.tables ?? {}).map(([t, v]) => [t, sha256(v)])), analyzed, planner: stats.planner, conditions,
   };
   const missing = FINGERPRINT_FUNCTIONS.filter((f) => !Object.keys(functions).some((k) => k.replace(/^[a-z_]+\./, "").startsWith(`${f}(`)));
-  return { head, dirty, missing, total: sha256(elements), elements, analyzed: stats.analyzed, counts: { functions: Object.keys(functions).length, policies: policies.length, indexes: indexes.length, triggers: (triggers ?? []).length } };
+  const A = sha256(identity), B = sha256(environment);
+  return { head, dirty, missing, identity: { total: A, elements: identity }, environment: { total: B, elements: environment }, total: sha256({ A, B }), modSinceAnalyze, counts: { functions: Object.keys(functions).length, policies: policies.length, indexes: indexes.length, triggers: (triggers ?? []).length } };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -591,7 +619,7 @@ async function main() {
   const session = new Session(psql, target.dbUrl);
   try {
     const month = await session.value("select juntia_private.month_bogota(clock_timestamp())::text;");
-    if (has("fingerprint")) { const f = await fingerprint(session); writeFileSync(join(out, "fingerprint.json"), JSON.stringify(f, null, 2)); console.log(JSON.stringify({ head: f.head, dirty: f.dirty, missing: f.missing, total: f.total, counts: f.counts }, null, 2)); return; }
+    if (has("fingerprint")) { const f = await fingerprint(session); writeFileSync(join(out, "fingerprint.json"), JSON.stringify(f, null, 2)); console.log(JSON.stringify({ head: f.head, dirty: f.dirty, missing: f.missing, identity: f.identity.total, environment: f.environment.total, total: f.total, counts: f.counts }, null, 2)); return; }
     if (has("structure")) { const s = await structure(session, month, out); console.log(JSON.stringify({ ok: s.ok, evaluated: s.evaluated, diffs: s.diffs, diagnostics: s.diagnostics, reason: s.reason }, null, 2)); return; }
     if (has("pilot")) return await pilot({ session, out, month });
     if (has("run")) return await run({ session, out, month });
@@ -631,11 +659,34 @@ async function run({ session, out, month }) {
   const meta = { started: new Date().toISOString(), month, seeds: { c: seedC, v: seedV }, dry, per, warmup, cold: "diferida y no ejecutada (decisión 34.25)" };
   writeFileSync(join(out, "run.json"), JSON.stringify(meta, null, 2));
 
-  const s = await structure(session, month, out);
-  if (!s.ok) {
-    writeFileSync(join(out, "result.json"), JSON.stringify({ outcome: s.evaluated ? "falla" : "no evaluada", reason: s.evaluated ? "La estructura no cumple (R10, punto 1): no se mide." : s.reason, diffs: s.diffs ?? [] }, null, 2));
-    console.log(`estructura: ${s.evaluated ? "falla" : "no evaluada"}; no se mide`);
-    return;
+  // Preflight: el MISMO validador y la misma versión del criterio que T018 (structure), sin variante para --run.
+  let s = await structure(session, month, out);
+  const notMeasured = (st, extra = {}) => {
+    writeFileSync(join(out, "result.json"), JSON.stringify({ outcome: st.evaluated ? "falla" : "no evaluada", note: "preflight fallido; no medido; cero muestras",
+      reason: st.evaluated ? "La estructura no cumple (R10, punto 1): no se mide." : st.reason, diffs: st.diffs ?? [], diagnostics: st.diagnostics ?? [], ...extra }, null, 2));
+    console.log(`estructura: ${st.evaluated ? "falla" : "no evaluada"}; no se mide`);
+  };
+  if (!s.ok) return notMeasured(s);
+  // Huella A y B (F175-26-3) antes de muestrear. Si cambió A, el candidato no es el validado: no se mide. Si cambió B (otro
+  // estado del planificador), se recomprueba la estructura con el mismo validador antes de empezar.
+  meta.environment = [{ at: new Date().toISOString(), point: "estructura", identity: s.fingerprint.identity.total, environment: s.fingerprint.environment.total }];
+  const check = async (point) => {
+    const f = await fingerprint(session);
+    const prev = meta.environment[meta.environment.length - 1];
+    meta.environment.push({ at: new Date().toISOString(), point, identity: f.identity.total, environment: f.environment.total,
+      identityChanged: f.identity.total !== prev.identity, environmentChanged: f.environment.total !== prev.environment, analyzed: f.environment.elements.analyzed });
+    writeFileSync(join(out, "run.json"), JSON.stringify(meta, null, 2));
+    return meta.environment[meta.environment.length - 1];
+  };
+  const pre = await check("antes de muestrear");
+  if (pre.identityChanged) return notMeasured({ evaluated: false, reason: "La huella A (identidad del candidato) cambió entre la estructura y el muestreo: no se mide." });
+  if (pre.environmentChanged) {
+    const again = join(out, "estructura-recomprobada");
+    mkdirSync(again, { recursive: true });
+    s = await structure(session, month, again);
+    meta.environment.push({ at: new Date().toISOString(), point: "estructura recomprobada", identity: s.fingerprint.identity.total, environment: s.fingerprint.environment.total, ok: s.ok });
+    writeFileSync(join(out, "run.json"), JSON.stringify(meta, null, 2));
+    if (!s.ok) return notMeasured(s, { environmentChangedBeforeSampling: true });
   }
 
   const csv = join(out, "raw.csv");
@@ -675,6 +726,8 @@ async function run({ session, out, month }) {
         if (driftExceeded(series[t.read])) throw new Aborted(3, `deriva del servidor en ${t.read} (todas las parejas juntas)`);
         if (++count % 500 === 0) progress();
       }
+      // Al cerrar cada bloque, A y B: un cambio de B durante la corrida se documenta, sin anular ni repetir (F175-26-3).
+      await check(`fin del bloque ${block}`);
     }
   } catch (e) {
     if (!(e instanceof Aborted)) throw e;
@@ -692,6 +745,8 @@ async function run({ session, out, month }) {
   const c = Object.fromEntries(READS.map((r) => [r, { pocas: data.C[r].pocas, pocasPrime: data.C[r].pocasPrime }]));
   const v = Object.fromEntries(READS.map((r) => [r, { pocas: data.V[r].pocas, pocasPrime: data.V[r].pocasPrime, muchas: data.V[r].muchas }]));
   const report = analyze({ structureOk: true, c, v, seeds: { c: seedC, v: seedV } });
+  report.environment = { changedDuringRun: meta.environment.some((e) => e.environmentChanged), identityChangedDuringRun: meta.environment.some((e) => e.identityChanged),
+    note: "un cambio de B durante la corrida se documenta y se resuelve antes de T022; no anula ni repite la corrida", checks: meta.environment.map((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== "analyzed"))) };
   writeFileSync(join(out, "result.json"), JSON.stringify(report, null, 2));
   console.log(`resultado: ${report.outcome} · ${report.reason}`);
 }

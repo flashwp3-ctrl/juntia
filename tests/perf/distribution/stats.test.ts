@@ -233,7 +233,7 @@ describe("measure.mjs: piezas puras", () => {
 // Criterio revisado de T018 (opción 3; veredicto de GPT sobre caf3e5b, D7). Controles positivos y negativos: la excepción
 // de la cifra se admite solo en una sonda acotada y con la diferencia de planes conciliada; todo lo demás sigue fallando.
 // ---------------------------------------------------------------------------------------------------------------------
-describe("T018 · criterio bloqueante y diagnóstico estructural (D7 y decisión tras la corrida 1 de T019)", () => {
+describe("T018 · criterio D7 con la decisión 34.26 (validación de cada celda, bloqueantes y diagnóstico)", () => {
   const SEQ = "((user_id = $1) AND (kind = 'adjustment'::text) AND (month = (gm.m)::date) AND (seq < $2))";
   const RECALC = "with prm as (select 1) select r.seq<v_ch.seq";
   const probe = (rows: number, cond = SEQ, loops = 14, extra: object = {}) => ({ "Node Type": "Index Scan", "Relation Name": FIGURES,
@@ -253,6 +253,12 @@ describe("T018 · criterio bloqueante y diagnóstico estructural (D7 y decisión
   // pocas: la sonda no encuentra nada y los InitPlan del lector no corren. muchas: encuentra una fila de Ana; corren los
   // dos InitPlan y quedan su llamada a active_partner_id y 1 + UID_PER_PARTNER llamadas a current_uid.
   const pocas = () => cell([other(), stmt(probe(0), false)]);
+  const members = () => ({ "Query Text": "select from group_members", Plan: { "Node Type": "Index Scan", "Relation Name": "group_members", "Index Cond": "(user_id = $1)", "Actual Rows": 1, "Actual Loops": 1 } });
+  // La consulta de cambios de cifra de un límite (clase ii), con las dos formas de la corrida 1 de T019.
+  const sortedChanges = () => ({ "Query Text": "select c.seq from changes", Plan: { "Node Type": "Limit", "Actual Rows": 1, "Actual Loops": 1, Plans: [{ "Node Type": "Sort", "Actual Rows": 5, "Actual Loops": 1,
+    Plans: [{ "Node Type": "Index Scan", "Relation Name": FIGURES, "Index Cond": "(user_id = $1)", "Actual Rows": 5, "Actual Loops": 1, "Shared Hit Blocks": 3 }] }] } });
+  const hashedChanges = () => ({ "Query Text": "select c.seq from changes", Plan: { "Node Type": "Limit", "Actual Rows": 1, "Actual Loops": 1, Plans: [{ "Node Type": "Bitmap Heap Scan",
+    "Relation Name": FIGURES, "Recheck Cond": "(user_id = $1)", "Actual Rows": 5, "Actual Loops": 1 }] } });
   const muchas = (p = probe(1), plans: object[] = []) => cell([other(), uid, ...Array(UID_PER_PARTNER).fill(uid), partner, stmt(p, true), ...plans], [0, 11, 0, 28]);
 
   it("admite la variación de una sonda acotada con la diferencia de planes conciliada (control positivo)", () => {
@@ -270,7 +276,7 @@ describe("T018 · criterio bloqueante y diagnóstico estructural (D7 y decisión
   it("falla si la variación no viene de una sonda acotada (recorrido de las filas de una persona)", () => {
     const scan = (rows: number) => probe(rows, "((user_id = $1) AND (seq < $2))", 1);
     const r = compareCells("L2", cell([other(), stmt(scan(5), false)]), muchas(scan(40)));
-    expect(r.diffs.join()).toMatch(/no son sondas acotadas/);
+    expect(r.diffs.join()).toMatch(/no son sondas de una fila/);
   });
   it("falla si una sonda examina más de una fila por bucle aunque tenga kind y mes", () => {
     const r = compareCells("L2", cell([other(), stmt(probe(0, SEQ, 1), false)]), muchas(probe(3, SEQ, 1)));
@@ -281,11 +287,11 @@ describe("T018 · criterio bloqueante y diagnóstico estructural (D7 y decisión
     expect(r.diffs.join()).toMatch(/sin condición de índice/);
   });
   it("falla si cambia el número de sondas (idx_scan) o el de bucles de una sonda", () => {
-    expect(compareCells("L2", pocas(), { ...muchas(), counters: { ...muchas().counters, [FIGURES]: [0, 11, 0, 29] } }).diffs.join()).toMatch(/sondas en pocas/);
+    expect(compareCells("L2", pocas(), { ...muchas(), counters: { ...muchas().counters, [FIGURES]: [0, 11, 0, 29] } }).diffs.join()).toMatch(/sondas \(idx_scan\) en pocas/);
     expect(compareCells("L2", pocas(), muchas(probe(1, SEQ, 15))).diffs.join()).toMatch(/14 sondas acotadas en pocas y 15 en muchas/);
   });
-  it("la igualdad estructural es diagnóstico: una sentencia de más o una llamada auxiliar no conciliada se registran sin bloquear", () => {
-    const extra = compareCells("L2", pocas(), muchas(probe(1), [other()]));
+  it("34.26: el número de planes y la conciliación de D7.3 son diagnóstico: una sentencia conocida que corre más veces o una llamada auxiliar no conciliada se registran sin bloquear", () => {
+    const extra = compareCells("L2", cell([other(), stmt(probe(0), false), members()]), muchas(probe(1), [members(), members()]));
     expect(extra.diffs).toEqual([]);
     expect(extra.diagnostics.join()).toMatch(/planes no auxiliares/);
     const p1 = compareCells("L2", pocas(), muchas(probe(1), [partner]));
@@ -321,17 +327,55 @@ describe("T018 · criterio bloqueante y diagnóstico estructural (D7 y decisión
     const r = compareCells("L2", cell([other(), stmt(probe(0, SEQ, 14, { "Shared Hit Blocks": 13 }), false)]), muchas());
     expect(r.diffs.join()).toMatch(/alguna sonda no bajó por el índice/);
   });
-  it("L3 idéntica queda como diagnóstico", () => {
-    expect(compareCells("L3", pocas(), muchas()).diagnostics.join()).toMatch(/L3 tiene que ser idéntica/);
-  });
-  it("otra forma de plan con los mismos accesos (corrida 1 de T019) no bloquea y queda como diagnóstico", () => {
-    const sorted = { "Query Text": "select c.seq from x", Plan: { "Node Type": "Limit", "Actual Rows": 1, "Actual Loops": 1, Plans: [{ "Node Type": "Sort", "Actual Rows": 5, "Actual Loops": 1,
-      Plans: [{ "Node Type": "Index Scan", "Relation Name": FIGURES, "Index Cond": "(user_id = $1)", "Actual Rows": 5, "Actual Loops": 1, "Shared Hit Blocks": 3 }] }] } };
-    const hashed = { "Query Text": "select c.seq from x", Plan: { "Node Type": "Limit", "Actual Rows": 1, "Actual Loops": 1, Plans: [{ "Node Type": "Bitmap Heap Scan",
-      "Relation Name": FIGURES, "Recheck Cond": "(user_id = $1)", "Actual Rows": 5, "Actual Loops": 1 }] } };
-    const r = compareCells("L2", cell([other(), stmt(probe(0), false), sorted]), muchas(probe(1), [hashed]));
+  it("L3: cualquier variación en la cifra bloquea; su número de planes es diagnóstico (34.26)", () => {
+    expect(compareCells("L3", pocas(), muchas()).diffs.join()).toMatch(/L3 tiene que ser idéntica/);
+    const lazyOnly = cell([other(), uid, ...Array(UID_PER_PARTNER).fill(uid), partner, stmt(probe(0), true)]);
+    const r = compareCells("L3", pocas(), lazyOnly);
     expect(r.diffs).toEqual([]);
-    expect(r.diagnostics.join()).toMatch(/otra forma/);
+    expect(r.diagnostics.join()).toMatch(/planes anidados/);
+  });
+  // Controles combinados (F175-26-1): una forma distinta o un número de planes distinto no apaga ningún bloqueante.
+  it("forma distinta sin violación pasa con diagnóstico; con una sonda sin condición de índice, falla", () => {
+    expect(compareCells("L2", cell([other(), stmt(probe(0), false), sortedChanges()]), muchas(probe(1), [hashedChanges()])).diffs).toEqual([]);
+    const noCond = probe(1, "", 14, { "Index Cond": undefined });
+    const r = compareCells("L2", cell([other(), stmt(probe(0), false), sortedChanges()]), muchas(noCond, [hashedChanges()]));
+    expect(r.diagnostics.join()).toMatch(/otra forma|planes/);
+    expect(r.diffs.join()).toMatch(/sin condición de índice|no fija user_id/);
+  });
+  it("distinto número de planes con un acceso a Yo: falla", () => {
+    const yo = { "Query Text": "select from distributions", Plan: { "Node Type": "Index Scan", "Relation Name": "distribution_revisions", "Index Cond": "(distribution_id = $1)", "Actual Rows": 3, "Actual Loops": 1, "Shared Hit Blocks": 2 } };
+    const m = muchas(probe(1), [yo]);
+    const r = compareCells("L2", pocas(), { ...m, trap: { ...m.trap, distribution_revisions: 3 } });
+    expect(r.diagnostics.join()).toMatch(/planes/);
+    expect(r.diffs.join()).toMatch(/la trampa vio/);
+    expect(r.diffs.join()).toMatch(/distribution_revisions: accesos distintos/);
+  });
+  it("forma distinta con pérdida del límite de secuencia: falla", () => {
+    const noSeq = "((user_id = $1) AND (kind = 'adjustment'::text) AND (month = (gm.m)::date))";
+    const r = compareCells("L2", cell([other(), stmt(probe(0), false), sortedChanges()]), muchas(probe(1, noSeq), [hashedChanges()]));
+    expect(r.diagnostics.join()).toMatch(/otra forma|planes/);
+    expect(r.diffs.join()).toMatch(/perdió su límite de secuencia/);
+  });
+  it("distinta cantidad de planes con resultados públicos distintos: falla", () => {
+    const r = compareCells("L2", pocas(), { ...muchas(probe(1), [members()]), outputs: "[1]" });
+    expect(r.diffs.join()).toMatch(/resultados públicos/);
+  });
+  it("la captura incompleta dentro de una celda bloquea aunque la forma también difiera", () => {
+    const r = compareCells("L2", cell([other(), stmt(probe(0), false), sortedChanges()]), { ...muchas(probe(1), [hashedChanges()]), marks: 99 });
+    expect(r.diffs.join()).toMatch(/avisos de plan/);
+  });
+  it("una sentencia desconocida o una relación inesperada bloquean", () => {
+    const odd = { "Query Text": "select from profiles where x", Plan: { "Node Type": "Index Scan", "Relation Name": "auth_users_shadow", Schema: "juntia_data", "Index Cond": "(id = $1)", "Actual Rows": 1, "Actual Loops": 1 } };
+    const r = compareCells("L2", pocas(), muchas(probe(1), [odd]));
+    expect(r.diffs.join()).toMatch(/solo corren en una pareja/);
+    expect(r.diffs.join()).toMatch(/relación inesperada/);
+  });
+  it("F175-26-2: la MISMA sonda excesiva en las dos parejas falla (cada sonda se comprueba sola)", () => {
+    const r = compareCells("L2", cell([other(), stmt(probe(3, SEQ, 1), false)]), cell([other(), stmt(probe(3, SEQ, 1), false)]));
+    expect(r.diffs.join()).toMatch(/más de una por bucle/);
+  });
+  it("F175-26-2: una consulta de varios cambios de cifra (clase ii) puede devolver varias filas si es igual en las dos", () => {
+    expect(compareCells("L2", cell([other(), stmt(probe(0), false), hashedChanges()]), muchas(probe(1), [hashedChanges()])).diffs).toEqual([]);
   });
   it("la huella cubre todas las funciones del camino medido, sus auxiliares y las tablas de la distribución (T022)", () => {
     for (const f of ["distribution_figures", "active_partner_id", "active_couple_id", "is_couple_member", "shares_couple_with", "current_uid", "distribution_today"])
@@ -339,7 +383,7 @@ describe("T018 · criterio bloqueante y diagnóstico estructural (D7 y decisión
     for (const t of [FIGURES, "distributions", "group_members", "groups"]) expect(FINGERPRINT_TABLES).toContain(t);
     // Corrida 1 de T019: la siembra analiza explícitamente todas esas tablas y la huella registra sus estadísticas.
     for (const t of FINGERPRINT_TABLES) expect(analyzeSql()).toContain(`analyze juntia_data.${t};`);
-    for (const k of ["pg_stats", "most_common_vals", "histogram_bounds", "reltuples", "autoanalyze_count"]) expect(statisticsSql()).toContain(k);
+    for (const k of ["pg_stats", "most_common_vals", "histogram_bounds", "reltuples", "last_autoanalyze", "autoanalyze_count", "pg_settings", "Query Tuning"]) expect(statisticsSql()).toContain(k);
     expect(sha256("a")).toBe("ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb");
   });
   it("normaliza solo identidades, identificadores, instantes y cursores (D7.4)", () => {
