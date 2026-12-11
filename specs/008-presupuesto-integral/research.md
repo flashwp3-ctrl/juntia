@@ -731,6 +731,48 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
      btree descarta sin bajar por el índice), cada sonda sobre la cifra tiene que
      bajar por el índice en cada bucle: al menos un bloque leído por bucle, en las
      dos parejas. Es otro control negativo; no relaja nada.
+   - **Decisión 34.26 (aceptación de los fundadores PENDIENTE; veredicto de GPT
+     sobre `6ae9440`).** Tras el primer intento de T019 (preflight fallido; no
+     medido; cero muestras, en `evidence/f1/t019-preflight-1/`), pasan a
+     **diagnóstico no bloqueante solo**: la igualdad exacta de la forma de los
+     planes internos, la del número de planes anidados y las ecuaciones de
+     conciliación de (b). Se siguen capturando, comparando y guardando. Nada más
+     cambia, y nada se reinterpreta. `compareCells` lo aplica en tres capas, que
+     se ejecutan siempre, sin retornos anticipados:
+     (1) **validación de cada celda, con todos sus planes**, difieran o no la forma,
+     los nodos o el número de sentencias: planes completos, sin truncados y con un
+     aviso por plan; trampa a cero; `enable_seqscan` en `on`; ningún `Seq
+     Scan` ni índice sin condición; ninguna relación fuera del inventario de la
+     revalidación 5; el InitPlan de `active_partner_id()` solo dentro de
+     sentencias sobre la cifra; y **cada acceso a la cifra, uno por uno**, aunque
+     las dos parejas den lo mismo (F175-26-2): por índice, fijado por `user_id`
+     o `revision_id`, con los límites de secuencia del recálculo, al menos un
+     bloque por bucle y, si es una sonda de existencia o de resolución de la
+     vigente, del ajuste o de la retirada de un mes (clase i: `kind` y mes en la
+     condición de índice), a lo sumo una fila examinada por bucle. Las consultas
+     de varios cambios de cifra (clase ii) pueden devolver varias filas, con su
+     condición de índice y sus límites;
+     (2) **comparaciones bloqueantes entre las parejas, sin depender del árbol**:
+     los contadores de las cuatro tablas de Yo, iguales; en la cifra, el mismo
+     `idx_scan`, sin recorridos secuenciales; los mismos accesos (índice,
+     condición normalizada, bucles, filas y filas examinadas) a las cuatro tablas
+     de Yo, como multiconjunto; cada condición de sonda con los mismos bucles
+     (ninguna se evalúa solo a veces); la clase ii con las mismas filas devueltas
+     y examinadas; las mismas sentencias, por su texto normalizado (ninguna
+     desconocida); L3 sin variación en la cifra; y los resultados públicos,
+     siempre;
+     (3) **diagnóstico de 34.26**: la forma y el número de planes, la conciliación
+     de (b) y, cuando los árboles coinciden, la comparación nodo a nodo.
+     **Limitaciones**: `Actual Rows`, `Actual Loops`, los bloques y los
+     contadores agregados son lo que informa el ejecutor (`Actual Rows` es un
+     promedio por bucle, redondeado), no una garantía física absoluta. La igualdad
+     de `idx_scan` es un criterio operativo: no se afirma que equivalga al número
+     lógico de sondas con cualquier estrategia.
+     **Huella en dos partes** (F175-26-3; T022): A, la identidad del candidato, y
+     B, el entorno estadístico, con el ANALYZE explícito tras la siembra. Si B
+     cambia antes de muestrear, se recomprueba la estructura; si cambia durante la
+     corrida, se conservan todas las muestras y se documenta, sin anular ni
+     repetir. Las dudas se resuelven antes de T022.
 2. **Datos (DS-9, F173-5: varias páginas de verdad).** Tres parejas ficticias en
    la misma base, **idénticas** salvo en el Yo de su primera integrante:
    - **«pocas»:** 50 operaciones de Yo de Ana, **45 con cambio de cifra** y 5

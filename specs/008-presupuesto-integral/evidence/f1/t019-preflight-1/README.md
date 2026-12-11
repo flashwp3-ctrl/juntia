@@ -1,4 +1,8 @@
-# T019 · corrida 1 · la estructura previa no cumple: no se midió
+# T019 · primer intento · preflight fallido; no medido; cero muestras
+
+> **Clasificación (gestor, tras el veredicto de GPT sobre `6ae9440`):** preflight fallido; no medido; cero muestras. **No consume la corrida 1 ni T020.** Sigue siendo FAIL bajo D7; no se reinterpreta con la decisión 34.26. La corrida 1 reutiliza estas semillas. Esta carpeta se llamó `run-1/` en `6ae9440`; se renombró para dejar `run-1/` a la corrida 1.
+>
+> Recomprobados sin conexión con el validador de 34.26, estos planes dan cero bloqueantes. Dan tres diagnósticos en L2 (la forma del plan 32, el número de planes anidados y la conciliación de D7.3) y uno en L4 (el número de planes anidados, como en la revalidación 5). Es información, no un resultado: el intento sigue siendo FAIL.
 
 - **Inicio**: 11 de diciembre de 2026, 03:07 UTC (10 de diciembre, 22:07 en Bogotá). HEAD `de888e1`, que mide el mismo
   esquema que `10bcaaf`.
@@ -31,8 +35,8 @@ max(f.recorded_at) … where f.user_id = v_user and f.changes_figure group by f.
 | Corrida 1 (T019) | muchas | `Hashed` | `Bitmap Heap Scan` | 8 | 45 (5 en una) |
 
 El esquema, los índices, las políticas, el dataset y el código son idénticos: la huella coincide. Lo que cambió es la
-**estimación del planificador**, que viene de las estadísticas de `distribution_shared_figures` (`pg_statistic`). Lo más
-probable es que el autoanálisis de Postgres corriera entre la revalidación 5 y esta corrida, después de la siembra. Con
+**estimación del planificador**, que viene de las estadísticas de `distribution_shared_figures` (`pg_statistic`). Una hipótesis
+compatible con la evidencia, no un hecho, es que el autoanálisis de Postgres corriera entre la revalidación 5 y esta corrida, después de la siembra. Con
 las estadísticas nuevas, la estimación por `user_id` difiere entre las personas de «pocas» y las de «muchas», y el
 planificador elige otra forma de plan según la persona.
 
