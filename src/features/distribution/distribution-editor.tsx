@@ -54,7 +54,7 @@ function modeOf(screen: DistributionScreen): "create" | "future" | "current" {
 /** 08·3: los importes de la distribución usan el campo compacto del comp (texto de cuerpo), no el héroe de Anotar. */
 function AmountInput(props: ComponentProps<typeof BaseAmountInput>) {
   return <BaseAmountInput {...props} fieldClassName="min-h-12! py-0! [&>span:first-child]:text-[length:var(--body-m-size)]!"
-    inputClassName="text-[length:var(--body-m-size)]! font-medium! leading-normal! tracking-normal! tabular-nums" />;
+    inputClassName="text-base! font-medium! leading-normal! tracking-normal! tabular-nums" />;
 }
 
 export function DistributionEditor({ data, variant, onDone }: Props) {
@@ -87,7 +87,11 @@ export function DistributionEditor({ data, variant, onDone }: Props) {
   const month = mode === "create" ? screen.current_month : screen.month;
   const formId = useId();
   /** Al cerrar la hoja o el diálogo, el foco vuelve a su disparador (T064): Radix no lo encuentra porque no hay Trigger. */
-  const returnFocus = (which: "choose" | "save") => document.getElementById(formId)?.querySelector<HTMLElement>(`[data-return="${which}"]`)?.focus();
+  // Si al cerrarse ya hay un aviso con el foco (el conflicto de JT601 puede llegar antes que el cierre), no se lo quita.
+  const returnFocus = (which: "choose" | "save") => {
+    if (document.activeElement?.closest("[role=alert]")) return;
+    document.getElementById(formId)?.querySelector<HTMLElement>(`[data-return="${which}"]`)?.focus();
+  };
 
   const saved = (input: DistributionWriteInput): SavedKind =>
     mode === "create" ? "created" : input.kind === "adjustment" ? (monthKind(screen) === "current" ? "only" : "adjustment") : "from";
