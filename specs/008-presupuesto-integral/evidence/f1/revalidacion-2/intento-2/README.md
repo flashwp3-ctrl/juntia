@@ -64,3 +64,10 @@ El número de sondas (`idx_scan`) es igual en pocas y en muchas. Lo que cambia e
 - Un ajuste privado con el mismo importe fija ese mes frente a una vigente posterior. Por eso no es seguro dejar de
   escribirlo sin cambiar la semántica de §3.2.
 - La decisión queda para el gestor, GPT y los fundadores. Las alternativas están en el reporte al gestor.
+
+## Planes JSON completos (añadido después, D7.5)
+
+Para revisión independiente, los planes de `auto_explain` de esta corrida están comprimidos con gzip en
+`t018/planes/` (copia exacta de la carpeta de notas del gestor `f1-revalidacion-2-intento-2-planes/`). Cada archivo pesa menos de 2 MB; solo
+contienen identificadores ficticios de DS-9 y el texto de las funciones de la distribución, sin credenciales ni datos
+reales. El resultado de esta corrida no cambia: sigue siendo FAIL.

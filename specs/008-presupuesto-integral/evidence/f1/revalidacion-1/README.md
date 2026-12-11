@@ -61,3 +61,10 @@ de diciembre de 2026.
 
 Los planes JSON no van al repositorio. Hay copias comprimidas en la carpeta de
 notas del gestor (`f1-revalidacion-1-planes/`).
+
+## Planes JSON completos (añadido después, D7.5)
+
+Para revisión independiente, los planes de `auto_explain` de esta corrida están comprimidos con gzip en
+`t018/planes/` (copia exacta de la carpeta de notas del gestor `f1-revalidacion-1-planes/`). Cada archivo pesa menos de 2 MB; solo
+contienen identificadores ficticios de DS-9 y el texto de las funciones de la distribución, sin credenciales ni datos
+reales. El resultado de esta corrida no cambia: sigue siendo FAIL.

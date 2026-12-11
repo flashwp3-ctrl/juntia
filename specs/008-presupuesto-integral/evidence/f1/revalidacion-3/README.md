@@ -63,3 +63,10 @@ T018 corre con el contrato vigente, es decir, sin la opción 3. Se conserva ínt
 
 Es la dependencia residual que ADR-021 §5.4 ya reconoce y asigna a la medición de tiempos. La opción 3, el cambio del
 criterio, está en manos de GPT y de los fundadores.
+
+## Planes JSON completos (añadido después, D7.5)
+
+Para revisión independiente, los planes de `auto_explain` de esta corrida están comprimidos con gzip en
+`t018/planes/` (copia exacta de la carpeta de notas del gestor `f1-revalidacion-3-planes/`). Cada archivo pesa menos de 2 MB; solo
+contienen identificadores ficticios de DS-9 y el texto de las funciones de la distribución, sin credenciales ni datos
+reales. El resultado de esta corrida no cambia: sigue siendo FAIL.

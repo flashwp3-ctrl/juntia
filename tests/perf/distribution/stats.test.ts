@@ -8,7 +8,7 @@ import {
   type BlockC, type BlockV, type Cell, type Read,
 } from "./stats";
 import { DEV_REF, PROD_REF } from "../../../scripts/dev-target/guard.mjs";
-import { extractPlans, measuredDo, ownReadDo, parseRegister, planFootprint, planShapes, readBody, tableAccesses, TRAP_SETUP, TRAP_TABLES, trapHits } from "./measure.mjs";
+import { compareCells, extractPlans, FIGURES, FINGERPRINT_FUNCTIONS, FINGERPRINT_TABLES, sha256, helperKind, measuredDo, normalizeCond, normalizePublic, outputDo, ownReadDo, parseRegister, planFootprint, planShapes, readBody, tableAccesses, TRAP_SETUP, TRAP_TABLES, trapHits, UID_PER_PARTNER } from "./measure.mjs";
 import { pairIds } from "./ds9.mjs";
 import { perfTarget } from "./target.mjs";
 
@@ -226,5 +226,106 @@ describe("measure.mjs: piezas puras", () => {
     expect(trapHits("NOTICE:  F1_TRAP distributions\nNOTICE:  F1_TRAP distribution_revisions\nNOTICE:  F1_TRAP distribution_revisions\n"))
       .toEqual({ distributions: 1, distribution_revisions: 2, distribution_allocations: 0, distribution_provision_marks: 0 });
     expect(ownReadDo(pairIds("muchas"), "2026-12-01")).toContain(`"sub":"${pairIds("muchas").ana}"`);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Criterio revisado de T018 (opción 3; veredicto de GPT sobre caf3e5b, D7). Controles positivos y negativos: la excepción
+// de la cifra se admite solo en una sonda acotada y con la diferencia de planes conciliada; todo lo demás sigue fallando.
+// ---------------------------------------------------------------------------------------------------------------------
+describe("T018 · criterio revisado (D7)", () => {
+  const SEQ = "((user_id = $1) AND (kind = 'adjustment'::text) AND (month = (gm.m)::date) AND (seq < $2))";
+  const RECALC = "with prm as (select 1) select r.seq<v_ch.seq";
+  const probe = (rows: number, cond = SEQ, loops = 14, extra: object = {}) => ({ "Node Type": "Index Scan", "Relation Name": FIGURES,
+    "Index Name": "distribution_shared_figures_rule", "Index Cond": cond, "Actual Rows": rows, "Actual Loops": loops, "Rows Removed by Filter": 0, ...extra });
+  const init = (fn: string, run: boolean) => ({ "Node Type": "Result", "Parent Relationship": "InitPlan", "Actual Rows": run ? 1 : 0, "Actual Loops": run ? 1 : 0, Output: [`juntia_private.${fn}()`] });
+  const stmt = (node: object, run: boolean, text = RECALC) => ({ "Query Text": text, Plan: { "Node Type": "Limit", "Actual Rows": 1, "Actual Loops": 1,
+    Plans: [init("current_uid", run), init("active_partner_id", run), node] } });
+  const partner = { "Query Text": " select b.user_id from juntia_data.group_members a join juntia_data.group_members b", Plan: { "Node Type": "Limit", "Actual Rows": 1, "Actual Loops": 1 } };
+  const uid = { "Query Text": "", Plan: { "Node Type": "Result", "Actual Rows": 1, "Actual Loops": 1,
+    Output: ["(COALESCE(NULLIF(current_setting('request.jwt.claim.sub'::text, true), ''::text)))::uuid"] } };
+  const other = (rows = 2) => ({ "Query Text": "select from distributions", Plan: { "Node Type": "Index Scan", "Relation Name": "distributions",
+    "Index Name": "distributions_pkey", "Index Cond": "(id = $1)", "Actual Rows": rows, "Actual Loops": 1 } });
+  const zero = Object.fromEntries(["distributions", "distribution_revisions", "distribution_allocations", "distribution_provision_marks", FIGURES].map((t) => [t, [0, 0, 0, 0]]));
+  const cell = (plans: object[], fig = [0, 10, 0, 28], extra: object = {}) => ({ plans, marks: plans.length, truncated: 0, seqscanAfter: "on",
+    trap: Object.fromEntries(TRAP_TABLES.map((t) => [t, 0])), counters: { ...zero, distributions: [0, 2, 0, 1], [FIGURES]: fig }, outputs: "[]", ...extra });
+  // pocas: la sonda no encuentra nada y los InitPlan del lector no corren. muchas: encuentra una fila de Ana; corren los
+  // dos InitPlan y quedan su llamada a active_partner_id y 1 + UID_PER_PARTNER llamadas a current_uid.
+  const pocas = () => cell([other(), stmt(probe(0), false)]);
+  const muchas = (p = probe(1), plans: object[] = []) => cell([other(), uid, ...Array(UID_PER_PARTNER).fill(uid), partner, stmt(p, true), ...plans], [0, 11, 0, 28]);
+
+  it("admite la variación de una sonda acotada con la diferencia de planes conciliada (control positivo)", () => {
+    const r = compareCells("L2", pocas(), muchas());
+    expect(r.diffs).toEqual([]);
+    expect(r.detail.figuresVariation.length).toBe(2);
+    expect(helperKind(partner)).toBe("partner");
+    expect(helperKind(uid)).toBe("uid");
+  });
+  it("falla si la sonda del recálculo pierde su límite de secuencia", () => {
+    const cond = "((user_id = $1) AND (kind = 'adjustment'::text) AND (month = (gm.m)::date))";
+    const r = compareCells("L2", cell([other(), stmt(probe(0, cond), false)]), muchas(probe(1, cond)));
+    expect(r.diffs.join()).toMatch(/perdió su límite de secuencia/);
+  });
+  it("falla si la variación no viene de una sonda acotada (recorrido de las filas de una persona)", () => {
+    const scan = (rows: number) => probe(rows, "((user_id = $1) AND (seq < $2))", 1);
+    const r = compareCells("L2", cell([other(), stmt(scan(5), false)]), muchas(scan(40)));
+    expect(r.diffs.join()).toMatch(/fuera de una sonda acotada/);
+  });
+  it("falla si una sonda examina más de una fila por bucle aunque tenga kind y mes", () => {
+    const r = compareCells("L2", cell([other(), stmt(probe(0, SEQ, 1), false)]), muchas(probe(3, SEQ, 1)));
+    expect(r.diffs.join()).toMatch(/fuera de una sonda acotada/);
+  });
+  it("falla con un recorrido de índice sin condición sobre la cifra", () => {
+    const r = compareCells("L2", pocas(), muchas(probe(1, undefined as unknown as string, 14, { "Index Cond": undefined })));
+    expect(r.diffs.join()).toMatch(/sin condición de índice/);
+  });
+  it("falla si cambia el número de sondas (idx_scan) o el de bucles de una sonda", () => {
+    expect(compareCells("L2", pocas(), { ...muchas(), counters: { ...muchas().counters, [FIGURES]: [0, 11, 0, 29] } }).diffs.join()).toMatch(/sondas en pocas/);
+    expect(compareCells("L2", pocas(), muchas(probe(1, SEQ, 15))).diffs.join()).toMatch(/sondas en pocas y 15 en muchas/);
+  });
+  it("falla con una sentencia de más que no es auxiliar del lector", () => {
+    expect(compareCells("L2", pocas(), muchas(probe(1), [other()])).diffs.join()).toMatch(/planes no auxiliares/);
+  });
+  it("falla si una llamada auxiliar no la explica el InitPlan perezoso (diferencia no atribuida)", () => {
+    expect(compareCells("L2", pocas(), muchas(probe(1), [partner])).diffs.join()).toMatch(/no atribuidas al InitPlan/);
+    expect(compareCells("L2", pocas(), muchas(probe(1), [uid])).diffs.join()).toMatch(/current_uid no atribuidas/);
+  });
+  it("falla con cualquier diferencia en las otras tablas, la trampa o los resultados públicos", () => {
+    expect(compareCells("L2", pocas(), { ...muchas(), counters: { ...muchas().counters, distributions: [0, 3, 0, 1] } }).diffs.join()).toMatch(/distributions: contadores/);
+    const m = muchas(); m.plans[0] = other(3);
+    expect(compareCells("L2", pocas(), m).diffs.join()).toMatch(/distributions: filas/);
+    expect(compareCells("L2", pocas(), { ...muchas(), trap: { ...muchas().trap, distribution_revisions: 1 } }).diffs.join()).toMatch(/la trampa vio/);
+    expect(compareCells("L2", pocas(), { ...muchas(), outputs: "[1]" }).diffs.join()).toMatch(/resultados públicos/);
+  });
+  it("falla si una sonda solo corre a veces (un InitPlan o SubPlan que no es del lector cambia de bucles)", () => {
+    const lazy = (loops: number) => ({ "Node Type": "Limit", "Parent Relationship": "InitPlan", "Subplan Name": "InitPlan 12", "Actual Rows": 0, "Actual Loops": loops,
+      Plans: [probe(0, "((user_id = $1) AND (kind = 'standing'::text) AND (month < prm.wm))", loops)] });
+    const r = compareCells("L2", cell([other(), stmt(lazy(1), false)]), muchas(lazy(0) as never));
+    expect(r.diffs.join()).toMatch(/bucles 1 ≠ 0/);
+    expect(r.diffs.join()).toMatch(/1 sondas en pocas y 0 en muchas/);
+  });
+  it("falla si un plan cambia de forma o queda truncado", () => {
+    const seqScan = { "Node Type": "Seq Scan", "Relation Name": FIGURES, "Actual Rows": 1, "Actual Loops": 14 };
+    expect(compareCells("L2", pocas(), muchas(seqScan as never)).diffs.join()).toMatch(/Seq Scan|otra forma/);
+    expect(compareCells("L2", pocas(), { ...muchas(), truncated: 1 }).diffs.join()).toMatch(/truncado/);
+  });
+  it("L3 no admite la excepción: cualquier variación en la cifra o en el número de planes falla", () => {
+    expect(compareCells("L3", pocas(), muchas()).diffs.join()).toMatch(/L3 tiene que ser idéntica/);
+  });
+  it("la huella cubre todas las funciones del camino medido, sus auxiliares y las tablas de la distribución (T022)", () => {
+    for (const f of ["distribution_figures", "active_partner_id", "active_couple_id", "is_couple_member", "shares_couple_with", "current_uid", "distribution_today"])
+      expect(FINGERPRINT_FUNCTIONS).toContain(f);
+    for (const t of [FIGURES, "distributions", "group_members", "groups"]) expect(FINGERPRINT_TABLES).toContain(t);
+    expect(sha256("a")).toBe("ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb");
+  });
+  it("normaliza solo identidades, identificadores, instantes y cursores (D7.4)", () => {
+    const ids = pairIds("pocas");
+    const a = normalizePublic({ user_id: ids.ana, recorded_at: "2026-12-11T01:56:25.54+00:00", next_cursor: "eyJx", version: 30, amount_minor: "100" }, ids);
+    const b = normalizePublic({ user_id: pairIds("muchas").ana, recorded_at: "2026-12-11T01:59:36.81+00:00", next_cursor: "eyJy", version: 30, amount_minor: "100" }, pairIds("muchas"));
+    expect(a).toBe(b);
+    expect(normalizePublic({ version: 31 }, ids)).not.toBe(normalizePublic({ version: 30 }, ids));
+    expect(normalizePublic({ amount_minor: "101" }, ids)).not.toBe(normalizePublic({ amount_minor: "100" }, ids));
+    expect(outputDo("L2", ids, "2026-12-01")).toContain("insert into f1_out(r) values(r)");
+    expect(normalizeCond("(user_id = ('a0d59000-0000-4000-8000-000000000001'::uuid)) AND (seq < 45)")).toBe(normalizeCond("(user_id = $10) AND (seq < $20)"));
   });
 });

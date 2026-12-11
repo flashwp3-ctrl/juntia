@@ -48,3 +48,10 @@ con `falla-1/` y `revalidacion-1/`.
 - 3a lleva `offset 0` en la lateral.
 - `measure.mjs` falla ahora ante cualquier Index Scan o Index Only Scan sin condición de índice sobre las cinco tablas
   (`unbounded`), para que el caso 2 no vuelva a pasar inadvertido.
+
+## Planes JSON completos (añadido después, D7.5)
+
+Para revisión independiente, los planes de `auto_explain` de esta corrida están comprimidos con gzip en
+`t018/planes/` (copia exacta de la carpeta de notas del gestor `f1-revalidacion-2-intento-1-planes/`). Cada archivo pesa menos de 2 MB; solo
+contienen identificadores ficticios de DS-9 y el texto de las funciones de la distribución, sin credenciales ni datos
+reales. El resultado de esta corrida no cambia: sigue siendo FAIL.

@@ -772,6 +772,28 @@ de lo que muestran los valores por mes.
   y la trampa aparte. Sin índices nuevos, sin cambios de umbral, tiempo ni
   `statement_timeout`, y sin decisión de producto (contracts/db-api.md, erratas A1
   y B1).
+  **Nota arquitectónica 2 (revalidaciones 1 a 3 de T018; veredictos de GPT sobre
+  `de3381e`, `1944479` y `caf3e5b`; 10 de diciembre de 2026).** Es una decisión
+  **posterior** a las fallas observadas, no una reinterpretación: `falla-1`,
+  `revalidacion-1`, `revalidacion-2` y `revalidacion-3` siguen siendo FAIL y se
+  conservan en `evidence/f1/`. (C1) Las políticas de lectura de las cuatro tablas
+  de la distribución se escriben por fila, sin depender del orden de un `or`: la
+  raíz elige su contexto con un `case` y las hijas comprueban su padre con una
+  sonda escalar; la del lector de la cifra es `user_id = (select current_uid()) or
+  user_id = (select active_partner_id())`. Es una corrección arquitectónica
+  equivalente: no relaja O175-1, O175-2 ni FR-022. (Opción 4) La proyección
+  resuelve la pareja activa de quien llama una vez por llamada con
+  `juntia_private.active_couple_id()`, definer de `juntia_membership` con `execute`
+  solo para `juntia_figures_reader`, que deja de ejecutar `is_couple_member`. Las
+  sondas de un mes se resuelven en una lateral con `offset 0`, para que su mes sea
+  condición de índice y no filtro detrás de las políticas. (Opción 3, ratificada por los fundadores el 10 de diciembre de 2026 (Alejandro, en nombre de ambos: «Sí, ambos ratificamos»)) El
+  criterio de igualdad de T018 admite **solo** la variación de filas examinadas,
+  filas devueltas e `idx_tup_fetch` sobre `distribution_shared_figures` que
+  explican las sondas acotadas de la proyección, cuyo número y límites fijan los
+  meses pedidos, las personas autorizadas y los cambios de cifra; y la diferencia
+  de planes anidados que explica el InitPlan perezoso de la política del lector,
+  conciliada con ecuaciones exactas. Todo lo demás de esta sección y de O175-1 se
+  exige igual (research R10; tasks T018).
 
 #### 5.5 Indistinguibilidad de lo que viene de una programación privada
 

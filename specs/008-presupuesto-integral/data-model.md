@@ -188,7 +188,10 @@ operación y **estrictamente creciente** con `seq` en cada raíz (R5).
   provisional (invitación pendiente) declara una cifra → `JT608`; con la cifra
   nula → fila con `group_id` nulo.
 - RLS: **solo su dueña** lee las filas (política para `authenticated` y
-  `juntia_writer`). La pareja ve la cifra solo por `distribution_figures` (§8),
+  `juntia_writer`). Las políticas de lectura de las cuatro tablas de la
+  distribución son **por fila** (errata C1 de [contracts/db-api.md](contracts/db-api.md)):
+  la raíz elige su contexto con un `case` y las hijas comprueban su padre con una
+  sonda escalar. La pareja ve la cifra solo por `distribution_figures` (§8),
   cuyo rol tiene su propia política y los permisos de
   [contracts/db-api.md](contracts/db-api.md), «`juntia_figures_reader`: el juego
   completo».
@@ -242,6 +245,7 @@ rigiendo cuando `m` pasa a ser el mes en curso, sin escribir nada.
 | `juntia_private.distribution_raise` | invoker, `volatile`, sin acceso a tablas | sí, solo `authenticated`: lanza `JT604`, `JT605` o `JT611` por las lecturas de cuerpo SQL estándar (errata del PR A) |
 | `juntia_private.distribution_today` | invoker, `stable`, sin parámetros | sí, y para `juntia_writer` y `juntia_figures_reader` (F173-2, F173-4) |
 | `juntia_private.active_partner_id` | definer, `juntia_membership`, `stable`, sin parámetros: la otra integrante activa de la pareja activa de quien llama, o nulo (errata A1) | **no**: solo `juntia_figures_reader`, para resolver a quién lee la proyección sin recorrer la tabla de la cifra |
+| `juntia_private.active_couple_id` | definer, `juntia_membership`, `stable`, sin parámetros: el grupo de la membresía activa de quien llama en un grupo activo, o nulo (opción 4) | **no**: solo `juntia_figures_reader`, que la llama una vez por llamada y ya no ejecuta `is_couple_member` |
 | `juntia_private.month_bogota`, `juntia_private.distribution_horizon_months`, `juntia_private.distribution_reference_instant`, funciones de triggers | internas | **no** (las tres primeras, solo `juntia_writer`); la matriz completa, en [contracts/db-api.md](contracts/db-api.md) |
 
 ## 9. Cifras derivadas (dominio, `src/domain/distribution/`)

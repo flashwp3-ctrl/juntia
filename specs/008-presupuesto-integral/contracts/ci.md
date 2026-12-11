@@ -45,7 +45,7 @@ gate del PR B, se detiene y se plantea (`docs/TESTING.md` §9).
 | Axe con sesión | `tests/a11y/route-registry.ts` (estados de la ruta) y `tests/a11y/distribution.a11y.ts` (interactivos, geometría de R17, foco de teclado) | SC-008 | B |
 | Evidencia | `scripts/cls-frames`, `tests/evidence/release-cls.capture.ts` | CLS = 0 en la carga | B |
 | Ensayo | `restore-drill.sh` con N12 | `[V]` 6 | A |
-| Medición | `juntia-dev`, R10 (L1 a L4: estructura con planes internos, filas examinadas, filas devueltas por nodo, correspondencia de planes, bucles, contadores de las cinco tablas, accesos solo por índice y la trampa de accesos a Yo con controles positivos, tras las erratas A1 y B1; tiempos en caliente con TOST bilateral y Holm; F173-5; la parte en frío, diferida por la decisión 34.25) | `[V]` 8 | A, **primera tarea bloqueante** (F-1) |
+| Medición | `juntia-dev`, R10 (L1 a L4: estructura con planes internos, filas examinadas, filas devueltas por nodo, correspondencia de planes, bucles, contadores de las cinco tablas, accesos solo por índice y la trampa de accesos a Yo con controles positivos, tras las erratas A1, B1 y C1 y la opción 4, con el criterio revisado de la opción 3 (research R10); tiempos en caliente con TOST bilateral y Holm; F173-5; la parte en frío, diferida por la decisión 34.25) | `[V]` 8 | A, **primera tarea bloqueante** (F-1) |
 | Humano | Gate visual | SC-001, SC-007, VoiceOver, capturas | B y cierre |
 
 ## Pruebas que necesitan un envoltorio de prueba

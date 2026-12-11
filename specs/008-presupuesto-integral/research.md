@@ -689,6 +689,44 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
      `active_partner_id()` (errata A1), sin recorrer la tabla de la cifra. La
      trampa de accesos a Yo (O175-1, ii) corre aparte de los planes normales y
      lleva un control positivo en cada una de las cuatro tablas vigiladas.
+   - **Criterio revisado (opción 3; veredicto de GPT sobre `caf3e5b`, D7;
+     ratificada por los fundadores el 10 de diciembre de 2026 (Alejandro, en nombre de ambos: «Sí, ambos ratificamos»)).** Decisión posterior a las revalidaciones 1 a 3, que siguen siendo
+     FAIL. Lo observado: con la proyección acotada, cada operación de Yo deja una
+     fila en `distribution_shared_figures` (ADR-021 §2.3), así que las sondas de
+     una fila que busca el recálculo encuentran o no su fila según los datos de Ana,
+     y la política del lector solo evalúa su segundo brazo (`active_partner_id()`)
+     cuando una sentencia llega a una fila de Ana. **Se conserva íntegro**: cero
+     accesos a las cuatro tablas de Yo; planes normales y trampa por separado; los
+     cuatro controles positivos; roles efectivos, RLS, dueños, atributos y
+     privilegios; ningún `Seq Scan` ni recorrido de índice sin condición; ningún
+     timeout ni aviso truncado; L3 idéntica; filas, bucles y contadores iguales en
+     las otras cuatro tablas. **Solo se admite**, sobre
+     `distribution_shared_figures`: (a) que varíen las filas examinadas y devueltas
+     de una **sonda acotada** (`Index Scan` o `Index Only Scan` con `user_id`,
+     `kind` y mes en la condición de índice, a lo sumo una fila examinada por bucle
+     en las dos parejas, la misma condición normalizada y los mismos bucles), y que
+     varíe `idx_tup_fetch` con el mismo `idx_scan` y cero recorridos
+     secuenciales; toda sonda del recálculo de un mes fijo (ajuste, retirada o
+     vigente) conserva `seq < k` o `seq <= k` **en su condición de índice**, en el
+     plan ejecutado; la del último mes con vigente anterior a `wm` no lo necesita
+     (toda vigente de un mes anterior al de `k` es anterior a `k`) y lee una fila;
+     cualquier nodo que examine más de una fila por bucle es igual en las dos; y
+     ninguna sonda se evalúa solo a veces: los bucles de cada `InitPlan` y `SubPlan`
+     que no son del lector son iguales; (b) que varíe el número de planes anidados
+     **solo** por el InitPlan perezoso de la política del lector: con
+     `auto_explain.log_verbose`, las sentencias de `active_partner_id()` (A) y los
+     cuerpos de `current_uid()` (R) se separan del resto, que tiene que coincidir en
+     número, orden y forma; y, con E y U los InitPlan de `active_partner_id()` y de
+     `current_uid()` que se ejecutaron, ΔA = ΔE, ΔU = ΔE y ΔR = ΔU + 2·ΔA entre
+     «pocas» y «muchas» (cada `active_partner_id()` llama dos veces a
+     `current_uid()`). Cualquier diferencia no atribuida así **bloquea**. (c) Los
+     resultados públicos de L1 a L4 (todas las páginas) son iguales entre «pocas» y
+     «muchas», normalizando solo identidades, identificadores, instantes y cursores
+     que necesariamente difieren. `measure.mjs` implementa el criterio en
+     `compareCells`, con controles negativos en `stats.test.ts` (recorrido no
+     acotado, sonda sin límite de secuencia, sonda que examina más de una fila,
+     sonda que solo corre a veces, sentencia no auxiliar de más, llamada auxiliar
+     no conciliada, diferencia en otra tabla, en la trampa o en los resultados).
 2. **Datos (DS-9, F173-5: varias páginas de verdad).** Tres parejas ficticias en
    la misma base, **idénticas** salvo en el Yo de su primera integrante:
    - **«pocas»:** 50 operaciones de Yo de Ana, **45 con cambio de cifra** y 5
