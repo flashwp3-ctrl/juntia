@@ -111,6 +111,8 @@ describe("T061 · US7 · conflicto e historial", () => {
   // «JT602 vuelve a leer y lo dice».
   it("JT602: vuelve a leer y lo dice", async () => {
     actions.saveDistributionAction.mockReset().mockResolvedValue({ status: "rejected", error: "distributionMonthChanged" });
+    // Sin escrituras ajenas: la relectura trae la misma versión (con otra versión es conflicto, F176-01 en review-176).
+    actions.readDistributionAction.mockResolvedValue({ status: "ok", screen: usScreen({ current_month: "2027-02-01" }) });
     render(<DistributionEditor data={data(usScreen())} variant="page" />);
     await saveCurrent();
     expect(screen.getByRole("alert")).toHaveTextContent("Empezó un mes nuevo. Volvimos a leer la distribución de este mes.");

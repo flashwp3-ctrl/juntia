@@ -18,7 +18,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) 
 const { loadDistribution } = await import("./load");
 const { DistributionView } = await import("./distribution-view");
 const { DistributionEditor } = await import("./distribution-editor");
-const { data, meScreen } = await import("./test-fixtures");
+const { data, meScreen, usScreen } = await import("./test-fixtures");
 
 const old = { state: "own" as const, amount_minor: "400000000", written_on: "2026-09-02" };
 const staleScreen = (over = {}) => meScreen({ rule: { kind: "standing", month: "2026-09-01", base: old }, ...over });
@@ -153,5 +153,37 @@ describe("pre-revisión del PR 176", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Desde este mes" }));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Guardar" })); });
     expect(screen.getByRole("button", { name: "Aplicar lo mío sobre la versión 5" })).toBeInTheDocument();
+  });
+
+  // F176-01 (GPT, integridad financiera): «JT602 seguido de una relectura con otra versión, en la que la pareja cambió
+  // campos, no debe pisarlos en silencio, sino llegar al conflicto» (D-16, con el borrador y su referencia original).
+  it("F176-01 · JT602 y una relectura con otra versión de la pareja: llega al conflicto, no pisa sus cambios", async () => {
+    // Sara guardó la versión 5 (día a día de $800.000 a $900.000) entre el rechazo y la relectura.
+    const fresh = usScreen({ current_month: "2027-02-01", month: "2027-02-01", version: 5,
+      allocations: usScreen().allocations.map((a) => (a.destination === "day_to_day" ? { ...a, amount_minor: "90000000" } : a)) });
+    actions.saveDistributionAction
+      .mockResolvedValueOnce({ status: "rejected", error: "distributionMonthChanged" })
+      .mockResolvedValueOnce({ status: "ok", value: { version: 6 } });
+    actions.readDistributionAction.mockResolvedValue({ status: "ok", screen: fresh });
+    actions.readDistributionHistoryAction.mockResolvedValue({ status: "ok", page: { entries: [{
+      source: "us", recorded_at: "2027-02-01T14:12:00Z", author: "partner", kind: "operation",
+      operation: { choice: "from_now_on", month: "2027-02-01", version_before: 4, version_after: 5, revisions: [] }, segments: null,
+    }], next_cursor: null, newest: "n1" } });
+    render(<DistributionEditor data={data(usScreen({ month: "2027-02-01" }))} variant="page" />);
+    const commitments = within(screen.getByRole("group", { name: "Compromisos recurrentes" })).getAllByLabelText("Importe")[0] as HTMLInputElement;
+    fireEvent.change(commitments, { target: { value: "1250000" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Guardar ajuste de febrero" })); });
+    // El aviso de conflicto, con lo que cambió Sara y lo escrito conservado; no el «mes nuevo» con el borrador viejo.
+    expect(screen.getByRole("alert")).toHaveTextContent("Sara cambió esta distribución mientras la editabas. Revisa sus cambios.");
+    expect(screen.getByRole("region", { name: "Lo que cambió Sara · versión 5" })).toHaveTextContent("$900.000");
+    expect(screen.getByRole("region", { name: "Lo que escribiste (se conserva)" })).toHaveTextContent("$1.250.000");
+    // «Aplicar lo mío» lleva sus $900.000 y mis $1.250.000 sobre la versión 5.
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Aplicar lo mío sobre la versión 5" })); });
+    const sent = actions.saveDistributionAction.mock.calls[1][0];
+    expect(sent.expectedVersion).toBe(5);
+    expect(sent.payload.allocations).toEqual(expect.arrayContaining([
+      { destination: "day_to_day", amount_minor: "90000000" },
+      { destination: "commitments", amount_minor: "125000000" },
+    ]));
   });
 });

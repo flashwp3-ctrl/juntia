@@ -101,28 +101,33 @@ export function DistributionEditor({ data, variant, onDone }: Props) {
     else { router.refresh(); onDone?.(kind); }
   };
   // JT601: leer la versión nueva y lo cambiado (D-16); JT602: volver a leer y decirlo.
+  const readConflict = (fresh: DistributionScreen) =>
+    readDistributionHistoryAction({ context: ctx, cursor: null }).catch(() => ({ status: "error" as const })).then((history) => {
+      const author = history.status === "ok" ? (history.page.entries.find((e) => e.kind === "operation")?.author ?? "me") : "me";
+      setConflict({ phase: "ready", fresh, freshDraft: draftFromScreen(fresh), author: ctx === "me" ? "me" : author });
+    });
   const onRejected = (error: string) => {
     if (error === "distributionMonthChanged") {
       // Pre-revisión del PR #176 (hallazgo 2): la pantalla nueva (mes en curso y versión) es la base del siguiente guardado;
-      // lo escrito se conserva (contracts/ui.md, «Mes cambiado»: vuelve a leer y lo dice).
-      setMonthChanged(true);
+      // lo escrito se conserva (contracts/ui.md, «Mes cambiado»: vuelve a leer y lo dice). F176-01: si la relectura trae
+      // otra versión, alguien guardó entretanto y va al conflicto de D-16 con el borrador y su referencia original; adoptar
+      // la versión nueva con el borrador viejo pisaría esos cambios sin pasar por JT601.
+      const seenVersion = screen.version;
       void readDistributionAction({ context: ctx, month: screen.month }).then((fresh) => {
-        if (fresh.status !== "ok") return;
+        if (fresh.status !== "ok") { setMonthChanged(true); return; }
+        if (fresh.screen.version !== seenVersion) { setConflict({ phase: "loading" }); void readConflict(fresh.screen); return; }
+        setMonthChanged(true);
         setScreen(fresh.screen);
         setSeen(draftFromScreen(fresh.screen));
-      }).catch(() => {});
+      }).catch(() => setMonthChanged(true));
       router.refresh();
       return;
     }
     if (error !== "distributionVersionConflict") return;
     setConflict({ phase: "loading" });
-    void Promise.all([
-      readDistributionAction({ context: ctx, month: screen.month }).catch(() => ({ status: "error" as const })),
-      readDistributionHistoryAction({ context: ctx, cursor: null }).catch(() => ({ status: "error" as const })),
-    ]).then(([fresh, history]) => {
+    void readDistributionAction({ context: ctx, month: screen.month }).catch(() => ({ status: "error" as const })).then((fresh) => {
       if (fresh.status !== "ok") { setConflict({ phase: "failed" }); return; }
-      const author = history.status === "ok" ? (history.page.entries.find((e) => e.kind === "operation")?.author ?? "me") : "me";
-      setConflict({ phase: "ready", fresh: fresh.screen, freshDraft: draftFromScreen(fresh.screen), author: ctx === "me" ? "me" : author });
+      void readConflict(fresh.screen);
     });
   };
   const write = useDistributionWrite({ run: saveDistributionAction, check: checkDistributionWriteAction, onOk, onRejected });
