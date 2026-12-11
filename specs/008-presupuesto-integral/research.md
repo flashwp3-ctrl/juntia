@@ -731,8 +731,8 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
      btree descarta sin bajar por el índice), cada sonda sobre la cifra tiene que
      bajar por el índice en cada bucle: al menos un bloque leído por bucle, en las
      dos parejas. Es otro control negativo; no relaja nada.
-   - **Decisión 34.26 (aceptación de los fundadores PENDIENTE; veredicto de GPT
-     sobre `6ae9440`).** Tras el primer intento de T019 (preflight fallido; no
+   - **Decisión 34.26 (aceptada por los fundadores el 10 de diciembre de 2026,
+     «Sí, ambos aceptamos»; veredicto de GPT sobre `6ae9440`).** Tras el primer intento de T019 (preflight fallido; no
      medido; cero muestras, en `evidence/f1/t019-preflight-1/`), pasan a
      **diagnóstico no bloqueante solo**: la igualdad exacta de la forma de los
      planes internos, la del número de planes anidados y las ecuaciones de

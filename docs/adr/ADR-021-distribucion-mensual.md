@@ -795,8 +795,8 @@ de lo que muestran los valores por mes.
   conciliada con ecuaciones exactas. Todo lo demás de esta sección y de O175-1 se
   exige igual (research R10; tasks T018).
 
-  **Nota arquitectónica 3 (decisión 34.26 del maestro, aceptación de los
-  fundadores PENDIENTE; primer intento de T019 sobre `6ae9440`).** Pasan a
+  **Nota arquitectónica 3 (decisión 34.26 del maestro, aceptada por los
+  fundadores el 10 de diciembre de 2026; primer intento de T019 sobre `6ae9440`).** Pasan a
   diagnóstico no bloqueante **solo** la igualdad exacta de la forma de los planes
   internos, la del número de planes anidados y las ecuaciones de conciliación de
   la opción 3 (D7.3). Se siguen capturando, comparando y guardando. Todo lo demás
