@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 // `lock table … access exclusive` sobre las tres tablas de metas más ALTER TABLE (supabase/restore/planning-load-start.sql);
 // restore-outings, ALTER TABLE … DISABLE TRIGGER sobre outing_transactions (SHARE ROW EXCLUSIVE: frena a quien escribe).
 // restore.test.ts no carga tablas de Planes ni de metas, no activa ningún protocolo y sigue en paralelo.
-const TABLE_LOCKS = ["tests/integration/restore-planning.test.ts", "tests/integration/restore-outings.test.ts"];
+const TABLE_LOCKS = ["tests/integration/restore-planning.test.ts", "tests/integration/restore-outings.test.ts", "tests/integration/distribution-cycle.test.ts", "tests/integration/restore-distribution.test.ts"];
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // En dev, dos archivos a la vez; las barreras conservan ambos escritores concurrentes.
