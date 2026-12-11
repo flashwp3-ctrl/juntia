@@ -17,6 +17,8 @@ import { runnerEnv } from "./support/env";
 import { createTestUser } from "./support/users";
 import { appOrigin } from "../../scripts/app-port.mjs";
 import { expense, rpc, setupCoupleFixtures } from "./support/couple";
+import { runnerSql } from "./support/sql";
+import { saveDistributionStanding } from "../../src/lib/db/distribution";
 
 vi.mock("server-only", () => ({}));
 const current = vi.hoisted(() => ({ client: null as unknown }));
@@ -265,3 +267,51 @@ it("006: outings con outing_ref propio del archivo, outing_name en CSV, sin ids 
   expect(his.transactions.find((r: { description: string }) => r.description === "Privado de Tomás en Cartagena").outing_ref).toBe(1);
   expect(JSON.stringify(his)).not.toMatch(/Ir al pueblo|Privado de Sara/);
 });
+
+// 008 · T035 (research R15; ADR-021 §7.2): la distribución solo AÑADE. Con la misma persona y la misma fecha de exportación,
+// antes y después de tener Yo y Nosotros: las claves JSON anteriores, su contenido y su texto no cambian (las tres nuevas van
+// al final); en CSV, las columnas anteriores conservan su orden, outing_name sigue última y las filas anteriores conservan
+// cada celda (las columnas nuevas, vacías en ellas). La forma de lo nuevo la prueba distribution-export.test.ts.
+function csvRecords(body: string) {
+  const src = body.replace(/^﻿/, "");
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", quoted = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) { if (ch === '"' && src[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') quoted = false; else cell += ch; }
+    else if (ch === '"') quoted = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\r" && src[i + 1] === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; i++; }
+    else cell += ch;
+  }
+  const [header, ...lines] = rows;
+  return { header, records: lines.map((cells) => Object.fromEntries(header.map((h, i) => [h, cells[i] ?? ""]))) };
+}
+it("008: con distribución, lo que ya se exportaba no cambia (claves, colecciones, columnas y filas)", async () => {
+  const p = await couples.couple();
+  const now = new Date();
+  const month = runnerSql("select date_trunc('month',juntia_private.distribution_today()::timestamp)::date::text;");
+  await rpc(p.sara.client, "create_shared_expense", expense(p, { p_description: "Compartido antes de distribuir" }));
+  const exportAll = async () => ({ json: (await exportTransactions(p.sara.client, "json", now)).body, csv: (await exportTransactions(p.sara.client, "csv", now)).body });
+  const before = await exportAll();
+  expect(Object.keys(JSON.parse(before.json))).not.toContain("distribution_me");
+  await saveDistributionStanding(p.sara.client, { idempotencyKey: randomUUID(), context: "me", expectedVersion: null, seenMonth: month,
+    payload: { base: { mode: "own", amount_minor: "200000000" }, allocations: [{ destination: "day_to_day", amount_minor: "50000000" }], provision_goal_ids: [], shared_figure_minor: "30000000" } });
+  await saveDistributionStanding(p.sara.client, { idempotencyKey: randomUUID(), context: "us", expectedVersion: null, seenMonth: month,
+    payload: { allocations: [{ destination: "day_to_day", amount_minor: "100000000" }], provision_goal_ids: [] } });
+  const after = await exportAll();
+
+  const [b, a] = [JSON.parse(before.json), JSON.parse(after.json)];
+  expect(Object.keys(a)).toEqual([...Object.keys(b), "distribution_me", "distribution_us", "distribution_shared_figures"]);
+  for (const key of Object.keys(b)) expect(a[key], key).toEqual(b[key]);
+  expect(after.json.startsWith(before.json.slice(0, -2))).toBe(true);
+
+  const [cb, ca] = [csvRecords(before.csv), csvRecords(after.csv)];
+  expect(ca.header.filter((c) => cb.header.includes(c))).toEqual(cb.header);
+  expect(ca.header.at(-1)).toBe("outing_name");
+  const added = ca.header.filter((c) => !cb.header.includes(c));
+  const old = ca.records.slice(0, cb.records.length);
+  expect(old.map((r) => Object.fromEntries(cb.header.map((c) => [c, r[c]])))).toEqual(cb.records);
+  for (const r of old) for (const c of added) expect(r[c], c).toBe("");
+  expect(ca.records.slice(cb.records.length).every((r) => r.record_type.startsWith("distribution_"))).toBe(true);
+}, 120_000);
