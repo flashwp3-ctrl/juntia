@@ -18,6 +18,9 @@ create temp view recurrentes(o) as values
  ('juntia_private.recurring_rules_guard'),('juntia_private.recurring_rules_root_guard'),('juntia_private.recurring_versions_compatible'),
  ('juntia_private.resume_goal_contribution'),('juntia_private.resume_recurring_rule'),('juntia_private.skip_occurrence'),
  ('juntia_private.unskip_occurrence'),('juntia_private.update_recurring_rule'),
+ -- 008: lo ejecutado clasifica como compromisos el gasto con vínculo ordinario vigente (ADR-021 §4.2). Es una lectura,
+ -- no una escritura, y ninguna métrica, presupuesto, Balance, Análisis ni Meta pasa a depender de Recurrentes.
+ ('juntia_private.distribution_executed'),
  ('public.home_pending_module'),
  ('public.change_recurring_frequency'),('public.confirm_contribution_occurrence'),('public.confirm_expense_occurrence'),('public.confirm_income_occurrence'),
  ('public.create_recurring_rule'),('public.delete_recurring_rule'),('public.end_recurring_rule'),('public.link_occurrence'),('public.pause_recurring_rule'),
@@ -35,7 +38,7 @@ select is(array(select distinct coalesce(n2.nspname||'.'||v.relname,n3.nspname||
   left join pg_proc p on d.classid='pg_proc'::regclass and p.oid=d.objid left join pg_namespace n3 on n3.oid=p.pronamespace
   -- T093: sin el esquema tests (solo pruebas; seed.sql), donde vive la referencia de antes de O1, tests.recurring_between_before.
   where d.classid in ('pg_rewrite'::regclass,'pg_proc'::regclass) and coalesce(n2.nspname,n3.nspname) is distinct from 'tests' order by 1),
- array(select o from recurrentes where o in ('public.recurring_end_preview','public.recurring_link_search','public.recurring_link_suggestions','public.recurring_occurrences_between',
+ array(select o from recurrentes where o in ('juntia_private.distribution_executed','public.recurring_end_preview','public.recurring_link_search','public.recurring_link_suggestions','public.recurring_occurrences_between',
   'public.recurring_pending','public.recurring_rule_detail')
   union all select unnest(array['public.occurrence_links','public.recurring_link_history','public.recurring_rules_overview']) order by 1),
  'dependencia · pg_depend: solo vistas y lecturas de Recurrentes dependen de las tablas recurring_*');

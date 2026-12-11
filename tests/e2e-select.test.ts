@@ -171,6 +171,42 @@ describe("Atajos (T110a; F142-3)", () => {
   });
 });
 
+// 008 PR A · T001 (M-8; specs/008-presupuesto-integral/contracts/ci.md, «Selectores»). Criterio literal (tasks.md, T001):
+// «cada ruta nueva selecciona solo la spec 5; [...] los archivos compartidos que el PR A tocará siguen pidiendo las seis (un
+// caso lo afirma con src/lib/db/export.ts)». Cumple: M-8; FR-113.
+describe("Distribución mensual (008 · T001; M-8)", () => {
+  it.each([
+    ["src/features/distribution/**", "src/features/distribution/distribution-view.tsx"],
+    ["src/domain/distribution/**", "src/domain/distribution/resolve.ts"],
+    ["la capa de datos", "src/lib/db/distribution.ts"],
+    ["la migración *_distribution*", "supabase/migrations/20261211120000_distribution_tables.sql"],
+    ["una prueba pgTAP *_distribution*", "supabase/tests/17_distribution.test.sql"],
+    ["las pruebas pgTAP 17*_distribution*", "supabase/tests/17b_distribution_privacy.test.sql"],
+    ["una prueba de integración *distribution*", "tests/integration/distribution-races.test.ts"],
+    ["la restauración de la distribución (integración)", "tests/integration/restore-distribution.test.ts"],
+    ["el soporte de integración distribution-*", "tests/integration/support/distribution-wrappers.ts"],
+    ["el dataset", "tests/fixtures/distribution/dataset.ts"],
+    ["la medición de F-1", "tests/perf/distribution/measure.mjs"],
+  ] as const)("%s → solo la spec 5 (con las tres de siempre)", (_name, path) => {
+    const result = select([path], afterC);
+    expect(result.specs).toEqual([1, 2, 3, 5]);
+    expect(result.all).toBe(false);
+    expect(result.reasons.some((reason) => reason.includes("área de presupuestos"))).toBe(true);
+  });
+
+  it.each([
+    ["la exportación (compartida)", "src/lib/db/export.ts", SIX],
+    ["el ordenador de la restauración", "scripts/order-restore-data.mjs", SIX],
+    ["vitest.config.mts", "vitest.config.mts", SIX],
+    ["el soporte de integración que no es de la distribución", "tests/integration/support/locked-race.ts", SIX],
+    ["una prueba de integración existente", "tests/integration/export.test.ts", SIX],
+    ["la copy (neutra, la usa Recurrentes)", "src/lib/copy/es.ts", [1, 2, 3, 6]],
+    ["errors.ts (neutro, lo usa Recurrentes)", "src/lib/db/errors.ts", [1, 2, 3, 6]],
+  ] as const)("lo compartido que toca el PR A no cambia: %s", (_name, path, specs) => {
+    expect(select([path], afterC).specs).toEqual(specs);
+  });
+});
+
 // F142-3 · no regresión contra una referencia independiente: el snapshot de cada ruta del árbol de 0b1fb13 con el selector de
 // ese commit, congelado en tests/fixtures/e2e-select-0b1fb13.mjs (copia byte a byte de `git show 0b1fb13:scripts/e2e-select.mjs`,
 // comprobada por su hash de blob). Nunca se regenera desde el selector nuevo.

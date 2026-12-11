@@ -1,0 +1,16 @@
+{
+  "functions": true,
+  "policies": true,
+  "indexes": true,
+  "triggers": true,
+  "dataset": true,
+  "files": {
+    "tests/perf/distribution/seed-ds9.mjs": "cambia",
+    "tests/perf/distribution/ds9.mjs": "cambia",
+    "tests/perf/distribution/measure.mjs": "cambia",
+    "tests/perf/distribution/stats.ts": "igual"
+  },
+  "identityTotal": "2d3cf2185695223cd67236f7b4e27ef15c17ab65fcecc846af1492ed4e17389b",
+  "environmentTotal": "727b3fd5410018e18ad940f53487e66bc0703bbb0410e01aad59299a21064578",
+  "sqlAndDatasetEqual": true
+}

@@ -2,7 +2,10 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const markers=['pareja/membresias/invitaciones','raiz de membresia/invitacion','partes/contexto/pagador','liquidacion','vinculo privado/compartido huerfano','ciclo de restauraciones','budget-scope-limit','goal-void','goal-entry','goal-allocation','goal-context','goal-balance','goal-member-balance','goal-live-expense','goal-usage-amount','goal-archive','goal-reactivation','goal-request','goal-one-per-expense'];
+const markers=['pareja/membresias/invitaciones','raiz de membresia/invitacion','partes/contexto/pagador','liquidacion','vinculo privado/compartido huerfano','ciclo de restauraciones','budget-scope-limit','goal-void','goal-entry','goal-allocation','goal-context','goal-balance','goal-member-balance','goal-live-expense','goal-usage-amount','goal-archive','goal-reactivation','goal-request','goal-one-per-expense',
+ // 008 (ADR-021 §7.4; research R11): los de la distribución, para que N12 compruebe su causa sin publicar el log crudo.
+ 'distribution-restore-flag','distribution-root','distribution-seq','distribution-part','distribution-written-month','distribution-recorded-at',
+ 'distribution-shared-figure','distribution-goal-context','distribution-unique'];
 export function restoreDiagnostic(raw){
  const lines=String(raw).split(/\r?\n/);
  const line=lines.find(l=>/\b(?:ERROR|FATAL):/.test(l))??lines.find(l=>/^RESTORE SQLSTATE=/.test(l))??'';

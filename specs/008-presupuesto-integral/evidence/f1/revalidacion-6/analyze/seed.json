@@ -1,0 +1,65 @@
+{
+  "mode": "solo ANALYZE sobre el DS-9 existente",
+  "seededAt": "2026-12-11T04:16:33.770Z",
+  "today": "2026-12-10",
+  "prefix": "ds9-",
+  "seconds": 2,
+  "expected": {
+    "pocas": {
+      "anaOps": 50,
+      "figureChanges": 45,
+      "brunoOps": 5,
+      "usOps": 30
+    },
+    "pocasPrime": {
+      "anaOps": 50,
+      "figureChanges": 45,
+      "brunoOps": 5,
+      "usOps": 30
+    },
+    "muchas": {
+      "anaOps": 1000,
+      "figureChanges": 45,
+      "brunoOps": 5,
+      "usOps": 30
+    }
+  },
+  "counts": [
+    {
+      "pair": "pocas",
+      "distributions": 3,
+      "ana_revisions": 50,
+      "ana_operations": 50,
+      "ana_figure_changes": 45,
+      "bruno_figure_changes": 5,
+      "us_operations": 30,
+      "shared_figures": 55,
+      "allocations": 127,
+      "provision_marks": 46
+    },
+    {
+      "pair": "pocasPrime",
+      "distributions": 3,
+      "ana_revisions": 50,
+      "ana_operations": 50,
+      "ana_figure_changes": 45,
+      "bruno_figure_changes": 5,
+      "us_operations": 30,
+      "shared_figures": 55,
+      "allocations": 127,
+      "provision_marks": 46
+    },
+    {
+      "pair": "muchas",
+      "distributions": 3,
+      "ana_revisions": 1000,
+      "ana_operations": 1000,
+      "ana_figure_changes": 45,
+      "bruno_figure_changes": 5,
+      "us_operations": 30,
+      "shared_figures": 1005,
+      "allocations": 1097,
+      "provision_marks": 212
+    }
+  ]
+}

@@ -305,6 +305,9 @@ export type Database = {
 "change_recurring_frequency":
 { Args: { "p_allow_no_successor"?: boolean,"p_expected_cancellations": Json,"p_expected_version": number,"p_idempotency_key": string,"p_new_rule": Json,"p_rule_id": string }; Returns: Json
                            },
+"clear_distribution_adjustment":
+{ Args: { "p_context": string,"p_expected_version": number,"p_idempotency_key": string,"p_month": string,"p_seen_month": string }; Returns: Json
+                           },
 "close_outing":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_outing_id": string }; Returns: Json
                            },
@@ -376,6 +379,12 @@ export type Database = {
                            },
 "dismiss_home_pending":
 { Args: { "p_context": string,"p_entries": Json }; Returns: Json
+                           },
+"distribution_history":
+{ Args: { "p_context": string,"p_cursor"?: string,"p_limit"?: number }; Returns: Json
+                           },
+"distribution_screen":
+{ Args: { "p_context": string,"p_month": string }; Returns: Json
                            },
 "end_recurring_rule":
 { Args: { "p_expected_cancellations": Json,"p_expected_version": number,"p_idempotency_key": string,"p_rule_id": string }; Returns: Json
@@ -458,6 +467,12 @@ export type Database = {
                            },
 "resume_recurring_rule":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_rule_id": string }; Returns: Json
+                           },
+"save_distribution_adjustment":
+{ Args: { "p_context": string,"p_expected_version": number,"p_idempotency_key": string,"p_month": string,"p_payload": Json,"p_review_base"?: boolean,"p_seen_month": string }; Returns: Json
+                           },
+"save_distribution_standing":
+{ Args: { "p_context": string,"p_expected_version": number,"p_idempotency_key": string,"p_payload": Json,"p_review_base"?: boolean,"p_review_month"?: string,"p_seen_month": string }; Returns: Json
                            },
 "set_expense_outing":
 { Args: { "p_idempotency_key": string,"p_outing_id": string,"p_transaction_id": string }; Returns: Json

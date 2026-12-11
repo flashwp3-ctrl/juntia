@@ -186,7 +186,10 @@ efectiva y, en `us`, `distribution_figures`:
   - `assigned_minor`: el importe asignado, o nulo si no hay asignación («sin
     asignación», 34.9); en `shared`, la cifra propia;
   - `executed_minor`: lo ejecutado (puede ser negativo, 34.13), o nulo en un mes
-    futuro (FR-056). Una meta con aportes y sin asignación ni marca también tiene
+    futuro (FR-056). **Una fila que la revisión muestra** (asignación, marca o «Lo
+    de Nosotros») **sin hechos** en un mes pasado o en curso lleva `"0"`: es un cero
+    calculado, no fabricado (errata del PR A, decidida por el gestor); nulo solo en
+    un mes futuro y en `other`. Una meta con aportes y sin asignación ni marca también tiene
     fila, con `assigned_minor` nulo;
   - **`paid_with_goal_minor`, por destino** (D-7): la suma de lo que las metas
     pagaron de los gastos que caen en **ese** destino ese mes (en Yo, de las metas
@@ -307,7 +310,8 @@ Ningún mensaje de Nosotros menciona ni depende del Yo de nadie (FR-083).
 
 - `authenticated`: `execute` sobre los tres envoltorios de escritura, sus tres
   funciones `juntia_private`, las dos lecturas expuestas, los dos componentes
-  invoker, la proyección y `distribution_today` (sin parámetros, F173-2). Nada más
+  invoker, la proyección, `distribution_today` (sin parámetros, F173-2) y
+  `distribution_raise` (errata del PR A). Nada más
   de la distribución. La matriz completa, abajo.
 - `anon`: nada.
 - **Los tres núcleos `…_at`** (I-3; research R6, punto 7): `execute` solo para
@@ -365,7 +369,70 @@ ADR-021 §6.6 deja sin `execute` (el horizonte, `month_bogota`, los triggers).
 | Funciones de los triggers | invoker | el rol que inserta: `juntia_writer`, o `postgres` en la restauración | nadie (`revoke all`; un trigger no comprueba `execute` al dispararse) | `month_bogota` (`juntia_writer`; `postgres` es dueño); `select` de `distributions` y `savings_goals` con las políticas de `juntia_writer` |
 | `public.distribution_screen`, `public.distribution_history` | invoker, `begin atomic` | `authenticated` | `authenticated` | `auth.uid()`; `distribution_today`; `is_couple_member` (P0, ya concedida); los dos componentes y la proyección; `select` de `group_members` y `groups` con las políticas de P0 (`members_read`, `groups_read`) |
 | `juntia_private.distribution_effective`, `…_executed` | invoker, `begin atomic` | `authenticated` | `authenticated` | `auth.uid()`; `distribution_today`; `is_couple_member`; `select` de las cuatro tablas de la distribución (nuevo, con RLS) y de su propia fila de cifra (política de la dueña); `select` ya existente de `transactions`, `transaction_allocations`, `settlements`, `savings_goals`, `goal_ledger_entries`, `goal_usage_allocations` y `goal_usage_confirmations` |
-| `juntia_private.distribution_figures` (proyección) | definer · `juntia_figures_reader` | `juntia_figures_reader` | `authenticated` | `current_uid`, `is_couple_member`, `shares_couple_with` (P0, aditivas) y `distribution_today` (nueva); el literal del horizonte; `select` por columnas de `distribution_shared_figures` |
+| `juntia_private.distribution_raise(p_code, p_message, p_detail) returns jsonb` | invoker · `postgres`, `plpgsql volatile`, `set search_path = ''`, sin acceso a tablas | `authenticated` | `authenticated` | Ninguna. Solo admite `JT604`, `JT605` y `JT611`, cada uno con su mensaje; cualquier otro código, `22023` (errata del PR A: un cuerpo SQL estándar no puede lanzar un error propio) |
+| `juntia_private.distribution_figures` (proyección) | definer · `juntia_figures_reader` | `juntia_figures_reader` | `authenticated` | `current_uid` y `shares_couple_with` (P0, aditivas; `is_couple_member` ya no, opción 4), `distribution_today`, `active_partner_id` y `active_couple_id` (nuevas); el literal del horizonte; `select` por columnas de `distribution_shared_figures` |
+| `juntia_private.active_partner_id() returns uuid` (errata A1) | definer · `juntia_membership`, `sql stable`, `set search_path = ''`, sin parámetros | `juntia_membership` | **solo** `juntia_figures_reader` | `current_uid` (ya concedida a `juntia_membership` en P0); `select` de `group_members` y `groups` con el rol de P0 |
+| `juntia_private.active_couple_id() returns uuid` (opción 4) | definer · `juntia_membership`, `sql stable`, `set search_path = ''`, sin parámetros | `juntia_membership` | **solo** `juntia_figures_reader` | `current_uid`; `select` de `group_members` y `groups` con el rol de P0 |
+
+**Atributo de planificación de las cinco lecturas (errata B1 del PR A).** La
+pantalla, el historial, `distribution_effective`, `distribution_executed` y la
+proyección llevan, además de `set search_path = ''`, el atributo de función
+`set enable_seqscan = off`. Las cinco tablas de Yo y de Nosotros son las mismas, y
+son pequeñas: sin el atributo, el planificador prefiere recorrer la tabla entera y
+RLS descarta las filas de Yo después de leerlas, lo que incumple ADR-021 §5.4 (las
+lecturas de Nosotros no leen filas de Yo). Con el atributo, y con las consultas
+escritas por ramas (`me` y `us`, cada una por su índice único de la raíz) y las
+asignaciones de una revisión leídas por los dos índices parciales que ya existen
+(`destination <> 'goal'` y `destination = 'goal'`), cada acceso va por índice. Es
+un atributo de la función: rige solo mientras corre y PostgreSQL restaura el valor
+de la sesión al salir; no es una configuración global ni del harness, y no cambia
+`statement_timeout`. **No es una garantía por sí solo**: T018 acredita que los
+planes son realmente acotados (`Index Scan` o `Index Only Scan`, filas devueltas
+por nodo, número y forma de los planes internos, bucles y contadores iguales entre
+«pocas» y «muchas»; la trampa, aparte). **Sondas** (`01`): `proconfig` exacto
+(`search_path=""` y `enable_seqscan=off`) en las cinco, en ninguna otra función, y
+las cinco `stable`.
+
+**Errata C1, opción 4 y sondas acotadas (revalidaciones 1 a 3 de T018; veredictos de
+GPT sobre `de3381e` y `1944479`).** Decisiones posteriores a las fallas observadas,
+que siguen siendo FAIL (`evidence/f1/`); ninguna relaja O175-1, O175-2 ni FR-022.
+
+- **C1, políticas de lectura por fila.** Con PAREJA = el grupo de la membresía activa
+  de quien llama en una pareja activa (`is_couple_member`, P0):
+  `distributions_read using(case when group_id is not null then group_id = PAREJA
+  else owner_user_id = (select auth.uid()) end)`; las revisiones, `using(coalesce((select
+  true from distributions d where d.id = distribution_id), false))`; las asignaciones
+  y las marcas, lo mismo sobre su revisión. Cada hija hereda la decisión de su padre,
+  que ya pasa por la política de la raíz; ninguna depende del orden de un `or`. La
+  del lector de la cifra: `user_id = (select current_uid()) or user_id = (select
+  active_partner_id())`, cuyo segundo InitPlan es perezoso (solo corre cuando una
+  sentencia llega a una fila que no es de quien llama). Insertar y actualizar no
+  cambian. La prueba `17e` compara, persona a persona y tabla a tabla, los
+  identificadores visibles con los de los predicados anteriores, con los tres roles
+  reales (`authenticated`, `juntia_writer` y `juntia_figures_reader`), incluidas las
+  parejas inactivas con membresías activas, y acredita que esos estados
+  inconsistentes no se pueden confirmar (`JT119`).
+- **Opción 4.** La proyección llama una vez por llamada a `active_partner_id()` y a
+  `active_couple_id()` y compara `group_id` con esta última; no llama a
+  `is_couple_member` por fila, y `juntia_figures_reader` pierde su `execute`.
+- **Sondas de un mes.** El mes de la vigente que rige y la revisión de `3a` se
+  resuelven en una lateral con `offset 0`: así son condición de índice y no un
+  `coalesce` que, por no ser a prueba de fugas, quedaría como filtro detrás de las
+  políticas. Las dos sondas del mes de la vigente (la de `wm` y la del último mes
+  anterior con vigente) se evalúan siempre y solo después se elige, para que el
+  número de sondas no dependa de las operaciones privadas (criterio revisado de
+  T018, research R10).
+- **Ninguna clave nula (revalidación 4 de T018, que sigue siendo FAIL).** Cuando nadie
+  tiene una vigente que rija el mes, la sonda final de la vigente buscaba con una
+  clave nula, y el btree descarta esa búsqueda sin bajar por el índice ni contar
+  `idx_scan`: el contador dependía de las vigentes privadas. La clave de esa sonda,
+  en el recálculo de tramos (`r_before` y `r_after`) y en la vigente de cada mes de la
+  parte de meses, es `coalesce(…, '-infinity'::date)` (`month` es `date`): la sonda
+  baja siempre y, como ningún `month` es `-infinity`, no encuentra filas, igual que
+  con la clave nula. `17d` lo cubre con el oráculo. Las demás sondas de la
+  proyección y de las lecturas de Nosotros tienen claves que nunca son nulas o que
+  dependen solo de la membresía y de los datos de Nosotros (inventario en
+  `evidence/f1/revalidacion-5/README.md`).
 
 **Sondas** (`01_privileges.test.sql`): para cada fila de la tabla,
 `has_function_privilege` del rol de la columna «`execute` para» (verdadero) y de
@@ -389,16 +456,28 @@ la pantalla) y devuelve lo mismo que la parte correspondiente de la pantalla.
 `juntia_figures_reader` no puede enumerar `group_members` (no tiene `select` ni
 política allí, y no se le da). Por eso **la proyección nunca enumera la pareja**:
 
+- **A quién resuelve (errata A1 del PR A, veredicto de GPT sobre `bdbf092`).**
+  A quien llama y a la persona que devuelve `juntia_private.active_partner_id()`:
+  la otra integrante activa de la pareja activa de quien llama, o nulo (sin
+  pareja, pareja provisional o descartada, membresía liberada, sin identidad). La
+  auxiliar es `security definer` de `juntia_membership`, como `shares_couple_with`;
+  el rol solo recibe ese identificador, sin `select` ni política sobre
+  `group_members` ni `groups`. Se evalúa una vez por llamada, y cada persona se
+  resuelve solo si tiene alguna fila, con una sonda de una fila del índice. Antes
+  de la errata, las personas salían de recorrer la tabla entera de la cifra, que
+  crece con las filas de todas las parejas (falla 1 de T018,
+  `evidence/f1/falla-1/`). Ninguna función de P0 cambia.
+
 - **Qué ve.** Su política deja ver **todas** las filas de quien llama y **todas**
   las de la persona con la que hoy comparte pareja activa (`user_id =
-  current_uid() or shares_couple_with(user_id)`), incluidas las escritas sin
+  (select current_uid()) or user_id = (select active_partner_id())`, errata C1), incluidas las escritas sin
   pareja o con otra: la cifra se resuelve **por persona, sobre todas sus filas**
   (ADR-021 §2.3), y una fila sin pareja que rige un mes tiene que tapar la vigente
   de ese mes (el ejemplo de Ana en julio del ADR). Las filas de un antiguo
   integrante dejan de verse cuando deja la pareja.
 - **Qué devuelve.** Resuelve cada persona visible y devuelve **solo** los pares
   `(user_id, mes)` cuya fila que rige tiene `group_id` de la pareja activa de quien
-  llama (`is_couple_member(group_id)`) **y** un importe: el importe, también `0`.
+  llama (`group_id = active_couple_id()`, resuelta una vez por llamada; opción 4) **y** un importe: el importe, también `0`.
   Todo lo demás (sin filas, importe nulo, fila sin pareja o de otra pareja) **no
   sale**, sin distinguir el motivo (ADR-021 §2.3). Nunca necesita conocer `g` ni
   el `user_id` de quien no tiene filas.
@@ -413,7 +492,9 @@ política allí, y no se le da). Por eso **la proyección nunca enumera la parej
   persona y se los pasa a la proyección como `p_bounds` (`[{user_id, before_us,
   before_rank, own_rank}]`); la proyección **ignora** cualquier `user_id` que no
   pueda ver (no devuelve nada para él, igual que una fuente sin entradas, sin
-  error), así que un límite inventado no abre nada.
+  error), así que un límite inventado no abre nada. **Una lista vacía o con un `user_id`
+  repetido** falla con `JT611`, como el resto de las formas inválidas (errata del
+  PR A, decidida por el gestor).
 
 **Pruebas** (`17b`, llamando a la proyección directamente y a la pantalla):
 
@@ -459,9 +540,22 @@ en la misma migración:
    el precedente de la 007 (`grant execute on function
    juntia_private.current_uid() … to juntia_recurring_anchor`). **No se añade
    ninguna política a `group_members`**: eso sí sería un cambio de P0.
+   **4a (errata A1).** `juntia_private.active_partner_id()`, nueva, `sql stable
+   security definer set search_path = ''`, dueño `juntia_membership`, sin
+   parámetros, identidad por `current_uid()`; `revoke all … from public, anon,
+   authenticated, juntia_writer` y `execute` **solo** para
+   `juntia_figures_reader`. Para la propiedad, `grant create on schema juntia_private to
+   juntia_membership` antes de crearla y `revoke` en la misma migración, como en
+   `couple_foundation.sql` (la sonda de `01` afirma que `juntia_membership` sigue sin
+   `create`).
+   **4b (opción 4).** `juntia_private.active_couple_id()`, nueva, con los mismos
+   atributos, dueño, `revoke` y `execute` que `active_partner_id`: el grupo de la
+   membresía activa de quien llama en un grupo activo (`order by group_id limit 1`), o
+   nulo. `juntia_figures_reader` deja de tener `execute` sobre `is_couple_member`.
 5. **La política propia**, `distribution_shared_figures_reader_read`, `for select
-   to juntia_figures_reader using(user_id = juntia_private.current_uid() or
-   juntia_private.shares_couple_with(user_id))`: todas las filas propias y todas
+   to juntia_figures_reader using(user_id = (select juntia_private.current_uid()) or
+   user_id = (select juntia_private.active_partner_id()))` (errata C1; antes,
+   `… or shares_couple_with(user_id)`): todas las filas propias y todas
    las de la persona con la que hoy se comparte pareja activa, porque la cifra se
    resuelve por persona sobre todas sus filas (ADR-021 §2.3; F173-2, arriba). Lo
    que sale de la función es solo lo proyectado: una fila con `group_id` nulo o de
@@ -477,12 +571,12 @@ en la misma migración:
    from juntia_figures_reader`.
 
 **Sonda** (`01_privileges.test.sql`, ampliada): el rol existe con `nologin`, sin
-`BYPASSRLS` ni miembros; tiene `usage` sobre los dos esquemas y no `create`; su
+`BYPASSRLS` ni miembros salvo la fila automática de la plataforma (errata del PR A: PostgreSQL ≥ 16 da a `postgres`, creador no superusuario, una membresía `admin` sin `inherit` ni `set` concedida por `supabase_admin`, que no se puede revocar; se afirma esa fila exacta, como `juntia_outing_relay` en la 14c, y que `postgres` no hereda ni asume el rol); tiene `usage` sobre los dos esquemas y no `create`; su
 único `select` es el de las columnas de `distribution_shared_figures`
 (`has_table_privilege` falso sobre `group_members`, `groups`, `profiles`,
 `transactions` y las otras cuatro tablas de la distribución); tiene `execute`
-exactamente sobre `current_uid`, `is_couple_member` y `shares_couple_with` entre
-las funciones de P0, y sobre `distribution_today` entre las nuevas; es dueño solo de `distribution_figures`; y
+exactamente sobre `current_uid` y `shares_couple_with` entre
+las funciones de P0 (ya no `is_couple_member`, opción 4), y sobre `distribution_today`, `active_partner_id` (errata A1) y `active_couple_id` (opción 4) entre las nuevas; es dueño solo de `distribution_figures`; y
 `distribution_shared_figures` tiene exactamente dos políticas de `select` (la de
 la dueña y la del lector). **Prueba de humo** (`17b`): como Bruno, la proyección
 devuelve la cifra de Ana; como Carla, nada; como Ana con su pareja provisional,

@@ -54,7 +54,9 @@ it("004: manifiesto descubre las seis tablas y calcula count/huella con PK compl
  for(const table of ["budgets","budget_versions","savings_goals","goal_ledger_entries","goal_usage_allocations","goal_usage_confirmations",
   "goal_status_events","recurring_rules","recurring_rule_versions","recurring_rule_pauses","recurring_occurrences","recurring_occurrence_links",
   // 007 · PR B · T083: también el descarte del módulo de Inicio.
-  "home_dismissals"]){expect(result).toMatch(new RegExp('table=juntia_data\\.'+table+'\\|[0-9]+\\|[0-9a-f]{32}'));}
+  "home_dismissals",
+  // 008 (ADR-021 §7.4): las cinco tablas de la distribución; tres no tienen clave primaria y ordenan por la fila entera.
+  "distributions","distribution_revisions","distribution_allocations","distribution_provision_marks","distribution_shared_figures"]){expect(result).toMatch(new RegExp('table=juntia_data\\.'+table+'\\|[0-9]+\\|[0-9a-f]{32}'));}
 },TIMEOUT);
 
 it.each([false,true])("N10: grupo sin segundo miembro, con P0-3=%s, devuelve rechazo de pareja inequívoco",(withPlanning)=>{
@@ -73,7 +75,8 @@ it.each([false,true])("N10: grupo sin segundo miembro, con P0-3=%s, devuelve rec
 },TIMEOUT);
 it("diagnóstico seguro del rol de restauración y propietarios de las seis tablas",()=>{
  const role=JSON.parse(runnerSql(readFileSync("supabase/restore/describe-role.sql","utf8")));
- expect(role.tables).toHaveLength(6);expect(role.tables.every((t:{can_act_as_owner:boolean})=>t.can_act_as_owner)).toBe(true);
+ // 008 (research R11): seis de P0-3 y las cinco de la distribución.
+ expect(role.tables).toHaveLength(11);expect(role.tables.every((t:{can_act_as_owner:boolean})=>t.can_act_as_owner)).toBe(true);
  if(isDevTarget()){expect(role.current_user).toBe("postgres");expect(role.superuser).toBe(false);}
  console.info("[restore-role] "+JSON.stringify(role));
 },TIMEOUT);

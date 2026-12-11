@@ -1,0 +1,14 @@
+{
+  "outcome": "anulada",
+  "who": "script",
+  "criterion": 2,
+  "reason": "archivo STOP: aviso de Disk IO o CPU, o lo pidió una persona (anotar quién en la evidencia)",
+  "at": "2026-12-11T05:05:34.744Z",
+  "lastProgress": {
+    "at": "2026-12-11T05:05:34.740Z",
+    "measures": 8980,
+    "of": 20000,
+    "elapsed_s": 2757,
+    "eta_s": 3383
+  }
+}

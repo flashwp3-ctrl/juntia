@@ -1,0 +1,148 @@
+{
+  "started": "2026-12-11T04:19:38.221Z",
+  "month": "2026-12-01",
+  "seeds": {
+    "c": 540519164,
+    "v": 599501232
+  },
+  "dry": false,
+  "per": 1000,
+  "warmup": 20,
+  "cold": "diferida y no ejecutada (decisión 34.25)",
+  "environment": [
+    {
+      "at": "2026-12-11T04:20:15.872Z",
+      "point": "estructura",
+      "identity": "2d3cf2185695223cd67236f7b4e27ef15c17ab65fcecc846af1492ed4e17389b",
+      "environment": "727b3fd5410018e18ad940f53487e66bc0703bbb0410e01aad59299a21064578"
+    },
+    {
+      "at": "2026-12-11T04:20:16.990Z",
+      "point": "antes de muestrear",
+      "identity": "2d3cf2185695223cd67236f7b4e27ef15c17ab65fcecc846af1492ed4e17389b",
+      "environment": "727b3fd5410018e18ad940f53487e66bc0703bbb0410e01aad59299a21064578",
+      "identityChanged": false,
+      "environmentChanged": false,
+      "analyzed": {
+        "distribution_allocations": {
+          "last_analyze": "2026-12-11T04:17:11.236686+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.06747+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "distribution_provision_marks": {
+          "last_analyze": "2026-12-11T04:17:11.329371+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.069005+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "distribution_revisions": {
+          "last_analyze": "2026-12-11T04:17:11.135125+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.05981+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "distribution_shared_figures": {
+          "last_analyze": "2026-12-11T04:17:11.425615+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.07227+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "distributions": {
+          "last_analyze": "2026-12-11T04:17:11.037679+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.052495+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "group_members": {
+          "last_analyze": "2026-12-11T04:17:11.519144+00:00",
+          "last_autoanalyze": null,
+          "analyze_count": 1,
+          "autoanalyze_count": 0
+        },
+        "groups": {
+          "last_analyze": "2026-12-11T04:17:11.610738+00:00",
+          "last_autoanalyze": null,
+          "analyze_count": 1,
+          "autoanalyze_count": 0
+        },
+        "transaction_allocations": {
+          "last_analyze": "2026-12-11T04:17:11.833385+00:00",
+          "last_autoanalyze": "2026-12-11T03:01:09.977898+00:00",
+          "analyze_count": 1,
+          "autoanalyze_count": 2
+        },
+        "transactions": {
+          "last_analyze": "2026-12-11T04:17:11.736248+00:00",
+          "last_autoanalyze": "2026-12-11T03:01:09.928921+00:00",
+          "analyze_count": 1,
+          "autoanalyze_count": 3
+        }
+      }
+    },
+    {
+      "at": "2026-12-11T04:59:08.100Z",
+      "point": "fin del bloque C",
+      "identity": "2d3cf2185695223cd67236f7b4e27ef15c17ab65fcecc846af1492ed4e17389b",
+      "environment": "727b3fd5410018e18ad940f53487e66bc0703bbb0410e01aad59299a21064578",
+      "identityChanged": false,
+      "environmentChanged": false,
+      "analyzed": {
+        "distribution_allocations": {
+          "last_analyze": "2026-12-11T04:17:11.236686+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.06747+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "distribution_provision_marks": {
+          "last_analyze": "2026-12-11T04:17:11.329371+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.069005+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "distribution_revisions": {
+          "last_analyze": "2026-12-11T04:17:11.135125+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.05981+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "distribution_shared_figures": {
+          "last_analyze": "2026-12-11T04:17:11.425615+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.07227+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "distributions": {
+          "last_analyze": "2026-12-11T04:17:11.037679+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.052495+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "group_members": {
+          "last_analyze": "2026-12-11T04:17:11.519144+00:00",
+          "last_autoanalyze": null,
+          "analyze_count": 1,
+          "autoanalyze_count": 0
+        },
+        "groups": {
+          "last_analyze": "2026-12-11T04:17:11.610738+00:00",
+          "last_autoanalyze": null,
+          "analyze_count": 1,
+          "autoanalyze_count": 0
+        },
+        "transaction_allocations": {
+          "last_analyze": "2026-12-11T04:17:11.833385+00:00",
+          "last_autoanalyze": "2026-12-11T03:01:09.977898+00:00",
+          "analyze_count": 1,
+          "autoanalyze_count": 2
+        },
+        "transactions": {
+          "last_analyze": "2026-12-11T04:17:11.736248+00:00",
+          "last_autoanalyze": "2026-12-11T03:01:09.928921+00:00",
+          "analyze_count": 1,
+          "autoanalyze_count": 3
+        }
+      }
+    }
+  ]
+}

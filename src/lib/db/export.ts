@@ -11,6 +11,8 @@ import {withRetry} from "./retry";
 import { requireClaims } from "./session";
 import { buildRecurrences, readRecurrences } from "./export-recurrences";
 import { listPresetRows } from "./presets";
+import { CHOICES } from "@/domain/distribution/choice";
+import { distributionHistory, distributionScreen, type DistributionAllocation, type DistributionHistoryEntry, type DistributionHistoryRevision } from "./distribution";
 
 export type ExportFormat = "json" | "csv";
 export const isExportFormat = (value: unknown): value is ExportFormat => value === "json" || value === "csv";
@@ -43,6 +45,9 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   // solo evita el aviso de rechazo sin manejar mientras tanto: el await de abajo sigue lanzando el mismo error.
   const recurrenceReads=readRecurrences(client,bogotaInstant(now).slice(0,10),options);
   recurrenceReads.catch(()=>undefined);
+  // 008: la distribución, igual (solo por distribution_screen y distribution_history).
+  const distributionReads=readDistribution(client,options);
+  distributionReads.catch(()=>undefined);
   // F44-2: todas las páginas, por cursor sobre el orden total (fecha, `created_at`, `id`); el `id` ordena pero no sale
   // en el archivo. Garantía con escrituras concurrentes: paginate.ts. Si una página falla, no hay archivo (el route
   // handler responde 500): nunca uno parcial con 200.
@@ -107,22 +112,179 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
     split_percents:p.split_percents,parts:p.parts?Object.entries(p.parts).map(([id,amount_minor])=>({person:name(id),amount_minor})):null,note:p.note,created_at:p.created_at,updated_at:p.updated_at}));
   // 007 (research R14): las colecciones nuevas van al final; las anteriores no cambian ni de filas ni de orden (F103-18).
   const collections=planningMoney({transactions,settlements,goals,goal_entries,usage_requests,budgets,outings,...recurrence,capture_presets});
+  // 008 (research R15; ADR-021 §7.2): las tres claves de la distribución, después de todo lo anterior. Solo salen si quien
+  // exporta ve algo de la distribución: sin nada, el archivo queda igual que antes de la 008, byte a byte.
+  const distribution=buildDistribution(await distributionReads,goalData);
 
   const exportedAt = bogotaInstant(now);
   // F23 (propuesta aprobada por los fundadores, 11 nov 2026): el archivo trae movimientos, metas, aportes y presupuestos.
   const filename = `juntia-datos-${exportedAt.slice(0, 10)}.${format}`;
   if (format === "json") {
-    const body = JSON.stringify({ exported_at: exportedAt, currency: "COP", note: copy.export.fileNote, ...collections }, null, 2);
+    const body = JSON.stringify({ exported_at: exportedAt, currency: "COP", note: copy.export.fileNote, ...collections, ...distribution?.json }, null, 2);
     return { body, filename, contentType: "application/json; charset=utf-8" };
   }
   // CSV: sin outing_ref; el movimiento dice el nombre de su plan en la columna final outing_name (vacía sin plan).
   const outingName=(ref:number|null)=>ref===null?null:outings.find(o=>o.outing_ref===ref)?.name??null;
-  const records=Object.entries(collections).flatMap(([type,items])=>(items as Record<string,unknown>[]).map(item=>{
+  const records=[...Object.entries(collections).flatMap(([type,items])=>(items as Record<string,unknown>[]).map(item=>{
     const {outing_ref:ref,...rest}=item as Record<string,unknown>&{outing_ref?:number|null};
     return (type==="transactions"?{...rest,record_type:type,outing_name:outingName(ref??null)}:{...rest,record_type:type}) as Record<string,unknown>;
-  }));
+  })),...distribution?.csv??[]];
   // F128-8: outing_name es de verdad la última columna, después de las dinámicas de las demás colecciones.
   const columns=[...new Set([...COLUMNS,"record_type",...records.flatMap(r=>Object.keys(r))].filter(c=>c!=="outing_name")),"outing_name"];
   const lines=[columns.join(","),...records.map(row=>columns.map(column=>{const v=row[column];return csvCell(v==null?null:typeof v==="object"?JSON.stringify(v):String(v));}).join(","))];
   return { body: `\uFEFF${lines.join("\r\n")}\r\n`, filename, contentType: "text/csv; charset=utf-8" };
+}
+
+// =====================================================================================================================
+// 008 · T036 · La distribución mensual en la exportación (research R15; ADR-021 §7.2; FR-083, FR-090). Lee SOLO por las dos
+// lecturas expuestas, que ya llevan la privacidad: el historial completo de Yo de quien exporta y el de Nosotros
+// (operaciones y cambios de cifra por tramos) por distribution_history, y la cifra por mes como la ve Nosotros por
+// distribution_screen. Nada de UUID (metas por nombre, personas como me/partner), seq, part, op, version, claves ni
+// cursores; `choice` con el vocabulario propio de src/domain/distribution/choice.ts (M-5). Orden total en todo, sin
+// depender del plan ni de la zona: entradas por instante (UTC, 6 decimales) y rango de su fuente (R7); asignaciones por
+// destino y nombre con la intercalación C; metas iguales de nombre por su creación y su id, que no se exportan.
+// =====================================================================================================================
+type DistributionReads = {
+  me: DistributionHistoryEntry[];
+  /** null: quien exporta no tiene pareja activa (distribution_history da JT605 en us). */
+  us: DistributionHistoryEntry[] | null;
+  byMonth: { month: string; me: string | null; partner: string | null }[];
+  ranks: { me: number; partner: number };
+};
+const HISTORY_LIMIT = 50;
+
+async function wholeHistory(client: SupabaseClient, context: "me" | "us", options: PageOptions) {
+  const limit = Math.min(Math.max(options.pageSize ?? HISTORY_LIMIT, 1), HISTORY_LIMIT);
+  const entries: DistributionHistoryEntry[] = [];
+  for (let cursor: string | null = null; ;) {
+    const page = await distributionHistory(client, { context, cursor, limit });
+    entries.push(...page.entries);
+    if (!page.next_cursor || !page.entries.length) return entries;
+    cursor = page.next_cursor;
+  }
+}
+
+const monthIndex = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
+const monthOf = (index: number) => `${String(Math.floor(index / 12)).padStart(4, "0")}-${String((index % 12) + 1).padStart(2, "0")}-01`;
+
+async function readDistribution(client: SupabaseClient, options: PageOptions): Promise<DistributionReads> {
+  const me = await wholeHistory(client, "me", options);
+  let us: DistributionHistoryEntry[] | null = null;
+  try {
+    us = await wholeHistory(client, "us", options);
+  } catch (error) {
+    if (!(error instanceof DbError) || error.kind !== "distributionNotFound") throw error;
+  }
+  const ranks = { me: 1, partner: 2 };
+  if (us === null) return { me, us, byMonth: [], ranks };
+  // M-4: el primer mes de by_month sale solo de lo que quien exporta ya ve: las operaciones de Nosotros, el «desde» de los
+  // tramos de los cambios de cifra y las operaciones de su propio Yo. Nunca de las revisiones de Yo de la otra persona.
+  const candidates = [...me, ...us].flatMap((e) => e.kind === "operation" ? (e.operation ? [e.operation.month] : []) : (e.segments ?? []).map((s) => `${s.from}-01`));
+  if (!candidates.length) return { me, us, byMonth: [], ranks };
+  const first = candidates.reduce((a, b) => (monthIndex(b) < monthIndex(a) ? b : a));
+  const head = await distributionScreen(client, { context: "us", month: first });
+  const rest = Array.from({ length: Math.max(monthIndex(head.horizon_last_month) - monthIndex(first), 0) }, (_, i) => monthOf(monthIndex(first) + i + 1));
+  const screens = [head];
+  // Una pantalla por mes, una tras otra: cada una compone sus componentes en su propia instantánea; en paralelo cargaban la
+  // base de más (un 57014 en juntia-dev con seis a la vez).
+  for (const month of rest) screens.push(await distributionScreen(client, { context: "us", month }));
+  for (const f of head.figures ?? []) ranks[f.person] = f.rank;
+  const figure = (s: (typeof screens)[number], person: "me" | "partner") => s.figures?.find((f) => f.person === person)?.amount_minor ?? null;
+  return { me, us, byMonth: screens.map((s) => ({ month: s.month, me: figure(s, "me"), partner: figure(s, "partner") })), ranks };
+}
+
+/** Instante de PostgreSQL (cualquier desfase, hasta 6 decimales) → microsegundos desde la época, en UTC. */
+function instantMicros(text: string): bigint {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?(Z|[+-]\d{2}(?::?\d{2})?)$/.exec(text);
+  if (!m) throw new DbError("unexpected");
+  const [, y, mo, d, h, mi, s, frac = "", zone] = m;
+  let micros = BigInt(Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s))) * 1000n + BigInt(frac.padEnd(6, "0"));
+  if (zone !== "Z") {
+    const sign = zone.startsWith("-") ? -1n : 1n;
+    const digits = zone.slice(1).replace(":", "");
+    micros -= sign * (BigInt(Number(digits.slice(0, 2)) * 60 + Number(digits.slice(2, 4) || "0")) * 60_000_000n);
+  }
+  return micros;
+}
+/** «2026-12-11T15:02:11.123456Z»: UTC con 6 decimales, para que el archivo no dependa de la zona. */
+function utcText(micros: bigint) {
+  const seconds = micros / 1_000_000n;
+  return `${new Date(Number(seconds) * 1000).toISOString().slice(0, 19)}.${String(micros % 1_000_000n).padStart(6, "0")}Z`;
+}
+const encoder = new TextEncoder();
+/** Intercalación C: bytes UTF-8, como `collate "C"` en PostgreSQL. */
+function compareC(a: string, b: string) {
+  const x = encoder.encode(a), y = encoder.encode(b);
+  for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return x.length - y.length;
+}
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const DESTINATIONS = ["day_to_day", "commitments", "goal", "other"] as const;
+
+function buildDistribution(reads: DistributionReads, goalData: readonly GoalTransport[]) {
+  if (!reads.me.length && !reads.us?.length && !reads.byMonth.length) return null;
+  const goalOf = new Map(goalData.map((g) => [g.id, g]));
+  const goalName = (id: string | null | undefined) => (id ? goalOf.get(id)?.name ?? null : null);
+  const byGoal = (a: string, b: string) => {
+    const x = goalOf.get(a), y = goalOf.get(b);
+    return compareC(x?.name ?? "", y?.name ?? "") || compareText(x?.created_at ?? "", y?.created_at ?? "") || compareText(a, b);
+  };
+  const allocations = (list: readonly DistributionAllocation[]) => [...list]
+    .sort((a, b) => DESTINATIONS.indexOf(a.destination) - DESTINATIONS.indexOf(b.destination)
+      || (a.destination === "goal" ? byGoal(a.goal_id ?? "", b.goal_id ?? "") : compareC(a.label ?? "", b.label ?? "")))
+    .map((a) => ({ destination: a.destination, ...(a.destination === "goal" ? { goal_name: goalName(a.goal_id) } : {}),
+      ...(a.destination === "other" ? { label: a.label ?? null } : {}), amount_minor: a.amount_minor }));
+  const provisions = (ids: readonly string[]) => [...ids].sort(byGoal).map(goalName);
+  const rank = (e: DistributionHistoryEntry) => (e.source === "us" ? 0 : reads.ranks[e.source]);
+  const sorted = (entries: readonly DistributionHistoryEntry[]) => entries
+    .map((e) => ({ e, at: instantMicros(e.recorded_at) }))
+    .sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : rank(x.e) - rank(y.e)));
+  const operation = (e: DistributionHistoryEntry) => {
+    const op = e.operation;
+    if (!op || !(CHOICES as readonly string[]).includes(op.choice)) throw new DbError("unexpected");
+    return { ...op, revisions: [...op.revisions].sort((a, b) => a.revision_ref - b.revision_ref) };
+  };
+  const base = (r: DistributionHistoryRevision) => (!r.base || r.base.mode === "none" ? "none" as const
+    : { amount_minor: r.base.amount_minor, written_on: r.base.written_on, mode: r.base.mode });
+
+  const meHistory = sorted(reads.me.filter((e) => e.kind === "operation")).map(({ e, at }, i) => {
+    const op = operation(e);
+    return { entry_ref: i + 1, recorded_at: utcText(at), choice: op.choice, month: op.month,
+      revisions: op.revisions.map((r) => ({ revision_ref: r.revision_ref, revision_effect: r.revision_effect, month: r.month, base: base(r),
+        allocations: allocations(r.allocations), provision_goals: provisions(r.provision_goal_ids), shared_figure: r.shared_figure_minor ?? null })) };
+  });
+  const us = sorted(reads.us ?? []);
+  const usHistory = us.filter(({ e }) => e.kind === "operation").map(({ e, at }, i) => {
+    const op = operation(e);
+    return { entry_ref: i + 1, recorded_at: utcText(at), author: e.author, choice: op.choice, month: op.month,
+      revisions: op.revisions.map((r) => ({ revision_ref: r.revision_ref, revision_effect: r.revision_effect, month: r.month,
+        allocations: allocations(r.allocations), provision_goals: provisions(r.provision_goal_ids) })) };
+  });
+  const changes = us.filter(({ e }) => e.kind === "figure_change").map(({ e, at }) => ({ recorded_at: utcText(at), author: e.author,
+    segments: [...(e.segments ?? [])].sort((a, b) => compareText(a.from, b.from))
+      .map((s) => ({ from: s.from, to: s.to, before_minor: s.before_minor, after_minor: s.after_minor })) }));
+  const json = planningMoney({
+    distribution_me: { history: meHistory },
+    distribution_us: { history: usHistory },
+    distribution_shared_figures: { by_month: reads.byMonth, changes },
+  });
+
+  // CSV: una fila de entrada por revisión (con revision_ref y revision_effect) y una por asignación, con el entry_ref de su
+  // operación y el revision_ref de su revisión (R15). Agrupadas por record_type, en el orden de R15.
+  const entryRows = (context: "me" | "us", history: readonly (typeof meHistory[number] | typeof usHistory[number])[]) => history.flatMap((e) =>
+    e.revisions.map((r) => ({ record_type: `distribution_${context}_entry`, context, entry_ref: e.entry_ref, revision_ref: r.revision_ref,
+      revision_effect: r.revision_effect, recorded_at: e.recorded_at, ...("author" in e ? { author: e.author } : {}), choice: e.choice, month: e.month,
+      revision_month: r.month, ...("base" in r ? { base_mode: r.base === "none" ? "none" : r.base.mode, base_amount_minor: r.base === "none" ? null : r.base.amount_minor,
+        base_written_on: r.base === "none" ? null : r.base.written_on } : {}),
+      provision_goals: r.provision_goals, ...("shared_figure" in r ? { shared_figure: r.shared_figure } : {}) })));
+  const allocationRows = (context: "me" | "us", history: readonly (typeof meHistory[number] | typeof usHistory[number])[]) => history.flatMap((e) =>
+    e.revisions.flatMap((r) => r.allocations.map((a) => ({ record_type: `distribution_${context}_allocation`, context, entry_ref: e.entry_ref,
+      revision_ref: r.revision_ref, destination: a.destination, goal_name: "goal_name" in a ? a.goal_name : null, label: "label" in a ? a.label : null,
+      amount_minor: a.amount_minor }))));
+  const csv: Record<string, unknown>[] = [
+    ...entryRows("me", meHistory), ...allocationRows("me", meHistory), ...entryRows("us", usHistory), ...allocationRows("us", usHistory),
+    ...reads.byMonth.map((f) => ({ record_type: "distribution_shared_figure", context: "us", month: f.month, me: f.me, partner: f.partner })),
+    ...changes.map((c) => ({ record_type: "distribution_shared_figure_change", context: "us", recorded_at: c.recorded_at, author: c.author, segments: c.segments })),
+  ];
+  return { json, csv };
 }

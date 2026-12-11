@@ -1,0 +1,13 @@
+{
+  "started": "2026-12-11T03:03:20.222Z",
+  "month": "2026-12-01",
+  "seeds": {
+    "c": 901,
+    "v": 902
+  },
+  "dry": true,
+  "per": 5,
+  "warmup": 2,
+  "cold": "diferida y no ejecutada (decisión 34.25)",
+  "finished": "2026-12-11T03:04:42.704Z"
+}

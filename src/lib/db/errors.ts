@@ -16,6 +16,14 @@ const kinds = {
   JT409: "occurrenceChainTooLong", JT410: "skipNotReversible", JT411: "occurrenceDateInFuture", JT412: "confirmKeyCollision",
   // 007 PR C Atajos (ADR-019; migración 20261210120000_capture_presets.sql). JT502 trae en `detail` el contexto lleno.
   JT501: "presetNotFound", JT502: "presetLimitReached", JT503: "presetInvalid",
+  // 008 Distribución mensual (contracts/db-api.md, «Errores»; migración 20261211120100_distribution_functions.sql). JT601 trae
+  // en `detail` la versión actual, JT604 el último mes del horizonte y JT611 puede traer «provisionNeedsDate». JT612 solo
+  // sale de los núcleos `…_at` (pruebas); JT614 lo reintenta src/lib/db/distribution.ts antes de llegar a la pantalla.
+  JT601: "distributionVersionConflict", JT602: "distributionMonthChanged", JT603: "distributionPastMonth",
+  JT604: "distributionBeyondHorizon", JT605: "distributionNotFound", JT606: "distributionMissing",
+  JT607: "distributionNoAdjustmentToClear", JT608: "distributionSharedFigureWithoutCouple", JT609: "distributionGoalInactive",
+  JT610: "distributionGoalOutOfContext", JT611: "distributionInvalidPayload", JT612: "distributionSimulatedDayInPast",
+  JT613: "distributionReviewScopeMismatch", JT614: "distributionClockBehind",
   JT101: "alreadyInCouple", JT102: "invitationNotFound", JT103: "invitationAlreadyAccepted", JT104: "invitationInvalid",
   JT105: "coupleNotActive", JT106: "nothingToSettle", JT107: "settlementExceedsPending", JT108: "invalidEmail",
   JT109: "invalidTokenHash", JT110: "invalidSplit", JT111: "notCoupleMember", JT112: "settlementNotFound",
@@ -30,7 +38,9 @@ const kinds = {
 } as const;
 export type DbErrorKind = (typeof kinds)[keyof typeof kinds] | "unexpected" | "network" | "retryExhausted";
 /** 004 PR C (revisión del PR #68): datos del rechazo que el servidor da en `detail`; JT204 trae el disponible vigente. */
-export type DbErrorDetail = { availableMinor?: string; transactionIds?: string[]; presetScope?: "me" | "couple" };
+export type DbErrorDetail = { availableMinor?: string; transactionIds?: string[]; presetScope?: "me" | "couple";
+  /** 008 · JT601: la versión actual de la distribución. JT604: el último mes admitido. JT611: el motivo con copy propio. */
+  currentVersion?: number; lastMonth?: string; reason?: "provisionNeedsDate" };
 export class DbError extends Error {
   /**
    * `code`: el SQLSTATE de un error que no tiene tipo propio (gate del PR #152, run 47545187082: un 57014 por el
@@ -62,6 +72,14 @@ function presetDetail(error: object): DbErrorDetail | undefined {
   const raw = "details" in error ? error.details : "detail" in error ? error.detail : undefined;
   return raw === "me" || raw === "couple" ? { presetScope: raw } : undefined;
 }
+/** 008 · El `detail` de JT601, JT604 y JT611 (contracts/db-api.md, «Errores»); cualquier otra forma se ignora. */
+function distributionDetail(code: string, error: object): DbErrorDetail | undefined {
+  const raw = "details" in error ? error.details : "detail" in error ? error.detail : undefined;
+  if (typeof raw !== "string") return undefined;
+  if (code === "JT601") return /^[0-9]{1,9}$/.test(raw) ? { currentVersion: Number(raw) } : undefined;
+  if (code === "JT604") return /^[0-9]{4}-(?:0[1-9]|1[0-2])-01$/.test(raw) ? { lastMonth: raw } : undefined;
+  return code === "JT611" && raw === "provisionNeedsDate" ? { reason: "provisionNeedsDate" } : undefined;
+}
 function detailOf(error: object): DbErrorDetail | undefined {
   const raw = "details" in error ? error.details : "detail" in error ? error.detail : undefined;
   if (typeof raw !== "string") return undefined;
@@ -88,7 +106,7 @@ export function mapDbError(error: unknown): DbError {
       && /"occurrenceChainTooLong"/.test(error.message)) return new DbError("occurrenceChainTooLong");
     if ("code" in error && error.code === "23505" && "message" in error && typeof error.message === "string"
       && /unique constraint "(?:group_members_one_couple_per_person|group_invitations_one_pending)"/.test(error.message)) return new DbError("alreadyInCouple");
-    if ("code" in error && typeof error.code === "string" && Object.hasOwn(kinds, error.code)) return new DbError(kinds[error.code as keyof typeof kinds], error.code === "JT204" ? detailOf(error) : error.code === "JT305" ? selectionDetail(error) : error.code === "JT502" ? presetDetail(error) : undefined);
+    if ("code" in error && typeof error.code === "string" && Object.hasOwn(kinds, error.code)) return new DbError(kinds[error.code as keyof typeof kinds], error.code === "JT204" ? detailOf(error) : error.code === "JT305" ? selectionDetail(error) : error.code === "JT502" ? presetDetail(error) : /^JT6(?:01|04|11)$/.test(error.code) ? distributionDetail(error.code, error) : undefined);
     // PostgREST envuelve los fallos de fetch en un objeto con code vacío.
     if ("code" in error && error.code === "" && "message" in error && typeof error.message === "string"
       && /^(?:TypeError: (?:fetch failed|Failed to fetch|Load failed)|AbortError:|FetchError:)/.test(error.message)) return new DbError("network");

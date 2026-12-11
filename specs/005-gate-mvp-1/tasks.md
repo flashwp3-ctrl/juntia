@@ -929,6 +929,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
 
 - [ ] T095 [US7] **Humana (los dos)**: **7 días consecutivos de uso diario real** en producción, con al menos un fin de semana y una liquidación
   - **Enmienda del 2 dic 2026 (maestro, decisión 32):** empieza con T094, cuando se cumpla la condición de la decisión 32. Ningún dato real entra antes de completar los pasos 1 y 2 de la secuencia de la 32.1 (los siete bloques en producción y las verificaciones de «Antes del uso con datos reales»; F135-10).
+  - **Enmienda del 11 dic 2026 (maestro, decisión 34.28):** el paso 1 pasa a ser la 008 aceptada y en producción, en lugar de los siete bloques; el paso 2 no cambia: todas las filas de «Antes del uso con datos reales»; T092 sigue antes de T094.
   - **Revalidación con datos reales de P1, K, P2 y E (decisión 32.3; F135-2, F135-3):** empieza con el uso real y **no es parte de los 7 días** ni los alarga.
     - Criterios del análisis §8.3: P1, un ciclo mensual completo; K, un ciclo de actualización de saldos; P2 y E, según la evidencia de K.
     - **También (decisión 32.5):** SC-006 de la 006 con un plan real y SC-005 de la 007 con sus propios datos, con sus criterios originales.

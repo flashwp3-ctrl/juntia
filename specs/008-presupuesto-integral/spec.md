@@ -33,7 +33,10 @@
 > en documentación activa). Nada de esta spec se implementa hasta que se
 > mergeen sus PR de spec, Plan y tasks (ADR-012). **Esta spec no habilita el uso
 > con datos reales**: lo rige la 32.1, que exige siete bloques aceptados y en
-> producción, de los cuales este es el tercero.
+> producción, de los cuales este es el tercero. *Enmienda del 11 de diciembre de
+> 2026 (maestro 34.28):* el uso con datos reales empieza cuando esta spec esté
+> aceptada y en producción, con todas las filas de «Antes del uso con datos
+> reales» y 005-T092 hechos; la spec sigue sin habilitarlo por sí sola.
 >
 > **Sin cifras reales.** El repositorio es público (decisión 25.1). Los importes
 > de los ejemplos son **ficticios**, redondos a propósito, y no forman parte del
@@ -68,7 +71,7 @@
 | Decisión 28.13 | Se mantiene el tope E2E |
 | Decisión 28.16 | Umbrales de desactualización por tipo, visibles y calibrables |
 | Decisión 29.4 | Sin «excedentes» ni «previsto frente a real» del total de previstos |
-| Decisiones 32.1 a 32.5 | Uso real solo tras siete bloques; SC con datos ficticios; revalidación en nivel B |
+| Decisiones 32.1 a 32.5 | Uso real solo tras siete bloques (*enmendada por la 34.28: tras esta spec*); SC con datos ficticios; revalidación en nivel B |
 | ADR-003 | Sin salida de la pareja en P0 |
 | ADR-013 | Tablas controladas: lo nuevo entra en su inventario |
 | ADR-015 | Un plan es una etiqueta; su presupuesto propio no se suma ni se resta con otros |

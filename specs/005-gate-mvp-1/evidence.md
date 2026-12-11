@@ -1043,6 +1043,12 @@ registro provocado). El gestor borró el registro provocado y el recuento final 
 
 ## Antes del uso con datos reales (decisión 31, precisiones del 1 y del 2 dic 2026)
 
+**Enmienda del 11 dic 2026 (maestro, decisión 34.28):** el uso con datos reales empieza cuando la 008 esté aceptada y en
+producción, y no tras los siete bloques. Solo cambia la condición de los bloques: **todas las filas de esta tabla** siguen exigiéndose antes
+del primer dato real, sin quitar ninguna (V3 con la parte A de V10, FR-067 y V16 incluidas), además de T092. La
+revisión de registros de FR-013 sigue en el nivel B. El texto de abajo se conserva
+como constancia.
+
 **Pendiente.** Llenan T079 (la copia) y T097 (V14, la restauración real) antes del primer dato real en producción. Hoy
 son precondición de T094. Registran el **SHA y el esquema vigentes** en ese momento (F131-8), el manifiesto y el log de la
 restauración, sin datos. No es parte de la checklist de declaración (F131-9).
@@ -1076,7 +1082,7 @@ equivalencia del esquema de `juntia-dev` con producción.
 
 *Desde el 2 dic 2026 incluye también SC-006 de la 006 y SC-005 de la 007 (decisión 32.5).*
 
-**Pendiente.** Empieza con el uso con datos reales (decisión 32.1). No es parte de los 7 días de D4 ni los alarga, y no se da por superada
+**Pendiente.** Empieza con el uso con datos reales (decisión 32.1, enmendada por la 34.28). No es parte de los 7 días de D4 ni los alarga, y no se da por superada
 porque terminen. Los criterios son los del análisis §8.3. La hacen los dos fundadores con su uso, y la registra el gestor. Un fallo crítico
 dentro de los 7 días sigue con la 25.5 y T096. Uno que aparece después, en la observación longitudinal, deja la fila afectada pendiente
 hasta que se corrija y se verifique la corrección, sin reiniciar automáticamente D4 fuera de su periodo (F135-7). Lo no crítico va a la

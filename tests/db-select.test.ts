@@ -57,6 +57,20 @@ describe("selector de db en borradores (ADR-011 §10, C2.7)", () => {
     ]) expect(touchesDb(path), path).toBe(true);
   });
 
+  // 008 PR A · T003. Criterio literal (tasks.md, T003): «las migraciones y pruebas *_distribution*, supabase/tests/17*.test.sql
+  // y supabase/restore/distribution-*.sql activan db-sql, db-integration y restore-drill». Cumple: M-8; FR-092.
+  it.each([
+    ["la migración *_distribution*", "supabase/migrations/20261211120000_distribution_tables.sql"],
+    ["la migración de funciones *_distribution*", "supabase/migrations/20261211120100_distribution_functions.sql"],
+    ["una prueba pgTAP *_distribution*", "supabase/tests/17a_distribution_tables.test.sql"],
+    ["supabase/tests/17*.test.sql", "supabase/tests/17_distribution.test.sql"],
+    ["supabase/restore/distribution-*.sql (inicio)", "supabase/restore/distribution-load-start.sql"],
+    ["supabase/restore/distribution-*.sql (equivalencia)", "supabase/restore/distribution-equivalence.sql"],
+  ] as const)("008 · %s hace correr db", (_name, path) => {
+    expect(touchesDb(path)).toBe(true);
+    expect(selectDb([path]).run).toBe(true);
+  });
+
   it("un borrador que solo toca UI o documentación no corre db; con un archivo de la lista, sí", () => {
     expect(selectDb(["src/app/(app)/plan/page.tsx", "docs/TESTING.md", "tests/e2e/goals.e2e.ts"]).run).toBe(false);
     expect(selectDb(["src/app/(app)/plan/page.tsx", "supabase/migrations/x.sql"]).run).toBe(true);

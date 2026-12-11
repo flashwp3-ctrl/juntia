@@ -1197,6 +1197,31 @@ export const copy = {
     cancel: "Cancelar", confirm: "Eliminar", deleting: "Eliminando…", done: { expense: "Gasto eliminado", income: "Ingreso eliminado" },
     failed: "No pudimos eliminar. Revisa tu conexión.", backToActivity: "Ir a Actividad",
   },
+  // 008 PR A (T027; contracts/db-api.md, «Errores»; FR-083): solo los errores de la distribución, uno por cada código que
+  // puede salir de una escritura o una lectura (JT601–JT614, JT001, JT105 y los de idempotencia). Texto fijo: ningún
+  // mensaje nombra ni depende del Yo de nadie. Los internos se muestran como el error genérico de reintento. Redacción
+  // para revisión de los fundadores en el PR.
+  distribution: {errors:{
+    distributionVersionConflict:"La distribución cambió en otro lugar. Revisa lo último antes de guardar.",
+    distributionMonthChanged:"Empezó un mes nuevo. Revisa la distribución de este mes antes de guardar.",
+    distributionPastMonth:"Ese mes ya pasó. Puedes cambiar este mes y los siguientes.",
+    distributionBeyondHorizon:"Ese mes está muy lejos. Puedes planear hasta 12 meses adelante.",
+    distributionNotFound:"Esta distribución no está disponible.",
+    distributionMissing:"Primero guarda una distribución; después podrás ajustar un mes.",
+    distributionNoAdjustmentToClear:"Este mes ya no tiene un ajuste para quitar.",
+    distributionSharedFigureWithoutCouple:"Necesitas una pareja activa para poner lo de Nosotros.",
+    distributionGoalInactive:"Esta meta ya no está activa. Elige otra.",
+    distributionGoalOutOfContext:"Esta meta no está disponible aquí.",
+    distributionInvalidPayload:"Revisa los datos de la distribución: hay algo que no cuadra.",
+    provisionNeedsDate:"Solo las metas con fecha pueden ser provisión.",
+    distributionSimulatedDayInPast:"Algo salió mal. Inténtalo de nuevo.",
+    distributionReviewScopeMismatch:"Lo que rige ese mes cambió. Revisa la distribución antes de guardar.",
+    distributionClockBehind:"No pudimos guardar. Intenta de nuevo en un momento.",
+    notAuthenticated:"Tu sesión caducó. Vuelve a entrar para continuar.",
+    coupleNotActive:"Necesitas una pareja activa para continuar.",
+    idempotencyKeyReused:"Algo salió mal. Inténtalo de nuevo.",
+    invalidIdempotencyKey:"Algo salió mal. Inténtalo de nuevo.",
+  }},
   categories: { market: "Mercado", restaurants: "Restaurantes", home: "Hogar", transport: "Transporte", health: "Salud", entertainment: "Ocio", shopping: "Compras", services: "Servicios", office: "Oficina", clothing: "Ropa", income: "Ingresos", other: "Otra" },
   errors: { sessionExpired: "Tu sesión caducó. Vuelve a entrar para continuar.", unexpected: "Algo salió mal. Inténtalo de nuevo.", saveFailed: "No pudimos guardar. Revisa tu conexión.", network: "No pudimos conectar. Revisa tu conexión e inténtalo de nuevo." },
   transaction: { errors: { notFound: "No encontramos este movimiento.", versionConflict: "Este movimiento cambió en otro lugar. Recárgalo para ver lo último.", alreadyDeleted: "Este movimiento ya se eliminó." } },

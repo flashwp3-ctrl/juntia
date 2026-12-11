@@ -1,0 +1,231 @@
+{
+ "L1": {
+  "loops": {
+   "pocas": 106,
+   "muchas": 106
+  },
+  "idx_scan": {
+   "pocas": 106,
+   "muchas": 106
+  },
+  "zeroBlockNodes": []
+ },
+ "L2": {
+  "loops": {
+   "pocas": 3130,
+   "muchas": 3130
+  },
+  "idx_scan": {
+   "pocas": 3132,
+   "muchas": 3133
+  },
+  "zeroBlockNodes": [
+   {
+    "plan": 317,
+    "path": "1.2.1.3.2.3",
+    "cond": "((r_2.user_id = $10) AND (r_2.kind = 'standing'::text) AND (r_2.month = (COALESCE(((InitPlan 9).col1), ((InitPlan 12).col1)))) AND (r_2.seq < $21))",
+    "pocas": {
+     "loops": 1,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 1,
+     "blocks": 0
+    }
+   },
+   {
+    "plan": 688,
+    "path": "1.2.1.3.2.3",
+    "cond": "((r_2.user_id = $10) AND (r_2.kind = 'standing'::text) AND (r_2.month = (COALESCE(((InitPlan 9).col1), ((InitPlan 12).col1)))) AND (r_2.seq < $21))",
+    "pocas": {
+     "loops": 1,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 1,
+     "blocks": 9
+    }
+   }
+  ]
+ },
+ "L3": {
+  "loops": {
+   "pocas": 10,
+   "muchas": 10
+  },
+  "idx_scan": {
+   "pocas": 12,
+   "muchas": 12
+  },
+  "zeroBlockNodes": [
+   {
+    "plan": 68,
+    "path": "1.9.3",
+    "cond": "(f.revision_id = rv_4.id)",
+    "pocas": {
+     "loops": 0,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 0,
+     "blocks": 0
+    }
+   },
+   {
+    "plan": 127,
+    "path": "1.1.3",
+    "cond": "(f.revision_id = $3)",
+    "pocas": {
+     "loops": 0,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 0,
+     "blocks": 0
+    }
+   }
+  ]
+ },
+ "L4": {
+  "loops": {
+   "pocas": 5196,
+   "muchas": 5196
+  },
+  "idx_scan": {
+   "pocas": 5201,
+   "muchas": 5202
+  },
+  "zeroBlockNodes": [
+   {
+    "plan": 92,
+    "path": "1.2.1.3.2.3",
+    "cond": "((r_2.user_id = $10) AND (r_2.kind = 'standing'::text) AND (r_2.month = (COALESCE(((InitPlan 9).col1), ((InitPlan 12).col1)))) AND (r_2.seq < $21))",
+    "pocas": {
+     "loops": 1,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 1,
+     "blocks": 0
+    }
+   },
+   {
+    "plan": 378,
+    "path": "1.10.2.4",
+    "cond": "(f.revision_id = r_4.id)",
+    "pocas": {
+     "loops": 0,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 0,
+     "blocks": 0
+    }
+   },
+   {
+    "plan": 721,
+    "path": "1.2.1.3.2.3",
+    "cond": "((r_2.user_id = $10) AND (r_2.kind = 'standing'::text) AND (r_2.month = (COALESCE(((InitPlan 9).col1), ((InitPlan 12).col1)))) AND (r_2.seq < $21))",
+    "pocas": {
+     "loops": 1,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 1,
+     "blocks": 0
+    }
+   },
+   {
+    "plan": 740,
+    "path": "1.10.2.4",
+    "cond": "(f.revision_id = r_4.id)",
+    "pocas": {
+     "loops": 0,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 0,
+     "blocks": 0
+    }
+   },
+   {
+    "plan": 1078,
+    "path": "1.2.1.3.2.3",
+    "cond": "((r_2.user_id = $10) AND (r_2.kind = 'standing'::text) AND (r_2.month = (COALESCE(((InitPlan 9).col1), ((InitPlan 12).col1)))) AND (r_2.seq < $21))",
+    "pocas": {
+     "loops": 1,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 1,
+     "blocks": 0
+    }
+   },
+   {
+    "plan": 1097,
+    "path": "1.10.2.4",
+    "cond": "(f.revision_id = r_4.id)",
+    "pocas": {
+     "loops": 0,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 0,
+     "blocks": 0
+    }
+   },
+   {
+    "plan": 1313,
+    "path": "1.2.1.3.2.3",
+    "cond": "((r_2.user_id = $10) AND (r_2.kind = 'standing'::text) AND (r_2.month = (COALESCE(((InitPlan 9).col1), ((InitPlan 12).col1)))) AND (r_2.seq < $21))",
+    "pocas": {
+     "loops": 1,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 1,
+     "blocks": 9
+    }
+   },
+   {
+    "plan": 1320,
+    "path": "1.2.1.3.2.3",
+    "cond": "((r_2.user_id = $10) AND (r_2.kind = 'standing'::text) AND (r_2.month = (COALESCE(((InitPlan 9).col1), ((InitPlan 12).col1)))) AND (r_2.seq < $21))",
+    "pocas": {
+     "loops": 1,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 1,
+     "blocks": 0
+    }
+   },
+   {
+    "plan": 1339,
+    "path": "1.10.2.4",
+    "cond": "(f.revision_id = r_4.id)",
+    "pocas": {
+     "loops": 0,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 0,
+     "blocks": 0
+    }
+   },
+   {
+    "plan": 1412,
+    "path": "1.10.2.4",
+    "cond": "(f.revision_id = r_4.id)",
+    "pocas": {
+     "loops": 0,
+     "blocks": 0
+    },
+    "muchas": {
+     "loops": 0,
+     "blocks": 0
+    }
+   }
+  ]
+ }
+}

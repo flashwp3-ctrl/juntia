@@ -49,13 +49,14 @@ begin isolation level repeatable read read only;
 set transaction snapshot :'snapshot';
 \endif
 select 'migration='||version from supabase_migrations.schema_migrations order by version;
--- La clave primaria completa fija el orden, incluidos los tres campos de idempotencia.
+-- La clave primaria completa fija el orden, incluidos los tres campos de idempotencia. 008: las tres tablas hijas de la
+-- distribución no tienen clave primaria (ADR-021 §2); ahí ordena la fila entera, que también fija un orden total.
 select format('select %L || count(*)::text || ''|'' || coalesce(md5(string_agg(t::text, ''|'' order by %s)),md5('''')) from %I.%I t;',
  'table='||n.nspname||'.'||c.relname||'|',
- (select string_agg(format('t.%I',a.attname),',' order by k.ordinality)
+ coalesce((select string_agg(format('t.%I',a.attname),',' order by k.ordinality)
   from pg_index i cross join lateral unnest(i.indkey) with ordinality k(attnum,ordinality)
   join pg_attribute a on a.attrelid=c.oid and a.attnum=k.attnum
-  where i.indrelid=c.oid and i.indisprimary),n.nspname,c.relname)
+  where i.indrelid=c.oid and i.indisprimary),'t::text'),n.nspname,c.relname)
 from pg_class c join pg_namespace n on n.oid=c.relnamespace
 where c.relkind='r' and (n.nspname='juntia_data' or (n.nspname='auth' and c.relname in ('users','identities')))
 order by n.nspname,c.relname

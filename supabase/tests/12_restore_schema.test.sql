@@ -51,5 +51,216 @@ select is((select count(*)::int from pg_trigger where not tgisinternal and tgrel
   'capture_presets no tiene triggers que la carga deba suspender');
 select ok(pg_get_constraintdef((select oid from pg_constraint where conrelid='juntia_data.audit_events'::regclass and conname='audit_events_entity_type_check')) ~ 'capture_preset',
   'la auditoría de los atajos se restaura: audit_events admite capture_preset');
+-- 008 · T039 (ADR-021 §7.4 y [V] 6; research R11; protocolo autorizado por F-2, «Sí, ya lo autoriza (Recomendado)»,
+-- Alejandro, 10 dic 2026; AGENTS §17). La restauración conoce las cinco tablas; sus triggers existen con su nombre y
+-- activos (ninguno se suspende); solo tres reconocen juntia.distribution_restore_load, y solo como dueño de la tabla.
+-- Cada escenario corre en una subtransacción que se deshace (pg_temp.undo): ni sus filas ni sus eventos diferidos
+-- quedan para los siguientes. Los archivos del protocolo, con su texto real, los prueba
+-- tests/integration/restore-distribution.test.ts (pgTAP no lee archivos).
+select has_table('juntia_data'::name,t::name,'la restauración carga '||t)
+ from unnest(array['distributions','distribution_revisions','distribution_allocations','distribution_provision_marks','distribution_shared_figures']) t;
+select is((select count(*)::int from pg_trigger t where not t.tgisinternal and t.tgenabled='O' and (t.tgrelid,t.tgname) in (
+  ('juntia_data.distributions'::regclass,'distributions_guard'),('juntia_data.distributions'::regclass,'distributions_no_truncate'),
+  ('juntia_data.distribution_revisions'::regclass,'distribution_revisions_insert_only'),('juntia_data.distribution_revisions'::regclass,'distribution_revisions_no_truncate'),
+  ('juntia_data.distribution_revisions'::regclass,'distribution_revisions_month_guard'),('juntia_data.distribution_revisions'::regclass,'distribution_revisions_month_final'),
+  ('juntia_data.distribution_revisions'::regclass,'distribution_revisions_context'),
+  ('juntia_data.distribution_allocations'::regclass,'distribution_allocations_insert_only'),('juntia_data.distribution_allocations'::regclass,'distribution_allocations_no_truncate'),
+  ('juntia_data.distribution_allocations'::regclass,'distribution_allocations_context'),
+  ('juntia_data.distribution_provision_marks'::regclass,'distribution_provision_marks_insert_only'),('juntia_data.distribution_provision_marks'::regclass,'distribution_provision_marks_no_truncate'),
+  ('juntia_data.distribution_provision_marks'::regclass,'distribution_provision_marks_context'),
+  ('juntia_data.distribution_shared_figures'::regclass,'distribution_shared_figures_insert_only'),('juntia_data.distribution_shared_figures'::regclass,'distribution_shared_figures_no_truncate'),
+  ('juntia_data.distribution_shared_figures'::regclass,'distribution_shared_figures_pair'))),16,
+ 'distribución · los dieciséis triggers que comprueba distribution-load-start.sql existen, activos, con su nombre');
+select is((select count(*)::int from pg_trigger where not tgisinternal and tgrelid in('juntia_data.distributions'::regclass,'juntia_data.distribution_revisions'::regclass,
+  'juntia_data.distribution_allocations'::regclass,'juntia_data.distribution_provision_marks'::regclass,'juntia_data.distribution_shared_figures'::regclass)),16,
+ 'distribución · no hay otros triggers en las cinco tablas, ni suspendidos');
+select ok((select condeferrable and condeferred from pg_constraint where conrelid='juntia_data.distribution_revisions'::regclass
+  and conname='distribution_revisions_month_final' and contype='t'),'distribución · la restricción que drena el final es deferrable initially deferred');
+select is((select array_agg(p.proname::text order by p.proname::text) from pg_proc p where p.prosrc like '%distribution_restore_load%'),
+ array['distribution_revisions_month_final','distribution_revisions_month_guard','distribution_shared_figures_pair'],
+ 'distribución · solo tres triggers reconocen el indicador: el reloj, su restricción diferida y la pareja activa al escribir');
+select ok((select bool_and(pg_get_triggerdef(t.oid) ~ 'AFTER INSERT|BEFORE INSERT' and pg_get_triggerdef(t.oid) !~ 'UPDATE|DELETE') from pg_trigger t
+  where t.tgname in('distribution_revisions_month_guard','distribution_revisions_month_final','distribution_shared_figures_pair')),
+ 'distribución · los tres solo corren en insert');
+select is(coalesce(current_setting('juntia.distribution_restore_load',true),''),'','distribución · el indicador no está activo fuera de la carga');
+
+select tests.create_user('a0081200-0000-4000-8000-00000000000a','ana.restore@seed.test');
+select tests.create_user('b0081200-0000-4000-8000-00000000000b','bruno.restore@seed.test');
+select tests.create_user('d0081200-0000-4000-8000-00000000000d','dora.restore@seed.test');
+select tests.seed_couple('90081200-0000-4000-8000-000000000001','a0081200-0000-4000-8000-00000000000a','b0081200-0000-4000-8000-00000000000b');
+-- Dora, sola en una pareja provisional: no hay pareja activa al escribir (M-7).
+select tests.seed_couple('90081200-0000-4000-8000-000000000002','d0081200-0000-4000-8000-00000000000d');
+insert into juntia_data.savings_goals(id,owner_user_id,name,goal_type,target_minor,created_by) values
+ ('60081200-0000-4000-8000-0000000000a1','a0081200-0000-4000-8000-00000000000a','Fondo de Ana','emergency',100000000,'a0081200-0000-4000-8000-00000000000a');
+insert into juntia_data.distributions(id,owner_user_id,created_by,updated_by) values
+ ('d0081200-0000-4000-8000-0000000000a0','a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a'),
+ ('d0081200-0000-4000-8000-0000000000d0','d0081200-0000-4000-8000-00000000000d','d0081200-0000-4000-8000-00000000000d','d0081200-0000-4000-8000-00000000000d');
+-- La revisión de Dora, del mes en curso, como dueño: su restricción diferida la acepta al final.
+insert into juntia_data.distribution_revisions(id,distribution_id,seq,part,op,kind,written_month,recorded_at,month,base_mode,created_by)
+ values('d0081200-0000-4000-8000-0000000000d1','d0081200-0000-4000-8000-0000000000d0',1,1,'create','standing',juntia_private.month_bogota(clock_timestamp()),clock_timestamp(),
+  juntia_private.month_bogota(clock_timestamp()),'none','d0081200-0000-4000-8000-00000000000d');
+
+-- Ejecuta un escenario y lo deshace: devuelve su resultado o el SQLSTATE con el que falló.
+create function pg_temp.undo(q text) returns text language plpgsql as $$
+declare r text;
+begin
+ begin
+  execute q into r;
+  raise exception using errcode='ZZ999',message=coalesce(r,'ok');
+ exception
+  when sqlstate 'ZZ999' then get stacked diagnostics r=message_text; return r;
+  when others then get stacked diagnostics r=returned_sqlstate; return r;
+ end;
+end $$;
+-- Una revisión vigente de Ana, histórica (dos meses antes del mes real), como el rol que corre el escenario.
+create function pg_temp.historical() returns void language plpgsql as $$
+declare pm date:=(juntia_private.month_bogota(clock_timestamp())-interval '2 months')::date;
+begin
+ insert into juntia_data.distribution_revisions(distribution_id,seq,part,op,kind,written_month,recorded_at,month,base_mode,created_by)
+  values('d0081200-0000-4000-8000-0000000000a0',1,1,'create','standing',pm,clock_timestamp(),pm,'none','a0081200-0000-4000-8000-00000000000a');
+end $$;
+
+-- Como dueño (postgres) con el indicador: la carga histórica pasa si se drena antes de apagarlo.
+create function pg_temp.s_owner_drained() returns text language plpgsql as $$
+begin
+ perform set_config('juntia.distribution_restore_load','on',true);
+ perform pg_temp.historical();
+ set constraints juntia_data.distribution_revisions_month_final immediate;
+ set constraints juntia_data.distribution_revisions_month_final deferred;
+ perform set_config('juntia.distribution_restore_load','off',true);
+ set constraints all immediate;
+ return 'ok';
+end $$;
+select is(pg_temp.undo('select pg_temp.s_owner_drained()'),'ok','distribución · dueño con indicador: la revisión histórica se carga y el drenado la cierra');
+-- Control negativo 4 (primera mitad): con el indicador ya apagado, una revisión histórica más falla.
+create function pg_temp.s_owner_flag_off() returns text language plpgsql as $$
+begin
+ perform pg_temp.historical();
+ return 'ok';
+end $$;
+select is(pg_temp.undo('select pg_temp.s_owner_flag_off()'),'JT602','distribución · dueño sin indicador: la revisión histórica se rechaza (JT602)');
+-- Control negativo 2: sin el drenado, el set constraints all immediate final rechaza la revisión histórica.
+create function pg_temp.s_owner_undrained() returns text language plpgsql as $$
+begin
+ perform set_config('juntia.distribution_restore_load','on',true);
+ perform pg_temp.historical();
+ perform set_config('juntia.distribution_restore_load','off',true);
+ set constraints all immediate;
+ return 'ok';
+end $$;
+select is(pg_temp.undo('select pg_temp.s_owner_undrained()'),'JT602','distribución · sin el drenado, el cierre rechaza la revisión histórica: el drenado hace falta');
+-- Control negativo 3: el drenado no adelanta una restricción diferida de otro módulo con una violación pendiente (la
+-- FK diferida de trazabilidad de P0); la carga falla solo al final, por ella.
+create function pg_temp.s_drain_keeps_other() returns text language plpgsql as $$
+declare st text;
+begin
+ insert into juntia_data.transactions(id,type,created_by,owner_user_id,amount_minor,category_id,transaction_date,moved_to_transaction_id)
+  values('d0081200-aaaa-4000-8000-000000000001','expense','a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a',10000,'transport','2026-10-03',
+   'd0081200-bbbb-4000-8000-000000000001');
+ perform set_config('juntia.distribution_restore_load','on',true);
+ perform pg_temp.historical();
+ begin
+  set constraints juntia_data.distribution_revisions_month_final immediate;
+ exception when others then get stacked diagnostics st=returned_sqlstate; return 'drain:'||st;
+ end;
+ set constraints juntia_data.distribution_revisions_month_final deferred;
+ perform set_config('juntia.distribution_restore_load','off',true);
+ set constraints all immediate;
+ return 'final:ok';
+end $$;
+select is(pg_temp.undo('select pg_temp.s_drain_keeps_other()'),'23503',
+ 'distribución · el drenado no adelanta la FK diferida de otro módulo: la carga falla al final, por ella (23503)');
+-- Control negativo 1: con los dos módulos, cada indicador solo abre lo suyo. El de Recurrentes no abre la distribución;
+-- el de la distribución no abre el ancla de Recurrentes; con los dos encendidos, apagar uno deja el otro como estaba.
+create function pg_temp.s_recurring_flag_only() returns text language plpgsql as $$
+begin
+ perform set_config('juntia.restore_load','on',true);
+ perform pg_temp.historical();
+ return 'ok';
+end $$;
+select is(pg_temp.undo('select pg_temp.s_recurring_flag_only()'),'JT602','dos módulos · juntia.restore_load no abre la excepción de la distribución');
+create function pg_temp.s_distribution_flag_only() returns text language plpgsql as $$
+begin
+ perform set_config('juntia.distribution_restore_load','on',true);
+ insert into juntia_data.recurring_rules(kind,owner_user_id,goal_id,goal_ack_version,unit,"interval",origin_period_start,start_date,created_by,updated_by)
+  values('goal_contribution','a0081200-0000-4000-8000-00000000000a','60081200-0000-4000-8000-0000000000a1',99,'month',1,current_date,current_date,
+   'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a');
+ return 'ok';
+end $$;
+select is(pg_temp.undo('select pg_temp.s_distribution_flag_only()'),'JT407','dos módulos · juntia.distribution_restore_load no abre el ancla de Recurrentes');
+create function pg_temp.s_both_flags() returns text language plpgsql as $$
+begin
+ perform set_config('juntia.restore_load','on',true);
+ perform set_config('juntia.distribution_restore_load','on',true);
+ perform pg_temp.historical();
+ set constraints juntia_data.distribution_revisions_month_final immediate;
+ set constraints juntia_data.distribution_revisions_month_final deferred;
+ perform set_config('juntia.distribution_restore_load','off',true);
+ set constraints all immediate;
+ return current_setting('juntia.restore_load',true);
+end $$;
+select is(pg_temp.undo('select pg_temp.s_both_flags()'),'on','dos módulos · con los dos encendidos la carga termina, y apagar el de la distribución no toca el de Recurrentes');
+
+-- La excepción es solo del dueño: juntia_writer (el rol de las escrituras) no la usa con el indicador encendido.
+create function pg_temp.s_writer(p_case text) returns text language plpgsql as $$
+declare m date:=juntia_private.month_bogota(clock_timestamp()); pm date:=(juntia_private.month_bogota(clock_timestamp())-interval '2 months')::date;
+begin
+ perform set_config('juntia.distribution_restore_load','on',true);
+ if p_case='pair' then
+  perform set_config('request.jwt.claims',jsonb_build_object('sub','d0081200-0000-4000-8000-00000000000d','role','authenticated')::text,true);
+  set local role juntia_writer;
+  insert into juntia_data.distribution_shared_figures(revision_id,user_id,group_id,kind,month,seq,part,recorded_at,amount_minor,changes_figure,written_on)
+   select r.id,'d0081200-0000-4000-8000-00000000000d','90081200-0000-4000-8000-000000000002',r.kind,r.month,r.seq,r.part,r.recorded_at,100,false,current_date
+   from juntia_data.distribution_revisions r where r.id='d0081200-0000-4000-8000-0000000000d1';
+  return 'ok';
+ end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub','a0081200-0000-4000-8000-00000000000a','role','authenticated')::text,true);
+ set local role juntia_writer;
+ if p_case='month' then
+  insert into juntia_data.distribution_revisions(distribution_id,seq,part,op,kind,written_month,recorded_at,month,base_mode,created_by)
+   values('d0081200-0000-4000-8000-0000000000a0',1,1,'create','standing',pm,clock_timestamp(),pm,'none','a0081200-0000-4000-8000-00000000000a');
+ else
+  -- Pasa el trigger del mes (month = M) y llega a la restricción diferida con written_month = M-2.
+  insert into juntia_data.distribution_revisions(distribution_id,seq,part,op,kind,written_month,recorded_at,month,base_mode,created_by)
+   values('d0081200-0000-4000-8000-0000000000a0',1,1,'future_adjustment','adjustment',pm,clock_timestamp(),m,'inherit','a0081200-0000-4000-8000-00000000000a');
+  set constraints juntia_data.distribution_revisions_month_final immediate;
+ end if;
+ return 'ok';
+end $$;
+select is(pg_temp.undo('select pg_temp.s_writer(''month'')'),'JT602','solo el dueño · juntia_writer con el indicador: el trigger del mes rechaza la revisión histórica');
+select is(pg_temp.undo('select pg_temp.s_writer(''deferred'')'),'JT602','solo el dueño · juntia_writer con el indicador: la restricción diferida rechaza el written_month pasado');
+select is(pg_temp.undo('select pg_temp.s_writer(''pair'')'),'23514','solo el dueño · juntia_writer con el indicador: el trigger de la pareja rechaza una pareja no activa');
+
+-- authenticated con el indicador encendido: ni directamente ni por las escrituras.
+create function pg_temp.s_authenticated(p_case text) returns text language plpgsql as $$
+declare m date:=juntia_private.month_bogota(clock_timestamp()); pm date:=(juntia_private.month_bogota(clock_timestamp())-interval '2 months')::date; r jsonb;
+begin
+ perform set_config('juntia.distribution_restore_load','on',true);
+ -- Las escrituras, como Bruno (sin raíz de Yo todavía: la vigente la crea); lo directo, como Ana.
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',case when p_case like 'write%' then 'b0081200-0000-4000-8000-00000000000b'
+  else 'a0081200-0000-4000-8000-00000000000a' end,'role','authenticated')::text,true);
+ set local role authenticated;
+ if p_case='revision' then
+  insert into juntia_data.distribution_revisions(distribution_id,seq,part,op,kind,written_month,recorded_at,month,base_mode,created_by)
+   values('d0081200-0000-4000-8000-0000000000a0',1,1,'create','standing',pm,clock_timestamp(),pm,'none','a0081200-0000-4000-8000-00000000000a');
+ elsif p_case='figure' then
+  insert into juntia_data.distribution_shared_figures(revision_id,user_id,group_id,kind,month,seq,part,recorded_at,amount_minor,changes_figure,written_on)
+   values('d0081200-0000-4000-8000-0000000000d1','a0081200-0000-4000-8000-00000000000a',null,'standing',m,1,1,clock_timestamp(),null,false,current_date);
+ elsif p_case='write-past' then
+  r:=public.save_distribution_standing(gen_random_uuid()::text,'me',null,pm,'{"base":{"mode":"none"}}'::jsonb,false,null);
+ else
+  r:=public.save_distribution_standing(gen_random_uuid()::text,'me',null,m,'{"base":{"mode":"none"}}'::jsonb,false,null);
+  reset role;
+  return (select string_agg(x.month::text||'|'||x.written_month::text,',') from juntia_data.distribution_revisions x
+   join juntia_data.distributions d on d.id=x.distribution_id where d.owner_user_id='b0081200-0000-4000-8000-00000000000b');
+ end if;
+ return 'ok';
+end $$;
+select is(pg_temp.undo('select pg_temp.s_authenticated(''revision'')'),'42501','authenticated · con el indicador, insertar una revisión directamente: sin permiso');
+select is(pg_temp.undo('select pg_temp.s_authenticated(''figure'')'),'42501','authenticated · con el indicador, insertar una cifra directamente: sin permiso');
+select is(pg_temp.undo('select pg_temp.s_authenticated(''write-past'')'),'JT602','authenticated · con el indicador, la escritura no acepta un mes pasado');
+select is(pg_temp.undo('select pg_temp.s_authenticated(''write-now'')'),
+ (select m::text||'|'||m::text from (select juntia_private.month_bogota(clock_timestamp()) m) x),
+ 'authenticated · con el indicador, la escritura guarda solo en el mes real: el indicador no cambia nada');
 select * from finish();
 rollback;

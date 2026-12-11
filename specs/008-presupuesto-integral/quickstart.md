@@ -17,7 +17,7 @@
    (`npm run test -- tests/e2e-select.test.ts tests/a11y-select.test.ts`); con las
    dos migraciones aplicadas en `juntia-dev`, la **medición de `[V]` 8** con el
    protocolo de R10 (estructura con `explain` de L1 a L4, después tiempos en
-   caliente y en frío; script en `tests/perf/distribution/`); y la parte dinámica
+   caliente, con la parte en frío diferida por la decisión 34.25; script en `tests/perf/distribution/`); y la parte dinámica
    de `[V]` 5. Si la medición falla, el PR A se detiene y vuelve a los
    fundadores.
 1. **Dominio:** `npm run test -- --project domain src/domain/distribution` →
@@ -70,5 +70,5 @@ borrado sigue (contracts/inventory.md §2).
 - SC-001 y SC-007 con los fundadores, a 390 y 1440, con escenarios ficticios.
 - VoiceOver en iPhone con Safari sobre US1, US3 y US7.
 - `evidence.md` con cada `[V]` y su salida real; ninguna se marca sin salida.
-- **Datos reales:** no se habilitan con esta spec (32.1). La revalidación con un
+- **Datos reales:** no se habilitan con esta spec (32.1; *desde la 34.28, el uso real empieza con esta spec aceptada y en producción y todas las filas de «Antes del uso con datos reales» y T092 hechos*). La revalidación con un
   ciclo mensual real queda en el nivel B (32.3).

@@ -1,0 +1,351 @@
+{
+  "head": "4c5296d866dd2e7077fdb62b362dc1cd1f9fe13d",
+  "dirty": false,
+  "missing": [],
+  "identity": {
+    "total": "2d3cf2185695223cd67236f7b4e27ef15c17ab65fcecc846af1492ed4e17389b",
+    "elements": {
+      "functions": {
+        "distribution_history(text,text,integer)": {
+          "def": "f71bb154602cbc10e2bf4dfd2e6b99f935e5ddd16a8a5fd0d2befce89bc60a0a",
+          "owner": "postgres",
+          "definer": false,
+          "volatile": "s",
+          "config": [
+            "search_path=\"\"",
+            "enable_seqscan=off"
+          ],
+          "acl": "48cbe0bdca3235e1dba22f9504e61b3c8e254ede516a33fa6fe51f6537916ca9"
+        },
+        "distribution_screen(text,date)": {
+          "def": "2322f122b5aae94473a051db1dd31c7bf2a85d3a14558769f1666c67537817ab",
+          "owner": "postgres",
+          "definer": false,
+          "volatile": "s",
+          "config": [
+            "search_path=\"\"",
+            "enable_seqscan=off"
+          ],
+          "acl": "48cbe0bdca3235e1dba22f9504e61b3c8e254ede516a33fa6fe51f6537916ca9"
+        },
+        "juntia_private.active_couple_id()": {
+          "def": "21200d6de429b9f38a1f5b2267a480e474018749946643b7a99c2403776b6e01",
+          "owner": "juntia_membership",
+          "definer": true,
+          "volatile": "s",
+          "config": [
+            "search_path=\"\""
+          ],
+          "acl": "fb959265f3ec59556a344559eb2ec8e9b091be3628ec5655912d3417106a45ef"
+        },
+        "juntia_private.active_partner_id()": {
+          "def": "9883ce99c41881105fc4f3fce5c7950b2bf4c955d3181a5ec8b31f2e4001ecd3",
+          "owner": "juntia_membership",
+          "definer": true,
+          "volatile": "s",
+          "config": [
+            "search_path=\"\""
+          ],
+          "acl": "fb959265f3ec59556a344559eb2ec8e9b091be3628ec5655912d3417106a45ef"
+        },
+        "juntia_private.current_uid()": {
+          "def": "6007e89f3357516eb8f72f6e09c5fc8b63f6b1f284ccb9f3d04e9710c1150fa1",
+          "owner": "postgres",
+          "definer": false,
+          "volatile": "s",
+          "config": [
+            "search_path=\"\""
+          ],
+          "acl": "805720d2f846625e006fa1d50fad046e91fe729fcef421c940a7dc35dfcebff3"
+        },
+        "juntia_private.distribution_effective(text,date)": {
+          "def": "d63373180dc037e7c016ce690704fd0855e29b3bd1a2395cc6a6182df51d2f9b",
+          "owner": "postgres",
+          "definer": false,
+          "volatile": "s",
+          "config": [
+            "search_path=\"\"",
+            "enable_seqscan=off"
+          ],
+          "acl": "48cbe0bdca3235e1dba22f9504e61b3c8e254ede516a33fa6fe51f6537916ca9"
+        },
+        "juntia_private.distribution_executed(text,date,uuid)": {
+          "def": "784edc4396477212dc376e6d1d5bbdd4808b76fe2de190791bb145e860024866",
+          "owner": "postgres",
+          "definer": false,
+          "volatile": "s",
+          "config": [
+            "search_path=\"\"",
+            "enable_seqscan=off"
+          ],
+          "acl": "48cbe0bdca3235e1dba22f9504e61b3c8e254ede516a33fa6fe51f6537916ca9"
+        },
+        "juntia_private.distribution_figures(date,date,jsonb,integer)": {
+          "def": "3364113db20b9c9c0c973d813373df8090675c00d8e6ee1777e34f6a69fb435f",
+          "owner": "juntia_figures_reader",
+          "definer": true,
+          "volatile": "s",
+          "config": [
+            "search_path=\"\"",
+            "enable_seqscan=off"
+          ],
+          "acl": "c8bdb42c2d84dfcb83e25444149e3d56c5c6221234a5650ef6f25f64ac01a3a1"
+        },
+        "juntia_private.distribution_horizon_months()": {
+          "def": "bfd3e9e712d224c6363219b01884632a8bb3d862c4053731a7d1d5f913377cc6",
+          "owner": "postgres",
+          "definer": false,
+          "volatile": "i",
+          "config": [
+            "search_path=\"\""
+          ],
+          "acl": "91f98d7b089a158574e417114bf8847ffae2b0a74f122d4c6be40e8012d3b963"
+        },
+        "juntia_private.distribution_today()": {
+          "def": "f09670653209d63a13b131fdd434ab5dc9330b5178459a4d76e57c7d866ff7a2",
+          "owner": "postgres",
+          "definer": false,
+          "volatile": "s",
+          "config": [
+            "search_path=\"\""
+          ],
+          "acl": "5ec2c03050ee3cc5e2d0a75fbb6607bef3fbc17034be45997914725114579b31"
+        },
+        "juntia_private.is_couple_member(uuid)": {
+          "def": "007d913eac2c4b70e07a8693777ba9fbc5f1d9ddb1b755ab1abd60c511520a62",
+          "owner": "juntia_membership",
+          "definer": true,
+          "volatile": "s",
+          "config": [
+            "search_path=\"\""
+          ],
+          "acl": "5412cb59c28528a92e8a76c569eae3b178049753f237376b018818860cdba63f"
+        },
+        "juntia_private.month_bogota(timestamp with time zone)": {
+          "def": "238807aded4fa6ba0e70d309dc14c1d239c56acbb4902f67b8a4ab38605c8abb",
+          "owner": "postgres",
+          "definer": false,
+          "volatile": "i",
+          "config": [
+            "search_path=\"\""
+          ],
+          "acl": "91f98d7b089a158574e417114bf8847ffae2b0a74f122d4c6be40e8012d3b963"
+        },
+        "juntia_private.shares_couple_with(uuid)": {
+          "def": "73304e25322b659c773cf94a2664aff4f7aadf65e52f45626e9dc26754059ebc",
+          "owner": "juntia_membership",
+          "definer": true,
+          "volatile": "s",
+          "config": [
+            "search_path=\"\""
+          ],
+          "acl": "0ac9803e209c3a967635c03f20d30e2f1b59a924ff84466d90e54a0a523aec66"
+        }
+      },
+      "policies": "b20686885639ddd6e8526c9c58c1964c73f496159fae8446f3a9accafb06ee32",
+      "indexes": "92f85ceb760aedab5d0f7982fd6e2f7d44528f9670f24632cdbc1174756847d1",
+      "triggers": "1b47c566bd6371d40105041751340a1636d9bc37ae9493c68d35ccaa5e26e96d",
+      "dataset": {
+        "distribution_allocations": 1351,
+        "distribution_provision_marks": 304,
+        "distribution_revisions": 1205,
+        "distribution_shared_figures": 1115,
+        "distributions": 9
+      },
+      "pairs": {
+        "pocas": {
+          "pair": "pocas",
+          "distributions": 3,
+          "ana_revisions": 50,
+          "ana_operations": 50,
+          "ana_figure_changes": 45,
+          "bruno_figure_changes": 5,
+          "us_operations": 30,
+          "shared_figures": 55,
+          "allocations": 127,
+          "provision_marks": 46
+        },
+        "pocasPrime": {
+          "pair": "pocasPrime",
+          "distributions": 3,
+          "ana_revisions": 50,
+          "ana_operations": 50,
+          "ana_figure_changes": 45,
+          "bruno_figure_changes": 5,
+          "us_operations": 30,
+          "shared_figures": 55,
+          "allocations": 127,
+          "provision_marks": 46
+        },
+        "muchas": {
+          "pair": "muchas",
+          "distributions": 3,
+          "ana_revisions": 1000,
+          "ana_operations": 1000,
+          "ana_figure_changes": 45,
+          "bruno_figure_changes": 5,
+          "us_operations": 30,
+          "shared_figures": 1005,
+          "allocations": 1097,
+          "provision_marks": 212
+        }
+      },
+      "files": {
+        "tests/perf/distribution/seed-ds9.mjs": "19ce86986e2363c506101e296c4155a59d000327",
+        "tests/perf/distribution/ds9.mjs": "9e732c7d580349985ae4a3f56eb0f73f96d6ce2e",
+        "tests/perf/distribution/measure.mjs": "1b776a8c763888fb1c764344d14ffc9968ee223c",
+        "tests/perf/distribution/stats.ts": "9a07619d1496775720f94ad55bae71ebfe9fcf39"
+      }
+    }
+  },
+  "environment": {
+    "total": "727b3fd5410018e18ad940f53487e66bc0703bbb0410e01aad59299a21064578",
+    "elements": {
+      "statistics": {
+        "distribution_allocations": "e3271ae1dddb0ce3960c82bb1031d91fc504ce87b155a330c2762f9fc73a6be8",
+        "distribution_provision_marks": "ca79c0d855800e518de9797c5108c85c856d0c0282aea82cf7f8c7ba07172e8d",
+        "distribution_revisions": "3d7010372cf6fb6ffd0fed4dcaa85efb38047aefe9c426f7fdcef2ba47eba90d",
+        "distribution_shared_figures": "c3cbe094a942901c5a2666cd15d93fee2187291d671a68534163885b4f5cd9eb",
+        "distributions": "b8a9eacd23d6e18fcddda4c0e1c638c7295b55bc31e126b352f24e2218de9681",
+        "group_members": "ff61318d3533c0e9cc8792a915f890dad107ca40fc1eecda76b270b983284475",
+        "groups": "4e8ea30e86c3afe7c8f48dca16a0f29792ef1f53cb998cd7b567304a3ae141be",
+        "transaction_allocations": "83f33367d1be8733880df3a5e91dbd963346bae449d1a8156c129de1b199ac5d",
+        "transactions": "4542b0caec703089b3c8dd4c4567e93c8189c467453ac62453345662cae5f466"
+      },
+      "analyzed": {
+        "distribution_allocations": {
+          "last_analyze": "2026-12-11T04:17:11.236686+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.06747+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "distribution_provision_marks": {
+          "last_analyze": "2026-12-11T04:17:11.329371+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.069005+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "distribution_revisions": {
+          "last_analyze": "2026-12-11T04:17:11.135125+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.05981+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "distribution_shared_figures": {
+          "last_analyze": "2026-12-11T04:17:11.425615+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.07227+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "distributions": {
+          "last_analyze": "2026-12-11T04:17:11.037679+00:00",
+          "last_autoanalyze": "2026-12-11T03:02:10.052495+00:00",
+          "analyze_count": 2,
+          "autoanalyze_count": 3
+        },
+        "group_members": {
+          "last_analyze": "2026-12-11T04:17:11.519144+00:00",
+          "last_autoanalyze": null,
+          "analyze_count": 1,
+          "autoanalyze_count": 0
+        },
+        "groups": {
+          "last_analyze": "2026-12-11T04:17:11.610738+00:00",
+          "last_autoanalyze": null,
+          "analyze_count": 1,
+          "autoanalyze_count": 0
+        },
+        "transaction_allocations": {
+          "last_analyze": "2026-12-11T04:17:11.833385+00:00",
+          "last_autoanalyze": "2026-12-11T03:01:09.977898+00:00",
+          "analyze_count": 1,
+          "autoanalyze_count": 2
+        },
+        "transactions": {
+          "last_analyze": "2026-12-11T04:17:11.736248+00:00",
+          "last_autoanalyze": "2026-12-11T03:01:09.928921+00:00",
+          "analyze_count": 1,
+          "autoanalyze_count": 3
+        }
+      },
+      "planner": {
+        "constraint_exclusion": "partition",
+        "cpu_index_tuple_cost": "0.005",
+        "cpu_operator_cost": "0.0025",
+        "cpu_tuple_cost": "0.01",
+        "cursor_tuple_fraction": "0.1",
+        "default_statistics_target": "100",
+        "effective_cache_size": "49152",
+        "enable_async_append": "on",
+        "enable_bitmapscan": "on",
+        "enable_gathermerge": "on",
+        "enable_group_by_reordering": "on",
+        "enable_hashagg": "on",
+        "enable_hashjoin": "on",
+        "enable_incremental_sort": "on",
+        "enable_indexonlyscan": "on",
+        "enable_indexscan": "on",
+        "enable_material": "on",
+        "enable_memoize": "on",
+        "enable_mergejoin": "on",
+        "enable_nestloop": "on",
+        "enable_parallel_append": "on",
+        "enable_parallel_hash": "on",
+        "enable_partition_pruning": "on",
+        "enable_partitionwise_aggregate": "off",
+        "enable_partitionwise_join": "off",
+        "enable_presorted_aggregate": "on",
+        "enable_seqscan": "on",
+        "enable_sort": "on",
+        "enable_tidscan": "on",
+        "from_collapse_limit": "8",
+        "geqo": "on",
+        "geqo_effort": "5",
+        "geqo_generations": "0",
+        "geqo_pool_size": "0",
+        "geqo_seed": "0",
+        "geqo_selection_bias": "2",
+        "geqo_threshold": "12",
+        "jit": "off",
+        "jit_above_cost": "100000",
+        "jit_inline_above_cost": "500000",
+        "jit_optimize_above_cost": "500000",
+        "join_collapse_limit": "8",
+        "min_parallel_index_scan_size": "64",
+        "min_parallel_table_scan_size": "1024",
+        "parallel_setup_cost": "1000",
+        "parallel_tuple_cost": "0.1",
+        "plan_cache_mode": "auto",
+        "random_page_cost": "1.1",
+        "recursive_worktable_factor": "10",
+        "seq_page_cost": "1",
+        "server_version": "17.11",
+        "work_mem": "2184"
+      },
+      "conditions": {
+        "server": "17.11",
+        "transport": "en caliente, una conexión (la de .env.test)",
+        "cold": "diferida y no ejecutada (decisión 34.25)",
+        "plans": "auto_explain con log_verbose (criterio revisado, opción 3)"
+      }
+    }
+  },
+  "total": "f39408fa185e93e769c42af226ee3849e52f3c6216b8ec9fe76d793468c59127",
+  "modSinceAnalyze": {
+    "distribution_allocations": 0,
+    "distribution_provision_marks": 0,
+    "distribution_revisions": 0,
+    "distribution_shared_figures": 0,
+    "distributions": 0,
+    "group_members": 0,
+    "groups": 0,
+    "transaction_allocations": 0,
+    "transactions": 0
+  },
+  "counts": {
+    "functions": 13,
+    "policies": 28,
+    "indexes": 24,
+    "triggers": 16
+  }
+}

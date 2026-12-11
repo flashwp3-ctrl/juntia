@@ -85,18 +85,35 @@ create temp table del_capture_presets on commit drop as
  where group_id in(select id from del_groups) or owner_user_id in(select id from del_users)
   or created_by in(select id from del_users) or updated_by in(select id from del_users) or payer_user_id in(select id from del_users)
   or parts ?| (select array_agg(id::text) from del_users);
+-- 008 · PR A (ADR-021 §7.3; inventory §2): las cinco tablas de la Distribución mensual. Las raíces de una persona o un
+-- grupo del alcance y las que nombran a una persona del alcance (`created_by`, `updated_by`); las revisiones de esas
+-- raíces y las escritas por una persona del alcance; y, por sus revisiones, asignaciones, marcas y cifras de lo común
+-- (estas, también por `user_id`).
+create temp table del_distributions on commit drop as
+ select id from juntia_data.distributions
+ where owner_user_id in(select id from del_users) or group_id in(select id from del_groups)
+  or created_by in(select id from del_users) or updated_by in(select id from del_users);
+create temp table del_distribution_revisions on commit drop as
+ select id from juntia_data.distribution_revisions
+ where distribution_id in(select id from del_distributions) or created_by in(select id from del_users);
+-- Las asignaciones y las marcas entran solo por su revisión (`revision_id` en del_distribution_revisions); no nombran a
+-- nadie. Las cifras, por su revisión o por su dueña.
+create temp table del_distribution_figures on commit drop as
+ select revision_id from juntia_data.distribution_shared_figures
+ where revision_id in(select id from del_distribution_revisions) or user_id in(select id from del_users);
 create temp table del_audit_classified on commit drop as
  select id from juntia_data.audit_events where visible_to_user_id in(select id from del_users);
 -- Entidades que una auditoría puede nombrar por `entity_id` (transaction, settlement, group, invitation, budget, goal,
 -- goal_entry, usage_request, outing, outing_tag y, desde la 007, regla, pausa, instancia y vínculo de Recurrentes y,
--- desde el PR C, el atajo: F87-1 se mantiene para su auditoría).
+-- desde el PR C, el atajo: F87-1 se mantiene para su auditoría; desde la 008, la raíz de la distribución).
 create temp table del_entities on commit drop as
  select id from del_transactions union select id from del_settlements union select id from del_groups
  union select id from del_invitations union select id from del_budgets union select id from del_goals
  union select id from del_entries union select id from del_confirmations
  union select id from del_outings union select transaction_id from del_outing_tags
  union select id from del_rec_rules union select id from del_rec_pauses union select id from del_rec_occurrences union select id from del_rec_links
- union select id from del_capture_presets;
+ union select id from del_capture_presets
+ union select id from del_distributions;
 
 -- Cierre del alcance (§3). Cada fila nombra la tabla y el id de la primera fila que lo rompe; nunca sus datos.
 do $closure$
@@ -170,13 +187,37 @@ begin
   -- outings). Un atajo de otra pareja que nombre a una persona del alcance como pagadora o en su reparto no se borra
   -- en silencio: se detiene. Con una pareja activa el alcance ya es la pareja completa; solo aparece con datos incoherentes.
   (select 'capture_presets '||p.id from juntia_data.capture_presets p where p.id in(select id from del_capture_presets)
-    and p.group_id is not null and p.group_id not in(select id from del_groups) limit 1)
+    and p.group_id is not null and p.group_id not in(select id from del_groups) limit 1),
+  -- 008 · PR A (ADR-021 §7.3; inventory §2): la distribución. Con una pareja activa el alcance ya es la pareja completa;
+  -- estos casos solo aparecen con datos incoherentes. Dentro → fuera: una raíz del alcance de una persona o un grupo de
+  -- fuera; una revisión del alcance de una raíz de fuera (la de Nosotros de otro grupo escrita por alguien del alcance);
+  -- una asignación o una marca del alcance sobre una meta de fuera; una cifra del alcance con `group_id` de fuera o cuya
+  -- revisión no se borra. Fuera → dentro: una asignación o una marca de fuera sobre una meta del alcance. Las de las
+  -- hijas se nombran por su `revision_id`.
+  (select 'distributions '||d.id from juntia_data.distributions d where d.id in(select id from del_distributions)
+    and ((d.owner_user_id is not null and d.owner_user_id not in(select id from del_users))
+     or (d.group_id is not null and d.group_id not in(select id from del_groups))) limit 1),
+  (select 'distribution_revisions '||r.id from juntia_data.distribution_revisions r where r.id in(select id from del_distribution_revisions)
+    and r.distribution_id not in(select id from del_distributions) limit 1),
+  (select 'distribution_allocations '||a.revision_id from juntia_data.distribution_allocations a
+    where a.goal_id is not null and ((a.revision_id in(select id from del_distribution_revisions) and a.goal_id not in(select id from del_goals))
+     or (a.revision_id not in(select id from del_distribution_revisions) and a.goal_id in(select id from del_goals))) limit 1),
+  (select 'distribution_provision_marks '||m.revision_id from juntia_data.distribution_provision_marks m
+    where (m.revision_id in(select id from del_distribution_revisions) and m.goal_id not in(select id from del_goals))
+     or (m.revision_id not in(select id from del_distribution_revisions) and m.goal_id in(select id from del_goals)) limit 1),
+  (select 'distribution_shared_figures '||f.revision_id from juntia_data.distribution_shared_figures f where f.revision_id in(select revision_id from del_distribution_figures)
+    and ((f.group_id is not null and f.group_id not in(select id from del_groups)) or f.revision_id not in(select id from del_distribution_revisions)) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_CLOSURE: %', hit; end if;
 end $closure$;
 
 -- Recuento del alcance por tabla, en el orden del borrado. Solo números (evidencia: §3, «En la evidencia»).
 create temp view del_counts as select jsonb_build_object(
+ 'distribution_allocations',(select count(*) from juntia_data.distribution_allocations where revision_id in(select id from del_distribution_revisions)),
+ 'distribution_provision_marks',(select count(*) from juntia_data.distribution_provision_marks where revision_id in(select id from del_distribution_revisions)),
+ 'distribution_shared_figures',(select count(*) from juntia_data.distribution_shared_figures where revision_id in(select revision_id from del_distribution_figures)),
+ 'distribution_revisions',(select count(*) from juntia_data.distribution_revisions where id in(select id from del_distribution_revisions)),
+ 'distributions',(select count(*) from juntia_data.distributions where id in(select id from del_distributions)),
  'recurring_occurrence_links',(select count(*) from juntia_data.recurring_occurrence_links where id in(select id from del_rec_links)),
  'recurring_occurrences',(select count(*) from juntia_data.recurring_occurrences where id in(select id from del_rec_occurrences)),
  'recurring_rule_pauses',(select count(*) from juntia_data.recurring_rule_pauses where id in(select id from del_rec_pauses)),
@@ -208,6 +249,11 @@ create temp view del_counts as select jsonb_build_object(
 -- F87-10 (revisión del PR #87): los IDENTIFICADORES del alcance por tabla, no solo sus recuentos. La clave de cada fila es
 -- su clave primaria; en `signup_allowlist`, la huella del correo y nunca el correo. Solo identificadores, sin datos.
 create temp view del_ids as select jsonb_build_object(
+ 'distribution_allocations',(select coalesce(jsonb_agg(revision_id||':'||destination||':'||coalesce(goal_id::text,'') order by revision_id||':'||destination||':'||coalesce(goal_id::text,'')),'[]') from juntia_data.distribution_allocations where revision_id in(select id from del_distribution_revisions)),
+ 'distribution_provision_marks',(select coalesce(jsonb_agg(revision_id||':'||goal_id order by revision_id||':'||goal_id),'[]') from juntia_data.distribution_provision_marks where revision_id in(select id from del_distribution_revisions)),
+ 'distribution_shared_figures',(select coalesce(jsonb_agg(revision_id::text order by revision_id::text),'[]') from juntia_data.distribution_shared_figures where revision_id in(select revision_id from del_distribution_figures)),
+ 'distribution_revisions',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.distribution_revisions where id in(select id from del_distribution_revisions)),
+ 'distributions',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.distributions where id in(select id from del_distributions)),
  'recurring_occurrence_links',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.recurring_occurrence_links where id in(select id from del_rec_links)),
  'recurring_occurrences',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.recurring_occurrences where id in(select id from del_rec_occurrences)),
  'recurring_rule_pauses',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.recurring_rule_pauses where id in(select id from del_rec_pauses)),

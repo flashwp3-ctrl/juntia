@@ -747,7 +747,74 @@ de lo que muestran los valores por mes.
   que la proyección lea solo las filas que rigen cada mes y las de cambio, no
   todas; y se mide en `[V]` 8: la diferencia de tiempo entre una persona con pocas
   revisiones y una con muchas tiene que quedar dentro del ruido de la medición. Si
-  no queda, se detiene y se plantea antes de cerrar el Plan.
+  no queda, se detiene y se plantea antes de cerrar el Plan. **Alcance de esa
+  medición (decisión 34.25 del maestro):** en caliente; la medición en frío
+  (conexión nueva por medida) queda diferida y no ejecutada, como riesgo residual
+  aceptado por los fundadores, y se recupera antes de abrir Juntia a terceros o
+  de ampliar materialmente el modelo de amenazas (research R10).
+  **Nota arquitectónica (falla 1 de T018 y veredicto de GPT sobre `bdbf092`, 10 de
+  diciembre de 2026).** La primera corrida de la estructura de `[V] 8` falló por
+  tres caminos que no dependían de índices ausentes sino de cómo se leían: la
+  proyección sacaba las personas de recorrer entera la tabla de la cifra; las
+  lecturas de Nosotros elegían la raíz con un `or` entre contextos y leían las
+  asignaciones de una revisión sin un índice completo por `revision_id`; y, en
+  tablas pequeñas, el planificador prefería recorrerlas enteras y dejar que RLS
+  descartara las filas de Yo después de leerlas. Se corrige sin relajar esta
+  sección ni O175-1: (A1) la proyección resuelve solo a quien llama y a la persona
+  que devuelve `juntia_private.active_partner_id()`, `security definer` de
+  `juntia_membership` que da solo ese identificador, con `execute` solo para
+  `juntia_figures_reader`; (B1) las lecturas se escriben por ramas `me`/`us` y las
+  asignaciones por los dos índices parciales existentes, y las cinco lecturas
+  (pantalla, historial, `distribution_effective`, `distribution_executed` y la
+  proyección) llevan `set enable_seqscan = off` como atributo de función. El
+  atributo no es la garantía: lo es T018, que acredita planes acotados por índice
+  con la misma forma, filas por nodo, bucles y contadores para «pocas» y «muchas»,
+  y la trampa aparte. Sin índices nuevos, sin cambios de umbral, tiempo ni
+  `statement_timeout`, y sin decisión de producto (contracts/db-api.md, erratas A1
+  y B1).
+  **Nota arquitectónica 2 (revalidaciones 1 a 3 de T018; veredictos de GPT sobre
+  `de3381e`, `1944479` y `caf3e5b`; 10 de diciembre de 2026).** Es una decisión
+  **posterior** a las fallas observadas, no una reinterpretación: `falla-1`,
+  `revalidacion-1`, `revalidacion-2` y `revalidacion-3` siguen siendo FAIL y se
+  conservan en `evidence/f1/`. (C1) Las políticas de lectura de las cuatro tablas
+  de la distribución se escriben por fila, sin depender del orden de un `or`: la
+  raíz elige su contexto con un `case` y las hijas comprueban su padre con una
+  sonda escalar; la del lector de la cifra es `user_id = (select current_uid()) or
+  user_id = (select active_partner_id())`. Es una corrección arquitectónica
+  equivalente: no relaja O175-1, O175-2 ni FR-022. (Opción 4) La proyección
+  resuelve la pareja activa de quien llama una vez por llamada con
+  `juntia_private.active_couple_id()`, definer de `juntia_membership` con `execute`
+  solo para `juntia_figures_reader`, que deja de ejecutar `is_couple_member`. Las
+  sondas de un mes se resuelven en una lateral con `offset 0`, para que su mes sea
+  condición de índice y no filtro detrás de las políticas. (Opción 3, ratificada por los fundadores el 10 de diciembre de 2026 (Alejandro, en nombre de ambos: «Sí, ambos ratificamos»)) El
+  criterio de igualdad de T018 admite **solo** la variación de filas examinadas,
+  filas devueltas e `idx_tup_fetch` sobre `distribution_shared_figures` que
+  explican las sondas acotadas de la proyección, cuyo número y límites fijan los
+  meses pedidos, las personas autorizadas y los cambios de cifra; y la diferencia
+  de planes anidados que explica el InitPlan perezoso de la política del lector,
+  conciliada con ecuaciones exactas. Todo lo demás de esta sección y de O175-1 se
+  exige igual (research R10; tasks T018).
+
+  **Nota arquitectónica 3 (decisión 34.26 del maestro, aceptada por los
+  fundadores el 10 de diciembre de 2026; primer intento de T019 sobre `6ae9440`).** Pasan a
+  diagnóstico no bloqueante **solo** la igualdad exacta de la forma de los planes
+  internos, la del número de planes anidados y las ecuaciones de conciliación de
+  la opción 3 (D7.3). Se siguen capturando, comparando y guardando. Todo lo demás
+  de esta sección, de O175-1 y de la nota 2 se exige igual, y sin depender de que
+  los árboles de «pocas» y «muchas» coincidan. La revalidación 5 sigue PASS y el
+  preflight de `6ae9440` sigue FAIL; nada se reinterpreta. Se recupera antes de
+  abrir Juntia a terceros o de ampliar materialmente el modelo de amenazas.
+
+  **Nota de enmienda (decisión 34.27 del maestro, ratificada por los fundadores el
+  11 de diciembre de 2026).** La medición de canal temporal de esta sección
+  (`[V]` 8, F-1; tasks T017 a T020 y la parte de F-1 de T022) **pasa al nivel C**, el gate de apertura al
+  público (31.4). **No se declara superada:** la evidencia de
+  `evidence/f1/` y el instrumento se conservan para retomarla. La 34.25 y la
+  34.26 quedan absorbidas. Siguen bloqueando la privacidad directa que protege
+  esta sección: las pgTAP de privacidad y de equivalencia (T014), RLS, roles y
+  privilegios, y que Nosotros nunca devuelva cifras de Yo, y **`[V]` 5 dinámica
+  (T021, §6.4)**, que es exactitud financiera y sigue bloqueando el PR A. Las notas
+  arquitectónicas 1 a 3 y sus correcciones siguen vigentes.
 
 #### 5.5 Indistinguibilidad de lo que viene de una programación privada
 
@@ -1290,7 +1357,11 @@ Ninguna se da por cerrada aquí.
 8. El rendimiento de la lectura de lo ejecutado con un dataset grande y ficticio,
    dentro de los umbrales de §15.7, antes de cerrar el Plan; y el de la
    proyección de la cifra de lo común con pocas y con muchas revisiones de Yo, con
-   una diferencia dentro del ruido de la medición (§5.4).
+   una diferencia dentro del ruido de la medición (§5.4). En el alcance de F-1, en
+   caliente; la parte en frío queda diferida por la decisión 34.25 y esta `[V]` no
+   se da por cerrada en frío. **Enmienda (34.27.1):** la parte de privacidad temporal
+   de esta `[V]` pasa entera al nivel C y no se declara superada; la del
+   rendimiento queda como una alerta simple de p95 (34.27.5).
 9. FR-114 y SC-009 completos.
 10. La lectura de pantalla da una sola instantánea, también con una escritura
     intercalada; y el historial paginado no repite ni pierde entradas con

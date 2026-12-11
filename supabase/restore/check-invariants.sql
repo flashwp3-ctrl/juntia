@@ -205,4 +205,66 @@ begin
  if coalesce(current_setting('juntia.restore_load',true),'')='on'
  then raise exception 'RESTORE_INVARIANTS: restore-load-flag';end if;
 
+ -- 008 · T040 (ADR-021 §7.4; research R11; F-2, AGENTS §17): la distribución. Su indicador ya está apagado
+ -- (distribution-load-end.sql lo apaga antes) y después los invariantes de la copia, sobre todas las filas.
+ if coalesce(current_setting('juntia.distribution_restore_load',true),'')='on'
+ then raise exception 'RESTORE_INVARIANTS: distribution-restore-flag';end if;
+ -- Una raíz por contexto (Yo XOR Nosotros), con su version igual al mayor seq de sus revisiones.
+ if exists(select 1 from juntia_data.distributions d where (d.owner_user_id is null)=(d.group_id is null)
+   or d.version is distinct from (select max(r.seq) from juntia_data.distribution_revisions r where r.distribution_id=d.id))
+  or exists(select 1 from juntia_data.distributions where owner_user_id is not null group by owner_user_id having count(*)>1)
+  or exists(select 1 from juntia_data.distributions where group_id is not null group by group_id having count(*)>1)
+ then raise exception 'RESTORE_INVARIANTS: distribution-root';end if;
+ -- Por raíz, seq de 1 a la version sin huecos (con la anterior, el mayor es la version).
+ if exists(select 1 from juntia_data.distributions d
+   where (select count(distinct r.seq) from juntia_data.distribution_revisions r where r.distribution_id=d.id)<>d.version
+    or exists(select 1 from juntia_data.distribution_revisions r where r.distribution_id=d.id and r.seq<1))
+ then raise exception 'RESTORE_INVARIANTS: distribution-seq';end if;
+ -- Por seq, part desde 1 sin huecos; dos revisiones solo en «Desde este mes»: la adjustment_cleared (part 1) y la
+ -- standing (part 2) del mismo mes. Una adjustment_cleared de «Desde este mes» nunca va sola.
+ if exists(select 1 from juntia_data.distribution_revisions r group by r.distribution_id,r.seq
+   having not ((count(*)=1 and min(r.part)=1 and not bool_or(r.op='from_this_month' and r.kind='adjustment_cleared'))
+    or (count(*)=2 and min(r.part)=1 and max(r.part)=2 and bool_and(r.op='from_this_month') and min(r.month)=max(r.month)
+     and count(*) filter(where r.part=1 and r.kind='adjustment_cleared')=1 and count(*) filter(where r.part=2 and r.kind='standing')=1)))
+ then raise exception 'RESTORE_INVARIANTS: distribution-part';end if;
+ -- Los check de op, month y written_month (§2.6); written_month igual al mes de Bogotá de recorded_at, sin excepciones
+ -- (R6), y no anterior al de created_at.
+ if exists(select 1 from juntia_data.distribution_revisions r
+   where r.op not in('create','from_this_month','only_this_month','future_adjustment','clear_adjustment','review_base')
+    or extract(day from r.month)<>1 or extract(day from r.written_month)<>1
+    or r.written_month<>juntia_private.month_bogota(r.recorded_at) or r.written_month<juntia_private.month_bogota(r.created_at))
+ then raise exception 'RESTORE_INVARIANTS: distribution-written-month';end if;
+ -- recorded_at estrictamente creciente con seq en cada raíz (R5), igual en las revisiones de una operación.
+ if exists(select 1 from juntia_data.distribution_revisions r group by r.distribution_id,r.seq having min(r.recorded_at)<>max(r.recorded_at))
+  or exists(select 1 from (select r.distribution_id,min(r.recorded_at) at,lag(min(r.recorded_at)) over(partition by r.distribution_id order by r.seq) prev
+    from juntia_data.distribution_revisions r group by r.distribution_id,r.seq) o where o.at<=o.prev)
+ then raise exception 'RESTORE_INVARIANTS: distribution-recorded-at';end if;
+ -- La cifra de lo común: 1:1 con las revisiones de Yo (ninguna en Nosotros), de la dueña de la raíz, con su copia de
+ -- kind, month, seq, part y recorded_at igual a la de su revisión; importe nulo si group_id es nulo; el mismo
+ -- changes_figure en toda la operación.
+ if exists(select 1 from juntia_data.distribution_revisions r join juntia_data.distributions d on d.id=r.distribution_id
+   left join juntia_data.distribution_shared_figures f on f.revision_id=r.id
+   where case when d.owner_user_id is null then f.revision_id is not null
+    else f.revision_id is null or f.user_id<>d.owner_user_id
+     or row(f.kind,f.month,f.seq,f.part,f.recorded_at) is distinct from row(r.kind,r.month,r.seq,r.part,r.recorded_at)
+     or (f.group_id is null and f.amount_minor is not null) end)
+  or exists(select 1 from juntia_data.distribution_shared_figures f join juntia_data.distribution_revisions r on r.id=f.revision_id
+   group by r.distribution_id,r.seq having count(distinct f.changes_figure)>1)
+ then raise exception 'RESTORE_INVARIANTS: distribution-shared-figure';end if;
+ -- El contexto de las metas (ADR-021 §2.4): en Yo, solo metas privadas de la dueña de la raíz; en Nosotros, solo
+ -- compartidas de esa pareja. Ninguna asignación ni marca en una adjustment_cleared.
+ if exists(select 1 from (select revision_id,goal_id from juntia_data.distribution_allocations
+    union all select revision_id,goal_id from juntia_data.distribution_provision_marks) x
+   join juntia_data.distribution_revisions r on r.id=x.revision_id join juntia_data.distributions d on d.id=r.distribution_id
+   left join juntia_data.savings_goals g on g.id=x.goal_id
+   where r.kind='adjustment_cleared' or (x.goal_id is not null and (g.id is null
+    or (d.owner_user_id is not null and g.owner_user_id is distinct from d.owner_user_id)
+    or (d.group_id is not null and g.group_id is distinct from d.group_id))))
+ then raise exception 'RESTORE_INVARIANTS: distribution-goal-context';end if;
+ -- Los únicos de destinos y marcas.
+ if exists(select 1 from juntia_data.distribution_allocations where destination<>'goal' group by revision_id,destination having count(*)>1)
+  or exists(select 1 from juntia_data.distribution_allocations where destination='goal' group by revision_id,goal_id having count(*)>1)
+  or exists(select 1 from juntia_data.distribution_provision_marks group by revision_id,goal_id having count(*)>1)
+ then raise exception 'RESTORE_INVARIANTS: distribution-unique';end if;
+
 end $invariants$;

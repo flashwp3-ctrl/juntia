@@ -349,6 +349,31 @@ los identificadores de código los fija el Plan de la 008.
 | --- | --- | --- |
 | Presupuesto integral v1 (capa de planificación mensual) | «Distribución mensual» | Ruta hija de Plan (28.8); no es un destino nuevo de la navegación (§15.3) ni cambia Inicio. Distinta de los presupuestos por categoría (ADR-004, 22.7 y 22.8), que no suma ni muestra. Se evita «plan del mes» (28.7). No es liquidez ni dinero disponible (DEC-R17) |
 
+### Identificadores incorporados por la 008 (PR A)
+
+Fuente de todas las filas: spec 008, `research.md` R3, `data-model.md` §0 y
+`contracts/db-api.md`; ADR-021. Solo el esquema y el dominio; la ruta
+`/plan/distribucion` entra con el PR B.
+
+| Término | Identificador | Interfaz / precisión |
+| --- | --- | --- |
+| Distribución (raíz) | `distributions`; `owner_user_id` (Yo) o `group_id` (Nosotros) | Una raíz por persona y una por pareja, independientes; la versión vive en la raíz |
+| Revisión | `distribution_revisions`; `seq`, `part` | Solo inserción. Una operación escribe una o dos revisiones con la misma `seq` |
+| Tipo de revisión | `kind`: `standing` · `adjustment` · `adjustment_cleared` | La vigente, el ajuste de un mes y su retirada |
+| Operación | `op`: `create` · `from_this_month` · `only_this_month` · `future_adjustment` · `clear_adjustment` · `review_base` | Nunca sale en la interfaz ni en la exportación; la exportación usa el vocabulario propio de `choice` |
+| Destino | `distribution_allocations`; `destination`: `day_to_day` · `commitments` · `goal` · `other` | Los nombres visibles los fija el PR B con las pantallas |
+| Marca de provisión | `distribution_provision_marks` | Meta con fecha marcada como provisión; no cambia Metas |
+| Cifra de lo común | `distribution_shared_figures`; `changes_figure` | «Lo de Nosotros» declarado en Yo. La pareja la ve solo por la proyección, nunca las filas |
+| Proyección | `juntia_private.distribution_figures`; rol `juntia_figures_reader` | La cifra resuelta por persona y mes y los cambios de cifra de la pareja activa |
+| Escrituras | `save_distribution_standing` · `save_distribution_adjustment` · `clear_distribution_adjustment` | Con versión e idempotencia; sus núcleos `juntia_private.*_at` |
+| Lecturas | `distribution_screen` · `distribution_history` | Una instantánea por pantalla; historial paginado por cursor |
+| Componentes | `juntia_private.distribution_effective` · `distribution_executed` | Lo que rige cada mes y lo ejecutado por destino |
+| Auxiliares | `month_bogota` · `distribution_horizon_months` · `distribution_reference_instant` · `distribution_today` | Internas, sin `execute` para `authenticated` salvo `distribution_today` |
+| Restauración | `juntia.distribution_restore_load`; `distribution_revisions_month_final` | Indicador de carga y restricción diferida (ADR-021 §7.4) |
+| Errores | `JT601` a `JT614` | La tabla está en `contracts/db-api.md` |
+| Exportación | `distribution_me` · `distribution_us` · `distribution_shared_figures`; `entry_ref`, `choice`, `revision_ref`, `revision_effect` | Referencias locales del archivo, sin identificadores internos (R15) |
+| Dominio | `src/domain/distribution/` | Resolución, horizonte, desactualización, «Sin asignar», clasificación y elección |
+
 - Un término de negocio nuevo entra al código **con su fila aquí**, no después.
 - Si el maestro o un documento de `docs/design/` ya da un identificador, se usa
   **tal cual**; este glosario no renombra nada.

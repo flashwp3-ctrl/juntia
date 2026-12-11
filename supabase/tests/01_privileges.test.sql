@@ -53,9 +53,9 @@ select is(has_table_privilege(r, 'juntia_data.' || t, 'SELECT'), r = 'authentica
 from unnest(array['anon','authenticated']) r cross join unnest(array['profiles','categories','signup_allowlist','transactions','audit_events','idempotency_records']) t;
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef), 0::bigint, '[V7] ningún definer en public');
 select is((select jsonb_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  '["accept_invitation", "approve_usage_request", "archive_goal", "cancel_invitation", "cancel_usage_request", "change_recurring_frequency", "close_outing", "complete_first_entry", "complete_goal", "confirm_contribution_occurrence", "confirm_expense_occurrence", "confirm_income_occurrence", "contribute_to_goal", "create_budget", "create_capture_preset", "create_capture_preset_from_transaction", "create_expense_with_goal", "create_expense_with_goal_in_outing", "create_goal", "create_invitation", "create_outing", "create_recurring_rule", "create_shared_expense", "create_shared_expense_in_outing", "create_transaction", "create_transaction_in_outing", "delete_capture_preset", "delete_outing", "delete_recurring_rule", "dismiss_home_pending", "end_recurring_rule", "ensure_profile", "home_pending_module", "link_occurrence", "outing_candidates", "outing_delete_preview", "outing_detail", "pause_recurring_rule", "preview_invitation", "reclassify_to_shared", "recurring_end_preview", "recurring_expense_total", "recurring_link_search", "recurring_link_suggestions", "recurring_occurrences_between", "recurring_pending", "recurring_pending_counts", "recurring_rule_detail", "regenerate_invitation", "register_settlement", "reject_usage_request", "remove_goal_usage", "reopen_outing", "resume_recurring_rule", "set_expense_outing", "set_theme", "skip_occurrence", "tag_expenses", "undo_reclassify_to_shared", "unskip_occurrence", "update_budget", "update_capture_preset", "update_display_name", "update_goal", "update_outing", "update_recurring_rule", "update_shared_expense", "update_transaction", "void_goal_entry", "void_settlement", "void_shared_expense", "void_transaction", "withdraw_from_goal", "write_status"]'::jsonb, '[V7] lista exacta de entradas authenticated (006: diez escrituras y tres lecturas de Planes; 007: trece escrituras y ocho funciones de lectura de Recurrentes; PR B: el descarte y el módulo de Inicio; PR C: las cuatro escrituras de los Atajos)');
+  '["accept_invitation", "approve_usage_request", "archive_goal", "cancel_invitation", "cancel_usage_request", "change_recurring_frequency", "clear_distribution_adjustment", "close_outing", "complete_first_entry", "complete_goal", "confirm_contribution_occurrence", "confirm_expense_occurrence", "confirm_income_occurrence", "contribute_to_goal", "create_budget", "create_capture_preset", "create_capture_preset_from_transaction", "create_expense_with_goal", "create_expense_with_goal_in_outing", "create_goal", "create_invitation", "create_outing", "create_recurring_rule", "create_shared_expense", "create_shared_expense_in_outing", "create_transaction", "create_transaction_in_outing", "delete_capture_preset", "delete_outing", "delete_recurring_rule", "dismiss_home_pending", "distribution_history", "distribution_screen", "end_recurring_rule", "ensure_profile", "home_pending_module", "link_occurrence", "outing_candidates", "outing_delete_preview", "outing_detail", "pause_recurring_rule", "preview_invitation", "reclassify_to_shared", "recurring_end_preview", "recurring_expense_total", "recurring_link_search", "recurring_link_suggestions", "recurring_occurrences_between", "recurring_pending", "recurring_pending_counts", "recurring_rule_detail", "regenerate_invitation", "register_settlement", "reject_usage_request", "remove_goal_usage", "reopen_outing", "resume_recurring_rule", "save_distribution_adjustment", "save_distribution_standing", "set_expense_outing", "set_theme", "skip_occurrence", "tag_expenses", "undo_reclassify_to_shared", "unskip_occurrence", "update_budget", "update_capture_preset", "update_display_name", "update_goal", "update_outing", "update_recurring_rule", "update_shared_expense", "update_transaction", "void_goal_entry", "void_settlement", "void_shared_expense", "void_transaction", "withdraw_from_goal", "write_status"]'::jsonb, '[V7] lista exacta de entradas authenticated (006: diez escrituras y tres lecturas de Planes; 007: trece escrituras y ocho funciones de lectura de Recurrentes; PR B: el descarte y el módulo de Inicio; PR C: las cuatro escrituras de los Atajos; 008: tres escrituras y dos lecturas de la distribución)');
 select is((select jsonb_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='juntia_private' and has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  '["accept_invitation", "approve_usage_request", "archive_goal", "cancel_invitation", "cancel_usage_request", "change_recurring_frequency", "close_outing", "complete_first_entry", "complete_goal", "confirm_contribution_occurrence", "confirm_expense_occurrence", "confirm_income_occurrence", "contribute_to_goal", "create_budget", "create_capture_preset", "create_capture_preset_from_transaction", "create_expense_with_goal", "create_expense_with_goal_in_outing", "create_goal", "create_invitation", "create_outing", "create_recurring_rule", "create_shared_expense", "create_shared_expense_in_outing", "create_transaction", "create_transaction_in_outing", "delete_capture_preset", "delete_outing", "delete_recurring_rule", "dismiss_home_pending", "end_recurring_rule", "ensure_profile", "is_couple_member", "is_group_member", "is_invited_to", "link_occurrence", "pause_recurring_rule", "preview_invitation", "reclassify_to_shared", "recurring_positions", "regenerate_invitation", "register_settlement", "reject_usage_request", "remove_goal_usage", "reopen_outing", "resume_recurring_rule", "set_expense_outing", "set_theme", "shares_couple_with", "skip_occurrence", "tag_expenses", "undo_reclassify_to_shared", "unskip_occurrence", "update_budget", "update_capture_preset", "update_display_name", "update_goal", "update_outing", "update_recurring_rule", "update_shared_expense", "update_transaction", "void_goal_entry", "void_settlement", "void_shared_expense", "void_transaction", "withdraw_from_goal", "write_status"]'::jsonb, '[V7] implementaciones y cuatro auxiliares accesibles por SQL (007: trece escrituras y recurring_positions; PR B: dismiss_home_pending; PR C: las cuatro escrituras de los Atajos)');
+  '["accept_invitation", "approve_usage_request", "archive_goal", "cancel_invitation", "cancel_usage_request", "change_recurring_frequency", "clear_distribution_adjustment", "close_outing", "complete_first_entry", "complete_goal", "confirm_contribution_occurrence", "confirm_expense_occurrence", "confirm_income_occurrence", "contribute_to_goal", "create_budget", "create_capture_preset", "create_capture_preset_from_transaction", "create_expense_with_goal", "create_expense_with_goal_in_outing", "create_goal", "create_invitation", "create_outing", "create_recurring_rule", "create_shared_expense", "create_shared_expense_in_outing", "create_transaction", "create_transaction_in_outing", "delete_capture_preset", "delete_outing", "delete_recurring_rule", "dismiss_home_pending", "distribution_effective", "distribution_executed", "distribution_figures", "distribution_raise", "distribution_today", "end_recurring_rule", "ensure_profile", "is_couple_member", "is_group_member", "is_invited_to", "link_occurrence", "pause_recurring_rule", "preview_invitation", "reclassify_to_shared", "recurring_positions", "regenerate_invitation", "register_settlement", "reject_usage_request", "remove_goal_usage", "reopen_outing", "resume_recurring_rule", "save_distribution_adjustment", "save_distribution_standing", "set_expense_outing", "set_theme", "shares_couple_with", "skip_occurrence", "tag_expenses", "undo_reclassify_to_shared", "unskip_occurrence", "update_budget", "update_capture_preset", "update_display_name", "update_goal", "update_outing", "update_recurring_rule", "update_shared_expense", "update_transaction", "void_goal_entry", "void_settlement", "void_shared_expense", "void_transaction", "withdraw_from_goal", "write_status"]'::jsonb, '[V7] implementaciones y cuatro auxiliares accesibles por SQL (007: trece escrituras y recurring_positions; PR B: dismiss_home_pending; PR C: las cuatro escrituras de los Atajos; 008: tres implementaciones, dos componentes, la proyección, distribution_today y distribution_raise)');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','juntia_private') and has_function_privilege('anon',p.oid,'EXECUTE')), 0::bigint, '[V7] anon sin funciones');
 select ok(not has_sequence_privilege(r,c.oid,p), '[V7] sin secuencias ' || r || '.' || c.relname || '.' || p)
 from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join unnest(array['anon','authenticated']) r cross join unnest(array['USAGE','SELECT','UPDATE']) p
@@ -153,7 +153,18 @@ where p.proowner=(select oid from pg_roles where rolname='postgres') and n.nspna
     'public.create_capture_preset(text,text,text,text,text,text,text,uuid,text,smallint[],jsonb)'::regprocedure,
     'public.create_capture_preset_from_transaction(text,uuid,text,text,text)'::regprocedure,
     'public.update_capture_preset(uuid,integer,text,text,text,text,uuid,text,smallint[],jsonb)'::regprocedure,
-    'public.delete_capture_preset(uuid,integer)'::regprocedure
+    'public.delete_capture_preset(uuid,integer)'::regprocedure,
+    -- 008 Distribución mensual (contracts/db-api.md, «Matriz de rol efectivo»): tres envoltorios, dos lecturas, dos
+    -- componentes invoker, el día de las lecturas y el lanzador de errores de las lecturas.
+    'public.save_distribution_standing(text,text,integer,date,jsonb,boolean,date)'::regprocedure,
+    'public.save_distribution_adjustment(text,text,integer,date,date,jsonb,boolean)'::regprocedure,
+    'public.clear_distribution_adjustment(text,text,integer,date,date)'::regprocedure,
+    'public.distribution_screen(text,date)'::regprocedure,
+    'public.distribution_history(text,text,integer)'::regprocedure,
+    'juntia_private.distribution_effective(text,date)'::regprocedure,
+    'juntia_private.distribution_executed(text,date,uuid)'::regprocedure,
+    'juntia_private.distribution_today()'::regprocedure,
+    'juntia_private.distribution_raise(text,text,text)'::regprocedure
   ]::oid[])
   and not exists(select 1 from pg_depend d where d.classid='pg_proc'::regclass and d.objid=p.oid and d.refclassid='pg_extension'::regclass and d.deptype='e')
   and (has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE')
@@ -185,5 +196,174 @@ create table juntia_data.ungranted_probe(id bigint generated always as identity)
 select ok(not has_function_privilege(r,'public.ungranted_probe()','EXECUTE'), '[V7] default EXECUTE cerrado ' || r) from unnest(array['anon','authenticated']) r;
 select ok(not has_table_privilege(r,'juntia_data.ungranted_probe',p), '[V7] defaults tabla cerrados ' || r || '.' || p) from unnest(array['anon','authenticated']) r cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p;
 select ok(not has_sequence_privilege(r,'juntia_data.ungranted_probe_id_seq',p), '[V7] defaults secuencia cerrados ' || r || '.' || p) from unnest(array['anon','authenticated']) r cross join unnest(array['USAGE','SELECT','UPDATE']) p;
+-- =====================================================================================================================
+-- 008 · Distribución mensual (T005): la matriz de rol efectivo de contracts/db-api.md, fila por fila; los núcleos (I-3);
+-- el juego completo de juntia_figures_reader (I-1); triggers invoker sin execute (N-2); tablas sin escritura directa;
+-- lo que no nombra ninguna función de rol efectivo authenticated (F173-4a); y distribution_today (precisión de GPT).
+-- =====================================================================================================================
+create temp table dist_matrix(sig regprocedure,granted text[]);
+insert into dist_matrix values
+ ('public.save_distribution_standing(text,text,integer,date,jsonb,boolean,date)',array['authenticated']),
+ ('public.save_distribution_adjustment(text,text,integer,date,date,jsonb,boolean)',array['authenticated']),
+ ('public.clear_distribution_adjustment(text,text,integer,date,date)',array['authenticated']),
+ ('juntia_private.save_distribution_standing(text,text,integer,date,jsonb,boolean,date)',array['authenticated','juntia_writer']),
+ ('juntia_private.save_distribution_adjustment(text,text,integer,date,date,jsonb,boolean)',array['authenticated','juntia_writer']),
+ ('juntia_private.clear_distribution_adjustment(text,text,integer,date,date)',array['authenticated','juntia_writer']),
+ ('juntia_private.save_distribution_standing_at(date,text,text,integer,date,jsonb,boolean,date)',array['juntia_writer']),
+ ('juntia_private.save_distribution_adjustment_at(date,text,text,integer,date,date,jsonb,boolean)',array['juntia_writer']),
+ ('juntia_private.clear_distribution_adjustment_at(date,text,text,integer,date,date)',array['juntia_writer']),
+ ('public.distribution_screen(text,date)',array['authenticated']),
+ ('public.distribution_history(text,text,integer)',array['authenticated']),
+ ('juntia_private.distribution_effective(text,date)',array['authenticated']),
+ ('juntia_private.distribution_executed(text,date,uuid)',array['authenticated']),
+ ('juntia_private.distribution_figures(date,date,jsonb,integer)',array['authenticated','juntia_figures_reader']),
+ ('juntia_private.distribution_today()',array['authenticated','juntia_writer','juntia_figures_reader']),
+ ('juntia_private.distribution_raise(text,text,text)',array['authenticated']),
+ ('juntia_private.month_bogota(timestamptz)',array['juntia_writer']),
+ ('juntia_private.distribution_horizon_months()',array['juntia_writer']),
+ ('juntia_private.distribution_reference_instant(timestamptz,timestamptz,date)',array['juntia_writer']),
+ ('juntia_private.distribution_amount(jsonb)',array['juntia_writer']),
+ ('juntia_private.distribution_payload(text,text,jsonb)',array['juntia_writer']),
+ ('juntia_private.distribution_revision_at(uuid,date)',array['juntia_writer']),
+ ('juntia_private.distribution_write(date,text,text,text,integer,date,date,jsonb,boolean,date)',array['juntia_writer']);
+-- El juntia_writer de los envoltorios y de las privadas lo da la pertenencia de dueño/ruta; se comprueba lo concedido.
+select is(has_function_privilege(r,m.sig,'EXECUTE'),r=any(m.granted) or (r='juntia_writer' and m.sig::text like 'public.%'),
+ '008 matriz: '||r||' sobre '||m.sig::text)
+ from dist_matrix m cross join unnest(array['authenticated','anon','juntia_writer','juntia_membership','juntia_figures_reader']) r
+ where not (r='juntia_writer' and m.sig::text like 'public.%');
+select ok(has_function_privilege('postgres',m.sig,'EXECUTE'),'008 núcleo · postgres ejecuta '||m.sig::text)
+ from dist_matrix m where m.sig::text like '%\_at(%';
+select is((select pg_get_userbyid(proowner)::text from pg_proc where oid=m.sig),
+ case when m.sig::text ~ '_(standing|adjustment)_at\(|^juntia_private\.(save_distribution_standing|save_distribution_adjustment|clear_distribution_adjustment)\(' then 'juntia_writer'
+  when m.sig::text like 'juntia_private.distribution_figures(%' then 'juntia_figures_reader' else 'postgres' end,'008 dueño de '||m.sig::text)
+ from dist_matrix m;
+select is((select prosecdef from pg_proc where oid=m.sig),
+ m.sig::text ~ '_(standing|adjustment)_at\(|^juntia_private\.(save_distribution_standing|save_distribution_adjustment|clear_distribution_adjustment|distribution_figures)\(','008 definer solo donde la matriz lo dice: '||m.sig::text)
+ from dist_matrix m;
+-- B1 del veredicto de GPT sobre bdbf092: las cinco lecturas llevan además enable_seqscan=off como atributo, y ninguna
+-- otra función lo lleva. La sonda falla si falta en cualquiera de las cinco o si aparece otro ajuste.
+select is((select proconfig from pg_proc where oid=m.sig),
+ case when m.sig=any(array['public.distribution_screen(text,date)','public.distribution_history(text,text,integer)',
+   'juntia_private.distribution_effective(text,date)','juntia_private.distribution_executed(text,date,uuid)',
+   'juntia_private.distribution_figures(date,date,jsonb,integer)']::regprocedure[])
+  then array['search_path=""','enable_seqscan=off'] else array['search_path=""'] end,'008 configuración exacta: '||m.sig::text)
+ from dist_matrix m where m.sig::text not like 'juntia_private.month_bogota%' and m.sig::text not like 'juntia_private.distribution_horizon_months%';
+select is((select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname in ('public','juntia_private') and 'enable_seqscan=off'=any(p.proconfig)),5::bigint,'008 enable_seqscan=off solo en las cinco lecturas');
+select is((select jsonb_agg(p.provolatile order by p.oid::regprocedure::text) from pg_proc p where p.oid in (
+  'public.distribution_screen(text,date)'::regprocedure,'public.distribution_history(text,text,integer)'::regprocedure,
+  'juntia_private.distribution_effective(text,date)'::regprocedure,'juntia_private.distribution_executed(text,date,uuid)'::regprocedure,
+  'juntia_private.distribution_figures(date,date,jsonb,integer)'::regprocedure)),'["s","s","s","s","s"]'::jsonb,'008 las cinco lecturas son stable');
+-- A1: active_partner_id, definer de juntia_membership, stable, sin argumentos; execute solo para juntia_figures_reader.
+select ok((select pg_get_userbyid(proowner)='juntia_membership' and prosecdef and provolatile='s' and pronargs=0
+  and proconfig=array['search_path=""'] and prorettype='uuid'::regtype from pg_proc where oid='juntia_private.active_partner_id()'::regprocedure),
+ '008 active_partner_id · dueño juntia_membership, definer, stable, sin argumentos, search_path vacío, uuid');
+select is(has_function_privilege(r,'juntia_private.active_partner_id()','EXECUTE'),r='juntia_figures_reader','008 active_partner_id · execute de '||r)
+ from unnest(array['anon','authenticated','juntia_writer','juntia_figures_reader']) r;
+select ok(not has_function_privilege('public','juntia_private.active_partner_id()','EXECUTE'),'008 active_partner_id · sin execute para public');
+-- Opción 4 (revalidación 2 de F-1): active_couple_id, igual que active_partner_id.
+select ok((select pg_get_userbyid(proowner)='juntia_membership' and prosecdef and provolatile='s' and pronargs=0
+  and proconfig=array['search_path=""'] and prorettype='uuid'::regtype from pg_proc where oid='juntia_private.active_couple_id()'::regprocedure),
+ '008 active_couple_id · dueño juntia_membership, definer, stable, sin argumentos, search_path vacío, uuid');
+select is(has_function_privilege(r,'juntia_private.active_couple_id()','EXECUTE'),r='juntia_figures_reader','008 active_couple_id · execute de '||r)
+ from unnest(array['anon','authenticated','juntia_writer','juntia_figures_reader']) r;
+select ok(not has_function_privilege('public','juntia_private.active_couple_id()','EXECUTE'),'008 active_couple_id · sin execute para public');
+select ok(not has_function_privilege('juntia_figures_reader','juntia_private.is_couple_member(uuid)','EXECUTE'),'008 lector · ya no ejecuta is_couple_member');
+select ok(pg_get_functiondef('juntia_private.distribution_figures(date,date,jsonb,integer)'::regprocedure) !~ 'is_couple_member',
+ '008 distribution_figures · sin is_couple_member por fila (opción 4)');
+-- Las auxiliares de cada fila, con execute para el rol efectivo (así una lectura con una auxiliar sin permiso falla aquí).
+select ok(has_function_privilege(x.r,x.f::regprocedure,'EXECUTE'),'008 auxiliar · '||x.r||' ejecuta '||x.f)
+ from (values ('juntia_writer','juntia_private.current_uid()'),('juntia_writer','juntia_private.today_bogota()'),
+  ('juntia_writer','juntia_private.lock_active_couple()'),('juntia_writer','juntia_private.is_couple_member(uuid)'),
+  ('juntia_writer','juntia_private.month_bogota(timestamptz)'),('juntia_writer','juntia_private.distribution_horizon_months()'),
+  ('juntia_writer','juntia_private.distribution_reference_instant(timestamptz,timestamptz,date)'),
+  ('authenticated','juntia_private.distribution_today()'),('authenticated','juntia_private.is_couple_member(uuid)'),
+  ('authenticated','juntia_private.distribution_effective(text,date)'),('authenticated','juntia_private.distribution_executed(text,date,uuid)'),
+  ('authenticated','juntia_private.distribution_figures(date,date,jsonb,integer)'),('authenticated','juntia_private.distribution_raise(text,text,text)'),
+  ('juntia_figures_reader','juntia_private.current_uid()'),('juntia_figures_reader','juntia_private.active_couple_id()'),
+  ('juntia_figures_reader','juntia_private.shares_couple_with(uuid)'),('juntia_figures_reader','juntia_private.distribution_today()'),
+  ('juntia_figures_reader','juntia_private.active_partner_id()')) x(r,f);
+select ok(has_schema_privilege('authenticated','juntia_private','USAGE'),'008 authenticated ya tenía usage sobre juntia_private (no se concede nuevo)');
+-- Ninguna función de rol efectivo authenticated nombra lo que authenticated no puede ejecutar (F173-4a).
+select ok(pg_get_functiondef(f) !~ '(current_uid|month_bogota|distribution_horizon_months|today_bogota|clock_timestamp)',
+ '008 sin auxiliares prohibidas en '||f::text)
+ from unnest(array['public.distribution_screen(text,date)','public.distribution_history(text,text,integer)',
+  'juntia_private.distribution_effective(text,date)','juntia_private.distribution_executed(text,date,uuid)',
+  'juntia_private.distribution_raise(text,text,text)','juntia_private.distribution_today()']::regprocedure[]) f;
+-- distribution_raise: sin acceso a tablas, solo sus tres códigos.
+select ok(pg_get_functiondef('juntia_private.distribution_raise(text,text,text)'::regprocedure) !~ '(juntia_data|from )','008 distribution_raise no lee tablas');
+select throws_ok($$select juntia_private.distribution_raise('JT601','distributionVersionConflict',null)$$,'22023','distributionRaiseNotAllowed',
+ '008 distribution_raise rechaza un código fuera de su lista');
+select throws_ok($$select juntia_private.distribution_raise('JT611','otroMensaje',null)$$,'22023','distributionRaiseNotAllowed',
+ '008 distribution_raise rechaza un mensaje que no es el de su código');
+select throws_ok($$select juntia_private.distribution_raise('JT604','distributionBeyondHorizon','2027-12-01')$$,'JT604','distributionBeyondHorizon',
+ '008 distribution_raise lanza su código');
+-- Funciones de trigger: invoker y sin execute para nadie de la app (N-2).
+select ok(not p.prosecdef and not has_function_privilege(r,p.oid,'EXECUTE'),'008 trigger invoker sin execute: '||r||'.'||p.proname)
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join unnest(array['anon','authenticated','juntia_writer','juntia_figures_reader']) r
+ where n.nspname='juntia_private' and p.prorettype='trigger'::regtype and p.proname like 'distribution%';
+-- Las cinco tablas: sin escritura directa para authenticated ni anon; authenticated sin usage sobre juntia_data.
+select is(has_table_privilege(r,'juntia_data.'||t,p),r='authenticated' and p='SELECT','008 grant exacto '||r||' '||t||' '||p)
+ from unnest(array['anon','authenticated']) r
+ cross join unnest(array['distributions','distribution_revisions','distribution_allocations','distribution_provision_marks','distribution_shared_figures']) t
+ cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p;
+select ok(not has_schema_privilege('authenticated','juntia_data','USAGE'),'008 authenticated sin usage sobre juntia_data');
+-- juntia_figures_reader: el juego completo (I-1).
+select is((select row(rolcanlogin,rolbypassrls,rolsuper,rolcreatedb,rolcreaterole,rolreplication)::text from pg_roles where rolname='juntia_figures_reader'),
+ '(f,f,f,f,f,f)','008 lector · nologin, sin BYPASSRLS ni privilegios globales');
+-- Como juntia_outing_relay (14c; precisión R6 aprobada por el gestor el 30 nov 2026): PostgreSQL ≥ 16 da al creador no
+-- superusuario (postgres) una membresía automática concedida por supabase_admin, que postgres no puede revocar. Se afirma
+-- esa fila EXACTA y ninguna otra: el permiso temporal del paso 6 (grant … to postgres) ya no está.
+select is((select jsonb_agg(jsonb_build_object('member',m.member::regrole::text,'grantor',m.grantor::regrole::text,'admin',m.admin_option,
+  'inherit',m.inherit_option,'set',m.set_option)) from pg_auth_members m where m.roleid='juntia_figures_reader'::regrole),
+  '[{"member":"postgres","grantor":"supabase_admin","admin":true,"inherit":false,"set":false}]'::jsonb,
+  '008 lector · sin miembros salvo la fila automática de la plataforma (postgres, sin inherit ni set)');
+select ok(not pg_has_role('postgres','juntia_figures_reader','USAGE') and not pg_has_role('postgres','juntia_figures_reader','SET'),
+  '008 lector · postgres no hereda ni puede asumir el rol (permiso temporal revocado)');
+select is(has_schema_privilege('juntia_figures_reader',s,p),p='USAGE','008 lector · '||p||' sobre '||s)
+ from unnest(array['juntia_data','juntia_private']) s cross join unnest(array['USAGE','CREATE']) p;
+select is(has_column_privilege('juntia_figures_reader','juntia_data.distribution_shared_figures',col,'SELECT'),
+ col in ('user_id','group_id','kind','month','seq','part','recorded_at','amount_minor','changes_figure'),'008 lector · select de la columna '||col)
+ from unnest(array['revision_id','user_id','group_id','kind','month','seq','part','recorded_at','amount_minor','changes_figure','written_on','created_at']) col;
+select is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p
+ where n.nspname in ('public','juntia_data') and c.relkind in ('r','v','m') and has_table_privilege('juntia_figures_reader',c.oid,p)),0::bigint,
+ '008 lector · ningún privilegio de tabla entera en public ni juntia_data');
+select ok(not has_any_column_privilege('juntia_figures_reader','juntia_data.'||t,'SELECT'),'008 lector · nada de '||t)
+ from unnest(array['group_members','groups','profiles','transactions','distributions','distribution_revisions','distribution_allocations','distribution_provision_marks']) t;
+select is((select jsonb_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname in ('public','juntia_private') and p.proowner<>'juntia_figures_reader'::regrole and has_function_privilege('juntia_figures_reader',p.oid,'EXECUTE')),
+ '["active_couple_id","active_partner_id","current_uid","distribution_today","shares_couple_with"]'::jsonb,'008 lector · execute exactamente sobre sus cinco auxiliares (A1; opción 4 de la revalidación 2: active_couple_id en lugar de is_couple_member)');
+select is((select jsonb_agg(format('%s.%s',n.nspname,p.proname)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where p.proowner='juntia_figures_reader'::regrole),
+ '["juntia_private.distribution_figures"]'::jsonb,'008 lector · dueño solo de distribution_figures');
+select is((select count(*) from pg_class where relowner='juntia_figures_reader'::regrole),0::bigint,'008 lector · no posee tablas');
+select is((select jsonb_agg(policyname::text order by policyname) from pg_policies where schemaname='juntia_data' and tablename='distribution_shared_figures' and cmd in ('SELECT','ALL')),
+ '["distribution_shared_figures_owner_read","distribution_shared_figures_reader_read"]'::jsonb,'008 cifra · exactamente dos políticas de select');
+select ok(not has_table_privilege('authenticated','juntia_data.group_members','INSERT'),'008 sin cambios de P0 en group_members');
+-- distribution_today: dueño postgres; nadie de la app la puede reemplazar (precisión de la ronda 2 de GPT).
+select is((select pg_get_userbyid(proowner)::text from pg_proc where oid='juntia_private.distribution_today()'::regprocedure),'postgres','008 today · dueño postgres');
+select ok(not has_schema_privilege(r,'juntia_private','CREATE'),'008 today · '||r||' sin create sobre juntia_private')
+ from unnest(array['authenticated','juntia_writer','juntia_figures_reader']) r;
+set local role authenticated;
+select throws_ok($$create or replace function juntia_private.distribution_today() returns date language sql return '2000-01-01'::date$$,'42501',null,
+ '008 today · authenticated no la reemplaza');
+reset role;
+-- juntia_writer y juntia_figures_reader no tienen usage sobre el esquema de pgTAP: el intento se anota y se afirma después.
+create temp table today_res(r text,st text);
+grant insert on today_res to juntia_writer;
+create function pg_temp.try_replace_today() returns text language plpgsql as $t$
+begin
+ execute $q$create or replace function juntia_private.distribution_today() returns date language sql return '2000-01-01'::date$q$;
+ return 'ok';
+exception when others then return sqlstate;
+end $t$;
+grant execute on function pg_temp.try_replace_today() to juntia_writer;
+set local role juntia_writer;
+insert into today_res values('juntia_writer',pg_temp.try_replace_today());
+reset role;
+-- juntia_figures_reader no se puede asumir (postgres no tiene SET sobre él, arriba): su parte la cubren «sin create sobre
+-- juntia_private» y que el dueño es postgres; solo el dueño puede reemplazar una función.
+select is(t.st,'42501','008 today · '||t.r||' no la reemplaza') from today_res t order by t.r;
+-- El horizonte literal de las lecturas está atado a la constante (17b lo prueba con comportamiento).
+select is(juntia_private.distribution_horizon_months(),12,'008 horizonte · la constante que repiten las lecturas como literal');
 select * from finish();
 rollback;

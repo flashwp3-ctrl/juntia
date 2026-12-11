@@ -14,7 +14,8 @@
 --    estado sigue en `locked`: `--resume` reintenta. Mientras dura la transacción, estas tablas no admiten otras lecturas
 --    ni escrituras (segundos, en un procedimiento manual).
 set local lock_timeout = :'lock_timeout';
-lock table juntia_data.recurring_occurrence_links, juntia_data.recurring_occurrences, juntia_data.recurring_rule_pauses,
+lock table juntia_data.distribution_allocations, juntia_data.distribution_provision_marks, juntia_data.distribution_shared_figures,
+  juntia_data.distribution_revisions, juntia_data.distributions, juntia_data.recurring_occurrence_links, juntia_data.recurring_occurrences, juntia_data.recurring_rule_pauses,
   juntia_data.recurring_rule_versions, juntia_data.recurring_rules, juntia_data.goal_status_events, juntia_data.goal_usage_confirmations, juntia_data.goal_usage_allocations, juntia_data.goal_ledger_entries,
   juntia_data.savings_goals, juntia_data.budget_versions, juntia_data.budgets, juntia_data.outing_transactions,
   juntia_data.outings, juntia_data.capture_presets, juntia_data.transaction_allocations,
@@ -28,7 +29,8 @@ select 'COUNTS_BEFORE '||counts::text from del_counts;
 
 -- 2. Suspensión de los triggers que rechazan `update` o `delete`. 007 (ADR-016 C1; research R2): ninguno de las seis tablas
 --    nuevas se suspende. Sus guardias dejan borrar al dueño de las tablas, que es quien corre este script, y la regla
---    raíz se borra después de sus hijas.
+--    raíz se borra después de sus hijas. 008 (ADR-021 §2.6 y `[V]` 6): tampoco ninguno de las cinco tablas de la
+--    distribución; `distributions_guard` y los `distribution_*_insert_only` exceptúan al dueño de la tabla.
 alter table juntia_data.audit_events disable trigger audit_events_append_only;
 alter table juntia_data.budget_versions disable trigger budget_versions_append_only;
 alter table juntia_data.goal_ledger_entries disable trigger goal_ledger_append_only;
@@ -44,6 +46,13 @@ update juntia_data.goal_ledger_entries set confirmation_id=null
  where id in(select id from del_entries) and confirmation_id is not null;
 
 -- 4. Borrado en orden de dependencias.
+-- 008 (ADR-021 §7.3): asignaciones, marcas y cifras → revisiones → raíz, antes que las metas, los miembros (la cifra
+-- apunta a group_members), los grupos y las personas a los que apuntan.
+delete from juntia_data.distribution_allocations where revision_id in(select id from del_distribution_revisions);
+delete from juntia_data.distribution_provision_marks where revision_id in(select id from del_distribution_revisions);
+delete from juntia_data.distribution_shared_figures where revision_id in(select revision_id from del_distribution_figures);
+delete from juntia_data.distribution_revisions where id in(select id from del_distribution_revisions);
+delete from juntia_data.distributions where id in(select id from del_distributions);
 -- 007: vínculos → instancias → pausas → versiones → reglas, antes de los movimientos, los asientos, las metas y los
 -- grupos a los que apuntan; la historia de estados, antes que sus metas.
 delete from juntia_data.recurring_occurrence_links where id in(select id from del_rec_links);
@@ -134,6 +143,17 @@ begin
   (select 'capture_presets' from juntia_data.capture_presets where owner_user_id in(select id from del_users) or created_by in(select id from del_users)
     or updated_by in(select id from del_users) or payer_user_id in(select id from del_users) or parts ?| (select array_agg(id::text) from del_users)
     or group_id in(select id from del_groups) limit 1),
+  -- 008 (ADR-021 §7.3): las cinco columnas de persona, y ninguna fila de un grupo, una raíz, una revisión o una meta del alcance.
+  (select 'distributions' from juntia_data.distributions where owner_user_id in(select id from del_users) or created_by in(select id from del_users)
+    or updated_by in(select id from del_users) or group_id in(select id from del_groups) or id in(select id from del_distributions) limit 1),
+  (select 'distribution_revisions' from juntia_data.distribution_revisions where created_by in(select id from del_users)
+    or distribution_id in(select id from del_distributions) or id in(select id from del_distribution_revisions) limit 1),
+  (select 'distribution_allocations' from juntia_data.distribution_allocations where revision_id in(select id from del_distribution_revisions)
+    or goal_id in(select id from del_goals) limit 1),
+  (select 'distribution_provision_marks' from juntia_data.distribution_provision_marks where revision_id in(select id from del_distribution_revisions)
+    or goal_id in(select id from del_goals) limit 1),
+  (select 'distribution_shared_figures' from juntia_data.distribution_shared_figures where user_id in(select id from del_users)
+    or group_id in(select id from del_groups) or revision_id in(select id from del_distribution_revisions) limit 1),
   (select 'signup_allowlist' from juntia_data.signup_allowlist where email in(select lower(email) from auth.users where id in(select id from del_users)) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_LEFTOVER: %', hit; end if;

@@ -37,6 +37,10 @@ export const RULES = [
   /^src\/features\/recurrences\/occurrence-split\.ts$/,
   /^src\/lib\/copy\/es\.ts$/,
   /^tests\/fixtures\//, /^src\/domain\//,
+  // 008 PR A · T003 (M-8; FR-092): la Distribución mensual. Ya las cubre /^supabase\// de arriba; se nombran para que la
+  // prueba fije un caso por patrón y un recorte futuro de la regla general no las deje fuera.
+  /^supabase\/(?:migrations|tests)\/[^/]*_distribution[^/]*\.sql$/, /^supabase\/tests\/17[^/]*\.test\.sql$/,
+  /^supabase\/restore\/distribution-[^/]*\.sql$/,
 ];
 
 const normalize = (path) => String(path).trim().replace(/\\/g, "/").replace(/^\.\//, "");
