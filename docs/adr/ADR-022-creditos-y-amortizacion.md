@@ -30,7 +30,7 @@ Los créditos y sus eventos viven en tablas propias. **Ningún evento de crédit
 
 - Importes en unidades menores (`bigint`), que cruzan la frontera como texto; en COP se calculan y muestran en **pesos enteros** (múltiplos de 100 unidades menores), como la nota 20.8 de ADR-002.
 - **Tasa:** efectiva anual (E.A.), guardada como entero en **millonésimas** (10,8 % E.A. = `108000`), de 0 a `1000000` (100 %). Es lo que publican los extractos colombianos, con dos decimales; las millonésimas dan margen sin flotantes.
-- **Fechas:** `date` en `America/Bogota`, como §5.2. Día de pago del 1 al 28, para que todos los meses lo tengan `[P]`; un crédito con pago el 30 o 31 usa el último día del mes.
+- **Fechas:** `date` en `America/Bogota`, como §5.2. Día de pago del 1 al 31; en un mes que no tiene ese día, la cuota cae el último día del mes `[P]`.
 
 ### 3. El cálculo: dominio puro, versionado, sin flotantes
 
