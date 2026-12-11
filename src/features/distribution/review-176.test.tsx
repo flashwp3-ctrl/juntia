@@ -101,4 +101,57 @@ describe("pre-revisión del PR 176", () => {
     await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Quitar ajuste" })); });
     expect(within(dialog).getByRole("button", { name: "Comprobar estado" })).toBeInTheDocument();
   });
+
+  // Gestor, tras quitar `version` de la clave de la vista: «tras un cambio de versión por props, la siguiente escritura usa
+  // la versión nueva» (el refresco ya no vuelve a montar la vista ni el editor en línea).
+  it("5 · tras un JT601 y el refresco con la versión 5, «Sigue igual» sale con la versión 5", async () => {
+    actions.saveDistributionAction
+      .mockResolvedValueOnce({ status: "rejected", error: "distributionVersionConflict", detail: { currentVersion: 5 } })
+      .mockResolvedValueOnce({ status: "ok", value: { version: 6 } });
+    const { rerender } = render(<DistributionView data={data(staleScreen())} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Sigue igual" })); });
+    rerender(<DistributionView data={data(staleScreen({ version: 5 }))} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Sigue igual" })); });
+    expect(actions.saveDistributionAction.mock.calls.map(([input]) => input.expectedVersion)).toEqual([4, 5]);
+    expect(actions.saveDistributionAction.mock.calls[1][0].idempotencyKey).not.toBe(actions.saveDistributionAction.mock.calls[0][0].idempotencyKey);
+  });
+  it("5 · tras un rechazo y el refresco con la versión 5, «Quitar ajuste» sale con la versión 5", async () => {
+    actions.saveDistributionAction
+      .mockResolvedValueOnce({ status: "rejected", error: "distributionVersionConflict", detail: { currentVersion: 5 } })
+      .mockResolvedValueOnce({ status: "ok", value: { version: 6 } });
+    const { rerender } = render(<DistributionView data={data(meScreen({ month: "2027-03-01", rule: adjustment }))} />);
+    fireEvent.click(screen.getByRole("button", { name: "Quitar ajuste de marzo" }));
+    const confirm = () => within(screen.getByRole("alertdialog", { name: "¿Quitar el ajuste de marzo?" })).getByRole("button", { name: "Quitar ajuste" });
+    await act(async () => { fireEvent.click(confirm()); });
+    rerender(<DistributionView data={data(meScreen({ month: "2027-03-01", rule: adjustment, version: 5 }))} />);
+    await act(async () => { fireEvent.click(confirm()); });
+    expect(actions.saveDistributionAction.mock.calls.map(([input]) => input.expectedVersion)).toEqual([4, 5]);
+  });
+  it("5 · el editor en línea abierto sin cambios toma la versión 5 que llega por props", async () => {
+    actions.saveDistributionAction.mockResolvedValue({ status: "ok", value: { version: 6 } });
+    const { rerender } = render(<DistributionView data={data(meScreen())} />);
+    fireEvent.click(screen.getByRole("button", { name: "Editar enero" }));
+    rerender(<DistributionView data={data(meScreen({ version: 5 }))} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Guardar distribución" })); });
+    fireEvent.click(screen.getByRole("radio", { name: "Desde este mes" }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Guardar" })); });
+    expect(actions.saveDistributionAction.mock.calls[0][0].expectedVersion).toBe(5);
+    // El aviso de éxito sigue en la vista (punto 5).
+    expect(screen.getByText("Los meses sin ajuste ya la usan; los que tienen ajuste conservan el suyo.")).toBeInTheDocument();
+  });
+  it("5 · el editor en línea con cambios conserva lo escrito: el guardado va por el conflicto de D-16, nunca lo pisa", async () => {
+    actions.saveDistributionAction.mockResolvedValueOnce({ status: "rejected", error: "distributionVersionConflict", detail: { currentVersion: 5 } });
+    actions.readDistributionAction.mockResolvedValue({ status: "ok", screen: meScreen({ version: 5 }) });
+    actions.readDistributionHistoryAction.mockResolvedValue({ status: "ok", page: { entries: [], next_cursor: null, newest: null } });
+    const { rerender } = render(<DistributionView data={data(meScreen())} />);
+    fireEvent.click(screen.getByRole("button", { name: "Editar enero" }));
+    const day = () => within(screen.getByRole("group", { name: "Día a día" })).getAllByLabelText("Importe")[0] as HTMLInputElement;
+    fireEvent.change(day(), { target: { value: "1234000" } });
+    rerender(<DistributionView data={data(meScreen({ version: 5 }))} />);
+    expect(day().value).toContain("1.234.000");
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Guardar distribución" })); });
+    fireEvent.click(screen.getByRole("radio", { name: "Desde este mes" }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Guardar" })); });
+    expect(screen.getByRole("button", { name: "Aplicar lo mío sobre la versión 5" })).toBeInTheDocument();
+  });
 });

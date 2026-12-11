@@ -70,6 +70,18 @@ export function DistributionEditor({ data, variant, onDone }: Props) {
   const [monthChanged, setMonthChanged] = useState(false);
   const [tried, setTried] = useState(false);
   const lastScope = useRef<SaveScope>("standing");
+  // La vista ya no se vuelve a montar con cada versión (pre-revisión del PR 176, punto 5): si llega otra pantalla por props
+  // y no hay nada escrito, conflicto ni guardado en curso, el editor en línea la toma. Con cambios, lo escrito se conserva
+  // y el guardado va por el conflicto de D-16.
+  const [fromProps, setFromProps] = useState(data.screen);
+  if (fromProps !== data.screen) {
+    setFromProps(data.screen);
+    if (JSON.stringify(draft) === JSON.stringify(seen) && !conflict && !scopeOpen && !monthChanged) {
+      setScreen(data.screen);
+      setSeen(draftFromScreen(data.screen));
+      setDraft(draftFromScreen(data.screen));
+    }
+  }
   const ctx = screen.context;
   const mode = modeOf(screen);
   const month = mode === "create" ? screen.current_month : screen.month;
