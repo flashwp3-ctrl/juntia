@@ -59,10 +59,10 @@ const STATE = { success: "pasó", failure: "falló", cancelled: "cancelado", ski
 export const VITEST_PROJECTS = {
   domain: { include: ["src/domain/**/*.test.ts"], exclude: [] },
   components: { include: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.ts"], exclude: ["src/domain/**", "tests/integration/**"] },
-  integration: { include: ["tests/integration/**/*.test.ts"], exclude: ["tests/integration/account-deletion.test.ts", "tests/integration/restore-planning.test.ts", "tests/integration/restore-outings.test.ts"] },
+  integration: { include: ["tests/integration/**/*.test.ts"], exclude: ["tests/integration/account-deletion.test.ts", "tests/integration/restore-planning.test.ts", "tests/integration/restore-outings.test.ts", "tests/integration/distribution-cycle.test.ts", "tests/integration/restore-distribution.test.ts"] },
   "integration-deletion": { include: ["tests/integration/account-deletion.test.ts"], exclude: [] },
   // #153: los archivos de integración con bloqueos de tabla corren solos, después del resto (vitest.config.mts).
-  "integration-locks": { include: ["tests/integration/restore-planning.test.ts", "tests/integration/restore-outings.test.ts"], exclude: [] },
+  "integration-locks": { include: ["tests/integration/restore-planning.test.ts", "tests/integration/restore-outings.test.ts", "tests/integration/distribution-cycle.test.ts", "tests/integration/restore-distribution.test.ts"], exclude: [] },
 };
 
 /** Los proyectos de Vitest de cada comando (los `--project=` de package.json; tests/ci-gate.test.ts lo compara). */
