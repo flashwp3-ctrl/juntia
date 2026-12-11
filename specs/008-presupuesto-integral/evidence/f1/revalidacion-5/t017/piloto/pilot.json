@@ -1,0 +1,27 @@
+{
+  "note": "piloto: no cuenta ni se analiza; solo en caliente (34.25)",
+  "warm": {
+    "L1": {
+      "server_med_us": 5270,
+      "round_trip_med_us": 182895,
+      "pages": 1
+    },
+    "L2": {
+      "server_med_us": 127853,
+      "round_trip_med_us": 306427,
+      "pages": 3
+    },
+    "L3": {
+      "server_med_us": 25013,
+      "round_trip_med_us": 204740,
+      "pages": 1
+    },
+    "L4": {
+      "server_med_us": 237934,
+      "round_trip_med_us": 416382,
+      "pages": 5
+    }
+  },
+  "total_min": 94,
+  "overFourHours": false
+}
