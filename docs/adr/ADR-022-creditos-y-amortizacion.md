@@ -1,0 +1,152 @@
+# ADR-022 — Créditos y amortización: cálculo, eventos, métricas y privacidad
+
+**Estado:** **Propuesto** (11 de diciembre de 2026), en el PR documental de la spec 009 (decisión 34.27.6). Es el ADR-e del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6). Las ocho marcas de Clarify de la spec (C-1 a C-8) las respondieron los fundadores el 11 de diciembre de 2026 («Sí, todas (a)»; spec 009, «Clarifications»); este ADR las cita y no las reabre. **Alcance:** la spec 009.
+
+**Cómo leer este ADR.** Decide **arquitectura**: cómo se calcula, qué se guarda, qué no toca y cómo se protege. Lo de producto está en la decisión 28 (28.10 a 28.16), en la 34.3 y en las respuestas C-1 a C-8 de la spec («Session 2026-12-11 · Clarify»). `[V]` es una verificación pendiente y `[P]` una propuesta que necesita la aprobación de los fundadores (maestro §15.9). Los nombres de tablas, columnas y funciones son **de trabajo**: el Plan los fija. **Todos los importes, tasas y plazos de los ejemplos son ficticios.**
+
+## Contexto
+
+La spec 009 registra créditos declarados y muestra cuánto se debe, cuánto de lo pagado es interés, capital y seguros, y qué cambia con un abono extraordinario. Lo decidido:
+
+- **Crédito v1 (28.14; C-2):** préstamos en COP, tasa fija, cuota fija mensual, método francés, tasa 0 permitida; abonos que reducen plazo o cuota. Sin UVR, tasa variable, tarjetas ni otros sistemas.
+- **Métricas (C-1):** la cuota sigue siendo un gasto real completo (28.10) y **ninguna métrica existente cambia**. Los abonos extraordinarios son eventos del crédito, no movimientos. Las cuotas históricas no se reclasifican: solo se vinculan para mostrarse.
+- **Contexto (C-3):** un crédito es de Yo **o** de Nosotros desde que se crea, como una meta (DEC-G01). La responsabilidad acordada es informativa y nunca toca Balance.
+- **Saldo (C-4):** calculado, con anclaje opcional al extracto y umbral de desactualización de 3 meses (28.16).
+- **Cuota (C-5):** manda la que declara la persona; el cálculo reparte interés y capital, y avisa si no cuadra.
+- **Simulador (C-6):** de un solo crédito, determinista, no se guarda (28.12).
+- **Distribución (C-7) y navegación (C-8):** no cambian; «Créditos» es ruta hija de Plan.
+
+**Lo que no se puede romper:** las métricas de §5.1 y DEC-G04, los presupuestos (ADR-004), la distribución mensual (ADR-021), las recurrencias (ADR-016 y ADR-017), el ledger de metas (ADR-010), el dinero en unidades menores (ADR-002), el acceso a datos (ADR-013) y la privacidad de la 28.11.
+
+## Decisión
+
+### 1. Una capa nueva, fuera de `transactions`
+
+Los créditos y sus eventos viven en tablas propias. **Ningún evento de crédito se inserta en `transactions`**, igual que el ledger de metas (§7.3, «Contrato por tipo»). Por tanto, `gasto_consumo`, `group_total`, `personal_consumption`, `net_owed`, `total_destinado_neto`, los presupuestos y la distribución dan exactamente lo mismo con o sin créditos (C-1). La única relación con el dinero real es el vínculo opcional con la recurrencia de la cuota (§6), que no cambia ninguna cifra.
+
+**Limitación que se dice donde aparece (28.10, condición 1):** el capital de cada cuota pagada sigue contando como consumo, y un abono no aparece en el gasto del mes. Sacar el capital del consumo, si se decide, va con Cuentas y patrimonio y su modelo de transferencias (ADR-f), con su propio ADR.
+
+### 2. Datos y unidades
+
+- Importes en unidades menores (`bigint`), que cruzan la frontera como texto; en COP se calculan y muestran en **pesos enteros** (múltiplos de 100 unidades menores), como la nota 20.8 de ADR-002.
+- **Tasa:** efectiva anual (E.A.), guardada como entero en **millonésimas** (10,8 % E.A. = `108000`), de 0 a `1000000` (100 %). Es lo que publican los extractos colombianos, con dos decimales; las millonésimas dan margen sin flotantes.
+- **Fechas:** `date` en `America/Bogota`, como §5.2. Día de pago del 1 al 28, para que todos los meses lo tengan `[P]`; un crédito con pago el 30 o 31 usa el último día del mes.
+
+### 3. El cálculo: dominio puro, versionado, sin flotantes
+
+El cálculo vive en `src/domain/credits/`, sin React, SDK ni base de datos (§7.2). **Versión 1 del algoritmo**; cambiar cualquier regla de este apartado exige una versión nueva, y cada crédito guarda la versión con que se creó.
+
+1. **Tasa mensual.** `i = (1 + EA)^(1/12) − 1`, con aritmética entera de punto fijo a escala 10^18 (`bigint`): la raíz duodécima por bisección entera, truncada. Nunca `number` de JavaScript en el camino del dinero.
+2. **Interés de cada periodo.** `interés_k = redondeo_a_peso(saldo_{k−1} × i)`, redondeo al peso más cercano y empates hacia arriba. Es el único redondeo de la tabla.
+3. **Cuota de capital e interés.** Es la cuota declarada menos los seguros y cargos declarados de ese mes (C-5). `capital_k = cuota_ci − interés_k`.
+4. **Última cuota.** Paga el saldo restante más su interés. Así el capital amortizado suma **exactamente** el capital, y el residuo de los redondeos cae en una sola cuota, visible.
+5. **Cuota teórica** (solo para el aviso de C-5): `C = P·i / (1 − (1+i)^−n)`, a escala 10^18 y redondeada al peso. Con `i = 0`, `C = P / n`, con el resto en la última.
+6. **Plazo desde la cuota.** Si la persona da la cuota y no el plazo, el plazo sale de **iterar la tabla** hasta saldar, sin logaritmos. Si la cuota no cubre el interés del primer periodo, el crédito no se crea (nunca amortizaría).
+7. **Tolerancia del aviso (C-5) `[P]`:** se avisa si `|cuota declarada − cuota teórica| > máx($100, 0,05 % de la cuota)`. Es una cifra inicial, calibrable con el contraste de 28.15; el aviso nunca bloquea.
+
+La tabla **se calcula al leer y no se guarda** como fuente de verdad. Con plazos de hasta 30 años son 360 filas por crédito, un cálculo trivial (análisis §7.3).
+
+### 4. Eventos del crédito
+
+Un crédito es su estado inicial más una lista de eventos con fecha, **de solo inserción**. Corregir es anular (ADR-007): el evento anulado se conserva con su auditoría y deja de contar.
+
+| Evento | Efecto en la tabla |
+| --- | --- |
+| **Abono** (importe, fecha, modo «plazo» o «cuota», autor) | Resta el importe del saldo en su fecha. El interés del periodo siguiente se calcula sobre el saldo reducido, **sin prorrateo por días** `[P]`; la diferencia con el banco la corrige el anclaje (C-4). «Plazo»: la cuota no cambia y el plazo se vuelve a iterar. «Cuota»: el número de cuotas restantes no cambia y la cuota se recalcula con la fórmula del punto 5 |
+| **Cuota del banco** (importe, desde una fecha) | La cuota declarada cambia desde esa fecha. Es lo que se registra cuando el banco informa otra cuota tras un abono por «cuota» (C-5 manda sobre lo calculado) |
+| **Seguros y cargos** (importe mensual, desde una fecha) | Cambian desde esa fecha (C-5) |
+| **Saldo del extracto** (importe, fecha, «tomar como punto de partida» sí o no) | Sin partida: solo se muestra la diferencia con lo calculado. Con partida: la tabla vuelve a empezar desde ese saldo, con el número de cuotas restantes o la cuota vigente. Lo anterior no se reescribe y la diferencia nunca se presenta como interés ni como capital (28.10, condición 4) |
+
+**Reglas que valida el servidor**, con el crédito bloqueado y su versión (§6):
+
+- un abono es positivo y no mayor que el saldo calculado en su fecha; si es igual, salda el crédito;
+- ningún evento con fecha anterior al último punto de partida;
+- un abono con fecha futura no se acepta: el simulador es para lo futuro (C-6).
+
+**Crear un crédito en curso (C-4).** Se crea desde el desembolso (capital, fecha y plazo) o desde un **punto de partida**: el saldo a una fecha, la cuota y las cuotas restantes. En el segundo caso no se inventa la historia anterior: lo pagado antes del punto de partida es «sin desglosar».
+
+**Editar las condiciones** (un error de digitación) crea una revisión auditada con `version + 1` y recalcula; la refinanciación no existe en v1 (se registra un crédito nuevo).
+
+**Estados:** activo, pagado (saldo cero, por la tabla o por un abono) y archivado. «Eliminar» con eventos equivale a archivar.
+
+### 5. Validación en dos lugares
+
+El cálculo existe solo en el dominio. Las funciones de escritura en SQL (`juntia_writer`, ADR-013) validan lo que no necesita la tabla: dueño o membresía, tipos, signos, fechas, la versión esperada, la idempotencia y los porcentajes de responsabilidad. **El tope del abono** lo comprueba la acción del servidor con el dominio, sobre el estado leído **dentro de la misma transacción que bloquea el crédito**, y la función SQL exige esa misma versión. Así, dos abonos a la vez no pueden sumar más que el saldo: el segundo encuentra otra versión y se rechaza sin escribir.
+
+*Alternativa descartada:* reimplementar la tabla en SQL para validar allí. Duplica el algoritmo en dos lenguajes con el riesgo de que diverjan, y no añade protección frente a la versión bloqueada.
+
+### 6. Vínculo con la recurrencia de la cuota
+
+- Un crédito puede vincularse con **una** recurrencia de gasto **del mismo contexto** (ADR-016). Un crédito privado nunca se vincula con una recurrencia de Nosotros, ni al revés: el vínculo no puede revelar nada entre contextos.
+- El vínculo **no cambia** la recurrencia, sus instancias ni los gastos creados al confirmarlas. Si la cuota cambia (por un abono o por el banco), Juntia lo avisa y ofrece abrir la edición de la recurrencia; nunca la edita en silencio (ADR-016).
+- Las instancias confirmadas se muestran en el crédito como **cuotas registradas en Juntia**, con su gasto. La tabla **no** depende de ellas: supone pagos puntuales, y si un pago se atrasó o no se hizo, se corrige con un saldo del extracto (§4). Esto evita un segundo camino del dinero (C-1) y el doble conteo entre la cuota-gasto y el saldo.
+- No se reclasifica ni se migra ningún gasto histórico (C-1; 28.10, condición 3).
+
+### 7. Contexto, responsabilidad y privacidad (C-3; 28.11)
+
+- **Dueño XOR pareja**, como `savings_goals`: `owner_user_id` o `group_id`, nunca los dos. Sin conversión de Yo a Nosotros en v1.
+- **RLS:** un crédito de Yo solo lo lee su dueño; uno de Nosotros, los integrantes activos. Las escrituras, solo por funciones `security definer` con `juntia_writer`, sin `BYPASSRLS` (ADR-013).
+- **Responsabilidad acordada** (solo Nosotros): porcentajes enteros por integrante que suman 100, 50/50 por defecto. Es informativa: muestra la parte de cada uno del saldo y de la cuota con el mayor residuo y el desempate de ADR-002, y **nunca** crea deuda, liquidación ni cambio en Balance. La titularidad legal es un texto libre aparte.
+- **Abonos con autor.** En Nosotros cualquiera registra un abono, con su autor visible; no cambia la responsabilidad.
+- **Agregados.** En Nosotros, solo créditos de Nosotros. En Yo, los créditos propios y la parte acordada de los de Nosotros, rotulada como tal, **nunca sumada** como «lo que debemos». No existe un «total del hogar».
+- **Nada del Yo del otro** llega a Nosotros: ni recuentos, ni errores, ni la existencia de un crédito privado, ni su vínculo con recurrencias. La exportación de cada persona lleva lo suyo y lo de Nosotros, nunca lo privado del otro.
+
+### 8. Concurrencia, idempotencia y auditoría
+
+Cada escritura lleva clave de idempotencia por `(actor, acción, clave)`, bloquea la fila del crédito y exige la versión esperada; un conflicto se avisa sin sobrescribir (§15.5). Auditoría de solo inserción con actor, fecha y valores anteriores y nuevos (ADR-013 §4). Las ediciones simultáneas de un crédito de Nosotros siguen el patrón de la distribución (ADR-021 §6.2).
+
+### 9. Simulador (C-6; 28.12)
+
+Una función pura del dominio que recibe el estado actual del crédito y abonos hipotéticos (únicos o mensuales, con su modo) y devuelve dos tablas comparables: plazo, cuota, intereses restantes y fecha estimada de terminación. **No se guarda nada**: no hay tabla, acción ni registro, y el resultado solo lo ve quien lo pide. El copy es condicional («con estos supuestos…») y nunca afirma una fecha ni recomienda (N-3; DEC-R17).
+
+### 10. Contrato de salida para las specs siguientes
+
+Para que Cuentas y patrimonio, Flujo y liquidez y Proyecciones no dupliquen el cálculo, el dominio expone funciones puras con la versión del algoritmo:
+
+- `creditBalanceAt(crédito, fecha)`: el saldo de capital a una fecha, con su origen (calculado o anclado) y la fecha del último extracto;
+- `creditSchedule(crédito, desde, hasta)`: las cuotas futuras con capital, interés, seguros y cargos;
+- `simulateCredit(crédito, abonosHipotéticos)`: el simulador del §9.
+
+Lo que esas specs hagan con ellas lo deciden sus ADR. **Este ADR no crea activos, cuentas, transferencias ni escenarios guardados.**
+
+### 11. Inventario de lo nuevo
+
+Dos o tres tablas controladas (crédito, eventos y, si el Plan lo separa, la responsabilidad), cada una con RLS, funciones de escritura, idempotencia, auditoría, exportación, borrado de cuenta (`scope.sql` y `closure.sql`), copia y ensayo de restauración. La nota de ADR-013 que las lista se escribe en el Plan. Con datos reales en producción (34.28), la migración exige copia previa real y el «sí» de un fundador (32.4).
+
+## Evidencia (28.15)
+
+1. **Casos sintéticos en el repo**, con su tabla esperada calculada aparte por el gestor: un crédito sin abonos, uno con abono por «plazo», uno por «cuota», uno con cambio de seguro, uno con punto de partida y uno con tasa 0. Más pruebas de propiedad: el capital amortizado suma el capital, la cuota es fija salvo un evento, el saldo nunca es negativo y el resultado es determinista.
+2. **Contraste externo**, que hace un fundador en su equipo con su extracto: al repo entra solo el resultado (fecha, tipo de crédito, cuotas comparadas, diferencia máxima por cuota en pesos y su causa, y quién lo hizo). Si la diferencia supera la tolerancia del §3.7 por algo que no sea un seguro o una fecha, se corrige el algoritmo con una versión nueva antes de aceptar la spec.
+
+## Verificación pendiente [V]
+
+| # | Qué | Cuándo |
+| --- | --- | --- |
+| V1 | La raíz duodécima a escala 10^18 coincide con una referencia de precisión arbitraria en un barrido de tasas de 0 % a 100 % E.A. | Pruebas del dominio |
+| V2 | Los seis casos sintéticos reproducen su tabla esperada al peso | Pruebas del dominio |
+| V3 | El contraste externo de 28.15 queda dentro de la tolerancia, o su diferencia tiene causa declarada | Antes de aceptar la spec |
+| V4 | Un abono concurrente con la misma versión se rechaza sin escribir | Integración |
+| V5 | RLS: ningún crédito de Yo es legible por la otra persona, también por agregados, vínculos, errores o exportación | pgTAP |
+| V6 | Con créditos y sin ellos, las métricas de §5.1, DEC-G04, los presupuestos y la distribución dan exactamente lo mismo | Integración |
+| V7 | El borrado de cuenta y la restauración cubren las tablas nuevas | Ensayo de restauración y `scope.sql` |
+| V8 | Que el interés sin prorrateo por días y la tolerancia `[P]` bastan, con el contraste de V3 | Antes de aceptar la spec |
+
+## Consecuencias
+
+- **Lo bueno:** ninguna cifra existente cambia; el cálculo es puro, determinista y probado en su capa; el simulador sale del mismo motor; las specs siguientes leen el contrato del §10 sin recalcular.
+- **Lo malo:** el consumo sigue incluyendo el capital de las cuotas, y el abono no aparece en el gasto del mes (limitación de C-1, rotulada); la tabla supone pagos puntuales y depende del anclaje para corregirse; la validación del tope del abono depende de la acción del servidor y de la versión, no de SQL.
+- **Lo que queda abierto:** sacar el capital del consumo (Cuentas y patrimonio, ADR-f); otros sistemas, UVR, tasa variable y tarjetas (28.14); deudas sin tabla (C-2).
+
+## Alternativas consideradas
+
+- **Desglosar la cuota en las métricas** (C-1 (b)): enmienda §5.1, DEC-G04 y ADR-021. Descartada por los fundadores para v1.
+- **Guardar la tabla materializada:** más filas, migraciones al cambiar el algoritmo y riesgo de que la tabla guardada y la calculada difieran. Descartada; el cálculo es barato.
+- **Calcular en SQL:** ver §5.
+- **Derivar el saldo de las cuotas confirmadas:** acopla la tabla al uso de Recurrentes y deja el saldo mal si una cuota no se confirmó. Descartada; el anclaje cubre la deriva.
+
+## Referencias
+
+- Maestro §5.1, §5.2, §5.4, §5.6 (DEC-G01, DEC-G04), §7.3, §7.4, §15.5; decisiones 28.10 a 28.16, 32.2, 32.4, 34.3, 34.27 y 34.28
+- `specs/009-creditos-deudas/spec.md`, «Clarifications», «Session 2026-12-11 · Clarify» (C-1 a C-8), y FR-020 a FR-025, FR-030 a FR-033, FR-040 a FR-044, FR-050 a FR-055, FR-060 a FR-064, FR-070 a FR-076, FR-080 y FR-081, FR-090 a FR-092 y FR-110 a FR-114
+- ADR-002, ADR-007, ADR-010, ADR-013, ADR-016, ADR-021
+- `docs/propuestas/analisis-planificacion-financiera.md` §6 (ADR-e), §7.1, §9 (Q8 revisada, Q14, Q15)
