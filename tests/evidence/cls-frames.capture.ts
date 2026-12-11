@@ -14,6 +14,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { summarize } from "../../scripts/cls-frames/compare.mjs";
 import { CLS_OBSERVER, PUBLIC_ROUTES, RECORDER, SESSION_ROUTES, loadWithHold, sessionPath, publicContext, readFrames, record, seedReleaseCouple, sessionContext,
   themeLabel, type PublicRoute, type SessionRoute, type Theme } from "./release-support";
+import { seedDistribution } from "../support/distribution";
 import { seedMovements, seedUser, type SeededCouple } from "../support/seed";
 
 const SET = process.env.CLS_FRAMES_SET ?? "routes-1";
@@ -26,6 +27,8 @@ const SETS: Record<string, (SessionRoute | PublicRoute)[]> = {
   "routes-1b": ["inicio-yo", "inicio-nosotros"],
   "routes-2a": ["actividad", "balance", "plan"],
   "routes-2b": ["analisis", "metas"],
+  // 008 PR B (T065): la Distribución mensual, con CLS_FRAMES_SET=distribucion (el job release no lo elige todavía).
+  distribucion: ["distribucion"],
 };
 /** 10 cargas en claro y 5 en oscuro, alternando 390 y 1440 (§6). */
 const schedule = (light = 10, dark = 5) => [...Array.from({ length: LOADS ?? light }, (_, i) => ({ theme: "light" as Theme, width: i % 2 ? 1440 : 390 })),
@@ -68,6 +71,7 @@ async function measured(page: Page, meta: Record<string, unknown>, file = "cls-f
 // error también al repetir (los «0 desplazamientos» que daba desde el punto de control eran ese estado, no la ruta).
 const SOLO_ROUTES: Partial<Record<string, readonly SessionRoute[]>> = { firefox: ["inicio-yo", "actividad"], webkit: ["inicio-yo", "actividad"] };
 let solo: Pick<SeededCouple, "sara"> | null = null;
+let distributionSeeded = false;
 const usesSolo = (browser: Browser, route: SessionRoute) => (SOLO_ROUTES[browser.browserType().name()] ?? []).includes(route);
 
 async function sessionLoad(browser: Browser, baseURL: string, route: SessionRoute, theme: Theme, width: number, init: string[] = []) {
@@ -77,6 +81,8 @@ async function sessionLoad(browser: Browser, baseURL: string, route: SessionRout
     if (!solo) { const sara = await seedUser({ role: "cls-sin-pareja", index: test.info().parallelIndex }); await seedMovements(sara, "recent"); solo = { sara }; }
     owner = solo;
   } else owner = pair ??= await seedReleaseCouple(test.info().parallelIndex);
+  // 008 PR B (T065): la distribución se siembra solo la primera vez que se mide su ruta, para no cambiar las demás.
+  if ("distribution" in spec && pair && !distributionSeeded) { distributionSeeded = true; await seedDistribution(pair); }
   const context = await sessionContext(browser, baseURL, owner, { theme, width, context: spec.context, recordVideo: true });
   const page = await context.newPage();
   await page.addInitScript(RECORDER);

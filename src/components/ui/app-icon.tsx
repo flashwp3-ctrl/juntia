@@ -90,6 +90,20 @@ import { Pause } from "@phosphor-icons/react/dist/ssr/Pause";
 import { Stop } from "@phosphor-icons/react/dist/ssr/Stop";
 // 007 PR A2c (07·11): Reanudar una recurrencia.
 import { Play } from "@phosphor-icons/react/dist/ssr/Play";
+import { Basket } from "@phosphor-icons/react/dist/ssr/Basket";
+import { Umbrella } from "@phosphor-icons/react/dist/ssr/Umbrella";
+import { Flag } from "@phosphor-icons/react/dist/ssr/Flag";
+import { StackSimple } from "@phosphor-icons/react/dist/ssr/StackSimple";
+import { DotsThreeCircle } from "@phosphor-icons/react/dist/ssr/DotsThreeCircle";
+import { ClockCounterClockwise } from "@phosphor-icons/react/dist/ssr/ClockCounterClockwise";
+import { SlidersHorizontal } from "@phosphor-icons/react/dist/ssr/SlidersHorizontal";
+import { Equals } from "@phosphor-icons/react/dist/ssr/Equals";
+import { CalendarCheck } from "@phosphor-icons/react/dist/ssr/CalendarCheck";
+import { ArrowBendDownRight } from "@phosphor-icons/react/dist/ssr/ArrowBendDownRight";
+import { CircleDashed } from "@phosphor-icons/react/dist/ssr/CircleDashed";
+import { FloppyDisk } from "@phosphor-icons/react/dist/ssr/FloppyDisk";
+import { ArrowsClockwise } from "@phosphor-icons/react/dist/ssr/ArrowsClockwise";
+import { CreditCard } from "@phosphor-icons/react/dist/ssr/CreditCard";
 import type { Icon } from "@phosphor-icons/react/dist/lib/types";
 
 // Mapa semántico de DESIGN_SYSTEM.md §3 que usa la 001, circle-notch (§Button, carga), los diez íconos de
@@ -195,6 +209,21 @@ const icons = {
   play: Play,
   // 007 PR C: el atajo de captura (comp 07·14: el rayo de cada atajo en Anotar y en Mi cuenta › Atajos).
   lightning: Lightning,
+  // 008 PR B (D-19; comps 08·2–08·10): los íconos de la Distribución mensual, con los nombres de Phosphor 2.1.10.
+  basket: Basket,
+  umbrella: Umbrella,
+  flag: Flag,
+  "stack-simple": StackSimple,
+  "dots-three-circle": DotsThreeCircle,
+  "clock-counter-clockwise": ClockCounterClockwise,
+  "sliders-horizontal": SlidersHorizontal,
+  equals: Equals,
+  "calendar-check": CalendarCheck,
+  "arrow-bend-down-right": ArrowBendDownRight,
+  "circle-dashed": CircleDashed,
+  "floppy-disk": FloppyDisk,
+  "arrows-clockwise": ArrowsClockwise,
+  "credit-card": CreditCard,
 } as const satisfies Record<string, Icon>;
 
 export type AppIconName = keyof typeof icons;

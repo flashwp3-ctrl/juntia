@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { compareLoad } from "../../scripts/cls-frames/compare.mjs";
 import { spawnRunnerSql } from "../integration/support/sql";
+import { seedDistribution } from "../support/distribution";
 import { seedPlans } from "../support/outings";
 import { seedRecurrences } from "../support/recurrences";
 import { seedCouple, seedMovements, seedSharedMovements, type SeededCouple } from "../support/seed";
@@ -40,6 +41,9 @@ export const SESSION_ROUTES = {
   // 007 PR B2 (T092; SC-008): el calendario en Yo, con los dos meses, el total b2 y, a 1440, el panel. Retiene `recurring_rules`,
   // que leen recurring_occurrences_between y recurring_expense_total.
   "recurrentes-calendario": { path: "/plan/recurrentes?vista=calendario", context: "me", table: "recurring_rules", recurrences: true },
+  // 008 PR B (T065; FR-050): la Distribución mensual en Yo, con la de tests/support/distribution.ts. Retiene
+  // `distribution_revisions`, que lee distribution_screen; el layout no la lee. Su esqueleto es DistributionSkeleton.
+  distribucion: { path: "/plan/distribucion", context: "me", table: "distribution_revisions", distribution: true },
 } as const;
 export type SessionRoute = keyof typeof SESSION_ROUTES;
 /** Sin sesión (A1, A2, A4): sin retención (contrato del comparador §6). */
@@ -53,7 +57,7 @@ export async function record(file: string, row: object) {
 }
 
 /** Pareja con el dataset dorado de P0-1 a P0-3 y movimientos en el mes en curso, para que cada ruta tenga contenido. */
-export async function seedReleaseCouple(index: number, options: { recurrences?: boolean } = {}): Promise<SeededCouple & { outingId: string }> {
+export async function seedReleaseCouple(index: number, options: { recurrences?: boolean; distribution?: boolean } = {}): Promise<SeededCouple & { outingId: string }> {
   const pair = await seedCouple({ index, golden: true });
   await seedSharedMovements(pair, "recent");
   await seedMovements(pair.sara, "recent");
@@ -62,6 +66,7 @@ export async function seedReleaseCouple(index: number, options: { recurrences?: 
   // 007 PR B1 (T092): solo para la ruta de «Por confirmar», para no cambiar lo que miden las demás (Inicio con el módulo lo
   // mide T093, en B2, con la siembra de D-8).
   if (options.recurrences) await seedRecurrences(pair);
+  if (options.distribution) await seedDistribution(pair);
   return { ...pair, outingId: plans.cartagena };
 }
 

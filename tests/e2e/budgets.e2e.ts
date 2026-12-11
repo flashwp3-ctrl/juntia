@@ -15,6 +15,7 @@ import { moneyFromPesos } from "../../src/domain/money";
 import { shiftMonth, todayInBogota } from "../../src/domain/transactions";
 import { copy } from "../../src/lib/copy/es";
 import { budgetHistory, budgetMonths, createBudget } from "../../src/lib/db/budgets";
+import { distributionScreen } from "../../src/lib/db/distribution";
 import { contributeToGoal, createGoal } from "../../src/lib/db/goals";
 import { createTransaction } from "../../src/lib/db/transactions";
 import { monthName, shortDate } from "../../src/lib/format";
@@ -302,4 +303,63 @@ test("spec 5 · privacidad de Análisis: ni el HTML, ni el RSC, ni el prefetch d
   expect(analysis.length, `RSC iniciados en Nosotros: ${inUs.map((item) => item.path).join(", ")}`).toBeGreaterThan(0);
   expect(analysis.filter(({ body }) => body.includes(US)).length).toBeGreaterThan(0);
   await context.close();
+});
+
+// 008 PR B · T065 — Un caso de la Distribución mensual en la spec 5 (sin spec nueva, FR-113). Criterio literal (tasks.md,
+// T065): «Ana a 390 crea la distribución con base, día a día, una meta y «Lo de Nosotros»; lee «Sin asignar» con su nota; ve
+// lo ejecutado de un gasto sembrado en el día a día; edita el mes en curso con «Solo este mes»; abre el historial». Qué
+// rompería sin que ninguna capa inferior se entere: la Server Action real con la clave por intento, la vuelta a la vista
+// con el aviso, lo ejecutado que llega de `distribution_screen` y el historial por su paginación real. Ana es Sara de la
+// pareja sembrada; la meta y el gasto se siembran por las funciones reales.
+test("spec 5 · distribución mensual: Ana crea la suya en Yo, lee «Sin asignar» y lo ejecutado, ajusta solo este mes y abre el historial", async ({ browser, baseURL }, testInfo) => {
+  test.slow();
+  const pair = await seedCouple({ index: testInfo.parallelIndex });
+  const d = copy.distribution;
+  const name = monthName(today().slice(0, 7));
+  const trip = await createGoal(pair.sara.client, { idempotencyKey: randomUUID(), context: "me", name: "Viaje a Cartagena", goalType: "travel", target: moneyFromPesos(5000000n), targetMonth: shiftMonth(today().slice(0, 7), 4) + "-01" });
+  await createTransaction(pair.sara.client, { idempotencyKey: randomUUID(), type: "expense", amount: moneyFromPesos(450000n), categoryId: "market", transactionDate: today(), description: "Mercado del mes" });
+  const ana = await open(browser, baseURL!, pair.sara, "me");
+  const main = ana.page.getByRole("main");
+
+  // Crear desde Plan (D-2): la entrada sin cifra lleva a la vista vacía y su único llamado, a la edición.
+  await ana.page.goto("/plan");
+  await main.getByRole("link", { name: new RegExp(d.entry.title) }).click();
+  await main.getByRole("link", { name: d.actions.create(name) }).click();
+  const form = ana.page.getByRole("form", { name: d.editor.title(name) });
+  await form.getByRole("textbox", { name: d.editor.base }).fill("4000000");
+  await form.getByRole("group", { name: d.editor.sections.day_to_day }).getByRole("textbox", { name: d.editor.amount }).fill("1000000");
+  await form.getByRole("button", { name: d.editor.chooseMe }).click();
+  await ana.page.getByRole("dialog", { name: d.editor.chooseMe }).getByRole("checkbox", { name: /Viaje a Cartagena/ }).check();
+  await ana.page.getByRole("dialog", { name: d.editor.chooseMe }).getByRole("button", { name: d.editor.done }).click();
+  await form.getByRole("textbox", { name: d.editor.amountOf("Viaje a Cartagena") }).fill("300000");
+  await form.getByRole("group", { name: d.editor.sections.shared }).getByRole("textbox", { name: d.editor.sharedLabel }).fill("1500000");
+  await form.getByRole("button", { name: d.editor.save }).click();
+
+  // La vista: el aviso, «Sin asignar» con su nota (D-9) y lo ejecutado del gasto sembrado en el día a día.
+  await expect(main.getByText(d.saved.created)).toBeVisible();
+  const unassigned = main.getByRole("region", { name: d.unassigned.label });
+  await expect(unassigned).toContainText("$1.200.000");
+  await expect(unassigned).toContainText(d.unassigned.noteMe);
+  await expect(main.getByRole("listitem", { name: d.destinations.names.day_to_day }).getByRole("img", { name: d.destinations.bar("$1.000.000", "$450.000") })).toBeVisible();
+  const screen = await distributionScreen(pair.sara.client, { context: "me", month: month() });
+  expect(screen.provision_goal_ids).toEqual([]);
+  expect(screen.allocations.find((a) => a.destination === "goal")).toMatchObject({ goal_id: trip.id, amount_minor: "30000000" });
+
+  // Editar el mes en curso con «Solo este mes» (D-12): un ajuste de este mes, la vigente no cambia.
+  await main.getByRole("link", { name: d.actions.edit(name) }).click();
+  await form.getByRole("group", { name: d.editor.sections.day_to_day }).getByRole("textbox", { name: d.editor.amount }).fill("1100000");
+  await form.getByRole("button", { name: d.editor.save }).click();
+  const scope = ana.page.getByRole("dialog", { name: d.scope.title });
+  await scope.getByRole("radio", { name: d.scope.only.title }).check();
+  await scope.getByRole("button", { name: d.scope.save }).click();
+  await expect(main.getByText(d.badge.adjustment(name))).toBeVisible();
+  await expect(main.getByRole("region", { name: d.unassigned.label })).toContainText("$1.100.000");
+
+  // El historial: dos operaciones con autor y versión.
+  await main.getByRole("button", { name: d.actions.history }).click();
+  const history = ana.page.getByRole("dialog", { name: d.history.titleMe });
+  await expect(history.getByRole("listitem")).toHaveCount(2);
+  await expect(history.getByRole("listitem").first()).toContainText(d.history.me.this_month_only(name));
+  await expect(history.getByRole("listitem").first()).toContainText(d.history.version(2));
+  await ana.context.close();
 });

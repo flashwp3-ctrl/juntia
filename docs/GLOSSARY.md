@@ -353,10 +353,11 @@ los identificadores de código los fija el Plan de la 008.
 
 Fuente de todas las filas: spec 008, `research.md` R3, `data-model.md` §0 y
 `contracts/db-api.md`; ADR-021. Solo el esquema y el dominio; la ruta
-`/plan/distribucion` entra con el PR B.
+`/plan/distribucion` entra con el PR B (fila de abajo).
 
 | Término | Identificador | Interfaz / precisión |
 | --- | --- | --- |
+| Ruta de la distribución (PR B) | `/plan/distribucion`; `?mes=AAAA-MM`; la edición en `/plan/distribucion/editar?contexto=me&mes=AAAA-MM` (o `contexto=us`) | «Distribución mensual», ruta hija de Plan; el contexto lo da el selector Yo · Nosotros |
 | Distribución (raíz) | `distributions`; `owner_user_id` (Yo) o `group_id` (Nosotros) | Una raíz por persona y una por pareja, independientes; la versión vive en la raíz |
 | Revisión | `distribution_revisions`; `seq`, `part` | Solo inserción. Una operación escribe una o dos revisiones con la misma `seq` |
 | Tipo de revisión | `kind`: `standing` · `adjustment` · `adjustment_cleared` | La vigente, el ajuste de un mes y su retirada |

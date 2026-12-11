@@ -9,6 +9,8 @@
 // en el mes no se pinta. Las cifras vienen del servidor; aquí solo se formatean y se ordenan.
 import { PlanRecurrencesCard } from "./plan-recurrences-card";
 import type { PendingCounts } from "@/features/recurrences/pending-model";
+import { DistributionEntry } from "@/features/distribution/distribution-entry";
+import type { DistributionScreen } from "@/lib/db/distribution";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -45,8 +47,12 @@ function describe(change: BudgetChange, category: string, context: PlanContext) 
 
 type Sheet = { row: PlanRow | null; key: string };
 
-/** `pending`: 007 PR B1, el recuento de «Por confirmar» del contexto para la tarjeta de Recurrentes; `null` si no se leyó. */
-export function PlanScreen({ data, actions, pending = null }: { data: PlanData; actions: PlanActions; pending?: PendingCounts | null }) {
+/**
+ * `pending`: 007 PR B1, el recuento de «Por confirmar» del contexto para la tarjeta de Recurrentes; `null` si no se leyó.
+ * `distribution`: 008 PR B (T050; D-2), la lectura propia del mes en curso para la entrada de la Distribución mensual; `null` si
+ * falló (la tarjeta lleva solo su nombre). Sin la prop, la tarjeta no se pinta.
+ */
+export function PlanScreen({ data, actions, pending = null, distribution }: { data: PlanData; actions: PlanActions; pending?: PendingCounts | null; distribution?: DistributionScreen | null }) {
   const router = useRouter();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [announce, setAnnounce] = useState("");
@@ -98,6 +104,8 @@ export function PlanScreen({ data, actions, pending = null }: { data: PlanData; 
           <AppIcon name="arrow-right" weight="bold" size={16} className="shrink-0" />
         </Link>
         {/* 007 PR A2a (T057) y B1 (T089; 07·7f; C-7, F142-9): el enlace a la lista y, aparte, la entrada a «Por confirmar». */}
+        {/* 008 PR B (T050; 08·1, variante a): la entrada de la Distribución mensual, una frase sin cifra, antes de Recurrentes. */}
+        {distribution !== undefined ? <DistributionEntry screen={distribution} /> : null}
         <PlanRecurrencesCard context={context} pending={pending} />
       </section>
 

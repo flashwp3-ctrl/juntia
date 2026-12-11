@@ -784,10 +784,11 @@ momentos de CI, no en dos capas.
 | 2 | Anotar gasto, cronometrado (US-12) | gastos, anotar |
 | 3 | Pareja 50/50 y liquidación | repartos, balance, liquidaciones, contexto |
 | 4 | Meta con aportes y uso | metas |
-| 5 | Presupuesto activado/desactivado | presupuestos |
+| 5 | Presupuesto activado/desactivado | presupuestos; desde la 008, un caso de la Distribución mensual (`/plan/distribucion`) |
+| 6 | Recurrentes (spec 007) | recurrencias, «Por confirmar», calendario |
 
-Las cuatro familias de smoke de §10.1 más US-12 y Mi cuenta caben en esas cinco.
-Queda **una sexta plaza libre** dentro del tope.
+Las cuatro familias de smoke de §10.1 más US-12 y Mi cuenta caben en las cinco primeras;
+la sexta la añadió la 007 (`recurrences.e2e.ts`; `scripts/e2e-select.mjs`). El tope está lleno: 6 de 6.
 
 **Cada especificación de slice declara cuántas añade, con un máximo de 2.** Si
 crees necesitar más, **detente y plantéalo**. No las añadas y lo menciones después.
