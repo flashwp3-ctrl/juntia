@@ -339,6 +339,12 @@ function checkFiguresNode(read, i, x, y, recalc, diffs, detail) {
   // necesita (toda vigente de un mes anterior al de k es anterior a k) y lee una fila.
   const probe = /kind = '(adjustment|adjustment_cleared)'/.test(cond) || (/kind = 'standing'/.test(cond) && /month = /.test(cond));
   if (recalc && probe && !/seq <=? /.test(cond)) diffs.push(`${where}: la sonda del recálculo perdió su límite de secuencia (${cond})`);
+  // Revalidación 4: toda sonda baja por el índice en cada bucle (con clave nula, el btree la descarta sin leer bloques ni
+  // contar idx_scan): al menos un bloque por bucle, en las dos parejas.
+  if (!bitmap) for (const [name, n] of [["pocas", x], ["muchas", y]]) {
+    const blocks = (n["Shared Hit Blocks"] ?? 0) + (n["Shared Read Blocks"] ?? 0);
+    if ((n["Actual Loops"] ?? 0) > 0 && blocks < n["Actual Loops"]) diffs.push(`${where}/${name}: ${n["Actual Loops"]} bucles y ${blocks} bloques: alguna sonda no bajó por el índice (${cond})`);
+  }
   const ex = [examinedOf(x), examinedOf(y)];
   const rows = [(x["Actual Rows"] ?? 0) * (x["Actual Loops"] ?? 0), (y["Actual Rows"] ?? 0) * (y["Actual Loops"] ?? 0)];
   if (ex[0] === ex[1] && rows[0] === rows[1]) return;

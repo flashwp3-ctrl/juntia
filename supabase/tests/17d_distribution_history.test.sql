@@ -365,7 +365,10 @@ select tests.authenticate_as('b0080000-0000-4000-8000-0000000000e6');
 create temp table eq_fig as select
  juntia_private.distribution_figures((select m from c),(select m from c),jsonb_build_array(jsonb_build_object('user_id','a0080000-0000-4000-8000-0000000000e5',
   'before_us',9223372036854775807,'before_rank',2,'own_rank',1)),50) as ch,
- juntia_private.distribution_figures((select m from c),(select (m+interval '12 months')::date from c)) as mo;
+ juntia_private.distribution_figures((select m from c),(select (m+interval '12 months')::date from c)) as mo,
+ -- Sin vigente para el mes (revalidación 4 de F-1): desde tres meses antes de la primera vigente de Hugo, la sonda de la
+ -- vigente de cada mes busca con el centinela y no encuentra nada, igual que con la clave nula.
+ juntia_private.distribution_figures((select (m-interval '3 months')::date from c),(select (m+interval '12 months')::date from c)) as mo_before;
 reset role;
 -- El oráculo sobre todas las filas.
 create temp table eq_seqs as select f.seq,f.recorded_at from juntia_data.distribution_shared_figures f
@@ -387,6 +390,13 @@ select ok((select count(*) from eq_seqs)>=10,'equivalencia · al menos diez camb
 select ok((select count(*) from juntia_data.distribution_shared_figures where user_id='a0080000-0000-4000-8000-0000000000e5' and not changes_figure)>=10,
  'equivalencia · y al menos diez filas que no cambian la cifra');
 select is((select count(*) from eq_exp where segments='[]'::jsonb),0::bigint,'equivalencia · changes_figure ⇔ el oráculo tiene tramos');
+-- Sin vigente para el mes, en el recálculo: el primer cambio de Hugo es la creación, sin ninguna vigente con seq < k, así
+-- que la sonda final de r_before busca con el centinela.
+select is((select count(*) from juntia_data.distribution_shared_figures f where f.user_id='a0080000-0000-4000-8000-0000000000e5' and f.kind='standing'
+  and f.seq<(select min(seq) from eq_seqs)),0::bigint,'sin vigente · el primer cambio de Hugo no tiene ninguna vigente anterior');
+select is((select x->'segments' from eq_fig,jsonb_array_elements(ch->'changes') x order by x->>'recorded_at' asc limit 1),
+ (select e.segments from eq_exp e where e.seq=(select min(seq) from eq_seqs)),
+ 'sin vigente · los tramos del primer cambio, iguales a los del oráculo');
 select is((select jsonb_agg(x->'segments' order by x->>'recorded_at' desc) from eq_fig,jsonb_array_elements(ch->'changes') x),
  (select jsonb_agg(e.segments order by s.recorded_at desc) from eq_exp e join eq_seqs s using (seq)),
  'equivalencia · los tramos de cada cambio, iguales a los del oráculo sobre todas las filas');
@@ -398,6 +408,15 @@ select is((select jsonb_agg(jsonb_build_array(x->>'month',x->>'amount_minor') or
  (select jsonb_agg(jsonb_build_array(gs::date::text,pg_temp.proj('ta',gs::date)::text) order by gs) from c,
    generate_series(c.m::timestamp,(c.m+interval '12 months')::timestamp,interval '1 month') gs where pg_temp.proj('ta',gs::date) is not null),
  'equivalencia · los meses de M a M + 12, iguales a la regla sobre todas las filas');
+
+select is((select count(*) from eq_fig,jsonb_array_elements(mo_before->'months') x
+  where x->>'user_id'='a0080000-0000-4000-8000-0000000000e5' and (x->>'month')::date<(select m from c)),0::bigint,
+ 'sin vigente · ningún mes anterior a la primera vigente de Hugo sale de la proyección');
+select is((select jsonb_agg(jsonb_build_array(x->>'month',x->>'amount_minor') order by x->>'month') from eq_fig,jsonb_array_elements(mo_before->'months') x
+  where x->>'user_id'='a0080000-0000-4000-8000-0000000000e5'),
+ (select jsonb_agg(jsonb_build_array(gs::date::text,pg_temp.proj('ta',gs::date)::text) order by gs) from c,
+   generate_series((c.m-interval '3 months')::timestamp,(c.m+interval '12 months')::timestamp,interval '1 month') gs where pg_temp.proj('ta',gs::date) is not null),
+ 'sin vigente · de M − 3 a M + 12, igual a la regla sobre todas las filas (el oráculo no da importe sin vigente)');
 
 select * from finish();
 rollback;

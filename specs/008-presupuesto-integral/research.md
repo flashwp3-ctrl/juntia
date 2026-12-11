@@ -727,6 +727,10 @@ cada cambio. Se miden **cuatro lecturas**, todas como Bruno:
      acotado, sonda sin límite de secuencia, sonda que examina más de una fila,
      sonda que solo corre a veces, sentencia no auxiliar de más, llamada auxiliar
      no conciliada, diferencia en otra tabla, en la trampa o en los resultados).
+     Tras la revalidación 4 (FAIL por `idx_scan`: una sonda con clave nula que el
+     btree descarta sin bajar por el índice), cada sonda sobre la cifra tiene que
+     bajar por el índice en cada bucle: al menos un bloque leído por bucle, en las
+     dos parejas. Es otro control negativo; no relaja nada.
 2. **Datos (DS-9, F173-5: varias páginas de verdad).** Tres parejas ficticias en
    la misma base, **idénticas** salvo en el Yo de su primera integrante:
    - **«pocas»:** 50 operaciones de Yo de Ana, **45 con cambio de cifra** y 5

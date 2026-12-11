@@ -422,6 +422,17 @@ que siguen siendo FAIL (`evidence/f1/`); ninguna relaja O175-1, O175-2 ni FR-022
   anterior con vigente) se evalúan siempre y solo después se elige, para que el
   número de sondas no dependa de las operaciones privadas (criterio revisado de
   T018, research R10).
+- **Ninguna clave nula (revalidación 4 de T018, que sigue siendo FAIL).** Cuando nadie
+  tiene una vigente que rija el mes, la sonda final de la vigente buscaba con una
+  clave nula, y el btree descarta esa búsqueda sin bajar por el índice ni contar
+  `idx_scan`: el contador dependía de las vigentes privadas. La clave de esa sonda,
+  en el recálculo de tramos (`r_before` y `r_after`) y en la vigente de cada mes de la
+  parte de meses, es `coalesce(…, '-infinity'::date)` (`month` es `date`): la sonda
+  baja siempre y, como ningún `month` es `-infinity`, no encuentra filas, igual que
+  con la clave nula. `17d` lo cubre con el oráculo. Las demás sondas de la
+  proyección y de las lecturas de Nosotros tienen claves que nunca son nulas o que
+  dependen solo de la membresía y de los datos de Nosotros (inventario en
+  `evidence/f1/revalidacion-5/README.md`).
 
 **Sondas** (`01_privileges.test.sql`): para cada fila de la tabla,
 `has_function_privilege` del rol de la columna «`execute` para» (verdadero) y de

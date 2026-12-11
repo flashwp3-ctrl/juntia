@@ -237,7 +237,8 @@ describe("T018 · criterio revisado (D7)", () => {
   const SEQ = "((user_id = $1) AND (kind = 'adjustment'::text) AND (month = (gm.m)::date) AND (seq < $2))";
   const RECALC = "with prm as (select 1) select r.seq<v_ch.seq";
   const probe = (rows: number, cond = SEQ, loops = 14, extra: object = {}) => ({ "Node Type": "Index Scan", "Relation Name": FIGURES,
-    "Index Name": "distribution_shared_figures_rule", "Index Cond": cond, "Actual Rows": rows, "Actual Loops": loops, "Rows Removed by Filter": 0, ...extra });
+    "Index Name": "distribution_shared_figures_rule", "Index Cond": cond, "Actual Rows": rows, "Actual Loops": loops, "Rows Removed by Filter": 0,
+    "Shared Hit Blocks": 2 * loops, ...extra });
   const init = (fn: string, run: boolean) => ({ "Node Type": "Result", "Parent Relationship": "InitPlan", "Actual Rows": run ? 1 : 0, "Actual Loops": run ? 1 : 0, Output: [`juntia_private.${fn}()`] });
   const stmt = (node: object, run: boolean, text = RECALC) => ({ "Query Text": text, Plan: { "Node Type": "Limit", "Actual Rows": 1, "Actual Loops": 1,
     Plans: [init("current_uid", run), init("active_partner_id", run), node] } });
@@ -308,6 +309,10 @@ describe("T018 · criterio revisado (D7)", () => {
     const seqScan = { "Node Type": "Seq Scan", "Relation Name": FIGURES, "Actual Rows": 1, "Actual Loops": 14 };
     expect(compareCells("L2", pocas(), muchas(seqScan as never)).diffs.join()).toMatch(/Seq Scan|otra forma/);
     expect(compareCells("L2", pocas(), { ...muchas(), truncated: 1 }).diffs.join()).toMatch(/truncado/);
+  });
+  it("falla si alguna sonda no baja por el índice (clave nula: bucles sin bloques leídos)", () => {
+    const r = compareCells("L2", cell([other(), stmt(probe(0, SEQ, 14, { "Shared Hit Blocks": 13 }), false)]), muchas());
+    expect(r.diffs.join()).toMatch(/alguna sonda no bajó por el índice/);
   });
   it("L3 no admite la excepción: cualquier variación en la cifra o en el número de planes falla", () => {
     expect(compareCells("L3", pocas(), muchas()).diffs.join()).toMatch(/L3 tiene que ser idéntica/);

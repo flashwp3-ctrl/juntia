@@ -753,10 +753,12 @@ begin
      where r.user_id=p.user_id and r.kind='adjustment_cleared' and r.month=cal.m order by r.seq desc,r.part desc limit 1)) x
    order by x.seq desc,x.part desc limit 1) ad on true
   left join lateral (
-   select r.group_id,r.amount_minor from juntia_data.distribution_shared_figures r
-   where r.user_id=p.user_id and r.kind='standing'
-    and r.month=(select s.month from juntia_data.distribution_shared_figures s where s.user_id=p.user_id and s.kind='standing' and s.month<=cal.m order by s.month desc limit 1)
-   order by r.seq desc,r.part desc limit 1) st on true)
+   select r.group_id,r.amount_minor
+   from (select coalesce((select s.month from juntia_data.distribution_shared_figures s where s.user_id=p.user_id and s.kind='standing' and s.month<=cal.m
+     order by s.month desc limit 1),'-infinity'::date) as m offset 0) km,
+    lateral (select r.group_id,r.amount_minor from juntia_data.distribution_shared_figures r
+     where r.user_id=p.user_id and r.kind='standing' and r.month=km.m
+     order by r.seq desc,r.part desc limit 1) r) st on true)
  select coalesce(jsonb_agg(jsonb_build_object('user_id',res.user_id,'month',res.m,'amount_minor',res.amount::text) order by res.user_id,res.m),'[]'::jsonb)
  into v_months from res where res.amount is not null and res.gid is not null and res.gid=v_couple;
 
@@ -786,6 +788,10 @@ begin
     -- propia lateral, y solo después se elige con coalesce: con coalesce directo, la segunda solo corría si la primera no
     -- encontraba nada, así que el número de sondas dependía de las vigentes privadas del mes (criterio revisado de T018,
     -- D7.2: las sondas las fijan los meses, las personas y los cambios, no las operaciones privadas).
+    -- Revalidación 4 de F-1: sin vigente que rija el mes, la clave de la sonda final era nula, y el btree descarta una
+    -- búsqueda con clave nula sin bajar por el índice (no cuenta idx_scan), así que el contador dependía de las vigentes
+    -- privadas. Con el centinela '-infinity' (month es date) la sonda baja siempre y, como ningún month es -infinity, no
+    -- encuentra filas, igual que con la clave nula. Lo mismo en la vigente de cada mes de la parte de meses (km).
     r_before as (
      select y.kind,y.month,y.seq,y.part,coalesce(y.group_id=v_couple,false) as in_couple,y.amount_minor from (
       select a.* from prm,generate_series(prm.wm::timestamp,(prm.wm+interval '13 months')::timestamp,interval '1 month') gm(m),
@@ -801,7 +807,7 @@ begin
           (select prm.wm where exists(select 1 from juntia_data.distribution_shared_figures s where s.user_id=v_user and s.kind='standing' and s.month=prm.wm and s.seq<v_ch.seq)) as here,
           (select s.month from juntia_data.distribution_shared_figures s where s.user_id=v_user and s.kind='standing' and s.month<prm.wm order by s.month desc limit 1) as earlier
          offset 0) k0,
-       lateral (select coalesce(k0.here,k0.earlier) as m offset 0) k,
+       lateral (select coalesce(k0.here,k0.earlier,'-infinity'::date) as m offset 0) k,
        lateral (select r.kind,r.month,r.seq,r.part,r.group_id,r.amount_minor from juntia_data.distribution_shared_figures r
         where r.user_id=v_user and r.kind='standing' and r.month=k.m and r.seq<v_ch.seq
         order by r.seq desc,r.part desc limit 1) v) y),
@@ -820,7 +826,7 @@ begin
           (select prm.wm where exists(select 1 from juntia_data.distribution_shared_figures s where s.user_id=v_user and s.kind='standing' and s.month=prm.wm and s.seq<=v_ch.seq)) as here,
           (select s.month from juntia_data.distribution_shared_figures s where s.user_id=v_user and s.kind='standing' and s.month<prm.wm order by s.month desc limit 1) as earlier
          offset 0) k0,
-       lateral (select coalesce(k0.here,k0.earlier) as m offset 0) k,
+       lateral (select coalesce(k0.here,k0.earlier,'-infinity'::date) as m offset 0) k,
        lateral (select r.kind,r.month,r.seq,r.part,r.group_id,r.amount_minor from juntia_data.distribution_shared_figures r
         where r.user_id=v_user and r.kind='standing' and r.month=k.m and r.seq<=v_ch.seq
         order by r.seq desc,r.part desc limit 1) v) y),
