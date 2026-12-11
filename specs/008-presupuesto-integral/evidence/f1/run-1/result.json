@@ -1,0 +1,8 @@
+{
+  "outcome": "falla",
+  "reason": "La estructura no cumple (R10, punto 1): no se mide.",
+  "diffs": [
+    "L2: InitPlan de current_uid no conciliado (Δ 178 frente a Δ 179)",
+    "L2: el plan interno no auxiliar 32 tiene otra forma en muchas"
+  ]
+}

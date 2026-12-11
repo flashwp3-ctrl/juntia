@@ -1,0 +1,173 @@
+{
+  "head": "de888e1502233fbc6b4ac3e22c31622e15316a4c",
+  "dirty": false,
+  "missing": [],
+  "total": "7687bbf6c2532661cda4ad85c43ebf276e295a6c2512bed11f88b8ddf25f8abe",
+  "elements": {
+    "functions": {
+      "distribution_history(text,text,integer)": {
+        "def": "f71bb154602cbc10e2bf4dfd2e6b99f935e5ddd16a8a5fd0d2befce89bc60a0a",
+        "owner": "postgres",
+        "definer": false,
+        "volatile": "s",
+        "config": [
+          "search_path=\"\"",
+          "enable_seqscan=off"
+        ],
+        "acl": "48cbe0bdca3235e1dba22f9504e61b3c8e254ede516a33fa6fe51f6537916ca9"
+      },
+      "distribution_screen(text,date)": {
+        "def": "2322f122b5aae94473a051db1dd31c7bf2a85d3a14558769f1666c67537817ab",
+        "owner": "postgres",
+        "definer": false,
+        "volatile": "s",
+        "config": [
+          "search_path=\"\"",
+          "enable_seqscan=off"
+        ],
+        "acl": "48cbe0bdca3235e1dba22f9504e61b3c8e254ede516a33fa6fe51f6537916ca9"
+      },
+      "juntia_private.active_couple_id()": {
+        "def": "21200d6de429b9f38a1f5b2267a480e474018749946643b7a99c2403776b6e01",
+        "owner": "juntia_membership",
+        "definer": true,
+        "volatile": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "acl": "fb959265f3ec59556a344559eb2ec8e9b091be3628ec5655912d3417106a45ef"
+      },
+      "juntia_private.active_partner_id()": {
+        "def": "9883ce99c41881105fc4f3fce5c7950b2bf4c955d3181a5ec8b31f2e4001ecd3",
+        "owner": "juntia_membership",
+        "definer": true,
+        "volatile": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "acl": "fb959265f3ec59556a344559eb2ec8e9b091be3628ec5655912d3417106a45ef"
+      },
+      "juntia_private.current_uid()": {
+        "def": "6007e89f3357516eb8f72f6e09c5fc8b63f6b1f284ccb9f3d04e9710c1150fa1",
+        "owner": "postgres",
+        "definer": false,
+        "volatile": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "acl": "805720d2f846625e006fa1d50fad046e91fe729fcef421c940a7dc35dfcebff3"
+      },
+      "juntia_private.distribution_effective(text,date)": {
+        "def": "d63373180dc037e7c016ce690704fd0855e29b3bd1a2395cc6a6182df51d2f9b",
+        "owner": "postgres",
+        "definer": false,
+        "volatile": "s",
+        "config": [
+          "search_path=\"\"",
+          "enable_seqscan=off"
+        ],
+        "acl": "48cbe0bdca3235e1dba22f9504e61b3c8e254ede516a33fa6fe51f6537916ca9"
+      },
+      "juntia_private.distribution_executed(text,date,uuid)": {
+        "def": "784edc4396477212dc376e6d1d5bbdd4808b76fe2de190791bb145e860024866",
+        "owner": "postgres",
+        "definer": false,
+        "volatile": "s",
+        "config": [
+          "search_path=\"\"",
+          "enable_seqscan=off"
+        ],
+        "acl": "48cbe0bdca3235e1dba22f9504e61b3c8e254ede516a33fa6fe51f6537916ca9"
+      },
+      "juntia_private.distribution_figures(date,date,jsonb,integer)": {
+        "def": "3364113db20b9c9c0c973d813373df8090675c00d8e6ee1777e34f6a69fb435f",
+        "owner": "juntia_figures_reader",
+        "definer": true,
+        "volatile": "s",
+        "config": [
+          "search_path=\"\"",
+          "enable_seqscan=off"
+        ],
+        "acl": "c8bdb42c2d84dfcb83e25444149e3d56c5c6221234a5650ef6f25f64ac01a3a1"
+      },
+      "juntia_private.distribution_horizon_months()": {
+        "def": "bfd3e9e712d224c6363219b01884632a8bb3d862c4053731a7d1d5f913377cc6",
+        "owner": "postgres",
+        "definer": false,
+        "volatile": "i",
+        "config": [
+          "search_path=\"\""
+        ],
+        "acl": "91f98d7b089a158574e417114bf8847ffae2b0a74f122d4c6be40e8012d3b963"
+      },
+      "juntia_private.distribution_today()": {
+        "def": "f09670653209d63a13b131fdd434ab5dc9330b5178459a4d76e57c7d866ff7a2",
+        "owner": "postgres",
+        "definer": false,
+        "volatile": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "acl": "5ec2c03050ee3cc5e2d0a75fbb6607bef3fbc17034be45997914725114579b31"
+      },
+      "juntia_private.is_couple_member(uuid)": {
+        "def": "007d913eac2c4b70e07a8693777ba9fbc5f1d9ddb1b755ab1abd60c511520a62",
+        "owner": "juntia_membership",
+        "definer": true,
+        "volatile": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "acl": "5412cb59c28528a92e8a76c569eae3b178049753f237376b018818860cdba63f"
+      },
+      "juntia_private.month_bogota(timestamp with time zone)": {
+        "def": "238807aded4fa6ba0e70d309dc14c1d239c56acbb4902f67b8a4ab38605c8abb",
+        "owner": "postgres",
+        "definer": false,
+        "volatile": "i",
+        "config": [
+          "search_path=\"\""
+        ],
+        "acl": "91f98d7b089a158574e417114bf8847ffae2b0a74f122d4c6be40e8012d3b963"
+      },
+      "juntia_private.shares_couple_with(uuid)": {
+        "def": "73304e25322b659c773cf94a2664aff4f7aadf65e52f45626e9dc26754059ebc",
+        "owner": "juntia_membership",
+        "definer": true,
+        "volatile": "s",
+        "config": [
+          "search_path=\"\""
+        ],
+        "acl": "0ac9803e209c3a967635c03f20d30e2f1b59a924ff84466d90e54a0a523aec66"
+      }
+    },
+    "policies": "b20686885639ddd6e8526c9c58c1964c73f496159fae8446f3a9accafb06ee32",
+    "indexes": "92f85ceb760aedab5d0f7982fd6e2f7d44528f9670f24632cdbc1174756847d1",
+    "triggers": "1b47c566bd6371d40105041751340a1636d9bc37ae9493c68d35ccaa5e26e96d",
+    "dataset": {
+      "distribution_allocations": 1351,
+      "distribution_provision_marks": 304,
+      "distribution_revisions": 1205,
+      "distribution_shared_figures": 1115,
+      "distributions": 9
+    },
+    "files": {
+      "tests/perf/distribution/seed-ds9.mjs": "5a002bab65ba1a908277407ab6cf61bd535b1abe",
+      "tests/perf/distribution/ds9.mjs": "6479857234c05ce961e811a0fe74cfec16db38d5",
+      "tests/perf/distribution/measure.mjs": "be60b4ebd70860f5f088794fab7ea1c97ccd02ef",
+      "tests/perf/distribution/stats.ts": "9a07619d1496775720f94ad55bae71ebfe9fcf39"
+    },
+    "conditions": {
+      "server": "17.11",
+      "transport": "en caliente, una conexión (la de .env.test)",
+      "cold": "diferida y no ejecutada (decisión 34.25)",
+      "plans": "auto_explain con log_verbose (criterio revisado, opción 3)"
+    }
+  },
+  "counts": {
+    "functions": 13,
+    "policies": 28,
+    "indexes": 24,
+    "triggers": 16
+  }
+}
