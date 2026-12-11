@@ -74,7 +74,7 @@ spec existente** (R8); axe con sesión; ensayo de restauración.
 
 **Performance Goals**: maestro §15.7 (CLS = 0 con esqueleto, INP < 200 ms al
 guardar, sin scroll horizontal de 360 a 1440, objetivos de 44 px). La tabla de
-360 cuotas se calcula en el servidor; el único control nuevo de rendimiento es la
+hasta 480 cuotas se calcula en el servidor; el único control nuevo de rendimiento es la
 **alerta simple de p95** de la ruta (34.27; FR-113).
 
 **Constraints**: tope E2E de 6 de 6 sin aumentarlo; presupuestos de jobs de
@@ -102,7 +102,7 @@ humano. No se cierran dentro del PR de código.
 | --- | --- | --- |
 | Día de pago | ADR-022 §2 | Del 1 al 31; en un mes sin ese día, el último |
 | Sin prorrateo por días | ADR-022 §4 | El abono reduce el interés desde la cuota siguiente; el anclaje corrige la diferencia con el banco |
-| Tolerancia del aviso | ADR-022 §3.7 | `máx($100, 0,05 %)` de la cuota |
+| Tolerancia del aviso | ADR-022 §3.7 | `máx($100, 0,05 %)` de la parte de capital e interés de la cuota, frente a la teórica del último tramo |
 
 ### Verificaciones `[V]` que toca el slice
 
@@ -130,14 +130,21 @@ Locales y reversibles. Cada una con su alternativa descartada.
   pasa de la parte de capital e interés, o en la cuota `n` si llega antes. Esa
   última paga el saldo y su interés (S1, S2 y S4b). *Alternativa:* forzar
   siempre `n` cuotas. Con «reducir plazo» no hay `n`.
-- **R4 · Orden de los eventos del mismo día.** Por clase: primero el ancla,
-  luego la cuota del banco y los seguros, y al final el abono. Dentro de una
+- **R4 · Orden de los eventos del mismo día.** Un abono o un ancla con la fecha
+  de vencimiento de una cuota se aplica **después** de esa cuota (ADR-022 §4).
+  Entre eventos del mismo día, por clase: primero el ancla, luego la cuota del
+  banco y los seguros, y al final el abono. Dentro de una
   clase, por `created_at` e `id`. El resultado no depende del orden de lectura.
   *Alternativa:* solo por `created_at`. Haría que un ancla registrada después de
   un abono del mismo día lo borrara.
-- **R5 · Dónde vive el tope del abono.** En la acción del servidor, sobre el
-  estado leído en la misma transacción que bloquea el crédito, y la función SQL
-  exige la versión leída (ADR-022 §5). Todos los eventos pasan por **una**
+- **R5 · Validación de la tabla completa con bloqueo optimista** (ADR-022 §4 y
+  §5). En este repo cada `supabase.rpc()` es una transacción aparte, así que no
+  hay lectura y escritura en la misma transacción. La acción del servidor lee el
+  crédito con su versión y sus eventos; el dominio aplica el cambio, **recalcula
+  la tabla entera** y la valida (FR-025, FR-031, FR-034); la función SQL bloquea
+  la fila, **resuelve la idempotencia antes que la versión** (un reintento ya
+  aplicado devuelve su resultado, nunca un conflicto) y exige la versión leída.
+  Si cambió, rechaza sin escribir y la acción vuelve a leer. Todos los eventos pasan por **una**
   función, `juntia_private.credit_record_event`, para no repetir el bloqueo.
   *Alternativa:* una función por clase de evento. Cuatro caminos con el mismo
   bloqueo.
@@ -154,11 +161,22 @@ Locales y reversibles. Cada una con su alternativa descartada.
   si el usuario puede leer la recurrencia. **Ninguna escritura del crédito
   escribe en `recurring_*`** (FR-052, FR-053). *Alternativa:* guardar el vínculo
   en la recurrencia. Tocaría una tabla existente.
-- **R8 · Caso E2E.** Va como un caso nuevo en `tests/e2e/goals.e2e.ts`: crear un
-  crédito en curso, ver el saldo y registrar un abono. Es el patrón más
-  parecido (crear y aportar) y la spec más corta de las seis. El gestor confirma
-  antes del PR B que `e2e` sigue dentro de su presupuesto. *Alternativa:*
-  `budgets.e2e.ts`, que ya creció con la 008.
+- **R8 · Caso E2E.** Va como un caso nuevo en `tests/e2e/budgets.e2e.ts` (spec
+  5): crear un crédito en curso, ver el saldo y registrar un abono.
+  **Verificado el 11 de diciembre de 2026:**
+  - **Tiempo.** El job `e2e` tiene un presupuesto de 660 s (`docs/TESTING.md`
+    §9). Sus últimas 10 corridas verdes (PR A y PR B de la 008) midieron de
+    363 a 528 s, así que hay entre 130 y 300 s de margen para un caso.
+  - **Selector.** `scripts/e2e-select.mjs` asigna `src/app/(app)/plan/` a la
+    spec 5, no a la 4. En `goals.e2e.ts` (spec 4), el caso no correría en los
+    PR que tocan `/plan/creditos` sin cambiar el selector. En `budgets.e2e.ts`
+    corre sin tocarlo, y la spec 5 ya es el área de Plan (`docs/TESTING.md`,
+    «Tope de specs E2E»).
+
+  Por eso cambia el archivo propuesto en la primera versión de este Plan. El
+  gestor vuelve a medir antes del PR B. *Alternativa descartada:*
+  `goals.e2e.ts` más una regla nueva del selector, porque toca la CI sin
+  necesidad.
 - **R9 · Inventario.** Las tres tablas entran en la lista de tablas controladas
   (`controlled-tables.test.ts` y `01_privileges.test.sql`), en `scope.sql` y
   `closure.sql`, en la exportación (`src/lib/db/export.ts`: lo propio y lo de
@@ -191,8 +209,8 @@ Locales y reversibles. Cada una con su alternativa descartada.
 
 | PR | Archivos principales | Listo cuando |
 | --- | --- | --- |
-| A | `supabase/migrations/<ts>_credits_tables.sql` y `<ts>_credits_functions.sql`; `supabase/tests/18_credits.test.sql`, `18a_credits_tables.test.sql`, `18b_credits_privacy.test.sql`, `01_privileges.test.sql` y `12_restore_schema.test.sql`; `src/domain/credits/`; `src/lib/db/credits.ts`, `errors.ts`, `export.ts`; `scope.sql` y `closure.sql`; `tests/fixtures/credits/`; `tests/integration/credits*.test.ts` y `restore-credits.test.ts`; `controlled-tables.test.ts`; la nota de ADR-013 | V1, V2, V4 a V7 en verde; S1 a S6 al peso |
-| B | `src/app/(app)/plan/creditos/`; `src/features/credits/`; `src/features/plan/` (solo la entrada); `src/lib/copy/es.ts`; `docs/GLOSSARY.md`; `tests/e2e/goals.e2e.ts` (un caso); `tests/a11y/` (la ruta) | axe y el caso E2E en verde; capturas frente a los comps aprobados |
+| A | `supabase/migrations/<ts>_credits_tables.sql` y `<ts>_credits_functions.sql`; `supabase/tests/18_credits.test.sql`, `18a_credits_tables.test.sql`, `18b_credits_privacy.test.sql`, `01_privileges.test.sql` y `12_restore_schema.test.sql`; `src/domain/credits/`; `src/lib/db/credits.ts`, `errors.ts`, `export.ts`; `scope.sql` y `closure.sql`; `tests/fixtures/credits/`; `tests/integration/credits*.test.ts` y `restore-credits.test.ts`; `controlled-tables.test.ts`; la nota de ADR-013 | V1, V2, V4 a V7 en verde; S1 a S8 al peso |
+| B | `src/app/(app)/plan/creditos/`; `src/features/credits/`; `src/features/plan/` (solo la entrada); `src/lib/copy/es.ts`; `docs/GLOSSARY.md`; `tests/e2e/budgets.e2e.ts` (un caso); `tests/a11y/` (la ruta) | axe y el caso E2E en verde; capturas frente a los comps aprobados |
 | Cierre | `specs/009-creditos-deudas/evidence.md`; el maestro (§15.1) | V3 y V8 con su resultado; SC-007 y SC-008 |
 
 Cada PR conserva su alcance. El PR A no toca `src/app/`, `src/features/` ni el
@@ -216,11 +234,12 @@ necesita algo de la otra lista, se para y se plantea al gestor.
 | --- | --- |
 | La tabla no coincide con el banco | Casos sintéticos al peso (V2) y contraste externo antes de aceptar (V3); si falla por algo que no es un seguro ni una fecha, versión 2 del algoritmo (ADR-022, «Evidencia») |
 | Doble conteo entre la cuota-gasto, el abono y el saldo | Los eventos no son movimientos (ADR-022 §1); V6 compara todas las métricas con y sin créditos sobre el mismo dataset |
-| Dos abonos a la vez suman más que el saldo | Bloqueo y versión (R5); prueba de carrera con `locked-race.ts` (V4) |
+| Dos abonos a la vez suman más que el saldo | Bloqueo optimista por versión e idempotencia antes que la versión (R5); prueba de carrera con `locked-race.ts` (V4) |
+| Un abono con fecha pasada, una anulación o una revisión deja un abono posterior por encima del saldo | Validación sobre la tabla completa recalculada (FR-034; R5); casos en T012 y T013 |
 | Un crédito de Yo se filtra a Nosotros | RLS, lecturas con error indistinguible (R6), vínculo de mismo contexto (R7), exportación por persona; pgTAP 18b (V5) |
 | La restauración rompe por los triggers de solo inserción | Protocolo de carga propio (R9) y su ensayo |
 | El caso E2E empuja `e2e` por encima de su presupuesto | El gestor lo mide antes del PR B (R8); si no cabe, el caso se reduce y no se suben los presupuestos |
-| Una tabla de 360 cuotas a 390 px | Patrón nuevo de Claude Design (design-prompt.md, patrón 2) |
+| Una tabla de hasta 480 cuotas a 390 px | Patrón nuevo de Claude Design (design-prompt.md, patrón 2) |
 
 ## Project Structure
 
@@ -232,7 +251,7 @@ specs/009-creditos-deudas/
 ├── plan.md                     # este archivo
 ├── data-model.md               # tablas, restricciones y cifras derivadas
 ├── contracts/
-│   └── casos-sinteticos.md     # S1 a S6, con la tabla esperada
+│   └── casos-sinteticos.md     # S1 a S8, con la tabla esperada
 ├── design-prompt.md            # Claude Design, solo los tres patrones nuevos
 ├── tasks.md                    # Tasks (34.27.6, mismo PR)
 ├── checklists/requirements.md
@@ -254,7 +273,7 @@ src/
 tests/
 ├── fixtures/credits/cases.ts
 ├── integration/credits.test.ts · credits-races.test.ts · credits-privacy.test.ts · restore-credits.test.ts
-└── e2e/goals.e2e.ts            # un caso
+└── e2e/budgets.e2e.ts          # un caso
 ```
 
 **Structure Decision**: el monolito modular de siempre; un módulo de dominio y uno
@@ -277,8 +296,8 @@ tarea de [tasks.md](tasks.md) depende de ellos.
 
 ## Lo que no es pregunta, pero queda pendiente
 
-- **Registrar la decisión en el maestro.** Las respuestas C-1 a C-8 y la
-  aceptación de ADR-022, como la decisión 34 lo hizo con la 008. Lo hace el
-  gestor, no este PR.
+- **El registro en el maestro** (decisión 35: C-1 a C-8 y ADR-022 con sus
+  `[P]`) va en este mismo PR, por encargo del gestor; la aceptación formal de
+  ADR-022 se anota ahí cuando ocurra.
 - **ADR-f** (Cuentas y patrimonio) decide si el capital de la cuota sale del
   consumo. Hasta entonces la limitación se rotula (FR-064).

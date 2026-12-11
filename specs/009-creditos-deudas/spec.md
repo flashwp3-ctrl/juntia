@@ -260,7 +260,7 @@ Ana usa Créditos en el teléfono y Beto en el escritorio.
 
 - **Tasa 0:** la cuota es el capital entre el número de cuotas y el residuo va en la última.
 - **Abono que salda el crédito:** el crédito pasa a pagado; uno mayor que el saldo se rechaza.
-- **Abono con fecha pasada:** se aplica en su fecha y recalcula lo posterior; no se admite antes del último punto de partida. **Con fecha futura:** no se registra; para eso está el simulador.
+- **Abono con fecha pasada:** se aplica en su fecha y recalcula lo posterior; no se admite antes del último punto de partida, ni si, recalculada la tabla, un abono posterior pasaría del saldo (FR-034). **El mismo día que una cuota:** se aplica después de esa cuota. **Con fecha futura:** no se registra; para eso está el simulador.
 - **Cuota declarada que no cuadra** con la tasa y el plazo: manda la cuota del banco y se avisa sin bloquear (FR-050, C-5).
 - **Seguro que cambia:** se declara desde una fecha y no reescribe las cuotas anteriores.
 - **Crédito pagado:** se distingue de uno archivado; no admite abonos.
@@ -268,7 +268,7 @@ Ana usa Créditos en el teléfono y Beto en el escritorio.
 - **Anular un abono:** recalcula; la anulación queda auditada.
 - **Recurrencia de la cuota pausada, terminada o con otro importe:** se indica; el crédito no depende de ella.
 - **Sin pareja activa:** no hay créditos de Nosotros que crear; la salida de la pareja no existe en P0 (ADR-003) y queda pendiente.
-- **Plazo largo:** 360 cuotas se calculan y se muestran sin degradar la pantalla.
+- **Plazo largo:** hasta 480 cuotas se calculan y se muestran sin degradar la pantalla.
 - **Muchos créditos:** la lista se lee igual con uno que con diez.
 
 ## Requirements *(mandatory)*
@@ -295,14 +295,15 @@ Ana usa Créditos en el teléfono y Beto en el escritorio.
 - **FR-022**: La suma del capital de todas las cuotas es **exactamente** el capital de partida; la última cuota absorbe el residuo.
 - **FR-023**: La tabla se calcula y no se guarda como fuente de verdad, salvo lo que diga el ADR. El resultado es determinista: las mismas entradas dan siempre la misma tabla.
 - **FR-024**: Cada crédito conserva la versión del algoritmo con que se calcula; cambiar el algoritmo exige versión nueva.
-- **FR-025**: Si la cuota no cubre el interés del primer periodo, el crédito no se crea.
+- **FR-025**: Una tabla que no termina nunca se acepta: al crear el crédito y en todo cambio de cuota o de seguros, se rechaza si los seguros y cargos superan la cuota o si la parte de capital e interés no cubre el interés del periodo en que empieza a regir. El plazo tiene un tope de 480 cuotas; uno derivado mayor se rechaza con un mensaje claro.
 
 #### Abonos (28.14)
 
 - **FR-030**: Un abono tiene importe, fecha, autor y modo: «reducir plazo» (la cuota no cambia y el plazo se recalcula) o «reducir cuota» (las cuotas restantes no cambian y la cuota se recalcula). La persona elige el modo en cada abono; no hay uno preseleccionado como recomendación.
-- **FR-031**: Un abono es positivo y no mayor que el saldo en su fecha; si es igual, salda el crédito. No se admiten abonos con fecha futura.
+- **FR-031**: Un abono es positivo y no mayor que el saldo en su fecha; si es igual, salda el crédito. No se admiten abonos con fecha futura. Un abono con la fecha de una cuota se aplica después de ella.
 - **FR-032**: Un abono se anula, no se edita ni se borra (ADR-007); la anulación recalcula y queda auditada.
 - **FR-033**: Dos abonos simultáneos sobre el mismo crédito no pueden sumar más que el saldo: el segundo se rechaza sin escribir.
+- **FR-034**: Toda escritura (un abono con fecha pasada, una anulación, un cambio de cuota o de seguros, una revisión de las condiciones) se valida sobre la tabla **completa** recalculada: se rechaza si algún abono posterior pasaría del saldo en su fecha o si algún saldo quedaría negativo.
 
 #### Saldo, punto de partida y desactualización (28.16)
 
@@ -318,7 +319,7 @@ Ana usa Créditos en el teléfono y Beto en el escritorio.
 - **FR-051**: Seguros y cargos se muestran como componentes separados del capital y el interés.
 - **FR-052**: Un crédito puede vincularse con **una** recurrencia de gasto **del mismo contexto**. El vínculo no cambia la recurrencia, sus instancias ni sus gastos.
 - **FR-053**: Si la cuota cambia, Juntia avisa y ofrece abrir la edición de la recurrencia vinculada; nunca la edita en silencio.
-- **FR-054**: El crédito muestra las cuotas confirmadas en Juntia desde la recurrencia vinculada. La spec **evalúa** reclasificar las cuotas históricas (28.10): ninguna reclasificación inventa capital ni intereses, y conservarlas sin desglosar es válido.
+- **FR-054**: El crédito muestra las cuotas confirmadas en Juntia desde la recurrencia vinculada. **Las cuotas históricas no se reclasifican** (C-1): siguen siendo el gasto que eran, sin desglosar, y solo se vinculan para mostrarse. Ninguna lectura les inventa capital ni intereses (28.10).
 - **FR-055**: Seguros y cargos son un **importe fijo mensual declarado**; cuando cambia, se declara el nuevo desde una fecha, sin reescribir las cuotas anteriores (C-5).
 
 #### Métricas y no doble conteo (§5.1; DEC-G04; 34.3)
@@ -332,7 +333,7 @@ Ana usa Créditos en el teléfono y Beto en el escritorio.
 #### Nosotros, responsabilidad y privacidad (28.11; §15.5)
 
 - **FR-070**: Cada crédito es de Yo **o** de Nosotros desde que se crea, como las metas; sin conversión de Yo a Nosotros en v1 (C-3). En Nosotros lo ven los dos integrantes activos.
-- **FR-071**: Un crédito de Yo solo lo lee su dueño. Nada de él llega a Nosotros ni al Yo de la otra persona: ni totales, recuentos, errores, vínculos, tiempos de respuesta perceptibles ni exportación.
+- **FR-071**: Un crédito de Yo solo lo lee su dueño. Nada de él llega a Nosotros ni al Yo de la otra persona: ni totales, recuentos, errores, vínculos ni exportación. Los canales temporales son de nivel C (34.27.1).
 - **FR-072**: No existe un «total del hogar». En Nosotros solo cuenta lo de Nosotros; en Yo, cualquier cifra que incluya algo de Nosotros lo dice.
 - **FR-073**: Ningún indicador combinado (por ejemplo, «% del ingreso» o «nivel de endeudamiento») se calcula en esta spec.
 - **FR-074**: Las ediciones simultáneas avisan y no sobrescriben en silencio.
@@ -419,7 +420,7 @@ UVR, tasa variable, tarjetas de crédito, leasing, sistemas distintos del franc�
 
 Todos se verifican con datos ficticios (32.2); la revalidación con datos reales va al nivel B (32.3). Crédito de referencia, ficticio: $95.000.000 al 10,8 % E.A. a 180 meses, y un abono de $4.000.000. Las tablas esperadas las calcula el gestor en el Plan, no esta spec.
 
-- **SC-001**: Con los casos sintéticos (sin abonos, abono por plazo, abono por cuota, cambio de seguro, punto de partida y tasa 0), la tabla de Juntia coincide con la esperada al peso en el 100 % de las filas, y el capital amortizado suma exactamente el capital.
+- **SC-001**: Con los casos sintéticos (sin abonos, abono por plazo, abono por cuota, abono en la fecha de una cuota, cambio de seguro, punto de partida, tasa 0, ancla a mitad de vida y abono mensual), la tabla de Juntia coincide con la esperada al peso en el 100 % de las filas, y el capital amortizado suma exactamente el capital.
 - **SC-002**: El contraste externo de la 28.15 queda dentro de la tolerancia que fije el ADR, o cada diferencia tiene una causa declarada, antes de aceptar la spec.
 - **SC-003**: Registrar o anular créditos y abonos deja exactamente iguales (0 diferencias) Inicio, Actividad, Balance, presupuestos, Análisis, la distribución y DEC-G04 (FR-060, FR-063).
 - **SC-004**: En las pruebas con tres cuentas, 0 lecturas de un crédito de Yo por la otra persona o por un tercero, por cualquier vía.

@@ -5,15 +5,18 @@
 
 **Cómo se calculó, aparte de la implementación.** El gestor de la spec lo hizo el
 11 de diciembre de 2026 con un script de referencia **fuera del repo**, en
-`BigInt` a escala **10^30**. ADR-022 usa 10^18, así que la tasa mensual sale de
-una bisección distinta. Sigue las reglas de ADR-022 §3 y §4 y las decisiones
-R1 a R4 del Plan. El PR A copia estas cifras a
+`BigInt` a escala **10^60**, y la tasa mensual se trunca a 30 decimales.
+ADR-022 usa 10^18, así que la tasa sale de un cálculo distinto. Corrección del
+11 de diciembre de 2026, tras la revisión del gestor: la primera versión usaba
+10^30 con la potencia truncada a esa escala, y la bisección se pasaba en una
+unidad del último decimal. Ninguna fila de las tablas cambió. Sigue las reglas de ADR-022 §3 y §4 y las decisiones
+R1 a R5 del Plan. El PR A copia estas cifras a
 `tests/fixtures/credits/cases.ts` y **no las recalcula** con el código que
 prueba. Si una cifra no coincide al peso, gana la investigación, no la prueba:
 es una diferencia de algoritmo y va al gestor.
 
 Tasa común de S1 a S5: **10,8 % E.A.** (`rate_ea_millionths = 108000`).
-Mensual de referencia: `i = 0,008583006947708344005213549340`.
+Mensual de referencia, truncada a 30 decimales: `i = 0,008583006947708344005213549339`.
 
 ## S1 · Desembolso sin abonos
 
@@ -45,6 +48,11 @@ La última es $71 menor: absorbe el residuo del redondeo de la cuota.
 **167 cuotas** (13 menos) · intereses totales $81.549.327 · intereses que se
 dejan de pagar frente a S1: **$10.355.042**. Capital de cuotas $91.000.000 más
 el abono = $95.000.000.
+
+**S2 con fecha de cuota.** Si el abono tiene la fecha de vencimiento de la cuota
+24, se aplica después de ella (R4; ADR-022 §4) y la tabla es **exactamente** la
+de S2. La prueba registra los dos: el abono un día después de la cuota 24 y el
+abono el mismo día.
 
 ## S3 · S1 con el mismo abono, «reducir cuota»
 
@@ -95,6 +103,42 @@ desglosar» y no aparece en ninguna suma.
 $10.000.000 a 36 cuotas. La cuota es `⌊P / n⌋` = **$277.777** (R2). La cuota 36
 es **$277.805**: lleva el resto. Intereses $0.
 
+## S7 · Ancla a mitad de vida
+
+S1 sin abonos hasta la cuota 60, cuyo saldo calculado después es $77.596.277.
+Con la fecha de la cuota 60 se registra un saldo del extracto de
+**$80.000.000** como punto de partida, con **120 cuotas restantes**, y sin
+evento de cuota del banco. **Manda la cuota vigente** ($1.038.358, C-5) y las
+120 cuotas fijan el último periodo (ADR-022 §4). La teórica de ese tramo es
+$1.070.523: pasa la tolerancia ($519), así que **aparece el aviso**.
+
+| Cuota | Interés | Capital | Cuota | Saldo después |
+| --- | ---: | ---: | ---: | ---: |
+| 60 | 669.178 | 369.180 | 1.038.358 | 77.596.277 |
+| *ancla* | | | | 80.000.000 |
+| 61 | 686.641 | 351.717 | 1.038.358 | 79.648.283 |
+| 62 | 683.622 | 354.736 | 1.038.358 | 79.293.547 |
+| 179 | 74.156 | 964.202 | 1.038.358 | 7.675.615 |
+| 180 | 65.880 | 7.675.615 | **7.741.495** | 0 |
+
+La diferencia de $2.403.723 entre el ancla y lo calculado **no** es interés ni
+capital (28.10, condición 4): no entra en lo pagado por componente. Desde el
+ancla, el capital amortizado suma exactamente $80.000.000.
+
+## S8 · Abono mensual (simulador y registrado)
+
+S1 con un abono de $300.000, «reducir plazo», después de cada cuota desde la 24.
+
+| Cuota | Interés | Capital | Cuota | Saldo después |
+| --- | ---: | ---: | ---: | ---: |
+| 25 | 762.048 | 276.310 | 1.038.358 | 88.509.358 |
+| 122 | 18.018 | 1.020.340 | 1.038.358 | 1.078.889 |
+| 123 | 6.685 | 778.889 | **785.574** | 0 |
+
+**123 cuotas**, 99 abonos ($29.700.000), intereses totales $62.165.250. Se dejan
+de pagar **$29.739.119** frente a S1. El capital de las cuotas más los abonos
+suma $95.000.000.
+
 ## Propiedades (todas las pruebas)
 
 - El capital amortizado más los abonos es exactamente el capital o el saldo de
@@ -103,12 +147,26 @@ es **$277.805**: lleva el resto. Intereses $0.
 - Sin eventos, la cuota es fija salvo la última.
 - Las mismas entradas dan la misma tabla, con o sin reordenar los eventos que
   tienen la misma fecha (R4).
-- Tasa mensual de referencia en el barrido de V1 (escala 10^30), contra la que la
-  implementación a 10^18 no puede diferir en más de 1 unidad de 10^−18:
-  0 % → 0 · 0,0001 % → 0,000000083333295138913290877269 · 25 % →
+- **Equivalencia del simulador** (FR-081): `simulateCredit(S1, abono de
+  $4.000.000 tras la cuota 24)` da, en «plazo», la tabla de S2 y, en «cuota», la
+  de S3, fila por fila. Con el abono mensual, da la tabla de S8.
+- **Propiedad del abono mensual simulado:** para cualquier abono mensual
+  `a > 0`, el resultado es igual a registrar la misma serie de abonos. El número
+  de cuotas y los intereses totales no crecen al subir `a`, y con `a = 0` la
+  tabla es la de S1.
+- **Validación sobre la tabla completa** (FR-034): sobre S1, un abono que salda
+  el crédito tras la cuota 30 ($87.407.609, el saldo en esa fecha) se acepta y
+  lo deja pagado. Después, un abono **con fecha pasada** de $4.000.000 tras la
+  cuota 24 se **rechaza**: recalculada la tabla, el abono de la cuota 30 pasaría
+  del saldo. Lo mismo pasa con una revisión de las condiciones que baje el
+  capital. Anular el abono que salda el crédito lo devuelve a activo.
+- Tasa mensual de referencia en el barrido de V1, **truncada** a 30 decimales.
+  La implementación a 10^18 debe ser su truncación exacta a 18:
+  0 % → 0 · 0,0001 % → 0,000000083333295138913290877268 · 25 % →
   0,018769265121506027331890710787 · 100 % → 0,059463094359295264561825294946.
 
 ## Tolerancia del aviso
 
-Para S1, `máx($100, 0,05 % × 1.038.358)` = **$519**. Una cuota del banco de
+Sobre la parte de capital e interés (`cuota_ci`), frente a la teórica del último
+tramo (ADR-022 §3.7). Para S1, `máx($100, 0,05 % × 1.038.358)` = **$519**. Una cuota del banco de
 $1.038.800 no avisa; una de $1.039.000 sí.

@@ -30,21 +30,22 @@ Los créditos y sus eventos viven en tablas propias. **Ningún evento de crédit
 
 - Importes en unidades menores (`bigint`), que cruzan la frontera como texto; en COP se calculan y muestran en **pesos enteros** (múltiplos de 100 unidades menores), como la nota 20.8 de ADR-002.
 - **Tasa:** efectiva anual (E.A.), guardada como entero en **millonésimas** (10,8 % E.A. = `108000`), de 0 a `1000000` (100 %). Es lo que publican los extractos colombianos, con dos decimales; las millonésimas dan margen sin flotantes.
-- **Fechas:** `date` en `America/Bogota`, como §5.2. Día de pago del 1 al 31; en un mes que no tiene ese día, la cuota cae el último día del mes `[P]`.
+- **Fechas:** `date` en `America/Bogota`, como §5.2. Día de pago del 1 al 31; en un mes que no tiene ese día, la cuota cae el último día del mes, y el mes siguiente vuelve al día declarado (un 30 cae el 28 de febrero y el 30 de marzo) `[P]`. La fecha de la primera cuota debe caer en el día de pago así calculado; si no, el crédito no se crea.
 
 ### 3. El cálculo: dominio puro, versionado, sin flotantes
 
 El cálculo vive en `src/domain/credits/`, sin React, SDK ni base de datos (§7.2). **Versión 1 del algoritmo**; cambiar cualquier regla de este apartado exige una versión nueva, y cada crédito guarda la versión con que se creó.
 
-1. **Tasa mensual.** `i = (1 + EA)^(1/12) − 1`, con aritmética entera de punto fijo a escala 10^18 (`bigint`): la raíz duodécima por bisección entera, truncada. Nunca `number` de JavaScript en el camino del dinero.
+1. **Tasa mensual.** `i = (1 + EA)^(1/12) − 1`, con aritmética entera de punto fijo a escala 10^18 (`bigint`): la raíz duodécima es la **truncación exacta** a 18 decimales: la mayor `x` con `x^12 ≤ 1 + EA`, con la potencia calculada con dígitos de guarda suficientes para que el truncamiento intermedio no cambie el resultado (una bisección con la potencia truncada a la misma escala puede pasarse en una unidad). Nunca `number` de JavaScript en el camino del dinero.
 2. **Interés de cada periodo.** `interés_k = redondeo_a_peso(saldo_{k−1} × i)`, redondeo al peso más cercano y empates hacia arriba. Es el único redondeo de la tabla.
 3. **Cuota de capital e interés.** Es la cuota declarada menos los seguros y cargos declarados de ese mes (C-5). `capital_k = cuota_ci − interés_k`.
 4. **Última cuota.** Paga el saldo restante más su interés. Así el capital amortizado suma **exactamente** el capital, y el residuo de los redondeos cae en una sola cuota, visible.
-5. **Cuota teórica** (solo para el aviso de C-5): `C = P·i / (1 − (1+i)^−n)`, a escala 10^18 y redondeada al peso. Con `i = 0`, `C = P / n`, con el resto en la última.
-6. **Plazo desde la cuota.** Si la persona da la cuota y no el plazo, el plazo sale de **iterar la tabla** hasta saldar, sin logaritmos. Si la cuota no cubre el interés del primer periodo, el crédito no se crea (nunca amortizaría).
-7. **Tolerancia del aviso (C-5) `[P]`:** se avisa si `|cuota declarada − cuota teórica| > máx($100, 0,05 % de la cuota)`. Es una cifra inicial, calibrable con el contraste de 28.15; el aviso nunca bloquea.
+5. **Cuota teórica** (para el aviso de C-5 y para el abono por «cuota»): `C = P·i / (1 − (1+i)^−n)`, a escala 10^18 y redondeada al peso, donde `P` es el saldo y `n` las cuotas restantes **del último tramo** (desde el desembolso, el último ancla o el último abono por «cuota»). Con `i = 0`, `C = ⌊P / n⌋`, con el resto en la última.
+6. **Plazo desde la cuota.** Si la persona da la cuota y no el plazo, el plazo sale de **iterar la tabla** hasta saldar, sin logaritmos. **Tope: 480 cuotas.** Si el plazo derivado pasaría de 480, se rechaza con un mensaje claro.
+6a. **Cuota que no amortiza (FR-025), en toda escritura.** Se rechaza la creación, el evento de cuota del banco o el de seguros si los seguros y cargos superan la cuota declarada, o si la parte de capital e interés no cubre el interés del periodo en que empieza a regir. Nunca se acepta una tabla que no termina.
+7. **Tolerancia del aviso (C-5) `[P]`:** se avisa si `|cuota_ci − cuota teórica| > máx($100, 0,05 % de cuota_ci)`, donde `cuota_ci` es la parte de capital e interés de la cuota del banco (sin seguros ni cargos) y la teórica es la del punto 5. Es una cifra inicial y el aviso nunca bloquea. **No es la tolerancia del contraste externo** (Evidencia, punto 2).
 
-La tabla **se calcula al leer y no se guarda** como fuente de verdad. Con plazos de hasta 30 años son 360 filas por crédito, un cálculo trivial (análisis §7.3).
+La tabla **se calcula al leer y no se guarda** como fuente de verdad. Con el tope de 480 cuotas (40 años), un cálculo trivial (análisis §7.3).
 
 ### 4. Eventos del crédito
 
@@ -52,14 +53,15 @@ Un crédito es su estado inicial más una lista de eventos con fecha, **de solo 
 
 | Evento | Efecto en la tabla |
 | --- | --- |
-| **Abono** (importe, fecha, modo «plazo» o «cuota», autor) | Resta el importe del saldo en su fecha. El interés del periodo siguiente se calcula sobre el saldo reducido, **sin prorrateo por días** `[P]`; la diferencia con el banco la corrige el anclaje (C-4). «Plazo»: la cuota no cambia y el plazo se vuelve a iterar. «Cuota»: el número de cuotas restantes no cambia y la cuota se recalcula con la fórmula del punto 5 |
+| **Abono** (importe, fecha, modo «plazo» o «cuota», autor) | Resta el importe del saldo en su fecha. **Un abono con la fecha de vencimiento de una cuota se aplica después de esa cuota.** El interés del periodo siguiente se calcula sobre el saldo reducido, **sin prorrateo por días** `[P]`; la diferencia con el banco la corrige el anclaje (C-4). «Plazo»: la cuota no cambia y el plazo se vuelve a iterar. «Cuota»: el número de cuotas restantes no cambia y la cuota se recalcula con la fórmula del punto 5 |
 | **Cuota del banco** (importe, desde una fecha) | La cuota declarada cambia desde esa fecha. Es lo que se registra cuando el banco informa otra cuota tras un abono por «cuota» (C-5 manda sobre lo calculado) |
 | **Seguros y cargos** (importe mensual, desde una fecha) | Cambian desde esa fecha (C-5) |
-| **Saldo del extracto** (importe, fecha, «tomar como punto de partida» sí o no) | Sin partida: solo se muestra la diferencia con lo calculado. Con partida: la tabla vuelve a empezar desde ese saldo, con el número de cuotas restantes o la cuota vigente. Lo anterior no se reescribe y la diferencia nunca se presenta como interés ni como capital (28.10, condición 4) |
+| **Saldo del extracto** (importe, fecha, «tomar como punto de partida» sí o no) | Sin partida: solo se muestra la diferencia con lo calculado. Con partida: la tabla vuelve a empezar desde ese saldo, con la **cuota del banco vigente** (manda, C-5) y el número de cuotas restantes declarado como último periodo; la última cuota absorbe la diferencia y, si la cuota vigente no cuadra con el saldo y esas cuotas más allá de la tolerancia del §3.7, se muestra el aviso. Si el banco informó otra cuota, se registra además el evento de cuota del banco con la misma fecha. Como el abono, un ancla con la fecha de una cuota se aplica después de ella. Lo anterior no se reescribe y la diferencia nunca se presenta como interés ni como capital (28.10, condición 4) |
 
-**Reglas que valida el servidor**, con el crédito bloqueado y su versión (§6):
+**Reglas que valida el servidor** sobre la tabla **completa** con el cambio aplicado, no solo en la fecha del evento (§5):
 
 - un abono es positivo y no mayor que el saldo calculado en su fecha; si es igual, salda el crédito;
+- **toda escritura** (un abono con fecha pasada, una anulación, un evento de cuota o de seguros, una revisión de las condiciones) se rechaza si, recalculada la tabla entera, algún abono posterior pasa del saldo en su fecha o algún saldo queda negativo;
 - ningún evento con fecha anterior al último punto de partida;
 - un abono con fecha futura no se acepta: el simulador es para lo futuro (C-6).
 
@@ -71,7 +73,9 @@ Un crédito es su estado inicial más una lista de eventos con fecha, **de solo 
 
 ### 5. Validación en dos lugares
 
-El cálculo existe solo en el dominio. Las funciones de escritura en SQL (`juntia_writer`, ADR-013) validan lo que no necesita la tabla: dueño o membresía, tipos, signos, fechas, la versión esperada, la idempotencia y los porcentajes de responsabilidad. **El tope del abono** lo comprueba la acción del servidor con el dominio, sobre el estado leído **dentro de la misma transacción que bloquea el crédito**, y la función SQL exige esa misma versión. Así, dos abonos a la vez no pueden sumar más que el saldo: el segundo encuentra otra versión y se rechaza sin escribir.
+El cálculo existe solo en el dominio. Las funciones de escritura en SQL (`juntia_writer`, ADR-013) validan lo que no necesita la tabla: dueño o membresía, tipos, signos, fechas, la versión esperada, la idempotencia y los porcentajes de responsabilidad.
+
+**Las reglas que necesitan la tabla** (§4) usan **bloqueo optimista por versión**, porque en este proyecto cada llamada a la base es una transacción aparte: (1) la acción del servidor lee el crédito con su versión y sus eventos; (2) el dominio aplica el cambio, recalcula la tabla entera y valida; (3) la función SQL bloquea la fila del crédito, **resuelve primero la idempotencia** (si la clave ya se aplicó, devuelve el resultado guardado, sin error de conflicto) y después exige la versión leída; si cambió, rechaza sin escribir y la acción vuelve a leer. Así, dos abonos a la vez no pueden sumar más que el saldo: el segundo encuentra otra versión.
 
 *Alternativa descartada:* reimplementar la tabla en SQL para validar allí. Duplica el algoritmo en dos lenguajes con el riesgo de que diverjan, y no añade protección frente a la versión bloqueada.
 
@@ -115,21 +119,21 @@ Dos o tres tablas controladas (crédito, eventos y, si el Plan lo separa, la res
 
 ## Evidencia (28.15)
 
-1. **Casos sintéticos en el repo**, con su tabla esperada calculada aparte por el gestor: un crédito sin abonos, uno con abono por «plazo», uno por «cuota», uno con cambio de seguro, uno con punto de partida y uno con tasa 0. Más pruebas de propiedad: el capital amortizado suma el capital, la cuota es fija salvo un evento, el saldo nunca es negativo y el resultado es determinista.
-2. **Contraste externo**, que hace un fundador en su equipo con su extracto: al repo entra solo el resultado (fecha, tipo de crédito, cuotas comparadas, diferencia máxima por cuota en pesos y su causa, y quién lo hizo). Si la diferencia supera la tolerancia del §3.7 por algo que no sea un seguro o una fecha, se corrige el algoritmo con una versión nueva antes de aceptar la spec.
+1. **Casos sintéticos en el repo**, con su tabla esperada calculada aparte por el gestor: un crédito sin abonos, uno con abono por «plazo», uno por «cuota», uno con cambio de seguro, uno con punto de partida, uno con tasa 0 y uno con un ancla a mitad de vida (S1 a S7 de `contracts/casos-sinteticos.md`), más un abono en la fecha de una cuota y la equivalencia del simulador con los abonos registrados. Más pruebas de propiedad: el capital amortizado suma el capital, la cuota es fija salvo un evento, el saldo nunca es negativo y el resultado es determinista.
+2. **Contraste externo**, que hace un fundador en su equipo con su extracto: al repo entra solo el resultado (fecha, tipo de crédito, cuotas comparadas, diferencia máxima por cuota en pesos y su causa, y quién lo hizo). **Tolerancia del contraste**, distinta de la del aviso: **≤ $5 por cuota** en el interés y en el capital de cada fila comparada (valor inicial; los fundadores pueden fijar otro). Si una diferencia la supera por algo que no sea un seguro o una fecha, se corrige el algoritmo con una versión nueva antes de aceptar la spec. **Una tasa publicada redondeada** (por ejemplo, una E.A. con dos decimales que el banco aplica con más) se declara como causa, con su efecto por cuota, y no se absorbe en la tolerancia.
 
 ## Verificación pendiente [V]
 
 | # | Qué | Cuándo |
 | --- | --- | --- |
-| V1 | La raíz duodécima a escala 10^18 coincide con una referencia de precisión arbitraria en un barrido de tasas de 0 % a 100 % E.A. | Pruebas del dominio |
-| V2 | Los seis casos sintéticos reproducen su tabla esperada al peso | Pruebas del dominio |
+| V1 | La raíz duodécima a escala 10^18 es la truncación exacta de una referencia de precisión arbitraria en un barrido de tasas de 0 % a 100 % E.A. | Pruebas del dominio |
+| V2 | Los casos sintéticos S1 a S8 reproducen su tabla esperada al peso, y el simulador da lo mismo que registrar los mismos abonos | Pruebas del dominio |
 | V3 | El contraste externo de 28.15 queda dentro de la tolerancia, o su diferencia tiene causa declarada | Antes de aceptar la spec |
 | V4 | Un abono concurrente con la misma versión se rechaza sin escribir | Integración |
 | V5 | RLS: ningún crédito de Yo es legible por la otra persona, también por agregados, vínculos, errores o exportación | pgTAP |
 | V6 | Con créditos y sin ellos, las métricas de §5.1, DEC-G04, los presupuestos y la distribución dan exactamente lo mismo | Integración |
 | V7 | El borrado de cuenta y la restauración cubren las tablas nuevas | Ensayo de restauración y `scope.sql` |
-| V8 | Que el interés sin prorrateo por días y la tolerancia `[P]` bastan, con el contraste de V3 | Antes de aceptar la spec |
+| V8 | Que el interés sin prorrateo por días basta y que la tolerancia del aviso `[P]` no avisa de más ni de menos, con el contraste de V3 | Antes de aceptar la spec |
 
 ## Consecuencias
 
@@ -147,6 +151,6 @@ Dos o tres tablas controladas (crédito, eventos y, si el Plan lo separa, la res
 ## Referencias
 
 - Maestro §5.1, §5.2, §5.4, §5.6 (DEC-G01, DEC-G04), §7.3, §7.4, §15.5; decisiones 28.10 a 28.16, 32.2, 32.4, 34.3, 34.27 y 34.28
-- `specs/009-creditos-deudas/spec.md`, «Clarifications», «Session 2026-12-11 · Clarify» (C-1 a C-8), y FR-020 a FR-025, FR-030 a FR-033, FR-040 a FR-044, FR-050 a FR-055, FR-060 a FR-064, FR-070 a FR-076, FR-080 y FR-081, FR-090 a FR-092 y FR-110 a FR-114
+- `specs/009-creditos-deudas/spec.md`, «Clarifications», «Session 2026-12-11 · Clarify» (C-1 a C-8), y FR-020 a FR-025, FR-030 a FR-034, FR-040 a FR-044, FR-050 a FR-055, FR-060 a FR-064, FR-070 a FR-076, FR-080 y FR-081, FR-090 a FR-092 y FR-110 a FR-114
 - ADR-002, ADR-007, ADR-010, ADR-013, ADR-016, ADR-021
 - `docs/propuestas/analisis-planificacion-financiera.md` §6 (ADR-e), §7.1, §9 (Q8 revisada, Q14, Q15)

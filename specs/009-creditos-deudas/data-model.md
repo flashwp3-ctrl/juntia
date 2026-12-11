@@ -24,9 +24,9 @@ pareja, versión, estados con su marca de tiempo.
 | `principal_minor` | `bigint` | capital o saldo de partida; `> 0`, múltiplo de 100, ≤ 99.999.999.900 |
 | `rate_ea_millionths` | `integer` | 0 a 1.000.000 (ADR-022 §2) |
 | `installment_minor` | `bigint` | **cuota del banco**, total con seguros y cargos (C-5); `> 0`, múltiplo de 100 |
-| `term_months` | `smallint` | cuotas totales (desembolso) o restantes (punto de partida); 1 a 480 |
+| `term_months` | `smallint` | cuotas totales (desembolso) o restantes (punto de partida); 1 a 480, el mismo tope que el plazo derivado (ADR-022 §3.6) |
 | `first_due_date` | `date` | fecha de la primera cuota del tramo; posterior a `start_date` |
-| `pay_day` | `smallint` | 1 a 31; 29 a 31 se leen como «último día» en los meses cortos (R3) |
+| `pay_day` | `smallint` | 1 a 31. Cada cuota vence el `min(pay_day, último día del mes)`, y el mes siguiente vuelve a `pay_day` (un 30 cae el 28 de febrero y el 30 de marzo; ADR-022 §2). Un trigger exige que `first_due_date` caiga en ese día |
 | `algorithm_version` | `smallint` | `1` (ADR-022 §3) |
 | `status` | `text` | `'active'`, `'paid'` o `'archived'`, con `paid_at` y `archived_at` coherentes |
 | `recurring_rule_id` | `uuid` nulo | FK a `recurring_rules`; mismo contexto, comprobado por trigger (FR-052) |
@@ -52,7 +52,7 @@ Solo inserción (ADR-022 §4). Corregir es anular.
 | `amount_minor` | `bigint` | `prepayment` y `installment` `> 0`; `insurance` y `statement` `≥ 0`; múltiplo de 100 |
 | `prepayment_mode` | `text` nulo | `'term'` o `'installment'`, solo y siempre en `prepayment` |
 | `is_anchor` | `boolean` nulo | solo y siempre en `statement` («tomar como punto de partida») |
-| `remaining_months` | `smallint` nulo | en un `statement` ancla: cuotas restantes desde ahí (FR-040) |
+| `remaining_months` | `smallint` nulo | en un `statement` ancla, y solo ahí: cuotas restantes desde ahí, 1 a 480 (FR-040). Manda la cuota del banco vigente; estas cuotas fijan el último periodo (ADR-022 §4) |
 | `author_user_id` | `uuid` | quien lo registra; visible en Nosotros (FR-076) |
 | `voided_at`, `voided_by` | nulos | la anulación; el evento sigue en la tabla (ADR-007) |
 | `created_at` | `timestamptz` | `clock_timestamp()` |
@@ -86,7 +86,7 @@ Las calcula `src/domain/credits/` al leer (ADR-022 §3 y §10):
 - **Pagado hasta hoy**: capital, interés y seguros desde el último punto de
   partida; lo anterior, «sin desglosar» (FR-041).
 - **Fecha estimada de terminación** y **cuotas restantes**.
-- **Aviso de cuota** (FR-050): `|cuota_ci − cuota teórica| > máx($100, 0,05 %)`.
+- **Aviso de cuota** (FR-050): `|cuota_ci − cuota teórica| > máx($100, 0,05 % de cuota_ci)`, donde `cuota_ci` es la cuota del banco menos seguros y cargos, y la teórica sale del saldo y las cuotas restantes del último tramo (ADR-022 §3.5 y §3.7).
 - **Desactualización** (FR-044): último `statement` con más de 90 días.
 - **Parte acordada** (FR-075): saldo y cuota por persona, con mayor residuo y el
   desempate de ADR-002.

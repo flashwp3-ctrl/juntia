@@ -37,7 +37,7 @@ El contenido se escribió a mano, con la forma de la 008 y el tamaño de la
 
 - **PR A** (base de datos, dominio, servidor sin pantallas, exportación, borrado
   y restauración) va por capas. **Su primera verificación bloqueante** son los
-  casos sintéticos S1 a S6 en verde en el dominio, antes de cualquier migración.
+  casos sintéticos S1 a S8 en verde en el dominio, antes de cualquier migración.
 - **PR B** (pantallas) va por historias, en orden de prioridad. Parte de `main`
   con A mergeado y en producción.
 - **Cierre**: solo `evidence.md` y el maestro.
@@ -61,7 +61,7 @@ aceptación va en **la capa más baja que puede detectar su fallo**
 cubre.
 
 **Specs E2E que añade este slice (obligatorio)**: **0** (FR-112; 6 de 6). El
-recorrido de punta a punta es **un caso** dentro de `tests/e2e/goals.e2e.ts`, en
+recorrido de punta a punta es **un caso** dentro de `tests/e2e/budgets.e2e.ts` (spec 5, el área de Plan en el selector), en
 el PR B (R8). Si ese caso deja el job `e2e` por encima de su presupuesto, se
 detiene y se plantea, sin subirlo.
 
@@ -88,14 +88,14 @@ detiene y se plantea, sin subirlo.
 
 **Purpose**: el motor exacto antes que nada (SC-001; V1, V2).
 
-- [ ] T001 [P] Copiar S1 a S6 y las propiedades de `contracts/casos-sinteticos.md` a `tests/fixtures/credits/cases.ts`, **sin recalcularlas** — agente
-- [ ] T002 Tests de dominio (Vitest) en rojo en `src/domain/credits/*.test.ts`: tasa mensual (barrido de V1 contra la referencia a 10^30); S1 a S6 al peso; propiedades (capital más abonos igual al capital, saldo nunca negativo, cuota fija salvo la última, determinismo, R4); tasa 0 (R2); fin de la tabla (R3); aviso de cuota con la tolerancia de S1 — agente
+- [ ] T001 [P] Copiar S1 a S8 y las propiedades de `contracts/casos-sinteticos.md` a `tests/fixtures/credits/cases.ts`, **sin recalcularlas** — agente
+- [ ] T002 Tests de dominio (Vitest) en rojo en `src/domain/credits/*.test.ts`: tasa mensual (barrido de V1: truncación exacta de la referencia); S1 a S8 al peso, incluido S2 con el abono en la fecha de la cuota 24 (R4) y S7 con el ancla a mitad de vida; propiedades (capital más abonos igual al capital, saldo nunca negativo, cuota fija salvo la última, determinismo, R4); **equivalencia `simulateCredit(S1, abono de $4.000.000) = S2 / S3`** y el abono mensual simulado igual a S8, con su propiedad; validación sobre la tabla completa (FR-034, el caso de `casos-sinteticos.md`); tasa 0 (R2); fin de la tabla (R3); rechazos de FR-025 (seguros mayores que la cuota, `cuota_ci` por debajo del interés, plazo derivado de más de 480); fechas de cuota con `pay_day` 30 y 31 en febrero y marzo; aviso de cuota sobre `cuota_ci` frente a la teórica del último tramo — agente
 - [ ] T003 Implementar `src/domain/credits/` (`rate`, `schedule`, `balance`, `simulate`, `shares`, `staleness`, `index`) según ADR-022 §3, §4, §9 y §10 y R1 a R4, hasta T002 en verde — agente
-- [ ] T004 **Checkpoint bloqueante**: S1 a S6 al peso. Si algo no coincide, se para y va al gestor (es el algoritmo, no la prueba) — agente y gestor
+- [ ] T004 **Checkpoint bloqueante**: S1 a S8 al peso. Si algo no coincide, se para y va al gestor (es el algoritmo, no la prueba) — agente y gestor
 
 ## Phase 2: PR A · base de datos
 
-- [ ] T005 pgTAP en rojo: `supabase/tests/18a_credits_tables.test.sql` (restricciones de `data-model.md`; dueño XOR pareja; solo inserción de `credit_events`; suma 100 de `credit_shares`; vínculo de mismo contexto, R7) — agente
+- [ ] T005 pgTAP en rojo: `supabase/tests/18a_credits_tables.test.sql` (restricciones de `data-model.md`; dueño XOR pareja; solo inserción de `credit_events`; suma 100 de `credit_shares`; vínculo de mismo contexto, R7; `first_due_date` coherente con `pay_day`; `term_months` y `remaining_months` de 1 a 480) — agente
 - [ ] T006 [P] pgTAP en rojo: `supabase/tests/18b_credits_privacy.test.sql` (V5: con tres cuentas, 0 lecturas de un crédito de Yo por la pareja o un tercero, también por recuentos, errores, vínculos y lecturas de R6; un crédito ajeno y uno inexistente dan el mismo error) — agente
 - [ ] T007 [P] pgTAP en rojo: `supabase/tests/18_credits.test.sql` (escrituras: versión esperada, idempotencia, auditoría, rechazo de fechas futuras y de eventos anteriores al ancla, anulación) y las ampliaciones de `01_privileges.test.sql` y `12_restore_schema.test.sql` — agente
 - [ ] T008 Migración `supabase/migrations/<ts>_credits_tables.sql`: las tres tablas, índices, RLS y triggers — agente
@@ -104,9 +104,9 @@ detiene y se plantea, sin subirlo.
 
 ## Phase 3: PR A · servidor, exportación, borrado y restauración
 
-- [ ] T011 `src/lib/db/credits.ts` y los errores en `src/lib/db/errors.ts` y `src/lib/copy/es.ts` (solo errores). El tope del abono va en la acción, sobre el estado leído con el crédito bloqueado (R5) — agente
-- [ ] T012 [P] Integración `tests/integration/credits.test.ts`: crear desde el desembolso y desde un punto de partida (FR-043), abono «plazo» y «cuota», cambio de cuota y seguros, ancla, anulación, edición con `version + 1`, estados — agente
-- [ ] T013 [P] Integración `tests/integration/credits-races.test.ts` (V4): dos abonos con la misma versión no suman más que el saldo; el segundo se rechaza sin escribir; edición concurrente en Nosotros con aviso (FR-033, FR-074) — agente
+- [ ] T011 `src/lib/db/credits.ts` y los errores en `src/lib/db/errors.ts` y `src/lib/copy/es.ts` (solo errores). La validación de la tabla completa va en la acción, con **bloqueo optimista por versión** (R5): leer con la versión, recalcular en el dominio y llamar a la función SQL, que bloquea la fila, resuelve la idempotencia **antes** que la versión y exige la versión leída; ante un conflicto, volver a leer — agente
+- [ ] T012 [P] Integración `tests/integration/credits.test.ts`: crear desde el desembolso y desde un punto de partida (FR-043), abono «plazo» y «cuota», cambio de cuota y seguros, ancla, anulación, edición con `version + 1`, estados; **rechazo por la tabla completa** (FR-034): abono con fecha pasada, anulación y revisión de condiciones que dejan un abono posterior por encima del saldo; rechazos de FR-025 en eventos de cuota y seguros — agente
+- [ ] T013 [P] Integración `tests/integration/credits-races.test.ts` (V4): dos abonos con la misma versión no suman más que el saldo; el segundo se rechaza sin escribir; edición concurrente en Nosotros con aviso (FR-033, FR-074); un abono con fecha pasada concurrente con un abono posterior: uno de los dos se rechaza si juntos dejarían un saldo negativo (FR-034); un reintento con la misma clave de idempotencia ya aplicada devuelve el resultado, no un conflicto (R5) — agente
 - [ ] T014 [P] Integración `tests/integration/credits-privacy.test.ts` y la comparación de métricas (V6; SC-003): con y sin créditos, `gasto_consumo`, `group_total`, `personal_consumption`, `net_owed`, `total_destinado_neto`, presupuestos y distribución dan **exactamente** lo mismo — agente
 - [ ] T015 Exportación en `src/lib/db/export.ts`: lo propio y lo de Nosotros, nunca lo privado del otro; con su prueba en `tests/integration/export.test.ts` — agente
 - [ ] T016 Borrado de cuenta (`scope.sql` y `closure.sql`) y `controlled-tables.test.ts`: las tres tablas; un crédito de Nosotros sigue la misma regla que las metas de Nosotros en `scope.sql` (ADR-003 sigue sin salida de la pareja) — agente
@@ -149,7 +149,7 @@ detiene y se plantea, sin subirlo.
 
 - [ ] T031 Copy en `src/lib/copy/es.ts` (R10) y los términos nuevos en `docs/GLOSSARY.md`; barrido de textos prohibidos (SC-006; FR-085) — agente
 - [ ] T032 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-009); la ruta en `tests/a11y/route-registry.ts` — agente
-- [ ] T033 Un caso en `tests/e2e/goals.e2e.ts`: crear un crédito en curso, ver el saldo y registrar un abono (R8); el gestor confirma el presupuesto de `e2e` antes — agente y gestor
+- [ ] T033 Un caso en `tests/e2e/budgets.e2e.ts`: crear un crédito en curso, ver el saldo y registrar un abono (R8); el gestor confirma el presupuesto de `e2e` antes — agente y gestor
 - [ ] T034 Alerta simple de p95 de la ruta (FR-113) — agente
 - [ ] T035 Capturas a 390 y 1440 frente a los comps aprobados; candidato listo, gate, pre-revisión y GPT; merge — agente, gestor y fundadores
 
@@ -157,7 +157,7 @@ detiene y se plantea, sin subirlo.
 
 ## Phase 11: Cierre
 
-- [ ] T036 **Contraste externo** (28.15; V3, V8): un fundador compara en su equipo la tabla de Juntia con un extracto real; a `evidence.md` entra solo el resultado (fecha, tipo de crédito, cuotas comparadas, diferencia máxima por cuota en pesos y su causa, quién lo hizo). **Bloquea la aceptación** — un fundador
+- [ ] T036 **Contraste externo** (28.15; V3, V8): un fundador compara en su equipo la tabla de Juntia con un extracto real; a `evidence.md` entra solo el resultado (fecha, tipo de crédito, cuotas comparadas, diferencia máxima por cuota en pesos y su causa, quién lo hizo). **Tolerancia del contraste: ≤ $5 por cuota** en el interés y en el capital de cada fila, distinta de la del aviso (ADR-022, «Evidencia»). Una tasa publicada redondeada se declara como causa, con su efecto por cuota, y no se absorbe. **Bloquea la aceptación** — un fundador
 - [ ] T037 SC-007, SC-008 y VoiceOver en iPhone con Safari sobre US1 a US3 — los dos fundadores
 - [ ] T038 `specs/009-creditos-deudas/evidence.md` con cada `[V]` y su salida; el maestro (§15.1 y la decisión que registre esta spec) — gestor
 
@@ -182,8 +182,8 @@ marcadas `[P]` dentro de una fase no comparten archivos.
 | --- | --- |
 | FR-001 a FR-004 | T021, T022 |
 | FR-010 a FR-012 | T005, T022 |
-| FR-020 a FR-025; SC-001; V1, V2 | T001 a T004 |
-| FR-030 a FR-033; V4 | T007, T012, T013, T024, T025 |
+| FR-020 a FR-025; SC-001; V1, V2 | T001 a T004, T012 |
+| FR-030 a FR-034; V4 | T007, T012, T013, T024, T025 |
 | FR-040 a FR-044 | T012, T029 |
 | FR-050 a FR-055 | T002, T023, T025, T028 |
 | FR-060 a FR-064; SC-003; V6 | T014, T023 |
