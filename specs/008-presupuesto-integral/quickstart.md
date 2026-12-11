@@ -70,5 +70,5 @@ borrado sigue (contracts/inventory.md §2).
 - SC-001 y SC-007 con los fundadores, a 390 y 1440, con escenarios ficticios.
 - VoiceOver en iPhone con Safari sobre US1, US3 y US7.
 - `evidence.md` con cada `[V]` y su salida real; ninguna se marca sin salida.
-- **Datos reales:** no se habilitan con esta spec (32.1; *desde la 34.28, el uso real empieza con esta spec aceptada y en producción y las filas esenciales previas y T092 hechos*). La revalidación con un
+- **Datos reales:** no se habilitan con esta spec (32.1; *desde la 34.28, el uso real empieza con esta spec aceptada y en producción y todas las filas de «Antes del uso con datos reales» y T092 hechos*). La revalidación con un
   ciclo mensual real queda en el nivel B (32.3).

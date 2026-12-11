@@ -42,8 +42,8 @@ diciembre de 2026 (PR #172; 34.15 a 34.23); los comps y el nombre visible
   dentro de `specs/008-presupuesto-integral/`: no lanza CI (AGENTS 15a).
 - **No habilita datos reales.** El uso con datos reales lo rige la 32.1 (siete
   bloques aceptados y en producción); este es el tercero. *Enmienda (34.28, 11 dic
-  2026): empieza cuando esta spec esté aceptada y en producción, con las filas
-  esenciales previas y 005-T092 hechos.*
+  2026): empieza cuando esta spec esté aceptada y en producción, con todas las filas
+  de «Antes del uso con datos reales» y 005-T092 hechos.*
 - **Lo que este Plan conserva sin tocarlo** (encargo del gestor): **T050**
   (el borrado administrativo de cuentas sigue suspendido por la guardia de A1,
   29.22; ADR-021 §7.3); la salvedad de **T019** (el `SQLSTATE 57014`

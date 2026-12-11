@@ -807,12 +807,13 @@ de lo que muestran los valores por mes.
 
   **Nota de enmienda (decisión 34.27 del maestro, ratificada por los fundadores el
   11 de diciembre de 2026).** La medición de canal temporal de esta sección
-  (`[V]` 8, F-1; tasks T017 a T022) **pasa al nivel C**, el gate de apertura al
+  (`[V]` 8, F-1; tasks T017 a T020 y la parte de F-1 de T022) **pasa al nivel C**, el gate de apertura al
   público (31.4). **No se declara superada:** la evidencia de
   `evidence/f1/` y el instrumento se conservan para retomarla. La 34.25 y la
   34.26 quedan absorbidas. Siguen bloqueando la privacidad directa que protege
   esta sección: las pgTAP de privacidad y de equivalencia (T014), RLS, roles y
-  privilegios, y que Nosotros nunca devuelva cifras de Yo. Las notas
+  privilegios, y que Nosotros nunca devuelva cifras de Yo, y **`[V]` 5 dinámica
+  (T021, §6.4)**, que es exactitud financiera y sigue bloqueando el PR A. Las notas
   arquitectónicas 1 a 3 y sus correcciones siguen vigentes.
 
 #### 5.5 Indistinguibilidad de lo que viene de una programación privada

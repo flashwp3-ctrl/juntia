@@ -1044,9 +1044,9 @@ registro provocado). El gestor borró el registro provocado y el recuento final 
 ## Antes del uso con datos reales (decisión 31, precisiones del 1 y del 2 dic 2026)
 
 **Enmienda del 11 dic 2026 (maestro, decisión 34.28):** el uso con datos reales empieza cuando la 008 esté aceptada y en
-producción, y no tras los siete bloques. Antes deben estar hechas las **filas esenciales**: la copia cifrada con
-restauración real (T079 y V14), la cadencia semanal de copias (FR-062), la exportación (V10, parte A), la recuperación
-de acceso (V11), la vuelta atrás (V12) y la privacidad de los registros, además de T092. El texto de abajo se conserva
+producción, y no tras los siete bloques. Solo cambia la condición de los bloques: **todas las filas de esta tabla** siguen exigiéndose antes
+del primer dato real, sin quitar ninguna (V3 con la parte A de V10, FR-067 y V16 incluidas), además de T092. La
+revisión de registros de FR-013 sigue en el nivel B. El texto de abajo se conserva
 como constancia.
 
 **Pendiente.** Llenan T079 (la copia) y T097 (V14, la restauración real) antes del primer dato real en producción. Hoy

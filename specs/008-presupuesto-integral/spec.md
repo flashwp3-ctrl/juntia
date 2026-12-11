@@ -35,7 +35,7 @@
 > con datos reales**: lo rige la 32.1, que exige siete bloques aceptados y en
 > producción, de los cuales este es el tercero. *Enmienda del 11 de diciembre de
 > 2026 (maestro 34.28):* el uso con datos reales empieza cuando esta spec esté
-> aceptada y en producción, con las filas esenciales de «Antes del uso con datos
+> aceptada y en producción, con todas las filas de «Antes del uso con datos
 > reales» y 005-T092 hechos; la spec sigue sin habilitarlo por sí sola.
 >
 > **Sin cifras reales.** El repositorio es público (decisión 25.1). Los importes
