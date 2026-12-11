@@ -202,15 +202,17 @@ describe("measure.mjs: piezas puras", () => {
     expect(fp.subplans).toEqual([3]);
   });
   it("la correspondencia de planes compara la forma sin cifras y localiza los Seq Scan (T018 ampliado)", () => {
-    const idx = { Plan: { "Node Type": "Index Scan", "Relation Name": "distributions", "Index Name": "distributions_owner_key", "Actual Rows": 1, "Actual Loops": 1 } };
+    const idx = { Plan: { "Node Type": "Index Scan", "Relation Name": "distributions", "Index Name": "distributions_owner_key", "Index Cond": "(owner_user_id = $1)", "Actual Rows": 1, "Actual Loops": 1 } };
+    const full = { Plan: { "Node Type": "Index Scan", "Relation Name": "distribution_revisions", "Index Name": "distribution_revisions_pkey", Filter: "x", "Actual Rows": 1, "Actual Loops": 1 } };
     const idx2 = { Plan: { ...idx.Plan, "Actual Rows": 9, "Actual Loops": 3 } };
     const seq = { Plan: { "Node Type": "Seq Scan", "Relation Name": "distribution_allocations", "Actual Rows": 1, "Actual Loops": 1 } };
     expect(planShapes([idx])).toEqual(planShapes([idx2]));
     expect(planShapes([idx])).not.toEqual(planShapes([seq]));
     expect(tableAccesses([idx, seq])).toEqual([
-      { table: "distributions", node: "Index Scan", index: "distributions_owner_key" },
-      { table: "distribution_allocations", node: "Seq Scan", index: null },
+      { table: "distributions", node: "Index Scan", index: "distributions_owner_key", unbounded: false },
+      { table: "distribution_allocations", node: "Seq Scan", index: null, unbounded: false },
     ]);
+    expect(tableAccesses([full])).toEqual([{ table: "distribution_revisions", node: "Index Scan", index: "distribution_revisions_pkey", unbounded: true }]);
   });
   it("un aviso truncado o ilegible cuenta y no se ignora (O175-2)", () => {
     const whole = `NOTICE:  plan:\n{"Plan":{"Node Type":"Result"}}\n`;

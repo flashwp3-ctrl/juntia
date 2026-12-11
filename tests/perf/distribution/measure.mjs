@@ -144,7 +144,9 @@ export function planShapes(plans) {
 export function tableAccesses(plans) {
   const out = [];
   const walk = (node) => {
-    if (node["Relation Name"] && TABLES.includes(node["Relation Name"])) out.push({ table: node["Relation Name"], node: node["Node Type"], index: node["Index Name"] ?? null });
+    if (node["Relation Name"] && TABLES.includes(node["Relation Name"])) out.push({ table: node["Relation Name"], node: node["Node Type"], index: node["Index Name"] ?? null,
+      // Revalidación 2: un Index Scan o Index Only Scan sin condición de índice recorre el índice entero (no está acotado).
+      unbounded: /^Index (Only )?Scan$/.test(node["Node Type"]) && !node["Index Cond"] });
     for (const child of node.Plans ?? []) walk(child);
   };
   for (const p of plans) walk(p.Plan ?? p);
@@ -272,6 +274,8 @@ async function structure(session, month, out) {
     for (const [name, c] of [["pocas", a], ["muchas", b]]) {
       // Accesos acotados (B1): ningún Seq Scan sobre las tablas de la distribución.
       const seq = c.accesses.filter((x) => x.node === "Seq Scan");
+      const full = c.accesses.filter((x) => x.unbounded);
+      if (full.length) diffs.push(`${read}/${name}: ${full.length} recorrido(s) de índice sin condición de índice sobre ${[...new Set(full.map((x) => x.table + " (" + x.index + ")"))].join(", ")}`);
       if (seq.length) diffs.push(`${read}/${name}: ${seq.length} Seq Scan sobre ${[...new Set(seq.map((x) => x.table))].join(", ")}`);
       // El atributo de la función no se filtra a la sesión.
       if (c.seqscanAfter !== "on") diffs.push(`${read}/${name}: enable_seqscan quedó en ${c.seqscanAfter} después de la lectura`);

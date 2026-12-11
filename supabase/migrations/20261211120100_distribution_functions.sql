@@ -550,13 +550,15 @@ begin atomic
   where s.distribution_id=root.id and s.kind='standing' and s.month<=p_month order by s.seq desc,s.part desc limit 1),
  -- La revisión que rige: primero su id, con las sondas del índice, y después una sonda de la clave primaria (falla 1 de la
  -- revalidación 1: r.id=coalesce(…) correlacionado con root se planificaba como recorrido completo de la clave primaria).
+ -- El offset 0 impide que la lateral se aplane (revalidación 2: aplanada, el coalesce volvía a la condición y, como con
+ -- la RLS no es a prueba de fugas, quedaba como filtro de un recorrido completo de distribution_revisions_pkey).
  rv as (
   select r.id,r.kind,r.month,r.base_mode,r.base_minor,r.base_written_on
   from root cross join lateral (select coalesce(
    (select a.id from (select x.id,x.kind from juntia_data.distribution_revisions x where x.distribution_id=root.id and x.month=p_month
      and x.kind in ('adjustment','adjustment_cleared') order by x.seq desc,x.part desc limit 1) a where a.kind='adjustment'),
    (select s.id from juntia_data.distribution_revisions s where s.distribution_id=root.id and s.kind='standing' and s.month<=p_month
-     order by s.seq desc,s.part desc limit 1)) as id) k
+     order by s.seq desc,s.part desc limit 1)) as id offset 0) k
   join juntia_data.distribution_revisions r on r.id=k.id)
  select jsonb_build_object(
   'version',(select root.version from root),
@@ -774,6 +776,9 @@ begin
     -- a wm + 13 (el último ajuste de cada clase en cada mes y la última vigente), con sondas de una fila del índice. Una
     -- vigente lleva el mes en que se escribió, así que la última antes de k está en wm o en el último mes anterior con
     -- vigente; ningún ajuste anterior o igual a k pasa de wm + 12. El gemelo elige entre ellas lo mismo que entre todas.
+    -- Errata de la revalidación 2 de F-1: el mes de la última vigente se resuelve en su propia lateral (offset 0, para que
+    -- no se aplane) y la sonda lo compara como columna. Con la RLS, un coalesce en la condición no es a prueba de fugas,
+    -- así que quedaba como filtro detrás de las políticas y la sonda recorría todas las vigentes anteriores a k.
     r_before as (
      select y.kind,y.month,y.seq,y.part,coalesce(juntia_private.is_couple_member(y.group_id),false) as in_couple,y.amount_minor from (
       select a.* from prm,generate_series(prm.wm::timestamp,(prm.wm+interval '13 months')::timestamp,interval '1 month') gm(m),
@@ -784,11 +789,13 @@ begin
        lateral (select r.kind,r.month,r.seq,r.part,r.group_id,r.amount_minor from juntia_data.distribution_shared_figures r
         where r.user_id=v_user and r.kind='adjustment_cleared' and r.month=gm.m::date and r.seq<v_ch.seq order by r.seq desc,r.part desc limit 1) a
       union all
-      select v.* from prm,lateral (select r.kind,r.month,r.seq,r.part,r.group_id,r.amount_minor from juntia_data.distribution_shared_figures r
-        where r.user_id=v_user and r.kind='standing' and r.seq<v_ch.seq
-         and r.month=coalesce(
+      select v.* from prm,
+       lateral (select coalesce(
           (select prm.wm where exists(select 1 from juntia_data.distribution_shared_figures s where s.user_id=v_user and s.kind='standing' and s.month=prm.wm and s.seq<v_ch.seq)),
-          (select s.month from juntia_data.distribution_shared_figures s where s.user_id=v_user and s.kind='standing' and s.month<prm.wm order by s.month desc limit 1))
+          (select s.month from juntia_data.distribution_shared_figures s where s.user_id=v_user and s.kind='standing' and s.month<prm.wm order by s.month desc limit 1)) as m
+         offset 0) k,
+       lateral (select r.kind,r.month,r.seq,r.part,r.group_id,r.amount_minor from juntia_data.distribution_shared_figures r
+        where r.user_id=v_user and r.kind='standing' and r.month=k.m and r.seq<v_ch.seq
         order by r.seq desc,r.part desc limit 1) v) y),
     r_after as (
      select y.kind,y.month,y.seq,y.part,coalesce(juntia_private.is_couple_member(y.group_id),false) as in_couple,y.amount_minor from (
@@ -800,11 +807,13 @@ begin
        lateral (select r.kind,r.month,r.seq,r.part,r.group_id,r.amount_minor from juntia_data.distribution_shared_figures r
         where r.user_id=v_user and r.kind='adjustment_cleared' and r.month=gm.m::date and r.seq<=v_ch.seq order by r.seq desc,r.part desc limit 1) a
       union all
-      select v.* from prm,lateral (select r.kind,r.month,r.seq,r.part,r.group_id,r.amount_minor from juntia_data.distribution_shared_figures r
-        where r.user_id=v_user and r.kind='standing' and r.seq<=v_ch.seq
-         and r.month=coalesce(
+      select v.* from prm,
+       lateral (select coalesce(
           (select prm.wm where exists(select 1 from juntia_data.distribution_shared_figures s where s.user_id=v_user and s.kind='standing' and s.month=prm.wm and s.seq<=v_ch.seq)),
-          (select s.month from juntia_data.distribution_shared_figures s where s.user_id=v_user and s.kind='standing' and s.month<prm.wm order by s.month desc limit 1))
+          (select s.month from juntia_data.distribution_shared_figures s where s.user_id=v_user and s.kind='standing' and s.month<prm.wm order by s.month desc limit 1)) as m
+         offset 0) k,
+       lateral (select r.kind,r.month,r.seq,r.part,r.group_id,r.amount_minor from juntia_data.distribution_shared_figures r
+        where r.user_id=v_user and r.kind='standing' and r.month=k.m and r.seq<=v_ch.seq
         order by r.seq desc,r.part desc limit 1) v) y),
    -- @twin: distribution_spans
    ms as (
