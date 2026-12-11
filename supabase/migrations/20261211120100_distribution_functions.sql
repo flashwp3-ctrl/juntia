@@ -770,7 +770,10 @@ begin
    for v_ch in
     select c.seq,c.recorded_at from (
      select f.seq,max(f.recorded_at) as recorded_at from juntia_data.distribution_shared_figures f
-     where f.user_id=v_user and f.changes_figure group by f.seq) c
+     -- Solo los cambios hechos en la pareja activa de quien llama: changes_figure se calcula contra la pareja activa al
+     -- escribir (§2.3), y todas las filas de una operación llevan su group_id. Los de una pareja anterior no son de este
+     -- historial y darían una entrada sin tramos (R8.8) con la fecha de algo ajeno a esta pareja.
+     where f.user_id=v_user and f.changes_figure and f.group_id=v_couple group by f.seq) c
     where (extract(epoch from c.recorded_at)*1000000)::bigint<(v_bound->>'before_us')::numeric
      or ((extract(epoch from c.recorded_at)*1000000)::bigint=(v_bound->>'before_us')::numeric
       and (v_bound->>'own_rank')::integer>(v_bound->>'before_rank')::integer)
