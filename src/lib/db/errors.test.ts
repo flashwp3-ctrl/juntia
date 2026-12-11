@@ -1,6 +1,7 @@
 // @vitest-environment node
 // T024 / FR-060: cada código del contrato se traduce y lo desconocido es unexpected.
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { mapDbError } from "./errors";
 import { copy } from "@/lib/copy/es";
 const codes = {
@@ -95,4 +96,68 @@ it("57014 (statement_timeout) conserva el SQLSTATE; lo desconocido sin SQLSTATE 
   expect(mapDbError({ code: "PGRST500" }).code).toBeUndefined();
   expect(mapDbError({ code: "unknown", message: "private detail" }).code).toBeUndefined();
   expect(mapDbError({ code: "40P01", message: "deadlock detected" }).code).toBeUndefined();
+});
+
+// 008 · T026 (FR-083; contracts/db-api.md, «Errores»; M-6; JT614): inventario de los errores de la distribución. Cada código
+// que puede salir de una escritura o una lectura de la distribución —los catorce nuevos, JT001 y JT105 de las funciones de
+// P0 y los de idempotencia que ya existen— tiene traducción y copy; ningún mensaje de Nosotros nombra ni depende del Yo de
+// nadie (texto fijo, sin parámetros ni palabras de Yo).
+describe("008 · errores de la distribución", () => {
+  const distribution = {
+    JT601: "distributionVersionConflict", JT602: "distributionMonthChanged", JT603: "distributionPastMonth",
+    JT604: "distributionBeyondHorizon", JT605: "distributionNotFound", JT606: "distributionMissing",
+    JT607: "distributionNoAdjustmentToClear", JT608: "distributionSharedFigureWithoutCouple", JT609: "distributionGoalInactive",
+    JT610: "distributionGoalOutOfContext", JT611: "distributionInvalidPayload", JT612: "distributionSimulatedDayInPast",
+    JT613: "distributionReviewScopeMismatch", JT614: "distributionClockBehind",
+  } as const;
+  // M-6: los de P0 que lanzan las tres escrituras (begin_write y lock_active_couple) y los de idempotencia.
+  const inherited = { JT001: "notAuthenticated", JT105: "coupleNotActive", JT008: "idempotencyKeyReused", JT009: "invalidIdempotencyKey" } as const;
+  const all = { ...distribution, ...inherited };
+  // Perezoso: antes de T027 cada prueba falla por sí sola, no la suite entera.
+  const texts: Record<string, unknown> = new Proxy({}, { get: (_, key) => (copy as unknown as { distribution?: { errors?: Record<string | symbol, unknown> } }).distribution?.errors?.[key] });
+
+  it.each(Object.entries(all))("%s → %s", (code, kind) => {
+    expect(mapDbError({ code, message: "technical detail" }).kind).toBe(kind);
+  });
+
+  // El inventario sale de la migración, no de una lista escrita a mano: un código nuevo en las funciones sin traducción falla aquí.
+  it("cada código JT de las funciones de la distribución está en el inventario", () => {
+    const sql = readFileSync("supabase/migrations/20261211120100_distribution_functions.sql", "utf8");
+    const raised = new Set([...sql.matchAll(/'(JT[0-9]{3})'/g)].map((m) => m[1]!));
+    expect(raised.size).toBeGreaterThan(0);
+    for (const code of raised) expect(Object.keys(all), code).toContain(code);
+  });
+
+  it("cada error tiene su copy: texto fijo, sin el mensaje técnico ni el Yo de nadie", () => {
+    for (const kind of Object.values(all)) {
+      const text = texts[kind];
+      expect(typeof text, kind).toBe("string");
+      expect((text as string).length, kind).toBeGreaterThan(0);
+      expect(text, kind).not.toMatch(/JT[0-9]|distribution|SQLSTATE|\bYo\b|personal|privad/i);
+    }
+    expect(typeof texts.provisionNeedsDate).toBe("string");
+  });
+
+  it("JT614: «No pudimos guardar. Intenta de nuevo en un momento.»", () => {
+    expect(texts.distributionClockBehind).toBe("No pudimos guardar. Intenta de nuevo en un momento.");
+  });
+
+  it("los internos y la idempotencia se muestran como el error genérico de reintento", () => {
+    for (const kind of ["distributionSimulatedDayInPast", "idempotencyKeyReused", "invalidIdempotencyKey"]) expect(texts[kind]).toBe(copy.errors.unexpected);
+    expect(texts.notAuthenticated).toBe(copy.errors.sessionExpired);
+    expect(texts.coupleNotActive).toBe(copy.couple.errors.notActive);
+  });
+
+  // El detalle del contrato: JT601 la versión actual, JT604 el último mes, JT611 provisionNeedsDate. Nada más se inventa.
+  it("JT601, JT604 y JT611 conservan su detalle; un detalle raro o ausente no da nada", () => {
+    expect(mapDbError({ code: "JT601", message: "distributionVersionConflict", details: "4" }).detail).toEqual({ currentVersion: 4 });
+    expect(mapDbError({ code: "JT601", message: "distributionVersionConflict", details: "" }).detail).toBeUndefined();
+    expect(mapDbError({ code: "JT601", message: "distributionVersionConflict", details: "x" }).detail).toBeUndefined();
+    expect(mapDbError({ code: "JT604", message: "distributionBeyondHorizon", details: "2027-12-01" }).detail).toEqual({ lastMonth: "2027-12-01" });
+    expect(mapDbError({ code: "JT604", message: "distributionBeyondHorizon", details: "pronto" }).detail).toBeUndefined();
+    expect(mapDbError({ code: "JT611", message: "distributionInvalidPayload", details: "provisionNeedsDate" }).detail).toEqual({ reason: "provisionNeedsDate" });
+    expect(mapDbError({ code: "JT611", message: "distributionInvalidPayload" }).detail).toBeUndefined();
+    expect(mapDbError({ code: "JT611", message: "distributionInvalidPayload", details: "otra" }).detail).toBeUndefined();
+    expect(mapDbError({ code: "JT602", message: "distributionMonthChanged", details: "4" }).detail).toBeUndefined();
+  });
 });
