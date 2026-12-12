@@ -299,6 +299,9 @@ export type Database = {
 "archive_goal":
 { Args: { "p_expected_version": number,"p_goal_id": string,"p_idempotency_key": string }; Returns: Json
                            },
+"archive_net_worth_item":
+{ Args: { "p_expected_version": number,"p_idempotency_key": string,"p_item_id": string }; Returns: Json
+                           },
 "cancel_invitation":
 { Args: { "p_expected_version": number,"p_group_id": string,"p_idempotency_key": string }; Returns: Json
                            },
@@ -356,6 +359,9 @@ export type Database = {
 "create_invitation":
 { Args: { "p_email": string,"p_idempotency_key": string,"p_token_hash": string }; Returns: Json
                            },
+"create_net_worth_item":
+{ Args: { "p_acquisition_minor"?: string,"p_availability"?: string,"p_context": string,"p_final_price_minor"?: string,"p_first_amount_minor"?: string,"p_first_as_of_date"?: string,"p_idempotency_key": string,"p_item_class": string,"p_item_type": string,"p_legal_holder"?: string,"p_maturity_date"?: string,"p_name": string,"p_note"?: string }; Returns: Json
+                           },
 "create_outing":
 { Args: { "p_budget": string,"p_ends_on": string,"p_idempotency_key": string,"p_name": string,"p_outing_type": string,"p_scope": string,"p_starts_on": string }; Returns: Json
                            },
@@ -410,8 +416,17 @@ export type Database = {
 "home_pending_module":
 { Args: { "p_context": string }; Returns: Json
                            },
+"link_credit_to_item":
+{ Args: { "p_credit_id": string,"p_expected_version": number,"p_idempotency_key": string,"p_item_id": string }; Returns: Json
+                           },
 "link_occurrence":
 { Args: { "p_goal_entry_id"?: string,"p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_transaction_id"?: string,"p_version_no": number }; Returns: Json
+                           },
+"net_worth_item_detail":
+{ Args: { "p_item_id": string }; Returns: Json
+                           },
+"net_worth_screen":
+{ Args: { "p_context": string }; Returns: Json
                            },
 "outing_candidates":
 { Args: { "p_outing_id": string }; Returns: {
@@ -432,6 +447,9 @@ export type Database = {
                            },
 "reclassify_to_shared":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_parts": Json,"p_split_mode": string,"p_split_percents": (number)[],"p_transaction_id": string }; Returns: Json
+                           },
+"record_net_worth_snapshots":
+{ Args: { "p_idempotency_key": string,"p_snapshots": Json }; Returns: Json
                            },
 "recurring_end_preview":
 { Args: { "p_mode": string,"p_new_rule"?: Json,"p_rule_id": string }; Returns: Json
@@ -495,6 +513,9 @@ export type Database = {
 "set_expense_outing":
 { Args: { "p_idempotency_key": string,"p_outing_id": string,"p_transaction_id": string }; Returns: Json
                            },
+"set_net_worth_item_shares":
+{ Args: { "p_expected_version": number,"p_idempotency_key": string,"p_item_id": string,"p_shares": Json }; Returns: Json
+                           },
 "set_theme":
 { Args: { "p_theme": string }; Returns: Json
                            },
@@ -506,6 +527,9 @@ export type Database = {
                            },
 "undo_reclassify_to_shared":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_shared_transaction_id": string }; Returns: Json
+                           },
+"unlink_credit_from_item":
+{ Args: { "p_credit_id": string,"p_expected_version": number,"p_idempotency_key": string,"p_item_id": string }; Returns: Json
                            },
 "unskip_occurrence":
 { Args: { "p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_version_no": number }; Returns: Json
@@ -525,6 +549,9 @@ export type Database = {
 "update_goal":
 { Args: { "p_expected_version": number,"p_goal_id": string,"p_goal_type": string,"p_idempotency_key": string,"p_name": string,"p_target_minor": string,"p_target_month": string }; Returns: Json
                            },
+"update_net_worth_item":
+{ Args: { "p_acquisition_minor"?: string,"p_availability"?: string,"p_expected_version": number,"p_final_price_minor"?: string,"p_idempotency_key": string,"p_item_id": string,"p_item_type": string,"p_legal_holder"?: string,"p_maturity_date"?: string,"p_name": string,"p_note"?: string }; Returns: Json
+                           },
 "update_outing":
 { Args: { "p_budget": string,"p_ends_on": string,"p_expected_version": number,"p_idempotency_key": string,"p_name": string,"p_outing_id": string,"p_outing_type": string,"p_starts_on": string }; Returns: Json
                            },
@@ -542,6 +569,9 @@ export type Database = {
                            },
 "void_goal_entry":
 { Args: { "p_entry_id": string,"p_idempotency_key": string,"p_reason": string }; Returns: Json
+                           },
+"void_net_worth_snapshot":
+{ Args: { "p_idempotency_key": string,"p_snapshot_id": string }; Returns: Json
                            },
 "void_settlement":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_reason": string,"p_settlement_id": string }; Returns: Json
