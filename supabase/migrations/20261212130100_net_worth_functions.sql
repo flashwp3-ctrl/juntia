@@ -268,7 +268,8 @@ begin
   if v_item=any(v_ids) then raise exception using errcode='JT804',message='netWorthInvalid',detail='shape'; end if;
   v_ids:=v_ids||v_item;
   if v_row->>'kind'='new' then
-   perform juntia_private.net_worth_amount(v_row->>'amount_minor',true);
+   -- El importe llega como texto (nunca `number`): un número JSON da el mismo JT804 que un importe inválido.
+   perform juntia_private.net_worth_amount(case when jsonb_typeof(v_row->'amount_minor')='string' then v_row->>'amount_minor' end,true);
    begin v_date:=(v_row->>'as_of_date')::date;
    exception when invalid_datetime_format or datetime_field_overflow then raise exception using errcode='JT804',message='netWorthInvalid',detail='date'; end;
    if v_date>v_today then raise exception using errcode='JT805',message='netWorthSnapshotInFuture'; end if;
