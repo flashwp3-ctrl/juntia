@@ -1,0 +1,15 @@
+import { createRequire } from 'module';const require=createRequire(process.env.APPDATA+'/npm/node_modules/@playwright/cli/package.json');
+const { chromium } = require('playwright');import fs from 'fs';
+const out=process.argv[2];const only=process.argv[3];fs.mkdirSync(out,{recursive:true});
+const b=await chromium.launch();const pg=await b.newPage({viewport:{width:3240,height:1200},deviceScaleFactor:1});
+const errs=[];pg.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errs.push(m.type()+': '+m.text().slice(0,300));});pg.on('pageerror',e=>errs.push('pageerror: '+e.message));
+pg.on('requestfailed',r=>errs.push('reqfail: '+r.url()));
+await pg.goto('http://127.0.0.1:5179/comps-009.html');await pg.waitForSelector('[data-mesa]',{timeout:60000});await pg.evaluate(()=>document.fonts.ready);await pg.waitForTimeout(1500);
+const ids=await pg.$$eval('[data-mesa]',els=>els.map(e=>e.getAttribute('data-mesa')));
+console.log('mesas',ids.length);
+// medidas: overflow horizontal en frames de 390, objetivos < 44
+const audit=await pg.evaluate(()=>{const r=[];document.querySelectorAll('[data-mesa]').forEach(m=>{const f=m.firstElementChild;if(!f)return;const W=f.getBoundingClientRect();f.querySelectorAll('*').forEach(e=>{const b=e.getBoundingClientRect();if(b.width>0&&(b.right>W.right+1)&&getComputedStyle(e).position!=='absolute')r.push(m.dataset.mesa+' overflow '+e.className+' '+(e.textContent||'').slice(0,40));});f.querySelectorAll('[role=button],[role=link],.btn').forEach(e=>{const b=e.getBoundingClientRect();if(b.height<44)r.push(m.dataset.mesa+' small '+Math.round(b.width)+'x'+Math.round(b.height)+' '+e.textContent.slice(0,30));});});return r;});
+fs.writeFileSync(out+'/_audit.txt',audit.join('\n'));console.log('audit',audit.length);
+for(const id of ids){if(only&&!id.startsWith(only))continue;const el=await pg.$(`[data-mesa="${id}"]`);const fn=id.replace(/·/g,'-')+'.png';await el.screenshot({path:out+'/'+fn});}
+await pg.screenshot({path:out+'/_overview.png',fullPage:false});
+console.log(errs.slice(0,30).join('\n'));await b.close();

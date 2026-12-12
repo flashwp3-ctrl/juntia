@@ -1,0 +1,16 @@
+import fs from 'fs';
+const S=10n**18n;
+function root12(eam){const t=(10n**6n+eam)*S**12n;let lo=S,hi=2n*S;while(lo<hi){const m=(lo+hi+1n)/2n;if(m**12n*10n**6n<=t)lo=m;else hi=m-1n;}return lo-S;}
+const i=root12(108000n);
+const rhu=(n,d)=>(2n*n+d)/(2n*d);
+function table(P,n,C,abono,mode){P=BigInt(P);C=BigInt(C);let rows=[],bal=P,k=0,cur=C;
+ while(bal>0n){k++;const it=rhu(bal*i,S);let last=k===n||(mode==='plazo'&&it+bal<=cur);let cap,q;
+  if(last){cap=bal;q=cap+it}else{cap=cur-it;q=cur}bal-=cap;rows.push([k,Number(it),Number(cap),Number(q),Number(bal)]);
+  if(abono&&k===abono[0]){bal-=BigInt(abono[1]);rows.push(['abono',0,abono[1],0,Number(bal)]);
+   if(mode==='cuota'){const r=BigInt(n-k);const A=(S+i)**r,B=S**r;cur=rhu(bal*i*A,S*(A-B));}}}
+ return rows;}
+const s1=table(95000000,180,1038358),s2=table(95000000,180,1038358,[24,4000000],'plazo'),s3=table(95000000,180,1038358,[24,4000000],'cuota'),s5=table(60000000,96,919990);
+const chk=(nm,rows,ks)=>{const d=Object.fromEntries(rows.map(r=>[r[0],r]));console.log(nm,JSON.stringify(ks.map(k=>d[k])),'int',rows.reduce((a,r)=>a+r[1],0));};
+chk('s1',s1,[1,2,24,25,179,180]);chk('s2',s2,[24,'abono',25,166,167]);chk('s3',s3,[25,26,179,180]);chk('s5',s5,[1,95,96]);
+const c24=s1.slice(0,24);console.log('pagado24 cap',c24.reduce((a,r)=>a+r[2],0),'int',c24.reduce((a,r)=>a+r[1],0));
+fs.writeFileSync('tablas.json',JSON.stringify({s1,s2,s3,s5}));

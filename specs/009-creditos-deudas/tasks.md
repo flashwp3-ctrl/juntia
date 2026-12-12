@@ -121,7 +121,7 @@ detiene y se plantea, sin subirlo.
 
 ## Phase 5: PR B · base de la ruta
 
-- [ ] T020 Comps aprobados de 09·1 a 09·3, con su referencia inmutable (capturas con SHA-256, como la 008) en `specs/009-creditos-deudas/comps/` (paso 2 del Plan) — fundadores y gestor
+- [x] T020 Comps aprobados de 09·1 a 09·3, con su referencia inmutable (capturas con SHA-256, como la 008) en `specs/009-creditos-deudas/comps/` (paso 2 del Plan) — fundadores y gestor
 - [ ] T021 Ruta `src/app/(app)/plan/creditos/` (lista) y `[id]` (detalle), con esqueleto (CLS = 0), estados vacío, de carga y de error reutilizados; la entrada en el resumen de Plan (`src/features/plan/`); Inicio sin cambios (FR-001, FR-003) — agente
 
 ## Phase 6: User Story 1 - Registrar un crédito en curso y ver cuánto debo (Priority: P1) 🎯 MVP · PR B

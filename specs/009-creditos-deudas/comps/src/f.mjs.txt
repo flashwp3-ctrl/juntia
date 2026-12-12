@@ -1,0 +1,5 @@
+const S=10n**18n;function root12(e){const t=(10n**6n+e)*S**12n;let lo=S,hi=2n*S;while(lo<hi){const m=(lo+hi+1n)/2n;if(m**12n*10n**6n<=t)lo=m;else hi=m-1n;}return lo-S;}
+const i=root12(108000n);const rhu=(n,d)=>(2n*n+d)/(2n*d);
+const P=12000000n,n=36n;const A=(S+i)**n,B=S**n;const C=rhu(P*i*A,S*(A-B));
+let bal=P,ti=0n,tc=0n;for(let k=1;k<=12;k++){const it=rhu(bal*i,S);const cap=C-it;bal-=cap;ti+=it;tc+=cap;}
+console.log({C,bal,ti,tc});
