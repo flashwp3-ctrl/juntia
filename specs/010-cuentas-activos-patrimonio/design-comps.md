@@ -1,10 +1,12 @@
 # Comps de diseño · 010 Cuentas, activos y patrimonio (10·1 a 10·3)
 
-**Estado: borrador, pendiente de la aprobación de los fundadores.** Los presenta
-el gestor. Al aprobarlos, los fundadores responden también las preguntas P-1 a
-P-10 de abajo; sus respuestas se registran aquí con su literal, como en la 009, y
-con ellas queda hecho el paso 3 del Plan y la condición del PR B. La aprobación
-visual **no verifica** las `[V]`, que siguen abiertas.
+**Estado: aprobados** el 12 de diciembre de 2026 por los fundadores, con el
+literal «Sí, con las (a)» (Alejandro, en nombre de los dos); el gestor transmitió su
+texto. Con esa respuesta, las diez preguntas P-1 a P-10 quedan **decididas en la
+opción (a)**, la que dibujan los comps. El maestro lo registra como la
+**decisión 39** (P-*n* es la 39.*n*). Con ella quedan hechos T019, el paso 3 del
+Plan y la condición del PR B (PR #185). La aprobación visual **no verifica** las
+`[V]`, que siguen abiertas.
 
 **Jerarquía** (`AGENTS.md` §2). De mayor a menor:
 
@@ -24,8 +26,8 @@ comp se corrige en la implementación. En este archivo, `[P]` significa
 ## Dónde están
 
 En [comps/](comps/README.md): 49 capturas PNG, una por mesa, con el SHA-256 de
-cada una en `comps/SHA256SUMS.txt` y la fuente en `comps/src/`. **Si se aprueban,
-la implementación y el PR B se contrastan contra esas capturas.** No hay artifact
+cada una en `comps/SHA256SUMS.txt` y la fuente en `comps/src/`. **La
+implementación y el PR B se contrastan contra esas capturas.** No hay artifact
 vivo que pueda diferir de ellas.
 
 Cubren solo los tres patrones nuevos (spec, «Patrones de pantalla»; 34.27.6,
@@ -153,9 +155,26 @@ autor, y las acciones «Actualizar valor» y «Editar».
 | «Activos» y «Pasivos» no aparecen (FR-087) | En ninguna pantalla |
 | La ausencia no es $0 (DEC-R01; FR-073) | «Sin saldo», «Ninguna», «Ninguno» y los vacíos sin cifras |
 
-## Preguntas para los fundadores `[P]`
+## Preguntas para los fundadores · decididas
 
-En cada una, **la opción (a) es la recomendada y es la que dibujan los comps.**
+Eran propuestas `[P]`. Los fundadores las decidieron el 12 de diciembre de 2026
+con el literal «Sí, con las (a)»: **las diez quedan en la opción (a)**, la recomendada y la
+que dibujan los comps (decisión 39). Se conservan las alternativas como registro.
+
+| # | Decisión (opción a) |
+| --- | --- |
+| P-1 (39.1) | El rótulo visible del total de cuentas y bienes es **«Lo que tienes» en Yo y «Lo que tienen» en Nosotros**, con «Cuentas y bienes» debajo |
+| P-2 (39.2) | La cifra grande es el patrimonio neto, con la resta debajo |
+| P-3 (39.3) | La disponibilidad es un dato en la línea de cada cuenta, sin subgrupos ni subtotales |
+| P-4 (39.4) | En Yo, «Tu parte de lo de Nosotros» va en un bloque al final, con borde punteado y su propia resta |
+| P-5 (39.5) | En Nosotros, una tarjeta informativa con el neto de la parte de cada uno |
+| P-6 (39.6) | En Nosotros, la nota de las metas dice «Las metas de ustedes son apartados dentro de este dinero; no se suman»; en Yo sigue el texto fijo de FR-060 |
+| P-7 (39.7) | «Sin cambio» es un botón conmutador al lado del campo, que se desactiva al escribir un importe |
+| P-8 (39.8) | Todas las fotos del lote quedan con fecha de hoy; para otra fecha, la hoja de una foto de cada elemento |
+| P-9 (39.9) | Con el crédito pagado, «Sin deuda vigente vinculada», sin resta |
+| P-10 (39.10) | La parte de cada uno de «valor menos lo que se debe» no se muestra; la participación reparte solo el valor |
+
+### Las preguntas tal como se presentaron
 
 ### 10·1 · Resumen
 
@@ -190,7 +209,7 @@ En cada una, **la opción (a) es la recomendada y es la que dibujan los comps.**
   apartados dentro de este dinero; no se suman».
   - **(a) En Nosotros, «Las metas de ustedes son apartados dentro de este dinero;
     no se suman»**, y el texto fijo en Yo. *Recomendada:* «tus» no corresponde a
-    las metas compartidas. Si la eligen, la variante entra en la spec y en el
+    las metas compartidas. Elegida: la variante queda en FR-060 y entra en el
     módulo de copy en el PR B.
   - (b) El texto fijo de FR-060 también en Nosotros.
 

@@ -1,11 +1,11 @@
-# Comps · referencia (010 · Cuentas, activos y patrimonio)
+# Comps aprobados · referencia inmutable (010 · Cuentas, activos y patrimonio)
 
 > **Qué es esta carpeta.** Los comps de los tres patrones nuevos de la 010 (10·1
 > resumen del patrimonio, 10·2 revisar saldos y 10·3 un bien con su crédito),
-> **pendientes de la aprobación de los fundadores** ([design-comps.md](../design-comps.md)).
-> Si los aprueban tal como están, el PR B y su gate visual se contrastan **contra
-> estas capturas y sus hashes**. Si piden cambios, la versión aprobada reemplaza a
-> esta en el mismo PR, antes del merge, con hashes nuevos.
+> **aprobados** el 12 dic 2026 por los fundadores, con el literal «Sí, con las (a)»
+> (decisión 39; [design-comps.md](../design-comps.md)). El PR B y su gate visual
+> se contrastan **contra estas capturas y sus hashes**, que no cambiaron con la
+> aprobación.
 
 ## Procedencia
 
@@ -115,11 +115,10 @@ de 44 px, sin errores de consola.
 
 ## Cómo se usa
 
-- **Jerarquía.** Una vez aprobadas, estas capturas tienen el rango de los comps
-  aprobados (`AGENTS.md` §2). Si una contradice la spec, ADR-023 o una decisión,
+- **Jerarquía.** Estas capturas tienen el rango de los comps aprobados (`AGENTS.md` §2). Si una contradice la spec, ADR-023 o una decisión,
   mandan ellos y la diferencia se anota en el PR B.
 - **El PR B** compara sus capturas de 10·1 a 10·3 con estas.
 - **Las `[V]` que se ven en estas capturas siguen abiertas**: aprobar los comps no
   las verifica.
-- **No se editan después de aprobadas.** Si los fundadores aprueban otra versión
-  más adelante, va en otra carpeta o en otro PR con su propio hash.
+- **No se editan.** Si los fundadores aprueban otra versión, va en otra carpeta o
+  en otro PR con su propio hash.

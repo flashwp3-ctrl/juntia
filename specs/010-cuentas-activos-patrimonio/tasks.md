@@ -120,7 +120,7 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Phase 5: PR B · base de la ruta
 
-- [ ] T019 Comps aprobados 10·1 a 10·3 ([plan.md](plan.md), «Comps que se piden»), con su referencia inmutable (capturas con SHA-256, como la 008 y la 009) en `specs/010-cuentas-activos-patrimonio/comps/` (paso 3 del Plan) — fundadores y gestor
+- [x] T019 Comps aprobados 10·1 a 10·3 ([plan.md](plan.md), «Comps que se piden»), con su referencia inmutable (capturas con SHA-256, como la 008 y la 009) en `specs/010-cuentas-activos-patrimonio/comps/` (paso 3 del Plan) — fundadores y gestor. **Hecha** el 12 de diciembre de 2026: aprobados con el literal «Sí, con las (a)» (decisión 39; PR #185)
 - [ ] T020 Ruta `src/app/(app)/plan/patrimonio/` (resumen) y `[id]` (detalle), con esqueleto (CLS = 0), estados vacío, de carga y de error reutilizados; la entrada en el resumen de Plan (`src/features/plan/`); Inicio sin cambios (FR-001, FR-003). **Todas las hojas de escritura del PR B** (alta y edición, foto, anulación, «Revisar saldos», participación, vínculo, archivo) reutilizan lo de la 009: **F181-01**, el borrador se abre sobre una versión y se envía con ella, y tras un conflicto (JT702) se descarta y se carga lo vigente; **F181-02**, `GuardedSheet` (`src/features/credits/guarded-sheet.tsx`, importado sin modificarlo) no deja cerrar la hoja mientras una escritura está pendiente o su resultado es desconocido, y reintentar usa la misma clave. Si hace falta cambiarlo, se para y va al gestor — agente
 
 ## Phase 6: User Story 1 - Registrar mis cuentas y ver cuánto tengo (Priority: P1) 🎯 MVP · PR B
@@ -146,7 +146,7 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Phase 10: Transversal · PR B
 
-- [ ] T030 Copy en `src/lib/copy/es.ts` (R9) y los términos nuevos en `docs/GLOSSARY.md`; barrido de textos prohibidos (SC-005; FR-085), que incluye «Activos» y «Pasivos» (FR-087): ninguno visible en Patrimonio; el rótulo de lo que tienen es el del comp 10·1 aprobado — agente
+- [ ] T030 Copy en `src/lib/copy/es.ts` (R9) y los términos nuevos en `docs/GLOSSARY.md`; barrido de textos prohibidos (SC-005; FR-085), que incluye «Activos» y «Pasivos» (FR-087): ninguno visible en Patrimonio; el rótulo de lo que tienen es el del comp 10·1 aprobado («Lo que tienes» en Yo, «Lo que tienen» en Nosotros; decisión 39.1) — agente
 - [ ] T031 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-009); la ruta en `tests/a11y/route-registry.ts` — agente
 - [ ] T032 Un caso en `tests/e2e/budgets.e2e.ts`: crear una cuenta y un bien, ver el patrimonio neto y actualizar un saldo con «Revisar saldos» (R7); el gestor confirma el presupuesto de `e2e`, con el caso de la 009, antes — agente y gestor
 - [ ] T033 Alerta simple de p95 de la ruta (FR-113) — agente
