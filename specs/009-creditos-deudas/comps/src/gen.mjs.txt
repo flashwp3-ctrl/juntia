@@ -1,0 +1,8 @@
+import fs from 'fs';
+const t=JSON.parse(fs.readFileSync('tablas.json'));
+const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const d=(day,y0,m0,k)=>{const m=m0+k-1;return `${day} ${M[m%12]} ${y0+Math.floor(m/12)}`;};
+const conv=(rows,day,y0,m0)=>{let k=0;return rows.map(r=>r[0]==='abono'?{ab:true,cap:r[2],bal:r[4]}:{n:r[0],f:d(day,y0,m0,r[0]),int:r[1],cap:r[2],q:r[3],bal:r[4]});};
+const out={s1:conv(t.s1,5,2024,11),s2:conv(t.s2,5,2024,11),s5:conv(t.s5,20,2026,11)};
+fs.writeFileSync(process.argv[2],'// Tablas generadas con la aritmética de ADR-022 (S1, S2 y S5 de contracts/casos-sinteticos.md; cuadran con sus filas de control)\nconst T = '+JSON.stringify(out)+';\nObject.assign(window,{T});\n');
+console.log(out.s1[0],out.s1[24],out.s1[179],out.s2.slice(23,26),out.s5[0],out.s5[95]);
