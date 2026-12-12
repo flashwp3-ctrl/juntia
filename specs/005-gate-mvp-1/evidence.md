@@ -1076,7 +1076,47 @@ equivalencia del esquema de `juntia-dev` con producción.
 | «Mi cuenta → Privacidad» en producción | T081 (FR-067) | Lo que pedía la casilla trasladada de la checklist §7 | | | pendiente |
 | V11 · recuperación de acceso | T090 | Cada fundador en PASS y el límite de correos de Auth copiado | | | pendiente |
 | V12 · vuelta atrás | T091 | Ida y vuelta entre dos despliegues compatibles con el mismo esquema, con sus identificadores y horas; nunca a `2a99a3e` | | | pendiente |
-| V16 · estados extremos en `juntia-dev` | T104a | Las siete celdas en PASS o con su fallo registrado, con capturas a 390 y 1440 en los dos temas. Un fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica; §12.4) impide empezar el uso real hasta corregirlo y repetir V16 en esa celda; los no críticos van, clasificados, a la lista de MVP-2 (F132-7) | SHA del despliegue para datos reales; migraciones de `juntia-dev` iguales a producción | | pendiente |
+| V16 · estados extremos en `juntia-dev` | T104a | Las siete celdas en PASS o con su fallo registrado, con capturas a 390 y 1440 en los dos temas. Un fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica; §12.4) impide empezar el uso real hasta corregirlo y repetir V16 en esa celda; los no críticos van, clasificados, a la lista de MVP-2 (F132-7) | `main` en `4c1aab9` (la 008 completa, #175 y #176); `juntia-dev` con 24 migraciones, de `20261105000100` a `20261211120100`, las mismas que `main` y que la etiqueta `db-prod-2026-12-11` | 11 dic 2026 | **Cerrada: seis celdas en PASS y una con fallo registrado, no crítico (decisión del gestor, 11 dic 2026)**: 5 · Meta inmersiva + hojas, donde con dos nombres de 60 el filtro del Historial se monta y da scroll horizontal (`docs/BACKLOG_MVP2.md`). Detalle abajo, en «V16 · resultado» |
+
+### V16 · resultado (T104a, 11 dic 2026)
+
+- **Quién:** una sesión delegada (agente) ejecutó; el gestor revisa y registra.
+- **Build:** `main` en `4c1aab9`, el merge del PR #176, con la 008 completa (#175 y #176). Es el despliegue que se va a usar con datos reales. La app se construyó con `next build` contra `juntia-dev` (`npm run e2e:dev`, con el guardia de destino y el candado, y 1 worker).
+- **Esquema (comprobado antes de empezar, en solo lectura):** `juntia-dev` tiene 24 migraciones, de `20261105000100` a `20261211120100`. Son las mismas versiones que `supabase/migrations` de `main` y que la etiqueta `db-prod-2026-12-11`. Según el comentario T044 del PR #175, eso es lo que tiene producción («`migration list --linked`: local igual a remoto»). En `juntia-dev` están también las 5 tablas `distribution*`. No se tocó producción.
+- **Datos (ficticios):** una pareja con nombres de 60 caracteres, los máximos («María Fernanda de los Ángeles Restrepo Villegas de la Cruz A» y «Juan Sebastián de la Santísima Trinidad Echeverría Olarte JB»), con:
+  - cuatro gastos compartidos de $999.999.998 pagados por ella, con reparto 50/50, uno de ellos con una descripción de 140 caracteres;
+  - una liquidación de $999.999.999;
+  - presupuestos de $999.999.999 en Nosotros (4) y en Yo (2), uno de ellos excedido ($1.999.999.996);
+  - tres metas compartidas con objetivo de $999.999.999: la de 60 caracteres, con aportes de $999.999.999 de cada uno y un retiro de $999.999.998 con motivo de 140; otra al 99 %; y otra con $1;
+  - una meta personal en el tope y un gasto personal de $999.999.999.
+  Todo se miró desde la cuenta de ella.
+- **Criterios (FR-040, sin añadir ninguno):** sin scroll horizontal (`scrollWidth ≤ clientWidth`), sin texto cortado en `main` y cifras enteras: cada importe dentro de la ventana y sin recorte de un ancestro. Además, revisión visual de cada captura, incluido que las cifras cuadren con la siembra.
+- **Capturas:** 44 PNG de página entera en [evidence/v16/](evidence/v16/), nombradas `<celda>--<ancho>--<tema>.png`: 11 vistas, a 390 y 1440 px, en claro y en oscuro. En las capturas de página entera de 390, la barra de pestañas fija aparece a media página y tapa una fila. Es un efecto de la captura y no un defecto.
+
+| # | Celda | Vistas | Resultado |
+| --- | --- | --- | --- |
+| 1 | Inicio · Nosotros, datos extremos | `/` en Nosotros | **PASS.** Sin scroll ni recortes, con 8 importes enteros: «gastaron juntos», $3.999.999.992; «Apartado para metas», $2.999.999.997, que es el `aporte_a_metas` bruto del mes, sin restar el retiro, como lo define DEC-G04; y «Por saldar», $999.999.997 |
+| 2 | Balance, datos extremos | `/balance` en Nosotros | **PASS.** 15 importes enteros: pagó $3.999.999.992, le corresponden $1.999.999.996, el saldo es $999.999.997 y la liquidación, $999.999.999 |
+| 3 | Plan, datos extremos | `/plan` en Nosotros y en Yo | **PASS.** «999.999.998 de 999.999.999», con «Quedan $1 · 99 %» y «Cerca del límite»; el excedido, «1.999.999.996 de 999.999.999», con «Se pasaron por $999.999.997 · 199 %», la barra rayada y el rótulo |
+| 4 | Metas (lista, pila, abanico), datos extremos | `/metas` en Nosotros, en pila (390) o abanico (1440) y en lista («Ver todas») | **PASS.** Sin scroll horizontal y con todas las cifras enteras en la pila y en la lista, a los dos anchos. En el abanico de 1440, las tarjetas de atrás truncan el título y ocultan sus cifras por diseño (`GoalCard` con `peek`). El detector lo cuenta como 2 textos recortados, pero no es un defecto: la tarjeta del frente y la lista muestran las cifras completas |
+| 5 | Meta inmersiva + hojas, datos extremos | `/metas/{id}` de la meta de 60 caracteres, y las hojas de aporte y de retiro con $999.999.999 escrito | **Fallo registrado, no crítico (decisión del gestor, 11 dic 2026)** (abajo). Las cifras son enteras y correctas: «$1.000.000.000 de $999.999.999», 100 %, «$1 por encima del objetivo», «Puedes retirar hasta $999.999.999» y «Retirar $999.999.999» |
+| 6 | Inicio · Nosotros, textos largos | `/` en Nosotros | **PASS.** En la tarjeta «Por saldar», los dos nombres de 60 se parten en varias líneas, sin scroll. El saludo y las filas recientes los truncan con elipsis |
+| 7 | Balance, textos largos | `/balance` en Nosotros | **PASS.** El titular «… le debe a …» lleva los dos nombres completos. En las barras, el nombre se trunca con elipsis, y «Pagó … · 50/50» se parte |
+
+**Fallo de la celda 5: el filtro del Historial con nombres largos.**
+
+- **Dónde:** en la meta inmersiva, en el `Segmented` del Historial, «Todos · {nombre} · {nombre}» (`src/features/goals/goal-history.tsx`, l. 69).
+- **Qué pasa:** con dos nombres de 60, las etiquetas se montan unas sobre otras, no se leen y se salen del control. Hay scroll horizontal (478 sobre 390 y 1487 sobre 1440), en los dos temas, también con las hojas de aporte y de retiro abiertas encima. En las capturas de las hojas, ese scroll corre la hoja hacia la derecha.
+- **Qué no pasa:** ninguna cifra se pierde ni sale mal, no se ve nada privado y no se pierden datos. El control sigue funcionando y su nombre accesible está completo.
+- **Con nombres cortos** no se reproduce: los barridos `@sweep` de `goals.a11y.ts` usan «Sara» y «Tomás» y pasan.
+- **Clasificación: no crítico (decisión del gestor, 11 dic 2026; 34.27.5 y §12.4).** Es un defecto de geometría (reflujo, WCAG 1.4.10) que solo aparece con nombres extremos, que los fundadores no usan. Sin efecto en el dinero, la privacidad ni los datos; el control sigue operable y su nombre accesible está completo. Queda en `docs/BACKLOG_MVP2.md` y no se corrige en este PR. V16 cierra con el fallo registrado.
+
+**No verificado o fuera de alcance:**
+- el texto al 200 %, los 7 anchos y el teclado: son del barrido `@sweep` de CI, no de V16;
+- las pantallas de la 008 (`/plan/distribucion`), que no son celdas de V16;
+- cualquier navegador que no sea el Chromium de Playwright.
+
+La siembra se queda en `juntia-dev` (pareja `4fcb7d19…`). Un intento anterior dejó otra pareja ficticia a medio sembrar: el nombre de una de sus metas tenía 61 caracteres y se rechazó. Fue un error del guion, no de la app.
 
 ## Revalidación con datos reales (decisión 32.3)
 
