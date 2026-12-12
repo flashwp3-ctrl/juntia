@@ -27,7 +27,9 @@ async function view(context: "me" | "us", id: string, query: Query) {
   if (result.status === "notFound") return <CreditRouteFrame><CreditNotFound /></CreditRouteFrame>;
   if (result.status === "error") return <CreditRouteFrame><CreditsLoadError /></CreditRouteFrame>;
   const options = await loadLinkOptions(result.detail.credit.context, result.detail.credit.recurringRuleId);
-  return <CreditDetailView key={`${id}-${result.detail.credit.version}`} detail={result.detail} members={result.members} linkOptions={options} prefill={prefillOf(query)} />;
+  // La key es solo el id (como DistributionView en la 008): tras guardar, router.refresh() trae otra versión y la vista no
+  // se remonta, así que el aviso de conflicto (FR-074), el mensaje de éxito y la hoja abierta con su borrador se conservan.
+  return <CreditDetailView key={id} detail={result.detail} members={result.members} linkOptions={options} prefill={prefillOf(query)} />;
 }
 
 export default async function CreditDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Query> }) {

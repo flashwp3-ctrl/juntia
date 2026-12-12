@@ -231,7 +231,11 @@ export async function createCredit(c: SupabaseClient, i: CreditTermsInput & { id
 }
 
 /** Editar las condiciones (§4): la tabla completa se recalcula con los eventos existentes (FR-034). */
-export async function updateCredit(c: SupabaseClient, i: CreditTermsInput & { idempotencyKey: string; creditId: string; expectedVersion: number }) {
+/** Lo que una edición debe enviar siempre: `update_credit` guarda 0 si el seguro llega nulo y quita el vínculo si llega nulo
+ * (revisión del PR #181). Sin migración nueva: el tipo obliga a todo llamador a mandarlos; la corrección en SQL, en
+ * docs/BACKLOG_MVP2.md. */
+export type CreditUpdateInput = CreditTermsInput & { insuranceMinor: bigint; recurringRuleId: string | null };
+export async function updateCredit(c: SupabaseClient, i: CreditUpdateInput & { idempotencyKey: string; creditId: string; expectedVersion: number }) {
   const args = { p_idempotency_key: i.idempotencyKey, p_credit_id: i.creditId, p_expected_version: i.expectedVersion, ...termsArgs(i) };
   return guardedWrite(c, "update_credit", i.idempotencyKey, async () => {
     const detail = await creditDetail(c, { creditId: i.creditId });

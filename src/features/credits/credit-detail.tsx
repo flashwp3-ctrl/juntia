@@ -38,9 +38,12 @@ export function CreditDetailView({ detail, members, linkOptions, prefill = null 
   const [sheet, setSheet] = useState<Sheet>(prefill && editable ? "prepayment" : null);
   const [flash, setFlash] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
-  const [dismissed, setDismissed] = useState<{ mismatch?: boolean; change?: boolean }>({});
+  // Los avisos descartados valen para la versión en que se descartaron: con otra versión (otro dato) vuelven a mostrarse.
+  const [dismissedAt, setDismissedAt] = useState<{ version: number; mismatch?: boolean; change?: boolean }>({ version: credit.version });
+  const dismissed = dismissedAt.version === credit.version ? dismissedAt : {};
 
   const close = () => setSheet(null);
+  const openSheet = (next: Exclude<Sheet, null>) => { setFlash(null); setSheet(next); };
   const onSaved = (message: string) => {
     setSheet(null);
     setConflict(false);
@@ -51,7 +54,7 @@ export function CreditDetailView({ detail, members, linkOptions, prefill = null 
   const onConflict = () => { setConflict(true); router.refresh(); };
   const base = { credit, onSaved, onConflict };
 
-  const meta = [rateLabel(credit.rateEaMillionths), c.meta.term(credit.termMonths), credit.startKind === "anchor" ? c.meta.fromAnchor : null].filter(Boolean).join(" · ");
+  const meta = [rateLabel(credit.rateEaMillionths), c.meta.term(model.lastN), model.lastN !== credit.termMonths ? c.meta.originalTerm(credit.termMonths) : null, credit.startKind === "anchor" ? c.meta.fromAnchor : null].filter(Boolean).join(" · ");
   const chips = (
     <>
       <Chip tone="outline" icon={us ? "users-three" : "lock-simple"}>{us ? c.status.shared : c.status.private}</Chip>
@@ -64,15 +67,15 @@ export function CreditDetailView({ detail, members, linkOptions, prefill = null 
   );
   const actions = editable && model.state === "active" ? (
     <>
-      <Button icon="plus" onClick={() => setSheet("prepayment")}>{c.actions.prepayment}</Button>
-      <Button variant="secondary" icon="file-text" onClick={() => setSheet("statement")}>{c.actions.statement}</Button>
+      <Button icon="plus" onClick={() => openSheet("prepayment")}>{c.actions.prepayment}</Button>
+      <Button variant="secondary" icon="file-text" onClick={() => openSheet("statement")}>{c.actions.statement}</Button>
       <Link href={`${creditPath(credit.id)}/simular`} className={linkStyles.secondary}><AppIcon name="sliders-horizontal" weight="bold" size={18} />{c.actions.simulate}</Link>
       <Link href={`${creditPath(credit.id)}/tabla`} className={linkStyles.secondary}><AppIcon name="table" weight="bold" size={18} />{c.actions.table}</Link>
-      <Button variant="ghost" icon="pencil-simple" onClick={() => setSheet("edit")}>{c.actions.edit}</Button>
+      <Button variant="ghost" icon="pencil-simple" onClick={() => openSheet("edit")}>{c.actions.edit}</Button>
     </>
   ) : editable ? (
     <>
-      <Button variant="secondary" icon="file-text" onClick={() => setSheet("statement")}>{c.actions.statement}</Button>
+      <Button variant="secondary" icon="file-text" onClick={() => openSheet("statement")}>{c.actions.statement}</Button>
       <Link href={`${creditPath(credit.id)}/tabla`} className={linkStyles.secondary}><AppIcon name="table" weight="bold" size={18} />{c.actions.table}</Link>
     </>
   ) : (
@@ -90,31 +93,31 @@ export function CreditDetailView({ detail, members, linkOptions, prefill = null 
           </div>
         ) : null}
         <div className="flex flex-col gap-4">
-          <BalanceCard model={model} dismissed={dismissed} onDismiss={(k) => setDismissed((d) => ({ ...d, [k]: true }))}
-            onEdit={() => setSheet("edit")} onStatement={() => setSheet("statement")} />
+          <BalanceCard model={model} dismissed={dismissed} onDismiss={(k) => setDismissedAt({ ...dismissed, version: credit.version, [k]: true })}
+            onEdit={() => openSheet("edit")} onStatement={() => openSheet("statement")} />
           {model.next ? <NextCard model={model} /> : null}
           {model.state === "active" && model.estimatedEnd ? <div className="flex flex-col gap-2.5 lg:hidden"><Tiles model={model} /></div> : null}
           <div className="grid grid-cols-2 gap-2 lg:hidden [&>*:first-child]:col-span-2 [&>*]:w-full">{actions}</div>
         </div>
         <div className="flex flex-col gap-4">
-          <PrepaymentsCard model={model} members={members} onVoid={editable ? (id) => setSheet({ void: id }) : null} />
+          <PrepaymentsCard model={model} members={members} onVoid={editable ? (id) => openSheet({ void: id }) : null} />
           <PaidCard model={model} us={us} />
-          <RegisteredCard model={model} onLink={editable ? () => setSheet("link") : null} />
-          {us && model.shares ? <SharesCard model={model} onEdit={editable && members ? () => setSheet("shares") : null} /> : null}
+          <RegisteredCard model={model} onLink={editable ? () => openSheet("link") : null} />
+          {us && model.shares ? <SharesCard model={model} onEdit={editable && members ? () => openSheet("shares") : null} /> : null}
           {editable ? (
-            <Button variant="ghost" icon="archive" className="self-start" onClick={() => setSheet("archive")}>{c.actions.archive}</Button>
+            <Button variant="ghost" icon="archive" className="self-start" onClick={() => openSheet("archive")}>{c.actions.archive}</Button>
           ) : null}
         </div>
       </div>
 
       {editable ? (
         <>
-          <PrepaymentSheet {...base} open={sheet === "prepayment"} onOpenChange={(o) => (o ? setSheet("prepayment") : close())} model={model} prefill={prefill ?? { amount: null, date: null }} />
-          <StatementSheet {...base} open={sheet === "statement"} onOpenChange={(o) => (o ? setSheet("statement") : close())} model={model} />
-          <LinkSheet {...base} open={sheet === "link"} onOpenChange={(o) => (o ? setSheet("link") : close())} options={linkOptions} />
-          {members ? <SharesSheet {...base} open={sheet === "shares"} onOpenChange={(o) => (o ? setSheet("shares") : close())} model={model} members={members} /> : null}
-          <CreditFormSheet open={sheet === "edit"} onOpenChange={(o) => (o ? setSheet("edit") : close())} context={credit.context} credit={credit} events={model.events} today={model.today} onSaved={onSaved} onConflict={onConflict} />
-          <ConfirmSheet {...base} kind="archive" open={sheet === "archive"} onOpenChange={(o) => (o ? setSheet("archive") : close())} />
+          <PrepaymentSheet {...base} open={sheet === "prepayment"} onOpenChange={(o) => (o ? openSheet("prepayment") : close())} model={model} prefill={prefill ?? { amount: null, date: null }} />
+          <StatementSheet {...base} open={sheet === "statement"} onOpenChange={(o) => (o ? openSheet("statement") : close())} model={model} />
+          <LinkSheet {...base} open={sheet === "link"} onOpenChange={(o) => (o ? openSheet("link") : close())} options={linkOptions} />
+          {members ? <SharesSheet {...base} open={sheet === "shares"} onOpenChange={(o) => (o ? openSheet("shares") : close())} model={model} members={members} /> : null}
+          <CreditFormSheet open={sheet === "edit"} onOpenChange={(o) => (o ? openSheet("edit") : close())} context={credit.context} credit={credit} events={model.events} today={model.today} onSaved={onSaved} onConflict={onConflict} />
+          <ConfirmSheet {...base} kind="archive" open={sheet === "archive"} onOpenChange={(o) => (o ? openSheet("archive") : close())} />
           <ConfirmSheet {...base} kind="void" eventId={typeof sheet === "object" && sheet ? sheet.void : null} open={typeof sheet === "object" && sheet !== null} onOpenChange={(o: boolean) => { if (!o) close(); }} />
         </>
       ) : null}

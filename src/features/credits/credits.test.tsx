@@ -3,16 +3,19 @@
 // hoja del abono (sin modo preseleccionado, sin importes mayores que el saldo ni fechas futuras), el aviso de FR-053, la
 // tabla, el simulador (no guarda nada; «Registrar como abono real» lleva importe y fecha) y el barrido del copy prohibido.
 // Datos ficticios.
-import { cleanup, fireEvent, render, screen as view, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen as view, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), back: vi.fn() }), usePathname: () => "/plan/creditos", useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/components/shell/context-selector", () => ({ ContextSelector: () => null }));
 const createCreditAction = vi.fn(async () => ({ status: "ok", value: { creditId: "x", version: 1, creditStatus: "active" } }));
-const recordCreditEventAction = vi.fn(async () => ({ status: "ok", value: { creditId: "x", version: 4, creditStatus: "active" } }));
+type Outcome = { status: "ok"; value: { creditId: string; version: number; creditStatus: "active" | "paid" | "archived" } } | { status: "rejected"; error: string; currentVersion?: number } | { status: "unknown" };
+const OK: Outcome = { status: "ok", value: { creditId: "x", version: 4, creditStatus: "active" } };
+const recordCreditEventAction = vi.fn<(payload: Record<string, unknown>) => Promise<Outcome>>(async () => OK);
+const updateCreditAction = vi.fn<(payload: Record<string, unknown>) => Promise<Outcome>>(async () => OK);
 vi.mock("./actions", () => ({
-  createCreditAction, recordCreditEventAction, updateCreditAction: vi.fn(), voidCreditEventAction: vi.fn(), archiveCreditAction: vi.fn(),
+  createCreditAction, recordCreditEventAction, updateCreditAction, voidCreditEventAction: vi.fn(), archiveCreditAction: vi.fn(),
   setCreditSharesAction: vi.fn(), checkCreditWriteAction: vi.fn(),
 }));
 
@@ -248,5 +251,104 @@ describe("copy (T031)", () => {
     };
     walk(ui);
     for (const s of strings) for (const p of [/te alcanza/i, /disponible/i, /puedes pagarlo/i, /total gastado/i]) expect(s, s).not.toMatch(p);
+  });
+});
+
+describe("revisión adversarial del gestor (PR B)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- la carga es JSON libre de la acción; las pruebas la leen por campo.
+  const payloadOf = (fn: typeof recordCreditEventAction) => fn.mock.calls.at(-1)![0] as Record<string, any>;
+
+  async function sendPrepayment(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(view.getAllByRole("button", { name: c.actions.prepayment })[0]!);
+    const dialog = await view.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(c.prepaymentSheet.amount), "5000000");
+    await user.click(within(dialog).getAllByRole("radio")[0]!);
+    await user.click(within(dialog).getByRole("button", { name: c.prepaymentSheet.save }));
+    return dialog;
+  }
+
+  it("1 · conflicto: con otra versión la vista no se remonta; la hoja sigue abierta con su borrador y el aviso (FR-074)", async () => {
+    recordCreditEventAction.mockResolvedValueOnce({ status: "rejected", error: "creditVersionConflict", currentVersion: 4 });
+    const user = userEvent.setup();
+    const { rerender } = render(<CreditDetailView detail={detail()} members={null} linkOptions={[]} />);
+    await sendPrepayment(user);
+    expect((await view.findAllByText(c.notices.conflict)).length).toBeGreaterThan(0);
+    // router.refresh() trae la versión 4: la página la vuelve a pintar con la misma key (el id).
+    rerender(<CreditDetailView detail={detail({}, { version: 4 })} members={null} linkOptions={[]} />);
+    const dialog = view.getByRole("dialog");
+    expect((within(dialog).getByLabelText(c.prepaymentSheet.amount) as HTMLInputElement).value).toMatch(/5\.000\.000/);
+    expect(view.getAllByText(c.notices.conflict).length).toBeGreaterThan(0);
+    // El reenvío lleva la versión nueva.
+    await user.click(within(dialog).getByRole("button", { name: c.prepaymentSheet.save }));
+    expect(payloadOf(recordCreditEventAction).expectedVersion).toBe(4);
+  });
+
+  it("1 · éxito: «Abono registrado.» sigue visible cuando llega la versión nueva", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<CreditDetailView detail={detail()} members={null} linkOptions={[]} />);
+    await sendPrepayment(user);
+    expect(await view.findByText(c.prepaymentSheet.saved)).toBeTruthy();
+    rerender(<CreditDetailView detail={detail({}, { version: 4 })} members={null} linkOptions={[]} />);
+    expect(view.getByText(c.prepaymentSheet.saved)).toBeTruthy();
+  });
+
+  it("2 · «Quitar vínculo» dice «Vínculo quitado.» y manda el vínculo nulo con el seguro guardado", async () => {
+    const user = userEvent.setup();
+    const d = detail({}, { recurringRuleId: RULE, insuranceMinor: 118_400n * 100n, installmentMinor: (INSTALLMENT_FIXTURE + 118_400n) * 100n });
+    render(<CreditDetailView detail={d} members={null} linkOptions={[{ id: RULE, name: "Cuota del apartamento", amountMinor: null, linked: true }]} />);
+    await user.click(view.getByRole("button", { name: c.registered.change }));
+    const dialog = await view.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: c.linkSheet.unlink }));
+    expect(await view.findByText(c.linkSheet.removed)).toBeTruthy();
+    expect(view.queryByText(c.linkSheet.saved)).toBeNull();
+    expect(payloadOf(updateCreditAction).terms).toMatchObject({ recurringRuleId: null, insurance: "118400" });
+  });
+
+  it("3 · extracto en $0: el ancla va siempre y la hoja dice que salda el crédito (K-1)", async () => {
+    const user = userEvent.setup();
+    render(<CreditDetailView detail={detail()} members={null} linkOptions={[]} />);
+    await user.click(view.getAllByRole("button", { name: c.actions.statement })[0]!);
+    const dialog = await view.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(c.statementSheet.amount), "0");
+    const box = within(dialog).getByRole("checkbox", { name: new RegExp(c.statementSheet.anchor) }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(box.disabled).toBe(true);
+    expect(within(dialog).getByText(c.statementSheet.zero)).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: c.statementSheet.save }));
+    const event = payloadOf(recordCreditEventAction).event;
+    expect(event).toMatchObject({ kind: "statement", amount: "0", isAnchor: true });
+    expect(event.remainingMonths).toBeGreaterThanOrEqual(1);
+  });
+
+  it("4 · tras un abono «plazo», el encabezado muestra el plazo vigente y el original", () => {
+    const d = detail({ events: [event({ kind: "prepayment", effectiveDate: "2026-06-10", amountMinor: 8_000_000n * 100n, prepaymentMode: "term" })] });
+    render(<CreditDetailView detail={d} members={null} linkOptions={[]} />);
+    expect(view.getByText(/162 cuotas · plazo original 180 cuotas/)).toBeTruthy();
+    expect(view.queryByText(/E\.A\. · 180 cuotas/)).toBeNull();
+  });
+
+  it("5 · editar manda los seguros y el vínculo guardados (la base los borraría si llegan nulos)", async () => {
+    const user = userEvent.setup();
+    const { credit } = detail({}, { recurringRuleId: RULE, insuranceMinor: 118_400n * 100n, installmentMinor: (INSTALLMENT_FIXTURE + 118_400n) * 100n });
+    render(<CreditForm context="me" today={TODAY} credit={credit} onSaved={() => {}} />);
+    await user.click(view.getByRole("button", { name: c.form.saveEdit }));
+    expect(updateCreditAction).toHaveBeenCalled();
+    expect(payloadOf(updateCreditAction)).toMatchObject({ creditId: credit.id, expectedVersion: credit.version });
+    expect(payloadOf(updateCreditAction).terms).toMatchObject({ insurance: "118400", recurringRuleId: RULE });
+  });
+
+  it("5 · useCreditWrite: desconocido → «Reintentar» con la misma idempotencyKey y la misma carga", async () => {
+    const { useCreditWrite } = await import("./use-credit-write");
+    const run = vi.fn<(p: Record<string, unknown>) => Promise<Outcome>>().mockResolvedValueOnce({ status: "unknown" }).mockResolvedValueOnce(OK);
+    const { result } = renderHook(() => useCreditWrite({ action: "record_credit_event", run: run as never, check: vi.fn() }));
+    const payload = { idempotencyKey: "0b8f4c3e-1111-4222-8333-444455556666", creditId: "x", expectedVersion: 3 };
+    await act(() => result.current.submit(payload));
+    expect(result.current.state.phase).toBe("unknown");
+    expect(result.current.locked).toBe(true);
+    await act(() => result.current.retry());
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(run.mock.calls[1]![0]).toEqual(run.mock.calls[0]![0]);
+    expect((run.mock.calls[1]![0] as { idempotencyKey: string }).idempotencyKey).toBe(payload.idempotencyKey);
+    expect(result.current.state.phase).toBe("ok");
   });
 });

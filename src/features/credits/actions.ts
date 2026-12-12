@@ -7,7 +7,7 @@
 import { revalidatePath } from "next/cache";
 import {
   archiveCredit, createCredit, recordCreditEvent, setCreditShares, updateCredit, voidCreditEvent,
-  type CreditEventInput, type CreditTermsInput, type CreditWriteResult,
+  type CreditEventInput, type CreditUpdateInput, type CreditWriteResult,
 } from "@/lib/db/credits";
 import { writeStatus } from "@/lib/db/write-status";
 import { createClient } from "@/lib/supabase/server";
@@ -34,7 +34,7 @@ export type TermsPayload = {
   insurance: string;
 };
 
-function terms(v: Obj): CreditTermsInput | null {
+function terms(v: Obj): CreditUpdateInput | null {
   const { name, legalHolder, startKind, startDate, principal, rateEaMillionths, installment, termMonths, firstDueDate, payDay, recurringRuleId, insurance } = v;
   if (typeof name !== "string" || name.trim() === "" || name.length > 80) return null;
   if (legalHolder !== null && (typeof legalHolder !== "string" || legalHolder.length > 120)) return null;

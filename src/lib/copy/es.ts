@@ -1257,6 +1257,7 @@ export const copy = {
     meta: {
       rate: (rate: string) => `${rate} % E.A.`,
       term: (n: number) => `${n} ${n === 1 ? "cuota" : "cuotas"}`,
+      originalTerm: (n: number) => `plazo original ${n} ${n === 1 ? "cuota" : "cuotas"}`,
       fromAnchor: "desde el saldo de hoy",
     },
     actions: {
@@ -1415,6 +1416,7 @@ export const copy = {
       same: "Coincide con lo calculado.",
       save: "Guardar el saldo",
       saved: "Saldo del extracto guardado.",
+      zero: "Con saldo $0, el extracto se toma como punto de partida y salda el crédito: quedará Pagado.",
     },
     linkSheet: {
       title: "Vincular la recurrencia de la cuota",
