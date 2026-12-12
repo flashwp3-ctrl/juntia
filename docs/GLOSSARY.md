@@ -381,3 +381,26 @@ Fuente de todas las filas: spec 008, `research.md` R3, `data-model.md` §0 y
 - Cuando una especificación aprueba un identificador **[propuesta]**, se quita
   la marca y se cita la especificación en la columna Fuente.
 - Las reglas de idioma y de git están en `docs/CONVENTIONS.md`.
+
+### Términos e identificadores de la 009 · Créditos y deudas (PR B)
+
+Fuente: spec 009 (FR-086; K-1 a K-4), ADR-022, `contracts/` de la 009 y los comps aprobados 09·1 a 09·3
+(`specs/009-creditos-deudas/design-comps.md`). Los identificadores del esquema y del dominio llegaron con el PR A; aquí
+entran con su texto visible.
+
+| Término | Identificador | Interfaz / precisión |
+| --- | --- | --- |
+| Ruta | `/plan/creditos`; `/plan/creditos/nuevo`; `/plan/creditos/[id]`, `/tabla` y `/simular`; `?abono=&fecha=` desde el simulador | «Créditos», ruta hija de Plan. El simulador lleva importe y fecha a la hoja del abono, nunca el modo (K-4) |
+| Crédito | `credits`; `src/domain/credits/`; `src/lib/db/credits.ts` | «Crédito». Cuota fija; los importes en pesos enteros (bigint) en el dominio |
+| Abono a capital | evento `prepayment` (`credit_events`) | «Abono». Baja el saldo y **no es gasto**: no aparece en Actividad. Se registra con el modo que pidió al banco, sin modo preseleccionado |
+| Reducir plazo | `prepayment_mode = 'term'` | «Reducir plazo»: la cuota no cambia y termina antes |
+| Reducir cuota | `prepayment_mode = 'installment'` | «Reducir cuota»: las cuotas que faltan no cambian y la cuota baja. Juntia no cambia la recurrencia sola (FR-053) |
+| Saldo del extracto | evento `statement` | «Saldo del extracto». Se compara con lo calculado; la diferencia **no es interés ni capital** |
+| Punto de partida | `start_kind = 'anchor'` o `statement` con `is_anchor` | «Punto de partida» o «desde el saldo de hoy». La tabla empieza desde ese saldo |
+| Sin desglosar | lo anterior a `startDate` o al último ancla | «Antes del … sin desglosar». Juntia no reconstruye capital ni interés de antes del punto de partida |
+| Vencida según la tabla | `basis: 'assumed_on_time'` | «Vencida según la tabla»: un supuesto de pagos puntuales, **nunca** «pagada» (FR-056) |
+| Registrada en Juntia | instancias confirmadas de la recurrencia vinculada | «Registrada en Juntia»: lo único que consta como hecho; sigue siendo el gasto que era |
+| Pagado | `status = 'paid'` | «PAGADO» solo con un evento que saldó el crédito (un abono o un extracto en $0); sin evento, «Terminado según la tabla» (K-1) |
+| Sin seguros declarados | ningún evento `insurance` por encima de $0 | «Sin seguros declarados»; la tabla oculta la columna, nunca muestra $0 (K-3) |
+| Responsabilidad acordada | `credit_shares` | «Responsabilidad acordada · informativa». No crea deudas en Balance ni cambia el titular ante el banco |
+| Terminación estimada | última cuota de la tabla | Siempre con «estimada»: supone pagos puntuales y sin abonos nuevos |
