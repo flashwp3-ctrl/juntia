@@ -12,7 +12,7 @@ description: "Lista de tareas de la especificación 010 · Cuentas, activos y pa
 > pendiente** (maestro §15.9): ninguna tarea la da por cerrada sin su salida.
 
 **Input**: `specs/010-cuentas-activos-patrimonio/`:
-- [spec.md](spec.md), **con Clarify pendiente** (C-1 a C-15, [clarify-preguntas.md](clarify-preguntas.md));
+- [spec.md](spec.md), con Clarify (C-1 a C-15, todas en (a));
 - [ADR-023](../../docs/adr/ADR-023-cuentas-bienes-y-patrimonio.md), Propuesto;
 - [plan.md](plan.md) (R1–R9), [data-model.md](data-model.md) y
   [contracts/casos-sinteticos.md](contracts/casos-sinteticos.md).
@@ -21,8 +21,7 @@ Todo eso está en el mismo PR documental que este archivo (34.27.6).
 
 **Prerequisites**: plan.md, spec.md, data-model.md y contracts/.
 
-**Status**: Draft — fase Tasks, **escrita sobre las opciones (a) de Clarify**: si
-una respuesta es otra, las tareas afectadas se reescriben antes del GO. **Ningún
+**Status**: Draft — fase Tasks. **Ningún
 código se implementa antes del merge de este PR, de la aceptación de ADR-023 y de
 la de la 009.**
 
@@ -80,7 +79,7 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Condiciones de entrada (antes de T001)
 
-- [ ] T000 Clarify respondido (C-1 a C-15) y registrado en la spec; la spec, el Plan, estas Tasks, el modelo de datos, los casos y ADR-023 ajustados a las respuestas; con el GO definitivo de GPT, ADR-023 pasa a Aceptado **en este mismo PR, antes del merge**; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
+- [ ] T000 Clarify respondido el 12 de diciembre de 2026 (C-1 a C-15, todas en (a)) y registrado en la spec; con el GO definitivo de GPT, ADR-023 pasa a Aceptado **en este mismo PR, antes del merge**; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
 - [ ] T000a La 009 aceptada (28.18, condición 6), con su contrato de salida (ADR-022 §10) igual al que leen R4 y R5 — gestor
 
 ---

@@ -4,23 +4,23 @@
 
 **Created**: 2026-12-12
 
-**Status**: Draft · Specify. **Clarify pendiente**: quince marcas `[NEEDS CLARIFICATION]` (C-1 a C-15), con sus opciones y una recomendación en [clarify-preguntas.md](clarify-preguntas.md). Un solo PR documental con Specify, Clarify, Plan y Tasks (decisión 34.27.6; nota de ADR-012 §3.1). Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6): `speckit_new_target` dio `OK: destino libre … (número 010)`, `create-new-feature.sh --number 010 --short-name cuentas-activos-patrimonio` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 12 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 009. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge.
+**Status**: Draft · Specify. **Clarify hecho** el 12 de diciembre de 2026: los fundadores eligieron la opción (a), la recomendada, en las quince marcas (C-1 a C-15; «Session 2026-12-12 · Clarify»). Un solo PR documental con Specify, Clarify, Plan y Tasks (decisión 34.27.6; nota de ADR-012 §3.1). Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6): `speckit_new_target` dio `OK: destino libre … (número 010)`, `create-new-feature.sh --number 010 --short-name cuentas-activos-patrimonio` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 12 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 009. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge.
 
 **Input**: Encargo del gestor del 12 de diciembre de 2026, a partir de la decisión 28 (28.3, 28.8, 28.9, 28.11, 28.16), la 32, la 34.27, la 34.28 y la 35, la propuesta de los fundadores (C.1 a C.4, C.7, C.8, §4, §8.3, §8.5 y §8.6) y el análisis (§4 fila «K», §6 ADR-f, ADR-g, ADR-h y ADR-j, §7). Resumen:
 
-> Cuentas, activos y patrimonio. Una capa nueva y opcional para responder una pregunta: **¿cuánto tenemos y cuánto debemos, a la fecha de cada dato?** Cuentas, productos financieros y bienes declarados con su fecha, las deudas (los créditos de la 009 y, si Clarify lo admite, otras declaradas) y el patrimonio neto en Yo y en Nosotros. Quien no registra nada ve Juntia igual que hoy. No es contabilidad, ni conexión bancaria, ni una cifra de dinero disponible.
+> Cuentas, activos y patrimonio. Una capa nueva y opcional para responder una pregunta: **¿cuánto tenemos y cuánto debemos, a la fecha de cada dato?** Cuentas, productos financieros y bienes declarados con su fecha, las deudas (los créditos de la 009 y otras deudas declaradas) y el patrimonio neto en Yo y en Nosotros. Quien no registra nada ve Juntia igual que hoy. No es contabilidad, ni conexión bancaria, ni una cifra de dinero disponible.
 
 > **Qué es este documento.** Dice **qué** construye Cuentas, activos y
 > patrimonio y **por qué**. **No decide nada nuevo**: lo decidido se cita; lo que
-> no, queda marcado `[NEEDS CLARIFICATION]` para Clarify. Jerarquía: maestro (§15
+> no lo estaba se marcó `[NEEDS CLARIFICATION]` y Clarify lo resolvió. Jerarquía: maestro (§15
 > prevalece) > ADR > paquete de `docs/design/` y `docs/CONVENTIONS.md` > esta spec
 > (`AGENTS.md` §2). La propuesta y el análisis (`docs/propuestas/`) **no son
 > autoridad**. En este archivo `[P]` significa **propuesta** y `[V]`
 > **verificación pendiente** (maestro §15.9).
 >
 > **Desviación de la plantilla, a propósito.** Como en la 003 a la 009, hay más
-> de tres `[NEEDS CLARIFICATION]` (quince): lo no decidido va a los fundadores en
-> lugar de resolverse en la spec. Este bloque es más ancho que el de la 009
+> de tres `[NEEDS CLARIFICATION]` (quince): lo no decidido fue a los fundadores en
+> lugar de resolverse en la spec. Están resueltas en «Session 2026-12-12 · Clarify». Este bloque es más ancho que el de la 009
 > (cuentas, bienes, deudas y su suma), y la propuesta deja abiertas muchas
 > preguntas de alcance; cada marca es una decisión de producto, no de
 > implementación.
@@ -72,31 +72,50 @@
 
 ## Clarifications
 
-**Pendiente.** Las quince preguntas están en [clarify-preguntas.md](clarify-preguntas.md), cada una con sus opciones, la recomendada primero y su razón. El gestor las lleva a los fundadores. Las respuestas se registran aquí, con su literal, como en la 007 a la 009, y la spec se ajusta sin decidir nada más.
+### Session 2026-12-12 · Clarify
 
-| # | Marca | Pregunta |
-| --- | --- | --- |
-| C-1 | FR-020 | ¿De dónde sale el saldo de una cuenta? |
-| C-2 | FR-002, FR-010 | ¿Qué se puede registrar en v1? |
-| C-3 | FR-031 | ¿Entran en el patrimonio deudas que no son créditos de la 009? |
-| C-4 | FR-050 | ¿Una cuenta o un bien puede ser de Nosotros? |
-| C-5 | FR-053 | En Yo, ¿cómo se ve lo de Nosotros? |
-| C-6 | FR-060 | ¿Qué relación tienen las metas con las cuentas y el patrimonio? |
-| C-7 | FR-033 | ¿Se puede vincular un bien con su crédito? |
-| C-8 | FR-034 | ¿Qué valor cuenta para un bien y para un inmueble sobre planos? |
-| C-9 | FR-022 | ¿Existen las transferencias entre cuentas? |
-| C-10 | FR-061 | ¿Sale el capital de la cuota del gasto de consumo? |
-| C-11 | FR-062 | ¿El ingreso compartido y los arriendos entran ahora? |
-| C-12 | FR-024 | ¿Se dice algo de la liquidez de cada cuenta? |
-| C-13 | FR-040 | ¿Cuándo se marca desactualizado un saldo o un valor? |
-| C-14 | FR-055 | ¿Se ve la evolución del patrimonio? |
-| C-15 | FR-003 | ¿Dónde vive en la app y cómo se llama? |
+La sesión de la spec preparó quince preguntas cerradas, una por marca, con una
+opción recomendada (a) y su razón ([clarify-preguntas.md](clarify-preguntas.md),
+que queda como registro), y el gestor las llevó a los fundadores. Respondieron el
+12 de diciembre de 2026, y el gestor transmitió su texto a esta sesión.
+`/speckit-clarify` no se invocó: las respuestas se registran aquí a mano, como en
+la 007 a la 009. Respuesta literal, para las quince:
 
-**Lectura de esta spec antes de Clarify.** Las historias, los requisitos y los
-criterios de éxito están escritos para las opciones (a); donde una opción (b) o
-(c) cambiaría el alcance, la marca lo dice. El Plan, las Tasks y ADR-023 de este
-mismo PR también parten de las (a) y se reescriben antes del GO si una respuesta
-es otra.
+> «y sobre las decisiones vamos con las recomendadas tuyas»
+
+Es decir, **C-1 a C-15, todas en la opción (a)**.
+
+| # | Marca | Opción (a) elegida | Lo que queda |
+| --- | --- | --- | --- |
+| C-1 | FR-020 · ¿De dónde sale el saldo de una cuenta? | **Declarado**, como una foto con fecha; ningún movimiento lo mueve y ninguna foto crea un gasto, un ingreso ni un ajuste | FR-020, FR-021 |
+| C-2 | FR-002 · ¿Qué se puede registrar en v1? | Tres clases con listas cortas y cerradas: cuentas y productos financieros, bienes y deudas. Solo COP; sin unidades, precios ni rentabilidades | FR-002, FR-010, FR-012 |
+| C-3 | FR-031 · ¿Otras deudas que no son créditos de la 009? | Sí, como «otra deuda» con saldo declarado y fecha, sin tabla, interés ni abonos; aviso de posible doble conteo con un crédito | FR-031 |
+| C-4 | FR-050 · ¿Elementos de Nosotros? | Yo **o** Nosotros desde que se crea, como metas y créditos (35.3), sin conversión; los dos actualizan con autor, sin segunda aprobación; **participación** informativa, 50/50 por defecto | FR-050 a FR-052 |
+| C-5 | FR-053 · ¿Cómo se ve lo de Nosotros en Yo? | «Tu parte de lo de Nosotros» **aparte y sin sumarla** a lo propio (como ADR-022 §7); sin indicadores combinados | FR-053, FR-054 |
+| C-6 | FR-060 · ¿Metas y cuentas? | Ninguna relación en v1; las metas no se suman al patrimonio, con nota fija | FR-060 |
+| C-7 | FR-033 · ¿Vínculo bien–crédito? | Sí, informativo, del mismo contexto y a lo sumo un bien por crédito; no cambia ninguna suma | FR-033, FR-081 |
+| C-8 | FR-034 · ¿Qué valor cuenta? | El valor estimado actual; el inmueble sobre planos, por lo pagado hasta hoy, con el precio final informativo y fuera de la suma | FR-034, FR-035 |
+| C-9 | FR-022 · ¿Transferencias entre cuentas? | No como movimiento en v1; se ve actualizando las dos fotos | FR-022 |
+| C-10 | FR-061 · ¿Sale el capital de la cuota del consumo? | **No**: ninguna métrica cambia; el patrimonio refleja el capital como menos deuda | FR-061 |
+| C-11 | FR-062 · ¿Ingreso compartido y arriendos? | No: el ingreso sigue privado (§7.3); ADR-j y la rentabilidad de los inmuebles de inversión pasan a Flujo y liquidez | FR-062 |
+| C-12 | FR-024 · ¿Liquidez de cada cuenta? | Un dato descriptivo de disponibilidad por cuenta («a la vista», «con vencimiento», «de difícil disponibilidad»), que agrupa y nunca suma un «disponible» | FR-024 |
+| C-13 | FR-040 · ¿Umbrales de desactualización? | 30 días cuentas a la vista y efectivo; 90 días CDT, fondos, pensiones, bolsa y otros productos; 30 días otras deudas; 12 meses (365 días) bienes; calibrables (28.16) | FR-040 a FR-042 |
+| C-14 | FR-055 · ¿Evolución del patrimonio? | En v1, la foto de hoy y el historial de cada elemento; la gráfica, después | FR-055 |
+| C-15 | FR-003 · ¿Dónde vive y cómo se llama? | «Patrimonio» en `/plan/patrimonio`, con «Cuentas», «Bienes» y «Deudas»; Inicio no cambia; los nombres se confirman con los comps | FR-003, FR-004 |
+
+**Comprobaciones tras Clarify** (sin decisión nueva):
+
+- **Ningún peso contado dos veces (FR-064).** Las fotos no son movimientos; un
+  crédito resta una vez como deuda; el vínculo con un bien solo agrupa; las metas
+  no suman.
+- **Ninguna métrica cambia (C-10, C-11).** No hace falta un ADR de métricas ni
+  ADR-j; §5.1, DEC-G04, §7.3, ADR-010, ADR-021 y ADR-022 no se enmiendan.
+- **Sin cifra de «disponible» (C-12).** La política de inferencia de DEC-R17
+  sigue siendo de Flujo y liquidez.
+
+**Efecto documental:** ADR-023 · Cuentas, bienes y patrimonio, Propuesto en este
+PR, ya estaba escrito sobre estas opciones y sigue Propuesto hasta el GO. El
+registro en el maestro (§15.10) lo escribe el gestor.
 
 ### Lo que ya está decidido y esta spec no reabre
 
@@ -249,8 +268,8 @@ Ana usa Patrimonio en el teléfono y Beto en el escritorio.
 #### Existencia y alcance (propuesta §8.6)
 
 - **FR-001**: Patrimonio es opcional. Sin elementos, ninguna pantalla existente cambia y Patrimonio muestra un estado vacío sin cifras (DEC-R01).
-- **FR-002**: En v1 se registran cuentas y productos financieros, bienes y deudas [NEEDS CLARIFICATION: C-2 · ¿qué clases y tipos entran en v1? Recomendada (a): tres clases con listas cortas y cerradas; sin unidades, precios, rentabilidades ni multimoneda].
-- **FR-003**: Vive en una ruta hija de Plan; la navegación no gana destinos (§15.3) e Inicio no cambia [NEEDS CLARIFICATION: C-15 · ¿dónde vive y cómo se llama? Recomendada (a): «Patrimonio» en `/plan/patrimonio`, con «Cuentas», «Bienes» y «Deudas»].
+- **FR-002**: En v1 se registran tres clases, con listas de tipos cortas y cerradas: cuentas y productos financieros (ahorros, corriente, efectivo, CDT, fondo de inversión, pensión voluntaria, inversión en bolsa y otro), bienes (vivienda, inmueble de inversión, inmueble sobre planos, vehículo y otro) y deudas (los créditos de la 009 y otras deudas declaradas). Sin unidades, precios, rentabilidades ni multimoneda (C-2).
+- **FR-003**: Vive en «Patrimonio», ruta hija de Plan (`/plan/patrimonio`), con tres secciones: «Cuentas», «Bienes» y «Deudas»; Deudas enlaza a Créditos (`/plan/creditos` no se mueve). La navegación no gana destinos (§15.3) e Inicio no cambia (C-15).
 - **FR-004**: Los nombres visibles se confirman con los comps y entran en `docs/GLOSSARY.md` cuando se aprueben, como la 28.7. «Cuentas» no se confunde con «Mi cuenta» (`/cuenta`).
 - **FR-005**: Estados de un elemento: activo y archivado. Eliminar un elemento con fotos equivale a archivarlo; uno archivado no suma y conserva su historial.
 
@@ -262,25 +281,25 @@ Ana usa Patrimonio en el teléfono y Beto en el escritorio.
 
 #### El saldo y las fotos (ADR-f)
 
-- **FR-020**: El saldo de una cuenta y el valor de un bien se declaran con su fecha; Juntia no los deriva de los movimientos [NEEDS CLARIFICATION: C-1 · ¿declarado, derivado o mixto? Recomendada (a): declarado, como una foto con fecha]. Ninguna foto crea un gasto, un ingreso, un aporte ni un ajuste.
+- **FR-020**: El saldo de una cuenta y el valor de un bien se declaran con su fecha; Juntia no los deriva de los movimientos: cada uno es una foto declarada con fecha (C-1). Ninguna foto crea un gasto, un ingreso, un aporte ni un ajuste.
 - **FR-021**: Las fotos son de solo inserción: corregir es anular (ADR-007) o escribir otra. Rige la foto no anulada con la fecha más reciente y, entre las del mismo día, la registrada después. No se admiten fechas futuras.
-- **FR-022**: Mover dinero entre cuentas propias no es un gasto ni un ingreso [NEEDS CLARIFICATION: C-9 · ¿existe la transferencia como movimiento? Recomendada (a): no en v1; se ve actualizando los dos saldos]. La transferencia entre la pareja sigue sin representarse (28.9).
+- **FR-022**: Mover dinero entre cuentas propias no es un gasto ni un ingreso, y en v1 no existe como movimiento: se ve actualizando los dos saldos (C-9). La transferencia entre la pareja sigue sin representarse (28.9).
 - **FR-023**: Una cuenta no admite saldo negativo; un sobregiro se registra como deuda (C-3). Un 0 escrito es un saldo declarado de $0, distinto de «sin saldo».
-- **FR-024**: Ninguna pantalla muestra una cifra de dinero «disponible» o de «liquidez» (DEC-R17) [NEEDS CLARIFICATION: C-12 · ¿se guarda la disponibilidad de cada cuenta? Recomendada (a): un dato descriptivo por cuenta («a la vista», «con vencimiento» y su fecha, «de difícil disponibilidad»), que agrupa y nunca suma un «disponible»].
+- **FR-024**: Ninguna pantalla muestra una cifra de dinero «disponible» o de «liquidez» (DEC-R17). Cada cuenta lleva un dato descriptivo de **disponibilidad**, con un valor por defecto según el tipo: «a la vista», «con vencimiento» (con su fecha) o «de difícil disponibilidad». Sirve para agrupar y nunca suma un «disponible» (C-12).
 - **FR-025**: «Revisar saldos» reúne en una hoja los elementos desactualizados o todos los del contexto; cada uno se actualiza con un importe nuevo o se confirma sin cambio (una foto nueva con el mismo importe y la fecha de hoy), y se guarda de una vez.
 
 #### Deudas y bienes
 
 - **FR-030**: Las deudas del patrimonio incluyen los créditos activos de la 009 del contexto, con el saldo de capital a la fecha que da `creditBalanceAt` (ADR-022 §10) y su origen rotulado: «según la tabla, con pagos puntuales» o «según el extracto» (009, FR-056). Esta spec no recalcula ni cambia ningún crédito.
-- **FR-031**: Además de los créditos, se pueden registrar otras deudas con su saldo declarado y fecha, sin tabla, interés ni abonos [NEEDS CLARIFICATION: C-3 · ¿entran otras deudas (tarjeta, informal, constructora)? Recomendada (a): sí, como foto declarada]. Si se registra como otra deuda algo con el mismo nombre que un crédito del mismo contexto, Juntia avisa sin bloquear; el aviso nunca considera lo privado del otro.
+- **FR-031**: Además de los créditos, se pueden registrar otras deudas con su saldo declarado y fecha, sin tabla, interés ni abonos: una tarjeta, una deuda informal o lo que falta pagarle a una constructora (C-3). Si se registra como otra deuda algo con el mismo nombre que un crédito del mismo contexto, Juntia avisa sin bloquear; el aviso nunca considera lo privado del otro.
 - **FR-032**: Un bien cuenta en el patrimonio por su valor declarado vigente. Una valorización es una foto nueva y nunca un ingreso ni un movimiento.
-- **FR-033**: Un crédito de la 009 se puede vincular con un bien del mismo contexto [NEEDS CLARIFICATION: C-7 · ¿hay vínculo entre un bien y su crédito? Recomendada (a): sí, informativo, a lo sumo un bien por crédito; muestra valor menos saldo, rotulado como estimado, y no cambia ninguna suma]. El vínculo no cambia el crédito (ADR-022 no se toca).
-- **FR-034**: Un bien cuenta por su valor estimado actual, con el valor de compra opcional e informativo [NEEDS CLARIFICATION: C-8 · ¿qué valor cuenta, y cómo cuenta un inmueble sobre planos? Recomendada (a): el estimado actual; el inmueble sobre planos, por lo pagado hasta hoy, con el precio final informativo y fuera de la suma].
+- **FR-033**: Un crédito de la 009 se puede vincular con un bien del mismo contexto, a lo sumo un bien por crédito. Es informativo: el bien muestra su valor menos el saldo, rotulado como estimado, y no cambia ninguna suma (C-7). El vínculo no cambia el crédito (ADR-022 no se toca).
+- **FR-034**: Un bien cuenta por su valor estimado actual, con el valor de compra opcional e informativo. Un inmueble sobre planos cuenta por lo pagado hasta hoy; el precio del inmueble terminado es informativo y no suma (C-8).
 - **FR-035**: Las cuotas iniciales de un inmueble sobre planos siguen siendo gastos reales o gastos con meta (28.10). El bien solo refleja lo pagado como su valor declarado; no reclasifica ni vincula esos gastos.
 
 #### Desactualización (28.16)
 
-- **FR-040**: Cada tipo de dato tiene un umbral de desactualización, visible y calibrable con evidencia de uso [NEEDS CLARIFICATION: C-13 · ¿qué valores iniciales? Recomendada (a): 30 días cuentas a la vista y efectivo; 90 días CDT, fondos, pensiones, bolsa y otros productos; 30 días otras deudas; 12 meses bienes].
+- **FR-040**: Cada tipo de dato tiene un umbral de desactualización, visible y calibrable con evidencia de uso. Valores iniciales (C-13): 30 días para cuentas a la vista y efectivo; 90 días para CDT, fondos, pensiones, bolsa y otros productos; 30 días para otras deudas; 365 días para bienes. Un dato está desactualizado cuando han pasado más días que el umbral.
 - **FR-041**: Todo dato declarado muestra su fecha. Uno desactualizado lleva además una marca que no depende solo del color.
 - **FR-042**: Un dato desactualizado sigue sumando con su fecha; el patrimonio dice cuántos de sus datos lo están. Nunca se oculta ni se pone en cero.
 - **FR-043**: El saldo calculado de un crédito no se desactualiza; su saldo del extracto sigue el umbral de la 009 (35.4). Patrimonio muestra la marca del crédito tal como la da la 009.
@@ -288,18 +307,18 @@ Ana usa Patrimonio en el teléfono y Beto en el escritorio.
 
 #### Nosotros, participación y la vista de Yo (28.11; §15.5)
 
-- **FR-050**: Cada elemento es de Yo **o** de Nosotros desde que se crea [NEEDS CLARIFICATION: C-4 · ¿puede ser de Nosotros, y con qué reglas? Recomendada (a): sí, como las metas y los créditos (35.3), sin conversión en v1; los dos lo ven y lo actualizan con autor, sin segunda aprobación].
+- **FR-050**: Cada elemento es de Yo **o** de Nosotros desde que se crea, como las metas y los créditos (35.3), sin conversión en v1. Uno de Nosotros lo ven y lo actualizan los dos, con autor, sin segunda aprobación (C-4).
 - **FR-051**: Un elemento de Nosotros declara la **participación** de cada integrante en porcentajes enteros que suman 100 (por defecto 50/50). Es **solo informativa**: muestra la parte de cada uno, nunca crea deuda en Balance y no cambia la titularidad legal (FR-011). Las partes se calculan por elemento, en pesos enteros, con mayor residuo y el desempate de ADR-002, y suman exactamente el valor.
 - **FR-052**: Cada foto de un elemento de Nosotros lleva su autor y no cambia la participación; solo una edición explícita, auditada y con aviso de conflicto, la cambia.
-- **FR-053**: El patrimonio de Yo muestra lo propio y, aparte, «tu parte de lo de Nosotros» [NEEDS CLARIFICATION: C-5 · ¿aparte o sumado? Recomendada (a): aparte y sin sumarlo, como ADR-022 §7; sin indicadores combinados]. La parte de los créditos de Nosotros sale de la responsabilidad acordada (35.3).
+- **FR-053**: El patrimonio de Yo muestra lo propio y, aparte, «tu parte de lo de Nosotros», **sin sumarlas** en una sola cifra, como ADR-022 §7. Sin indicadores combinados («nivel de endeudamiento», «% del ingreso») (C-5). La parte de los créditos de Nosotros sale de la responsabilidad acordada (35.3).
 - **FR-054**: El patrimonio de Nosotros usa solo elementos y créditos de Nosotros. No existe un «total del hogar» que combine lo privado de los dos (28.11).
-- **FR-055**: La pantalla muestra el patrimonio a hoy y el historial de fotos de cada elemento [NEEDS CLARIFICATION: C-14 · ¿hay gráfica de evolución en v1? Recomendada (a): no; foto de hoy e historial por elemento, y la gráfica cuando haya meses de datos].
+- **FR-055**: La pantalla muestra el patrimonio a hoy y el historial de fotos de cada elemento. La gráfica de evolución no entra en v1 (C-14).
 
 #### Métricas y no doble conteo (§5.1; DEC-G04)
 
-- **FR-060**: Las metas no se suman al patrimonio ni se vinculan a cuentas [NEEDS CLARIFICATION: C-6 · ¿qué relación tienen las metas con las cuentas? Recomendada (a): ninguna en v1, con la nota fija «Tus metas son apartados dentro de este dinero; no se suman»]. ADR-010 y DEC-G04 no cambian.
-- **FR-061**: **Ninguna métrica existente cambia**: `gasto_consumo`, `group_total`, `personal_consumption`, `net_owed`, `total_destinado_neto`, presupuestos, Análisis y la distribución dan lo mismo con o sin patrimonio [NEEDS CLARIFICATION: C-10 · ¿sale el capital de la cuota del consumo? Recomendada (a): no; el patrimonio refleja el capital como menos deuda. Con (b), esta FR se reescribe y hace falta un ADR que enmiende §5.1, DEC-G04 y ADR-021].
-- **FR-062**: El ingreso sigue privado (§7.3) [NEEDS CLARIFICATION: C-11 · ¿entran el ingreso compartido y los arriendos? Recomendada (a): no; ADR-j y la rentabilidad de los inmuebles de inversión pasan a Flujo y liquidez].
+- **FR-060**: Las metas no se suman al patrimonio ni se vinculan a cuentas, con la nota fija «Tus metas son apartados dentro de este dinero; no se suman» (C-6). ADR-010 y DEC-G04 no cambian.
+- **FR-061**: **Ninguna métrica existente cambia**: `gasto_consumo`, `group_total`, `personal_consumption`, `net_owed`, `total_destinado_neto`, presupuestos, Análisis y la distribución dan lo mismo con o sin patrimonio. El capital de la cuota no sale del consumo: el patrimonio lo refleja como menos deuda (C-10; 28.10, 35.1).
+- **FR-062**: El ingreso sigue privado (§7.3). ADR-j (ingreso compartido), los arriendos y la rentabilidad de los inmuebles de inversión pasan a Flujo y liquidez (C-11).
 - **FR-063**: Ninguna escritura de esta spec inserta en `transactions`, `transaction_allocations`, `goal_ledger_entries`, `recurring_*`, `budgets`, `distribution_*` ni en las tablas de créditos.
 - **FR-064**: Un mismo peso nunca se cuenta dos veces: un elemento suma una vez en su contexto; un crédito resta una vez como deuda; un bien vinculado a su crédito no resta el crédito otra vez; las metas no suman (FR-060).
 - **FR-065**: `total_destinado_neto` no se rebautiza ni se presenta como «Total gastado» (DEC-G04); el patrimonio neto no es una métrica de consumo y nunca se compara con el gasto del mes.
@@ -344,7 +363,7 @@ Ana usa Patrimonio en el teléfono y Beto en el escritorio.
 
 Esta spec deja, sin diseñar esas specs:
 
-- **Para Flujo y liquidez:** el saldo vigente de cada cuenta con su fecha, su tipo y, si C-12 es (a), su disponibilidad y su vencimiento; las otras deudas con su fecha. La política de inferencia de DEC-R17 y cualquier cifra de liquidez son de esa spec.
+- **Para Flujo y liquidez:** el saldo vigente de cada cuenta con su fecha, su tipo, su disponibilidad y su vencimiento; las otras deudas con su fecha. La política de inferencia de DEC-R17 y cualquier cifra de liquidez son de esa spec.
 - **Para Proyecciones y escenarios:** la función pura del patrimonio a una fecha (FR-070, FR-072) y el historial de fotos de cada elemento, para que el simulador integral no recalcule por su cuenta.
 
 Todo sale del mismo dominio. Ninguna de esas specs reimplementa el cálculo del patrimonio ni el de los créditos (ADR-022 §10).
@@ -360,8 +379,7 @@ Todo sale del mismo dominio. Ninguna de esas specs reimplementa el cálculo del 
 | Historial de fotos de un elemento | Reutiliza el historial del detalle del crédito (09·1) | No |
 | **Resumen del patrimonio**: activos por clase, deudas, patrimonio neto, fechas, lo desactualizado y, en Yo, «tu parte de lo de Nosotros» aparte | **Patrón nuevo** | **Sí** |
 | **Revisar saldos**: una hoja con varios elementos, importe nuevo o «sin cambio» por fila, y un solo guardado | **Patrón nuevo** | **Sí** |
-| **Bien con su crédito vinculado** (valor, saldo, diferencia estimada), si C-7 es (a) | Patrón nuevo, pequeño | **Sí**, dentro de la misma tanda |
-| Gráfica de evolución del patrimonio, si C-14 es (b) | Patrón nuevo | Sí, solo con (b) |
+| **Bien con su crédito vinculado** (valor, saldo, diferencia estimada) | Patrón nuevo, pequeño | **Sí**, dentro de la misma tanda |
 
 ### Nivel C (no bloquea la aceptación; 34.27.5)
 
@@ -378,7 +396,7 @@ Solo importa para abrir Juntia al público:
 
 ### Fuera de alcance (explícito)
 
-Saldos derivados de movimientos y conciliación línea a línea (si C-1 es (a)), transferencias como movimiento (si C-9 es (a)), conexión bancaria e importación de extractos, unidades, precios y rentabilidad de inversiones, multimoneda y tipos de cambio, valorizaciones automáticas o con fuente externa, rentabilidad y flujo de los inmuebles de inversión, arriendos e ingreso compartido (si C-11 es (a)), cualquier cifra de liquidez o «disponible», el fondo de emergencia, proyecciones y escenarios, indicadores combinados (endeudamiento, % del ingreso), cambios en las métricas de §5.1 (si C-10 es (a)), cambios en los créditos de la 009, en Metas o en la Distribución mensual, notificaciones push o por correo, IA y recomendaciones. La salida de la pareja no existe en P0 (ADR-003): queda pendiente.
+Saldos derivados de movimientos y conciliación línea a línea, transferencias como movimiento, conexión bancaria e importación de extractos, unidades, precios y rentabilidad de inversiones, multimoneda y tipos de cambio, valorizaciones automáticas o con fuente externa, rentabilidad y flujo de los inmuebles de inversión, arriendos e ingreso compartido, cualquier cifra de liquidez o «disponible», el fondo de emergencia, proyecciones y escenarios, indicadores combinados (endeudamiento, % del ingreso), cambios en las métricas de §5.1, la gráfica de evolución, cambios en los créditos de la 009, en Metas o en la Distribución mensual, notificaciones push o por correo, IA y recomendaciones. La salida de la pareja no existe en P0 (ADR-003): queda pendiente.
 
 ### Key Entities *(conceptuales; la forma la fijan el ADR y el Plan)*
 
@@ -414,7 +432,7 @@ Todos se verifican con datos ficticios (32.2); la revalidación con datos reales
 
 ## Lo que hace falta para pasar a Plan
 
-1. **Clarify** de las quince marcas `[NEEDS CLARIFICATION]` (C-1 a C-15), con [clarify-preguntas.md](clarify-preguntas.md).
-2. **ADR-023 · Cuentas, bienes y patrimonio** (ADR-f del análisis, con la parte de ADR-g y ADR-h que toca a esta capa), Propuesto en este mismo PR sobre las opciones (a); se ajusta a las respuestas antes del GO.
-3. **Comps** de los patrones nuevos (resumen del patrimonio, revisar saldos y, según C-7, el bien con su crédito) a 390 y 1440 px, en Yo y en Nosotros. Lista en [plan.md](plan.md), «Comps que se piden».
+1. ~~**Clarify** de las quince marcas `[NEEDS CLARIFICATION]` (C-1 a C-15).~~ **Hecho** el 12 de diciembre de 2026, todas en (a) («Session 2026-12-12 · Clarify»).
+2. **ADR-023 · Cuentas, bienes y patrimonio** (ADR-f del análisis, con la parte de ADR-g y ADR-h que toca a esta capa), Propuesto en este mismo PR; pasa a Aceptado con el GO definitivo de GPT.
+3. **Comps** de los patrones nuevos (resumen del patrimonio, revisar saldos y el bien con su crédito) a 390 y 1440 px, en Yo y en Nosotros. Lista en [plan.md](plan.md), «Comps que se piden».
 4. Las notas de inventario (ADR-013, `scope.sql`, `closure.sql`, exportación y restauración) se escriben en el Plan.

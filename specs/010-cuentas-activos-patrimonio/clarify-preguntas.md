@@ -1,5 +1,7 @@
 # Cuentas, activos y patrimonio (010) · preguntas de Clarify para los fundadores
 
+> **Respondidas el 12 dic 2026: todas (a).** Literal de los fundadores: «y sobre las decisiones vamos con las recomendadas tuyas». Registro en [spec.md](spec.md), «Session 2026-12-12 · Clarify». Este archivo queda como registro de lo que se preguntó.
+
 12 de diciembre de 2026. Son las marcas `[NEEDS CLARIFICATION]` de [spec.md](spec.md), una por pregunta, con el mismo número (C-1 a C-15). Solo entra lo que no resuelven la decisión 28 (28.3, 28.8, 28.9, 28.11, 28.16), la 32, la 34.27, la 34.28 ni la 35. Todas son **propuestas `[P]`**: ninguna está decidida hasta que ustedes respondan (maestro §15.9). La primera opción de cada una es la recomendada. **Todas las cifras son ficticias** e inventadas aquí; ninguna sale de `docs/propuestas/`.
 
 **Ya decidido, no se pregunta:**

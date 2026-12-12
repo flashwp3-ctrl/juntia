@@ -1,10 +1,9 @@
 # Data Model: 010 · Cuentas, activos y patrimonio
 
-**Fuente:** ADR-023 (Propuesto) y la spec, sobre las opciones (a) de Clarify. Los
+**Fuente:** ADR-023 (Propuesto) y la spec, con Clarify (C-1 a C-15 en (a)). Los
 nombres son los del Plan; el PR A los puede ajustar solo si una restricción del
 esquema existente lo obliga, y lo dice en su descripción. **Todos los importes
-son ficticios.** Si una respuesta de Clarify es otra, este archivo se reescribe
-antes del GO.
+son ficticios.**
 
 **Cuatro tablas nuevas** en `juntia_data`, controladas (ADR-013). **Ninguna tabla
 existente gana columnas**, ninguna función existente se redefine y ninguna

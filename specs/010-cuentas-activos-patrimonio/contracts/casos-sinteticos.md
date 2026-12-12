@@ -2,8 +2,8 @@
 
 **Todo es ficticio.** Ninguna cifra sale de los fundadores ni de
 `docs/propuestas/`. Son el resultado esperado de SC-001 y de FR-070 a FR-072, y
-están escritos para las opciones (a) de Clarify ([clarify-preguntas.md](../clarify-preguntas.md)):
-si una respuesta es otra, el caso que dependa de ella se reescribe antes del GO.
+siguen las respuestas de Clarify (C-1 a C-15, todas en (a); spec, «Session
+2026-12-12 · Clarify»).
 
 **Cómo se calculó, aparte de la implementación.** La sesión de documentación de
 la spec lo hizo el 12 de diciembre de 2026 a mano y lo comprobó con una

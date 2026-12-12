@@ -2,14 +2,12 @@
 
 **Branch**: `claude/010-cuentas-activos-patrimonio-docs` (la carpeta de la spec y la rama son independientes, ADR-012 §1.5) | **Date**: 2026-12-12 | **Spec**: [spec.md](spec.md)
 
-**Input**: la spec, **con Clarify pendiente** (C-1 a C-15, [clarify-preguntas.md](clarify-preguntas.md)),
+**Input**: la spec, con Clarify hecho el 12 de diciembre de 2026 (C-1 a C-15, todas en (a); «Session 2026-12-12 · Clarify»),
 y [ADR-023](../../docs/adr/ADR-023-cuentas-bienes-y-patrimonio.md) · Cuentas,
 bienes y patrimonio, **Propuesto** en este mismo PR. `main` en `4ff2bfc`.
 
 **Status**: Draft — fase Plan, en el mismo PR documental que Specify, Clarify y
-Tasks (34.27.6). **Escrito sobre las opciones (a) de Clarify**: si una respuesta
-es otra, este Plan, las Tasks, el modelo de datos, los casos y ADR-023 se
-reescriben antes del GO. Nada se implementa hasta el merge de este PR, la
+Tasks (34.27.6). Nada se implementa hasta el merge de este PR, la
 aceptación de ADR-023 y la de la 009 (ADR-012; 28.18, condición 6).
 
 > **Qué es este documento.** Dice **cómo** se construye lo que la spec y ADR-023
@@ -100,16 +98,14 @@ patrones nuevos de Claude Design.
 
 ## Constitution Check — comprobación de jerarquía
 
-Ninguna contradicción con el maestro, los ADR aceptados ni `docs/design/` **con
-las opciones (a)**. Con ellas, la spec no enmienda §5.1, DEC-G04, §7.3, ADR-010,
-ADR-021 ni ADR-022. **Con C-10 (b) o C-11 (b) sí habría contradicción**: harían
-falta un ADR de métricas o ADR-j, y este Plan se detiene en esa parte hasta que
-existan (`AGENTS.md` 17).
+Ninguna contradicción con el maestro, los ADR aceptados ni `docs/design/`. Con
+las respuestas de Clarify (C-10 y C-11 en (a)), la spec no enmienda §5.1,
+DEC-G04, §7.3, ADR-010, ADR-021 ni ADR-022, y no hace falta ningún otro ADR.
 
 ### Propuestas `[P]` que toca el slice
 
-Las quince de Clarify (C-1 a C-15), **pendientes** de los fundadores. ADR-023 no
-añade propuestas propias: sus decisiones de arquitectura salen de las respuestas.
+Las quince de Clarify (C-1 a C-15), **resueltas** por los fundadores el 12 de
+diciembre de 2026, todas en (a). ADR-023 no añade propuestas propias.
 
 ### Verificaciones `[V]` que toca el slice
 
@@ -187,18 +183,17 @@ el de la 009, y los aprueban los fundadores antes del PR B.
 | --- | --- | --- |
 | **10·1 · Resumen del patrimonio** | Activos por clase, deudas (créditos con su origen y otras deudas), patrimonio neto, la fecha de cada dato, el recuento de lo desactualizado, la nota de las metas y, en Yo, «tu parte de lo de Nosotros» en un bloque aparte | normal en Yo; normal en Nosotros; vacío; neto negativo; con datos desactualizados; con elementos «sin saldo»; una persona que no comparte nada (Nosotros vacío) |
 | **10·2 · Revisar saldos** | Una hoja con varios elementos, el saldo vigente y su fecha, un importe nuevo o «sin cambio» por fila, y un solo guardado | todo desactualizado; mezcla; error de una fila sin perder las demás |
-| **10·3 · Bien con su crédito** (si C-7 es (a)) | Valor del bien, saldo de los créditos vinculados con su origen, la diferencia estimada y el historial de fotos | con un crédito; con el crédito pagado; bien de Nosotros con participación |
+| **10·3 · Bien con su crédito** | Valor del bien, saldo de los créditos vinculados con su origen, la diferencia estimada y el historial de fotos | con un crédito; con el crédito pagado; bien de Nosotros con participación |
 
 Cada uno a 390 y 1440 px, en claro y oscuro. Lo demás (listas, formularios,
 hojas de una foto, historial, estados vacío, de carga y de error) reutiliza lo
-aprobado y no va a Claude Design. Con C-14 (b) se añadiría la gráfica de
-evolución.
+aprobado y no va a Claude Design. La gráfica de evolución no entra en v1 (C-14).
 
 ## Orden de ejecución y reparto
 
 | Paso | Qué | Quién | Condición |
 | --- | --- | --- | --- |
-| 0 | **Clarify** (C-1 a C-15) y ajuste de la spec, el Plan, las Tasks, los casos y ADR-023 a las respuestas | fundadores; sesión de la spec | — |
+| 0 | ~~**Clarify** (C-1 a C-15)~~ **hecho** el 12 de diciembre de 2026, todas en (a) | fundadores | — |
 | 1 | **Aceptación de ADR-023**, en este mismo PR, con el GO definitivo de GPT | gestor, con el texto de los fundadores | paso 0 |
 | 2 | Merge de este PR; cierra T000 | fundadores | paso 1 |
 | 3 | **Comps** 10·1 a 10·3 aprobados a 390 y 1440 px | fundadores | después del paso 0; en paralelo con 2 |
@@ -253,8 +248,8 @@ necesita algo de otra lista, se para y se plantea al gestor.
 
 ```text
 specs/010-cuentas-activos-patrimonio/
-├── spec.md                     # Specify (Clarify pendiente)
-├── clarify-preguntas.md        # C-1 a C-15, para los fundadores
+├── spec.md                     # Specify y Clarify
+├── clarify-preguntas.md        # C-1 a C-15, registro (todas (a))
 ├── plan.md                     # este archivo
 ├── data-model.md               # tablas, restricciones, cifras derivadas
 ├── contracts/
@@ -305,7 +300,6 @@ Ninguna tarea de [tasks.md](tasks.md) depende de ellos.
 - **El registro en el maestro** de las respuestas de Clarify y de ADR-023 va en
   una decisión nueva de §15.10, que escribe el gestor.
 - **ADR-j** (ingreso compartido) y la parte de ADR-f sobre transferencias pasan a
-  Flujo y liquidez si C-9 y C-11 quedan en (a); la 28.9 sigue diciendo su
-  limitación.
+  Flujo y liquidez (C-9 y C-11); la 28.9 sigue diciendo su limitación.
 - **La gráfica de evolución** (C-14) puede añadirse después sin migración: el
   historial de fotos ya basta para calcularla.

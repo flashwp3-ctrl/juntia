@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — **quince, a propósito** (C-1 a C-15), para Clarify
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- Specify dejó quince `[NEEDS CLARIFICATION]` a propósito (FR-002, FR-003, FR-020, FR-022, FR-024, FR-031, FR-033, FR-034, FR-040, FR-050, FR-053, FR-055, FR-060, FR-061 y FR-062), como en la 003 a la 009: lo no decidido va a los fundadores. Las preguntas, con sus opciones y la recomendada, están en [clarify-preguntas.md](../clarify-preguntas.md). Esta casilla se marca cuando se registren las respuestas.
+- Specify dejó quince `[NEEDS CLARIFICATION]` a propósito (FR-002, FR-003, FR-020, FR-022, FR-024, FR-031, FR-033, FR-034, FR-040, FR-050, FR-053, FR-055, FR-060, FR-061 y FR-062), como en la 003 a la 009: lo no decidido va a los fundadores. **Resueltas** el 12 de diciembre de 2026 en «Session 2026-12-12 · Clarify», todas en (a); [clarify-preguntas.md](../clarify-preguntas.md) queda como registro.
 - Los términos del dominio que la plantilla podría leer como «detalles de implementación» (`bigint`, `gasto_consumo`, `total_destinado_neto`, `creditBalanceAt`, pgTAP, `scope.sql`) son contratos del maestro y de los ADR que esta spec cita, no elecciones técnicas nuevas, como en la 008 y la 009.

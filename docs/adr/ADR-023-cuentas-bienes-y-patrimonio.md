@@ -1,12 +1,12 @@
 # ADR-023 — Cuentas, bienes y patrimonio: fotos declaradas, cálculo al leer y privacidad
 
-**Estado:** **Propuesto** (12 de diciembre de 2026), en el PR documental de la spec 010 (decisión 34.27.6). Es el **ADR-f** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6), con la parte de **ADR-g** (privacidad) y de **ADR-h** (frescura) que toca a esta capa. **Está escrito sobre las opciones (a) de las quince preguntas de Clarify** de la spec (C-1 a C-15, `specs/010-cuentas-activos-patrimonio/clarify-preguntas.md`), que los fundadores **todavía no han respondido**: si una respuesta es otra, este ADR se reescribe antes del GO. No tiene propuestas `[P]` propias: sus decisiones de arquitectura salen de esas respuestas. **Alcance:** la spec 010.
+**Estado:** **Propuesto** (12 de diciembre de 2026), en el PR documental de la spec 010 (decisión 34.27.6). Es el **ADR-f** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6), con la parte de **ADR-g** (privacidad) y de **ADR-h** (frescura) que toca a esta capa. **Aplica las respuestas de Clarify** de la spec (C-1 a C-15), que los fundadores dieron el 12 de diciembre de 2026, todas en la opción (a), con el literal «y sobre las decisiones vamos con las recomendadas tuyas» (spec, «Session 2026-12-12 · Clarify»). Sigue Propuesto hasta el GO definitivo de GPT. No tiene propuestas `[P]` propias: sus decisiones de arquitectura salen de esas respuestas. **Alcance:** la spec 010.
 
 **Cómo leer este ADR.** Decide **arquitectura**: qué se guarda, qué se calcula, qué no se toca y cómo se protege. Lo de producto está en la decisión 28 (28.8, 28.9, 28.11, 28.16), en la 35 y en las respuestas de Clarify. `[V]` es una verificación pendiente (maestro §15.9). Los nombres de tablas, columnas y funciones son **de trabajo**: el Plan los fija. **Todos los importes de los ejemplos son ficticios.**
 
 ## Contexto
 
-La spec 010 responde «¿cuánto tenemos y cuánto debemos, a la fecha de cada dato?» con cuentas, productos, bienes y deudas declarados, y los créditos de la 009. El análisis dejó abiertas cuatro preguntas para el ADR-f: si los saldos son declarados, derivados o mixtos; cómo se corrige un saldo sin crear ingresos ni gastos ficticios; qué es una transferencia; y cuál es la política de inferencia que exige DEC-R17 antes de mostrar algo «disponible». Con las opciones (a):
+La spec 010 responde «¿cuánto tenemos y cuánto debemos, a la fecha de cada dato?» con cuentas, productos, bienes y deudas declarados, y los créditos de la 009. El análisis dejó abiertas cuatro preguntas para el ADR-f: si los saldos son declarados, derivados o mixtos; cómo se corrige un saldo sin crear ingresos ni gastos ficticios; qué es una transferencia; y cuál es la política de inferencia que exige DEC-R17 antes de mostrar algo «disponible». Con las respuestas de Clarify (todas (a)):
 
 - **Saldos (C-1):** declarados, como fotos con fecha. Corregir es escribir otra foto o anular una.
 - **Transferencias (C-9):** no existen como movimiento en v1.
@@ -100,8 +100,8 @@ Casos sintéticos P1 a P10 en `specs/010-cuentas-activos-patrimonio/contracts/ca
 
 ## Alternativas consideradas
 
-- **Saldos derivados de los movimientos** (C-1 (b)): cada gasto e ingreso contra una cuenta. Cambia Anotar y es doble partida en la práctica. Descartada en la recomendación.
-- **Mixto con conciliación** (C-1 (c)): suma las cargas de los dos modelos.
+- **Saldos derivados de los movimientos** (C-1 (b)): cada gasto e ingreso contra una cuenta. Cambia Anotar y es doble partida en la práctica. Descartada en Clarify.
+- **Mixto con conciliación** (C-1 (c)): suma las cargas de los dos modelos. Descartada en Clarify.
 - **Transferencias como movimiento** (C-9 (b)): sin saldos derivados no tienen nada que mover.
 - **Guardar el patrimonio calculado:** una segunda fuente de verdad que se desincroniza con cada foto o abono. El cálculo es barato.
 - **Calcular el patrimonio en SQL:** exigiría recalcular en PL/pgSQL el saldo de los créditos, que la 009 solo valida.
