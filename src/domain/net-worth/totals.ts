@@ -7,6 +7,10 @@
 // - «Tu parte de lo de Nosotros» (FR-072): elemento por elemento, con netWorthShares (sin tope) en los elementos y
 //   creditShares de la 009 en los créditos. Este módulo nunca suma lo propio con «tu parte» (FR-053; P6).
 // - Un dato desactualizado sigue sumando con su fecha; se cuentan (FR-042).
+// - A una fecha (ADR-023 §8; F186-01): `today` es la fecha de cálculo. Solo cuentan las fotos con `asOfDate` <= esa fecha y
+//   un crédito no se imputa antes de su punto de partida conocido (`terms.startDate`), sin tocar el motor de la 009. Para un
+//   cálculo histórico, quien llama debe pasar el HISTORIAL de fotos (net_worth_item_detail), no solo lo que hoy da
+//   net_worth_screen: con una sola foto posterior a la fecha, el elemento queda «sin saldo» a esa fecha.
 import { creditBalanceAt, creditShares, type CreditEvent, type CreditTerms, type ShareMember } from "../credits";
 import { netWorthShares } from "./shares";
 import { currentSnapshot, type Snapshot } from "./snapshot";
@@ -43,7 +47,7 @@ export type NetWorthTotals = Readonly<{ assets: bigint | null; debts: bigint | n
 export type NetWorthResult = NetWorthTotals & Readonly<{ items: readonly ItemLine[]; credits: readonly CreditLine[] }>;
 
 export function itemLine(item: NetWorthItemInput, today: string): ItemLine {
-  const current = currentSnapshot(item.snapshots);
+  const current = currentSnapshot(item.snapshots.filter(s => s.asOfDate <= today));
   const counts = item.status === "active" && current !== null;
   return {
     id: item.id, itemClass: item.itemClass, itemType: item.itemType, status: item.status, current,
@@ -55,7 +59,8 @@ export function itemLine(item: NetWorthItemInput, today: string): ItemLine {
 
 export function creditLine(credit: NetWorthCreditInput, today: string): CreditLine {
   const b = creditBalanceAt(credit.terms, credit.events, today);
-  return { id: credit.id, status: credit.status, balance: b.balance, origin: b.origin, counts: credit.status === "active" };
+  // Antes de su punto de partida, el crédito no existía todavía para este cálculo: no se imputa (F186-01).
+  return { id: credit.id, status: credit.status, balance: b.balance, origin: b.origin, counts: credit.status === "active" && credit.terms.startDate <= today };
 }
 
 const add = (a: bigint | null, b: bigint) => (a ?? 0n) + b;

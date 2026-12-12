@@ -138,3 +138,36 @@ describe("propiedades", () => {
     }
   });
 });
+
+// F186-01 (ADR-023 §8): el cálculo es a una fecha. Las fotos posteriores no cuentan y un crédito no se imputa antes de su
+// punto de partida conocido. Datos ficticios; el cálculo a hoy de los casos sintéticos lo cubren las pruebas de arriba.
+describe("a una fecha (F186-01)", () => {
+  const history = (o: Partial<{ shares: ShareMember[] }> = {}): NetWorthItemInput => ({
+    id: "ahorros", itemClass: "account", itemType: "savings", status: "active", shares: o.shares ?? null,
+    snapshots: [snap(10_000_000n, "2026-12-01"), snap(15_000_000n, "2026-12-10")],
+  });
+  it("con fotos del 1 y del 10 de diciembre, al 5 de diciembre rige la del 1", () => {
+    expect(netWorth({ items: [history()], credits: [], today: "2026-12-05" })).toMatchObject({ assets: 10_000_000n, net: 10_000_000n });
+    expect(netWorth({ items: [history()], credits: [], today: "2026-12-10" }).assets).toBe(15_000_000n);
+  });
+  it("antes de todas las fotos, «sin saldo»: el elemento no suma y los totales quedan vacíos", () => {
+    const r = netWorth({ items: [history()], credits: [], today: "2026-11-30" });
+    expect(r.items[0]).toMatchObject({ current: null, value: null, counts: false, daysSince: null });
+    expect([r.assets, r.debts, r.net]).toEqual([null, null, null]);
+  });
+  it("personShare usa el mismo criterio", () => {
+    const input = { items: [history({ shares: split(60, 40) })], credits: [], userId: "ana" };
+    expect(personShare({ ...input, today: "2026-12-05" }).assets).toBe(6_000_000n);
+    expect(personShare({ ...input, today: "2026-11-30" }).assets).toBeNull();
+  });
+  it("un crédito no se imputa antes de su punto de partida conocido; desde ese día, sí (motor de la 009 sin cambios)", () => {
+    const before = netWorth({ items: [], credits: [credit()], today: "2024-12-14" });
+    expect(before.credits[0]!.counts).toBe(false);
+    expect([before.debts, before.net]).toEqual([null, null]);
+    expect(personShare({ items: [], credits: [credit("active", split(60, 40))], today: "2024-12-14", userId: "ana" }).debts).toBeNull();
+    expect(netWorth({ items: [], credits: [credit()], today: P4_CREDIT.startDate }).debts).toBe(creditBalanceAt(P4_CREDIT, [], P4_CREDIT.startDate).balance);
+  });
+  it("a hoy, P4 no cambia", () => {
+    expect(netWorth({ items: p4Items(), credits: [credit()], today: NW_TODAY })).toMatchObject({ assets: P4.assets, debts: P4.debts, net: P4.net });
+  });
+});
