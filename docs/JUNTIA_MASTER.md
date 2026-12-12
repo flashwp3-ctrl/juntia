@@ -826,7 +826,7 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
       - el INP en alerta (T062);
       - F-1, es decir T017 a T020 y T022, en el nivel C (34.27.1).
     - La evidencia está en `specs/008-presupuesto-integral/evidence.md`.
-    - **Uso con datos reales (34.28):** con la 008 aceptada y en producción, se cumple la condición de los bloques. El uso sigue esperando a todas las filas de «Antes del uso con datos reales» y a T092.
+    - **Uso con datos reales (34.28):** con la 008 aceptada y en producción, se cumple la condición de los bloques. El uso sigue esperando a todas las filas de «Antes del uso con datos reales» y a T092. **Además**, por la **36.3**, los fundadores completan los siete bloques de planificación antes de usar Juntia en el día a día: ni T094 ni el nivel B empiezan antes.
     - *Constancia:* hasta este cierre, esta línea decía que la 008 estaba «en documentación activa» (28.18; N-8) desde el 9 de diciembre de 2026, con su spec fusionada en `7494416` (PR #170). Alcance y Clarify decididos por los fundadores ese mismo día (decisión 34); ADR-021 aceptado el 10 de diciembre de 2026 (34.11). Comps y nombre visible, «Distribución mensual», aprobados el 10 de diciembre de 2026 (34.24): está todo lo previo al Plan, y lo siguiente es su gate. **11 de diciembre de 2026:** F-1 temporal de su PR A pasa al nivel C (34.27), y su aceptación y su paso a producción abren el uso con datos reales, con todas las filas de «Antes del uso con datos reales» y T092 (34.28).
 
 ### 15.2 Iconografía (cierra DEC-V03)
@@ -2197,7 +2197,7 @@ El 12 de diciembre de 2026, con la evidencia de la 008 escrita en el PR de cierr
 | --- | --- | --- |
 | 38.1 | Aceptación de la 008 (008-T074) | **Aceptada con salvedades.** Las salvedades quedan abiertas y no se dan por superadas:<br>- SC-001 y SC-007 (T071) y VoiceOver en iPhone con Safari (T072);<br>- SC-008 parcial: axe y el ancho pasan, pero no hay una cifra registrada de CLS = 0 en la carga de `/plan/distribucion` (T065);<br>- la alerta p95 de la 34.27.5 sin conectar a la distribución (`[V]` 8, parte de rendimiento);<br>- el INP al guardar en alerta (T062);<br>- F-1, es decir T017 a T020 y la parte de F-1 de T022, en el nivel C (34.27.1).<br>La evidencia está en `specs/008-presupuesto-integral/evidence.md` |
 | 38.2 | El GO de GPT de #175 y #176 (008-T043 y T070) | **No está transcrito en el repositorio.** No se reconstruye su texto. La evidencia indirecta es la siguiente:<br>- los fundadores fusionaron los dos PR;<br>- el `gate-completo` está en verde sobre el último HEAD de cada uno (`1fd7cda` y `efd4f13`);<br>- la ronda de GPT sobre #176 dejó el hallazgo F176-01, corregido en `efd4f13` antes del merge |
-| 38.3 | Lo que no cambia | La condición de uso con datos reales de la 34.28: la 008 aceptada y en producción **más** todas las filas de «Antes del uso con datos reales» (`specs/005-gate-mvp-1/evidence.md`) y 005-T092. Esta aceptación no cierra ninguna de ellas. La guardia del borrado sigue activa hasta 007-T050 |
+| 38.3 | Lo que no cambia | La condición de uso con datos reales de la 34.28: la 008 aceptada y en producción **más** todas las filas de «Antes del uso con datos reales» (`specs/005-gate-mvp-1/evidence.md`) y 005-T092. Esta aceptación no cierra ninguna de ellas. **Además**, por la **36.3**, los fundadores completan los siete bloques de planificación antes de usar Juntia en el día a día: ni T094 ni el nivel B empiezan antes. La guardia del borrado sigue activa hasta 007-T050 |
 
 #### Dataset dorado: quién lo produce y cuándo
 
