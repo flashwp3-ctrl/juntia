@@ -375,6 +375,7 @@ export async function runDeletion({ manifestPath, mode = "run", auth, db, clock 
     // `updated_by`, `user_id`) y la clave `distribution_refs` contra los identificadores del plan (`ids_at_plan`): raíces
     // (`distribution_id`), revisiones (`revision_id`), metas (`goal_id`) y grupos (`group_id` de la raíz y de la cifra; el
     // par de la cifra en group_members queda cubierto por sus dos mitades, el grupo y la persona). Más `distributions_group`.
+    // 009 (ADR-022 §11): las ramas de los créditos por personas, `credit_refs` contra los créditos del plan y `credits_group`.
     // No dependen de scope.sql.
     const planned = (table) => {
       const list = (state.ids_at_plan?.[table] ?? []).filter((id) => UUID.test(id));
@@ -410,7 +411,14 @@ export async function runDeletion({ manifestPath, mode = "run", auth, db, clock 
         union all select 1 from juntia_data.distributions where owner_user_id in(${ids}) or created_by in(${ids}) or updated_by in(${ids})
         union all select 1 from juntia_data.distribution_revisions where created_by in(${ids})
         union all select 1 from juntia_data.distribution_shared_figures where user_id in(${ids})
+        union all select 1 from juntia_data.credits where owner_user_id in(${ids}) or created_by in(${ids}) or updated_by in(${ids})
+        union all select 1 from juntia_data.credit_events where author_user_id in(${ids}) or voided_by in(${ids})
+        union all select 1 from juntia_data.credit_shares where user_id in(${ids})
         union all select 1 from juntia_data.audit_events where actor_user_id in(${ids}) or visible_to_user_id in(${ids})) r),
+      'credit_refs',(select count(*) from (
+        select 1 from juntia_data.credits where id = any(${planned("credits")})
+        union all select 1 from juntia_data.credit_events where credit_id = any(${planned("credits")})
+        union all select 1 from juntia_data.credit_shares where credit_id = any(${planned("credits")})) r),
       'distribution_refs',(select count(*) from (
         select 1 from juntia_data.distribution_revisions where distribution_id = any(${planned("distributions")})
         union all select 1 from juntia_data.distribution_allocations where revision_id = any(${planned("distribution_revisions")}) or goal_id = any(${planned("savings_goals")})
@@ -422,10 +430,11 @@ export async function runDeletion({ manifestPath, mode = "run", auth, db, clock 
       'outings_group',${manifest.group_id ? `(select count(*) from juntia_data.outings where group_id='${manifest.group_id}')` : "0"},
       'recurring_group',${manifest.group_id ? `(select count(*) from juntia_data.recurring_rules where group_id='${manifest.group_id}')` : "0"},
       'capture_presets_group',${manifest.group_id ? `(select count(*) from juntia_data.capture_presets where group_id='${manifest.group_id}')` : "0"},
+      'credits_group',${manifest.group_id ? `(select count(*) from juntia_data.credits where group_id='${manifest.group_id}')` : "0"},
       'distributions_group',${manifest.group_id ? `(select count(*) from juntia_data.distributions where group_id='${manifest.group_id}')` : "0"},
       'goal_events_orphan',(select count(*) from juntia_data.goal_status_events e where not exists(select 1 from juntia_data.savings_goals g where g.id=e.goal_id)))::text`));
     if (left.rows || left.allowlist || left.group || left.outings_group || left.recurring_group || left.capture_presets_group || left.goal_events_orphan
-      || left.distribution_refs || left.distributions_group) stop("verify", `quedan filas: ${JSON.stringify(left)}`);
+      || left.distribution_refs || left.distributions_group || left.credit_refs || left.credits_group) stop("verify", `quedan filas: ${JSON.stringify(left)}`);
     enter("verified");
   }
   return state;

@@ -24,6 +24,12 @@ const kinds = {
   JT607: "distributionNoAdjustmentToClear", JT608: "distributionSharedFigureWithoutCouple", JT609: "distributionGoalInactive",
   JT610: "distributionGoalOutOfContext", JT611: "distributionInvalidPayload", JT612: "distributionSimulatedDayInPast",
   JT613: "distributionReviewScopeMismatch", JT614: "distributionClockBehind",
+  // 009 Créditos y deudas (ADR-022 §5; migración 20261211130100_credits_functions.sql). JT702 trae en `detail` la versión
+  // actual del crédito; JT704 trae el motivo técnico, que la pantalla no muestra.
+  JT701: "creditNotFound", JT702: "creditVersionConflict", JT703: "creditArchived", JT704: "creditInvalid",
+  JT705: "creditPrepaymentExceedsBalance", JT706: "creditInstallmentBelowInterest", JT707: "creditInsuranceExceedsInstallment",
+  JT708: "creditEventInFuture", JT709: "creditEventBeforeAnchor", JT710: "creditEventNotFound", JT711: "creditEventAlreadyVoided",
+  JT712: "creditLinkNotAllowed", JT713: "creditSharesInvalid",
   JT101: "alreadyInCouple", JT102: "invitationNotFound", JT103: "invitationAlreadyAccepted", JT104: "invitationInvalid",
   JT105: "coupleNotActive", JT106: "nothingToSettle", JT107: "settlementExceedsPending", JT108: "invalidEmail",
   JT109: "invalidTokenHash", JT110: "invalidSplit", JT111: "notCoupleMember", JT112: "settlementNotFound",
@@ -39,7 +45,7 @@ const kinds = {
 export type DbErrorKind = (typeof kinds)[keyof typeof kinds] | "unexpected" | "network" | "retryExhausted";
 /** 004 PR C (revisión del PR #68): datos del rechazo que el servidor da en `detail`; JT204 trae el disponible vigente. */
 export type DbErrorDetail = { availableMinor?: string; transactionIds?: string[]; presetScope?: "me" | "couple";
-  /** 008 · JT601: la versión actual de la distribución. JT604: el último mes admitido. JT611: el motivo con copy propio. */
+  /** 008 · JT601 (y 009 · JT702): la versión actual. JT604: el último mes admitido. JT611: el motivo con copy propio. */
   currentVersion?: number; lastMonth?: string; reason?: "provisionNeedsDate" };
 export class DbError extends Error {
   /**
@@ -76,7 +82,7 @@ function presetDetail(error: object): DbErrorDetail | undefined {
 function distributionDetail(code: string, error: object): DbErrorDetail | undefined {
   const raw = "details" in error ? error.details : "detail" in error ? error.detail : undefined;
   if (typeof raw !== "string") return undefined;
-  if (code === "JT601") return /^[0-9]{1,9}$/.test(raw) ? { currentVersion: Number(raw) } : undefined;
+  if (code === "JT601" || code === "JT702") return /^[0-9]{1,9}$/.test(raw) ? { currentVersion: Number(raw) } : undefined;
   if (code === "JT604") return /^[0-9]{4}-(?:0[1-9]|1[0-2])-01$/.test(raw) ? { lastMonth: raw } : undefined;
   return code === "JT611" && raw === "provisionNeedsDate" ? { reason: "provisionNeedsDate" } : undefined;
 }
@@ -106,7 +112,7 @@ export function mapDbError(error: unknown): DbError {
       && /"occurrenceChainTooLong"/.test(error.message)) return new DbError("occurrenceChainTooLong");
     if ("code" in error && error.code === "23505" && "message" in error && typeof error.message === "string"
       && /unique constraint "(?:group_members_one_couple_per_person|group_invitations_one_pending)"/.test(error.message)) return new DbError("alreadyInCouple");
-    if ("code" in error && typeof error.code === "string" && Object.hasOwn(kinds, error.code)) return new DbError(kinds[error.code as keyof typeof kinds], error.code === "JT204" ? detailOf(error) : error.code === "JT305" ? selectionDetail(error) : error.code === "JT502" ? presetDetail(error) : /^JT6(?:01|04|11)$/.test(error.code) ? distributionDetail(error.code, error) : undefined);
+    if ("code" in error && typeof error.code === "string" && Object.hasOwn(kinds, error.code)) return new DbError(kinds[error.code as keyof typeof kinds], error.code === "JT204" ? detailOf(error) : error.code === "JT305" ? selectionDetail(error) : error.code === "JT502" ? presetDetail(error) : /^JT(?:6(?:01|04|11)|702)$/.test(error.code) ? distributionDetail(error.code, error) : undefined);
     // PostgREST envuelve los fallos de fetch en un objeto con code vacío.
     if ("code" in error && error.code === "" && "message" in error && typeof error.message === "string"
       && /^(?:TypeError: (?:fetch failed|Failed to fetch|Load failed)|AbortError:|FetchError:)/.test(error.message)) return new DbError("network");

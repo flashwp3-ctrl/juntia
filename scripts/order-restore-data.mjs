@@ -58,6 +58,11 @@ const tableOrder=['auth.users','auth.identities','juntia_data.profiles',
   // antes que las revisiones y estas antes que sus hijas. Todas antes de audit_events.
   'juntia_data.distributions','juntia_data.distribution_revisions','juntia_data.distribution_allocations',
   'juntia_data.distribution_provision_marks','juntia_data.distribution_shared_figures',
+  // 009 (ADR-022 §11; plan R9): las tres tablas de Créditos y deudas, después de groups, group_members y recurring_rules
+  // (sus claves foráneas) y después de la distribución, para no mover ningún rango existente; el crédito antes que sus
+  // eventos y su responsabilidad. Sin protocolo propio: sus guardias y el trigger diferido exceptúan al dueño de la tabla,
+  // y las reglas de la fila (tasa exacta, primera cuota) son checks que la carga cumple igual. Antes de audit_events.
+  'juntia_data.credits','juntia_data.credit_events','juntia_data.credit_shares',
   'juntia_data.audit_events','juntia_data.idempotency_records'];
 
 export function orderRestoreData(sql) {

@@ -101,11 +101,27 @@ create temp table del_distribution_revisions on commit drop as
 create temp table del_distribution_figures on commit drop as
  select revision_id from juntia_data.distribution_shared_figures
  where revision_id in(select id from del_distribution_revisions) or user_id in(select id from del_users);
+-- 009 (ADR-022 §11; plan R9; FR-091): las tres tablas de Créditos y deudas. Los créditos de una persona o un grupo del
+-- alcance y los que nombran a una persona del alcance (`created_by`, `updated_by`): uno de Nosotros sigue la regla de
+-- las metas de Nosotros (ADR-003 sigue sin salida de la pareja: con pareja activa el alcance ya es la pareja completa).
+-- Los eventos de esos créditos y los escritos o anulados por una persona del alcance; la responsabilidad, por su crédito
+-- o por su persona.
+create temp table del_credits on commit drop as
+ select id from juntia_data.credits
+ where owner_user_id in(select id from del_users) or group_id in(select id from del_groups)
+  or created_by in(select id from del_users) or updated_by in(select id from del_users);
+create temp table del_credit_events on commit drop as
+ select id from juntia_data.credit_events
+ where credit_id in(select id from del_credits) or author_user_id in(select id from del_users) or voided_by in(select id from del_users);
+create temp table del_credit_shares on commit drop as
+ select credit_id,user_id from juntia_data.credit_shares
+ where credit_id in(select id from del_credits) or user_id in(select id from del_users);
 create temp table del_audit_classified on commit drop as
  select id from juntia_data.audit_events where visible_to_user_id in(select id from del_users);
 -- Entidades que una auditoría puede nombrar por `entity_id` (transaction, settlement, group, invitation, budget, goal,
 -- goal_entry, usage_request, outing, outing_tag y, desde la 007, regla, pausa, instancia y vínculo de Recurrentes y,
--- desde el PR C, el atajo: F87-1 se mantiene para su auditoría; desde la 008, la raíz de la distribución).
+-- desde el PR C, el atajo: F87-1 se mantiene para su auditoría; desde la 008, la raíz de la distribución; desde la 009,
+-- el crédito y su evento).
 create temp table del_entities on commit drop as
  select id from del_transactions union select id from del_settlements union select id from del_groups
  union select id from del_invitations union select id from del_budgets union select id from del_goals
@@ -113,7 +129,8 @@ create temp table del_entities on commit drop as
  union select id from del_outings union select transaction_id from del_outing_tags
  union select id from del_rec_rules union select id from del_rec_pauses union select id from del_rec_occurrences union select id from del_rec_links
  union select id from del_capture_presets
- union select id from del_distributions;
+ union select id from del_distributions
+ union select id from del_credits union select id from del_credit_events;
 
 -- Cierre del alcance (§3). Cada fila nombra la tabla y el id de la primera fila que lo rompe; nunca sus datos.
 do $closure$
@@ -206,13 +223,29 @@ begin
     where (m.revision_id in(select id from del_distribution_revisions) and m.goal_id not in(select id from del_goals))
      or (m.revision_id not in(select id from del_distribution_revisions) and m.goal_id in(select id from del_goals)) limit 1),
   (select 'distribution_shared_figures '||f.revision_id from juntia_data.distribution_shared_figures f where f.revision_id in(select revision_id from del_distribution_figures)
-    and ((f.group_id is not null and f.group_id not in(select id from del_groups)) or f.revision_id not in(select id from del_distribution_revisions)) limit 1)
+    and ((f.group_id is not null and f.group_id not in(select id from del_groups)) or f.revision_id not in(select id from del_distribution_revisions)) limit 1),
+  -- 009 (ADR-022 §11): los créditos. Dentro → fuera: un crédito del alcance de una persona o un grupo de fuera, o
+  -- vinculado a una recurrencia que no se borra; un evento o una responsabilidad del alcance de un crédito de fuera.
+  -- Fuera → dentro: un crédito de fuera vinculado a una recurrencia del alcance. Con datos coherentes no aparecen.
+  (select 'credits '||c.id from juntia_data.credits c where c.id in(select id from del_credits)
+    and ((c.owner_user_id is not null and c.owner_user_id not in(select id from del_users))
+     or (c.group_id is not null and c.group_id not in(select id from del_groups))
+     or (c.recurring_rule_id is not null and c.recurring_rule_id not in(select id from del_rec_rules))) limit 1),
+  (select 'credits '||c.id from juntia_data.credits c where c.id not in(select id from del_credits)
+    and c.recurring_rule_id in(select id from del_rec_rules) limit 1),
+  (select 'credit_events '||e.id from juntia_data.credit_events e where e.id in(select id from del_credit_events)
+    and e.credit_id not in(select id from del_credits) limit 1),
+  (select 'credit_shares '||s.credit_id from juntia_data.credit_shares s where (s.credit_id,s.user_id) in(select credit_id,user_id from del_credit_shares)
+    and s.credit_id not in(select id from del_credits) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_CLOSURE: %', hit; end if;
 end $closure$;
 
 -- Recuento del alcance por tabla, en el orden del borrado. Solo números (evidencia: §3, «En la evidencia»).
 create temp view del_counts as select jsonb_build_object(
+ 'credit_shares',(select count(*) from juntia_data.credit_shares where (credit_id,user_id) in(select credit_id,user_id from del_credit_shares)),
+ 'credit_events',(select count(*) from juntia_data.credit_events where id in(select id from del_credit_events)),
+ 'credits',(select count(*) from juntia_data.credits where id in(select id from del_credits)),
  'distribution_allocations',(select count(*) from juntia_data.distribution_allocations where revision_id in(select id from del_distribution_revisions)),
  'distribution_provision_marks',(select count(*) from juntia_data.distribution_provision_marks where revision_id in(select id from del_distribution_revisions)),
  'distribution_shared_figures',(select count(*) from juntia_data.distribution_shared_figures where revision_id in(select revision_id from del_distribution_figures)),
@@ -249,6 +282,9 @@ create temp view del_counts as select jsonb_build_object(
 -- F87-10 (revisión del PR #87): los IDENTIFICADORES del alcance por tabla, no solo sus recuentos. La clave de cada fila es
 -- su clave primaria; en `signup_allowlist`, la huella del correo y nunca el correo. Solo identificadores, sin datos.
 create temp view del_ids as select jsonb_build_object(
+ 'credit_shares',(select coalesce(jsonb_agg(credit_id||':'||user_id order by credit_id||':'||user_id),'[]') from juntia_data.credit_shares where (credit_id,user_id) in(select credit_id,user_id from del_credit_shares)),
+ 'credit_events',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.credit_events where id in(select id from del_credit_events)),
+ 'credits',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.credits where id in(select id from del_credits)),
  'distribution_allocations',(select coalesce(jsonb_agg(revision_id||':'||destination||':'||coalesce(goal_id::text,'') order by revision_id||':'||destination||':'||coalesce(goal_id::text,'')),'[]') from juntia_data.distribution_allocations where revision_id in(select id from del_distribution_revisions)),
  'distribution_provision_marks',(select coalesce(jsonb_agg(revision_id||':'||goal_id order by revision_id||':'||goal_id),'[]') from juntia_data.distribution_provision_marks where revision_id in(select id from del_distribution_revisions)),
  'distribution_shared_figures',(select coalesce(jsonb_agg(revision_id::text order by revision_id::text),'[]') from juntia_data.distribution_shared_figures where revision_id in(select revision_id from del_distribution_figures)),

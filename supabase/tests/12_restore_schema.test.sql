@@ -262,5 +262,41 @@ select is(pg_temp.undo('select pg_temp.s_authenticated(''write-past'')'),'JT602'
 select is(pg_temp.undo('select pg_temp.s_authenticated(''write-now'')'),
  (select m::text||'|'||m::text from (select juntia_private.month_bogota(clock_timestamp()) m) x),
  'authenticated · con el indicador, la escritura guarda solo en el mes real: el indicador no cambia nada');
+-- 009 · T017 (ADR-022 §11; plan R9): la restauración conoce las tres tablas de Créditos y las carga SIN suspender ningún
+-- trigger: los guardianes, la responsabilidad diferida y el vínculo eximen o aceptan al dueño de la tabla con filas
+-- válidas; los check (tasa exacta, día de pago) se cumplen igual en una fila restaurada. Se deshace con pg_temp.undo.
+select has_table('juntia_data'::name,t::name,'la restauración carga '||t) from unnest(array['credits','credit_events','credit_shares']) t;
+select is((select count(*)::int from pg_trigger t where not t.tgisinternal and t.tgenabled='O' and (t.tgrelid,t.tgname) in (
+  ('juntia_data.credits'::regclass,'credits_guard'),('juntia_data.credits'::regclass,'credits_no_truncate'),
+  ('juntia_data.credits'::regclass,'credits_check_group'),('juntia_data.credits'::regclass,'credits_recurring_context'),
+  ('juntia_data.credit_events'::regclass,'credit_events_guard'),('juntia_data.credit_events'::regclass,'credit_events_no_truncate'),
+  ('juntia_data.credit_shares'::regclass,'credit_shares_guard'),('juntia_data.credit_shares'::regclass,'credit_shares_no_truncate'),
+  ('juntia_data.credit_shares'::regclass,'credit_shares_check'))),9,'créditos · los nueve triggers existen, activos, con su nombre');
+select is((select count(*)::int from pg_trigger where not tgisinternal and tgrelid in('juntia_data.credits'::regclass,'juntia_data.credit_events'::regclass,
+  'juntia_data.credit_shares'::regclass)),9,'créditos · no hay otros triggers en las tres tablas, ni suspendidos');
+select is((select array_agg(confrelid::regclass::text order by confrelid::regclass::text) from (select distinct confrelid from pg_constraint
+  where conrelid='juntia_data.credits'::regclass and contype='f') f),array['auth.users','juntia_data.groups','juntia_data.recurring_rules'],
+ 'créditos · referencia auth.users, groups y recurring_rules: la carga los pone antes');
+select ok(pg_get_constraintdef((select oid from pg_constraint where conrelid='juntia_data.audit_events'::regclass and conname='audit_events_entity_type_check')) ~ 'credit_event',
+  'créditos · la auditoría se restaura: audit_events admite credit y credit_event');
+create function pg_temp.s_credits_load() returns text language plpgsql as $
+begin
+ insert into juntia_data.credits(id,group_id,name,start_kind,start_date,principal_minor,rate_ea_millionths,installment_minor,term_months,first_due_date,pay_day,
+   rate_monthly_e18,status,paid_at,version,created_by,updated_by)
+  values('c1091200-0000-4000-8000-000000000001','90081200-0000-4000-8000-000000000001','Crédito restaurado','disbursement','2010-01-10',9500000000,108000,
+   103835800,180,'2010-02-10',10,8583006947708344,'paid',now(),3,'a0081200-0000-4000-8000-00000000000a','b0081200-0000-4000-8000-00000000000b');
+ insert into juntia_data.credit_events(credit_id,kind,effective_date,amount_minor,prepayment_mode,author_user_id,voided_at,voided_by) values
+  ('c1091200-0000-4000-8000-000000000001','prepayment','2012-08-11',400000000,'term','a0081200-0000-4000-8000-00000000000a',now(),'b0081200-0000-4000-8000-00000000000b'),
+  ('c1091200-0000-4000-8000-000000000001','prepayment','2012-08-11',8740760900,'term','b0081200-0000-4000-8000-00000000000b',null,null);
+ insert into juntia_data.credit_shares(credit_id,user_id,percent) values
+  ('c1091200-0000-4000-8000-000000000001','a0081200-0000-4000-8000-00000000000a',70),('c1091200-0000-4000-8000-000000000001','b0081200-0000-4000-8000-00000000000b',30);
+ set constraints all immediate;
+ return 'ok';
+end $;
+select is(pg_temp.undo('select pg_temp.s_credits_load()'),'ok','créditos · dueño: crédito pagado en versión 3, un evento anulado y la responsabilidad, sin suspender nada');
+select is(pg_temp.undo($insert into juntia_data.credits(group_id,name,start_kind,start_date,principal_minor,rate_ea_millionths,installment_minor,term_months,first_due_date,pay_day,
+   rate_monthly_e18,created_by,updated_by) values('90081200-0000-4000-8000-000000000001','Tasa alterada','disbursement','2010-01-10',9500000000,108000,103835800,180,'2010-02-10',10,
+   8583006947708345,'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning 'ok'$),'23514',
+ 'créditos · una fila restaurada con la tasa alterada se rechaza (credits_rate_exact)');
 select * from finish();
 rollback;

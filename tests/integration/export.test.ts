@@ -19,6 +19,7 @@ import { appOrigin } from "../../scripts/app-port.mjs";
 import { expense, rpc, setupCoupleFixtures } from "./support/couple";
 import { runnerSql } from "./support/sql";
 import { saveDistributionStanding } from "../../src/lib/db/distribution";
+import { createCredit, recordCreditEvent } from "../../src/lib/db/credits";
 
 vi.mock("server-only", () => ({}));
 const current = vi.hoisted(() => ({ client: null as unknown }));
@@ -314,4 +315,42 @@ it("008: con distribución, lo que ya se exportaba no cambia (claves, coleccione
   expect(old.map((r) => Object.fromEntries(cb.header.map((c) => [c, r[c]])))).toEqual(cb.records);
   for (const r of old) for (const c of added) expect(r[c], c).toBe("");
   expect(ca.records.slice(cb.records.length).every((r) => r.record_type.startsWith("distribution_"))).toBe(true);
+}, 120_000);
+
+// 009 · T015 (ADR-022 §7 y §11; FR-091): los créditos solo AÑADEN la clave `credits` al final (y en CSV sus filas al final):
+// lo de quien exporta y lo de Nosotros, con importes y tasa mensual como texto, sin ids; nunca el crédito privado del otro.
+it("009: con créditos, lo anterior no cambia; se añaden los propios y los de Nosotros, nunca los privados del otro", async () => {
+  const p = await couples.couple();
+  const now = new Date();
+  await rpc(p.sara.client, "create_shared_expense", expense(p, { p_description: "Compartido antes de los créditos" }));
+  const exportAll = async () => ({ json: (await exportTransactions(p.sara.client, "json", now)).body, csv: (await exportTransactions(p.sara.client, "csv", now)).body });
+  const before = await exportAll();
+  expect(Object.keys(JSON.parse(before.json))).not.toContain("credits");
+  const terms = { startKind: "disbursement" as const, startDate: "2010-01-10", principalMinor: 9_500_000_000n, rateEaMillionths: 108_000,
+    installmentMinor: 103_835_800n, termMonths: 180, firstDueDate: "2010-02-10", payDay: 10 };
+  const mine = await createCredit(p.sara.client, { idempotencyKey: randomUUID(), context: "me", name: "Hipoteca de Sara", ...terms });
+  await recordCreditEvent(p.sara.client, { idempotencyKey: randomUUID(), creditId: mine.creditId, expectedVersion: 1,
+    event: { kind: "prepayment", effectiveDate: "2012-01-11", amountMinor: 400_000_000n, mode: "term" } });
+  const ours = await createCredit(p.tomas.client, { idempotencyKey: randomUUID(), context: "us", name: "Crédito de los dos", ...terms });
+  const theirs = await createCredit(p.tomas.client, { idempotencyKey: randomUUID(), context: "me", name: "Privado de Tomás en créditos", ...terms });
+  const after = await exportAll();
+
+  const [b, a] = [JSON.parse(before.json), JSON.parse(after.json)];
+  expect(Object.keys(a)).toEqual([...Object.keys(b), "credits"]);
+  for (const key of Object.keys(b)) expect(a[key], key).toEqual(b[key]);
+  expect(a.credits).toMatchObject([
+    { credit_ref: 1, context: "me", name: "Hipoteca de Sara", principal_minor: "9500000000", rate_monthly_e18: "8583006947708344", shares: null,
+      events: [{ kind: "prepayment", amount_minor: "400000000", prepayment_mode: "term", author: "me" }] },
+    { credit_ref: 2, context: "us", name: "Crédito de los dos", shares: [{ person: "me", percent: 50 }, { person: "partner", percent: 50 }], events: [] },
+  ]);
+  expect(a.credits).toHaveLength(2);
+  for (const text of [after.json, after.csv]) {
+    expect(text).not.toContain("Privado de Tomás en créditos");
+    for (const id of [mine.creditId, ours.creditId, theirs.creditId, p.sara.id, p.tomas.id]) expect(text).not.toContain(id);
+  }
+  const [cb, ca] = [csvRecords(before.csv), csvRecords(after.csv)];
+  expect(ca.header.filter((c) => cb.header.includes(c))).toEqual(cb.header);
+  expect(ca.header.at(-1)).toBe("outing_name");
+  expect(ca.records.slice(0, cb.records.length).map((r) => Object.fromEntries(cb.header.map((c) => [c, r[c]])))).toEqual(cb.records);
+  expect(ca.records.slice(cb.records.length).map((r) => r.record_type)).toEqual(["credit", "credit_event", "credit"]);
 }, 120_000);

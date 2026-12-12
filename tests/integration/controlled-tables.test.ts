@@ -56,3 +56,20 @@ it("[V2] ninguna de las tres vistas admite mutaciones", async () => {
   const unchanged = await sara.client.from("my_transactions").select("id,amount_minor,description");
   expect(unchanged.data).toEqual([{ id, amount_minor: "4500000", description: null }]);
 });
+// 009 · T016 (ADR-022 §11; plan R9): las tres tablas de Créditos y deudas tampoco admiten escrituras directas con un JWT
+// real, por ningún esquema: solo las seis funciones de escritura las tocan.
+it("[V2] 009: credits, credit_events y credit_shares rechazan escrituras directas", async () => {
+  const { apiUrl, publishableKey } = runnerEnv();
+  for (const table of ["credits", "credit_events", "credit_shares"]) {
+    for (const schema of ["public", "juntia_data"]) {
+      for (const method of ["POST", "PATCH", "DELETE"]) {
+        const response = await fetch(`${apiUrl}/rest/v1/${table}?credit_id=eq.${randomUUID()}`, { method,
+          headers: { apikey: publishableKey, Authorization: `Bearer ${sara.token}`, "Content-Type": "application/json", "Content-Profile": schema, "Accept-Profile": schema },
+          ...(method === "DELETE" ? {} : { body: "{}" }) });
+        expect(response.ok, `${method} ${schema}.${table}`).toBe(false);
+        expect(["PGRST205", "PGRST106", "42501"], `${method} ${schema}.${table}`).toContain((await response.json()).code);
+      }
+    }
+  }
+  expect(Number(runnerSql(`select count(*) from juntia_data.credits where created_by='${sara.id}'`))).toBe(0);
+});

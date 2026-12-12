@@ -1357,3 +1357,89 @@ describe("borrado manual · Distribución mensual (008)", { timeout: 240_000 }, 
     }
   });
 });
+
+// 009 · T016 (FR-091; ADR-022 §11; plan R9): el borrado administrativo con las tres tablas de Créditos y deudas. Persona
+// con un crédito de Yo (con eventos, uno anulado); pareja completa con su Nosotros (y su responsabilidad) y las dos Yo,
+// como las metas de Nosotros; y un cierre negativo (un crédito de fuera vinculado a una recurrencia del alcance). Ningún
+// trigger de los créditos se suspende: sus guardias dejan borrar al dueño de la tabla.
+describe("borrado manual · Créditos y deudas (009)", { timeout: 240_000 }, () => {
+  const CREDIT_TABLES = ["credits", "credit_events", "credit_shares"];
+  const creditTriggers = () => runnerSql(`select string_agg(tgname||'='||tgenabled::text,',' order by tgname) from pg_trigger
+    where not tgisinternal and tgrelid in(${CREDIT_TABLES.map((t) => `'juntia_data.${t}'::regclass`).join(",")})`);
+  const terms = { p_legal_holder: null, p_start_kind: "disbursement", p_start_date: "2010-01-10", p_principal_minor: "9500000000", p_rate_ea_millionths: 108000,
+    p_rate_monthly_e18: "8583006947708344", p_installment_minor: "103835800", p_term_months: 180, p_first_due_date: "2010-02-10", p_pay_day: 10 };
+  const credit = async (who: SeededUser, context: "me" | "us", name: string) =>
+    (await call(who, "create_credit", { p_idempotency_key: randomUUID(), p_context: context, p_name: name, ...terms }) as { credit_id: string }).credit_id;
+  const event = async (who: SeededUser, id: string, version: number, kind: string, date: string, amount: string, mode: string | null = null) =>
+    (await call(who, "credit_record_event", { p_idempotency_key: randomUUID(), p_credit_id: id, p_expected_version: version, p_kind: kind,
+      p_effective_date: date, p_amount_minor: amount, p_prepayment_mode: mode }) as { event_id: string }).event_id;
+  /** Las filas de las tres tablas que nombran a unas personas o a un grupo. */
+  const creditRows = (users: string[], groupId: string | null) => {
+    const list = users.map((u) => `'${u}'`).join(",");
+    const credits = `select id from juntia_data.credits where owner_user_id in(${list}) or created_by in(${list}) or updated_by in(${list})${groupId ? ` or group_id='${groupId}'` : ""}`;
+    return JSON.parse(runnerSql(`select jsonb_build_object(
+      'credits',(select count(*) from (${credits}) c),
+      'credit_events',(select count(*) from juntia_data.credit_events where credit_id in(${credits}) or author_user_id in(${list}) or voided_by in(${list})),
+      'credit_shares',(select count(*) from juntia_data.credit_shares where credit_id in(${credits}) or user_id in(${list})))::text`)) as Record<string, number>;
+  };
+  const zero = Object.fromEntries(CREDIT_TABLES.map((t) => [t, 0]));
+  /** Un crédito de Yo con un abono, un seguro y un abono anulado. */
+  async function yo(who: SeededUser) {
+    const id = await credit(who, "me", `Hipoteca de ${who.displayName}`);
+    await event(who, id, 1, "prepayment", "2012-01-11", "400000000", "term");
+    await event(who, id, 2, "insurance", "2012-02-11", "8500000");
+    const voided = await event(who, id, 3, "prepayment", "2012-03-11", "100000000", "installment");
+    await call(who, "void_credit_event", { p_idempotency_key: randomUUID(), p_credit_id: id, p_event_id: voided, p_expected_version: 4 });
+    return id;
+  }
+
+  it("positivo · persona con Yo y pareja completa con Nosotros: cero filas de las tres tablas, ningún trigger suspendido y la tercera persona intacta", async () => {
+    const lone = await loner();
+    await yo(lone);
+    const third = await loner();
+    await yo(third);
+    const pair = await couple();
+    await yo(pair.sara);
+    const shared = await credit(pair.sara, "us", "Crédito de los dos");
+    await call(pair.tomas, "set_credit_shares", { p_idempotency_key: randomUUID(), p_credit_id: shared, p_expected_version: 1,
+      p_shares: { [pair.sara.id]: 60, [pair.tomas.id]: 40 } });
+    await event(pair.tomas, shared, 2, "prepayment", "2012-01-11", "100000000", "term");
+    const thirdBefore = counts([third.id]);
+    const triggersBefore = creditTriggers();
+    expect(triggersBefore).not.toMatch(/=[^O,]/);
+
+    const before = counts([lone.id]);
+    expect([before.credits, before.credit_events, before.credit_shares]).toEqual([1, 3, 0]);
+    let result = await runDeletion({ manifestPath: manifest([lone.id], null), auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(creditRows([lone.id], null)).toEqual(zero);
+
+    const users = [pair.sara.id, pair.tomas.id];
+    const pairBefore = counts(users, pair.groupId);
+    expect([pairBefore.credits, pairBefore.credit_events, pairBefore.credit_shares]).toEqual([2, 4, 2]);
+    result = await runDeletion({ manifestPath: manifest(users, pair.groupId), auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(total(result.counts_after)).toBe(0);
+    expect(creditRows(users, pair.groupId)).toEqual(zero);
+    expect(Number(runnerSql(`select count(*) from juntia_data.audit_events where entity_type in('credit','credit_event')
+      and (actor_user_id in('${lone.id}','${pair.sara.id}','${pair.tomas.id}') or visible_to_user_id in('${lone.id}','${pair.sara.id}','${pair.tomas.id}'))`))).toBe(0);
+    expect(counts([third.id])).toEqual(thirdBefore);
+    expect(creditTriggers()).toBe(triggersBefore);
+    expect(triggersEnabled()).toBe(allEnabled);
+  });
+
+  it("cierre · un crédito de fuera vinculado a una recurrencia del alcance detiene el borrado sin datos", async () => {
+    const lone = await loner();
+    const third = await loner();
+    const rule = (await call(lone, "create_recurring_rule", { p_idempotency_key: randomUUID(), p_kind: "expense", p_context: "me", p_goal_id: null, p_unit: "day",
+      p_interval: 1, p_start_date: runnerSql("select (now() at time zone 'America/Bogota')::date-1;"), p_day: null, p_end_date: null, p_occurrence_count: null,
+      p_version: { name: "Cuota", amount_kind: "fixed", amount_minor: "103835800", category_id: "home" } }) as { rule_id: string }).rule_id;
+    const outside = await credit(third, "me", "Crédito de otra persona");
+    runnerSql(`begin; set local session_replication_role='replica'; update juntia_data.credits set recurring_rule_id='${rule}' where id='${outside}'; commit;`);
+    try {
+      expect(() => counts([lone.id])).toThrow(new RegExp(`ACCOUNT_DELETION_CLOSURE: credits ${outside}`));
+    } finally {
+      runnerSql(`begin; set local session_replication_role='replica'; update juntia_data.credits set recurring_rule_id=null where id='${outside}'; commit;`);
+    }
+  });
+});

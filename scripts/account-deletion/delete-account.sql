@@ -14,7 +14,7 @@
 --    estado sigue en `locked`: `--resume` reintenta. Mientras dura la transacción, estas tablas no admiten otras lecturas
 --    ni escrituras (segundos, en un procedimiento manual).
 set local lock_timeout = :'lock_timeout';
-lock table juntia_data.distribution_allocations, juntia_data.distribution_provision_marks, juntia_data.distribution_shared_figures,
+lock table juntia_data.credit_shares, juntia_data.credit_events, juntia_data.credits, juntia_data.distribution_allocations, juntia_data.distribution_provision_marks, juntia_data.distribution_shared_figures,
   juntia_data.distribution_revisions, juntia_data.distributions, juntia_data.recurring_occurrence_links, juntia_data.recurring_occurrences, juntia_data.recurring_rule_pauses,
   juntia_data.recurring_rule_versions, juntia_data.recurring_rules, juntia_data.goal_status_events, juntia_data.goal_usage_confirmations, juntia_data.goal_usage_allocations, juntia_data.goal_ledger_entries,
   juntia_data.savings_goals, juntia_data.budget_versions, juntia_data.budgets, juntia_data.outing_transactions,
@@ -30,7 +30,8 @@ select 'COUNTS_BEFORE '||counts::text from del_counts;
 -- 2. Suspensión de los triggers que rechazan `update` o `delete`. 007 (ADR-016 C1; research R2): ninguno de las seis tablas
 --    nuevas se suspende. Sus guardias dejan borrar al dueño de las tablas, que es quien corre este script, y la regla
 --    raíz se borra después de sus hijas. 008 (ADR-021 §2.6 y `[V]` 6): tampoco ninguno de las cinco tablas de la
---    distribución; `distributions_guard` y los `distribution_*_insert_only` exceptúan al dueño de la tabla.
+--    distribución; `distributions_guard` y los `distribution_*_insert_only` exceptúan al dueño de la tabla. 009 (ADR-022
+--    §11): tampoco los de los créditos; `credits_guard`, `credit_events_guard` y `credit_shares_guard` exceptúan al dueño.
 alter table juntia_data.audit_events disable trigger audit_events_append_only;
 alter table juntia_data.budget_versions disable trigger budget_versions_append_only;
 alter table juntia_data.goal_ledger_entries disable trigger goal_ledger_append_only;
@@ -46,6 +47,11 @@ update juntia_data.goal_ledger_entries set confirmation_id=null
  where id in(select id from del_entries) and confirmation_id is not null;
 
 -- 4. Borrado en orden de dependencias.
+-- 009 (ADR-022 §11): responsabilidad y eventos → créditos, antes de las reglas de Recurrentes (el vínculo), los grupos y
+-- las personas a los que apuntan. El trigger diferido de la responsabilidad solo mira inserciones y cambios.
+delete from juntia_data.credit_shares where (credit_id,user_id) in(select credit_id,user_id from del_credit_shares);
+delete from juntia_data.credit_events where id in(select id from del_credit_events);
+delete from juntia_data.credits where id in(select id from del_credits);
 -- 008 (ADR-021 §7.3): asignaciones, marcas y cifras → revisiones → raíz, antes que las metas, los miembros (la cifra
 -- apunta a group_members), los grupos y las personas a los que apuntan.
 delete from juntia_data.distribution_allocations where revision_id in(select id from del_distribution_revisions);
@@ -154,6 +160,12 @@ begin
     or goal_id in(select id from del_goals) limit 1),
   (select 'distribution_shared_figures' from juntia_data.distribution_shared_figures where user_id in(select id from del_users)
     or group_id in(select id from del_groups) or revision_id in(select id from del_distribution_revisions) limit 1),
+  -- 009 (ADR-022 §11): las cinco columnas de persona, y ningún crédito de un grupo del alcance.
+  (select 'credits' from juntia_data.credits where owner_user_id in(select id from del_users) or created_by in(select id from del_users)
+    or updated_by in(select id from del_users) or group_id in(select id from del_groups) or id in(select id from del_credits) limit 1),
+  (select 'credit_events' from juntia_data.credit_events where author_user_id in(select id from del_users) or voided_by in(select id from del_users)
+    or credit_id in(select id from del_credits) limit 1),
+  (select 'credit_shares' from juntia_data.credit_shares where user_id in(select id from del_users) or credit_id in(select id from del_credits) limit 1),
   (select 'signup_allowlist' from juntia_data.signup_allowlist where email in(select lower(email) from auth.users where id in(select id from del_users)) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_LEFTOVER: %', hit; end if;
