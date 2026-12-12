@@ -1,6 +1,7 @@
 # Data Model: 010 · Cuentas, activos y patrimonio
 
-**Fuente:** ADR-023 (Propuesto) y la spec, con Clarify (C-1 a C-15 en (a)). Los
+**Fuente:** ADR-023 (Propuesto) y la spec, con Clarify (C-1 a C-15 en (a);
+decisión 37 del maestro). Los
 nombres son los del Plan; el PR A los puede ajustar solo si una restricción del
 esquema existente lo obliga, y lo dice en su descripción. **Todos los importes
 son ficticios.**
@@ -25,7 +26,7 @@ tiempo.
 | `note` | `text` nulo | 0 a 280 caracteres |
 | `legal_holder` | `text` nulo | 0 a 120 caracteres; informativo (FR-011) |
 | `currency` | `text` | `'COP'` |
-| `availability` | `text` nulo | solo en `account`: `'on_demand'`, `'term'` o `'restricted'` (C-12); por defecto según el tipo |
+| `availability` | `text` nulo | solo en `account`: `'on_demand'`, `'term'` o `'restricted'` (C-12); por defecto solo en los tipos de la tabla de abajo; nulo es «sin indicar». No interviene en el umbral de desactualización |
 | `maturity_date` | `date` nulo | solo con `availability = 'term'` |
 | `final_price_minor` | `bigint` nulo | solo en `asset` de tipo `off_plan`: el precio del inmueble terminado, informativo, nunca suma (C-8); `> 0`, múltiplo de 100 |
 | `acquisition_minor` | `bigint` nulo | solo en `asset`: valor de compra, informativo (C-8); `> 0`, múltiplo de 100 |
@@ -33,16 +34,28 @@ tiempo.
 | `version` | `integer` | `> 0`; sube con cada escritura sobre el elemento (no con las fotos) |
 | `created_by`, `created_at`, `updated_by`, `updated_at` | | como `savings_goals` |
 
-**Tipos por clase** (C-2 (a); nombres de trabajo):
+**Tipos por clase** (decisión 37.2; nombres de trabajo). La disponibilidad por
+defecto es solo la que da la decisión 37.12, y siempre es editable:
 
-| Clase | Tipos | Disponibilidad por defecto (C-12) |
+| Clase | Tipos | Disponibilidad por defecto (37.12) |
 | --- | --- | --- |
 | `account` | `savings`, `checking`, `cash` | `on_demand` |
 | `account` | `cdt` | `term` (pide `maturity_date`) |
-| `account` | `investment_fund`, `stocks` | `on_demand`, editable |
+| `account` | `investment_fund`, `stocks` | **ninguna**: nulo («sin indicar») hasta que la persona elija |
 | `account` | `voluntary_pension`, `other_account` | `restricted` |
 | `asset` | `home`, `investment_property`, `off_plan`, `vehicle`, `other_asset` | — |
 | `liability` | `credit_card`, `informal_debt`, `other_liability` | — |
+
+**Umbral de desactualización por tipo** (decisión 37.13; spec, FR-040). Depende
+**solo** de `item_type`, nunca de `availability`. Vive en el dominio
+(`src/domain/net-worth/staleness`), no en la base (ADR-023 §7):
+
+| `item_type` | Umbral (días) |
+| --- | ---: |
+| `savings`, `checking`, `cash` | 30 |
+| `cdt`, `investment_fund`, `stocks`, `voluntary_pension`, `other_account` | 90 |
+| `credit_card`, `informal_debt`, `other_liability` (toda `liability`) | 30 |
+| `home`, `investment_property`, `off_plan`, `vehicle`, `other_asset` (todo `asset`) | 365 |
 
 Índices: `(owner_user_id, id)` y `(group_id, id)`.
 
@@ -56,7 +69,7 @@ Las fotos: el saldo o el valor declarado a una fecha. **Solo inserción** (ADR-0
 | `id` | `uuid` PK | |
 | `item_id` | `uuid` FK | `on delete restrict`; el borrado de cuenta lo resuelve `scope.sql` |
 | `as_of_date` | `date` | no futura en `America/Bogota` (FR-021) |
-| `amount_minor` | `bigint` | `≥ 0`, múltiplo de 100, ≤ 99.999.999.999.900 (FR-023): mil veces el tope de un gasto o de un crédito, porque un bien puede valer más de $1.000 millones |
+| `amount_minor` | `bigint` | `≥ 0`, múltiplo de 100, ≤ 99.999.999.999.900 (FR-023): mil veces el tope de un gasto o de un crédito, porque un bien puede valer más de $1.000 millones. Por eso el reparto de la participación no usa `splitAmount` ni `creditShares`, que lanzan un error por encima de $999.999.999 (R5; P5b) |
 | `author_user_id` | `uuid` | quien la registra; visible en Nosotros (FR-052) |
 | `voided_at`, `voided_by` | nulos | la anulación; la foto sigue en la tabla (ADR-007) |
 | `created_at` | `timestamptz` | `clock_timestamp()`; desempata dos fotos del mismo día (FR-021) |
@@ -95,21 +108,43 @@ Un crédito, a lo sumo un bien (PK); un bien, varios créditos. Un trigger exige
 **mismo contexto**: mismo `owner_user_id` o mismo `group_id` (FR-081). Desvincular
 borra la fila (auditado); no es dinero.
 
+**El vínculo no revela nada** (FR-080). `link_credit_to_item` busca el crédito
+**con la visibilidad de quien escribe**: un `credit_id` que existe pero es
+privado de la otra persona (o de un tercero) da **exactamente el mismo error**,
+con el mismo código y el mismo texto, que un `credit_id` que no existe, sin
+escribir ni auditar. El rechazo por contexto distinto (FR-081) solo puede darse
+con un crédito que quien escribe ya puede leer (uno de Nosotros frente a un bien
+de Yo, o al revés). Lo prueban T006 y P9.
+
 ## Cifras derivadas (no se guardan)
 
 Las calcula el dominio al leer (`src/domain/net-worth/`), con las fotos y los
-créditos visibles:
+créditos visibles.
+
+**Unidad: pesos enteros en `bigint`** (spec, FR-071), como el dominio de
+créditos. Conversiones, **solo en la frontera** `src/lib/db/net-worth.ts`:
+
+| Dato | En la base y el transporte | En el dominio | Conversión |
+| --- | --- | --- | --- |
+| Foto (`amount_minor`, `final_price_minor`, `acquisition_minor`) | unidades menores, como texto | pesos | ÷ 100 al leer (exacto: múltiplos de 100); × 100 al escribir |
+| Saldo de un crédito | `credits_screen` da los términos y eventos en unidades menores | `creditBalanceAt` da pesos | la de la 009 (`src/lib/db/credits.ts`), sin cambios |
+| Parte de un crédito | — | `creditShares` da pesos | ninguna |
+| Cifra en pantalla | — | pesos | `formatMoney` con pesos × 100, en la interfaz |
+
+«Activos» y «deudas» son nombres **internos** (FR-087).
 
 | Cifra | Regla | Caso |
 | --- | --- | --- |
 | Foto vigente de un elemento | la no anulada con la `as_of_date` mayor; empate por `created_at` mayor | P2 |
-| Activos de un contexto | Σ fotos vigentes de `account` y `asset` activos con alguna foto | P1, P4 |
-| Deudas de un contexto | Σ `creditBalanceAt(hoy)` de los créditos activos del contexto + Σ fotos vigentes de `liability` activas | P3, P4 |
-| Patrimonio neto | activos − deudas | P1–P5 |
-| Parte de una persona en un elemento de Nosotros | `creditShares(valor, participación)` (mayor residuo, ADR-002) | P5 |
+| Activos de un contexto | Σ fotos vigentes de `account` y `asset` activos con alguna foto; `null` («ninguno») si no hay ninguna | P1, P4 |
+| Deudas de un contexto | Σ `creditBalanceAt(hoy)` de los créditos activos del contexto + Σ fotos vigentes de `liability` activas; `null` («ninguna») si no hay ninguna deuda vigente, aunque haya créditos pagados o archivados (FR-073) | P1, P3, P4, P4b |
+| Patrimonio neto | activos − deudas, con `null` como 0 solo en la resta; `null` (estado vacío) si los dos son `null` | P1–P5 |
+| Parte de una persona en un **elemento** de Nosotros | `netWorthShares(valor, participación)` de `src/domain/net-worth/shares`: mayor residuo y desempate de ADR-002 (nota 20.8), **sin tope** (R5) | P5, P5b |
+| Parte de una persona en un **crédito** de Nosotros | `creditShares(saldo, responsabilidad)` de la 009, sin cambios: un crédito nunca supera $999.999.999 | P5 |
 | «Tu parte de lo de Nosotros» | Σ partes de la persona en elementos y créditos de Nosotros | P5, P6 |
 | Valor menos lo que se debe (bien vinculado) | foto vigente del bien − Σ saldos de sus créditos vinculados | P4 |
-| Desactualizado | días desde `as_of_date` > umbral del tipo (C-13) | P10 |
+| Desactualizado | días desde `as_of_date` > umbral del tipo (tabla de arriba) | P10 |
+| Avisos al crear una otra deuda | `netWorthWarnings` de `src/domain/net-worth/warnings` (R10): nombre igual al de un crédito del mismo contexto (FR-031) o inmueble sobre planos activo en el contexto (FR-036) | P8b, P9 |
 
 ## Lecturas
 

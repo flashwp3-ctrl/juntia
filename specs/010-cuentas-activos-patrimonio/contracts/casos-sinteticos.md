@@ -3,7 +3,14 @@
 **Todo es ficticio.** Ninguna cifra sale de los fundadores ni de
 `docs/propuestas/`. Son el resultado esperado de SC-001 y de FR-070 a FR-072, y
 siguen las respuestas de Clarify (C-1 a C-15, todas en (a); spec, «Session
-2026-12-12 · Clarify»).
+2026-12-12 · Clarify»), que el maestro registra como la decisión 37.
+
+**Unidad y nombres.** Todos los importes están en **pesos enteros**, la unidad
+del dominio de patrimonio (spec, FR-071); las fotos se guardan en unidades
+menores y la frontera las divide entre 100. «Activos» y «deudas» son los nombres
+**internos** de los totales (FR-087): el rótulo visible de lo que tienen lo fija
+el comp 10·1. **Sin deudas vigentes**, las deudas son «ninguna» y no 0, y el
+neto es igual a los activos (FR-073); la fixture lo representa como `null`.
 
 **Cómo se calculó, aparte de la implementación.** La sesión de documentación de
 la spec lo hizo el 12 de diciembre de 2026 a mano y lo comprobó con una
@@ -30,10 +37,10 @@ sin pareja con ninguno.
 | CDT a 180 días | CDT | 8.000.000 | 2026-11-30 |
 | Corriente | corriente | *sin foto* | — |
 
-**Activos $11.430.000 · deudas: ninguna registrada · patrimonio neto
+**Activos $11.430.000 · deudas: ninguna (`null`) · patrimonio neto
 $11.430.000.** «Corriente» aparece «sin saldo», no suma y no es $0 (FR-001,
-FR-023). Sin ningún elemento de deuda, la sección de deudas muestra su estado
-vacío, no «$0» (DEC-R01); el neto es igual a los activos.
+FR-023). Sin deudas vigentes, la sección de deudas muestra su estado vacío, no
+«$0» (DEC-R01; FR-073); el neto es igual a los activos.
 
 ## P2 · La foto vigente (FR-021)
 
@@ -83,8 +90,9 @@ En el apartamento, «valor menos lo que se debe»: **$140.914.332**, rotulado co
 estimado. El vínculo no cambia ninguna suma: el crédito resta una sola vez
 (FR-064).
 
-**P4b.** Con el crédito pagado (un abono que lo salda, 009), las deudas son $0 y
-el patrimonio neto, $240.000.000. Con el crédito activo y el CDT archivado, activos $230.000.000 y neto $140.914.332.
+**P4b.** Con el crédito pagado (un abono que lo salda, 009), no queda ninguna
+deuda vigente: las deudas son «ninguna» (`null`), como en P1 (FR-073), y el
+patrimonio neto, $240.000.000. Con el crédito activo y el CDT archivado, activos $230.000.000 y neto $140.914.332.
 
 ## P5 · Participación y residuos (FR-051, FR-072)
 
@@ -101,8 +109,9 @@ y responsabilidad:
 - Efectivo: 175.000,5 y 175.000,5 empatan en el residuo; el peso va a Ana, que
   entró primero (ADR-002, nota 20.8).
 - Crédito: 53.451.400,8 y 35.634.267,2; el peso sobrante va al mayor residuo
-  (Ana, 0,8). La parte del crédito la da el reparto de la 009 (ADR-022 §7), no esta
-  spec.
+  (Ana, 0,8). La parte del crédito la da `creditShares` de la 009 (ADR-022 §7);
+  la de los elementos, el reparto propio de `src/domain/net-worth/shares` (Plan,
+  R5). Con las mismas entradas, los dos dan lo mismo.
 
 **Nosotros:** activos $240.350.001 · deudas $89.085.668 · neto **$151.264.333**.
 
@@ -115,6 +124,27 @@ y responsabilidad:
 
 Las partes suman exactamente lo de Nosotros: 67.723.600 + 83.540.733 =
 151.264.333, y lo mismo en activos y en deudas, elemento por elemento.
+
+### P5b · Un bien de más de $999.999.999 (FR-051; Plan, R5)
+
+El reparto de los elementos no tiene el tope de un gasto (`MAX_COP_PESOS =
+999.999.999`, que `splitAmount` hace cumplir lanzando un error). Dos elementos
+sueltos de Nosotros, aparte de P5:
+
+| Elemento | Valor | Reparto | Ana | Beto |
+| --- | ---: | --- | ---: | ---: |
+| Finca | 1.234.567.891 | 60/40 | **740.740.735** | 493.827.156 |
+| Edificio (en el tope de la foto) | 999.999.999.999 | 50/50 | **500.000.000.000** | 499.999.999.999 |
+
+- Finca: 740.740.734,6 y 493.827.156,4; el peso sobrante va al mayor residuo
+  (Ana, 0,6). Suma: 1.234.567.891.
+- Edificio: 499.999.999.999,5 y 499.999.999.999,5 empatan; el peso va a Ana, que
+  entró primero. Suma: 999.999.999.999, el tope de una foto
+  (99.999.999.999.900 en unidades menores; `data-model.md`).
+
+La lectura de Nosotros **no falla** con estos valores. Una prueba comprueba que
+el reparto de patrimonio da estas cifras con valores en los que `creditShares`
+lanzaría el error: por eso el reparto de los elementos no lo reutiliza.
 
 ## P6 · La vista de Yo de Ana (FR-053, C-5)
 
@@ -135,8 +165,24 @@ Beto, en Yo: «Apartamento sobre planos», bien de tipo inmueble sobre planos, c
 lo pagado hasta hoy **$42.000.000** al 2026-12-05, y precio del inmueble
 terminado **$310.000.000** como dato informativo.
 
-**Activos $42.000.000 · patrimonio neto $42.000.000.** Los $310.000.000 no suman
-en ningún total.
+**Activos $42.000.000 · deudas: ninguna · patrimonio neto $42.000.000.** Los
+$310.000.000 no suman en ningún total.
+
+### P8b · Lo que falta pagarle a la constructora no es deuda (FR-036)
+
+P8, y Beto intenta crear en Yo una otra deuda «Saldo constructora» por
+$268.000.000 (310.000.000 − 42.000.000) al 2026-12-05.
+
+1. **Al crearla**, Juntia muestra el aviso de FR-036 (hay un inmueble sobre
+   planos activo en el mismo contexto), **sin bloquear**.
+2. **Si Beto la guarda de todos modos**, el cálculo hace lo declarado: activos
+   $42.000.000 · deudas $268.000.000 · neto **−$226.000.000**. Es el resultado
+   equivocado que el aviso existe para evitar: resta un saldo que el bien nunca
+   sumó.
+3. **Sin el inmueble sobre planos** (o con él archivado), la misma otra deuda
+   no da el aviso de FR-036.
+4. El aviso de FR-036 en Yo de Beto no considera un inmueble sobre planos de Yo
+   de Ana, ni al revés (R10).
 
 ## P9 · Privacidad por equivalencia (FR-080, FR-082; SC-003)
 
@@ -146,15 +192,23 @@ Con las cuentas de Ana, Beto y Caro:
    byte a byte** con y sin los elementos de Yo de Ana (P1) y de Beto (P8).
 2. Beto y Caro leen cero elementos de Yo de Ana por cualquier lectura pública;
    pedir uno por su identificador da **el mismo error** que uno que no existe.
-3. Con todo en Yo (sin elementos de Nosotros), el patrimonio de Nosotros devuelve
+   Vincular un bien propio con el `credit_id` de un crédito **privado de Ana**
+   da también **el mismo error** que un `credit_id` inexistente, sin escribir
+   ni auditar: el vínculo no revela que el crédito existe.
+3. Ana tiene un crédito privado «Crédito carro». Beto crea una otra deuda
+   «Crédito carro» en su Yo y otra en Nosotros: **ninguna da el aviso de doble
+   conteo** de FR-031, porque el crédito de Ana no está entre los que Beto puede
+   leer (R10).
+4. Con todo en Yo (sin elementos de Nosotros), el patrimonio de Nosotros devuelve
    su estado vacío, no una cifra (FR-082).
-4. Vincular un bien de Yo con un crédito de Nosotros, o al revés, se rechaza sin
+5. Vincular un bien de Yo con un crédito de Nosotros, o al revés, se rechaza sin
    escribir (FR-081).
 
 ## P10 · Desactualización (FR-040 a FR-042, C-13)
 
-Umbrales de C-13 (a), en días; un dato está desactualizado si **han pasado más
-días que el umbral** desde su fecha.
+Umbrales por tipo de la decisión 37.13 (spec, FR-040), en días; dependen solo
+del tipo, no de la disponibilidad. Un dato está desactualizado si **han pasado
+más días que el umbral** desde su fecha.
 
 | Elemento | Tipo | Umbral | Fecha de la foto | Días | ¿Desactualizado? |
 | --- | --- | ---: | --- | ---: | --- |
@@ -162,6 +216,7 @@ días que el umbral** desde su fecha.
 | Ahorros 2 | ahorros | 30 | 2026-11-19 | 31 | **Sí** |
 | Billetera | efectivo | 30 | 2026-11-05 | 45 | **Sí** |
 | CDT | CDT | 90 | 2026-11-30 | 20 | No |
+| Fondo, marcado «a la vista» | fondo de inversión | 90 | 2026-10-01 | 80 | No (con 30 lo estaría: el umbral no depende de la disponibilidad) |
 | Tarjeta | otra deuda | 30 | 2026-11-10 | 40 | **Sí** |
 | Apartamento | vivienda | 365 | 2026-08-01 | 141 | No |
 | Carro | vehículo | 365 | 2025-12-20 | 365 | No (límite) |

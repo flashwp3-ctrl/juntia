@@ -13,7 +13,7 @@ aceptación de ADR-023 y la de la 009 (ADR-012; 28.18, condición 6).
 > **Qué es este documento.** Dice **cómo** se construye lo que la spec y ADR-023
 > fijan: qué toca cada PR, qué pruebas añade, en qué orden y quién hace cada
 > verificación humana. **No reabre** la spec, Clarify ni el ADR. Las decisiones
-> locales y reversibles del Plan están en «Decisiones del Plan» (R1 a R9), cada
+> locales y reversibles del Plan están en «Decisiones del Plan» (R1 a R10), cada
 > una con su alternativa. Se escribe con los criterios proporcionales de la
 > 34.27.5, como la 009: sin `research.md`, `quickstart.md` ni un contrato por
 > capa. En este archivo `[P]` significa **propuesta** y `[V]`, **verificación
@@ -26,13 +26,14 @@ aceptación de ADR-023 y la de la 009 (ADR-012; 28.18, condición 6).
 
 ## Fase y dependencias
 
-- **La 010 pasa a implementación cuando se mergee este PR, se acepte ADR-023 y
-  esté aceptada la 009** (28.18, condición 6). Hoy la 009 tiene el PR A en
-  producción y el PR B en revisión.
+- **La 010 pasa a implementación cuando se mergee este PR y se acepte ADR-023**
+  (decisión 37, «Lo que esta decisión no autoriza»). La 009 ya está aceptada con
+  salvedades y en producción desde el 12 de diciembre de 2026 (decisión 36), así
+  que la condición 6 de la 28.18 se cumple.
 - **El contrato de la 009 no cambia** (28.18, condición 7): esta spec lee
-  `creditBalanceAt`, `creditShares` y `public.credits_screen` tal como están en
-  `main` y no escribe en las tablas de créditos. Si el PR B de la 009 cambiara
-  algo de ese contrato antes del PR A de la 010, el gestor revisa este Plan.
+  `creditBalanceAt`, `creditShares` (solo para los créditos) y
+  `public.credits_screen` tal como están en `main` y no escribe en las tablas de
+  créditos.
 - **Uso con datos reales.** Empieza tras la 008 (34.28). Por eso **cada migración
   de esta spec exige una copia previa real y el «sí» de un fundador** (32.4), y
   la corre el gestor.
@@ -144,10 +145,21 @@ Locales y reversibles. Cada una con su alternativa descartada.
   009. Ninguna tabla nueva guarda un saldo de crédito. *Alternativa:* que
   `net_worth_screen` devuelva también los créditos. Duplicaría una lectura con su
   propia privacidad ya probada.
-- **R5 · El reparto por persona reutiliza `creditShares`.** La función de mayor
-  residuo con desempate por orden de ingreso de `src/domain/credits/shares.ts` se
-  importa tal cual para la participación; no se mueve ni se copia. *Alternativa:*
-  moverla a `src/domain/money/`. Tocaría la 009 sin necesidad.
+- **R5 · Reparto propio, sin tope, para la participación.** `creditShares`
+  (`src/domain/credits/shares.ts`) delega en `splitAmount`, que lanza un error por
+  encima de `MAX_COP_PESOS` = $999.999.999 (`src/domain/money/index.ts`): un
+  apartamento de Nosotros de $1.200.000.000 rompería la lectura. Las fotos tienen
+  un tope mil veces mayor (`data-model.md`), y **no se baja**. Por eso la
+  participación de los elementos usa una función propia,
+  `netWorthShares(amount: bigint, members)` en `src/domain/net-worth/shares`:
+  pesos enteros en `bigint`, mayor residuo y el desempate de ADR-002 (nota 20.8:
+  el empate va a quien entró antes en la pareja), **sin tope**. Pruebas: P5 y
+  P5b al peso, y una propiedad que comprueba que, por debajo del tope, da lo
+  mismo que `creditShares` con las mismas entradas. Los **créditos** siguen con
+  `creditShares` de la 009, sin cambios: su saldo nunca supera el tope.
+  *Alternativas:* (1) reutilizar `creditShares` y bajar el tope de la foto a
+  $999.999.999: deja fuera bienes reales; (2) quitar el tope de `splitAmount`:
+  toca el dinero de los gastos (P0-2) y la 009 sin necesidad.
 - **R6 · El patrimonio se calcula en el dominio, no en SQL.** `src/domain/net-worth/`
   recibe los elementos con su foto vigente y los créditos, y devuelve activos,
   deudas, neto, «tu parte» y lo desactualizado. La base solo valida las
@@ -171,7 +183,23 @@ Locales y reversibles. Cada una con su alternativa descartada.
 - **R9 · Copy.** En `src/lib/copy/es.ts`. Los términos nuevos entran en
   `docs/GLOSSARY.md` en el PR B, con los comps aprobados (FR-086). La suma de
   cuentas siempre dice «saldos declarados»; las metas, su nota fija (FR-060);
-  nunca «disponible» (FR-085).
+  nunca «disponible» (FR-085). «Activos» y «pasivos» son internos y nunca salen
+  en pantalla (FR-087): el rótulo visible de lo que tienen lo fija el comp 10·1.
+- **R10 · Los avisos al crear una otra deuda se calculan en el dominio, con lo
+  que quien escribe ya ve.** `netWorthWarnings` (`src/domain/net-worth/warnings`)
+  es una función pura que recibe el borrador (nombre y contexto) y, **solo del
+  mismo contexto**, los créditos activos y los inmuebles sobre planos activos.
+  Devuelve el aviso de posible doble conteo (nombre igual, sin distinguir
+  mayúsculas, tildes ni espacios sobrantes, al de un crédito; FR-031) y el de la
+  constructora (FR-036). La alimenta el servidor (`src/lib/db/net-worth.ts`) con
+  la lectura de quien escribe: en Yo, sus créditos **propios** de
+  `credits_screen` (no los de Nosotros que también devuelve) y sus elementos de
+  Yo; en Nosotros, solo los de Nosotros. Lo privado del otro nunca entra, porque
+  ninguna lectura de quien escribe lo devuelve. El aviso **no bloquea** y no es
+  un control de seguridad: la base no lo replica. *Alternativa:* calcularlo en
+  SQL dentro de `create_net_worth_item`. Obligaría a la función de escritura a
+  mirar créditos y a devolver un dato derivado de ellos, con más superficie para
+  filtrar lo privado del otro.
 
 ## Comps que se piden (34.27.6, punto 3)
 
@@ -181,7 +209,7 @@ el de la 009, y los aprueban los fundadores antes del PR B.
 
 | Comp | Qué muestra | Estados mínimos |
 | --- | --- | --- |
-| **10·1 · Resumen del patrimonio** | Activos por clase, deudas (créditos con su origen y otras deudas), patrimonio neto, la fecha de cada dato, el recuento de lo desactualizado, la nota de las metas y, en Yo, «tu parte de lo de Nosotros» en un bloque aparte | normal en Yo; normal en Nosotros; vacío; neto negativo; con datos desactualizados; con elementos «sin saldo»; una persona que no comparte nada (Nosotros vacío) |
+| **10·1 · Resumen del patrimonio** | Lo que tienen por clase (cuentas y bienes), deudas (créditos con su origen y otras deudas), patrimonio neto, la fecha de cada dato, el recuento de lo desactualizado, la nota de las metas y, en Yo, «tu parte de lo de Nosotros» en un bloque aparte. **Pregunta del comp:** el rótulo visible del total de cuentas y bienes («Lo que tienen» u otro); «Activos» y «Pasivos» no se muestran (FR-087) | normal en Yo; normal en Nosotros; vacío; sin deudas vigentes («ninguna», FR-073); neto negativo; con datos desactualizados; con elementos «sin saldo»; una persona que no comparte nada (Nosotros vacío) |
 | **10·2 · Revisar saldos** | Una hoja con varios elementos, el saldo vigente y su fecha, un importe nuevo o «sin cambio» por fila, y un solo guardado | todo desactualizado; mezcla; error de una fila sin perder las demás |
 | **10·3 · Bien con su crédito** | Valor del bien, saldo de los créditos vinculados con su origen, la diferencia estimada y el historial de fotos | con un crédito; con el crédito pagado; bien de Nosotros con participación |
 
@@ -197,7 +225,7 @@ aprobado y no va a Claude Design. La gráfica de evolución no entra en v1 (C-14
 | 1 | **Aceptación de ADR-023**, en este mismo PR, con el GO definitivo de GPT | gestor, con el texto de los fundadores | paso 0 |
 | 2 | Merge de este PR; cierra T000 | fundadores | paso 1 |
 | 3 | **Comps** 10·1 a 10·3 aprobados a 390 y 1440 px | fundadores | después del paso 0; en paralelo con 2 |
-| 4 | **PR A**, en borrador; la primera tarea bloqueante son los casos sintéticos en verde | agente | 2 y la 009 aceptada |
+| 4 | **PR A**, en borrador; la primera tarea bloqueante son los casos sintéticos en verde | agente | 2 (la 009 ya está aceptada: decisión 36) |
 | 5 | Gate del candidato del PR A y su revisión: pre-revisión adversarial del gestor y luego GPT | gestor | A listo |
 | 6 | **Migraciones primero, después el merge** del PR A: copia real (32.4), las dos migraciones, verificación, `supabase migration list`, merge y `closure.sql` en solo lectura | gestor, con el «sí» de un fundador | GO del PR A |
 | 7 | **PR B**, en borrador, sobre `main` con A | agente | 3 y 6 |
@@ -268,7 +296,7 @@ supabase/
 ├── tests/19_net_worth.test.sql · 19a_net_worth_tables.test.sql · 19b_net_worth_privacy.test.sql
 └── restore/net-worth-load-start.sql · net-worth-load-end.sql   # solo si R8 lo necesita
 src/
-├── domain/net-worth/           # snapshot, totals, shares (reexporta creditShares), staleness
+├── domain/net-worth/           # snapshot, totals, shares (netWorthShares, sin tope), staleness, warnings
 ├── lib/db/net-worth.ts
 ├── features/net-worth/         # resumen, listas, detalle, hojas, revisar saldos
 └── app/(app)/plan/patrimonio/  # resumen y [id]

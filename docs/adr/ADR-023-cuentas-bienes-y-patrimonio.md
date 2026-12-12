@@ -1,6 +1,6 @@
 # ADR-023 — Cuentas, bienes y patrimonio: fotos declaradas, cálculo al leer y privacidad
 
-**Estado:** **Propuesto** (12 de diciembre de 2026), en el PR documental de la spec 010 (decisión 34.27.6). Es el **ADR-f** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6), con la parte de **ADR-g** (privacidad) y de **ADR-h** (frescura) que toca a esta capa. **Aplica las respuestas de Clarify** de la spec (C-1 a C-15), que los fundadores dieron el 12 de diciembre de 2026, todas en la opción (a), con el literal «y sobre las decisiones vamos con las recomendadas tuyas» (spec, «Session 2026-12-12 · Clarify»). Sigue Propuesto hasta el GO definitivo de GPT. No tiene propuestas `[P]` propias: sus decisiones de arquitectura salen de esas respuestas. **Alcance:** la spec 010.
+**Estado:** **Propuesto** (12 de diciembre de 2026), en el PR documental de la spec 010 (decisión 34.27.6). Es el **ADR-f** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6), con la parte de **ADR-g** (privacidad) y de **ADR-h** (frescura) que toca a esta capa. **Aplica las respuestas de Clarify** de la spec (C-1 a C-15), que los fundadores dieron el 12 de diciembre de 2026, todas en la opción (a), con el literal «y sobre las decisiones vamos con las recomendadas tuyas» (spec, «Session 2026-12-12 · Clarify»), registradas en el maestro como la **decisión 37** (C-*n* es la 37.*n*). Sigue Propuesto hasta el GO definitivo de GPT. No tiene propuestas `[P]` propias: sus decisiones de arquitectura salen de esas respuestas. **Alcance:** la spec 010.
 
 **Cómo leer este ADR.** Decide **arquitectura**: qué se guarda, qué se calcula, qué no se toca y cómo se protege. Lo de producto está en la decisión 28 (28.8, 28.9, 28.11, 28.16), en la 35 y en las respuestas de Clarify. `[V]` es una verificación pendiente (maestro §15.9). Los nombres de tablas, columnas y funciones son **de trabajo**: el Plan los fija. **Todos los importes de los ejemplos son ficticios.**
 
@@ -28,7 +28,7 @@ Los elementos del patrimonio y sus fotos viven en tablas propias. **Ninguna foto
 ### 2. Elementos y fotos
 
 - **Elemento:** cuenta o producto (`account`), bien (`asset`) u otra deuda (`liability`), con un tipo de una lista cerrada por clase, nombre, contexto, titular legal informativo y estado `active` o `archived`. Eliminar uno con fotos lo archiva.
-- **Foto:** un importe `≥ 0` en unidades menores (`bigint`, pesos enteros, ADR-002) a una fecha no futura de `America/Bogota`, con autor. **De solo inserción**: un `UPDATE` solo puede anularla, un `DELETE` solo lo hace el borrado de cuenta. Rige la foto no anulada con la fecha mayor y, entre las del mismo día, la registrada después. Un elemento sin fotos está «sin saldo» y no suma; un 0 escrito sí es un saldo de $0 (DEC-R01).
+- **Foto:** un importe `≥ 0`, guardado en unidades menores (`bigint`, múltiplo de 100: pesos enteros, ADR-002) a una fecha no futura de `America/Bogota`, con autor. **De solo inserción**: un `UPDATE` solo puede anularla, un `DELETE` solo lo hace el borrado de cuenta. Rige la foto no anulada con la fecha mayor y, entre las del mismo día, la registrada después. Un elemento sin fotos está «sin saldo» y no suma; un 0 escrito sí es un saldo de $0 (DEC-R01).
 - Una foto no lleva versión esperada: no cambia el elemento, y dos fotos simultáneas quedan las dos (Plan, R2). Lo que cambia el elemento (nombre, tipo, participación, estado, vínculo) sí la lleva.
 - Datos informativos que **nunca suman**: el valor de compra de un bien, el precio final de un inmueble sobre planos (C-8) y la disponibilidad y el vencimiento de una cuenta (C-12).
 
@@ -36,10 +36,12 @@ Los elementos del patrimonio y sus fotos viven en tablas propias. **Ninguna foto
 
 El patrimonio vive en `src/domain/net-worth/`, sin React, SDK ni base de datos (§7.2). **No se guarda ninguna cifra de patrimonio**: se calcula al leer, con los elementos visibles y su foto vigente y con los créditos visibles.
 
+**Unidad del dominio: pesos enteros en `bigint`**, como el dominio de créditos (`creditBalanceAt` y `creditShares` dan pesos). La base guarda unidades menores (ADR-002); las conversiones viven **solo en la frontera** del servidor: ÷ 100 al leer una foto (exacto: múltiplos de 100), × 100 al escribirla y al formatear. «Activos» y «pasivos» son nombres internos: ninguna pantalla los muestra.
+
 1. **Activos** de un contexto = Σ fotos vigentes de cuentas y bienes activos con alguna foto.
-2. **Deudas** = Σ `creditBalanceAt(crédito, hoy)` de los créditos activos del contexto (ADR-022 §10, sin recalcular la tabla) + Σ fotos vigentes de otras deudas activas.
-3. **Patrimonio neto** = activos − deudas; puede ser negativo.
-4. **Parte de una persona** en un elemento de Nosotros = el reparto de mayor residuo con el desempate de ADR-002 (nota 20.8), elemento por elemento, con la misma función que usan los créditos (`creditShares`). En los créditos de Nosotros, la parte sale de su responsabilidad acordada (ADR-022 §7).
+2. **Deudas** = Σ `creditBalanceAt(crédito, hoy)` de los créditos activos del contexto (ADR-022 §10, sin recalcular la tabla) + Σ fotos vigentes de otras deudas activas. Sin ninguna deuda vigente, las deudas son «ninguna» (`null`), no 0.
+3. **Patrimonio neto** = activos − deudas, con «ninguna» como 0 solo en la resta; puede ser negativo.
+4. **Parte de una persona** en un elemento de Nosotros = el reparto de mayor residuo con el desempate de ADR-002 (nota 20.8), elemento por elemento, con una función propia de patrimonio **sin tope** (`netWorthShares`). No se reutiliza `creditShares` porque delega en `splitAmount`, que lanza un error por encima de $999.999.999, y un bien puede valer más. En los créditos de Nosotros, la parte sale de su responsabilidad acordada con `creditShares` de la 009, sin cambios (ADR-022 §7): un crédito nunca supera ese tope.
 5. **Desactualizado** = días desde la fecha de la foto > umbral de su tipo (C-13). Un dato desactualizado **sigue sumando** con su fecha; el resultado dice cuántos lo están.
 
 La base **no** recalcula el patrimonio: valida las escrituras (tipos, signos, fechas, mismo contexto, participación que suma 100) y aplica la RLS. No hay una cifra de patrimonio que validar, a diferencia de la tabla de un crédito (ADR-022 §5). Todo en `bigint`; nunca `number` de JavaScript en el camino del dinero.
@@ -58,13 +60,13 @@ Una tabla aparte une un crédito de la 009 con un bien **del mismo contexto** (m
 - **RLS:** un elemento de Yo y sus fotos solo los lee su dueño; uno de Nosotros, los integrantes activos. Las lecturas públicas dan **el mismo error** para un elemento ajeno que para uno inexistente.
 - **Participación** (solo Nosotros): porcentajes enteros por integrante que suman 100, 50/50 por defecto. Informativa: **nunca** crea deuda, liquidación ni cambio en Balance, y no es la titularidad legal.
 - **Agregados.** En Nosotros, solo elementos y créditos de Nosotros. En Yo, lo propio y, **aparte**, «tu parte de lo de Nosotros»; la lectura **no devuelve** una cifra que sume las dos, como ADR-022 §7 para los créditos. No existe un «total del hogar».
-- **Nada del Yo del otro** llega a Nosotros: ni recuentos, errores, vínculos, avisos ni exportación. El aviso de posible doble conteo (una otra deuda con el nombre de un crédito) solo compara elementos del mismo contexto visibles para quien escribe.
+- **Nada del Yo del otro** llega a Nosotros: ni recuentos, errores, vínculos, avisos ni exportación. Los avisos al crear una otra deuda (nombre igual al de un crédito; lo que falta pagarle a la constructora con un inmueble sobre planos) los calcula una función pura del dominio que solo recibe elementos y créditos del mismo contexto que quien escribe ya puede leer (Plan, R10). Vincular un bien con el crédito privado de otra persona da **el mismo error** que con un crédito inexistente.
 - **Funciona sin compartir nada:** con todo en Yo, el patrimonio de Nosotros es su estado vacío, no una cifra.
 - La exportación de cada persona lleva lo suyo y lo de Nosotros, nunca lo privado del otro. Los canales temporales son de nivel C (34.27.1).
 
 ### 7. Frescura (28.16)
 
-Umbrales por tipo, en días, calibrables con evidencia de uso, con los valores iniciales de C-13. Viven en el dominio (`staleness`) como constantes versionadas con el código, no en la base: cambiarlos es un PR, no una migración. El saldo calculado de un crédito no se desactualiza; su saldo del extracto sigue el umbral de la 009 (35.4). Los avisos son solo dentro de la app (28.8).
+Umbrales por tipo de elemento (`item_type`), en días, calibrables con evidencia de uso, con los valores iniciales de la decisión 37.13: 30 en ahorros, corriente y efectivo; 90 en CDT, fondo, bolsa, pensión voluntaria y otro producto; 30 en otras deudas; 365 en bienes. El umbral no depende de la disponibilidad. Viven en el dominio (`staleness`) como constantes versionadas con el código, no en la base: cambiarlos es un PR, no una migración. El saldo calculado de un crédito no se desactualiza; su saldo del extracto sigue el umbral de la 009 (35.4). Los avisos son solo dentro de la app (28.8).
 
 ### 8. Contrato de salida para las specs siguientes
 
@@ -106,11 +108,12 @@ Casos sintéticos P1 a P10 en `specs/010-cuentas-activos-patrimonio/contracts/ca
 - **Guardar el patrimonio calculado:** una segunda fuente de verdad que se desincroniza con cada foto o abono. El cálculo es barato.
 - **Calcular el patrimonio en SQL:** exigiría recalcular en PL/pgSQL el saldo de los créditos, que la 009 solo valida.
 - **Una tabla por clase:** la misma forma tres veces, con su RLS, exportación y borrado.
+- **Reutilizar `creditShares` para la participación de los elementos:** lanza un error por encima de $999.999.999; bajar el tope de la foto dejaría fuera bienes reales, y quitar el tope de `splitAmount` tocaría el dinero de los gastos.
 - **Metas como activos** (C-6 (c)): cuenta dos veces el mismo dinero.
 
 ## Referencias
 
-- Maestro §2.4, §5.1, §5.2, §5.4, §5.6 (DEC-G01, DEC-G03, DEC-G04), §7.3, §7.4, §15.3, §15.5; decisiones 28.8, 28.9, 28.11, 28.16, 32.2 a 32.4, 34.27, 34.28 y 35
+- Maestro §2.4, §5.1, §5.2, §5.4, §5.6 (DEC-G01, DEC-G03, DEC-G04), §7.3, §7.4, §15.3, §15.5; decisiones 28.8, 28.9, 28.11, 28.16, 32.2 a 32.4, 34.27, 34.28, 35, 36 y 37
 - `specs/010-cuentas-activos-patrimonio/spec.md` y `clarify-preguntas.md` (C-1 a C-15)
 - ADR-002, ADR-007, ADR-010, ADR-013, ADR-021, ADR-022
 - `docs/propuestas/analisis-planificacion-financiera.md` §6 (ADR-f, ADR-g, ADR-h, ADR-j), §7.1, §7.2

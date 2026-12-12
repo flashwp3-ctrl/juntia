@@ -43,7 +43,7 @@
 
 **C-3 · ¿Entran en el patrimonio deudas que no son créditos de la 009?** (FR-031)
 
-- **(a) Recomendada. Sí, como «otra deuda» declarada**: saldo con fecha, sin tabla, sin interés y sin abonos, como la foto de C-1. Sirve para el saldo de una tarjeta de crédito, una deuda con la familia o lo que falta pagarle a la constructora. No es un crédito de la 009 y no reabre la 35.2: allí se decidió qué tiene tabla de amortización; aquí solo se cuenta un saldo. Si la deuda ya está registrada como crédito, Juntia avisa al crear la otra para no contarla dos veces.
+- **(a) Recomendada. Sí, como «otra deuda» declarada**: saldo con fecha, sin tabla, sin interés y sin abonos, como la foto de C-1. Sirve para el saldo de una tarjeta de crédito o una deuda con la familia. *(La versión respondida nombraba también lo que falta pagarle a la constructora; se quitó en la revisión del gestor del 12 de diciembre de 2026 porque contradice C-8 (a): FR-036.)* No es un crédito de la 009 y no reabre la 35.2: allí se decidió qué tiene tabla de amortización; aquí solo se cuenta un saldo. Si la deuda ya está registrada como crédito, Juntia avisa al crear la otra para no contarla dos veces.
 - (b) No: en v1 los pasivos son solo los créditos de la 009.
 
 *Por qué (a):* sin tarjetas ni deudas informales, el patrimonio neto sale más alto de lo real, y para una foto basta el saldo. *Costo:* un tipo más que mantener actualizado, y el riesgo de duplicar un crédito, que el aviso cubre.
@@ -83,7 +83,7 @@
 
 **C-8 · ¿Qué valor cuenta para un bien y para un inmueble sobre planos?** (FR-034, FR-035)
 
-- **(a) Recomendada.** Un bien cuenta en el patrimonio por su **valor estimado actual**, declarado con fecha. El valor de compra es opcional e informativo. Una valorización nunca es un ingreso: es una foto nueva y no entra en ninguna métrica. Un **inmueble sobre planos** cuenta por **lo pagado hasta hoy** (los derechos adquiridos), declarado con fecha, no por el precio del inmueble terminado, que se puede escribir como dato informativo y no se suma. Así no hace falta registrar como deuda lo que falta por pagarle a la constructora (si C-3 lo admite, se puede, pero no es necesario para que el patrimonio cuadre).
+- **(a) Recomendada.** Un bien cuenta en el patrimonio por su **valor estimado actual**, declarado con fecha. El valor de compra es opcional e informativo. Una valorización nunca es un ingreso: es una foto nueva y no entra en ninguna métrica. Un **inmueble sobre planos** cuenta por **lo pagado hasta hoy** (los derechos adquiridos), declarado con fecha, no por el precio del inmueble terminado, que se puede escribir como dato informativo y no se suma. Así, lo que falta por pagarle a la constructora **no se registra como deuda**: el bien no lo suma, y restarlo como deuda hundiría el patrimonio neto. *(Corregido en la revisión del gestor del 12 de diciembre de 2026, sin cambiar la opción elegida: la versión respondida decía «se puede, pero no es necesario», que contradice esta misma opción; spec, FR-036 y caso P8b.)*
 - (b) El inmueble sobre planos cuenta por su precio total, y lo que falta por pagar entra como deuda (exige C-3 (a)).
 
 *Por qué (a):* es lo que la propuesta (C.4) pide distinguir, y evita un patrimonio inflado por un valor futuro que todavía no existe. Las cuotas iniciales siguen siendo gastos reales o gastos con meta, como fijó la 28.10; el bien solo las refleja como valor.

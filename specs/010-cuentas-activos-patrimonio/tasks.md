@@ -14,7 +14,7 @@ description: "Lista de tareas de la especificación 010 · Cuentas, activos y pa
 **Input**: `specs/010-cuentas-activos-patrimonio/`:
 - [spec.md](spec.md), con Clarify (C-1 a C-15, todas en (a));
 - [ADR-023](../../docs/adr/ADR-023-cuentas-bienes-y-patrimonio.md), Propuesto;
-- [plan.md](plan.md) (R1–R9), [data-model.md](data-model.md) y
+- [plan.md](plan.md) (R1–R10), [data-model.md](data-model.md) y
   [contracts/casos-sinteticos.md](contracts/casos-sinteticos.md).
 
 Todo eso está en el mismo PR documental que este archivo (34.27.6).
@@ -79,8 +79,8 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Condiciones de entrada (antes de T001)
 
-- [ ] T000 Clarify respondido el 12 de diciembre de 2026 (C-1 a C-15, todas en (a)) y registrado en la spec; con el GO definitivo de GPT, ADR-023 pasa a Aceptado **en este mismo PR, antes del merge**; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
-- [ ] T000a La 009 aceptada (28.18, condición 6), con su contrato de salida (ADR-022 §10) igual al que leen R4 y R5 — gestor
+- [ ] T000 Clarify respondido el 12 de diciembre de 2026 (C-1 a C-15, todas en (a)), registrado en la spec y en el maestro como la decisión 37; con el GO definitivo de GPT, ADR-023 pasa a Aceptado **en este mismo PR, antes del merge**; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
+- [x] T000a La 009 aceptada (28.18, condición 6): aceptada con salvedades el 12 de diciembre de 2026 (decisión 36), con su contrato de salida (ADR-022 §10) igual al que lee R4 — gestor
 
 ---
 
@@ -88,15 +88,15 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 **Purpose**: el cálculo exacto antes que nada (SC-001; V1).
 
-- [ ] T001 [P] Copiar P1 a P10 y las propiedades de `contracts/casos-sinteticos.md` a `tests/fixtures/net-worth/cases.ts`, **sin recalcularlas**; P4 y P5 toman el crédito de la fixture S1 de la 009 (`tests/fixtures/credits/cases.ts`) — agente
-- [ ] T002 Tests de dominio (Vitest) en rojo en `src/domain/net-worth/*.test.ts`: foto vigente (P2, con empate del mismo día, anulación y fecha pasada); activos, deudas y neto (P1, P3, P4, P4b, P8); «sin saldo» que no suma (P1); partes por mayor residuo y su suma exacta (P5); «tu parte» separada y sin total combinado (P6); metas que no suman (P7); desactualización con los límites de 30, 31, 365 y 366 días (P10); propiedades (neto = activos − deudas, partes que suman, foto vigente independiente del orden, determinismo); el saldo del crédito al 20 de diciembre de 2026 por `creditBalanceAt` igual a $89.085.668 — agente
-- [ ] T003 Implementar `src/domain/net-worth/` (`snapshot`, `totals`, `shares`, `staleness`, `index`) según ADR-023 §3 y R5 y R6, hasta T002 en verde, importando `creditBalanceAt` y `creditShares` de `src/domain/credits/` sin modificarlos — agente
+- [ ] T001 [P] Copiar P1 a P10 (con P4b, P5b y P8b), en pesos enteros, y las propiedades de `contracts/casos-sinteticos.md` a `tests/fixtures/net-worth/cases.ts`, **sin recalcularlas**; P4 y P5 toman el crédito de la fixture S1 de la 009 (`tests/fixtures/credits/cases.ts`) — agente
+- [ ] T002 Tests de dominio (Vitest) en rojo en `src/domain/net-worth/*.test.ts`: foto vigente (P2, con empate del mismo día, anulación y fecha pasada); activos, deudas y neto (P1, P3, P4, P4b, P8, P8b), con «ninguna» (`null`) y no 0 sin deudas vigentes (P1, P4b; FR-073); «sin saldo» que no suma (P1); partes por mayor residuo y su suma exacta (P5), también por encima de $999.999.999 sin error (P5b), e igual a `creditShares` por debajo del tope (propiedad, R5); los avisos de `netWorthWarnings` (R10): doble conteo por nombre del mismo contexto y constructora con un inmueble sobre planos (P8b); umbral por tipo, independiente de la disponibilidad (P10, fila del fondo); «tu parte» separada y sin total combinado (P6); metas que no suman (P7); desactualización con los límites de 30, 31, 365 y 366 días (P10); propiedades (neto = activos − deudas, partes que suman, foto vigente independiente del orden, determinismo); el saldo del crédito al 20 de diciembre de 2026 por `creditBalanceAt` igual a $89.085.668 — agente
+- [ ] T003 Implementar `src/domain/net-worth/` (`snapshot`, `totals`, `shares` con `netWorthShares` sin tope, `staleness` con la tabla `item_type → umbral` de `data-model.md`, `warnings`, `index`) según ADR-023 §3 y R5, R6 y R10, hasta T002 en verde. Todo en pesos enteros `bigint` (FR-071). Importa `creditBalanceAt` y `creditShares` (este, solo para los créditos) de `src/domain/credits/` sin modificarlos; no usa `splitAmount` — agente
 - [ ] T004 **Checkpoint bloqueante**: P1 a P10 al peso. Si algo no coincide, se para y va al gestor; si es el saldo del crédito, es el contrato de la 009 y no se toca aquí — agente y gestor
 
 ## Phase 2: PR A · base de datos
 
 - [ ] T005 pgTAP en rojo: `supabase/tests/19a_net_worth_tables.test.sql` (restricciones de `data-model.md`; dueño XOR pareja; tipo de su clase; disponibilidad y vencimiento solo en cuentas; precio final solo en `off_plan`; fotos de solo inserción, no negativas, sin fecha futura; suma 100 de `net_worth_item_shares`; vínculo bien–crédito de mismo contexto y de clase `asset`, un bien por crédito) — agente
-- [ ] T006 [P] pgTAP en rojo: `supabase/tests/19b_net_worth_privacy.test.sql` (V3: con tres cuentas, 0 lecturas de un elemento de Yo por la pareja o un tercero, también por recuentos, errores, vínculos y las dos lecturas públicas; un elemento ajeno y uno inexistente dan el mismo error; vincular un bien de Yo con un crédito de Nosotros se rechaza) — agente
+- [ ] T006 [P] pgTAP en rojo: `supabase/tests/19b_net_worth_privacy.test.sql` (V3: con tres cuentas, 0 lecturas de un elemento de Yo por la pareja o un tercero, también por recuentos, errores, vínculos y las dos lecturas públicas; un elemento ajeno y uno inexistente dan el mismo error; **`link_credit_to_item` con el `credit_id` de un crédito privado de la otra persona da el mismo error, con el mismo código y texto, que con un `credit_id` inexistente, sin escribir ni auditar** (`data-model.md`, «El vínculo no revela nada»; P9); vincular un bien de Yo con un crédito de Nosotros se rechaza) — agente
 - [ ] T007 [P] pgTAP en rojo: `supabase/tests/19_net_worth.test.sql` (escrituras: versión esperada en las que cambian el elemento, ninguna en las fotos (R2), idempotencia resuelta antes de validar, auditoría, rechazo de fecha futura y de importe negativo, anulación; `record_net_worth_snapshots` todo o nada (R3); **prueba negativa de llamada directa**: como `authenticated`, llamar a la RPC pública con una foto de un elemento ajeno, con fecha futura y con un tipo de otra clase, y comprobar que se rechaza sin escribir ni auditar) y las ampliaciones de `01_privileges.test.sql` y `12_restore_schema.test.sql` — agente
 - [ ] T008 Migración `supabase/migrations/<ts>_net_worth_tables.sql`: las cuatro tablas, índices, RLS y triggers — agente
 - [ ] T009 Migración `supabase/migrations/<ts>_net_worth_functions.sql`: `juntia_private.net_worth_*` y sus envolturas `public.*` (las ocho escrituras de `data-model.md`) y las lecturas `net_worth_screen` y `net_worth_item_detail`, con `juntia_writer`, sin `BYPASSRLS` ni `service_role`. Orden en cada escritura: idempotencia, bloqueo y versión (si aplica), validación, escritura, auditoría — agente
@@ -104,9 +104,9 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Phase 3: PR A · servidor, exportación, borrado y restauración
 
-- [ ] T011 `src/lib/db/net-worth.ts` y los errores en `src/lib/db/errors.ts` y `src/lib/copy/es.ts` (solo errores). La lectura combina `net_worth_screen` con `credits_screen` (R4) y llama al dominio; ninguna respuesta lleva el total combinado de Yo y «tu parte» (P6). Importes como texto en la frontera; ante un conflicto de versión, vuelve a leer — agente
-- [ ] T012 [P] Integración `tests/integration/net-worth.test.ts`: crear elementos de las tres clases en Yo y en Nosotros; fotos, anulación y «Revisar saldos» en lote; archivar; vínculo y desvínculo con un crédito real de la 009; **prueba negativa de llamada directa** a la RPC con el cliente de una sesión real; dos fotos simultáneas quedan las dos y rige la registrada después, y una edición simultánea de la participación avisa (SC-004, FR-083) — agente
-- [ ] T013 [P] Integración `tests/integration/net-worth-privacy.test.ts` (V3, V4; SC-002, SC-003): la equivalencia byte a byte de P9; con y sin elementos de patrimonio, `gasto_consumo`, `group_total`, `personal_consumption`, `net_owed`, `total_destinado_neto`, presupuestos, distribución, metas y créditos dan **exactamente** lo mismo — agente
+- [ ] T011 `src/lib/db/net-worth.ts` y los errores en `src/lib/db/errors.ts` y `src/lib/copy/es.ts` (solo errores). La lectura combina `net_worth_screen` con `credits_screen` (R4) y llama al dominio; ninguna respuesta lleva el total combinado de Yo y «tu parte» (P6). Importes en unidades menores como texto en el transporte y en pesos en el dominio: la conversión (÷ 100 al leer, × 100 al escribir) vive solo aquí (FR-071). Alimenta `netWorthWarnings` solo con lo del mismo contexto que quien escribe ya lee (R10). **Idempotencia primero (F178-02), como `guardedWrite` de `src/lib/db/credits.ts`:** cada Server Action de escritura consulta la clave de idempotencia **antes** de leer o validar nada; si ya está completada, no lee ni valida y deja que la RPC devuelva el resultado guardado; si la validación previa falla, vuelve a mirar la clave una vez antes de dar el error. Ante un conflicto de versión, vuelve a leer — agente
+- [ ] T012 [P] Integración `tests/integration/net-worth.test.ts`: crear elementos de las tres clases en Yo y en Nosotros; fotos, anulación y «Revisar saldos» en lote; archivar; vínculo y desvínculo con un crédito real de la 009; **prueba negativa de llamada directa** a la RPC con el cliente de una sesión real; dos fotos simultáneas quedan las dos y rige la registrada después, y una edición simultánea de la participación avisa (SC-004, FR-083); **reintento con la respuesta perdida (F178-02)**, en el recorrido acción → RPC: la primera llamada se aplica y su respuesta se descarta; el reintento con la misma clave, aunque ya no pasaría la validación previa (la versión subió, o el elemento quedó archivado), devuelve el resultado original y no escribe otra vez, para `update_net_worth_item`, `record_net_worth_snapshots` y `link_credit_to_item` — agente
+- [ ] T013 [P] Integración `tests/integration/net-worth-privacy.test.ts` (V3, V4; SC-002, SC-003): la equivalencia byte a byte de P9; **el aviso de doble conteo no revela nada** (P9, punto 3; R10): con un crédito privado de Ana «Crédito carro», Beto crea una otra deuda con ese nombre en su Yo y otra en Nosotros, con sesiones reales, y ninguna devuelve el aviso; las entradas que `src/lib/db/net-worth.ts` arma para `netWorthWarnings` de Beto no contienen el crédito de Ana; lo mismo con un inmueble sobre planos de Yo de Ana y el aviso de FR-036; con y sin elementos de patrimonio, `gasto_consumo`, `group_total`, `personal_consumption`, `net_owed`, `total_destinado_neto`, presupuestos, distribución, metas y créditos dan **exactamente** lo mismo — agente
 - [ ] T014 Exportación en `src/lib/db/export.ts`: lo propio y lo de Nosotros, nunca lo privado del otro; con su prueba en `tests/integration/export.test.ts` — agente
 - [ ] T015 Borrado de cuenta (`scope.sql` y `closure.sql`) y `controlled-tables.test.ts`: las cuatro tablas; un elemento de Nosotros sigue la regla de las metas y los créditos de Nosotros (ADR-003 sigue sin salida de la pareja) (V5) — agente
 - [ ] T016 Restauración (V5): ensayo en `tests/integration/restore-net-worth.test.ts`; si los triggers de solo inserción lo impiden, protocolo `supabase/restore/net-worth-load-*.sql`, sin suspender triggers (R8) — agente
@@ -141,12 +141,12 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 ## Phase 9: Historias P2 · PR B
 
 - [ ] T027 [P] [US4] Nosotros: participación informativa y su edición con aviso de conflicto (FR-051, FR-052, FR-083); en Yo, «tu parte de lo de Nosotros» aparte y sin sumar (FR-053); ninguna pista del Yo del otro (FR-080, FR-082) — agente
-- [ ] T028 [P] [US5] Inmueble sobre planos por lo pagado, con el precio final informativo fuera de la suma (FR-034); aviso de posible doble conteo al crear una otra deuda con el nombre de un crédito del mismo contexto (FR-031) — agente
+- [ ] T028 [P] [US5] Inmueble sobre planos por lo pagado, con el precio final informativo fuera de la suma (FR-034); aviso de posible doble conteo al crear una otra deuda con el nombre de un crédito del mismo contexto (FR-031) y aviso de la constructora con un inmueble sobre planos en el contexto (FR-036; P8b), los dos sin bloquear — agente
 - [ ] T029 [P] [US6] Marca y recuento de lo desactualizado con los umbrales por tipo, sin depender del color (FR-040 a FR-042) — agente
 
 ## Phase 10: Transversal · PR B
 
-- [ ] T030 Copy en `src/lib/copy/es.ts` (R9) y los términos nuevos en `docs/GLOSSARY.md`; barrido de textos prohibidos (SC-005; FR-085) — agente
+- [ ] T030 Copy en `src/lib/copy/es.ts` (R9) y los términos nuevos en `docs/GLOSSARY.md`; barrido de textos prohibidos (SC-005; FR-085), que incluye «Activos» y «Pasivos» (FR-087): ninguno visible en Patrimonio; el rótulo de lo que tienen es el del comp 10·1 aprobado — agente
 - [ ] T031 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-009); la ruta en `tests/a11y/route-registry.ts` — agente
 - [ ] T032 Un caso en `tests/e2e/budgets.e2e.ts`: crear una cuenta y un bien, ver el patrimonio neto y actualizar un saldo con «Revisar saldos» (R7); el gestor confirma el presupuesto de `e2e`, con el caso de la 009, antes — agente y gestor
 - [ ] T033 Alerta simple de p95 de la ruta (FR-113) — agente
@@ -181,13 +181,13 @@ marcadas `[P]` dentro de una fase no comparten archivos.
 | FR-001 a FR-005 | T020, T021 |
 | FR-010 a FR-012 | T005, T021 |
 | FR-020 a FR-025 | T002, T007, T012, T023, T024 |
-| FR-030 a FR-035 | T002, T005, T012, T025, T026, T028 |
+| FR-030 a FR-036 | T002, T005, T012, T013, T025, T026, T028 |
 | FR-040 a FR-044 | T002, T029 |
 | FR-050 a FR-055 | T002, T006, T012, T027 |
 | FR-060 a FR-065; SC-002; V4 | T002, T013, T022 |
-| FR-070 a FR-072; SC-001; V1 | T001 a T004 |
+| FR-070 a FR-073; SC-001; V1 | T001 a T004, T011 |
 | FR-080 a FR-083; SC-003, SC-004; V3 | T006, T012, T013, T027 |
-| FR-085 y FR-086; SC-005 | T030 |
+| FR-085 a FR-087; SC-005 | T030 |
 | FR-090 a FR-092; V2, V5 | T007, T014 a T016, T018 |
 | FR-100 y FR-101; SC-009 | T029, T031 |
 | FR-110 a FR-113 | T002, T005 a T007, T032, T033 |
