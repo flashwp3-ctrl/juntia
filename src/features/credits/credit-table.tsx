@@ -167,7 +167,8 @@ export function CreditTableView({ detail, members }: { detail: CreditDetail; mem
                   return (
                     <tr key={row.eventId} className="[&>td]:border-b [&>td]:border-border [&>td]:bg-sunken [&>td]:px-3 [&>td]:py-2.5">
                       <td className="text-left"><span className="inline-flex items-center gap-1.5 font-semibold text-ink"><AppIcon name={e.icon} weight="bold" size={16} />{e.title}</span></td>
-                      <td colSpan={ins ? 4 : 3} className="text-left text-ink-secondary">{e.meta}</td>
+                      {/* Sobre bg-sunken, el meta va en text-ink: text-ink-secondary da 4,3:1 en claro (axe, CI de a9e0f0d). */}
+                      <td colSpan={ins ? 4 : 3} className="text-left text-ink">{e.meta}</td>
                       <td className="text-right font-semibold text-ink tabular-nums">{e.amount}</td>
                       <td className="text-right text-ink tabular-nums">{"balanceAfter" in row ? cop(row.balanceAfter) : ""}</td>
                       <td className="text-left"><Mark m={{ label: t.marks.registeredEvent, className: "bg-overlay text-ink shadow-[inset_0_0_0_1px_var(--color-border-strong)]", icon: "check" }} /></td>
@@ -270,7 +271,7 @@ function MobileItem({ item, model, members, onExpand }: { item: Item; model: Cre
         <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-overlay text-ink"><AppIcon name={e.icon} weight="bold" size={18} /></span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-[length:var(--body-m-size)] font-semibold text-pretty text-ink">{e.title}</span>
-          {e.meta ? <span className="text-[0.75rem] text-pretty text-ink-secondary">{e.meta}</span> : null}
+          {e.meta ? <span className="text-[0.75rem] text-pretty text-ink">{e.meta}</span> : null}
         </span>
         {e.amount ? <span className="text-[0.9375rem] font-semibold text-ink tabular-nums">{e.amount}</span> : null}
       </li>
