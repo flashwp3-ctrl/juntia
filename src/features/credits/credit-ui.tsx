@@ -10,14 +10,14 @@ import { ContextSelector } from "@/components/shell/context-selector";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
-import { DistributionState, linkStyles } from "@/features/distribution/distribution-states";
+import { DistributionState } from "@/features/distribution/distribution-states";
+import { CREDITS_PATH, creditPath, linkStyles } from "./paths";
 import { copy } from "@/lib/copy/es";
 import { cop } from "./format";
 
 const c = copy.credits;
-export const CREDITS_PATH = "/plan/creditos";
-export const creditPath = (id: string) => `${CREDITS_PATH}/${id}`;
-export { linkStyles };
+// Las rutas y los estilos de enlace viven en ./paths (sin "use client"); el servidor los importa de ahí, no de aquí.
+export { CREDITS_PATH, creditPath, linkStyles };
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Encabezado (09·1 a 09·3): «‹ Créditos» o «‹ Plan», el selector de contexto, el título en serif, la línea de datos, las

@@ -7,7 +7,8 @@ import { creditShares } from "@/domain/credits";
 import { DistributionState } from "@/features/distribution/distribution-states";
 import type { CreditListItem, CreditsScreen } from "@/lib/db/credits";
 import { copy } from "@/lib/copy/es";
-import { Chip, CreditHeader, CREDITS_PATH, creditPath, linkStyles } from "./credit-ui";
+import { Chip, CreditHeader } from "./credit-ui";
+import { CREDITS_PATH, creditPath, linkStyles } from "./paths";
 import { cop, dateLabel, rateLabel } from "./format";
 import { listFigures } from "./model";
 
