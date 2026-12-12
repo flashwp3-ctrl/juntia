@@ -20,6 +20,7 @@ import { expense, rpc, setupCoupleFixtures } from "./support/couple";
 import { runnerSql } from "./support/sql";
 import { saveDistributionStanding } from "../../src/lib/db/distribution";
 import { createCredit, recordCreditEvent, voidCreditEvent } from "../../src/lib/db/credits";
+import { createNetWorthItem, linkCreditToItem, recordNetWorthSnapshots, voidNetWorthSnapshot } from "../../src/lib/db/net-worth";
 
 vi.mock("server-only", () => ({}));
 const current = vi.hoisted(() => ({ client: null as unknown }));
@@ -358,4 +359,62 @@ it("009: con créditos, lo anterior no cambia; se añaden los propios y los de N
   expect(ca.header.at(-1)).toBe("outing_name");
   expect(ca.records.slice(0, cb.records.length).map((r) => Object.fromEntries(cb.header.map((c) => [c, r[c]])))).toEqual(cb.records);
   expect(ca.records.slice(cb.records.length).map((r) => r.record_type)).toEqual(["credit", "credit_event", "credit"]);
+}, 120_000);
+
+// 010 · T014 (ADR-023 §9; FR-091): Patrimonio solo AÑADE la clave `net_worth_items` al final (y en CSV sus filas al final):
+// lo de quien exporta y lo de Nosotros, con importes como texto, sin ids (el crédito vinculado por su `credit_ref`, la
+// foto que confirma solo con `confirms_previous`); nunca el elemento privado del otro ni una foto anulada.
+it("010: con Patrimonio, lo anterior no cambia; se añaden los propios y los de Nosotros, nunca los privados del otro", async () => {
+  const p = await couples.couple();
+  const now = new Date();
+  const credit = await createCredit(p.sara.client, { idempotencyKey: randomUUID(), context: "me", name: "Hipoteca de Sara en patrimonio",
+    startKind: "disbursement", startDate: "2010-01-10", principalMinor: 9_500_000_000n, rateEaMillionths: 108_000, installmentMinor: 103_835_800n,
+    termMonths: 180, firstDueDate: "2010-02-10", payDay: 10 });
+  const exportAll = async () => ({ json: (await exportTransactions(p.sara.client, "json", now)).body, csv: (await exportTransactions(p.sara.client, "csv", now)).body });
+  const before = await exportAll();
+  expect(Object.keys(JSON.parse(before.json))).not.toContain("net_worth_items");
+  const account = await createNetWorthItem(p.sara.client, { idempotencyKey: randomUUID(), context: "me", itemClass: "account", itemType: "savings",
+    name: "Ahorros de Sara", availability: "on_demand", firstSnapshot: { amountMinor: 1_234_500_00n, asOfDate: "2026-11-01" } });
+  const voided = await recordNetWorthSnapshots(p.sara.client, { idempotencyKey: randomUUID(),
+    rows: [{ itemId: account.itemId, kind: "new", amountMinor: 8_765_400n, asOfDate: "2026-11-15" }] });
+  await voidNetWorthSnapshot(p.sara.client, { idempotencyKey: randomUUID(), snapshotId: voided.snapshots[0].snapshotId });
+  const confirm = await recordNetWorthSnapshots(p.sara.client, { idempotencyKey: randomUUID(),
+    rows: [{ itemId: account.itemId, kind: "confirm", confirmsSnapshotId: account.snapshotId! }] });
+  const home = await createNetWorthItem(p.sara.client, { idempotencyKey: randomUUID(), context: "me", itemClass: "asset", itemType: "home",
+    name: "Apartamento de Sara", availability: null, acquisitionMinor: 30_000_000_000n });
+  await linkCreditToItem(p.sara.client, { idempotencyKey: randomUUID(), itemId: home.itemId, expectedVersion: 1, creditId: credit.creditId });
+  const ours = await createNetWorthItem(p.tomas.client, { idempotencyKey: randomUUID(), context: "us", itemClass: "account", itemType: "checking",
+    name: "Cuenta de los dos", availability: "on_demand", firstSnapshot: { amountMinor: 500_000_00n, asOfDate: "2026-11-02" } });
+  const theirs = await createNetWorthItem(p.tomas.client, { idempotencyKey: randomUUID(), context: "me", itemClass: "account", itemType: "cash",
+    name: "Privado de Tomás en patrimonio", availability: "on_demand", firstSnapshot: { amountMinor: 4_444_400n, asOfDate: "2026-11-02" } });
+  const after = await exportAll();
+
+  const [b, a] = [JSON.parse(before.json), JSON.parse(after.json)];
+  expect(Object.keys(a)).toEqual([...Object.keys(b), "net_worth_items"]);
+  for (const key of Object.keys(b)) expect(a[key], key).toEqual(b[key]);
+  expect(a.net_worth_items).toMatchObject([
+    { item_ref: 1, context: "me", item_class: "account", item_type: "savings", name: "Ahorros de Sara", availability: "on_demand", shares: null,
+      linked_credit_refs: [], status: "active", snapshots: [
+        { as_of_date: "2026-11-01", amount_minor: "123450000", confirms_previous: false, author: "me" },
+        { amount_minor: "123450000", confirms_previous: true, author: "me" }] },
+    { item_ref: 2, context: "me", item_class: "asset", item_type: "home", acquisition_minor: "30000000000", final_price_minor: null,
+      linked_credit_refs: [1], snapshots: [] },
+    { item_ref: 3, context: "us", name: "Cuenta de los dos", shares: [{ person: "me", percent: 50 }, { person: "partner", percent: 50 }],
+      snapshots: [{ as_of_date: "2026-11-02", amount_minor: "50000000", confirms_previous: false, author: "partner" }] },
+  ]);
+  expect(a.net_worth_items).toHaveLength(3);
+  expect(a.credits[0]).toMatchObject({ credit_ref: 1, name: "Hipoteca de Sara en patrimonio" });
+  for (const text of [after.json, after.csv]) {
+    expect(text).not.toContain("Privado de Tomás en patrimonio");
+    for (const id of [account.itemId, account.snapshotId!, voided.snapshots[0].snapshotId, confirm.snapshots[0].snapshotId, home.itemId, ours.itemId,
+      ours.snapshotId!, theirs.itemId, credit.creditId, p.sara.id, p.tomas.id]) expect(text).not.toContain(id);
+    expect(text).not.toContain("8765400");
+    expect(text).not.toContain("4444400");
+  }
+  const [cb, ca] = [csvRecords(before.csv), csvRecords(after.csv)];
+  expect(ca.header.filter((c) => cb.header.includes(c))).toEqual(cb.header);
+  expect(ca.header.at(-1)).toBe("outing_name");
+  expect(ca.records.slice(0, cb.records.length).map((r) => Object.fromEntries(cb.header.map((c) => [c, r[c]])))).toEqual(cb.records);
+  expect(ca.records.slice(cb.records.length).map((r) => r.record_type)).toEqual(
+    ["net_worth_item", "net_worth_snapshot", "net_worth_snapshot", "net_worth_item", "net_worth_item", "net_worth_snapshot"]);
 }, 120_000);

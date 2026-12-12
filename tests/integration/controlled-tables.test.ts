@@ -73,3 +73,20 @@ it("[V2] 009: credits, credit_events y credit_shares rechazan escrituras directa
   }
   expect(Number(runnerSql(`select count(*) from juntia_data.credits where created_by='${sara.id}'`))).toBe(0);
 });
+// 010 · T015 (ADR-023 §6 y §9): las cuatro tablas de Patrimonio tampoco admiten escrituras directas con un JWT real, por
+// ningún esquema: solo las ocho funciones de escritura las tocan.
+it("[V2] 010: net_worth_items, net_worth_snapshots, net_worth_item_shares y net_worth_credit_links rechazan escrituras directas", async () => {
+  const { apiUrl, publishableKey } = runnerEnv();
+  for (const table of ["net_worth_items", "net_worth_snapshots", "net_worth_item_shares", "net_worth_credit_links"]) {
+    for (const schema of ["public", "juntia_data"]) {
+      for (const method of ["POST", "PATCH", "DELETE"]) {
+        const response = await fetch(`${apiUrl}/rest/v1/${table}?item_id=eq.${randomUUID()}`, { method,
+          headers: { apikey: publishableKey, Authorization: `Bearer ${sara.token}`, "Content-Type": "application/json", "Content-Profile": schema, "Accept-Profile": schema },
+          ...(method === "DELETE" ? {} : { body: "{}" }) });
+        expect(response.ok, `${method} ${schema}.${table}`).toBe(false);
+        expect(["PGRST205", "PGRST106", "42501"], `${method} ${schema}.${table}`).toContain((await response.json()).code);
+      }
+    }
+  }
+  expect(Number(runnerSql(`select count(*) from juntia_data.net_worth_items where created_by='${sara.id}'`))).toBe(0);
+});

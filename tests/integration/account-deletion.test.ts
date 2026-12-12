@@ -1443,3 +1443,107 @@ describe("borrado manual · Créditos y deudas (009)", { timeout: 240_000 }, () 
     }
   });
 });
+
+// 010 · T015 (FR-091; ADR-023 §9; plan R8): el borrado administrativo con las cuatro tablas de Patrimonio. Persona con una
+// cuenta de Yo (una foto anulada y un «sin cambio» que confirma otra, `confirms_snapshot_id`) y un inmueble vinculado a su
+// crédito de Yo; pareja completa con sus dos Yo y su Nosotros (participación 60/40, una confirmación de Tomás y un inmueble
+// vinculado al crédito de Nosotros), como las metas y los créditos de Nosotros; y un cierre negativo (una foto de fuera que
+// confirma una del alcance). Ningún trigger de Patrimonio se suspende: sus guardias dejan borrar al dueño de la tabla, y
+// las fotos salen en una sola sentencia, así que la restricción `on delete restrict` de la confirmación no estorba.
+describe("borrado manual · Cuentas, activos y patrimonio (010)", { timeout: 240_000 }, () => {
+  const NW_TABLES = ["net_worth_items", "net_worth_snapshots", "net_worth_item_shares", "net_worth_credit_links"];
+  const nwTriggers = () => runnerSql(`select string_agg(tgname||'='||tgenabled::text,',' order by tgname) from pg_trigger
+    where not tgisinternal and tgrelid in(${NW_TABLES.map((t) => `'juntia_data.${t}'::regclass`).join(",")})`);
+  const terms = { p_legal_holder: null, p_start_kind: "disbursement", p_start_date: "2010-01-10", p_principal_minor: "9500000000", p_rate_ea_millionths: 108000,
+    p_rate_monthly_e18: "8583006947708344", p_installment_minor: "103835800", p_term_months: 180, p_first_due_date: "2010-02-10", p_pay_day: 10 };
+  const credit = async (who: SeededUser, context: "me" | "us", name: string) =>
+    (await call(who, "create_credit", { p_idempotency_key: randomUUID(), p_context: context, p_name: name, ...terms }) as { credit_id: string }).credit_id;
+  type Created = { item_id: string; snapshot_id: string | null };
+  const item = async (who: SeededUser, context: "me" | "us", cls: "account" | "asset", type: string, name: string, first: [string, string] | null) =>
+    await call(who, "create_net_worth_item", { p_idempotency_key: randomUUID(), p_context: context, p_item_class: cls, p_item_type: type, p_name: name,
+      p_availability: cls === "account" ? "on_demand" : null, p_first_amount_minor: first?.[0] ?? null, p_first_as_of_date: first?.[1] ?? null }) as Created;
+  const snapshot = async (who: SeededUser, row: Record<string, string>) =>
+    (await call(who, "record_net_worth_snapshots", { p_idempotency_key: randomUUID(), p_snapshots: [row] }) as { snapshots: { snapshot_id: string }[] }).snapshots[0].snapshot_id;
+  const link = (who: SeededUser, itemId: string, version: number, creditId: string) =>
+    call(who, "link_credit_to_item", { p_idempotency_key: randomUUID(), p_item_id: itemId, p_expected_version: version, p_credit_id: creditId });
+  /** Las filas de las cuatro tablas que nombran a unas personas o a un grupo. */
+  const nwRows = (users: string[], groupId: string | null) => {
+    const list = users.map((u) => `'${u}'`).join(",");
+    const items = `select id from juntia_data.net_worth_items where owner_user_id in(${list}) or created_by in(${list}) or updated_by in(${list})${groupId ? ` or group_id='${groupId}'` : ""}`;
+    return JSON.parse(runnerSql(`select jsonb_build_object(
+      'net_worth_items',(select count(*) from (${items}) i),
+      'net_worth_snapshots',(select count(*) from juntia_data.net_worth_snapshots where item_id in(${items}) or author_user_id in(${list}) or voided_by in(${list})),
+      'net_worth_item_shares',(select count(*) from juntia_data.net_worth_item_shares where item_id in(${items}) or user_id in(${list})),
+      'net_worth_credit_links',(select count(*) from juntia_data.net_worth_credit_links where item_id in(${items}) or created_by in(${list})))::text`)) as Record<string, number>;
+  };
+  const zero = Object.fromEntries(NW_TABLES.map((t) => [t, 0]));
+  const nw = (c: Record<string, number>) => NW_TABLES.map((t) => c[t]);
+  /** Una cuenta de Yo con su primera foto, una foto nueva anulada y un «sin cambio» que confirma la primera. */
+  async function yo(who: SeededUser) {
+    const account = await item(who, "me", "account", "savings", `Ahorros de ${who.displayName}`, ["250000000", "2026-11-01"]);
+    const newer = await snapshot(who, { item_id: account.item_id, kind: "new", amount_minor: "260000000", as_of_date: "2026-11-15" });
+    await call(who, "void_net_worth_snapshot", { p_idempotency_key: randomUUID(), p_snapshot_id: newer });
+    const confirm = await snapshot(who, { item_id: account.item_id, kind: "confirm", confirms_snapshot_id: account.snapshot_id! });
+    return { account: account.item_id, first: account.snapshot_id!, confirm };
+  }
+
+  it("positivo · persona con Yo y pareja completa con Nosotros: cero filas de las cuatro tablas, ningún trigger suspendido y la tercera persona intacta", async () => {
+    const lone = await loner();
+    await yo(lone);
+    const home = await item(lone, "me", "asset", "home", "Apartamento de Lucía", null);
+    await link(lone, home.item_id, 1, await credit(lone, "me", "Hipoteca de Lucía"));
+    const third = await loner();
+    await yo(third);
+    const pair = await couple();
+    await yo(pair.sara);
+    await yo(pair.tomas);
+    const ours = await item(pair.sara, "us", "account", "checking", "Cuenta de los dos", ["80000000", "2026-11-01"]);
+    await call(pair.tomas, "set_net_worth_item_shares", { p_idempotency_key: randomUUID(), p_item_id: ours.item_id, p_expected_version: 1,
+      p_shares: { [pair.sara.id]: 60, [pair.tomas.id]: 40 } });
+    const tomasNew = await snapshot(pair.tomas, { item_id: ours.item_id, kind: "new", amount_minor: "90000000", as_of_date: "2026-11-20" });
+    await snapshot(pair.tomas, { item_id: ours.item_id, kind: "confirm", confirms_snapshot_id: tomasNew });
+    const oursHome = await item(pair.tomas, "us", "asset", "home", "Casa de los dos", null);
+    await link(pair.tomas, oursHome.item_id, 1, await credit(pair.sara, "us", "Crédito de los dos"));
+    const thirdBefore = counts([third.id]);
+    const triggersBefore = nwTriggers();
+    expect(triggersBefore).not.toMatch(/=[^O,]/);
+
+    const before = counts([lone.id]);
+    expect(nw(before)).toEqual([2, 3, 0, 1]);
+    let result = await runDeletion({ manifestPath: manifest([lone.id], null), auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(nwRows([lone.id], null)).toEqual(zero);
+
+    const users = [pair.sara.id, pair.tomas.id];
+    const pairBefore = counts(users, pair.groupId);
+    // Dos Yo (3 fotos cada una) y dos de Nosotros (la cuenta con 3 fotos y la casa sin fotos), con su participación.
+    expect(nw(pairBefore)).toEqual([4, 9, 4, 1]);
+    result = await runDeletion({ manifestPath: manifest(users, pair.groupId), auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(total(result.counts_after)).toBe(0);
+    expect(nwRows(users, pair.groupId)).toEqual(zero);
+    expect(Number(runnerSql(`select count(*) from juntia_data.audit_events where entity_type in('net_worth_item','net_worth_snapshot')
+      and (actor_user_id in('${lone.id}','${pair.sara.id}','${pair.tomas.id}') or visible_to_user_id in('${lone.id}','${pair.sara.id}','${pair.tomas.id}'))`))).toBe(0);
+    expect(counts([third.id])).toEqual(thirdBefore);
+    expect(nwTriggers()).toBe(triggersBefore);
+    expect(triggersEnabled()).toBe(allEnabled);
+  });
+
+  it("cierre · una foto de fuera que confirma una del alcance detiene el borrado sin datos (en una transacción que se revierte)", async () => {
+    const lone = await loner();
+    const inside = await yo(lone);
+    const third = await loner();
+    const outside = await yo(third);
+    // La corrupción no se confirma nunca: el cierre corre en la misma transacción, que termina en rollback, para que ningún
+    // check-invariants.sql de otra prueba la vea.
+    const scope = resolve("scripts/account-deletion/scope.sql").replaceAll("\\", "/");
+    expect(() => runnerSql(`begin;
+update juntia_data.net_worth_snapshots set confirms_snapshot_id='${inside.first}' where id='${outside.confirm}';
+\\set users '{${lone.id}}'
+\\set group_id ''
+\\i '${scope}'
+rollback;`)).toThrow(new RegExp(`ACCOUNT_DELETION_CLOSURE: net_worth_snapshots ${outside.confirm}`));
+    expect(runnerSql(`select confirms_snapshot_id from juntia_data.net_worth_snapshots where id='${outside.confirm}'`)).toBe(outside.first);
+    expect(nw(counts([lone.id]))).toEqual([1, 3, 0, 0]);
+  });
+});

@@ -706,6 +706,42 @@ Nota de inventario, sin decisión nueva: aplica ADR-022 §7 y §11 en el PR A de
   existente redefinida; `audit_events` e `idempotency_records` solo amplían sus
   listas de valores.
 
+## Nota del 12 de diciembre de 2026 — inventario de Cuentas, activos y patrimonio (010)
+
+Nota de inventario, sin decisión nueva: aplica ADR-023 §6 y §9 en el PR A de la
+010 (T010). Las cuatro tablas nuevas son **controladas** en el sentido de §2:
+
+| Tabla | Controlada | `authenticated` | `juntia_writer` |
+| --- | --- | --- | --- |
+| `net_worth_items` | sí (versión, valores informativos) | `select` por RLS, sin `usage` sobre `juntia_data`: lee por `net_worth_screen` y `net_worth_item_detail` | `select`, `insert`, `update` (columnas editables, estado y versión), por RLS |
+| `net_worth_snapshots` | sí (importes; solo inserción y anulación) | ídem | `select`, `insert`, `update` de `voided_at` y `voided_by`, por RLS |
+| `net_worth_item_shares` | sí (participación acordada) | ídem | `select`, `insert`, `update` de `percent`, por RLS |
+| `net_worth_credit_links` | sí (vínculo bien–crédito) | ídem | `select`, `insert`, `delete` (desvincular), por RLS |
+
+- **Funciones `security definer`**: solo las ocho de escritura en
+  `juntia_private` (`create_net_worth_item`, `update_net_worth_item`,
+  `archive_net_worth_item`, `set_net_worth_item_shares`,
+  `record_net_worth_snapshots`, `void_net_worth_snapshot`,
+  `link_credit_to_item`, `unlink_credit_from_item`), de `juntia_writer`: el
+  patrón de §3. Sus envoltorios `public` son `security invoker`.
+- Las auxiliares de las escrituras (`net_worth_amount`,
+  `net_worth_check_fields`, `net_worth_lock`, `net_worth_current_snapshot`,
+  `net_worth_finish`) son `security invoker`, con `execute` solo para
+  `juntia_writer`.
+- Las lecturas (`net_worth_screen`, `net_worth_item_detail`) y sus auxiliares
+  (`net_worth_item_json`, `net_worth_snapshot_json`, `net_worth_shares_json`,
+  `net_worth_list_item_json`, `net_worth_read_raise`) son `security invoker`
+  con la RLS de quien llama.
+- Los triggers (guardias, la foto que confirma, la participación diferida y el
+  vínculo de mismo contexto) son `security invoker` y exceptúan solo al dueño de
+  la tabla, para el borrado administrativo de cuenta y la carga de restauración:
+  ninguno se suspende en esos dos caminos. La clave foránea
+  `confirms_snapshot_id` es diferible: la carga de restauración la difiere y la
+  comprueba al final.
+- Ningún rol nuevo, ninguna política nueva en tablas de P0 y ninguna función
+  existente redefinida; `audit_events` e `idempotency_records` solo amplían sus
+  listas de valores.
+
 ## Referencias
 
 - `docs/JUNTIA_MASTER.md` §5, §7.1–7.5, §10.1, §15.6.3 y §15.10 (decisión 1 y el

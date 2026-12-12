@@ -63,7 +63,17 @@ const tableOrder=['auth.users','auth.identities','juntia_data.profiles',
   // eventos y su responsabilidad. Sin protocolo propio: sus guardias y el trigger diferido exceptúan al dueño de la tabla,
   // y las reglas de la fila (tasa exacta, primera cuota) son checks que la carga cumple igual. Antes de audit_events.
   'juntia_data.credits','juntia_data.credit_events','juntia_data.credit_shares',
+  // 010 (ADR-023 §9; plan R8): las cuatro tablas de Patrimonio, después de groups y de los créditos (el vínculo apunta al
+  // crédito), para no mover ningún rango existente; el elemento antes que sus fotos, su participación y sus vínculos. Sin
+  // protocolo propio ni triggers suspendidos: sus guardias, el chequeo de la foto y del vínculo y el trigger diferido de
+  // la participación exceptúan al dueño de la tabla. La foto que confirma otra (`confirms_snapshot_id`) puede venir antes
+  // que la confirmada en el volcado (anular mueve la fila): esa clave foránea es diferible y se difiere al principio de la
+  // carga (NET_WORTH_DEFER), así que se comprueba al final, con SET CONSTRAINTS ALL IMMEDIATE. Antes de audit_events.
+  'juntia_data.net_worth_items','juntia_data.net_worth_snapshots','juntia_data.net_worth_item_shares','juntia_data.net_worth_credit_links',
   'juntia_data.audit_events','juntia_data.idempotency_records'];
+
+// 010 (T016): solo esta clave foránea, y solo si la copia trae fotos. Nunca suspende un trigger ni otra restricción.
+export const NET_WORTH_DEFER='SET CONSTRAINTS juntia_data.net_worth_snapshots_confirms_snapshot_id_fkey DEFERRED;';
 
 export function orderRestoreData(sql) {
   const {items,tail}=statements(sql);const before=[],inserts=[],after=[];let seen=false;
@@ -115,7 +125,8 @@ export function orderRestoreData(sql) {
   // hagan SET CONSTRAINTS ALL IMMEDIATE. No suspende ningún trigger.
   const distribution=inserts.some(i=>i.rank===tableOrder.indexOf('juntia_data.distribution_revisions'));
   const distributionProtocol=part=>distribution?readFileSync(new URL('../supabase/restore/distribution-load-'+part+'.sql',import.meta.url),'utf8'):'';
-  return [...before,protocol('start'),outingProtocol('start'),recurringProtocol('start'),distributionProtocol('start'),...inserts.map(i=>i.item),...after,
+  const netWorthDefer=inserts.some(i=>i.rank===tableOrder.indexOf('juntia_data.net_worth_snapshots'))?NET_WORTH_DEFER:'';
+  return [...before,protocol('start'),outingProtocol('start'),recurringProtocol('start'),distributionProtocol('start'),netWorthDefer,...inserts.map(i=>i.item),...after,
     distributionProtocol('end'),recurringProtocol('end'),outingProtocol('end'),protocol('end'),tail].join('\n');
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url) {

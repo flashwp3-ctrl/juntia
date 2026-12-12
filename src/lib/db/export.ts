@@ -13,6 +13,7 @@ import { buildRecurrences, readRecurrences } from "./export-recurrences";
 import { listPresetRows } from "./presets";
 import { CHOICES } from "@/domain/distribution/choice";
 import { creditsScreen, type CreditListItem, type CreditsScreen } from "./credits";
+import { netWorthScreen, type NetWorthListItem, type NetWorthScreen } from "./net-worth";
 import { distributionHistory, distributionScreen, type DistributionAllocation, type DistributionHistoryEntry, type DistributionHistoryRevision } from "./distribution";
 
 export type ExportFormat = "json" | "csv";
@@ -52,6 +53,9 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   // 009: los créditos, igual (solo por credits_screen, que ya lleva la privacidad).
   const creditReads=creditsScreen(client,{context:"me"});
   creditReads.catch(()=>undefined);
+  // 010: Patrimonio, igual (solo por net_worth_screen, que ya lleva la privacidad).
+  const netWorthReads=netWorthScreen(client,{context:"me"});
+  netWorthReads.catch(()=>undefined);
   // F44-2: todas las páginas, por cursor sobre el orden total (fecha, `created_at`, `id`); el `id` ordena pero no sale
   // en el archivo. Garantía con escrituras concurrentes: paginate.ts. Si una página falla, no hay archivo (el route
   // handler responde 500): nunca uno parcial con 200.
@@ -121,13 +125,17 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   const distribution=buildDistribution(await distributionReads,goalData);
   // 009 (ADR-022 §7 y §11; FR-091): los créditos de quien exporta y los de Nosotros, después de todo lo anterior y con la
   // misma regla: sin créditos, el archivo queda igual que antes de la 009.
-  const credits=buildCredits(await creditReads);
+  const creditScreen=await creditReads;
+  const credits=buildCredits(creditScreen);
+  // 010 (ADR-023 §9; FR-091): los elementos de Patrimonio de quien exporta y los de Nosotros, después de los créditos y
+  // con la misma regla: sin elementos, el archivo queda igual que antes de la 010.
+  const netWorth=buildNetWorth(await netWorthReads,creditScreen);
 
   const exportedAt = bogotaInstant(now);
   // F23 (propuesta aprobada por los fundadores, 11 nov 2026): el archivo trae movimientos, metas, aportes y presupuestos.
   const filename = `juntia-datos-${exportedAt.slice(0, 10)}.${format}`;
   if (format === "json") {
-    const body = JSON.stringify({ exported_at: exportedAt, currency: "COP", note: copy.export.fileNote, ...collections, ...distribution?.json, ...credits?.json }, null, 2);
+    const body = JSON.stringify({ exported_at: exportedAt, currency: "COP", note: copy.export.fileNote, ...collections, ...distribution?.json, ...credits?.json, ...netWorth?.json }, null, 2);
     return { body, filename, contentType: "application/json; charset=utf-8" };
   }
   // CSV: sin outing_ref; el movimiento dice el nombre de su plan en la columna final outing_name (vacía sin plan).
@@ -135,7 +143,7 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   const records=[...Object.entries(collections).flatMap(([type,items])=>(items as Record<string,unknown>[]).map(item=>{
     const {outing_ref:ref,...rest}=item as Record<string,unknown>&{outing_ref?:number|null};
     return (type==="transactions"?{...rest,record_type:type,outing_name:outingName(ref??null)}:{...rest,record_type:type}) as Record<string,unknown>;
-  })),...distribution?.csv??[],...credits?.csv??[]];
+  })),...distribution?.csv??[],...credits?.csv??[],...netWorth?.csv??[]];
   // F128-8: outing_name es de verdad la última columna, después de las dinámicas de las demás colecciones.
   const columns=[...new Set([...COLUMNS,"record_type",...records.flatMap(r=>Object.keys(r))].filter(c=>c!=="outing_name")),"outing_name"];
   const lines=[columns.join(","),...records.map(row=>columns.map(column=>{const v=row[column];return csvCell(v==null?null:typeof v==="object"?JSON.stringify(v):String(v));}).join(","))];
@@ -320,6 +328,39 @@ function buildCredits(screen: CreditsScreen) {
     csv: all.flatMap((c, i) => {
       const { shares, ...row } = credit(c, i + 1);
       return [{ record_type: "credit", ...row, shares }, ...events(c).map((e) => ({ record_type: "credit_event", context: c.context, credit_ref: i + 1, ...e }))];
+    }) as Record<string, unknown>[],
+  };
+}
+
+// =====================================================================================================================
+// 010 · T014 · Patrimonio en la exportación (ADR-023 §9; FR-091). Por net_worth_screen: los elementos de Yo de quien
+// exporta y los de Nosotros, nunca los privados del otro (la RLS no los deja leer). Sin UUID ni versiones: el elemento
+// va por su `item_ref`, la foto que confirma otra solo dice `confirms_previous` y el crédito vinculado va por el
+// `credit_ref` de la clave `credits` (los dos salen de la misma lectura de credits_screen). Personas como me/partner;
+// importes como texto; solo fotos vigentes (no anuladas), en orden de fecha y registro.
+// =====================================================================================================================
+function buildNetWorth(screen: NetWorthScreen, creditScreen: CreditsScreen) {
+  const all = [...screen.items, ...(screen.sharedItems ?? [])];
+  if (!all.length) return null;
+  const creditIds = [...creditScreen.credits, ...(creditScreen.sharedCredits ?? [])].map((c) => c.id);
+  const item = (x: NetWorthListItem, ref: number) => ({
+    item_ref: ref, context: x.context, item_class: x.itemClass, item_type: x.itemType, name: x.name, note: x.note, legal_holder: x.legalHolder,
+    availability: x.availability, maturity_date: x.maturityDate, final_price_minor: x.finalPriceMinor?.toString() ?? null,
+    acquisition_minor: x.acquisitionMinor?.toString() ?? null, status: x.status,
+    shares: x.shares?.map((s) => ({ person: s.person, percent: s.percent })) ?? null,
+    linked_credit_refs: x.creditIds.map((id) => creditIds.indexOf(id)).filter((i) => i >= 0).map((i) => i + 1),
+    created_at: x.createdAt, updated_at: x.updatedAt,
+  });
+  const snapshots = (x: NetWorthListItem) => x.snapshots.filter((s) => s.voidedAt === null).map((s) => ({
+    as_of_date: s.asOfDate, amount_minor: s.amountMinor.toString(), confirms_previous: s.confirmsSnapshotId !== null, author: s.author, created_at: s.createdAt,
+  }));
+  const net_worth_items = planningMoney(all.map((x, i) => ({ ...item(x, i + 1), snapshots: snapshots(x) })));
+  return {
+    json: { net_worth_items },
+    csv: all.flatMap((x, i) => {
+      const { shares, linked_credit_refs, ...row } = item(x, i + 1);
+      return [{ record_type: "net_worth_item", ...row, shares, linked_credit_refs },
+        ...snapshots(x).map((s) => ({ record_type: "net_worth_snapshot", context: x.context, item_ref: i + 1, ...s }))];
     }) as Record<string, unknown>[],
   };
 }
