@@ -102,7 +102,7 @@ describe("009 · eventos, versión y estados", () => {
     const insurance = detail.events.find((e) => e.kind === "insurance")!;
     const voided = await voidCreditEvent(sara.client, { idempotencyKey: randomUUID(), creditId, expectedVersion: version, eventId: insurance.id });
     expect(voided.version).toBe(++version);
-    const edited = await updateCredit(sara.client, { idempotencyKey: randomUUID(), creditId, expectedVersion: version, ...s1({ name: "Hipoteca de la casa" }) });
+    const edited = await updateCredit(sara.client, { idempotencyKey: randomUUID(), creditId, expectedVersion: version, ...s1({ name: "Hipoteca de la casa" }), insuranceMinor: 0n, recurringRuleId: null });
     expect(edited.version).toBe(++version);
     const archived = await archiveCredit(sara.client, { idempotencyKey: randomUUID(), creditId, expectedVersion: version });
     expect(archived).toMatchObject({ version: ++version, creditStatus: "archived" });
@@ -148,7 +148,7 @@ describe("009 · la tabla completa (FR-034) y FR-025", () => {
     const anchor = detail.events.find((e) => e.kind === "statement")!;
     await expect(voidCreditEvent(sara.client, { idempotencyKey: randomUUID(), creditId, expectedVersion: 3, eventId: anchor.id }))
       .rejects.toMatchObject({ kind: "creditPrepaymentExceedsBalance" });
-    await expect(updateCredit(sara.client, { idempotencyKey: randomUUID(), creditId, expectedVersion: 3, ...s1({ installmentMinor: minor(1_100_000n) }) }))
+    await expect(updateCredit(sara.client, { idempotencyKey: randomUUID(), creditId, expectedVersion: 3, ...s1({ installmentMinor: minor(1_100_000n) }), insuranceMinor: 0n, recurringRuleId: null }))
       .rejects.toMatchObject({ kind: "creditPrepaymentExceedsBalance" });
     // FR-025 en los eventos de cuota y de seguros.
     await expect(recordCreditEvent(sara.client, { idempotencyKey: randomUUID(), creditId, expectedVersion: 3,

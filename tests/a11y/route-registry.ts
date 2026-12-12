@@ -129,6 +129,15 @@ export const registry: readonly RouteEntry[] = [
   { route: "/plan/distribucion", state: "Distribución de Nosotros sin pareja", path: "/plan/distribucion", session: "user", prepare: "us" },
   { route: "/plan/distribucion", state: "Distribución de Nosotros sin cifras declaradas", path: "/plan/distribucion", session: "user", couple: "active", prepare: "us" },
   { route: "/plan/distribucion/editar", state: "Crear la distribución en Yo", path: "/plan/distribucion/editar?contexto=me", session: "user" },
+  // 009 PR B (T032): Créditos y deudas, del área de presupuestos (routeArea: /plan). Aquí los estados que alcanza la cuenta
+  // sembrada sin créditos; el detalle, la tabla, el simulador, las hojas y Nosotros con un crédito sembrado por las funciones
+  // reales van en tests/a11y/credits.a11y.ts.
+  { route: "/plan/creditos", state: "Créditos vacío en Yo", path: "/plan/creditos", session: "user" },
+  { route: "/plan/creditos", state: "Créditos de Nosotros sin pareja", path: "/plan/creditos", session: "user", prepare: "us" },
+  { route: "/plan/creditos/nuevo", state: "Registrar un crédito en Yo", path: "/plan/creditos/nuevo", session: "user" },
+  { route: "/plan/creditos/[id]", state: "Crédito no encontrado", path: "/plan/creditos/00000000-0000-4000-8000-000000000000", session: "user" },
+  { route: "/plan/creditos/[id]/tabla", state: "Tabla sin crédito", path: "/plan/creditos/00000000-0000-4000-8000-000000000000/tabla", session: "user" },
+  { route: "/plan/creditos/[id]/simular", state: "Simulador sin crédito", path: "/plan/creditos/00000000-0000-4000-8000-000000000000/simular", session: "user" },
   // 005 T019 (FR-041; specs/005-gate-mvp-1/states-matrix.md, «Altas propuestas para T019»): estados de la matriz que no tenían
   // axe en ningún tema. Nivel ligero: cada uno una vez, a 390, en los dos temas.
   { route: "/", state: "Nosotros sin gastos compartidos", path: "/", session: "user", couple: "active", prepare: "us" },

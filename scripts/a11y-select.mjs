@@ -28,6 +28,8 @@ export const FILES = {
   // 008 PR A · T002 (M-8): la Distribución mensual, en el área de presupuestos (su ruta es /plan/distribucion). El archivo lo
   // crea el PR B (T061); hasta entonces el selector lo anota como «todavía no existe» y no lo pasa a Playwright.
   "tests/a11y/distribution.a11y.ts": "presupuestos",
+  // 009 PR B · T032: Créditos y deudas, en el área de presupuestos (su ruta es /plan/creditos).
+  "tests/a11y/credits.a11y.ts": "presupuestos",
   // 006 PR B (T070; research R16): Planes, con su área.
   "tests/a11y/outings.a11y.ts": "planes",
   // 006-T068 (FR-040a): la tarjeta del plan en curso en Inicio, del área de planes.
@@ -119,7 +121,9 @@ const AREAS = [
   ] },
   { why: "área de presupuestos", files: ofArea("presupuestos"), routes: ["presupuestos"], rules: [
     /^src\/app\/\(app\)\/plan\//, /^src\/features\/plan\//, /^src\/features\/analysis\//,
-    /^src\/domain\/analysis\//, /^src\/lib\/db\/budgets\.ts$/, /^supabase\/migrations\/[^/]*_budget[^/]*\.sql$/,
+    /^src\/domain\/analysis\//, /^src\/lib\/db\/budgets\.ts$/,
+    // 009 PR B · T032: la capa de pantalla de Créditos (la ruta ya cae en plan/). El dominio y el adaptador los importa la exportación, que es compartida.
+    /^src\/features\/credits\//, /^supabase\/migrations\/[^/]*_budget[^/]*\.sql$/,
   ] },
   // 006 PR B (T070; research R16): el área de Planes. Las cifras usan budgetState y displayedPercent (Q8) de presupuestos,
   // pero un cambio en src/domain/outings solo cambia Planes.

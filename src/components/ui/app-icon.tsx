@@ -104,6 +104,16 @@ import { CircleDashed } from "@phosphor-icons/react/dist/ssr/CircleDashed";
 import { FloppyDisk } from "@phosphor-icons/react/dist/ssr/FloppyDisk";
 import { ArrowsClockwise } from "@phosphor-icons/react/dist/ssr/ArrowsClockwise";
 import { CreditCard } from "@phosphor-icons/react/dist/ssr/CreditCard";
+import { Percent } from "@phosphor-icons/react/dist/ssr/Percent";
+import { Table } from "@phosphor-icons/react/dist/ssr/Table";
+import { Bank } from "@phosphor-icons/react/dist/ssr/Bank";
+import { Question } from "@phosphor-icons/react/dist/ssr/Question";
+import { ArrowCircleRight } from "@phosphor-icons/react/dist/ssr/ArrowCircleRight";
+import { ArrowSquareOut } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut";
+import { ChatText } from "@phosphor-icons/react/dist/ssr/ChatText";
+import { Handshake } from "@phosphor-icons/react/dist/ssr/Handshake";
+import { CaretDoubleDown } from "@phosphor-icons/react/dist/ssr/CaretDoubleDown";
+import { ArrowLineDown } from "@phosphor-icons/react/dist/ssr/ArrowLineDown";
 import type { Icon } from "@phosphor-icons/react/dist/lib/types";
 
 // Mapa semántico de DESIGN_SYSTEM.md §3 que usa la 001, circle-notch (§Button, carga), los diez íconos de
@@ -224,6 +234,17 @@ const icons = {
   "floppy-disk": FloppyDisk,
   "arrows-clockwise": ArrowsClockwise,
   "credit-card": CreditCard,
+  // 009 PR B (comps 09·1 a 09·3): los íconos de Créditos y deudas, con los nombres de Phosphor 2.1.10.
+  "percent": Percent,
+  "table": Table,
+  "bank": Bank,
+  "question": Question,
+  "arrow-circle-right": ArrowCircleRight,
+  "arrow-square-out": ArrowSquareOut,
+  "chat-text": ChatText,
+  "handshake": Handshake,
+  "caret-double-down": CaretDoubleDown,
+  "arrow-line-down": ArrowLineDown,
 } as const satisfies Record<string, Icon>;
 
 export type AppIconName = keyof typeof icons;

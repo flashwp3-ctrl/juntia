@@ -363,3 +363,43 @@ test("spec 5 · distribución mensual: Ana crea la suya en Yo, lee «Sin asignar
   await expect(history.getByRole("listitem").first()).toContainText(d.history.version(2));
   await ana.context.close();
 });
+
+// 009 PR B · T033 (FR-010, FR-030, FR-041; K-1). Créditos y deudas, un solo caso: Sara registra en Yo un crédito desde el
+// saldo de hoy, ve ese saldo en el detalle y registra un abono que lo baja. Qué rompería sin que ninguna capa inferior se
+// entere: el alta real con su Server Action y la navegación al detalle, la hoja del abono sin modo preseleccionado y el saldo
+// que el servidor vuelve a leer. El motor, las reglas y la idempotencia viven en dominio, pgTAP e integración (PR A).
+test("créditos · Sara registra un crédito desde el saldo de hoy, ve el saldo y registra un abono que lo baja", async ({ browser, baseURL }, testInfo) => {
+  test.slow();
+  const k = copy.credits;
+  const pair = await seedCouple({ index: testInfo.parallelIndex });
+  const sara = await open(browser, baseURL!, pair.sara, "me", "me", 1440);
+  const main = sara.page.getByRole("main");
+  await sara.page.goto("/plan/creditos");
+  await expect(main.getByText(k.empty.title)).toBeVisible();
+  await main.getByRole("link", { name: k.empty.action }).click();
+
+  await expect(sara.page).toHaveURL(/\/plan\/creditos\/nuevo$/);
+  await main.getByRole("textbox", { name: k.form.name }).fill("Apartamento");
+  await main.getByRole("textbox", { name: k.form.balance }).fill("120000000");
+  await main.getByLabel(k.form.balanceDate).fill(today());
+  await main.getByRole("textbox", { name: k.form.rate }).fill("10,8");
+  await main.getByRole("textbox", { name: k.form.installment }).fill("1500000");
+  await main.getByLabel(k.form.nextDue).fill(`${shiftMonth(today().slice(0, 7), 1)}-05`);
+  await main.getByRole("button", { name: k.form.save }).click();
+
+  await expect(sara.page).toHaveURL(/\/plan\/creditos\/[0-9a-f-]{36}$/);
+  await expect(main.getByRole("heading", { name: "Apartamento", level: 1 })).toBeVisible();
+  await expect(main.getByText("$120.000.000", { exact: true })).toBeVisible();
+
+  await main.getByRole("button", { name: k.actions.prepayment }).click();
+  const sheet = sara.page.getByRole("dialog", { name: k.prepaymentSheet.title });
+  await expect(sheet.getByRole("radio", { name: new RegExp(k.prepaymentSheet.termTitle) })).not.toBeChecked();
+  await expect(sheet.getByRole("radio", { name: new RegExp(k.prepaymentSheet.installmentTitle) })).not.toBeChecked();
+  await sheet.getByRole("textbox", { name: k.prepaymentSheet.amount }).fill("5000000");
+  await sheet.getByRole("radio", { name: new RegExp(k.prepaymentSheet.termTitle) }).check();
+  await sheet.getByRole("button", { name: k.prepaymentSheet.save }).click();
+  await expect(sheet).toBeHidden();
+  await expect(main.getByText("$115.000.000", { exact: true })).toBeVisible();
+  await expect(main.getByRole("region", { name: k.prepayments.title })).toContainText("$5.000.000");
+  await sara.context.close();
+});

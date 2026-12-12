@@ -122,35 +122,35 @@ detiene y se plantea, sin subirlo.
 ## Phase 5: PR B · base de la ruta
 
 - [x] T020 Comps aprobados de 09·1 a 09·3, con su referencia inmutable (capturas con SHA-256, como la 008) en `specs/009-creditos-deudas/comps/` (paso 2 del Plan) — fundadores y gestor
-- [ ] T021 Ruta `src/app/(app)/plan/creditos/` (lista) y `[id]` (detalle), con esqueleto (CLS = 0), estados vacío, de carga y de error reutilizados; la entrada en el resumen de Plan (`src/features/plan/`); Inicio sin cambios (FR-001, FR-003) — agente
+- [x] T021 Ruta `src/app/(app)/plan/creditos/` (lista) y `[id]` (detalle), con esqueleto (CLS = 0), estados vacío, de carga y de error reutilizados; la entrada en el resumen de Plan (`src/features/plan/`); Inicio sin cambios (FR-001, FR-003) — agente
 
 ## Phase 6: User Story 1 - Registrar un crédito en curso y ver cuánto debo (Priority: P1) 🎯 MVP · PR B
 
-- [ ] T022 [P] [US1] Componentes (RTL): el estado vacío sin cifras (DEC-R01), el formulario de alta con desembolso o punto de partida (FR-010, FR-043) y el rechazo de una cuota que no cubre el interés (FR-025) — agente
-- [ ] T023 [US1] Detalle del crédito (patrón 09·1): saldo con su origen, próxima cuota con su desglose, pagado por componente «según la tabla, con pagos puntuales» con la nota de FR-064 (nunca como pago realizado, FR-056), fecha «estimada» y los estados a–f — agente
+- [x] T022 [P] [US1] Componentes (RTL): el estado vacío sin cifras (DEC-R01), el formulario de alta con desembolso o punto de partida (FR-010, FR-043) y el rechazo de una cuota que no cubre el interés (FR-025) — agente
+- [x] T023 [US1] Detalle del crédito (patrón 09·1): saldo con su origen, próxima cuota con su desglose, pagado por componente «según la tabla, con pagos puntuales» con la nota de FR-064 (nunca como pago realizado, FR-056), fecha «estimada» y los estados a–f — agente
 
 ## Phase 7: User Story 2 - Registrar un abono extraordinario (Priority: P1) · PR B
 
-- [ ] T024 [P] [US2] Componentes: hoja de abono (reutiliza Anotar y aportar) con «reducir plazo» y «reducir cuota» sin preselección (FR-030); rechazo de un abono mayor que el saldo y de una fecha futura; anulación (FR-031, FR-032) — agente
-- [ ] T025 [US2] Hoja de abono conectada; aviso de la cuota nueva y enlace a revisar la recurrencia vinculada, sin editarla (FR-053) — agente
+- [x] T024 [P] [US2] Componentes: hoja de abono (reutiliza Anotar y aportar) con «reducir plazo» y «reducir cuota» sin preselección (FR-030); rechazo de un abono mayor que el saldo y de una fecha futura; anulación (FR-031, FR-032) — agente
+- [x] T025 [US2] Hoja de abono conectada; aviso de la cuota nueva y enlace a revisar la recurrencia vinculada, sin editarla (FR-053) — agente
 
 ## Phase 8: User Story 3 - Lo pagado y la tabla de cuotas (Priority: P1) · PR B
 
-- [ ] T026 [US3] Tabla de cuotas (patrón 09·2): vencida según la tabla, futura y registrada en Juntia sin depender del color, sin mostrar una cuota supuesta como pagada (FR-056), la línea del abono, la última cuota explicada y el tramo «sin desglosar»; a 390 sin scroll horizontal de la página (FR-041, FR-101) — agente
+- [x] T026 [US3] Tabla de cuotas (patrón 09·2): vencida según la tabla, futura y registrada en Juntia sin depender del color, sin mostrar una cuota supuesta como pagada (FR-056), la línea del abono, la última cuota explicada y el tramo «sin desglosar»; a 390 sin scroll horizontal de la página (FR-041, FR-101) — agente
 
 ## Phase 9: Historias P2 · PR B
 
-- [ ] T027 [P] [US4] Simulador (patrón 09·3): único y mensual, plazo frente a cuota, copy condicional, «Esto no se guarda», nada persistido ni visible para la pareja (FR-080, FR-081) — agente
-- [ ] T028 [P] [US5] Vincular y desvincular la recurrencia de la cuota, solo del mismo contexto; cuotas registradas; recurrencia pausada, terminada o con otro importe indicada (FR-052 a FR-054) — agente
-- [ ] T029 [P] [US6] Hoja del saldo del extracto con «tomar como punto de partida» y la diferencia; desactualización a los 90 días (FR-040, FR-044) — agente
-- [ ] T030 [US7] Nosotros: responsabilidad acordada informativa (FR-075, FR-076), abonos con autor, conflicto de edición; ninguna pista del Yo del otro (FR-071, FR-072) — agente
+- [x] T027 [P] [US4] Simulador (patrón 09·3): único y mensual, plazo frente a cuota, copy condicional, «Esto no se guarda», nada persistido ni visible para la pareja (FR-080, FR-081) — agente
+- [x] T028 [P] [US5] Vincular y desvincular la recurrencia de la cuota, solo del mismo contexto; cuotas registradas; recurrencia pausada, terminada o con otro importe indicada (FR-052 a FR-054) — agente
+- [x] T029 [P] [US6] Hoja del saldo del extracto con «tomar como punto de partida» y la diferencia; desactualización a los 90 días (FR-040, FR-044) — agente
+- [x] T030 [US7] Nosotros: responsabilidad acordada informativa (FR-075, FR-076), abonos con autor, conflicto de edición; ninguna pista del Yo del otro (FR-071, FR-072) — agente
 
 ## Phase 10: Transversal · PR B
 
-- [ ] T031 Copy en `src/lib/copy/es.ts` (R10) y los términos nuevos en `docs/GLOSSARY.md`; barrido de textos prohibidos (SC-006; FR-085) — agente
-- [ ] T032 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-009); la ruta en `tests/a11y/route-registry.ts` — agente
-- [ ] T033 Un caso en `tests/e2e/budgets.e2e.ts`: crear un crédito en curso, ver el saldo y registrar un abono (R8); el gestor confirma el presupuesto de `e2e` antes — agente y gestor
-- [ ] T034 Alerta simple de p95 de la ruta (FR-113) — agente
+- [x] T031 Copy en `src/lib/copy/es.ts` (R10) y los términos nuevos en `docs/GLOSSARY.md`; barrido de textos prohibidos (SC-006; FR-085) — agente
+- [x] T032 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-009); la ruta en `tests/a11y/route-registry.ts` — agente
+- [x] T033 Un caso en `tests/e2e/budgets.e2e.ts`: crear un crédito en curso, ver el saldo y registrar un abono (R8); el gestor confirma el presupuesto de `e2e` antes — agente y gestor
+- [x] T034 Alerta simple de p95 de la ruta (FR-113) — agente
 - [ ] T035 Capturas a 390 y 1440 frente a los comps aprobados; candidato listo, gate, pre-revisión y GPT; merge — agente, gestor y fundadores
 
 ---
