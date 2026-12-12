@@ -190,6 +190,8 @@ insert into sh(d,want,q) values
    '{"a0100000-0000-4000-8000-0000000000e1":"50","b0100000-0000-4000-8000-0000000000e2":50}')$q$,pg_temp.id('cuenta_nos'))),
  ('con una tercera persona','JT810|netWorthSharesInvalid|',format($q$select public.set_net_worth_item_shares(gen_random_uuid()::text,%L,1,
    '{"a0100000-0000-4000-8000-0000000000e1":50,"c0100000-0000-4000-8000-0000000000e3":50}')$q$,pg_temp.id('cuenta_nos'))),
+ ('mayor que 100','JT810|netWorthSharesInvalid|',format($q$select public.set_net_worth_item_shares(gen_random_uuid()::text,%L,1,
+   '{"a0100000-0000-4000-8000-0000000000e1":101,"b0100000-0000-4000-8000-0000000000e2":0}')$q$,pg_temp.id('cuenta_nos'))),
  ('no es un objeto','JT810|netWorthSharesInvalid|',format($q$select public.set_net_worth_item_shares(gen_random_uuid()::text,%L,1,'[50,50]')$q$,pg_temp.id('cuenta_nos'))),
  ('versión vieja','JT802|netWorthVersionConflict|1',format($q$select public.set_net_worth_item_shares(gen_random_uuid()::text,%L,3,
    '{"a0100000-0000-4000-8000-0000000000e1":60,"b0100000-0000-4000-8000-0000000000e2":40}')$q$,pg_temp.id('cuenta_nos')));
@@ -363,6 +365,25 @@ select is((select jsonb_agg(action order by occurred_at,action) from v_au where 
 select is((select count(*) from juntia_data.net_worth_credit_links where credit_id=pg_temp.id('hipoteca')),0::bigint,'desvincular · borra la fila');
 select is((select count(*) from juntia_data.credits where id=pg_temp.id('hipoteca') and version=1),1::bigint,'vincular · no toca el crédito');
 
+-- Revisión del PR #186 (M1): un bien archivado no deja el crédito atado para siempre. Se desvincula (auditado, versión + 1)
+-- y el crédito se vincula a otro bien.
+select tests.authenticate_as('a0100000-0000-4000-8000-0000000000e1');
+insert into k select 'casa3_ana',(pg_temp.call(pg_temp.mk(gen_random_uuid()::text,'me','asset','home','Casa vieja de Ana','20000000000',current_date-10))->>'item_id')::uuid;
+insert into res select 'm1_link',pg_temp.call(format($q$select public.link_credit_to_item(gen_random_uuid()::text,%L,1,%L)$q$,pg_temp.id('casa3_ana'),pg_temp.id('hipoteca')));
+insert into res select 'm1_archive',pg_temp.call(format($q$select public.archive_net_worth_item(gen_random_uuid()::text,%L,2)$q$,pg_temp.id('casa3_ana')));
+insert into res select 'm1_link_other',to_jsonb(pg_temp.err(format($q$select public.link_credit_to_item(gen_random_uuid()::text,%L,%s,%L)$q$,pg_temp.id('casa2_ana'),
+ pg_temp.ver('casa2_ana'),pg_temp.id('hipoteca'))));
+insert into res select 'm1_unlink',pg_temp.call(format($q$select public.unlink_credit_from_item(gen_random_uuid()::text,%L,3,%L)$q$,pg_temp.id('casa3_ana'),pg_temp.id('hipoteca')));
+insert into res select 'm1_relink',pg_temp.call(format($q$select public.link_credit_to_item(gen_random_uuid()::text,%L,%s,%L)$q$,pg_temp.id('casa2_ana'),
+ pg_temp.ver('casa2_ana'),pg_temp.id('hipoteca')));
+reset role;
+select is(pg_temp.res('m1_archive')->>'item_status','archived','M1 · el bien vinculado se archiva');
+select is(pg_temp.res('m1_link_other')#>>'{}','JT809|netWorthLinkNotAllowed|','M1 · mientras siga vinculado al archivado, no va a otro bien');
+select is(pg_temp.res('m1_unlink')-'item_id',jsonb_build_object('status','ok','version',4,'item_status','archived'),'M1 · se desvincula del bien archivado (versión + 1)');
+select is((select count(*) from v_au where entity_id=pg_temp.id('casa3_ana') and action='unlink'),1::bigint,'M1 · desvincular del archivado queda auditado');
+select is(pg_temp.res('m1_relink')->>'status','ok','M1 · y el crédito se vincula a otro bien');
+select is((select item_id from juntia_data.net_worth_credit_links where credit_id=pg_temp.id('hipoteca')),pg_temp.id('casa2_ana'),'M1 · el vínculo queda en el bien nuevo');
+
 -- =====================================================================================================================
 -- Archivar (FR-005): deja de admitir escrituras; conserva su historial.
 -- =====================================================================================================================
@@ -395,12 +416,18 @@ insert into fp values('directa',pg_temp.footprint());
 select tests.authenticate_as('a0100000-0000-4000-8000-0000000000e1');
 insert into res select 'direct_foreign',to_jsonb(pg_temp.err(pg_temp.rec(gen_random_uuid()::text,jsonb_build_array(pg_temp.new(pg_temp.id('cuenta_bruno'),'100',current_date)))));
 insert into res select 'direct_future',to_jsonb(pg_temp.err(pg_temp.rec(gen_random_uuid()::text,jsonb_build_array(pg_temp.new(pg_temp.id('casa_ana'),'100',current_date+30)))));
+insert into res select 'direct_not_uuid',to_jsonb(pg_temp.err(pg_temp.rec(gen_random_uuid()::text,
+ '[{"item_id":"------------------------------------","kind":"new","amount_minor":"100","as_of_date":"2026-01-01"}]'::jsonb)));
+insert into res select 'direct_not_uuid_confirm',to_jsonb(pg_temp.err(pg_temp.rec(gen_random_uuid()::text,
+ jsonb_build_array(jsonb_build_object('item_id',pg_temp.id('casa_ana'),'kind','confirm','confirms_snapshot_id','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')))));
 insert into res select 'direct_type',to_jsonb(pg_temp.err(pg_temp.mk(gen_random_uuid()::text,'me','liability','home','Mal')));
 insert into res select 'direct_type_update',to_jsonb(pg_temp.err(format($q$select public.update_net_worth_item(gen_random_uuid()::text,%L,%s,'savings','Casa')$q$,
  pg_temp.id('casa_ana'),pg_temp.ver('casa_ana'))));
 reset role;
 select is(pg_temp.res('direct_foreign')#>>'{}','JT801|netWorthItemNotFound|','RPC directa · una foto en el elemento de otra persona');
 select is(pg_temp.res('direct_future')#>>'{}','JT805|netWorthSnapshotInFuture|','RPC directa · una foto con fecha futura');
+select is(pg_temp.res('direct_not_uuid')#>>'{}','JT804|netWorthInvalid|shape','RPC directa · un item_id que no es un UUID canónico');
+select is(pg_temp.res('direct_not_uuid_confirm')#>>'{}','JT804|netWorthInvalid|shape','RPC directa · una foto confirmada que no es un UUID canónico');
 select is(pg_temp.res('direct_type')#>>'{}','JT804|netWorthInvalid|type','RPC directa · crear con un tipo de otra clase');
 select is(pg_temp.res('direct_type_update')#>>'{}','JT804|netWorthInvalid|type','RPC directa · editar un bien a un tipo de cuenta');
 select is(pg_temp.footprint(),(select f from fp where name='directa'),'RPC directa · nada escrito ni auditado');

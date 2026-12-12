@@ -129,7 +129,7 @@ begin
  if (p_first_amount_minor is null)<>(p_first_as_of_date is null) then raise exception using errcode='JT804',message='netWorthInvalid',detail='firstSnapshot'; end if;
  if p_first_amount_minor is not null then
   v_first:=juntia_private.net_worth_amount(p_first_amount_minor,true);
-  if p_first_as_of_date>juntia_private.today_bogota() then raise exception using errcode='JT805',message='netWorthSnapshotInFuture'; end if;
+  if p_first_as_of_date>(statement_timestamp() at time zone 'America/Bogota')::date then raise exception using errcode='JT805',message='netWorthSnapshotInFuture'; end if;
  end if;
  if p_context='us' then v_gid:=juntia_private.lock_active_couple(); end if;
  -- 4. Escritura.
@@ -218,7 +218,7 @@ begin
  if i.group_id is null or p_shares is null or jsonb_typeof(p_shares)<>'object' then raise exception using errcode='JT810',message='netWorthSharesInvalid'; end if;
  select jsonb_object_agg(s.user_id::text,s.percent) into v_before from juntia_data.net_worth_item_shares s where s.item_id=i.id;
  for k,v in select * from jsonb_each(p_shares) loop
-  if jsonb_typeof(v)<>'number' or (v#>>'{}') !~ '^[0-9]{1,3}$' then raise exception using errcode='JT810',message='netWorthSharesInvalid'; end if;
+  if jsonb_typeof(v)<>'number' or (v#>>'{}') !~ '^(100|[0-9]{1,2})$' then raise exception using errcode='JT810',message='netWorthSharesInvalid'; end if;
   update juntia_data.net_worth_item_shares set percent=(v#>>'{}')::smallint where item_id=i.id and user_id::text=k;
   get diagnostics n=row_count; if n<>1 then raise exception using errcode='JT810',message='netWorthSharesInvalid'; end if;
  end loop;
@@ -246,7 +246,7 @@ end $$;
 create function juntia_private.record_net_worth_snapshots(p_idempotency_key text,p_snapshots jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
- v_uid uuid:=juntia_private.current_uid(); v_saved jsonb; v_today date:=juntia_private.today_bogota(); v_row jsonb; v_item uuid; v_ids uuid[]:='{}';
+ v_uid uuid:=juntia_private.current_uid(); v_saved jsonb; v_today date:=(statement_timestamp() at time zone 'America/Bogota')::date; v_row jsonb; v_item uuid; v_ids uuid[]:='{}';
  v_locked integer; v_archived integer; v_stale jsonb:='[]'::jsonb; v_current uuid; v_confirmed juntia_data.net_worth_snapshots;
  v_amount bigint; v_date date; v_snap uuid; v_out jsonb:='[]'::jsonb; n integer; v_owner uuid; v_kind text;
 begin
@@ -258,10 +258,10 @@ begin
   raise exception using errcode='JT804',message='netWorthInvalid',detail='shape';
  end if;
  for v_row in select x from jsonb_array_elements(p_snapshots) x loop
-  if jsonb_typeof(v_row)<>'object' or coalesce(v_row->>'item_id','') !~ '^[0-9a-fA-F-]{36}$'
+  if jsonb_typeof(v_row)<>'object' or coalesce(v_row->>'item_id','') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
    or v_row->>'kind' is null or v_row->>'kind' not in ('new','confirm')
    or (v_row->>'kind'='new' and (v_row ? 'confirms_snapshot_id' or coalesce(v_row->>'as_of_date','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
-   or (v_row->>'kind'='confirm' and (v_row ? 'amount_minor' or v_row ? 'as_of_date' or coalesce(v_row->>'confirms_snapshot_id','') !~ '^[0-9a-fA-F-]{36}$')) then
+   or (v_row->>'kind'='confirm' and (v_row ? 'amount_minor' or v_row ? 'as_of_date' or coalesce(v_row->>'confirms_snapshot_id','') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')) then
    raise exception using errcode='JT804',message='netWorthInvalid',detail='shape';
   end if;
   v_item:=(v_row->>'item_id')::uuid;
@@ -370,7 +370,8 @@ begin
 end $$;
 
 -- Desvincular: borra la fila del vínculo (auditado); no es dinero. Un vínculo que no existe (o un crédito que no se ve)
--- da JT811.
+-- da JT811. Se permite también sobre un elemento ARCHIVADO (versión + 1, auditado): si no, el crédito quedaría atado
+-- para siempre a un bien archivado, porque link da JT809 mientras el crédito tenga vínculo (revisión del PR #186, M1).
 create function juntia_private.unlink_credit_from_item(p_idempotency_key text,p_item_id uuid,p_expected_version integer,p_credit_id uuid) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare v_saved jsonb; i juntia_data.net_worth_items; n integer; v_uid uuid:=juntia_private.current_uid();
@@ -378,7 +379,6 @@ begin
  v_saved:=juntia_private.begin_write('unlink_credit_from_item',p_idempotency_key,jsonb_build_object('item_id',p_item_id,'expected_version',p_expected_version,'credit_id',p_credit_id));
  if v_saved is not null then return v_saved||jsonb_build_object('status','completed'); end if;
  i:=juntia_private.net_worth_lock(p_item_id,p_expected_version);
- if i.status='archived' then raise exception using errcode='JT803',message='netWorthItemArchived'; end if;
  delete from juntia_data.net_worth_credit_links l where l.credit_id=p_credit_id and l.item_id=i.id;
  get diagnostics n=row_count; if n<>1 then raise exception using errcode='JT811',message='netWorthCreditNotFound'; end if;
  update juntia_data.net_worth_items set version=i.version+1,updated_by=v_uid,updated_at=clock_timestamp() where id=i.id;

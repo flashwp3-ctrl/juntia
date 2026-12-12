@@ -417,4 +417,4 @@ it("010: con Patrimonio, lo anterior no cambia; se añaden los propios y los de 
   expect(ca.records.slice(0, cb.records.length).map((r) => Object.fromEntries(cb.header.map((c) => [c, r[c]])))).toEqual(cb.records);
   expect(ca.records.slice(cb.records.length).map((r) => r.record_type)).toEqual(
     ["net_worth_item", "net_worth_snapshot", "net_worth_snapshot", "net_worth_item", "net_worth_item", "net_worth_snapshot"]);
-}, 120_000);
+}, 300_000); // Cuatro exportaciones y unas ocho escrituras: holgura para la latencia (revisión del PR #186).

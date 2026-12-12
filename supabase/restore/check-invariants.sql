@@ -302,9 +302,12 @@ begin
    or (i.group_id is not null and not exists(select 1 from juntia_data.groups g where g.id=i.group_id and g.status='active')))
  then raise exception 'RESTORE_INVARIANTS: net-worth-context';end if;
  -- La foto que confirma otra (R3): del mismo elemento, con el mismo importe y nunca a sí misma. La clave foránea diferible
- -- (order-restore-data.mjs) asegura que la confirmada exista al cerrar la carga.
+ -- (order-restore-data.mjs) asegura que la confirmada exista al cerrar la carga. Revisión del PR #186: el trigger de la
+ -- foto también exime al dueño, así que aquí van sus otras dos reglas: ninguna foto con fecha posterior al día de Bogotá en
+ -- que se registró (FR-021), y ningún «sin cambio» de una foto que ya estaba anulada cuando se registró.
  if exists(select 1 from juntia_data.net_worth_snapshots s join juntia_data.net_worth_snapshots c on c.id=s.confirms_snapshot_id
-   where c.item_id<>s.item_id or c.amount_minor<>s.amount_minor or c.id=s.id)
+   where c.item_id<>s.item_id or c.amount_minor<>s.amount_minor or c.id=s.id or c.voided_at<s.created_at)
+  or exists(select 1 from juntia_data.net_worth_snapshots s where s.as_of_date>(s.created_at at time zone 'America/Bogota')::date)
  then raise exception 'RESTORE_INVARIANTS: net-worth-confirms';end if;
  -- La participación: solo en Nosotros, una fila por integrante activo, ninguna de nadie más, y suma 100.
  if exists(select 1 from juntia_data.net_worth_item_shares s join juntia_data.net_worth_items i on i.id=s.item_id where i.group_id is null)

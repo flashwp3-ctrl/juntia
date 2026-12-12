@@ -252,28 +252,31 @@ async function guardedWrite<T>(c: SupabaseClient, action: string, idempotencyKey
 }
 
 /** La versión que vio quien escribe, frente a la leída: si cambió, el conflicto con la actual, sin llamar a la RPC. */
-function checkVersion(detail: NetWorthItemDetail, expectedVersion: number) {
+function checkVersion(detail: NetWorthItemDetail, expectedVersion: number, allowArchived = false) {
   if (detail.item.version !== expectedVersion) throw new DbError("netWorthVersionConflict", { currentVersion: detail.item.version });
-  if (detail.item.status === "archived") throw new DbError("netWorthItemArchived");
+  if (!allowArchived && detail.item.status === "archived") throw new DbError("netWorthItemArchived");
 }
 
 export type NetWorthFieldsInput = {
   itemType: ItemType; name: string; note?: string | null; legalHolder?: string | null;
-  /** `undefined` en el alta: la de la decisión 37.12 la pone quien llama (defaultAvailability); `null` es «sin indicar». */
+  /** La de la decisión 37.12 la pone quien llama (defaultAvailability); `null` es «sin indicar». Se compara con `!= null`:
+   *  un `undefined` que llegue de un formulario cuenta como «sin indicar», no como un valor. */
   availability: Availability | null; maturityDate?: string | null;
   finalPriceMinor?: bigint | null; acquisitionMinor?: bigint | null;
 };
+/** Como la base: `btrim` (solo espacios) y `char_length` (puntos de código, no unidades UTF-16). */
+const dbLength = (value: string | null | undefined) => [...(value ?? "").replace(/^ +| +$/g, "")].length;
 function fieldsRejection(itemClass: ItemClass, f: NetWorthFieldsInput): DbErrorKind | null {
-  const name = f.name.trim(), note = (f.note ?? "").trim(), holder = (f.legalHolder ?? "").trim();
-  if (!isTypeOfClass(itemClass, f.itemType) || name.length < 1 || name.length > 60 || note.length > 280 || holder.length > 120) return "netWorthInvalid";
-  if (f.availability !== null && itemClass !== "account") return "netWorthInvalid";
+  const name = dbLength(f.name), note = dbLength(f.note), holder = dbLength(f.legalHolder);
+  if (!isTypeOfClass(itemClass, f.itemType) || name < 1 || name > 60 || note > 280 || holder > 120) return "netWorthInvalid";
+  if (f.availability != null && itemClass !== "account") return "netWorthInvalid";
   if ((f.maturityDate ?? null) !== null && f.availability !== "term") return "netWorthInvalid";
   if (f.finalPriceMinor != null && (f.itemType !== "off_plan" || !amountOk(f.finalPriceMinor, false))) return "netWorthInvalid";
   if (f.acquisitionMinor != null && (itemClass !== "asset" || !amountOk(f.acquisitionMinor, false))) return "netWorthInvalid";
   return null;
 }
 const fieldsArgs = (f: NetWorthFieldsInput) => ({
-  p_item_type: f.itemType, p_name: f.name, p_note: f.note ?? null, p_legal_holder: f.legalHolder ?? null, p_availability: f.availability,
+  p_item_type: f.itemType, p_name: f.name, p_note: f.note ?? null, p_legal_holder: f.legalHolder ?? null, p_availability: f.availability ?? null,
   p_maturity_date: f.maturityDate ?? null, p_final_price_minor: f.finalPriceMinor?.toString() ?? null, p_acquisition_minor: f.acquisitionMinor?.toString() ?? null,
 });
 
@@ -385,7 +388,8 @@ export async function unlinkCreditFromItem(c: SupabaseClient, i: { idempotencyKe
   const args = { p_idempotency_key: i.idempotencyKey, p_item_id: i.itemId, p_expected_version: i.expectedVersion, p_credit_id: i.creditId };
   return guardedWrite(c, "unlink_credit_from_item", i.idempotencyKey, async () => {
     const detail = await netWorthItemDetail(c, { itemId: i.itemId });
-    checkVersion(detail, i.expectedVersion);
+    // Revisión del PR #186 (M1): también sobre un bien archivado, para que el crédito pueda ir a otro bien.
+    checkVersion(detail, i.expectedVersion, true);
     return null;
   }, () => rpc(c, "unlink_credit_from_item", args), parseWrite);
 }

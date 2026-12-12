@@ -70,6 +70,16 @@ describe("010 · crear, leer y totales", () => {
     expect(typeof after.totals.assets).toBe("bigint");
   }, CASE_TIMEOUT);
 
+  it("P9 punto 4: Sara, con pareja y solo elementos de Yo, ve Nosotros sin elementos y con los totales en null", async () => {
+    const p = await fixtures.couple();
+    await account(p.sara.client, "me", "savings", "Ahorros", 3_250_000n, daysAgo(2));
+    await other(p.sara.client, "me", "liability", "credit_card", "Tarjeta", 2_450_000n, daysAgo(2));
+    const us = await netWorthOverview(p.sara.client, { context: "us" });
+    expect(us.items).toEqual([]);
+    expect(us.totals).toEqual({ assets: null, debts: null, net: null, staleCount: 0 });
+    expect((await netWorthOverview(p.sara.client, { context: "me" })).totals).toMatchObject({ assets: 3_250_000n, debts: 2_450_000n, net: 800_000n });
+  }, CASE_TIMEOUT);
+
   it("P2: la vigente es la de fecha mayor y, a igual fecha, la registrada después; anular la deja en el historial", async () => {
     const { sara } = await fixtures.accounts();
     const { itemId } = await account(sara.client, "me", "savings", "Ahorros", null, null);
@@ -229,13 +239,23 @@ describe("010 · transporte exacto (P5b)", () => {
   }, CASE_TIMEOUT);
 });
 
+/** La RPC directa con la sesión real, para las carreras: el bloqueo y la versión están en la base (R3), y la lectura previa
+ * de la acción (write_status y su lectura) solo alarga la espera del primero bajo la latencia de dev hasta el
+ * statement_timeout de authenticated (revisión del PR #186, M2). El recorrido de la acción lo cubren los casos en secuencia. */
+const directRpc = (c: SupabaseClient, name: string, args: Record<string, unknown>) => async () => {
+  const { data, error } = await c.rpc(name, { p_idempotency_key: randomUUID(), ...args });
+  if (error) throw error;
+  return data as unknown;
+};
+
 describe("010 · carreras (R3)", () => {
   it("dos fotos simultáneas del mismo elemento: las dos quedan y rige la registrada después", async () => {
     const p = await fixtures.couple();
     const { itemId } = await account(p.sara.client, "us", "savings", "Ahorros", 1_000_000n, daysAgo(5));
     // Las fechas, antes de la carrera: runnerSql es síncrono y bloquearía el proceso mientras el primero espera.
     const today = daysAgo(0);
-    const write = (c: SupabaseClient, pesos: bigint) => () => recordNetWorthSnapshots(c, { idempotencyKey: randomUUID(), rows: [{ itemId, kind: "new", amountMinor: minor(pesos), asOfDate: today }] });
+    const write = (c: SupabaseClient, pesos: bigint) =>
+      directRpc(c, "record_net_worth_snapshots", { p_snapshots: [{ item_id: itemId, kind: "new", amount_minor: minor(pesos).toString(), as_of_date: today }] });
     const settled = await raceUnderLock({ row: "net_worth_items", id: itemId },
       { name: "record_net_worth_snapshots", wait: { row: "net_worth_items" }, run: write(p.sara.client, 1_100_000n) },
       { name: "record_net_worth_snapshots", wait: { row: "net_worth_items" }, run: write(p.tomas.client, 1_200_000n) });
@@ -247,12 +267,13 @@ describe("010 · carreras (R3)", () => {
   it("la participación editada a la vez por los dos: gana la primera; la segunda recibe el conflicto con la versión actual", async () => {
     const p = await fixtures.couple();
     const { itemId } = await other(p.sara.client, "us", "asset", "home", "Apartamento", 230_000_000n, daysAgo(60));
-    const write = (c: SupabaseClient, sara: number) => () => setNetWorthItemShares(c, { idempotencyKey: randomUUID(), itemId, expectedVersion: 1, shares: { [p.sara.id]: sara, [p.tomas.id]: 100 - sara } });
+    const write = (c: SupabaseClient, sara: number) =>
+      directRpc(c, "set_net_worth_item_shares", { p_item_id: itemId, p_expected_version: 1, p_shares: { [p.sara.id]: sara, [p.tomas.id]: 100 - sara } });
     const settled = await raceUnderLock({ row: "net_worth_items", id: itemId },
       { name: "set_net_worth_item_shares", wait: { row: "net_worth_items" }, run: write(p.sara.client, 70) },
       { name: "set_net_worth_item_shares", wait: { row: "net_worth_items" }, run: write(p.tomas.client, 30) });
     expect(settled[0].status, JSON.stringify(settled[0])).toBe("fulfilled");
-    expect(settled[1]).toMatchObject({ status: "rejected", reason: { kind: "netWorthVersionConflict", detail: { currentVersion: 2 } } });
+    expect(settled[1]).toMatchObject({ status: "rejected", reason: { code: "JT802", details: "2" } });
     expect(runnerSql(`select percent from juntia_data.net_worth_item_shares where item_id='${itemId}' and user_id='${p.sara.id}'`)).toBe("70");
     expect(versionOf(itemId)).toBe(2);
   }, CASE_TIMEOUT);
@@ -293,10 +314,21 @@ describe("010 · P2b: «sin cambio» sobre una foto vieja, con dos sesiones en N
   }
   const rejectedStale = (itemId: string) => ({ kind: "netWorthConfirmStale", detail: { staleConfirms: [expect.objectContaining({ itemId, currentAmountMinor: minor(P2B.betoNew).toString() })] } });
 
-  it("en secuencia: Tomás registra entre que Sara abre y guarda; el lote entero se rechaza y rige la de Tomás", async () => {
+  it("en secuencia, por la acción: su lectura previa ve la foto de Tomás y rechaza el lote sin llamar a la RPC", async () => {
     const s = await setup();
     await s.tomasNew();
     await expect(s.saraBatch()).rejects.toMatchObject(rejectedStale(s.ahorros.itemId));
+    expect(snapshotsOf(s.billetera.itemId)).toBe(1);
+    expect(snapshotsOf(s.ahorros.itemId)).toBe(2);
+    expect(await s.ahorrosNow()).toMatchObject({ amount: P2B.currentAfterReject });
+  }, CASE_TIMEOUT);
+
+  it("en secuencia, sin la acción: la RPC directa recibe el JT808 de la base, con la vigente en el detalle, sin escribir", async () => {
+    const s = await setup();
+    await s.tomasNew();
+    const rejected = await s.saraDirect().then(() => null, (e: unknown) => e as { code?: string; details?: string });
+    expect(rejected?.code).toBe("JT808");
+    expect(JSON.parse(rejected!.details!)).toEqual([expect.objectContaining({ item_id: s.ahorros.itemId, current_amount_minor: minor(P2B.betoNew).toString() })]);
     expect(snapshotsOf(s.billetera.itemId)).toBe(1);
     expect(snapshotsOf(s.ahorros.itemId)).toBe(2);
     expect(await s.ahorrosNow()).toMatchObject({ amount: P2B.currentAfterReject });
