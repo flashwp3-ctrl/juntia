@@ -21,6 +21,10 @@ create temp view recurrentes(o) as values
  -- 008: lo ejecutado clasifica como compromisos el gasto con vínculo ordinario vigente (ADR-021 §4.2). Es una lectura,
  -- no una escritura, y ninguna métrica, presupuesto, Balance, Análisis ni Meta pasa a depender de Recurrentes.
  ('juntia_private.distribution_executed'),
+ -- 009 (ADR-022 §6; FR-052 a FR-056): el crédito se vincula a una recurrencia de gasto y su detalle muestra las cuotas
+ -- registradas. Lee Recurrentes; nada de Recurrentes lee los créditos.
+ ('juntia_private.create_credit'),('juntia_private.update_credit'),('juntia_private.credit_json'),('juntia_private.credits_recurring_context'),
+ ('public.create_credit'),('public.update_credit'),('public.credit_detail'),
  ('public.home_pending_module'),
  ('public.change_recurring_frequency'),('public.confirm_contribution_occurrence'),('public.confirm_expense_occurrence'),('public.confirm_income_occurrence'),
  ('public.create_recurring_rule'),('public.delete_recurring_rule'),('public.end_recurring_rule'),('public.link_occurrence'),('public.pause_recurring_rule'),
@@ -39,9 +43,9 @@ select is(array(select distinct coalesce(n2.nspname||'.'||v.relname,n3.nspname||
   -- T093: sin el esquema tests (solo pruebas; seed.sql), donde vive la referencia de antes de O1, tests.recurring_between_before.
   where d.classid in ('pg_rewrite'::regclass,'pg_proc'::regclass) and coalesce(n2.nspname,n3.nspname) is distinct from 'tests' order by 1),
  array(select o from recurrentes where o in ('juntia_private.distribution_executed','public.recurring_end_preview','public.recurring_link_search','public.recurring_link_suggestions','public.recurring_occurrences_between',
-  'public.recurring_pending','public.recurring_rule_detail')
+  'public.recurring_pending','public.recurring_rule_detail','public.credit_detail')
   union all select unnest(array['public.occurrence_links','public.recurring_link_history','public.recurring_rules_overview']) order by 1),
- 'dependencia · pg_depend: solo vistas y lecturas de Recurrentes dependen de las tablas recurring_*');
+ 'dependencia · pg_depend: solo vistas y lecturas de Recurrentes (y el detalle del crédito, 009) dependen de las tablas recurring_*');
 select is((select count(*) from pg_depend d join pg_proc f on d.refclassid='pg_proc'::regclass and f.oid=d.refobjid and f.proname~'^recurring_'
   left join pg_proc p on d.classid='pg_proc'::regclass and p.oid=d.objid
   left join pg_rewrite rw on d.classid='pg_rewrite'::regclass and rw.oid=d.objid left join pg_class v on v.oid=rw.ev_class

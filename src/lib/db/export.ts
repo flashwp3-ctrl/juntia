@@ -12,6 +12,7 @@ import { requireClaims } from "./session";
 import { buildRecurrences, readRecurrences } from "./export-recurrences";
 import { listPresetRows } from "./presets";
 import { CHOICES } from "@/domain/distribution/choice";
+import { creditsScreen, type CreditListItem, type CreditsScreen } from "./credits";
 import { distributionHistory, distributionScreen, type DistributionAllocation, type DistributionHistoryEntry, type DistributionHistoryRevision } from "./distribution";
 
 export type ExportFormat = "json" | "csv";
@@ -48,6 +49,9 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   // 008: la distribución, igual (solo por distribution_screen y distribution_history).
   const distributionReads=readDistribution(client,options);
   distributionReads.catch(()=>undefined);
+  // 009: los créditos, igual (solo por credits_screen, que ya lleva la privacidad).
+  const creditReads=creditsScreen(client,{context:"me"});
+  creditReads.catch(()=>undefined);
   // F44-2: todas las páginas, por cursor sobre el orden total (fecha, `created_at`, `id`); el `id` ordena pero no sale
   // en el archivo. Garantía con escrituras concurrentes: paginate.ts. Si una página falla, no hay archivo (el route
   // handler responde 500): nunca uno parcial con 200.
@@ -115,12 +119,15 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   // 008 (research R15; ADR-021 §7.2): las tres claves de la distribución, después de todo lo anterior. Solo salen si quien
   // exporta ve algo de la distribución: sin nada, el archivo queda igual que antes de la 008, byte a byte.
   const distribution=buildDistribution(await distributionReads,goalData);
+  // 009 (ADR-022 §7 y §11; FR-091): los créditos de quien exporta y los de Nosotros, después de todo lo anterior y con la
+  // misma regla: sin créditos, el archivo queda igual que antes de la 009.
+  const credits=buildCredits(await creditReads);
 
   const exportedAt = bogotaInstant(now);
   // F23 (propuesta aprobada por los fundadores, 11 nov 2026): el archivo trae movimientos, metas, aportes y presupuestos.
   const filename = `juntia-datos-${exportedAt.slice(0, 10)}.${format}`;
   if (format === "json") {
-    const body = JSON.stringify({ exported_at: exportedAt, currency: "COP", note: copy.export.fileNote, ...collections, ...distribution?.json }, null, 2);
+    const body = JSON.stringify({ exported_at: exportedAt, currency: "COP", note: copy.export.fileNote, ...collections, ...distribution?.json, ...credits?.json }, null, 2);
     return { body, filename, contentType: "application/json; charset=utf-8" };
   }
   // CSV: sin outing_ref; el movimiento dice el nombre de su plan en la columna final outing_name (vacía sin plan).
@@ -128,7 +135,7 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   const records=[...Object.entries(collections).flatMap(([type,items])=>(items as Record<string,unknown>[]).map(item=>{
     const {outing_ref:ref,...rest}=item as Record<string,unknown>&{outing_ref?:number|null};
     return (type==="transactions"?{...rest,record_type:type,outing_name:outingName(ref??null)}:{...rest,record_type:type}) as Record<string,unknown>;
-  })),...distribution?.csv??[]];
+  })),...distribution?.csv??[],...credits?.csv??[]];
   // F128-8: outing_name es de verdad la última columna, después de las dinámicas de las demás colecciones.
   const columns=[...new Set([...COLUMNS,"record_type",...records.flatMap(r=>Object.keys(r))].filter(c=>c!=="outing_name")),"outing_name"];
   const lines=[columns.join(","),...records.map(row=>columns.map(column=>{const v=row[column];return csvCell(v==null?null:typeof v==="object"?JSON.stringify(v):String(v));}).join(","))];
@@ -287,4 +294,32 @@ function buildDistribution(reads: DistributionReads, goalData: readonly GoalTran
     ...changes.map((c) => ({ record_type: "distribution_shared_figure_change", context: "us", recorded_at: c.recorded_at, author: c.author, segments: c.segments })),
   ];
   return { json, csv };
+}
+
+// =====================================================================================================================
+// 009 · T015 · Créditos y deudas en la exportación (ADR-022 §7 y §11; FR-091). Por credits_screen: los de Yo de quien
+// exporta y los de Nosotros, nunca los privados del otro (la RLS no los deja leer). Sin UUID, versiones ni vínculos por
+// id; personas como me/partner, como la distribución; importes y la tasa mensual como texto; solo eventos vigentes.
+// =====================================================================================================================
+function buildCredits(screen: CreditsScreen) {
+  const all = [...screen.credits, ...(screen.sharedCredits ?? [])];
+  if (!all.length) return null;
+  const credit = (c: CreditListItem, ref: number) => ({
+    credit_ref: ref, context: c.context, name: c.name, legal_holder: c.legalHolder, start_kind: c.startKind, start_date: c.startDate,
+    principal_minor: c.principalMinor.toString(), rate_ea_millionths: c.rateEaMillionths, rate_monthly_e18: c.rateMonthlyE18.toString(),
+    installment_minor: c.installmentMinor.toString(), insurance_minor: c.insuranceMinor.toString(), term_months: c.termMonths, first_due_date: c.firstDueDate, pay_day: c.payDay,
+    status: c.status, shares: c.shares?.map((s) => ({ person: s.person, percent: s.percent })) ?? null, created_at: c.createdAt, updated_at: c.updatedAt,
+  });
+  const events = (c: CreditListItem) => c.events.filter((e) => e.voidedAt === null).map((e) => ({
+    kind: e.kind, effective_date: e.effectiveDate, amount_minor: e.amountMinor.toString(), prepayment_mode: e.prepaymentMode,
+    is_anchor: e.isAnchor, remaining_months: e.remainingMonths, author: e.author, created_at: e.createdAt,
+  }));
+  const credits = planningMoney(all.map((c, i) => ({ ...credit(c, i + 1), events: events(c) })));
+  return {
+    json: { credits },
+    csv: all.flatMap((c, i) => {
+      const { shares, ...row } = credit(c, i + 1);
+      return [{ record_type: "credit", ...row, shares }, ...events(c).map((e) => ({ record_type: "credit_event", context: c.context, credit_ref: i + 1, ...e }))];
+    }) as Record<string, unknown>[],
+  };
 }

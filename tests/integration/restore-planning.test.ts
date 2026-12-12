@@ -75,8 +75,8 @@ it.each([false,true])("N10: grupo sin segundo miembro, con P0-3=%s, devuelve rec
 },TIMEOUT);
 it("diagnóstico seguro del rol de restauración y propietarios de las seis tablas",()=>{
  const role=JSON.parse(runnerSql(readFileSync("supabase/restore/describe-role.sql","utf8")));
- // 008 (research R11): seis de P0-3 y las cinco de la distribución.
- expect(role.tables).toHaveLength(11);expect(role.tables.every((t:{can_act_as_owner:boolean})=>t.can_act_as_owner)).toBe(true);
+ // 008 (research R11): seis de P0-3 y las cinco de la distribución. 009 (ADR-022 §11): y las tres de Créditos y deudas.
+ expect(role.tables).toHaveLength(14);expect(role.tables.every((t:{can_act_as_owner:boolean})=>t.can_act_as_owner)).toBe(true);
  if(isDevTarget()){expect(role.current_user).toBe("postgres");expect(role.superuser).toBe(false);}
  console.info("[restore-role] "+JSON.stringify(role));
 },TIMEOUT);

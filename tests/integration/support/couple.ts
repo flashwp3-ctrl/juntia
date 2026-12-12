@@ -38,6 +38,16 @@ export function setupCoupleFixtures(slots=1) {
     // Los usuarios/perfiles/sesiones persisten. Otros archivos tienen otros UUID.
     runnerSql(`begin; set local session_replication_role='replica';
       do $$ begin
+        -- 009: los créditos del propio archivo (de Yo de sus personas y de sus parejas), antes que las recurrencias a
+        -- las que se vinculan y que las parejas.
+        if to_regclass('juntia_data.credits') is not null then
+          delete from juntia_data.credit_shares where credit_id in(select id from juntia_data.credits where created_by=any(${actors}) or owner_user_id=any(${actors})
+            or group_id in(select id from juntia_data.groups where owner_user_id=any(${actors})));
+          delete from juntia_data.credit_events where credit_id in(select id from juntia_data.credits where created_by=any(${actors}) or owner_user_id=any(${actors})
+            or group_id in(select id from juntia_data.groups where owner_user_id=any(${actors})));
+          delete from juntia_data.credits where created_by=any(${actors}) or owner_user_id=any(${actors})
+            or group_id in(select id from juntia_data.groups where owner_user_id=any(${actors}));
+        end if;
         -- 004: limpiar primero los agregados nuevos del propio archivo. replica
         -- es solo preparación de fixtures; las RPC bajo prueba conservan triggers/RLS.
         -- 007: las recurrencias del propio archivo y la historia de estados de sus metas, antes que las metas y los

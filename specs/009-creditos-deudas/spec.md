@@ -125,9 +125,9 @@ de la aprobación en [design-comps.md](design-comps.md).
 
 | # | Pregunta | Respuesta de los fundadores | Aplica a |
 | --- | --- | --- | --- |
-| K-1 | ¿Un crédito pasa solo a «pagado» cuando la tabla llega a su última cuota? | **No.** Muestra «Terminado según la tabla», que es un supuesto. «Pagado» solo con un abono que salde el crédito o con un saldo del extracto en /usr/bin/bash | FR-004, FR-056; 09·1f |
+| K-1 | ¿Un crédito pasa solo a «pagado» cuando la tabla llega a su última cuota? | **No.** Muestra «Terminado según la tabla», que es un supuesto. «Pagado» solo con un abono que salde el crédito o con un saldo del extracto en $0 | FR-004, FR-056; 09·1f |
 | K-2 | Un crédito pagado con la recurrencia vinculada todavía activa | «Revisar la recurrencia», sin cambiarla | FR-053; 09·1f |
-| K-3 | Un crédito sin seguros | «Sin seguros declarados» y la columna oculta en la tabla; **nunca /usr/bin/bash** | FR-051, FR-055, DEC-R01; 09·1 y 09·2 |
+| K-3 | Un crédito sin seguros | «Sin seguros declarados» y la columna oculta en la tabla; **nunca $0** | FR-051, FR-055, DEC-R01; 09·1 y 09·2 |
 | K-4 | «Registrar como abono real» desde el simulador | Abre la hoja de abono con el importe y la fecha ya puestos (la `[P]` queda aceptada) | FR-080; 09·3 |
 
 **Efecto.** Son precisiones de copy y de estado, no decisiones nuevas de dinero

@@ -293,6 +293,9 @@ export type Database = {
 "approve_usage_request":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_request_id": string }; Returns: Json
                            },
+"archive_credit":
+{ Args: { "p_credit_id": string,"p_expected_version": number,"p_idempotency_key": string }; Returns: Json
+                           },
 "archive_goal":
 { Args: { "p_expected_version": number,"p_goal_id": string,"p_idempotency_key": string }; Returns: Json
                            },
@@ -338,6 +341,9 @@ export type Database = {
 "create_capture_preset_from_transaction":
 { Args: { "p_amount_minor": string,"p_context": string,"p_idempotency_key": string,"p_name": string,"p_transaction_id": string }; Returns: Json
                            },
+"create_credit":
+{ Args: { "p_context": string,"p_first_due_date": string,"p_idempotency_key": string,"p_installment_minor": string,"p_insurance_minor"?: string,"p_legal_holder": string,"p_name": string,"p_pay_day": number,"p_principal_minor": string,"p_rate_ea_millionths": number,"p_rate_monthly_e18": string,"p_recurring_rule_id"?: string,"p_start_date": string,"p_start_kind": string,"p_term_months": number }; Returns: Json
+                           },
 "create_expense_with_goal":
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_context": string,"p_description": string,"p_goal_id": string,"p_idempotency_key": string,"p_own_minor": string,"p_parts": Json,"p_payer_user_id": string,"p_requested_minor": string,"p_split_mode": string,"p_split_percents": (number)[],"p_transaction_date": string,"p_type"?: string }; Returns: Json
                            },
@@ -367,6 +373,15 @@ export type Database = {
                            },
 "create_transaction_in_outing":
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_description": string,"p_idempotency_key": string,"p_outing_id": string,"p_transaction_date": string,"p_type": string }; Returns: Json
+                           },
+"credit_detail":
+{ Args: { "p_credit_id": string }; Returns: Json
+                           },
+"credit_record_event":
+{ Args: { "p_amount_minor": string,"p_credit_id": string,"p_effective_date": string,"p_expected_version": number,"p_idempotency_key": string,"p_is_anchor"?: boolean,"p_kind": string,"p_prepayment_mode"?: string,"p_remaining_months"?: number }; Returns: Json
+                           },
+"credits_screen":
+{ Args: { "p_context": string }; Returns: Json
                            },
 "delete_capture_preset":
 { Args: { "p_expected_version": number,"p_preset_id": string }; Returns: Json
@@ -474,6 +489,9 @@ export type Database = {
 "save_distribution_standing":
 { Args: { "p_context": string,"p_expected_version": number,"p_idempotency_key": string,"p_payload": Json,"p_review_base"?: boolean,"p_review_month"?: string,"p_seen_month": string }; Returns: Json
                            },
+"set_credit_shares":
+{ Args: { "p_credit_id": string,"p_expected_version": number,"p_idempotency_key": string,"p_shares": Json }; Returns: Json
+                           },
 "set_expense_outing":
 { Args: { "p_idempotency_key": string,"p_outing_id": string,"p_transaction_id": string }; Returns: Json
                            },
@@ -498,6 +516,9 @@ export type Database = {
 "update_capture_preset":
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_expected_version": number,"p_name": string,"p_note": string,"p_parts": Json,"p_payer_user_id": string,"p_preset_id": string,"p_split_mode": string,"p_split_percents": (number)[] }; Returns: Json
                            },
+"update_credit":
+{ Args: { "p_credit_id": string,"p_expected_version": number,"p_first_due_date": string,"p_idempotency_key": string,"p_installment_minor": string,"p_insurance_minor"?: string,"p_legal_holder": string,"p_name": string,"p_pay_day": number,"p_principal_minor": string,"p_rate_ea_millionths": number,"p_rate_monthly_e18": string,"p_recurring_rule_id"?: string,"p_start_date": string,"p_start_kind": string,"p_term_months": number }; Returns: Json
+                           },
 "update_display_name":
 { Args: { "p_display_name": string }; Returns: Json
                            },
@@ -515,6 +536,9 @@ export type Database = {
                            },
 "update_transaction":
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_description": string,"p_expected_version": number,"p_idempotency_key": string,"p_transaction_date": string,"p_transaction_id": string }; Returns: Json
+                           },
+"void_credit_event":
+{ Args: { "p_credit_id": string,"p_event_id": string,"p_expected_version": number,"p_idempotency_key": string }; Returns: Json
                            },
 "void_goal_entry":
 { Args: { "p_entry_id": string,"p_idempotency_key": string,"p_reason": string }; Returns: Json

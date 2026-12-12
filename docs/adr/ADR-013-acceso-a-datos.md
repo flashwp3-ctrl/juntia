@@ -678,6 +678,34 @@ Las cinco tablas nuevas son **controladas** en el sentido de §2:
   sin parámetros, con `execute` para `authenticated`, `juntia_writer` y
   `juntia_figures_reader`.
 
+## Nota del 11 de diciembre de 2026 — inventario de Créditos y deudas (009)
+
+Nota de inventario, sin decisión nueva: aplica ADR-022 §7 y §11 en el PR A de la
+009 (T010). Las tres tablas nuevas son **controladas** en el sentido de §2:
+
+| Tabla | Controlada | `authenticated` | `juntia_writer` |
+| --- | --- | --- | --- |
+| `credits` | sí (versión, importes, tasa) | `select` por RLS, sin `usage` sobre `juntia_data`: lee por `credits_screen` y `credit_detail` | `select`, `insert`, `update` (columnas de condiciones, estado y versión), por RLS |
+| `credit_events` | sí (importes; solo inserción y anulación) | ídem | `select`, `insert`, `update` de `voided_at` y `voided_by`, por RLS |
+| `credit_shares` | sí (responsabilidad acordada) | ídem | `select`, `insert`, `update` de `percent`, por RLS |
+
+- **Funciones `security definer`**: solo las seis de escritura en
+  `juntia_private` (`create_credit`, `update_credit`, `archive_credit`,
+  `credit_record_event`, `void_credit_event`, `set_credit_shares`), de
+  `juntia_writer`: el patrón de §3. Sus envoltorios `public` son `security
+  invoker`.
+- El recálculo de la tabla (`credit_schedule`, `credit_validate`), la
+  verificación de la tasa y del día de pago, y la base común de las escrituras
+  son `security invoker`, con `execute` solo para `juntia_writer`: la base es la
+  autoridad que acepta o rechaza (ADR-022 §5; F178-01).
+- Las lecturas (`credits_screen`, `credit_detail`) y sus tres auxiliares
+  (`credit_json`, `credit_event_json`, `credit_shares_json`) son `security
+  invoker` con la RLS de quien llama y no nombran `current_uid` ni
+  `today_bogota`.
+- Ningún rol nuevo, ninguna política nueva en tablas de P0 y ninguna función
+  existente redefinida; `audit_events` e `idempotency_records` solo amplían sus
+  listas de valores.
+
 ## Referencias
 
 - `docs/JUNTIA_MASTER.md` §5, §7.1–7.5, §10.1, §15.6.3 y §15.10 (decisión 1 y el

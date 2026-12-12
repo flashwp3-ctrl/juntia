@@ -267,4 +267,32 @@ begin
   or exists(select 1 from juntia_data.distribution_provision_marks group by revision_id,goal_id having count(*)>1)
  then raise exception 'RESTORE_INVARIANTS: distribution-unique';end if;
 
+ -- 009 · Créditos y deudas (ADR-022 §11; revisión del PR #180). El contexto: de una persona o de la pareja, nunca de los
+ -- dos ni de ninguno; la de Nosotros, activa.
+ if exists(select 1 from juntia_data.credits c where (c.owner_user_id is null)=(c.group_id is null)
+   or (c.group_id is not null and not exists(select 1 from juntia_data.groups g where g.id=c.group_id and g.status='active')))
+ then raise exception 'RESTORE_INVARIANTS: credit-context';end if;
+ -- El estado y sus marcas: saldado con paid_at, archivado con archived_at, activo sin ninguna.
+ if exists(select 1 from juntia_data.credits c where (c.status='paid')<>(c.paid_at is not null) or (c.status='archived')<>(c.archived_at is not null)
+   or c.status not in ('active','paid','archived'))
+ then raise exception 'RESTORE_INVARIANTS: credit-status';end if;
+ -- La responsabilidad: solo en Nosotros, una fila por integrante activo, ninguna de nadie más, y suma 100.
+ if exists(select 1 from juntia_data.credit_shares s join juntia_data.credits c on c.id=s.credit_id where c.group_id is null)
+  or exists(select 1 from juntia_data.credits c where c.group_id is not null and (
+    (select coalesce(sum(s.percent),0) from juntia_data.credit_shares s where s.credit_id=c.id)<>100
+    or exists(select 1 from juntia_data.group_members m where m.group_id=c.group_id and m.status='active'
+      and (select count(*) from juntia_data.credit_shares s where s.credit_id=c.id and s.user_id=m.user_id)<>1)
+    or exists(select 1 from juntia_data.credit_shares s where s.credit_id=c.id and not exists(
+      select 1 from juntia_data.group_members m where m.group_id=c.group_id and m.user_id=s.user_id and m.status='active'))))
+ then raise exception 'RESTORE_INVARIANTS: credit-shares';end if;
+ -- Quien escribe pertenece al contexto: en Yo, la dueña; en Nosotros, un integrante activo. Autores del crédito y de sus
+ -- eventos, y quien anuló.
+ if exists(select 1 from juntia_data.credits c
+   cross join lateral (select unnest(array[c.created_by,c.updated_by]) as user_id
+     union all select e.author_user_id from juntia_data.credit_events e where e.credit_id=c.id
+     union all select e.voided_by from juntia_data.credit_events e where e.credit_id=c.id and e.voided_by is not null) a
+   where case when c.owner_user_id is not null then a.user_id is distinct from c.owner_user_id
+    else not exists(select 1 from juntia_data.group_members m where m.group_id=c.group_id and m.user_id=a.user_id and m.status='active') end)
+ then raise exception 'RESTORE_INVARIANTS: credit-actors';end if;
+
 end $invariants$;
