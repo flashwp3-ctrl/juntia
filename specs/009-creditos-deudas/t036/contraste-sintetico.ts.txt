@@ -1,0 +1,83 @@
+﻿// T036 sustituto: contraste de la tabla de Juntia con tablas generadas como las calcula un banco, con datos ficticios realistas.
+// El "banco" se implementa aparte, con aritmética decimal de punto fijo y SIN usar el motor de Juntia.
+import { buildSchedule, type CreditEvent, type CreditTerms, dueDate } from "../../../src/domain/credits/index.ts";
+
+type Bank = { name: string; rateDecimals: number; interest: "round" | "floor" };
+// Convenciones bancarias comunes: tasa mes vencido a 10 decimales; tasa mostrada en el extracto (0,8592 % = 6 decimales); interés truncado.
+const BANKS: Bank[] = [
+  { name: "Banco A · tasa M.V. a 10 decimales, interés redondeado", rateDecimals: 10, interest: "round" },
+  { name: "Banco B · tasa M.V. del extracto (4 decimales de %), interés redondeado", rateDecimals: 6, interest: "round" },
+  { name: "Banco C · tasa M.V. a 10 decimales, interés truncado", rateDecimals: 10, interest: "floor" },
+];
+
+const SCALE = 10n ** 20n;
+function bankRate(eaPct: number, decimals: number): bigint {
+  const m = Math.pow(1 + eaPct / 100, 1 / 12) - 1; // como lo hace una hoja de cálculo o un core bancario
+  const r = BigInt(Math.round(m * 10 ** decimals));
+  return r * 10n ** BigInt(20 - decimals);
+}
+const div = (n: bigint, d: bigint, mode: "round" | "floor") => (mode === "floor" ? n / d : (2n * n + d) / (2n * d));
+function pmt(P: bigint, n: number, r: bigint): bigint {
+  // P·r / (1 − (1+r)^−n) = P·r·(1+r)^n / ((1+r)^n − 1), con r en SCALE
+  let a = SCALE; for (let k = 0; k < n; k++) a = (a * (SCALE + r)) / SCALE;
+  return div(P * r * a, SCALE * (a - SCALE), "round");
+}
+type Pre = { after: number; amount: bigint; mode: "term" | "installment" };
+function bankSchedule(P: bigint, n: number, r: bigint, mode: "round" | "floor", pres: Pre[]) {
+  let bal = P, cuota = pmt(P, n, r), nEnd = n; const newCuota: Record<number, bigint> = {}; const rows: { k: number; interest: bigint; principal: bigint; bal: bigint }[] = [];
+  for (let k = 1; bal > 0n && k <= nEnd; k++) {
+    const interest = div(bal * r, SCALE, mode);
+    const principal = k === nEnd || bal + interest <= cuota ? bal : cuota - interest;
+    bal -= principal; rows.push({ k, interest, principal, bal });
+    for (const p of pres.filter((x) => x.after === k)) {
+      bal -= p.amount;
+      if (p.mode === "installment") { cuota = pmt(bal, nEnd - k, r); newCuota[k] = cuota; }
+      else {
+        // el banco acorta el plazo: cuántas cuotas iguales faltan para pagar el saldo nuevo con la misma cuota
+        let b2 = bal, m = 0; while (b2 > 0n) { const it = div(b2 * r, SCALE, mode); b2 = b2 + it <= cuota ? 0n : b2 - (cuota - it); m++; }
+        nEnd = k + m;
+      }
+    }
+  }
+  return { rows, cuota0: pmt(P, n, r), newCuota };
+}
+
+type Scenario = { name: string; P: bigint; eaPct: number; n: number; insurance: bigint; pres: Pre[]; first: string; payDay: number };
+const SCEN: Scenario[] = [
+  { name: "Hipoteca de vivienda", P: 280_000_000n, eaPct: 12.4, n: 240, insurance: 165_000n, first: "2027-02-05", payDay: 5,
+    pres: [{ after: 36, amount: 15_000_000n, mode: "term" }, { after: 60, amount: 10_000_000n, mode: "installment" }] },
+  { name: "Vivienda VIS a 30 años", P: 150_000_000n, eaPct: 11.2, n: 360, insurance: 92_000n, first: "2027-01-15", payDay: 15, pres: [] },
+  { name: "Crédito de vehículo", P: 72_000_000n, eaPct: 15.9, n: 72, insurance: 38_000n, first: "2027-01-28", payDay: 28,
+    pres: [{ after: 12, amount: 8_000_000n, mode: "installment" }] },
+  { name: "Libre inversión", P: 35_000_000n, eaPct: 22.5, n: 48, insurance: 0n, first: "2027-01-10", payDay: 10,
+    pres: [{ after: 18, amount: 5_000_000n, mode: "term" }] },
+];
+
+const abs = (x: bigint) => (x < 0n ? -x : x);
+const out: string[] = [];
+for (const s of SCEN) {
+  for (const b of BANKS) for (const mitig of [false, true]) { if (mitig && !s.pres.some((p) => p.mode === "installment")) continue;
+    const r = bankRate(s.eaPct, b.rateDecimals);
+    const bank = bankSchedule(s.P, s.n, r, b.interest, s.pres);
+    const terms: CreditTerms = { startKind: "disbursement", startDate: "2026-12-15", principal: s.P, rateEaMillionths: Math.round(s.eaPct * 10_000),
+      installment: bank.cuota0 + s.insurance, termMonths: s.n, firstDueDate: s.first, payDay: s.payDay, insurance: s.insurance };
+    const events: CreditEvent[] = s.pres.map((p, i) => ({ id: `e${i}`, createdAt: "2026-12-15T00:00:00Z", date: dueDate(s.first, s.payDay, p.after), kind: "prepayment", amount: p.amount, mode: p.mode }));
+    if (mitig) for (const p of s.pres.filter((x) => x.mode === "installment")) { const d = new Date(dueDate(s.first, s.payDay, p.after) + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); events.push({ id: `c${p.after}`, createdAt: "2026-12-15T00:00:00Z", date: d.toISOString().slice(0, 10), kind: "installment", amount: bank.newCuota[p.after] + s.insurance }); }
+    const j = buildSchedule(terms, events);
+    if (j.violations.length) { out.push(`${s.name} | ${b.name} | VIOLACIÓN ${JSON.stringify(j.violations)}`); continue; }
+    const jr = j.rows.filter((x) => x.kind === "installment") as { n: number; interest: bigint; principal: bigint; balanceAfter: bigint }[];
+    let maxInt = 0n, maxBal = 0n, maxPay = 0n, over5 = 0;
+    const len = Math.max(jr.length, bank.rows.length);
+    for (let k = 0; k < Math.min(jr.length, bank.rows.length); k++) {
+      const a = jr[k], c = bank.rows[k];
+      const dI = abs(a.interest - c.interest), dB = abs(a.balanceAfter - c.bal), dP = abs((a.interest + a.principal) - (c.interest + c.principal));
+      if (dI > maxInt) maxInt = dI; if (dB > maxBal) maxBal = dB; if (dP > maxPay) maxPay = dP; if (dP > 5n) over5++;
+    }
+    const totI = (rs: { interest: bigint }[]) => rs.reduce((t, x) => t + x.interest, 0n);
+    out.push([s.name + (mitig ? " + cuota nueva del banco registrada" : ""), b.name, `cuotas J/B ${jr.length}/${bank.rows.length} (de ${len})`, `máx Δ cuota $${maxPay}`, `máx Δ interés $${maxInt}`, `máx Δ saldo $${maxBal}`,
+      `cuotas con Δ>$5: ${over5}`, `Δ interés total $${abs(totI(jr) - totI(bank.rows))}`, `tasa J ${j.rateMonthlyE18} vs B ${r / 100n}`].join(" | "));
+  }
+}
+console.log(out.join("\n"));
+
+

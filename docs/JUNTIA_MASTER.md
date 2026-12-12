@@ -808,6 +808,11 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
     - Alejandro respondió, literalmente: «Aceptar ya con excepción».
     - Las salvedades: T117, T118, T119 y T120 quedan como pendientes expresos de la excepción, sin darse por superados; SC-003 pasa con la salvedad de T019.
     - La evidencia está en `specs/007-recurrentes-calendario/evidence.md`.
+  - **Créditos y deudas (spec 009): aceptada con salvedades el 12 de diciembre de 2026** (decisión 36), en producción desde ese día (`82deebe`; migraciones con la etiqueta `db-prod-2026-12-12`).
+    - Alejandro respondió, literalmente: «cierra la 09».
+    - Las salvedades: el contraste externo de la 28.15 (T036) se sustituye por un contraste sintético; T037 (SC-007, SC-008 y VoiceOver) queda pendiente; y al empezar a usarla, se compara el primer extracto real con la tabla de Juntia.
+    - La evidencia está en `specs/009-creditos-deudas/evidence.md`.
+  - **Cuentas, activos y patrimonio (spec 010): en documentación activa** desde el 12 de diciembre de 2026 (PR #182), con el Clarify respondido ese día (decisión 37).
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
   - **Presupuesto integral v1 (spec 008): en documentación activa** (28.18; N-8) desde el 9 de diciembre de 2026, con su spec fusionada en `7494416` (PR #170). Alcance y Clarify decididos por los fundadores ese mismo día (decisión 34); ADR-021 aceptado el 10 de diciembre de 2026 (34.11). Comps y nombre visible, «Distribución mensual», aprobados el 10 de diciembre de 2026 (34.24): está todo lo previo al Plan, y lo siguiente es su gate. **11 de diciembre de 2026:** F-1 temporal de su PR A pasa al nivel C (34.27), y su aceptación y su paso a producción abren el uso con datos reales, con todas las filas de «Antes del uso con datos reales» y T092 (34.28).
 
@@ -2136,6 +2141,40 @@ Los fundadores respondieron el 11 de diciembre de 2026 las ocho preguntas de Cla
 **Lo que no cambia.** Las métricas de §5.1, DEC-G04, los presupuestos por categoría, Metas y su ledger, las recurrencias (ADR-016 y ADR-017), la Distribución mensual (ADR-021), Inicio, la navegación de §15.3 y el tope de specs E2E (28.13): la spec no añade ninguna spec E2E; su caso entra en `budgets.e2e.ts`.
 
 **Lo que esta decisión no autoriza.** Ni implementar, ni migrar, ni desplegar nada de la 009 antes del merge de su PR documental y de la aceptación de ADR-022 (ADR-012). Cada migración exige copia previa real y el «sí» de un fundador (32.4). La aceptación de la spec exige además el contraste externo de la 28.15 (32.2).
+
+#### Decisión 36: cierre de la 009 y sustitución del contraste externo
+
+El 12 de diciembre de 2026, tras el GO definitivo de GPT sobre el PR #181 (HEAD `f6cd326`) y su merge (`82deebe`), Alejandro pidió cerrar la spec 009, literalmente: «cierra la 09 la t036 la valemos con un experimento tuyo con datos de prueba q generes lo mas reales posibles».
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 36.1 | Contraste externo de la 28.15 para la 009 (T036; 32.2; 35.10) | **Enmienda la 35 y la 32.2 solo para la 009.** El extracto real se sustituye por un contraste del gestor contra un banco de referencia independiente, con cuatro créditos ficticios de mercado colombiano y tres convenciones bancarias.<br>- Con la convención de ADR-022 coincide al peso: ≤ $1 por cuota, incluidos los abonos.<br>- Las otras dos convenciones (tasa redondeada del extracto, interés truncado) tienen su causa declarada y las corrige el ancla del saldo del extracto (35.4).<br>El detalle está en `specs/009-creditos-deudas/evidence.md` §4. La tolerancia de ≤ $5 por cuota no cambia |
+| 36.2 | Aceptación de la 009 | **Aceptada con salvedades.** Las salvedades:<br>- la 36.1;<br>- T037, pendiente sin darse por superada;<br>- al registrar el primer crédito real, comparar el saldo de Juntia con el primer extracto y anclarlo si supera el aviso de la 35.10 (iii) |
+| 36.3 | Lo que no cambia | Ni la condición de uso con datos reales de la 32.1 y la 34.28, ni la decisión de los fundadores de terminar los siete bloques de planificación antes de usar Juntia en el día a día (veredicto de GPT del 12 de diciembre de 2026, adoptado). La mejora SQL de `update_credit` sigue en el backlog |
+
+#### Decisión 37: Cuentas, activos y patrimonio, Clarify de la spec 010
+
+Los fundadores respondieron el 12 de diciembre de 2026 las quince preguntas de Clarify de la spec 010 · Cuentas, activos y patrimonio (C-1 a C-15; `specs/010-cuentas-activos-patrimonio/clarify-preguntas.md`, PR #182). Alejandro respondió en nombre de los dos, literalmente: «y sobre las decisiones vamos con las recomendadas tuyas». Las quince quedan en la opción (a), la recomendada; el gestor transmitió su texto.
+
+| # | Tema | Elección |
+| --- | --- | --- |
+| 37.1 | Saldo de una cuenta (C-1) | **Declarado con fecha**, como una foto. Ningún movimiento lo mueve y ninguna foto crea un gasto o un ingreso |
+| 37.2 | Qué se registra (C-2) | Cuentas y productos, bienes y deudas, con listas cerradas. Solo en pesos y por valor total, sin unidades ni rentabilidad |
+| 37.3 | Otras deudas (C-3) | Una «otra deuda» declarada, con saldo y fecha, sin tabla. Avisa si ya está registrada como crédito |
+| 37.4 | Lo de Nosotros (C-4) | Cada elemento es de Yo **o** de Nosotros desde que se crea, sin conversión. Tiene una participación informativa, 50/50 por defecto, como la 35.3 |
+| 37.5 | Vista de Yo (C-5) | «Tu parte de lo de Nosotros» va en un bloque aparte y **no se suma**. No hay indicadores combinados en v1 |
+| 37.6 | Metas (C-6) | No se suman al patrimonio ni se vinculan a cuentas en v1 (DEC-G01, DEC-G03). El vínculo pasa a Flujo y liquidez |
+| 37.7 | Bien y crédito (C-7) | Vínculo informativo, de un bien por crédito y en el mismo contexto. No cambia ninguna suma ni ADR-022 |
+| 37.8 | Valor de un bien (C-8) | El valor estimado actual, con fecha. Un inmueble sobre planos cuenta por lo pagado hasta hoy |
+| 37.9 | Transferencias entre cuentas (C-9) | No existen como movimiento en v1 |
+| 37.10 | Capital de la cuota (C-10) | **Ninguna métrica cambia**: confirma la 35.1. El patrimonio refleja el capital como menos deuda |
+| 37.11 | Ingreso compartido y arriendos (C-11) | El ingreso sigue privado (§7.3). ADR-j y los arriendos pasan a Flujo y liquidez |
+| 37.12 | Liquidez (C-12) | Un dato descriptivo de disponibilidad por cuenta. **Nunca** una cifra de «disponible» (DEC-R17) |
+| 37.13 | Desactualización (C-13) | 30 días para cuentas a la vista, efectivo y otras deudas; 90 días para CDT, fondos, pensiones y bolsa; 12 meses para bienes. Calibrable (28.16) |
+| 37.14 | Evolución (C-14) | En v1, la foto de hoy y el historial de cada elemento. La gráfica, más adelante |
+| 37.15 | Navegación (C-15) | «Patrimonio» en `/plan/patrimonio`, con «Cuentas», «Bienes» y «Deudas». Inicio y §15.3 no cambian |
+
+**ADR-023 · Cuentas, bienes y patrimonio** sigue en estado **Propuesto** en el PR #182 hasta el GO de GPT sobre ese PR documental (ADR-012). **Lo que esta decisión no autoriza:** ni implementar ni migrar nada de la 010 antes del merge de su PR documental y de la aceptación de ADR-023. Cada migración exige copia previa real y el «sí» de un fundador (32.4).
 
 #### Dataset dorado: quién lo produce y cuándo
 
