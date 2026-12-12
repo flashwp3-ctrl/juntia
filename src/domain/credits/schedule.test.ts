@@ -341,6 +341,40 @@ describe("seguro inicial en las condiciones (revisión del PR 180)", () => {
   });
 });
 
+describe("F180-01 · FR-025 también en la última cuota", () => {
+  it("$95.000.000 con 1 cuota restante y una cuota de $100.000 (interés de $815.386) se rechaza", () => {
+    const t = terms({ startKind: "anchor", termMonths: 1, installment: 100_000n });
+    expect(buildSchedule(t, []).violations).toEqual([{ code: "installment_below_interest", n: 1 }]);
+    expect(creditViolations(t, [], { today: TODAY })).toContainEqual({ code: "installment_below_interest", n: 1 });
+  });
+  it("lo mismo tras un ancla con 1 cuota restante y una cuota del banco menor que el interés", () => {
+    const r = buildSchedule(terms(), [anchor(caseDueDate(60), S7.anchorBalance, 1), installmentEvent(caseDueDate(60), 600_000n)]);
+    expect(r.violations).toEqual([{ code: "installment_below_interest", n: 61 }]);
+  });
+  it("la última cuota sigue absorbiendo el residuo si la cuota cubre el interés", () => {
+    const r = buildSchedule(terms({ startKind: "anchor", termMonths: 1 }), []);
+    expect(r.violations).toEqual([]);
+    expect(installments(r)).toEqual([expect.objectContaining({ n: 1, principal: S1.principal, payment: S1.principal + 815_386n, balanceAfter: 0n })]);
+  });
+});
+
+describe("F180-02 · el tramo de un ancla empieza en el primer vencimiento posterior", () => {
+  it("tabla saldada tras la cuota 30 y un ancla en la 60 con $80.000.000 y 120 cuotas: sigue como S7, sin cuotas antes del extracto", () => {
+    const payoff = prepayment(caseDayAfterDue(FULL_TABLE.payoffAfterInstallment), FULL_TABLE.payoffAmount, "term");
+    const r = buildSchedule(terms(), [payoff, anchor(caseDueDate(S7.anchorAfterInstallment), S7.anchorBalance, S7.anchorRemaining)]);
+    expect(r.violations).toEqual([]);
+    expect(r.rows.find(x => x.kind === "anchor")).toMatchObject({ calculatedBefore: 0n, balanceAfter: S7.anchorBalance });
+    const after = installments(r).filter(x => x.n > FULL_TABLE.payoffAfterInstallment);
+    expect(after[0]).toMatchObject({ n: 61, dueDate: caseDueDate(61) });
+    expect(after.every(x => x.dueDate > caseDueDate(S7.anchorAfterInstallment))).toBe(true);
+    expect(installments(r)).toHaveLength(FULL_TABLE.payoffAfterInstallment + S7.anchorRemaining);
+    expectRows(r, S7.rows.filter(x => x.n > 60));
+    const dates = installments(r).map(x => x.dueDate);
+    expect(dates).toEqual([...dates].sort());
+    expect(r.finalBalance).toBe(0n);
+  });
+});
+
 describe("FR-025 · cuota que no amortiza", () => {
   it("seguros mayores que la cuota", () => {
     const r = buildSchedule(terms(), [insurance(CASE_START_DATE, S1.installment + 100n)]);

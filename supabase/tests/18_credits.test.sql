@@ -124,6 +124,33 @@ select is((select jsonb_build_object('before',x->'calculated_before','difference
 select is(juntia_private.credit_theoretical((pg_temp.s('S7')->>'tramo_balance')::numeric,(pg_temp.s('S7')->>'tramo_months')::integer,8583006947708344),
  1070523::numeric,'S7 · la teórica del tramo tras el ancla');
 
+-- F180-01: FR-025 también en la última cuota. $95.000.000 con 1 cuota y una de $100.000 (interés de $815.386): rechazo;
+-- con la cuota de S1, la última absorbe saldo e interés.
+select is(juntia_private.credit_schedule(pg_temp.credit(95000000,1,100000,p_kind=>'anchor'),'[]')->>'violation','installment_below_interest',
+ 'F180-01 · última cuota menor que el interés → rechazo');
+select is(juntia_private.credit_schedule(pg_temp.credit(95000000,180,1038358),jsonb_build_array(pg_temp.ev('statement',pg_temp.due(60),80000000,null,true,1),
+ pg_temp.ev('installment',pg_temp.due(60),600000)))->>'violation','installment_below_interest','F180-01 · tras un ancla con 1 cuota, la misma regla');
+select is(pg_temp.r(juntia_private.credit_schedule(pg_temp.credit(95000000,1,1038358,p_kind=>'anchor'),'[]'),1),pg_temp.x(815386,95000000,95815386,0),
+ 'F180-01 · la última sigue absorbiendo el residuo');
+
+-- F180-02: la tabla se saldó tras la cuota 30 y un ancla en la 60 trae $80.000.000 y 120 cuotas: el tramo nuevo empieza
+-- en la 61, después del extracto, y sigue como S7; ninguna cuota entre la 31 y la 60.
+create temp table f02 as select juntia_private.credit_schedule(pg_temp.credit(95000000,180,1038358),jsonb_build_array(
+ pg_temp.ev('prepayment',pg_temp.after(30),87407609,'term'),pg_temp.ev('statement',pg_temp.due(60),80000000,null,true,120))) s;
+select is((select s->>'violation' from f02),null,'F180-02 · la tabla es válida');
+select is((select jsonb_build_object('before',x->'calculated_before','after',x->'balance_after') from f02,jsonb_array_elements(s->'rows') x where x->>'kind'='anchor'),
+ jsonb_build_object('before',0,'after',80000000),'F180-02 · el saldo exacto en la fecha del ancla');
+select is((select min((x->>'n')::integer) from f02,jsonb_array_elements(s->'rows') x where x->>'kind'='installment' and (x->>'n')::integer>30),61,
+ 'F180-02 · la primera cuota del tramo nuevo es la 61');
+select is((select count(*) from f02,jsonb_array_elements(s->'rows') x where x->>'kind'='installment' and (x->>'due_date')::date between pg_temp.after(30) and pg_temp.due(60)),
+ 0::bigint,'F180-02 · ninguna cuota inventada antes del extracto');
+select ok((select bool_and(d>p) from (select (x->>'due_date')::date d,lag((x->>'due_date')::date) over (order by o) p
+ from f02,jsonb_array_elements(s->'rows') with ordinality t(x,o) where x->>'kind'='installment') y where p is not null),'F180-02 · las cuotas en orden cronológico');
+select is(pg_temp.r((select s from f02),x.n),x.e,'F180-02 · cuota '||x.n||', la de S7') from (values
+ (61,pg_temp.x(686641,351717,1038358,79648283)),(62,pg_temp.x(683622,354736,1038358,79293547)),
+ (179,pg_temp.x(74156,964202,1038358,7675615)),(180,pg_temp.x(65880,7675615,7741495,0))) x(n,e);
+select is((select (s->>'installment_count')::integer from f02),150,'F180-02 · 30 cuotas antes y 120 del tramo nuevo');
+
 -- R4 entre clases (revisión del PR #180): el caso de determinismo de schedule.test.ts, con las mismas cifras. Ancla de
 -- $85.000.000 con 150 cuotas, cuota de $1.050.000 y abono de $1.000.000, los tres en due(30): todos después de la cuota 30;
 -- el extracto, luego la cuota y al final el abono, en el orden que lleguen. La cuota 31, la del dominio.
@@ -224,6 +251,8 @@ select is(pg_temp.err(pg_temp.create_s1('22222222-0009-4000-8000-000000000005','
  'crear · seguros mayores que la cuota (FR-025)');
 select is(pg_temp.err(format($q$select public.create_credit('22222222-0009-4000-8000-000000000006','me','Mal',null,'disbursement','2010-01-10','9500000000',108000,
  '8583006947708344','81538600',180,'2010-02-10',10)$q$)),'JT706|creditInstallmentBelowInterest|','crear · una cuota que no cubre el interés (FR-025)');
+select is(pg_temp.err(format($q$select public.create_credit('22222222-0009-4000-8000-000000000008','me','Mal',null,'anchor','2010-01-10','9500000000',108000,
+ '8583006947708344','10000000',1,'2010-02-10',10)$q$)),'JT706|creditInstallmentBelowInterest|','F180-01 · RPC directa: 1 cuota de $100.000 sobre $95.000.000');
 select is(pg_temp.err(pg_temp.create_s1('22222222-0009-4000-8000-000000000007','us','Nada')),'ok','crear · Ana en Nosotros con la pareja activa');
 reset role;
 select is((select jsonb_build_object('owner',owner_user_id,'group',group_id,'principal',principal_minor,'installment',installment_minor,'e18',rate_monthly_e18::text,

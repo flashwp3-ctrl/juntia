@@ -172,12 +172,12 @@ export function buildSchedule(terms: CreditTerms, events: readonly CreditEvent[]
       const interest = roundHalfUp(balance * i, E18);
       if (insurance > total) return result([{ code: "insurance_exceeds_installment", n: k }]);
       const ci = total - insurance;
+      // FR-025 también en la última cuota del tramo (F180-01): una cuota que no cubre el interés se rechaza antes de que
+      // la última absorba el saldo. Si la cuota_ci cubre saldo más interés, la tabla termina aquí y no hay nada que cubrir.
+      if (ci <= interest && balance + interest > ci) return result([{ code: "installment_below_interest", n: k }]);
       let principal: bigint, payment: bigint;
       if (k === nEnd || balance + interest <= ci) { principal = balance; payment = balance + interest; }
-      else {
-        if (ci <= interest) return result([{ code: "installment_below_interest", n: k }]);
-        principal = ci - interest; payment = ci;
-      }
+      else { principal = ci - interest; payment = ci; }
       balance -= principal;
       paidByEvent = false;
       rows.push({ kind: "installment", n: k, dueDate: due, interest, principal, payment, insurance, balanceAfter: balance, basis: "assumed_on_time" });
@@ -227,6 +227,9 @@ export function buildSchedule(terms: CreditTerms, events: readonly CreditEvent[]
           const remainingMonths = next.remainingMonths ?? 0;
           const calculatedBefore = balance;
           balance = next.amount;
+          // F180-02: si la tabla ya había terminado, k quedó en una cuota anterior al extracto. El tramo nuevo empieza en el
+          // primer vencimiento posterior al ancla (un evento con la fecha de una cuota va después de ella), sin pagos antes.
+          while (dueDate(terms.firstDueDate, terms.payDay, k) <= next.date) k++;
           nEnd = (k - 1) + remainingMonths;
           tramo = { balance, months: remainingMonths };
           paidByEvent = balance === 0n;

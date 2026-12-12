@@ -68,10 +68,11 @@ begin
    interest:=div(2*bal*i+e18,2*e18);
    if ins>total then return jsonb_build_object('violation','insurance_exceeds_installment','n',k); end if;
    ci:=total-ins;
+   -- FR-025 también en la última cuota del tramo (F180-01), antes de que absorba el saldo. Espejo de schedule.ts.
+   if ci<=interest and bal+interest>ci then return jsonb_build_object('violation','installment_below_interest','n',k); end if;
    if k=n_end or bal+interest<=ci then
     principal:=bal; payment:=bal+interest;
    else
-    if ci<=interest then return jsonb_build_object('violation','installment_below_interest','n',k); end if;
     principal:=ci-interest; payment:=ci;
    end if;
    bal:=bal-principal; paid_by_event:=false; n_inst:=n_inst+1;
@@ -113,6 +114,8 @@ begin
    ins:=amount;
   elsif e->>'kind'='statement' and (e->>'is_anchor')::boolean then
    before_bal:=bal; bal:=amount; remaining:=(e->>'remaining_months')::integer;
+   -- F180-02: el tramo nuevo empieza en el primer vencimiento posterior al ancla, aunque la tabla ya hubiera terminado.
+   while juntia_private.credit_due_date(first_due,pay_day,k)<=(e->>'effective_date')::date loop k:=k+1; end loop;
    n_end:=(k-1)+remaining; tramo_bal:=bal; tramo_n:=remaining; paid_by_event:=(bal=0);
    out_rows:=array_append(out_rows,jsonb_build_object('kind','anchor','event_id',e->>'id','date',e->>'effective_date',
     'amount',amount,'calculated_before',before_bal,'difference',amount-before_bal,'balance_after',bal));
