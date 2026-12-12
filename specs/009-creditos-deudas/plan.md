@@ -105,7 +105,7 @@ spec no enmienda §5.1, DEC-G04, ADR-016 ni ADR-021 (C-1, C-7).
 Las tres son de ADR-022. **Las aceptaron los dos fundadores el 11 de diciembre
 de 2026**, con el literal «Sí, aceptamos» (Alejandro, en nombre de ambos;
 maestro, decisión 35.10). Aceptaron también la tolerancia del contraste
-externo. ADR-022 sigue Propuesto hasta el GO de GPT.
+externo. ADR-022 quedó Aceptado el 11 de diciembre de 2026 con el GO definitivo de GPT (#178, `7a2f3c4`).
 
 | Propuesta | Dónde | Lo aceptado |
 | --- | --- | --- |

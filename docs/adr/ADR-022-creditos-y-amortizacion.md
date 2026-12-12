@@ -1,6 +1,6 @@
 # ADR-022 — Créditos y amortización: cálculo, eventos, métricas y privacidad
 
-**Estado:** **Propuesto** (11 de diciembre de 2026), en el PR documental de la spec 009 (decisión 34.27.6). Es el ADR-e del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6). Las ocho marcas de Clarify de la spec (C-1 a C-8) las respondieron los fundadores el 11 de diciembre de 2026 («Sí, todas (a)»; spec 009, «Clarifications»); este ADR las cita y no las reabre. **Sus tres propuestas `[P]`** (día de pago, sin prorrateo por días y tolerancia del aviso) **y la tolerancia del contraste externo** las aceptaron los fundadores el 11 de diciembre de 2026, con el literal «Sí, aceptamos» (maestro, decisión 35.10). El ADR sigue **Propuesto** hasta el GO **definitivo** de GPT. Con ese GO, en este mismo PR y antes del merge, pasa a **Aceptado** con la fecha del GO; el merge cierra T000. **Alcance:** la spec 009.
+**Estado:** **Aceptado** (11 de diciembre de 2026, GO definitivo de GPT sobre el PR #178, HEAD `7a2f3c4`). Propuesto el mismo día en el PR documental de la spec 009 (decisión 34.27.6). Es el ADR-e del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6). Las ocho marcas de Clarify de la spec (C-1 a C-8) las respondieron los fundadores el 11 de diciembre de 2026 («Sí, todas (a)»; spec 009, «Clarifications»); este ADR las cita y no las reabre. **Sus tres propuestas `[P]`** (día de pago, sin prorrateo por días y tolerancia del aviso) **y la tolerancia del contraste externo** las aceptaron los fundadores el 11 de diciembre de 2026, con el literal «Sí, aceptamos» (maestro, decisión 35.10). Con el GO definitivo de GPT pasó a **Aceptado**, en el mismo PR y antes del merge, que cierra T000. **Alcance:** la spec 009.
 
 **Cómo leer este ADR.** Decide **arquitectura**: cómo se calcula, qué se guarda, qué no toca y cómo se protege. Lo de producto está en la decisión 28 (28.10 a 28.16), en la 34.3 y en las respuestas C-1 a C-8 de la spec («Session 2026-12-11 · Clarify»). `[V]` es una verificación pendiente y `[P]` una propuesta que necesita la aprobación de los fundadores (maestro §15.9). Los nombres de tablas, columnas y funciones son **de trabajo**: el Plan los fija. **Todos los importes, tasas y plazos de los ejemplos son ficticios.**
 
@@ -134,6 +134,8 @@ Para que Cuentas y patrimonio, Flujo y liquidez y Proyecciones no dupliquen el c
 - `creditBalanceAt(crédito, fecha)`: el saldo de capital a una fecha, con su origen (calculado o anclado) y la fecha del último extracto;
 - `creditSchedule(crédito, desde, hasta)`: las cuotas con capital, interés, seguros y cargos. **Contrato de presentación** (F178-03): cada fila lleva `basis: 'assumed_on_time'`, porque sale del supuesto de pagos puntuales. Las cuotas **registradas** salen aparte, de las instancias confirmadas de la recurrencia vinculada (§7), y ninguna interfaz muestra una fila supuesta como pagada;
 - `simulateCredit(crédito, abonosHipotéticos)`: el simulador del §9.
+
+**`rate_monthly_e18` en las fronteras.** Supera `Number.MAX_SAFE_INTEGER`, así que en las RPC, el JSON y la frontera con TypeScript viaja **siempre como texto**, nunca como `number`. En TypeScript es `bigint`; en la base, `numeric`.
 
 Lo que esas specs hagan con ellas lo deciden sus ADR. **Este ADR no crea activos, cuentas, transferencias ni escenarios guardados.**
 
