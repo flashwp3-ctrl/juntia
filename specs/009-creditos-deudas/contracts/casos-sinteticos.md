@@ -11,7 +11,8 @@ ADR-022 usa 10^18, así que la tasa sale de un cálculo distinto. Corrección de
 10^30 con la potencia truncada a esa escala, y la bisección se pasaba en una
 unidad del último decimal. Ninguna fila de las tablas cambió. Sigue las reglas de ADR-022 §3 y §4 y las decisiones
 R1 a R5 del Plan. El PR A copia estas cifras a
-`tests/fixtures/credits/cases.ts` y **no las recalcula** con el código que
+`tests/fixtures/credits/cases.ts` y a la prueba pgTAP de `credit_validate`
+(ADR-022 §5), y **no las recalcula** con el código que
 prueba. Si una cifra no coincide al peso, gana la investigación, no la prueba:
 es una diferencia de algoritmo y va al gestor.
 
@@ -141,8 +142,10 @@ suma $95.000.000.
 
 ## Propiedades (todas las pruebas)
 
-- El capital amortizado más los abonos es exactamente el capital o el saldo de
-  partida.
+- **Por tramo**: entre un ancla y la siguiente (o el final), el capital
+  amortizado más los abonos es exactamente el saldo con que empieza el tramo (el
+  capital, el saldo de partida o el del ancla). Sin anclas, es el capital. La
+  diferencia de un ancla con lo calculado no es capital (S7).
 - Ningún saldo es negativo.
 - Sin eventos, la cuota es fija salvo la última.
 - Las mismas entradas dan la misma tabla, con o sin reordenar los eventos que

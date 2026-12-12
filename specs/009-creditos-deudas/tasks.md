@@ -80,7 +80,7 @@ detiene y se plantea, sin subirlo.
 
 ## Condiciones de entrada (antes de T001)
 
-- [ ] T000 Merge de este PR documental y aceptación formal de ADR-022 tras el GO de GPT, con el texto literal de los fundadores. Sus tres propuestas y la tolerancia del contraste ya están aceptadas (maestro, 35.10) — **fundadores**
+- [ ] T000 Con el GO definitivo de GPT, ADR-022 pasa a Aceptado con la fecha del GO **en este mismo PR, antes del merge**; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores. Sus tres propuestas y la tolerancia del contraste ya están aceptadas (maestro, 35.10) — **fundadores**
 
 ---
 
@@ -89,7 +89,7 @@ detiene y se plantea, sin subirlo.
 **Purpose**: el motor exacto antes que nada (SC-001; V1, V2).
 
 - [ ] T001 [P] Copiar S1 a S8 y las propiedades de `contracts/casos-sinteticos.md` a `tests/fixtures/credits/cases.ts`, **sin recalcularlas** — agente
-- [ ] T002 Tests de dominio (Vitest) en rojo en `src/domain/credits/*.test.ts`: tasa mensual (barrido de V1: truncación exacta de la referencia); S1 a S8 al peso, incluido S2 con el abono en la fecha de la cuota 24 (R4) y S7 con el ancla a mitad de vida; propiedades (capital más abonos igual al capital, saldo nunca negativo, cuota fija salvo la última, determinismo, R4); **equivalencia `simulateCredit(S1, abono de $4.000.000) = S2 / S3`** y el abono mensual simulado igual a S8, con su propiedad; validación sobre la tabla completa (FR-034, el caso de `casos-sinteticos.md`); tasa 0 (R2); fin de la tabla (R3); rechazos de FR-025 (seguros mayores que la cuota, `cuota_ci` por debajo del interés, plazo derivado de más de 480); fechas de cuota con `pay_day` 30 y 31 en febrero y marzo; aviso de cuota sobre `cuota_ci` frente a la teórica del último tramo — agente
+- [ ] T002 Tests de dominio (Vitest) en rojo en `src/domain/credits/*.test.ts`: tasa mensual (barrido de V1: truncación exacta de la referencia); S1 a S8 al peso, incluido S2 con el abono en la fecha de la cuota 24 (R4) y S7 con el ancla a mitad de vida; propiedades (capital más abonos igual al saldo inicial **de cada tramo** cuando hay anclas, saldo nunca negativo, cuota fija salvo la última, determinismo, R4); **equivalencia `simulateCredit(S1, abono de $4.000.000) = S2 / S3`** y el abono mensual simulado igual a S8, con su propiedad; validación sobre la tabla completa (FR-034, el caso de `casos-sinteticos.md`); tasa 0 (R2); fin de la tabla (R3); rechazos de FR-025 (seguros mayores que la cuota, `cuota_ci` por debajo del interés, plazo derivado de más de 480); fechas de cuota con `pay_day` 30 y 31 en febrero y marzo; aviso de cuota sobre `cuota_ci` frente a la teórica del último tramo — agente
 - [ ] T003 Implementar `src/domain/credits/` (`rate`, `schedule`, `balance`, `simulate`, `shares`, `staleness`, `index`) según ADR-022 §3, §4, §9 y §10 y R1 a R4, hasta T002 en verde — agente
 - [ ] T004 **Checkpoint bloqueante**: S1 a S8 al peso. Si algo no coincide, se para y va al gestor (es el algoritmo, no la prueba) — agente y gestor
 
@@ -97,16 +97,16 @@ detiene y se plantea, sin subirlo.
 
 - [ ] T005 pgTAP en rojo: `supabase/tests/18a_credits_tables.test.sql` (restricciones de `data-model.md`; dueño XOR pareja; solo inserción de `credit_events`; suma 100 de `credit_shares`; vínculo de mismo contexto, R7; `first_due_date` coherente con `pay_day`; `term_months` y `remaining_months` de 1 a 480) — agente
 - [ ] T006 [P] pgTAP en rojo: `supabase/tests/18b_credits_privacy.test.sql` (V5: con tres cuentas, 0 lecturas de un crédito de Yo por la pareja o un tercero, también por recuentos, errores, vínculos y lecturas de R6; un crédito ajeno y uno inexistente dan el mismo error) — agente
-- [ ] T007 [P] pgTAP en rojo: `supabase/tests/18_credits.test.sql` (escrituras: versión esperada, idempotencia, auditoría, rechazo de fechas futuras y de eventos anteriores al ancla, anulación) y las ampliaciones de `01_privileges.test.sql` y `12_restore_schema.test.sql` — agente
+- [ ] T007 [P] pgTAP en rojo: `supabase/tests/18_credits.test.sql` (escrituras: versión esperada, idempotencia, auditoría, rechazo de fechas futuras y de eventos anteriores al ancla, anulación; **S1 a S8 contra `credit_validate`** con las cifras de `contracts/casos-sinteticos.md`; verificación de `rate_monthly_e18`; **prueba negativa de llamada directa**: como `authenticated`, llamar a la RPC pública con un abono que pasa del saldo, con uno con fecha pasada que deja un abono posterior por encima del saldo y con seguros mayores que la cuota, y comprobar que se rechaza sin escribir ni auditar) y las ampliaciones de `01_privileges.test.sql` y `12_restore_schema.test.sql` — agente
 - [ ] T008 Migración `supabase/migrations/<ts>_credits_tables.sql`: las tres tablas, índices, RLS y triggers — agente
-- [ ] T009 Migración `supabase/migrations/<ts>_credits_functions.sql`: `juntia_private.credit_*` y sus envolturas `public.*` (crear, editar, archivar, `credit_record_event`, anular, fijar responsabilidad) y las lecturas `credits_screen` y `credit_detail` (R5, R6), con `juntia_writer`, sin `BYPASSRLS` — agente
+- [ ] T009 Migración `supabase/migrations/<ts>_credits_functions.sql`: `juntia_private.credit_*` y sus envolturas `public.*` (crear, editar, archivar, `credit_record_event`, anular, fijar responsabilidad), `juntia_private.credit_validate` (recálculo de la tabla en PL/pgSQL, la autoridad de aceptar o rechazar) y las lecturas `credits_screen` y `credit_detail` (R5, R6), con `juntia_writer`, sin `BYPASSRLS` ni `service_role`. Orden en cada escritura: idempotencia, bloqueo y versión, eventos leídos en la misma transacción, validación, escritura (ADR-022 §5) — agente
 - [ ] T010 Nota de inventario en ADR-013 con las tres tablas — agente
 
 ## Phase 3: PR A · servidor, exportación, borrado y restauración
 
-- [ ] T011 `src/lib/db/credits.ts` y los errores en `src/lib/db/errors.ts` y `src/lib/copy/es.ts` (solo errores). La validación de la tabla completa va en la acción, con **bloqueo optimista por versión** (R5): leer con la versión, recalcular en el dominio y llamar a la función SQL, que bloquea la fila, resuelve la idempotencia **antes** que la versión y exige la versión leída; ante un conflicto, volver a leer — agente
-- [ ] T012 [P] Integración `tests/integration/credits.test.ts`: crear desde el desembolso y desde un punto de partida (FR-043), abono «plazo» y «cuota», cambio de cuota y seguros, ancla, anulación, edición con `version + 1`, estados; **rechazo por la tabla completa** (FR-034): abono con fecha pasada, anulación y revisión de condiciones que dejan un abono posterior por encima del saldo; rechazos de FR-025 en eventos de cuota y seguros — agente
-- [ ] T013 [P] Integración `tests/integration/credits-races.test.ts` (V4): dos abonos con la misma versión no suman más que el saldo; el segundo se rechaza sin escribir; edición concurrente en Nosotros con aviso (FR-033, FR-074); un abono con fecha pasada concurrente con un abono posterior: uno de los dos se rechaza si juntos dejarían un saldo negativo (FR-034); un reintento con la misma clave de idempotencia ya aplicada devuelve el resultado, no un conflicto (R5) — agente
+- [ ] T011 `src/lib/db/credits.ts` y los errores en `src/lib/db/errors.ts` y `src/lib/copy/es.ts` (solo errores). La acción lee con la versión, valida con el dominio **solo para dar un buen mensaje** y llama a la RPC con la clave de idempotencia y la versión leída. La autoridad es la base (R5); ante un conflicto de versión, vuelve a leer — agente
+- [ ] T012 [P] Integración `tests/integration/credits.test.ts`: crear desde el desembolso y desde un punto de partida (FR-043), abono «plazo» y «cuota», cambio de cuota y seguros, ancla, anulación, edición con `version + 1`, estados; **rechazo por la tabla completa** (FR-034): abono con fecha pasada, anulación y revisión de condiciones que dejan un abono posterior por encima del saldo; rechazos de FR-025 en eventos de cuota y seguros; **prueba negativa de llamada directa** a la RPC con el cliente de una sesión real, saltándose la acción del servidor, que intenta persistir una tabla inválida y se rechaza — agente
+- [ ] T013 [P] Integración `tests/integration/credits-races.test.ts` (V4): dos abonos con la misma versión no suman más que el saldo; el segundo se rechaza sin escribir; edición concurrente en Nosotros con aviso (FR-033, FR-074); un abono con fecha pasada concurrente con un abono posterior: uno de los dos se rechaza si juntos dejarían un saldo negativo (FR-034); un reintento con la misma clave de idempotencia ya aplicada devuelve el resultado, no un conflicto (R5); **el abono que salda el crédito, con la respuesta perdida**: el reintento con la misma clave devuelve el resultado original, no un rechazo por saldo cero (F178-02) — agente
 - [ ] T014 [P] Integración `tests/integration/credits-privacy.test.ts` y la comparación de métricas (V6; SC-003): con y sin créditos, `gasto_consumo`, `group_total`, `personal_consumption`, `net_owed`, `total_destinado_neto`, presupuestos y distribución dan **exactamente** lo mismo — agente
 - [ ] T015 Exportación en `src/lib/db/export.ts`: lo propio y lo de Nosotros, nunca lo privado del otro; con su prueba en `tests/integration/export.test.ts` — agente
 - [ ] T016 Borrado de cuenta (`scope.sql` y `closure.sql`) y `controlled-tables.test.ts`: las tres tablas; un crédito de Nosotros sigue la misma regla que las metas de Nosotros en `scope.sql` (ADR-003 sigue sin salida de la pareja) — agente
@@ -127,7 +127,7 @@ detiene y se plantea, sin subirlo.
 ## Phase 6: User Story 1 - Registrar un crédito en curso y ver cuánto debo (Priority: P1) 🎯 MVP · PR B
 
 - [ ] T022 [P] [US1] Componentes (RTL): el estado vacío sin cifras (DEC-R01), el formulario de alta con desembolso o punto de partida (FR-010, FR-043) y el rechazo de una cuota que no cubre el interés (FR-025) — agente
-- [ ] T023 [US1] Detalle del crédito (patrón 09·1): saldo con su origen, próxima cuota con su desglose, pagado por componente con la nota de FR-064, fecha «estimada» y los estados a–f — agente
+- [ ] T023 [US1] Detalle del crédito (patrón 09·1): saldo con su origen, próxima cuota con su desglose, pagado por componente «según la tabla, con pagos puntuales» con la nota de FR-064 (nunca como pago realizado, FR-056), fecha «estimada» y los estados a–f — agente
 
 ## Phase 7: User Story 2 - Registrar un abono extraordinario (Priority: P1) · PR B
 
@@ -136,7 +136,7 @@ detiene y se plantea, sin subirlo.
 
 ## Phase 8: User Story 3 - Lo pagado y la tabla de cuotas (Priority: P1) · PR B
 
-- [ ] T026 [US3] Tabla de cuotas (patrón 09·2): pasado y futuro sin depender del color, la línea del abono, la última cuota explicada y el tramo «sin desglosar»; a 390 sin scroll horizontal de la página (FR-041, FR-101) — agente
+- [ ] T026 [US3] Tabla de cuotas (patrón 09·2): vencida según la tabla, futura y registrada en Juntia sin depender del color, sin mostrar una cuota supuesta como pagada (FR-056), la línea del abono, la última cuota explicada y el tramo «sin desglosar»; a 390 sin scroll horizontal de la página (FR-041, FR-101) — agente
 
 ## Phase 9: Historias P2 · PR B
 
@@ -185,7 +185,7 @@ marcadas `[P]` dentro de una fase no comparten archivos.
 | FR-020 a FR-025; SC-001; V1, V2 | T001 a T004, T012 |
 | FR-030 a FR-034; V4 | T007, T012, T013, T024, T025 |
 | FR-040 a FR-044 | T012, T029 |
-| FR-050 a FR-055 | T002, T023, T025, T028 |
+| FR-050 a FR-056 | T002, T023, T025, T026, T028 |
 | FR-060 a FR-064; SC-003; V6 | T014, T023 |
 | FR-070 a FR-076; SC-004; V5 | T006, T013, T014, T030 |
 | FR-080 y FR-081 | T002, T027 |

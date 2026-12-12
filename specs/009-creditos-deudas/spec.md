@@ -165,7 +165,7 @@ Ana hace un abono de $4.000.000 a su crédito y elige si reduce el plazo o la cu
 
 ### User Story 3 - Ver lo pagado y la tabla de cuotas (Priority: P1)
 
-Ana ve cuánto ha pagado hasta hoy separado en capital, interés y seguros, y la tabla de las cuotas futuras con su desglose.
+Ana ve cuánto se ha pagado hasta hoy según la tabla, con pagos puntuales, separado en capital, interés y seguros, y la tabla de las cuotas futuras con su desglose. Lo que está registrado en Juntia se distingue de lo que la tabla supone (FR-056).
 
 **Why this priority**: Responde «¿cuánto de lo que pago es interés?».
 
@@ -173,7 +173,7 @@ Ana ve cuánto ha pagado hasta hoy separado en capital, interés y seguros, y la
 
 **Acceptance Scenarios**:
 
-1. **Given** un crédito con cuotas pasadas y futuras, **When** Ana abre la tabla, **Then** ve cada cuota con su fecha, capital, interés, seguros y saldo después de pagarla, y lo pasado se distingue de lo futuro sin depender del color.
+1. **Given** un crédito con cuotas pasadas y futuras, **When** Ana abre la tabla, **Then** ve cada cuota con su fecha, capital, interés, seguros y saldo después de pagarla. Lo vencido según la tabla se distingue de lo futuro sin depender del color, y **no se presenta como pagado**: es un supuesto de pagos puntuales, y las cuotas registradas en Juntia se rotulan aparte (FR-056).
 2. **Given** la última cuota, **When** Ana la mira, **Then** es la que absorbe el residuo del redondeo y salda el crédito exactamente.
 3. **Given** un crédito registrado desde un punto intermedio, **When** Ana mira lo pagado antes de ese punto, **Then** aparece como «sin desglosar», sin inventar capital ni interés (28.10).
 
@@ -320,6 +320,7 @@ Ana usa Créditos en el teléfono y Beto en el escritorio.
 - **FR-052**: Un crédito puede vincularse con **una** recurrencia de gasto **del mismo contexto**. El vínculo no cambia la recurrencia, sus instancias ni sus gastos.
 - **FR-053**: Si la cuota cambia, Juntia avisa y ofrece abrir la edición de la recurrencia vinculada; nunca la edita en silencio.
 - **FR-054**: El crédito muestra las cuotas confirmadas en Juntia desde la recurrencia vinculada. **Las cuotas históricas no se reclasifican** (C-1): siguen siendo el gasto que eran, sin desglosar, y solo se vinculan para mostrarse. Ninguna lectura les inventa capital ni intereses (28.10).
+- **FR-056**: **Supuesto frente a registrado** (revisión de GPT, F178-03). La tabla y sus componentes salen del supuesto de pagos puntuales. Una cuota cuya fecha ya pasó es **vencida según la tabla**, no **pagada**: nunca se muestra como un pago realizado. Lo que sí está registrado en Juntia son las cuotas confirmadas desde la recurrencia vinculada (FR-054), y se rotulan aparte. Las sumas por componente hasta hoy se rotulan «según la tabla, con pagos puntuales». Es solo copy y contrato: no hay conciliación con el banco, y C-4 no cambia (lo que se aparte se corrige con el saldo del extracto).
 - **FR-055**: Seguros y cargos son un **importe fijo mensual declarado**; cuando cambia, se declara el nuevo desde una fecha, sin reescribir las cuotas anteriores (C-5).
 
 #### Métricas y no doble conteo (§5.1; DEC-G04; 34.3)
@@ -352,14 +353,14 @@ Ana usa Créditos en el teléfono y Beto en el escritorio.
 
 #### Ciclo de vida, exportación, borrado, copia y auditoría (ADR-013)
 
-- **FR-090**: Toda escritura es idempotente por intención, bloquea el crédito, exige la versión esperada y deja auditoría de solo inserción.
+- **FR-090**: Toda escritura es idempotente por intención, bloquea el crédito, exige la versión esperada y deja auditoría de solo inserción. **La base es la autoridad**: valida la tabla completa antes de escribir, aunque se la llame directo, y resuelve la idempotencia antes que cualquier validación (ADR-022 §5; F178-01, F178-02).
 - **FR-091**: Las tablas nuevas entran en la exportación (lo propio y lo de Nosotros, nunca lo privado del otro), en el borrado de cuenta (`scope.sql` y `closure.sql`) y en el ensayo de restauración. El Plan concreta las notas de inventario.
 - **FR-092**: La migración es reversible o lleva copia previa real y el «sí» de un fundador (32.4; 34.28).
 
 #### Accesibilidad, responsive y motion
 
 - **FR-100**: 390 y 1440 px diseñados por separado; claro y oscuro; teclado y lector de pantalla; movimiento reducido; estados vacío, de carga y de error (`docs/design/`).
-- **FR-101**: La tabla de cuotas distingue pasado y futuro, y capital, interés y seguros, sin depender solo del color.
+- **FR-101**: La tabla de cuotas distingue lo vencido según la tabla, lo futuro y lo registrado en Juntia (FR-056), y capital, interés y seguros, sin depender solo del color.
 
 #### Pruebas y CI (ADR-011; 34.27.6)
 
@@ -420,7 +421,7 @@ UVR, tasa variable, tarjetas de crédito, leasing, sistemas distintos del franc�
 
 Todos se verifican con datos ficticios (32.2); la revalidación con datos reales va al nivel B (32.3). Crédito de referencia, ficticio: $95.000.000 al 10,8 % E.A. a 180 meses, y un abono de $4.000.000. Las tablas esperadas las calcula el gestor en el Plan, no esta spec.
 
-- **SC-001**: Con los casos sintéticos (sin abonos, abono por plazo, abono por cuota, abono en la fecha de una cuota, cambio de seguro, punto de partida, tasa 0, ancla a mitad de vida y abono mensual), la tabla de Juntia coincide con la esperada al peso en el 100 % de las filas, y el capital amortizado suma exactamente el capital.
+- **SC-001**: Con los casos sintéticos (sin abonos, abono por plazo, abono por cuota, abono en la fecha de una cuota, cambio de seguro, punto de partida, tasa 0, ancla a mitad de vida y abono mensual), la tabla de Juntia coincide con la esperada al peso en el 100 % de las filas, y el capital amortizado más los abonos suma exactamente el saldo inicial de cada tramo (el capital, sin anclas).
 - **SC-002**: El contraste externo de la 28.15 queda dentro de la tolerancia que fije el ADR, o cada diferencia tiene una causa declarada, antes de aceptar la spec.
 - **SC-003**: Registrar o anular créditos y abonos deja exactamente iguales (0 diferencias) Inicio, Actividad, Balance, presupuestos, Análisis, la distribución y DEC-G04 (FR-060, FR-063).
 - **SC-004**: En las pruebas con tres cuentas, 0 lecturas de un crédito de Yo por la otra persona o por un tercero, por cualquier vía.
@@ -428,7 +429,7 @@ Todos se verifican con datos ficticios (32.2); la revalidación con datos reales
 - **SC-006**: 0 afirmaciones de disponibilidad, solvencia o recomendación en los textos de Créditos.
 - **SC-007**: Una persona registra un crédito en curso y ve su saldo y el desglose de la próxima cuota en menos de 3 minutos a 390 px, sin ayuda.
 - **SC-008**: Los dos fundadores recorren US1 a US8 con escenarios ficticios a 390 y 1440 px y explican, sin ayuda, qué parte de la cuota es interés y qué cambia entre reducir plazo y reducir cuota.
-- **SC-009**: 0 violaciones graves o críticas de axe en claro y oscuro, sin scroll horizontal de la página de 360 a 1440 px, y la alerta de p95 en verde.
+- **SC-009**: 0 violaciones graves o críticas de axe en claro y oscuro, sin scroll horizontal de la página de 360 a 1440 px, y la alerta de p95 configurada. La p95 es **una alerta que no bloquea** la aceptación (34.27.5): si se dispara, se revisa.
 
 ## Assumptions
 

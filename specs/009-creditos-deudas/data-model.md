@@ -27,7 +27,8 @@ pareja, versión, estados con su marca de tiempo.
 | `term_months` | `smallint` | cuotas totales (desembolso) o restantes (punto de partida); 1 a 480, el mismo tope que el plazo derivado (ADR-022 §3.6) |
 | `first_due_date` | `date` | fecha de la primera cuota del tramo; posterior a `start_date` |
 | `pay_day` | `smallint` | 1 a 31. Cada cuota vence el `min(pay_day, último día del mes)`, y el mes siguiente vuelve a `pay_day` (un 30 cae el 28 de febrero y el 30 de marzo; ADR-022 §2). Un trigger exige que `first_due_date` caiga en ese día |
-| `algorithm_version` | `smallint` | `1` (ADR-022 §3) |
+| `rate_monthly_e18` | `numeric(19,0)` | tasa mensual a escala 10^18 que calcula el dominio; la base solo la **verifica** como truncación exacta de `rate_ea_millionths` con dos potencias (ADR-022 §5), y se rechaza si no lo es |
+| `algorithm_version` | `smallint` | `1` (ADR-022 §3); el dominio y `credit_validate` cambian de versión a la vez |
 | `status` | `text` | `'active'`, `'paid'` o `'archived'`, con `paid_at` y `archived_at` coherentes |
 | `recurring_rule_id` | `uuid` nulo | FK a `recurring_rules`; mismo contexto, comprobado por trigger (FR-052) |
 | `version` | `integer` | `> 0`; sube con cada escritura sobre el crédito o sus eventos |

@@ -63,13 +63,16 @@ a 180 cuotas. Hoy van 24 cuotas pagadas.
   12 de noviembre».
 - Próxima cuota (25): $1.038.358 = interés $764.623 + capital $273.735 (+
   seguros, si hay). El desglose de la cuota es el centro del patrón.
-- Pagado hasta hoy, por componente: capital, interés y seguros.
+- Pagado hasta hoy **según la tabla, con pagos puntuales**, por componente:
+  capital, interés y seguros. Es un supuesto, no un registro: el rótulo lo dice
+  (FR-056).
 - Fecha estimada de terminación y cuotas restantes (156). Siempre con la
   palabra «estimada».
 - Acciones: registrar un abono, declarar el saldo del extracto, simular, ver la
   tabla, editar.
 - Recurrencia vinculada («Cuota apartamento», en Recurrentes), con las cuotas
-  registradas en Juntia.
+  **registradas en Juntia**, que son las únicas que se muestran como
+  realizadas.
 Estados de 09·1:
   a) normal;
   b) recién registrado desde un punto de partida, con lo anterior «sin
@@ -88,7 +91,11 @@ contando como gasto del mes». Redáctala mejor si puedes, sin cambiar el sentid
 
 09·2 TABLA DE CUOTAS. 180 filas: número, fecha, capital, interés, seguros, cuota
 y saldo después.
-- Lo pagado se distingue de lo futuro sin depender solo del color.
+- Tres clases, sin depender solo del color (FR-056, FR-101): **vencida según
+  la tabla** (supuesta, con pagos puntuales; NUNCA con «Pagada» ni un check de
+  hecho), **futura** y, al lado de una fila, la marca de que esa cuota está
+  **registrada en Juntia** desde la recurrencia. Propón cómo se ve una cuota
+  vencida sin registro, sin alarma: Juntia no sabe si se pagó.
 - La próxima cuota está marcada.
 - Un abono aparece como una línea propia entre la cuota 24 y la 25.
 - La última cuota es distinta (absorbe el redondeo: $1.038.287) y se explica en
@@ -160,6 +167,9 @@ Los aplican **los fundadores** al ver los comps, como en la 007 y la 008.
 8. **Sistema.** I2 sin reabrir, Phosphor, AA, 44 × 44 y texto al 200 %.
 9. **Preguntas.** D-1 a D-5 respondidas o anotadas como pendientes.
 10. **Lo que no deciden.** Ningún comp cambia la spec, ADR-022 ni una decisión.
+11. **Supuesto ≠ realizado** (F178-03). Ninguna cuota ni componente calculado
+    con el supuesto de pagos puntuales se ve como un pago hecho; lo registrado
+    en Juntia se distingue (FR-056).
 
 ## Lo que sigue
 

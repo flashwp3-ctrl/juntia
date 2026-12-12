@@ -36,6 +36,13 @@ ADR-022 (ADR-012).
   (32.4), y la corre el gestor.
 - **Lo pendiente de P0 en los niveles B y C** (maestro §15.1) no bloquea este
   slice ni se da por superado.
+- **Congelación de despliegues del nivel B.** Si rige una (25.5, 30.6), el PR A
+  y el PR B no se despliegan ni se mergean a `main` mientras dure, salvo
+  excepción expresa de los fundadores. No frena el trabajo documental ni el
+  trabajo en ramas.
+- **Orden de la aceptación de ADR-022.** Con el GO definitivo de GPT, en este
+  mismo PR y **antes del merge**, ADR-022 pasa a Aceptado con la fecha del GO, y
+  el maestro (35.9) lo anota. El merge cierra T000.
 
 ## Summary
 
@@ -140,15 +147,24 @@ Locales y reversibles. Cada una con su alternativa descartada.
   clase, por `created_at` e `id`. El resultado no depende del orden de lectura.
   *Alternativa:* solo por `created_at`. Haría que un ancla registrada después de
   un abono del mismo día lo borrara.
-- **R5 · Validación de la tabla completa con bloqueo optimista** (ADR-022 §4 y
-  §5). En este repo cada `supabase.rpc()` es una transacción aparte, así que no
-  hay lectura y escritura en la misma transacción. La acción del servidor lee el
-  crédito con su versión y sus eventos; el dominio aplica el cambio, **recalcula
-  la tabla entera** y la valida (FR-025, FR-031, FR-034); la función SQL bloquea
-  la fila, **resuelve la idempotencia antes que la versión** (un reintento ya
-  aplicado devuelve su resultado, nunca un conflicto) y exige la versión leída.
-  Si cambió, rechaza sin escribir y la acción vuelve a leer. Todos los eventos pasan por **una**
-  función, `juntia_private.credit_record_event`, para no repetir el bloqueo.
+- **R5 · La base valida la tabla completa** (ADR-022 §5, enmendado tras F178-01
+  y F178-02). Las RPC de escritura son públicas para `authenticated`, así que
+  nada de lo que llega se da por validado. Cada función de escritura, con
+  `juntia_writer` y sin `service_role`:
+  1. resuelve **primero la idempotencia** con `idempotency_records` (ADR-013
+     §3), antes de cualquier validación: un reintento ya aplicado devuelve su
+     resultado original;
+  2. bloquea el crédito y exige la versión esperada;
+  3. lee los eventos en esa misma transacción, así que la versión y los eventos
+     validados son del mismo estado;
+  4. recalcula la tabla en PL/pgSQL (`juntia_private.credit_validate`) y
+     rechaza sin escribir si se violan FR-025, FR-031 o FR-034;
+  5. escribe, sube la versión y audita.
+
+  El dominio TypeScript calcula para la interfaz y la acción valida antes de
+  llamar, **solo para dar un buen mensaje**. La versión esperada sigue
+  ordenando la concurrencia: si cambió, la acción vuelve a leer. Todos los eventos pasan por **una**
+  función, `juntia_private.credit_record_event`, para no repetir el bloqueo ni la validación.
   *Alternativa:* una función por clase de evento. Cuatro caminos con el mismo
   bloqueo.
 - **R6 · Lecturas.** Para la lista, `public.credits_screen(context)` devuelve los
@@ -198,8 +214,8 @@ Locales y reversibles. Cada una con su alternativa descartada.
 
 | Paso | Qué | Quién | Condición |
 | --- | --- | --- | --- |
-| 0 | Merge de este PR (Specify, Clarify, Plan, Tasks, ADR-022 Propuesto) | fundadores | revisión adversarial del gestor y GO de GPT |
-| 1 | **Aceptación de ADR-022** (sus tres propuestas ya están aceptadas, 35.10) | fundadores | tras el GO de GPT |
+| 0 | **Aceptación de ADR-022**: pasa a Aceptado con la fecha del GO, en este mismo PR (sus tres propuestas ya están aceptadas, 35.10) | gestor, con el texto de los fundadores | GO definitivo de GPT |
+| 1 | Merge de este PR (Specify, Clarify, Plan, Tasks, ADR-022 Aceptado); cierra T000 | fundadores | paso 0 |
 | 2 | **Comps** de los tres patrones nuevos ([design-prompt.md](design-prompt.md)) aprobados a 390 y 1440 px | fundadores | puede correr en paralelo con 1 |
 | 3 | **PR A**, en borrador; la primera tarea bloqueante son los casos sintéticos en verde | agente | 1 |
 | 4 | Gate del candidato del PR A y su revisión: pre-revisión adversarial del gestor y luego GPT | gestor | A listo |
@@ -237,7 +253,9 @@ necesita algo de la otra lista, se para y se plantea al gestor.
 | --- | --- |
 | La tabla no coincide con el banco | Casos sintéticos al peso (V2) y contraste externo antes de aceptar (V3); si falla por algo que no es un seguro ni una fecha, versión 2 del algoritmo (ADR-022, «Evidencia») |
 | Doble conteo entre la cuota-gasto, el abono y el saldo | Los eventos no son movimientos (ADR-022 §1); V6 compara todas las métricas con y sin créditos sobre el mismo dataset |
-| Dos abonos a la vez suman más que el saldo | Bloqueo optimista por versión e idempotencia antes que la versión (R5); prueba de carrera con `locked-race.ts` (V4) |
+| Dos abonos a la vez suman más que el saldo | Bloqueo de la fila, versión esperada y validación en la base (R5); prueba de carrera con `locked-race.ts` (V4) |
+| Una llamada directa a la RPC se salta la validación del dominio | La base es la autoridad (R5; ADR-022 §5); prueba negativa de llamada directa en T007 y T012 |
+| El dominio y `credit_validate` divergen | S1 a S8 corridos contra los dos con las mismas cifras (T001, T007); el algoritmo cambia de versión en los dos a la vez |
 | Un abono con fecha pasada, una anulación o una revisión deja un abono posterior por encima del saldo | Validación sobre la tabla completa recalculada (FR-034; R5); casos en T012 y T013 |
 | Un crédito de Yo se filtra a Nosotros | RLS, lecturas con error indistinguible (R6), vínculo de mismo contexto (R7), exportación por persona; pgTAP 18b (V5) |
 | La restauración rompe por los triggers de solo inserción | Protocolo de carga propio (R9) y su ensayo |
@@ -288,7 +306,7 @@ de funcionalidad nuevos, sin capas ni dependencias nuevas.
 | --- | --- | --- |
 | Aritmética de punto fijo con `bigint` | Exactitud al peso sin flotantes (ADR-002; ADR-022 §3) | `number`: errores en tasas y plazos largos |
 | Eventos de solo inserción con anulación | Auditoría y recálculo (ADR-007) | Editar las condiciones en el sitio: se pierde la historia de los abonos |
-| Validación del tope fuera de SQL | Un solo algoritmo (ADR-022 §5) | Tabla en SQL: dos implementaciones que pueden divergir |
+| Validación decisiva en la base (F178-01) | Ninguna escritura persiste una tabla inválida, aunque se llame directo a la API | Solo en el dominio: una RPC pública se la salta. Retirar `execute` a `authenticated`: exige `service_role` o un rol con secreto |
 
 ## Nivel C (no bloquea; 34.27.5)
 
