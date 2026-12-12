@@ -1,0 +1,311 @@
+# Implementation Plan: 010 · Cuentas, activos y patrimonio
+
+**Branch**: `claude/010-cuentas-activos-patrimonio-docs` (la carpeta de la spec y la rama son independientes, ADR-012 §1.5) | **Date**: 2026-12-12 | **Spec**: [spec.md](spec.md)
+
+**Input**: la spec, **con Clarify pendiente** (C-1 a C-15, [clarify-preguntas.md](clarify-preguntas.md)),
+y [ADR-023](../../docs/adr/ADR-023-cuentas-bienes-y-patrimonio.md) · Cuentas,
+bienes y patrimonio, **Propuesto** en este mismo PR. `main` en `4ff2bfc`.
+
+**Status**: Draft — fase Plan, en el mismo PR documental que Specify, Clarify y
+Tasks (34.27.6). **Escrito sobre las opciones (a) de Clarify**: si una respuesta
+es otra, este Plan, las Tasks, el modelo de datos, los casos y ADR-023 se
+reescriben antes del GO. Nada se implementa hasta el merge de este PR, la
+aceptación de ADR-023 y la de la 009 (ADR-012; 28.18, condición 6).
+
+> **Qué es este documento.** Dice **cómo** se construye lo que la spec y ADR-023
+> fijan: qué toca cada PR, qué pruebas añade, en qué orden y quién hace cada
+> verificación humana. **No reabre** la spec, Clarify ni el ADR. Las decisiones
+> locales y reversibles del Plan están en «Decisiones del Plan» (R1 a R9), cada
+> una con su alternativa. Se escribe con los criterios proporcionales de la
+> 34.27.5, como la 009: sin `research.md`, `quickstart.md` ni un contrato por
+> capa. En este archivo `[P]` significa **propuesta** y `[V]`, **verificación
+> pendiente** (maestro §15.9). **Todos los importes son ficticios.**
+>
+> **Cómo se escribió.** `/speckit-plan` no se puede invocar desde un agente
+> (`disable-model-invocation`), como en la 006 a la 009. El contenido se escribió
+> a mano con la estructura del Plan de la 009, en el worktree asignado y con
+> `speckit_check` y `speckit_scope` en `OK` antes de escribir y después.
+
+## Fase y dependencias
+
+- **La 010 pasa a implementación cuando se mergee este PR, se acepte ADR-023 y
+  esté aceptada la 009** (28.18, condición 6). Hoy la 009 tiene el PR A en
+  producción y el PR B en revisión.
+- **El contrato de la 009 no cambia** (28.18, condición 7): esta spec lee
+  `creditBalanceAt`, `creditShares` y `public.credits_screen` tal como están en
+  `main` y no escribe en las tablas de créditos. Si el PR B de la 009 cambiara
+  algo de ese contrato antes del PR A de la 010, el gestor revisa este Plan.
+- **Uso con datos reales.** Empieza tras la 008 (34.28). Por eso **cada migración
+  de esta spec exige una copia previa real y el «sí» de un fundador** (32.4), y
+  la corre el gestor.
+- **Lo pendiente de P0 en los niveles B y C** (maestro §15.1) no bloquea este
+  slice ni se da por superado.
+- **Congelación de despliegues del nivel B.** Si rige una (25.5, 30.6), el PR A y
+  el PR B no se despliegan ni se mergean a `main` mientras dure, salvo excepción
+  expresa de los fundadores. No frena el trabajo documental ni en ramas.
+- **Orden de la aceptación de ADR-023.** Con Clarify respondido, ADR-023 ajustado
+  y el GO definitivo de GPT, pasa a Aceptado en este mismo PR y **antes del
+  merge**, y el maestro lo anota en la decisión que registre esta spec. El merge
+  cierra T000.
+
+## Summary
+
+Una capa nueva y opcional en `/plan/patrimonio`. Cada elemento (cuenta o
+producto, bien u otra deuda) es de Yo o de Nosotros y guarda su historia como
+**fotos de solo inserción**: un importe declarado a una fecha. El dominio calcula
+al leer la foto vigente, los activos, las deudas (con los créditos de la 009,
+cuyo saldo da su propio motor), el patrimonio neto, «tu parte de lo de Nosotros»
+y lo desactualizado. **No cambia ninguna cifra existente**: las fotos no son
+movimientos y no entran en `transactions`.
+
+**Reparto: dos PR de implementación** (34.27.6, «dos si la migración va antes»):
+
+- **PR A**: migración, funciones de escritura y lectura, dominio, `src/lib/db/`,
+  exportación, borrado, restauración, pgTAP e integración.
+- **PR B**: la ruta, las pantallas, el copy, el caso E2E y axe.
+
+## Technical Context
+
+**Language/Version**: TypeScript (`strict`) sobre Node 24 LTS; SQL y PL/pgSQL sobre PostgreSQL 17.
+
+**Primary Dependencies**: las de `main`, **sin cambios**. Ninguna biblioteca nueva.
+
+**Storage**: Supabase PostgreSQL (`juntia_data`, `juntia_private`, lecturas en
+`public`; ADR-013). **Cuatro tablas nuevas** ([data-model.md](data-model.md));
+ninguna tabla existente gana columnas; ninguna función existente se redefine.
+
+**Testing**: dominio (Vitest) con los casos de
+[contracts/casos-sinteticos.md](contracts/casos-sinteticos.md) y pruebas de
+propiedad; pgTAP (`supabase/tests/19*.test.sql`); integración
+(`tests/integration/net-worth*.test.ts`); componentes (RTL); **un caso E2E en una
+spec existente** (R7); axe con sesión; ensayo de restauración.
+
+**Target Platform**: navegadores modernos; los fundadores usan iPhone con Safari y escritorio; Vercel Hobby.
+
+**Performance Goals**: maestro §15.7 (CLS = 0 con esqueleto, INP < 200 ms al
+guardar, sin scroll horizontal de 360 a 1440, objetivos de 44 px). El cálculo es
+una suma de decenas de filas más el saldo de cada crédito, que ya calcula la 009;
+el único control nuevo de rendimiento es la **alerta simple de p95** de la ruta
+(34.27; FR-113).
+
+**Constraints**: tope E2E de 6 de 6 sin aumentarlo; presupuestos de jobs de
+`docs/TESTING.md` §9 sin moverlos; ningún agente lanza CI ni toca producción;
+migraciones de producción por el gestor con copia y «sí» (32.4); sin Docker ni
+Supabase local (las pruebas de base van al gate de CI, o a `juntia-dev` cuando el
+gestor lo asigne); sin cifras reales.
+
+**Scale/Scope**: 2 personas y una pareja. 1 migración de tablas y 1 de funciones;
+4 tablas; 8 escrituras; 2 lecturas; 1 ruta con resumen, listas y detalle; 2 o 3
+patrones nuevos de Claude Design.
+
+## Constitution Check — comprobación de jerarquía
+
+Ninguna contradicción con el maestro, los ADR aceptados ni `docs/design/` **con
+las opciones (a)**. Con ellas, la spec no enmienda §5.1, DEC-G04, §7.3, ADR-010,
+ADR-021 ni ADR-022. **Con C-10 (b) o C-11 (b) sí habría contradicción**: harían
+falta un ADR de métricas o ADR-j, y este Plan se detiene en esa parte hasta que
+existan (`AGENTS.md` 17).
+
+### Propuestas `[P]` que toca el slice
+
+Las quince de Clarify (C-1 a C-15), **pendientes** de los fundadores. ADR-023 no
+añade propuestas propias: sus decisiones de arquitectura salen de las respuestas.
+
+### Verificaciones `[V]` que toca el slice
+
+V1 a V6 de ADR-023. Dónde se cierra cada una está en «Orden de ejecución».
+Ninguna es un contraste externo: a diferencia de la 009 (28.15), aquí no hay un
+algoritmo que contrastar con un banco.
+
+### ADR que necesita el slice
+
+**ADR-023**, en este PR, Propuesto. Su aceptación por los fundadores es
+condición para empezar el PR A. Ningún otro ADR cambia; las notas de inventario
+de ADR-013 las escribe el PR A (R8).
+
+## Decisiones del Plan
+
+Locales y reversibles. Cada una con su alternativa descartada.
+
+- **R1 · Una tabla de elementos para las tres clases.** Cuentas, bienes y otras
+  deudas comparten forma (nombre, contexto, tipo, fotos), así que viven en
+  `net_worth_items` con `item_class`. *Alternativa:* una tabla por clase. Tres
+  veces RLS, funciones, exportación y borrado para la misma forma.
+- **R2 · Las fotos no llevan versión esperada.** Una foto es de solo inserción y
+  no cambia el elemento: dos fotos simultáneas quedan las dos y rige la registrada
+  después (FR-021; SC-004). La versión ordena solo lo que cambia el elemento
+  (nombre, participación, estado, vínculo). *Alternativa:* versión en cada foto.
+  Haría que «Revisar saldos» fallara entero porque la pareja actualizó otro
+  elemento.
+- **R3 · «Revisar saldos» es una sola escritura.** `record_net_worth_snapshots`
+  recibe varias fotos y las inserta todas o ninguna, con una clave de idempotencia
+  para el lote (FR-025). «Sin cambio» es una foto con el mismo importe y la fecha
+  de hoy. *Alternativa:* una llamada por foto. Un error a la mitad dejaría el lote
+  a medias.
+- **R4 · Los créditos se leen, no se copian.** La pantalla lee los créditos con
+  `public.credits_screen` (ya devuelve en Yo los propios y los de Nosotros con su
+  responsabilidad) y calcula su saldo con `creditBalanceAt` del dominio de la
+  009. Ninguna tabla nueva guarda un saldo de crédito. *Alternativa:* que
+  `net_worth_screen` devuelva también los créditos. Duplicaría una lectura con su
+  propia privacidad ya probada.
+- **R5 · El reparto por persona reutiliza `creditShares`.** La función de mayor
+  residuo con desempate por orden de ingreso de `src/domain/credits/shares.ts` se
+  importa tal cual para la participación; no se mueve ni se copia. *Alternativa:*
+  moverla a `src/domain/money/`. Tocaría la 009 sin necesidad.
+- **R6 · El patrimonio se calcula en el dominio, no en SQL.** `src/domain/net-worth/`
+  recibe los elementos con su foto vigente y los créditos, y devuelve activos,
+  deudas, neto, «tu parte» y lo desactualizado. La base solo valida las
+  escrituras y aplica la RLS: no hay una cifra de patrimonio que validar (ADR-023
+  §3). *Alternativa:* una función SQL de patrimonio. Exigiría recalcular en
+  PL/pgSQL el saldo de los créditos, que la 009 solo valida.
+- **R7 · Caso E2E.** Va como un caso nuevo en `tests/e2e/budgets.e2e.ts` (spec 5,
+  el área de Plan en `scripts/e2e-select.mjs`): crear una cuenta y un bien, ver
+  el patrimonio neto y actualizar un saldo con «Revisar saldos». El caso de la
+  009 ya ocupa margen en ese job (presupuesto de 660 s, `docs/TESTING.md` §9): el
+  gestor mide el job con el caso de la 009 antes del PR B; si no cabe, el caso se
+  reduce (por ejemplo, sin el bien) y no se suben los presupuestos.
+  *Alternativa:* otra spec E2E. Prohibido por el tope (6 de 6).
+- **R8 · Inventario.** Las cuatro tablas entran en la lista de tablas controladas
+  (`controlled-tables.test.ts` y `01_privileges.test.sql`), en `scope.sql` y
+  `closure.sql`, en la exportación (`src/lib/db/export.ts`: lo propio y lo de
+  Nosotros, nunca lo privado del otro), en `12_restore_schema.test.sql` y en el
+  protocolo de restauración. Si las fotos de solo inserción impiden restaurar con
+  los triggers activos, protocolo propio de carga (`supabase/restore/net-worth-load-*.sql`),
+  como la 008 y la 009, **sin** suspender triggers. Nota de inventario en ADR-013.
+- **R9 · Copy.** En `src/lib/copy/es.ts`. Los términos nuevos entran en
+  `docs/GLOSSARY.md` en el PR B, con los comps aprobados (FR-086). La suma de
+  cuentas siempre dice «saldos declarados»; las metas, su nota fija (FR-060);
+  nunca «disponible» (FR-085).
+
+## Comps que se piden (34.27.6, punto 3)
+
+Solo los patrones nuevos de la spec («Patrones de pantalla»). **No se crean en
+este PR**: los pide el gestor después de Clarify, con un `design-prompt.md` como
+el de la 009, y los aprueban los fundadores antes del PR B.
+
+| Comp | Qué muestra | Estados mínimos |
+| --- | --- | --- |
+| **10·1 · Resumen del patrimonio** | Activos por clase, deudas (créditos con su origen y otras deudas), patrimonio neto, la fecha de cada dato, el recuento de lo desactualizado, la nota de las metas y, en Yo, «tu parte de lo de Nosotros» en un bloque aparte | normal en Yo; normal en Nosotros; vacío; neto negativo; con datos desactualizados; con elementos «sin saldo»; una persona que no comparte nada (Nosotros vacío) |
+| **10·2 · Revisar saldos** | Una hoja con varios elementos, el saldo vigente y su fecha, un importe nuevo o «sin cambio» por fila, y un solo guardado | todo desactualizado; mezcla; error de una fila sin perder las demás |
+| **10·3 · Bien con su crédito** (si C-7 es (a)) | Valor del bien, saldo de los créditos vinculados con su origen, la diferencia estimada y el historial de fotos | con un crédito; con el crédito pagado; bien de Nosotros con participación |
+
+Cada uno a 390 y 1440 px, en claro y oscuro. Lo demás (listas, formularios,
+hojas de una foto, historial, estados vacío, de carga y de error) reutiliza lo
+aprobado y no va a Claude Design. Con C-14 (b) se añadiría la gráfica de
+evolución.
+
+## Orden de ejecución y reparto
+
+| Paso | Qué | Quién | Condición |
+| --- | --- | --- | --- |
+| 0 | **Clarify** (C-1 a C-15) y ajuste de la spec, el Plan, las Tasks, los casos y ADR-023 a las respuestas | fundadores; sesión de la spec | — |
+| 1 | **Aceptación de ADR-023**, en este mismo PR, con el GO definitivo de GPT | gestor, con el texto de los fundadores | paso 0 |
+| 2 | Merge de este PR; cierra T000 | fundadores | paso 1 |
+| 3 | **Comps** 10·1 a 10·3 aprobados a 390 y 1440 px | fundadores | después del paso 0; en paralelo con 2 |
+| 4 | **PR A**, en borrador; la primera tarea bloqueante son los casos sintéticos en verde | agente | 2 y la 009 aceptada |
+| 5 | Gate del candidato del PR A y su revisión: pre-revisión adversarial del gestor y luego GPT | gestor | A listo |
+| 6 | **Migraciones primero, después el merge** del PR A: copia real (32.4), las dos migraciones, verificación, `supabase migration list`, merge y `closure.sql` en solo lectura | gestor, con el «sí» de un fundador | GO del PR A |
+| 7 | **PR B**, en borrador, sobre `main` con A | agente | 3 y 6 |
+| 8 | Gate, revisión y merge del PR B (sin migraciones) | gestor y fundadores | GO del PR B |
+| 9 | Verificaciones humanas; PR de cierre con `evidence.md` | los fundadores y el gestor | A y B en producción |
+
+**Qué toca cada PR:**
+
+| PR | Archivos principales | Listo cuando |
+| --- | --- | --- |
+| A | `supabase/migrations/<ts>_net_worth_tables.sql` y `<ts>_net_worth_functions.sql`; `supabase/tests/19_net_worth.test.sql`, `19a_net_worth_tables.test.sql`, `19b_net_worth_privacy.test.sql`, `01_privileges.test.sql` y `12_restore_schema.test.sql`; `src/domain/net-worth/`; `src/lib/db/net-worth.ts`, `errors.ts`, `export.ts`; `scope.sql` y `closure.sql`; `tests/fixtures/net-worth/`; `tests/integration/net-worth*.test.ts` y `restore-net-worth.test.ts`; `controlled-tables.test.ts`; la nota de ADR-013 | V1 a V5 en verde; P1 a P10 al peso |
+| B | `src/app/(app)/plan/patrimonio/`; `src/features/net-worth/`; `src/features/plan/` (solo la entrada); `src/lib/copy/es.ts`; `docs/GLOSSARY.md`; `tests/e2e/budgets.e2e.ts` (un caso); `tests/a11y/` (la ruta) | axe y el caso E2E en verde; capturas frente a los comps aprobados |
+| Cierre | `specs/010-cuentas-activos-patrimonio/evidence.md`; el maestro (§15.1) | V6; SC-006 a SC-008 |
+
+Cada PR conserva su alcance. El PR A no toca `src/app/`, `src/features/` ni el
+copy de la interfaz (solo los errores de `es.ts`); el PR B no toca migraciones,
+pruebas SQL, `src/lib/db/`, la exportación ni la restauración. **Ninguno toca
+`src/domain/credits/`, las tablas ni las funciones de créditos.** Si una tarea
+necesita algo de otra lista, se para y se plantea al gestor.
+
+## Verificaciones humanas
+
+| Verificación | Quién | Cuándo |
+| --- | --- | --- |
+| SC-006 (dos cuentas y un bien en < 4 min a 390), SC-007 (cinco saldos con «Revisar saldos» en < 2 min) y SC-008 (explicar por qué las metas no suman y qué es «tu parte») | los dos fundadores, con escenarios ficticios | paso 9 |
+| VoiceOver en iPhone con Safari sobre US1, US2 y US3 | un fundador | paso 9 |
+| Capturas frente a los comps aprobados | fundadores | PR B |
+| Migraciones en producción | gestor, con el «sí» de un fundador | paso 6 |
+| Observación con datos reales de K: un ciclo de actualización de saldos con los umbrales de C-13 | los dos fundadores con su uso; la registra el gestor | **nivel B** (32.3); no bloquea la aceptación |
+
+## Riesgos y mitigaciones
+
+| Riesgo | Mitigación |
+| --- | --- |
+| Las metas se suman a las cuentas y el mismo dinero cuenta dos veces | No se suman ni se vinculan (FR-060); nota fija; P7 y V4 comparan con y sin metas |
+| Un crédito resta dos veces (como crédito y dentro del bien vinculado) | El vínculo solo agrupa (FR-033, FR-064); P4 lo prueba |
+| Un elemento de Yo se filtra a Nosotros, o por «tu parte» | RLS, lecturas con error indistinguible, vínculo de mismo contexto, exportación por persona; equivalencia byte a byte de P9; pgTAP 19b (V3) |
+| El patrimonio de Yo suma por error «tu parte» | La lectura no devuelve el total combinado; P6 lo comprueba |
+| Las fotos viejas aparentan precisión | Fecha en cada dato, marca y recuento de lo desactualizado (FR-040 a FR-042); P10 |
+| Mantener los saldos es una carga | «Revisar saldos» en lote (R3) y SC-007; la calibración va al nivel B (32.3) |
+| Cambia el contrato de la 009 antes del PR A | R4 y R5 lo leen tal cual; el gestor revisa el Plan si cambia (28.18, condición 7) |
+| La restauración rompe por los triggers de solo inserción | Protocolo de carga propio (R8) y su ensayo |
+| El caso E2E empuja `e2e` por encima de su presupuesto | El gestor mide con el caso de la 009 antes del PR B (R7); el caso se reduce, sin subir presupuestos |
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/010-cuentas-activos-patrimonio/
+├── spec.md                     # Specify (Clarify pendiente)
+├── clarify-preguntas.md        # C-1 a C-15, para los fundadores
+├── plan.md                     # este archivo
+├── data-model.md               # tablas, restricciones, cifras derivadas
+├── contracts/
+│   └── casos-sinteticos.md     # P1 a P10, con el resultado esperado
+├── tasks.md                    # Tasks (34.27.6, mismo PR)
+├── checklists/requirements.md
+├── design-prompt.md            # después de Clarify: los comps 10·1 a 10·3
+└── evidence.md                 # en el PR de cierre
+```
+
+### Source Code (repository root)
+
+```text
+supabase/
+├── migrations/<ts>_net_worth_tables.sql · <ts>_net_worth_functions.sql
+├── tests/19_net_worth.test.sql · 19a_net_worth_tables.test.sql · 19b_net_worth_privacy.test.sql
+└── restore/net-worth-load-start.sql · net-worth-load-end.sql   # solo si R8 lo necesita
+src/
+├── domain/net-worth/           # snapshot, totals, shares (reexporta creditShares), staleness
+├── lib/db/net-worth.ts
+├── features/net-worth/         # resumen, listas, detalle, hojas, revisar saldos
+└── app/(app)/plan/patrimonio/  # resumen y [id]
+tests/
+├── fixtures/net-worth/cases.ts
+├── integration/net-worth.test.ts · net-worth-privacy.test.ts · restore-net-worth.test.ts
+└── e2e/budgets.e2e.ts          # un caso
+```
+
+**Structure Decision**: el monolito modular de siempre; un módulo de dominio y uno
+de funcionalidad nuevos, sin capas ni dependencias nuevas.
+
+## Complexity Tracking
+
+| Complejidad | Por qué hace falta | Alternativa más simple descartada |
+| --- | --- | --- |
+| Fotos de solo inserción con anulación | Historial y corrección auditada sin movimientos ficticios (ADR-007; propuesta §8.3) | Editar el saldo en el sitio: se pierde la historia y la autoría en Nosotros |
+| Participación por elemento | «Tu parte» sin sumar el patrimonio compartido entero a cada uno (propuesta C.8) | Sin participación: obliga a registrar dos veces o a no ver lo de los dos |
+
+## Nivel C (no bloquea; 34.27.5)
+
+Canales laterales y temporales, mediciones estadísticas de rendimiento y pruebas
+de carga, laboratorio de dispositivos, la revisión legal del copy, patrimonio de
+terceros o de grupos de más de dos e importación de extractos (spec, «Nivel C»).
+Ninguna tarea de [tasks.md](tasks.md) depende de ellos.
+
+## Lo que no es pregunta, pero queda pendiente
+
+- **El registro en el maestro** de las respuestas de Clarify y de ADR-023 va en
+  una decisión nueva de §15.10, que escribe el gestor.
+- **ADR-j** (ingreso compartido) y la parte de ADR-f sobre transferencias pasan a
+  Flujo y liquidez si C-9 y C-11 quedan en (a); la 28.9 sigue diciendo su
+  limitación.
+- **La gráfica de evolución** (C-14) puede añadirse después sin migración: el
+  historial de fotos ya basta para calcularla.

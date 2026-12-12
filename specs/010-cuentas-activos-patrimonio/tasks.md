@@ -1,0 +1,195 @@
+---
+
+description: "Lista de tareas de la especificación 010 · Cuentas, activos y patrimonio"
+---
+
+# Tasks: 010 · Cuentas, activos y patrimonio
+
+> En este archivo, `[P]` significa **paralelizable** (archivos distintos, sin
+> dependencias). **No** es la marca de propuesta del paquete de diseño. Una
+> tarea que implementa algo propuesto lo dice en palabras —«propuesta
+> §15.9»— y nunca con la etiqueta suelta. `[V]` sigue siendo **verificación
+> pendiente** (maestro §15.9): ninguna tarea la da por cerrada sin su salida.
+
+**Input**: `specs/010-cuentas-activos-patrimonio/`:
+- [spec.md](spec.md), **con Clarify pendiente** (C-1 a C-15, [clarify-preguntas.md](clarify-preguntas.md));
+- [ADR-023](../../docs/adr/ADR-023-cuentas-bienes-y-patrimonio.md), Propuesto;
+- [plan.md](plan.md) (R1–R9), [data-model.md](data-model.md) y
+  [contracts/casos-sinteticos.md](contracts/casos-sinteticos.md).
+
+Todo eso está en el mismo PR documental que este archivo (34.27.6).
+
+**Prerequisites**: plan.md, spec.md, data-model.md y contracts/.
+
+**Status**: Draft — fase Tasks, **escrita sobre las opciones (a) de Clarify**: si
+una respuesta es otra, las tareas afectadas se reescriben antes del GO. **Ningún
+código se implementa antes del merge de este PR, de la aceptación de ADR-023 y de
+la de la 009.**
+
+**Cómo se escribió.** `/speckit-tasks` no se puede invocar desde un agente
+(`disable-model-invocation`), como en la 006 a la 009. El contenido se escribió a
+mano, con la forma de la 009 y el tamaño de la 34.27.5, en el worktree asignado y
+con `speckit_check` y `speckit_scope` en `OK`.
+
+## Organización
+
+- **PR A** (base de datos, dominio, servidor sin pantallas, exportación, borrado
+  y restauración) va por capas. **Su primera verificación bloqueante** son los
+  casos sintéticos P1 a P10 en verde en el dominio, antes de cualquier migración.
+- **PR B** (pantallas) va por historias, en orden de prioridad. Parte de `main`
+  con A mergeado y en producción.
+- **Cierre**: solo `evidence.md` y el maestro.
+
+**Quién**:
+
+- **Agente**: la sesión que implementa.
+- **Gestor**: coordina, concede `juntia-dev` a una sola sesión a la vez, hace la
+  pre-revisión adversarial, lleva los briefs a GPT, marca listo el candidato
+  final y aplica las migraciones de producción con el «sí» de un fundador.
+- **Fundadores**: «los dos» o «un fundador».
+
+**Las tareas no deciden ni amplían el alcance.** Si una no se puede cumplir sin
+decidir algo que no está en la spec, ADR-023 o el Plan, la implementación se
+detiene y lo reporta (`AGENTS.md` 17).
+
+**Tests**: se rigen por `docs/TESTING.md` y ADR-011, que prevalecen sobre
+cualquier heurística genérica de generación de tests. Cada criterio de
+aceptación va en **la capa más baja que puede detectar su fallo**
+(`docs/TESTING.md` §4); cada tarea de test nombra su capa y el criterio que
+cubre.
+
+**Specs E2E que añade este slice (obligatorio)**: **0** (FR-112; 6 de 6). El
+recorrido de punta a punta es **un caso** dentro de `tests/e2e/budgets.e2e.ts`
+(spec 5, el área de Plan en el selector), en el PR B (R7). Si ese caso deja el
+job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
+
+## Reglas que aplican a todas las tareas
+
+- Sin cifras reales. Los importes de las pruebas son los de
+  `contracts/casos-sinteticos.md` o ficticios redondos.
+- Sin Docker ni Supabase local. Las pruebas de base corren en el gate de CI, o
+  contra `juntia-dev` cuando el gestor lo conceda (`docs/TESTING.md`, P1–P8).
+- Ningún agente lanza CI a mano (`gh workflow run`, `gh run rerun`) ni toca
+  producción. Pushes agrupados, el PR en borrador mientras itera.
+- Ninguna escritura de esta spec escribe en `transactions`,
+  `transaction_allocations`, `goal_ledger_entries`, `recurring_*`, `budgets`,
+  `distribution_*` ni en las tablas de créditos (FR-063; ADR-023 §1).
+- Nada de esta spec modifica `src/domain/credits/` ni las funciones de créditos:
+  se importan y se llaman tal cual (R4, R5).
+- Ningún `number` de JavaScript en el camino del dinero.
+
+## Condiciones de entrada (antes de T001)
+
+- [ ] T000 Clarify respondido (C-1 a C-15) y registrado en la spec; la spec, el Plan, estas Tasks, el modelo de datos, los casos y ADR-023 ajustados a las respuestas; con el GO definitivo de GPT, ADR-023 pasa a Aceptado **en este mismo PR, antes del merge**; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
+- [ ] T000a La 009 aceptada (28.18, condición 6), con su contrato de salida (ADR-022 §10) igual al que leen R4 y R5 — gestor
+
+---
+
+## Phase 1: PR A · dominio (bloqueante, sin base de datos)
+
+**Purpose**: el cálculo exacto antes que nada (SC-001; V1).
+
+- [ ] T001 [P] Copiar P1 a P10 y las propiedades de `contracts/casos-sinteticos.md` a `tests/fixtures/net-worth/cases.ts`, **sin recalcularlas**; P4 y P5 toman el crédito de la fixture S1 de la 009 (`tests/fixtures/credits/cases.ts`) — agente
+- [ ] T002 Tests de dominio (Vitest) en rojo en `src/domain/net-worth/*.test.ts`: foto vigente (P2, con empate del mismo día, anulación y fecha pasada); activos, deudas y neto (P1, P3, P4, P4b, P8); «sin saldo» que no suma (P1); partes por mayor residuo y su suma exacta (P5); «tu parte» separada y sin total combinado (P6); metas que no suman (P7); desactualización con los límites de 30, 31, 365 y 366 días (P10); propiedades (neto = activos − deudas, partes que suman, foto vigente independiente del orden, determinismo); el saldo del crédito al 20 de diciembre de 2026 por `creditBalanceAt` igual a $89.085.668 — agente
+- [ ] T003 Implementar `src/domain/net-worth/` (`snapshot`, `totals`, `shares`, `staleness`, `index`) según ADR-023 §3 y R5 y R6, hasta T002 en verde, importando `creditBalanceAt` y `creditShares` de `src/domain/credits/` sin modificarlos — agente
+- [ ] T004 **Checkpoint bloqueante**: P1 a P10 al peso. Si algo no coincide, se para y va al gestor; si es el saldo del crédito, es el contrato de la 009 y no se toca aquí — agente y gestor
+
+## Phase 2: PR A · base de datos
+
+- [ ] T005 pgTAP en rojo: `supabase/tests/19a_net_worth_tables.test.sql` (restricciones de `data-model.md`; dueño XOR pareja; tipo de su clase; disponibilidad y vencimiento solo en cuentas; precio final solo en `off_plan`; fotos de solo inserción, no negativas, sin fecha futura; suma 100 de `net_worth_item_shares`; vínculo bien–crédito de mismo contexto y de clase `asset`, un bien por crédito) — agente
+- [ ] T006 [P] pgTAP en rojo: `supabase/tests/19b_net_worth_privacy.test.sql` (V3: con tres cuentas, 0 lecturas de un elemento de Yo por la pareja o un tercero, también por recuentos, errores, vínculos y las dos lecturas públicas; un elemento ajeno y uno inexistente dan el mismo error; vincular un bien de Yo con un crédito de Nosotros se rechaza) — agente
+- [ ] T007 [P] pgTAP en rojo: `supabase/tests/19_net_worth.test.sql` (escrituras: versión esperada en las que cambian el elemento, ninguna en las fotos (R2), idempotencia resuelta antes de validar, auditoría, rechazo de fecha futura y de importe negativo, anulación; `record_net_worth_snapshots` todo o nada (R3); **prueba negativa de llamada directa**: como `authenticated`, llamar a la RPC pública con una foto de un elemento ajeno, con fecha futura y con un tipo de otra clase, y comprobar que se rechaza sin escribir ni auditar) y las ampliaciones de `01_privileges.test.sql` y `12_restore_schema.test.sql` — agente
+- [ ] T008 Migración `supabase/migrations/<ts>_net_worth_tables.sql`: las cuatro tablas, índices, RLS y triggers — agente
+- [ ] T009 Migración `supabase/migrations/<ts>_net_worth_functions.sql`: `juntia_private.net_worth_*` y sus envolturas `public.*` (las ocho escrituras de `data-model.md`) y las lecturas `net_worth_screen` y `net_worth_item_detail`, con `juntia_writer`, sin `BYPASSRLS` ni `service_role`. Orden en cada escritura: idempotencia, bloqueo y versión (si aplica), validación, escritura, auditoría — agente
+- [ ] T010 Nota de inventario en ADR-013 con las cuatro tablas — agente
+
+## Phase 3: PR A · servidor, exportación, borrado y restauración
+
+- [ ] T011 `src/lib/db/net-worth.ts` y los errores en `src/lib/db/errors.ts` y `src/lib/copy/es.ts` (solo errores). La lectura combina `net_worth_screen` con `credits_screen` (R4) y llama al dominio; ninguna respuesta lleva el total combinado de Yo y «tu parte» (P6). Importes como texto en la frontera; ante un conflicto de versión, vuelve a leer — agente
+- [ ] T012 [P] Integración `tests/integration/net-worth.test.ts`: crear elementos de las tres clases en Yo y en Nosotros; fotos, anulación y «Revisar saldos» en lote; archivar; vínculo y desvínculo con un crédito real de la 009; **prueba negativa de llamada directa** a la RPC con el cliente de una sesión real; dos fotos simultáneas quedan las dos y rige la registrada después, y una edición simultánea de la participación avisa (SC-004, FR-083) — agente
+- [ ] T013 [P] Integración `tests/integration/net-worth-privacy.test.ts` (V3, V4; SC-002, SC-003): la equivalencia byte a byte de P9; con y sin elementos de patrimonio, `gasto_consumo`, `group_total`, `personal_consumption`, `net_owed`, `total_destinado_neto`, presupuestos, distribución, metas y créditos dan **exactamente** lo mismo — agente
+- [ ] T014 Exportación en `src/lib/db/export.ts`: lo propio y lo de Nosotros, nunca lo privado del otro; con su prueba en `tests/integration/export.test.ts` — agente
+- [ ] T015 Borrado de cuenta (`scope.sql` y `closure.sql`) y `controlled-tables.test.ts`: las cuatro tablas; un elemento de Nosotros sigue la regla de las metas y los créditos de Nosotros (ADR-003 sigue sin salida de la pareja) (V5) — agente
+- [ ] T016 Restauración (V5): ensayo en `tests/integration/restore-net-worth.test.ts`; si los triggers de solo inserción lo impiden, protocolo `supabase/restore/net-worth-load-*.sql`, sin suspender triggers (R8) — agente
+
+## Phase 4: PR A · gate y producción
+
+- [ ] T017 Candidato final del PR A marcado listo; gate completo; pre-revisión adversarial del gestor por flujo completo y luego GPT — gestor
+- [ ] T018 **Migraciones primero**: consulta de solo lectura, **copia previa real** (32.4), las dos migraciones en producción, verificación, `supabase migration list`, merge del PR A y `closure.sql` en solo lectura — gestor, con el «sí» de un fundador
+
+---
+
+## Phase 5: PR B · base de la ruta
+
+- [ ] T019 Comps aprobados 10·1 a 10·3 ([plan.md](plan.md), «Comps que se piden»), con su referencia inmutable (capturas con SHA-256, como la 008 y la 009) en `specs/010-cuentas-activos-patrimonio/comps/` (paso 3 del Plan) — fundadores y gestor
+- [ ] T020 Ruta `src/app/(app)/plan/patrimonio/` (resumen) y `[id]` (detalle), con esqueleto (CLS = 0), estados vacío, de carga y de error reutilizados; la entrada en el resumen de Plan (`src/features/plan/`); Inicio sin cambios (FR-001, FR-003) — agente
+
+## Phase 6: User Story 1 - Registrar mis cuentas y ver cuánto tengo (Priority: P1) 🎯 MVP · PR B
+
+- [ ] T021 [P] [US1] Componentes (RTL): el estado vacío sin cifras (DEC-R01); el formulario de alta con clase, tipo y primera foto opcional (FR-010); «sin saldo» que no suma; la suma rotulada «saldos declarados» con la fecha de cada dato y sin «disponible» (FR-024, FR-085) — agente
+- [ ] T022 [US1] Resumen del patrimonio (comp 10·1) con las cuentas: total por clase, fechas, nota de las metas (FR-060) — agente
+
+## Phase 7: User Story 2 - Actualizar un saldo sin inventar movimientos (Priority: P1) · PR B
+
+- [ ] T023 [P] [US2] Hoja de una foto (reutiliza la del saldo del extracto de la 009) con fecha no futura; anulación con historial (FR-021) — agente
+- [ ] T024 [US2] «Revisar saldos» (comp 10·2): elementos desactualizados o todos, importe nuevo o «sin cambio» por fila, un solo guardado, error de una fila sin perder las demás (FR-025, R3) — agente
+
+## Phase 8: User Story 3 - Un bien y su deuda, y el patrimonio neto (Priority: P1) · PR B
+
+- [ ] T025 [US3] Bienes y deudas en el resumen: créditos de la 009 con su origen rotulado (FR-030), otras deudas (FR-031), neto con su signo y en tono neutro — agente
+- [ ] T026 [US3] Bien con su crédito (comp 10·3): vincular y desvincular, solo del mismo contexto; valor, saldo y diferencia estimada (FR-033, FR-081) — agente
+
+## Phase 9: Historias P2 · PR B
+
+- [ ] T027 [P] [US4] Nosotros: participación informativa y su edición con aviso de conflicto (FR-051, FR-052, FR-083); en Yo, «tu parte de lo de Nosotros» aparte y sin sumar (FR-053); ninguna pista del Yo del otro (FR-080, FR-082) — agente
+- [ ] T028 [P] [US5] Inmueble sobre planos por lo pagado, con el precio final informativo fuera de la suma (FR-034); aviso de posible doble conteo al crear una otra deuda con el nombre de un crédito del mismo contexto (FR-031) — agente
+- [ ] T029 [P] [US6] Marca y recuento de lo desactualizado con los umbrales por tipo, sin depender del color (FR-040 a FR-042) — agente
+
+## Phase 10: Transversal · PR B
+
+- [ ] T030 Copy en `src/lib/copy/es.ts` (R9) y los términos nuevos en `docs/GLOSSARY.md`; barrido de textos prohibidos (SC-005; FR-085) — agente
+- [ ] T031 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-009); la ruta en `tests/a11y/route-registry.ts` — agente
+- [ ] T032 Un caso en `tests/e2e/budgets.e2e.ts`: crear una cuenta y un bien, ver el patrimonio neto y actualizar un saldo con «Revisar saldos» (R7); el gestor confirma el presupuesto de `e2e`, con el caso de la 009, antes — agente y gestor
+- [ ] T033 Alerta simple de p95 de la ruta (FR-113) — agente
+- [ ] T034 Capturas a 390 y 1440 frente a los comps aprobados; candidato listo, gate, pre-revisión y GPT; merge — agente, gestor y fundadores
+
+---
+
+## Phase 11: Cierre
+
+- [ ] T035 SC-006, SC-007, SC-008 y VoiceOver en iPhone con Safari sobre US1 a US3 (V6) — los dos fundadores
+- [ ] T036 `specs/010-cuentas-activos-patrimonio/evidence.md` con cada `[V]` y su salida; el maestro (§15.1 y la decisión que registre esta spec); la fila de la observación de K en «Revalidación con datos reales» de `specs/005-gate-mvp-1/evidence.md` (32.3), abierta y no superada — gestor
+
+## Dependencies & Execution Order
+
+T000 y T000a → Phase 1 (T004 bloquea todo lo demás) → Phase 2 → Phase 3 → T017
+→ T018 (PR A en producción) → T019 y T020 → US1 → US2 → US3 → P2 → transversal →
+T034 → cierre. T019 puede correr en paralelo con el PR A desde T000. Las tareas
+marcadas `[P]` dentro de una fase no comparten archivos.
+
+## Recuento por PR
+
+| PR | Tareas | Migraciones | Pruebas nuevas |
+| --- | --- | --- | --- |
+| A | T001–T018 | 2 | dominio, 3 pgTAP, 3 de integración y ampliaciones |
+| B | T019–T034 | 0 | componentes, axe y 1 caso E2E en una spec existente |
+| Cierre | T035–T036 | 0 | — |
+
+## Trazabilidad
+
+| Requisito o criterio | Tareas |
+| --- | --- |
+| FR-001 a FR-005 | T020, T021 |
+| FR-010 a FR-012 | T005, T021 |
+| FR-020 a FR-025 | T002, T007, T012, T023, T024 |
+| FR-030 a FR-035 | T002, T005, T012, T025, T026, T028 |
+| FR-040 a FR-044 | T002, T029 |
+| FR-050 a FR-055 | T002, T006, T012, T027 |
+| FR-060 a FR-065; SC-002; V4 | T002, T013, T022 |
+| FR-070 a FR-072; SC-001; V1 | T001 a T004 |
+| FR-080 a FR-083; SC-003, SC-004; V3 | T006, T012, T013, T027 |
+| FR-085 y FR-086; SC-005 | T030 |
+| FR-090 a FR-092; V2, V5 | T007, T014 a T016, T018 |
+| FR-100 y FR-101; SC-009 | T029, T031 |
+| FR-110 a FR-113 | T002, T005 a T007, T032, T033 |
+| SC-006 a SC-008; V6 | T035 |
