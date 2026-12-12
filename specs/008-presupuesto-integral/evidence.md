@@ -33,8 +33,8 @@ Todos los fusionó flashwp3-ctrl.
 | #172 | ADR-021 · Distribución mensual | — | GO documental sobre `2df98a7` (34.11) | `aaeb38f`, 10 dic 2026 |
 | #173 | Plan | — | GO sobre `c83f587`, ronda 3 (`tasks.md`, «Input») | `b4dca4f`, 10 dic 2026 |
 | #174 | Tasks | — | GO documental sobre `786b8af` (ronda 2) | `0817cee`, 10 dic 2026 |
-| #175 | PR A: base de datos, seguridad, dominio, servidor, exportación, borrado y restauración (T001 a T016 y T021 a T042) | **Verde** en `1fd7cda`, run 48797575312 (CI) | **Por registrar** (sección 7) | `67f5655`, 11 dic 2026, 14:20 UTC; Vercel «Deployment has completed» a las 14:21 UTC |
-| #176 | PR B: interfaz en `/plan/distribucion` (T045 a T069) | **Verde** en `efd4f13`, run 48876224841 (CI) | **Por registrar** (sección 7). El último commit, `efd4f13`, corrige F176-01, un hallazgo de la revisión de GPT sobre `7f8507f` | `4c1aab9`, 11 dic 2026, 21:18 UTC; Vercel «Deployment has completed» a las 21:20 UTC |
+| #175 | PR A: base de datos, seguridad, dominio, servidor, exportación, borrado y restauración (T001 a T016 y T021 a T042) | **Verde** en `1fd7cda`, run 48797575312 (CI) | **No transcrito en el repositorio** (decisión 38.2; sección 8) | `67f5655`, 11 dic 2026, 14:20 UTC; Vercel «Deployment has completed» a las 14:21 UTC |
+| #176 | PR B: interfaz en `/plan/distribucion` (T045 a T069) | **Verde** en `efd4f13`, run 48876224841 (CI) | **No transcrito en el repositorio** (decisión 38.2; sección 8). El último commit, `efd4f13`, corrige F176-01, un hallazgo de la revisión de GPT sobre `7f8507f` | `4c1aab9`, 11 dic 2026, 21:18 UTC; Vercel «Deployment has completed» a las 21:20 UTC |
 
 **Sobre el gate del PR A.** El primer `gate-completo`, sobre `3258004` (run 48761546676), falló en el job `app`. El último commit, `1fd7cda`, ajusta `scripts/ci-gate.mjs` a los archivos con bloqueos de tabla de `vitest.config.mts`, y sobre él los seis jobs y `gate-completo` están en verde.
 
@@ -130,25 +130,32 @@ La verificación de canal temporal (`[V]` 8; T017 a T020 y la parte de F-1 de T0
 
 ## 7. Lo que sigue abierto
 
-| Qué | Responsable | ¿Bloquea la aceptación? |
+| Qué | Responsable | Estado |
 | --- | --- | --- |
-| **La declaración de aceptación de los fundadores (T074)**, con su literal | Los dos fundadores | **Sí.** Sin ella, la 008 no está aceptada (sección 8) |
-| **El GO de GPT de #175 y de #176**, con su HEAD y su literal: el repositorio y los PR no lo registran (solo el gate en verde y el merge) | El gestor, que lo transcribe | Sí, para marcar T043 y T070 |
-| **T071:** SC-001 y SC-007 ([V] 11) | Los dos fundadores | La decide la aceptación: se puede aceptar con salvedad expresa, como T037 en la 009 |
-| **T072:** VoiceOver en iPhone con Safari sobre US1, US3 y US7 | Un fundador | Igual que T071 |
-| **SC-008, CLS = 0 en la carga de `/plan/distribucion`:** sin salida | El gestor (una corrida dirigida del arnés de CLS) | Igual que T071 |
-| **`[V]` 8, la alerta p95 de la distribución** (34.27.5): no está implementada | El gestor, con un fundador (34.27.5) | Igual que T071 |
-| **T062, INP en alerta:** picos de 384 ms en Nosotros a 390 | Backlog, o revisión en el nivel B con datos reales | No (34.27.5) |
-| **F-1 temporal** (sección 5) | Nivel C (31.4) | No (34.27.1) |
+| **T071:** SC-001 y SC-007 ([V] 11) | Los dos fundadores | Salvedad de la aceptación (38.1) |
+| **T072:** VoiceOver en iPhone con Safari sobre US1, US3 y US7 | Un fundador | Salvedad (38.1) |
+| **SC-008, CLS = 0 en la carga de `/plan/distribucion`** (T065): sin cifra registrada | El gestor, con una corrida dirigida del arnés de CLS | Salvedad (38.1) |
+| **`[V]` 8, la alerta p95 de la 34.27.5:** sin conectar a la distribución | El gestor, con un fundador (34.27.5) | Salvedad (38.1) |
+| **T062, INP en alerta:** picos de 384 ms en Nosotros a 390 | Backlog, o revisión en el nivel B con datos reales | Salvedad (38.1) |
+| **F-1 temporal**, es decir T017 a T020 y la parte de F-1 de T022 (sección 5) | Nivel C (31.4) | Salvedad (38.1; 34.27.1) |
+| **El GO de GPT de #175 y de #176:** no está transcrito en el repositorio | — | Registrado con su evidencia indirecta (38.2). No se reconstruye |
 | Moderado de axe `landmark-unique` en la edición a 1440 | Backlog | No |
 | Las diferencias con los comps aprobadas con las capturas, como el desglose por persona de «Pagado con meta» | Backlog | No |
 
 ## 8. Aceptación
 
-**Pendiente de la declaración de los fundadores (T074).** Este documento no la da por hecha ni la redacta en su nombre. Cuando la den, se registra aquí, en §15.1 del maestro y en una decisión nueva, con:
+**Presupuesto integral v1 (spec 008) queda aceptada con salvedades el 12 de diciembre de 2026** (decisión 38, T074). Alejandro respondió en nombre de los fundadores, literalmente: «Aceptada con salvedades». El gestor transmitió su texto.
 
-- su literal;
-- la fecha;
-- si es con o sin salvedades, y cuáles: las candidatas son las filas de la sección 7 que bloquean.
+**Las salvedades** (38.1) quedan abiertas, sin darse por superadas. Son las filas de la sección 7:
+- SC-001 y SC-007 (T071) y VoiceOver (T072);
+- SC-008 parcial, sin una cifra de CLS registrada (T065);
+- la alerta p95 sin conectar a la distribución;
+- el INP en alerta (T062);
+- F-1, es decir T017 a T020 y T022, en el nivel C.
 
-**Lo que significa para el uso con datos reales (34.28).** El uso empieza cuando la 008 esté **aceptada y en producción**. Además tienen que estar cerradas todas las filas de «Antes del uso con datos reales» (`specs/005-gate-mvp-1/evidence.md`) y hecho el escenario humano de §4 (005-T092). La 008 ya está en producción; aceptarla no cierra ninguna de esas filas.
+**El GO de GPT de #175 y #176** (38.2) **no está transcrito en el repositorio**, y este documento no reconstruye su texto. La evidencia indirecta es esta:
+- los fundadores fusionaron los dos PR;
+- el `gate-completo` está en verde sobre el último HEAD de cada uno: `1fd7cda` (run 48797575312) y `efd4f13` (run 48876224841);
+- la ronda de GPT sobre #176 dejó el hallazgo F176-01, corregido en `efd4f13` antes del merge.
+
+**Lo que significa para el uso con datos reales (34.28; 38.3).** Con la 008 aceptada y en producción, se cumple la condición de los bloques. El uso con datos reales sigue esperando a que estén cerradas todas las filas de «Antes del uso con datos reales» (`specs/005-gate-mvp-1/evidence.md`) y a que se haga el escenario humano de §4 (005-T092). Esta aceptación no cierra ninguna de ellas.

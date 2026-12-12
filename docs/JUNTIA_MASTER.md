@@ -814,11 +814,19 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
     - La evidencia está en `specs/009-creditos-deudas/evidence.md`.
   - **Cuentas, activos y patrimonio (spec 010): en documentación activa** desde el 12 de diciembre de 2026 (PR #182), con el Clarify respondido ese día (decisión 37).
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
-  - **Presupuesto integral v1 (spec 008), «Distribución mensual»: implementada y en producción desde el 11 de diciembre de 2026; su aceptación está pendiente de la declaración de los fundadores (008-T074).**
+  - **Presupuesto integral v1 (spec 008), «Distribución mensual»: aceptada con salvedades el 12 de diciembre de 2026** (decisión 38). Está en producción desde el 11 de diciembre de 2026.
+    - Alejandro respondió en nombre de los fundadores, literalmente: «Aceptada con salvedades».
     - PR A, #175: merge `67f5655`, con `gate-completo` en verde sobre `1fd7cda`. Migraciones con la etiqueta `db-prod-2026-12-11` (008-T044).
     - PR B, #176: merge `4c1aab9`, con `gate-completo` en verde sobre `efd4f13`, desplegado en Vercel ese día.
-    - **La evidencia** está en `specs/008-presupuesto-integral/evidence.md`: SC-002 a SC-006 y SC-009 pasan; SC-008 es parcial, porque falta la cifra de CLS; SC-001 y SC-007 (T071) y VoiceOver (T072) están pendientes; `[V]` 8 tiene F-1 en el nivel C (34.27.1) y su alerta p95 sin implementar. El GO de GPT de #175 y #176 está por transcribir.
-    - **`[PENDIENTE T074]`** Texto de aceptación preparado, **sin marcar** hasta la declaración de los fundadores: «**Presupuesto integral v1 (spec 008): aceptada ___ el ___ de diciembre de 2026** (decisión ___). Los fundadores respondieron, literalmente: «___». Las salvedades: ___. La evidencia está en `specs/008-presupuesto-integral/evidence.md`.» Mientras no se complete, la 008 **no** está aceptada y la condición de la 34.28 para el uso con datos reales no se cumple.
+    - El GO de GPT de #175 y #176 no está transcrito en el repositorio (38.2).
+    - **Las salvedades** (38.1), sin darse por superadas:
+      - SC-001 y SC-007 (T071) y VoiceOver (T072);
+      - SC-008 parcial, sin una cifra de CLS registrada (T065);
+      - la alerta p95 sin conectar a la distribución;
+      - el INP en alerta (T062);
+      - F-1, es decir T017 a T020 y T022, en el nivel C (34.27.1).
+    - La evidencia está en `specs/008-presupuesto-integral/evidence.md`.
+    - **Uso con datos reales (34.28):** con la 008 aceptada y en producción, se cumple la condición de los bloques. El uso sigue esperando a todas las filas de «Antes del uso con datos reales» y a T092.
     - *Constancia:* hasta este cierre, esta línea decía que la 008 estaba «en documentación activa» (28.18; N-8) desde el 9 de diciembre de 2026, con su spec fusionada en `7494416` (PR #170). Alcance y Clarify decididos por los fundadores ese mismo día (decisión 34); ADR-021 aceptado el 10 de diciembre de 2026 (34.11). Comps y nombre visible, «Distribución mensual», aprobados el 10 de diciembre de 2026 (34.24): está todo lo previo al Plan, y lo siguiente es su gate. **11 de diciembre de 2026:** F-1 temporal de su PR A pasa al nivel C (34.27), y su aceptación y su paso a producción abren el uso con datos reales, con todas las filas de «Antes del uso con datos reales» y T092 (34.28).
 
 ### 15.2 Iconografía (cierra DEC-V03)
@@ -2180,6 +2188,16 @@ Los fundadores respondieron el 12 de diciembre de 2026 las quince preguntas de C
 | 37.15 | Navegación (C-15) | «Patrimonio» en `/plan/patrimonio`, con «Cuentas», «Bienes» y «Deudas». Inicio y §15.3 no cambian |
 
 **ADR-023 · Cuentas, bienes y patrimonio** sigue en estado **Propuesto** en el PR #182 hasta el GO de GPT sobre ese PR documental (ADR-012). **Lo que esta decisión no autoriza:** ni implementar ni migrar nada de la 010 antes del merge de su PR documental y de la aceptación de ADR-023. Cada migración exige copia previa real y el «sí» de un fundador (32.4).
+
+#### Decisión 38: aceptación de la 008 (Distribución mensual)
+
+El 12 de diciembre de 2026, con la evidencia de la 008 escrita en el PR de cierre (#184, 008-T073), Alejandro respondió en nombre de los fundadores, literalmente: «Aceptada con salvedades». El gestor transmitió su texto.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 38.1 | Aceptación de la 008 (008-T074) | **Aceptada con salvedades.** Las salvedades quedan abiertas y no se dan por superadas:<br>- SC-001 y SC-007 (T071) y VoiceOver en iPhone con Safari (T072);<br>- SC-008 parcial: axe y el ancho pasan, pero no hay una cifra registrada de CLS = 0 en la carga de `/plan/distribucion` (T065);<br>- la alerta p95 de la 34.27.5 sin conectar a la distribución (`[V]` 8, parte de rendimiento);<br>- el INP al guardar en alerta (T062);<br>- F-1, es decir T017 a T020 y la parte de F-1 de T022, en el nivel C (34.27.1).<br>La evidencia está en `specs/008-presupuesto-integral/evidence.md` |
+| 38.2 | El GO de GPT de #175 y #176 (008-T043 y T070) | **No está transcrito en el repositorio.** No se reconstruye su texto. La evidencia indirecta es la siguiente:<br>- los fundadores fusionaron los dos PR;<br>- el `gate-completo` está en verde sobre el último HEAD de cada uno (`1fd7cda` y `efd4f13`);<br>- la ronda de GPT sobre #176 dejó el hallazgo F176-01, corregido en `efd4f13` antes del merge |
+| 38.3 | Lo que no cambia | La condición de uso con datos reales de la 34.28: la 008 aceptada y en producción **más** todas las filas de «Antes del uso con datos reales» (`specs/005-gate-mvp-1/evidence.md`) y 005-T092. Esta aceptación no cierra ninguna de ellas. La guardia del borrado sigue activa hasta 007-T050 |
 
 #### Dataset dorado: quién lo produce y cuándo
 

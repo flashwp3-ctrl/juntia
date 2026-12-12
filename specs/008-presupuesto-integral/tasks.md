@@ -35,12 +35,16 @@ El README dice qué cubre cada captura (página 13a o 13b, sección 08·1 a 08·
 
 Las casillas marcadas son las tareas que el repositorio demuestra hechas: su salida está en la descripción o en los comentarios de #175 y #176, y su prueba corrió en el `gate-completo` en verde sobre el último HEAD de cada PR (`1fd7cda` y `efd4f13`). El detalle está en [evidence.md](evidence.md). *Precisión:* el gestor encargó marcar aquí las tareas en el mismo PR de cierre, además de `evidence.md` y el maestro (la regla de «Organización» solo nombra esos dos).
 
-**Sin marcar, y por qué:**
+**Las 9 sin marcar, y por qué.** Son las salvedades de la aceptación (maestro, decisión 38.1):
 - **T017 a T020 y T022** (F-1): están en el nivel C (34.27.1) y no se declaran superadas. La evidencia está en `evidence/f1/`. La parte de `[V]` 5 dinámica de T022 la acredita T021, que sí está marcada.
-- **T043 y T070:** el `gate-completo` está en verde sobre el último HEAD, pero el GO de GPT no consta en el repositorio ni en los PR. Se marcan cuando el gestor lo transcriba.
 - **T062:** el conflicto y el historial están hechos, pero el INP queda en alerta, con picos de hasta 384 ms; no cumple < 200 ms en todas las corridas (34.27.5).
 - **T065:** el caso E2E pasa en el gate, pero la cifra de CLS = 0 en la carga no está registrada.
-- **T071, T072 y T074:** son de los fundadores y siguen pendientes. **T073** es este PR y se cierra con su merge.
+- **T071 y T072:** son de los fundadores y siguen pendientes.
+
+**Marcadas con nota:**
+- **T043 y T070:** el GO de GPT **no está transcrito en el repositorio** (38.2). Se marcan con su evidencia indirecta: los fundadores fusionaron los dos PR; el `gate-completo` está en verde sobre `1fd7cda` y sobre `efd4f13`; y la ronda F176-01 se corrigió en `efd4f13`.
+- **T044:** la cierra la corrida de `closure.sql` en producción del 12 de diciembre de 2026, con las cinco tablas `distribution*` en 0 (`evidence.md` §2).
+- **T073 y T074:** son este PR de cierre y la aceptación del 12 de diciembre de 2026, «Aceptada con salvedades» (decisión 38). El merge del PR, que hacen los fundadores, completa T074.
 
 **T041, con una desviación anotada:** su criterio literal pide que `git diff main…HEAD -- docs/JUNTIA_MASTER.md` salga vacío. En el PR A no salió vacío, porque el gestor decidió llevar en ese PR los documentos de la 34.26 a la 34.28 (PR #175, «T041 · documentos»).
 
@@ -379,7 +383,7 @@ En total, **de 1 a 2,5 horas** por corrida, sin contar la siembra en una repetic
 - [x] T042 (PR A · agente) **Validación del alcance**: `git diff --stat main…HEAD` comparado con la fila A de plan.md, «Qué toca cada PR»; ningún archivo de `src/app/`, `src/features/` ni copy de interfaz; ninguna función existente redefinida (`rg -n "create or replace function" supabase/migrations/<ts>_distribution_*.sql` solo nombra funciones nuevas); nada implementa la salida de la pareja (FR-093); **FR-055**: la regla de versiones de presupuestos de la 22.7 no cambia (`git diff --name-only main…HEAD` no lista ninguna migración existente ni ningún archivo de presupuestos de `src/lib/db/` o `src/domain/`, y SC-003 de T031 incluye presupuestos); ninguna cifra real, secreto, IP LAN ni ruta personal (`rg` de los patrones habituales, también sobre `specs/008-presupuesto-integral/evidence/f1/`); el resultado de los selectores sobre el propio diff; la **evidencia completa** de T030 a T036 en el job `db-integration` del CI del borrador sobre el mismo HEAD (T032 entero, con los dos grupos, y T035 en verde; F174-3); y, con los dos archivos ya creados, `npx vitest list --project integration-locks` incluye `distribution-cycle.test.ts` y `restore-distribution.test.ts`, y `npx vitest list --project integration` no incluye ninguno de los dos (T029).
   **Acepta:** la salida de cada comprobación en el PR, con ADR-021 `[V]` 1, 2, 3, 4, 5, 6, 7, 9 y 10 enlazados a su prueba y `[V]` 8 a T019–T022 y a `evidence/f1/` (*nivel C desde la 34.27.1: se enlaza como evidencia conservada, no superada*).
   **Cumple:** plan, «Qué toca cada PR»; FR-055; FR-093; regla 13.
-- [ ] T043 (gestor) **Pre-revisión, candidato y GPT**: pre-revisión adversarial por flujo completo; con el candidato final, el gestor marca el PR **listo** (corre `gate-completo`, P3) y lleva el brief a GPT; las correcciones de cada ronda en un solo push.
+- [x] T043 (gestor) **Pre-revisión, candidato y GPT**: pre-revisión adversarial por flujo completo; con el candidato final, el gestor marca el PR **listo** (corre `gate-completo`, P3) y lleva el brief a GPT; las correcciones de cada ronda en un solo push.
   **Acepta:** GO de GPT sobre el último HEAD y `gate-completo` en verde sobre ese HEAD.
   **Cumple:** regla 3; `AGENTS.md` 15a.
 - [x] T044 (gestor, con el «sí» de Alejandro antes de cada paso de escritura) **Migraciones en producción y merge** (plan, paso 5; quickstart §3): consulta de solo lectura de datos reales; copia si los hay (32.4); las dos migraciones; verificación; `supabase migration list` pegado; merge del PR A **por los fundadores**; `closure.sql` en solo lectura (`begin`/`rollback`) en producción, sin paradas. La **guardia operativa** del borrado sigue activa durante todo el paso (inventory §2), y 007-T050 sigue abierta.
@@ -510,7 +514,7 @@ En total, **de 1 a 2,5 horas** por corrida, sin contar la siembra en una repetic
 - [x] T069 (PR B · agente) **Validación del alcance**: `git diff --stat` frente a la fila B de plan.md, «Qué toca cada PR» (que incluye `specs/008-presupuesto-integral/evidence/captures/`, T066); ninguna migración, prueba SQL, `src/lib/db/`, exportación ni restauración; los scripts de CI sin cambios salvo `route-registry.ts`.
   **Acepta:** la salida en el PR.
   **Cumple:** regla 13.
-- [ ] T070 (gestor y fundadores) **Pre-revisión, candidato, GPT y merge**: como T043; sin migraciones; el merge lo hacen los fundadores.
+- [x] T070 (gestor y fundadores) **Pre-revisión, candidato, GPT y merge**: como T043; sin migraciones; el merge lo hacen los fundadores.
   **Acepta:** GO y `gate-completo` en verde sobre el último HEAD; T066 con el visto bueno de los fundadores.
   **Cumple:** regla 3.
 
@@ -524,10 +528,10 @@ En total, **de 1 a 2,5 horas** por corrida, sin contar la siembra en una repetic
 - [ ] T072 (un fundador) **VoiceOver en iPhone con Safari** sobre US1, US3 y US7 (design-comps, nota 7; R17, nota 7b).
   **Acepta:** lo recorrido y lo encontrado, anotado en `evidence.md`.
   **Cumple:** FR-100; R17.
-- [ ] T073 (cierre · gestor) **PR de cierre documental**: `specs/008-presupuesto-integral/evidence.md` con cada `[V]` de ADR-021 (1 a 11) y de los comps con su salida real y su HEAD; la medición de F-1 con las dos corridas si las hubo; lo que no entró con su PR; en el maestro, §15.1 y la decisión 34 con la aceptación. **Datos reales: no se habilitan** con esta spec (32.1); la revalidación con un ciclo mensual real queda en el nivel B (32.3).
+- [x] T073 (cierre · gestor) **PR de cierre documental**: `specs/008-presupuesto-integral/evidence.md` con cada `[V]` de ADR-021 (1 a 11) y de los comps con su salida real y su HEAD; la medición de F-1 con las dos corridas si las hubo; lo que no entró con su PR; en el maestro, §15.1 y la decisión 34 con la aceptación. **Datos reales: no se habilitan** con esta spec (32.1); la revalidación con un ciclo mensual real queda en el nivel B (32.3).
   **Acepta:** ninguna `[V]` marcada sin salida; el PR solo toca `evidence.md` y el maestro.
   **Cumple:** ADR-021 «Verificación pendiente»; plan, «Qué toca cada PR».
-- [ ] T074 (fundadores) **Aceptación** de la 008, con o sin salvedades, y merge del PR de cierre.
+- [x] T074 (fundadores) **Aceptación** de la 008, con o sin salvedades, y merge del PR de cierre.
   **Acepta:** el literal de los fundadores registrado en el maestro.
   **Cumple:** ADR-012 §3.1.
 
