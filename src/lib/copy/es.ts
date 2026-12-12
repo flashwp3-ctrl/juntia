@@ -1341,6 +1341,8 @@ export const copy = {
       reviewRule: "Revisar la recurrencia", notNow: "Ahora no",
       paidRule: (rule: string) => `La recurrencia vinculada «${rule}» sigue activa. Juntia no la cambia sola: revísala si ya no aplica.`,
       conflict: "El crédito cambió en otro lugar. Ya ves lo último; revisa antes de volver a guardar.",
+      conflictDraft: "El crédito cambió en otro lugar y no se guardó nada. Carga lo vigente para revisarlo antes de volver a guardar: tu borrador se descarta.",
+      reload: "Cargar lo vigente",
     },
     shares: {
       title: "Responsabilidad acordada · informativa",

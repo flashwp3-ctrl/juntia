@@ -14,16 +14,18 @@ type Outcome = { status: "ok"; value: { creditId: string; version: number; credi
 const OK: Outcome = { status: "ok", value: { creditId: "x", version: 4, creditStatus: "active" } };
 const recordCreditEventAction = vi.fn<(payload: Record<string, unknown>) => Promise<Outcome>>(async () => OK);
 const updateCreditAction = vi.fn<(payload: Record<string, unknown>) => Promise<Outcome>>(async () => OK);
+const setCreditSharesAction = vi.fn<(payload: Record<string, unknown>) => Promise<Outcome>>(async () => OK);
+const checkCreditWriteAction = vi.fn<(input: { action: string; idempotencyKey: string }) => Promise<{ state: "not_found" }>>(async () => ({ state: "not_found" }));
 vi.mock("./actions", () => ({
   createCreditAction, recordCreditEventAction, updateCreditAction, voidCreditEventAction: vi.fn(), archiveCreditAction: vi.fn(),
-  setCreditSharesAction: vi.fn(), checkCreditWriteAction: vi.fn(),
+  setCreditSharesAction, checkCreditWriteAction,
 }));
 
 const { copy } = await import("@/lib/copy/es");
 const { creditBalanceAt } = await import("@/domain/credits");
 const { creditTerms } = await import("@/lib/db/credits");
 const { CreditsList, CreditsEntry } = await import("./credits-list");
-const { CreditForm, validateDraft, emptyDraft } = await import("./credit-form");
+const { CreditForm, CreditFormSheet, validateDraft, emptyDraft } = await import("./credit-form");
 const { CreditDetailView } = await import("./credit-detail");
 const { CreditTableView } = await import("./credit-table");
 const { CreditSimulatorView } = await import("./credit-simulator");
@@ -350,5 +352,100 @@ describe("revisión adversarial del gestor (PR B)", () => {
     expect(run.mock.calls[1]![0]).toEqual(run.mock.calls[0]![0]);
     expect((run.mock.calls[1]![0] as { idempotencyKey: string }).idempotencyKey).toBe(payload.idempotencyKey);
     expect(result.current.state.phase).toBe("ok");
+  });
+});
+
+describe("revisión de GPT (F181-01 y F181-02)", () => {
+  const CONFLICT: Outcome = { status: "rejected", error: "creditVersionConflict", currentVersion: 4 };
+  const last = (fn: typeof updateCreditAction) => fn.mock.calls.at(-1)![0] as { expectedVersion: number; terms?: Record<string, unknown>; shares?: Record<string, number>; idempotencyKey: string };
+  const withInsurance = { insuranceMinor: 118_400n * 100n, installmentMinor: (INSTALLMENT_FIXTURE + 118_400n) * 100n };
+
+  it("F181-01 · editar: el borrador de la versión 3 no puede pisar el seguro que la pareja puso en la 4", async () => {
+    const user = userEvent.setup();
+    const v3 = detail({}, { version: 3 }).credit;
+    const v4 = detail({}, { version: 4, ...withInsurance }).credit;
+    const sheet = (credit: typeof v3) => <CreditFormSheet open onOpenChange={() => {}} context="me" credit={credit} today={TODAY} onSaved={() => {}} onConflict={() => {}} />;
+    const { rerender } = render(sheet(v3));
+    const dialog = await view.findByRole("dialog");
+    const name = within(dialog).getByLabelText(c.form.name);
+    await user.clear(name);
+    await user.type(name, "Apartamento nuevo");
+    updateCreditAction.mockResolvedValueOnce(CONFLICT).mockResolvedValueOnce(CONFLICT);
+    await user.click(within(dialog).getByRole("button", { name: c.form.saveEdit }));
+    expect(last(updateCreditAction)).toMatchObject({ expectedVersion: 3, terms: { name: "Apartamento nuevo", insurance: "0" } });
+    expect(await within(dialog).findByText(c.notices.conflictDraft)).toBeTruthy();
+    // JT702: router.refresh() trae la versión 4 con el seguro de la pareja.
+    rerender(sheet(v4));
+    await user.click(within(dialog).getByRole("button", { name: c.form.saveEdit }));
+    // El borrador viejo sigue yendo con la versión de apertura: la base lo rechaza y el seguro nuevo no se pisa.
+    expect(last(updateCreditAction).expectedVersion).toBe(3);
+    expect(updateCreditAction.mock.calls.every(([p]) => (p as { expectedVersion: number }).expectedVersion === 3)).toBe(true);
+    // «Cargar lo vigente» descarta el borrador y abre la versión 4, con su seguro.
+    await user.click(within(view.getByRole("dialog")).getByRole("button", { name: c.notices.reload }));
+    const fresh = view.getByRole("dialog");
+    expect((within(fresh).getByLabelText(c.form.name) as HTMLInputElement).value).toBe("Apartamento");
+    await user.click(within(fresh).getByRole("button", { name: c.form.saveEdit }));
+    expect(last(updateCreditAction)).toMatchObject({ expectedVersion: 4, terms: { insurance: "118400" } });
+  });
+
+  it("F181-01 · responsabilidad acordada: el borrador de la versión 3 no se reenvía con la 4", async () => {
+    const user = userEvent.setup();
+    const shares = [{ person: "me" as const, percent: 50, joinOrder: 1 }, { person: "partner" as const, percent: 50, joinOrder: 2 }];
+    const at = (version: number, partner: number) => detail({ shares: [shares[0]!, { ...shares[1]!, percent: partner }].map((x, i) => (i === 0 ? { ...x, percent: 100 - partner } : x)) }, { context: "us", version });
+    const { rerender } = render(<CreditDetailView detail={at(3, 50)} members={members} linkOptions={[]} />);
+    await user.click(view.getByRole("button", { name: c.shares.edit }));
+    const dialog = await view.findByRole("dialog");
+    const mine = within(dialog).getByLabelText(c.shares.percentLabel("Ana"));
+    const theirs = within(dialog).getByLabelText(c.shares.percentLabel("Beto"));
+    await user.clear(mine); await user.type(mine, "70");
+    await user.clear(theirs); await user.type(theirs, "30");
+    setCreditSharesAction.mockResolvedValueOnce(CONFLICT).mockResolvedValueOnce(CONFLICT);
+    await user.click(within(dialog).getByRole("button", { name: c.shares.save }));
+    expect(last(setCreditSharesAction).expectedVersion).toBe(3);
+    // La pareja dejó 40/60 en la versión 4.
+    rerender(<CreditDetailView detail={at(4, 60)} members={members} linkOptions={[]} />);
+    await user.click(within(view.getByRole("dialog")).getByRole("button", { name: c.shares.save }));
+    expect(last(setCreditSharesAction).expectedVersion).toBe(3);
+    await user.click(within(view.getByRole("dialog")).getByRole("button", { name: c.notices.reload }));
+    const fresh = view.getByRole("dialog");
+    expect((within(fresh).getByLabelText(c.shares.percentLabel("Beto")) as HTMLInputElement).value).toBe("60");
+    await user.click(within(fresh).getByRole("button", { name: c.shares.save }));
+    expect(last(setCreditSharesAction)).toMatchObject({ expectedVersion: 4, shares: { [ME]: 40, [PARTNER]: 60 } });
+  });
+
+  it("F181-02 · con el resultado desconocido la hoja del abono no se cierra por ninguna vía, y reintentar y comprobar usan la misma clave", async () => {
+    const user = userEvent.setup();
+    render(<CreditDetailView detail={detail()} members={null} linkOptions={[]} />);
+    await user.click(view.getAllByRole("button", { name: c.actions.prepayment })[0]!);
+    let dialog = await view.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(c.prepaymentSheet.amount), "5000000");
+    await user.click(within(dialog).getAllByRole("radio")[0]!);
+    recordCreditEventAction.mockResolvedValueOnce({ status: "unknown" }).mockResolvedValueOnce({ status: "unknown" });
+    await user.click(within(dialog).getByRole("button", { name: c.prepaymentSheet.save }));
+    expect(await within(dialog).findByRole("button", { name: copy.writes.retry })).toBeTruthy();
+    const key = last(recordCreditEventAction).idempotencyKey;
+
+    // Cancelar, la X, Escape y el clic fuera: la hoja sigue abierta.
+    const cancel = within(dialog).getByRole("button", { name: c.confirm.cancel });
+    expect(cancel.getAttribute("aria-disabled")).toBe("true");
+    await user.click(cancel);
+    expect(view.getByRole("dialog")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: copy.primitives.close }));
+    expect(view.getByRole("dialog")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(view.getByRole("dialog")).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    dialog = view.getByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: copy.writes.retry })).toBeTruthy();
+
+    // «Reintentar» y «Comprobar estado» van con la misma clave y la misma carga.
+    await user.click(within(dialog).getByRole("button", { name: copy.writes.retry }));
+    expect(recordCreditEventAction).toHaveBeenCalledTimes(2);
+    expect(last(recordCreditEventAction).idempotencyKey).toBe(key);
+    expect(recordCreditEventAction.mock.calls[1]![0]).toEqual(recordCreditEventAction.mock.calls[0]![0]);
+    await user.click(within(view.getByRole("dialog")).getByRole("button", { name: copy.writes.check }));
+    expect(checkCreditWriteAction).toHaveBeenLastCalledWith({ action: "record_credit_event", idempotencyKey: key });
+    expect(view.getByRole("dialog")).toBeTruthy();
   });
 });

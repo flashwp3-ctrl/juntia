@@ -6,7 +6,6 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
 import { Input } from "@/components/ui/input";
@@ -20,6 +19,7 @@ import { creditPath } from "./credit-ui";
 import { parseRate, rateText, toPesos } from "./format";
 import { creditErrorText, type CreditError } from "./outcome";
 import { useCreditWrite } from "./use-credit-write";
+import { ConflictReload, GuardedSheet, useSheetBusy, useSheetReload } from "./guarded-sheet";
 
 const c = copy.credits;
 const f = c.form;
@@ -107,8 +107,13 @@ type FormProps = {
   onCancel?: () => void;
 };
 
-export function CreditForm({ context, today, credit = null, events = [], onSaved, onConflict, onCancel }: FormProps) {
+export function CreditForm({ context, today, credit: current = null, events = [], onSaved, onConflict, onCancel }: FormProps) {
+  // F181-01 (FR-074): el borrador se abre sobre una versión y se envía con ella. Tras router.refresh() las propiedades traen
+  // la versión nueva, pero el borrador sigue siendo el de la vieja: reenviarlo con la nueva pisaría lo que cambió la pareja
+  // (el seguro, por ejemplo). Con la versión de apertura, la base rechaza (JT702) y la hoja pide cargar lo vigente.
+  const [credit] = useState(current);
   const editing = credit !== null;
+  const reload = useSheetReload();
   const [d, setD] = useState<CreditDraft>(() => (credit ? draftOf(credit) : emptyDraft()));
   const [errors, setErrors] = useState<Errors>({});
   const [rejected, setRejected] = useState<CreditError | null>(null);
@@ -120,6 +125,7 @@ export function CreditForm({ context, today, credit = null, events = [], onSaved
   });
   const set = <K extends keyof CreditDraft>(key: K, value: CreditDraft[K]) => { setD((x) => ({ ...x, [key]: value })); setErrors((e) => ({ ...e, [key === "firstDue" ? "firstDue" : key]: undefined, form: undefined })); };
   const anchor = d.startKind === "anchor";
+  useSheetBusy(write.pending || write.locked);
 
   const submit = () => {
     setRejected(null);
@@ -166,9 +172,10 @@ export function CreditForm({ context, today, credit = null, events = [], onSaved
       <Input label={f.holder} help={f.holderHelp} value={d.holder} maxLength={120} onChange={(e) => set("holder", e.target.value)} disabled={write.locked} inputClassName="text-base" />
       {errors.form ? <InlineNotice tone="danger" icon="warning-circle">{errors.form}</InlineNotice> : null}
       {s.phase === "unknown" ? <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
-      {rejected ? <InlineNotice tone="danger" icon="warning-circle">{rejected === "creditVersionConflict" ? c.notices.conflict : creditErrorText(rejected)}</InlineNotice> : null}
+      {rejected === "creditVersionConflict" && editing && reload ? <ConflictReload onReload={reload} />
+        : rejected ? <InlineNotice tone="danger" icon="warning-circle">{rejected === "creditVersionConflict" ? c.notices.conflict : creditErrorText(rejected)}</InlineNotice> : null}
       <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-        {onCancel ? <Button variant="ghost" onClick={onCancel} disabled={write.pending}>{c.confirm.cancel}</Button> : null}
+        {onCancel ? <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button> : null}
         <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{editing ? f.saveEdit : f.save}</Button>
       </div>
     </form>
@@ -178,9 +185,9 @@ export function CreditForm({ context, today, credit = null, events = [], onSaved
 /** La edición dentro del detalle, en una hoja (09·1). */
 export function CreditFormSheet({ open, onOpenChange, ...props }: FormProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title={props.credit ? f.editTitle : f.createTitle} adaptive expanded>
+    <GuardedSheet open={open} onOpenChange={onOpenChange} title={props.credit ? f.editTitle : f.createTitle} adaptive expanded>
       {open ? <CreditForm {...props} onCancel={() => onOpenChange(false)} /> : null}
-    </BottomSheet>
+    </GuardedSheet>
   );
 }
 

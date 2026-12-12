@@ -6,7 +6,6 @@
 // «Reintentar» (misma clave) y «Comprobar estado».
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
 import { Input } from "@/components/ui/input";
@@ -20,6 +19,7 @@ import type { LinkOption } from "./load";
 import type { CreditModel, Member } from "./model";
 import { creditErrorText, type CreditError, type CreditOutcome, type CreditSaved } from "./outcome";
 import { useCreditWrite, type CreditPayload } from "./use-credit-write";
+import { ConflictReload, GuardedSheet, useSheetBusy, useSheetReload } from "./guarded-sheet";
 
 const c = copy.credits;
 const newKey = () => crypto.randomUUID();
@@ -45,15 +45,19 @@ function useSheetWrite({ action, run, onSaved, onConflict }: WriteOpts) {
     onOk: (value) => { setError(null); onSaved(value); },
     onRejected: (e) => { setError(e); if (e === "creditVersionConflict") onConflict(); },
   });
+  useSheetBusy(write.pending || write.locked);
   return { ...write, error, clear: () => { setError(null); write.reset(); } };
 }
 
-function WriteFeedback({ write }: { write: ReturnType<typeof useSheetWrite> }) {
+function WriteFeedback({ write, draft = false }: { write: ReturnType<typeof useSheetWrite>; draft?: boolean }) {
   const s = write.state;
+  const reload = useSheetReload();
   if (s.phase === "unknown") return <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />;
+  if (write.error === "creditVersionConflict" && draft && reload) return <ConflictReload onReload={reload} />;
   if (write.error) return <InlineNotice tone="danger" icon="warning-circle">{write.error === "creditVersionConflict" ? c.notices.conflict : creditErrorText(write.error)}</InlineNotice>;
   return null;
 }
+
 
 function SheetActions({ children }: { children: ReactNode }) {
   return <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">{children}</div>;
@@ -68,9 +72,9 @@ type SheetBase = { open: boolean; onOpenChange: (open: boolean) => void; credit:
 type Prefill = { amount: bigint | null; date: string | null };
 export function PrepaymentSheet({ open, onOpenChange, credit, model, prefill, onSaved, onConflict }: SheetBase & { model: CreditModel; prefill: Prefill }) {
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title={c.prepaymentSheet.title} description={c.prepaymentSheet.description} adaptive>
+    <GuardedSheet open={open} onOpenChange={onOpenChange} title={c.prepaymentSheet.title} description={c.prepaymentSheet.description} adaptive>
       {open ? <PrepaymentForm credit={credit} model={model} prefill={prefill} onSaved={onSaved} onConflict={onConflict} onCancel={() => onOpenChange(false)} /> : null}
-    </BottomSheet>
+    </GuardedSheet>
   );
 }
 
@@ -139,7 +143,7 @@ function PrepaymentForm({ credit, model, prefill, onSaved, onConflict, onCancel 
       ) : null}
       <WriteFeedback write={write} />
       <SheetActions>
-        <Button variant="ghost" onClick={onCancel} disabled={write.pending}>{c.confirm.cancel}</Button>
+        <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
         <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.prepaymentSheet.save}</Button>
       </SheetActions>
     </form>
@@ -156,9 +160,9 @@ function currentInsurance(model: CreditModel): bigint {
 // ---------------------------------------------------------------------------------------------------------------------
 export function StatementSheet({ open, onOpenChange, credit, model, onSaved, onConflict }: SheetBase & { model: CreditModel }) {
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title={c.statementSheet.title} description={c.statementSheet.description} adaptive>
+    <GuardedSheet open={open} onOpenChange={onOpenChange} title={c.statementSheet.title} description={c.statementSheet.description} adaptive>
       {open ? <StatementForm credit={credit} model={model} onSaved={onSaved} onConflict={onConflict} onCancel={() => onOpenChange(false)} /> : null}
-    </BottomSheet>
+    </GuardedSheet>
   );
 }
 
@@ -219,7 +223,7 @@ function StatementForm({ credit, model, onSaved, onConflict, onCancel }: { credi
       ) : null}
       <WriteFeedback write={write} />
       <SheetActions>
-        <Button variant="ghost" onClick={onCancel} disabled={write.pending}>{c.confirm.cancel}</Button>
+        <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
         <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.statementSheet.save}</Button>
       </SheetActions>
     </form>
@@ -231,9 +235,9 @@ function StatementForm({ credit, model, onSaved, onConflict, onCancel }: { credi
 // ---------------------------------------------------------------------------------------------------------------------
 export function LinkSheet({ open, onOpenChange, options, ...rest }: SheetBase & { options: readonly LinkOption[] | null }) {
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title={c.linkSheet.title} description={c.linkSheet.description} adaptive>
+    <GuardedSheet open={open} onOpenChange={onOpenChange} title={c.linkSheet.title} description={c.linkSheet.description} adaptive>
       {open ? <LinkForm {...rest} options={options} /> : null}
-    </BottomSheet>
+    </GuardedSheet>
   );
 }
 
@@ -281,13 +285,15 @@ function LinkForm({ credit, options, onSaved, onConflict }: Omit<SheetBase, "ope
 // ---------------------------------------------------------------------------------------------------------------------
 export function SharesSheet({ open, onOpenChange, ...rest }: SheetBase & { model: CreditModel; members: readonly Member[] }) {
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title={c.shares.sheetTitle} description={c.shares.sheetBody} adaptive>
+    <GuardedSheet open={open} onOpenChange={onOpenChange} title={c.shares.sheetTitle} description={c.shares.sheetBody} adaptive>
       {open ? <SharesForm {...rest} onCancel={() => onOpenChange(false)} /> : null}
-    </BottomSheet>
+    </GuardedSheet>
   );
 }
 
 function SharesForm({ credit, model, members, onSaved, onConflict, onCancel }: Omit<SheetBase, "open" | "onOpenChange"> & { model: CreditModel; members: readonly Member[]; onCancel: () => void }) {
+  // F181-01: el borrador vale para la versión sobre la que se abrió; tras un refresh no se reenvía con la nueva.
+  const [openedVersion] = useState(credit.version);
   const initial = Object.fromEntries(members.map((m) => [m.userId, String(model.shares?.find((s) => (s.person === "me") === m.isMe)?.percent ?? 50)]));
   const [values, setValues] = useState<Record<string, string>>(initial);
   const [tried, setTried] = useState(false);
@@ -297,7 +303,7 @@ function SharesForm({ credit, model, members, onSaved, onConflict, onCancel }: O
   const submit = () => {
     setTried(true);
     if (!valid) return;
-    void write.submit({ idempotencyKey: newKey(), creditId: credit.id, expectedVersion: credit.version, shares: Object.fromEntries(members.map((m, i) => [m.userId, nums[i]])) });
+    void write.submit({ idempotencyKey: newKey(), creditId: credit.id, expectedVersion: openedVersion, shares: Object.fromEntries(members.map((m, i) => [m.userId, nums[i]])) });
   };
   return (
       <form className="flex flex-col gap-4" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -306,9 +312,9 @@ function SharesForm({ credit, model, members, onSaved, onConflict, onCancel }: O
             onChange={(e) => setValues((v) => ({ ...v, [m.userId]: e.target.value.replace(/\D/g, "").slice(0, 3) }))} disabled={write.locked} />
         ))}
         {tried && !valid ? <p role="alert" className="text-[length:var(--body-s-size)] font-medium text-danger">{c.shares.sumError}</p> : null}
-        <WriteFeedback write={write} />
+        <WriteFeedback write={write} draft />
         <SheetActions>
-          <Button variant="ghost" onClick={onCancel} disabled={write.pending}>{c.confirm.cancel}</Button>
+          <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
           <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.shares.save}</Button>
         </SheetActions>
       </form>
@@ -321,9 +327,9 @@ function SharesForm({ credit, model, members, onSaved, onConflict, onCancel }: O
 export function ConfirmSheet({ open, onOpenChange, kind, ...rest }: SheetBase & { kind: "void" | "archive"; eventId?: string | null }) {
   const isVoid = kind === "void";
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title={isVoid ? c.confirm.voidTitle : c.confirm.archiveTitle} description={isVoid ? c.confirm.voidBody : c.confirm.archiveBody} adaptive>
+    <GuardedSheet open={open} onOpenChange={onOpenChange} title={isVoid ? c.confirm.voidTitle : c.confirm.archiveTitle} description={isVoid ? c.confirm.voidBody : c.confirm.archiveBody} adaptive>
       {open ? <ConfirmBody {...rest} kind={kind} onCancel={() => onOpenChange(false)} /> : null}
-    </BottomSheet>
+    </GuardedSheet>
   );
 }
 
@@ -338,7 +344,7 @@ function ConfirmBody({ credit, kind, eventId, onSaved, onConflict, onCancel }: O
       <div className="flex flex-col gap-4">
         <WriteFeedback write={write} />
         <SheetActions>
-          <Button variant="ghost" onClick={onCancel} disabled={write.pending}>{c.confirm.cancel}</Button>
+          <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
           <Button variant="danger" icon={isVoid ? "x" : "archive"} onClick={confirm} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>
             {isVoid ? c.confirm.voidAction : c.confirm.archiveAction}
           </Button>
