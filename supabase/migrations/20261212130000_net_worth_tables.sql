@@ -44,7 +44,8 @@ create table juntia_data.net_worth_items (
   or (item_class='liability' and item_type in ('credit_card','informal_debt','other_liability'))),
  -- C-12: la disponibilidad solo en cuentas; el vencimiento solo «con vencimiento».
  constraint net_worth_items_availability_account check(availability is null or item_class='account'),
- constraint net_worth_items_maturity_term check(maturity_date is null or availability='term'),
+ -- coalesce: con availability nula, la comparación es nula y un check nulo pasa (gate de f3c8d33, 19a prueba 44).
+ constraint net_worth_items_maturity_term check(maturity_date is null or coalesce(availability='term',false)),
  -- C-8: el precio final solo en un inmueble sobre planos; el valor de compra solo en bienes. Informativos, nunca suman.
  constraint net_worth_items_final_price_off_plan check(final_price_minor is null or (item_class='asset' and item_type='off_plan')),
  constraint net_worth_items_acquisition_asset check(acquisition_minor is null or item_class='asset')

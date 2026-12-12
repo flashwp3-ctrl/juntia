@@ -31,7 +31,7 @@ grant select,insert on k,res to authenticated;
 create function pg_temp.id(n text) returns uuid language sql stable return (select id from k where name=n);
 create function pg_temp.ver(n text) returns integer language sql stable return (select version from juntia_data.net_worth_items where id=pg_temp.id(n));
 create function pg_temp.res(n text) returns jsonb language sql stable return (select v from res where name=n);
-grant execute on function pg_temp.id(text),pg_temp.ver(text) to authenticated;
+grant execute on function pg_temp.id(text),pg_temp.ver(text),pg_temp.res(text) to authenticated;
 -- Crear por la API: los opcionales por nombre, como los manda el adaptador.
 create function pg_temp.mk(p_key text,p_ctx text,p_class text,p_type text,p_name text,p_amount text default null,p_date date default null,p_extra text default '') returns text
  language sql return format($q$select public.create_net_worth_item(%L,%L,%L,%L,%L,p_first_amount_minor=>%L,p_first_as_of_date=>%L%s)$q$,
