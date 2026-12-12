@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- Fuente de los comps 09·1 a 09·3 en un solo archivo. Se sirve por HTTP (node serve.mjs <carpeta>) y se captura con shoot.mjs. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juntia DS v1 · 14 Créditos 09·1–09·3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Brygada+1918:ital,wght@0,400..700;1,400..700&family=Onest:wght@400..700&family=Spline+Sans+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/duotone/style.css">
+<style>
+/* 07 Recurrentes · tokens de I2 Bosque & Arena (copiados de src/styles/tokens.css) */
+/* Copia literal de recurrentes/kit.css del proyecto «Juntia: Responsive design y design system» (Claude Design), etag 1795723355234498 */
+*{box-sizing:border-box}
+body{margin:0;background:#ECE6DA;color:#1A1C1A;font-family:'Onest',system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+a{color:#2F5A45}a:hover{color:#1A1C1A}
+.lt{--canvas:#F7F3EB;--raised:#EEE7DA;--sunken:#E7DFD0;--overlay:#FCFAF5;--ink:#1A1C1A;--ink2:#6C665B;--ink3:#48443C;--onAct:#F7F3EB;--line:#DDD3C2;--line2:#C9BDA8;--act:#2D4B3D;--saving:#2F5A45;--savingSub:#D9E5DC;--pend:#48443C;--danger:#B4452F;--dangerSub:#F8DED6;--warn:#7A5200;--warnSub:#F6E7C2;--ok:#2D4B3D;--focus:#2E5866;--p1:#6F98A8;--p2:#D3B07A;--prev:#8C8475;--scrim:rgba(26,28,26,.32);
+--c-market-bg:#DDE6D6;--c-market:#43603F;--c-rest-bg:#F5DDCF;--c-rest:#97472A;--c-home-bg:#DCE8EC;--c-home:#2E5866;--c-trans-bg:#E9E2D2;--c-trans:#5E5240;--c-health-bg:#D8EAE4;--c-health:#2C6656;--c-ent-bg:#F0E4BC;--c-ent:#6B5410;--c-shop-bg:#F1DCDD;--c-shop:#8A4048;--c-serv-bg:#E1E4EC;--c-serv:#44506A;--c-off-bg:#E3E4CF;--c-off:#52532A;--c-cloth-bg:#EEDCE5;--c-cloth:#684257;--c-inc-bg:#F1E2C6;--c-inc:#7A5418;--c-other-bg:#E7E3DA;--c-other:#4F4B44;--t-emer-bg:#D9E5DC;--t-emer:#2F5A45;--t-other-bg:#D0CBC5;--t-other:#4E4A43;
+background:var(--canvas);color:var(--ink);color-scheme:light}
+.dk{--canvas:#121416;--raised:#191C1F;--sunken:#22262A;--overlay:#1E2125;--ink:#F3EFE7;--ink2:#A29C92;--ink3:#D0CAC0;--onAct:#F3EFE7;--line:#2C3135;--line2:#3A4045;--act:#3E6B55;--saving:#93C2A6;--savingSub:#1C2A23;--pend:#D0CAC0;--danger:#F0A08C;--dangerSub:#3A211B;--warn:#E8C46A;--warnSub:#33290F;--ok:#93C2A6;--focus:#8FB3C1;--p1:#8FB3C1;--p2:#E0C08C;--prev:#A29C92;--scrim:rgba(0,0,0,.55);
+--c-market-bg:#222D23;--c-market:#A8C69C;--c-rest-bg:#36261F;--c-rest:#F2AD8C;--c-home-bg:#1C2A30;--c-home:#9CC3D1;--c-trans-bg:#2A2721;--c-trans:#CDBFA6;--c-health-bg:#1A2C27;--c-health:#92CDB9;--c-ent-bg:#322C1A;--c-ent:#E2C774;--c-shop-bg:#33232A;--c-shop:#E6A9B0;--c-serv-bg:#23262F;--c-serv:#B3BCD1;--c-off-bg:#272A1D;--c-off:#C0CAA1;--c-cloth-bg:#33232C;--c-cloth:#D6B1C5;--c-inc-bg:#2E2716;--c-inc:#E3C27A;--c-other-bg:#26272A;--c-other:#C8C3BA;--t-emer-bg:#1C2A23;--t-emer:#93C2A6;--t-other-bg:#353739;--t-other:#C3C8CC;
+background:var(--canvas);color:var(--ink);color-scheme:dark}
+
+/* página del documento */
+.doc{padding:80px;display:flex;flex-direction:column;gap:96px;width:3240px}
+.dochead{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:72px;align-items:end;max-width:2400px}
+.kick{font:500 12px 'Spline Sans Mono',monospace;letter-spacing:.06em;color:#6C665B;text-decoration:none}
+.h1{margin:0;font:500 120px/.92 'Brygada 1918',serif;letter-spacing:-.015em}
+.lead{margin:0;font:400 17px/1.55 'Onest',sans-serif;color:#48443C;max-width:900px;text-wrap:pretty}
+.navchips{display:flex;gap:8px;flex-wrap:wrap}
+.navchips a{font:500 12px 'Spline Sans Mono',monospace;padding:8px 12px;border-radius:10px;border:1px solid #C9BDA8;color:#1A1C1A;text-decoration:none}
+.rules{padding:24px 26px;border-radius:24px;background:#2D4B3D;color:#F7F3EB;display:flex;flex-direction:column;gap:12px}
+.rules b{font:600 12px 'Onest';letter-spacing:.1em;color:#EAD5AE}
+.rules ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font:400 15px/1.5 'Onest'}
+.docsec{display:flex;flex-direction:column;gap:32px}
+.sechead{display:flex;align-items:baseline;gap:18px;border-top:1px solid #1A1C1A;padding-top:16px;flex-wrap:wrap}
+.secnum{font:500 13px 'Spline Sans Mono',monospace;color:#6C665B}
+.h2{margin:0;font:500 56px/1.06 'Brygada 1918',serif;letter-spacing:-.015em}
+.secsub{font:400 16px/1.5 'Onest';color:#48443C;max-width:1200px;text-wrap:pretty}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:2400px}
+.note{padding:22px 24px;border-radius:22px;background:#FCFAF5;box-shadow:0 0 0 1px #DDD3C2;display:flex;flex-direction:column;gap:12px}
+.note>span{font:600 11px 'Onest';letter-spacing:.09em;color:#6C665B}
+.note ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.note li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:baseline;font:400 15px/1.5 'Onest';text-wrap:pretty}
+.tag{font:600 12px 'Spline Sans Mono',monospace;padding:2px 0;border-radius:6px;text-align:center}
+.tagP{background:#F6E7C2;color:#7A5200}.tagV{background:#E7DFD0;color:#48443C}.tagR{background:#D9E5DC;color:#2D4B3D}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:nowrap}
+.cap{display:flex;flex-direction:column;gap:12px}
+.capt{font:500 12px 'Spline Sans Mono',monospace;letter-spacing:.04em;color:#6C665B;max-width:390px;text-wrap:pretty}
+.capt b{color:#1A1C1A;font-weight:600}
+.group{display:flex;flex-direction:column;gap:20px}
+.grouph{font:600 13px 'Onest';letter-spacing:.06em;color:#48443C;text-transform:uppercase}
+
+/* marcos */
+.phone{width:390px;border-radius:44px;overflow:hidden;position:relative;display:grid;grid-template-columns:1fr;box-shadow:0 0 0 1px rgba(26,28,26,.12),0 30px 60px -30px rgba(26,28,26,.35)}
+.phone>*{grid-area:1/1}
+.pin{min-height:844px;display:flex;flex-direction:column}
+.phone.auto .pin{min-height:0}
+.sbar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font:600 14px 'Onest'}
+.desk{width:1440px;min-height:900px;border-radius:18px;overflow:hidden;position:relative;display:grid;grid-template-columns:248px 1fr;grid-template-rows:auto;box-shadow:0 0 0 1px rgba(26,28,26,.12),0 30px 60px -30px rgba(26,28,26,.35)}
+.side{grid-column:1;grid-row:1;background:var(--raised);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:6px}
+.logo{font:600 24px 'Brygada 1918',serif;padding:4px 10px 16px}
+.ctx{display:grid;grid-template-columns:1fr 1fr;background:var(--sunken);border-radius:12px;padding:3px;margin:0 4px 14px}
+.ctx span{text-align:center;font:600 13px 'Onest';padding:8px 0;border-radius:9px;color:var(--ink2)}
+.ctx span.on{background:var(--overlay);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.snav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;font:500 15px 'Onest';color:var(--ink2)}
+.snav.on{background:var(--overlay);color:var(--ink);font-weight:600}
+.snav i{font-size:21px}
+.snew{margin:10px 4px;height:46px;border-radius:14px;background:var(--act);color:var(--onAct);display:flex;align-items:center;justify-content:center;gap:8px;font:600 15px 'Onest'}
+.sfoot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px;font:500 14px 'Onest'}
+.main{grid-column:2;grid-row:1;padding:40px 56px 56px;display:flex;flex-direction:column;gap:24px;min-width:0;position:relative}
+
+/* barra inferior móvil */
+.tabbar{margin-top:auto;height:84px;border-top:1px solid var(--line);background:var(--raised);display:grid;grid-template-columns:repeat(5,1fr);align-items:start;padding-top:10px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;font:500 11px 'Onest';color:var(--ink2)}
+.tab i{font-size:24px}.tab.on{color:var(--ink);font-weight:600}
+.tabplus{width:52px;height:40px;border-radius:14px;background:var(--act);color:var(--onAct);display:flex;align-items:center;justify-content:center;font-size:24px;justify-self:center}
+
+/* cabeceras de pantalla */
+.top{padding:6px 20px 0;display:flex;flex-direction:column;gap:14px}
+.crumb{display:flex;align-items:center;justify-content:space-between}
+.back{display:flex;align-items:center;gap:6px;font:500 15px 'Onest';color:var(--ink2)}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 14px 'Onest';color:#1A1C1A}
+.av1{background:var(--p1)}.av2{background:var(--p2)}
+.title{margin:0;font:500 38px/1.04 'Brygada 1918',serif;letter-spacing:-.015em}
+.tm{margin:0;font:600 21px/1.12 'Brygada 1918',serif}
+.tl{margin:0;font:500 26px/1.08 'Brygada 1918',serif;letter-spacing:-.01em}
+.body{padding:16px 20px 24px;display:flex;flex-direction:column;gap:18px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sunken);border-radius:12px;padding:3px}
+.seg span{text-align:center;font:600 14px 'Onest';padding:9px 0;border-radius:9px;color:var(--ink2)}
+.seg span.on{background:var(--overlay);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+/* tipografía utilitaria */
+.ov{font:600 11px 'Onest';letter-spacing:.09em;color:var(--ink2);text-transform:uppercase}
+.mono{font:500 11px 'Spline Sans Mono',monospace;letter-spacing:.02em;color:var(--ink2)}
+.bs{font:400 13px/1.45 'Onest';color:var(--ink2);text-wrap:pretty}
+.bm{font:400 15px/1.45 'Onest';text-wrap:pretty}
+.lm{font:600 13px 'Onest'}
+.ink2{color:var(--ink2)}
+.mxl{font:600 40px/1 'Onest';letter-spacing:-.03em}
+.mm{font:600 26px/1.1 'Onest';letter-spacing:-.02em}
+.ms{font:600 15px/1.3 'Onest'}
+.fx{display:flex}.col{flex-direction:column}.ac{align-items:center}.jb{justify-content:space-between}.wrap{flex-wrap:wrap}
+.g4{gap:4px}.g6{gap:6px}.g8{gap:8px}.g10{gap:10px}.g12{gap:12px}.g16{gap:16px}.g20{gap:20px}.g24{gap:24px}
+
+/* tarjetas y filas */
+.card{background:var(--overlay);border-radius:22px;box-shadow:0 0 0 1px var(--line);padding:16px}
+.card.flat{background:var(--raised);box-shadow:none}
+.list{display:flex;flex-direction:column}
+.item{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.it-t{font:600 15px 'Onest';overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it-m{font:400 12px/1.35 'Onest';color:var(--ink2);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.it-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.chip{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px}
+.chip.prev{background:transparent!important;border:1.5px dashed var(--line2)}
+.amt-prev{font:500 15px 'Onest';color:var(--ink2)}
+.amt-real{font:600 15px 'Onest';color:var(--ink)}
+.est{font:500 11px 'Onest';color:var(--ink2)}
+.unknown{font:500 14px 'Onest';color:var(--ink2);font-style:italic}
+
+/* badges de estado: ícono + texto */
+.badge{display:inline-flex;align-items:center;gap:4px;font:600 11px 'Onest';letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:7px;white-space:nowrap}
+.badge i{font-size:12px}
+.b-prev{border:1px dashed var(--line2);color:var(--ink2)}
+.b-pend{border:1.5px dashed var(--pend);color:var(--pend)}
+.b-ok{background:var(--savingSub);color:var(--ok)}
+.b-omit{background:var(--sunken);color:var(--ink2)}
+.b-canc{background:var(--sunken);color:var(--ink2);text-decoration:line-through}
+.b-priv{background:var(--sunken);color:var(--ink)}
+.b-warn{background:var(--warnSub);color:var(--warn)}
+.b-dang{background:var(--dangerSub);color:var(--danger)}
+.b-neutral{background:var(--sunken);color:var(--ink3)}
+
+/* botones */
+.btn{height:52px;padding:0 20px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:8px;font:600 16px 'Onest';border:0}
+.btn.pri{background:var(--act);color:var(--onAct)}
+.btn.sec{background:var(--sunken);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line2)}
+.btn.dang{background:var(--danger);color:var(--canvas)}
+.btn.sm{height:38px;padding:0 14px;border-radius:12px;font-size:14px}
+.btn.dis{opacity:.45}
+.link{font:600 14px 'Onest';color:var(--saving);display:inline-flex;align-items:center;gap:4px}
+
+/* hoja y modal */
+.sheetwrap{position:relative;z-index:2;min-height:100%;padding-top:150px;background:var(--scrim);display:flex;flex-direction:column;justify-content:flex-end}
+.sheet{background:var(--overlay);border-radius:28px 28px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:16px}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line2);align-self:center}
+.modalwrap{grid-column:1/-1;grid-row:1;position:relative;z-index:2;background:var(--scrim);display:flex;justify-content:center;align-items:flex-start;padding:72px 0}
+.modal{width:520px;background:var(--overlay);border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 60px -20px rgba(0,0,0,.4)}
+.modal.center{align-self:center}
+
+/* campos */
+.field{display:flex;flex-direction:column;gap:6px}
+.flabel{font:500 13px 'Onest';color:var(--ink3);display:flex;justify-content:space-between;gap:8px}
+.input{min-height:48px;border-radius:14px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--line);padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 16px 'Onest'}
+.input.ro{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2)}
+.input.err{box-shadow:inset 0 0 0 2px var(--danger)}
+.input.phd{color:var(--ink2);font-weight:400}
+.ferr{font:500 13px 'Onest';color:var(--danger);display:flex;gap:6px;align-items:flex-start}
+.fhelp{font:400 12px/1.4 'Onest';color:var(--ink2)}
+.radios{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.radio{min-height:46px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line2);display:flex;align-items:center;justify-content:center;gap:6px;font:600 14px 'Onest';padding:6px 8px;text-align:center}
+.radio.on{box-shadow:inset 0 0 0 2px var(--act);background:var(--savingSub);color:var(--ink)}
+.radio.off{opacity:.4}
+
+/* avisos */
+.notice{border-radius:16px;padding:12px 14px;display:flex;gap:10px;font:400 14px/1.45 'Onest';align-items:flex-start;text-wrap:pretty}
+.notice i{font-size:19px;flex:none;margin-top:1px}
+.n-info{background:var(--raised);color:var(--ink)}
+.n-warn{background:var(--warnSub);color:var(--ink)}
+.n-warn i{color:var(--warn)}
+.n-dang{background:var(--dangerSub);color:var(--ink)}
+.n-dang i{color:var(--danger)}
+.n-ok{background:var(--savingSub);color:var(--ink)}
+.n-ok i{color:var(--ok)}
+.toast{position:absolute;left:16px;right:16px;bottom:100px;background:var(--ink);color:var(--canvas);border-radius:16px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font:500 14px 'Onest'}
+.toast b{color:var(--canvas);text-decoration:underline}
+
+.total{border-radius:20px;padding:14px 16px;box-shadow:inset 0 0 0 1.5px var(--line2);border-style:dashed;display:flex;flex-direction:column;gap:6px;background:transparent}
+.total .num{font:600 26px/1.1 'Onest';letter-spacing:-.02em;color:var(--ink)}
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.arrow{width:40px;height:40px;border-radius:12px;background:var(--raised);display:flex;align-items:center;justify-content:center;font-size:19px}
+.datehd{font:500 11px 'Spline Sans Mono',monospace;color:var(--ink2);padding:14px 0 2px;letter-spacing:.04em;text-transform:uppercase}
+.skel{background:var(--sunken);border-radius:10px}
+.divider{height:1px;background:var(--line)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;background:var(--raised);font:600 13px 'Onest'}
+.pill.pend{box-shadow:inset 0 0 0 1.5px var(--pend);background:transparent;border-style:dashed}
+.focus{outline:2px solid var(--focus);outline-offset:2px}
+.big{font-size:200%}
+
+</style>
+<style>
+/* 09 Créditos · solo lo nuevo [P]. Todo sale de los tokens de kit.css. */
+.btn.md{height:44px;padding:0 16px;border-radius:14px;font-size:15px}
+.hit{min-height:44px;min-width:44px;align-items:center}
+.seg span{min-height:38px;display:flex;align-items:center;justify-content:center}
+
+/* tramas de los componentes: capital liso, interés rayado, seguros punteado */
+.sw{width:14px;height:14px;border-radius:4px;flex:none;display:inline-block}
+.sw-cap{background:var(--saving)}
+.sw-int{background:repeating-linear-gradient(135deg,var(--c-trans) 0 2.5px,var(--c-trans-bg) 2.5px 5.5px);box-shadow:inset 0 0 0 1.5px var(--c-trans)}
+.sw-seg{background:radial-gradient(circle,var(--c-serv) 1.4px,var(--c-serv-bg) 1.6px) 0 0/5px 5px;box-shadow:inset 0 0 0 1.5px var(--c-serv)}
+.dbar{display:flex;gap:3px;border-radius:8px;overflow:hidden;width:100%}
+.dbar>span{display:block;min-width:6px;border-radius:3px}
+.crow{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:0}
+.crow.sum{border-top:1.5px solid var(--ink);border-bottom:0;margin-top:2px}
+
+/* marcas de la tabla */
+.mk{display:inline-flex;align-items:center;gap:4px;font:600 11px/1.2 'Onest';letter-spacing:.03em;padding:3px 7px;border-radius:7px;white-space:nowrap}
+.mk i{font-size:13px}
+.mk-venc{color:var(--ink3);border:1px dashed var(--line2)}
+.mk-reg{background:var(--sunken);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.mk-sin{color:var(--ink2);padding-left:0}
+.mk-prox{background:var(--act);color:var(--onAct)}
+.mk-fut{color:var(--ink2);border:1px solid var(--line)}
+.numc{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:600 14px 'Spline Sans Mono',monospace;flex:none}
+.numc.v{border:1.5px dashed var(--line2);color:var(--ink2)}
+.numc.p{background:var(--act);color:var(--onAct)}
+.numc.f{background:var(--raised);color:var(--ink)}
+.numc.a{background:var(--sunken);color:var(--ink)}
+
+/* nota de la 28.10 */
+.nota-cap{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line2);font:400 13px/1.45 'Onest';color:var(--ink);text-wrap:pretty}
+.nota-cap i{font-size:18px;color:var(--ink2);margin-top:1px;flex:none}
+
+/* hero */
+.hero{display:flex;flex-direction:column;gap:8px}
+.origin{display:inline-flex;align-items:center;gap:6px;font:500 13px 'Onest';color:var(--ink2)}
+.kv{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;background:var(--raised)}
+.kv b{font:600 18px 'Onest';letter-spacing:-.01em}
+.sup{font:500 12px/1.4 'Onest';color:var(--ink2);display:flex;gap:6px;align-items:flex-start}
+.sup i{font-size:14px;margin-top:1px}
+
+/* tabla 390 */
+.trow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);min-height:60px}
+.trow .amt{font:600 15px 'Onest'}
+.trow.v .amt{color:var(--ink2);font-weight:500}
+.trow.p{background:var(--raised);margin:0 -12px;padding:12px;border-radius:16px;border-bottom:0;box-shadow:inset 0 0 0 2px var(--act)}
+.trow.ab{background:var(--sunken);margin:4px -12px;padding:12px;border-radius:16px;border-bottom:0}
+.texp{grid-column:1/-1;padding:4px 0 0 52px}
+.ghd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:16px 0 4px;border-bottom:1px solid var(--ink)}
+.ghd .lm{font-size:14px}
+.sindes{border-radius:16px;border:1.5px dashed var(--line2);padding:14px;display:flex;gap:10px;align-items:flex-start}
+.sindes i{font-size:20px;color:var(--ink2);flex:none}
+
+/* tabla 1440 */
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font:500 14px 'Onest'}
+.tbl th{position:sticky;top:0;background:var(--overlay);text-align:right;font:600 12px 'Onest';letter-spacing:.04em;color:var(--ink2);padding:12px 12px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+.tbl th:first-child,.tbl th:nth-child(2),.tbl th:last-child{text-align:left}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tbl td:first-child,.tbl td:nth-child(2),.tbl td:last-child{text-align:left}
+.tbl tr.v td{color:var(--ink2)}
+.tbl tr.p td{background:var(--raised);color:var(--ink);font-weight:600}
+.tbl tr.p td:first-child{box-shadow:inset 3px 0 0 var(--act)}
+.tbl tr.ab td{background:var(--sunken);color:var(--ink)}
+.tbl tr.gap td{color:var(--ink2);text-align:center;font:500 12px 'Spline Sans Mono',monospace;background:transparent}
+.thc{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
+.tscroll{max-height:640px;overflow:hidden;border-radius:16px;box-shadow:0 0 0 1px var(--line);background:var(--overlay)}
+.sticky-hint{font:500 11px 'Spline Sans Mono',monospace;color:var(--ink2)}
+
+/* simulador */
+.alt{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:22px;background:var(--overlay);box-shadow:0 0 0 1px var(--line2)}
+.alt h3{margin:0;font:600 21px/1.12 'Brygada 1918',serif;display:flex;gap:8px;align-items:center}
+.alt .line{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--line)}
+.alt .line b{font:600 20px 'Onest';letter-spacing:-.01em}
+.alt .line s{color:var(--ink2);text-decoration:none;font:500 13px 'Onest'}
+.base{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;border:1.5px dashed var(--line2);font:400 13px/1.45 'Onest';color:var(--ink2)}
+.ph-slot{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:8px;font:500 11px 'Spline Sans Mono',monospace;color:var(--ink2);background:repeating-linear-gradient(135deg,var(--sunken) 0 6px,var(--raised) 6px 12px)}
+.nosave{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--sunken);font:500 14px/1.4 'Onest'}
+.nosave i{font-size:19px;flex:none}
+
+/* acuerdo de Nosotros */
+.share{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.share:last-child{border-bottom:0}
+.pct{font:600 13px 'Spline Sans Mono',monospace;padding:4px 8px;border-radius:8px;background:var(--sunken)}
+
+/* texto al 200 % */
+.big200 .pin{font-size:200%}
+.big200 .title{font-size:52px}
+.big200 .trow{grid-template-columns:1fr;gap:6px}
+.big200 .trow .amt,.big200 .bs,.big200 .lm,.big200 .mk,.big200 .mono,.big200 .ms{font-size:200%!important}
+.big200 .numc{width:auto;min-width:56px;height:56px;font-size:26px;padding:0 8px;justify-self:start}
+.acts .btn.sec,.acts .btn.ghost{font-size:14px;white-space:nowrap;padding:0 10px}
+
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// Tablas generadas con la aritmética de ADR-022 (S1, S2 y S5 de contracts/casos-sinteticos.md; cuadran con sus filas de control)
+const T = {"s1":[{"n":1,"f":"5 dic 2024","int":815386,"cap":222972,"q":1038358,"bal":94777028},{"n":2,"f":"5 ene 2025","int":813472,"cap":224886,"q":1038358,"bal":94552142},{"n":3,"f":"5 feb 2025","int":811542,"cap":226816,"q":1038358,"bal":94325326},{"n":4,"f":"5 mar 2025","int":809595,"cap":228763,"q":1038358,"bal":94096563},{"n":5,"f":"5 abr 2025","int":807631,"cap":230727,"q":1038358,"bal":93865836},{"n":6,"f":"5 may 2025","int":805651,"cap":232707,"q":1038358,"bal":93633129},{"n":7,"f":"5 jun 2025","int":803654,"cap":234704,"q":1038358,"bal":93398425},{"n":8,"f":"5 jul 2025","int":801639,"cap":236719,"q":1038358,"bal":93161706},{"n":9,"f":"5 ago 2025","int":799608,"cap":238750,"q":1038358,"bal":92922956},{"n":10,"f":"5 sep 2025","int":797558,"cap":240800,"q":1038358,"bal":92682156},{"n":11,"f":"5 oct 2025","int":795492,"cap":242866,"q":1038358,"bal":92439290},{"n":12,"f":"5 nov 2025","int":793407,"cap":244951,"q":1038358,"bal":92194339},{"n":13,"f":"5 dic 2025","int":791305,"cap":247053,"q":1038358,"bal":91947286},{"n":14,"f":"5 ene 2026","int":789184,"cap":249174,"q":1038358,"bal":91698112},{"n":15,"f":"5 feb 2026","int":787046,"cap":251312,"q":1038358,"bal":91446800},{"n":16,"f":"5 mar 2026","int":784889,"cap":253469,"q":1038358,"bal":91193331},{"n":17,"f":"5 abr 2026","int":782713,"cap":255645,"q":1038358,"bal":90937686},{"n":18,"f":"5 may 2026","int":780519,"cap":257839,"q":1038358,"bal":90679847},{"n":19,"f":"5 jun 2026","int":778306,"cap":260052,"q":1038358,"bal":90419795},{"n":20,"f":"5 jul 2026","int":776074,"cap":262284,"q":1038358,"bal":90157511},{"n":21,"f":"5 ago 2026","int":773823,"cap":264535,"q":1038358,"bal":89892976},{"n":22,"f":"5 sep 2026","int":771552,"cap":266806,"q":1038358,"bal":89626170},{"n":23,"f":"5 oct 2026","int":769262,"cap":269096,"q":1038358,"bal":89357074},{"n":24,"f":"5 nov 2026","int":766952,"cap":271406,"q":1038358,"bal":89085668},{"n":25,"f":"5 dic 2026","int":764623,"cap":273735,"q":1038358,"bal":88811933},{"n":26,"f":"5 ene 2027","int":762273,"cap":276085,"q":1038358,"bal":88535848},{"n":27,"f":"5 feb 2027","int":759904,"cap":278454,"q":1038358,"bal":88257394},{"n":28,"f":"5 mar 2027","int":757514,"cap":280844,"q":1038358,"bal":87976550},{"n":29,"f":"5 abr 2027","int":755103,"cap":283255,"q":1038358,"bal":87693295},{"n":30,"f":"5 may 2027","int":752672,"cap":285686,"q":1038358,"bal":87407609},{"n":31,"f":"5 jun 2027","int":750220,"cap":288138,"q":1038358,"bal":87119471},{"n":32,"f":"5 jul 2027","int":747747,"cap":290611,"q":1038358,"bal":86828860},{"n":33,"f":"5 ago 2027","int":745253,"cap":293105,"q":1038358,"bal":86535755},{"n":34,"f":"5 sep 2027","int":742737,"cap":295621,"q":1038358,"bal":86240134},{"n":35,"f":"5 oct 2027","int":740200,"cap":298158,"q":1038358,"bal":85941976},{"n":36,"f":"5 nov 2027","int":737641,"cap":300717,"q":1038358,"bal":85641259},{"n":37,"f":"5 dic 2027","int":735060,"cap":303298,"q":1038358,"bal":85337961},{"n":38,"f":"5 ene 2028","int":732456,"cap":305902,"q":1038358,"bal":85032059},{"n":39,"f":"5 feb 2028","int":729831,"cap":308527,"q":1038358,"bal":84723532},{"n":40,"f":"5 mar 2028","int":727183,"cap":311175,"q":1038358,"bal":84412357},{"n":41,"f":"5 abr 2028","int":724512,"cap":313846,"q":1038358,"bal":84098511},{"n":42,"f":"5 may 2028","int":721818,"cap":316540,"q":1038358,"bal":83781971},{"n":43,"f":"5 jun 2028","int":719101,"cap":319257,"q":1038358,"bal":83462714},{"n":44,"f":"5 jul 2028","int":716361,"cap":321997,"q":1038358,"bal":83140717},{"n":45,"f":"5 ago 2028","int":713597,"cap":324761,"q":1038358,"bal":82815956},{"n":46,"f":"5 sep 2028","int":710810,"cap":327548,"q":1038358,"bal":82488408},{"n":47,"f":"5 oct 2028","int":707999,"cap":330359,"q":1038358,"bal":82158049},{"n":48,"f":"5 nov 2028","int":705163,"cap":333195,"q":1038358,"bal":81824854},{"n":49,"f":"5 dic 2028","int":702303,"cap":336055,"q":1038358,"bal":81488799},{"n":50,"f":"5 ene 2029","int":699419,"cap":338939,"q":1038358,"bal":81149860},{"n":51,"f":"5 feb 2029","int":696510,"cap":341848,"q":1038358,"bal":80808012},{"n":52,"f":"5 mar 2029","int":693576,"cap":344782,"q":1038358,"bal":80463230},{"n":53,"f":"5 abr 2029","int":690616,"cap":347742,"q":1038358,"bal":80115488},{"n":54,"f":"5 may 2029","int":687632,"cap":350726,"q":1038358,"bal":79764762},{"n":55,"f":"5 jun 2029","int":684622,"cap":353736,"q":1038358,"bal":79411026},{"n":56,"f":"5 jul 2029","int":681585,"cap":356773,"q":1038358,"bal":79054253},{"n":57,"f":"5 ago 2029","int":678523,"cap":359835,"q":1038358,"bal":78694418},{"n":58,"f":"5 sep 2029","int":675435,"cap":362923,"q":1038358,"bal":78331495},{"n":59,"f":"5 oct 2029","int":672320,"cap":366038,"q":1038358,"bal":77965457},{"n":60,"f":"5 nov 2029","int":669178,"cap":369180,"q":1038358,"bal":77596277},{"n":61,"f":"5 dic 2029","int":666009,"cap":372349,"q":1038358,"bal":77223928},{"n":62,"f":"5 ene 2030","int":662814,"cap":375544,"q":1038358,"bal":76848384},{"n":63,"f":"5 feb 2030","int":659590,"cap":378768,"q":1038358,"bal":76469616},{"n":64,"f":"5 mar 2030","int":656339,"cap":382019,"q":1038358,"bal":76087597},{"n":65,"f":"5 abr 2030","int":653060,"cap":385298,"q":1038358,"bal":75702299},{"n":66,"f":"5 may 2030","int":649753,"cap":388605,"q":1038358,"bal":75313694},{"n":67,"f":"5 jun 2030","int":646418,"cap":391940,"q":1038358,"bal":74921754},{"n":68,"f":"5 jul 2030","int":643054,"cap":395304,"q":1038358,"bal":74526450},{"n":69,"f":"5 ago 2030","int":639661,"cap":398697,"q":1038358,"bal":74127753},{"n":70,"f":"5 sep 2030","int":636239,"cap":402119,"q":1038358,"bal":73725634},{"n":71,"f":"5 oct 2030","int":632788,"cap":405570,"q":1038358,"bal":73320064},{"n":72,"f":"5 nov 2030","int":629307,"cap":409051,"q":1038358,"bal":72911013},{"n":73,"f":"5 dic 2030","int":625796,"cap":412562,"q":1038358,"bal":72498451},{"n":74,"f":"5 ene 2031","int":622255,"cap":416103,"q":1038358,"bal":72082348},{"n":75,"f":"5 feb 2031","int":618683,"cap":419675,"q":1038358,"bal":71662673},{"n":76,"f":"5 mar 2031","int":615081,"cap":423277,"q":1038358,"bal":71239396},{"n":77,"f":"5 abr 2031","int":611448,"cap":426910,"q":1038358,"bal":70812486},{"n":78,"f":"5 may 2031","int":607784,"cap":430574,"q":1038358,"bal":70381912},{"n":79,"f":"5 jun 2031","int":604088,"cap":434270,"q":1038358,"bal":69947642},{"n":80,"f":"5 jul 2031","int":600361,"cap":437997,"q":1038358,"bal":69509645},{"n":81,"f":"5 ago 2031","int":596602,"cap":441756,"q":1038358,"bal":69067889},{"n":82,"f":"5 sep 2031","int":592810,"cap":445548,"q":1038358,"bal":68622341},{"n":83,"f":"5 oct 2031","int":588986,"cap":449372,"q":1038358,"bal":68172969},{"n":84,"f":"5 nov 2031","int":585129,"cap":453229,"q":1038358,"bal":67719740},{"n":85,"f":"5 dic 2031","int":581239,"cap":457119,"q":1038358,"bal":67262621},{"n":86,"f":"5 ene 2032","int":577316,"cap":461042,"q":1038358,"bal":66801579},{"n":87,"f":"5 feb 2032","int":573358,"cap":465000,"q":1038358,"bal":66336579},{"n":88,"f":"5 mar 2032","int":569367,"cap":468991,"q":1038358,"bal":65867588},{"n":89,"f":"5 abr 2032","int":565342,"cap":473016,"q":1038358,"bal":65394572},{"n":90,"f":"5 may 2032","int":561282,"cap":477076,"q":1038358,"bal":64917496},{"n":91,"f":"5 jun 2032","int":557187,"cap":481171,"q":1038358,"bal":64436325},{"n":92,"f":"5 jul 2032","int":553057,"cap":485301,"q":1038358,"bal":63951024},{"n":93,"f":"5 ago 2032","int":548892,"cap":489466,"q":1038358,"bal":63461558},{"n":94,"f":"5 sep 2032","int":544691,"cap":493667,"q":1038358,"bal":62967891},{"n":95,"f":"5 oct 2032","int":540454,"cap":497904,"q":1038358,"bal":62469987},{"n":96,"f":"5 nov 2032","int":536180,"cap":502178,"q":1038358,"bal":61967809},{"n":97,"f":"5 dic 2032","int":531870,"cap":506488,"q":1038358,"bal":61461321},{"n":98,"f":"5 ene 2033","int":527523,"cap":510835,"q":1038358,"bal":60950486},{"n":99,"f":"5 feb 2033","int":523138,"cap":515220,"q":1038358,"bal":60435266},{"n":100,"f":"5 mar 2033","int":518716,"cap":519642,"q":1038358,"bal":59915624},{"n":101,"f":"5 abr 2033","int":514256,"cap":524102,"q":1038358,"bal":59391522},{"n":102,"f":"5 may 2033","int":509758,"cap":528600,"q":1038358,"bal":58862922},{"n":103,"f":"5 jun 2033","int":505221,"cap":533137,"q":1038358,"bal":58329785},{"n":104,"f":"5 jul 2033","int":500645,"cap":537713,"q":1038358,"bal":57792072},{"n":105,"f":"5 ago 2033","int":496030,"cap":542328,"q":1038358,"bal":57249744},{"n":106,"f":"5 sep 2033","int":491375,"cap":546983,"q":1038358,"bal":56702761},{"n":107,"f":"5 oct 2033","int":486680,"cap":551678,"q":1038358,"bal":56151083},{"n":108,"f":"5 nov 2033","int":481945,"cap":556413,"q":1038358,"bal":55594670},{"n":109,"f":"5 dic 2033","int":477169,"cap":561189,"q":1038358,"bal":55033481},{"n":110,"f":"5 ene 2034","int":472353,"cap":566005,"q":1038358,"bal":54467476},{"n":111,"f":"5 feb 2034","int":467495,"cap":570863,"q":1038358,"bal":53896613},{"n":112,"f":"5 mar 2034","int":462595,"cap":575763,"q":1038358,"bal":53320850},{"n":113,"f":"5 abr 2034","int":457653,"cap":580705,"q":1038358,"bal":52740145},{"n":114,"f":"5 may 2034","int":452669,"cap":585689,"q":1038358,"bal":52154456},{"n":115,"f":"5 jun 2034","int":447642,"cap":590716,"q":1038358,"bal":51563740},{"n":116,"f":"5 jul 2034","int":442572,"cap":595786,"q":1038358,"bal":50967954},{"n":117,"f":"5 ago 2034","int":437458,"cap":600900,"q":1038358,"bal":50367054},{"n":118,"f":"5 sep 2034","int":432301,"cap":606057,"q":1038358,"bal":49760997},{"n":119,"f":"5 oct 2034","int":427099,"cap":611259,"q":1038358,"bal":49149738},{"n":120,"f":"5 nov 2034","int":421853,"cap":616505,"q":1038358,"bal":48533233},{"n":121,"f":"5 dic 2034","int":416561,"cap":621797,"q":1038358,"bal":47911436},{"n":122,"f":"5 ene 2035","int":411224,"cap":627134,"q":1038358,"bal":47284302},{"n":123,"f":"5 feb 2035","int":405841,"cap":632517,"q":1038358,"bal":46651785},{"n":124,"f":"5 mar 2035","int":400413,"cap":637945,"q":1038358,"bal":46013840},{"n":125,"f":"5 abr 2035","int":394937,"cap":643421,"q":1038358,"bal":45370419},{"n":126,"f":"5 may 2035","int":389415,"cap":648943,"q":1038358,"bal":44721476},{"n":127,"f":"5 jun 2035","int":383845,"cap":654513,"q":1038358,"bal":44066963},{"n":128,"f":"5 jul 2035","int":378227,"cap":660131,"q":1038358,"bal":43406832},{"n":129,"f":"5 ago 2035","int":372561,"cap":665797,"q":1038358,"bal":42741035},{"n":130,"f":"5 sep 2035","int":366847,"cap":671511,"q":1038358,"bal":42069524},{"n":131,"f":"5 oct 2035","int":361083,"cap":677275,"q":1038358,"bal":41392249},{"n":132,"f":"5 nov 2035","int":355270,"cap":683088,"q":1038358,"bal":40709161},{"n":133,"f":"5 dic 2035","int":349407,"cap":688951,"q":1038358,"bal":40020210},{"n":134,"f":"5 ene 2036","int":343494,"cap":694864,"q":1038358,"bal":39325346},{"n":135,"f":"5 feb 2036","int":337530,"cap":700828,"q":1038358,"bal":38624518},{"n":136,"f":"5 mar 2036","int":331515,"cap":706843,"q":1038358,"bal":37917675},{"n":137,"f":"5 abr 2036","int":325448,"cap":712910,"q":1038358,"bal":37204765},{"n":138,"f":"5 may 2036","int":319329,"cap":719029,"q":1038358,"bal":36485736},{"n":139,"f":"5 jun 2036","int":313157,"cap":725201,"q":1038358,"bal":35760535},{"n":140,"f":"5 jul 2036","int":306933,"cap":731425,"q":1038358,"bal":35029110},{"n":141,"f":"5 ago 2036","int":300655,"cap":737703,"q":1038358,"bal":34291407},{"n":142,"f":"5 sep 2036","int":294323,"cap":744035,"q":1038358,"bal":33547372},{"n":143,"f":"5 oct 2036","int":287937,"cap":750421,"q":1038358,"bal":32796951},{"n":144,"f":"5 nov 2036","int":281496,"cap":756862,"q":1038358,"bal":32040089},{"n":145,"f":"5 dic 2036","int":275000,"cap":763358,"q":1038358,"bal":31276731},{"n":146,"f":"5 ene 2037","int":268448,"cap":769910,"q":1038358,"bal":30506821},{"n":147,"f":"5 feb 2037","int":261840,"cap":776518,"q":1038358,"bal":29730303},{"n":148,"f":"5 mar 2037","int":255175,"cap":783183,"q":1038358,"bal":28947120},{"n":149,"f":"5 abr 2037","int":248453,"cap":789905,"q":1038358,"bal":28157215},{"n":150,"f":"5 may 2037","int":241674,"cap":796684,"q":1038358,"bal":27360531},{"n":151,"f":"5 jun 2037","int":234836,"cap":803522,"q":1038358,"bal":26557009},{"n":152,"f":"5 jul 2037","int":227939,"cap":810419,"q":1038358,"bal":25746590},{"n":153,"f":"5 ago 2037","int":220983,"cap":817375,"q":1038358,"bal":24929215},{"n":154,"f":"5 sep 2037","int":213968,"cap":824390,"q":1038358,"bal":24104825},{"n":155,"f":"5 oct 2037","int":206892,"cap":831466,"q":1038358,"bal":23273359},{"n":156,"f":"5 nov 2037","int":199755,"cap":838603,"q":1038358,"bal":22434756},{"n":157,"f":"5 dic 2037","int":192558,"cap":845800,"q":1038358,"bal":21588956},{"n":158,"f":"5 ene 2038","int":185298,"cap":853060,"q":1038358,"bal":20735896},{"n":159,"f":"5 feb 2038","int":177976,"cap":860382,"q":1038358,"bal":19875514},{"n":160,"f":"5 mar 2038","int":170592,"cap":867766,"q":1038358,"bal":19007748},{"n":161,"f":"5 abr 2038","int":163144,"cap":875214,"q":1038358,"bal":18132534},{"n":162,"f":"5 may 2038","int":155632,"cap":882726,"q":1038358,"bal":17249808},{"n":163,"f":"5 jun 2038","int":148055,"cap":890303,"q":1038358,"bal":16359505},{"n":164,"f":"5 jul 2038","int":140414,"cap":897944,"q":1038358,"bal":15461561},{"n":165,"f":"5 ago 2038","int":132707,"cap":905651,"q":1038358,"bal":14555910},{"n":166,"f":"5 sep 2038","int":124933,"cap":913425,"q":1038358,"bal":13642485},{"n":167,"f":"5 oct 2038","int":117094,"cap":921264,"q":1038358,"bal":12721221},{"n":168,"f":"5 nov 2038","int":109186,"cap":929172,"q":1038358,"bal":11792049},{"n":169,"f":"5 dic 2038","int":101211,"cap":937147,"q":1038358,"bal":10854902},{"n":170,"f":"5 ene 2039","int":93168,"cap":945190,"q":1038358,"bal":9909712},{"n":171,"f":"5 feb 2039","int":85055,"cap":953303,"q":1038358,"bal":8956409},{"n":172,"f":"5 mar 2039","int":76873,"cap":961485,"q":1038358,"bal":7994924},{"n":173,"f":"5 abr 2039","int":68620,"cap":969738,"q":1038358,"bal":7025186},{"n":174,"f":"5 may 2039","int":60297,"cap":978061,"q":1038358,"bal":6047125},{"n":175,"f":"5 jun 2039","int":51903,"cap":986455,"q":1038358,"bal":5060670},{"n":176,"f":"5 jul 2039","int":43436,"cap":994922,"q":1038358,"bal":4065748},{"n":177,"f":"5 ago 2039","int":34896,"cap":1003462,"q":1038358,"bal":3062286},{"n":178,"f":"5 sep 2039","int":26284,"cap":1012074,"q":1038358,"bal":2050212},{"n":179,"f":"5 oct 2039","int":17597,"cap":1020761,"q":1038358,"bal":1029451},{"n":180,"f":"5 nov 2039","int":8836,"cap":1029451,"q":1038287,"bal":0}],"s2":[{"n":1,"f":"5 dic 2024","int":815386,"cap":222972,"q":1038358,"bal":94777028},{"n":2,"f":"5 ene 2025","int":813472,"cap":224886,"q":1038358,"bal":94552142},{"n":3,"f":"5 feb 2025","int":811542,"cap":226816,"q":1038358,"bal":94325326},{"n":4,"f":"5 mar 2025","int":809595,"cap":228763,"q":1038358,"bal":94096563},{"n":5,"f":"5 abr 2025","int":807631,"cap":230727,"q":1038358,"bal":93865836},{"n":6,"f":"5 may 2025","int":805651,"cap":232707,"q":1038358,"bal":93633129},{"n":7,"f":"5 jun 2025","int":803654,"cap":234704,"q":1038358,"bal":93398425},{"n":8,"f":"5 jul 2025","int":801639,"cap":236719,"q":1038358,"bal":93161706},{"n":9,"f":"5 ago 2025","int":799608,"cap":238750,"q":1038358,"bal":92922956},{"n":10,"f":"5 sep 2025","int":797558,"cap":240800,"q":1038358,"bal":92682156},{"n":11,"f":"5 oct 2025","int":795492,"cap":242866,"q":1038358,"bal":92439290},{"n":12,"f":"5 nov 2025","int":793407,"cap":244951,"q":1038358,"bal":92194339},{"n":13,"f":"5 dic 2025","int":791305,"cap":247053,"q":1038358,"bal":91947286},{"n":14,"f":"5 ene 2026","int":789184,"cap":249174,"q":1038358,"bal":91698112},{"n":15,"f":"5 feb 2026","int":787046,"cap":251312,"q":1038358,"bal":91446800},{"n":16,"f":"5 mar 2026","int":784889,"cap":253469,"q":1038358,"bal":91193331},{"n":17,"f":"5 abr 2026","int":782713,"cap":255645,"q":1038358,"bal":90937686},{"n":18,"f":"5 may 2026","int":780519,"cap":257839,"q":1038358,"bal":90679847},{"n":19,"f":"5 jun 2026","int":778306,"cap":260052,"q":1038358,"bal":90419795},{"n":20,"f":"5 jul 2026","int":776074,"cap":262284,"q":1038358,"bal":90157511},{"n":21,"f":"5 ago 2026","int":773823,"cap":264535,"q":1038358,"bal":89892976},{"n":22,"f":"5 sep 2026","int":771552,"cap":266806,"q":1038358,"bal":89626170},{"n":23,"f":"5 oct 2026","int":769262,"cap":269096,"q":1038358,"bal":89357074},{"n":24,"f":"5 nov 2026","int":766952,"cap":271406,"q":1038358,"bal":89085668},{"ab":true,"cap":4000000,"bal":85085668},{"n":25,"f":"5 dic 2026","int":730291,"cap":308067,"q":1038358,"bal":84777601},{"n":26,"f":"5 ene 2027","int":727647,"cap":310711,"q":1038358,"bal":84466890},{"n":27,"f":"5 feb 2027","int":724980,"cap":313378,"q":1038358,"bal":84153512},{"n":28,"f":"5 mar 2027","int":722290,"cap":316068,"q":1038358,"bal":83837444},{"n":29,"f":"5 abr 2027","int":719577,"cap":318781,"q":1038358,"bal":83518663},{"n":30,"f":"5 may 2027","int":716841,"cap":321517,"q":1038358,"bal":83197146},{"n":31,"f":"5 jun 2027","int":714082,"cap":324276,"q":1038358,"bal":82872870},{"n":32,"f":"5 jul 2027","int":711298,"cap":327060,"q":1038358,"bal":82545810},{"n":33,"f":"5 ago 2027","int":708491,"cap":329867,"q":1038358,"bal":82215943},{"n":34,"f":"5 sep 2027","int":705660,"cap":332698,"q":1038358,"bal":81883245},{"n":35,"f":"5 oct 2027","int":702804,"cap":335554,"q":1038358,"bal":81547691},{"n":36,"f":"5 nov 2027","int":699924,"cap":338434,"q":1038358,"bal":81209257},{"n":37,"f":"5 dic 2027","int":697020,"cap":341338,"q":1038358,"bal":80867919},{"n":38,"f":"5 ene 2028","int":694090,"cap":344268,"q":1038358,"bal":80523651},{"n":39,"f":"5 feb 2028","int":691135,"cap":347223,"q":1038358,"bal":80176428},{"n":40,"f":"5 mar 2028","int":688155,"cap":350203,"q":1038358,"bal":79826225},{"n":41,"f":"5 abr 2028","int":685149,"cap":353209,"q":1038358,"bal":79473016},{"n":42,"f":"5 may 2028","int":682117,"cap":356241,"q":1038358,"bal":79116775},{"n":43,"f":"5 jun 2028","int":679060,"cap":359298,"q":1038358,"bal":78757477},{"n":44,"f":"5 jul 2028","int":675976,"cap":362382,"q":1038358,"bal":78395095},{"n":45,"f":"5 ago 2028","int":672866,"cap":365492,"q":1038358,"bal":78029603},{"n":46,"f":"5 sep 2028","int":669729,"cap":368629,"q":1038358,"bal":77660974},{"n":47,"f":"5 oct 2028","int":666565,"cap":371793,"q":1038358,"bal":77289181},{"n":48,"f":"5 nov 2028","int":663374,"cap":374984,"q":1038358,"bal":76914197},{"n":49,"f":"5 dic 2028","int":660155,"cap":378203,"q":1038358,"bal":76535994},{"n":50,"f":"5 ene 2029","int":656909,"cap":381449,"q":1038358,"bal":76154545},{"n":51,"f":"5 feb 2029","int":653635,"cap":384723,"q":1038358,"bal":75769822},{"n":52,"f":"5 mar 2029","int":650333,"cap":388025,"q":1038358,"bal":75381797},{"n":53,"f":"5 abr 2029","int":647002,"cap":391356,"q":1038358,"bal":74990441},{"n":54,"f":"5 may 2029","int":643643,"cap":394715,"q":1038358,"bal":74595726},{"n":55,"f":"5 jun 2029","int":640256,"cap":398102,"q":1038358,"bal":74197624},{"n":56,"f":"5 jul 2029","int":636839,"cap":401519,"q":1038358,"bal":73796105},{"n":57,"f":"5 ago 2029","int":633392,"cap":404966,"q":1038358,"bal":73391139},{"n":58,"f":"5 sep 2029","int":629917,"cap":408441,"q":1038358,"bal":72982698},{"n":59,"f":"5 oct 2029","int":626411,"cap":411947,"q":1038358,"bal":72570751},{"n":60,"f":"5 nov 2029","int":622875,"cap":415483,"q":1038358,"bal":72155268},{"n":61,"f":"5 dic 2029","int":619309,"cap":419049,"q":1038358,"bal":71736219},{"n":62,"f":"5 ene 2030","int":615712,"cap":422646,"q":1038358,"bal":71313573},{"n":63,"f":"5 feb 2030","int":612085,"cap":426273,"q":1038358,"bal":70887300},{"n":64,"f":"5 mar 2030","int":608426,"cap":429932,"q":1038358,"bal":70457368},{"n":65,"f":"5 abr 2030","int":604736,"cap":433622,"q":1038358,"bal":70023746},{"n":66,"f":"5 may 2030","int":601014,"cap":437344,"q":1038358,"bal":69586402},{"n":67,"f":"5 jun 2030","int":597261,"cap":441097,"q":1038358,"bal":69145305},{"n":68,"f":"5 jul 2030","int":593475,"cap":444883,"q":1038358,"bal":68700422},{"n":69,"f":"5 ago 2030","int":589656,"cap":448702,"q":1038358,"bal":68251720},{"n":70,"f":"5 sep 2030","int":585805,"cap":452553,"q":1038358,"bal":67799167},{"n":71,"f":"5 oct 2030","int":581921,"cap":456437,"q":1038358,"bal":67342730},{"n":72,"f":"5 nov 2030","int":578003,"cap":460355,"q":1038358,"bal":66882375},{"n":73,"f":"5 dic 2030","int":574052,"cap":464306,"q":1038358,"bal":66418069},{"n":74,"f":"5 ene 2031","int":570067,"cap":468291,"q":1038358,"bal":65949778},{"n":75,"f":"5 feb 2031","int":566047,"cap":472311,"q":1038358,"bal":65477467},{"n":76,"f":"5 mar 2031","int":561994,"cap":476364,"q":1038358,"bal":65001103},{"n":77,"f":"5 abr 2031","int":557905,"cap":480453,"q":1038358,"bal":64520650},{"n":78,"f":"5 may 2031","int":553781,"cap":484577,"q":1038358,"bal":64036073},{"n":79,"f":"5 jun 2031","int":549622,"cap":488736,"q":1038358,"bal":63547337},{"n":80,"f":"5 jul 2031","int":545427,"cap":492931,"q":1038358,"bal":63054406},{"n":81,"f":"5 ago 2031","int":541196,"cap":497162,"q":1038358,"bal":62557244},{"n":82,"f":"5 sep 2031","int":536929,"cap":501429,"q":1038358,"bal":62055815},{"n":83,"f":"5 oct 2031","int":532625,"cap":505733,"q":1038358,"bal":61550082},{"n":84,"f":"5 nov 2031","int":528285,"cap":510073,"q":1038358,"bal":61040009},{"n":85,"f":"5 dic 2031","int":523907,"cap":514451,"q":1038358,"bal":60525558},{"n":86,"f":"5 ene 2032","int":519491,"cap":518867,"q":1038358,"bal":60006691},{"n":87,"f":"5 feb 2032","int":515038,"cap":523320,"q":1038358,"bal":59483371},{"n":88,"f":"5 mar 2032","int":510546,"cap":527812,"q":1038358,"bal":58955559},{"n":89,"f":"5 abr 2032","int":506016,"cap":532342,"q":1038358,"bal":58423217},{"n":90,"f":"5 may 2032","int":501447,"cap":536911,"q":1038358,"bal":57886306},{"n":91,"f":"5 jun 2032","int":496839,"cap":541519,"q":1038358,"bal":57344787},{"n":92,"f":"5 jul 2032","int":492191,"cap":546167,"q":1038358,"bal":56798620},{"n":93,"f":"5 ago 2032","int":487503,"cap":550855,"q":1038358,"bal":56247765},{"n":94,"f":"5 sep 2032","int":482775,"cap":555583,"q":1038358,"bal":55692182},{"n":95,"f":"5 oct 2032","int":478006,"cap":560352,"q":1038358,"bal":55131830},{"n":96,"f":"5 nov 2032","int":473197,"cap":565161,"q":1038358,"bal":54566669},{"n":97,"f":"5 dic 2032","int":468346,"cap":570012,"q":1038358,"bal":53996657},{"n":98,"f":"5 ene 2033","int":463454,"cap":574904,"q":1038358,"bal":53421753},{"n":99,"f":"5 feb 2033","int":458519,"cap":579839,"q":1038358,"bal":52841914},{"n":100,"f":"5 mar 2033","int":453543,"cap":584815,"q":1038358,"bal":52257099},{"n":101,"f":"5 abr 2033","int":448523,"cap":589835,"q":1038358,"bal":51667264},{"n":102,"f":"5 may 2033","int":443460,"cap":594898,"q":1038358,"bal":51072366},{"n":103,"f":"5 jun 2033","int":438354,"cap":600004,"q":1038358,"bal":50472362},{"n":104,"f":"5 jul 2033","int":433205,"cap":605153,"q":1038358,"bal":49867209},{"n":105,"f":"5 ago 2033","int":428011,"cap":610347,"q":1038358,"bal":49256862},{"n":106,"f":"5 sep 2033","int":422772,"cap":615586,"q":1038358,"bal":48641276},{"n":107,"f":"5 oct 2033","int":417488,"cap":620870,"q":1038358,"bal":48020406},{"n":108,"f":"5 nov 2033","int":412159,"cap":626199,"q":1038358,"bal":47394207},{"n":109,"f":"5 dic 2033","int":406785,"cap":631573,"q":1038358,"bal":46762634},{"n":110,"f":"5 ene 2034","int":401364,"cap":636994,"q":1038358,"bal":46125640},{"n":111,"f":"5 feb 2034","int":395897,"cap":642461,"q":1038358,"bal":45483179},{"n":112,"f":"5 mar 2034","int":390382,"cap":647976,"q":1038358,"bal":44835203},{"n":113,"f":"5 abr 2034","int":384821,"cap":653537,"q":1038358,"bal":44181666},{"n":114,"f":"5 may 2034","int":379212,"cap":659146,"q":1038358,"bal":43522520},{"n":115,"f":"5 jun 2034","int":373554,"cap":664804,"q":1038358,"bal":42857716},{"n":116,"f":"5 jul 2034","int":367848,"cap":670510,"q":1038358,"bal":42187206},{"n":117,"f":"5 ago 2034","int":362093,"cap":676265,"q":1038358,"bal":41510941},{"n":118,"f":"5 sep 2034","int":356289,"cap":682069,"q":1038358,"bal":40828872},{"n":119,"f":"5 oct 2034","int":350434,"cap":687924,"q":1038358,"bal":40140948},{"n":120,"f":"5 nov 2034","int":344530,"cap":693828,"q":1038358,"bal":39447120},{"n":121,"f":"5 dic 2034","int":338575,"cap":699783,"q":1038358,"bal":38747337},{"n":122,"f":"5 ene 2035","int":332569,"cap":705789,"q":1038358,"bal":38041548},{"n":123,"f":"5 feb 2035","int":326511,"cap":711847,"q":1038358,"bal":37329701},{"n":124,"f":"5 mar 2035","int":320401,"cap":717957,"q":1038358,"bal":36611744},{"n":125,"f":"5 abr 2035","int":314239,"cap":724119,"q":1038358,"bal":35887625},{"n":126,"f":"5 may 2035","int":308024,"cap":730334,"q":1038358,"bal":35157291},{"n":127,"f":"5 jun 2035","int":301755,"cap":736603,"q":1038358,"bal":34420688},{"n":128,"f":"5 jul 2035","int":295433,"cap":742925,"q":1038358,"bal":33677763},{"n":129,"f":"5 ago 2035","int":289056,"cap":749302,"q":1038358,"bal":32928461},{"n":130,"f":"5 sep 2035","int":282625,"cap":755733,"q":1038358,"bal":32172728},{"n":131,"f":"5 oct 2035","int":276139,"cap":762219,"q":1038358,"bal":31410509},{"n":132,"f":"5 nov 2035","int":269597,"cap":768761,"q":1038358,"bal":30641748},{"n":133,"f":"5 dic 2035","int":262998,"cap":775360,"q":1038358,"bal":29866388},{"n":134,"f":"5 ene 2036","int":256343,"cap":782015,"q":1038358,"bal":29084373},{"n":135,"f":"5 feb 2036","int":249631,"cap":788727,"q":1038358,"bal":28295646},{"n":136,"f":"5 mar 2036","int":242862,"cap":795496,"q":1038358,"bal":27500150},{"n":137,"f":"5 abr 2036","int":236034,"cap":802324,"q":1038358,"bal":26697826},{"n":138,"f":"5 may 2036","int":229148,"cap":809210,"q":1038358,"bal":25888616},{"n":139,"f":"5 jun 2036","int":222202,"cap":816156,"q":1038358,"bal":25072460},{"n":140,"f":"5 jul 2036","int":215197,"cap":823161,"q":1038358,"bal":24249299},{"n":141,"f":"5 ago 2036","int":208132,"cap":830226,"q":1038358,"bal":23419073},{"n":142,"f":"5 sep 2036","int":201006,"cap":837352,"q":1038358,"bal":22581721},{"n":143,"f":"5 oct 2036","int":193819,"cap":844539,"q":1038358,"bal":21737182},{"n":144,"f":"5 nov 2036","int":186570,"cap":851788,"q":1038358,"bal":20885394},{"n":145,"f":"5 dic 2036","int":179259,"cap":859099,"q":1038358,"bal":20026295},{"n":146,"f":"5 ene 2037","int":171886,"cap":866472,"q":1038358,"bal":19159823},{"n":147,"f":"5 feb 2037","int":164449,"cap":873909,"q":1038358,"bal":18285914},{"n":148,"f":"5 mar 2037","int":156948,"cap":881410,"q":1038358,"bal":17404504},{"n":149,"f":"5 abr 2037","int":149383,"cap":888975,"q":1038358,"bal":16515529},{"n":150,"f":"5 may 2037","int":141753,"cap":896605,"q":1038358,"bal":15618924},{"n":151,"f":"5 jun 2037","int":134057,"cap":904301,"q":1038358,"bal":14714623},{"n":152,"f":"5 jul 2037","int":126296,"cap":912062,"q":1038358,"bal":13802561},{"n":153,"f":"5 ago 2037","int":118467,"cap":919891,"q":1038358,"bal":12882670},{"n":154,"f":"5 sep 2037","int":110572,"cap":927786,"q":1038358,"bal":11954884},{"n":155,"f":"5 oct 2037","int":102609,"cap":935749,"q":1038358,"bal":11019135},{"n":156,"f":"5 nov 2037","int":94577,"cap":943781,"q":1038358,"bal":10075354},{"n":157,"f":"5 dic 2037","int":86477,"cap":951881,"q":1038358,"bal":9123473},{"n":158,"f":"5 ene 2038","int":78307,"cap":960051,"q":1038358,"bal":8163422},{"n":159,"f":"5 feb 2038","int":70067,"cap":968291,"q":1038358,"bal":7195131},{"n":160,"f":"5 mar 2038","int":61756,"cap":976602,"q":1038358,"bal":6218529},{"n":161,"f":"5 abr 2038","int":53374,"cap":984984,"q":1038358,"bal":5233545},{"n":162,"f":"5 may 2038","int":44920,"cap":993438,"q":1038358,"bal":4240107},{"n":163,"f":"5 jun 2038","int":36393,"cap":1001965,"q":1038358,"bal":3238142},{"n":164,"f":"5 jul 2038","int":27793,"cap":1010565,"q":1038358,"bal":2227577},{"n":165,"f":"5 ago 2038","int":19119,"cap":1019239,"q":1038358,"bal":1208338},{"n":166,"f":"5 sep 2038","int":10371,"cap":1027987,"q":1038358,"bal":180351},{"n":167,"f":"5 oct 2038","int":1548,"cap":180351,"q":181899,"bal":0}],"s5":[{"n":1,"f":"20 dic 2026","int":514980,"cap":405010,"q":919990,"bal":59594990},{"n":2,"f":"20 ene 2027","int":511504,"cap":408486,"q":919990,"bal":59186504},{"n":3,"f":"20 feb 2027","int":507998,"cap":411992,"q":919990,"bal":58774512},{"n":4,"f":"20 mar 2027","int":504462,"cap":415528,"q":919990,"bal":58358984},{"n":5,"f":"20 abr 2027","int":500896,"cap":419094,"q":919990,"bal":57939890},{"n":6,"f":"20 may 2027","int":497298,"cap":422692,"q":919990,"bal":57517198},{"n":7,"f":"20 jun 2027","int":493671,"cap":426319,"q":919990,"bal":57090879},{"n":8,"f":"20 jul 2027","int":490011,"cap":429979,"q":919990,"bal":56660900},{"n":9,"f":"20 ago 2027","int":486321,"cap":433669,"q":919990,"bal":56227231},{"n":10,"f":"20 sep 2027","int":482599,"cap":437391,"q":919990,"bal":55789840},{"n":11,"f":"20 oct 2027","int":478845,"cap":441145,"q":919990,"bal":55348695},{"n":12,"f":"20 nov 2027","int":475058,"cap":444932,"q":919990,"bal":54903763},{"n":13,"f":"20 dic 2027","int":471239,"cap":448751,"q":919990,"bal":54455012},{"n":14,"f":"20 ene 2028","int":467388,"cap":452602,"q":919990,"bal":54002410},{"n":15,"f":"20 feb 2028","int":463503,"cap":456487,"q":919990,"bal":53545923},{"n":16,"f":"20 mar 2028","int":459585,"cap":460405,"q":919990,"bal":53085518},{"n":17,"f":"20 abr 2028","int":455633,"cap":464357,"q":919990,"bal":52621161},{"n":18,"f":"20 may 2028","int":451648,"cap":468342,"q":919990,"bal":52152819},{"n":19,"f":"20 jun 2028","int":447628,"cap":472362,"q":919990,"bal":51680457},{"n":20,"f":"20 jul 2028","int":443574,"cap":476416,"q":919990,"bal":51204041},{"n":21,"f":"20 ago 2028","int":439485,"cap":480505,"q":919990,"bal":50723536},{"n":22,"f":"20 sep 2028","int":435360,"cap":484630,"q":919990,"bal":50238906},{"n":23,"f":"20 oct 2028","int":431201,"cap":488789,"q":919990,"bal":49750117},{"n":24,"f":"20 nov 2028","int":427006,"cap":492984,"q":919990,"bal":49257133},{"n":25,"f":"20 dic 2028","int":422774,"cap":497216,"q":919990,"bal":48759917},{"n":26,"f":"20 ene 2029","int":418507,"cap":501483,"q":919990,"bal":48258434},{"n":27,"f":"20 feb 2029","int":414202,"cap":505788,"q":919990,"bal":47752646},{"n":28,"f":"20 mar 2029","int":409861,"cap":510129,"q":919990,"bal":47242517},{"n":29,"f":"20 abr 2029","int":405483,"cap":514507,"q":919990,"bal":46728010},{"n":30,"f":"20 may 2029","int":401067,"cap":518923,"q":919990,"bal":46209087},{"n":31,"f":"20 jun 2029","int":396613,"cap":523377,"q":919990,"bal":45685710},{"n":32,"f":"20 jul 2029","int":392121,"cap":527869,"q":919990,"bal":45157841},{"n":33,"f":"20 ago 2029","int":387590,"cap":532400,"q":919990,"bal":44625441},{"n":34,"f":"20 sep 2029","int":383020,"cap":536970,"q":919990,"bal":44088471},{"n":35,"f":"20 oct 2029","int":378412,"cap":541578,"q":919990,"bal":43546893},{"n":36,"f":"20 nov 2029","int":373763,"cap":546227,"q":919990,"bal":43000666},{"n":37,"f":"20 dic 2029","int":369075,"cap":550915,"q":919990,"bal":42449751},{"n":38,"f":"20 ene 2030","int":364347,"cap":555643,"q":919990,"bal":41894108},{"n":39,"f":"20 feb 2030","int":359577,"cap":560413,"q":919990,"bal":41333695},{"n":40,"f":"20 mar 2030","int":354767,"cap":565223,"q":919990,"bal":40768472},{"n":41,"f":"20 abr 2030","int":349916,"cap":570074,"q":919990,"bal":40198398},{"n":42,"f":"20 may 2030","int":345023,"cap":574967,"q":919990,"bal":39623431},{"n":43,"f":"20 jun 2030","int":340088,"cap":579902,"q":919990,"bal":39043529},{"n":44,"f":"20 jul 2030","int":335111,"cap":584879,"q":919990,"bal":38458650},{"n":45,"f":"20 ago 2030","int":330091,"cap":589899,"q":919990,"bal":37868751},{"n":46,"f":"20 sep 2030","int":325028,"cap":594962,"q":919990,"bal":37273789},{"n":47,"f":"20 oct 2030","int":319921,"cap":600069,"q":919990,"bal":36673720},{"n":48,"f":"20 nov 2030","int":314771,"cap":605219,"q":919990,"bal":36068501},{"n":49,"f":"20 dic 2030","int":309576,"cap":610414,"q":919990,"bal":35458087},{"n":50,"f":"20 ene 2031","int":304337,"cap":615653,"q":919990,"bal":34842434},{"n":51,"f":"20 feb 2031","int":299053,"cap":620937,"q":919990,"bal":34221497},{"n":52,"f":"20 mar 2031","int":293723,"cap":626267,"q":919990,"bal":33595230},{"n":53,"f":"20 abr 2031","int":288348,"cap":631642,"q":919990,"bal":32963588},{"n":54,"f":"20 may 2031","int":282927,"cap":637063,"q":919990,"bal":32326525},{"n":55,"f":"20 jun 2031","int":277459,"cap":642531,"q":919990,"bal":31683994},{"n":56,"f":"20 jul 2031","int":271944,"cap":648046,"q":919990,"bal":31035948},{"n":57,"f":"20 ago 2031","int":266382,"cap":653608,"q":919990,"bal":30382340},{"n":58,"f":"20 sep 2031","int":260772,"cap":659218,"q":919990,"bal":29723122},{"n":59,"f":"20 oct 2031","int":255114,"cap":664876,"q":919990,"bal":29058246},{"n":60,"f":"20 nov 2031","int":249407,"cap":670583,"q":919990,"bal":28387663},{"n":61,"f":"20 dic 2031","int":243652,"cap":676338,"q":919990,"bal":27711325},{"n":62,"f":"20 ene 2032","int":237846,"cap":682144,"q":919990,"bal":27029181},{"n":63,"f":"20 feb 2032","int":231992,"cap":687998,"q":919990,"bal":26341183},{"n":64,"f":"20 mar 2032","int":226087,"cap":693903,"q":919990,"bal":25647280},{"n":65,"f":"20 abr 2032","int":220131,"cap":699859,"q":919990,"bal":24947421},{"n":66,"f":"20 may 2032","int":214124,"cap":705866,"q":919990,"bal":24241555},{"n":67,"f":"20 jun 2032","int":208065,"cap":711925,"q":919990,"bal":23529630},{"n":68,"f":"20 jul 2032","int":201955,"cap":718035,"q":919990,"bal":22811595},{"n":69,"f":"20 ago 2032","int":195792,"cap":724198,"q":919990,"bal":22087397},{"n":70,"f":"20 sep 2032","int":189576,"cap":730414,"q":919990,"bal":21356983},{"n":71,"f":"20 oct 2032","int":183307,"cap":736683,"q":919990,"bal":20620300},{"n":72,"f":"20 nov 2032","int":176984,"cap":743006,"q":919990,"bal":19877294},{"n":73,"f":"20 dic 2032","int":170607,"cap":749383,"q":919990,"bal":19127911},{"n":74,"f":"20 ene 2033","int":164175,"cap":755815,"q":919990,"bal":18372096},{"n":75,"f":"20 feb 2033","int":157688,"cap":762302,"q":919990,"bal":17609794},{"n":76,"f":"20 mar 2033","int":151145,"cap":768845,"q":919990,"bal":16840949},{"n":77,"f":"20 abr 2033","int":144546,"cap":775444,"q":919990,"bal":16065505},{"n":78,"f":"20 may 2033","int":137890,"cap":782100,"q":919990,"bal":15283405},{"n":79,"f":"20 jun 2033","int":131178,"cap":788812,"q":919990,"bal":14494593},{"n":80,"f":"20 jul 2033","int":124407,"cap":795583,"q":919990,"bal":13699010},{"n":81,"f":"20 ago 2033","int":117579,"cap":802411,"q":919990,"bal":12896599},{"n":82,"f":"20 sep 2033","int":110692,"cap":809298,"q":919990,"bal":12087301},{"n":83,"f":"20 oct 2033","int":103745,"cap":816245,"q":919990,"bal":11271056},{"n":84,"f":"20 nov 2033","int":96740,"cap":823250,"q":919990,"bal":10447806},{"n":85,"f":"20 dic 2033","int":89674,"cap":830316,"q":919990,"bal":9617490},{"n":86,"f":"20 ene 2034","int":82547,"cap":837443,"q":919990,"bal":8780047},{"n":87,"f":"20 feb 2034","int":75359,"cap":844631,"q":919990,"bal":7935416},{"n":88,"f":"20 mar 2034","int":68110,"cap":851880,"q":919990,"bal":7083536},{"n":89,"f":"20 abr 2034","int":60798,"cap":859192,"q":919990,"bal":6224344},{"n":90,"f":"20 may 2034","int":53424,"cap":866566,"q":919990,"bal":5357778},{"n":91,"f":"20 jun 2034","int":45986,"cap":874004,"q":919990,"bal":4483774},{"n":92,"f":"20 jul 2034","int":38484,"cap":881506,"q":919990,"bal":3602268},{"n":93,"f":"20 ago 2034","int":30918,"cap":889072,"q":919990,"bal":2713196},{"n":94,"f":"20 sep 2034","int":23287,"cap":896703,"q":919990,"bal":1816493},{"n":95,"f":"20 oct 2034","int":15591,"cap":904399,"q":919990,"bal":912094},{"n":96,"f":"20 nov 2034","int":7829,"cap":912094,"q":919923,"bal":0}]};
+Object.assign(window,{T});
+
+</script>
+<script type="text/babel">
+// ui.jsx
+// 09 Créditos · primitivos. Los de Recurrentes (recurrentes/kit.jsx) se copian tal cual;
+// lo nuevo de la 009 va al final y se marca [P] en las notas.
+const fmt = (n) => '$' + n.toLocaleString('es-CO').replace(/,/g, '.');
+const I = ({ n, w = 'ph', s, c }) => <i className={`${w} ph-${n}`} style={{ fontSize: s, color: c }} aria-hidden="true"></i>;
+
+const ST = {
+  ok: ['b-ok', 'check-circle', 'Confirmada'],
+  priv: ['b-priv', 'lock-simple', 'Privado'],
+  pareja: ['b-neutral', 'users-three', 'De la pareja'],
+  activo: ['b-neutral', 'play-circle', 'Activo'],
+  pagado: ['b-neutral', 'flag-checkered', 'Pagado'],
+};
+const Badge = ({ s, children, icon }) => {
+  const [cls, ic, txt] = ST[s] || ['b-neutral', icon || 'info', s];
+  return <span className={'badge ' + cls}><I n={icon || ic} w="ph-bold" />{children || txt}</span>;
+};
+const Btn = ({ k = 'pri', sm, md, icon, children, style }) => (
+  <span className={`btn ${k}${sm ? ' sm' : ''}${md ? ' md' : ''}`} style={style} role="button">{icon && <I n={icon} w="ph-bold" />}{children}</span>
+);
+const Field = ({ label, v, help, icon, right }) => (
+  <div className="field">
+    {label && <span className="flabel"><span>{label}</span></span>}
+    <div className="input"><span className="fx ac g8">{icon && <I n={icon} />}{v}</span>{right}</div>
+    {help && <span className="fhelp">{help}</span>}
+  </div>
+);
+const Notice = ({ k = 'info', icon = 'info', children }) => <div className={`notice n-${k}`}><I n={icon} w="ph-bold" /><div className="fx col g8" style={{ minWidth: 0 }}>{children}</div></div>;
+const Seg = ({ opts, on }) => <div className="seg">{opts.map((o) => <span key={o} className={o === on ? 'on' : ''} role="tab" aria-selected={o === on}>{o}</span>)}</div>;
+
+const TabBar = ({ nav = 'Plan' }) => (
+  <nav className="tabbar">
+    {[['house', 'Inicio'], ['list-bullets', 'Actividad']].map(([i, l]) => <span key={l} className={'tab' + (nav === l ? ' on' : '')}><I n={i} w={nav === l ? 'ph-fill' : 'ph'} />{l}</span>)}
+    <span className="tabplus"><I n="plus" w="ph-bold" /></span>
+    {[['flag-banner', 'Metas'], ['compass', 'Plan']].map(([i, l]) => <span key={l} className={'tab' + (nav === l ? ' on' : '')}><I n={i} w={nav === l ? 'ph-fill' : 'ph'} />{l}</span>)}
+  </nav>
+);
+const Top = ({ title, back = 'Créditos', who = 'S', ctx = 'Yo', sub }) => (
+  <div className="top">
+    <div className="crumb">
+      <span className="back hit" role="link"><I n="caret-left" w="ph-bold" />{back}</span>
+      <span className="fx ac g10"><div style={{ width: 150 }}><Seg opts={['Yo', 'Nosotros']} on={ctx} /></div><span className={'avatar ' + (who === 'S' ? 'av1' : 'av2')}>{who}</span></span>
+    </div>
+    <h1 className="title">{title}</h1>
+    {sub}
+  </div>
+);
+const Phone = ({ t = 'lt', tab = true, children, big }) => (
+  <div className={`phone auto ${t}${big ? ' big200' : ''}`}>
+    <div className="pin">
+      <div className="sbar"><span>9:41</span><span className="fx g6"><I n="cell-signal-full" w="ph-fill" /><I n="wifi-high" w="ph-bold" /><I n="battery-full" w="ph-fill" /></span></div>
+      <div className="fx col" style={{ flex: 1 }}>{children}</div>
+      {tab && <TabBar />}
+    </div>
+  </div>
+);
+const Desk = ({ t = 'lt', ctx = 'Yo', who = 'S', children }) => (
+  <div className={`desk ${t}`}>
+    <aside className="side">
+      <div className="logo">Juntia</div>
+      <div className="ctx"><span className={ctx === 'Yo' ? 'on' : ''}>Yo</span><span className={ctx === 'Nosotros' ? 'on' : ''}>Nosotros</span></div>
+      {[['house', 'Inicio'], ['list-bullets', 'Actividad'], ['flag-banner', 'Metas'], ['compass', 'Plan'], ['scales', 'Balance']].map(([i, l]) => (
+        <span key={l} className={'snav' + (l === 'Plan' ? ' on' : '')}><I n={i} w={l === 'Plan' ? 'ph-fill' : 'ph'} />{l}</span>
+      ))}
+      <span className="snew"><I n="plus" w="ph-bold" />Anotar</span>
+      <div className="sfoot"><span className={'avatar ' + (who === 'S' ? 'av1' : 'av2')}>{who}</span>{who === 'S' ? 'Sara' : 'Tomás'}</div>
+    </aside>
+    <main className="main">{children}</main>
+  </div>
+);
+
+// Mesa con su nombre (09·1a-390-claro…). data-mesa la usa la exportación de capturas.
+const Mesa = ({ id, w, label, children }) => (
+  <div className="cap" style={{ maxWidth: w }}>
+    <div data-mesa={id}>{children}</div>
+    <span className="capt" style={{ maxWidth: w }}><b>{id}</b> · {label}</span>
+  </div>
+);
+const Pair = ({ id, w, label, render }) => (
+  <div className="row" style={{ gap: w === 1440 ? 40 : 24 }}>
+    <Mesa id={`${id}-${w}-claro`} w={w} label={label + ' · claro'}>{render('lt')}</Mesa>
+    <Mesa id={`${id}-${w}-oscuro`} w={w} label={label + ' · oscuro'}>{render('dk')}</Mesa>
+  </div>
+);
+const Rowx = ({ children, gap = 40 }) => <div className="row" style={{ gap, flexWrap: 'wrap' }}>{children}</div>;
+const Notes = ({ p = [], v = [], r = [] }) => (
+  <div className="notes">
+    <div className="note"><span>LO QUE PROPONEMOS</span><ul>{p.map((x, i) => <li key={i}><span className="tag tagP">[P]</span><span>{x}</span></li>)}</ul></div>
+    <div className="note"><span>POR VERIFICAR Y REGLAS QUE APLICA</span><ul>
+      {v.map((x, i) => <li key={'v' + i}><span className="tag tagV">[V]</span><span>{x}</span></li>)}
+      {r.map((x, i) => <li key={'r' + i}><span className="tag tagR">REGLA</span><span>{x}</span></li>)}
+    </ul></div>
+  </div>
+);
+const Section = ({ id, num, title, sub, children }) => (
+  <section id={id} data-screen-label={num + ' ' + title} className="docsec">
+    <div className="sechead"><span className="secnum">{num}</span><h2 className="h2">{title}</h2><span className="secsub">{sub}</span></div>
+    {children}
+  </section>
+);
+const Group = ({ title, children }) => <div className="group"><span className="grouph">{title}</span>{children}</div>;
+
+/* ---------- Nuevo de la 009 [P] ---------- */
+
+// Componentes de la cuota: cada uno con ícono, trama y texto, nunca solo color (FR-101).
+const COMP = {
+  cap: { label: 'Capital', icon: 'stack', cls: 'sw-cap', help: 'baja la deuda' },
+  int: { label: 'Interés', icon: 'percent', cls: 'sw-int', help: 'lo que cobra el banco' },
+  seg: { label: 'Seguros', icon: 'shield-check', cls: 'sw-seg', help: 'importe fijo declarado' },
+};
+const Sw = ({ k }) => <span className={'sw ' + COMP[k].cls} aria-hidden="true"></span>;
+
+// Barra del desglose: solo refuerzo visual, oculta al lector de pantalla; la lista lleva la información.
+const DBar = ({ cap, int, seg, h = 14 }) => (
+  <div className="dbar" style={{ height: h }} aria-hidden="true">
+    <span className="sw-cap" style={{ flexGrow: cap }}></span>
+    <span className="sw-int" style={{ flexGrow: int }}></span>
+    {seg ? <span className="sw-seg" style={{ flexGrow: seg }}></span> : null}
+  </div>
+);
+const CompRow = ({ k, v, none, sub }) => (
+  <div className="crow">
+    <Sw k={k} />
+    <span className="fx ac g6 lm"><I n={COMP[k].icon} w="ph-bold" />{COMP[k].label}{sub && <span className="bs">· {sub}</span>}</span>
+    {none ? <span className="unknown" style={{ fontSize: 13 }}>{none}</span> : <span className="ms" style={{ fontWeight: 600 }}>{fmt(v)}</span>}
+  </div>
+);
+const Desglose = ({ int, cap, seg, total, h, order = ['int', 'cap', 'seg'] }) => (
+  <div className="fx col g10">
+    <DBar cap={cap} int={int} seg={seg} h={h} />
+    <div className="fx col">
+      {order.map((k) => k === 'seg'
+        ? <CompRow key={k} k="seg" v={seg} none={seg ? null : 'Sin seguros declarados'} />
+        : <CompRow key={k} k={k} v={k === 'int' ? int : cap} />)}
+      {total && <div className="crow sum"><span></span><span className="lm">Cuota</span><span className="ms" style={{ fontWeight: 600 }}>{fmt(total)}</span></div>}
+    </div>
+  </div>
+);
+
+// Marcas de la tabla (FR-056): texto e ícono, sin color de éxito para lo supuesto.
+const Mark = ({ k }) => {
+  const m = {
+    venc: ['mk-venc', 'clock-counter-clockwise', 'Vencida según la tabla'],
+    vencS: ['mk-venc', 'clock-counter-clockwise', 'Vencida'],
+    reg: ['mk-reg', 'receipt', 'Registrada en Juntia'],
+    regS: ['mk-reg', 'receipt', 'En Juntia'],
+    sinreg: ['mk-sin', 'question', 'Sin registro en Juntia'],
+    sinregS: ['mk-sin', 'question', 'Sin registro'],
+    prox: ['mk-prox', 'arrow-circle-right', 'Próxima'],
+    fut: ['mk-fut', 'calendar-blank', 'Futura'],
+    ult: ['mk-fut', 'flag-checkered', 'Última · ajusta el redondeo'],
+    abono: ['mk-reg', 'receipt', 'Registrado en Juntia'],
+  }[k];
+  return <span className={'mk ' + m[0]}><I n={m[1]} w="ph-bold" />{m[2]}</span>;
+};
+const NumC = ({ n, k }) => <span className={'numc ' + (k || '')}>{n}</span>;
+
+// Nota fija de la 28.10 (FR-064), redactada [P]
+const NotaCapital = ({ compact }) => (
+  <div className="nota-cap">
+    <I n="receipt" w="ph-bold" />
+    <span>{compact ? 'La cuota completa, capital incluido, sigue contando como gasto del mes.' : 'Aunque el capital baja la deuda, la cuota completa, capital incluido, sigue contando como gasto del mes en Inicio y en Actividad.'}</span>
+  </div>
+);
+
+const Toast = ({ children, action }) => <div className="toast"><span>{children}</span>{action && <b>{action}</b>}</div>;
+const Ph = ({ children }) => <span className="ph-slot">{children}</span>;
+
+Object.assign(window, { fmt, I, ST, Badge, Btn, Field, Notice, Seg, TabBar, Top, Phone, Desk, Mesa, Pair, Rowx, Notes, Section, Group, COMP, Sw, DBar, CompRow, Desglose, Mark, NumC, NotaCapital, Toast, Ph });
+
+</script>
+<script type="text/babel">
+// screens-a.jsx
+// 09·1 · Detalle del crédito. Hoy (ficticio) es el 3 de diciembre de 2026.
+// Cifras: S1 (a, c, d), S5 (b), S3 (e), un caso propio de 36 cuotas (f) y S2 (g). Todas con la aritmética de ADR-022.
+const S1 = { int: 764623, cap: 273735, seg: null, total: 1038358 };
+const PAG24 = { cap: 5914332, int: 19006260 };
+
+const CR = {
+  a: { name: 'Apartamento', kind: 'Hipotecario · 10,8 % E.A. · 180 cuotas', saldo: 89085668,
+    origin: ['file-text', 'Según el extracto del 12 nov 2026'], prox: { n: 'Cuota 25 de 180', f: '5 dic 2026', ...S1 },
+    fin: ['nov 2039', 156], pag: { n: 24, ...PAG24 }, rec: 'Cuota apartamento', regs: [24, 23, 22, 21] },
+  b: { name: 'Carro', kind: 'Vehículo · 10,8 % E.A. · desde el saldo de hoy', saldo: 60000000,
+    origin: ['flag-pennant', 'Punto de partida: saldo declarado el 3 dic 2026'], prox: { n: 'Cuota 1 de 96 desde el punto de partida', f: '20 dic 2026', int: 514980, cap: 405010, seg: null, total: 919990 },
+    fin: ['nov 2034', 96], sindes: true, rec: null },
+  c: { name: 'Apartamento', kind: 'Hipotecario · 10,8 % E.A. · 180 cuotas', saldo: 89085668,
+    origin: ['calculator', 'Calculado por Juntia con la tabla'], prox: { n: 'Cuota 25 de 180', f: '5 dic 2026', ...S1 },
+    fin: ['nov 2039', 156], pag: { n: 24, ...PAG24 }, rec: 'Cuota apartamento', regs: [24, 23, 22, 21] },
+  e: { name: 'Apartamento', kind: 'Hipotecario · 10,8 % E.A. · 180 cuotas', saldo: 85085668,
+    origin: ['calculator', 'Calculado por Juntia con la tabla'], prox: { n: 'Cuota 25 de 180', f: '5 dic 2026', int: 730291, cap: 261444, seg: null, total: 991735 },
+    fin: ['nov 2039', 156], pag: { n: 24, ...PAG24 }, rec: 'Cuota apartamento', regs: [24, 23, 22, 21],
+    abonos: [['S', '6 nov 2026', 4000000, 'Reducir cuota']] },
+  f: { name: 'Libre inversión', kind: 'Libre inversión · 10,8 % E.A. · 36 cuotas', saldo: 0, paid: true,
+    origin: ['flag-checkered', 'Pagado el 14 oct 2026 con un abono que saldó el crédito'],
+    pag: { n: 12, cap: 3597481, int: 1069271 }, rec: 'Cuota libre inversión', regs: [12, 11, 10],
+    abonos: [['S', '14 oct 2026', 8402519, 'Saldó el crédito']] },
+  g: { name: 'Apartamento', kind: 'Hipotecario · 10,8 % E.A. · 180 cuotas', saldo: 85085668, nos: true,
+    origin: ['calculator', 'Calculado por Juntia con la tabla'], prox: { n: 'Cuota 25 de 180', f: '5 dic 2026', int: 730291, cap: 308067, seg: null, total: 1038358 },
+    fin: ['oct 2038', 143], pag: { n: 24, ...PAG24 }, rec: 'Cuota apartamento', regs: [24, 23, 22, 21],
+    abonos: [['T', '6 nov 2026', 4000000, 'Reducir plazo']] },
+};
+CR.d = { ...CR.a };
+const REGF = { 24: '5 nov', 23: '5 oct', 22: '5 sep', 21: '5 ago', 12: '5 oct', 11: '5 sep', 10: '5 ago' };
+
+const STATE_NOTICE = {
+  b: () => <Notice k="ok" icon="check-circle">Crédito registrado desde el saldo de hoy. Lo anterior al 3 dic 2026 queda sin desglosar.</Notice>,
+  c: () => (
+    <Notice icon="calendar-dots">
+      <span>El último saldo del extracto es del <span className="mono" style={{ fontSize: 13 }}>12 ago 2026</span>, de hace más de 3 meses. Si tienes uno más reciente, decláralo para compararlo con el calculado.</span>
+      <span className="fx g8 wrap"><Btn k="sec" md icon="file-text">Declarar saldo del extracto</Btn></span>
+    </Notice>
+  ),
+  d: () => (
+    <Notice k="warn" icon="scales">
+      <span>La cuota que escribiste no coincide con la tasa y el plazo. Juntia usa tu cuota, que es la del banco, y con la tasa separa el interés y el capital. Si algún dato quedó mal, edítalo.</span>
+      <span className="fx g8 wrap"><Btn k="sec" md icon="pencil-simple">Revisar los datos</Btn><Btn k="ghost" md>Entendido</Btn></span>
+    </Notice>
+  ),
+  e: () => (
+    <Notice icon="arrows-clockwise">
+      <span>Tras tu abono del <span className="mono" style={{ fontSize: 13 }}>6 nov 2026</span>, el banco informó una cuota de <b>{fmt(991735)}</b>. La recurrencia «Cuota apartamento» sigue en {fmt(1038358)}: Juntia no la cambia sola.</span>
+      <span className="fx g8 wrap"><Btn k="sec" md icon="arrow-square-out">Revisar la recurrencia</Btn><Btn k="ghost" md>Ahora no</Btn></span>
+    </Notice>
+  ),
+  f: () => (
+    <Notice icon="arrows-clockwise">
+      <span>La recurrencia vinculada «Cuota libre inversión» sigue activa. Juntia no la cambia sola: revísala si ya no aplica.</span>
+      <span className="fx g8 wrap"><Btn k="sec" md icon="arrow-square-out">Revisar la recurrencia</Btn></span>
+    </Notice>
+  ),
+};
+
+const Hero = ({ c, desk }) => (
+  <div className="hero">
+    <span className="ov">{c.paid ? 'Saldo' : 'Saldo de hoy'}</span>
+    <span className="mxl" style={desk ? { fontSize: 56 } : null}>{fmt(c.saldo)}</span>
+    <span className="origin"><I n={c.origin[0]} w="ph-bold" />{c.origin[1]}</span>
+  </div>
+);
+
+const ProxCard = ({ c, desk }) => c.prox ? (
+  <div className="card fx col g16" style={desk ? { padding: 24 } : null}>
+    <div className="fx jb ac wrap g8"><span className="ov">Próxima cuota</span><span className="mono">{c.prox.f}</span></div>
+    <div className="fx col g4"><span className="lm ink2">{c.prox.n}</span><span className="mm" style={desk ? { fontSize: 34 } : null}>{fmt(c.prox.total)}</span></div>
+    <Desglose {...c.prox} h={desk ? 20 : 14} />
+    <span className="sup"><I n="info" w="ph-bold" />Interés y capital salen de la tasa y el saldo, con pagos puntuales.</span>
+    <span className="link hit" role="link">Ver la tabla de cuotas<I n="caret-right" w="ph-bold" /></span>
+  </div>
+) : null;
+
+const Plazo = ({ c }) => c.fin ? (
+  <div className="fx col g8">
+    <div className="fx g8">
+      <div className="kv" style={{ flex: 1 }}><span className="ov">Terminación estimada</span><b>{c.fin[0]}</b></div>
+      <div className="kv" style={{ flex: 1 }}><span className="ov">Cuotas restantes</span><b>{c.fin[1]}</b></div>
+    </div>
+    <span className="sup"><I n="info" w="ph-bold" />Estimada con pagos puntuales y sin abonos nuevos.</span>
+  </div>
+) : null;
+
+const Pagado = ({ c }) => (
+  <div className="card fx col g12">
+    <div className="fx col g4">
+      <span className="ov">Pagado hasta hoy según la tabla</span>
+      {c.sindes
+        ? <span className="bs">Desde el punto de partida aún no vence ninguna cuota.</span>
+        : <span className="bs">Supuesto con pagos puntuales en las {c.pag.n} cuotas vencidas. No es un registro de lo que {c.nos ? "pagaron" : "pagaste"}.</span>}
+    </div>
+    {c.sindes ? (
+      <div className="sindes"><I n="dots-three-circle" w="ph-bold" /><div className="fx col g4"><span className="lm">Antes del 3 dic 2026: sin desglosar</span><span className="bs">Juntia no reconstruye el capital ni el interés de lo pagado antes del punto de partida.</span></div></div>
+    ) : (
+      <div className="fx col">
+        <CompRow k="cap" v={c.pag.cap} sub="de las cuotas" />
+        <CompRow k="int" v={c.pag.int} />
+        <CompRow k="seg" none="Sin seguros declarados" />
+      </div>
+    )}
+    {!c.sindes && <NotaCapital />}
+  </div>
+);
+
+const Abonos = ({ c }) => c.abonos ? (
+  <div className="card fx col g8">
+    <span className="ov">Abonos a capital · registrados en Juntia</span>
+    {c.abonos.map(([who, f, v, how], i) => (
+      <div key={i} className="share">
+        <span className={'avatar ' + (who === 'S' ? 'av1' : 'av2')}>{who}</span>
+        <span className="fx col g4"><span className="lm">{c.nos ? (who === 'S' ? 'Sara' : 'Tomás') + ' abonó' : 'Abono'}</span><span className="it-m"><span className="mono">{f}</span><span>· {how}</span></span></span>
+        <span className="ms" style={{ fontWeight: 600 }}>{fmt(v)}</span>
+      </div>
+    ))}
+    <span className="sup"><I n="info" w="ph-bold" />Los abonos bajan el saldo y no son gasto: no aparecen en Actividad.</span>
+  </div>
+) : null;
+
+const Registrado = ({ c }) => (
+  <div className="card fx col g8">
+    <span className="ov">Registrado en Juntia</span>
+    {c.rec ? (
+      <>
+        <span className="fx jb ac g8 wrap"><span className="fx ac g6 lm"><I n="arrows-clockwise" w="ph-bold" />Recurrencia vinculada: «{c.rec}»</span><span className="link hit" role="link">Abrir<I n="caret-right" w="ph-bold" /></span></span>
+        <span className="bs">Cuotas confirmadas desde la recurrencia: son las únicas que constan como hechas en Juntia. Siguen siendo el gasto que eran.</span>
+        <div className="list">
+          {c.regs.slice(0, 2).map((n) => (
+            <div key={n} className="item" style={{ gridTemplateColumns: '40px minmax(0,1fr) auto' }}>
+              <NumC n={n} k="a" />
+              <span className="fx col g4"><span className="it-t">Cuota {n}</span><span className="it-m"><span className="mono">{REGF[n]} 2026</span><span>· Ver en Actividad</span></span></span>
+              <Badge s="ok" />
+            </div>
+          ))}
+        </div>
+        <span className="lm ink2">{c.regs.length} confirmadas en total (cuotas {c.regs[c.regs.length - 1]} a {c.regs[0]})</span>
+      </>
+    ) : (
+      <>
+        <span className="bs">Sin recurrencia vinculada. Si vinculas la de la cuota, aquí verás las cuotas confirmadas.</span>
+        <span className="fx"><Btn k="sec" md icon="link-simple">Vincular una recurrencia</Btn></span>
+      </>
+    )}
+  </div>
+);
+
+const Acuerdo = ({ c }) => c.nos ? (
+  <div className="card fx col g8">
+    <span className="ov">Responsabilidad acordada · informativa</span>
+    {[['S', 'Sara'], ['T', 'Tomás']].map(([k, n]) => (
+      <div key={k} className="share">
+        <span className={'avatar ' + (k === 'S' ? 'av1' : 'av2')}>{k}</span>
+        <span className="fx col g4"><span className="lm">{n} <span className="pct">50 %</span></span><span className="it-m"><span>Saldo {fmt(42542834)}</span><span>· Cuota {fmt(519179)}</span></span></span>
+        <span></span>
+      </div>
+    ))}
+    <span className="sup"><I n="handshake" w="ph-bold" />Es el acuerdo de ustedes para leer el crédito. No crea deudas entre ustedes en Balance ni cambia quién es titular ante el banco.</span>
+  </div>
+) : null;
+
+const Acciones = ({ c, desk }) => c.paid ? (
+  <div className="fx g8 wrap"><Btn k="sec" md icon="table">Ver la tabla</Btn><Btn k="ghost" md icon="archive">Archivar</Btn></div>
+) : (
+  <div className="acts" style={desk ? { display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' } : { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+    <Btn md icon="plus" style={desk ? null : { gridColumn: '1/-1' }}>Registrar un abono</Btn>
+    <Btn k="sec" md icon="file-text">Saldo del extracto</Btn>
+    <Btn k="sec" md icon="sliders-horizontal">Simular un abono</Btn>
+    <Btn k="sec" md icon="table">Ver la tabla</Btn>
+    <Btn k="ghost" md icon="pencil-simple">Editar</Btn>
+  </div>
+);
+
+const Badges = ({ c }) => (
+  <span className="fx g6 wrap">
+    {c.nos ? <Badge s="pareja" /> : <Badge s="priv" />}
+    {c.paid ? <Badge s="pagado" /> : <Badge s="activo" />}
+    {c.stale && <Badge icon="clock-counter-clockwise">Extracto de hace más de 3 meses</Badge>}
+  </span>
+);
+
+const DetailM = ({ st, t }) => {
+  const c = { ...CR[st], stale: st === 'c' };
+  const N = STATE_NOTICE[st];
+  return (
+    <Phone t={t}>
+      <Top title={c.name} ctx={c.nos ? 'Nosotros' : 'Yo'} sub={<div className="fx col g8"><span className="bs">{c.kind}</span><Badges c={c} /></div>} />
+      <div className="body">
+        <Hero c={c} />
+        {N && <N />}
+        <Acuerdo c={c} />
+        <ProxCard c={c} />
+        <Plazo c={c} />
+        <Acciones c={c} />
+        <Abonos c={c} />
+        <Pagado c={c} />
+        <Registrado c={c} />
+      </div>
+    </Phone>
+  );
+};
+
+const DetailD = ({ st, t }) => {
+  const c = { ...CR[st], stale: st === 'c' };
+  const N = STATE_NOTICE[st];
+  return (
+    <Desk t={t} ctx={c.nos ? 'Nosotros' : 'Yo'}>
+      <div className="fx jb" style={{ alignItems: 'flex-end', gap: 24 }}>
+        <div className="fx col g8"><span className="back hit" role="link"><I n="caret-left" w="ph-bold" />Créditos</span><h1 className="title" style={{ fontSize: 56 }}>{c.name}</h1><span className="bs">{c.kind}</span><Badges c={c} /></div>
+        <div style={{ maxWidth: 640 }}><Acciones c={c} desk /></div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr)', gap: 32, alignItems: 'start' }}>
+        <div className="fx col g24">
+          <div className="card fx col g16" style={{ padding: 24 }}><Hero c={c} desk />{N && <N />}<Plazo c={c} /></div>
+          <Acuerdo c={c} />
+          <ProxCard c={c} desk />
+        </div>
+        <div className="fx col g24">
+          <Abonos c={c} />
+          <Pagado c={c} />
+          <Registrado c={c} />
+        </div>
+      </div>
+    </Desk>
+  );
+};
+
+const STATES = [
+  ['a', 'normal (Yo de Sara)'],
+  ['b', 'recién registrado desde un punto de partida'],
+  ['c', 'saldo del extracto desactualizado'],
+  ['d', 'la cuota del banco no cuadra con la tasa'],
+  ['e', 'el banco informó otra cuota tras un abono'],
+  ['f', 'crédito pagado'],
+  ['g', 'Nosotros, vista de Sara'],
+];
+
+function S091() {
+  return (
+    <Section id="s1" num="09·1" title="Detalle del crédito" sub="Hija de Créditos, que es hija de Plan. El centro es el desglose de la próxima cuota. Lo que la tabla supone (pagos puntuales) y lo que está registrado en Juntia van en tarjetas separadas y rotuladas.">
+      <Notes
+        p={[
+          'D-1: el desglose usa las dos cosas. La lista lleva la información (ícono, nombre e importe); la barra es un refuerzo visual oculto al lector de pantalla, con capital liso, interés rayado y seguros punteado.',
+          'D-4: la nota de la 28.10 vive dentro de la tarjeta «Pagado hasta hoy según la tabla», debajo del capital, y se repite al pie de la tabla de cuotas. Texto: «Aunque el capital baja la deuda, la cuota completa, capital incluido, sigue contando como gasto del mes en Inicio y en Actividad».',
+          'D-5: la responsabilidad acordada es una tarjeta neutra con los dos avatares, el porcentaje y la parte de cada uno, sin flechas, sin «debe» y sin color de alerta. Va con «informativa» en el título y una línea que dice que no crea deudas en Balance.',
+          'El origen del saldo va debajo de la cifra, con ícono: extracto (con fecha), calculado o punto de partida.',
+          'Los avisos de c, d y e no bloquean y nunca usan el rojo. El de c es informativo (gris); el de d usa el ámbar de aviso.',
+          'Las acciones miden 44 px de alto. A 390 «Registrar un abono» ocupa la fila completa; a 1440 van arriba a la derecha.',
+        ]}
+        v={[
+          'd · Las cifras son las de S1, que sí cuadra, solo para mostrar el aviso. El caso real que lo dispara es S4b (seguros que cambian sin evento de cuota) y la tolerancia la fija ADR-022 §3.7.',
+          'f · El crédito de 36 cuotas por $12.000.000 es un caso propio del comp, calculado con la aritmética de ADR-022; no está en casos-sinteticos.md.',
+          'Las fechas (cuotas el día 5; hoy, 3 dic 2026) son del comp.',
+          'Contraste AA de las tramas de interés y seguros en claro y en oscuro.',
+        ]}
+        r={[
+          'FR-056: «Pagado hasta hoy según la tabla» se rotula como supuesto; solo las cuotas confirmadas desde la recurrencia llevan «Confirmada».',
+          'FR-041 y DEC-R01: lo de antes del punto de partida dice «sin desglosar», sin $0 ni guion.',
+          'FR-053: la recurrencia nunca se cambia sola; solo se ofrece revisarla (e y f).',
+          'FR-071 y FR-075: en Nosotros (g) solo aparece el crédito de Nosotros; el acuerdo no toca Balance.',
+          'FR-085 y DEC-R17: fecha «estimada»; nunca «te alcanza» ni «disponible».',
+        ]}
+      />
+      {STATES.map(([k, l]) => (
+        <Group key={k} title={`09·1${k} · ${l}`}>
+          <Rowx>
+            <Pair id={`09·1${k}`} w={390} label={l} render={(t) => <DetailM st={k} t={t} />} />
+          </Rowx>
+          <Pair id={`09·1${k}`} w={1440} label={l} render={(t) => <DetailD st={k} t={t} />} />
+        </Group>
+      ))}
+    </Section>
+  );
+}
+Object.assign(window, { S091, CR });
+
+</script>
+<script type="text/babel">
+// screens-b.jsx
+// 09·2 · Tabla de cuotas. Cuotas 21 a 24 confirmadas en Juntia desde la recurrencia; 1 a 20, sin registro.
+const REG = new Set([21, 22, 23, 24]);
+const cls = (n, prox) => (n < prox ? 'v' : n === prox ? 'p' : 'f');
+
+const Legend = ({ desk }) => (
+  <div className="fx col g8">
+    <div className="fx g8 wrap">
+      <Mark k="venc" /><Mark k="reg" /><Mark k="sinreg" /><Mark k="prox" /><Mark k="fut" />
+    </div>
+    <span className="sup"><I n="info" w="ph-bold" />«Vencida según la tabla» supone pagos puntuales: no dice que se haya pagado. Solo lo «Registrado en Juntia» consta como hecho. Si una cuota vencida no tiene registro, Juntia no sabe si se pagó.</span>
+    {desk ? null : <span className="fx g12 wrap bs">{['cap', 'int', 'seg'].map((k) => <span key={k} className="fx ac g6"><Sw k={k} />{COMP[k].label}</span>)}</span>}
+  </div>
+);
+
+// Fila a 390: número, fecha, cuota y saldo después; capital, interés y seguros al expandir.
+const TRowM = ({ r, prox, open, seg }) => {
+  if (r.ab) return (
+    <div className="trow ab">
+      <span className="numc a"><I n="arrow-fat-lines-down" w="ph-bold" /></span>
+      <span className="fx col g4"><span className="lm">Abono a capital · Sara</span><span className="it-m"><span className="mono">6 nov 2026</span><span>· reducir plazo</span></span><span className="bs">Saldo después {fmt(r.bal)}</span></span>
+      <span className="it-r"><span className="amt">{fmt(r.cap)}</span><Mark k="abono" /></span>
+    </div>
+  );
+  const k = cls(r.n, prox);
+  const last = r.bal === 0;
+  return (
+    <div className={'trow ' + k}>
+      <NumC n={r.n} k={k} />
+      <span className="fx col g4" style={{ minWidth: 0 }}>
+        <span className="it-m"><span className="mono">{r.f}</span></span>
+        <span className="bs">Saldo después {fmt(r.bal)}</span>
+      </span>
+      <span className="it-r">
+        <span className="amt">{fmt(r.q + (seg || 0))}</span>
+        {k === 'v' ? (REG.has(r.n) ? <Mark k="regS" /> : <Mark k="sinregS" />) : k === 'p' ? <Mark k="prox" /> : last ? <Mark k="ult" /> : null}
+      </span>
+      {open && (
+        <div className="texp">
+          <Desglose int={r.int} cap={r.cap} seg={seg} h={10} order={['cap', 'int', 'seg']} />
+        </div>
+      )}
+    </div>
+  );
+};
+
+const TableM = ({ t, rows, prox = 25, head, foot, seg, open = prox, big, title = 'Tabla de cuotas', sub = 'Apartamento · 180 cuotas · con pagos puntuales' }) => (
+  <Phone t={t} big={big}>
+    <Top title={title} back="Apartamento" sub={<span className="bs">{sub}</span>} />
+    <div className="body" style={{ gap: 12 }}>
+      {!big && <Legend />}
+      {head}
+      <div className="fx col">{rows}</div>
+      {foot}
+    </div>
+  </Phone>
+);
+
+const S1R = (a, b) => T.s1.slice(a - 1, b);
+const GH = ({ l, r }) => <div className="ghd"><span className="lm">{l}</span><span className="mono">{r}</span></div>;
+
+const Tab2aM = ({ t, big }) => (
+  <TableM t={t} big={big}
+    head={<span className="fx jb ac"><span className="link hit" role="link"><I n="arrow-circle-right" w="ph-bold" />Ir a la próxima</span><span className="link hit" role="link">Ir a la última<I n="caret-double-down" w="ph-bold" /></span></span>}
+    rows={<>
+      <GH l="Vencidas según la tabla" r="1 a 24" />
+      <span className="link hit" role="button"><I n="caret-down" w="ph-bold" />Mostrar las cuotas 1 a 20</span>
+      {S1R(21, 24).map((r) => <TRowM key={r.n} r={r} prox={25} />)}
+      <GH l="Próxima" r="25" />
+      <div style={{ padding: '8px 0' }}><TRowM r={T.s1[24]} prox={25} open /></div>
+      <GH l="Futuras" r="26 a 180" />
+      {S1R(26, big ? 26 : 30).map((r) => <TRowM key={r.n} r={r} prox={25} />)}
+    </>}
+    foot={<><span className="link hit" role="button"><I n="caret-down" w="ph-bold" />Mostrar las siguientes 12</span><NotaCapital compact /></>}
+  />
+);
+
+const Tab2bM = ({ t }) => (
+  <TableM t={t} sub="Apartamento · con el abono del 6 nov · reducir plazo"
+    rows={<>
+      <GH l="Vencidas según la tabla" r="1 a 24" />
+      {T.s2.slice(21, 23).map((r) => <TRowM key={r.n} r={r} prox={25} />)}
+      {T.s2.slice(23, 24).map((r) => <TRowM key={r.n} r={r} prox={25} />)}
+      <TRowM r={T.s2[24]} prox={25} />
+      <GH l="Próxima" r="25" />
+      <div style={{ padding: '8px 0' }}><TRowM r={T.s2[25]} prox={25} open /></div>
+      <GH l="Futuras" r="26 a 167" />
+      {T.s2.slice(26, 29).map((r) => <TRowM key={r.n} r={r} prox={25} />)}
+    </>}
+    foot={<span className="sup"><I n="info" w="ph-bold" />Con el abono, la tabla termina en la cuota 167 (estimada para oct 2038).</span>}
+  />
+);
+
+const Tab2cM = ({ t }) => (
+  <TableM t={t} sub="Apartamento · el final de la tabla"
+    rows={<>
+      <GH l="Futuras" r="176 a 180" />
+      {S1R(176, 179).map((r) => <TRowM key={r.n} r={r} prox={25} />)}
+      <div style={{ padding: '8px 0' }}><TRowM r={T.s1[179]} prox={25} open /></div>
+    </>}
+    foot={<>
+      <Notice icon="flag-checkered">La última cuota es de {fmt(1038287)}, {fmt(71)} menos que las demás: absorbe el redondeo al peso de las cuotas anteriores.</Notice>
+      <div className="card flat fx col g4"><span className="ov">Según la tabla, de principio a fin</span><span className="bm">Intereses {fmt(91904369)} · capital {fmt(95000000)}</span><span className="bs">Con pagos puntuales y sin abonos.</span></div>
+    </>}
+  />
+);
+
+const SinDes = () => (
+  <>
+    <GH l="Antes del punto de partida" r="hasta el 3 dic 2026" />
+    <div className="sindes" style={{ margin: '10px 0' }}><I n="dots-three-circle" w="ph-bold" /><div className="fx col g4"><span className="lm">Sin desglosar</span><span className="bs">Juntia no reconstruye las cuotas anteriores al punto de partida: ni su capital ni su interés.</span></div></div>
+    <div className="trow ab"><span className="numc a"><I n="flag-pennant" w="ph-bold" /></span><span className="fx col g4"><span className="lm">Punto de partida</span><span className="it-m"><span className="mono">3 dic 2026</span><span>· saldo declarado</span></span></span><span className="it-r"><span className="amt">{fmt(60000000)}</span></span></div>
+  </>
+);
+const Tab2dM = ({ t }) => (
+  <TableM t={t} sub="Carro · 96 cuotas desde el punto de partida"
+    rows={<>
+      <SinDes />
+      <GH l="Próxima" r="1 de 96" />
+      <div style={{ padding: '8px 0' }}><TRowM r={T.s5[0]} prox={1} open /></div>
+      <GH l="Futuras" r="2 a 96" />
+      {T.s5.slice(1, 5).map((r) => <TRowM key={r.n} r={r} prox={1} />)}
+    </>}
+  />
+);
+
+const Tab2eM = ({ t }) => (
+  <TableM t={t} sub="Si el crédito tuviera seguros de $85.000 al mes (caso S4)"
+    rows={<>
+      <GH l="Próxima" r="25" />
+      <div style={{ padding: '8px 0' }}><TRowM r={T.s1[24]} prox={25} open seg={85000} /></div>
+      <GH l="Futuras" r="26 a 180" />
+      {S1R(26, 28).map((r) => <TRowM key={r.n} r={r} prox={25} seg={85000} />)}
+    </>}
+  />
+);
+
+/* ---------- 1440 ---------- */
+const TH = ({ k }) => <span className="thc"><Sw k={k} /><I n={COMP[k].icon} w="ph-bold" />{COMP[k].label}</span>;
+const TRowD = ({ r, prox, seg, noSeg }) => {
+  if (r.ab) return (
+    <tr className="ab"><td><span className="fx ac g8"><I n="arrow-fat-lines-down" w="ph-bold" />Abono</span></td><td><span className="mono" style={{ fontSize: 13 }}>6 nov 2026</span> · Sara · reducir plazo</td><td>{fmt(r.cap)}</td><td></td>{!noSeg && <td></td>}<td></td><td>{fmt(r.bal)}</td><td><Mark k="abono" /></td></tr>
+  );
+  const k = cls(r.n, prox);
+  const last = r.bal === 0;
+  return (
+    <tr className={k}>
+      <td><span className="fx ac g8"><span className="mono" style={{ fontSize: 14, color: 'inherit', fontWeight: 600 }}>{r.n}</span></span></td>
+      <td><span className="mono" style={{ fontSize: 13, color: 'inherit' }}>{r.f}</span></td>
+      <td>{fmt(r.cap)}</td><td>{fmt(r.int)}</td>{!noSeg && <td>{fmt(seg)}</td>}<td>{fmt(r.q + (seg || 0))}</td><td>{fmt(r.bal)}</td>
+      <td>{k === 'v' ? <span className="fx g6"><Mark k="vencS" />{REG.has(r.n) ? <Mark k="reg" /> : <Mark k="sinreg" />}</span> : k === 'p' ? <Mark k="prox" /> : last ? <Mark k="ult" /> : <Mark k="fut" />}</td>
+    </tr>
+  );
+};
+const Gap = ({ children, cols = 8 }) => <tr className="gap"><td colSpan={cols}>{children}</td></tr>;
+
+const TableD = ({ t, title = 'Tabla de cuotas', sub = 'Apartamento · 10,8 % E.A. · 180 cuotas · con pagos puntuales', back = 'Apartamento', body, after, seg, noSeg = !seg, ctx }) => (
+  <Desk t={t} ctx={ctx}>
+    <div className="fx jb" style={{ alignItems: 'flex-end', gap: 24 }}>
+      <div className="fx col g8"><span className="back hit" role="link"><I n="caret-left" w="ph-bold" />{back}</span><h1 className="title" style={{ fontSize: 56 }}>{title}</h1><span className="bs">{sub}</span></div>
+      <div className="fx g8"><Btn k="sec" md icon="arrow-circle-right">Ir a la próxima</Btn><Btn k="ghost" md icon="caret-double-down">Ir a la última</Btn></div>
+    </div>
+    <Legend desk />
+    {noSeg && <span className="sup"><I n="shield-check" w="ph-bold" />Este crédito no tiene seguros ni cargos declarados: la columna de seguros no se muestra.</span>}
+    <div className="tscroll">
+      <table className="tbl">
+        <thead><tr><th>Cuota</th><th>Fecha</th><th><TH k="cap" /></th><th><TH k="int" /></th>{!noSeg && <th><TH k="seg" /></th>}<th>Cuota total</th><th>Saldo después</th><th>Marca</th></tr></thead>
+        <tbody>{body}</tbody>
+      </table>
+    </div>
+    <span className="sticky-hint">Encabezado fijo: se queda arriba al desplazar las filas.</span>
+    {after}
+  </Desk>
+);
+
+const Tab2aD = ({ t }) => (
+  <TableD t={t} body={<>
+    <Gap cols={7}>Cuotas 1 a 15 · vencidas según la tabla · sin registro en Juntia</Gap>
+    {S1R(16, 24).map((r) => <TRowD key={r.n} r={r} prox={25} noSeg />)}
+    <TRowD r={T.s1[24]} prox={25} noSeg />
+    {S1R(26, 34).map((r) => <TRowD key={r.n} r={r} prox={25} noSeg />)}
+    <Gap cols={7}>Cuotas 35 a 180 · futuras</Gap>
+  </>} after={<NotaCapital />} />
+);
+const Tab2bD = ({ t }) => (
+  <TableD t={t} sub="Apartamento · con el abono del 6 nov 2026 · reducir plazo" body={<>
+    <Gap cols={7}>Cuotas 1 a 19 · vencidas según la tabla</Gap>
+    {T.s2.slice(19, 24).map((r) => <TRowD key={r.n} r={r} prox={25} noSeg />)}
+    <TRowD r={T.s2[24]} prox={25} noSeg />
+    {T.s2.slice(25, 33).map((r) => <TRowD key={r.n} r={r} prox={25} noSeg />)}
+    <Gap cols={7}>Cuotas 33 a 167 · futuras · la tabla termina en la 167 (estimada para oct 2038)</Gap>
+  </>} />
+);
+const Tab2cD = ({ t }) => (
+  <TableD t={t} sub="Apartamento · el final de la tabla" body={<>
+    <Gap cols={7}>Cuotas 1 a 169</Gap>
+    {S1R(170, 180).map((r) => <TRowD key={r.n} r={r} prox={25} noSeg />)}
+  </>} after={<div className="fx g16" style={{ alignItems: 'stretch' }}>
+    <div style={{ flex: 1 }}><Notice icon="flag-checkered">La última cuota es de {fmt(1038287)}, {fmt(71)} menos que las demás: absorbe el redondeo al peso de las cuotas anteriores.</Notice></div>
+    <div className="card flat fx col g4" style={{ flex: 1 }}><span className="ov">Según la tabla, de principio a fin</span><span className="bm">Intereses {fmt(91904369)} · capital {fmt(95000000)}</span><span className="bs">Con pagos puntuales y sin abonos.</span></div>
+  </div>} />
+);
+const Tab2dD = ({ t }) => (
+  <TableD t={t} back="Carro" sub="Carro · 10,8 % E.A. · 96 cuotas desde el punto de partida" body={<>
+    <tr className="gap"><td colSpan={7} style={{ padding: 14 }}><div className="sindes" style={{ textAlign: 'left' }}><I n="dots-three-circle" w="ph-bold" /><div className="fx col g4"><span className="lm" style={{ fontFamily: 'Onest', color: 'var(--ink)' }}>Antes del 3 dic 2026: sin desglosar</span><span className="bs" style={{ fontFamily: 'Onest' }}>Juntia no reconstruye las cuotas anteriores al punto de partida: ni su capital ni su interés.</span></div></div></td></tr>
+    <tr className="ab"><td><span className="fx ac g8"><I n="flag-pennant" w="ph-bold" />Partida</span></td><td><span className="mono" style={{ fontSize: 13 }}>3 dic 2026</span> · saldo declarado</td><td></td><td></td><td></td><td>{fmt(60000000)}</td><td></td></tr>
+    {T.s5.slice(0, 12).map((r) => <TRowD key={r.n} r={r} prox={1} noSeg />)}
+    <Gap cols={7}>Cuotas 13 a 96 · futuras</Gap>
+  </>} />
+);
+const Tab2eD = ({ t }) => (
+  <TableD t={t} seg={85000} sub="Si el crédito tuviera seguros de $85.000 al mes (caso S4): la cuota del banco es $1.123.358" body={<>
+    <Gap cols={8}>Cuotas 1 a 19 · vencidas según la tabla</Gap>
+    {S1R(20, 24).map((r) => <TRowD key={r.n} r={r} prox={25} seg={85000} />)}
+    <TRowD r={T.s1[24]} prox={25} seg={85000} />
+    {S1R(26, 31).map((r) => <TRowD key={r.n} r={r} prox={25} seg={85000} />)}
+    <Gap cols={8}>Cuotas 32 a 180 · futuras</Gap>
+  </>} />
+);
+
+const TAB = [
+  ['a', 'alrededor de hoy: vencidas, registradas, próxima y futuras', Tab2aM, Tab2aD],
+  ['b', 'un abono como línea propia entre la 24 y la 25 (S2)', Tab2bM, Tab2bD],
+  ['c', 'la última cuota, distinta (S1)', Tab2cM, Tab2cD],
+  ['d', 'tramo «sin desglosar» de un crédito con punto de partida (S5)', Tab2dM, Tab2dD],
+  ['e', 'con seguros (S4), para ver los tres componentes', Tab2eM, Tab2eD],
+];
+
+function S092() {
+  return (
+    <Section id="s2" num="09·2" title="Tabla de cuotas" sub="Toda la tabla sale del supuesto de pagos puntuales. Tres clases que no dependen del color: vencida según la tabla (borde punteado, tinta secundaria y su rótulo), próxima (relleno de acción y rótulo) y futura. Lo registrado en Juntia va como marca aparte, con ícono de recibo.">
+      <Notes
+        p={[
+          'D-2: a 390, cada fila muestra número, fecha, cuota y saldo después; al tocarla se expande con capital, interés y seguros en el mismo desglose del detalle. Las filas se agrupan en «Vencidas según la tabla», «Próxima» y «Futuras», con atajos a la próxima y a la última. Sin scroll horizontal.',
+          'Cuota vencida sin registro: solo el texto «Sin registro en Juntia» con un ícono de pregunta, en tinta secundaria. Sin rojo, sin alerta y sin check. La leyenda dice «Juntia no sabe si se pagó».',
+          'Ninguna fila vencida usa el verde de «Confirmada» ni un check: el check queda para las cuotas confirmadas desde la recurrencia, en el detalle.',
+          'El abono es una fila propia, con su autor, la fecha y la marca «Registrado en Juntia».',
+          'Si el crédito no tiene seguros declarados, la columna se oculta y una línea lo dice (09·2a a 09·2d); con seguros, se ve (09·2e).',
+          'A 1440, tabla real con encabezado fijo; los tramos largos se pliegan en una fila de resumen.',
+        ]}
+        v={[
+          'Que 180 filas a 390 se lean bien con el plegado por grupos; medir con datos reales en la implementación.',
+          'Contraste de la tinta secundaria de las filas vencidas en oscuro.', 'Texto al 200 %: los comps usan tamaños fijos en px; se verifica en la implementación con Playwright, sin scroll horizontal ni importes cortados (FR-100).',
+        ]}
+        r={[
+          'FR-056 y FR-101: vencida ≠ pagada; lo registrado se rotula aparte; capital, interés y seguros sin depender del color.',
+          'FR-041: el tramo anterior al punto de partida dice «sin desglosar», sin $0 ni guion.',
+          'ADR-022 §3.4: la última cuota absorbe el residuo y se explica en una línea.',
+          'FR-064: la nota de la 28.10 se repite al pie.',
+        ]}
+      />
+      {TAB.map(([k, l, M, D]) => (
+        <Group key={k} title={`09·2${k} · ${l}`}>
+          <Rowx><Pair id={`09·2${k}`} w={390} label={l} render={(t) => <M t={t} />} /></Rowx>
+          <Pair id={`09·2${k}`} w={1440} label={l} render={(t) => <D t={t} />} />
+        </Group>
+      ))}
+    </Section>
+  );
+}
+Object.assign(window, { S092 });
+
+</script>
+<script type="text/babel">
+// screens-c.jsx
+// 09·3 · Comparación del simulador (S1 frente a S2 y S3). No se guarda.
+const NoSave = () => <div className="nosave"><I n="eye-slash" w="ph-bold" /><span>Esto no se guarda. Solo tú lo ves y se pierde al salir.</span></div>;
+
+const Inputs = ({ mens }) => (
+  <div className="fx col g12">
+    <Seg opts={['Abono único', 'Abono mensual']} on={mens ? 'Abono mensual' : 'Abono único'} />
+    <Field label={mens ? 'Importe de cada mes' : 'Importe del abono'} v={mens ? fmt(300000) : fmt(4000000)} icon="currency-dollar" />
+    <Field label={mens ? 'Desde' : 'Fecha del abono'} v={mens ? 'Después de la cuota 25 · 5 dic 2026' : 'Hoy, 3 dic 2026 · después de la cuota 24'} icon="calendar-blank" />
+  </div>
+);
+
+const Supuestos = ({ mens }) => (
+  <div className="card flat fx col g8">
+    <span className="ov">Supuestos de la simulación</span>
+    {[
+      ['percent', 'Tasa: 10,8 % E.A., fija'],
+      ['coins', `Cuota del banco: ${fmt(1038358)}, sin seguros`],
+      ['calendar-blank', mens ? `Un abono de ${fmt(300000)} después de cada cuota, desde la 25` : 'El abono se aplica hoy, después de la cuota 24 y antes de la 25'],
+      ['clock', 'Sin prorrateo por días: el interés se calcula por mes completo'],
+      ['check-square-offset', 'Todas las cuotas se pagan a tiempo'],
+      ['bank', 'El banco puede calcularlo distinto: confírmalo con él antes de abonar'],
+    ].map(([i, t]) => <span key={t} className="sup" style={{ fontSize: 13, color: 'var(--ink)' }}><I n={i} w="ph-bold" />{t}</span>)}
+  </div>
+);
+
+const Base = () => <div className="base"><I n="equals" w="ph-bold" /><span>Sin abono, con los mismos supuestos: cuota de {fmt(1038358)}, 180 cuotas, terminación estimada en nov 2039.</span></div>;
+
+const Alt = ({ k, mens }) => {
+  const A = {
+    plazo: { icon: 'calendar-minus', t: 'Reducir plazo', l: [
+      ['La cuota seguiría en', fmt(1038358), 'igual que hoy'],
+      ['Terminarías, con estos supuestos, en', '167 cuotas', 'en lugar de 180 · estimada para oct 2038'],
+      ['Intereses que dejarías de pagar', fmt(10355042), 'frente a no abonar, si todo sale como se supone'],
+    ] },
+    cuota: { icon: 'arrow-line-down', t: 'Reducir cuota', l: [
+      ['La cuota bajaría a', fmt(991735), `desde ${fmt(1038358)}`],
+      ['Terminarías, con estos supuestos, en', '180 cuotas', 'las mismas · estimada para nov 2039'],
+      ['Intereses que dejarías de pagar', fmt(3273151), 'frente a no abonar, si todo sale como se supone'],
+    ] },
+  }[k];
+  return (
+    <div className="alt">
+      <h3><I n={A.icon} w="ph-duotone" />{A.t}</h3>
+      {A.l.map(([a, b, c]) => (
+        <div key={a} className="line"><span className="bs" style={{ color: 'var(--ink3)' }}>{a}</span>{mens ? <Ph>cifra del motor de la tabla</Ph> : <b>{b}</b>}<s>{mens ? 'se calcula con los supuestos de arriba' : c}</s></div>
+      ))}
+    </div>
+  );
+};
+
+const Exits = ({ desk }) => (
+  <div className={desk ? 'fx g8' : 'fx col g8'}>
+    <Btn k="sec" md icon="plus">Registrar como abono real</Btn>
+    <Btn k="ghost" md icon="x">Salir sin guardar</Btn>
+  </div>
+);
+
+const SimM = ({ t, mens }) => (
+  <Phone t={t} tab={false}>
+    <Top title="Simular un abono" back="Apartamento" sub={<span className="bs">Apartamento · saldo de hoy {fmt(89085668)}</span>} />
+    <div className="body">
+      <NoSave />
+      <Inputs mens={mens} />
+      <Base />
+      <span className="ov">Con estos supuestos, las dos alternativas</span>
+      <Alt k="plazo" mens={mens} />
+      <Alt k="cuota" mens={mens} />
+      <span className="sup"><I n="info" w="ph-bold" />Son dos formas de aplicar el mismo abono. El orden no es una recomendación; la elección es tuya y de tu banco.</span>
+      <Supuestos mens={mens} />
+      <Exits />
+    </div>
+  </Phone>
+);
+
+const SimD = ({ t, mens }) => (
+  <Desk t={t}>
+    <div className="fx jb" style={{ alignItems: 'flex-end', gap: 24 }}>
+      <div className="fx col g8"><span className="back hit" role="link"><I n="caret-left" w="ph-bold" />Apartamento</span><h1 className="title" style={{ fontSize: 56 }}>Simular un abono</h1><span className="bs">Apartamento · saldo de hoy {fmt(89085668)}</span></div>
+      <Exits desk />
+    </div>
+    <div style={{ display: 'grid', gridTemplateColumns: '380px minmax(0,1fr)', gap: 32, alignItems: 'start' }}>
+      <div className="fx col g16"><NoSave /><Inputs mens={mens} /><Supuestos mens={mens} /></div>
+      <div className="fx col g16">
+        <Base />
+        <span className="ov">Con estos supuestos, las dos alternativas</span>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}><Alt k="plazo" mens={mens} /><Alt k="cuota" mens={mens} /></div>
+        <span className="sup"><I n="info" w="ph-bold" />Son dos formas de aplicar el mismo abono. El orden no es una recomendación; la elección es tuya y de tu banco.</span>
+      </div>
+    </div>
+  </Desk>
+);
+
+function S093() {
+  return (
+    <Section id="s3" num="09·3" title="Comparación del simulador" sub="Simula un abono sin registrarlo. Las dos alternativas, con el mismo peso visual, sin opción preseleccionada ni marcada como recomendada. Los supuestos, siempre a la vista. Copy condicional.">
+      <Notes
+        p={[
+          'D-3: el simulador es una pantalla propia, hija del detalle, a 390 y a 1440. A 1440, el abono y los supuestos a la izquierda y las dos alternativas lado a lado a la derecha. Es una pantalla y no una hoja porque necesita espacio para los supuestos y no se guarda.',
+          'Una línea de referencia («Sin abono, con los mismos supuestos…») da el punto de comparación sin ser una tercera opción.',
+          '«Registrar como abono real» abre la hoja de abono existente con el importe y la fecha ya puestos. Es un botón secundario, para no empujar a abonar.',
+          '09·3b (abono mensual): solo el estado, con los supuestos a la vista; las cifras quedan como espacios rayados porque el prompt no pide calcularlas.',
+        ]}
+        v={[
+          'El abono simulado es de hoy (3 dic), entre la cuota 24 y la 25: con esa fecha la tabla es la de S2 y S3 (ADR-022 §4; R4).',
+          'El copy del simulador como información y no asesoría es de nivel C (revisión legal).',
+        ]}
+        r={[
+          'FR-080 y FR-081: un solo crédito, plazo frente a cuota, no se guarda, mismo motor que la tabla, nunca afirma una fecha ni recomienda.',
+          'FR-085 y DEC-R17: sin «te conviene», «recomendado», «ahorrarás» como certeza ni «te alcanza».',
+        ]}
+      />
+      <Group title="09·3a · abono único de $4.000.000 tras la cuota 24">
+        <Rowx><Pair id="09·3a" w={390} label="abono único" render={(t) => <SimM t={t} />} /></Rowx>
+        <Pair id="09·3a" w={1440} label="abono único" render={(t) => <SimD t={t} />} />
+      </Group>
+      <Group title="09·3b · abono mensual de $300.000 (solo el estado)">
+        <Rowx><Pair id="09·3b" w={390} label="abono mensual" render={(t) => <SimM t={t} mens />} /></Rowx>
+        <Pair id="09·3b" w={1440} label="abono mensual" render={(t) => <SimD t={t} mens />} />
+      </Group>
+    </Section>
+  );
+}
+
+// Mesa final: D-1 a D-5, criterios y preguntas para el gestor
+const Q = ({ n, children }) => <li><span className="tag tagP">{n}</span><span>{children}</span></li>;
+function SFin() {
+  return (
+    <Section id="sfin" num="09·fin" title="Respuestas y criterios" sub="Respuestas propuestas a D-1 a D-5 (las deciden los fundadores), cómo se cumplen los once criterios y lo que el comp no puede decidir.">
+      <div data-mesa="09·fin-respuestas" className="notes" style={{ background: '#ECE6DA' }}>
+        <div className="note"><span>PREGUNTAS VISUALES · PROPUESTA</span><ul>
+          <Q n="D-1">Las dos cosas: la lista lleva la información y la barra la refuerza, oculta al lector de pantalla. Capital liso, interés rayado, seguros punteado; cada fila con ícono y nombre (09·1).</Q>
+          <Q n="D-2">Filas que se expanden, agrupadas en vencidas según la tabla, próxima y futuras. Cada fila muestra cuota y saldo después; al tocarla, capital, interés y seguros (09·2).</Q>
+          <Q n="D-3">Una pantalla propia, hija del detalle, en los dos anchos. A 1440, las alternativas lado a lado y los supuestos a la izquierda (09·3).</Q>
+          <Q n="D-4">Dentro de «Pagado hasta hoy según la tabla», bajo el capital, y repetida al pie de la tabla de cuotas.</Q>
+          <Q n="D-5">Una tarjeta neutra «Responsabilidad acordada · informativa», con avatares, porcentaje y la parte de cada uno; sin flechas, sin «debe» y con una línea que dice que no toca Balance (09·1g).</Q>
+        </ul></div>
+        <div className="note"><span>CRITERIOS DE APROBACIÓN · CÓMO SE VEN</span><ul>
+          <Q n="1">09·1a a g, 09·2a a e y 09·3a y b, a 390 y 1440, en claro y oscuro.</Q>
+          <Q n="2">Ícono, nombre y trama en cada componente.</Q>
+          <Q n="3">«Estimada» en toda fecha de terminación; el simulador dice «con estos supuestos» y «dejarías de pagar».</Q>
+          <Q n="4">La nota de la 28.10 junto al capital pagado y al pie de la tabla.</Q>
+          <Q n="5">«Sin desglosar» y «Sin seguros declarados» en texto, nunca $0 ni guion.</Q>
+          <Q n="6">09·1g solo muestra el crédito de Nosotros.</Q>
+          <Q n="7">e y f ofrecen «Revisar la recurrencia»; nada la cambia.</Q>
+          <Q n="8">Tokens y componentes de Recurrentes; Phosphor; acciones de 44 px. El texto al 200 % queda para la verificación de la implementación ([V]).</Q>
+          <Q n="9">D-1 a D-5, arriba.</Q>
+          <Q n="10">Ningún comp cambia la spec ni ADR-022.</Q>
+          <Q n="11">Ninguna cuota vencida lleva check ni «Pagada»; solo «Registrada en Juntia» o «Confirmada» desde la recurrencia.</Q>
+        </ul></div>
+      </div>
+    </Section>
+  );
+}
+Object.assign(window, { S093, SFin });
+
+</script>
+<script type="text/babel">
+function Doc() {
+  return (
+    <div className="doc">
+      <header className="dochead">
+        <div className="fx col g16">
+          <span className="kick">PLAN · I2 BOSQUE &amp; ARENA · SPEC 009 · CRÉDITOS Y DEUDAS</span>
+          <h1 className="h1">Créditos</h1>
+          <p className="lead">Tres patrones nuevos: el detalle del crédito, la tabla de cuotas y la comparación del simulador. La lista, los formularios y las hojas reutilizan Recurrentes, Metas y Anotar y no se dibujan. Cada mesa a 390 y a 1440, en claro y en oscuro. Datos ficticios de Sara y Tomás; cifras de los casos S1 a S5 de contracts/casos-sinteticos.md; hoy es el 3 de diciembre de 2026. Todo es propuesta [P]: no cambia la spec, ADR-022 ni una decisión.</p>
+          <nav className="navchips"><a href="#s1">09·1 Detalle</a><a href="#s2">09·2 Tabla</a><a href="#s3">09·3 Simulador</a><a href="#sfin">09·fin Respuestas</a></nav>
+        </div>
+        <div className="rules">
+          <b>REGLAS QUE EL DISEÑO RESPETA</b>
+          <ol>
+            <li>Vencida según la tabla no es pagada: lo supuesto nunca lleva check ni «Pagada». Solo lo registrado en Juntia consta como hecho.</li>
+            <li>Nunca «te alcanza», «disponible», «puedes pagarlo», «te conviene», «recomendado» ni «ahorrarás» como certeza.</li>
+            <li>La cuota completa sigue siendo gasto del mes; el abono no es gasto. Nada de «Total gastado».</li>
+            <li>La ausencia no es $0: «sin desglosar» y «sin seguros declarados» van en texto.</li>
+            <li>Toda fecha de terminación es «estimada»; el simulador habla en condicional y no se guarda.</li>
+            <li>En Nosotros, solo lo de Nosotros. No existe un total del hogar; el acuerdo es informativo y no toca Balance.</li>
+            <li>La recurrencia vinculada nunca se cambia sola.</li>
+          </ol>
+        </div>
+      </header>
+      <S091 /><S092 /><S093 /><SFin />
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<Doc />);
+</script>
+</body>
+</html>

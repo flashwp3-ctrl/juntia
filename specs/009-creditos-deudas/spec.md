@@ -114,6 +114,28 @@ mano, como en la 007 y la 008. Respuesta literal, para las ocho:
 - Las notas de inventario (ADR-013, `scope.sql`, `closure.sql`, exportación)
   van en el Plan.
 
+### Session 2026-12-11 · Comps
+
+Los comps de los tres patrones nuevos (09·1, 09·2 y 09·3) dejaron cuatro
+preguntas que la spec no resolvía. El gestor las llevó a los fundadores junto con
+los comps. Alejandro los aprobó el 11 de diciembre de 2026 con el literal
+«Aprobadas» y respondió las cuatro; el gestor transmitió su texto a la sesión de
+los comps. La referencia inmutable está en [comps/](comps/README.md) y el registro
+de la aprobación en [design-comps.md](design-comps.md).
+
+| # | Pregunta | Respuesta de los fundadores | Aplica a |
+| --- | --- | --- | --- |
+| K-1 | ¿Un crédito pasa solo a «pagado» cuando la tabla llega a su última cuota? | **No.** Muestra «Terminado según la tabla», que es un supuesto. «Pagado» solo con un abono que salde el crédito o con un saldo del extracto en /usr/bin/bash | FR-004, FR-056; 09·1f |
+| K-2 | Un crédito pagado con la recurrencia vinculada todavía activa | «Revisar la recurrencia», sin cambiarla | FR-053; 09·1f |
+| K-3 | Un crédito sin seguros | «Sin seguros declarados» y la columna oculta en la tabla; **nunca /usr/bin/bash** | FR-051, FR-055, DEC-R01; 09·1 y 09·2 |
+| K-4 | «Registrar como abono real» desde el simulador | Abre la hoja de abono con el importe y la fecha ya puestos (la `[P]` queda aceptada) | FR-080; 09·3 |
+
+**Efecto.** Son precisiones de copy y de estado, no decisiones nuevas de dinero
+ni de privacidad: ADR-022 no cambia. K-1 no se dibujó como estado propio: 09·1f
+muestra el caso del abono que salda el crédito, que la respuesta confirma. El PR B
+implementa «Terminado según la tabla» con el mismo lenguaje de supuesto que
+«vencida según la tabla» (FR-056).
+
 ### Lo que ya está decidido y esta spec no reabre
 
 - Crédito v1 (28.14): COP, tasa fija, cuota fija, método francés, componentes separados y abonos con reducción de plazo o de cuota. Sin UVR, tasa variable ni tarjetas.
