@@ -203,7 +203,8 @@ Locales y reversibles. Cada una con su alternativa descartada.
   `docs/GLOSSARY.md` en el PR B, con los comps aprobados (FR-086). La suma de
   cuentas siempre dice «saldos declarados»; las metas, su nota fija (FR-060);
   nunca «disponible» (FR-085). «Activos» y «pasivos» son internos y nunca salen
-  en pantalla (FR-087): el rótulo visible de lo que tienen lo fija el comp 10·1.
+  en pantalla (FR-087): el rótulo visible de lo que tienen es «Lo que tienes» en Yo y
+  «Lo que tienen» en Nosotros (comp 10·1 aprobado; decisión 39.1).
 - **R10 · Los avisos al crear una otra deuda se calculan en el dominio, con lo
   que quien escribe ya ve.** `netWorthWarnings` (`src/domain/net-worth/warnings`)
   es una función pura que recibe el borrador (nombre y contexto) y, **solo del
@@ -237,9 +238,11 @@ Locales y reversibles. Cada una con su alternativa descartada.
 
 ## Comps que se piden (34.27.6, punto 3)
 
-Solo los patrones nuevos de la spec («Patrones de pantalla»). **No se crean en
-este PR**: los pide el gestor después de Clarify, con un `design-prompt.md` como
-el de la 009, y los aprueban los fundadores antes del PR B.
+Solo los patrones nuevos de la spec («Patrones de pantalla»). **Aprobados** el 12
+de diciembre de 2026 con el literal «Sí, con las (a)» (decisión 39; PR #185): las
+capturas con SHA-256 están en `comps/` y lo que muestra cada una, con P-1 a P-10,
+en [design-comps.md](design-comps.md). Se hicieron en local con el kit aprobado de
+la 009, sin `design-prompt.md`.
 
 | Comp | Qué muestra | Estados mínimos |
 | --- | --- | --- |
@@ -258,7 +261,7 @@ aprobado y no va a Claude Design. La gráfica de evolución no entra en v1 (C-14
 | 0 | ~~**Clarify** (C-1 a C-15)~~ **hecho** el 12 de diciembre de 2026, todas en (a) | fundadores | — |
 | 1 | ~~**Aceptación de ADR-023**~~ **hecha** el 12 de diciembre de 2026, en este mismo PR, con el GO definitivo de GPT sobre el PR #182, HEAD `6f033bc` | gestor | — |
 | 2 | Merge de este PR; cierra T000 | fundadores | paso 1 |
-| 3 | **Comps** 10·1 a 10·3 aprobados a 390 y 1440 px | fundadores | después del paso 0; en paralelo con 2 |
+| 3 | ~~**Comps** 10·1 a 10·3 aprobados a 390 y 1440 px~~ **hecho** el 12 de diciembre de 2026 (decisión 39; PR #185) | fundadores | — |
 | 4 | **PR A**, en borrador; la primera tarea bloqueante son los casos sintéticos en verde | agente | 2 (la 009 ya está aceptada: decisión 36) |
 | 5 | Gate del candidato del PR A y su revisión: pre-revisión adversarial del gestor y luego GPT | gestor | A listo |
 | 6 | **Migraciones primero, después el merge** del PR A: copia real (32.4), las dos migraciones, verificación, `supabase migration list`, merge y `closure.sql` en solo lectura | gestor, con el «sí» de un fundador | GO del PR A |
@@ -318,7 +321,8 @@ specs/010-cuentas-activos-patrimonio/
 │   └── casos-sinteticos.md     # P1 a P10, con el resultado esperado
 ├── tasks.md                    # Tasks (34.27.6, mismo PR)
 ├── checklists/requirements.md
-├── design-prompt.md            # después de Clarify: los comps 10·1 a 10·3
+├── design-comps.md             # comps 10·1 a 10·3 aprobados (decisión 39)
+├── comps/                      # capturas aprobadas con SHA-256 y su fuente
 └── evidence.md                 # en el PR de cierre
 ```
 

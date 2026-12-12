@@ -2199,6 +2199,25 @@ El 12 de diciembre de 2026, con la evidencia de la 008 escrita en el PR de cierr
 | 38.2 | El GO de GPT de #175 y #176 (008-T043 y T070) | **No está transcrito en el repositorio.** No se reconstruye su texto. La evidencia indirecta es la siguiente:<br>- los fundadores fusionaron los dos PR;<br>- el `gate-completo` está en verde sobre el último HEAD de cada uno (`1fd7cda` y `efd4f13`);<br>- la ronda de GPT sobre #176 dejó el hallazgo F176-01, corregido en `efd4f13` antes del merge |
 | 38.3 | Lo que no cambia | La condición de uso con datos reales de la 34.28: la 008 aceptada y en producción **más** todas las filas de «Antes del uso con datos reales» (`specs/005-gate-mvp-1/evidence.md`) y 005-T092. Esta aceptación no cierra ninguna de ellas. **Además**, por la **36.3**, los fundadores completan los siete bloques de planificación antes de usar Juntia en el día a día: ni T094 ni el nivel B empiezan antes. La guardia del borrado sigue activa hasta 007-T050 |
 
+#### Decisión 39: comps de la spec 010 (Patrimonio)
+
+El 12 de diciembre de 2026, con los comps 10·1 a 10·3 en el PR #185 (`specs/010-cuentas-activos-patrimonio/comps/` y `design-comps.md`), Alejandro respondió en nombre de los fundadores, literalmente: «Sí, con las (a)». El gestor transmitió su texto. Quedan **aprobados** los comps 10·1 (resumen del patrimonio), 10·2 (revisar saldos) y 10·3 (un bien con su crédito), a 390 y 1440 px, en claro y oscuro, con sus capturas y hashes sin cambios, y las diez preguntas P-1 a P-10 en la opción (a), la recomendada (P-*n* es la 39.*n*).
+
+| # | Tema | Elección |
+| --- | --- | --- |
+| 39.1 | Rótulo del total de cuentas y bienes (P-1; FR-087) | **«Lo que tienes» en Yo y «Lo que tienen» en Nosotros**, con «Cuentas y bienes» debajo. «Activos» y «Pasivos» siguen siendo internos |
+| 39.2 | Cifra grande (P-2) | El patrimonio neto, con la resta debajo |
+| 39.3 | Disponibilidad (P-3) | Un dato en la línea de cada cuenta, sin subgrupos ni subtotales |
+| 39.4 | Tu parte de lo de Nosotros, en Yo (P-4) | Un bloque al final, con borde punteado y su propia resta; nunca se suma a lo propio (37.5) |
+| 39.5 | Parte de cada uno, en Nosotros (P-5) | Una tarjeta informativa con el neto de la parte de cada uno |
+| 39.6 | Nota de las metas en Nosotros (P-6) | «Las metas de ustedes son apartados dentro de este dinero; no se suman». En Yo sigue el texto fijo de FR-060 |
+| 39.7 | «Sin cambio» en Revisar saldos (P-7) | Un botón conmutador al lado del campo, que se desactiva al escribir un importe |
+| 39.8 | Fecha del lote (P-8) | Hoy para todas; para otra fecha, la hoja de una foto de cada elemento |
+| 39.9 | Bien con el crédito pagado (P-9) | «Sin deuda vigente vinculada», sin resta |
+| 39.10 | Parte de cada uno de «valor menos lo que se debe» (P-10) | No se muestra; la participación reparte solo el valor |
+
+**Lo que esta decisión no autoriza.** No verifica las `[V]` de los comps (texto al 200 %, contraste AA, teclado, lector de pantalla y CLS), que siguen abiertas para el PR B. No cambia ADR-023 ni el alcance de la 010.
+
 #### Dataset dorado: quién lo produce y cuándo
 
 El caso de octubre de `docs/design/COMPONENT_SPECIFICATIONS.md` y la tabla de DEC-G04 de `docs/design/HANDOFF_CLAUDE_CODE.md` son el **dataset dorado** de la suite (ADR-011). Retirarlo de las pantallas de la 001 no lo hace opcional. Vive en **un único módulo tipado del dominio**, que crece por slice:

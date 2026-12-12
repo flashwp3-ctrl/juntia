@@ -179,7 +179,7 @@ Ana registra su vehículo por su valor estimado y lo vincula con el crédito del
 
 **Acceptance Scenarios**:
 
-1. **Given** un vehículo con valor estimado y un crédito de la 009, **When** Ana mira Patrimonio, **Then** ve el total de lo que tiene (cuentas y bienes, con el rótulo visible que fije el comp 10·1; FR-087), sus deudas y el patrimonio neto, con la fecha de cada dato; el saldo del crédito se rotula como «según la tabla» o «según el extracto», según su origen (009, FR-056).
+1. **Given** un vehículo con valor estimado y un crédito de la 009, **When** Ana mira Patrimonio, **Then** ve el total de lo que tiene (cuentas y bienes, rotulado «Lo que tienes», como fijó el comp 10·1; FR-087), sus deudas y el patrimonio neto, con la fecha de cada dato; el saldo del crédito se rotula como «según la tabla» o «según el extracto», según su origen (009, FR-056).
 2. **Given** el crédito vinculado al vehículo (FR-033, C-7), **When** Ana abre el vehículo, **Then** ve su valor, el saldo del crédito y la diferencia, rotulada como estimada; el patrimonio neto no cambia por el vínculo.
 3. **Given** un patrimonio neto negativo, **When** Ana lo mira, **Then** se muestra con su signo y en tono neutro, sin alarmas ni culpa.
 4. **Given** un crédito ya pagado o uno archivado, **When** Ana mira las deudas, **Then** no suma, por su estado, aunque el archivado no esté pagado (FR-030); un bien o una cuenta archivados tampoco.
@@ -276,7 +276,7 @@ Ana usa Patrimonio en el teléfono y Beto en el escritorio.
 - **FR-001**: Patrimonio es opcional. Sin elementos, ninguna pantalla existente cambia y Patrimonio muestra un estado vacío sin cifras (DEC-R01).
 - **FR-002**: En v1 se registran tres clases, con listas de tipos cortas y cerradas: cuentas y productos financieros (ahorros, corriente, efectivo, CDT, fondo de inversión, pensión voluntaria, inversión en bolsa y otro), bienes (vivienda, inmueble de inversión, inmueble sobre planos, vehículo y otro) y deudas (los créditos de la 009 y otras deudas declaradas). Sin unidades, precios, rentabilidades ni multimoneda (C-2).
 - **FR-003**: Vive en «Patrimonio», ruta hija de Plan (`/plan/patrimonio`), con tres secciones: «Cuentas», «Bienes» y «Deudas»; Deudas enlaza a Créditos (`/plan/creditos` no se mueve). La navegación no gana destinos (§15.3) e Inicio no cambia (C-15).
-- **FR-004**: Los nombres visibles se confirman con los comps y entran en `docs/GLOSSARY.md` cuando se aprueben, como la 28.7. «Cuentas» no se confunde con «Mi cuenta» (`/cuenta`).
+- **FR-004**: Los nombres visibles se confirman con los comps, aprobados el 12 de diciembre de 2026 con el literal «Sí, con las (a)» (decisión 39; PR #185; [design-comps.md](design-comps.md)), y entran en `docs/GLOSSARY.md` en el PR B, como la 28.7. «Cuentas» no se confunde con «Mi cuenta» (`/cuenta`).
 - **FR-005**: Estados de un elemento: activo y archivado. Eliminar un elemento con fotos equivale a archivarlo; uno archivado no suma y conserva su historial.
 
 #### Datos de cada elemento
@@ -332,7 +332,7 @@ Ana usa Patrimonio en el teléfono y Beto en el escritorio.
 
 #### Métricas y no doble conteo (§5.1; DEC-G04)
 
-- **FR-060**: Las metas no se suman al patrimonio ni se vinculan a cuentas, con la nota fija «Tus metas son apartados dentro de este dinero; no se suman» (C-6). ADR-010 y DEC-G04 no cambian.
+- **FR-060**: Las metas no se suman al patrimonio ni se vinculan a cuentas, con la nota fija «Tus metas son apartados dentro de este dinero; no se suman» (C-6); en Nosotros, «Las metas de ustedes son apartados dentro de este dinero; no se suman» (decisión 39.6, comp 10·1). ADR-010 y DEC-G04 no cambian.
 - **FR-061**: **Ninguna métrica existente cambia**: `gasto_consumo`, `group_total`, `personal_consumption`, `net_owed`, `total_destinado_neto`, presupuestos, Análisis y la distribución dan lo mismo con o sin patrimonio. El capital de la cuota no sale del consumo: el patrimonio lo refleja como menos deuda (C-10; 28.10, 35.1).
 - **FR-062**: El ingreso sigue privado (§7.3). ADR-j (ingreso compartido), los arriendos y la rentabilidad de los inmuebles de inversión pasan a Flujo y liquidez (C-11).
 - **FR-063**: Ninguna escritura de esta spec inserta en `transactions`, `transaction_allocations`, `goal_ledger_entries`, `recurring_*`, `budgets`, `distribution_*` ni en las tablas de créditos.
@@ -356,8 +356,8 @@ Ana usa Patrimonio en el teléfono y Beto en el escritorio.
 #### Copy y tono (DEC-R17; GLOSSARY)
 
 - **FR-085**: Ninguna pantalla dice «disponible», «te alcanza», «puedes gastar», «tienes para» ni afirma liquidez o solvencia, y ninguna recomienda vender, comprar, invertir ni pagar algo. La suma de cuentas se rotula como saldos declarados con su fecha. Sin culpa ni alarmas, también con patrimonio negativo.
-- **FR-086**: Los términos nuevos (por ejemplo, «patrimonio neto», «bien», «participación», «revisar saldos», «otra deuda», «sin saldo») entran en `docs/GLOSSARY.md` cuando se aprueben con los comps.
-- **FR-087**: **«Activos» y «pasivos» son términos internos** (dominio, datos, pruebas y esta documentación). Ninguna pantalla los muestra. El rótulo visible del total de cuentas y bienes («Lo que tienen» u otro) es una pregunta del comp 10·1; «Deudas» ya es el nombre visible de su sección (FR-003). El barrido de copy (SC-005) busca «Activos» y «Pasivos».
+- **FR-086**: Los términos nuevos (por ejemplo, «patrimonio neto», «bien», «participación», «revisar saldos», «otra deuda», «sin saldo») entran en `docs/GLOSSARY.md` en el PR B, con los comps aprobados el 12 de diciembre de 2026 con el literal «Sí, con las (a)» (decisión 39; PR #185; [design-comps.md](design-comps.md)).
+- **FR-087**: **«Activos» y «pasivos» son términos internos** (dominio, datos, pruebas y esta documentación). Ninguna pantalla los muestra. El rótulo visible del total de cuentas y bienes es **«Lo que tienes» en Yo y «Lo que tienen» en Nosotros**, con «Cuentas y bienes» debajo (comp 10·1; decisión 39.1); «Deudas» ya es el nombre visible de su sección (FR-003). El barrido de copy (SC-005) busca «Activos» y «Pasivos».
 
 #### Ciclo de vida, exportación, borrado, copia y auditoría (ADR-013)
 
@@ -452,5 +452,5 @@ Todos se verifican con datos ficticios (32.2); la revalidación con datos reales
 
 1. ~~**Clarify** de las quince marcas `[NEEDS CLARIFICATION]` (C-1 a C-15).~~ **Hecho** el 12 de diciembre de 2026, todas en (a) («Session 2026-12-12 · Clarify»).
 2. **ADR-023 · Cuentas, bienes y patrimonio** (ADR-f del análisis, con la parte de ADR-g y ADR-h que toca a esta capa), **Aceptado** el 12 de diciembre de 2026 en este mismo PR, con el GO definitivo de GPT sobre el PR #182, HEAD `6f033bc`.
-3. **Comps** de los patrones nuevos (resumen del patrimonio, revisar saldos y el bien con su crédito) a 390 y 1440 px, en Yo y en Nosotros. Lista en [plan.md](plan.md), «Comps que se piden».
+3. ~~**Comps** de los patrones nuevos (resumen del patrimonio, revisar saldos y el bien con su crédito) a 390 y 1440 px, en Yo y en Nosotros.~~ **Hechos**: aprobados el 12 de diciembre de 2026 con el literal «Sí, con las (a)» (decisión 39; PR #185; [design-comps.md](design-comps.md)), con P-1 a P-10 en la opción (a). Lista en [plan.md](plan.md), «Comps que se piden».
 4. Las notas de inventario (ADR-013, `scope.sql`, `closure.sql`, exportación y restauración) se escriben en el Plan.
