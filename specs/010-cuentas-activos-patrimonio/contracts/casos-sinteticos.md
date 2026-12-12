@@ -63,6 +63,9 @@ orden de lectura.
 
 ### P2b · «Sin cambio» sobre una foto vieja (FR-025; Plan, R3)
 
+En este caso, «Ahorros» y «Billetera» son elementos **de Nosotros** (no los de Yo
+de Ana de P1 y P2): solo así Beto puede escribir en «Ahorros». Las cifras no cambian.
+
 Ana abre «Revisar saldos» con «Ahorros» en la foto 3 ($3.050.000) y «Billetera»
 en $180.000. Antes de que guarde, Beto escribe en «Ahorros» un saldo nuevo de
 $2.700.000 con fecha de hoy. Ana guarda «sin cambio» en «Ahorros»
