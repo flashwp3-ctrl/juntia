@@ -43,9 +43,9 @@ select is(array(select distinct coalesce(n2.nspname||'.'||v.relname,n3.nspname||
   -- T093: sin el esquema tests (solo pruebas; seed.sql), donde vive la referencia de antes de O1, tests.recurring_between_before.
   where d.classid in ('pg_rewrite'::regclass,'pg_proc'::regclass) and coalesce(n2.nspname,n3.nspname) is distinct from 'tests' order by 1),
  array(select o from recurrentes where o in ('juntia_private.distribution_executed','public.recurring_end_preview','public.recurring_link_search','public.recurring_link_suggestions','public.recurring_occurrences_between',
-  'public.recurring_pending','public.recurring_rule_detail')
+  'public.recurring_pending','public.recurring_rule_detail','public.credit_detail')
   union all select unnest(array['public.occurrence_links','public.recurring_link_history','public.recurring_rules_overview']) order by 1),
- 'dependencia · pg_depend: solo vistas y lecturas de Recurrentes dependen de las tablas recurring_*');
+ 'dependencia · pg_depend: solo vistas y lecturas de Recurrentes (y el detalle del crédito, 009) dependen de las tablas recurring_*');
 select is((select count(*) from pg_depend d join pg_proc f on d.refclassid='pg_proc'::regclass and f.oid=d.refobjid and f.proname~'^recurring_'
   left join pg_proc p on d.classid='pg_proc'::regclass and p.oid=d.objid
   left join pg_rewrite rw on d.classid='pg_rewrite'::regclass and rw.oid=d.objid left join pg_class v on v.oid=rw.ev_class

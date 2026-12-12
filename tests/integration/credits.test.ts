@@ -65,7 +65,7 @@ describe("009 · vínculo con una recurrencia (FR-052)", () => {
     const { sara } = await fixtures.accounts();
     const start = runnerSql("select (current_date+20)::text");
     const created = await sara.client.rpc("create_recurring_rule", { p_idempotency_key: randomUUID(), p_kind: "expense", p_context: "me", p_goal_id: null,
-      p_unit: "month", p_interval: 1, p_start_date: start, p_day: null, p_end_date: null, p_occurrence_count: null,
+      p_unit: "day", p_interval: 1, p_start_date: start, p_day: null, p_end_date: null, p_occurrence_count: null,
       p_version: { name: "Cuota de la hipoteca", amount_kind: "fixed", amount_minor: "103835800", category_id: "services" } });
     expect(created.error).toBeNull();
     const ruleId = (created.data as { rule_id: string }).rule_id;

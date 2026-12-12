@@ -120,7 +120,7 @@ alter table juntia_data.credit_shares enable row level security;
 revoke all on juntia_data.credits,juntia_data.credit_events,juntia_data.credit_shares from public,anon,authenticated;
 grant select on juntia_data.credits,juntia_data.credit_events,juntia_data.credit_shares to authenticated;
 grant select,insert on juntia_data.credits,juntia_data.credit_events,juntia_data.credit_shares to juntia_writer;
-grant update(name,legal_holder,start_kind,start_date,principal_minor,rate_ea_millionths,installment_minor,term_months,first_due_date,pay_day,
+grant update(name,legal_holder,start_kind,start_date,principal_minor,rate_ea_millionths,installment_minor,insurance_minor,term_months,first_due_date,pay_day,
  rate_monthly_e18,status,paid_at,archived_at,recurring_rule_id,version,updated_by,updated_at) on juntia_data.credits to juntia_writer;
 grant update(voided_at,voided_by) on juntia_data.credit_events to juntia_writer;
 grant update(percent) on juntia_data.credit_shares to juntia_writer;
