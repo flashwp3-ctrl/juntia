@@ -38,7 +38,6 @@ Las casillas marcadas son las tareas que el repositorio demuestra hechas: su sal
 **Sin marcar, y por qué:**
 - **T017 a T020 y T022** (F-1): están en el nivel C (34.27.1) y no se declaran superadas. La evidencia está en `evidence/f1/`. La parte de `[V]` 5 dinámica de T022 la acredita T021, que sí está marcada.
 - **T043 y T070:** el `gate-completo` está en verde sobre el último HEAD, pero el GO de GPT no consta en el repositorio ni en los PR. Se marcan cuando el gestor lo transcriba.
-- **T044:** las migraciones están en producción (`db-prod-2026-12-11`) y el PR A está fusionado. Falta la salida de `closure.sql` en solo lectura con las tablas de la distribución.
 - **T062:** el conflicto y el historial están hechos, pero el INP queda en alerta, con picos de hasta 384 ms; no cumple < 200 ms en todas las corridas (34.27.5).
 - **T065:** el caso E2E pasa en el gate, pero la cifra de CLS = 0 en la carga no está registrada.
 - **T071, T072 y T074:** son de los fundadores y siguen pendientes. **T073** es este PR y se cierra con su merge.
@@ -383,7 +382,7 @@ En total, **de 1 a 2,5 horas** por corrida, sin contar la siembra en una repetic
 - [ ] T043 (gestor) **Pre-revisión, candidato y GPT**: pre-revisión adversarial por flujo completo; con el candidato final, el gestor marca el PR **listo** (corre `gate-completo`, P3) y lleva el brief a GPT; las correcciones de cada ronda en un solo push.
   **Acepta:** GO de GPT sobre el último HEAD y `gate-completo` en verde sobre ese HEAD.
   **Cumple:** regla 3; `AGENTS.md` 15a.
-- [ ] T044 (gestor, con el «sí» de Alejandro antes de cada paso de escritura) **Migraciones en producción y merge** (plan, paso 5; quickstart §3): consulta de solo lectura de datos reales; copia si los hay (32.4); las dos migraciones; verificación; `supabase migration list` pegado; merge del PR A **por los fundadores**; `closure.sql` en solo lectura (`begin`/`rollback`) en producción, sin paradas. La **guardia operativa** del borrado sigue activa durante todo el paso (inventory §2), y 007-T050 sigue abierta.
+- [x] T044 (gestor, con el «sí» de Alejandro antes de cada paso de escritura) **Migraciones en producción y merge** (plan, paso 5; quickstart §3): consulta de solo lectura de datos reales; copia si los hay (32.4); las dos migraciones; verificación; `supabase migration list` pegado; merge del PR A **por los fundadores**; `closure.sql` en solo lectura (`begin`/`rollback`) en producción, sin paradas. La **guardia operativa** del borrado sigue activa durante todo el paso (inventory §2), y 007-T050 sigue abierta.
   **Acepta:** cada salida pegada en el PR antes del merge (las de `closure.sql`, después); ningún paso de escritura sin el «sí» literal de Alejandro.
   **Cumple:** FR-091, FR-092; regla 6; 32.4.
 

@@ -56,7 +56,17 @@ Aplicadas el **11 de diciembre de 2026** (prod) en `enwaxmwgldqohfawxhdm`, desde
   - 12 políticas y 20 funciones `distribution*`.
 - **Etiqueta:** `db-prod-2026-12-11`, ligera, sobre `1fd7cda` (el HEAD del PR A). Después se desenlazó el worktree, y la carpeta principal sigue en `juntia-dev`.
 - **La guardia operativa del borrado** siguió activa durante todo el paso, y 007-T050 sigue abierta.
-- **`closure.sql` en solo lectura después del merge, pendiente como paso propio de la 008.** El 12 de diciembre de 2026 se corrió en producción `closure.sql`, en solo lectura y después del merge del #181 (`specs/009-creditos-deudas/evidence.md` §2). Esa versión ya incluye el alcance de la distribución, que el PR A añadió a `scope.sql`. Pero la salida registrada no enumera las tablas `distribution*`, así que este documento **no** da T044 por cerrada (sección 7).
+- **`closure.sql` en solo lectura después del merge** (prod). Lo cubre la corrida del 12 de diciembre de 2026, que se hizo después del merge del #181 (`82deebe`; `specs/009-creditos-deudas/evidence.md` §2). Esa corrida usó el `scope.sql` de `main`, que ya incluía la distribución desde el PR A, con los 2 usuarios y el grupo de pareja. Corrió dentro de `begin … rollback`. La salida literal de `COUNTS`, que el gestor transcribió el 12 de diciembre de 2026, es:
+
+  ```
+  {"groups": 2, "budgets": 0, "credits": 0, "outings": 0, "profiles": 2, "settlements": 0, "audit_events": 15, "transactions": 7, "credit_events": 0, "credit_shares": 0, "distributions": 0, "group_members": 3, "savings_goals": 0, "budget_versions": 0, "capture_presets": 0, "home_dismissals": 0, "recurring_rules": 0, "signup_allowlist": 2, "group_invitations": 2, "goal_status_events": 0, "goal_ledger_entries": 0, "idempotency_records": 15, "outing_transactions": 0, "recurring_occurrences": 0, "recurring_rule_pauses": 0, "distribution_revisions": 0, "goal_usage_allocations": 0, "recurring_rule_versions": 0, "transaction_allocations": 0, "distribution_allocations": 0, "goal_usage_confirmations": 0, "recurring_occurrence_links": 0, "distribution_shared_figures": 0, "distribution_provision_marks": 0}
+  ```
+
+  - `users_in_scope: 2`.
+  - Las cinco tablas `distribution*` aparecen, todas en 0.
+  - El alcance cerró sin error.
+
+  Con esto T044 queda cerrada. La guardia del borrado sigue activa hasta 007-T050.
 
 ## 3. Criterios de éxito
 
@@ -129,7 +139,6 @@ La verificación de canal temporal (`[V]` 8; T017 a T020 y la parte de F-1 de T0
 | **SC-008, CLS = 0 en la carga de `/plan/distribucion`:** sin salida | El gestor (una corrida dirigida del arnés de CLS) | Igual que T071 |
 | **`[V]` 8, la alerta p95 de la distribución** (34.27.5): no está implementada | El gestor, con un fundador (34.27.5) | Igual que T071 |
 | **T062, INP en alerta:** picos de 384 ms en Nosotros a 390 | Backlog, o revisión en el nivel B con datos reales | No (34.27.5) |
-| **T044, `closure.sql` de la 008:** la salida con las tablas `distribution*` en producción | Un fundador (necesita la contraseña de producción) | No. Permite levantar la guardia del borrado junto con 007-T050 |
 | **F-1 temporal** (sección 5) | Nivel C (31.4) | No (34.27.1) |
 | Moderado de axe `landmark-unique` en la edición a 1440 | Backlog | No |
 | Las diferencias con los comps aprobadas con las capturas, como el desglose por persona de «Pagado con meta» | Backlog | No |
