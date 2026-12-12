@@ -39,7 +39,7 @@ function draftOf(credit: CreditRecord): CreditDraft {
   return {
     name: credit.name, startKind: credit.startKind, principal: Number(credit.principalMinor / 100n), startDate: credit.startDate,
     rate: rateText(credit.rateEaMillionths), installment: Number(credit.installmentMinor / 100n), term: String(credit.termMonths),
-    insurance: null, firstDue: credit.firstDueDate, payDay: String(credit.payDay), holder: credit.legalHolder ?? "",
+    insurance: credit.insuranceMinor > 0n ? Number(credit.insuranceMinor / 100n) : null, firstDue: credit.firstDueDate, payDay: String(credit.payDay), holder: credit.legalHolder ?? "",
   };
 }
 
@@ -49,7 +49,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
  * Las condiciones completas de un borrador, o los errores por campo. Puro: lo usan el formulario y las pruebas. Con la
  * cuota y sin plazo, el plazo sale de la cuota (§3.6); con el plazo y sin cuota, la cuota teórica más los seguros.
  */
-export function validateDraft(d: CreditDraft, today: string, events: readonly CreditEvent[] = []): { ok: true; terms: CreditTerms; insurance: bigint | null } | { ok: false; errors: Errors } {
+export function validateDraft(d: CreditDraft, today: string, events: readonly CreditEvent[] = []): { ok: true; terms: CreditTerms } | { ok: false; errors: Errors } {
   const errors: Errors = {};
   const principal = toPesos(d.principal);
   const installmentIn = toPesos(d.installment);
@@ -84,9 +84,8 @@ export function validateDraft(d: CreditDraft, today: string, events: readonly Cr
   }
   if (insurance > installment) return { ok: false, errors: { insurance: f.insuranceOver } };
 
-  const terms: CreditTerms = { startKind: d.startKind, startDate: d.startDate, principal, rateEaMillionths: rate, installment, termMonths: term, firstDueDate: d.firstDue, payDay };
-  const withInsurance: CreditEvent[] = d.insurance === null || insurance === 0n ? [...events] : [...events, { id: "insurance", createdAt: "", date: d.startDate, kind: "insurance", amount: insurance }];
-  const v = creditViolations(terms, withInsurance, { today })[0];
+  const terms: CreditTerms = { startKind: d.startKind, startDate: d.startDate, principal, rateEaMillionths: rate, installment, termMonths: term, firstDueDate: d.firstDue, payDay, insurance };
+  const v = creditViolations(terms, events, { today })[0];
   if (v) {
     if (v.code === "first_due_mismatch") return { ok: false, errors: { firstDue: f.firstDueMismatch } };
     if (v.code === "installment_below_interest") return { ok: false, errors: { installment: f.neverEnds } };
@@ -94,19 +93,21 @@ export function validateDraft(d: CreditDraft, today: string, events: readonly Cr
     if (v.code === "invalid_terms") return { ok: false, errors: { term: f.termInvalid } };
     return { ok: false, errors: { form: creditErrorText(v.code === "prepayment_exceeds_balance" ? "creditPrepaymentExceedsBalance" : v.code === "future_event" ? "creditEventInFuture" : "creditEventBeforeAnchor") } };
   }
-  return { ok: true, terms, insurance: d.insurance === null || insurance === 0n ? null : insurance };
+  return { ok: true, terms };
 }
 
 type FormProps = {
   context: "me" | "us";
   today: string;
   credit?: CreditRecord | null;
+  /** Al editar, los eventos del crédito: la tabla nueva se valida con ellos (§4; FR-034), como lo hará la base. */
+  events?: readonly CreditEvent[];
   onSaved: (message: string, creditId: string) => void;
   onConflict?: () => void;
   onCancel?: () => void;
 };
 
-export function CreditForm({ context, today, credit = null, onSaved, onConflict, onCancel }: FormProps) {
+export function CreditForm({ context, today, credit = null, events = [], onSaved, onConflict, onCancel }: FormProps) {
   const editing = credit !== null;
   const [d, setD] = useState<CreditDraft>(() => (credit ? draftOf(credit) : emptyDraft()));
   const [errors, setErrors] = useState<Errors>({});
@@ -122,18 +123,18 @@ export function CreditForm({ context, today, credit = null, onSaved, onConflict,
 
   const submit = () => {
     setRejected(null);
-    const result = validateDraft(d, today);
+    const result = validateDraft(d, today, events);
     if (!result.ok) { setErrors(result.errors); return; }
     const t = result.terms;
     const terms = {
       name: d.name.trim(), legalHolder: d.holder.trim() === "" ? null : d.holder.trim(), startKind: t.startKind, startDate: t.startDate,
       principal: t.principal.toString(), rateEaMillionths: t.rateEaMillionths, installment: t.installment.toString(), termMonths: t.termMonths,
-      firstDueDate: t.firstDueDate, payDay: t.payDay, recurringRuleId: credit?.recurringRuleId ?? null,
+      firstDueDate: t.firstDueDate, payDay: t.payDay, recurringRuleId: credit?.recurringRuleId ?? null, insurance: (t.insurance ?? 0n).toString(),
     };
     const key = crypto.randomUUID();
     void write.submit(editing
       ? { idempotencyKey: key, creditId: credit.id, expectedVersion: credit.version, terms }
-      : { idempotencyKey: key, context, terms, insurance: result.insurance === null ? null : result.insurance.toString() });
+      : { idempotencyKey: key, context, terms });
   };
 
   const s = write.state;
@@ -156,7 +157,7 @@ export function CreditForm({ context, today, credit = null, onSaved, onConflict,
         <AmountInput label={f.installment} help={f.installmentHelp} value={d.installment} onValueChange={(v) => set("installment", v)} error={errors.installment} disabled={write.locked} />
         <Input label={anchor ? f.termRemaining : f.term} help={f.termHelp} inputMode="numeric" value={d.term} onChange={(e) => set("term", e.target.value.replace(/\D/g, "").slice(0, 3))} error={errors.term} disabled={write.locked} inputClassName="text-base" />
       </div>
-      {!editing ? <AmountInput label={f.insurance} value={d.insurance} onValueChange={(v) => set("insurance", v)} error={errors.insurance} disabled={write.locked} /> : null}
+      <AmountInput label={f.insurance} value={d.insurance} onValueChange={(v) => set("insurance", v)} error={errors.insurance} disabled={write.locked} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input type="date" label={anchor ? f.nextDue : f.firstDue} value={d.firstDue} onChange={(e) => set("firstDue", e.target.value)} error={errors.firstDue} disabled={write.locked} inputClassName="text-base" />
         <Input label={f.payDay} help={f.payDayHelp} inputMode="numeric" value={d.payDay} placeholder={DATE.test(d.firstDue) ? String(Number(d.firstDue.slice(8, 10))) : undefined}

@@ -20,7 +20,7 @@ export const INSTALLMENT = theoreticalInstallment(150_000_000n, 180, monthlyRate
 export function credit(over: Partial<CreditRecord> = {}): CreditRecord {
   return {
     id: CREDIT, context: "me", name: "Apartamento", legalHolder: null, startKind: "disbursement", startDate: "2025-01-05",
-    principalMinor: 150_000_000n * 100n, rateEaMillionths: RATE, rateMonthlyE18: monthlyRateE18(RATE), installmentMinor: INSTALLMENT * 100n,
+    principalMinor: 150_000_000n * 100n, rateEaMillionths: RATE, rateMonthlyE18: monthlyRateE18(RATE), installmentMinor: INSTALLMENT * 100n, insuranceMinor: 0n,
     termMonths: 180, firstDueDate: "2025-02-05", payDay: 5, algorithmVersion: 1, status: "active", recurringRuleId: null, version: 3,
     createdAt: "2025-01-05T12:00:00Z", updatedAt: "2026-12-01T12:00:00Z", ...over,
   };

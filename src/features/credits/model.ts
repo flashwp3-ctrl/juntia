@@ -69,8 +69,8 @@ const rowDate = (r: ScheduleRow) => (r.kind === "installment" ? r.dueDate : r.da
 const month = (date: string) => date.slice(0, 7);
 
 /** Cuota del banco vigente en una fecha: la del alta, cambiada por los eventos de cuota y por los abonos «cuota». */
-function totalAt(schedule: ScheduleResult, initial: bigint, date: string): { total: bigint; change: InstallmentChange | null } {
-  let total = initial, insurance = 0n, change: InstallmentChange | null = null;
+function totalAt(schedule: ScheduleResult, initial: bigint, initialInsurance: bigint, date: string): { total: bigint; change: InstallmentChange | null } {
+  let total = initial, insurance = initialInsurance, change: InstallmentChange | null = null;
   for (const r of schedule.rows) {
     if (rowDate(r) > date) break;
     if (r.kind === "insurance_change") insurance = r.amount;
@@ -114,8 +114,8 @@ export function buildCreditModel(detail: CreditDetail, members: readonly Member[
   const fromStartAnchor = credit.startKind === "anchor" && anchors.length === 0;
   const overdueSinceAnchor = installments.filter((r) => r.dueDate <= today && r.dueDate > paid.since).length;
 
-  const hasInsurance = detail.events.some((e) => e.kind === "insurance" && e.voidedAt === null && e.amountMinor > 0n);
-  const { total: currentTotal, change } = totalAt(schedule, terms.installment, today);
+  const hasInsurance = credit.insuranceMinor > 0n || detail.events.some((e) => e.kind === "insurance" && e.voidedAt === null && e.amountMinor > 0n);
+  const { total: currentTotal, change } = totalAt(schedule, terms.installment, terms.insurance ?? 0n, today);
 
   const registered: RegisteredInstallment[] = (detail.recurring?.registered ?? []).map((x) => {
     const match = installments.find((r) => month(r.dueDate) === month(x.plannedDate));

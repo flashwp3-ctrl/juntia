@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
 import { Input } from "@/components/ui/input";
 import { WriteUnknown } from "@/features/shared/write-unknown";
-import { creditBalanceAt, simulateCredit, type InstallmentRow, type PrepaymentMode, type ScheduleResult } from "@/domain/credits";
+import { creditBalanceAt, simulateCredit, type InstallmentRow, type PrepaymentMode } from "@/domain/credits";
 import type { CreditRecord } from "@/lib/db/credits";
 import { copy } from "@/lib/copy/es";
 import { archiveCreditAction, recordCreditEventAction, setCreditSharesAction, updateCreditAction, voidCreditEventAction, type CreditWriteAction } from "./actions";
@@ -30,19 +30,8 @@ export function termsPayload(credit: CreditRecord, over: Partial<{ recurringRule
     name: credit.name, legalHolder: credit.legalHolder, startKind: credit.startKind, startDate: credit.startDate,
     principal: (credit.principalMinor / 100n).toString(), rateEaMillionths: credit.rateEaMillionths,
     installment: (credit.installmentMinor / 100n).toString(), termMonths: credit.termMonths, firstDueDate: credit.firstDueDate,
-    payDay: credit.payDay, recurringRuleId: credit.recurringRuleId, ...over,
+    payDay: credit.payDay, recurringRuleId: credit.recurringRuleId, insurance: (credit.insuranceMinor / 100n).toString(), ...over,
   };
-}
-
-/** El saldo de una tabla a una fecha (las filas hasta ese día, la última con saldo). */
-export function balanceIn(schedule: ScheduleResult, date: string, start: bigint): bigint {
-  let balance = start;
-  for (const r of schedule.rows) {
-    const d = r.kind === "installment" ? r.dueDate : r.date;
-    if (d > date) break;
-    if ("balanceAfter" in r) balance = r.balanceAfter;
-  }
-  return balance;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -108,7 +97,8 @@ function PrepaymentForm({ credit, model, prefill, onSaved, onConflict, onCancel 
     if (value === null || value <= 0n || over || future || before || !validDate || mode === null) return null;
     const sim = simulateCredit(terms, model.events, { kind: "single", date, amount: value }, today);
     const scenario = mode === "term" ? sim.term : sim.installment;
-    const after = balanceIn(scenario.schedule, date, terms.principal);
+    // El saldo tras el abono, con el motor (creditBalanceAt), sobre los eventos más el abono que se va a registrar.
+    const after = creditBalanceAt(terms, [...model.events, { id: "preview", createdAt: `${today}T23:59:59Z`, kind: "prepayment", date, amount: value, mode }], date).balance;
     return { after, end: scenario.summary.estimatedEndDate, installment: scenario.summary.installmentCi };
   }, [value, over, future, before, validDate, mode, terms, model, date, today]);
 

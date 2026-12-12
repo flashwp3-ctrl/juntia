@@ -24,7 +24,7 @@ const { CreditForm, validateDraft, emptyDraft } = await import("./credit-form");
 const { CreditDetailView } = await import("./credit-detail");
 const { CreditTableView } = await import("./credit-table");
 const { CreditSimulatorView } = await import("./credit-simulator");
-const { RULE, TODAY, detail, event, members, screen, PARTNER, ME } = await import("./test-fixtures");
+const { RULE, TODAY, detail, event, members, screen, PARTNER, ME, INSTALLMENT: INSTALLMENT_FIXTURE } = await import("./test-fixtures");
 
 const c = copy.credits;
 afterEach(cleanup);
@@ -91,9 +91,46 @@ describe("alta (T022)", () => {
     expect(r.ok).toBe(false);
     if (!r.ok) { expect(r.errors.installment).toBe(c.form.oneOf); expect(r.errors.startDate).toBe(c.form.futureStart); }
   });
+
+  it("JT706 con una sola cuota: si la cuota no cubre el interés, el formulario lo dice con su propio texto (F180-01)", () => {
+    // $10.000.000 al 12 % E.A.: el interés del mes ronda $94.900; una cuota de $50.000 en 1 cuota no lo cubre.
+    const r = validateDraft({ ...emptyDraft(), name: "Moto", principal: 10_000_000, startDate: "2026-12-01", rate: "12", installment: 50_000, term: "1", firstDue: "2027-01-05" }, TODAY);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.installment).toBe(c.form.neverEnds);
+  });
+
+  it("JT706 al editar con 1 cuota restante tras un ancla: valida con los eventos del crédito, como la base", async () => {
+    const { creditEvents } = await import("@/lib/db/credits");
+    const anchorEvent = event({ kind: "statement", effectiveDate: "2026-11-15", amountMinor: 10_000_000n * 100n, isAnchor: true, remainingMonths: 1 });
+    // Sin el ancla, $1.000.000 con cuota de $50.000 es válido; el extracto deja $10.000.000 en 1 cuota, cuyo interés
+    // (≈ $85.800) supera la cuota: la última ya no absorbe el saldo.
+    const draft = { ...emptyDraft(), name: "Apartamento", startKind: "disbursement" as const, principal: 1_000_000, startDate: "2025-01-05", rate: "10,8", installment: 50_000, term: "180", firstDue: "2025-02-05", payDay: "5" };
+    expect(validateDraft(draft, TODAY).ok).toBe(true);
+    const r = validateDraft(draft, TODAY, creditEvents([anchorEvent]));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.installment).toBe(c.form.neverEnds);
+  });
+
+  it("JT706 del servidor sale con el copy del PR A, sin «no alcanza» ni «disponible»", async () => {
+    const { mapDbError } = await import("@/lib/db/errors");
+    const { creditOutcomeFromError, creditErrorText } = await import("./outcome");
+    const outcome = creditOutcomeFromError(mapDbError({ code: "JT706", message: "installment below interest" }));
+    expect(outcome).toEqual({ status: "rejected", error: "creditInstallmentBelowInterest" });
+    if (outcome.status === "rejected") expect(creditErrorText(outcome.error)).toBe("Esa cuota es menor que el interés del mes.");
+    for (const text of Object.values(c.errors)) expect(text).not.toMatch(/no alcanza|disponible/i);
+  });
 });
 
 describe("detalle (T023 a T025)", () => {
+  it("seguros en las condiciones del alta (PR A): se ven en la cuota sin eventos de seguros, y editar los conserva", async () => {
+    const d = detail({}, { insuranceMinor: 118_400n * 100n, installmentMinor: (INSTALLMENT_FIXTURE + 118_400n) * 100n });
+    render(<CreditDetailView detail={d} members={null} linkOptions={[]} />);
+    expect(view.queryByText(c.parts.noInsurance)).toBeNull();
+    expect(view.getAllByText("$118.400").length).toBeGreaterThan(0);
+    const { termsPayload } = await import("./credit-sheets");
+    expect(termsPayload(d.credit).insurance).toBe("118400");
+  });
+
   it("activo: saldo, próxima cuota en sus partes, sin seguros declarados y lo pagado como supuesto", () => {
     const { container } = render(<CreditDetailView detail={detail()} members={null} linkOptions={[]} />);
     expect(view.getAllByText(c.detail.balance).length).toBeGreaterThan(0);

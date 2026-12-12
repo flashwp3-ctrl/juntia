@@ -30,21 +30,23 @@ const minor = (v: unknown): bigint | null => (typeof v === "string" && PESOS.tes
 export type TermsPayload = {
   name: string; legalHolder: string | null; startKind: "disbursement" | "anchor"; startDate: string; principal: string;
   rateEaMillionths: number; installment: string; termMonths: number; firstDueDate: string; payDay: number; recurringRuleId: string | null;
+  /** Seguros y cargos desde la cuota 1, en pesos; «0» sin seguros. Viaja siempre: la base guarda 0 si llega nulo. */
+  insurance: string;
 };
 
 function terms(v: Obj): CreditTermsInput | null {
-  const { name, legalHolder, startKind, startDate, principal, rateEaMillionths, installment, termMonths, firstDueDate, payDay, recurringRuleId } = v;
+  const { name, legalHolder, startKind, startDate, principal, rateEaMillionths, installment, termMonths, firstDueDate, payDay, recurringRuleId, insurance } = v;
   if (typeof name !== "string" || name.trim() === "" || name.length > 80) return null;
   if (legalHolder !== null && (typeof legalHolder !== "string" || legalHolder.length > 120)) return null;
   if (startKind !== "disbursement" && startKind !== "anchor") return null;
   if (typeof startDate !== "string" || !DATE.test(startDate) || typeof firstDueDate !== "string" || !DATE.test(firstDueDate)) return null;
-  const principalMinor = minor(principal), installmentMinor = minor(installment);
-  if (principalMinor === null || installmentMinor === null) return null;
+  const principalMinor = minor(principal), installmentMinor = minor(installment), insuranceMinor = minor(insurance);
+  if (principalMinor === null || installmentMinor === null || insuranceMinor === null) return null;
   if (!isInt(rateEaMillionths, 0, 1_000_000) || !isInt(termMonths, 1, 480) || !isInt(payDay, 1, 31)) return null;
   if (recurringRuleId !== null && (typeof recurringRuleId !== "string" || !UUID.test(recurringRuleId))) return null;
   return {
     name: name.trim(), legalHolder: typeof legalHolder === "string" && legalHolder.trim() !== "" ? legalHolder.trim() : null, startKind, startDate,
-    principalMinor, rateEaMillionths, installmentMinor, termMonths, firstDueDate, payDay, recurringRuleId: recurringRuleId as string | null,
+    principalMinor, rateEaMillionths, installmentMinor, termMonths, firstDueDate, payDay, recurringRuleId: recurringRuleId as string | null, insuranceMinor,
   };
 }
 
@@ -71,15 +73,13 @@ function versioned(v: Obj): { creditId: string; expectedVersion: number } | null
   return { creditId: v.creditId, expectedVersion: v.expectedVersion };
 }
 
-/** Registrar un crédito (FR-010, FR-043), en el contexto que pintó la pantalla, con seguros opcionales. */
+/** Registrar un crédito (FR-010, FR-043), en el contexto que pintó la pantalla; los seguros van en las condiciones. */
 export async function createCreditAction(input: unknown): Promise<CreditOutcome> {
   const k = keyed(input);
   const t = k && obj(k.v.terms) ? terms(obj(k.v.terms)!) : null;
   if (!k || !t || (k.v.context !== "me" && k.v.context !== "us")) return INVALID;
-  const insurance = k.v.insurance === null ? null : minor(k.v.insurance);
-  if (k.v.insurance !== null && insurance === null) return INVALID;
   const context = k.v.context;
-  return run(async () => createCredit(await createClient(), { ...t, idempotencyKey: k.key, context, insuranceMinor: insurance }));
+  return run(async () => createCredit(await createClient(), { ...t, idempotencyKey: k.key, context }));
 }
 
 /** Editar las condiciones o el vínculo con la recurrencia (§4; FR-052): la base recalcula la tabla completa. */

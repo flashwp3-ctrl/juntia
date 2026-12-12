@@ -113,7 +113,7 @@ export function CreditDetailView({ detail, members, linkOptions, prefill = null 
           <StatementSheet {...base} open={sheet === "statement"} onOpenChange={(o) => (o ? setSheet("statement") : close())} model={model} />
           <LinkSheet {...base} open={sheet === "link"} onOpenChange={(o) => (o ? setSheet("link") : close())} options={linkOptions} />
           {members ? <SharesSheet {...base} open={sheet === "shares"} onOpenChange={(o) => (o ? setSheet("shares") : close())} model={model} members={members} /> : null}
-          <CreditFormSheet open={sheet === "edit"} onOpenChange={(o) => (o ? setSheet("edit") : close())} context={credit.context} credit={credit} today={model.today} onSaved={onSaved} onConflict={onConflict} />
+          <CreditFormSheet open={sheet === "edit"} onOpenChange={(o) => (o ? setSheet("edit") : close())} context={credit.context} credit={credit} events={model.events} today={model.today} onSaved={onSaved} onConflict={onConflict} />
           <ConfirmSheet {...base} kind="archive" open={sheet === "archive"} onOpenChange={(o) => (o ? setSheet("archive") : close())} />
           <ConfirmSheet {...base} kind="void" eventId={typeof sheet === "object" && sheet ? sheet.void : null} open={typeof sheet === "object" && sheet !== null} onOpenChange={(o: boolean) => { if (!o) close(); }} />
         </>
