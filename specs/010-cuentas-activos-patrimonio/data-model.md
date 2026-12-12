@@ -71,12 +71,13 @@ Las fotos: el saldo o el valor declarado a una fecha. **Solo inserción** (ADR-0
 | `as_of_date` | `date` | no futura en `America/Bogota` (FR-021) |
 | `amount_minor` | `bigint` | `≥ 0`, múltiplo de 100, ≤ 99.999.999.999.900 (FR-023): mil veces el tope de un gasto o de un crédito, porque un bien puede valer más de $1.000 millones. Por eso el reparto de la participación no usa `splitAmount` ni `creditShares`, que lanzan un error por encima de $999.999.999 (R5; P5b) |
 | `author_user_id` | `uuid` | quien la registra; visible en Nosotros (FR-052) |
+| `confirms_snapshot_id` | `uuid` nulo, FK a esta tabla | solo en una foto «sin cambio» de «Revisar saldos»: la foto vigente que confirma; debe ser del mismo elemento y tener el mismo importe (Plan, R3) |
 | `voided_at`, `voided_by` | nulos | la anulación; la foto sigue en la tabla (ADR-007) |
 | `created_at` | `timestamptz` | `clock_timestamp()`; desempata dos fotos del mismo día (FR-021) |
 
 Un `UPDATE` solo puede pasar `voided_at` y `voided_by` de nulo a no nulo; un
 `DELETE` solo lo hace el borrado de cuenta (trigger, como `credit_events`).
-Índice: `(item_id, as_of_date desc, created_at desc)` para la foto vigente.
+Índice: `(item_id, as_of_date desc, created_at desc, id desc)` para la foto vigente; el `id` desempata de forma determinista si coinciden fecha y `created_at` (FR-021).
 
 ## `juntia_data.net_worth_item_shares`
 
@@ -135,9 +136,9 @@ créditos. Conversiones, **solo en la frontera** `src/lib/db/net-worth.ts`:
 
 | Cifra | Regla | Caso |
 | --- | --- | --- |
-| Foto vigente de un elemento | la no anulada con la `as_of_date` mayor; empate por `created_at` mayor | P2 |
+| Foto vigente de un elemento | la no anulada con la `as_of_date` mayor; empate por `created_at` mayor y, si persiste, por `id` mayor | P2 |
 | Activos de un contexto | Σ fotos vigentes de `account` y `asset` activos con alguna foto; `null` («ninguno») si no hay ninguna | P1, P4 |
-| Deudas de un contexto | Σ `creditBalanceAt(hoy)` de los créditos activos del contexto + Σ fotos vigentes de `liability` activas; `null` («ninguna») si no hay ninguna deuda vigente, aunque haya créditos pagados o archivados (FR-073) | P1, P3, P4, P4b |
+| Deudas de un contexto | Σ `creditBalanceAt(hoy)` de los créditos del contexto con estado `active` (uno `paid` o `archived` se excluye por su estado, FR-030) + Σ fotos vigentes de `liability` activas; `null` («ninguna») si no hay ninguna deuda vigente, aunque haya créditos pagados o archivados (FR-073) | P1, P3, P4, P4b |
 | Patrimonio neto | activos − deudas, con `null` como 0 solo en la resta; `null` (estado vacío) si los dos son `null` | P1–P5 |
 | Parte de una persona en un **elemento** de Nosotros | `netWorthShares(valor, participación)` de `src/domain/net-worth/shares`: mayor residuo y desempate de ADR-002 (nota 20.8), **sin tope** (R5) | P5, P5b |
 | Parte de una persona en un **crédito** de Nosotros | `creditShares(saldo, responsabilidad)` de la 009, sin cambios: un crédito nunca supera $999.999.999 | P5 |
@@ -169,6 +170,6 @@ auditoría de solo inserción (ADR-013; ADR-023 §4):
 | `update_net_worth_item` | sí | nombre, tipo dentro de la clase, nota, titular, disponibilidad, vencimiento, valores informativos |
 | `archive_net_worth_item` | sí | archiva |
 | `set_net_worth_item_shares` | sí | participación (Nosotros) |
-| `record_net_worth_snapshots` | no | una o varias fotos de una vez («Revisar saldos», FR-025), todas o ninguna |
+| `record_net_worth_snapshots` | no (bloquea las filas de los elementos, sin subir la versión) | una o varias fotos de una vez («Revisar saldos», FR-025), todas o ninguna; cada «sin cambio» comprueba, dentro de la transacción, que su `confirms_snapshot_id` sigue siendo la foto vigente, y si no, rechaza el lote sin escribir (R3) |
 | `void_net_worth_snapshot` | no | anula una foto |
 | `link_credit_to_item` / `unlink_credit_from_item` | sí, la del elemento | vínculo de mismo contexto |

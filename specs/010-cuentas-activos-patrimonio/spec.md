@@ -182,7 +182,7 @@ Ana registra su vehículo por su valor estimado y lo vincula con el crédito del
 1. **Given** un vehículo con valor estimado y un crédito de la 009, **When** Ana mira Patrimonio, **Then** ve el total de lo que tiene (cuentas y bienes, con el rótulo visible que fije el comp 10·1; FR-087), sus deudas y el patrimonio neto, con la fecha de cada dato; el saldo del crédito se rotula como «según la tabla» o «según el extracto», según su origen (009, FR-056).
 2. **Given** el crédito vinculado al vehículo (FR-033, C-7), **When** Ana abre el vehículo, **Then** ve su valor, el saldo del crédito y la diferencia, rotulada como estimada; el patrimonio neto no cambia por el vínculo.
 3. **Given** un patrimonio neto negativo, **When** Ana lo mira, **Then** se muestra con su signo y en tono neutro, sin alarmas ni culpa.
-4. **Given** un crédito ya pagado, **When** Ana mira las deudas, **Then** no suma; un bien o una cuenta archivados tampoco.
+4. **Given** un crédito ya pagado o uno archivado, **When** Ana mira las deudas, **Then** no suma, por su estado, aunque el archivado no esté pagado (FR-030); un bien o una cuenta archivados tampoco.
 
 ---
 
@@ -259,7 +259,7 @@ Ana usa Patrimonio en el teléfono y Beto en el escritorio.
 - **Foto anulada:** vuelve a regir la anterior no anulada; si no queda ninguna, el elemento vuelve a «sin saldo».
 - **Saldo negativo de una cuenta** (sobregiro): no se admite en una cuenta; un sobregiro se registra como otra deuda (C-3). Una otra deuda tampoco es negativa.
 - **Eliminar un elemento con fotos:** equivale a archivarlo; deja de sumar y conserva el historial.
-- **Crédito de la 009 pagado o archivado:** no suma como deuda.
+- **Crédito de la 009 pagado o archivado:** no suma como deuda, por su estado; uno archivado puede no estar pagado (FR-030).
 - **Crédito vinculado a un bien que se archiva:** el vínculo se conserva en el historial y deja de mostrarse.
 - **Patrimonio neto negativo:** se muestra con su signo, en tono neutro.
 - **Producto en otra moneda:** se declara por su equivalente en pesos a la fecha, con una nota (C-2).
@@ -283,21 +283,21 @@ Ana usa Patrimonio en el teléfono y Beto en el escritorio.
 
 - **FR-010**: Cada elemento tiene nombre, clase, tipo de una lista cerrada, contexto (Yo o Nosotros) y una nota opcional (C-2). Las clases y los tipos son los de FR-002 (decisión 37.2).
 - **FR-011**: Titularidad legal, como texto informativo opcional, distinta de la participación (propuesta C.4; C-4).
-- **FR-012**: Los importes se escriben en pesos enteros y se guardan en unidades menores (ADR-002). Solo COP (§5.2).
+- **FR-012**: Los importes se escriben en pesos enteros y se guardan en unidades menores (ADR-002). Solo COP (§5.2). Una foto admite hasta $999.999.999.999, por encima del tope de un gasto o de un crédito ($999.999.999), y se escribe, edita y actualiza en lote con exactitud en todo ese rango, con una variante de la entrada monetaria que no sube el tope de las demás (Plan, R11).
 
 #### El saldo y las fotos (ADR-f)
 
 - **FR-020**: El saldo de una cuenta y el valor de un bien se declaran con su fecha; Juntia no los deriva de los movimientos: cada uno es una foto declarada con fecha (C-1). Ninguna foto crea un gasto, un ingreso, un aporte ni un ajuste.
-- **FR-021**: Las fotos son de solo inserción: corregir es anular (ADR-007) o escribir otra. Rige la foto no anulada con la fecha más reciente y, entre las del mismo día, la registrada después. No se admiten fechas futuras.
+- **FR-021**: Las fotos son de solo inserción: corregir es anular (ADR-007) o escribir otra. Rige la foto no anulada con la fecha más reciente; entre las del mismo día, la registrada después (`created_at`), y si también coinciden, la de `id` mayor, para que el resultado sea siempre determinista. No se admiten fechas futuras.
 - **FR-022**: Mover dinero entre cuentas propias no es un gasto ni un ingreso, y en v1 no existe como movimiento: se ve actualizando los dos saldos (C-9). La transferencia entre la pareja sigue sin representarse (28.9).
 - **FR-023**: Una cuenta no admite saldo negativo; un sobregiro se registra como deuda (C-3). Un 0 escrito es un saldo declarado de $0, distinto de «sin saldo».
 - **FR-024**: Ninguna pantalla muestra una cifra de dinero «disponible» o de «liquidez» (DEC-R17). Cada cuenta lleva un dato descriptivo de **disponibilidad**: «a la vista», «con vencimiento» (con su fecha) o «de difícil disponibilidad». Valor por defecto, solo donde la decisión 37.12 lo da: «a la vista» en ahorros, corriente y efectivo; «con vencimiento» en el CDT; «de difícil disponibilidad» en la pensión voluntaria y en otro producto. El fondo de inversión y la inversión en bolsa **no tienen valor por defecto**: la persona lo elige, y mientras no lo haga se ve «sin indicar». Sirve para agrupar, nunca suma un «disponible» y no cambia el umbral de desactualización (FR-040) (C-12).
-- **FR-025**: «Revisar saldos» reúne en una hoja los elementos desactualizados o todos los del contexto; cada uno se actualiza con un importe nuevo o se confirma sin cambio (una foto nueva con el mismo importe y la fecha de hoy), y se guarda de una vez.
+- **FR-025**: «Revisar saldos» reúne en una hoja los elementos desactualizados o todos los del contexto; cada uno se actualiza con un importe nuevo o se confirma sin cambio (una foto nueva con el mismo importe y la fecha de hoy), y se guarda de una vez. **«Sin cambio» confirma una foto concreta**: lleva el identificador de la foto vigente que la persona vio al abrir la hoja. Si, antes de guardar, esa foto dejó de ser la vigente (la pareja escribió un saldo nuevo o la anuló), la base rechaza el lote entero sin escribir nada; Juntia avisa en esas filas, muestra el saldo vigente nuevo para revisarlo y **conserva los demás borradores del lote**. Un importe nuevo escrito a mano nunca se rechaza porque exista otra foto (Plan, R3).
 
 #### Deudas y bienes
 
-- **FR-030**: Las deudas del patrimonio incluyen los créditos activos de la 009 del contexto, con el saldo de capital a la fecha que da `creditBalanceAt` (ADR-022 §10) y su origen rotulado: «según la tabla, con pagos puntuales» o «según el extracto» (009, FR-056). Esta spec no recalcula ni cambia ningún crédito.
-- **FR-031**: Además de los créditos, se pueden registrar otras deudas con su saldo declarado y fecha, sin tabla, interés ni abonos: una tarjeta o una deuda informal (C-3). Si se registra como otra deuda algo con el mismo nombre que un crédito del mismo contexto, Juntia avisa sin bloquear. El aviso lo calcula una función pura del dominio solo con los créditos del mismo contexto que quien escribe ya puede leer, así que nunca considera lo privado del otro (Plan, R10).
+- **FR-030**: Las deudas del patrimonio incluyen los créditos de la 009 del contexto con estado activo, con el saldo de capital a la fecha que da `creditBalanceAt` (ADR-022 §10) y su origen rotulado: «según la tabla, con pagos puntuales» o «según el extracto» (009, FR-056). Esta spec no recalcula ni cambia ningún crédito. Un crédito pagado o **archivado** se excluye **por su estado**: archivarlo no significa que esté pagado, y su saldo según la tabla puede no ser cero; es la decisión de producto vigente y esta spec no la cambia.
+- **FR-031**: Además de los créditos, se pueden registrar otras deudas con su saldo declarado y fecha, sin tabla, interés ni abonos: una tarjeta o una deuda informal (C-3). Si se registra como otra deuda algo con el mismo nombre que un crédito del mismo contexto, Juntia avisa sin bloquear. El aviso es **una ayuda, no una garantía**: compara nombres, así que una deuda con otro nombre no avisa, y no impide registrar dos veces lo mismo. El aviso lo calcula una función pura del dominio solo con los créditos del mismo contexto que quien escribe ya puede leer, así que nunca considera lo privado del otro (Plan, R10).
 - **FR-032**: Un bien cuenta en el patrimonio por su valor declarado vigente. Una valorización es una foto nueva y nunca un ingreso ni un movimiento.
 - **FR-033**: Un crédito de la 009 se puede vincular con un bien del mismo contexto, a lo sumo un bien por crédito. Es informativo: el bien muestra su valor menos el saldo, rotulado como estimado, y no cambia ninguna suma (C-7). El vínculo no cambia el crédito (ADR-022 no se toca).
 - **FR-034**: Un bien cuenta por su valor estimado actual, con el valor de compra opcional e informativo. Un inmueble sobre planos cuenta por lo pagado hasta hoy; el precio del inmueble terminado es informativo y no suma (C-8).
@@ -336,7 +336,7 @@ Ana usa Patrimonio en el teléfono y Beto en el escritorio.
 - **FR-061**: **Ninguna métrica existente cambia**: `gasto_consumo`, `group_total`, `personal_consumption`, `net_owed`, `total_destinado_neto`, presupuestos, Análisis y la distribución dan lo mismo con o sin patrimonio. El capital de la cuota no sale del consumo: el patrimonio lo refleja como menos deuda (C-10; 28.10, 35.1).
 - **FR-062**: El ingreso sigue privado (§7.3). ADR-j (ingreso compartido), los arriendos y la rentabilidad de los inmuebles de inversión pasan a Flujo y liquidez (C-11).
 - **FR-063**: Ninguna escritura de esta spec inserta en `transactions`, `transaction_allocations`, `goal_ledger_entries`, `recurring_*`, `budgets`, `distribution_*` ni en las tablas de créditos.
-- **FR-064**: Un mismo peso nunca se cuenta dos veces: un elemento suma una vez en su contexto; un crédito resta una vez como deuda; un bien vinculado a su crédito no resta el crédito otra vez; las metas no suman (FR-060).
+- **FR-064**: Un mismo peso nunca se cuenta dos veces: un elemento suma una vez en su contexto; un crédito resta una vez como deuda; un bien vinculado a su crédito no resta el crédito otra vez; las metas no suman (FR-060). Esto es del **cálculo**: lo que la persona declara dos veces (una otra deuda que repite un crédito con otro nombre) suma dos veces; los avisos de FR-031 y FR-036 ayudan a evitarlo sin garantizarlo.
 - **FR-065**: `total_destinado_neto` no se rebautiza ni se presenta como «Total gastado» (DEC-G04); el patrimonio neto no es una métrica de consumo y nunca se compara con el gasto del mes.
 
 #### Cálculo del patrimonio
@@ -382,7 +382,7 @@ Ana usa Patrimonio en el teléfono y Beto en el escritorio.
 Esta spec deja, sin diseñar esas specs:
 
 - **Para Flujo y liquidez:** el saldo vigente de cada cuenta con su fecha, su tipo, su disponibilidad y su vencimiento; las otras deudas con su fecha. La política de inferencia de DEC-R17 y cualquier cifra de liquidez son de esa spec.
-- **Para Proyecciones y escenarios:** la función pura del patrimonio a una fecha (FR-070, FR-072) y el historial de fotos de cada elemento, para que el simulador integral no recalcule por su cuenta.
+- **Para Proyecciones y escenarios:** la función pura del patrimonio a una fecha (FR-070, FR-072) y el historial de fotos de cada elemento, para que el simulador integral no recalcule por su cuenta. **Calcular a una fecha no es reconstruir la historia exacta**: la función usa las fotos de hasta esa fecha, pero con el estado, el tipo, la participación y los vínculos **actuales** de cada elemento, y los créditos con sus condiciones actuales. La 010 no versiona en el tiempo ni las condiciones ni las participaciones; si una spec siguiente necesita la reconstrucción exacta, la decide ella.
 
 Todo sale del mismo dominio. Ninguna de esas specs reimplementa el cálculo del patrimonio ni el de los créditos (ADR-022 §10).
 
@@ -430,7 +430,7 @@ Saldos derivados de movimientos y conciliación línea a línea, transferencias 
 
 Todos se verifican con datos ficticios (32.2); la revalidación con datos reales va al nivel B (32.3): la observación longitudinal de K es **un ciclo de actualización de saldos** con los umbrales de C-13, y no bloquea la aceptación.
 
-- **SC-001**: Con los casos sintéticos P1 a P10, con sus variantes P4b, P5b y P8b, de [contracts/casos-sinteticos.md](contracts/casos-sinteticos.md), activos, deudas, patrimonio neto y «tu parte de lo de Nosotros» coinciden con lo esperado al peso en el 100 % de los casos, y las partes de cada elemento de Nosotros suman exactamente su valor.
+- **SC-001**: Con los casos sintéticos P1 a P10, con sus variantes P2b, P4b, P5b y P8b, de [contracts/casos-sinteticos.md](contracts/casos-sinteticos.md), activos, deudas, patrimonio neto y «tu parte de lo de Nosotros» coinciden con lo esperado al peso en el 100 % de los casos, y las partes de cada elemento de Nosotros suman exactamente su valor.
 - **SC-002**: Registrar, actualizar, anular o archivar elementos y fotos deja exactamente iguales (0 diferencias) Inicio, Actividad, Balance, presupuestos, Análisis, la distribución, las metas, los créditos y DEC-G04 (FR-061, FR-063).
 - **SC-003**: En las pruebas con tres cuentas, 0 lecturas de un elemento de Yo por la otra persona o por un tercero, por cualquier vía (FR-080).
 - **SC-004**: En el 100 % de las ediciones concurrentes simuladas de un elemento de Nosotros, la segunda recibe el aviso y nada se sobrescribe; dos fotos simultáneas quedan las dos en el historial y rige la registrada después.

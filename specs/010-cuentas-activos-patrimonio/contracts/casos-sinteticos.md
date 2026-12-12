@@ -57,7 +57,24 @@ Fotos de «Ahorros», en el orden en que se registraron:
 **Vigente: la 3, $3.050.000.** La 4 está anulada; entre las del 10 de diciembre
 gana la registrada después; la 5 tiene una fecha anterior y no gana aunque sea la
 última registrada. Si se anula también la 3, rige la 2 ($3.120.000); si se anulan
-todas, «Ahorros» vuelve a «sin saldo».
+todas, «Ahorros» vuelve a «sin saldo». Si dos fotos coincidieran en fecha y en
+`created_at`, gana la de `id` mayor (FR-021): el resultado nunca depende del
+orden de lectura.
+
+### P2b · «Sin cambio» sobre una foto vieja (FR-025; Plan, R3)
+
+Ana abre «Revisar saldos» con «Ahorros» en la foto 3 ($3.050.000) y «Billetera»
+en $180.000. Antes de que guarde, Beto escribe en «Ahorros» un saldo nuevo de
+$2.700.000 con fecha de hoy. Ana guarda «sin cambio» en «Ahorros»
+(`confirms_snapshot_id` = la 3) y un importe nuevo de $150.000 en «Billetera».
+
+1. La base rechaza el lote entero: no se escribe ninguna foto, tampoco la de
+   «Billetera». Rige la foto de Beto, $2.700.000.
+2. Juntia marca «Ahorros», muestra los $2.700.000 para revisarlos y conserva el
+   borrador de $150.000 de «Billetera».
+3. Si en vez de «sin cambio» Ana hubiera escrito un importe nuevo en «Ahorros»,
+   el lote se guarda: rige el de Ana, registrado después, y la foto de Beto queda
+   en el historial (R2).
 
 ## P3 · Patrimonio neto negativo (Ana, otro escenario)
 
@@ -92,7 +109,9 @@ estimado. El vínculo no cambia ninguna suma: el crédito resta una sola vez
 
 **P4b.** Con el crédito pagado (un abono que lo salda, 009), no queda ninguna
 deuda vigente: las deudas son «ninguna» (`null`), como en P1 (FR-073), y el
-patrimonio neto, $240.000.000. Con el crédito activo y el CDT archivado, activos $230.000.000 y neto $140.914.332.
+patrimonio neto, $240.000.000. Si en lugar de pagarse el crédito se **archiva**,
+el resultado es el mismo, por su estado, aunque su saldo según la tabla siga
+siendo $89.085.668 (FR-030). Con el crédito activo y el CDT archivado, activos $230.000.000 y neto $140.914.332.
 
 ## P5 · Participación y residuos (FR-051, FR-072)
 
@@ -142,7 +161,8 @@ sueltos de Nosotros, aparte de P5:
   entró primero. Suma: 999.999.999.999, el tope de una foto
   (99.999.999.999.900 en unidades menores; `data-model.md`).
 
-La lectura de Nosotros **no falla** con estos valores. Una prueba comprueba que
+La lectura de Nosotros **no falla** con estos valores, y la entrada monetaria de
+Patrimonio los admite, los edita y los actualiza en lote al peso (Plan, R11). Una prueba comprueba que
 el reparto de patrimonio da estas cifras con valores en los que `creditShares`
 lanzaría el error: por eso el reparto de los elementos no lo reutiliza.
 

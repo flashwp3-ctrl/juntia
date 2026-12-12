@@ -28,7 +28,7 @@ Los elementos del patrimonio y sus fotos viven en tablas propias. **Ninguna foto
 ### 2. Elementos y fotos
 
 - **Elemento:** cuenta o producto (`account`), bien (`asset`) u otra deuda (`liability`), con un tipo de una lista cerrada por clase, nombre, contexto, titular legal informativo y estado `active` o `archived`. Eliminar uno con fotos lo archiva.
-- **Foto:** un importe `≥ 0`, guardado en unidades menores (`bigint`, múltiplo de 100: pesos enteros, ADR-002) a una fecha no futura de `America/Bogota`, con autor. **De solo inserción**: un `UPDATE` solo puede anularla, un `DELETE` solo lo hace el borrado de cuenta. Rige la foto no anulada con la fecha mayor y, entre las del mismo día, la registrada después. Un elemento sin fotos está «sin saldo» y no suma; un 0 escrito sí es un saldo de $0 (DEC-R01).
+- **Foto:** un importe `≥ 0`, guardado en unidades menores (`bigint`, múltiplo de 100: pesos enteros, ADR-002) a una fecha no futura de `America/Bogota`, con autor. **De solo inserción**: un `UPDATE` solo puede anularla, un `DELETE` solo lo hace el borrado de cuenta. Rige la foto no anulada con la fecha mayor; entre las del mismo día, la registrada después, y si también coincide, la de `id` mayor (determinista). Una foto admite hasta $999.999.999.999, con una variante de la entrada monetaria que no sube el tope de las demás (Plan, R11). Un elemento sin fotos está «sin saldo» y no suma; un 0 escrito sí es un saldo de $0 (DEC-R01).
 - Una foto no lleva versión esperada: no cambia el elemento, y dos fotos simultáneas quedan las dos (Plan, R2). Lo que cambia el elemento (nombre, tipo, participación, estado, vínculo) sí la lleva.
 - Datos informativos que **nunca suman**: el valor de compra de un bien, el precio final de un inmueble sobre planos (C-8) y la disponibilidad y el vencimiento de una cuenta (C-12).
 
@@ -39,7 +39,7 @@ El patrimonio vive en `src/domain/net-worth/`, sin React, SDK ni base de datos (
 **Unidad del dominio: pesos enteros en `bigint`**, como el dominio de créditos (`creditBalanceAt` y `creditShares` dan pesos). La base guarda unidades menores (ADR-002); las conversiones viven **solo en la frontera** del servidor: ÷ 100 al leer una foto (exacto: múltiplos de 100), × 100 al escribirla y al formatear. «Activos» y «pasivos» son nombres internos: ninguna pantalla los muestra.
 
 1. **Activos** de un contexto = Σ fotos vigentes de cuentas y bienes activos con alguna foto.
-2. **Deudas** = Σ `creditBalanceAt(crédito, hoy)` de los créditos activos del contexto (ADR-022 §10, sin recalcular la tabla) + Σ fotos vigentes de otras deudas activas. Sin ninguna deuda vigente, las deudas son «ninguna» (`null`), no 0.
+2. **Deudas** = Σ `creditBalanceAt(crédito, hoy)` de los créditos del contexto con estado activo (uno pagado o archivado se excluye por su estado) (ADR-022 §10, sin recalcular la tabla) + Σ fotos vigentes de otras deudas activas. Sin ninguna deuda vigente, las deudas son «ninguna» (`null`), no 0.
 3. **Patrimonio neto** = activos − deudas, con «ninguna» como 0 solo en la resta; puede ser negativo.
 4. **Parte de una persona** en un elemento de Nosotros = el reparto de mayor residuo con el desempate de ADR-002 (nota 20.8), elemento por elemento, con una función propia de patrimonio **sin tope** (`netWorthShares`). No se reutiliza `creditShares` porque delega en `splitAmount`, que lanza un error por encima de $999.999.999, y un bien puede valer más. En los créditos de Nosotros, la parte sale de su responsabilidad acordada con `creditShares` de la 009, sin cambios (ADR-022 §7): un crédito nunca supera ese tope.
 5. **Desactualizado** = días desde la fecha de la foto > umbral de su tipo (C-13). Un dato desactualizado **sigue sumando** con su fecha; el resultado dice cuántos lo están.
@@ -48,7 +48,7 @@ La base **no** recalcula el patrimonio: valida las escrituras (tipos, signos, fe
 
 ### 4. Escrituras, concurrencia, idempotencia y auditoría
 
-Funciones `security definer` propiedad de `juntia_writer`, sin `BYPASSRLS` ni `service_role` (ADR-013). Cada escritura resuelve **primero** la idempotencia por `(actor, acción, clave)`, antes de cualquier validación, como ADR-022 §5. Las que cambian el elemento bloquean la fila y exigen la versión esperada; un conflicto se avisa sin sobrescribir (§15.5). «Revisar saldos» es **una** escritura con varias fotos, todas o ninguna. Auditoría de solo inserción con actor, fecha y valores anteriores y nuevos (ADR-013 §4).
+Funciones `security definer` propiedad de `juntia_writer`, sin `BYPASSRLS` ni `service_role` (ADR-013). Cada escritura resuelve **primero** la idempotencia por `(actor, acción, clave)`, antes de cualquier validación, como ADR-022 §5. Las que cambian el elemento bloquean la fila y exigen la versión esperada; un conflicto se avisa sin sobrescribir (§15.5). «Revisar saldos» es **una** escritura con varias fotos, todas o ninguna. Un «sin cambio» lleva el id de la foto vigente que confirma; con las filas de los elementos bloqueadas, la base comprueba que lo sigue siendo y, si no, rechaza el lote sin escribir. Un importe nuevo explícito nunca se rechaza porque exista otra foto, y las fotos no se versionan (Plan, R3). Auditoría de solo inserción con actor, fecha y valores anteriores y nuevos (ADR-013 §4).
 
 ### 5. Vínculo de un bien con un crédito (C-7)
 
@@ -60,7 +60,7 @@ Una tabla aparte une un crédito de la 009 con un bien **del mismo contexto** (m
 - **RLS:** un elemento de Yo y sus fotos solo los lee su dueño; uno de Nosotros, los integrantes activos. Las lecturas públicas dan **el mismo error** para un elemento ajeno que para uno inexistente.
 - **Participación** (solo Nosotros): porcentajes enteros por integrante que suman 100, 50/50 por defecto. Informativa: **nunca** crea deuda, liquidación ni cambio en Balance, y no es la titularidad legal.
 - **Agregados.** En Nosotros, solo elementos y créditos de Nosotros. En Yo, lo propio y, **aparte**, «tu parte de lo de Nosotros»; la lectura **no devuelve** una cifra que sume las dos, como ADR-022 §7 para los créditos. No existe un «total del hogar».
-- **Nada del Yo del otro** llega a Nosotros: ni recuentos, errores, vínculos, avisos ni exportación. Los avisos al crear una otra deuda (nombre igual al de un crédito; lo que falta pagarle a la constructora con un inmueble sobre planos) los calcula una función pura del dominio que solo recibe elementos y créditos del mismo contexto que quien escribe ya puede leer (Plan, R10). Vincular un bien con el crédito privado de otra persona da **el mismo error** que con un crédito inexistente.
+- **Nada del Yo del otro** llega a Nosotros: ni recuentos, errores, vínculos, avisos ni exportación. Los avisos al crear una otra deuda (nombre igual al de un crédito; lo que falta pagarle a la constructora con un inmueble sobre planos) los calcula una función pura del dominio que solo recibe elementos y créditos del mismo contexto que quien escribe ya puede leer (Plan, R10). Son una ayuda, no una garantía: no bloquean y comparan nombres. Vincular un bien con el crédito privado de otra persona da **el mismo error** que con un crédito inexistente.
 - **Funciona sin compartir nada:** con todo en Yo, el patrimonio de Nosotros es su estado vacío, no una cifra.
 - La exportación de cada persona lleva lo suyo y lo de Nosotros, nunca lo privado del otro. Los canales temporales son de nivel C (34.27.1).
 
@@ -71,7 +71,7 @@ Umbrales por tipo de elemento (`item_type`), en días, calibrables con evidencia
 ### 8. Contrato de salida para las specs siguientes
 
 - **Para Flujo y liquidez:** el saldo vigente de cada cuenta con su fecha, su tipo, su disponibilidad y su vencimiento, y las otras deudas con su fecha. **La política de inferencia de DEC-R17** y cualquier cifra de liquidez o «disponible» son de esa spec y de su ADR; este ADR no las fija.
-- **Para Proyecciones y escenarios:** la función pura del patrimonio a una fecha y el historial de fotos de cada elemento.
+- **Para Proyecciones y escenarios:** la función pura del patrimonio a una fecha y el historial de fotos de cada elemento. Es un **cálculo a una fecha** con las fotos de hasta ese día y el estado, la participación y los vínculos actuales; **no** una reconstrucción histórica exacta: la 010 no versiona en el tiempo condiciones ni participaciones.
 
 Ninguna de esas specs reimplementa este cálculo ni el de los créditos.
 

@@ -13,7 +13,7 @@ aceptación de ADR-023 y la de la 009 (ADR-012; 28.18, condición 6).
 > **Qué es este documento.** Dice **cómo** se construye lo que la spec y ADR-023
 > fijan: qué toca cada PR, qué pruebas añade, en qué orden y quién hace cada
 > verificación humana. **No reabre** la spec, Clarify ni el ADR. Las decisiones
-> locales y reversibles del Plan están en «Decisiones del Plan» (R1 a R10), cada
+> locales y reversibles del Plan están en «Decisiones del Plan» (R1 a R11), cada
 > una con su alternativa. Se escribe con los criterios proporcionales de la
 > 34.27.5, como la 009: sin `research.md`, `quickstart.md` ni un contrato por
 > capa. En este archivo `[P]` significa **propuesta** y `[V]`, **verificación
@@ -34,7 +34,7 @@ aceptación de ADR-023 y la de la 009 (ADR-012; 28.18, condición 6).
   `creditBalanceAt`, `creditShares` (solo para los créditos) y
   `public.credits_screen` tal como están en `main` y no escribe en las tablas de
   créditos.
-- **Uso con datos reales.** Empieza tras la 008 (34.28). Por eso **cada migración
+- **Uso con datos reales.** La 34.28 es una **habilitación técnica** tras la 008, no el inicio del uso diario: los fundadores completan los siete bloques de planificación antes de usar Juntia en el día a día (decisión 36.3). Aun así, **cada migración
   de esta spec exige una copia previa real y el «sí» de un fundador** (32.4), y
   la corre el gestor.
 - **Lo pendiente de P0 en los niveles B y C** (maestro §15.1) no bloquea este
@@ -136,9 +136,28 @@ Locales y reversibles. Cada una con su alternativa descartada.
   elemento.
 - **R3 · «Revisar saldos» es una sola escritura.** `record_net_worth_snapshots`
   recibe varias fotos y las inserta todas o ninguna, con una clave de idempotencia
-  para el lote (FR-025). «Sin cambio» es una foto con el mismo importe y la fecha
-  de hoy. *Alternativa:* una llamada por foto. Un error a la mitad dejaría el lote
-  a medias.
+  para el lote (FR-025). Cada fila es de una de dos clases:
+  - **importe nuevo** (`kind = 'new'`): se inserta siempre que sea válido; nunca
+    se rechaza porque exista otra foto (R2);
+  - **«sin cambio»** (`kind = 'confirm'`): lleva `confirms_snapshot_id`, la foto
+    vigente que la persona vio al abrir la hoja, y se inserta con ese importe y la
+    fecha de hoy **solo si esa foto sigue siendo la vigente**.
+
+  La comprobación es **transaccional en la base**: la función bloquea
+  (`for update`, sin subir la versión) las filas de los elementos del lote en
+  orden de `id`, para no crear bloqueos cruzados, y con ellas bloqueadas calcula
+  la foto vigente de cada «sin cambio». Si alguna ya no es la confirmada, rechaza
+  el lote entero sin escribir (error propio, con los `item_id` afectados y su foto
+  vigente nueva). Toda otra escritura de fotos (`record_net_worth_snapshots` desde
+  la hoja de una foto y `void_net_worth_snapshot`) bloquea la misma fila del
+  elemento, así que la comprobación no tiene carrera. La interfaz marca esas
+  filas, muestra el saldo nuevo para revisarlo y conserva el resto de los
+  borradores; al reenviar, el lote lleva una clave nueva (un reintento con la
+  misma clave de un lote ya aplicado devuelve su resultado, F178-02). **No** se versionan las
+  fotos (R2). *Alternativas:* (1) una llamada por foto: un error a la mitad dejaría
+  el lote a medias; (2) comparar el importe en lugar del id: no distingue una foto
+  nueva con el mismo importe de la que se vio; (3) versionar cada foto: contradice
+  R2.
 - **R4 · Los créditos se leen, no se copian.** La pantalla lee los créditos con
   `public.credits_screen` (ya devuelve en Yo los propios y los de Nosotros con su
   responsabilidad) y calcula su saldo con `creditBalanceAt` del dominio de la
@@ -199,7 +218,22 @@ Locales y reversibles. Cada una con su alternativa descartada.
   un control de seguridad: la base no lo replica. *Alternativa:* calcularlo en
   SQL dentro de `create_net_worth_item`. Obligaría a la función de escritura a
   mirar créditos y a devolver un dato derivado de ellos, con más superficie para
-  filtrar lo privado del otro.
+  filtrar lo privado del otro. Los avisos son **una ayuda, no una garantía**:
+  comparan nombres y tipos, no detectan una deuda repetida con otro nombre y no
+  bloquean (FR-064).
+- **R11 · Una variante de la entrada monetaria para Patrimonio.**
+  `src/components/ui/amount-input.tsx` tiene `MAX_DIGITS = 9` y
+  `MAX_VALUE = 999_999_999`, y una foto admite hasta $999.999.999.999 (FR-012). Se
+  **reutiliza el componente** con una prop de límite (por ejemplo,
+  `limit?: "standard" | "netWorth"`, por defecto `"standard"`): con `"netWorth"`,
+  12 dígitos y $999.999.999.999. El valor por defecto no cambia, así que **los
+  límites de gastos, créditos y metas se mantienen** y el global no sube. Los
+  importes siguen siendo exactos: $999.999.999.999 está muy por debajo de 2^53, y
+  en el transporte viajan como texto en unidades menores (`"99999999999900"`), en
+  `bigint` desde la frontera. La variante sirve igual para escribir, editar y
+  «Revisar saldos». Pruebas: de componente (T024) y de transporte (T012), con un
+  bien de $1.234.567.891. *Alternativa:* subir el tope global. Cambiaría la
+  validación de gastos y créditos, que tienen el suyo en la base.
 
 ## Comps que se piden (34.27.6, punto 3)
 
@@ -237,7 +271,7 @@ aprobado y no va a Claude Design. La gráfica de evolución no entra en v1 (C-14
 | PR | Archivos principales | Listo cuando |
 | --- | --- | --- |
 | A | `supabase/migrations/<ts>_net_worth_tables.sql` y `<ts>_net_worth_functions.sql`; `supabase/tests/19_net_worth.test.sql`, `19a_net_worth_tables.test.sql`, `19b_net_worth_privacy.test.sql`, `01_privileges.test.sql` y `12_restore_schema.test.sql`; `src/domain/net-worth/`; `src/lib/db/net-worth.ts`, `errors.ts`, `export.ts`; `scope.sql` y `closure.sql`; `tests/fixtures/net-worth/`; `tests/integration/net-worth*.test.ts` y `restore-net-worth.test.ts`; `controlled-tables.test.ts`; la nota de ADR-013 | V1 a V5 en verde; P1 a P10 al peso |
-| B | `src/app/(app)/plan/patrimonio/`; `src/features/net-worth/`; `src/features/plan/` (solo la entrada); `src/lib/copy/es.ts`; `docs/GLOSSARY.md`; `tests/e2e/budgets.e2e.ts` (un caso); `tests/a11y/` (la ruta) | axe y el caso E2E en verde; capturas frente a los comps aprobados |
+| B | `src/app/(app)/plan/patrimonio/`; `src/features/net-worth/`; `src/features/plan/` (solo la entrada); `src/components/ui/amount-input.tsx` (solo la prop de límite, R11); `src/lib/copy/es.ts`; `docs/GLOSSARY.md`; `tests/e2e/budgets.e2e.ts` (un caso); `tests/a11y/` (la ruta) | axe y el caso E2E en verde; capturas frente a los comps aprobados |
 | Cierre | `specs/010-cuentas-activos-patrimonio/evidence.md`; el maestro (§15.1) | V6; SC-006 a SC-008 |
 
 Cada PR conserva su alcance. El PR A no toca `src/app/`, `src/features/` ni el
