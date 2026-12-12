@@ -1,6 +1,6 @@
 # Data Model: 010 · Cuentas, activos y patrimonio
 
-**Fuente:** ADR-023 (Propuesto) y la spec, con Clarify (C-1 a C-15 en (a);
+**Fuente:** ADR-023 (Aceptado el 12 de diciembre de 2026) y la spec, con Clarify (C-1 a C-15 en (a);
 decisión 37 del maestro). Los
 nombres son los del Plan; el PR A los puede ajustar solo si una restricción del
 esquema existente lo obliga, y lo dice en su descripción. **Todos los importes

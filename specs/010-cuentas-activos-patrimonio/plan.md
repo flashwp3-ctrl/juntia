@@ -4,7 +4,7 @@
 
 **Input**: la spec, con Clarify hecho el 12 de diciembre de 2026 (C-1 a C-15, todas en (a); «Session 2026-12-12 · Clarify»),
 y [ADR-023](../../docs/adr/ADR-023-cuentas-bienes-y-patrimonio.md) · Cuentas,
-bienes y patrimonio, **Propuesto** en este mismo PR. `main` en `4ff2bfc`.
+bienes y patrimonio, **Aceptado** el 12 de diciembre de 2026 en este mismo PR (GO definitivo de GPT sobre el PR #182, HEAD `6f033bc`).
 
 **Status**: Draft — fase Plan, en el mismo PR documental que Specify, Clarify y
 Tasks (34.27.6). Nada se implementa hasta el merge de este PR, la
@@ -43,9 +43,9 @@ aceptación de ADR-023 y la de la 009 (ADR-012; 28.18, condición 6).
   el PR B no se despliegan ni se mergean a `main` mientras dure, salvo excepción
   expresa de los fundadores. No frena el trabajo documental ni en ramas.
 - **Orden de la aceptación de ADR-023.** Con Clarify respondido, ADR-023 ajustado
-  y el GO definitivo de GPT, pasa a Aceptado en este mismo PR y **antes del
-  merge**, y el maestro lo anota en la decisión que registre esta spec. El merge
-  cierra T000.
+  y el GO definitivo de GPT, pasó a Aceptado el 12 de diciembre de 2026 en este
+  mismo PR y **antes del merge** (GO sobre el HEAD `6f033bc`), y el maestro lo
+  anota en la decisión 37. El merge cierra T000.
 
 ## Summary
 
@@ -116,8 +116,8 @@ algoritmo que contrastar con un banco.
 
 ### ADR que necesita el slice
 
-**ADR-023**, en este PR, Propuesto. Su aceptación por los fundadores es
-condición para empezar el PR A. Ningún otro ADR cambia; las notas de inventario
+**ADR-023**, en este PR, **Aceptado** el 12 de diciembre de 2026 (GO definitivo de GPT sobre el PR #182, HEAD `6f033bc`). Su
+aceptación era condición para empezar el PR A. Ningún otro ADR cambia; las notas de inventario
 de ADR-013 las escribe el PR A (R8).
 
 ## Decisiones del Plan
@@ -256,7 +256,7 @@ aprobado y no va a Claude Design. La gráfica de evolución no entra en v1 (C-14
 | Paso | Qué | Quién | Condición |
 | --- | --- | --- | --- |
 | 0 | ~~**Clarify** (C-1 a C-15)~~ **hecho** el 12 de diciembre de 2026, todas en (a) | fundadores | — |
-| 1 | **Aceptación de ADR-023**, en este mismo PR, con el GO definitivo de GPT | gestor, con el texto de los fundadores | paso 0 |
+| 1 | ~~**Aceptación de ADR-023**~~ **hecha** el 12 de diciembre de 2026, en este mismo PR, con el GO definitivo de GPT sobre el PR #182, HEAD `6f033bc` | gestor | — |
 | 2 | Merge de este PR; cierra T000 | fundadores | paso 1 |
 | 3 | **Comps** 10·1 a 10·3 aprobados a 390 y 1440 px | fundadores | después del paso 0; en paralelo con 2 |
 | 4 | **PR A**, en borrador; la primera tarea bloqueante son los casos sintéticos en verde | agente | 2 (la 009 ya está aceptada: decisión 36) |

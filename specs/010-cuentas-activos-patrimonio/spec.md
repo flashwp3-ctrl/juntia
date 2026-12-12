@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Draft · Specify. **Clarify hecho** el 12 de diciembre de 2026: los fundadores eligieron la opción (a), la recomendada, en las quince marcas (C-1 a C-15; «Session 2026-12-12 · Clarify»), registradas en el maestro como la **decisión 37** (C-*n* es la 37.*n*). Un solo PR documental con Specify, Clarify, Plan y Tasks (decisión 34.27.6; nota de ADR-012 §3.1). Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6): `speckit_new_target` dio `OK: destino libre … (número 010)`, `create-new-feature.sh --number 010 --short-name cuentas-activos-patrimonio` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 12 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 009. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge.
+**Status**: Specify, Clarify, Plan y Tasks con el GO definitivo de GPT (12 de diciembre de 2026, PR #182, HEAD `6f033bc`); ADR-023 **Aceptado** ese día; el merge del PR documental cierra T000. **Clarify hecho** el 12 de diciembre de 2026: los fundadores eligieron la opción (a), la recomendada, en las quince marcas (C-1 a C-15; «Session 2026-12-12 · Clarify»), registradas en el maestro como la **decisión 37** (C-*n* es la 37.*n*). Un solo PR documental con Specify, Clarify, Plan y Tasks (decisión 34.27.6; nota de ADR-012 §3.1). Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6): `speckit_new_target` dio `OK: destino libre … (número 010)`, `create-new-feature.sh --number 010 --short-name cuentas-activos-patrimonio` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 12 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 009. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge.
 
 **Input**: Encargo del gestor del 12 de diciembre de 2026, a partir de la decisión 28 (28.3, 28.8, 28.9, 28.11, 28.16), la 32, la 34.27, la 34.28 y la 35, la propuesta de los fundadores (C.1 a C.4, C.7, C.8, §4, §8.3, §8.5 y §8.6) y el análisis (§4 fila «K», §6 ADR-f, ADR-g, ADR-h y ADR-j, §7). Resumen:
 
@@ -116,9 +116,9 @@ esta spec cita una C-*n*, la autoridad es la 37.*n*.
 - **Sin cifra de «disponible» (C-12).** La política de inferencia de DEC-R17
   sigue siendo de Flujo y liquidez.
 
-**Efecto documental:** ADR-023 · Cuentas, bienes y patrimonio, Propuesto en este
-PR, ya estaba escrito sobre estas opciones y sigue Propuesto hasta el GO. El
-registro en el maestro (§15.10) lo escribe el gestor.
+**Efecto documental:** ADR-023 · Cuentas, bienes y patrimonio, escrito sobre estas
+opciones, quedó **Aceptado** el 12 de diciembre de 2026 con el GO definitivo de GPT sobre el PR #182, HEAD `6f033bc`. El
+maestro lo registra en la decisión 37.
 
 ### Lo que ya está decidido y esta spec no reabre
 
@@ -451,6 +451,6 @@ Todos se verifican con datos ficticios (32.2); la revalidación con datos reales
 ## Lo que hace falta para pasar a Plan
 
 1. ~~**Clarify** de las quince marcas `[NEEDS CLARIFICATION]` (C-1 a C-15).~~ **Hecho** el 12 de diciembre de 2026, todas en (a) («Session 2026-12-12 · Clarify»).
-2. **ADR-023 · Cuentas, bienes y patrimonio** (ADR-f del análisis, con la parte de ADR-g y ADR-h que toca a esta capa), Propuesto en este mismo PR; pasa a Aceptado con el GO definitivo de GPT.
+2. **ADR-023 · Cuentas, bienes y patrimonio** (ADR-f del análisis, con la parte de ADR-g y ADR-h que toca a esta capa), **Aceptado** el 12 de diciembre de 2026 en este mismo PR, con el GO definitivo de GPT sobre el PR #182, HEAD `6f033bc`.
 3. **Comps** de los patrones nuevos (resumen del patrimonio, revisar saldos y el bien con su crédito) a 390 y 1440 px, en Yo y en Nosotros. Lista en [plan.md](plan.md), «Comps que se piden».
 4. Las notas de inventario (ADR-013, `scope.sql`, `closure.sql`, exportación y restauración) se escriben en el Plan.

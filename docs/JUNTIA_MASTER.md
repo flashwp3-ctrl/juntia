@@ -2187,7 +2187,7 @@ Los fundadores respondieron el 12 de diciembre de 2026 las quince preguntas de C
 | 37.14 | Evolución (C-14) | En v1, la foto de hoy y el historial de cada elemento. La gráfica, más adelante |
 | 37.15 | Navegación (C-15) | «Patrimonio» en `/plan/patrimonio`, con «Cuentas», «Bienes» y «Deudas». Inicio y §15.3 no cambian |
 
-**ADR-023 · Cuentas, bienes y patrimonio** sigue en estado **Propuesto** en el PR #182 hasta el GO de GPT sobre ese PR documental (ADR-012). **Lo que esta decisión no autoriza:** ni implementar ni migrar nada de la 010 antes del merge de su PR documental y de la aceptación de ADR-023. Cada migración exige copia previa real y el «sí» de un fundador (32.4).
+**ADR-023 · Cuentas, bienes y patrimonio**: **Aceptado** el 12 de diciembre de 2026, con el GO definitivo de GPT sobre el PR #182 (HEAD `6f033bc`), en el mismo PR y antes de su merge (ADR-012). **Lo que esta decisión no autoriza:** ni implementar ni migrar nada de la 010 antes del merge de su PR documental y de la aceptación de ADR-023. Cada migración exige copia previa real y el «sí» de un fundador (32.4).
 
 #### Decisión 38: aceptación de la 008 (Distribución mensual)
 
