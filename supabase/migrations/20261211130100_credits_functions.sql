@@ -53,6 +53,7 @@ declare
  tramo_bal numeric; tramo_n integer;
  ev jsonb[]; q integer:=1; nev integer; e jsonb; due date;
  interest numeric; ci numeric; principal numeric; payment numeric; amount numeric; remaining integer; before_bal numeric;
+ proj_bal numeric; proj_int numeric; cap integer; m integer;
  out_rows jsonb[]:='{}';
 begin
  tramo_bal:=bal; tramo_n:=n_end;
@@ -86,11 +87,22 @@ begin
    if amount<=0 or amount>bal then
     return jsonb_build_object('violation','prepayment_exceeds_balance','event_id',e->>'id','date',e->>'effective_date');
    end if;
+   -- «cuota» (corrección de PR B): las cuotas que le quedan a la tabla VIGENTE antes del abono, proyectadas con la
+   -- cuota_ci vigente y con tope en el tramo; no las del plazo original. Espejo de remainingInstallments (schedule.ts).
+   if e->>'prepayment_mode'='installment' then
+    cap:=n_end-(k-1); remaining:=cap; proj_bal:=bal; m:=1;
+    while m<=cap loop
+     proj_int:=div(2*proj_bal*i+e18,2*e18);
+     if m=cap or proj_bal+proj_int<=total-ins then remaining:=m; exit; end if;
+     exit when total-ins<=proj_int;
+     proj_bal:=proj_bal-(total-ins-proj_int); m:=m+1;
+    end loop;
+   end if;
    bal:=bal-amount;
    if e->>'prepayment_mode'='installment' and bal>0 then
-    remaining:=n_end-(k-1);
     total:=juntia_private.credit_theoretical(bal,remaining,i)+ins;
     tramo_bal:=bal; tramo_n:=remaining;
+    n_end:=(k-1)+remaining; -- el tramo nuevo termina en su última cuota (corrección de PR B)
    end if;
    if bal=0 then paid_by_event:=true; end if;
    out_rows:=array_append(out_rows,jsonb_build_object('kind','prepayment','event_id',e->>'id','date',e->>'effective_date',

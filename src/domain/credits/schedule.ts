@@ -13,8 +13,10 @@
 //   día: el extracto (ancla o no), luego la cuota del banco y los seguros, y al final el abono; dentro de una clase, por
 //   created_at e id. Así una cuota del banco registrada con la fecha de un ancla rige desde la cuota siguiente y lo
 //   anterior no se reescribe.
-// - abono «cuota»: la cuota_ci pasa a ser la teórica (§3.5) sobre el saldo y las cuotas que quedan del tramo, y la cuota
-//   del banco vigente pasa a ser esa teórica más los seguros vigentes; abre un tramo nuevo para el aviso.
+// - abono «cuota»: la cuota_ci pasa a ser la teórica (§3.5) sobre el saldo y las cuotas que le quedan a la tabla VIGENTE
+//   (las que la tabla, tal como va, tendría aún antes del abono; no las del plazo original, que tras un abono «plazo» ya
+//   no existen; corrección de PR B), y la cuota del banco vigente pasa a ser esa teórica más los seguros vigentes; abre
+//   un tramo nuevo para el aviso.
 // - ancla: el saldo pasa a ser el del extracto y el tramo termina remaining_months cuotas después; manda la cuota del
 //   banco vigente (C-5).
 import { E18, monthlyRateE18 } from "./rate";
@@ -125,6 +127,19 @@ export function dueDate(firstDueDate: string, payDay: number, k: number): string
   return `${y}-${pad(m)}-${pad(Math.min(payDay, daysInMonth(y, m)))}`;
 }
 
+/** Cuotas que le quedan a la tabla vigente: se proyecta con la cuota_ci vigente desde `balance` hasta saldar, con tope
+ * `cap` (la última del tramo paga el saldo). Si la cuota no cubre el interés, el tope: la cuota siguiente lo rechazará. */
+export function remainingInstallments(balance: bigint, ci: bigint, rateE18: bigint, cap: number): number {
+  let b = balance;
+  for (let n = 1; n <= cap; n++) {
+    const interest = roundHalfUp(b * rateE18, E18);
+    if (n === cap || b + interest <= ci) return n;
+    if (ci <= interest) return cap;
+    b -= ci - interest;
+  }
+  return cap;
+}
+
 const rank = (e: CreditEvent) => e.kind === "statement" ? 0 : e.kind === "prepayment" ? 2 : 1;
 function compareEvents(a: CreditEvent, b: CreditEvent): number {
   if (a.date !== b.date) return a.date < b.date ? -1 : 1;
@@ -185,13 +200,15 @@ export function buildSchedule(terms: CreditTerms, events: readonly CreditEvent[]
         if (monthlySim && balance === 0n) break;
         const amount = monthlySim && next.amount > balance ? balance : next.amount;
         if (amount <= 0n || amount > balance) return result([{ code: "prepayment_exceeds_balance", eventId: next.id, date: next.date }]);
+        const remaining = next.mode === "installment" ? remainingInstallments(balance, total - insurance, i, nEnd - (k - 1)) : 0;
         balance -= amount;
         let installmentCi: bigint | null = null;
         if (next.mode === "installment" && balance > 0n) {
-          const remaining = nEnd - (k - 1);
           installmentCi = theoreticalInstallment(balance, remaining, i);
           total = installmentCi + insurance;
           tramo = { balance, months: remaining };
+          // El tramo nuevo termina en su última cuota, que paga el saldo: el redondeo de la teórica nunca añade una cuota.
+          nEnd = (k - 1) + remaining;
         }
         if (balance === 0n) paidByEvent = true;
         rows.push({ kind: "prepayment", eventId: next.id, date: next.date, amount, mode: next.mode, balanceAfter: balance, installmentCi, simulated });

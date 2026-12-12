@@ -156,6 +156,37 @@ export const S8 = {
   interestSavedVsS1: 29_739_119n,
 } as const;
 
+// ---------------------------------------------------------------- S9 · «Cuota» después de «plazo» (corrección de PR B)
+// S1, un abono de $4.000.000 «plazo» con la fecha de la cuota 24 (S2) y otro de $3.000.000 «cuota» con la fecha de la
+// cuota 36, cada uno después de su cuota: la cuota se recalcula sobre las cuotas que le quedan a la tabla VIGENTE (la de
+// S2, 167 − 36 = 131), no sobre las del plazo original (180 − 36 = 144, que daba $948.248, 180 cuotas y un «ahorro»
+// frente a S2 de −$4.379.396). Cifras del gestor, con un motor independiente que reproduce S1 y S2 al peso.
+export const S9 = {
+  prepayments: [
+    { afterInstallment: 24, amount: 4_000_000n, mode: "term" as const },
+    { afterInstallment: 36, amount: 3_000_000n, mode: "installment" as const },
+  ],
+  expected: {
+    remainingAtPrepayment: 131,
+    newInstallment: 996_569n,
+    rows: [
+      { n: 24, interest: 766_952n, principal: 271_406n, payment: 1_038_358n, balanceAfter: 89_085_668n },
+      { n: 25, interest: 730_291n, principal: 308_067n, payment: 1_038_358n, balanceAfter: 84_777_601n },
+      { n: 36, interest: 699_924n, principal: 338_434n, payment: 1_038_358n, balanceAfter: 81_209_257n },
+      { n: 37, interest: 671_271n, principal: 325_298n, payment: 996_569n, balanceAfter: 77_883_959n },
+      { n: 38, interest: 668_479n, principal: 328_090n, payment: 996_569n, balanceAfter: 77_555_869n },
+      { n: 166, interest: 16_889n, principal: 979_680n, payment: 996_569n, balanceAfter: 988_024n },
+      { n: 167, interest: 8_480n, principal: 988_024n, payment: 996_504n, balanceAfter: 0n },
+    ] as readonly CaseRow[],
+    balanceAfterSecondPrepayment: 78_209_257n,
+    count: 167,
+    totalInterest: 79_931_362n,
+    interestSavedVsS1: 11_973_007n,
+    interestSavedVsS2: 1_617_965n,
+    principalAmortized: 88_000_000n,
+  },
+} as const;
+
 // ---------------------------------------------------------------- Validación sobre la tabla completa (FR-034)
 export const FULL_TABLE = {
   /** Sobre S1: un abono que salda el crédito tras la cuota 30, por el saldo en esa fecha. */

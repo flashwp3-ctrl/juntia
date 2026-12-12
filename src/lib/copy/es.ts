@@ -1205,16 +1205,16 @@ export const copy = {
   // lanzan sus escrituras. Texto fijo, sin nombrar el Yo de nadie: un crédito ajeno da el mismo mensaje que uno que no
   // existe. El resto del copy llega con el PR B. Redacción para revisión de los fundadores en el PR.
   credits: {errors:{
-    creditNotFound:"Este crédito no está disponible.",
+    creditNotFound:"No encontramos este crédito.",
     creditVersionConflict:"El crédito cambió en otro lugar. Revisa lo último antes de guardar.",
     creditArchived:"Este crédito está archivado y ya no admite cambios.",
     creditInvalid:"Revisa los datos del crédito: hay algo que no cuadra.",
     creditPrepaymentExceedsBalance:"El abono supera lo que se debe en esa fecha.",
-    creditInstallmentBelowInterest:"Con esa cuota no alcanza a cubrir el interés del mes.",
+    creditInstallmentBelowInterest:"Esa cuota es menor que el interés del mes.",
     creditInsuranceExceedsInstallment:"Los seguros y cargos no pueden ser mayores que la cuota.",
     creditEventInFuture:"Esa fecha todavía no llega. Registra solo lo que ya pasó.",
     creditEventBeforeAnchor:"Esa fecha es anterior al último saldo de referencia. Usa una fecha posterior.",
-    creditEventNotFound:"Este movimiento ya no está disponible.",
+    creditEventNotFound:"No encontramos este movimiento.",
     creditEventAlreadyVoided:"Este movimiento ya estaba anulado.",
     creditLinkNotAllowed:"Ese pago recurrente no se puede vincular a este crédito.",
     creditSharesInvalid:"Los porcentajes deben ser enteros y sumar 100.",

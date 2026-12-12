@@ -45,6 +45,8 @@ insert into sc values
    pg_temp.ev('insurance',pg_temp.after(12),92000),pg_temp.ev('installment',pg_temp.after(12),1130358)))),
  ('S4b',juntia_private.credit_schedule(pg_temp.credit(95000000,180,1123358),jsonb_build_array(pg_temp.ev('insurance','2010-01-10',85000),
    pg_temp.ev('insurance',pg_temp.after(12),92000)))),
+ ('S9',juntia_private.credit_schedule(pg_temp.credit(95000000,180,1038358),jsonb_build_array(pg_temp.ev('prepayment',pg_temp.due(24),4000000,'term'),
+   pg_temp.ev('prepayment',pg_temp.due(36),3000000,'installment')))),
  ('S5',juntia_private.credit_schedule(pg_temp.credit(60000000,96,919990,p_kind=>'anchor'),'[]')),
  ('S6',juntia_private.credit_schedule(pg_temp.credit(10000000,36,277777,0,0),'[]')),
  ('S7',juntia_private.credit_schedule(pg_temp.credit(95000000,180,1038358),jsonb_build_array(pg_temp.ev('statement',pg_temp.due(60),80000000,null,true,120)))),
@@ -81,6 +83,18 @@ select is(pg_temp.r(pg_temp.s('S3'),x.n),x.e,'S3 · cuota '||x.n) from (values
  (179,pg_temp.x(16807,974928,991735,983262)),(180,pg_temp.x(8439,983262,991701,0))) x(n,e);
 select is((pg_temp.s('S3')->>'final_installment')::numeric,991735::numeric,'S3 · la cuota nueva');
 select is((pg_temp.s('S3')->>'installment_count')::integer,180,'S3 · 180 cuotas');
+-- S9 (corrección de PR B): «cuota» después de «plazo» reparte el saldo en las cuotas que le quedan a la tabla VIGENTE
+-- (S2 termina en la 167: quedan 131 tras la 36), no en las del plazo original; el tramo nuevo termina en la 167.
+select is((pg_temp.s('S9')->>'tramo_months')::integer,131,'S9 · la cuota se recalcula sobre las 131 cuotas de la tabla vigente');
+select is((pg_temp.s('S9')->>'installment_count')::integer,167,'S9 · 167 cuotas: un abono «cuota» no alarga la tabla');
+select is(pg_temp.r(pg_temp.s('S9'),x.n),x.e,'S9 · cuota '||x.n) from (values
+ (24,pg_temp.x(766952,271406,1038358,89085668)),(25,pg_temp.x(730291,308067,1038358,84777601)),(36,pg_temp.x(699924,338434,1038358,81209257)),
+ (37,pg_temp.x(671271,325298,996569,77883959)),(38,pg_temp.x(668479,328090,996569,77555869)),(166,pg_temp.x(16889,979680,996569,988024)),
+ (167,pg_temp.x(8480,988024,996504,0))) x(n,e);
+select is((pg_temp.s('S9')->>'final_installment')::numeric,996569::numeric,'S9 · la cuota nueva');
+select is(pg_temp.tot(pg_temp.s('S9')),79931362::numeric,'S9 · interés total');
+select is(pg_temp.tot(pg_temp.s('S2'))-pg_temp.tot(pg_temp.s('S9')),1617965::numeric,'S9 · ahorro frente a S2, positivo');
+select is(pg_temp.tot(pg_temp.s('S9'),'principal'),88000000::numeric,'S9 · capital amortizado');
 select is(pg_temp.tot(pg_temp.s('S3')),88631218::numeric,'S3 · interés total (ahorro 3.273.151)');
 select is(juntia_private.credit_theoretical(85085668,156,8583006947708344),991735::numeric,'S3 · la teórica sobre el saldo y 156 cuotas');
 

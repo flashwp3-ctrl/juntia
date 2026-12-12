@@ -2,13 +2,14 @@
 // copiadas en src/domain/golden/credits.ts sin recalcularlas. Si una no coincide al peso, es el algoritmo (T004).
 import {
   CASE_FIRST_DUE_DATE, CASE_PAY_DAY, CASE_RATE_EA_MILLIONTHS, CASE_START_DATE, FULL_TABLE,
-  S1, S2, S3, S4, S5, S6, S7, S8, WARNING, caseDayAfterDue, caseDueDate, type CaseRow,
+  S1, S2, S3, S4, S5, S6, S7, S8, S9, WARNING, caseDayAfterDue, caseDueDate, type CaseRow,
 } from "../golden/credits";
 import {
   buildSchedule, creditViolations, deriveTermMonths, dueDate, installmentWarning, theoreticalInstallment,
   type CreditEvent, type CreditTerms, type InstallmentRow, type ScheduleResult,
 } from "./schedule";
 import { monthlyRateE18 } from "./rate";
+import { simulateCredit } from "./simulate";
 
 const TODAY = "2030-01-01"; // todas las fechas de los casos quedan en el pasado
 
@@ -172,6 +173,35 @@ describe("S8 · abono mensual registrado", () => {
   });
 });
 
+describe("S9 · «cuota» después de «plazo», lo que fija el contrato (corrección de PR B)", () => {
+  const r = buildSchedule(terms(), S9.prepayments.map(p => prepayment(caseDayAfterDue(p.afterInstallment), p.amount, p.mode)));
+  it("recalcula sobre las 131 cuotas que le quedan a S2 (167 − 36), y la tabla sigue en 167", () => {
+    expect(r.violations).toEqual([]);
+    expect(r.tramo.months).toBe(S2.count - 36);
+    expect(installments(r)).toHaveLength(S2.count);
+    expect(sum(r, "interest")).toBeLessThan(S2.totalInterest);
+  });
+});
+
+describe("S9 · cifras del contrato (corrección de PR B)", () => {
+  // Con la fecha de la cuota 24 y de la 36: cada abono, después de su cuota (R4).
+  const r = buildSchedule(terms(), S9.prepayments.map(p => prepayment(caseDueDate(p.afterInstallment), p.amount, p.mode)));
+  it("recalcula la cuota sobre las 131 cuotas que le quedan a la tabla vigente y reproduce S9", () => {
+    const e = S9.expected;
+    expect(r.rows.filter(x => x.kind === "prepayment").map(x => x.balanceAfter)).toEqual([S2.balanceAfterPrepayment, e.balanceAfterSecondPrepayment]);
+    expect(S1.totalInterest - sum(r, "interest")).toBe(e.interestSavedVsS1);
+    expect(sum(r, "principal")).toBe(e.principalAmortized);
+    expect(e.interestSavedVsS2).toBeGreaterThan(0n);
+    expect(r.violations).toEqual([]);
+    expect(r.tramo.months).toBe(e.remainingAtPrepayment);
+    expect(r.finalInstallment).toBe(e.newInstallment);
+    expectRows(r, e.rows);
+    expect(installments(r)).toHaveLength(e.count);
+    expect(sum(r, "interest")).toBe(e.totalInterest);
+    expect(S2.totalInterest - sum(r, "interest")).toBe(e.interestSavedVsS2);
+  });
+});
+
 describe("propiedades", () => {
   const scenarios: Array<[string, CreditTerms, CreditEvent[]]> = [
     ["S1", terms(), []],
@@ -210,6 +240,43 @@ describe("propiedades", () => {
     expect(r1.rows.filter(x => x.kind !== "installment").map(x => x.kind)).toEqual(["anchor", "installment_change", "prepayment"]);
     expect(row(r1, 30).payment).toBe(S1.installment);
     expect(row(r1, 31).payment + row(r1, 31).insurance).toBe(1_050_000n);
+  });
+});
+
+describe("propiedad: un abono nunca alarga el crédito ni da interés ahorrado negativo (corrección de PR B)", () => {
+  // Sobre tablas que ya cambiaron (un abono «plazo», un ancla, una cuota del banco o unos seguros nuevos), un abono más,
+  // en «plazo» o en «cuota», no deja más cuotas ni más interés. «Cuota» reparte el saldo en las cuotas que le quedan a la
+  // tabla VIGENTE, no en las del plazo original.
+  const bases: Array<[string, CreditTerms, CreditEvent[]]> = [
+    ["S1", terms(), []],
+    ["S2 (plazo tras la 24)", terms(), [prepayment(caseDayAfterDue(24), 4_000_000n, "term")]],
+    ["dos abonos «plazo»", terms(), [prepayment(caseDayAfterDue(12), 6_000_000n, "term"), prepayment(caseDayAfterDue(30), 9_000_000n, "term")]],
+    ["S3 (cuota tras la 24)", terms(), [prepayment(caseDayAfterDue(24), 4_000_000n, "installment")]],
+    ["S7 (ancla en la 60)", terms(), [anchor(caseDueDate(60), S7.anchorBalance, S7.anchorRemaining)]],
+    ["plazo y después cuota del banco mayor", terms(), [prepayment(caseDayAfterDue(24), 4_000_000n, "term"), installmentEvent(caseDayAfterDue(30), 1_100_000n)]],
+    ["plazo y después seguros", terms({ insurance: 50_000n, installment: S1.installment + 50_000n }),
+      [prepayment(caseDayAfterDue(24), 4_000_000n, "term"), insurance(caseDayAfterDue(30), 80_000n)]],
+  ];
+  // Solo abonos después del último ancla: el ancla fija el saldo del extracto y lo anterior no la mueve.
+  const lastAnchor = (ev: readonly CreditEvent[]) => ev.reduce((d, e) => (e.kind === "statement" && e.isAnchor && e.date > d ? e.date : d), "");
+  const cases = bases.flatMap(([label, t, ev]) => [36, 48, 90].filter(after => caseDayAfterDue(after) > lastAnchor(ev)).flatMap(after => [1_000_000n, 3_000_000n, 10_000_000n].flatMap(amount =>
+    (["term", "installment"] as const).map(mode => [`${label} + ${amount} «${mode}» tras la ${after}`, t, ev, after, amount, mode] as const))));
+  it.each(cases)("%s", (_l, t, ev, after, amount, mode) => {
+    const base = buildSchedule(t, ev);
+    const more = buildSchedule(t, [...ev, prepayment(caseDayAfterDue(after), amount, mode)]);
+    expect(more.violations).toEqual([]);
+    expect(installments(more).length).toBeLessThanOrEqual(installments(base).length);
+    expect(sum(more, "interest")).toBeLessThanOrEqual(sum(base, "interest"));
+  });
+  it("el caso de PR B: $150.000.000, «plazo» de $8.000.000 y luego «cuota» de $10.000.000 simulada", () => {
+    const t: CreditTerms = { startKind: "disbursement", startDate: "2025-01-05", principal: 150_000_000n, rateEaMillionths: 108_000,
+      installment: theoreticalInstallment(150_000_000n, 180, monthlyRateE18(108_000)), termMonths: 180, firstDueDate: "2025-02-05", payDay: 5 };
+    const ev = [prepayment("2026-06-10", 8_000_000n, "term")];
+    expect(installments(buildSchedule(t, ev))).toHaveLength(162);
+    const sim = simulateCredit(t, ev, { kind: "single", date: "2026-07-10", amount: 10_000_000n }, "2026-07-10");
+    expect(sim.installment.summary.installmentCount).toBe(162);
+    expect(sim.installment.summary.interestSaved).toBeGreaterThan(0n);
+    expect(sim.term.summary.interestSaved).toBeGreaterThan(sim.installment.summary.interestSaved);
   });
 });
 

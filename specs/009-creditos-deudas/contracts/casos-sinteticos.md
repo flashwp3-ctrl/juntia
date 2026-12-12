@@ -140,6 +140,37 @@ S1 con un abono de $300.000, «reducir plazo», después de cada cuota desde la 
 de pagar **$29.739.119** frente a S1. El capital de las cuotas más los abonos
 suma $95.000.000.
 
+## S9 · «Reducir cuota» después de «reducir plazo»
+
+S1, más un abono de $4.000.000 «reducir plazo» con la fecha de la cuota 24, más
+uno de $3.000.000 «reducir cuota» con la fecha de la cuota 36; cada uno se aplica
+después de su cuota (R4). La cuota se recalcula con la fórmula de ADR-022 §3.5
+sobre el saldo y las cuotas que le quedan a la tabla **vigente**: la de S2
+termina en la 167, así que quedan 167 − 36 = **131**, no las 144 del plazo
+original. El tramo nuevo termina en su última cuota, que paga el saldo. Cifras
+calculadas aparte con un motor independiente que reproduce S1 y S2 al peso.
+
+| Cuota | Interés | Capital | Cuota | Saldo después |
+| --- | ---: | ---: | ---: | ---: |
+| 24 | 766.952 | 271.406 | 1.038.358 | 89.085.668 |
+| *abono 1 (plazo)* | | 4.000.000 | | 85.085.668 |
+| 25 | 730.291 | 308.067 | 1.038.358 | 84.777.601 |
+| 36 | 699.924 | 338.434 | 1.038.358 | 81.209.257 |
+| *abono 2 (cuota)* | | 3.000.000 | | 78.209.257 |
+| 37 | 671.271 | 325.298 | 996.569 | 77.883.959 |
+| 38 | 668.479 | 328.090 | 996.569 | 77.555.869 |
+| 166 | 16.889 | 979.680 | 996.569 | 988.024 |
+| 167 | 8.480 | 988.024 | **996.504** | 0 |
+
+Cuota nueva **$996.569** · **167 cuotas** · última $996.504 (residuo de −$65) ·
+intereses totales $79.931.362 · se dejan de pagar **$11.973.007** frente a S1 y
+**$1.617.965** frente a S2 · capital amortizado $88.000.000.
+
+La variante incorrecta (recalcular sobre 180 − 36 = 144) da una cuota de
+$948.248, 180 cuotas y un «ahorro» frente a S2 de −$4.379.396: un abono que
+alarga el crédito. Las pruebas exigen las 167 cuotas y un ahorro positivo
+frente a S2.
+
 ## Propiedades (todas las pruebas)
 
 - **Por tramo**: entre un ancla y la siguiente (o el final), el capital
@@ -150,6 +181,10 @@ suma $95.000.000.
 - Sin eventos, la cuota es fija salvo la última.
 - Las mismas entradas dan la misma tabla, con o sin reordenar los eventos que
   tienen la misma fecha (R4).
+- **Un abono nunca alarga el crédito ni da interés ahorrado negativo**: sobre
+  cualquier tabla (con abonos «plazo» o «cuota», cambios de cuota o de seguros, o
+  un ancla), un abono más después del último ancla, en «plazo» o en «cuota», no
+  deja más cuotas ni más interés total.
 - **Equivalencia del simulador** (FR-081): `simulateCredit(S1, abono de
   $4.000.000 tras la cuota 24)` da, en «plazo», la tabla de S2 y, en «cuota», la
   de S3, fila por fila. Con el abono mensual, da la tabla de S8.
