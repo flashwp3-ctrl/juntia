@@ -50,6 +50,9 @@ create table juntia_data.credits (
  principal_minor bigint not null check(principal_minor>0 and principal_minor%100=0 and principal_minor<=99999999900),
  rate_ea_millionths integer not null check(rate_ea_millionths between 0 and 1000000),
  installment_minor bigint not null check(installment_minor>0 and installment_minor%100=0 and installment_minor<=99999999900),
+ -- Seguros y cargos vigentes desde la cuota 1 (revisión del PR #180): parte de las condiciones, no un evento con la fecha
+ -- de inicio, para que editar las fechas no deje la cuota 1 sin seguro. Los eventos insurance son solo los cambios.
+ insurance_minor bigint not null default 0 check(insurance_minor>=0 and insurance_minor%100=0 and insurance_minor<=99999999900),
  term_months smallint not null check(term_months between 1 and 480),
  first_due_date date not null,
  pay_day smallint not null check(pay_day between 1 and 31),
@@ -58,7 +61,8 @@ create table juntia_data.credits (
  status text not null default 'active' check(status in ('active','paid','archived')),
  paid_at timestamptz,
  archived_at timestamptz,
- recurring_rule_id uuid references juntia_data.recurring_rules(id),
+ -- on delete set null (revisión del PR #180): borrar una recurrencia vinculada sin historia desvincula el crédito.
+ recurring_rule_id uuid references juntia_data.recurring_rules(id) on delete set null,
  version integer not null default 1 check(version>=1),
  created_by uuid not null references auth.users(id),
  created_at timestamptz not null default clock_timestamp(),

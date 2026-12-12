@@ -48,13 +48,36 @@ describe("009 · crear y leer", () => {
     expect(buildSchedule(creditTerms(s5), creditEvents(s5.events)).rows.filter((r) => r.kind === "installment")).toHaveLength(S5.remaining);
   }, CASE_TIMEOUT);
 
-  it("la base rechaza un rechazo de FR-025 al crear, sin escribir nada", async () => {
+  // Revisión del PR #180: este rechazo lo detiene la acción antes de llamar (la tabla en TypeScript); el de la base, con
+  // llamadas directas, está en «llamada directa a la RPC» (abajo) y en 18_credits.
+  it("un rechazo de FR-025 al crear, detenido por la acción, sin escribir nada", async () => {
     const { sara } = await fixtures.accounts();
     await expect(createCredit(sara.client, { idempotencyKey: randomUUID(), context: "me", ...s1({ installmentMinor: minor(815_386n) }) }))
       .rejects.toMatchObject({ kind: "creditInstallmentBelowInterest" });
     await expect(createCredit(sara.client, { idempotencyKey: randomUUID(), context: "me", ...s1(), insuranceMinor: minor(S1.installment + 1n) }))
       .rejects.toMatchObject({ kind: "creditInsuranceExceedsInstallment" });
     expect(runnerSql(`select count(*) from juntia_data.credits where owner_user_id='${sara.id}'`)).toBe("0");
+  }, CASE_TIMEOUT);
+});
+
+describe("009 · vínculo con una recurrencia (FR-052)", () => {
+  it("eliminar la recurrencia vinculada deja el crédito sin vínculo, sin tocar su versión (on delete set null)", async () => {
+    const { sara } = await fixtures.accounts();
+    const start = runnerSql("select (current_date+20)::text");
+    const created = await sara.client.rpc("create_recurring_rule", { p_idempotency_key: randomUUID(), p_kind: "expense", p_context: "me", p_goal_id: null,
+      p_unit: "month", p_interval: 1, p_start_date: start, p_day: null, p_end_date: null, p_occurrence_count: null,
+      p_version: { name: "Cuota de la hipoteca", amount_kind: "fixed", amount_minor: "103835800", category_id: "services" } });
+    expect(created.error).toBeNull();
+    const ruleId = (created.data as { rule_id: string }).rule_id;
+    const { creditId } = await createCredit(sara.client, { idempotencyKey: randomUUID(), context: "me", ...s1({ recurringRuleId: ruleId }) });
+    expect((await creditDetail(sara.client, { creditId })).credit.recurringRuleId).toBe(ruleId);
+    // Sin historia (empieza en el futuro): la recurrencia se borra de verdad.
+    const deleted = await sara.client.rpc("delete_recurring_rule", { p_idempotency_key: randomUUID(), p_rule_id: ruleId, p_expected_version: 1, p_expected_cancellations: [] });
+    expect(deleted.error).toBeNull();
+    expect(runnerSql(`select count(*) from juntia_data.recurring_rules where id='${ruleId}'`)).toBe("0");
+    const detail = await creditDetail(sara.client, { creditId });
+    expect(detail.credit).toMatchObject({ recurringRuleId: null, version: 1, status: "active" });
+    expect(detail.recurring).toBeNull();
   }, CASE_TIMEOUT);
 });
 

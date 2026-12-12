@@ -111,9 +111,11 @@ done
 # así que capture_presets tampoco admite cero filas: recuento y huella iguales antes y después en los dos caminos.
 # 008 · T040 (ADR-021 §7.4): la semilla trae la historia de la distribución (tests/support/restore-distribution.mjs), así
 # que sus cinco tablas tampoco admiten cero filas: filas, metadatos copiados, version, seq y part, por recuento y huella.
+# 009 (revisión del PR #180): la semilla trae créditos de Yo y de Nosotros (tests/support/restore-credits.mjs), así que
+# sus tres tablas tampoco admiten cero filas.
 for table in outings outing_transactions goal_status_events recurring_rules recurring_rule_versions recurring_rule_pauses recurring_occurrences \
   recurring_occurrence_links capture_presets distributions distribution_revisions distribution_allocations distribution_provision_marks \
-  distribution_shared_figures; do
+  distribution_shared_figures credits credit_events credit_shares; do
   grep -Eq "^table=juntia_data[.]$table[|][1-9][0-9]*[|][0-9a-f]{32}$" "$WORK/manifest.txt"
 done
 # Camino A: db reset destruye los datos anteriores; nunca usa la semilla.

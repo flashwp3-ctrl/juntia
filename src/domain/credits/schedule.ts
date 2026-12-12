@@ -36,6 +36,8 @@ export type CreditTerms = Readonly<{
   termMonths: number;
   firstDueDate: string;
   payDay: number;
+  /** Seguros y cargos vigentes desde la cuota 1, en pesos (revisión del PR #180); los eventos insurance son los cambios. */
+  insurance?: bigint;
 }>;
 type EventBase = Readonly<{ id: string; createdAt: string; date: string; voided?: boolean }>;
 export type CreditEvent =
@@ -138,7 +140,7 @@ export function buildSchedule(terms: CreditTerms, events: readonly CreditEvent[]
   const i = cachedMonthlyRate(terms.rateEaMillionths);
   const queue = events.filter(e => !e.voided).sort(compareEvents);
   const rows: ScheduleRow[] = [];
-  let balance = terms.principal, total = terms.installment, insurance = 0n;
+  let balance = terms.principal, total = terms.installment, insurance = terms.insurance ?? 0n;
   let nEnd = terms.termMonths, k = 1, paidByEvent = false;
   let tramo = { balance: terms.principal, months: terms.termMonths };
   const result = (violations: Violation[]): ScheduleResult => ({

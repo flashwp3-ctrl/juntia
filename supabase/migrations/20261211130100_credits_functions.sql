@@ -47,7 +47,7 @@ declare
  pay_day integer:=(p_credit->>'pay_day')::integer;
  bal numeric:=div((p_credit->>'principal_minor')::numeric,100);
  total numeric:=div((p_credit->>'installment_minor')::numeric,100);
- ins numeric:=0;
+ ins numeric:=div(coalesce((p_credit->>'insurance_minor')::numeric,0),100);
  n_end integer:=(p_credit->>'term_months')::integer;
  k integer:=1; paid_by_event boolean:=false; n_inst integer:=0;
  tramo_bal numeric; tramo_n integer;
@@ -220,15 +220,16 @@ grant execute on function juntia_private.credit_lock(uuid,integer),juntia_privat
 -- =====================================================================================================================
 -- Crear (FR-010, FR-043; C-3). Desde el desembolso (start_kind 'disbursement': capital, plazo) o desde un punto de partida
 -- ('anchor': saldo de hoy y cuotas restantes). La cuota del banco y el plazo llegan ya resueltos (el dominio deriva el
--- que falte; ADR-022 §3.6). Seguros opcionales: un evento 'insurance' con la fecha de inicio. En Nosotros, la pareja
--- activa y la responsabilidad 50/50 por omisión (FR-075).
+-- que falte; ADR-022 §3.6). Seguros opcionales: la columna insurance_minor, vigente desde la cuota 1 (revisión del PR
+-- #180); los eventos 'insurance' son solo los cambios posteriores. En Nosotros, la pareja activa y la responsabilidad
+-- 50/50 por omisión (FR-075). Vincular una recurrencia ya vinculada, también en paralelo (23505), da JT712.
 create function juntia_private.create_credit(p_idempotency_key text,p_context text,p_name text,p_legal_holder text,p_start_kind text,
  p_start_date date,p_principal_minor text,p_rate_ea_millionths integer,p_rate_monthly_e18 text,p_installment_minor text,
  p_term_months integer,p_first_due_date date,p_pay_day integer,p_insurance_minor text,p_recurring_rule_id uuid) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
  v_uid uuid:=juntia_private.current_uid(); v_saved jsonb; v_gid uuid; v_id uuid:=gen_random_uuid(); v_now timestamptz:=clock_timestamp();
- v_credit jsonb; v_events jsonb:='[]'; v_ins bigint; v_validated jsonb; v_ins_id uuid:=gen_random_uuid(); n integer; v_member record;
+ v_credit jsonb; v_ins bigint; v_validated jsonb; n integer; v_member record;
  v_name text:=btrim(p_name); v_holder text:=nullif(btrim(coalesce(p_legal_holder,'')),''); v_status text;
 begin
  -- 1. Idempotencia, antes de cualquier validación.
@@ -247,32 +248,27 @@ begin
  end if;
  -- 2. En Nosotros, la pareja activa (JT105 sin ella).
  if p_context='us' then v_gid:=juntia_private.lock_active_couple(); end if;
- v_ins:=case when p_insurance_minor is null then null else juntia_private.credit_amount(p_insurance_minor,true) end;
+ v_ins:=case when p_insurance_minor is null then 0 else juntia_private.credit_amount(p_insurance_minor,true) end;
  v_credit:=jsonb_build_object('id',v_id,'start_kind',p_start_kind,'start_date',p_start_date,'principal_minor',juntia_private.credit_amount(p_principal_minor,false),
   'rate_ea_millionths',p_rate_ea_millionths,'rate_monthly_e18',p_rate_monthly_e18,'installment_minor',juntia_private.credit_amount(p_installment_minor,false),
-  'term_months',p_term_months,'first_due_date',p_first_due_date,'pay_day',p_pay_day);
- if v_ins is not null then
-  v_events:=jsonb_build_array(jsonb_build_object('id',v_ins_id,'credit_id',v_id,'kind','insurance','effective_date',p_start_date,'amount_minor',v_ins,
-   'created_at',v_now,'voided_at',null));
- end if;
+  'term_months',p_term_months,'first_due_date',p_first_due_date,'pay_day',p_pay_day,'insurance_minor',v_ins);
  -- 4. La tabla completa (FR-025: seguros mayores que la cuota, cuota_ci que no cubre el interés).
- v_validated:=juntia_private.credit_validate(v_credit,v_events,juntia_private.today_bogota(),null);
+ v_validated:=juntia_private.credit_validate(v_credit,'[]'::jsonb,juntia_private.today_bogota(),null);
  if v_validated->>'violation' is not null then perform juntia_private.credit_raise_violation(v_validated); end if;
  if p_recurring_rule_id is not null and exists(select 1 from juntia_data.credits c where c.recurring_rule_id=p_recurring_rule_id) then
   raise exception using errcode='JT712',message='creditLinkNotAllowed';
  end if;
  -- 5. Escritura.
  v_status:=case when (v_validated->>'paid_by_event')::boolean then 'paid' else 'active' end;
- insert into juntia_data.credits(id,owner_user_id,group_id,name,legal_holder,start_kind,start_date,principal_minor,rate_ea_millionths,installment_minor,
-  term_months,first_due_date,pay_day,rate_monthly_e18,recurring_rule_id,status,paid_at,created_by,updated_by,created_at,updated_at)
-  values(v_id,case when p_context='me' then v_uid end,v_gid,v_name,v_holder,p_start_kind,p_start_date,(v_credit->>'principal_minor')::bigint,
-   p_rate_ea_millionths,(v_credit->>'installment_minor')::bigint,p_term_months,p_first_due_date,p_pay_day,p_rate_monthly_e18::numeric,
-   p_recurring_rule_id,v_status,case when v_status='paid' then v_now end,v_uid,v_uid,v_now,v_now);
- get diagnostics n=row_count; if n<>1 then raise exception using errcode='42501',message='writeDenied'; end if;
- if v_ins is not null then
-  insert into juntia_data.credit_events(id,credit_id,kind,effective_date,amount_minor,author_user_id,created_at)
-   values(v_ins_id,v_id,'insurance',p_start_date,v_ins,v_uid,v_now);
- end if;
+ begin
+  insert into juntia_data.credits(id,owner_user_id,group_id,name,legal_holder,start_kind,start_date,principal_minor,rate_ea_millionths,installment_minor,
+   insurance_minor,term_months,first_due_date,pay_day,rate_monthly_e18,recurring_rule_id,status,paid_at,created_by,updated_by,created_at,updated_at)
+   values(v_id,case when p_context='me' then v_uid end,v_gid,v_name,v_holder,p_start_kind,p_start_date,(v_credit->>'principal_minor')::bigint,
+    p_rate_ea_millionths,(v_credit->>'installment_minor')::bigint,v_ins,p_term_months,p_first_due_date,p_pay_day,p_rate_monthly_e18::numeric,
+    p_recurring_rule_id,v_status,case when v_status='paid' then v_now end,v_uid,v_uid,v_now,v_now);
+  get diagnostics n=row_count; if n<>1 then raise exception using errcode='42501',message='writeDenied'; end if;
+ exception when unique_violation then raise exception using errcode='JT712',message='creditLinkNotAllowed';
+ end;
  if v_gid is not null then
   -- 50/50 por omisión (FR-075): una fila por integrante activo, en orden de ingreso.
   for v_member in select m.user_id from juntia_data.group_members m where m.group_id=v_gid and m.status='active' order by m.join_order loop
@@ -290,16 +286,16 @@ end $$;
 -- recalculada con los eventos existentes (FR-034). Incluye vincular o desvincular la recurrencia (R7).
 create function juntia_private.update_credit(p_idempotency_key text,p_credit_id uuid,p_expected_version integer,p_name text,p_legal_holder text,
  p_start_kind text,p_start_date date,p_principal_minor text,p_rate_ea_millionths integer,p_rate_monthly_e18 text,p_installment_minor text,
- p_term_months integer,p_first_due_date date,p_pay_day integer,p_recurring_rule_id uuid) returns jsonb
+ p_term_months integer,p_first_due_date date,p_pay_day integer,p_insurance_minor text,p_recurring_rule_id uuid) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
- v_saved jsonb; c juntia_data.credits; v_events jsonb; v_credit jsonb; v_validated jsonb; n integer; v_status text; v_uid uuid:=juntia_private.current_uid();
+ v_ins bigint; v_saved jsonb; c juntia_data.credits; v_events jsonb; v_credit jsonb; v_validated jsonb; n integer; v_status text; v_uid uuid:=juntia_private.current_uid();
  v_name text:=btrim(p_name); v_holder text:=nullif(btrim(coalesce(p_legal_holder,'')),'');
 begin
  v_saved:=juntia_private.begin_write('update_credit',p_idempotency_key,jsonb_build_object('credit_id',p_credit_id,'expected_version',p_expected_version,
   'name',p_name,'legal_holder',p_legal_holder,'start_kind',p_start_kind,'start_date',p_start_date,'principal_minor',p_principal_minor,
   'rate_ea_millionths',p_rate_ea_millionths,'rate_monthly_e18',p_rate_monthly_e18,'installment_minor',p_installment_minor,'term_months',p_term_months,
-  'first_due_date',p_first_due_date,'pay_day',p_pay_day,'recurring_rule_id',p_recurring_rule_id));
+  'first_due_date',p_first_due_date,'pay_day',p_pay_day,'insurance_minor',p_insurance_minor,'recurring_rule_id',p_recurring_rule_id));
  if v_saved is not null then return v_saved||jsonb_build_object('status','completed'); end if;
  if v_name is null or char_length(v_name) not between 1 and 60 or (v_holder is not null and char_length(v_holder)>120)
   or p_start_kind is null or p_start_kind not in ('disbursement','anchor') or p_start_date is null or p_first_due_date is null
@@ -310,7 +306,8 @@ begin
  c:=juntia_private.credit_lock(p_credit_id,p_expected_version);
  if c.status='archived' then raise exception using errcode='JT703',message='creditArchived'; end if;
  v_events:=juntia_private.credit_events_of(c.id);
- v_credit:=to_jsonb(c)||jsonb_build_object('start_kind',p_start_kind,'start_date',p_start_date,'principal_minor',juntia_private.credit_amount(p_principal_minor,false),
+ v_ins:=case when p_insurance_minor is null then 0 else juntia_private.credit_amount(p_insurance_minor,true) end;
+ v_credit:=to_jsonb(c)||jsonb_build_object('insurance_minor',v_ins,'start_kind',p_start_kind,'start_date',p_start_date,'principal_minor',juntia_private.credit_amount(p_principal_minor,false),
   'rate_ea_millionths',p_rate_ea_millionths,'rate_monthly_e18',p_rate_monthly_e18,'installment_minor',juntia_private.credit_amount(p_installment_minor,false),
   'term_months',p_term_months,'first_due_date',p_first_due_date,'pay_day',p_pay_day);
  v_validated:=juntia_private.credit_validate(v_credit,v_events,juntia_private.today_bogota(),null);
@@ -320,20 +317,23 @@ begin
  end if;
  -- Una sola actualización (credits_guard exige version + 1 en cada una): condiciones, estado y versión.
  v_status:=case when (v_validated->>'paid_by_event')::boolean then 'paid' else 'active' end;
- update juntia_data.credits set name=v_name,legal_holder=v_holder,start_kind=p_start_kind,start_date=p_start_date,
-  principal_minor=(v_credit->>'principal_minor')::bigint,rate_ea_millionths=p_rate_ea_millionths,rate_monthly_e18=p_rate_monthly_e18::numeric,
-  installment_minor=(v_credit->>'installment_minor')::bigint,term_months=p_term_months,first_due_date=p_first_due_date,pay_day=p_pay_day,
-  recurring_rule_id=p_recurring_rule_id,status=v_status,paid_at=case when v_status='paid' then coalesce(c.paid_at,clock_timestamp()) end,
-  version=c.version+1,updated_by=v_uid,updated_at=clock_timestamp()
-  where id=c.id;
- get diagnostics n=row_count; if n<>1 then raise exception using errcode='42501',message='writeDenied'; end if;
+ begin
+  update juntia_data.credits set name=v_name,legal_holder=v_holder,start_kind=p_start_kind,start_date=p_start_date,
+   principal_minor=(v_credit->>'principal_minor')::bigint,rate_ea_millionths=p_rate_ea_millionths,rate_monthly_e18=p_rate_monthly_e18::numeric,
+   installment_minor=(v_credit->>'installment_minor')::bigint,insurance_minor=v_ins,term_months=p_term_months,first_due_date=p_first_due_date,pay_day=p_pay_day,
+   recurring_rule_id=p_recurring_rule_id,status=v_status,paid_at=case when v_status='paid' then coalesce(c.paid_at,clock_timestamp()) end,
+   version=c.version+1,updated_by=v_uid,updated_at=clock_timestamp()
+   where id=c.id;
+  get diagnostics n=row_count; if n<>1 then raise exception using errcode='42501',message='writeDenied'; end if;
+ exception when unique_violation then raise exception using errcode='JT712',message='creditLinkNotAllowed';
+ end;
  insert into juntia_data.audit_events(actor_user_id,entity_type,entity_id,action,"before","after",visible_to_user_id)
   values(v_uid,'credit',c.id,'update',
    jsonb_build_object('version',c.version,'status',c.status,'name',c.name,'start_kind',c.start_kind,'start_date',c.start_date,
-    'principal_minor',c.principal_minor::text,'rate_ea_millionths',c.rate_ea_millionths,'installment_minor',c.installment_minor::text,
+    'principal_minor',c.principal_minor::text,'rate_ea_millionths',c.rate_ea_millionths,'installment_minor',c.installment_minor::text,'insurance_minor',c.insurance_minor::text,
     'term_months',c.term_months,'first_due_date',c.first_due_date,'pay_day',c.pay_day,'recurring_rule_id',c.recurring_rule_id),
    jsonb_build_object('version',c.version+1,'status',v_status,'name',v_name,'start_kind',p_start_kind,'start_date',p_start_date,
-    'principal_minor',v_credit->>'principal_minor','rate_ea_millionths',p_rate_ea_millionths,'installment_minor',v_credit->>'installment_minor',
+    'principal_minor',v_credit->>'principal_minor','rate_ea_millionths',p_rate_ea_millionths,'installment_minor',v_credit->>'installment_minor','insurance_minor',v_ins::text,
     'term_months',p_term_months,'first_due_date',p_first_due_date,'pay_day',p_pay_day,'recurring_rule_id',p_recurring_rule_id),
    c.owner_user_id);
  get diagnostics n=row_count; if n<>1 then raise exception using errcode='42501',message='writeDenied'; end if;
@@ -449,19 +449,19 @@ begin
 end $$;
 
 alter function juntia_private.create_credit(text,text,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid) owner to juntia_writer;
-alter function juntia_private.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,uuid) owner to juntia_writer;
+alter function juntia_private.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid) owner to juntia_writer;
 alter function juntia_private.archive_credit(text,uuid,integer) owner to juntia_writer;
 alter function juntia_private.credit_record_event(text,uuid,integer,text,date,text,text,boolean,integer) owner to juntia_writer;
 alter function juntia_private.void_credit_event(text,uuid,integer,uuid) owner to juntia_writer;
 alter function juntia_private.set_credit_shares(text,uuid,integer,jsonb) owner to juntia_writer;
 revoke all on function juntia_private.create_credit(text,text,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid),
- juntia_private.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,uuid),
+ juntia_private.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid),
  juntia_private.archive_credit(text,uuid,integer),
  juntia_private.credit_record_event(text,uuid,integer,text,date,text,text,boolean,integer),
  juntia_private.void_credit_event(text,uuid,integer,uuid),
  juntia_private.set_credit_shares(text,uuid,integer,jsonb) from public,anon,authenticated;
 grant execute on function juntia_private.create_credit(text,text,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid),
- juntia_private.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,uuid),
+ juntia_private.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid),
  juntia_private.archive_credit(text,uuid,integer),
  juntia_private.credit_record_event(text,uuid,integer,text,date,text,text,boolean,integer),
  juntia_private.void_credit_event(text,uuid,integer,uuid),
@@ -476,10 +476,10 @@ return juntia_private.create_credit(p_idempotency_key,p_context,p_name,p_legal_h
  p_rate_monthly_e18,p_installment_minor,p_term_months,p_first_due_date,p_pay_day,p_insurance_minor,p_recurring_rule_id);
 create function public.update_credit(p_idempotency_key text,p_credit_id uuid,p_expected_version integer,p_name text,p_legal_holder text,
  p_start_kind text,p_start_date date,p_principal_minor text,p_rate_ea_millionths integer,p_rate_monthly_e18 text,p_installment_minor text,
- p_term_months integer,p_first_due_date date,p_pay_day integer,p_recurring_rule_id uuid default null) returns jsonb
+ p_term_months integer,p_first_due_date date,p_pay_day integer,p_insurance_minor text default null,p_recurring_rule_id uuid default null) returns jsonb
 language sql security invoker set search_path=''
 return juntia_private.update_credit(p_idempotency_key,p_credit_id,p_expected_version,p_name,p_legal_holder,p_start_kind,p_start_date,p_principal_minor,
- p_rate_ea_millionths,p_rate_monthly_e18,p_installment_minor,p_term_months,p_first_due_date,p_pay_day,p_recurring_rule_id);
+ p_rate_ea_millionths,p_rate_monthly_e18,p_installment_minor,p_term_months,p_first_due_date,p_pay_day,p_insurance_minor,p_recurring_rule_id);
 create function public.archive_credit(p_idempotency_key text,p_credit_id uuid,p_expected_version integer) returns jsonb
 language sql security invoker set search_path=''
 return juntia_private.archive_credit(p_idempotency_key,p_credit_id,p_expected_version);
@@ -495,13 +495,13 @@ create function public.set_credit_shares(p_idempotency_key text,p_credit_id uuid
 language sql security invoker set search_path=''
 return juntia_private.set_credit_shares(p_idempotency_key,p_credit_id,p_expected_version,p_shares);
 revoke all on function public.create_credit(text,text,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid),
- public.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,uuid),
+ public.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid),
  public.archive_credit(text,uuid,integer),
  public.credit_record_event(text,uuid,integer,text,date,text,text,boolean,integer),
  public.void_credit_event(text,uuid,integer,uuid),
  public.set_credit_shares(text,uuid,integer,jsonb) from public,anon,authenticated;
 grant execute on function public.create_credit(text,text,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid),
- public.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,uuid),
+ public.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid),
  public.archive_credit(text,uuid,integer),
  public.credit_record_event(text,uuid,integer,text,date,text,text,boolean,integer),
  public.void_credit_event(text,uuid,integer,uuid),
@@ -516,7 +516,7 @@ create function juntia_private.credit_json(c juntia_data.credits) returns jsonb
 language sql stable security invoker set search_path=''
 return jsonb_build_object('id',c.id,'context',case when c.group_id is null then 'me' else 'us' end,'name',c.name,'legal_holder',c.legal_holder,
  'start_kind',c.start_kind,'start_date',c.start_date,'principal_minor',c.principal_minor::text,'rate_ea_millionths',c.rate_ea_millionths,
- 'rate_monthly_e18',c.rate_monthly_e18::text,'installment_minor',c.installment_minor::text,'term_months',c.term_months,
+ 'rate_monthly_e18',c.rate_monthly_e18::text,'installment_minor',c.installment_minor::text,'insurance_minor',c.insurance_minor::text,'term_months',c.term_months,
  'first_due_date',c.first_due_date,'pay_day',c.pay_day,'algorithm_version',c.algorithm_version,'status',c.status,
  'recurring_rule_id',c.recurring_rule_id,'version',c.version,'created_at',c.created_at,'updated_at',c.updated_at);
 create function juntia_private.credit_event_json(e juntia_data.credit_events) returns jsonb
@@ -537,43 +537,61 @@ revoke all on function juntia_private.credit_json(juntia_data.credits),juntia_pr
 grant execute on function juntia_private.credit_json(juntia_data.credits),juntia_private.credit_event_json(juntia_data.credit_events),
  juntia_private.credit_shares_json(uuid) to authenticated;
 
+-- Los errores de las lecturas (revisión del PR #180): las dos lecturas son SQL estándar (begin atomic) para que los
+-- nombres de juntia_data se resuelvan al crearlas, como distribution_screen; authenticated no tiene usage sobre el
+-- esquema. Este invoker solo lanza los tres errores de lectura, con una lista cerrada.
+create function juntia_private.credit_read_raise(p_code text,p_message text,p_detail text) returns jsonb
+language plpgsql volatile security invoker set search_path='' as $$
+begin
+ if not coalesce((p_code,p_message) in (('JT001','notAuthenticated'),('JT701','creditNotFound'),('JT704','creditInvalid')),false) then
+  raise exception using errcode='22023',message='creditRaiseNotAllowed';
+ end if;
+ if p_detail is null then raise exception using errcode=p_code,message=p_message;
+ else raise exception using errcode=p_code,message=p_message,detail=p_detail;
+ end if;
+end $$;
+revoke all on function juntia_private.credit_read_raise(text,text,text) from public,anon,authenticated;
+grant execute on function juntia_private.credit_read_raise(text,text,text) to authenticated;
+
 -- La lista (R6): en me, los créditos propios y, aparte y rotulados, los de Nosotros con la parte acordada de quien llama
 -- (nunca sumados, ADR-022 §7); en us, solo los de Nosotros. Cada crédito con sus eventos NO anulados, para que el dominio
 -- calcule el saldo. Nada del Yo del otro: la RLS no lo deja ver y ningún recuento lo menciona.
 create function public.credits_screen(p_context text) returns jsonb
-language plpgsql stable security invoker set search_path='' as $$
-declare v_uid uuid:=(select auth.uid());
-begin
- if v_uid is null then raise exception using errcode='JT001',message='notAuthenticated'; end if;
- if p_context is null or p_context not in ('me','us') then raise exception using errcode='JT704',message='creditInvalid',detail='context'; end if;
- return jsonb_build_object('context',p_context,'today',(statement_timestamp() at time zone 'America/Bogota')::date,
+language sql stable security invoker set search_path=''
+begin atomic
+ select juntia_private.credit_read_raise('JT001','notAuthenticated',null) where (select auth.uid()) is null;
+ select juntia_private.credit_read_raise('JT704','creditInvalid','context') where p_context is null or p_context not in ('me','us');
+ select jsonb_build_object('context',p_context,'today',(statement_timestamp() at time zone 'America/Bogota')::date,
   'credits',(select coalesce(jsonb_agg(juntia_private.credit_json(c)||jsonb_build_object(
      'events',(select coalesce(jsonb_agg(juntia_private.credit_event_json(e) order by e.effective_date,e.created_at,e.id),'[]'::jsonb)
        from juntia_data.credit_events e where e.credit_id=c.id and e.voided_at is null),
      'shares',case when c.group_id is null then null else juntia_private.credit_shares_json(c.id) end)
     order by c.status='archived',c.created_at,c.id),'[]'::jsonb)
    from juntia_data.credits c
-   where (p_context='me' and c.owner_user_id=v_uid) or (p_context='us' and c.group_id is not null)),
+   where (p_context='me' and c.owner_user_id=(select auth.uid())) or (p_context='us' and c.group_id is not null)),
   'shared_credits',case when p_context='me' then (select coalesce(jsonb_agg(juntia_private.credit_json(c)||jsonb_build_object(
      'events',(select coalesce(jsonb_agg(juntia_private.credit_event_json(e) order by e.effective_date,e.created_at,e.id),'[]'::jsonb)
        from juntia_data.credit_events e where e.credit_id=c.id and e.voided_at is null),
      'shares',juntia_private.credit_shares_json(c.id))
     order by c.status='archived',c.created_at,c.id),'[]'::jsonb)
    from juntia_data.credits c where c.group_id is not null) end);
-end $$;
+end;
 
 -- El detalle (R6): un crédito, sus eventos con los anulados (historial), su responsabilidad y su recurrencia vinculada con
 -- las cuotas registradas en Juntia (instancias confirmadas con su gasto; FR-054, FR-056), solo si quien llama puede leer
 -- la recurrencia. Un crédito ajeno o inexistente: el mismo JT701 (FR-071).
 create function public.credit_detail(p_credit_id uuid) returns jsonb
-language plpgsql stable security invoker set search_path='' as $$
-declare c juntia_data.credits; v_rule jsonb;
-begin
- if (select auth.uid()) is null then raise exception using errcode='JT001',message='notAuthenticated'; end if;
- select * into c from juntia_data.credits where id=p_credit_id;
- if not found then raise exception using errcode='JT701',message='creditNotFound'; end if;
- if c.recurring_rule_id is not null then
-  select jsonb_build_object('id',r.id,'lifecycle',r.lifecycle,'end_date',r.end_date,
+language sql stable security invoker set search_path=''
+begin atomic
+ select juntia_private.credit_read_raise('JT001','notAuthenticated',null) where (select auth.uid()) is null;
+ select juntia_private.credit_read_raise('JT701','creditNotFound',null)
+  where not exists(select 1 from juntia_data.credits x where x.id=p_credit_id);
+ select jsonb_build_object('today',(statement_timestamp() at time zone 'America/Bogota')::date,
+  'credit',juntia_private.credit_json(c),
+  'events',(select coalesce(jsonb_agg(juntia_private.credit_event_json(e) order by e.effective_date,e.created_at,e.id),'[]'::jsonb)
+    from juntia_data.credit_events e where e.credit_id=c.id),
+  'shares',case when c.group_id is null then null else juntia_private.credit_shares_json(c.id) end,
+  'recurring',(select jsonb_build_object('id',r.id,'lifecycle',r.lifecycle,'end_date',r.end_date,
    'name',(select v.name from juntia_data.recurring_rule_versions v where v.rule_id=r.id order by v.version_no desc limit 1),
    'amount_kind',(select v.amount_kind from juntia_data.recurring_rule_versions v where v.rule_id=r.id order by v.version_no desc limit 1),
    'amount_minor',(select v.amount_minor::text from juntia_data.recurring_rule_versions v where v.rule_id=r.id order by v.version_no desc limit 1),
@@ -584,14 +602,8 @@ begin
      join juntia_data.recurring_occurrence_links l on l.occurrence_id=o.id and l.superseded_at is null
      join juntia_data.transactions t on t.id=l.transaction_id and t.status='active'
      where o.rule_id=r.id))
-   into v_rule from juntia_data.recurring_rules r where r.id=c.recurring_rule_id;
- end if;
- return jsonb_build_object('today',(statement_timestamp() at time zone 'America/Bogota')::date,
-  'credit',juntia_private.credit_json(c),
-  'events',(select coalesce(jsonb_agg(juntia_private.credit_event_json(e) order by e.effective_date,e.created_at,e.id),'[]'::jsonb)
-    from juntia_data.credit_events e where e.credit_id=c.id),
-  'shares',case when c.group_id is null then null else juntia_private.credit_shares_json(c.id) end,
-  'recurring',v_rule);
-end $$;
+   from juntia_data.recurring_rules r where r.id=c.recurring_rule_id))
+ from juntia_data.credits c where c.id=p_credit_id;
+end;
 revoke all on function public.credits_screen(text),public.credit_detail(uuid) from public,anon;
 grant execute on function public.credits_screen(text),public.credit_detail(uuid) to authenticated;

@@ -246,7 +246,8 @@ describe("validación sobre la tabla completa (FR-031, FR-034)", () => {
     expect(v).toContainEqual(expect.objectContaining({ code: "prepayment_exceeds_balance" }));
   });
   it("anular el abono que salda devuelve el crédito a activo", () => {
-    const r = buildSchedule(terms(), []);
+    const r = buildSchedule(terms(), [{ ...payoff, voided: true }]);
+    expect(r.violations).toEqual([]);
     expect(r.paidByEvent).toBe(false);
     expect(installments(r)).toHaveLength(180);
   });
@@ -260,6 +261,16 @@ describe("validación sobre la tabla completa (FR-031, FR-034)", () => {
       .toContainEqual(expect.objectContaining({ code: "before_anchor" }));
     expect(creditViolations(terms(), [prepayment("2010-01-09", 1_000_000n, "term")], { today: TODAY }))
       .toContainEqual(expect.objectContaining({ code: "before_anchor" }));
+  });
+});
+
+describe("seguro inicial en las condiciones (revisión del PR 180)", () => {
+  it("rige desde la cuota 1 y sigue a las fechas: adelantar el inicio no deja la cuota 1 sin seguro", () => {
+    const withEvent = buildSchedule(terms(), [insurance(CASE_START_DATE, 85_000n)]);
+    const withTerm = buildSchedule(terms({ insurance: 85_000n }), []);
+    expect(installments(withTerm)).toEqual(installments(withEvent));
+    const earlier = buildSchedule(terms({ insurance: 85_000n, startDate: "2009-12-10", firstDueDate: "2010-01-10" }), []);
+    expect(installments(earlier)[0]).toMatchObject({ n: 1, insurance: 85_000n });
   });
 });
 

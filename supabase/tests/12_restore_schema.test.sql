@@ -279,7 +279,7 @@ select is((select array_agg(confrelid::regclass::text order by confrelid::regcla
  'créditos · referencia auth.users, groups y recurring_rules: la carga los pone antes');
 select ok(pg_get_constraintdef((select oid from pg_constraint where conrelid='juntia_data.audit_events'::regclass and conname='audit_events_entity_type_check')) ~ 'credit_event',
   'créditos · la auditoría se restaura: audit_events admite credit y credit_event');
-create function pg_temp.s_credits_load() returns text language plpgsql as $
+create function pg_temp.s_credits_load() returns text language plpgsql as $$
 begin
  insert into juntia_data.credits(id,group_id,name,start_kind,start_date,principal_minor,rate_ea_millionths,installment_minor,term_months,first_due_date,pay_day,
    rate_monthly_e18,status,paid_at,version,created_by,updated_by)
@@ -292,11 +292,11 @@ begin
   ('c1091200-0000-4000-8000-000000000001','a0081200-0000-4000-8000-00000000000a',70),('c1091200-0000-4000-8000-000000000001','b0081200-0000-4000-8000-00000000000b',30);
  set constraints all immediate;
  return 'ok';
-end $;
+end $$;
 select is(pg_temp.undo('select pg_temp.s_credits_load()'),'ok','créditos · dueño: crédito pagado en versión 3, un evento anulado y la responsabilidad, sin suspender nada');
-select is(pg_temp.undo($insert into juntia_data.credits(group_id,name,start_kind,start_date,principal_minor,rate_ea_millionths,installment_minor,term_months,first_due_date,pay_day,
+select is(pg_temp.undo($$insert into juntia_data.credits(group_id,name,start_kind,start_date,principal_minor,rate_ea_millionths,installment_minor,term_months,first_due_date,pay_day,
    rate_monthly_e18,created_by,updated_by) values('90081200-0000-4000-8000-000000000001','Tasa alterada','disbursement','2010-01-10',9500000000,108000,103835800,180,'2010-02-10',10,
-   8583006947708345,'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning 'ok'$),'23514',
+   8583006947708345,'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning 'ok'$$),'23514',
  'créditos · una fila restaurada con la tasa alterada se rechaza (credits_rate_exact)');
 select * from finish();
 rollback;

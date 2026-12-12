@@ -68,6 +68,21 @@ describe("009 · SC-003: un crédito no cambia ninguna cifra de Juntia", () => {
     await expect(creditDetail(p.tomas.client, { creditId: randomUUID() })).rejects.toMatchObject({ kind: "creditNotFound" });
     await expect(recordCreditEvent(p.tomas.client, { idempotencyKey: randomUUID(), creditId: saraMe.creditId, expectedVersion: 2,
       event: { kind: "insurance", effectiveDate: "2010-01-10", amountMinor: 0n } })).rejects.toMatchObject({ kind: "creditNotFound" });
+    // Revisión del PR #180: el rechazo de arriba lo da credit_detail dentro de la acción. Aquí, la RPC misma, llamada
+    // directamente con la sesión de Tomás: las cinco escrituras sobre el Yo de Sara dan JT701 y no escriben.
+    const key = { p_idempotency_key: randomUUID(), p_credit_id: saraMe.creditId, p_expected_version: 2 };
+    const direct = await Promise.all([
+      p.tomas.client.rpc("credit_record_event", { ...key, p_kind: "insurance", p_effective_date: "2010-01-10", p_amount_minor: "0",
+        p_prepayment_mode: null, p_is_anchor: null, p_remaining_months: null }),
+      p.tomas.client.rpc("update_credit", { ...key, p_idempotency_key: randomUUID(), p_name: "Intruso", p_legal_holder: null, p_start_kind: "disbursement",
+        p_start_date: "2010-01-10", p_principal_minor: "9500000000", p_rate_ea_millionths: 108000, p_rate_monthly_e18: "8583006947708344",
+        p_installment_minor: "103835800", p_term_months: 180, p_first_due_date: "2010-02-10", p_pay_day: 10 }),
+      p.tomas.client.rpc("archive_credit", { ...key, p_idempotency_key: randomUUID() }),
+      p.tomas.client.rpc("void_credit_event", { ...key, p_idempotency_key: randomUUID(), p_event_id: randomUUID() }),
+      p.tomas.client.rpc("set_credit_shares", { ...key, p_idempotency_key: randomUUID(), p_shares: {} }),
+    ]);
+    expect(direct.map((r) => r.error?.code)).toEqual(["JT701", "JT701", "JT701", "JT701", "JT701"]);
+    expect((await creditDetail(p.sara.client, { creditId: saraMe.creditId })).credit).toMatchObject({ version: 2, name: "Hipoteca privada", status: "active" });
     const usScreen = await creditsScreen(p.sara.client, { context: "us" });
     expect(usScreen.credits.map((c) => c.id)).toEqual([us.creditId]);
     expect(usScreen.sharedCredits).toBeNull();

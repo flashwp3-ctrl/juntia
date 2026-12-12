@@ -97,6 +97,10 @@ select is(pg_temp.err(format($q$select public.credit_record_event(gen_random_uui
  'JT701|creditNotFound|','escritura · Bruno no registra en el Yo de Ana');
 select is(pg_temp.err(format($q$select public.archive_credit(gen_random_uuid()::text,%L,1)$q$,pg_temp.id('yo_ana'))),'JT701|creditNotFound|','escritura · ni lo archiva');
 select is(pg_temp.err(format($q$select public.set_credit_shares(gen_random_uuid()::text,%L,1,'{}')$q$,pg_temp.id('yo_ana'))),'JT701|creditNotFound|','escritura · ni toca su responsabilidad');
+-- Revisión del PR #180: las otras dos escrituras, igual. Editar con las condiciones de S1 y anular un evento (aunque no exista).
+select is(pg_temp.err(format($q$select public.update_credit(gen_random_uuid()::text,%L,1,'Intruso',null,'disbursement','2010-01-10','9500000000',108000,
+ '8583006947708344','103835800',180,'2010-02-10',10)$q$,pg_temp.id('yo_ana'))),'JT701|creditNotFound|','escritura · ni edita sus condiciones');
+select is(pg_temp.err(format($q$select public.void_credit_event(gen_random_uuid()::text,%L,1,gen_random_uuid())$q$,pg_temp.id('yo_ana'))),'JT701|creditNotFound|','escritura · ni anula sus eventos');
 select tests.authenticate_as('c0090000-0000-4000-8000-0000000000f3');
 select is(pg_temp.err(format($q$select public.credit_record_event(gen_random_uuid()::text,%L,1,'insurance','2010-01-10','0')$q$,pg_temp.id('nos'))),
  'JT701|creditNotFound|','escritura · Carla no registra en el de la pareja');

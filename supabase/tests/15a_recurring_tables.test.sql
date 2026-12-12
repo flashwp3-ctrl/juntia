@@ -445,16 +445,16 @@ select is((select jsonb_agg(p.proname::text order by p.proname) from pg_proc p w
   'inventario · authenticated: las trece escrituras de A1 y recurring_positions (la lista completa la fija 01_privileges)');
 select is((select jsonb_agg(p.proname::text order by p.proname) from pg_proc p where p.pronamespace='juntia_private'::regnamespace
   and has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  '["accept_invitation","approve_usage_request","archive_goal","cancel_invitation","cancel_usage_request","change_recurring_frequency","clear_distribution_adjustment","close_outing","complete_first_entry",
-    "complete_goal","confirm_contribution_occurrence","confirm_expense_occurrence","confirm_income_occurrence","contribute_to_goal","create_budget","create_capture_preset","create_capture_preset_from_transaction","create_expense_with_goal",
+  '["accept_invitation","approve_usage_request","archive_credit","archive_goal","cancel_invitation","cancel_usage_request","change_recurring_frequency","clear_distribution_adjustment","close_outing","complete_first_entry",
+    "complete_goal","confirm_contribution_occurrence","confirm_expense_occurrence","confirm_income_occurrence","contribute_to_goal","create_budget","create_capture_preset","create_capture_preset_from_transaction","create_credit","create_expense_with_goal",
     "create_expense_with_goal_in_outing","create_goal","create_invitation","create_outing","create_recurring_rule","create_shared_expense","create_shared_expense_in_outing","create_transaction","create_transaction_in_outing",
-    "delete_capture_preset","delete_outing","delete_recurring_rule","dismiss_home_pending","distribution_effective","distribution_executed","distribution_figures","distribution_raise","distribution_today",
+    "credit_event_json","credit_json","credit_read_raise","credit_record_event","credit_shares_json","delete_capture_preset","delete_outing","delete_recurring_rule","dismiss_home_pending","distribution_effective","distribution_executed","distribution_figures","distribution_raise","distribution_today",
     "end_recurring_rule","ensure_profile","is_couple_member","is_group_member","is_invited_to","link_occurrence","pause_recurring_rule","preview_invitation","reclassify_to_shared",
     "recurring_positions","regenerate_invitation","register_settlement","reject_usage_request","remove_goal_usage","reopen_outing","resume_recurring_rule","save_distribution_adjustment","save_distribution_standing",
-    "set_expense_outing","set_theme","shares_couple_with","skip_occurrence","tag_expenses","undo_reclassify_to_shared","unskip_occurrence","update_budget","update_capture_preset",
-    "update_display_name","update_goal","update_outing","update_recurring_rule","update_shared_expense","update_transaction","void_goal_entry","void_settlement","void_shared_expense",
+    "set_credit_shares","set_expense_outing","set_theme","shares_couple_with","skip_occurrence","tag_expenses","undo_reclassify_to_shared","unskip_occurrence","update_budget","update_capture_preset",
+    "update_credit","update_display_name","update_goal","update_outing","update_recurring_rule","update_shared_expense","update_transaction","void_credit_event","void_goal_entry","void_settlement","void_shared_expense",
     "void_transaction","withdraw_from_goal","write_status"]'::jsonb,
-  'inventario · authenticated: la lista de antes más las trece escrituras, recurring_positions, dismiss_home_pending (PR B), las cuatro escrituras de los Atajos (PR C) y las ocho de la distribución de 008 (contracts/db-api.md), ni una más ni una menos');
+  'inventario · authenticated: la lista de antes más las trece escrituras, recurring_positions, dismiss_home_pending (PR B), las cuatro escrituras de los Atajos (PR C) y las ocho de la distribución de 008 (contracts/db-api.md), y las seis escrituras y cuatro auxiliares de lectura de Créditos (009), ni una más ni una menos');
 select is((select jsonb_agg(p.proname::text order by p.proname) from pg_proc p where p.pronamespace='juntia_private'::regnamespace
   and has_function_privilege('juntia_writer',p.oid,'EXECUTE') and (p.proname ~ '(recurr|occurrence|today_bogota|goal_resume|goal_contribution|fresh_inner)')),
   '["assert_fresh_inner_write","change_recurring_frequency","confirm_contribution_occurrence","confirm_expense_occurrence","confirm_income_occurrence","create_recurring_rule",

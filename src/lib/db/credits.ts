@@ -27,7 +27,10 @@ export type CreditRecord = Readonly<{
   startKind: "disbursement" | "anchor"; startDate: string; principalMinor: bigint; rateEaMillionths: number;
   /** La truncación exacta a 18 decimales, × 10^18 (ADR-022 §5). Nunca `number`. */
   rateMonthlyE18: bigint;
-  installmentMinor: bigint; termMonths: number; firstDueDate: string; payDay: number; algorithmVersion: number;
+  installmentMinor: bigint;
+  /** Seguros y cargos desde la cuota 1. */
+  insuranceMinor: bigint;
+  termMonths: number; firstDueDate: string; payDay: number; algorithmVersion: number;
   status: CreditStatus; recurringRuleId: string | null; version: number; createdAt: string; updatedAt: string;
 }>;
 export type CreditEventRecord = Readonly<{
@@ -80,7 +83,7 @@ function parseCredit(raw: Json): CreditRecord {
     id: str(raw.id), context: raw.context === "us" ? "us" : "me", name: str(raw.name), legalHolder: strOrNull(raw.legal_holder),
     startKind: raw.start_kind === "anchor" ? "anchor" : "disbursement", startDate: str(raw.start_date),
     principalMinor: big(raw.principal_minor), rateEaMillionths: int(raw.rate_ea_millionths), rateMonthlyE18: big(raw.rate_monthly_e18),
-    installmentMinor: big(raw.installment_minor), termMonths: int(raw.term_months), firstDueDate: str(raw.first_due_date),
+    installmentMinor: big(raw.installment_minor), insuranceMinor: big(raw.insurance_minor), termMonths: int(raw.term_months), firstDueDate: str(raw.first_due_date),
     payDay: int(raw.pay_day), algorithmVersion: int(raw.algorithm_version), status: str(raw.status) as CreditStatus,
     recurringRuleId: strOrNull(raw.recurring_rule_id), version: int(raw.version), createdAt: str(raw.created_at), updatedAt: str(raw.updated_at),
   };
@@ -122,6 +125,7 @@ export function creditTerms(credit: CreditRecord): CreditTerms {
   return {
     startKind: credit.startKind, startDate: credit.startDate, principal: pesos(credit.principalMinor), rateEaMillionths: credit.rateEaMillionths,
     installment: pesos(credit.installmentMinor), termMonths: credit.termMonths, firstDueDate: credit.firstDueDate, payDay: credit.payDay,
+    insurance: pesos(credit.insuranceMinor),
   };
 }
 export function creditEvents(events: readonly CreditEventRecord[]): CreditEvent[] {
@@ -146,7 +150,17 @@ const violationKinds: Record<Violation["code"], DbErrorKind> = {
 async function guardedWrite(c: SupabaseClient, action: string, idempotencyKey: string, prepare: () => Promise<Violation | null>,
   send: () => Promise<Json>): Promise<CreditWriteResult> {
   if ((await writeStatus(c, action, idempotencyKey)).state === "completed") return parseWrite(await send(), true);
-  const violation = await prepare();
+  let violation: Violation | null;
+  try {
+    violation = await prepare();
+  } catch (error) {
+    // Revisión del PR #180: un conflicto de versión o un archivado leídos por la acción pueden ser el propio envío
+    // duplicado que terminó entre medio (el abono que salda, reintentado en paralelo). La clave, otra vez, antes de dar
+    // el error: si quedó completada, el resultado guardado.
+    if (error instanceof DbError && (error.kind === "creditVersionConflict" || error.kind === "creditArchived")
+      && (await writeStatus(c, action, idempotencyKey)).state === "completed") return parseWrite(await send(), true);
+    throw error;
+  }
   if (violation !== null) {
     if ((await writeStatus(c, action, idempotencyKey)).state === "completed") return parseWrite(await send(), true);
     throw new DbError(violationKinds[violation.code]);
@@ -192,32 +206,33 @@ export async function creditDetail(c: SupabaseClient, i: { creditId: string }): 
 export type CreditTermsInput = {
   name: string; legalHolder?: string | null; startKind: "disbursement" | "anchor"; startDate: string; principalMinor: bigint;
   rateEaMillionths: number; installmentMinor: bigint; termMonths: number; firstDueDate: string; payDay: number; recurringRuleId?: string | null;
+  /** Seguros y cargos desde la cuota 1 (FR-051); sin ellos, 0. */
+  insuranceMinor?: bigint | null;
 };
 const termsArgs = (t: CreditTermsInput) => ({
   p_name: t.name, p_legal_holder: t.legalHolder ?? null, p_start_kind: t.startKind, p_start_date: t.startDate,
   p_principal_minor: t.principalMinor.toString(), p_rate_ea_millionths: t.rateEaMillionths,
   p_rate_monthly_e18: monthlyRateE18(t.rateEaMillionths).toString(), p_installment_minor: t.installmentMinor.toString(),
-  p_term_months: t.termMonths, p_first_due_date: t.firstDueDate, p_pay_day: t.payDay, p_recurring_rule_id: t.recurringRuleId ?? null,
+  p_term_months: t.termMonths, p_first_due_date: t.firstDueDate, p_pay_day: t.payDay, p_insurance_minor: t.insuranceMinor?.toString() ?? null,
+  p_recurring_rule_id: t.recurringRuleId ?? null,
 });
 const inputTerms = (t: CreditTermsInput): CreditTerms => ({
   startKind: t.startKind, startDate: t.startDate, principal: pesos(t.principalMinor), rateEaMillionths: t.rateEaMillionths,
   installment: pesos(t.installmentMinor), termMonths: t.termMonths, firstDueDate: t.firstDueDate, payDay: t.payDay,
+  insurance: t.insuranceMinor == null ? 0n : pesos(t.insuranceMinor),
 });
 const first = (violations: readonly Violation[]) => violations[0] ?? null;
 
 /** Crear (FR-010, FR-043). Seguros opcionales desde el inicio. */
-export async function createCredit(c: SupabaseClient, i: CreditTermsInput & { idempotencyKey: string; context: CreditContext; insuranceMinor?: bigint | null }) {
-  const args = { p_idempotency_key: i.idempotencyKey, p_context: i.context, ...termsArgs(i), p_insurance_minor: i.insuranceMinor?.toString() ?? null };
-  return guardedWrite(c, "create_credit", i.idempotencyKey, async () => {
-    const insurance: CreditEvent[] = i.insuranceMinor == null ? [] : [{ id: "insurance", createdAt: "", date: i.startDate, kind: "insurance", amount: pesos(i.insuranceMinor) }];
-    return first(creditViolations(inputTerms(i), insurance, { today: todayInBogota() }));
-  }, () => rpc(c, "create_credit", args));
+export async function createCredit(c: SupabaseClient, i: CreditTermsInput & { idempotencyKey: string; context: CreditContext }) {
+  const args = { p_idempotency_key: i.idempotencyKey, p_context: i.context, ...termsArgs(i) };
+  return guardedWrite(c, "create_credit", i.idempotencyKey,
+    async () => first(creditViolations(inputTerms(i), [], { today: todayInBogota() })), () => rpc(c, "create_credit", args));
 }
 
 /** Editar las condiciones (§4): la tabla completa se recalcula con los eventos existentes (FR-034). */
 export async function updateCredit(c: SupabaseClient, i: CreditTermsInput & { idempotencyKey: string; creditId: string; expectedVersion: number }) {
-  const { p_recurring_rule_id, ...rest } = termsArgs(i);
-  const args = { p_idempotency_key: i.idempotencyKey, p_credit_id: i.creditId, p_expected_version: i.expectedVersion, ...rest, p_recurring_rule_id };
+  const args = { p_idempotency_key: i.idempotencyKey, p_credit_id: i.creditId, p_expected_version: i.expectedVersion, ...termsArgs(i) };
   return guardedWrite(c, "update_credit", i.idempotencyKey, async () => {
     const detail = await creditDetail(c, { creditId: i.creditId });
     checkVersion(detail, i.expectedVersion);

@@ -517,7 +517,7 @@ export type Database = {
 { Args: { "p_amount_minor": string,"p_category_id": string,"p_expected_version": number,"p_name": string,"p_note": string,"p_parts": Json,"p_payer_user_id": string,"p_preset_id": string,"p_split_mode": string,"p_split_percents": (number)[] }; Returns: Json
                            },
 "update_credit":
-{ Args: { "p_credit_id": string,"p_expected_version": number,"p_first_due_date": string,"p_idempotency_key": string,"p_installment_minor": string,"p_legal_holder": string,"p_name": string,"p_pay_day": number,"p_principal_minor": string,"p_rate_ea_millionths": number,"p_rate_monthly_e18": string,"p_recurring_rule_id"?: string,"p_start_date": string,"p_start_kind": string,"p_term_months": number }; Returns: Json
+{ Args: { "p_credit_id": string,"p_expected_version": number,"p_first_due_date": string,"p_idempotency_key": string,"p_installment_minor": string,"p_insurance_minor"?: string,"p_legal_holder": string,"p_name": string,"p_pay_day": number,"p_principal_minor": string,"p_rate_ea_millionths": number,"p_rate_monthly_e18": string,"p_recurring_rule_id"?: string,"p_start_date": string,"p_start_kind": string,"p_term_months": number }; Returns: Json
                            },
 "update_display_name":
 { Args: { "p_display_name": string }; Returns: Json

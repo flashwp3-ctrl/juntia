@@ -140,18 +140,18 @@ insert into juntia_data.credit_shares(credit_id,user_id,percent) values
  ('c1090000-0000-4000-8000-000000000002',(select ana from c),50),('c1090000-0000-4000-8000-000000000002',(select bruno from c),50);
 select set_config('request.jwt.claims',jsonb_build_object('sub',(select ana from c),'role','authenticated')::text,true);
 set local role juntia_writer;
-select pg_temp.wtry('responsabilidad · 60/40 en dos updates, verificada al final',$$
+select pg_temp.wtry('responsabilidad · 60/40 en dos updates, verificada al final',$q$
  do $d$ begin
   update juntia_data.credit_shares set percent=60 where credit_id='c1090000-0000-4000-8000-000000000002' and user_id='a0090000-0000-4000-8000-00000000000a';
   update juntia_data.credit_shares set percent=40 where credit_id='c1090000-0000-4000-8000-000000000002' and user_id='b0090000-0000-4000-8000-00000000000b';
   set constraints juntia_data.credit_shares_check immediate;
   set constraints juntia_data.credit_shares_check deferred;
- end $d$$$,'ok');
-select pg_temp.wtry('responsabilidad · que no suma 100',$$
+ end $d$$q$,'ok');
+select pg_temp.wtry('responsabilidad · que no suma 100',$q$
  do $d$ begin
   update juntia_data.credit_shares set percent=70 where credit_id='c1090000-0000-4000-8000-000000000002' and user_id='a0090000-0000-4000-8000-00000000000a';
   set constraints juntia_data.credit_shares_check immediate;
- end $d$$$,'JT713');
+ end $d$$q$,'JT713');
 reset role;
 select is(w.have,w.want,w.d) from wres w order by w.n;
 

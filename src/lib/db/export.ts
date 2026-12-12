@@ -307,7 +307,7 @@ function buildCredits(screen: CreditsScreen) {
   const credit = (c: CreditListItem, ref: number) => ({
     credit_ref: ref, context: c.context, name: c.name, legal_holder: c.legalHolder, start_kind: c.startKind, start_date: c.startDate,
     principal_minor: c.principalMinor.toString(), rate_ea_millionths: c.rateEaMillionths, rate_monthly_e18: c.rateMonthlyE18.toString(),
-    installment_minor: c.installmentMinor.toString(), term_months: c.termMonths, first_due_date: c.firstDueDate, pay_day: c.payDay,
+    installment_minor: c.installmentMinor.toString(), insurance_minor: c.insuranceMinor.toString(), term_months: c.termMonths, first_due_date: c.firstDueDate, pay_day: c.payDay,
     status: c.status, shares: c.shares?.map((s) => ({ person: s.person, percent: s.percent })) ?? null, created_at: c.createdAt, updated_at: c.updatedAt,
   });
   const events = (c: CreditListItem) => c.events.filter((e) => e.voidedAt === null).map((e) => ({

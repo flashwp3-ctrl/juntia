@@ -21,6 +21,10 @@ create temp view recurrentes(o) as values
  -- 008: lo ejecutado clasifica como compromisos el gasto con vínculo ordinario vigente (ADR-021 §4.2). Es una lectura,
  -- no una escritura, y ninguna métrica, presupuesto, Balance, Análisis ni Meta pasa a depender de Recurrentes.
  ('juntia_private.distribution_executed'),
+ -- 009 (ADR-022 §6; FR-052 a FR-056): el crédito se vincula a una recurrencia de gasto y su detalle muestra las cuotas
+ -- registradas. Lee Recurrentes; nada de Recurrentes lee los créditos.
+ ('juntia_private.create_credit'),('juntia_private.update_credit'),('juntia_private.credit_json'),('juntia_private.credits_recurring_context'),
+ ('public.create_credit'),('public.update_credit'),('public.credit_detail'),
  ('public.home_pending_module'),
  ('public.change_recurring_frequency'),('public.confirm_contribution_occurrence'),('public.confirm_expense_occurrence'),('public.confirm_income_occurrence'),
  ('public.create_recurring_rule'),('public.delete_recurring_rule'),('public.end_recurring_rule'),('public.link_occurrence'),('public.pause_recurring_rule'),

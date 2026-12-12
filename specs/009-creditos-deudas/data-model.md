@@ -24,18 +24,22 @@ pareja, versión, estados con su marca de tiempo.
 | `principal_minor` | `bigint` | capital o saldo de partida; `> 0`, múltiplo de 100, ≤ 99.999.999.900 |
 | `rate_ea_millionths` | `integer` | 0 a 1.000.000 (ADR-022 §2) |
 | `installment_minor` | `bigint` | **cuota del banco**, total con seguros y cargos (C-5); `> 0`, múltiplo de 100 |
+| `insurance_minor` | `bigint` | seguros y cargos **iniciales**, vigentes desde la cuota 1; `≥ 0`, múltiplo de 100, ≤ 99.999.999.900; `0` sin ellos (revisión del PR #180) |
 | `term_months` | `smallint` | cuotas totales (desembolso) o restantes (punto de partida); 1 a 480, el mismo tope que el plazo derivado (ADR-022 §3.6) |
 | `first_due_date` | `date` | fecha de la primera cuota del tramo; posterior a `start_date` |
 | `pay_day` | `smallint` | 1 a 31. Cada cuota vence el `min(pay_day, último día del mes)`, y el mes siguiente vuelve a `pay_day` (un 30 cae el 28 de febrero y el 30 de marzo; ADR-022 §2). Un trigger exige que `first_due_date` caiga en ese día |
 | `rate_monthly_e18` | `numeric(19,0)` | tasa mensual a escala 10^18 que calcula el dominio; la base solo la **verifica** como truncación exacta de `rate_ea_millionths` con dos potencias (ADR-022 §5), y se rechaza si no lo es |
 | `algorithm_version` | `smallint` | `1` (ADR-022 §3); el dominio y `credit_validate` cambian de versión a la vez |
 | `status` | `text` | `'active'`, `'paid'` o `'archived'`, con `paid_at` y `archived_at` coherentes |
-| `recurring_rule_id` | `uuid` nulo | FK a `recurring_rules`; mismo contexto, comprobado por trigger (FR-052) |
+| `recurring_rule_id` | `uuid` nulo | FK a `recurring_rules` con `on delete set null`: eliminar la recurrencia deja el crédito sin vínculo, sin tocar su versión; mismo contexto, comprobado por trigger (FR-052). Vincular una ya vinculada, también en paralelo, da JT712 |
 | `version` | `integer` | `> 0`; sube con cada escritura sobre el crédito o sus eventos |
 | `created_by`, `created_at`, `updated_by`, `updated_at` | | como `savings_goals` |
 
-Seguros y cargos **no** son columna: son eventos (`insurance`), incluido el
-inicial, para que su historial sea uno solo.
+Los seguros y cargos iniciales son la columna `insurance_minor` de las condiciones:
+rigen desde la cuota 1 y siguen a las fechas al editarlas (revisión del PR #180;
+antes eran un evento con la fecha de inicio, que al mover el inicio dejaba la
+cuota 1 sin seguro o daba un JT709 falso). Los eventos `insurance` son solo los
+cambios posteriores.
 
 Índices: `(owner_user_id, id)`, `(group_id, id)` y un único parcial sobre
 `recurring_rule_id` no nulo (una recurrencia, a lo sumo un crédito).

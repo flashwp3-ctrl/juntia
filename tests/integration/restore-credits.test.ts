@@ -21,7 +21,7 @@ const RATE = "8583006947708344"; // 10,8 % E.A. (S1), truncada a 18 decimales.
 
 function dump(rate = RATE) {
   const credit = (id: string, context: string, status: string, paidAt: string, version: number) =>
-    `INSERT INTO juntia_data.credits (id, owner_user_id, group_id, name, legal_holder, currency, start_kind, start_date, principal_minor, rate_ea_millionths, installment_minor, term_months, first_due_date, pay_day, rate_monthly_e18, algorithm_version, status, paid_at, archived_at, recurring_rule_id, version, created_by, created_at, updated_by, updated_at) VALUES ('${id}', ${context}, 'Crédito restaurado', NULL, 'COP', 'disbursement', '2010-01-10', 9500000000, 108000, 103835800, 180, '2010-02-10', 10, ${rate}, 1, '${status}', ${paidAt}, NULL, NULL, ${version}, '${owner}', '2010-01-10 12:00:00+00', '${owner}', '2012-03-11 12:00:00+00');`;
+    `INSERT INTO juntia_data.credits (id, owner_user_id, group_id, name, legal_holder, currency, start_kind, start_date, principal_minor, rate_ea_millionths, installment_minor, insurance_minor, term_months, first_due_date, pay_day, rate_monthly_e18, algorithm_version, status, paid_at, archived_at, recurring_rule_id, version, created_by, created_at, updated_by, updated_at) VALUES ('${id}', ${context}, 'Crédito restaurado', NULL, 'COP', 'disbursement', '2010-01-10', 9500000000, 108000, 103835800, 0, 180, '2010-02-10', 10, ${rate}, 1, '${status}', ${paidAt}, NULL, NULL, ${version}, '${owner}', '2010-01-10 12:00:00+00', '${owner}', '2012-03-11 12:00:00+00');`;
   // Al revés del orden de carga, como puede venir del volcado.
   return [
     `INSERT INTO juntia_data.credit_shares (credit_id, user_id, percent) VALUES ('${ids.ours}', '${member}', 30);`,

@@ -19,7 +19,7 @@ import { appOrigin } from "../../scripts/app-port.mjs";
 import { expense, rpc, setupCoupleFixtures } from "./support/couple";
 import { runnerSql } from "./support/sql";
 import { saveDistributionStanding } from "../../src/lib/db/distribution";
-import { createCredit, recordCreditEvent } from "../../src/lib/db/credits";
+import { createCredit, recordCreditEvent, voidCreditEvent } from "../../src/lib/db/credits";
 
 vi.mock("server-only", () => ({}));
 const current = vi.hoisted(() => ({ client: null as unknown }));
@@ -331,6 +331,10 @@ it("009: con créditos, lo anterior no cambia; se añaden los propios y los de N
   const mine = await createCredit(p.sara.client, { idempotencyKey: randomUUID(), context: "me", name: "Hipoteca de Sara", ...terms });
   await recordCreditEvent(p.sara.client, { idempotencyKey: randomUUID(), creditId: mine.creditId, expectedVersion: 1,
     event: { kind: "prepayment", effectiveDate: "2012-01-11", amountMinor: 400_000_000n, mode: "term" } });
+  // Revisión del PR #180: un evento anulado no se exporta; ni su importe ni su id aparecen en el JSON ni en el CSV.
+  const voided = await recordCreditEvent(p.sara.client, { idempotencyKey: randomUUID(), creditId: mine.creditId, expectedVersion: 2,
+    event: { kind: "insurance", effectiveDate: "2012-02-11", amountMinor: 8_765_400n } });
+  await voidCreditEvent(p.sara.client, { idempotencyKey: randomUUID(), creditId: mine.creditId, expectedVersion: 3, eventId: voided.eventId! });
   const ours = await createCredit(p.tomas.client, { idempotencyKey: randomUUID(), context: "us", name: "Crédito de los dos", ...terms });
   const theirs = await createCredit(p.tomas.client, { idempotencyKey: randomUUID(), context: "me", name: "Privado de Tomás en créditos", ...terms });
   const after = await exportAll();
@@ -346,7 +350,8 @@ it("009: con créditos, lo anterior no cambia; se añaden los propios y los de N
   expect(a.credits).toHaveLength(2);
   for (const text of [after.json, after.csv]) {
     expect(text).not.toContain("Privado de Tomás en créditos");
-    for (const id of [mine.creditId, ours.creditId, theirs.creditId, p.sara.id, p.tomas.id]) expect(text).not.toContain(id);
+    for (const id of [mine.creditId, ours.creditId, theirs.creditId, p.sara.id, p.tomas.id, voided.eventId!]) expect(text).not.toContain(id);
+    expect(text).not.toContain("8765400");
   }
   const [cb, ca] = [csvRecords(before.csv), csvRecords(after.csv)];
   expect(ca.header.filter((c) => cb.header.includes(c))).toEqual(cb.header);

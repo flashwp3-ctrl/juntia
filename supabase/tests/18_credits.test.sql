@@ -47,7 +47,7 @@ insert into sc values
    pg_temp.ev('insurance',pg_temp.after(12),92000)))),
  ('S5',juntia_private.credit_schedule(pg_temp.credit(60000000,96,919990,p_kind=>'anchor'),'[]')),
  ('S6',juntia_private.credit_schedule(pg_temp.credit(10000000,36,277777,0,0),'[]')),
- ('S7',juntia_private.credit_schedule(pg_temp.credit(95000000,180,1038358),jsonb_build_array(pg_temp.ev('statement',pg_temp.after(60),80000000,null,true,120)))),
+ ('S7',juntia_private.credit_schedule(pg_temp.credit(95000000,180,1038358),jsonb_build_array(pg_temp.ev('statement',pg_temp.due(60),80000000,null,true,120)))),
  ('S8',juntia_private.credit_schedule(pg_temp.credit(95000000,180,1038358),
    (select jsonb_agg(pg_temp.ev('prepayment',pg_temp.after(k),300000,'term') order by k) from generate_series(24,122) k)));
 create function pg_temp.s(n text) returns jsonb language sql stable return (select s from sc where name=n);
@@ -109,6 +109,22 @@ select is((select jsonb_build_object('before',x->'calculated_before','difference
  jsonb_build_object('before',77596277,'difference',2403723),'S7 · el ancla muestra el saldo calculado y la diferencia');
 select is(juntia_private.credit_theoretical((pg_temp.s('S7')->>'tramo_balance')::numeric,(pg_temp.s('S7')->>'tramo_months')::integer,8583006947708344),
  1070523::numeric,'S7 · la teórica del tramo tras el ancla');
+
+-- R4 entre clases (revisión del PR #180): el caso de determinismo de schedule.test.ts, con las mismas cifras. Ancla de
+-- $85.000.000 con 150 cuotas, cuota de $1.050.000 y abono de $1.000.000, los tres en due(30): todos después de la cuota 30;
+-- el extracto, luego la cuota y al final el abono, en el orden que lleguen. La cuota 31, la del dominio.
+create temp table r4 as select x.name,juntia_private.credit_schedule(pg_temp.credit(95000000,180,1038358),x.e) s from (values
+ ('aip',jsonb_build_array(pg_temp.ev('statement',pg_temp.due(30),85000000,null,true,150),pg_temp.ev('installment',pg_temp.due(30),1050000),
+   pg_temp.ev('prepayment',pg_temp.due(30),1000000,'term'))),
+ ('pia',jsonb_build_array(pg_temp.ev('prepayment',pg_temp.due(30),1000000,'term'),pg_temp.ev('installment',pg_temp.due(30),1050000),
+   pg_temp.ev('statement',pg_temp.due(30),85000000,null,true,150)))) x(name,e);
+select is((select s->>'violation' from r4 where name='aip'),null,'R4 · la tabla es válida');
+select is((select pg_temp.r(s,30) from r4 where name='aip'),pg_temp.x(752672,285686,1038358,87407609),'R4 · la cuota 30, antes de los tres eventos');
+select is((select pg_temp.r(s,31) from r4 where name='aip'),pg_temp.x(720973,329027,1050000,83670973),'R4 · la cuota 31, la del dominio (ancla, cuota nueva, abono)');
+select is((select array_agg(x->>'kind' order by o) from r4,jsonb_array_elements(s->'rows') with ordinality t(x,o) where name='aip' and x->>'kind'<>'installment'),
+ array['anchor','prepayment'],'R4 · el ancla antes que el abono');
+select is((select pg_temp.r(s,31) from r4 where name='pia'),(select pg_temp.r(s,31) from r4 where name='aip'),'R4 · el mismo resultado con los eventos en otro orden');
+select is((select (s->>'installment_count')::integer from r4 where name='pia'),166,'R4 · 166 cuotas en los dos órdenes');
 
 select is(pg_temp.r(pg_temp.s('S8'),x.n),x.e,'S8 · cuota '||x.n) from (values
  (25,pg_temp.x(762048,276310,1038358,88509358)),(122,pg_temp.x(18018,1020340,1038358,1078889)),(123,pg_temp.x(6685,778889,785574,0))) x(n,e);
@@ -277,6 +293,49 @@ reset role;
 select is((select jsonb_build_object('version',version,'status',status,'name',name) from v_cr where id=pg_temp.id('S1')),
  jsonb_build_object('version',6,'status','archived','name','Hipoteca de la casa'),'versión · una por escritura, sin saltos');
 select is((select count(*) from v_au where entity_id=pg_temp.id('S1') or ("after"->>'credit_id')::uuid=pg_temp.id('S1')),6::bigint,'auditoría · un evento por escritura');
+
+-- FR-034 en la base, al anular y al editar (revisión del PR #180): llamadas directas, sin la acción. Anular un ancla de la
+-- que depende un abono posterior, y bajar el capital con el abono de la cuota 30 vigente, dejan ese abono por encima del
+-- saldo: JT705 y nada escrito. Y el seguro inicial, en las condiciones: editar las fechas lo lleva consigo.
+select tests.authenticate_as('a0090000-0000-4000-8000-0000000000e1');
+insert into k select 'A34',(pg_temp.call(pg_temp.create_s1('22222222-0009-4000-8000-0000000000a0','me','Ancla de la que depende un abono'))->>'credit_id')::uuid;
+select is(pg_temp.err(pg_temp.rec('22222222-0009-4000-8000-0000000000a1','A34',1,'statement',pg_temp.after(20),'9500000000',null,true,160)),'ok',
+ 'FR-034 · ancla de $95.000.000 tras la cuota 20, por encima de lo calculado');
+select is(pg_temp.err(pg_temp.rec('22222222-0009-4000-8000-0000000000a2','A34',2,'prepayment',pg_temp.after(30),'8900000000','term')),'ok',
+ 'FR-034 · un abono de $89.000.000 tras la cuota 30, válido solo con el ancla');
+reset role;
+create temp table fp34 as select pg_temp.footprint('A34') as f;
+select tests.authenticate_as('a0090000-0000-4000-8000-0000000000e1');
+select is(pg_temp.err(format($q$select public.void_credit_event('22222222-0009-4000-8000-0000000000a3',%L,3,%L)$q$,pg_temp.id('A34'),
+  (select id from v_ev where credit_id=pg_temp.id('A34') and kind='statement'))),'JT705|creditPrepaymentExceedsBalance|',
+ 'FR-034 · RPC directa: anular el ancla deja el abono posterior por encima del saldo → JT705');
+reset role;
+select is(pg_temp.footprint('A34'),(select f from fp34),'FR-034 · anular rechazado: nada escrito');
+
+select tests.authenticate_as('a0090000-0000-4000-8000-0000000000e1');
+insert into k select 'E34',(pg_temp.call(pg_temp.create_s1('22222222-0009-4000-8000-0000000000a4','me','Capital con abono vigente'))->>'credit_id')::uuid;
+select is(pg_temp.call(pg_temp.rec('22222222-0009-4000-8000-0000000000a5','E34',1,'prepayment',pg_temp.after(30),'8740760900','term'))->>'credit_status','paid',
+ 'FR-034 · el abono por el saldo tras la cuota 30, vigente');
+reset role;
+create temp table fpe34 as select pg_temp.footprint('E34') as f;
+select tests.authenticate_as('a0090000-0000-4000-8000-0000000000e1');
+select is(pg_temp.err(format($q$select public.update_credit('22222222-0009-4000-8000-0000000000a6',%L,2,'Capital con abono vigente',null,'disbursement','2010-01-10',
+ '9400000000',108000,'8583006947708344','103835800',180,'2010-02-10',10)$q$,pg_temp.id('E34'))),'JT705|creditPrepaymentExceedsBalance|',
+ 'FR-034 · RPC directa: bajar el capital con el abono de la cuota 30 vigente → JT705');
+reset role;
+select is(pg_temp.footprint('E34'),(select f from fpe34),'FR-034 · editar rechazado: nada escrito');
+
+-- El seguro inicial (revisión del PR #180): una columna, no un evento; adelantar el inicio un mes lo lleva a la cuota 1.
+select tests.authenticate_as('a0090000-0000-4000-8000-0000000000e1');
+insert into k select 'S4',(pg_temp.call(pg_temp.create_s1('22222222-0009-4000-8000-0000000000a7','me','Con seguros',p_ins=>'8500000'))->>'credit_id')::uuid;
+select is(pg_temp.err(format($q$select public.update_credit('22222222-0009-4000-8000-0000000000a8',%L,1,'Con seguros',null,'disbursement','2009-12-10',
+ '9500000000',108000,'8583006947708344','103835800',180,'2010-01-10',10,'8500000')$q$,pg_temp.id('S4'))),'ok','seguro inicial · adelantar el inicio un mes');
+reset role;
+select is((select jsonb_build_object('insurance',insurance_minor,'start',start_date,'first',first_due_date,'version',version) from v_cr where id=pg_temp.id('S4')),
+ jsonb_build_object('insurance',8500000,'start','2009-12-10','first','2010-01-10','version',2),'seguro inicial · en las condiciones, con las fechas nuevas');
+select is((select count(*) from v_ev where credit_id=pg_temp.id('S4')),0::bigint,'seguro inicial · ningún evento de seguros');
+select is((pg_temp.r(juntia_private.credit_schedule((select to_jsonb(c) from juntia_data.credits c where c.id=pg_temp.id('S4')),'[]'::jsonb),1)->>'payment')::numeric,
+ 953358::numeric,'seguro inicial · la cuota 1 paga $85.000 de seguros: cuota_ci = 1.038.358 − 85.000');
 
 -- Nosotros: Bruno registra en el crédito compartido; la responsabilidad acordada (FR-075, FR-076).
 insert into k select 'us',id from v_cr where name='Nada';

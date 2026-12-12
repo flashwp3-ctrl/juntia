@@ -1,7 +1,8 @@
 // F52-2 · FR-064: no liberar hasta observar AMBOS contendientes y su bloqueo.
 import {expect,vi} from "vitest";
 import {runnerSql,spawnRunnerSql} from "./sql";
-type Row="groups"|"transactions";
+// 009 (revisión del PR #180): la fila del crédito, que credit_lock toma con for update.
+type Row="groups"|"transactions"|"credits";
 type Wait={row:Row}|{person:string};
 type Root={row:Row;id:string}|{people:readonly string[]};
 export type Contender={name:string;run:()=>Promise<unknown>;wait:Wait};
@@ -21,7 +22,7 @@ function blocked(gatePid:number,calls:readonly Contender[]):Observed[] {
     union all select a.pid,c.path||a.pid from activity a join chain c on c.pid=any(a.blockers) where not a.pid=any(c.path)
   ) select coalesce(jsonb_agg(jsonb_build_object('pid',a.pid,'event',a.wait_event,
     'calls',array(select n from unnest(array[${names.map(n=>`'${n}'`).join(',')}]) n where a.query like '%'||n||'%'),
-    'rowLocks',array(select distinct l.relation::regclass::text from pg_locks l where l.pid=a.pid and l.granted and l.relation in('juntia_data.groups'::regclass,'juntia_data.transactions'::regclass)),
+    'rowLocks',array(select distinct l.relation::regclass::text from pg_locks l where l.pid=a.pid and l.granted and l.relation in('juntia_data.groups'::regclass,'juntia_data.transactions'::regclass,'juntia_data.credits'::regclass)),
     'people',array(select person from unnest(array[${people.map(id=>`'${id}'`).join(',')}]::text[]) person where exists(
       select 1 from pg_locks l where l.pid=a.pid and not l.granted and l.locktype='advisory' and l.objsubid=1
       and l.classid::bigint=((hashtextextended(person,0)>>32)&4294967295) and l.objid::bigint=(hashtextextended(person,0)&4294967295)
