@@ -200,6 +200,8 @@ function CreditCard({ model, ctx, archived, onLink, onUnlink }: { model: DetailM
               </li>
             ))}
           </ul>
+          {/* ADR-023: varios créditos por bien (cada crédito en un solo bien). Con uno vinculado, se ofrece otro elegible. */}
+          {!archived && model.linkOptions.length > 0 ? <Button size="sm" variant="secondary" icon="link" className="self-start" onClick={onLink}>{c.actions.link}</Button> : null}
         </>
       )}
     </Card>

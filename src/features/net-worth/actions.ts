@@ -5,7 +5,7 @@
 // en pesos enteros (hasta 12 dígitos, R11) y salen en unidades menores (bigint), nunca como `number` (FR-071). La clave de
 // idempotencia nace por intento en el cliente y se repite al reintentar. `ok` y `completed` son éxito; los dos refrescan.
 import { revalidatePath } from "next/cache";
-import { ITEM_TYPES, isTypeOfClass, type Availability, type ItemClass, type NetWorthWarning } from "@/domain/net-worth";
+import { currentSnapshot, ITEM_TYPES, isTypeOfClass, type Availability, type ItemClass, type NetWorthWarning } from "@/domain/net-worth";
 import {
   archiveNetWorthItem, createNetWorthItem, linkCreditToItem, netWorthDraftWarnings, netWorthItemDetail, recordNetWorthSnapshots, setNetWorthItemShares,
   toMinor, unlinkCreditFromItem, updateNetWorthItem, voidNetWorthSnapshot, type NetWorthFieldsInput, type SnapshotRowInput,
@@ -154,8 +154,31 @@ export async function recordNetWorthSnapshotsAction(input: unknown): Promise<Net
     await recordNetWorthSnapshots(await createClient(), { idempotencyKey: k.key, rows: clean });
     return {};
   });
-  if (out.status !== "rejected" || out.error !== "netWorthConfirmStale" || !out.staleConfirms) return out;
-  return { ...out, staleConfirms: await withAuthors(out.staleConfirms) };
+  if (out.status !== "rejected" || out.error !== "netWorthConfirmStale") return out;
+  if (out.staleConfirms) return { ...out, staleConfirms: await withAuthors(out.staleConfirms) };
+  // JT808 sin detalle (#187, no bloqueante de GPT): con la misma lectura de M3, se reconstruyen las filas cuya foto vigente
+  // ya no es la confirmada. Si nada se puede leer, la hoja desmarca todos los «sin cambio» (M1).
+  const derived = await staleFromConfirms(clean.filter((r): r is Extract<SnapshotRowInput, { kind: "confirm" }> => r.kind === "confirm"));
+  return derived.length > 0 ? { ...out, staleConfirms: derived } : out;
+}
+
+async function staleFromConfirms(rows: readonly Extract<SnapshotRowInput, { kind: "confirm" }>[]): Promise<NetWorthStaleConfirm[]> {
+  const client = await createClient();
+  const found = await Promise.all(rows.map(async (r): Promise<NetWorthStaleConfirm | null> => {
+    try {
+      const detail = await netWorthItemDetail(client, { itemId: r.itemId });
+      const now = currentSnapshot(detail.snapshots.map((x) => ({ id: x.id, asOfDate: x.asOfDate, createdAt: x.createdAt, amount: x.amountMinor, voided: x.voidedAt !== null })));
+      if (now?.id === r.confirmsSnapshotId) return null;
+      const row = now ? detail.snapshots.find((x) => x.id === now.id) ?? null : null;
+      return {
+        itemId: r.itemId, currentSnapshotId: row?.id ?? null, currentAmountMinor: row ? row.amountMinor.toString() : null,
+        currentAsOfDate: row?.asOfDate ?? null, currentAuthor: row?.author ?? null,
+      };
+    } catch {
+      return null;
+    }
+  }));
+  return found.filter((x): x is NetWorthStaleConfirm => x !== null);
 }
 
 /** M3 (#187): el autor real de la foto vigente nueva de cada fila de JT808. Si la lectura falla, sin autor (no se inventa). */

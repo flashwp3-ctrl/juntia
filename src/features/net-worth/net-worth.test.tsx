@@ -22,6 +22,7 @@ vi.mock("./actions", () => ({
 }));
 
 const { copy } = await import("@/lib/copy/es");
+const { dateLabel } = await import("@/features/credits/format");
 const { AmountInput } = await import("@/components/ui/amount-input");
 const { buildDetail, buildSummary } = await import("./model");
 const { NetWorthSummary } = await import("./summary");
@@ -262,6 +263,42 @@ describe("detalle (T023, T025 a T028)", () => {
     const card = view.getByRole("region", { name: c.detail.credit.title });
     expect(within(card).getByText(c.detail.credit.archivedLinked)).toBeTruthy();
     expect(within(card).queryByText(c.detail.credit.paid)).toBeNull();
+  });
+
+  it("F187-01: con solo un bien archivado, el resumen sigue vacío y sin cifras, y el archivado lleva a su detalle e historial", () => {
+    const moto = item({ name: "Moto vieja", itemClass: "asset", itemType: "vehicle", status: "archived", snapshots: [snap(9_000_000n, "2026-06-01")] });
+    const model = buildSummary(overview({ items: [moto] }), null);
+    expect(model.empty).toBe(true);
+    const { container } = render(<NetWorthSummary model={model} members={null} />);
+    expect(view.getByText(c.empty.me.title)).toBeTruthy();
+    expect(view.queryByRole("region", { name: c.hero.net(dateLabel(TODAY)) })).toBeNull();
+    expect(view.getByText(`${c.sections.archived} (1)`)).toBeTruthy();
+    const link = view.getByRole("link", { name: /Moto vieja/ });
+    expect(link.getAttribute("href")).toBe(`/plan/patrimonio/${moto.id}`);
+    // Ninguna cifra del patrimonio vigente: el único importe es el del archivado, dentro de su sección.
+    const archivedSection = container.querySelector("details")!;
+    const outside = (container.textContent ?? "").replace(archivedSection.textContent ?? "", "");
+    expect(outside).not.toMatch(/\$\s?\d/);
+    cleanup();
+    render(<NetWorthItemView model={buildDetail(detailOf(moto), [], [moto], null)} members={null} />);
+    const history = view.getByRole("region", { name: c.detail.history.title.asset });
+    expect(within(history).getByText("$9.000.000")).toBeTruthy();
+  });
+
+  it("ADR-023: un bien activo con un crédito vinculado puede vincular otro elegible", async () => {
+    const user = userEvent.setup();
+    const { linkCreditAction } = await import("./actions");
+    const s = scenario();
+    const lote = credit("Crédito del parqueadero");
+    const model = buildDetail(detailOf(s.home), [...s.credits, lote], s.items, null);
+    expect(model.linkOptions.map((o) => o.id)).toEqual([lote.id]);
+    render(<NetWorthItemView model={model} members={null} />);
+    const card = view.getByRole("region", { name: c.detail.credit.title });
+    await user.click(within(card).getByRole("button", { name: c.actions.link }));
+    const sheet = view.getByRole("dialog", { name: c.link.sheetTitle });
+    await user.click(within(sheet).getByRole("radio", { name: /Crédito del parqueadero/ }));
+    await user.click(within(sheet).getByRole("button", { name: c.link.save }));
+    expect(vi.mocked(linkCreditAction)).toHaveBeenCalledWith(expect.objectContaining({ itemId: s.home.id, creditId: lote.id }));
   });
 
   it("M1 · un bien archivado conserva el vínculo y se puede desvincular", () => {

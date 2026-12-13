@@ -78,6 +78,8 @@ export function NetWorthSummary({ model, members }: { model: SummaryModel; membe
               </div>
             )} />
           {context === "me" && model.yourShare ? <YourShare model={model} /> : null}
+          {/* F187-01: lo archivado sigue a la vista con el resumen vacío; sin cifras del patrimonio vigente. */}
+          <ArchivedSection model={model} members={members} />
         </div>
         {sheets}
       </>
@@ -139,15 +141,7 @@ export function NetWorthSummary({ model, members }: { model: SummaryModel; membe
             {context === "me" && model.yourShare ? <YourShare model={model} /> : null}
           </div>
         </div>
-        {model.archived.length > 0 ? (
-          <details className="group rounded-[22px] bg-overlay p-[18px] shadow-[0_0_0_1px_var(--color-border-subtle)]">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-[length:var(--label-m-size)] font-semibold text-ink">
-              <span className="inline-flex items-center gap-2"><AppIcon name="archive" size={18} />{c.sections.archived} ({model.archived.length})</span>
-              <AppIcon name="caret-down" weight="bold" size={14} className="transition-transform group-open:rotate-180" />
-            </summary>
-            <ul>{model.archived.map((r) => <ItemRowView key={r.id} row={r} members={context === "us" ? members : null} />)}</ul>
-          </details>
-        ) : null}
+        <ArchivedSection model={model} members={members} />
       </div>
       {sheets}
     </>
@@ -246,5 +240,19 @@ function YourShare({ model }: { model: SummaryModel }) {
         </button>
       ) : null}
     </section>
+  );
+}
+
+/** Lo archivado, plegado: no suma y se llega a su detalle e historial (también con el resumen vacío, F187-01). */
+function ArchivedSection({ model, members }: { model: SummaryModel; members: readonly Member[] | null }) {
+  if (model.archived.length === 0) return null;
+  return (
+    <details className="group rounded-[22px] bg-overlay p-[18px] shadow-[0_0_0_1px_var(--color-border-subtle)]">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-[length:var(--label-m-size)] font-semibold text-ink">
+        <span className="inline-flex items-center gap-2"><AppIcon name="archive" size={18} />{c.sections.archived} ({model.archived.length})</span>
+        <AppIcon name="caret-down" weight="bold" size={14} className="transition-transform group-open:rotate-180" />
+      </summary>
+      <ul>{model.archived.map((r) => <ItemRowView key={r.id} row={r} members={model.context === "us" ? members : null} />)}</ul>
+    </details>
   );
 }
