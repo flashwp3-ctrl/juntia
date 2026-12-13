@@ -69,7 +69,11 @@ function AccountRow({ account, today, actions, canLink }: { account: AccountMode
             {account.goals.map((g) => (
               <li key={g.id} className="flex flex-wrap items-center justify-between gap-x-2">
                 {/* V-M8: tinta principal sobre el fondo hundido. */}
-                <span className="text-[0.75rem] leading-[1.5] text-ink proportional-nums">{c.money.earmark.goal(g.name, cop(g.balance))}</span>
+                <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <span className="text-[0.75rem] leading-[1.5] text-ink proportional-nums">{c.money.earmark.goal(g.name, cop(g.balance))}</span>
+                  {/* F193-02 (DEC-G05): la meta lograda o archivada se marca; su saldo sigue apartado. */}
+                  {g.status === "active" ? null : <Chip icon={g.status === "archived" ? "archive" : "flag-checkered"}>{copy.goals.status[g.status]}</Chip>}
+                </span>
                 {/* V-M10: 44 px y su nombre accesible. */}
                 <button type="button" aria-label={c.money.earmark.unlink(g.name)} onClick={() => actions.onUnlink({ goalId: g.id, goalName: g.name, linkVersion: g.linkVersion })}
                   className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-md)] text-ink hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]">

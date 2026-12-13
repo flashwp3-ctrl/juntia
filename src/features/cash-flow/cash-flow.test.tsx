@@ -346,6 +346,65 @@ describe("hojas (T024, T026; F178-02, F181-01, F181-02)", () => {
     expect(unlinkGoalAction).not.toHaveBeenCalled();
   });
 
+  // F193-01: el modelo vivo ya sin el vínculo no desmonta una intención sin resolver.
+  const linkedAt = (itemId: string | null, version: number) => modelOf(anaWorld("2026-12", { links: [{ goalId: "g-viaje", itemId, version }] as never }));
+  async function unlinkToUnknown(user: ReturnType<typeof userEvent.setup>) {
+    unlinkGoalAction.mockResolvedValueOnce({ status: "unknown" });
+    const r = render(<CashFlowView model={linkedAt("a-ahorros", 3)} initialSection="money" />);
+    await user.click(view.getByRole("button", { name: c.money.earmark.unlink("g-viaje") }));
+    await user.click(within(await view.findByRole("dialog")).getByRole("button", { name: c.linkSheet.unlinkAction }));
+    await within(view.getByRole("dialog")).findByRole("button", { name: copy.writes.retry });
+    r.rerender(<CashFlowView model={linkedAt(null, 4)} initialSection="money" />);
+  }
+
+  it("F193-01 · desconocido y el vínculo ya ausente: la hoja sigue, y «Comprobar estado» completado la cierra", async () => {
+    const user = userEvent.setup();
+    checkCashFlowWriteAction.mockResolvedValueOnce({ state: "completed", value: { kind: "link", goalId: "g-viaje", itemId: null, version: 4 } } as never);
+    await unlinkToUnknown(user);
+    const dialog = view.getByRole("dialog");
+    expect(within(dialog).getByText(c.linkSheet.unlinkTitle("g-viaje"))).toBeTruthy();
+    expect(view.queryByText(c.linkSheet.gone)).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: copy.writes.check }));
+    await waitFor(() => expect(checkCashFlowWriteAction).toHaveBeenCalledWith({ action: "unlink_goal_from_account", idempotencyKey: unlinkGoalAction.mock.calls[0][0].idempotencyKey }));
+    expect(await view.findByText(c.linkSheet.unlinked)).toBeTruthy();
+    await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+  });
+
+  it("F193-01 · desconocido y el vínculo ya ausente: «Reintentar» reenvía la misma clave y la misma carga", async () => {
+    const user = userEvent.setup();
+    await unlinkToUnknown(user);
+    unlinkGoalAction.mockResolvedValueOnce({ status: "ok", value: { kind: "link", goalId: "g-viaje", itemId: null, version: 4 } });
+    await user.click(within(view.getByRole("dialog")).getByRole("button", { name: copy.writes.retry }));
+    await waitFor(() => expect(unlinkGoalAction).toHaveBeenCalledTimes(2));
+    expect(unlinkGoalAction.mock.calls[1][0]).toEqual(unlinkGoalAction.mock.calls[0][0]);
+    expect(await view.findByText(c.linkSheet.unlinked)).toBeTruthy();
+    await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+  });
+
+  it("F193-01 · si el reintento se rechaza con conflicto y el vínculo ya no está, ahí sí se cierra con el aviso", async () => {
+    const user = userEvent.setup();
+    await unlinkToUnknown(user);
+    unlinkGoalAction.mockResolvedValueOnce({ status: "rejected", error: "cashFlowLinkConflict", currentVersion: 4 });
+    await user.click(within(view.getByRole("dialog")).getByRole("button", { name: copy.writes.retry }));
+    expect(await view.findByText(c.linkSheet.gone)).toBeTruthy();
+    await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+  });
+
+  it("F193-02 · una meta lograda o archivada que conserva el vínculo lleva su rótulo y su saldo sigue contando", () => {
+    for (const status of ["completed", "archived"] as const) {
+      const input = anaWorld("2026-12", { links: [{ goalId: "g-viaje", itemId: "a-ahorros", version: 3 }] as never });
+      const model = modelOf({ ...input, goals: input.goals.map((g) => (g.id === "g-viaje" ? { ...g, status } : g)) });
+      render(<CashFlowView model={model} initialSection="money" />);
+      const account = model.liquidity.groups.flatMap((g) => g.accounts).find((a) => a.id === "a-ahorros")!;
+      expect(account.earmarked).toBe(account.goals[0].balance);
+      expect(view.getByText(copy.goals.status[status])).toBeTruthy();
+      cleanup();
+    }
+    render(<CashFlowView model={linkedAt("a-ahorros", 3)} initialSection="money" />);
+    expect(view.queryByText(copy.goals.status.completed)).toBeNull();
+    expect(view.queryByText(copy.goals.status.archived)).toBeNull();
+  });
+
   it("vincular una meta: se envía con la versión del vínculo vista al abrir (null si no había)", async () => {
     const user = userEvent.setup();
     linkGoalAction.mockResolvedValue({ status: "ok", value: { kind: "link", goalId: "g-viaje", itemId: "a-ahorros", version: 1 } });

@@ -6,7 +6,7 @@
 // envía con lo que se vio AL ABRIR (F181-01): la versión del vínculo de cada meta y la declaración vigente del gasto
 // esencial, congeladas en el estado inicial; un cambio de otro lado llega como conflicto (JT903, JT905) y «Cargar lo
 // vigente» descarta el borrador y vuelve a montar la hoja con los datos nuevos.
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
@@ -117,21 +117,23 @@ function LinkForm({ account, goals, accountName, onSaved, onConflict, onCancel, 
 // ---------------------------------------------------------------------------------------------------------------------
 // Quitar el vínculo: la meta sigue igual; solo deja de mostrarse como apartado en esta cuenta.
 // ---------------------------------------------------------------------------------------------------------------------
-// A1 de la pre-revisión del #193: la vista guarda solo el id de la meta y deriva el nombre y la versión del modelo vivo
-// (como item-detail.tsx de la 010). Así «Cargar lo vigente» vuelve a montar la hoja con la versión nueva.
+// A1 de la pre-revisión del #193: la vista deriva el nombre y la versión de la meta del modelo vivo (como item-detail.tsx de
+// la 010). Así «Cargar lo vigente» vuelve a montar la hoja con la versión nueva. F193-01: `onUnresolved` le avisa de una
+// escritura en curso o desconocida, para que el modelo vivo no desmonte la hoja y con ella la clave y la carga.
 export type UnlinkTarget = { goalId: string; goalName: string; linkVersion: number };
-export function UnlinkGoalSheet({ open, onOpenChange, target, onSaved, onConflict, stamp }: Base & { target: UnlinkTarget | null }) {
+export function UnlinkGoalSheet({ open, onOpenChange, target, onUnresolved, onSaved, onConflict, stamp }: Base & { target: UnlinkTarget | null; onUnresolved: (unresolved: boolean) => void }) {
   return (
     <GuardedSheet open={open && target !== null} onOpenChange={onOpenChange} title={target ? c.linkSheet.unlinkTitle(target.goalName) : ""} description={c.linkSheet.unlinkBody} adaptive>
-      {open && target ? <UnlinkBody target={target} onSaved={onSaved} onConflict={onConflict} stamp={stamp} onCancel={() => onOpenChange(false)} /> : null}
+      {open && target ? <UnlinkBody target={target} onUnresolved={onUnresolved} onSaved={onSaved} onConflict={onConflict} stamp={stamp} onCancel={() => onOpenChange(false)} /> : null}
     </GuardedSheet>
   );
 }
 
-function UnlinkBody({ target, onSaved, onConflict, onCancel, stamp }: { target: UnlinkTarget; onSaved: (m: string) => void; onConflict?: () => void; onCancel: () => void; stamp: unknown }) {
+function UnlinkBody({ target, onUnresolved, onSaved, onConflict, onCancel, stamp }: { target: UnlinkTarget; onUnresolved: (unresolved: boolean) => void; onSaved: (m: string) => void; onConflict?: () => void; onCancel: () => void; stamp: unknown }) {
   const [openedVersion] = useState(target.linkVersion);
   const write = useSheetWrite({ action: "unlink_goal_from_account", run: unlinkGoalAction, onSaved: () => onSaved(c.linkSheet.unlinked), onConflict, stamp });
   const busy = write.pending || write.locked;
+  useEffect(() => { onUnresolved(busy); return () => onUnresolved(false); }, [onUnresolved, busy]);
   return (
     <div className="flex flex-col gap-4">
       <WriteFeedback write={write} conflict={{ text: c.linkSheet.conflict, action: c.linkSheet.reload }} />

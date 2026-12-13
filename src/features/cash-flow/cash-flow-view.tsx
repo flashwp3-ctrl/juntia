@@ -18,7 +18,7 @@ import type { FlowModel } from "./model";
 import { MonthSection } from "./month-section";
 import { MoneySection, ReviewBalancesLink, type MoneyActions } from "./money-section";
 import { cashFlowHref, type FlowSection } from "./paths";
-import { EssentialSheet, LinkGoalSheet, UnlinkGoalSheet, type LinkTarget } from "./sheets";
+import { EssentialSheet, LinkGoalSheet, UnlinkGoalSheet, type LinkTarget, type UnlinkTarget } from "./sheets";
 
 const c = copy.cashFlow;
 const monthLong = (month: string) => `${monthName(month)} de ${month.slice(0, 4)}`;
@@ -106,8 +106,10 @@ export function CashFlowView({ model, initialSection, beyond = null }: { model: 
   const [section, changeSection] = useSection(initialSection);
   const [flash, setFlash] = useState<{ text: string; tone: "success" | "info" } | null>(null);
   const [linking, setLinking] = useState<LinkTarget | null>(null);
-  // A1: solo el id; el nombre y la versión salen del modelo vivo en cada render.
-  const [unlinking, setUnlinking] = useState<string | null>(null);
+  // A1: el nombre y la versión salen del modelo vivo en cada render. F193-01: lo visto al abrir solo sostiene la hoja
+  // mientras su escritura está en curso o sin resolver, aunque el modelo ya no traiga el vínculo.
+  const [unlinking, setUnlinking] = useState<UnlinkTarget | null>(null);
+  const [unlinkUnresolved, setUnlinkUnresolved] = useState(false);
   const [essentialOpen, setEssentialOpen] = useState(false);
   const panelId = useId();
 
@@ -122,14 +124,14 @@ export function CashFlowView({ model, initialSection, beyond = null }: { model: 
   const refresh = () => router.refresh();
   const actions: MoneyActions = {
     onLink: (account) => { setFlash(null); setLinking(account); },
-    onUnlink: (goal) => { setFlash(null); setUnlinking(goal.goalId); },
+    onUnlink: (goal) => { setFlash(null); setUnlinking(goal); },
     onEssential: () => { setFlash(null); setEssentialOpen(true); },
   };
-  const linked = unlinking === null ? null : model.liquidity.groups.flatMap((g) => g.accounts).flatMap((a) => a.goals).find((g) => g.id === unlinking) ?? null;
-  const unlinkTarget = linked ? { goalId: linked.id, goalName: linked.name, linkVersion: linked.linkVersion } : null;
-  const gone = unlinking !== null && linked === null;
-  // Si la meta ya no tiene cuenta (otro la desvinculó o la movió), el aviso y la hoja se cierra. Se ajusta en el render,
-  // no en un efecto: en el siguiente, `gone` ya es falso.
+  const linked = unlinking === null ? null : model.liquidity.groups.flatMap((g) => g.accounts).flatMap((a) => a.goals).find((g) => g.id === unlinking.goalId) ?? null;
+  const unlinkTarget = linked ? { goalId: linked.id, goalName: linked.name, linkVersion: linked.linkVersion } : unlinkUnresolved ? unlinking : null;
+  const gone = unlinking !== null && linked === null && !unlinkUnresolved;
+  // Si la meta ya no tiene cuenta (otro la desvinculó o la movió) y no hay una escritura sin resolver, el aviso y la hoja
+  // se cierra. Se ajusta en el render, no en un efecto: en el siguiente, `gone` ya es falso.
   if (gone) {
     setUnlinking(null);
     setFlash({ text: c.linkSheet.gone, tone: "info" });
@@ -147,7 +149,7 @@ export function CashFlowView({ model, initialSection, beyond = null }: { model: 
         {section === "month" ? (beyond ? <BeyondHorizon last={beyond.last} lastLabel={beyond.lastLabel} href={cashFlowHref({ month: beyond.last, section: "month" })} /> : <MonthSection model={model} />) : <MoneySection model={model} actions={actions} />}
       </div>
       <LinkGoalSheet open={linking !== null} onOpenChange={(o) => { if (!o) setLinking(null); }} account={linking} goals={model.linkable} accountName={accountName} onSaved={saved} onConflict={refresh} stamp={model} />
-      <UnlinkGoalSheet open={unlinkTarget !== null} onOpenChange={(o) => { if (!o) setUnlinking(null); }} target={unlinkTarget} onSaved={saved} onConflict={refresh} stamp={model} />
+      <UnlinkGoalSheet open={unlinkTarget !== null} onOpenChange={(o) => { if (!o) setUnlinking(null); }} target={unlinkTarget} onUnresolved={setUnlinkUnresolved} onSaved={saved} onConflict={refresh} stamp={model} />
       <EssentialSheet open={essentialOpen} onOpenChange={setEssentialOpen} context={model.context} current={model.coverage.essential} currentId={model.essentialCurrentId}
         showAuthor={model.context === "us"} onSaved={saved} onConflict={refresh} stamp={model} />
     </>
