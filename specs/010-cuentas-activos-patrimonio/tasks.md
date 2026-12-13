@@ -79,7 +79,7 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Condiciones de entrada (antes de T001)
 
-- [ ] T000 Clarify respondido el 12 de diciembre de 2026 (C-1 a C-15, todas en (a)), registrado en la spec y en el maestro como la decisión 37; ADR-023 pasó a **Aceptado** el 12 de diciembre de 2026 con el GO definitivo de GPT sobre el PR #182, HEAD `6f033bc`, **en este mismo PR, antes del merge**; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
+- [x] T000 Clarify respondido el 12 de diciembre de 2026 (C-1 a C-15, todas en (a)), registrado en la spec y en el maestro como la decisión 37; ADR-023 pasó a **Aceptado** el 12 de diciembre de 2026 con el GO definitivo de GPT sobre el PR #182, HEAD `6f033bc`, **en este mismo PR, antes del merge**; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
 - [x] T000a La 009 aceptada (28.18, condición 6): aceptada con salvedades el 12 de diciembre de 2026 (decisión 36), con su contrato de salida (ADR-022 §10) igual al que lee R4 — gestor
 
 ---
@@ -150,14 +150,14 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 - [x] T031 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-009); la ruta en `tests/a11y/route-registry.ts` — agente. **Hecha en el PR B** (#187): `tests/a11y/route-registry.ts`, `tests/a11y/net-worth.a11y.ts` y `scripts/a11y-select.mjs`; a11y-session en verde (423 s), run 49048508282
 - [x] T032 Un caso en `tests/e2e/budgets.e2e.ts`: crear una cuenta y un bien, ver el patrimonio neto y actualizar un saldo con «Revisar saldos» (R7); el gestor confirma el presupuesto de `e2e`, con el caso de la 009, antes — agente y gestor. **Presupuesto confirmado por el gestor (12 dic 2026):** el job `e2e` tardó 257 s en el último gate verde (#186, run 49020468522), con un presupuesto de 660 s; el caso de Patrimonio cabe con holgura. Si el gate lo sube de 360 s, se avisa al gestor. **Hecha en el PR B** (#187): e2e en verde, 224 s de 660 s, run 49048508282
 - [x] T033 Alerta simple de p95 de la ruta (FR-113) — agente. **Hecha en el PR B** (#187): `timed` de `src/lib/perf/p95-alert.ts` en `src/features/net-worth/load.ts` (800 ms, ventana de 50)
-- [ ] T034 Capturas a 390 y 1440 frente a los comps aprobados; candidato listo, gate, pre-revisión y GPT; merge — agente, gestor y fundadores. **Abierta:** capturas a 390 y 1440 frente a los comps hechas (carpeta de notas del gestor, `010-pr-b-capturas/`) y gate en verde (run 49048508282); faltan GPT y el merge
+- [x] T034 Capturas a 390 y 1440 frente a los comps aprobados; candidato listo, gate, pre-revisión y GPT; merge — agente, gestor y fundadores. **Hecha:** capturas frente a los comps; pre-revisión del gestor (2 ALTOS, 3 MEDIOS y 4 BAJOS, corregidos); GO definitivo de GPT sobre `54b5303` con el gate 49052797478 en verde; merge `802f8ef` el 12 dic 2026, desplegado en Vercel
 
 ---
 
 ## Phase 11: Cierre
 
 - [ ] T035 SC-006, SC-007, SC-008 y VoiceOver en iPhone con Safari sobre US1 a US3 (V6) — los dos fundadores
-- [ ] T036 `specs/010-cuentas-activos-patrimonio/evidence.md` con cada `[V]` y su salida; el maestro (§15.1 y la decisión que registre esta spec); la fila de la observación de K en «Revalidación con datos reales» de `specs/005-gate-mvp-1/evidence.md` (32.3), abierta y no superada — gestor
+- [x] T036 `specs/010-cuentas-activos-patrimonio/evidence.md` con cada `[V]` y su salida; el maestro (§15.1 y la decisión que registre esta spec); la fila de la observación de K en «Revalidación con datos reales» de `specs/005-gate-mvp-1/evidence.md` (32.3), abierta y no superada — gestor
 
 ## Dependencies & Execution Order
 
