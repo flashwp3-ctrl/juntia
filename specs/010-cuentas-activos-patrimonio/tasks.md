@@ -114,7 +114,7 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 ## Phase 4: PR A · gate y producción
 
 - [ ] T017 Candidato final del PR A marcado listo; gate completo; pre-revisión adversarial del gestor por flujo completo y luego GPT — gestor
-- [ ] T018 **Migraciones primero**: consulta de solo lectura, **copia previa real** (32.4), las dos migraciones en producción, verificación, `supabase migration list`, merge del PR A y `closure.sql` en solo lectura — gestor, con el «sí» de un fundador
+- [x] T018 **Migraciones primero**: consulta de solo lectura, **copia previa real** (32.4), las dos migraciones en producción, verificación, `supabase migration list`, merge del PR A y `closure.sql` en solo lectura — gestor, con el «sí» de un fundador. **Hecha el 12 dic 2026** (`evidence.md` §2): etiqueta `db-prod-2026-12-12-patrimonio` sobre `0e5016e` y merge del #186 en `f2f98f5`
 
 ---
 
