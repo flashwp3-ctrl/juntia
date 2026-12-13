@@ -456,8 +456,8 @@ it("011: con Flujo, lo anterior no cambia; se añaden los vínculos y las declar
   for (const key of Object.keys(b)) expect(a[key], key).toEqual(b[key]);
   const refOf = (name: string) => (a.net_worth_items as { item_ref: number; name: string }[]).find((x) => x.name === name)!.item_ref;
   expect(a.goal_account_links).toMatchObject([
-    { context: "me", goal_name: "Fondo de Sara en flujo", account_ref: null },
-    { context: "us", goal_name: "Casa en flujo", account_ref: refOf("Ahorros de los dos en flujo") },
+    { context: "me", goal_name: "Fondo de Sara en flujo", unlinked: true, account_ref: null },
+    { context: "us", goal_name: "Casa en flujo", unlinked: false, account_ref: refOf("Ahorros de los dos en flujo") },
   ]);
   expect(a.goal_account_links).toHaveLength(2);
   expect(a.essential_expense_declarations).toMatchObject([

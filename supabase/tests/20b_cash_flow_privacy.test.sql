@@ -143,7 +143,9 @@ select is(pg_temp.rd('carla_us_err'),pg_temp.rd('carla_x_err'),'contexto · Noso
 -- =====================================================================================================================
 create temp table fp as select pg_temp.footprint() as f;
 create temp table pair(d text,ajeno text,inexistente text);
+create temp table carla_us(e text);
 grant insert on pair to authenticated;
+grant insert on carla_us to authenticated;
 select tests.authenticate_as('a0110000-0000-4000-8000-0000000000b1');
 insert into pair select 'vincular la meta de Bruno',
  pg_temp.err(format($q$select public.link_goal_to_account(gen_random_uuid()::text,%L,%L,null)$q$,pg_temp.id('meta_bruno'),pg_temp.id('cuenta_ana'))),
@@ -161,12 +163,13 @@ insert into pair select 'Carla desvincula la meta de la pareja',
 insert into pair select 'Carla vincula su meta con la cuenta de la pareja',
  pg_temp.err(format($q$select public.link_goal_to_account(gen_random_uuid()::text,%L,%L,null)$q$,pg_temp.id('meta_carla'),pg_temp.id('cuenta_nos'))),
  pg_temp.err(format($q$select public.link_goal_to_account(gen_random_uuid()::text,%L,%L,null)$q$,pg_temp.id('meta_carla'),gen_random_uuid()));
-insert into pair select 'Carla declara en Nosotros sin pareja',
- pg_temp.err($q$select public.declare_essential_expense(gen_random_uuid()::text,'us','100000',null,null)$q$),
- pg_temp.err($q$select public.declare_essential_expense(gen_random_uuid()::text,'us','100000',null,null)$q$);
+-- DB-B5 del #191: declarar en Nosotros sin pareja no tiene un «inexistente» con el que compararse (comparar la llamada consigo
+-- misma no probaba nada): se comprueba su código, y el footprint de abajo, que no escribe.
+insert into carla_us select pg_temp.err($q$select public.declare_essential_expense(gen_random_uuid()::text,'us','100000',null,null)$q$);
 reset role;
+select is((select e from carla_us),'JT105|coupleNotActive|','escritura · Carla declara en Nosotros sin pareja: coupleNotActive');
 select is(ajeno,inexistente,'escritura · '||d||': lo ajeno da el mismo error que lo inexistente') from pair order by d;
-select is(ajeno,case when d like '%cuenta%' then 'JT902|cashFlowAccountNotFound|' when d like '%declara%' then 'JT105|coupleNotActive|'
+select is(ajeno,case when d like '%cuenta%' then 'JT902|cashFlowAccountNotFound|'
   else 'JT901|cashFlowGoalNotFound|' end,'escritura · '||d||': el código') from pair order by d;
 select is(pg_temp.footprint(),(select f from fp),'escritura · ningún rechazo escribió, auditó ni guardó su clave');
 

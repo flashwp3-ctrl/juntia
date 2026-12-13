@@ -377,8 +377,10 @@ function buildNetWorth(screen: NetWorthScreen, creditScreen: CreditsScreen) {
 // 011 · T014 · Flujo y liquidez en la exportación (ADR-024 §6; FR-096). Por cash_flow_export: los vínculos meta–cuenta de
 // las metas que quien exporta ve y el historial de declaraciones del gasto esencial de Yo de quien exporta y de Nosotros,
 // nunca lo privado del otro (la RLS no lo deja leer). Sin UUID ni versiones: la meta va por su nombre y su contexto (como
-// goal_entries) y la cuenta por el `item_ref` de la clave `net_worth_items` (los dos salen de la misma lectura de
-// net_worth_screen). Un vínculo quitado sale con `account_ref` nulo. Personas como me/partner; importes como texto.
+// goal_entries) y la cuenta por el `item_ref` de la clave `net_worth_items` de este mismo archivo. Son dos lecturas
+// distintas (cash_flow_export y net_worth_screen), no una instantánea: un vínculo quitado sale con `unlinked: true` y
+// `account_ref` nulo; uno con cuenta que no está entre las cuentas exportadas (archivada o cambiada entre las dos
+// lecturas) sale con `unlinked: false` y `account_ref` nulo, sin confundirse. Personas como me/partner; importes como texto.
 // =====================================================================================================================
 function buildCashFlow(data: CashFlowExport, worth: NetWorthScreen, goals: readonly { id: string; name: string; context: string }[]) {
   if (!data.links.length && !data.essential.length) return null;
@@ -386,6 +388,7 @@ function buildCashFlow(data: CashFlowExport, worth: NetWorthScreen, goals: reado
   const goal = (id: string) => goals.find((g) => g.id === id);
   const goal_account_links = data.links.map((l) => ({
     context: goal(l.goalId)?.context ?? null, goal_name: goal(l.goalId)?.name ?? null,
+    unlinked: l.itemId === null,
     account_ref: l.itemId === null || !itemIds.includes(l.itemId) ? null : itemIds.indexOf(l.itemId) + 1,
     created_at: l.createdAt, updated_at: l.updatedAt,
   }));

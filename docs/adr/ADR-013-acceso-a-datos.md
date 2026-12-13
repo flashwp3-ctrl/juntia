@@ -760,10 +760,15 @@ Nota de inventario, sin decisión nueva: aplica ADR-024 §6 en el PR A de la 011
   `cash_flow_check_account`) son `security invoker`, con `execute` solo para
   `juntia_writer`.
 - Las lecturas (`cash_flow_month` y, para la exportación, `cash_flow_export`) y
-  sus auxiliares (`cash_flow_occurrence_json`, `cash_flow_commitment_occurrences`,
-  `cash_flow_read_raise`) son `security invoker` con la RLS de quien llama. `cash_flow_month` compone en una sola
-  sentencia `recurring_occurrences_between`, `credits_screen` y
-  `net_worth_screen` sin redefinirlas.
+  sus auxiliares (`cash_flow_occurrence_json` y `cash_flow_read_raise`) son
+  `security invoker` con la RLS de quien llama. `cash_flow_month` compone en una
+  sola sentencia `recurring_occurrences_between` (por mes y, para C-15, por regla
+  con `lateral`), `credits_screen` y `net_worth_screen` sin redefinirlas.
+  `cash_flow_export` devuelve la historia completa de los vínculos y de las
+  declaraciones del gasto esencial que la RLS deja leer (FR-096).
+- Un índice nuevo sobre una tabla de la 007, sin cambiar su contrato:
+  `recurring_occurrence_links(transaction_id) where superseded_at is null`, para
+  el vínculo de cada movimiento real del mes con su instancia.
 - Los dos triggers (el vínculo de mismo contexto y clase `account`; el gasto
   esencial de solo inserción y sin fecha futura) son `security invoker` y
   exceptúan solo al dueño de la tabla, para el borrado administrativo de cuenta

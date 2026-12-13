@@ -23,7 +23,8 @@ import type { ShareMember } from "@/domain/credits";
 import { todayInBogota } from "@/domain/transactions";
 import { creditEvents, creditTerms, parseCreditsScreen, type CreditListItem, type CreditShareRecord } from "./credits";
 import { DbError, type DbErrorKind } from "./errors";
-import { parseNetWorthScreen, toDomainItem, type NetWorthListItem } from "./net-worth";
+import { getGoal } from "./goals";
+import { netWorthScreen, parseNetWorthScreen, toDomainItem, type NetWorthListItem } from "./net-worth";
 import { planningMoney } from "./planning";
 import { withRetry } from "./retry";
 import { requireClaims } from "./session";
@@ -248,7 +249,8 @@ export async function cashFlowOverview(c: SupabaseClient, i: { context: CashFlow
   try {
     return { input, flow: cashFlow(input) };
   } catch (error) {
-    if (error instanceof CoherenceError) throw new DbError("cashFlowIncoherent");
+    // TS-B1: ni un CoherenceError ni un RangeError del dominio (motores de reparto, créditos, patrimonio) salen crudos.
+    if (error instanceof CoherenceError || error instanceof RangeError) throw new DbError("cashFlowIncoherent");
     throw error;
   }
 }
@@ -262,8 +264,12 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /**
  * El recorrido de una escritura (F178-02; como guardedWrite de credits.ts y net-worth.ts): 1. la clave, sin validar; 2. si
- * no está, `prepare` lee y valida; ante un rechazo, la clave otra vez; 3. la RPC, que es la autoridad.
+ * no está, `prepare` lee lo mínimo y valida; ante un rechazo, la clave otra vez; 3. la RPC, que es la autoridad.
+ * Si `prepare` falla por algo que no es una validación (la lectura previa no pudo hacerse: sin pareja, sesión, red),
+ * decide la RPC con su propio error (TS-M2 del #191: declarar en Nosotros sin pareja da coupleNotActive, no
+ * cashFlowInvalid). Los conflictos de versión que `prepare` lanza sí salen, después de mirar la clave.
  */
+const PREPARE_CONFLICTS: readonly DbErrorKind[] = ["cashFlowLinkConflict", "cashFlowEssentialConflict"];
 async function guardedWrite<T>(c: SupabaseClient, action: string, idempotencyKey: string, prepare: () => Promise<DbErrorKind | null>,
   send: () => Promise<Json>, parse: (raw: Json, completed: boolean) => T): Promise<T> {
   if ((await writeStatus(c, action, idempotencyKey)).state === "completed") return parse(await send(), true);
@@ -271,9 +277,10 @@ async function guardedWrite<T>(c: SupabaseClient, action: string, idempotencyKey
   try {
     rejection = await prepare();
   } catch (error) {
+    if (!(error instanceof DbError) || !PREPARE_CONFLICTS.includes(error.kind)) return parse(await send(), false);
     // Lo que la acción leyó (la versión del vínculo, la declaración vigente) puede ser el propio envío duplicado que
     // terminó entre medio. La clave, otra vez, antes de dar el error.
-    if (error instanceof DbError && (await writeStatus(c, action, idempotencyKey)).state === "completed") return parse(await send(), true);
+    if ((await writeStatus(c, action, idempotencyKey)).state === "completed") return parse(await send(), true);
     throw error;
   }
   if (rejection !== null) {
@@ -293,34 +300,40 @@ function parseDeclaration(raw: Json, completed: boolean): EssentialResult {
   };
 }
 
-/** El mes en curso en Bogotá, para las lecturas de validación previa. */
-const currentMonth = () => todayInBogota().slice(0, 7);
-
 /**
- * Lo que la acción necesita ver para validar un vínculo: en `me` están las metas propias y las de Nosotros, sus vínculos
- * y todas las cuentas que quien escribe ve (propias y de Nosotros).
+ * Lo mínimo que la acción necesita para validar un vínculo (TS-M2 del #191), sin la lectura completa del mes: la meta
+ * (goals_overview, con la RLS de quien escribe), su vínculo (cash_flow_export) y, si hace falta, los elementos que quien
+ * escribe ve (net_worth_screen en me: los propios y los de Nosotros, también los archivados).
  */
-async function linkState(c: SupabaseClient, goalId: string) {
-  const read = await cashFlowRead(c, { context: "me", month: currentMonth() });
-  const goal = read.goals.find((g) => g.id === goalId) ?? null;
-  const link = read.links.find((l) => l.goalId === goalId) ?? null;
-  return { read, goal, link };
+async function linkState(c: SupabaseClient, goalId: string, withItems: boolean) {
+  const [goal, exported, worth] = await Promise.all([
+    UUID_RE.test(goalId) ? getGoal(c, goalId) : Promise.resolve(null), cashFlowExport(c),
+    withItems ? netWorthScreen(c, { context: "me" }) : Promise.resolve(null),
+  ]);
+  const link = exported.links.find((l) => l.goalId === goalId) ?? null;
+  const items = worth === null ? [] : [
+    ...worth.items.map((x) => ({ id: x.id, itemClass: x.itemClass, status: x.status, context: "me" as CashFlowContext })),
+    ...(worth.sharedItems ?? []).map((x) => ({ id: x.id, itemClass: x.itemClass, status: x.status, context: "us" as CashFlowContext })),
+  ];
+  return { goal: goal === null ? null : { context: (goal.goal_scope === "shared" ? "us" : "me") as CashFlowContext }, link, items };
 }
 
 /**
  * Vincular una meta con una cuenta (C-9; FR-050), o cambiar la cuenta. `expectedVersion` es la versión del vínculo que vio
  * quien escribe: `null` si la meta no tenía fila. Si cambió, el conflicto con la versión vigente, sin llamar a la RPC.
+ * Un elemento visible que no es una cuenta activa del mismo contexto (un inmueble, una archivada) da cashFlowLinkNotAllowed,
+ * como la base (TS-B2); solo uno que no se ve da cashFlowAccountNotFound.
  */
 export async function linkGoalToAccount(c: SupabaseClient, i: { idempotencyKey: string; goalId: string; itemId: string; expectedVersion: number | null }) {
   const args = { p_idempotency_key: i.idempotencyKey, p_goal_id: i.goalId, p_item_id: i.itemId, p_expected_version: i.expectedVersion };
   return guardedWrite(c, "link_goal_to_account", i.idempotencyKey, async () => {
     if (!UUID_RE.test(i.itemId)) return "cashFlowInvalid";
-    const { read, goal, link } = await linkState(c, i.goalId);
+    const { goal, link, items } = await linkState(c, i.goalId, true);
     if (goal === null) return "cashFlowGoalNotFound";
     if ((link?.version ?? null) !== i.expectedVersion) throw new DbError("cashFlowLinkConflict", { currentVersion: link?.version ?? 0 });
-    const account = read.accounts.find((a) => a.id === i.itemId);
-    if (account === undefined) return "cashFlowAccountNotFound";
-    return account.status !== "active" || account.context !== goal.context ? "cashFlowLinkNotAllowed" : null;
+    const item = items.find((x) => x.id === i.itemId);
+    if (item === undefined) return "cashFlowAccountNotFound";
+    return item.itemClass !== "account" || item.status !== "active" || item.context !== goal.context ? "cashFlowLinkNotAllowed" : null;
   }, () => rpc(c, "link_goal_to_account", args), parseLink);
 }
 
@@ -328,7 +341,7 @@ export async function linkGoalToAccount(c: SupabaseClient, i: { idempotencyKey: 
 export async function unlinkGoalFromAccount(c: SupabaseClient, i: { idempotencyKey: string; goalId: string; expectedVersion: number }) {
   const args = { p_idempotency_key: i.idempotencyKey, p_goal_id: i.goalId, p_expected_version: i.expectedVersion };
   return guardedWrite(c, "unlink_goal_from_account", i.idempotencyKey, async () => {
-    const { goal, link } = await linkState(c, i.goalId);
+    const { goal, link } = await linkState(c, i.goalId, false);
     if (goal === null) return "cashFlowGoalNotFound";
     if (link === null || link.itemId === null || link.version !== i.expectedVersion) {
       throw new DbError("cashFlowLinkConflict", { currentVersion: link?.version ?? 0 });
@@ -340,7 +353,8 @@ export async function unlinkGoalFromAccount(c: SupabaseClient, i: { idempotencyK
 /**
  * Declarar el gasto esencial mensual de un contexto (C-12; FR-060 a FR-064), o confirmarlo sin cambio con el mismo importe.
  * `expectedCurrentId` es la declaración vigente que vio quien escribe (`null` si no había). Si otra la reemplazó, el
- * conflicto con la vigente nueva (FR-074), sin llamar a la RPC. `declaredOn` es opcional: la base usa hoy en Bogotá.
+ * conflicto con la vigente nueva (FR-074), sin llamar a la RPC. `declaredOn` es opcional: la base usa hoy en Bogotá; ni
+ * futura ni anterior a la vigente (DB-B3). La vigente sale de una lectura mínima (cash_flow_export), no del mes completo.
  */
 export async function declareEssentialExpense(c: SupabaseClient, i: {
   idempotencyKey: string; context: CashFlowContext; amountMinor: bigint; expectedCurrentId: string | null; declaredOn?: string | null;
@@ -351,10 +365,12 @@ export async function declareEssentialExpense(c: SupabaseClient, i: {
   };
   return guardedWrite(c, "declare_essential_expense", i.idempotencyKey, async () => {
     if (i.amountMinor < 100n || i.amountMinor % 100n !== 0n || i.amountMinor > ESSENTIAL_MAX_MINOR) return "cashFlowInvalid";
-    if (i.declaredOn != null && i.declaredOn > todayInBogota()) return "cashFlowInvalid";
-    const read = await cashFlowRead(c, { context: i.context, month: currentMonth() });
-    const current = read.essential[0]?.id ?? null;
-    if (current !== i.expectedCurrentId) throw new DbError("cashFlowEssentialConflict", { currentDeclarationId: current });
+    const today = todayInBogota();
+    if (i.declaredOn != null && i.declaredOn > today) return "cashFlowInvalid";
+    // La vigente del contexto: la última por fecha, registro e id (cash_flow_export las ordena así, de menor a mayor).
+    const current = (await cashFlowExport(c)).essential.filter((d) => d.context === i.context).at(-1) ?? null;
+    if ((current?.id ?? null) !== i.expectedCurrentId) throw new DbError("cashFlowEssentialConflict", { currentDeclarationId: current?.id ?? null });
+    if (current !== null && (i.declaredOn ?? today) < current.declaredOn) return "cashFlowInvalid";
     return null;
   }, () => rpc(c, "declare_essential_expense", args), parseDeclaration);
 }
@@ -362,9 +378,9 @@ export async function declareEssentialExpense(c: SupabaseClient, i: {
 // ---------------------------------------------------------------------------------------------------------------------
 // Exportación (FR-096; T014).
 // ---------------------------------------------------------------------------------------------------------------------
-export type CashFlowExportLink = Readonly<{ goalId: string; itemId: string | null; createdAt: string; updatedAt: string }>;
+export type CashFlowExportLink = Readonly<{ goalId: string; itemId: string | null; version: number; createdAt: string; updatedAt: string }>;
 export type CashFlowExportDeclaration = Readonly<{
-  context: CashFlowContext; amountMinor: bigint; declaredOn: string; author: "me" | "partner"; createdAt: string;
+  id: string; context: CashFlowContext; amountMinor: bigint; declaredOn: string; author: "me" | "partner"; createdAt: string;
 }>;
 export type CashFlowExport = Readonly<{ links: readonly CashFlowExportLink[]; essential: readonly CashFlowExportDeclaration[] }>;
 
@@ -372,9 +388,9 @@ export type CashFlowExport = Readonly<{ links: readonly CashFlowExportLink[]; es
 export async function cashFlowExport(c: SupabaseClient): Promise<CashFlowExport> {
   const raw = await rpc(c, "cash_flow_export", {});
   return {
-    links: arr(raw.links).map((l) => ({ goalId: str(l.goal_id), itemId: strOrNull(l.item_id), createdAt: str(l.created_at), updatedAt: str(l.updated_at) })),
+    links: arr(raw.links).map((l) => ({ goalId: str(l.goal_id), itemId: strOrNull(l.item_id), version: int(l.version), createdAt: str(l.created_at), updatedAt: str(l.updated_at) })),
     essential: arr(raw.essential).map((d) => ({
-      context: ctx(d.context), amountMinor: big(d.amount_minor), declaredOn: str(d.declared_on), author: person(d.author), createdAt: str(d.created_at),
+      id: str(d.id), context: ctx(d.context), amountMinor: big(d.amount_minor), declaredOn: str(d.declared_on), author: person(d.author), createdAt: str(d.created_at),
     })),
   };
 }

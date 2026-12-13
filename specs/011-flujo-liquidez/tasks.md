@@ -120,6 +120,7 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 ## Phase 4: PR A · gate y producción
 
 - [ ] T017 Candidato final del PR A marcado listo; gate completo; pre-revisión adversarial del gestor por flujo completo y luego GPT — gestor
+  - Nota del 13 de diciembre de 2026 (DB-M3 de la pre-revisión del #191): la medición de `cash_flow_month` con el volumen D-8 queda **pendiente**, porque sembrar D-8 en `juntia-dev` requiere la autorización de un fundador y no hay volumen sembrado. El índice `recurring_occurrence_links(transaction_id)` y el recorte de C-15 a `pending` y `forecast` ya están aplicados. `scripts/dev-target/measure-cash-flow-d8.mjs` está listo: solo lee, en rollback, una vez por contexto. La alerta de p95 sigue sin bloquear (34.27.5).
 - [ ] T018 **Migraciones primero**: consulta de solo lectura, **copia previa real** (32.4), las dos migraciones en producción, verificación, `supabase migration list`, merge del PR A y `closure.sql` en solo lectura — gestor, con el «sí» de un fundador
 
 ---

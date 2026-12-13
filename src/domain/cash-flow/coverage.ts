@@ -4,6 +4,7 @@
 // una meta activa con saldo 0 da 0,0 (F8e). Es «teórica»: lleva sus supuestos (el gasto declarado con su fecha, y que el
 // dinero de la meta se puede usar) y nunca afirma solvencia (FR-063). Las marcas de la cuenta vinculada no cambian el
 // cálculo (FR-062).
+import { CoherenceError } from "./coherence";
 import { flowGoalBalance, groupOf, liquidity, type GroupKey } from "./liquidity";
 import { currentDeclaration, isEssentialStale } from "./staleness";
 import type { EssentialDeclaration, FlowAccount, FlowContext, FlowGoal, GoalLink } from "./types";
@@ -39,6 +40,8 @@ export function coverage(input: Readonly<{
   const essential = currentDeclaration(input.essential, input.context);
   if (essential === null || essential.amount <= 0n) return { status: "noDeclaration", emergencyBalance: balance };
   if (balance === null) return { status: "noEmergencyGoal", essential };
+  // Un saldo de meta negativo no casa con el ledger (TS-B1): CoherenceError, nunca el RangeError de coverageTenths.
+  if (balance < 0n) throw new CoherenceError("emergencyBalance");
   const liq = liquidity({ context: input.context, viewer: input.viewer, today: input.today, accounts: input.accounts, goals: input.goals, links: input.links });
   const lines = liq.groups.flatMap(g => g.accounts);
   const marks: CoverageAccountMark[] = [];

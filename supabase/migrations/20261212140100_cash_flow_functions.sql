@@ -7,7 +7,7 @@
 --          vigente vista; 3. validación; 4. escritura; 5. auditoría y cierre de la idempotencia (finish_write).
 --          Ninguna escribe en movimientos, metas (salvo el bloqueo de la fila), Recurrentes, presupuestos, distribución,
 --          créditos ni patrimonio (FR-086).
--- Parte 3: la lectura cash_flow_month (invoker, con la RLS de quien llama). Compone en UNA sola sentencia, con un único
+-- Parte 3: las lecturas cash_flow_month y cash_flow_export (invoker, con la RLS de quien llama). Compone en UNA sola sentencia, con un único
 --          today, recurring_occurrences_between (por mes y, para C-15, por regla), credits_screen y net_worth_screen, y une
 --          a cada instancia los datos de su versión EXACTA por rule_id + version_no. La base NO calcula cifras de flujo:
 --          las calcula el dominio (src/domain/cash-flow/).
@@ -48,12 +48,14 @@ begin
 end $$;
 
 -- La cuenta de un vínculo: visible (una ajena da JT902, igual que una inexistente), de clase account, activa y del mismo
--- contexto que la meta (si no, JT906).
+-- contexto que la meta (si no, JT906). La fila de la cuenta queda con FOR KEY SHARE: no se puede vincular una cuenta mientras
+-- otra transacción la archiva (DB-B2 de la pre-revisión del #191): archive_net_worth_item toma la fila con FOR UPDATE,
+-- que choca con este FOR KEY SHARE.
 create function juntia_private.cash_flow_check_account(p_goal juntia_data.savings_goals,p_item_id uuid) returns void
-language plpgsql stable security invoker set search_path='' as $$
+language plpgsql volatile security invoker set search_path='' as $$
 declare i juntia_data.net_worth_items;
 begin
- select * into i from juntia_data.net_worth_items x where x.id=p_item_id;
+ select * into i from juntia_data.net_worth_items x where x.id=p_item_id for key share;
  if not found then raise exception using errcode='JT902',message='cashFlowAccountNotFound'; end if;
  if i.item_class<>'account' or i.status<>'active' or i.owner_user_id is distinct from p_goal.owner_user_id or i.group_id is distinct from p_goal.group_id then
   raise exception using errcode='JT906',message='cashFlowLinkNotAllowed';
@@ -142,7 +144,7 @@ create function juntia_private.declare_essential_expense(p_idempotency_key text,
  p_expected_current_id uuid,p_declared_on date) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
- v_uid uuid:=juntia_private.current_uid(); v_saved jsonb; v_gid uuid; v_current uuid; v_amount bigint; v_id uuid:=gen_random_uuid();
+ v_uid uuid:=juntia_private.current_uid(); v_saved jsonb; v_gid uuid; v_current uuid; v_current_day date; v_amount bigint; v_id uuid:=gen_random_uuid();
  v_today date:=(statement_timestamp() at time zone 'America/Bogota')::date; v_day date; n integer;
 begin
  -- 1. Idempotencia, antes de cualquier validación.
@@ -153,7 +155,7 @@ begin
  if p_context is null or p_context not in ('me','us') then raise exception using errcode='JT904',message='cashFlowInvalid',detail='context'; end if;
  if p_context='us' then v_gid:=juntia_private.lock_active_couple(); end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('juntia.essential_expense:'||coalesce(v_gid,v_uid)::text,0));
- select d.id into v_current from juntia_data.essential_expense_declarations d
+ select d.id,d.declared_on into v_current,v_current_day from juntia_data.essential_expense_declarations d
   where (v_gid is null and d.owner_user_id=v_uid) or (v_gid is not null and d.group_id=v_gid)
   order by d.declared_on desc,d.created_at desc,d.id desc limit 1;
  if v_current is distinct from p_expected_current_id then
@@ -162,7 +164,8 @@ begin
  -- 3. Validación.
  v_amount:=juntia_private.cash_flow_amount(p_amount_minor);
  v_day:=coalesce(p_declared_on,v_today);
- if v_day>v_today then raise exception using errcode='JT904',message='cashFlowInvalid',detail='declaredOn'; end if;
+ -- Ni futura ni anterior a la vigente (DB-B3): la vigente es siempre la última por fecha.
+ if v_day>v_today or v_day<v_current_day then raise exception using errcode='JT904',message='cashFlowInvalid',detail='declaredOn'; end if;
  -- 4. Escritura.
  insert into juntia_data.essential_expense_declarations(id,owner_user_id,group_id,amount_minor,declared_on,author_user_id,created_at)
   values(v_id,case when v_gid is null then v_uid end,v_gid,v_amount,v_day,v_uid,clock_timestamp());
@@ -237,18 +240,6 @@ revoke all on function juntia_private.cash_flow_occurrence_json(uuid,text,text,i
 grant execute on function juntia_private.cash_flow_occurrence_json(uuid,text,text,integer,date,integer,text,integer,text,text,text,text,text,text,uuid)
  to authenticated;
 
--- Lo que falta de un compromiso con fin (C-15; R4): sus instancias, leídas POR REGLA (p_rule_id siempre), con p_to igual a
--- la fecha final de la regla si la tiene y, con número de cuotas, sin tope de fecha: la proyección se detiene en la
--- posición N. La última instancia es la última que devuelve la proyección: Flujo no la calcula.
-create function juntia_private.cash_flow_commitment_occurrences(p_rule_id uuid,p_context text,p_end date) returns jsonb
-language sql stable security invoker set search_path=''
-return (select coalesce(jsonb_agg(juntia_private.cash_flow_occurrence_json(o.rule_id,o.kind,o.context,o."position",o.planned_date,o.version_no,
-  o.state,o.occurrence_count,o.name,o.amount_kind,o.amount_minor,o.amount_min_minor,o.amount_max_minor,o.certainty,o.goal_id)
-  order by o."position"),'[]'::jsonb)
- from public.recurring_occurrences_between(null,coalesce(p_end,'infinity'::date),p_context,p_rule_id) o);
-revoke all on function juntia_private.cash_flow_commitment_occurrences(uuid,text,date) from public,anon;
-grant execute on function juntia_private.cash_flow_commitment_occurrences(uuid,text,date) to authenticated;
-
 -- La lectura de un mes (FR-010 a FR-064). p_month: el primer día del mes. Un contexto que no es me ni us, o us sin pareja
 -- activa, da el mismo error (FR-070). En una SOLA sentencia (la última del cuerpo): un único today, las instancias del
 -- mes (en me, también las de Nosotros, para «tu parte»), los datos de la versión EXACTA de cada instancia y de cada
@@ -277,14 +268,27 @@ begin atomic
   select o.* from public.recurring_occurrences_between(p_month,(p_month+interval '1 month'-interval '1 day')::date,
    case when p_context='me' then 'any' else 'us' end) o),
  com_rules as materialized (
-  select r.id,r.kind,r.unit,r.end_date,r.occurrence_count,case when r.group_id is null then 'me' else 'us' end as context,
-   (select v.name from juntia_data.recurring_rule_versions v where v.rule_id=r.id order by v.version_no desc limit 1) as name
+  select r.id,r.kind,r.unit,r.end_date,r.occurrence_count,case when r.group_id is null then 'me' else 'us' end as context
   from juntia_data.recurring_rules r
   where r.kind='expense' and r.unit<>'once' and r.lifecycle='open' and (r.end_date is not null or r.occurrence_count is not null)
    and ((p_context='me' and r.owner_user_id=(select auth.uid())) or (p_context='us' and r.group_id is not null))
    and not exists(select 1 from juntia_data.credits c where c.recurring_rule_id=r.id)),
+ -- Lo que falta de cada compromiso con fin (C-15; R4): sus instancias leídas POR REGLA (p_rule_id siempre, de com_rules), con
+ -- p_to igual a la fecha final si la hay y, con número de cuotas, sin tope de fecha: la proyección se detiene en la posición
+ -- N. Solo salen las instancias sin resolver (pending y forecast) y, además, la ÚLTIMA de la proyección aunque esté resuelta
+ -- (FR-018: la última es la de la 007; Flujo no la calcula). El nombre sale de la versión de esa última instancia (DB-B4).
+ com_occ as materialized (
+  select o.* from com_rules r
+  cross join lateral public.recurring_occurrences_between(null,coalesce(r.end_date,'infinity'::date),r.context,r.id) o),
+ com_last as materialized (
+  select distinct on (o.rule_id) o.rule_id,o."position",o.name from com_occ o order by o.rule_id,o."position" desc),
  com as materialized (
-  select r.*,juntia_private.cash_flow_commitment_occurrences(r.id,r.context,r.end_date) as occurrences from com_rules r),
+  select r.*,l.name,
+   (select coalesce(jsonb_agg(juntia_private.cash_flow_occurrence_json(o.rule_id,o.kind,o.context,o."position",o.planned_date,o.version_no,
+     o.state,o.occurrence_count,o.name,o.amount_kind,o.amount_minor,o.amount_min_minor,o.amount_max_minor,o.certainty,o.goal_id)
+     order by o."position"),'[]'::jsonb)
+    from com_occ o where o.rule_id=r.id and (o.state in ('pending','forecast') or o."position"=l."position")) as occurrences
+  from com_rules r join com_last l on l.rule_id=r.id),
  vkeys as (
   select o.rule_id,o.version_no from occ o
   union
@@ -349,18 +353,19 @@ revoke all on function public.cash_flow_month(text,date) from public,anon;
 grant execute on function public.cash_flow_month(text,date) to authenticated;
 
 -- La exportación (FR-096): los vínculos meta–cuenta y el historial completo de declaraciones del gasto esencial que la RLS
--- deja leer a quien exporta (lo propio y lo de Nosotros, nunca lo privado del otro). Personas como me/partner. Los ids
--- solo sirven para enlazar en src/lib/db/export.ts con las metas y las cuentas; no salen al archivo.
+-- deja leer a quien exporta (lo propio y lo de Nosotros, nunca lo privado del otro). Personas como me/partner. Los ids y
+-- la versión del vínculo solo sirven para enlazar en src/lib/db/export.ts y para la validación previa de las escrituras
+-- de src/lib/db/cash-flow.ts (TS-M2 del #191: una lectura mínima); no salen al archivo.
 create function public.cash_flow_export() returns jsonb
 language sql stable security invoker set search_path=''
 begin atomic
  select juntia_private.cash_flow_read_raise('JT001','notAuthenticated',null) where (select auth.uid()) is null;
  select jsonb_build_object(
-  'links',(select coalesce(jsonb_agg(jsonb_build_object('goal_id',l.goal_id,'item_id',l.item_id,
+  'links',(select coalesce(jsonb_agg(jsonb_build_object('goal_id',l.goal_id,'item_id',l.item_id,'version',l.version,
      'created_at',to_char(l.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
      'updated_at',to_char(l.updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')) order by l.created_at,l.goal_id),'[]'::jsonb)
    from juntia_data.goal_account_links l),
-  'essential',(select coalesce(jsonb_agg(jsonb_build_object('context',case when d.group_id is null then 'me' else 'us' end,
+  'essential',(select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'context',case when d.group_id is null then 'me' else 'us' end,
      'amount_minor',d.amount_minor::text,'declared_on',d.declared_on,
      'author',case when d.author_user_id=(select auth.uid()) then 'me' else 'partner' end,
      'created_at',to_char(d.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))

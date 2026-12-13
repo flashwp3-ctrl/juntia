@@ -91,6 +91,10 @@ select is((select array_agg(indexdef order by indexname) from pg_indexes where s
  array['CREATE INDEX essential_expense_group ON juntia_data.essential_expense_declarations USING btree (group_id, declared_on DESC, created_at DESC, id DESC) WHERE (group_id IS NOT NULL)',
   'CREATE INDEX essential_expense_owner ON juntia_data.essential_expense_declarations USING btree (owner_user_id, declared_on DESC, created_at DESC, id DESC) WHERE (owner_user_id IS NOT NULL)'],
  'esencial · índices en el orden de la vigente (fecha, registro, id)');
+-- DB-M3: el índice del vínculo vigente por movimiento, sobre la tabla de la 007.
+select is((select indexdef from pg_indexes where schemaname='juntia_data' and indexname='recurring_occurrence_links_transaction'),
+ 'CREATE INDEX recurring_occurrence_links_transaction ON juntia_data.recurring_occurrence_links USING btree (transaction_id) WHERE (superseded_at IS NULL)',
+ 'vínculo de Recurrentes · índice parcial por movimiento');
 
 -- =====================================================================================================================
 -- Triggers como juntia_writer (no dueño), con permisos y políticas temporales que deshace el rollback.

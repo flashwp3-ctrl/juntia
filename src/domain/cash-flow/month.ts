@@ -73,8 +73,11 @@ const line = (m: FlowMovement): MovementLine => ({
   id: m.id, type: m.type, date: m.date, amount: m.amount,
   installment: m.occurrence === null ? null : { position: m.occurrence.position, count: m.occurrence.occurrenceCount },
 });
-const byDate = <T extends { date: string; id?: string; entryId?: string }>(a: T, b: T) =>
-  a.date !== b.date ? (a.date < b.date ? -1 : 1) : String(a.id ?? a.entryId) < String(b.id ?? b.entryId) ? -1 : 1;
+const byDate = <T extends { date: string; id?: string; entryId?: string }>(a: T, b: T) => {
+  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  const x = String(a.id ?? a.entryId), y = String(b.id ?? b.entryId);
+  return x < y ? -1 : x > y ? 1 : 0;
+};
 
 /** Lo que cuenta como real: con fecha en el mes y, en el mes en curso, hasta hoy incluido. */
 export function countsAsReal(date: string, m: Month, today: string): boolean {

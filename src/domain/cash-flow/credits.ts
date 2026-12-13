@@ -6,6 +6,7 @@
 //   siguen, y en uno pagado, con el aviso `paidRule` (FR-034).
 // Los abonos (eventos `prepayment` no anulados) son una fila propia, nunca gasto (FR-032). No recalcula ningún crédito.
 import { creditSchedule, creditShares } from "../credits";
+import { CoherenceError } from "./coherence";
 import { monthBounds } from "./month";
 import type { FlowContext, FlowCredit, FlowOccurrence, Month } from "./types";
 
@@ -61,7 +62,7 @@ export function tableInstallments(input: Readonly<{
 
 /** «Tu parte» de una cuota de la tabla de un crédito de Nosotros: creditShares con su responsabilidad (FR-072). */
 export function installmentViewerPart(installment: TableInstallment, credit: FlowCredit, viewer: string): bigint {
-  if (credit.shares === null) throw new RangeError("invalidShares");
+  if (credit.shares === null) throw new CoherenceError(`creditShares ${credit.id}`);
   return creditShares(installment.amount, credit.shares).find(s => s.userId === viewer)?.amount ?? 0n;
 }
 
@@ -76,7 +77,7 @@ export function prepaymentsOf(input: Readonly<{ context: FlowContext; month: Mon
       out.push({ eventId: e.id, creditId: c.id, creditName: c.name, date: e.date, amount: e.amount, author: e.author });
     }
   }
-  return out.sort((a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.eventId < b.eventId ? -1 : 1));
+  return out.sort((a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.eventId < b.eventId ? -1 : a.eventId > b.eventId ? 1 : 0));
 }
 
 /** FR-034 · un crédito pagado cuya recurrencia vinculada sigue con instancias sin resolver en el mes. */

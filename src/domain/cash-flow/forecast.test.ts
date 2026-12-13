@@ -175,3 +175,23 @@ describe("una instancia confirmada, omitida, cancelada, consumida o fuera del ca
     expect(f.expenses.fixed).toBe(3_000n);
   });
 });
+
+// Pre-revisión del #191: TS-B3 (la última es la de la proyección, aunque esté resuelta) y TS-B1 (nada sale como RangeError).
+describe("PR 191 · la última de la proyección y la coherencia", () => {
+  const rule = { ruleId: "r-curso", name: "Curso", kind: "expense" as const, context: "me" as const, unit: "month" as const, endDate: null, occurrenceCount: 3 };
+  it("TS-B3: si la última instancia ya se confirmó (pago adelantado), `last` sigue siendo ella, no la última sin resolver", () => {
+    const occurrences = [
+      oc("r-curso", "expense", "me", 2, "2027-01-10", "forecast", { kind: "fixed", amount: 500_000n }, { count: 3 }),
+      oc("r-curso", "expense", "me", 3, "2027-02-10", "confirmed", { kind: "fixed", amount: 500_000n }, { count: 3 }),
+    ];
+    const [line] = commitments({ context: "me", today: "2026-12-20", credits: [], sources: [{ rule, occurrences }] });
+    expect(line).toMatchObject({ remainingCount: 1, remaining: { fixed: 500_000n, range: null }, last: { position: 3, plannedDate: "2027-02-10" } });
+  });
+  it("TS-B1: un reparto por porcentajes sin porcentajes es incoherencia, no un RangeError", () => {
+    // En Yo, «tu parte» de lo compartido usa el reparto de cada versión.
+    const w = anaWorld("2026-12");
+    expect(w.versions.length).toBeGreaterThan(0);
+    const broken = { ...w, versions: w.versions.map(v => ({ ...v, splitMode: "percent" as const, splitPercents: null })) };
+    expect(() => cashFlow(broken)).toThrow(CoherenceError);
+  });
+});

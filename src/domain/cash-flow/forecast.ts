@@ -15,9 +15,8 @@ import type {
   CommitmentSource, FlowAmount, FlowContext, FlowCredit, FlowGoal, FlowOccurrence, FlowRuleVersion, Member, Month,
 } from "./types";
 
-export class CoherenceError extends Error {
-  constructor(readonly detail: string) { super(`cashFlowIncoherent: ${detail}`); this.name = "CoherenceError"; }
-}
+import { CoherenceError } from "./coherence";
+export { CoherenceError };
 
 export type ForecastItem = Readonly<{
   ruleId: string; name: string; kind: FlowOccurrence["kind"]; position: number; occurrenceCount: number | null;
@@ -78,7 +77,8 @@ export function versionViewerPart(amount: bigint, version: FlowRuleVersion, memb
     if (version.parts === null) throw new CoherenceError(`parts ${version.ruleId}#${version.versionNo}`);
     return version.parts[viewer] ?? 0n;
   }
-  const values = version.splitMode === "percent" ? { ...(version.splitPercents ?? {}) } : {};
+  if (version.splitMode === "percent" && version.splitPercents === null) throw new CoherenceError(`percents ${version.ruleId}#${version.versionNo}`);
+  const values = version.splitMode === "percent" ? { ...version.splitPercents } : {};
   const parts = splitAmount({ amountMinor: amount * 100n, currency: "COP" }, version.splitMode, orderedMembers(members), values);
   return (parts.find(p => p.userId === viewer)?.amount.amountMinor ?? 0n) / 100n;
 }
@@ -144,7 +144,7 @@ export type CommitmentLine = Readonly<{
   /** Cuotas sin resolver desde el mes en curso hasta la última («desde este mes»). */
   remainingCount: number;
   remaining: B2;
-  /** La última instancia que devuelve la proyección de la 007; Flujo no la calcula. */
+  /** La última instancia que devuelve la proyección de la 007 (FR-018), aunque ya esté resuelta; Flujo no la calcula. */
   last: Readonly<{ position: number; plannedDate: string }> | null;
   occurrenceCount: number | null;
   /** Sin resolver de meses pasados: aparte, sin sumar (F11g). */
@@ -165,11 +165,12 @@ export function commitments(input: Readonly<{
   const out: CommitmentLine[] = [];
   for (const s of input.sources) {
     if (s.rule.context !== input.context || !isCommitmentRule(s.rule, linked)) continue;
-    const open = s.occurrences.filter(o => o.ruleId === s.rule.ruleId && isUnresolved(o)).sort((a, b) => a.position - b.position);
+    const own = s.occurrences.filter(o => o.ruleId === s.rule.ruleId).sort((a, b) => a.position - b.position);
+    const open = own.filter(isUnresolved);
     const remaining = open.filter(o => o.plannedDate.slice(0, 7) >= current);
     const past = open.filter(o => o.plannedDate.slice(0, 7) < current);
     if (remaining.length === 0 && past.length === 0) continue;
-    const last = remaining.at(-1);
+    const last = own.at(-1);
     out.push({
       ruleId: s.rule.ruleId, name: s.rule.name, context: s.rule.context, remainingCount: remaining.length,
       remaining: b2(remaining.map(o => o.amount)), last: last ? { position: last.position, plannedDate: last.plannedDate } : null,

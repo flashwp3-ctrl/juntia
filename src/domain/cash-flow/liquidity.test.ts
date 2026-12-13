@@ -2,6 +2,7 @@
 // C-13). Ningún campo resta de un grupo lo previsto ni lo apartado, ni suma los grupos.
 import { ANA, BETO, CF_TODAY, F6, F6B, F7, anaAccounts, anaGoals, anaWorld, betoWorld, usAccounts, usGoals, usWorld } from "../golden/cash-flow";
 import { cashFlow } from "./index";
+import { CoherenceError } from "./coherence";
 import { flowGoalBalance, liquidity } from "./liquidity";
 
 const json = (x: unknown) => JSON.stringify(x, (_k, v) => (typeof v === "bigint" ? v.toString() : v));
@@ -100,5 +101,22 @@ describe("F7 · metas y cuentas", () => {
   it("una cuenta de Nosotros en Yo no recibe metas privadas: el vínculo se cuenta solo si la meta es visible", () => {
     const l = liquidity({ context: "us", viewer: BETO, today: CF_TODAY, accounts: usAccounts(), goals: usGoals(), links: [{ goalId: "g-viaje", itemId: "u-efectivo", version: 1 }] });
     expect(l.groups[0]!.accounts[0]!.earmarked).toBeNull();
+  });
+});
+
+// Pre-revisión del #191 · TS-B4 y TS-B1: una cuenta de Nosotros con saldo y sin participación, o una meta de emergencia con
+// saldo negativo, no casan: CoherenceError, nunca un salto silencioso ni un RangeError.
+describe("PR 191 · participación y saldo que no casan", () => {
+  it("TS-B4: «tu parte» con una cuenta de Nosotros sin participación falla con CoherenceError", () => {
+    const w = anaWorld("2026-12");
+    expect(() => cashFlow({ ...w, accounts: w.accounts.map(a => (a.context === "us" ? { ...a, shares: null } : a)) })).toThrow(CoherenceError);
+  });
+  it("TS-B1: una meta de emergencia con saldo negativo falla con CoherenceError, no con el RangeError de coverageTenths", () => {
+    const w = anaWorld("2026-12");
+    const goals = w.goals.map(g => (g.goalType === "emergency" && g.context === "me"
+      ? { ...g, entries: [...g.entries, { id: "neg", kind: "withdrawal" as const, memberUserId: ANA, amount: 10_000_000_000n, entryDate: "2026-12-01", voidsEntryId: null }] }
+      : g));
+    expect(goals.some(g => g.goalType === "emergency" && g.context === "me")).toBe(true);
+    expect(() => cashFlow({ ...w, goals })).toThrow(CoherenceError);
   });
 });

@@ -101,6 +101,13 @@ describe("011 · un mes completo en Yo (FR-010 a FR-018, FR-030 a FR-034)", () =
     expect(current.flow.month.kind).toBe("current");
     const real = current.flow.month.real!;
     expect(real.prepayments.items).toEqual([expect.objectContaining({ creditId: loose.creditId, amount: 500_000n, date: today })]);
+    // TS-M1 del #191: cada cifra de lo real, por separado. El abono NO entra en «salió»; el aporte va aparte.
+    expect(real.income).toBe(4_000_000n);
+    expect(real.expenses).toBe(250_000n);
+    expect(real.difference).toEqual({ direction: "incomeOver", amount: 3_750_000n });
+    expect(real.contributions.total).toBe(200_000n);
+    expect(real.contributions.items).toEqual([expect.objectContaining({ goalId: g, amount: 200_000n })]);
+    expect(real.prepayments.total).toBe(500_000n);
     expect(current.input.credits.map((x) => x.id).sort()).toEqual([linked.creditId, loose.creditId].sort());
     // R4: la recurrencia del crédito no entra como compromiso con fin.
     expect(current.input.commitments.map((x) => x.rule.ruleId)).not.toContain(installmentRule);
@@ -118,6 +125,14 @@ describe("011 · un mes completo en Yo (FR-010 a FR-018, FR-030 a FR-034)", () =
     const v = future.input.versions.find((x) => x.ruleId === conditional && x.versionNo === byRule.get(conditional)!.versionNo);
     expect(v?.conditionText).toBe("Si cierran el proyecto");
     expect(future.flow.month.forecast!.income!.conditional.map((x) => x.conditionText)).toEqual(["Si cierran el proyecto"]);
+    // TS-M1: los totales de lo previsto. Entra: ningún fijo, el rango de las clases; el condicional, listado sin sumar.
+    const fc = future.flow.month.forecast!;
+    expect(fc.income).toMatchObject({ fixed: null, range: { min: 100_000n, max: 300_000n } });
+    // Sale: el gimnasio y la cuota del crédito VINCULADO, que viene de su recurrencia (una sola fuente, A1).
+    expect(fc.expenses).toMatchObject({ fixed: 120_000n + P4_CREDIT.installment, range: null });
+    // «Según la tabla del crédito»: solo el crédito LIBRE; el vinculado nunca aporta su tabla.
+    expect(fc.tableInstallments.items.map((x) => x.creditId)).toEqual([loose.creditId]);
+    expect(fc.tableInstallments.total).toBe(fc.tableInstallments.items[0]!.amount);
   }, CASE_TIMEOUT);
 
   it("F11 sobre la lectura real: cada compromiso con fin se lee POR REGLA y su última instancia es la última de la proyección", async () => {
@@ -130,8 +145,18 @@ describe("011 · un mes completo en Yo (FR-010 a FR-018, FR-030 a FR-034)", () =
       { unit: "month", start: next, end: endAt });
     const open = await rule(sara.client, { name: "Internet", amount_kind: "fixed", amount_minor: text(80_000n), category_id: "services" },
       { unit: "month", start: next });
+    // Una regla de 4 cuotas con la 2 y la 4 omitidas (resueltas): C-15 solo trae las sin resolver y, además, la ÚLTIMA de la
+    // proyección aunque esté resuelta (DB-M3 y TS-B3 del #191).
+    const skipped = await rule(sara.client, { name: "Taller", amount_kind: "fixed", amount_minor: text(60_000n), category_id: "other" },
+      { unit: "month", start: next, count: 4 });
+    const projected = (await rpc(sara.client, "recurring_occurrences_between", { p_from: null, p_to: "infinity", p_context: "me", p_rule_id: skipped })) as
+      { position: number; planned_date: string; version_no: number }[];
+    for (const o of projected.filter((x) => x.position === 2 || x.position === 4)) {
+      await rpc(sara.client, "skip_occurrence", { p_idempotency_key: randomUUID(), p_rule_id: skipped, p_position: o.position, p_planned_date: o.planned_date, p_version_no: o.version_no });
+    }
     const read = await cashFlowRead(sara.client, { context: "me", month: monthOf(next) });
     const of = (id: string) => read.commitments.find((x) => x.rule.ruleId === id);
+    expect(of(skipped)!.occurrences.map((o) => [o.position, o.state])).toEqual([[1, "forecast"], [3, "forecast"], [4, "skipped"]]);
     expect(of(open)).toBeUndefined();
     expect(of(counted)!.occurrences.map((o) => o.position)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(of(dated)!.occurrences.map((o) => o.position)).toEqual([1, 2, 3]);
@@ -143,9 +168,15 @@ describe("011 · un mes completo en Yo (FR-010 a FR-018, FR-030 a FR-034)", () =
       expect(direct.at(-1)!.planned_date).toBe(last.plannedDate);
     }
     const lines = (await cashFlowOverview(sara.client, { context: "me", month: monthOf(next) })).flow.commitments;
-    expect(lines.map((l) => l.ruleId).sort()).toEqual([counted, dated].sort());
-    for (const l of lines) expect(l.last).toEqual({ position: of(l.ruleId)!.occurrences.at(-1)!.position, plannedDate: of(l.ruleId)!.occurrences.at(-1)!.plannedDate });
-    expect(Object.keys(lines)).not.toContain("total");
+    expect(lines.map((l) => l.ruleId).sort()).toEqual([counted, dated, skipped].sort());
+    expect(lines.find((l) => l.ruleId === skipped)).toMatchObject({ remainingCount: 2, remaining: { fixed: 120_000n, range: null }, last: { position: 4 } });
+    for (const l of lines.filter((x) => x.ruleId !== skipped)) expect(l.last).toEqual({ position: of(l.ruleId)!.occurrences.at(-1)!.position, plannedDate: of(l.ruleId)!.occurrences.at(-1)!.plannedDate });
+    // Sin total: cada línea trae exactamente sus campos, y ninguno suma entre compromisos.
+    for (const l of lines) {
+      expect(Object.keys(l).sort()).toEqual(["context", "last", "name", "occurrenceCount", "pastUnresolved", "remaining", "remainingCount", "ruleId"]);
+    }
+    // DB-B4: el nombre sale de la versión de la última instancia.
+    expect(lines.find((l) => l.ruleId === counted)?.name).toBe("Curso");
   }, CASE_TIMEOUT);
 });
 
@@ -185,6 +216,18 @@ describe("011 · vínculo meta–cuenta (C-9; FR-050 a FR-053)", () => {
     expect(footprint([p.sara.id, p.tomas.id])).toBe(before);
   }, CASE_TIMEOUT);
 
+  it("TS-B2 · un elemento visible que no es una cuenta activa (un inmueble, una archivada) da LinkNotAllowed, no AccountNotFound", async () => {
+    const { sara } = await fixtures.accounts();
+    const g = await goal(sara.client, "me", "Fondo");
+    const home = await createNetWorthItem(sara.client, { idempotencyKey: randomUUID(), context: "me", itemClass: "asset", itemType: "home", name: "Casa",
+      availability: null, maturityDate: null, firstSnapshot: null });
+    await expect(linkGoalToAccount(sara.client, { idempotencyKey: randomUUID(), goalId: g, itemId: home.itemId, expectedVersion: null }))
+      .rejects.toMatchObject({ kind: "cashFlowLinkNotAllowed" });
+    expect((await sara.client.rpc("link_goal_to_account", { p_idempotency_key: randomUUID(), p_goal_id: g, p_item_id: home.itemId })).error).toMatchObject({ code: "JT906" });
+    await expect(linkGoalToAccount(sara.client, { idempotencyKey: randomUUID(), goalId: g, itemId: randomUUID(), expectedVersion: null }))
+      .rejects.toMatchObject({ kind: "cashFlowAccountNotFound" });
+  }, CASE_TIMEOUT);
+
   it("carrera bajo el bloqueo de la meta: dos vínculos con la misma versión vista; el segundo recibe el conflicto con la versión 1", async () => {
     const p = await fixtures.couple();
     const today = day(0);
@@ -211,6 +254,17 @@ describe("011 · gasto esencial (C-12; FR-060 a FR-064, FR-074)", () => {
       .rejects.toMatchObject({ kind: "cashFlowEssentialConflict", detail: { currentDeclarationId: same.declarationId } });
     const read = await cashFlowRead(p.tomas.client, { context: "us", month });
     expect(read.essential).toEqual([expect.objectContaining({ id: same.declarationId, amount: 3_000_000n, context: "us" })]);
+    // TS-B5: con una meta de emergencia de Nosotros, la cobertura teórica usa la vigente (la confirmación de Tomás).
+    const emergency = ((await rpc(p.sara.client, "create_goal", { p_idempotency_key: randomUUID(), p_context: "us", p_name: "Emergencias",
+      p_goal_type: "emergency", p_target_minor: text(10_000_000n), p_target_month: null })) as { id: string }).id;
+    await contribute(p.sara.client, emergency, 4_500_000n, today);
+    const covered = (await cashFlowOverview(p.tomas.client, { context: "us", month })).flow.coverage;
+    expect(covered).toMatchObject({ status: "theoretical", tenths: 15n, emergencyBalance: 4_500_000n, essential: { id: same.declarationId, amount: 3_000_000n } });
+    // DB-B3: una fecha anterior a la de la vigente se rechaza (en el adaptador y en la base, JT904 declaredOn).
+    await expect(declareEssentialExpense(p.sara.client, { idempotencyKey: randomUUID(), context: "us", amountMinor: minor(3_100_000n),
+      expectedCurrentId: same.declarationId, declaredOn: day(-1) })).rejects.toMatchObject({ kind: "cashFlowInvalid" });
+    expect((await p.sara.client.rpc("declare_essential_expense", { p_idempotency_key: randomUUID(), p_context: "us", p_amount_minor: text(3_100_000n),
+      p_expected_current_id: same.declarationId, p_declared_on: day(-1) })).error).toMatchObject({ code: "JT904", details: "declaredOn" });
     // En Yo de Tomás, ninguna declaración: la de Nosotros no se cuela.
     expect((await cashFlowRead(p.tomas.client, { context: "me", month })).essential).toEqual([]);
     expect(runnerSql(`select string_agg(action,',' order by occurred_at,id) from juntia_data.audit_events where entity_type='essential_expense'
@@ -244,6 +298,16 @@ describe("011 · gasto esencial (C-12; FR-060 a FR-064, FR-074)", () => {
     const winner = (settled[0] as PromiseFulfilledResult<{ declaration_id: string }>).value.declaration_id;
     expect(settled[1]).toMatchObject({ status: "rejected", reason: { code: "JT905", details: winner } });
     expect(runnerSql(`select count(*) from juntia_data.essential_expense_declarations where owner_user_id='${sara.id}'`)).toBe("1");
+  }, CASE_TIMEOUT);
+});
+
+describe("011 · escrituras sin pareja (TS-M2)", () => {
+  it("declarar en Nosotros sin pareja: decide la base (coupleNotActive), no la lectura previa (cashFlowInvalid); nada se escribe", async () => {
+    const { sara } = await fixtures.accounts();
+    const before = footprint([sara.id]);
+    await expect(declareEssentialExpense(sara.client, { idempotencyKey: randomUUID(), context: "us", amountMinor: minor(2_000_000n), expectedCurrentId: null }))
+      .rejects.toMatchObject({ kind: "coupleNotActive" });
+    expect(footprint([sara.id])).toBe(before);
   }, CASE_TIMEOUT);
 });
 
@@ -283,10 +347,29 @@ describe("011 · coherencia entre lecturas (F188-01; F2b; M6)", () => {
     }
   }, CASE_TIMEOUT);
 
-  it("M6 · una escritura entre dos lecturas: cada lectura es coherente consigo misma (un solo hoy, una sola foto vigente)", async () => {
+  it("TS-B5 · «tu parte» en Yo con un gasto compartido repartido por montos (amount): sale la parte guardada de cada quien", async () => {
+    const p = await fixtures.couple();
+    const next = nextMonthFirst();
+    const ruleId = await rule(p.sara.client, { name: "Arriendo", amount_kind: "fixed", amount_minor: text(1_000_000n), category_id: "home",
+      payer_user_id: p.tomas.id, split_mode: "amount", parts: { [p.sara.id]: text(300_000n), [p.tomas.id]: text(700_000n) } },
+    { context: "us", unit: "month", start: next, count: 1 });
+    for (const [who, part] of [[p.sara, 300_000n], [p.tomas, 700_000n]] as const) {
+      const flow = await cashFlowOverview(who.client, { context: "me", month: monthOf(next) });
+      const v = flow.input.versions.find((x) => x.ruleId === ruleId)!;
+      expect(v).toMatchObject({ splitMode: "amount", parts: { me: part, partner: 1_000_000n - part } });
+      expect(flow.flow.month.yourShare!.forecast!.expenses).toEqual({ fixed: part, range: null });
+      // Lo de Nosotros no entra en lo previsto de Yo: va solo en «tu parte».
+      expect(flow.flow.month.forecast!.items.map((x) => x.ruleId)).not.toContain(ruleId);
+    }
+  }, CASE_TIMEOUT);
+
+  it("M6 · una escritura entre dos lecturas: cada respuesta trae su today y sus fuentes de la misma sentencia y su propia foto vigente", async () => {
     const { sara } = await fixtures.accounts();
     const today = day(0), month = monthOf(today);
     const a = await account(sara.client, "me", "Ahorros", 700_000n, day(-5));
+    // DB-B5: en una misma respuesta, el today de Flujo es el de net_worth_screen: las fuentes salen de la misma sentencia.
+    const raw = (await sara.client.rpc("cash_flow_month", { p_context: "me", p_month: `${month}-01` })).data as { today: string; net_worth: { today: string } };
+    expect(raw.net_worth.today).toBe(raw.today);
     const before = await cashFlowOverview(sara.client, { context: "me", month });
     await recordNetWorthSnapshots(sara.client, { idempotencyKey: randomUUID(), rows: [{ itemId: a.itemId, kind: "new", amountMinor: minor(820_000n), asOfDate: today }] });
     const after = await cashFlowOverview(sara.client, { context: "me", month });

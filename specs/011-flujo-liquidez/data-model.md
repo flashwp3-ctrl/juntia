@@ -163,6 +163,14 @@ en la posición N. **Nunca** con `p_to = infinity` sin `p_rule_id` (R4). La
 con sus versiones, pausas, omisiones y fin a mano: Flujo no la calcula por su
 cuenta.
 
+**La exportación (precisión del 13 de diciembre de 2026, PR A).** Una segunda
+lectura, `public.cash_flow_export()` (`stable security invoker`, solo
+`authenticated`), devuelve la historia completa que FR-096 necesita: los
+vínculos meta–cuenta, incluidos los quitados, y todas las declaraciones del gasto
+esencial, con lo propio y lo de Nosotros, nunca lo privado del otro, y las personas como
+me/partner. `cash_flow_month` solo trae la vigente. La declaran ADR-024 §10 y la
+nota de ADR-013.
+
 ### Política de coherencia (F188-01)
 
 Hay datos que dependen unos de otros: cada instancia y el reparto de su versión;

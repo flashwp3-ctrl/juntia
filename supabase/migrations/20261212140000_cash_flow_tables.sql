@@ -165,3 +165,8 @@ alter table juntia_data.idempotency_records add constraint idempotency_records_a
  'create_net_worth_item','update_net_worth_item','archive_net_worth_item','set_net_worth_item_shares','record_net_worth_snapshots',
  'void_net_worth_snapshot','link_credit_to_item','unlink_credit_from_item',
  'link_goal_to_account','unlink_goal_from_account','declare_essential_expense'));
+
+-- DB-M3 de la pre-revisión del #191: cash_flow_month busca, para cada movimiento real del mes, el vínculo vigente con la
+-- instancia de Recurrentes que lo creó (por transaction_id). La 007 solo indexó occurrence_id. Índice parcial nuevo sobre
+-- una tabla de la 007: no cambia su contrato ni sus permisos (ADR-024 §10, nota del 13 de diciembre).
+create index recurring_occurrence_links_transaction on juntia_data.recurring_occurrence_links(transaction_id) where superseded_at is null;

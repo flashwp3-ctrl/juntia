@@ -5,6 +5,7 @@
 // cuenta es la suma de sus metas vinculadas y nunca se resta (FR-052).
 import { goalBalance, type LedgerEntry } from "../goals";
 import { itemLine, netWorthShares, type Availability, type ItemType } from "../net-worth";
+import { CoherenceError } from "./coherence";
 import type { FlowAccount, FlowContext, FlowGoal, GoalLink } from "./types";
 
 export type GroupKey = Availability | "unspecified";
@@ -85,7 +86,9 @@ export function shareOfGroups(accounts: readonly FlowAccount[], viewer: string, 
     let part: bigint | null = null;
     for (const a of active.filter(x => groupOf(x) === key)) {
       const value = itemLine({ id: a.id, itemClass: "account", itemType: a.itemType, status: a.status, snapshots: a.snapshots, shares: a.shares }, today).value;
-      if (value === null || a.shares === null) continue;
+      if (value === null) continue;
+      // Una cuenta de Nosotros con saldo siempre tiene participación (010): si falta, no casa (TS-B4), no se salta.
+      if (a.shares === null) throw new CoherenceError(`accountShares ${a.id}`);
       part = (part ?? 0n) + (netWorthShares(value, a.shares).find(s => s.userId === viewer)?.amount ?? 0n);
     }
     return { key, viewerPart: part };
