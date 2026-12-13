@@ -59,6 +59,10 @@ producto. Solo Recurrentes y calendario está abierta.
 | 6 | **Proyecciones y escenarios** (E) | D.1–D.3, D.4 integral, D.5–D.8 | Decisiones 28.3 y 28.12 | Sin abrir |
 | — | **Estadísticas y sugerencias** (S) | B.5; filas 5 y 6 | Decisión 28.3 (Q4) | Independiente; según la evidencia de uso |
 
+**Estado a 13 de diciembre de 2026** (la columna «Estado» de la tabla es la de cuando se abrió el orden). Los pasos 1 a 5 están
+aceptados con salvedades: 007, 008, 009 (decisión 36), 010 (decisión 41) y 011 (decisión 44). El paso 6, Proyecciones y
+escenarios (012), está en documentación (PR #192) y es el último. El maestro §15.1 manda sobre esta nota.
+
 ### Prerrequisitos de la decisión 28.19
 
 Estado a 25 de noviembre de 2026. **Los cuatro prerrequisitos están cumplidos.**
