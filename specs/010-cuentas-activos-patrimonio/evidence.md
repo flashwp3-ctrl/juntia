@@ -7,7 +7,7 @@ Registrar un fallo no equivale a superarlo, y una tarea que no se hizo no se da 
 ## 1. PR
 
 - **PR A (#186):** dominio, migraciones, adaptador y pruebas (T001 a T018). Lo fusionaron los fundadores el 12 de diciembre de 2026, en `f2f98f5`.
-- **PR B (#187):** la interfaz (T020 a T033). Está en borrador.
+- **PR B (#187):** la interfaz (T020 a T033). HEAD `bc550dd`, con el gate completo en verde (run 49048508282; e2e en 224 s y a11y-session en 423 s). Está en borrador; faltan GPT y el merge.
 
 ## 2. Producción (T018)
 
