@@ -178,7 +178,10 @@ function checkVersion(detail: CreditDetail, expectedVersion: number) {
 // Lecturas.
 // ---------------------------------------------------------------------------------------------------------------------
 export async function creditsScreen(c: SupabaseClient, i: { context: CreditContext }): Promise<CreditsScreen> {
-  const raw = await rpc(c, "credits_screen", { p_context: i.context });
+  return parseCreditsScreen(await rpc(c, "credits_screen", { p_context: i.context }));
+}
+/** 011 · El objeto de `credits_screen`, también cuando llega dentro de `cash_flow_month` (la misma forma). */
+export function parseCreditsScreen(raw: Record<string, unknown>): CreditsScreen {
   return {
     context: raw.context === "us" ? "us" : "me", today: str(raw.today), credits: (raw.credits as Json[]).map(parseItem),
     sharedCredits: raw.shared_credits === null || raw.shared_credits === undefined ? null : (raw.shared_credits as Json[]).map(parseItem),

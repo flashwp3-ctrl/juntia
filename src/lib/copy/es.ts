@@ -1208,6 +1208,24 @@ export const copy = {
   // escrituras. Texto fijo, sin nombrar el Yo de nadie: un elemento o un crédito ajenos dan el mismo mensaje que uno que
   // no existe (FR-080). Sin «disponible» (FR-085). El resto del copy llega con el PR B. Redacción para revisión de los
   // fundadores en el PR.
+  // 011 PR A (T011; ADR-024 §6): solo los errores de Flujo y liquidez, uno por código JT901–JT906 más los de P0 que lanzan
+  // sus escrituras y su lectura. Texto fijo, sin nombrar el Yo de nadie: una meta o una cuenta ajenas dan el mismo mensaje
+  // que una que no existe (FR-070). Sin «disponible» ni «te alcanza» (DEC-R17). El resto del copy llega con el PR B.
+  // Redacción para revisión de los fundadores en el PR.
+  cashFlow: {errors:{
+    cashFlowGoalNotFound:"No encontramos esta meta.",
+    cashFlowAccountNotFound:"No encontramos esa cuenta.",
+    cashFlowLinkConflict:"El vínculo de esta meta cambió en otro lugar. Revisa el actual antes de guardar.",
+    cashFlowInvalid:"Revisa los datos: hay algo que no cuadra.",
+    cashFlowEssentialConflict:"El gasto esencial cambió en otro lugar. Revisa el actual antes de guardar.",
+    cashFlowLinkNotAllowed:"Esa cuenta no se puede vincular con esta meta: tiene que ser una cuenta activa del mismo espacio.",
+    cashFlowIncoherent:"No pudimos leer el mes completo. Inténtalo de nuevo.",
+    notAuthenticated:"Tu sesión caducó. Vuelve a entrar para continuar.",
+    coupleNotActive:"Necesitas una pareja activa para continuar.",
+    idempotencyKeyReused:"Algo salió mal. Inténtalo de nuevo.",
+    invalidIdempotencyKey:"Algo salió mal. Inténtalo de nuevo.",
+    unexpected:"Algo salió mal. Inténtalo de nuevo.",
+  }},
   netWorth: {errors:{
     netWorthItemNotFound:"No encontramos este elemento.",
     netWorthVersionConflict:"Este elemento cambió en otro lugar. Revisa lo último antes de guardar.",
