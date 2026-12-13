@@ -29,17 +29,19 @@ aceptación de ADR-024 y la de la 010 (ADR-012; 28.18, condición 6).
 ## Fase y dependencias
 
 - **La 011 pasa a implementación cuando se mergee este PR, se acepte ADR-024 y
-  esté aceptada la 010** (28.18, condición 6). Hoy la 010 tiene el PR A en
-  `main` (#186) y el PR B (#187) en revisión.
+  esté aceptada la 010** (28.18, condición 6). La 010 quedó aceptada con
+  salvedades el 12 de diciembre de 2026 (decisión 41).
 - **Los contratos de la 007, la 008, la 009 y la 010 no cambian** (28.18,
   condición 7): esta spec lee `recurring_occurrences_between`, las lecturas de
   metas, `credits_screen` con `creditSchedule` y `creditShares`, y
   `net_worth_screen` con `netWorthShares` y `isSnapshotStale`, tal como están en
-  `main`, y no escribe en sus tablas. Si el PR B de la 010 cambiara algo de ese
-  contrato antes del PR A de la 011, el gestor revisa este Plan.
-- **Uso con datos reales.** Empezó tras la 008 (34.28). Por eso **la migración
-  de esta spec exige una copia previa real y el «sí» de un fundador** (32.4), y
-  la corre el gestor. Con C-9 y C-10 en (b) no hay migración de tablas.
+  `main`, y no escribe en sus tablas. Si algo de ese contrato cambiara antes del
+  PR A de la 011, este Plan se revisa.
+- **Uso con datos reales.** Todavía no empieza: por la 36.3, los fundadores
+  completan los siete bloques de planificación antes de usar Juntia en el día a
+  día. Aun así, **la migración de esta spec sigue la 32.4**: copia previa real y
+  el «sí» de un fundador, o la excepción que un fundador autorice por escrito en
+  ese momento, como en la 41.2. Con C-9 y C-10 en (a) hay dos tablas nuevas.
 - **Lo pendiente de P0 en los niveles B y C** (maestro §15.1) no bloquea este
   slice ni se da por superado.
 - **Congelación de despliegues del nivel B.** Si rige una (25.5, 30.6), el PR A y
@@ -112,9 +114,8 @@ las opciones (a) elegidas en Clarify** (decisión 40), siempre que ADR-024 se ac
 DEC-R17 exige para describir la liquidez, y la ampliación acotada de ADR-017 §3
 que la 29.4 deja a esta spec. Con ellas, la spec no enmienda §5.1, DEC-G04,
 ADR-010, ADR-017 fuera de Flujo, ADR-021, ADR-022 ni ADR-023. **Con C-4 (b),
-C-5 (b) o C-8 (c) sí habría contradicción** con DEC-R17 y la 29.4: este Plan se
-detiene en esa parte hasta que un ADR la resuelva (`AGENTS.md` 17). Con C-11 (b)
-hace falta ADR-j antes del PR A.
+C-5 (b) o C-8 (c) habría habido contradicción** con DEC-R17 y la 29.4; Clarify
+eligió (a) en las tres, así que no la hay.
 
 ### Propuestas `[P]` que toca el slice
 
@@ -145,9 +146,20 @@ Locales y reversibles. Cada una con su alternativa descartada.
   expansión de recurrencias por versión y la tabla de amortización de la 009, que
   hoy viven en TypeScript.
 - **R2 · Una sola lectura nueva, `cash_flow_month`.** Los movimientos del mes por
-  contexto, con la parte de quien lee en Nosotros, los aportes y retiros, los
-  vínculos y el gasto esencial vigente, en una llamada con error indistinguible
-  para un contexto ajeno. *Alternativa:* componer las lecturas de Actividad en el
+  contexto, con la parte de quien lee en Nosotros y el vínculo de cada movimiento
+  con su instancia de Recurrentes; los aportes y retiros sin anulados ni usos;
+  los abonos; lo registrado con fecha posterior a hoy, marcado aparte; **las
+  versiones vigentes en el rango de las reglas compartidas visibles, con su
+  pagador y su reparto** (o la parte de quien lee ya calculada), porque
+  `recurring_occurrences_between` no trae el reparto y `recurring_rules_overview`
+  trae solo la última versión, **sin cambiar los contratos de la 007** (A2); los
+  vínculos y el gasto esencial vigente. Todo en una llamada con error
+  indistinguible para un contexto ajeno, y **en una sola sentencia SQL con un
+  único `today`** (la fecha de Bogotá calculada una vez), como ADR-021. Las
+  lecturas de la 007 a la 010 que el servidor compone son llamadas aparte; su
+  tolerancia (un cambio entre dos llamadas se ve en la siguiente carga) no
+  produce cifras inconsistentes porque Flujo nunca combina sus cifras, y la
+  integración lo prueba con una escritura entre dos lecturas (M6). *Alternativa:* componer las lecturas de Actividad en el
   cliente. Actividad pagina y filtra para su propia pantalla; usarla como fuente
   del flujo ataría las dos y multiplicaría las llamadas.
 - **R3 · Lo previsto viene de `recurring_occurrences_between`, sin redefinirla.**
@@ -159,19 +171,32 @@ Locales y reversibles. Cada una con su alternativa descartada.
 - **R4 · Riesgo de rendimiento de la expansión.** La T093 de la 007 dejó la
   expansión en O(1) por instancia (`15g_recurring_between_o1.test.sql`). Un mes es
   la ventana más corta; el horizonte de 12 meses (C-7) se abre **mes a mes**, sin
-  precargar. Si la p95 de la ruta sube, la mitigación es cachear por petición, no
+  precargar. **La línea de C-15** (lo que falta de un compromiso con fin) se lee
+  **por regla**: solo las reglas de gasto con número de cuotas o fecha final, no
+  vinculadas a un crédito y no `once`, cada una con `p_rule_id` y `p_to` igual a
+  la fecha de su última cuota. **Nunca** se llama con `p_to = infinity` sin
+  `p_rule_id`. F11 lo prueba en integración sobre la lectura real. Si la p95 de la ruta sube, la mitigación es cachear por petición, no
   ampliar la ventana. *Alternativa:* precargar el año. Multiplica por doce la
   expansión sin que nadie la pida.
 - **R5 · Las cuotas de la tabla reutilizan `creditSchedule`.** Para un crédito
   sin recurrencia vinculada, el dominio toma de `creditSchedule` (009) las cuotas
-  con vencimiento en el mes y posterior a hoy, y las marca «según la tabla del
-  crédito». Con recurrencia vinculada, la cuota sale **solo** de la recurrencia
-  (FR-030). *Alternativa:* usar siempre la tabla. Contaría dos veces la cuota
+  con vencimiento en el mes, hoy o después, y las pone en **su propia línea**,
+  «según la tabla del crédito», **fuera del total de gastos previstos de
+  Recurrentes** (A1). Con recurrencia vinculada, la cuota sale **solo** de la
+  recurrencia (FR-030). El aviso de posible doble registro compara cada cuota de
+  la tabla con las recurrencias de gasto activas no vinculadas del contexto
+  (mismo importe y mismo día del mes), como `possibleDoubleCount` de la 010. Un
+  crédito pagado con su recurrencia vinculada activa conserva sus instancias con
+  el aviso `paidRule` de la 009 (FR-034). *Alternativa:* usar siempre la tabla. Contaría dos veces la cuota
   cuando la recurrencia ya la muestra.
-- **R6 · Los repartos reutilizan `creditShares` y `netWorthShares`.** «Tu parte»
-  prevista de un gasto compartido usa el mayor residuo con desempate por orden de
-  ingreso de `src/domain/credits/shares.ts`, extremo por extremo para los rangos;
-  «tu parte» de un grupo de disponibilidad, `netWorthShares` de la 010. No se
+- **R6 · Los repartos reutilizan `splitAmount`, `creditShares` y
+  `netWorthShares`.** «Tu parte» prevista de una instancia compartida de
+  Recurrentes usa `splitAmount` (`src/domain/allocations/`) con el reparto de
+  **su versión** (partes iguales, porcentajes o partes por importe), extremo por
+  extremo para los rangos; «tu parte» de una cuota de la tabla de un crédito de
+  Nosotros, `creditShares` con la responsabilidad del crédito (009); «tu parte»
+  de un grupo de disponibilidad, `netWorthShares` (010). Las tres usan el mayor
+  residuo con desempate por orden de ingreso. No se
   mueven ni se copian. *Alternativa:* un reparto propio. Tres implementaciones
   del mismo redondeo.
 - **R7 · La cobertura se calcula en enteros.** `⌊10 × saldo ÷ gasto⌋` con
@@ -244,6 +269,14 @@ SC-005 y SC-007) en el PR B y el paso 9.
 | B | `src/app/(app)/plan/flujo/`; `src/features/cash-flow/`; `src/features/plan/` (solo la entrada); `src/lib/copy/es.ts`; `docs/GLOSSARY.md`; `tests/e2e/budgets.e2e.ts` (un caso); `tests/a11y/` (la ruta) | axe y el caso E2E en verde; capturas frente a los comps aprobados |
 | Cierre | `specs/011-flujo-liquidez/evidence.md`; el maestro (§15.1) | V6; SC-006 a SC-008 |
 
+**Por qué dos PR, en este orden.** El PR B (la ruta, los componentes, el copy y el
+caso E2E) **depende de los comps 11·1 a 11·3 aprobados**, que se piden después de
+Clarify y pueden tardar; el PR A no los necesita. El PR A trae las **dos
+migraciones**, que se aplican **en producción antes de su merge** (paso 6) y se
+verifican allí (`supabase migration list`, `closure.sql` en solo lectura); así el
+PR B se construye sobre una base y unas lecturas ya verificadas en producción, y
+no mezcla una migración con la interfaz en una misma revisión (34.27.6).
+
 Cada PR conserva su alcance. El PR A no toca `src/app/`, `src/features/` ni el
 copy de la interfaz (solo los errores de `es.ts`); el PR B no toca migraciones,
 pruebas SQL, `src/lib/db/`, la exportación ni la restauración. **Ninguno toca
@@ -267,7 +300,8 @@ tarea necesita algo de otra lista, se para y se plantea al gestor.
 | --- | --- |
 | Lo previsto y lo real se combinan en una cifra, o se lee un «disponible» | La lectura y el dominio no devuelven cifras combinadas (FR-020); prueba de propiedad; prueba de copy (R10); SC-004 y SC-005 |
 | Una cuota de crédito cuenta dos veces (recurrencia y tabla) | Una sola fuente por cuota (R5; FR-030); F3 lo prueba, también al desvincular |
-| Un abono se cuenta como gasto o cambia una métrica | El abono es un evento de crédito y va en su fila (FR-031); V5 compara las métricas con y sin Flujo |
+| Un abono se cuenta como gasto o cambia una métrica | El abono es un evento de crédito y va en su fila, fuera de «salió» y de la diferencia (FR-032; F1b); V5 compara las métricas con y sin Flujo |
+| Una recurrencia no vinculada repite la cuota de la tabla | Las cuotas de la tabla van en su línea, sin total combinado, con el aviso de posible doble registro (FR-030; F3b) |
 | El dinero de una meta cuenta dos veces con su cuenta | El vínculo es informativo y nunca resta; «apartado para metas» no da un «libre» (FR-052); F7 |
 | Lo privado del otro se filtra por lo previsto o por «tu parte» | Proyección autorizada de la 007; error indistinguible; equivalencia byte a byte de F9; pgTAP 20b (V3) |
 | Un saldo viejo aparenta liquidez | Fecha más antigua y recuento de desactualizadas por grupo (FR-043); «saldos declarados»; F6 |
@@ -331,9 +365,9 @@ Ninguna tarea de [tasks.md](tasks.md) depende de ellos.
 
 ## Lo que no es pregunta, pero queda pendiente
 
-- **El registro en el maestro** de las respuestas de Clarify y de ADR-024 va en
-  una decisión nueva de §15.10, que escribe el gestor.
-- **ADR-j** (ingreso compartido) queda para después si C-11 es (a); la 28.9 sigue
+- **El registro en el maestro** de las respuestas de Clarify está en la decisión
+  40; la aceptación de ADR-024 se anota allí con el GO definitivo.
+- **El ingreso compartido** queda para después (C-11 en (a)); la 28.9 sigue
   diciendo su limitación.
 - **Proyecciones y escenarios** (el último bloque) parte del contrato de salida
   de la spec y amplía la política de ADR-024 con ADR-i; no la sustituye.

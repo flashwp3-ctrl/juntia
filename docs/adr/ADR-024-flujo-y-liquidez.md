@@ -26,27 +26,42 @@ El flujo de un mes, los grupos de disponibilidad y la cobertura **no se guardan*
 
 **El flujo de cada contexto (C-1):**
 
-- **Yo:** los ingresos de la persona, sus gastos privados y los abonos a sus créditos de Yo. Lo apartado y retirado de metas privadas va en su fila, nunca como salida.
-- **Nosotros:** los gastos de la pareja por su importe completo y los abonos a los créditos de Nosotros. No hay ingresos (28.9; C-11). Lo apartado a metas compartidas va en su fila.
+- **Yo:** los ingresos de la persona y sus gastos privados. Los abonos a sus créditos de Yo van en su fila, fuera de «salió» (un abono no es gasto, C-6). Lo apartado y retirado de metas privadas va en su fila, nunca como salida.
+- **Nosotros:** los gastos de la pareja por su importe completo; los abonos a los créditos de Nosotros, en su fila. No hay ingresos (28.9; C-11). Lo apartado a metas compartidas va en su fila; un aporte programado a una meta compartida es privado de quien aporta y va en su «tu parte» de Yo, no en Nosotros, hasta que se confirma.
 - Las liquidaciones entre los dos no son entradas ni salidas de ningún contexto.
 
 ### 2. Lo previsto y lo real: ampliación acotada de ADR-017 §3 dentro de Flujo
 
-**Dentro de la ruta de Flujo y solo allí**, se permiten dos totales nuevos de lo previsto, con la misma forma que el total de gastos previstos (b2, ADR-017 §4): fijos en una cifra, rangos en otra (Σ mínimos – Σ máximos), condicionales y desconocidos listados sin sumar.
+**Dentro de la ruta de Flujo y solo allí**, se permiten estos totales, cada uno con su rótulo y **ninguno combinado con otro**. Los de lo previsto usan la forma b2 de ADR-017 §4: fijos en una cifra, rangos en otra (Σ mínimos – Σ máximos), condicionales y desconocidos listados sin sumar.
 
-- **Ingresos previstos** de un mes en Yo (instancias sin resolver de ingresos fijos y estimados).
-- **Aportes programados** de un mes en Yo, aparte de las salidas.
-- **Lo que falta de un compromiso con fin** (C-15): por cada recurrencia de gasto con fecha final o número de cuotas, las instancias sin resolver desde el mes en curso hasta la última, con el importe de su versión, en forma b2, con su número y la fecha de la última. Una línea por compromiso, **sin total** entre compromisos. Es lo previsto de un compromiso, no un saldo: no es deuda (010 FR-036) y no se resta de nada. Puede pasar del horizonte de 12 meses porque no es un mes ni un saldo acumulado.
+**De lo real** (lo registrado del mes, hasta hoy en el mes en curso):
 
-Lo que **sigue prohibido**, igual que en ADR-017 §3:
+1. **Entró**, en Yo: Σ ingresos de la persona.
+2. **Salió**: Σ **gastos** del contexto (privados en Yo; de la pareja, por su importe completo, en Nosotros). **No incluye abonos.**
+3. **Abonos a créditos**: Σ eventos de abono no anulados del contexto, en su fila. Un abono no es gasto (C-6).
+4. **Diferencia**, en Yo: entró − salió (los gastos), descrita en palabras, con su signo y el rótulo de alcance «en lo tuyo (sin tu parte de Nosotros)», solo si los dos lados tienen algo (C-5). Es aritmética sobre hechos, no una inferencia. Los abonos y lo apartado no la cambian.
+5. **Apartado para metas** y **retirado de metas**: Σ aportes y Σ retiros del mes, cada uno por su lado, sin anulados ni usos.
+6. **«Tu parte» real**, en Yo: Σ de las asignaciones guardadas de la persona en los gastos compartidos del mes; aparte, sin sumarse a lo propio.
+
+**De lo previsto** (lo que queda del mes en curso, o un mes futuro):
+
+7. **Gastos previstos** de Recurrentes: fijo y estimado (b2). Es el total de ADR-017 §4, por mes y por contexto.
+8. **Ingresos previstos**, en Yo: fijo y estimado (b2), sin condicionales ni desconocidos.
+9. **Cuotas según la tabla del crédito**: Σ cuotas de `creditSchedule` de los créditos sin recurrencia vinculada que vencen hoy o después, en el mes. **Línea propia: no entra en el total 7** ni se combina con él (A1).
+10. **Aportes programados**, en Yo, aparte de las salidas.
+11. **«Tu parte» prevista**, en Yo: su parte de 7 (con el reparto de la versión de cada instancia) y de 9 (con la responsabilidad del crédito), cada una por separado, y sus aportes programados a metas compartidas.
+12. **Lo que falta de un compromiso con fin** (C-15): por cada recurrencia de gasto con fecha final o número de cuotas, no vinculada a un crédito y de frecuencia distinta de `once`, las instancias sin resolver **desde este mes** hasta la última, con el importe de su versión, en forma b2, con su número y la fecha de la última. Una línea por compromiso, **sin total** entre compromisos. Las cuotas de meses pasados sin resolver se listan aparte, sin sumar. Es lo previsto de un compromiso, no un saldo: no es deuda (010 FR-036) y no se resta de nada. Es la **única** cifra que puede pasar del horizonte de 12 meses, porque no es un mes ni un saldo acumulado.
+
+**De lo que se tiene** (§3 y §7): la suma de cada grupo de disponibilidad, «tu parte» de cada grupo, lo apartado para metas de una cuenta y la cobertura teórica.
+
+Ningún otro total existe en Flujo. Lo que **sigue prohibido**, igual que en ADR-017 §3:
 
 - cualquier cifra que sume, reste o compare lo previsto con lo real (un «cierre estimado», un «te falta», una desviación por instancia);
 - la diferencia entre entradas y salidas previstas (un «margen» previsto);
-- un saldo acumulado de un mes a otro.
+- un saldo acumulado de un mes a otro;
+- un total que sume el 7 con el 9, lo propio con «tu parte», o un abono con los gastos.
 
-**Lo real sí tiene diferencia** (C-5): entradas menos salidas registradas del mes, descrita en palabras y con su signo, solo cuando los dos lados tienen algo. Es aritmética sobre hechos, no una inferencia.
-
-El mes en curso muestra «ya pasó» y «por confirmar» **lado a lado**; un mes pasado, solo lo real (con una nota del número de instancias que quedaron sin resolver); un mes futuro, hasta 12 meses después del en curso, solo lo previsto (C-7). ADR-017 no cambia fuera de Flujo.
+El mes en curso muestra «ya pasó» y «por confirmar» **lado a lado**; un mes pasado, solo lo real (con una nota del número de instancias que quedaron sin resolver); un mes futuro, hasta 12 meses después del en curso, solo lo previsto (C-7), más lo registrado con fecha de ese mes, listado aparte y sin sumar. ADR-017 no cambia fuera de Flujo.
 
 ### 3. La política de inferencia de DEC-R17: «describir, no inferir»
 
@@ -54,9 +69,10 @@ El mes en curso muestra «ya pasó» y «por confirmar» **lado a lado**; un mes
 
 | Cifra | Rótulo obligatorio |
 | --- | --- |
-| Entró, salió y la diferencia de lo real de un mes | lo registrado |
-| Totales previstos con forma b2 | «por confirmar» o «previsto»; los estimados como rango |
-| Lo que falta de un compromiso con fin, por compromiso | «por confirmar», con el número de cuotas y la fecha de la última; nunca «deuda» ni «saldo» |
+| Entró, salió (gastos), abonos y la diferencia de lo real de un mes | lo registrado; la diferencia de Yo, con «en lo tuyo (sin tu parte de Nosotros)» |
+| Totales previstos con forma b2 (§2, 7, 8, 10 y 11) | «por confirmar» o «previsto»; los estimados como rango |
+| Cuotas según la tabla del crédito (§2, 9) | «según la tabla del crédito»; con el aviso de posible doble registro cuando aplica |
+| Lo que falta de un compromiso con fin, por compromiso | «por confirmar» y «desde este mes», con el número de cuotas y la fecha de la última; nunca «deuda» ni «saldo» |
 | Suma de los saldos de las cuentas de un grupo de disponibilidad | «saldos declarados», con la fecha más antigua y el recuento de desactualizadas |
 | «Apartado para metas» de una cuenta | la suma de sus metas; un aviso neutro si pasa del saldo |
 | Cobertura teórica del fondo de emergencia | «teórica», con sus dos supuestos (el gasto esencial declarado con su fecha, y que el dinero de la meta se puede usar) |
@@ -72,25 +88,27 @@ El mes en curso muestra «ya pasó» y «por confirmar» **lado a lado**; un mes
 - **Lo real:** los movimientos activos con fecha en el mes, por contexto, con la parte de quien lee en Nosotros (las asignaciones guardadas).
 - **Lo previsto:** las instancias **sin resolver** de `recurring_occurrences_between`, con la proyección autorizada de ADR-016 §7.6, sin redefinirla. Una instancia resuelta ya está en lo real.
 - **Compromisos con fin (35.2; 007 Q13):** la cuota inicial a una constructora es una recurrencia de gasto; sus cuotas pendientes entran en lo previsto mes por mes, como cualquier instancia, y sin recurrencia no aparecen. Flujo no las infiere del inmueble sobre planos ni de su precio final (010 FR-034 a FR-036).
-- **Cuotas de crédito (C-6):** **una sola fuente por cuota.** Con recurrencia vinculada (009), la de la recurrencia; sin ella, la de `creditSchedule` (ADR-022 §10), rotulada «según la tabla del crédito», y solo si vence después de hoy. Al desvincular, la fuente cambia sin duplicar.
-- **Abonos:** los eventos de abono no anulados del mes, en su fila, que no es gasto. Los abonos planeados siguen en «otro» de la Distribución mensual (35.7).
-- **Aportes:** nunca son salidas (DEC-G04).
+- **Cuotas de crédito (C-6):** **una sola fuente por crédito.** Con recurrencia vinculada (009), la de la recurrencia; sin ella, la de `creditSchedule` (ADR-022 §10), rotulada «según la tabla del crédito», si vence hoy o después, en **su propia línea**, que **no se suma** al total de gastos previstos de Recurrentes (A1). Así, una recurrencia que la persona creó aparte (o que desvinculó y sigue activa) y la tabla del mismo crédito nunca caen en la misma cifra; si la recurrencia no vinculada tiene el mismo importe y el mismo día que la cuota de la tabla, la línea lleva un aviso neutro de posible doble registro, como `possibleDoubleCount` de la 010. Un crédito pagado con su recurrencia vinculada activa sigue mostrando sus instancias, con el aviso `paidRule` de la 009.
+- **Abonos:** los eventos de abono no anulados del mes, en su fila, que no es gasto: no entran en «salió» ni en la diferencia. Los abonos planeados siguen en «otro» de la Distribución mensual (35.7).
+- **Aportes:** nunca son salidas (DEC-G04). Lo apartado y lo retirado excluyen los movimientos anulados y los usos (un uso es parte de un gasto con meta, que ya cuenta en «salió»).
+- **Fechas:** cada fuente cae en su mes por su fecha en `America/Bogota` (`transaction_date`, `entry_date`, `effective_date`). En el mes en curso, lo real cuenta hasta hoy; lo registrado con fecha posterior se lista aparte y no suma.
+- **Una sola sentencia:** `cash_flow_month` agrega sus fuentes en una sola sentencia con un único `today`, como ADR-021, y devuelve las versiones vigentes de las reglas compartidas visibles con su reparto, sin cambiar los contratos de la 007. Las lecturas de otras specs que Flujo compone son llamadas aparte, con la tolerancia de cualquier pantalla con varias lecturas: Flujo no combina sus cifras, así que una diferencia entre dos llamadas no produce una cifra inconsistente.
 - **Disponibilidad:** la foto vigente de `net_worth_screen`, su disponibilidad y su vencimiento (ADR-023 §8), sin recalcular. Las otras deudas y los créditos no forman parte de los grupos.
 - **Metas vinculadas:** `goal_balance`; el vínculo no resta nada de nada.
 
 ### 5. Contexto y privacidad (C-2; 28.11)
 
 - Un dato de Yo (ingreso, gasto privado, recurrencia privada, aporte, cuenta, meta o gasto esencial) solo lo lee su dueño. Nosotros usa solo lo compartido.
-- **En Yo, «tu parte de lo de Nosotros» va aparte y nunca se suma** a lo propio, como ADR-022 §7 y ADR-023 §6. Incluye la parte real (asignaciones guardadas), la parte prevista (reparto de la versión de cada instancia, extremo por extremo en los rangos), los aportes propios a metas compartidas y la parte de cada grupo de disponibilidad por participación. Los repartos usan el mayor residuo con el desempate de ADR-002 (nota 20.8), con las funciones existentes (`creditShares`, `netWorthShares`).
+- **En Yo, «tu parte de lo de Nosotros» va aparte y nunca se suma** a lo propio, como ADR-022 §7 y ADR-023 §6. Incluye la parte real (asignaciones guardadas), la parte prevista de Recurrentes (reparto de la versión de cada instancia, extremo por extremo en los rangos, con `splitAmount`), la parte de las cuotas de la tabla de los créditos de Nosotros (su responsabilidad, con `creditShares`), los aportes propios a metas compartidas, confirmados y programados, y la parte de cada grupo de disponibilidad por participación (`netWorthShares`). Los tres repartos usan el mayor residuo con el desempate de ADR-002 (nota 20.8), y en cada línea las partes de los dos suman exactamente lo de Nosotros.
 - La lectura nueva da **el mismo error** para un contexto ajeno que para uno inexistente. Las lecturas de Nosotros son idénticas byte a byte con y sin lo privado de cada uno.
-- Nosotros dice «sin ingresos compartidos registrados»: el ingreso compartido (ADR-j) queda fuera de v1 (C-11).
+- Nosotros dice «sin ingresos compartidos registrados»: el ingreso compartido queda fuera de v1 (C-11).
 
 ### 6. Lo único que se guarda: dos tablas pequeñas
 
 Con C-9 y C-10 (40.9 y 40.10), y sin columnas nuevas en tablas existentes:
 
-- **Vínculo meta–cuenta:** una meta, a lo sumo una cuenta de clase `account` **del mismo contexto** (trigger), con versión. Informativo: no mueve dinero, no cambia el ledger ni el saldo.
-- **Gasto esencial declarado:** un importe mensual por contexto (dueño XOR pareja), `> 0`, múltiplo de 100, con fecha y autor. **De solo inserción**; rige la más reciente. Declarar exige la declaración vigente vista; si cambió, se rechaza sin escribir (concurrencia en Nosotros).
+- **Vínculo meta–cuenta:** una meta, a lo sumo una cuenta de clase `account` **del mismo contexto** (trigger), con versión. Informativo: no mueve dinero, no cambia el ledger ni el saldo. Desvincular deja la cuenta en nulo y sube la versión: la fila no se borra. Cada escritura bloquea la meta (`FOR UPDATE` sobre `savings_goals`) antes de validar; con versión esperada nula y un vínculo ya existente, se rechaza sin escribir.
+- **Gasto esencial declarado:** un importe mensual por contexto (dueño XOR pareja), `> 0`, múltiplo de 100, con fecha y autor. **De solo inserción**; rige la más reciente. Declarar exige la declaración vigente vista; si cambió, se rechaza sin escribir (concurrencia en Nosotros). La comparación va bajo `pg_advisory_xact_lock` por contexto, que cubre también el caso sin ninguna declaración previa.
 
 Tres escrituras (vincular, desvincular, declarar), `security definer`, propiedad de `juntia_writer`, sin `BYPASSRLS` ni `service_role`, con la idempotencia resuelta **antes** de cualquier validación y auditoría de solo inserción (ADR-013). Ninguna escribe en `transactions`, el ledger de metas, Recurrentes, presupuestos, distribución, créditos ni patrimonio.
 
@@ -122,12 +140,12 @@ Casos sintéticos F1 a F11 en `specs/011-flujo-liquidez/contracts/casos-sintetic
 
 | # | Qué | Cuándo |
 | --- | --- | --- |
-| V1 | F1 a F11 coinciden al peso (y al decimal truncado) en el dominio | Pruebas del dominio |
-| V2 | Ninguna cuota se cuenta desde dos fuentes, también al vincular y desvincular la recurrencia; lo que falta de un compromiso con fin no se suma entre compromisos ni se resta de nada (F11); ningún abono ni aporte es salida de consumo | Pruebas del dominio e integración |
+| V1 | F1 a F11, con sus variantes (F1b, F1c, F3b, F11a a F11f), coinciden al peso (y al decimal truncado) en el dominio | Pruebas del dominio |
+| V2 | Ninguna cuota se cuenta desde dos fuentes en una misma cifra, también al vincular y desvincular la recurrencia: las cuotas de la tabla nunca entran en el total de Recurrentes y una recurrencia no vinculada con la misma cuota lleva el aviso (F3b); lo que falta de un compromiso con fin no se suma entre compromisos ni se resta de nada (F11); ningún abono entra en «salió» ni en la diferencia (F1b) y ningún aporte es salida; lo registrado con fecha futura no suma (F1c) | Pruebas del dominio e integración |
 | V3 | RLS: ningún dato de Yo es legible por la otra persona, también por lo previsto, recuentos, vínculos, errores o exportación; las lecturas de Nosotros son idénticas con y sin lo privado | pgTAP e integración |
-| V4 | Las dos escrituras: mismo contexto, idempotencia antes de validar, versión o declaración vigente, rechazo sin escribir ni auditar en una llamada directa inválida | pgTAP e integración |
+| V4 | Las dos escrituras: mismo contexto, idempotencia antes de validar, versión o declaración vigente, el bloqueo de cada una (la meta con `FOR UPDATE`; el contexto con `pg_advisory_xact_lock`), desvincular sin borrar la fila, el mismo error para un id ajeno que para uno inexistente, rechazo sin escribir ni auditar en una llamada directa inválida, y ninguna inserción en otras tablas | pgTAP e integración |
 | V5 | Con Flujo y sin él, las métricas de §5.1, DEC-G04, los presupuestos, la distribución, Recurrentes, las metas, los créditos y el patrimonio dan exactamente lo mismo; el borrado de cuenta y la restauración cubren las tablas nuevas | Integración y ensayo de restauración |
-| V6 | El copy no usa los términos prohibidos de §3, y los fundadores explican sin ayuda por qué lo previsto y lo real no se suman, por qué «a la vista» no es disponible y por qué la cobertura es teórica (SC-005, SC-007) | Prueba de copy y verificación humana |
+| V6 | El copy no usa los términos prohibidos de §3, y los fundadores explican sin ayuda por qué lo previsto y lo real no se suman, por qué «a la vista» no es disponible y por qué la cobertura es teórica; la diferencia de Yo lleva siempre su rótulo de alcance (SC-005, SC-007) | Prueba de copy y verificación humana |
 
 ## Consecuencias
 
@@ -143,6 +161,8 @@ Casos sintéticos F1 a F11 en `specs/011-flujo-liquidez/contracts/casos-sintetic
 - **Una sola cifra «a la vista»** (C-8 (c)): número héroe que se lee como «disponible».
 - **Lo que falta a la constructora como deuda:** ya descartado por la 010 (FR-036): el inmueble cuenta lo pagado y restar lo pendiente lo descontaría dos veces.
 - **Un total de todos los compromisos con fin** (C-15 (c)): se lee como una deuda total y compite con el patrimonio.
+- **Sumar las cuotas de la tabla al «fijo» de Recurrentes:** con una recurrencia no vinculada que repite la cuota (creada aparte o desvinculada), la misma cuota caería dos veces en una cifra; separarlas en su línea lo evita sin adivinar qué recurrencia corresponde a qué crédito (A1).
+- **Meter los abonos en «salió»:** un abono no es gasto (C-6); en la diferencia se leería como consumo.
 - **Calcular el flujo en SQL:** reimplementaría la expansión por versiones y la tabla de la 009 en PL/pgSQL.
 - **Gasto esencial derivado del historial** (C-10 (b)): Juntia decidiría qué es esencial; es de Estadísticas y sugerencias.
 - **Guardar el flujo calculado:** una segunda fuente de verdad que se desincroniza con cada movimiento o instancia.
