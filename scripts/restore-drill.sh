@@ -100,7 +100,8 @@ restore_mark manifest.tables
 for table in budgets budget_versions savings_goals goal_ledger_entries goal_usage_allocations goal_usage_confirmations outings outing_transactions \
   home_dismissals goal_status_events recurring_rules recurring_rule_versions recurring_rule_pauses recurring_occurrences recurring_occurrence_links \
   capture_presets distributions distribution_revisions distribution_allocations distribution_provision_marks distribution_shared_figures \
-  credits credit_events credit_shares net_worth_items net_worth_snapshots net_worth_item_shares net_worth_credit_links; do
+  credits credit_events credit_shares net_worth_items net_worth_snapshots net_worth_item_shares net_worth_credit_links \
+  goal_account_links essential_expense_declarations; do
   grep -Eq "^table=juntia_data[.]$table[|][0-9]+[|][0-9a-f]{32}$" "$WORK/manifest.txt"
 done
 # 006 · F128-3: la semilla trae planes y etiquetas; el manifiesto no admite cero filas en esas dos tablas. Los dos caminos
@@ -115,9 +116,12 @@ done
 # sus tres tablas tampoco admiten cero filas.
 # 010 (ADR-023 §9; T016): la semilla trae Patrimonio de Yo y de Nosotros (tests/support/restore-net-worth.mjs), con una foto
 # que confirma otra, una anulada, la participación y un vínculo con un crédito, así que sus cuatro tablas tampoco.
+# 011 (ADR-024 §6; T016): la semilla trae vínculos meta–cuenta y declaraciones del gasto esencial de Yo y de Nosotros
+# (tests/support/restore-cash-flow.mjs), así que sus dos tablas tampoco.
 for table in outings outing_transactions goal_status_events recurring_rules recurring_rule_versions recurring_rule_pauses recurring_occurrences \
   recurring_occurrence_links capture_presets distributions distribution_revisions distribution_allocations distribution_provision_marks \
-  distribution_shared_figures credits credit_events credit_shares net_worth_items net_worth_snapshots net_worth_item_shares net_worth_credit_links; do
+  distribution_shared_figures credits credit_events credit_shares net_worth_items net_worth_snapshots net_worth_item_shares net_worth_credit_links \
+  goal_account_links essential_expense_declarations; do
   grep -Eq "^table=juntia_data[.]$table[|][1-9][0-9]*[|][0-9a-f]{32}$" "$WORK/manifest.txt"
 done
 # Camino A: db reset destruye los datos anteriores; nunca usa la semilla.

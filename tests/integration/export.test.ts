@@ -21,6 +21,7 @@ import { runnerSql } from "./support/sql";
 import { saveDistributionStanding } from "../../src/lib/db/distribution";
 import { createCredit, recordCreditEvent, voidCreditEvent } from "../../src/lib/db/credits";
 import { createNetWorthItem, linkCreditToItem, recordNetWorthSnapshots, voidNetWorthSnapshot } from "../../src/lib/db/net-worth";
+import { declareEssentialExpense, linkGoalToAccount, unlinkGoalFromAccount } from "../../src/lib/db/cash-flow";
 
 vi.mock("server-only", () => ({}));
 const current = vi.hoisted(() => ({ client: null as unknown }));
@@ -418,3 +419,63 @@ it("010: con Patrimonio, lo anterior no cambia; se añaden los propios y los de 
   expect(ca.records.slice(cb.records.length).map((r) => r.record_type)).toEqual(
     ["net_worth_item", "net_worth_snapshot", "net_worth_snapshot", "net_worth_item", "net_worth_item", "net_worth_snapshot"]);
 }, 300_000); // Cuatro exportaciones y unas ocho escrituras: holgura para la latencia (revisión del PR #186).
+
+// 011 · T014 (ADR-024 §6; FR-096): Flujo solo AÑADE las claves `goal_account_links` y `essential_expense_declarations` al
+// final (y en CSV sus filas al final): lo de quien exporta y lo de Nosotros, con importes como texto, sin ids ni versiones
+// (la meta por su nombre y contexto, la cuenta por su `item_ref`); nunca el vínculo ni la declaración privados del otro.
+it("011: con Flujo, lo anterior no cambia; se añaden los vínculos y las declaraciones propios y de Nosotros, nunca los privados del otro", async () => {
+  const p = await couples.couple();
+  const now = new Date();
+  const today = runnerSql("select ((now() at time zone 'America/Bogota')::date)::text");
+  const goal = async (c: typeof p.sara.client, context: "me" | "us", name: string) => ((await rpc(c, "create_goal", { p_idempotency_key: randomUUID(),
+    p_context: context, p_name: name, p_goal_type: "other", p_target_minor: "100000000", p_target_month: null })) as { id: string }).id;
+  const account = (c: typeof p.sara.client, context: "me" | "us", name: string) => createNetWorthItem(c, { idempotencyKey: randomUUID(), context,
+    itemClass: "account", itemType: "savings", name, availability: "on_demand", firstSnapshot: { amountMinor: 100_000_00n, asOfDate: today } });
+  const saraGoal = await goal(p.sara.client, "me", "Fondo de Sara en flujo");
+  const usGoal = await goal(p.tomas.client, "us", "Casa en flujo");
+  const tomasGoal = await goal(p.tomas.client, "me", "Privada de Tomás en flujo");
+  const saraAccount = await account(p.sara.client, "me", "Ahorros de Sara en flujo");
+  const usAccount = await account(p.tomas.client, "us", "Ahorros de los dos en flujo");
+  const tomasAccount = await account(p.tomas.client, "me", "Ahorros de Tomás en flujo");
+  const exportAll = async () => ({ json: (await exportTransactions(p.sara.client, "json", now)).body, csv: (await exportTransactions(p.sara.client, "csv", now)).body });
+  const before = await exportAll();
+  expect(Object.keys(JSON.parse(before.json))).not.toContain("goal_account_links");
+
+  await linkGoalToAccount(p.sara.client, { idempotencyKey: randomUUID(), goalId: saraGoal, itemId: saraAccount.itemId, expectedVersion: null });
+  await unlinkGoalFromAccount(p.sara.client, { idempotencyKey: randomUUID(), goalId: saraGoal, expectedVersion: 1 });
+  await linkGoalToAccount(p.tomas.client, { idempotencyKey: randomUUID(), goalId: usGoal, itemId: usAccount.itemId, expectedVersion: null });
+  await linkGoalToAccount(p.tomas.client, { idempotencyKey: randomUUID(), goalId: tomasGoal, itemId: tomasAccount.itemId, expectedVersion: null });
+  const first = await declareEssentialExpense(p.sara.client, { idempotencyKey: randomUUID(), context: "me", amountMinor: 1_234_500_00n, expectedCurrentId: null });
+  await declareEssentialExpense(p.sara.client, { idempotencyKey: randomUUID(), context: "me", amountMinor: 1_300_000_00n, expectedCurrentId: first.declarationId });
+  await declareEssentialExpense(p.tomas.client, { idempotencyKey: randomUUID(), context: "us", amountMinor: 3_000_000_00n, expectedCurrentId: null });
+  const tomasPrivate = await declareEssentialExpense(p.tomas.client, { idempotencyKey: randomUUID(), context: "me", amountMinor: 4_444_400n, expectedCurrentId: null });
+  const after = await exportAll();
+
+  const [b, a] = [JSON.parse(before.json), JSON.parse(after.json)];
+  expect(Object.keys(a)).toEqual([...Object.keys(b), "goal_account_links", "essential_expense_declarations"]);
+  for (const key of Object.keys(b)) expect(a[key], key).toEqual(b[key]);
+  const refOf = (name: string) => (a.net_worth_items as { item_ref: number; name: string }[]).find((x) => x.name === name)!.item_ref;
+  expect(a.goal_account_links).toMatchObject([
+    { context: "me", goal_name: "Fondo de Sara en flujo", account_ref: null },
+    { context: "us", goal_name: "Casa en flujo", account_ref: refOf("Ahorros de los dos en flujo") },
+  ]);
+  expect(a.goal_account_links).toHaveLength(2);
+  expect(a.essential_expense_declarations).toMatchObject([
+    { context: "me", amount_minor: "123450000", declared_on: today, author: "me" },
+    { context: "me", amount_minor: "130000000", declared_on: today, author: "me" },
+    { context: "us", amount_minor: "300000000", declared_on: today, author: "partner" },
+  ]);
+  expect(a.essential_expense_declarations).toHaveLength(3);
+  for (const text of [after.json, after.csv]) {
+    expect(text).not.toContain("Privada de Tomás en flujo");
+    expect(text).not.toContain("4444400");
+    for (const id of [saraGoal, usGoal, tomasGoal, saraAccount.itemId, usAccount.itemId, tomasAccount.itemId, first.declarationId, tomasPrivate.declarationId,
+      p.sara.id, p.tomas.id]) expect(text).not.toContain(id);
+  }
+  const [cb, ca] = [csvRecords(before.csv), csvRecords(after.csv)];
+  expect(ca.header.filter((c) => cb.header.includes(c))).toEqual(cb.header);
+  expect(ca.header.at(-1)).toBe("outing_name");
+  expect(ca.records.slice(0, cb.records.length).map((r) => Object.fromEntries(cb.header.map((c) => [c, r[c]])))).toEqual(cb.records);
+  expect(ca.records.slice(cb.records.length).map((r) => r.record_type)).toEqual(
+    ["goal_account_link", "goal_account_link", "essential_expense_declaration", "essential_expense_declaration", "essential_expense_declaration"]);
+}, 300_000);

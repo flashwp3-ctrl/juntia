@@ -134,6 +134,17 @@ create temp table del_nw_shares on commit drop as
 create temp table del_nw_links on commit drop as
  select credit_id from juntia_data.net_worth_credit_links
  where item_id in(select id from del_nw_items) or credit_id in(select id from del_credits) or created_by in(select id from del_users);
+-- 011 (ADR-024 §6; plan R9; FR-096): las dos tablas de Flujo y liquidez. Los vínculos meta–cuenta de una meta o una cuenta
+-- del alcance y los que nombran a una persona del alcance (`created_by`, `updated_by`); las declaraciones del gasto
+-- esencial de una persona o un grupo del alcance y las que escribió una persona del alcance. Uno de Nosotros sigue la
+-- regla de las metas de Nosotros (ADR-003 sigue sin salida de la pareja: con pareja activa el alcance ya es la pareja).
+create temp table del_goal_links on commit drop as
+ select goal_id from juntia_data.goal_account_links
+ where goal_id in(select id from del_goals) or item_id in(select id from del_nw_items)
+  or created_by in(select id from del_users) or updated_by in(select id from del_users);
+create temp table del_essential on commit drop as
+ select id from juntia_data.essential_expense_declarations
+ where owner_user_id in(select id from del_users) or group_id in(select id from del_groups) or author_user_id in(select id from del_users);
 create temp table del_audit_classified on commit drop as
  select id from juntia_data.audit_events where visible_to_user_id in(select id from del_users);
 -- Entidades que una auditoría puede nombrar por `entity_id` (transaction, settlement, group, invitation, budget, goal,
@@ -149,7 +160,8 @@ create temp table del_entities on commit drop as
  union select id from del_capture_presets
  union select id from del_distributions
  union select id from del_credits union select id from del_credit_events
- union select id from del_nw_items union select id from del_nw_snapshots;
+ union select id from del_nw_items union select id from del_nw_snapshots
+ union select id from del_essential;
 
 -- Cierre del alcance (§3). Cada fila nombra la tabla y el id de la primera fila que lo rompe; nunca sus datos.
 do $closure$
@@ -272,13 +284,23 @@ begin
   (select 'net_worth_item_shares '||s.item_id from juntia_data.net_worth_item_shares s where (s.item_id,s.user_id) in(select item_id,user_id from del_nw_shares)
     and s.item_id not in(select id from del_nw_items) limit 1),
   (select 'net_worth_credit_links '||l.credit_id from juntia_data.net_worth_credit_links l where l.credit_id in(select credit_id from del_nw_links)
-    and (l.item_id not in(select id from del_nw_items) or l.credit_id not in(select id from del_credits)) limit 1)
+    and (l.item_id not in(select id from del_nw_items) or l.credit_id not in(select id from del_credits)) limit 1),
+  -- 011 (ADR-024 §6): Flujo. Dentro → fuera: un vínculo del alcance de una meta de fuera, o con una cuenta de fuera; una
+  -- declaración del alcance de una persona o un grupo de fuera. Con datos coherentes no aparecen: la meta y la cuenta de un
+  -- vínculo son del mismo contexto, y una declaración de Yo la escribe su dueña.
+  (select 'goal_account_links '||l.goal_id from juntia_data.goal_account_links l where l.goal_id in(select goal_id from del_goal_links)
+    and (l.goal_id not in(select id from del_goals) or (l.item_id is not null and l.item_id not in(select id from del_nw_items))) limit 1),
+  (select 'essential_expense_declarations '||d.id from juntia_data.essential_expense_declarations d where d.id in(select id from del_essential)
+    and ((d.owner_user_id is not null and d.owner_user_id not in(select id from del_users))
+     or (d.group_id is not null and d.group_id not in(select id from del_groups))) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_CLOSURE: %', hit; end if;
 end $closure$;
 
 -- Recuento del alcance por tabla, en el orden del borrado. Solo números (evidencia: §3, «En la evidencia»).
 create temp view del_counts as select jsonb_build_object(
+ 'goal_account_links',(select count(*) from juntia_data.goal_account_links where goal_id in(select goal_id from del_goal_links)),
+ 'essential_expense_declarations',(select count(*) from juntia_data.essential_expense_declarations where id in(select id from del_essential)),
  'net_worth_credit_links',(select count(*) from juntia_data.net_worth_credit_links where credit_id in(select credit_id from del_nw_links)),
  'net_worth_item_shares',(select count(*) from juntia_data.net_worth_item_shares where (item_id,user_id) in(select item_id,user_id from del_nw_shares)),
  'net_worth_snapshots',(select count(*) from juntia_data.net_worth_snapshots where id in(select id from del_nw_snapshots)),
@@ -322,6 +344,8 @@ create temp view del_counts as select jsonb_build_object(
 -- F87-10 (revisión del PR #87): los IDENTIFICADORES del alcance por tabla, no solo sus recuentos. La clave de cada fila es
 -- su clave primaria; en `signup_allowlist`, la huella del correo y nunca el correo. Solo identificadores, sin datos.
 create temp view del_ids as select jsonb_build_object(
+ 'goal_account_links',(select coalesce(jsonb_agg(goal_id::text order by goal_id::text),'[]') from juntia_data.goal_account_links where goal_id in(select goal_id from del_goal_links)),
+ 'essential_expense_declarations',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.essential_expense_declarations where id in(select id from del_essential)),
  'net_worth_credit_links',(select coalesce(jsonb_agg(credit_id::text order by credit_id::text),'[]') from juntia_data.net_worth_credit_links where credit_id in(select credit_id from del_nw_links)),
  'net_worth_item_shares',(select coalesce(jsonb_agg(item_id||':'||user_id order by item_id||':'||user_id),'[]') from juntia_data.net_worth_item_shares where (item_id,user_id) in(select item_id,user_id from del_nw_shares)),
  'net_worth_snapshots',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.net_worth_snapshots where id in(select id from del_nw_snapshots)),

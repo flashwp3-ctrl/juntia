@@ -8,6 +8,7 @@ import {recurrencesRestoreFixture} from "./restore-recurrences.mjs";
 import {presetsRestoreFixture} from "./restore-presets.mjs";
 import {creditsRestoreFixture} from "./restore-credits.mjs";
 import {netWorthRestoreFixture} from "./restore-net-worth.mjs";
+import {cashFlowRestoreFixture} from "./restore-cash-flow.mjs";
 import {distributionRestoreFixture,distributionDump} from "./restore-distribution.mjs";
 import {orderRestoreData} from "../../scripts/order-restore-data.mjs";
 import {fileURLToPath} from "node:url";
@@ -60,7 +61,9 @@ if (process.argv[2] === "seed") {
   const credits=await creditsRestoreFixture(publicClient);
   // 010 (T016): Patrimonio de Yo y de Nosotros, con fotos (una que confirma otra y una anulada), participación y un vínculo
   // con el crédito de Yo, en el respaldo.
-  await netWorthRestoreFixture(publicClient,{credit:credits.mine});
+  const netWorth=await netWorthRestoreFixture(publicClient,{credit:credits.mine});
+  // 011 (T016): vínculos meta–cuenta (uno con versión 3) y declaraciones del gasto esencial de Yo y de Nosotros, en el respaldo.
+  await cashFlowRestoreFixture(publicClient,{account:netWorth.account,ours:netWorth.ours});
   // ADR-019 §10 (revisión del PR #167): el ensayo necesita el id del atajo borrado para comparar su auditoría.
   writeFileSync(process.env.DRILL_USER_FILE,JSON.stringify({...drill,deletedPreset:presets.deleted}),{mode:0o600});
 }
