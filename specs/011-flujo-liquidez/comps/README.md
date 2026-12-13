@@ -1,10 +1,11 @@
-# Comps para aprobar · referencia (011 · Flujo y liquidez)
+# Comps aprobados · referencia (011 · Flujo y liquidez)
 
 > **Qué es esta carpeta.** Los comps de los tres patrones nuevos de la 011 (11·1
 > Entra y sale, 11·2 Dónde está el dinero y 11·3 Cobertura teórica del fondo de
-> emergencia), **pendientes de la aprobación de los fundadores** antes del PR B
-> ([design-comps.md](../design-comps.md)). Cuando se aprueben, el PR B y su gate
-> visual se contrastan **contra estas capturas y sus hashes**. Si los fundadores
+> emergencia), **aprobados por los fundadores el 12 de diciembre de 2026** con
+> «Sí, con las (a)» (decisión 42 del maestro;
+> [design-comps.md](../design-comps.md)). El PR B y su gate visual se contrastan
+> **contra estas capturas y sus hashes**. Si los fundadores
 > piden cambios, la versión nueva va con su propio hash y estas no se editan en
 > silencio.
 
@@ -145,8 +146,7 @@ de 44 px, sin errores de consola.
 
 ## Cómo se usa
 
-- **Jerarquía.** Una vez aprobadas, estas capturas tienen el rango de los comps
-  aprobados (`AGENTS.md` §2). Si una contradice la spec, ADR-024 o una decisión,
+- **Jerarquía.** Estas capturas tienen el rango de los comps aprobados (`AGENTS.md` §2). Si una contradice la spec, ADR-024 o una decisión,
   mandan ellos y la diferencia se anota en el PR B.
 - **El PR B** compara sus capturas de 11·1 a 11·3 con estas.
 - **Las `[V]` que se ven en estas capturas siguen abiertas**: aprobar los comps no

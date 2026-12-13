@@ -1,15 +1,16 @@
 # Comps de diseño · 011 Flujo y liquidez (11·1 a 11·3)
 
-**Estado: pendientes de aprobación** de los fundadores. Es el paso 3 del Plan
-(«Comps 11·1 a 11·3 aprobados a 390 y 1440 px») y la condición del PR B. **No
-frena el PR A** (dominio y backend), que no los necesita. Cuando los aprueben, el
-maestro registra las respuestas a P-1 a P-10 como hizo con la decisión 39 de la
-010, y este encabezado pasa a «aprobados», con el literal de los fundadores. La
-aprobación visual **no verifica** las `[V]`, que siguen abiertas.
+**Estado: aprobados** el 12 de diciembre de 2026 por los fundadores, con el
+literal «Sí, con las (a)» (Alejandro, en nombre de los dos); el gestor transmitió
+su texto. Con esa respuesta, las diez preguntas P-1 a P-10 quedan **decididas en
+la opción (a)**, la que dibujan los comps. El maestro lo registra como la
+**decisión 42** (P-*n* es la 42.*n*). Con ella queda hecho el paso 3 del Plan y
+la condición del PR B (PR #190). Las capturas y sus hashes no cambiaron con la
+aprobación. La aprobación visual **no verifica** las `[V]`, que siguen abiertas.
 
 **Jerarquía** (`AGENTS.md` §2). De mayor a menor:
 
-1. el maestro y sus decisiones (la 40 para esta spec);
+1. el maestro y sus decisiones (la 40 y la 42 para esta spec);
 2. ADR-024 · Flujo y liquidez, y los ADR que cita, con los contratos de dinero y
    privacidad;
 3. el sistema de diseño de `docs/design/` y las convenciones de
@@ -26,7 +27,7 @@ arriba y el comp se corrige en la implementación. En este archivo, `[P]` signif
 
 En [comps/](comps/README.md): 73 capturas PNG, una por mesa, con el SHA-256 de
 cada una en `comps/SHA256SUMS.txt` y la fuente en `comps/src/`. **La
-implementación y el PR B se contrastan contra esas capturas** una vez aprobadas.
+implementación y el PR B se contrastan contra esas capturas**.
 No hay artifact vivo que pueda diferir de ellas.
 
 Cubren solo los tres patrones nuevos (spec, «Patrones de pantalla»; Plan, «Comps
@@ -185,11 +186,28 @@ autor.
 | La ausencia no es $0 (DEC-R01) | «Ninguno registrado», «Sin ingresos compartidos registrados», «Nada por confirmar», «Ninguna cuenta», «Sin saldo», «Sin declarar» |
 | Nada depende solo del color (FR-101) | Borde, ícono y texto en «Ya pasó» y «Por confirmar»; marcas con ícono y texto |
 
-## Preguntas para los fundadores · P-1 a P-10
+## Preguntas para los fundadores · decididas
 
-Son propuestas `[P]`. En cada una, la opción **(a)** es la recomendada y es la
-que dibujan los comps. Basta con responder «Sí, con las (a)» o decir cuál cambia.
-Ninguna cambia el alcance de la spec ni ADR-024: son decisiones de presentación.
+Eran propuestas `[P]`. Los fundadores las decidieron el 12 de diciembre de 2026
+con el literal «Sí, con las (a)»: **las diez quedan en la opción (a)**, la
+recomendada y la que dibujan los comps (decisión 42). Ninguna cambia el alcance
+de la spec ni ADR-024: son decisiones de presentación. Se conservan las
+alternativas como registro.
+
+| # | Decisión (opción a) |
+| --- | --- |
+| P-1 (42.1) | Las dos secciones de Flujo se cambian con un selector de dos opciones bajo el título |
+| P-2 (42.2) | La diferencia de lo real es una frase dentro de «Ya pasó», con su alcance y en tinta normal |
+| P-3 (42.3) | Abonos y lo apartado para metas van en «Ya pasó», bajo «Fuera de entró y salió», cada uno en su fila |
+| P-4 (42.4) | A 390, los totales visibles y la lista con «Ver las N instancias»; a 1440, la lista abierta |
+| P-5 (42.5) | Los compromisos con fin, en un bloque propio bajo «Por confirmar», solo en el mes en curso |
+| P-6 (42.6) | Las cuotas pasadas sin resolver, aparte, sin importe, con enlace a Recurrentes |
+| P-7 (42.7) | El posible doble registro, como aviso neutro en la línea de la tabla, con «Revisar en Créditos» |
+| P-8 (42.8) | Los cuatro grupos siempre; el vacío dice «Ninguna cuenta», sin cifra |
+| P-9 (42.9) | Lo apartado que pasa del saldo, en una línea neutra con ícono de información, sin ámbar |
+| P-10 (42.10) | La cobertura, grande, con «Teórica» y los dos supuestos siempre visibles |
+
+### Las preguntas tal como se presentaron
 
 ### 11·1 · Entra y sale
 
@@ -325,6 +343,11 @@ El PR B las recoge **sin otra ronda de diseño**. No cambian el alcance.
    salió»), el aviso `paidRule` de un crédito pagado (el de la 009), las hojas de
    vincular una meta y de declarar el gasto esencial, y los estados de carga y de
    error (con el error claro de la política de coherencia, F188-01).
-4. **El Plan nombraba un `design-prompt.md`.** No hizo falta: como en la 009 y la
+4. **Las fechas en 11·2 van en la fuente normal.** En los comps, la fecha del
+   saldo bajo cada cuenta («18 dic 2026») sale en la fuente monoespaciada
+   (Spline Sans Mono), heredada de la fila de la 010. En la implementación va en
+   la fuente normal (Onest), con cifras tabulares si hace falta. Pedido del
+   gestor al aprobar los comps; no cambia nada más.
+5. **El Plan nombraba un `design-prompt.md`.** No hizo falta: como en la 009 y la
    010, los comps se hicieron en local con el kit aprobado, y este archivo
    cumple su papel.
