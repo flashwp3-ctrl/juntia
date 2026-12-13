@@ -420,18 +420,18 @@ test("patrimonio · Sara crea una cuenta y un bien, ve el patrimonio neto y actu
 
   await main.getByRole("button", { name: k.empty.me.account }).click();
   let sheet = sara.page.getByRole("dialog", { name: k.form.createTitle });
-  await sheet.getByRole("textbox", { name: k.form.name }).fill("Ahorros");
-  await sheet.getByRole("textbox", { name: k.form.firstAmount.account }).fill("8000000");
-  await sheet.getByRole("button", { name: k.form.save }).click();
+  await sheet.getByRole("textbox", { name: k.form.name, exact: true }).fill("Ahorros");
+  await sheet.getByRole("textbox", { name: k.form.firstAmount.account, exact: true }).fill("8000000");
+  await sheet.getByRole("button", { name: k.form.save, exact: true }).click();
   await expect(sheet).toBeHidden();
   await expect(main.getByText(k.form.saved)).toBeVisible();
 
   await main.getByRole("button", { name: k.actions.add, exact: true }).click();
   sheet = sara.page.getByRole("dialog", { name: k.form.createTitle });
-  await sheet.getByRole("radio", { name: k.classes.asset }).click();
-  await sheet.getByRole("textbox", { name: k.form.name }).fill("Moto");
-  await sheet.getByRole("textbox", { name: k.form.firstAmount.asset }).fill("12000000");
-  await sheet.getByRole("button", { name: k.form.save }).click();
+  await sheet.getByRole("radio", { name: k.classes.asset, exact: true }).click();
+  await sheet.getByRole("textbox", { name: k.form.name, exact: true }).fill("Moto");
+  await sheet.getByRole("textbox", { name: k.form.firstAmount.asset, exact: true }).fill("12000000");
+  await sheet.getByRole("button", { name: k.form.save, exact: true }).click();
   await expect(sheet).toBeHidden();
 
   const hero = main.getByRole("region", { name: k.hero.net(dateLabel(today())) });
