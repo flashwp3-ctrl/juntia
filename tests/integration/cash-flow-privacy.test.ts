@@ -1,7 +1,9 @@
 // 011 · T013 · Flujo y liquidez no cambia ninguna cifra de Juntia ni revela lo privado (V3, V5; SC-002, SC-003; F9;
 // FR-070 a FR-074, FR-085 a FR-089). Con una pareja (Sara y Tomás) y una tercera persona sola (Caro):
 // 1. F9 · las lecturas de Nosotros (`cash_flow_month` cruda, de cada persona) son idénticas byte a byte antes y después
-//    de los vínculos y las declaraciones de Yo de cada uno;
+//    de los vínculos y las declaraciones de Yo de cada uno, también con lo descriptivo de F191-01 (el concepto y el
+//    pagador del gasto compartido, el nombre y el estado de la meta de Nosotros y el autor de la declaración vigente de
+//    Nosotros, que Sara lee como «me» y Tomás como «partner»);
 // 2. lo de Yo de Sara (su vínculo, su declaración, la condición de su ingreso condicional) no aparece en ninguna lectura
 //    de Tomás ni de Caro; Caro sin pareja recibe en `us` el mismo error que un contexto inexistente;
 // 3. con y sin vínculos y declaraciones (de Yo y de Nosotros), y antes y después de leer Flujo, las cifras de SC-001
@@ -54,8 +56,8 @@ describe("011 · F9 y SC-003: Flujo no se filtra ni cambia ninguna cifra", () =>
     // El dataset de Juntia: movimientos privados y de la pareja, un ingreso, un presupuesto, una meta de Nosotros, una
     // recurrencia compartida, el ingreso condicional privado de Sara, un crédito de Nosotros y cuentas de los dos contextos.
     await rpc(p.sara.client, "create_transaction", { p_idempotency_key: randomUUID(), p_type: "expense", p_amount_minor: "4500000", p_category_id: "market",
-      p_transaction_date: today, p_description: "Mercado" });
-    await rpc(p.sara.client, "create_shared_expense", expense(p, { p_amount_minor: "1000000", p_transaction_date: today,
+      p_transaction_date: today, p_description: "Mercado secreto de Sara" });
+    await rpc(p.sara.client, "create_shared_expense", expense(p, { p_amount_minor: "1000000", p_transaction_date: today, p_description: "Cena de los dos",
       p_parts: { [p.sara.id]: "500000", [p.tomas.id]: "500000" } }));
     await rpc(p.tomas.client, "create_transaction", { p_idempotency_key: randomUUID(), p_type: "income", p_amount_minor: "90000000", p_category_id: "income",
       p_transaction_date: today, p_description: null });
@@ -93,7 +95,20 @@ describe("011 · F9 y SC-003: Flujo no se filtra ni cambia ninguna cifra", () =>
       recurrences: await each(async (c, context) => context === "me" ? (await c.rpc("recurring_occurrences_between", { p_from: month, p_to: today, p_context: "any" })).data : null),
     });
     const before = await juntia();
+    // La declaración vigente de Nosotros la hace Sara (F191-01): su autor viaja como me/partner, desde quien lee.
+    const usEssential = await declareEssentialExpense(p.sara.client, { idempotencyKey: randomUUID(), context: "us", amountMinor: minor(3_500_000n), expectedCurrentId: null });
     const usWithout = { sara: await rawMonth(p.sara.client, "us", month), tomas: await rawMonth(p.tomas.client, "us", month) };
+    // Lo descriptivo de Nosotros está en lo que se compara byte a byte.
+    const usOf = (raw: string) => JSON.parse(raw) as {
+      movements: { description: string | null; category_id: string; payer: string | null; split_mode: string | null }[];
+      goals: { id: string; name: string; status: string }[]; essential: { id: string; author: string }[];
+    };
+    for (const [raw, payer, author] of [[usWithout.sara, "me", "me"], [usWithout.tomas, "partner", "partner"]] as const) {
+      const us = usOf(raw);
+      expect(us.movements.map((m) => [m.description, m.category_id, m.payer, m.split_mode])).toEqual([["Cena de los dos", "transport", payer, "equal"]]);
+      expect(us.goals.map((g) => [g.id, g.name, g.status])).toEqual([[usGoal, "Meta sintética", "active"]]);
+      expect(us.essential.map((d) => [d.id, d.author])).toEqual([[usEssential.declarationId, author]]);
+    }
 
     // 1. F9 · lo de Yo de cada uno: un vínculo y una declaración. Nosotros no cambia ni un byte para ninguno de los dos.
     await linkGoalToAccount(p.sara.client, { idempotencyKey: randomUUID(), goalId: saraGoal, itemId: saraAccount.itemId, expectedVersion: null });
@@ -105,11 +120,12 @@ describe("011 · F9 y SC-003: Flujo no se filtra ni cambia ninguna cifra", () =>
 
     // 2. Lo de Yo de Sara no aparece en ninguna lectura de Tomás ni de Caro.
     const saraMe = await rawMonth(p.sara.client, "me", month);
-    for (const secret of [saraGoal, saraAccount.itemId, saraEssential.declarationId, "Si firman la renovación"]) expect(saraMe).toContain(secret);
+    const SARA_SECRETS = [saraGoal, saraAccount.itemId, saraEssential.declarationId, "Si firman la renovación", "Mercado secreto de Sara", "Fondo de Sara"];
+    for (const secret of SARA_SECRETS) expect(saraMe).toContain(secret);
     for (const [who, c, contexts] of [["Tomás", p.tomas.client, ["me", "us"]], ["Caro", caro.client, ["me"]]] as const) {
       for (const context of contexts) {
         const read = await rawMonth(c, context, month);
-        for (const secret of [saraGoal, saraAccount.itemId, saraEssential.declarationId, "Si firman la renovación", "190000000"]) {
+        for (const secret of [...SARA_SECRETS, "190000000"]) {
           expect(read, `${who} ${context}`).not.toContain(secret);
         }
       }
@@ -123,7 +139,7 @@ describe("011 · F9 y SC-003: Flujo no se filtra ni cambia ninguna cifra", () =>
     // 3. Lo de Nosotros (el vínculo de la meta compartida y la declaración de la pareja) y la lectura de Flujo en los dos
     //    contextos: las cifras de Juntia no cambian.
     await linkGoalToAccount(p.sara.client, { idempotencyKey: randomUUID(), goalId: usGoal, itemId: usAccount.itemId, expectedVersion: null });
-    await declareEssentialExpense(p.tomas.client, { idempotencyKey: randomUUID(), context: "us", amountMinor: minor(4_000_000n), expectedCurrentId: null });
+    await declareEssentialExpense(p.tomas.client, { idempotencyKey: randomUUID(), context: "us", amountMinor: minor(4_000_000n), expectedCurrentId: usEssential.declarationId });
     expect(await juntia(), "con vínculos y declaraciones").toEqual(before);
     for (const c of people) for (const context of ["me", "us"] as const) await cashFlowOverview(c, { context, month: today.slice(0, 7) });
     expect(await juntia(), "después de leer Flujo").toEqual(before);

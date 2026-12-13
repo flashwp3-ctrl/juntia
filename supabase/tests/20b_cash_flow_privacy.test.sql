@@ -118,6 +118,11 @@ select is((select count(*) from jsonb_array_elements(pg_temp.rd('bruno_us')->'ve
 select is((select jsonb_agg(x->>'item_id') from jsonb_array_elements(pg_temp.rd('bruno_us')->'links') x),jsonb_build_array(pg_temp.id('cuenta_nos')::text),
  'lectura us · Bruno ve el vínculo de Nosotros');
 select is(pg_temp.rd('bruno_us')->'essential'->0->>'amount_minor','300000000','lectura us · Bruno ve la declaración de Nosotros, como texto');
+-- F191-01: el autor de la vigente de Nosotros (la declaró Ana) viaja desde quien lee; la meta, con su nombre y su estado.
+select is(pg_temp.rd('ana_us')->'essential'->0->>'author','me','lectura us · Ana lee su declaración de Nosotros como «me»');
+select is(pg_temp.rd('bruno_us')->'essential'->0->>'author','partner','lectura us · Bruno lee la de Ana como «partner», sin ids');
+select is((select jsonb_agg(jsonb_build_array(x->>'name',x->>'status')) from jsonb_array_elements(pg_temp.rd('bruno_us')->'goals') x
+  where x->>'id'=pg_temp.id('meta_nos')::text),'[["Emergencias de los dos","active"]]'::jsonb,'lectura us · la meta vinculada, con su nombre y su estado');
 select is(pg_temp.rd('ana_me')->'essential'->0->>'amount_minor','195000000','lectura me · Ana ve su declaración');
 select is(pg_temp.rd('carla_me')->'essential','[]'::jsonb,'lectura me · Carla no ha declarado');
 select is(pg_temp.rd('ana_me')->'members','[{"person":"me","join_order":1},{"person":"partner","join_order":2}]'::jsonb,'integrantes · desde quien lee, sin ids');

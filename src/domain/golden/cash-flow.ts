@@ -11,10 +11,10 @@
 // instancias, versiones, créditos, cuentas y metas) son la transcripción de las tablas del contrato; los identificadores,
 // las posiciones de las recurrencias y las fechas que el contrato no fija los elige este archivo.
 import type { CreditTerms, ShareMember } from "../credits";
-import type { Availability, ItemType, Snapshot } from "../net-worth";
+import type { Availability, ItemType } from "../net-worth";
 import type {
   CashFlowInput, CommitmentSource, EssentialDeclaration, FlowAccount, FlowAmount, FlowContext, FlowCredit, FlowCreditEvent,
-  FlowGoal, FlowGoalEntry, FlowMovement, FlowOccurrence, FlowRuleVersion, GoalLink, Member, OccurrenceState,
+  FlowGoal, FlowGoalEntry, FlowMovement, FlowSnapshot, FlowOccurrence, FlowRuleVersion, GoalLink, Member, OccurrenceState,
 } from "../cash-flow/types";
 import { CASE_RATE_EA_MILLIONTHS, S1, S2, S6 } from "./credits";
 import { P1, P5 } from "./net-worth";
@@ -125,7 +125,10 @@ const range = (min: bigint, max: bigint): FlowAmount => ({ kind: "range", min, m
 
 export function mv(id: string, type: "income" | "expense", context: FlowContext, date: string, amount: bigint,
   o: Partial<{ viewerShare: bigint | null; occ: { ruleId: string; position: number; occurrenceCount: number | null } }> = {}): FlowMovement {
-  return { id, type, context, date, amount, viewerShare: o.viewerShare ?? null, occurrence: o.occ ?? null };
+  return {
+    id, type, context, date, amount, viewerShare: o.viewerShare ?? null, occurrence: o.occ ?? null,
+    description: id, categoryId: type === "income" ? "salary" : "other", payer: null, splitMode: null, splitPercents: null,
+  };
 }
 export function oc(ruleId: string, kind: FlowOccurrence["kind"], context: FlowContext, position: number, plannedDate: string,
   state: OccurrenceState, amount: FlowAmount, o: Partial<{ versionNo: number; count: number | null; certainty: FlowOccurrence["certainty"]; name: string; goalId: string }> = {}): FlowOccurrence {
@@ -135,13 +138,17 @@ export function oc(ruleId: string, kind: FlowOccurrence["kind"], context: FlowCo
   };
 }
 export function ver(ruleId: string, versionNo = 1, o: Partial<Omit<FlowRuleVersion, "ruleId" | "versionNo">> = {}): FlowRuleVersion {
-  return { ruleId, versionNo, payer: o.payer ?? null, splitMode: o.splitMode ?? null, splitPercents: o.splitPercents ?? null, parts: o.parts ?? null, conditionText: o.conditionText ?? null };
+  return {
+    ruleId, versionNo, payer: o.payer ?? null, splitMode: o.splitMode ?? null, splitPercents: o.splitPercents ?? null, parts: o.parts ?? null,
+    conditionText: o.conditionText ?? null, categoryId: o.categoryId ?? null, unit: o.unit ?? "month", interval: o.interval ?? 1,
+    refDay: o.refDay ?? null, weekday: o.weekday ?? null, semimonthDays: o.semimonthDays ?? null,
+  };
 }
 const equal = (ruleId: string, payer: string, versionNo = 1) => ver(ruleId, versionNo, { payer, splitMode: "equal" });
 
 let snapIds = 0;
-export const snap = (amount: bigint, date: string): Snapshot =>
-  ({ id: `s${++snapIds}`, asOfDate: date, createdAt: `2026-12-19T10:00:00.${String(snapIds).padStart(6, "0")}Z`, amount, voided: false });
+export const snap = (amount: bigint, date: string): FlowSnapshot =>
+  ({ id: `s${++snapIds}`, asOfDate: date, createdAt: `2026-12-19T10:00:00.${String(snapIds).padStart(6, "0")}Z`, amount, voided: false, author: ANA });
 export function account(id: string, name: string, context: FlowContext, itemType: ItemType, availability: Availability | null, amount: bigint | null,
   date: string | null, o: Partial<{ maturityDate: string; shares: ShareMember[]; status: "active" | "archived" }> = {}): FlowAccount {
   return {
@@ -159,9 +166,9 @@ export const withdrawal = (member: string, amount: bigint, date: string): FlowGo
 export const usage = (amount: bigint): FlowGoalEntry => ({ id: `e${++entryIds}`, kind: "usage", memberUserId: null, amount, entryDate: null, voidsEntryId: null });
 export const voidOf = (entry: FlowGoalEntry): FlowGoalEntry => ({ id: `e${++entryIds}`, kind: "void", memberUserId: null, amount: null, entryDate: null, voidsEntryId: entry.id });
 export const goal = (id: string, context: FlowContext, goalType: string, entries: FlowGoalEntry[], status: FlowGoal["status"] = "active"): FlowGoal =>
-  ({ id, context, goalType, status, entries });
+  ({ id, context, name: id, goalType, status, entries });
 export const declaration = (id: string, context: FlowContext, amount: bigint, declaredOn: string, createdAt = "2026-12-01T10:00:00.000000Z"): EssentialDeclaration =>
-  ({ id, context, amount, declaredOn, createdAt });
+  ({ id, context, amount, declaredOn, author: ANA, createdAt });
 
 // ---------------------------------------------------------------------------------------------------------------- Créditos
 /** Vivienda, de Nosotros = S1 de la 009 (primera cuota el 2025-01-15, día de pago 15; como P4 de la 010). */

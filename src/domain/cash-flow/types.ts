@@ -50,6 +50,14 @@ export type FlowRuleVersion = Readonly<{
   /** Partes por importe, en pesos (modo `amount`). */
   parts: Readonly<Record<string, bigint>> | null;
   conditionText: string | null;
+  // Descriptivo (F191-01): lo muestran los comps; ninguna cifra lo usa.
+  categoryId: string | null;
+  /** La frecuencia de la regla («Anual», «mensual, el día 10»): unidad e intervalo de la regla; el día, de la versión. */
+  unit: "once" | "day" | "week" | "month" | "semimonth";
+  interval: number;
+  refDay: number | null;
+  weekday: number | null;
+  semimonthDays: readonly number[] | null;
 }>;
 
 /** Un movimiento registrado del mes (activo, no anulado). */
@@ -64,6 +72,13 @@ export type FlowMovement = Readonly<{
   viewerShare: bigint | null;
   /** El vínculo con la instancia que lo creó, si lo hay: «cuota n de N» (FR-018). */
   occurrence: Readonly<{ ruleId: string; position: number; occurrenceCount: number | null }> | null;
+  // Descriptivo (F191-01): el concepto visible es la descripción o, sin ella, la categoría. Ninguna cifra lo usa.
+  description: string | null;
+  categoryId: string;
+  /** Solo en un gasto de la pareja: quién pagó y el reparto guardado (el de la transacción, no el de la regla). */
+  payer: string | null;
+  splitMode: SplitMode | null;
+  splitPercents: Readonly<Record<string, number>> | null;
 }>;
 
 export type FlowCreditEvent = CreditEvent & Readonly<{ author: string }>;
@@ -92,11 +107,15 @@ export type FlowGoalEntry = Readonly<{
 export type FlowGoal = Readonly<{
   id: string;
   context: FlowContext;
+  /** Descriptivo (F191-01): el nombre de la meta; con `status`, identifica la meta vinculada. */
+  name: string;
   goalType: string;
   status: "active" | "completed" | "archived";
   entries: readonly FlowGoalEntry[];
 }>;
 
+/** Una foto de la 010 con su autor (11·2b, «por Ana»): descriptivo; las cifras usan solo lo de `Snapshot`. */
+export type FlowSnapshot = Snapshot & Readonly<{ author: string }>;
 /** Una cuenta de la 010 (clase `account`), con sus fotos no anuladas. */
 export type FlowAccount = Readonly<{
   id: string;
@@ -106,7 +125,7 @@ export type FlowAccount = Readonly<{
   availability: Availability | null;
   maturityDate: string | null;
   status: "active" | "archived";
-  snapshots: readonly Snapshot[];
+  snapshots: readonly FlowSnapshot[];
   shares: readonly ShareMember[] | null;
 }>;
 
@@ -119,6 +138,8 @@ export type EssentialDeclaration = Readonly<{
   amount: bigint;
   /** 'YYYY-MM-DD' en America/Bogota. */
   declaredOn: string;
+  /** Quien declaró la vigente (FR-061, FR-074): «me» o «partner», como en los contratos anteriores. Descriptivo. */
+  author: string;
   /** UTC de ancho fijo: se compara como texto. */
   createdAt: string;
 }>;

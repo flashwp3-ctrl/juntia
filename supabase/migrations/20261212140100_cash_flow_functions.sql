@@ -246,6 +246,10 @@ grant execute on function juntia_private.cash_flow_occurrence_json(uuid,text,tex
 -- compromiso (rule_id + version_no, con la RLS de la regla), los créditos (credits_screen), las cuentas
 -- (net_worth_screen), las metas con su ledger, los vínculos meta–cuenta, la declaración vigente del gasto esencial y los
 -- movimientos reales del mes, con el vínculo de cada uno a la instancia que lo creó. Nada combinado con lo previsto.
+-- Lo descriptivo que muestran los comps aprobados (decisión 42; F191-01 de la revisión del PR A) sale de las mismas tablas,
+-- en la misma sentencia y con su RLS: el concepto, la categoría, quién pagó y el reparto de cada movimiento (también de los
+-- de fecha futura); la frecuencia, el día y la categoría de cada versión; el nombre y el estado de cada meta, y el autor
+-- de la declaración vigente (me/partner). Nada de eso es una cifra ni entra en un cálculo.
 create function public.cash_flow_month(p_context text,p_month date) returns jsonb
 language sql stable security invoker set search_path=''
 begin atomic
@@ -303,7 +307,12 @@ begin atomic
   'members',(select coalesce(jsonb_agg(jsonb_build_object('person',case when c.user_id=b.uid then 'me' else 'partner' end,'join_order',c.join_order)
     order by c.join_order),'[]'::jsonb) from couple c),
   'movements',(select coalesce(jsonb_agg(jsonb_build_object('id',t.id,'type',t.type,'context',case when t.group_id is null then 'me' else 'us' end,
-     'date',t.transaction_date,'amount_minor',t.amount_minor::text,
+     'date',t.transaction_date,'amount_minor',t.amount_minor::text,'description',t.description,'category_id',t.category_id,
+     'payer',case when t.payer_user_id is null then null when t.payer_user_id=b.uid then 'me' else 'partner' end,
+     'split_mode',t.split_mode,
+     'split_percents',case when t.split_percents is null then null else
+      (select jsonb_agg(jsonb_build_object('person',case when c.user_id=b.uid then 'me' else 'partner' end,'percent',t.split_percents[c.join_order])
+        order by c.join_order) from couple c where c.group_id=t.group_id) end,
      'viewer_share_minor',case when t.group_id is null then null
       else (select a.amount_minor::text from juntia_data.transaction_allocations a where a.transaction_id=t.id and a.user_id=b.uid) end,
      'occurrence',(select jsonb_build_object('rule_id',o.rule_id,'position',o."position",'occurrence_count',r.occurrence_count)
@@ -325,7 +334,8 @@ begin atomic
         order by c.join_order) from couple c where c.group_id=r.group_id) end,
      'parts',case when v.parts is null then null else
       (select jsonb_object_agg(case when pk.key=b.uid::text then 'me' else 'partner' end,pk.value) from jsonb_each(v.parts) pk) end,
-     'condition_text',v.condition_text)
+     'condition_text',v.condition_text,'category_id',v.category_id,'unit',r.unit,'interval',r."interval",
+     'ref_day',v.ref_day,'weekday',v.weekday,'semimonth_days',to_jsonb(v.semimonth_days))
     order by v.rule_id,v.version_no),'[]'::jsonb)
    from vkeys k join juntia_data.recurring_rule_versions v on v.rule_id=k.rule_id and v.version_no=k.version_no
    join juntia_data.recurring_rules r on r.id=v.rule_id),
@@ -334,7 +344,7 @@ begin atomic
   'credits',public.credits_screen(p_context),
   'net_worth',public.net_worth_screen(p_context),
   'goals',(select coalesce(jsonb_agg(jsonb_build_object('id',g.id,'context',case when g.group_id is null then 'me' else 'us' end,
-     'goal_type',g.goal_type,'status',g.status,
+     'name',g.name,'goal_type',g.goal_type,'status',g.status,
      'entries',(select coalesce(jsonb_agg(jsonb_build_object('id',e.id,'kind',e.kind,
         'member',case when e.member_user_id is null then null when e.member_user_id=b.uid then 'me' else 'partner' end,
         'amount_minor',e.amount_minor::text,'entry_date',e.entry_date,'voids_entry_id',e.voids_entry_id)
@@ -343,7 +353,8 @@ begin atomic
   'links',(select coalesce(jsonb_agg(jsonb_build_object('goal_id',l.goal_id,'item_id',l.item_id,'version',l.version) order by l.goal_id),'[]'::jsonb)
    from juntia_data.goal_account_links l join goals g on g.id=l.goal_id),
   'essential',(select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'context',p_context,'amount_minor',d.amount_minor::text,
-     'declared_on',d.declared_on,'created_at',to_char(d.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))),'[]'::jsonb)
+     'declared_on',d.declared_on,'author',case when d.author_user_id=b.uid then 'me' else 'partner' end,
+     'created_at',to_char(d.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))),'[]'::jsonb)
    from (select x.* from juntia_data.essential_expense_declarations x
     where (p_context='me' and x.owner_user_id=b.uid) or (p_context='us' and x.group_id is not null)
     order by x.declared_on desc,x.created_at desc,x.id desc limit 1) d))

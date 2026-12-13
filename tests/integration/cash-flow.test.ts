@@ -95,6 +95,12 @@ describe("011 · un mes completo en Yo (FR-010 a FR-018, FR-030 a FR-034)", () =
       event: { kind: "prepayment", effectiveDate: today, amountMinor: minor(500_000n), mode: "term" } });
     const g = await goal(sara.client, "me", "Viaje");
     await contribute(sara.client, g, 200_000n, today);
+    // F191-01: la meta vinculada se identifica por su nombre y su estado; un movimiento con fecha futura (el mes siguiente)
+    // conserva su concepto y su categoría.
+    const savings = await account(sara.client, "me", "Ahorros", 1_000_000n, today);
+    await linkGoalToAccount(sara.client, { idempotencyKey: randomUUID(), goalId: g, itemId: savings.itemId, expectedVersion: null });
+    await rpc(sara.client, "create_transaction", { p_idempotency_key: randomUUID(), p_type: "expense", p_amount_minor: text(80_000n), p_category_id: "other",
+      p_transaction_date: next, p_description: "Matrícula anticipada" });
 
     const current = await cashFlowOverview(sara.client, { context: "me", month });
     expect(current.input.today).toBe(today);
@@ -108,6 +114,13 @@ describe("011 · un mes completo en Yo (FR-010 a FR-018, FR-030 a FR-034)", () =
     expect(real.contributions.total).toBe(200_000n);
     expect(real.contributions.items).toEqual([expect.objectContaining({ goalId: g, amount: 200_000n })]);
     expect(real.prepayments.total).toBe(500_000n);
+    // F191-01 · lo descriptivo de cada movimiento registrado: el concepto y la categoría; en Yo, sin pagador ni reparto.
+    expect(current.input.movements.map((m) => [m.type, m.description, m.categoryId, m.payer, m.splitMode, m.splitPercents]).sort())
+      .toEqual([["expense", "Mercado", "market", null, null, null], ["income", "Salario", "income", null, null, null]]);
+    // La meta vinculada, con su nombre y su estado, y su vínculo; la foto de la cuenta, con su autor.
+    expect(current.input.goals.map((x) => [x.id, x.name, x.status])).toEqual([[g, "Viaje", "active"]]);
+    expect(current.input.links).toEqual([expect.objectContaining({ goalId: g, itemId: savings.itemId })]);
+    expect(current.input.accounts.find((x) => x.id === savings.itemId)?.snapshots.map((s) => s.author)).toEqual(["me"]);
     expect(current.input.credits.map((x) => x.id).sort()).toEqual([linked.creditId, loose.creditId].sort());
     // R4: la recurrencia del crédito no entra como compromiso con fin.
     expect(current.input.commitments.map((x) => x.rule.ruleId)).not.toContain(installmentRule);
@@ -117,6 +130,12 @@ describe("011 · un mes completo en Yo (FR-010 a FR-018, FR-030 a FR-034)", () =
     const future = await cashFlowOverview(sara.client, { context: "me", month: monthOf(next) });
     expect(future.flow.month.kind).toBe("future");
     expect(future.flow.month.real).toBeNull();
+    // F191-01 · lo registrado con fecha futura viaja con su concepto (11·1c: «lo registrado con fecha de ese mes»).
+    expect(future.input.movements.map((m) => [m.date, m.amount, m.description, m.categoryId])).toEqual([[next, 80_000n, "Matrícula anticipada", "other"]]);
+    // La frecuencia y la categoría de cada versión («Anual», «mensual, el día 10»), de la regla y de su versión exacta.
+    const versionOf = (ruleId: string) => future.input.versions.find((x) => x.ruleId === ruleId)!;
+    expect(versionOf(fixed)).toMatchObject({ categoryId: "entertainment", unit: "day", interval: 1, refDay: null, weekday: null, semimonthDays: null });
+    expect(versionOf(installmentRule)).toMatchObject({ categoryId: "services", unit: "month", interval: 1, refDay: Number(next.slice(8, 10)) });
     const byRule = new Map(future.input.occurrences.map((o) => [o.ruleId, o]));
     expect(byRule.get(fixed)?.amount).toEqual({ kind: "fixed", amount: 120_000n });
     expect(byRule.get(range)?.amount).toEqual({ kind: "range", min: 100_000n, max: 300_000n });
@@ -249,11 +268,16 @@ describe("011 · gasto esencial (C-12; FR-060 a FR-064, FR-074)", () => {
     const today = day(0), month = monthOf(today);
     const first = await declareEssentialExpense(p.sara.client, { idempotencyKey: randomUUID(), context: "us", amountMinor: minor(3_000_000n), expectedCurrentId: null });
     expect(first).toMatchObject({ status: "ok", context: "us", amountMinor: minor(3_000_000n), declaredOn: today });
+    // F191-01 (FR-061, FR-074): Sara declaró la vigente de Nosotros; ella la lee como «me» y Tomás como «partner».
+    for (const [who, c, author] of [["Sara", p.sara.client, "me"], ["Tomás", p.tomas.client, "partner"]] as const) {
+      expect((await cashFlowRead(c, { context: "us", month })).essential.map((d) => [d.id, d.author]), who).toEqual([[first.declarationId, author]]);
+    }
     const same = await declareEssentialExpense(p.tomas.client, { idempotencyKey: randomUUID(), context: "us", amountMinor: minor(3_000_000n), expectedCurrentId: first.declarationId });
     await expect(declareEssentialExpense(p.sara.client, { idempotencyKey: randomUUID(), context: "us", amountMinor: minor(3_200_000n), expectedCurrentId: first.declarationId }))
       .rejects.toMatchObject({ kind: "cashFlowEssentialConflict", detail: { currentDeclarationId: same.declarationId } });
     const read = await cashFlowRead(p.tomas.client, { context: "us", month });
-    expect(read.essential).toEqual([expect.objectContaining({ id: same.declarationId, amount: 3_000_000n, context: "us" })]);
+    expect(read.essential).toEqual([expect.objectContaining({ id: same.declarationId, amount: 3_000_000n, context: "us", author: "me" })]);
+    expect((await cashFlowRead(p.sara.client, { context: "us", month })).essential.map((d) => d.author)).toEqual(["partner"]);
     // TS-B5: con una meta de emergencia de Nosotros, la cobertura teórica usa la vigente (la confirmación de Tomás).
     const emergency = ((await rpc(p.sara.client, "create_goal", { p_idempotency_key: randomUUID(), p_context: "us", p_name: "Emergencias",
       p_goal_type: "emergency", p_target_minor: text(10_000_000n), p_target_month: null })) as { id: string }).id;

@@ -107,16 +107,30 @@ function parseOccurrence(raw: Json): FlowOccurrence {
     certainty: certainty as FlowOccurrence["certainty"], goalId: strOrNull(raw.goal_id),
   };
 }
-function parseVersion(raw: Json): FlowRuleVersion {
-  const mode = raw.split_mode === null || raw.split_mode === undefined ? null : str(raw.split_mode);
+const UNITS = ["once", "day", "week", "month", "semimonth"] as const;
+function unitOf(value: unknown) {
+  if (!UNITS.includes(value as (typeof UNITS)[number])) throw new DbError("unexpected");
+  return value as (typeof UNITS)[number];
+}
+function splitModeOf(value: unknown): SplitMode | null {
+  const mode = value === null || value === undefined ? null : str(value);
   if (mode !== null && !["equal", "percent", "amount"].includes(mode)) throw new DbError("unexpected");
-  const percents = raw.split_percents === null || raw.split_percents === undefined ? null
-    : Object.fromEntries(arr(raw.split_percents).map((p) => [person(p.person), int(p.percent)]));
+  return mode as SplitMode | null;
+}
+const percentsOf = (value: unknown) => value === null || value === undefined ? null
+  : Object.fromEntries(arr(value).map((p) => [person(p.person), int(p.percent)]));
+const payerOf = (value: unknown) => (value === null || value === undefined ? null : person(value));
+function parseVersion(raw: Json): FlowRuleVersion {
+  const mode = splitModeOf(raw.split_mode);
+  const percents = percentsOf(raw.split_percents);
   const parts = raw.parts === null || raw.parts === undefined ? null
     : Object.fromEntries(Object.entries(raw.parts as Json).map(([k, v]) => [person(k), pesosOf(v)]));
   return {
-    ruleId: str(raw.rule_id), versionNo: int(raw.version_no), payer: raw.payer === null || raw.payer === undefined ? null : person(raw.payer),
-    splitMode: mode as SplitMode | null, splitPercents: percents, parts, conditionText: strOrNull(raw.condition_text),
+    ruleId: str(raw.rule_id), versionNo: int(raw.version_no), payer: payerOf(raw.payer),
+    splitMode: mode, splitPercents: percents, parts, conditionText: strOrNull(raw.condition_text),
+    categoryId: strOrNull(raw.category_id), unit: unitOf(raw.unit), interval: int(raw.interval),
+    refDay: intOrNull(raw.ref_day), weekday: intOrNull(raw.weekday),
+    semimonthDays: raw.semimonth_days === null || raw.semimonth_days === undefined ? null : (raw.semimonth_days as unknown[]).map(int),
   };
 }
 function parseMovement(raw: Json): FlowMovement {
@@ -127,13 +141,15 @@ function parseMovement(raw: Json): FlowMovement {
     viewerShare: pesosOrNull(raw.viewer_share_minor),
     occurrence: o === null || o === undefined ? null
       : { ruleId: str(o.rule_id), position: int(o.position), occurrenceCount: intOrNull(o.occurrence_count) },
+    description: strOrNull(raw.description), categoryId: str(raw.category_id), payer: payerOf(raw.payer),
+    splitMode: splitModeOf(raw.split_mode), splitPercents: percentsOf(raw.split_percents),
   };
 }
 function parseGoal(raw: Json): FlowGoal {
   const status = str(raw.status);
   if (!["active", "completed", "archived"].includes(status)) throw new DbError("unexpected");
   return {
-    id: str(raw.id), context: ctx(raw.context), goalType: str(raw.goal_type), status: status as FlowGoal["status"],
+    id: str(raw.id), context: ctx(raw.context), name: str(raw.name), goalType: str(raw.goal_type), status: status as FlowGoal["status"],
     entries: arr(raw.entries).map((e) => {
       const kind = str(e.kind);
       if (!["contribution", "withdrawal", "usage", "void"].includes(kind)) throw new DbError("unexpected");
@@ -146,15 +162,16 @@ function parseGoal(raw: Json): FlowGoal {
   };
 }
 function parseEssential(raw: Json): EssentialDeclaration {
-  return { id: str(raw.id), context: ctx(raw.context), amount: pesosOf(raw.amount_minor), declaredOn: str(raw.declared_on), createdAt: str(raw.created_at) };
+  return {
+    id: str(raw.id), context: ctx(raw.context), amount: pesosOf(raw.amount_minor), declaredOn: str(raw.declared_on),
+    author: person(raw.author), createdAt: str(raw.created_at),
+  };
 }
 function parseCommitment(raw: Json): CommitmentSource {
-  const unit = str(raw.unit);
-  if (!["once", "day", "week", "month", "semimonth"].includes(unit)) throw new DbError("unexpected");
   return {
     rule: {
       ruleId: str(raw.rule_id), name: str(raw.name), kind: kindOf(raw.kind), context: ctx(raw.context),
-      unit: unit as CommitmentSource["rule"]["unit"], endDate: strOrNull(raw.end_date), occurrenceCount: intOrNull(raw.occurrence_count),
+      unit: unitOf(raw.unit), endDate: strOrNull(raw.end_date), occurrenceCount: intOrNull(raw.occurrence_count),
     },
     occurrences: arr(raw.occurrences).map(parseOccurrence),
   };
@@ -176,7 +193,9 @@ function toFlowAccount(item: NetWorthListItem, context: FlowContext): FlowAccoun
   const domain = toDomainItem(item);
   return {
     id: item.id, context, name: item.name, itemType: item.itemType, availability: item.availability, maturityDate: item.maturityDate,
-    status: item.status, snapshots: domain.snapshots, shares: domain.shares,
+    status: item.status, shares: domain.shares,
+    // El autor de cada foto (11·2b) viene de net_worth_screen; el dominio de la 010 no lo lleva.
+    snapshots: domain.snapshots.map((s) => ({ ...s, author: item.snapshots.find((r) => r.id === s.id)!.author })),
   };
 }
 
