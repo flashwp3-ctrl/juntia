@@ -26,7 +26,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { checkDevTarget, cleanPgEnv, DEV_REF, DevTargetError } from "./guard.mjs";
+import { checkDevTarget, cleanPgEnv, DEV_REF, DevTargetError, refuseClientPlans } from "./guard.mjs";
 import { parseExplainOutput, VOLUME_EMAILS, volumeD8CountSql, volumeD8Counts, volumeD8ExplainSql, volumeD8MeasureSql, volumeD8Plan, volumeD8Sql } from "./volume-d8.mjs";
 
 const todayInBogota = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
@@ -243,6 +243,7 @@ async function main(argv) {
   }
   const mode = flag === "--measure" ? "measure" : flag === "--explain" ? "explain" : flag === "--cleanup" ? "cleanup" : "seed";
   const repeats = Number(argv.find((a) => a.startsWith("--repeats="))?.slice(10) ?? (mode === "explain" ? 5 : 20));
+  if (mode === "explain") refuseClientPlans(); // F195-01: antes de leer credenciales.
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const { devTargetEnv, loadEnvTest, linkedRefs } = await import("./env.mjs");
   const { runInSession } = await import("./session.mjs");

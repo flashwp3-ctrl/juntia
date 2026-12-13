@@ -91,6 +91,16 @@ function assertDbUrl(value) {
 // Decisión 45 (incidente de egress del 10 de diciembre de 2026; docs/audits/2026-12-supabase-egress.md): nada automatizado
 // corre contra juntia-dev por defecto. Solo una persona, en una terminal interactiva y para un comando, lo habilita.
 export const CLOUD_OPT_IN = "JUNTIA_ALLOW_DEV_CLOUD";
+// F195-01 (revisión de GPT sobre #195): pedir los planes de auto_explain como aviso al cliente está prohibido contra un
+// proyecto alojado, también con el opt-in: fue la operación del incidente.
+export function refuseClientPlans() {
+  fail("los planes de auto_explain hacia el cliente están prohibidos contra un proyecto alojado, también con el opt-in (decisión 45; docs/TESTING.md, «Consumo de infraestructura»)");
+}
+/** @param {string} sql */
+export function assertNoClientPlans(sql) {
+  if (/auto_explain\.log_/i.test(sql)) refuseClientPlans();
+}
+
 /** @param {{ env?: Record<string, string | undefined>, interactive?: boolean }} [options] */
 export function assertDevCloudAllowed({ env = {}, interactive = false } = {}) {
   if (env[CLOUD_OPT_IN] === "1" && interactive === true && !env.CI) return;

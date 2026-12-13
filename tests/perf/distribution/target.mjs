@@ -6,7 +6,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { findPsql, linkedRefs, loadEnvTest } from "../../../scripts/dev-target/env.mjs";
-import { checkDevTarget, cleanPgEnv, DEV_REF, DevTargetError } from "../../../scripts/dev-target/guard.mjs";
+import { assertNoClientPlans, checkDevTarget, cleanPgEnv, DEV_REF, DevTargetError } from "../../../scripts/dev-target/guard.mjs";
 import { acquireDevLock } from "../../../scripts/dev-target/lock.mjs";
 
 /** Microsegundos de la época en el reloj del cliente. */
@@ -19,8 +19,12 @@ export function perfTarget({ fileEnv, processEnv = {}, linked = [] }) {
   return target;
 }
 
+// F195-02: este arnés solo sabe correr contra juntia-dev y no tiene ruta efímera. Queda suspendido hasta que la tenga.
+const SUSPENDED = true;
+
 /** .env.test, guardia, psql y bloqueo de un solo agente, como los comandos *:dev. */
 export function openTarget(root, { command }) {
+  if (SUSPENDED) throw new DevTargetError("el arnés de rendimiento está suspendido hasta tener un entorno efímero compatible (decisión 45; docs/TESTING.md); el opt-in de juntia-dev no lo habilita");
   const { commonDir, fileEnv } = loadEnvTest(root);
   const target = perfTarget({ fileEnv, processEnv: process.env, linked: linkedRefs(root, commonDir) });
   const psqlDir = findPsql();
@@ -54,6 +58,7 @@ export class Session {
   wake() { for (const w of [...this.waiters]) w(); }
   /** Corre `sql` y devuelve { rows, notices, error }. Los avisos (auto_explain) llegan por stderr. */
   run(sql) {
+    assertNoClientPlans(sql);
     const id = `${this.name}_${++this.seq}`;
     const start = `__s_${id}__`, end = `__e_${id}__`;
     this.proc.stdin.write(`\\echo ${start}\n\\warn ${start}\n${sql}\n\\echo ${end}\n\\warn ${end}\n`);

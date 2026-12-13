@@ -7,8 +7,8 @@ se repitió ninguna carga. Las horas son UTC salvo que diga «local» (Colombia,
 
 | Afirmación | Estado | Confianza |
 | --- | --- | --- |
-| El arnés de medición F-1 de la 008 (`tests/perf/distribution/measure.mjs --structure`) descargó por el pooler de `juntia-dev` **al menos 526 MB** de planes entre el 10 y el 11 | **Demostrado** | Alta |
-| Ese arnés explica la mayor parte de los 3,001 GB del 10 de diciembre | **Hipótesis**, no medida | Media |
+| El arnés de medición F-1 de la 008 (`tests/perf/distribution/measure.mjs --structure`) generó planes en `juntia-dev` y los recibió por el pooler entre el 10 y el 11; los guardados suman **525,8 MB** descomprimidos | **Demostrado** | Alta |
+| Ese arnés es la causa principal de los 3,001 GB del 10 de diciembre | **Probable**, no confirmada en su totalidad | Media |
 | Hubo acceso no autorizado | **Sin indicios**. No se puede descartar del todo | Media |
 
 ## Datos de partida (aportados por los fundadores desde el Usage Dashboard)
@@ -35,7 +35,9 @@ pooler. Además, si la celda fallaba por `statement_timeout` (2 min), el arnés 
    | Revalidación 3 | 11 dic 02:00 | 61,5 MB |
    | **Total** | | **525,8 MB** (269,0 el 10; 256,7 el 11) |
 
-   El tamaño en el cable es del mismo orden, no idéntico (el archivo está reformateado y el aviso lleva además su contexto).
+   Es el tamaño de los archivos, **no una medición de los bytes transmitidos**, ni necesariamente un límite inferior: el archivo se
+   volvió a serializar (con otro espaciado) y el aviso viaja con contexto y protocolo que el archivo no tiene. Demuestra que esos
+   planes se generaron y se recibieron, y su orden de magnitud.
 2. **`pg_stat_statements` de `juntia-dev`** (válido desde el 9 dic 06:55): 139 transacciones que activan `auto_explain`, la primera el
    **10 dic 22:14:02**. Son más que las que dejaron archivo. No registra bytes ni direcciones, y había descartado 247 bloques de
    entradas.
@@ -47,7 +49,7 @@ pooler. Además, si la celda fallaba por `statement_timeout` (2 min), el arnés 
    - antes de las 22:14 del 10, las transcripciones que hay en el equipo no muestran cargas, y las entradas de la base suman pocas filas;
    - la medición D-8 de la 007 fue el 9.
 
-**Por qué es hipótesis.** Del 10 (UTC) hay 269 MB demostrados de 3.001 MB. El resto cuadra con las celdas descartadas (una celda
+**Por qué no está confirmada.** Del 10 (UTC) hay archivos por 269 MB, frente a 3.001 MB consumidos. El resto cuadra con las celdas descartadas (una celda
 chica ya produjo 89 MB, y las «muchas» ejecutan más sentencias y corrían hasta el límite de 2 minutos) y con las corridas sin
 archivo, pero nada de eso quedó medido. Si el panel agrupa por día UTC, los 3 GB tendrían que haberse descargado entre las 22:14 y las 24:00 (unos
 0,5 MB/s de media, posible); la zona horaria del panel no está verificada.
@@ -86,13 +88,15 @@ La responsabilidad es del proceso que dirigió el gestor: el arnés se diseñó,
 ## Medidas
 
 1. Pruebas con Supabase solo en GitHub Actions; `juntia-dev` bloqueado por defecto en código y en las reglas de los agentes.
-2. Política de consumo con umbrales y reporte de anomalías (`docs/TESTING.md`).
+2. Política de consumo con umbrales y reporte de anomalías (`docs/TESTING.md`), con los planes hacia el cliente bloqueados incluso
+   con el opt-in y el arnés de `tests/perf/` suspendido.
 3. Estimación de bytes antes de cualquier operación alojada; sin `auto_explain` hacia el cliente.
-4. Fundadores: revisar el panel esta semana y confirmar que el egress se quedó plano.
+4. Fundadores: revisar el panel cada día durante la investigación y el desarrollo intensivo, y confirmar que el egress se quedó
+   plano.
 
 ## Cómo verificarlo de forma independiente
 
-- Los tamaños: los planes de las revalidaciones 1 y 2 y de la falla 1 están versionados en
+- Los tamaños de los archivos: los planes de las revalidaciones 1 y 2 y de la falla 1 están versionados en
   `specs/008-presupuesto-integral/evidence/f1/**/planes/`; `gzip -dc archivo | wc -c`.
 - El mecanismo: `tests/perf/distribution/measure.mjs` (la constante `AUTO_EXPLAIN` y la función `structure`).
 - La primera activación: `select stats_since, calls from extensions.pg_stat_statements where query ilike 'set local auto_explain%';`

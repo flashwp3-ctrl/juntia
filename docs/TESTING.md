@@ -233,10 +233,15 @@ su cuenta lo salta, y hacerlo incumple este contrato.
 | Un día con más de 250 MB | Anomalía: se investiga ese mismo día |
 | Crecimiento sin operaciones que lo expliquen | Se trata como posible acceso no autorizado: rotar la contraseña y la clave secreta |
 
-**Quién mira.** Los agentes no tienen acceso al panel: los fundadores lo revisan una vez por semana y después de cada migración o
-medición alojada. **Antes de una operación alojada** que descargue datos se escribe la estimación de bytes; por encima de 100 MB
+**Quién mira.** Los agentes no tienen acceso al panel: lo revisan los fundadores, **cada día** durante la investigación del
+incidente y mientras siga el desarrollo intensivo; después, con una frecuencia proporcional al riesgo (como mínimo semanal) y
+siempre tras cada migración o medición alojada. **Antes de una operación alojada** que descargue datos se escribe la estimación de bytes; por encima de 100 MB
 necesita el «sí» de un fundador. Quedan prohibidos contra un proyecto alojado `auto_explain` con salida al cliente y los volcados
-repetidos; las mediciones de rendimiento van a un runner efímero.
+repetidos.
+
+**Bloqueado también con el opt-in.** Los planes de `auto_explain` hacia el cliente (incluido `seed-volume-d8.mjs --explain`). Y el
+arnés de rendimiento de `tests/perf/` (F-1 y la siembra DS-9) **queda suspendido**: solo sabe correr contra `juntia-dev` y hoy
+no tiene ruta efímera. No se construye una ahora; volver a usarlo exige un entorno compatible y una decisión.
 
 ### Iterar contra `juntia-dev` (decisión 18, ADR-011 §9.9; **suspendido por la decisión 45**)
 

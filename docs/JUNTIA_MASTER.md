@@ -2281,7 +2281,8 @@ El 13 de diciembre de 2026, tras el aviso de Supabase por egress, Alejandro pidi
 | --- | --- | --- |
 | 45.1 | Dónde corren las pruebas con Supabase | Solo en GitHub Actions. `juntia-dev` queda bloqueado por defecto para pruebas, siembras y mediciones (`loadEnvTest` y `.claude/settings.json`); solo un fundador habilita un comando, en una terminal interactiva |
 | 45.2 | Consumo | La política y los umbrales de `docs/TESTING.md`, «Consumo de infraestructura». Los umbrales los propuso el gestor; el merge de este PR los adopta |
-| 45.3 | Lo que no cambia | Los gates, los controles de seguridad y lo que se prueba |
+| 45.3 | Planes y arnés | Los planes de `auto_explain` hacia el cliente se rechazan también con el opt-in, y el arnés de `tests/perf/` queda **suspendido** hasta disponer de un entorno efímero compatible (F195-01 y F195-02) |
+| 45.4 | Lo que no cambia | Los gates, los controles de seguridad y lo que se prueba |
 
 #### Dataset dorado: quién lo produce y cuándo
 
