@@ -814,7 +814,8 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
     - La evidencia está en `specs/009-creditos-deudas/evidence.md`.
   - **Cuentas, activos y patrimonio (spec 010): aceptada con salvedades el 12 de diciembre de 2026** (decisión 41), en producción desde ese día: el backend con el #186 (`f2f98f5`; migraciones con la etiqueta `db-prod-2026-12-12-patrimonio`) y la interfaz con el #187 (`802f8ef`). Salvedades: T035 (SC-006 a SC-008 y VoiceOver) y la revalidación de K con datos reales (32.3), pendientes. La evidencia está en `specs/010-cuentas-activos-patrimonio/evidence.md`.
     - *Constancia:* hasta este cierre, esta línea decía que la 010 estaba «en documentación activa» desde el 12 de diciembre de 2026 (PR #182), con el Clarify respondido ese día (decisión 37).
-  - **Flujo y liquidez (spec 011): en documentación activa** desde el 12 de diciembre de 2026 (PR #188), con el Clarify respondido ese día (decisión 40). Sus comps 11·1 a 11·3 quedaron **aprobados** el 12 de diciembre de 2026 (decisión 42, PR #190), condición del PR B.
+  - **Flujo y liquidez (spec 011): aceptada con salvedades el 13 de diciembre de 2026** (decisión 44), en producción desde ese día: el backend con el #191 (`cd08925`; migraciones con la etiqueta `db-prod-2026-12-13-flujo`) y la interfaz con el #193 (`8b730d2`). Salvedades: axe a 1440, la medición D-8 y la revalidación con datos reales (32.3), pendientes. La evidencia está en `specs/011-flujo-liquidez/evidence.md`.
+    - *Constancia:* hasta este cierre, esta línea decía que la 011 estaba «en documentación activa» desde el 12 de diciembre de 2026 (PR #188), con el Clarify respondido ese día (decisión 40) y los comps aprobados (decisión 42, PR #190).
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
   - **Presupuesto integral v1 (spec 008), «Distribución mensual»: aceptada con salvedades el 12 de diciembre de 2026** (decisión 38). Está en producción desde el 11 de diciembre de 2026.
     - Alejandro respondió en nombre de los fundadores, literalmente: «Aceptada con salvedades».
@@ -2272,6 +2273,16 @@ El 12 de diciembre de 2026, con los comps 11·1 a 11·3 en el PR #190 (`specs/01
 | 42.10 | La cifra de la cobertura (P-10; 40.10) | Grande, con la marca «Teórica» y los dos supuestos siempre visibles |
 
 **Lo que esta decisión no autoriza.** No verifica las `[V]` de los comps, que siguen abiertas para el PR B: el texto al 200 %, el contraste AA de la marca ámbar y de la tinta secundaria, el teclado y el lector de pantalla (y el CLS). No cambia ADR-024 ni el alcance de la 011, y no autoriza el PR B antes de que el PR A esté en producción (Plan, pasos 6 y 7).
+
+#### Decisión 44: aceptación de la 011 (Flujo y liquidez)
+
+El 13 de diciembre de 2026, tras el GO definitivo de GPT sobre el PR #193 (HEAD `7a5bdeb`), su merge (`8b730d2`) y el despliegue en Vercel, Alejandro eligió en nombre de los fundadores, ante la pregunta del gestor, la opción «Aceptada con salvedades». La decisión 43 (Clarify de la 012) se registra en el PR #192.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 44.1 | Aceptación de la 011 | **Aceptada con salvedades.** T034 quedó aprobada el mismo día, literal: «034 aprobado por nosotros». Las salvedades, sin darse por superadas:<br>- axe a 1440, en barrido manual;<br>- la medición con el volumen D-8;<br>- la revalidación con datos reales (32.3), en la fila de P2 de `specs/005-gate-mvp-1/evidence.md`;<br>- con el primer dato real, la copia previa a cada migración de producción es obligatoria (32.4). |
+| 44.2 | Producción | El backend entró con T018 (copia previa no hecha por la 32.4, con la autorización literal «Solo pruebas; sí, aplica»; `closure.sql` en solo lectura con las dos tablas de Flujo en 0) y la interfaz con el #193. El detalle está en `specs/011-flujo-liquidez/evidence.md` |
+| 44.3 | Lo que no cambia | La 36.3: los fundadores completan los siete bloques de planificación antes de usar Juntia en el día a día; no se inician T094 ni el nivel B. Siguen en el backlog T037 de la 009, T035 de la 010, la mejora SQL de `update_credit`, T050 de la 007 y el caso de `keepsUnknown` en Patrimonio. Lo siguiente es Proyecciones y escenarios (012), el último bloque |
 
 #### Decisión 45: consumo de infraestructura y bloqueo de `juntia-dev` (enmienda la 18)
 
