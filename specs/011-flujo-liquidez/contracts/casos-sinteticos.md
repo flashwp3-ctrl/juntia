@@ -1,0 +1,295 @@
+# Casos sintéticos de Flujo y liquidez (SC-001)
+
+**Todo es ficticio.** Ninguna cifra sale de los fundadores ni de
+`docs/propuestas/`. Son el resultado esperado de SC-001 y de FR-010 a FR-073, y
+están escritos para las opciones (a) de Clarify ([clarify-preguntas.md](../clarify-preguntas.md)):
+si una respuesta es otra, el caso que dependa de ella se reescribe antes del GO.
+
+**Cómo se calculó, aparte de la implementación.** La sesión de documentación de
+la spec lo hizo el 12 de diciembre de 2026 a mano y lo comprobó con aritmética
+de enteros fuera del repo. No hay algoritmo nuevo: son sumas por contexto y mes,
+sumas extremo con extremo de los rangos, el reparto de mayor residuo de ADR-002
+(pesos enteros; el empate va a quien entró antes en la pareja, nota 20.8) y una
+división entera truncada a un decimal. **Las cuotas no se calculan aquí**: salen
+de las tablas S1, S2 y S6 de la 009
+([casos-sinteticos.md de la 009](../../009-creditos-deudas/contracts/casos-sinteticos.md)),
+y los saldos y la participación de las cuentas, de los casos P1 y P5 de la 010
+([casos-sinteticos.md de la 010](../../010-cuentas-activos-patrimonio/contracts/casos-sinteticos.md)).
+Los repartos de los gastos **reales** compartidos son los guardados en
+`transaction_allocations` al registrarlos: esta spec los lee, no los calcula. El
+PR A copia estas cifras a `tests/fixtures/cash-flow/cases.ts` y **no las
+recalcula** con el código que prueba. Si una no coincide al peso, gana la
+investigación, no la prueba, y va al gestor.
+
+**Fecha de cálculo común («hoy»):** 20 de diciembre de 2026, en
+`America/Bogota`. **Mes en curso:** diciembre de 2026. **Personas:** Ana (entró
+primero a la pareja) y Beto. Caro es una tercera cuenta, sin pareja con ninguno.
+
+---
+
+## F1 · Yo de Ana, mes en curso (diciembre de 2026)
+
+**Lo real** (movimientos registrados en diciembre, activos):
+
+| Movimiento | Tipo | Fecha | Importe |
+| --- | --- | --- | ---: |
+| Salario (confirmado desde su recurrencia) | ingreso | 2026-12-01 | 6.200.000 |
+| Venta de la bicicleta | ingreso | 2026-12-12 | 350.000 |
+| Mercado | gasto privado | 2026-12-03 | 420.000 |
+| Gimnasio (confirmado desde su recurrencia) | gasto privado | 2026-12-05 | 150.000 |
+| Cuota del crédito libre inversión (anotada a mano, sin recurrencia) | gasto privado | 2026-12-10 | 277.777 |
+| Varios | gasto privado | 2026-12-14 | 236.700 |
+| Aporte a la meta Viaje (manual) | aporte (no es salida) | 2026-12-02 | 500.000 |
+
+**Entró $6.550.000 · salió $1.084.477 · «Entró $5.465.523 más de lo que
+salió»** (FR-021). Apartado para metas: **$500.000**, aparte, sin entrar ni
+salir (FR-016). La cuota del 10 de diciembre es la cuota 10 de S6 (abajo, F3): ya
+venció, así que no aparece como prevista, y aparece como real solo porque Ana la
+anotó (FR-031).
+
+**Lo previsto** (instancias sin resolver con fecha prevista en diciembre):
+
+| Instancia | Tipo | Fecha prevista | Importe | ¿Cuenta? |
+| --- | --- | --- | --- | --- |
+| Prima | ingreso, fijo, extraordinario | 2026-12-20 | 3.100.000 | Sí (por confirmar) |
+| Honorarios | ingreso, estimado | 2026-12-28 | 800.000 a 1.200.000 | Sí |
+| Bono «si se cumple la meta del trimestre» | ingreso, condicional, conocido | 2026-12-30 | 2.000.000 | **Aparte, no suma** |
+| Internet | gasto privado, fijo | 2026-12-22 | 120.000 | Sí |
+| Servicios públicos | gasto privado, estimado | 2026-12-26 | 180.000 a 240.000 | Sí |
+| Seguro del carro (anual) | gasto privado, fijo | 2026-12-28 | 1.450.000 | Sí |
+| Clases de inglés (una vez) | gasto privado, fijo | 2026-12-18 | 200.000 | **No: omitida** |
+| Aporte programado a Fondo de emergencia | aporte programado | 2026-12-25 | 300.000 | **Aparte, no sale** |
+
+**Por confirmar · entra:** fijo **$3.100.000**; estimado **$800.000 a
+$1.200.000**; 1 condicional ($2.000.000, con su condición), sin sumar.
+**Por confirmar · sale:** fijo **$1.570.000**; estimado **$180.000 a
+$240.000**. **Aportes programados:** **$300.000**, aparte.
+
+**Ninguna cifra** suma lo real con lo previsto (por ejemplo, $6.550.000 +
+$3.100.000), ni resta lo previsto (por ejemplo, $3.100.000 − $1.570.000), ni da
+un «cierre estimado del mes» (FR-020 a FR-022). La respuesta de la lectura no
+tiene esos campos.
+
+## F2 · Nosotros en diciembre y «tu parte» (FR-010, FR-072)
+
+**Lo real** (gastos de la pareja en diciembre; el reparto es el guardado al
+registrarlos):
+
+| Gasto | Pagó | Fecha | Importe | Reparto | Ana | Beto |
+| --- | --- | --- | ---: | --- | ---: | ---: |
+| Arriendo (confirmado desde su recurrencia) | Beto | 2026-12-01 | 2.400.000 | 50/50 | 1.200.000 | 1.200.000 |
+| Mercado | Ana | 2026-12-06 | 380.001 | 50/50 | **190.001** | 190.000 |
+| Cena | Ana | 2026-12-09 | 150.000 | 60/40 | 90.000 | 60.000 |
+| Cuota de la vivienda (confirmada desde su recurrencia, F3) | Beto | 2026-12-15 | 1.038.358 | 50/50 | 519.179 | 519.179 |
+| **Total** | | | **3.968.359** | | **1.999.180** | **1.969.179** |
+
+Más un **abono extraordinario** de **$4.000.000** al crédito de la vivienda el
+2026-12-16, registrado por Ana (F3).
+
+**Nosotros · ya pasó:** salió en gastos compartidos **$3.968.359**; abonos a
+créditos **$4.000.000**, aparte (FR-032); entró: **«sin ingresos compartidos
+registrados»**, nunca $0, y por eso no hay diferencia (FR-021, FR-080). Una
+liquidación de Ana a Beto de $500.000 el 2026-12-18 **no aparece** en ningún
+flujo (FR-010); sigue en Balance.
+
+**Lo previsto** de Nosotros en diciembre:
+
+| Instancia | Fecha prevista | Importe | Reparto de la versión |
+| --- | --- | --- | --- |
+| Administración | 2026-12-27 | 350.000 | partes iguales |
+| Energía | 2026-12-29 | 140.000 a 190.001 | partes iguales |
+
+**Nosotros · por confirmar · sale:** fijo **$350.000**; estimado **$140.000 a
+$190.001**.
+
+**«Tu parte de lo de Nosotros»** (aparte en el Yo de cada uno, sin sumarse a lo
+propio):
+
+| | Ya pasó (gastos) | Por confirmar, fijo | Por confirmar, estimado |
+| --- | ---: | ---: | --- |
+| Ana | 1.999.180 | 175.000 | 70.000 a **95.001** |
+| Beto | 1.969.179 | 175.000 | 70.000 a 95.000 |
+| **Suma** | **3.968.359** | **350.000** | **140.000 a 190.001** |
+
+- El extremo de $190.001 da 95.000,5 y 95.000,5: empatan en el residuo, y el peso
+  va a Ana, que entró primero (FR-073).
+- Los abonos (F3) no entran en «tu parte»: se ven solo en Nosotros (FR-072).
+- **Ninguna lectura de Yo** devuelve un campo con lo propio más «tu parte» (por
+  ejemplo, $1.084.477 + $1.999.180 = $3.083.657 para Ana).
+
+## F3 · Créditos en el flujo (FR-030 a FR-032)
+
+- **Vivienda, de Nosotros** = **S1 de la 009** ($95.000.000 al 10,8 % E.A., 180
+  cuotas, sin seguros), primera cuota el 2025-01-15, día de pago 15; cuota
+  **$1.038.358**. La cuota 24 vence el 2026-12-15 y la 25, el 2027-01-15. Tiene
+  vinculada la recurrencia «Cuota de la vivienda» (mensual, día 15, fija,
+  $1.038.358, partes iguales, paga Beto). El abono de $4.000.000 del 2026-12-16
+  es el de **S2**, «reducir plazo»: la cuota sigue en $1.038.358.
+- **Libre inversión, de Ana** = **S6 de la 009** ($10.000.000, tasa 0, 36
+  cuotas), primera cuota el 2026-03-10, día de pago 10; cuota **$277.777** (la 36
+  es $277.805). **Sin** recurrencia vinculada. La cuota 10 vence el 2026-12-10 y
+  la 11, el 2027-01-10.
+
+| Situación | Lo que entra en lo previsto |
+| --- | --- |
+| Diciembre, vivienda | Nada: la instancia del 15 se confirmó (es real, F2) y la cuota 24 de la tabla **no** se suma |
+| Enero, vivienda | La instancia del 2027-01-15 de la recurrencia, $1.038.358. La cuota 25 de la tabla **no** se suma |
+| Enero, vivienda, **si se desvincula la recurrencia** (y se termina) | La cuota 25 de la tabla, $1.038.358, rotulada «según la tabla del crédito», **una sola vez** |
+| Diciembre, libre inversión | Nada: la cuota 10 venció el 10 (antes de hoy) |
+| Enero, libre inversión | La cuota 11 de la tabla, $277.777, rotulada |
+
+**Abonos:** el de $4.000.000 sale en Nosotros · ya pasó · «abonos a créditos»,
+con su autora; `gasto_consumo`, `group_total` y DEC-G04 de diciembre no cambian
+(SC-002).
+
+## F4 · Un mes futuro: enero de 2027 (FR-024)
+
+Recurrencias de F1 a F3 que caen en enero (la prima es semestral, el seguro es
+anual, los honorarios, el bono y las clases eran de una vez):
+
+**Yo de Ana · por confirmar:**
+
+| | Fijo | Estimado |
+| --- | ---: | --- |
+| Entra (Salario, mensual, día 1) | 6.200.000 | — |
+| Sale: Internet 120.000 + Gimnasio 150.000 + cuota 11 de S6 según la tabla 277.777 | **547.777** | Servicios públicos, **180.000 a 240.000** |
+| Aportes programados (Fondo de emergencia, día 25) | 300.000, aparte | — |
+
+Aviso sin importe: **«Vence CDT a 180 días · 15 de enero»** (FR-044; F6).
+
+**Nosotros · por confirmar · sale:** Arriendo 2.400.000 + Administración 350.000
++ instancia de la cuota de la vivienda 1.038.358 = fijo **$3.788.358**; Energía,
+estimado **$140.000 a $190.001**.
+
+**«Tu parte» en enero:** Ana, fijo **$1.894.179** (1.200.000 + 175.000 +
+519.179) y estimado de 70.000 a 95.001; Beto, fijo **$1.894.179** y estimado de
+70.000 a 95.000. Suman $3.788.358 y de $140.000 a $190.001.
+
+Nada suma diciembre y enero, ni arrastra un saldo de un mes al otro. El mes en
+curso + 12 (diciembre de 2027) se puede abrir; el + 13 (enero de 2028), no.
+
+## F5 · Un mes pasado: noviembre de 2026 (FR-023)
+
+Yo de Ana. **Lo real:** entró **$6.200.000** (Salario); salió **$2.421.677**
+(gastos privados por $2.143.900 más la cuota 9 de S6 anotada a mano, $277.777);
+**«Entró $3.778.323 más de lo que salió»**. Apartado para metas: $500.000
+(Viaje). **Lo previsto:** no se muestra; una nota dice **«1 por confirmar de
+noviembre»** (Servicios públicos del 2026-11-26, sin confirmar) y enlaza a
+Recurrentes, sin su importe.
+
+## F6 · Dónde está el dinero de Ana (FR-040 a FR-044)
+
+Cuentas de la 010 (las de P1, más tres), con su foto vigente:
+
+| Cuenta | Tipo | Disponibilidad | Saldo | Fecha | Días | ¿Vieja? (umbral) |
+| --- | --- | --- | ---: | --- | ---: | --- |
+| Ahorros | ahorros | a la vista | 3.250.000 | 2026-12-18 | 2 | No (30) |
+| Billetera | efectivo | a la vista | 180.000 | 2026-11-05 | 45 | **Sí** (30) |
+| Fondo de inversión | fondo | a la vista (elegida) | 2.400.000 | 2026-12-01 | 19 | No (90) |
+| Corriente | corriente | a la vista | *sin foto* | — | — | — |
+| CDT a 180 días | CDT | con vencimiento (2027-01-15) | 8.000.000 | 2026-11-30 | 20 | No (90) |
+| Pensión voluntaria | pensión | de difícil disponibilidad | 15.300.000 | 2026-10-15 | 66 | No (90) |
+| Acciones | bolsa | sin indicar | 1.150.000 | 2026-12-10 | 10 | No (90) |
+
+| Grupo | Suma de saldos declarados | Fecha más antigua | Desactualizados |
+| --- | ---: | --- | --- |
+| A la vista | **5.830.000** | 2026-11-05 | 1 de 3 (Corriente, «sin saldo», no suma ni cuenta) |
+| Con vencimiento | **8.000.000** | 2026-11-30 | 0 · vence el 15 de enero de 2027 |
+| De difícil disponibilidad | **15.300.000** | 2026-10-15 | 0 |
+| Sin indicar | **1.150.000** | 2026-12-10 | 0 |
+
+**Ninguna cifra** resta de «A la vista» lo que está por confirmar en diciembre
+($1.570.000 fijo, F1), ni suma los cuatro grupos (FR-042). La respuesta de la
+lectura no tiene esos campos.
+
+**F6b · Nosotros y «tu parte».** Cuentas de Nosotros (P5 de la 010):
+«Efectivo de la casa», efectivo, a la vista, $350.001 al 2026-12-19, 50/50; «CDT
+de los dos», CDT, con vencimiento el 2027-06-01, $10.000.000 al 2026-12-01,
+60/40. **Nosotros:** a la vista **$350.001**; con vencimiento **$10.000.000**
+(aviso sin importe en junio de 2027). **«Tu parte»:** Ana, a la vista
+**$175.001** (empate al peso, va a Ana) y con vencimiento **$6.000.000**; Beto,
+**$175.000** y **$4.000.000**. Suman lo de Nosotros, grupo por grupo.
+
+## F7 · Metas y cuentas (FR-050 a FR-053)
+
+Metas privadas de Ana: «Viaje», saldo **$2.000.000**; «Fondo de emergencia»
+(`emergency`), saldo **$2.600.000**.
+
+| Variante | Vínculos | Lo que muestra Ahorros ($3.250.000) |
+| --- | --- | --- |
+| F7a | Viaje → Ahorros | «Apartado para metas: **$2.000.000**». Ningún campo con $1.250.000 («libre») |
+| F7b | Viaje y Fondo de emergencia → Ahorros | «Apartado para metas: **$4.600.000**» y el aviso neutro de que pasa del saldo declarado ($3.250.000). Ningún campo con −$1.350.000 ni «faltante» |
+| F7c | Una meta privada de Ana → «CDT de los dos» (Nosotros) | **Se rechaza** sin escribir (FR-051) |
+| F7d | Una meta compartida → «Efectivo de la casa» (Nosotros) | Se acepta; Beto ve el mismo apartado |
+
+En todas: el patrimonio de Ana (P1 de la 010, activos $11.430.000), el saldo de
+las metas y `total_destinado_neto` de diciembre dan lo mismo con y sin vínculos
+(FR-053).
+
+## F8 · Cobertura teórica del fondo de emergencia (FR-060 a FR-063)
+
+Cobertura = `⌊10 × saldo ÷ gasto esencial⌋ ÷ 10`, en meses.
+
+| Variante | Saldo de las metas de emergencia | Gasto esencial declarado | Cálculo | Cobertura |
+| --- | ---: | ---: | --- | --- |
+| F8a (Ana, Yo) | 2.600.000 | 1.950.000 (al 2026-12-01) | ⌊26.000.000 ÷ 1.950.000⌋ = 13 | **1,3 meses** |
+| F8b (Ana, con otra meta «Emergencias del carro», $1.300.000) | 3.900.000 | 1.950.000 | ⌊39.000.000 ÷ 1.950.000⌋ = 20 | **2,0 meses** |
+| F8c (Ana, sin gasto esencial declarado) | 2.600.000 | — | — | **Sin cobertura**; invitación a declararlo |
+| F8d (Nosotros, meta compartida de emergencia) | 1.000.000 | 3.000.000 (Nosotros) | ⌊10.000.000 ÷ 3.000.000⌋ = 3 | **0,3 meses** |
+| F8e (una meta de emergencia activa con saldo $0) | 0 | 1.950.000 | 0 | **0,0 meses** |
+| F8f (sin ninguna meta de emergencia activa) | — | 1.950.000 | — | **Sin cobertura**, no 0,0 |
+
+En F8a, con el vínculo de F7b, la cobertura dice que la meta está en una cuenta a
+la vista con saldo al 18 de diciembre y que lo apartado en esa cuenta pasa de su
+saldo; la cifra sigue siendo **1,3 meses**. Nunca dice «estás cubierta».
+
+## F9 · Privacidad por equivalencia (FR-070, FR-071; SC-003)
+
+Con las cuentas de Ana, Beto y Caro:
+
+1. Las lecturas del flujo de Nosotros de diciembre y enero (F2, F4) y de «Dónde
+   está el dinero» de Nosotros (F6b), hechas por Ana y por Beto, son **idénticas
+   byte a byte** con y sin lo privado de Ana (F1, F5, F6, F7a, F8a) y con y sin
+   lo privado de Beto (una recurrencia de ingreso, un gasto privado y una cuenta
+   de Yo).
+2. Beto y Caro leen cero datos del Yo de Ana por cualquier lectura pública
+   (flujo, disponibilidad, vínculos, gasto esencial, cobertura); pedir uno por
+   su identificador da **el mismo error** que uno que no existe.
+3. «Tu parte» de Beto (F2, F4, F6b) no cambia con lo privado de Ana.
+4. Con todo en Yo (sin nada compartido), el flujo y la disponibilidad de
+   Nosotros devuelven su estado vacío, no una cifra (FR-071).
+5. Vincular una meta privada con una cuenta de Nosotros, o una compartida con
+   una de Yo, se rechaza sin escribir (FR-051; F7c).
+
+## F10 · Desactualización (FR-043, FR-064; C-13)
+
+- **Saldos:** los de F6, con los umbrales de la 010 (37.13): la Billetera, a los
+  45 días, está desactualizada y **sigue sumando** en «A la vista» ($5.830.000),
+  que dice «1 desactualizado».
+- **Gasto esencial** (umbral de 90 días; un dato está desactualizado si **han
+  pasado más días que el umbral**):
+
+| Fecha de la declaración | Días al 2026-12-20 | ¿Desactualizado? |
+| --- | ---: | --- |
+| 2026-09-21 | 90 | No (límite) |
+| 2026-09-15 | 96 | **Sí** |
+
+  Desactualizado, la cobertura se calcula igual y lleva su marca.
+
+---
+
+## Propiedades (todas las pruebas)
+
+- **Separación:** ninguna cifra de la respuesta combina un importe real con uno
+  previsto, ni un saldo con un importe previsto.
+- **Rangos:** el total estimado suma mínimo con mínimo y máximo con máximo; nunca
+  aparece un punto medio.
+- **Una sola fuente por cuota:** para cada crédito y mes, la cuota prevista sale
+  de su recurrencia vinculada o de su tabla, nunca de las dos.
+- **Partes:** en lo previsto de Nosotros y en cada grupo de disponibilidad, la
+  suma de «tu parte» de los dos es exactamente lo de Nosotros.
+- **Sin efecto en métricas:** con y sin vínculos ni gasto esencial, toda métrica
+  de §5.1, DEC-G04, presupuestos, distribución, Recurrentes, metas, créditos y
+  patrimonio dan lo mismo.
+- **Determinismo:** las mismas entradas dan siempre el mismo resultado.
+- **Sin flotantes:** importes en `bigint`; la cobertura, con división entera.
