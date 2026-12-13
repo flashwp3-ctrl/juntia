@@ -2273,6 +2273,16 @@ El 12 de diciembre de 2026, con los comps 11·1 a 11·3 en el PR #190 (`specs/01
 
 **Lo que esta decisión no autoriza.** No verifica las `[V]` de los comps, que siguen abiertas para el PR B: el texto al 200 %, el contraste AA de la marca ámbar y de la tinta secundaria, el teclado y el lector de pantalla (y el CLS). No cambia ADR-024 ni el alcance de la 011, y no autoriza el PR B antes de que el PR A esté en producción (Plan, pasos 6 y 7).
 
+#### Decisión 45: consumo de infraestructura y bloqueo de `juntia-dev` (enmienda la 18)
+
+El 13 de diciembre de 2026, tras el aviso de Supabase por egress, Alejandro pidió, literalmente: «Traslada las pruebas automatizadas de base de datos, integración y E2E que requieren Supabase al entorno efímero de GitHub Actions. Prohíbe técnicamente las pruebas automatizadas contra juntia-dev por defecto. […] No introduzcas Docker en mi equipo, nuevos proveedores ni servicios pagos. Mantén todos los gates obligatorios y los controles de seguridad».
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 45.1 | Dónde corren las pruebas con Supabase | Solo en GitHub Actions. `juntia-dev` queda bloqueado por defecto para pruebas, siembras y mediciones (`loadEnvTest` y `.claude/settings.json`); solo un fundador habilita un comando, en una terminal interactiva |
+| 45.2 | Consumo | La política y los umbrales de `docs/TESTING.md`, «Consumo de infraestructura». Los umbrales los propuso el gestor; el merge de este PR los adopta |
+| 45.3 | Lo que no cambia | Los gates, los controles de seguridad y lo que se prueba |
+
 #### Dataset dorado: quién lo produce y cuándo
 
 El caso de octubre de `docs/design/COMPONENT_SPECIFICATIONS.md` y la tabla de DEC-G04 de `docs/design/HANDOFF_CLAUDE_CODE.md` son el **dataset dorado** de la suite (ADR-011). Retirarlo de las pantallas de la 001 no lo hace opcional. Vive en **un único módulo tipado del dominio**, que crece por slice:

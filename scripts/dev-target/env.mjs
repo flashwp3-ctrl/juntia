@@ -5,11 +5,17 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseEnv } from "node:util";
-import { checkDevTarget } from "./guard.mjs";
+import { assertDevCloudAllowed, checkDevTarget } from "./guard.mjs";
 
 const git = (root, ...args) => spawnSync("git", args, { cwd: root, encoding: "utf8" }).stdout?.trim() ?? "";
 
-export function loadEnvTest(root) {
+/**
+ * Toda ruta con credenciales de juntia-dev pasa por aquí: el bloqueo de la decisión 45 va antes de leer `.env.test`.
+ * @param {string} root
+ * @param {{ env?: Record<string, string | undefined>, interactive?: boolean }} [gate]
+ */
+export function loadEnvTest(root, { env = process.env, interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY) } = {}) {
+  assertDevCloudAllowed({ env, interactive });
   const commonDir = resolve(root, git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"));
   const mainRoot = dirname(commonDir);
   const path = [join(root, ".env.test"), join(mainRoot, ".env.test")].find((candidate) => existsSync(candidate));

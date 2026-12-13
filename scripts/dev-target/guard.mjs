@@ -88,6 +88,15 @@ function assertDbUrl(value) {
   return value;
 }
 
+// Decisión 45 (incidente de egress del 10 de diciembre de 2026; docs/audits/2026-12-supabase-egress.md): nada automatizado
+// corre contra juntia-dev por defecto. Solo una persona, en una terminal interactiva y para un comando, lo habilita.
+export const CLOUD_OPT_IN = "JUNTIA_ALLOW_DEV_CLOUD";
+/** @param {{ env?: Record<string, string | undefined>, interactive?: boolean }} [options] */
+export function assertDevCloudAllowed({ env = {}, interactive = false } = {}) {
+  if (env[CLOUD_OPT_IN] === "1" && interactive === true && !env.CI) return;
+  fail(`juntia-dev está bloqueado para pruebas, siembras y mediciones (decisión 45; docs/TESTING.md, «Consumo de infraestructura»). Las capas de base de datos, integración y E2E corren en GitHub Actions. Solo un fundador, en una terminal interactiva, puede habilitar un comando con ${CLOUD_OPT_IN}=1. Los agentes no lo habilitan.`);
+}
+
 /**
  * Valida `.env.test` (`fileEnv`) y el entorno del proceso (`processEnv`). Devuelve el destino normalizado o lanza
  * `DevTargetError`. `linkedRefs` son los `supabase/.temp/project-ref` que existan, del worktree y del checkout principal

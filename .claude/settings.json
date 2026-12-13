@@ -30,7 +30,25 @@
       "PowerShell(git push origin *:main *)",
       "PowerShell(git push * origin *:main)",
       "PowerShell(git push * origin *:main *)",
-      "PowerShell(git push *refs/heads/main*)"
+      "PowerShell(git push *refs/heads/main*)",
+      "Bash(*JUNTIA_ALLOW_DEV_CLOUD*)",
+      "Bash(npm run e2e:dev*)",
+      "Bash(npm run test:integration:dev*)",
+      "Bash(npm run test:db:dev*)",
+      "Bash(npm run db:dev:reset*)",
+      "Bash(npm run session:dev*)",
+      "Bash(npm run rehearsal:dev*)",
+      "Bash(node scripts/dev-target/run.mjs*)",
+      "Bash(node tests/perf/*)",
+      "PowerShell(*JUNTIA_ALLOW_DEV_CLOUD*)",
+      "PowerShell(npm run e2e:dev*)",
+      "PowerShell(npm run test:integration:dev*)",
+      "PowerShell(npm run test:db:dev*)",
+      "PowerShell(npm run db:dev:reset*)",
+      "PowerShell(npm run session:dev*)",
+      "PowerShell(npm run rehearsal:dev*)",
+      "PowerShell(node scripts/dev-target/run.mjs*)",
+      "PowerShell(node tests/perf/*)"
     ]
   }
 }
