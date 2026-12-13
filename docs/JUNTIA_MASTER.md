@@ -2242,7 +2242,7 @@ Los fundadores respondieron el 12 de diciembre de 2026 las quince preguntas de C
 | 40.14 | Navegación (C-14) | «Flujo» en `/plan/flujo`, con «Entra y sale» y «Dónde está el dinero». Inicio y §15.3 no cambian |
 | 40.15 | Compromisos con fin (C-15) | Una línea por compromiso (por ejemplo, la cuota inicial a la constructora) con lo que falta hasta la última cuota, en forma b2 y con la fecha de la última. **Sin total** entre compromisos y sin restarlo de nada. No es una deuda (37.8; 010 FR-036) |
 
-**ADR-024 · Flujo y liquidez** sigue **Propuesto**. Pasa a Aceptado solo con el GO definitivo de GPT, en el mismo PR y antes de su merge (ADR-012). **Lo que esta decisión no autoriza:** ni implementar ni migrar nada de la 011 antes del merge de su PR documental, de la aceptación de ADR-024 y de la de la 010 (28.18, condición 6). Cada migración exige copia previa real y el «sí» de un fundador (32.4).
+**ADR-024 · Flujo y liquidez**: **Aceptado** el 12 de diciembre de 2026, con el GO definitivo de GPT sobre el PR #188 (HEAD `a88cc72`), en el mismo PR y antes de su merge (ADR-012). **Lo que esta decisión no autoriza:** ni implementar ni migrar nada de la 011 antes del merge de su PR documental, de la aceptación de ADR-024 y de la de la 010 (28.18, condición 6). Cada migración exige copia previa real y el «sí» de un fundador (32.4).
 
 #### Decisión 41: aceptación de la 010 (Cuentas, activos y patrimonio)
 

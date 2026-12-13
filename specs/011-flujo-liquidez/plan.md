@@ -4,7 +4,7 @@
 
 **Input**: la spec, **con Clarify hecho** (C-1 a C-15, todas en (a), 12 de diciembre de 2026; decisión 40; [clarify-preguntas.md](clarify-preguntas.md)),
 y [ADR-024](../../docs/adr/ADR-024-flujo-y-liquidez.md) · Flujo y liquidez,
-**Propuesto** en este mismo PR. `main` en `f2f98f5`.
+**Aceptado** en este mismo PR el 12 de diciembre de 2026 (GO definitivo de GPT sobre el PR #188, HEAD `a88cc72`). `main` en `09fea6a`.
 
 **Status**: Draft — fase Plan, en el mismo PR documental que Specify, Clarify y
 Tasks (34.27.6). **Escrito sobre las opciones (a) de Clarify**, que los fundadores eligieron
@@ -47,9 +47,8 @@ aceptación de ADR-024 y la de la 010 (ADR-012; 28.18, condición 6).
 - **Congelación de despliegues del nivel B.** Si rige una (25.5, 30.6), el PR A y
   el PR B no se despliegan ni se mergean a `main` mientras dure, salvo excepción
   expresa de los fundadores. No frena el trabajo documental ni en ramas.
-- **Orden de la aceptación de ADR-024.** Con Clarify respondido, ADR-024 ajustado
-  y el GO definitivo de GPT, pasa a Aceptado en este mismo PR y **antes del
-  merge**, y el maestro lo anota en la decisión que registre esta spec. El merge
+- **Aceptación de ADR-024.** Hecha el 12 de diciembre de 2026 (GO definitivo de GPT sobre el PR #188, HEAD `a88cc72`), en este
+  mismo PR y **antes del merge**; el maestro lo anota en la decisión 40. El merge
   cierra T000.
 
 ## Summary
@@ -129,8 +128,8 @@ Ninguna es un contraste externo: no hay un algoritmo que contrastar con un banco
 
 ### ADR que necesita el slice
 
-**ADR-024**, en este PR, Propuesto. Su aceptación es condición para empezar el
-PR A. Ningún otro ADR cambia; las notas de inventario de ADR-013 las escribe el
+**ADR-024**, en este PR, **Aceptado** el 12 de diciembre de 2026 (GO definitivo de GPT sobre el PR #188, HEAD `a88cc72`). Su
+aceptación era condición para empezar el PR A. Ningún otro ADR cambia; las notas de inventario de ADR-013 las escribe el
 PR A (R9).
 
 ## Decisiones del Plan
@@ -260,7 +259,7 @@ tanda que 11·2.
 | Paso | Qué | Quién | Condición |
 | --- | --- | --- | --- |
 | 0 | **Clarify** (C-1 a C-15; **hecho** el 12 de diciembre de 2026, todas (a), decisión 40) y ajuste de la spec, el Plan, las Tasks, los casos y ADR-024 a las respuestas | fundadores; sesión de la spec | — |
-| 1 | **Aceptación de ADR-024**, en este mismo PR, con el GO definitivo de GPT | gestor, con el texto de los fundadores | paso 0 |
+| 1 | **Aceptación de ADR-024**, en este mismo PR, con el GO definitivo de GPT (**hecha** el 12 de diciembre de 2026, sobre `a88cc72`) | gestor, con el texto de los fundadores | paso 0 |
 | 2 | Merge de este PR; cierra T000 | fundadores | paso 1 |
 | 3 | **Comps** 11·1 a 11·3 aprobados a 390 y 1440 px | fundadores | después del paso 0; en paralelo con 2 |
 | 4 | **PR A**, en borrador; la primera tarea bloqueante son los casos sintéticos en verde | agente | 2 y la 010 aceptada |
@@ -382,7 +381,7 @@ Ninguna tarea de [tasks.md](tasks.md) depende de ellos.
 ## Lo que no es pregunta, pero queda pendiente
 
 - **El registro en el maestro** de las respuestas de Clarify está en la decisión
-  40; la aceptación de ADR-024 se anota allí con el GO definitivo.
+  40, con la aceptación de ADR-024.
 - **El ingreso compartido** queda para después (C-11 en (a)); la 28.9 sigue
   diciendo su limitación.
 - **Proyecciones y escenarios** (el último bloque) parte del contrato de salida

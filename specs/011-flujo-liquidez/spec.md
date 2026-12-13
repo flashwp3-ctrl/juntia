@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Draft — Specify, Plan y Tasks en un solo PR documental (decisión 34.27.6; nota de ADR-012 §3.1), **Clarify hecho** el 12 de diciembre de 2026: los fundadores eligieron la opción (a), la recomendada, en las quince preguntas (C-1 a C-15; maestro, decisión 40). ADR-024 sigue **Propuesto** hasta el GO definitivo de GPT; el merge del PR documental cierra T000. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6), en el worktree asignado y en la rama `claude/011-flujo-liquidez-docs`: `speckit_new_target` dio `OK: destino libre … (número 011)`, `create-new-feature.sh --number 11 --short-name flujo-liquidez` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 12 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 010. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge. La revisión adversarial del gestor del mismo día (A1, A2, M1 a M11 y los bajos) está aplicada sin cambiar la decisión 40.
+**Status**: Draft — Specify, Plan y Tasks en un solo PR documental (decisión 34.27.6; nota de ADR-012 §3.1), **Clarify hecho** el 12 de diciembre de 2026: los fundadores eligieron la opción (a), la recomendada, en las quince preguntas (C-1 a C-15; maestro, decisión 40). ADR-024 quedó **Aceptado** el 12 de diciembre de 2026 (GO definitivo de GPT sobre el PR #188, HEAD `a88cc72`); el merge del PR documental cierra T000. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6), en el worktree asignado y en la rama `claude/011-flujo-liquidez-docs`: `speckit_new_target` dio `OK: destino libre … (número 011)`, `create-new-feature.sh --number 11 --short-name flujo-liquidez` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 12 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 010. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge. La revisión adversarial del gestor del mismo día (A1, A2, M1 a M11 y los bajos) está aplicada sin cambiar la decisión 40.
 
 **Input**: Encargo del gestor del 12 de diciembre de 2026, que transmite el pedido de GPT de adelantar en paralelo la documentación de Flujo y liquidez (28.18, condición 3; 34.27.6), a partir de la decisión 28 (28.3, 28.8, 28.9, 28.11, 28.12, 28.16 y «Lo que no cambia»), la 29.4, la 32, la 34 (34.3, 34.6 P-10, 34.27 y 34.28), la 35 (35.1 y 35.7), la 36.3 y la 37 (37.6, 37.9, 37.11 y 37.12), la propuesta de los fundadores (B.7, C.2, C.7, C.9, §3 y §4) y el análisis (§2, §3 fila C-3, §4 fila «P2», §6 ADR-f, ADR-g, ADR-h y ADR-j, §7.1). Resumen:
 
@@ -159,9 +159,8 @@ tratan (ninguno se reabre):
   DEC-R17 que fija ADR-024 es «describir, no inferir»: ninguna cifra resta lo
   previsto de un saldo, ni suma lo que vendrá a lo que hay.
 
-**Efecto documental:** ADR-024 · Flujo y liquidez, **Propuesto** en este mismo PR
-y ajustado a estas respuestas. Pasa a Aceptado solo con el GO definitivo de GPT,
-en este PR y antes del merge.
+**Efecto documental:** ADR-024 · Flujo y liquidez, ajustado a estas respuestas y
+**Aceptado** el 12 de diciembre de 2026 (GO definitivo de GPT sobre el PR #188, HEAD `a88cc72`), en este PR y antes del merge.
 
 ### Lo que ya está decidido y esta spec no reabre
 
@@ -978,8 +977,8 @@ va al nivel B (32.3): la de P2 se hace **según la evidencia de K** (análisis
    escritos sobre esas opciones.
 2. **ADR-024 · Flujo y liquidez** (la parte de ADR-f sobre la política de
    inferencia de DEC-R17 que ADR-023 dejó a esta spec, con la de ADR-g y ADR-h
-   que toca a esta capa, y la ampliación acotada de ADR-017 §3), **Propuesto** en
-   este mismo PR; pasa a Aceptado con el GO definitivo de GPT, antes del merge.
+   que toca a esta capa, y la ampliación acotada de ADR-017 §3), **Aceptado** en
+   este mismo PR el 12 de diciembre de 2026 (GO definitivo de GPT sobre el PR #188, HEAD `a88cc72`).
 3. **Comps** de los patrones nuevos (el resumen del mes, «Dónde está el dinero»
    y la cobertura) a 390 y 1440 px, en Yo y en Nosotros, aprobados por los
    fundadores antes del PR B. Lista en [plan.md](plan.md), «Comps que se piden».

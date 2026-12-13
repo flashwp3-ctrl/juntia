@@ -1,6 +1,6 @@
 # Data Model: 011 · Flujo y liquidez
 
-**Fuente:** ADR-024 (Propuesto) y la spec, sobre las opciones (a) de Clarify, elegidas el 12 de diciembre de 2026 (decisión 40). Los
+**Fuente:** ADR-024 (Aceptado el 12 de diciembre de 2026) y la spec, sobre las opciones (a) de Clarify, elegidas el 12 de diciembre de 2026 (decisión 40). Los
 nombres son los del Plan; el PR A los puede ajustar solo si una restricción del
 esquema existente lo obliga, y lo dice en su descripción. **Todos los importes
 son ficticios.**
