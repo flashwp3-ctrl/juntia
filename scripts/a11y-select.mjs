@@ -30,6 +30,8 @@ export const FILES = {
   "tests/a11y/distribution.a11y.ts": "presupuestos",
   // 009 PR B · T032: Créditos y deudas, en el área de presupuestos (su ruta es /plan/creditos).
   "tests/a11y/credits.a11y.ts": "presupuestos",
+  // 010 PR B · T031: Patrimonio, en el área de presupuestos (su ruta es /plan/patrimonio).
+  "tests/a11y/net-worth.a11y.ts": "presupuestos",
   // 006 PR B (T070; research R16): Planes, con su área.
   "tests/a11y/outings.a11y.ts": "planes",
   // 006-T068 (FR-040a): la tarjeta del plan en curso en Inicio, del área de planes.
@@ -124,6 +126,8 @@ const AREAS = [
     /^src\/domain\/analysis\//, /^src\/lib\/db\/budgets\.ts$/,
     // 009 PR B · T032: la capa de pantalla de Créditos (la ruta ya cae en plan/). El dominio y el adaptador los importa la exportación, que es compartida.
     /^src\/features\/credits\//, /^supabase\/migrations\/[^/]*_budget[^/]*\.sql$/,
+    // 010 PR B · T031: la capa de pantalla de Patrimonio (la ruta ya cae en plan/). Su dominio y su adaptador los importa la exportación.
+    /^src\/features\/net-worth\//,
   ] },
   // 006 PR B (T070; research R16): el área de Planes. Las cifras usan budgetState y displayedPercent (Q8) de presupuestos,
   // pero un cambio en src/domain/outings solo cambia Planes.

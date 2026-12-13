@@ -114,6 +114,18 @@ import { ChatText } from "@phosphor-icons/react/dist/ssr/ChatText";
 import { Handshake } from "@phosphor-icons/react/dist/ssr/Handshake";
 import { CaretDoubleDown } from "@phosphor-icons/react/dist/ssr/CaretDoubleDown";
 import { ArrowLineDown } from "@phosphor-icons/react/dist/ssr/ArrowLineDown";
+import { Money } from "@phosphor-icons/react/dist/ssr/Money";
+import { Certificate } from "@phosphor-icons/react/dist/ssr/Certificate";
+import { Buildings } from "@phosphor-icons/react/dist/ssr/Buildings";
+import { Motorcycle } from "@phosphor-icons/react/dist/ssr/Motorcycle";
+import { HandCoins } from "@phosphor-icons/react/dist/ssr/HandCoins";
+import { ListChecks } from "@phosphor-icons/react/dist/ssr/ListChecks";
+import { Wallet } from "@phosphor-icons/react/dist/ssr/Wallet";
+import { ApproximateEquals } from "@phosphor-icons/react/dist/ssr/ApproximateEquals";
+import { PushPin } from "@phosphor-icons/react/dist/ssr/PushPin";
+import { Prohibit } from "@phosphor-icons/react/dist/ssr/Prohibit";
+import { Package } from "@phosphor-icons/react/dist/ssr/Package";
+import { ChartLineUp } from "@phosphor-icons/react/dist/ssr/ChartLineUp";
 import type { Icon } from "@phosphor-icons/react/dist/lib/types";
 
 // Mapa semántico de DESIGN_SYSTEM.md §3 que usa la 001, circle-notch (§Button, carga), los diez íconos de
@@ -245,6 +257,19 @@ const icons = {
   "handshake": Handshake,
   "caret-double-down": CaretDoubleDown,
   "arrow-line-down": ArrowLineDown,
+  // 010 PR B (comps 10·1 a 10·3): los íconos de Patrimonio, con los nombres de Phosphor 2.1.10.
+  "money": Money,
+  "certificate": Certificate,
+  "buildings": Buildings,
+  "motorcycle": Motorcycle,
+  "hand-coins": HandCoins,
+  "list-checks": ListChecks,
+  "wallet": Wallet,
+  "approximate-equals": ApproximateEquals,
+  "push-pin": PushPin,
+  "prohibit": Prohibit,
+  "package": Package,
+  "chart-line-up": ChartLineUp,
 } as const satisfies Record<string, Icon>;
 
 export type AppIconName = keyof typeof icons;

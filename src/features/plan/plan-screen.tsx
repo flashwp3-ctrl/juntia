@@ -11,6 +11,7 @@ import { PlanRecurrencesCard } from "./plan-recurrences-card";
 import type { PendingCounts } from "@/features/recurrences/pending-model";
 import { DistributionEntry } from "@/features/distribution/distribution-entry";
 import { CreditsEntry } from "@/features/credits/credits-list";
+import { NetWorthEntry } from "@/features/net-worth/entry";
 import type { DistributionScreen } from "@/lib/db/distribution";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -110,6 +111,8 @@ export function PlanScreen({ data, actions, pending = null, distribution }: { da
         <PlanRecurrencesCard context={context} pending={pending} />
         {/* 009 PR B (T021): la entrada a Créditos, sin cifras. */}
         <CreditsEntry context={context} />
+        {/* 010 PR B (T020): la entrada a Patrimonio, sin cifras. */}
+        <NetWorthEntry context={context} />
       </section>
 
       <section aria-labelledby="plan-budgets" className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">

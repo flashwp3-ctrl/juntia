@@ -138,6 +138,11 @@ export const registry: readonly RouteEntry[] = [
   { route: "/plan/creditos/[id]", state: "Crédito no encontrado", path: "/plan/creditos/00000000-0000-4000-8000-000000000000", session: "user" },
   { route: "/plan/creditos/[id]/tabla", state: "Tabla sin crédito", path: "/plan/creditos/00000000-0000-4000-8000-000000000000/tabla", session: "user" },
   { route: "/plan/creditos/[id]/simular", state: "Simulador sin crédito", path: "/plan/creditos/00000000-0000-4000-8000-000000000000/simular", session: "user" },
+  // 010 PR B · T031: Patrimonio en reposo sin elementos. Los estados con cuentas, bienes, «Revisar saldos» y el detalle van en
+  // tests/a11y/net-worth.a11y.ts.
+  { route: "/plan/patrimonio", state: "Patrimonio vacío en Yo", path: "/plan/patrimonio", session: "user" },
+  { route: "/plan/patrimonio", state: "Patrimonio de Nosotros sin pareja", path: "/plan/patrimonio", session: "user", prepare: "us" },
+  { route: "/plan/patrimonio/[id]", state: "Elemento no encontrado", path: "/plan/patrimonio/00000000-0000-4000-8000-000000000000", session: "user" },
   // 005 T019 (FR-041; specs/005-gate-mvp-1/states-matrix.md, «Altas propuestas para T019»): estados de la matriz que no tenían
   // axe en ningún tema. Nivel ligero: cada uno una vez, a 390, en los dos temas.
   { route: "/", state: "Nosotros sin gastos compartidos", path: "/", session: "user", couple: "active", prepare: "us" },
