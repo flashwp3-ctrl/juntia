@@ -119,43 +119,47 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Phase 4: PR A · gate y producción
 
-- [ ] T017 Candidato final del PR A marcado listo; gate completo; pre-revisión adversarial del gestor por flujo completo y luego GPT — gestor
+- [x] T017 Candidato final del PR A marcado listo; gate completo; pre-revisión adversarial del gestor por flujo completo y luego GPT — gestor
   - Nota del 13 de diciembre de 2026 (DB-M3 de la pre-revisión del #191): la medición de `cash_flow_month` con el volumen D-8 queda **pendiente**, porque sembrar D-8 en `juntia-dev` requiere la autorización de un fundador y no hay volumen sembrado. El índice `recurring_occurrence_links(transaction_id)` y el recorte de C-15 a `pending` y `forecast` ya están aplicados. `scripts/dev-target/measure-cash-flow-d8.mjs` está listo: solo lee, en rollback, una vez por contexto. La alerta de p95 sigue sin bloquear (34.27.5).
-- [ ] T018 **Migraciones primero**: consulta de solo lectura, **copia previa real** (32.4), las dos migraciones en producción, verificación, `supabase migration list`, merge del PR A y `closure.sql` en solo lectura — gestor, con el «sí» de un fundador
+  - Cierre: GPT dio el GO definitivo sobre `6010c47` y los fundadores fusionaron el #191 en `cd08925` ([evidence.md](evidence.md) §1). La medición D-8 sigue pendiente, sin bloquear.
+- [x] T018 **Migraciones primero**: consulta de solo lectura, **copia previa real** (32.4), las dos migraciones en producción, verificación, `supabase migration list`, merge del PR A y `closure.sql` en solo lectura — gestor, con el «sí» de un fundador
+  - Nota (M4 de la pre-revisión del #193): la copia previa **no se hizo**, con autorización del fundador, porque producción no tiene datos reales (32.4); las palabras y los conteos de antes y después están en [evidence.md](evidence.md) §2, puntos 1, 2 y 6.
 
 ---
 
 ## Phase 5: PR B · base de la ruta
 
-- [ ] T019 Comps aprobados 11·1 a 11·3 ([plan.md](plan.md), «Comps que se piden»), con su referencia inmutable (capturas con SHA-256, como la 008 a la 010) en `specs/011-flujo-liquidez/comps/` (paso 3 del Plan) — fundadores y gestor
-- [ ] T020 Ruta `src/app/(app)/plan/flujo/` con sus dos secciones, esqueleto (CLS = 0), estados vacío, de carga y de error reutilizados y el selector de mes reutilizado con el horizonte (FR-024); la entrada en el resumen de Plan (`src/features/plan/`); Inicio sin cambios (FR-001 a FR-003) — agente
+- [x] T019 Comps aprobados 11·1 a 11·3 ([plan.md](plan.md), «Comps que se piden»), con su referencia inmutable (capturas con SHA-256, como la 008 a la 010) en `specs/011-flujo-liquidez/comps/` (paso 3 del Plan) — fundadores y gestor
+  - Aprobados por los fundadores el 12 de diciembre de 2026 (decisión 42, «Sí, con las (a)»), con `SHA256SUMS.txt` en `comps/` (#190).
+- [x] T020 Ruta `src/app/(app)/plan/flujo/` con sus dos secciones, esqueleto (CLS = 0), estados vacío, de carga y de error reutilizados y el selector de mes reutilizado con el horizonte (FR-024); la entrada en el resumen de Plan (`src/features/plan/`); Inicio sin cambios (FR-001 a FR-003) — agente
 
 ## Phase 6: User Story 1 - Ver qué entró y qué salió este mes (Priority: P1) 🎯 MVP · PR B
 
-- [ ] T021 [P] [US1] Componentes (RTL): «ya pasó» y «por confirmar» lado a lado y nunca sumados (FR-020, FR-022); la diferencia solo en lo real, descrita en palabras y sin tono de alarma (FR-021, FR-090); lo apartado para metas y los abonos en sus filas (FR-016, FR-032) — agente
-- [ ] T022 [US1] «Entra y sale» del mes en curso (comp 11·1) con las listas reutilizadas de Actividad y Recurrentes — agente
+- [x] T021 [P] [US1] Componentes (RTL): «ya pasó» y «por confirmar» lado a lado y nunca sumados (FR-020, FR-022); la diferencia solo en lo real, descrita en palabras y sin tono de alarma (FR-021, FR-090); lo apartado para metas y los abonos en sus filas (FR-016, FR-032) — agente
+- [x] T022 [US1] «Entra y sale» del mes en curso (comp 11·1) con las listas reutilizadas de Actividad y Recurrentes — agente
 
 ## Phase 7: User Story 2 - Ver lo que viene en los próximos meses (Priority: P1) · PR B
 
-- [ ] T023 [US2] Lo previsto con los importes de Recurrentes (fijo, rango, condicional con su condición, desconocido), los aportes programados aparte y las cuotas «según la tabla del crédito» (FR-013 a FR-015, FR-030, FR-091); los compromisos con fin con «cuota n de N» y la línea de lo que falta, sin total (FR-018); mes pasado solo real con su nota y mes futuro solo previsto (FR-023, FR-024) — agente
+- [x] T023 [US2] Lo previsto con los importes de Recurrentes (fijo, rango, condicional con su condición, desconocido), los aportes programados aparte y las cuotas «según la tabla del crédito» (FR-013 a FR-015, FR-030, FR-091); los compromisos con fin con «cuota n de N» y la línea de lo que falta, sin total (FR-018); mes pasado solo real con su nota y mes futuro solo previsto (FR-023, FR-024) — agente
 
 ## Phase 8: User Story 3 - Ver dónde está el dinero (Priority: P1) · PR B
 
-- [ ] T024 [US3] «Dónde está el dinero» (comp 11·2): grupos con su suma de «saldos declarados», fecha más antigua y recuento de desactualizadas, «sin saldo», vencimientos, sin total general ni «disponible» (FR-040 a FR-045, FR-090); sin cuentas, lleva a Patrimonio — agente
+- [x] T024 [US3] «Dónde está el dinero» (comp 11·2): grupos con su suma de «saldos declarados», fecha más antigua y recuento de desactualizadas, «sin saldo», vencimientos, sin total general ni «disponible» (FR-040 a FR-045, FR-090); sin cuentas, lleva a Patrimonio — agente
 
 ## Phase 9: Historias P2 · PR B
 
-- [ ] T025 [P] [US4] Hoja para vincular una meta a una cuenta (reutiliza la de 10·3), solo del mismo contexto; «apartado para metas» y su aviso neutro (FR-050 a FR-053); con la versión de apertura del borrador (F181-01 de la 010) y `GuardedSheet` (F181-02); desvincular deja la fila con la cuenta en nulo — agente
-- [ ] T026 [P] [US5] Cobertura teórica (comp 11·3) con sus supuestos; hoja para declarar el gasto esencial (reutiliza la de la base de la distribución) con «sin cambio» y el aviso de conflicto; desactualización a 90 días (FR-060 a FR-064, FR-074); con la declaración vigente de apertura del borrador (F181-01 de la 010) y `GuardedSheet` (F181-02) — agente
-- [ ] T027 [P] [US6] Nosotros: lo compartido, «sin ingresos compartidos registrados», sin liquidaciones; en Yo, «tu parte de lo de Nosotros» aparte y sin sumar; ninguna pista del Yo del otro (FR-070 a FR-073, FR-080) — agente
-- [ ] T028 [P] [US7] 390 y 1440 px diseñados por separado: en 390, «ya pasó» encima de «por confirmar» con su rótulo; en 1440, lado a lado; lo previsto, lo estimado, lo condicional, lo desactualizado y lo de Nosotros sin depender del color (FR-100, FR-101) — agente
+- [x] T025 [P] [US4] Hoja para vincular una meta a una cuenta (reutiliza la de 10·3), solo del mismo contexto; «apartado para metas» y su aviso neutro (FR-050 a FR-053); con la versión de apertura del borrador (F181-01 de la 010) y `GuardedSheet` (F181-02); desvincular deja la fila con la cuenta en nulo — agente
+- [x] T026 [P] [US5] Cobertura teórica (comp 11·3) con sus supuestos; hoja para declarar el gasto esencial (reutiliza la de la base de la distribución) con «sin cambio» y el aviso de conflicto; desactualización a 90 días (FR-060 a FR-064, FR-074); con la declaración vigente de apertura del borrador (F181-01 de la 010) y `GuardedSheet` (F181-02) — agente
+- [x] T027 [P] [US6] Nosotros: lo compartido, «sin ingresos compartidos registrados», sin liquidaciones; en Yo, «tu parte de lo de Nosotros» aparte y sin sumar; ninguna pista del Yo del otro (FR-070 a FR-073, FR-080) — agente
+- [x] T028 [P] [US7] 390 y 1440 px diseñados por separado: en 390, «ya pasó» encima de «por confirmar» con su rótulo; en 1440, lado a lado; lo previsto, lo estimado, lo condicional, lo desactualizado y lo de Nosotros sin depender del color (FR-100, FR-101) — agente
 
 ## Phase 10: Transversal · PR B
 
-- [ ] T029 Copy en `src/lib/copy/es.ts` (R10) y los términos nuevos en `docs/GLOSSARY.md`; prueba que recorre las cadenas nuevas buscando los términos prohibidos de FR-090 (SC-005) — agente
-- [ ] T030 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-008); la ruta en `tests/a11y/route-registry.ts` — agente
+- [x] T029 Copy en `src/lib/copy/es.ts` (R10) y los términos nuevos en `docs/GLOSSARY.md`; prueba que recorre las cadenas nuevas buscando los términos prohibidos de FR-090 (SC-005) — agente
+- [x] T030 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-008); la ruta en `tests/a11y/route-registry.ts` — agente
+  - Nota (M3 de la pre-revisión del #193): el gate corre axe a 390 px (claro y oscuro, la ruta y las dos hojas). El caso de 1440 lleva `@sweep` y **no corre en el gate**: queda para el barrido manual, como en la 009 y la 010. No se da por cubierto.
 - [ ] T031 Un caso en `tests/e2e/budgets.e2e.ts`: abrir Flujo, ver «ya pasó» y «por confirmar», pasar al mes siguiente y abrir «Dónde está el dinero» (R8); el gestor confirma el presupuesto de `e2e`, con los casos de la 009 y la 010, antes — agente y gestor
-- [ ] T032 Alerta simple de p95 de la ruta (FR-113) — agente
+- [x] T032 Alerta simple de p95 de la ruta (FR-113) — agente
 - [ ] T033 Capturas a 390 y 1440 frente a los comps aprobados; candidato listo, gate, pre-revisión y GPT; merge — agente, gestor y fundadores
 
 ---

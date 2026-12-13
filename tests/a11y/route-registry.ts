@@ -143,6 +143,11 @@ export const registry: readonly RouteEntry[] = [
   { route: "/plan/patrimonio", state: "Patrimonio vacío en Yo", path: "/plan/patrimonio", session: "user" },
   { route: "/plan/patrimonio", state: "Patrimonio de Nosotros sin pareja", path: "/plan/patrimonio", session: "user", prepare: "us" },
   { route: "/plan/patrimonio/[id]", state: "Elemento no encontrado", path: "/plan/patrimonio/00000000-0000-4000-8000-000000000000", session: "user" },
+  // 011 PR B · T030: Flujo en reposo sin datos (las dos secciones) y Nosotros sin pareja. Los estados con movimientos,
+  // recurrencias, cuentas y la cobertura van en tests/a11y/cash-flow.a11y.ts.
+  { route: "/plan/flujo", state: "Flujo vacío en Yo", path: "/plan/flujo", session: "user" },
+  { route: "/plan/flujo", state: "Dónde está el dinero sin cuentas en Yo", path: "/plan/flujo?seccion=dinero", session: "user" },
+  { route: "/plan/flujo", state: "Flujo de Nosotros sin pareja", path: "/plan/flujo", session: "user", prepare: "us" },
   // 005 T019 (FR-041; specs/005-gate-mvp-1/states-matrix.md, «Altas propuestas para T019»): estados de la matriz que no tenían
   // axe en ningún tema. Nivel ligero: cada uno una vez, a 390, en los dos temas.
   { route: "/", state: "Nosotros sin gastos compartidos", path: "/", session: "user", couple: "active", prepare: "us" },
