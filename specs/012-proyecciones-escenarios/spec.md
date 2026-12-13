@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft — Specify, Plan y Tasks en un solo PR documental (decisión 34.27.6; nota de ADR-012 §3.1), **Clarify hecho** el 13 de diciembre de 2026: los fundadores eligieron la opción (a), la recomendada, en las dieciséis preguntas (C-1 a C-16; maestro, decisión 43). La spec, el Plan, las Tasks, el modelo de datos, los casos y ADR-025 ya estaban escritos sobre las opciones (a) y no cambian de fondo. ADR-025 sigue **Propuesto**: pasa a Aceptado con el GO definitivo de GPT, en este PR y antes de su merge. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6), en el worktree asignado y en la rama `claude/012-proyecciones-docs-64bd77`: `speckit_new_target` dio `OK: destino libre … (número 012)`, `create-new-feature.sh --number 12 --short-name proyecciones-escenarios` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 13 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 011. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge.
+**Status**: Draft — Specify, Plan y Tasks en un solo PR documental (decisión 34.27.6; nota de ADR-012 §3.1), **Clarify hecho** el 13 de diciembre de 2026: los fundadores eligieron la opción (a), la recomendada, en las dieciséis preguntas (C-1 a C-16; maestro, decisión 43). La spec, el Plan, las Tasks, el modelo de datos, los casos y ADR-025 ya estaban escritos sobre las opciones (a) y no cambian de fondo. ADR-025 sigue **Propuesto**: pasa a Aceptado con el GO definitivo de GPT, en este PR y antes de su merge. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6), en el worktree asignado y en la rama `claude/012-proyecciones-docs-64bd77`: `speckit_new_target` dio `OK: destino libre … (número 012)`, `create-new-feature.sh --number 12 --short-name proyecciones-escenarios` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 13 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 011. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge. La revisión adversarial del gestor del 13 de diciembre de 2026 sobre `6eb58c0` (A1 a A4, M1 a M12 y catorce bajos) está aplicada sin cambiar la decisión 43: sus decisiones aplican las (a).
 
 **Input**: Encargo del gestor del 13 de diciembre de 2026, que transmite el pedido de GPT de adelantar en paralelo la documentación del último bloque de planificación financiera, **sin implementar nada antes del cierre de la 011** (28.18, condiciones 3 y 6; 34.27.6). Parte de la decisión 28 (28.3, 28.8, 28.9, 28.11, 28.12, 28.16 y «Lo que no cambia»), la 22.9, la 29.4, la 32, la 34 (34.27 y 34.28), la 35 (35.1, 35.6), la 36.3, la 37 (37.5, 37.6, 37.8, 37.14), la 40 (40.2, 40.7, 40.11, 40.12) y la 42, del contrato de salida de la 011 (ADR-024 §9; [spec de la 011](../011-flujo-liquidez/spec.md), «Interfaz hacia la spec siguiente»), de ADR-022 §9 y §10 y de ADR-023 §8, de la propuesta de los fundadores (bloque D, C.7, C.9, §3 y §8.5) y del análisis (§3 fila C-7, §4 fila «E», §6 ADR-g, ADR-h y ADR-i, §7.2). Resumen:
 
@@ -245,6 +245,11 @@ valor supuesto de la inversión coinciden al peso; no hay veredicto.
 3. **Given** el escenario «Invertir» sin tasa escrita, **When** Beto lo mira,
    **Then** la inversión supuesta conserva su valor, rotulada «sin rendimiento
    supuesto» (C-9).
+4. **Given** el caso E5c (el crédito de Beto con su recurrencia vinculada),
+   **When** Beto prueba el abono de $4.000.000 «reducir cuota», **Then** desde
+   enero la cuota proyectada es $991.735, de la tabla simulada, y la recurrencia
+   de $1.038.358 ya no resta; con el abono mensual de E5d, el crédito quedaría
+   saldado en octubre de 2029 y después no se proyectan cuotas (FR-030).
 
 ---
 
@@ -266,14 +271,19 @@ del crédito supuesto y el patrimonio de Nosotros coinciden al peso.
    como pago del inmueble (C-10), **When** miran la base de Nosotros hasta agosto
    de 2027, **Then** el valor proyectado del inmueble sube $1.640.000 con cada
    cuota sin resolver, de $30.000.000 a **$39.840.000** en junio, y el
-   patrimonio de Nosotros llega a $50.190.001 (FR-041).
+   patrimonio de Nosotros llega a $50.190.001, con el supuesto visible «las
+   cuotas las pagan ustedes desde sus cuentas de Yo; aquí no se restan de ningún
+   saldo» (FR-041, FR-080).
 2. **Given** el escenario «Entrega» (el inmueble a $250.000.000 desde julio de
    2027 y un crédito supuesto de $200.000.000 al 12 % E.A. a 240 cuotas desde el
-   15 de agosto), **When** lo miran, **Then** ven la cuota supuesta de
-   $2.117.247, el saldo del crédito supuesto en agosto de $199.780.512 y el
-   patrimonio proyectado de agosto en $60.569.489, $10.379.488 más que la base;
-   y la nota de que el crédito y el valor son supuestos que ellos escribieron
-   (FR-061).
+   15 de agosto, desembolsado a un tercero el 15 de julio), **When** lo miran,
+   **Then** ven la cuota supuesta de $2.117.247, el saldo del crédito supuesto en
+   agosto de $199.780.512 y el patrimonio proyectado de agosto en $60.569.489,
+   **con sus supuestos al lado**: el valor lo escribieron ellos, el desembolso no
+   entra a ninguna cuenta, los $10.160.000 que faltarían pagarle a la
+   constructora no están en el escenario y las cuotas se pagarían desde Yo. La
+   diferencia con la base no se presenta como ganancia ni sin esos supuestos
+   (FR-061, FR-101; E6).
 3. **Given** la recurrencia **sin** la marca, **When** miran la base, **Then**
    el valor del inmueble se queda en lo declarado y un aviso dice que hay
    cuotas que no suben el valor de ningún bien en la proyección (C-10).
@@ -371,8 +381,10 @@ comps aprobados; axe sin violaciones graves.
 - **Saldo desactualizado en el punto de partida**: sigue sumando, con su fecha,
   y la proyección dice cuántos lo están (C-3; 40.13).
 - **Cuenta «sin saldo»**: no suma al punto de partida ni al patrimonio.
-- **Instancia vencida sin resolver** (fecha anterior a hoy): no entra en la
-  proyección; se lista aparte, sin sumar, como en Flujo (FR-014).
+- **Instancia vencida sin resolver** (fecha del mes en curso anterior a hoy):
+  entra en el mes en curso, rotulada «venció el …, por confirmar», como lo
+  previsto de la 011 (FR-013 de la 011; FR-014; E1e). Las de meses anteriores no
+  entran. Las cuotas de la tabla de un crédito cuentan desde hoy.
 - **Ingreso condicional o de importe desconocido**: fuera de la base; un
   escenario puede incluirlo, y si es desconocido debe escribir un importe
   supuesto (C-1, C-8).
@@ -382,18 +394,24 @@ comps aprobados; axe sin violaciones graves.
   hasta la última, con el importe de su versión; la última la da la proyección
   de la 007, no esta spec (ADR-024 §4).
 - **Crédito con recurrencia vinculada**: una sola fuente por cuota, como en
-  Flujo; el saldo de la deuda sale siempre del motor de la 009 (FR-030).
+  Flujo; el saldo de la deuda sale siempre del motor de la 009. Si un ajuste del
+  escenario toca ese crédito, desde la fecha del ajuste la cuota sale de la
+  tabla simulada y las instancias de la recurrencia vinculada se suprimen
+  (FR-030; E5c, E5d).
 - **Crédito pagado o archivado**: no proyecta cuotas ni deuda (010 FR-030).
 - **Crédito anclado a un extracto**: la proyección parte del ancla, con el
   origen rotulado (009 FR-056).
 - **Ajuste cuyo objetivo desaparece** (la recurrencia termina, el crédito se paga
   o se archiva, la meta se archiva): el ajuste queda «sin efecto» y se dice;
   nunca se aplica a otro elemento ni se borra solo (FR-066).
-- **Abono supuesto mayor que el saldo proyectado del crédito**: salda el crédito
-  en esa fecha y el resto no se aplica; la pantalla lo dice (ADR-022 §4).
-- **Crédito supuesto que no amortiza** (la cuota no cubre el interés) o de más de
-  480 cuotas: el ajuste se rechaza al guardarlo, con el mismo mensaje de la 009
-  (ADR-022 §3.6, §3.6a).
+- **Abono supuesto mayor que el saldo proyectado del crédito**: el adaptador lo
+  recorta al saldo de esa fecha ante `prepayment_exceeds_balance` y lo dice («se
+  aplicarían $X de $Y; el crédito quedaría saldado»); el saldo de las cuentas
+  baja solo lo aplicado (ADR-022 §4; E5e). Un abono mensual se recorta en el
+  último, como en la 009 (E5d).
+- **Crédito supuesto de más de 480 cuotas o con una tasa fuera de rango**: el
+  ajuste se rechaza al guardarlo. Su cuota es la teórica de ADR-022 §3.5, que
+  siempre amortiza.
 - **Escenario sin ajustes**: es igual a la base y lo dice.
 - **Horizonte que corta un compromiso o un crédito**: lo que cae después se
   resume («1 cuota después del horizonte», «saldo pendiente al final del
@@ -401,10 +419,11 @@ comps aprobados; axe sin violaciones graves.
 - **Saldo proyectado negativo**: se muestra con su signo, en tinta normal, y
   genera el aviso de C-15; nunca se oculta ni se pone en cero.
 - **Meta que ya llegó a su objetivo**: «ya llegó a su objetivo», sin fecha
-  futura; una meta sin objetivo no tiene fecha estimada.
+  futura.
 - **Meta archivada**: no se proyecta; un ajuste que la usa queda «sin efecto».
-- **Fecha de un ajuste anterior a hoy**: se rechaza al guardar; un ajuste
-  guardado cuya fecha ya pasó se aplica desde el mes en curso y se marca.
+- **Fecha de un ajuste anterior a hoy**: un ajuste nuevo o cambiado con fecha
+  pasada se rechaza al guardar; uno ya guardado cuya fecha pasó queda «ya pasó,
+  sin efecto» si es único, o se aplica desde hoy si es mensual (FR-069; E10d).
 - **Mes sin el día de un ajuste** (31 en febrero): cae el último día del mes,
   como ADR-022 §2.
 - **Inmueble sobre planos sin recurrencia de su cuota inicial**: su valor se
@@ -433,7 +452,8 @@ comps aprobados; axe sin violaciones graves.
 - **FR-003**: Vive en una ruta hija de Plan (C-16; decisión 43.16). Con C-16 (a): «Proyecciones», en
   `/plan/proyecciones`, con «Base» y «Escenarios»; el simulador de un crédito de
   la 009 ofrece «Llevar a un escenario», que abre un escenario nuevo con ese
-  abono como ajuste.
+  abono como ajuste: el importe, la fecha, si es único o mensual y **el modo
+  elegido en el simulador** («reducir plazo» o «reducir cuota»).
 - **FR-004**: Inicio, la navegación de §15.3 y las demás pantallas no cambian.
   **Ninguna cifra proyectada aparece fuera de la ruta**: ni en Inicio, ni en
   Flujo, Patrimonio, Créditos, Metas, la distribución o Análisis.
@@ -443,8 +463,9 @@ comps aprobados; axe sin violaciones graves.
 - **FR-010**: La **base** de un contexto es lo que ya está registrado,
   proyectado tal como está (C-1; decisión 43.1).
   Con C-1 (a):
-  - las instancias de Recurrentes **sin resolver** con fecha de hoy en adelante,
-    cada una con el importe, el reparto y la condición de **su versión exacta**
+  - las instancias de Recurrentes **sin resolver** desde el día 1 del mes en
+    curso (FR-014), cada una con el importe, el reparto y la condición de **su
+    versión exacta**
     (ADR-016 §2; ADR-024 §4): gastos e ingresos fijos, y estimados como rango;
   - las cuotas de cada crédito activo, **con una sola fuente por cuota**: la
     recurrencia vinculada o, si no hay, la tabla del crédito (ADR-024 §4, C-6 de
@@ -455,8 +476,10 @@ comps aprobados; axe sin violaciones graves.
     listan como «fuera de la base»; un escenario puede incluirlos, FR-061), ni
     nada calculado del historial.
 - **FR-011**: Las fuentes salen del **contrato de salida** de la 011 (ADR-024 §9:
-  las fuentes del flujo de un mes en una función pura), de la 009 (ADR-022 §10:
-  `creditBalanceAt`, `creditSchedule`, `simulateCredit`) y de la 010 (ADR-023 §8:
+  `forecast`, `forecastShare`, `tableInstallments`, `b2` y
+  `occurrenceViewerPart`, llamadas mes a mes; no `cashFlow`, que llega solo a
+  +12), de la 009 (ADR-022 §10: `buildSchedule`, `creditBalanceAt`,
+  `creditSchedule`) y de la 010 (ADR-023 §8:
   el patrimonio a una fecha). **Esta spec no reimplementa** la expansión de
   recurrencias, la tabla de amortización ni el patrimonio; si una de esas
   funciones no expone algo que la proyección necesita, se para y va al gestor
@@ -466,16 +489,21 @@ comps aprobados; axe sin violaciones graves.
   persona escribe por contexto (un importe fijo o un rango, en pesos enteros),
   que se aplica **desde el mes siguiente** al de hoy; sin escribirlo, la base
   muestra un aviso visible de que no los incluye. Juntia no lo calcula del
-  historial ni lo propone.
+  historial ni lo propone. Un escenario lo puede cambiar para sí con el ajuste
+  «cambiar un supuesto de la base» (FR-061, ajuste 11; FR-068), como promete el
+  ejemplo de C-2 («¿y si gastamos $300.000 menos?»; E1d).
 - **FR-013**: **Nada se extrapola del historial** (la 22.9 sigue rigiendo el
   Análisis y Proyecciones tampoco extrapola). Los importes son los registrados,
   en pesos nominales: no hay inflación ni reajustes automáticos; un reajuste
   existe si está en una versión de la recurrencia o en un ajuste de un escenario.
-- **FR-014**: En el mes en curso, la proyección usa lo que vence **hoy o
-  después**. Las instancias vencidas sin resolver se listan aparte, con su
-  número y un enlace a Recurrentes, sin sumar (como ADR-024 §2). Las cuotas de la
-  tabla que ya vencieron se dan por pagadas (`basis: 'assumed_on_time'`, ADR-022
-  §10), con ese supuesto visible.
+- **FR-014**: **La ventana del mes en curso es la de lo previsto de la 011**
+  (FR-013 de la 011; `forecast` y `tableInstallments`):
+  - las instancias de Recurrentes **sin resolver** con fecha en el mes en curso
+    cuentan **desde el día 1**, también las vencidas, rotuladas «venció el …, por
+    confirmar» (E1e); las de meses anteriores no entran;
+  - las cuotas de la tabla de un crédito sin recurrencia vinculada cuentan
+    **desde hoy**; las que ya vencieron se dan por pagadas
+    (`basis: 'assumed_on_time'`, ADR-022 §10), con ese supuesto visible.
 
 #### Punto de partida y saldo proyectado
 
@@ -499,7 +527,13 @@ comps aprobados; axe sin violaciones graves.
   liquidaciones entre los dos (no se proyectan, §5.1).
 - **FR-023**: El horizonte (C-5; decisión 43.5). Con C-5 (a): **hasta 60 meses** después del mes en curso, con
   atajos de 3, 6, 12, 36 y 60 meses y un mes elegido dentro del tope. Lo que cae
-  después del horizonte se resume sin sumarlo (FR-032).
+  después del horizonte se resume sin sumarlo, **solo para lo que tiene fin**:
+  - cada crédito, con su tabla (FR-032);
+  - cada ajuste en cuotas o con fecha final, con el dominio (E2b);
+  - cada recurrencia con fecha final o número de cuotas, leída **por regla**
+    (`recurring_occurrences_between` con `p_rule_id` y `p_to` igual a su última
+    instancia), como C-15 de la 011 (40.15). Las recurrencias abiertas no tienen
+    resumen después del horizonte.
 - **FR-024**: La proyección es **mensual**: el saldo es el del cierre de cada mes.
   No detecta una baja dentro de un mes, y lo dice como supuesto.
 
@@ -509,7 +543,15 @@ comps aprobados; axe sin violaciones graves.
   cierre de cada mes con el motor de la 009 (`creditBalanceAt`,
   `creditSchedule`), con el supuesto de pagos puntuales y el origen rotulado
   («según la tabla» o «según el extracto»). Con abonos de un escenario, con
-  `simulateCredit` (ADR-022 §9), sin prorrateo por días (35.10).
+  `buildSchedule` de la 009 y los abonos como eventos simulados (varios únicos y
+  como mucho **un abono mensual por crédito y escenario**, la opción `monthly`),
+  sin prorrateo por días (35.10); `simulateCredit` solo admite un abono y no
+  basta. **Un crédito con recurrencia vinculada y un ajuste:** desde la fecha del
+  primer ajuste sobre ese crédito, su cuota sale de la **tabla simulada**
+  (`payment + insurance`) y las instancias de la recurrencia vinculada con fecha
+  desde ese día **se suprimen**; así un «reducir cuota» no sigue restando la
+  cuota vieja y un crédito saldado no sigue proyectando cuotas (E5c, E5d). La
+  tabla simulada se arma **una vez por crédito y escenario**.
 - **FR-031**: Las otras deudas de la 010 (sin tabla) se mantienen con su saldo
   declarado y su fecha, con el supuesto visible de que no cambian.
 - **FR-032**: Al final del horizonte, cada crédito muestra su saldo pendiente y
@@ -526,12 +568,16 @@ comps aprobados; axe sin violaciones graves.
   de la 010 y no la reimplementa. Las metas no se suman (37.6).
 - **FR-041**: El inmueble sobre planos en la proyección (C-10; decisión 43.10). Con C-10
   (a): la persona puede **marcar**, como supuesto de la proyección, que una
-  recurrencia de gasto del mismo contexto paga un bien; cada cuota proyectada de
-  esa recurrencia sale del saldo (o de «tu parte») y suma lo mismo al valor
-  proyectado del bien. La marca vive en Proyecciones: no cambia la recurrencia
-  (007), el bien (010) ni el patrimonio real. Sin marca, el valor del bien se
-  queda en lo declarado y la proyección avisa de las cuotas que no suben ningún
-  bien.
+  recurrencia de gasto **de importe fijo**, del mismo contexto y sin crédito
+  vinculado, paga un bien; cada cuota proyectada de esa recurrencia sale del
+  saldo (o de «tu parte») y suma lo mismo al valor proyectado del bien. Solo
+  suman las instancias **sin resolver con fecha posterior a la foto vigente del
+  bien**; las confirmadas, omitidas o canceladas y las anteriores a la foto no
+  (ya están en el valor declarado o no ocurren; E6). Si una versión posterior
+  deja de ser fija, sus instancias no suman al bien y se avisa. La marca vive en
+  Proyecciones: no cambia la recurrencia (007), el bien (010) ni el patrimonio
+  real. Sin marca, el valor del bien se queda en lo declarado y la proyección
+  avisa de las cuotas que no suben ningún bien.
 
 #### Metas proyectadas (ADR-010; ADR-018)
 
@@ -539,7 +585,14 @@ comps aprobados; axe sin violaciones graves.
   programados y los de los ajustes, y el mes en que llegaría a su objetivo, en
   copy condicional (GLOSSARY §9) (C-12; decisión 43.12). Con C-12 (a): cada meta por su lado, con los importes
   y fechas que la persona escribe; **Juntia no reparte ni prioriza** entre
-  metas, ni sugiere importes. Una meta sin objetivo no tiene fecha estimada.
+  metas, ni sugiere importes. **Qué aportes cuentan** (ADR-018; FR-081):
+  - en Yo, los aportes programados de la persona a sus metas de Yo, y los de los
+    ajustes;
+  - en Yo, los aportes programados propios a una meta de Nosotros van en el
+    bloque de «tu parte», como en la 011 (son privados de quien aporta);
+  - en Nosotros, **solo los aportes de los ajustes** de un escenario de
+    Nosotros: los aportes programados de cada uno son privados y no entran, y la
+    base de Nosotros lo dice.
 - **FR-051**: Lo apartado para metas proyectado va en su propia línea y **no se
   resta** del saldo proyectado; si pasa del extremo bajo del saldo proyectado,
   un aviso neutro lo dice, sin cifra de «faltante» ni «libre» (como ADR-024 §3).
@@ -551,7 +604,7 @@ comps aprobados; axe sin violaciones graves.
   de los datos** que se edita: si un dato real cambia, el escenario lo refleja al
   recalcularse. Crear, editar o borrar un escenario no cambia ningún dato real.
 - **FR-061**: Un escenario usa una **lista cerrada de ajustes** (C-8; decisión 43.8). Con C-8 (a), y
-  con pesos enteros y fechas de hoy en adelante:
+  con pesos enteros y fechas de hoy en adelante (FR-069):
   1. **cambiar o quitar un ingreso** registrado desde una fecha, y opcionalmente
      hasta otra (perder un ingreso, un aumento);
   2. **ingreso nuevo**, mensual (desde, y opcionalmente hasta o un número de
@@ -563,23 +616,50 @@ comps aprobados; axe sin violaciones graves.
   5. **gasto mensual nuevo, o cambiar o quitar uno** registrado, desde una fecha
      y opcionalmente hasta otra;
   6. **abono extra a un crédito**, único o mensual, «reducir plazo» o «reducir
-     cuota», con el motor de la 009;
-  7. **crédito supuesto**: monto, tasa E.A., número de cuotas y primera cuota,
-     con el motor de la 009 (su cuota es la teórica de ADR-022 §3.5); el
-     desembolso se paga a un tercero (no entra al saldo); en Nosotros, con la
+     cuota», con el motor de la 009 (FR-030): varios únicos por crédito, y como
+     mucho **un mensual por crédito y escenario**;
+  7. **crédito supuesto**: monto, tasa E.A., número de cuotas (1 a 480) y
+     primera cuota, con el motor de la 009 (su cuota es la teórica de ADR-022
+     §3.5); el **desembolso es el mes anterior a la primera cuota, el mismo día**
+     (o el último día del mes si no existe), se paga a un tercero (no entra al
+     saldo) y la deuda aparece al cierre de ese mes (E6); en Nosotros, con la
      responsabilidad de cada uno, 50/50 por defecto, como la 35.3;
   8. **aporte a una meta**, mensual o único, a una meta existente o a una meta
      supuesta del escenario (nombre y objetivo, sin crearla);
   9. **bien supuesto o valor supuesto de un bien** desde una fecha (el inmueble
      entregado, un vehículo);
   10. **invertir**: un importe que sale del saldo hacia una inversión supuesta,
-      con la tasa de FR-062.
+      con la tasa de FR-062;
+  11. **cambiar un supuesto de la base** (`base_override`), solo en Yo y desde
+      una fecha: «otros gastos del mes» (fijo, rango o ninguno) y si se resta
+      «tu parte de lo de Nosotros». No es un dato nuevo, sino la promesa del
+      ejemplo de C-2 (a) («¿y si gastamos $300.000 menos?») y de FR-068, que los
+      fundadores leyeron al elegir; el gestor lo decidió en la revisión del 13
+      de diciembre de 2026 aplicando la 43.2 sin cambiarla (E1d). Los grupos
+      del punto de partida y las marcas de C-10 no se cambian en un escenario.
+
+  **Qué ajustes valen en cada contexto (matriz por contexto):**
+
+  | Ajuste | Yo | Nosotros |
+  | --- | --- | --- |
+  | 1 a 3 (ingresos) | Sí | No (Nosotros no tiene ingresos, 28.9) |
+  | 4 y 5 (gastos) | Sí | Sí |
+  | 6 (abono) y 7 (crédito supuesto) | Sí | Sí |
+  | 8 (aporte a una meta) | Sí | Sí |
+  | 9 (bien) | Sí | Sí |
+  | 10 (invertir) | Sí | No (no hay saldo del que salga) |
+  | 11 (supuesto de la base) | Sí | No (Nosotros no tiene grupos de saldo, «otros gastos» ni «tu parte») |
+
+  Desde un escenario de Yo, sobre un elemento **de Nosotros** solo valen el
+  abono a un crédito de Nosotros (6) y el aporte a una meta de Nosotros (8)
+  (FR-066).
 - **FR-062**: Rendimiento y valorización (C-9; decisión 43.9). Con C-9 (a): **solo con
   una tasa E.A. que la persona escribe**, en el ajuste «invertir» y en un bien
   supuesto o con valor supuesto; sin tasa escrita, 0 %. La tasa se rotula «tasa
   que supones; Juntia no la conoce ni la sugiere». El rendimiento se calcula al
-  cierre de cada mes completo después de la fecha del ajuste, con la tasa mensual
-  de ADR-022 §3.1, **truncado al peso**, sin prorrateo por días. Juntia no
+  cierre de cada mes **posterior al mes de la fecha** del ajuste, con la tasa
+  mensual de ADR-022 §3.1, **truncado al peso**, sin prorrateo por días (E5,
+  E6c). Juntia no
   propone tasas ni dice qué opción conviene.
 - **FR-063**: Los inmuebles de inversión (40.12) (C-11; decisión 43.11). Con C-11
   (a): su flujo se expresa con ajustes (el arriendo como ingreso nuevo de quien
@@ -595,19 +675,49 @@ comps aprobados; axe sin violaciones graves.
   contexto** a la vez, en la misma gráfica y en una tabla al final del
   horizonte, con la diferencia frente a la base descrita en palabras («sería
   $6.800.000 más bajo que en la base»). Nunca un escenario de Yo contra uno de
-  Nosotros, ni un orden por resultado, ni un «mejor».
-- **FR-066**: Un ajuste solo apunta a elementos **del mismo contexto** que su
-  escenario; en Yo, también a los compartidos que su dueño puede leer (28.11).
-  Un escenario de Nosotros nunca apunta a un elemento de Yo (se rechaza sin
-  escribir). Si el elemento desaparece (recurrencia terminada, crédito pagado o
+  Nosotros, ni un orden por resultado, ni un «mejor». La comparación usa **el
+  horizonte más corto** entre el que se mira en la base y los de los escenarios
+  comparados, y lo dice.
+- **FR-066**: **A qué puede apuntar un ajuste** (28.11; análisis §7.2):
+  - en un escenario de **Nosotros**, solo a elementos de Nosotros; uno de Yo se
+    rechaza sin escribir, con el mismo error que un id inexistente;
+  - en un escenario de **Yo**, a los elementos propios y, de los de Nosotros que
+    su dueño puede leer, **solo** a un crédito (abono, ajuste 6) o a una meta
+    (aporte, ajuste 8); cambiar desde Yo un gasto, una recurrencia o un bien de
+    Nosotros se rechaza (eso se prueba en un escenario de Nosotros).
+  **Cómo se calcula un ajuste de Yo sobre algo de Nosotros** (E9b): el abono de
+  Ana a un crédito de Nosotros **baja su saldo por el importe completo**; la
+  deuda de Nosotros se proyecta con la tabla simulada (FR-030), y **«tu parte»
+  de la deuda** baja según `creditShares`. La diferencia se muestra en una línea
+  propia, **«aportado a lo de Nosotros»**, sin esconderla ni sumarla a lo propio.
+  Un aporte de Yo a una meta de Nosotros no baja el saldo (FR-022) y va en el
+  bloque de «tu parte». Nada de eso cambia la base ni los escenarios de Nosotros
+  (FR-083).
+  **Referencias sin bloqueo:** los ajustes guardan el id del elemento **sin FK**
+  que impida borrar, terminar o archivar ese elemento; se validan solo al
+  escribir. Si el elemento desaparece (recurrencia terminada, crédito pagado o
   archivado, meta archivada, acceso perdido), el ajuste queda **«sin efecto»**,
-  se dice y no se calcula; nunca se reasigna ni se borra solo.
+  se dice y no se calcula; nunca se reasigna ni se borra solo, y la lectura no
+  distingue «borrado» de «sin acceso», para no delatar nada de la otra persona.
 - **FR-067**: En Nosotros, cada escritura lleva la versión esperada; si cambió,
   se rechaza sin escribir y se vuelve a leer (§15.5).
 - **FR-068**: Los supuestos de la base (los grupos del punto de partida, «otros
   gastos del mes», «tu parte de lo de Nosotros» en Yo y las marcas de C-10) se
-  guardan por contexto, con fecha y autor, y rige el más reciente. Un escenario
-  los hereda y puede cambiarlos para sí con ajustes.
+  guardan por contexto, con la fecha del servidor (hoy en Bogotá) y su autor, y
+  rige el más reciente. Un escenario los hereda; **solo «otros gastos del mes» y
+  «tu parte»** los puede cambiar para sí, desde una fecha, con el ajuste 11
+  (FR-061; E1d). Los grupos del punto de partida y las marcas son de la base.
+- **FR-069**: **Ajustes con fecha ya pasada** (E10d):
+  - al guardar, la regla «fecha no anterior a hoy» se valida **solo en los
+    ajustes nuevos o cambiados**: renombrar o volver a guardar un escenario con
+    ajustes viejos sin tocarlos se acepta;
+  - al leer, un ajuste **único** cuya fecha ya pasó queda **«ya pasó, sin
+    efecto»**, a la vista, y no se calcula;
+  - uno **mensual** o en cuotas se aplica **desde hoy**: sus instancias o cuotas
+    anteriores no cuentan;
+  - un bien o un valor supuesto con fecha pasada rige desde hoy; un crédito
+    supuesto con cuotas pasadas las da por pagadas en su tabla, sin restarlas del
+    saldo.
 
 #### Avisos (D.8)
 
@@ -624,7 +734,11 @@ comps aprobados; axe sin violaciones graves.
   Nosotros mes a mes (los gastos compartidos previstos y las cuotas de sus
   créditos, por mes, en forma b2), **sin saldo proyectado**, porque Nosotros no
   tiene ingresos registrados (28.9; 40.11), y lo dice: «sin ingresos compartidos
-  registrados».
+  registrados». Lleva además el supuesto visible **«las cuotas y los gastos de
+  Nosotros los pagan ustedes desde sus cuentas de Yo; aquí no se restan de
+  ningún saldo»**: el patrimonio de Nosotros puede subir (con la marca de C-10 o
+  con abonos) por pagos que bajan el saldo de cada Yo en su «tu parte», y la
+  pantalla no lo presenta como si no costara nada (E6).
 - **FR-081**: Un dato de Yo (ingreso, gasto privado, recurrencia privada,
   crédito, cuenta, bien, meta, supuesto o escenario) solo lo lee su dueño.
   Nosotros solo usa lo compartido. La lectura nueva da **el mismo error** para un
@@ -657,10 +771,15 @@ comps aprobados; axe sin violaciones graves.
   patrimonio dan exactamente lo mismo con Proyecciones y sin ella. Ninguna cifra
   proyectada entra en ellas.
 - **FR-091**: Un mismo peso no se cuenta dos veces en una proyección: una cuota
-  sale de una sola fuente (FR-010); un aporte no baja el saldo (FR-022); con la
-  marca de C-10, una cuota baja el saldo y sube el bien por el mismo importe; un
-  abono supuesto baja el saldo y la deuda por el mismo importe; lo propio y «tu
-  parte» nunca se suman en una cifra.
+  sale de una sola fuente (FR-010, FR-030); un aporte no baja el saldo (FR-022);
+  lo propio y «tu parte» nunca se suman en una cifra. Las igualdades de importe
+  son **por contexto, no por persona**: con la marca de C-10, en Yo la cuota baja
+  el saldo y sube el bien lo mismo; en Nosotros, la cuota completa sube el bien
+  de Nosotros y en cada Yo baja el saldo solo su parte. Un abono supuesto baja la
+  deuda por el importe aplicado y, en el contexto que paga, el saldo lo mismo; si
+  Ana abona desde Yo a un crédito de Nosotros, su saldo baja el importe completo
+  y su parte de la deuda solo la suya, con la línea «aportado a lo de Nosotros»
+  (FR-066).
 
 #### Exactitud (ADR-002; ADR-022 §3)
 
@@ -715,7 +834,7 @@ comps aprobados; axe sin violaciones graves.
   ordenada, una fuente por cuota, aportes fuera del saldo, determinismo, sin
   flotantes, un escenario vacío igual a la base).
 - **FR-116**: El dinero y la privacidad se prueban en pgTAP (RLS, roles,
-  funciones de escritura, mismo contexto de cada ajuste, topes) y en integración
+  funciones de escritura, la matriz de columnas por tipo y por contexto, a qué puede apuntar cada ajuste, topes) y en integración
   (equivalencia byte a byte de Nosotros; ninguna métrica cambia; un escenario
   guardado se recalcula con los datos de hoy).
 - **FR-117**: **Ninguna spec E2E nueva**: el tope está en 6 de 6. El flujo
@@ -858,11 +977,14 @@ aceptación.
 - La 011 se acepta antes del PR A de esta spec (28.18, condición 6), con su
   contrato de salida (ADR-024 §9) igual al de hoy; si su PR B lo cambia, el
   gestor revisa el Plan.
-- Las funciones de la 009 (`creditBalanceAt`, `creditSchedule`,
-  `simulateCredit`, `creditShares`) y de la 010 (el patrimonio a una fecha,
-  `netWorthShares`, `isSnapshotStale`) aceptan un crédito o un bien **supuesto**
-  (sin fila en la base) como entrada; si no, el Plan lo resuelve sin cambiar sus
-  contratos o va al gestor (Plan R5).
+- Las funciones de la 009 (`buildSchedule`, `creditBalanceAt`,
+  `creditSchedule`, `creditShares`), de la 010 (el patrimonio a una fecha,
+  `netWorthShares`, `isSnapshotStale`) y de la 011 (`forecast`,
+  `forecastShare`, `tableInstallments`, `b2`, `occurrenceViewerPart`) aceptan
+  sus entradas por mes y un crédito o un bien **supuesto** (sin fila en la base);
+  si no, el Plan lo resuelve con un adaptador sin cambiar sus contratos o va al
+  gestor (Plan R3, R5). `cashFlow` y `cashFlowMonth` de la 011 **no** sirven más
+  allá del mes en curso + 12 (lanzan `outOfHorizon`) y no se usan.
 - Los fundadores mantienen sus recurrencias, saldos y créditos a mano; la
   proyección solo es tan completa como lo registrado, y lo dice.
 

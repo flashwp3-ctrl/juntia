@@ -37,7 +37,7 @@
 
 **C-2 · ¿Cómo entran los gastos que no están en Recurrentes (mercado, salidas, varios)?** (FR-012)
 
-*Ejemplo.* Ana gasta cada mes en mercado, transporte y salidas, pero nada de eso es recurrente. Sin contarlo, su saldo proyectado subiría unos $2.500.000 al mes, que en la realidad no le quedan.
+*Ejemplo.* Ana gasta cada mes en mercado, transporte y salidas, pero nada de eso es recurrente. Sin contarlo, su saldo proyectado subiría entre $3.023.043 y $3.908.044 al mes (E1), y una parte no le queda; con unos otros gastos de $900.000 a $1.300.000, subiría entre $2.123.043 y $2.608.044. *(Cifras corregidas en la revisión del gestor del 13 de diciembre de 2026 para que coincidan con E1; la opción elegida no cambia.)*
 
 - **(a) Recomendada. Un supuesto «otros gastos del mes» que ustedes escriben**, como importe fijo o como rango (por ejemplo, de $900.000 a $1.300.000), desde el mes siguiente. Si no lo escriben, la proyección lo dice con un aviso visible: «no incluye los gastos que no están en Recurrentes».
   *En su planificación:* la cifra es suya y la ven; pueden cambiarla en un escenario («¿y si gastamos $300.000 menos?»).

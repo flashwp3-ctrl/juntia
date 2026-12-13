@@ -31,12 +31,13 @@ de este PR, la aceptación de ADR-025 y la de la 011 (ADR-012; 28.18, condición
 ## Fase y dependencias
 
 - **La 012 pasa a implementación cuando se mergee este PR, se acepte ADR-025 y
-  esté aceptada la 011** (28.18, condición 6). Hoy la 011 tiene su PR A
-  abierto (#191).
+  esté aceptada la 011** (28.18, condición 6). El PR A de la 011 (#191)
+  ya está fusionado en `main` (`cd08925`); falta su PR B y su aceptación.
 - **Los contratos de la 007 a la 011 no cambian** (28.18, condición 7): esta spec
   lee `recurring_occurrences_between`, las lecturas de metas, `credits_screen`
-  con `creditBalanceAt`, `creditSchedule`, `simulateCredit` y `creditShares`,
-  `net_worth_screen` con `netWorthShares` e `isSnapshotStale`, y el dominio de
+  con `buildSchedule`, `creditBalanceAt`, `creditSchedule` y `creditShares`,
+  `net_worth_screen` con `netWorthShares` e `isSnapshotStale`, y `forecast`,
+  `forecastShare`, `tableInstallments`, `b2` y `occurrenceViewerPart` de
   `src/domain/cash-flow/` (ADR-024 §9), tal como estén en `main` al empezar el PR
   A, y no escribe en sus tablas. Si algo de ese contrato cambiara, este Plan se
   revisa.
@@ -60,7 +61,7 @@ Una pantalla en `/plan/proyecciones` con dos secciones. **«Base»** simula, por
 contexto y mes hasta 60 meses, el saldo de las cuentas del punto de partida (una
 banda bajo–alto), las deudas, el patrimonio y las metas, a partir de lo
 registrado y de pocos supuestos que la persona escribe. **«Escenarios»** guarda
-capas de supuestos (diez tipos de ajuste) y compara la base con hasta dos
+capas de supuestos (once tipos de ajuste, con una matriz por contexto) y compara la base con hasta dos
 escenarios. El dominio calcula todo al leer con los motores de la 009 a la 011;
 **no cambia ninguna cifra existente** y no guarda resultados. La política de
 DEC-R17 se amplía en ADR-025 §5: **simular con supuestos visibles**, nunca
@@ -114,7 +115,8 @@ Supabase local; sin cifras reales.
 
 Ninguna contradicción con el maestro, los ADR aceptados ni `docs/design/` **con
 las opciones (a)**, siempre que ADR-025 se acepte: es la ampliación de la
-política de ADR-024 §3 que ADR-024 §9 deja a esta spec, y la política explícita
+política de ADR-024 §3 que ADR-024 §9 deja a esta spec (y de ADR-017 §3, porque el
+saldo proyectado suma un saldo declarado y lo previsto), y la política explícita
 que DEC-R17 exige. La spec no enmienda §5.1, DEC-G04, la 22.9 (Proyecciones no
 extrapola), ADR-010, ADR-017 fuera de la ruta, ADR-021, ADR-022, ADR-023 ni
 ADR-024 fuera de la ruta. **Con C-1 (c) o C-2 (b)** habría extrapolación del
@@ -143,9 +145,9 @@ esta spec no lo cambia.
 ### ADR que necesita el slice
 
 **ADR-025**, en este PR, **Propuesto**. Su aceptación es condición para empezar
-el PR A. Ningún otro ADR cambia; la nota de ADR-024 §3 («Ampliación futura»)
-que remite a ADR-025 y la de inventario de ADR-013 las escriben, respectivamente,
-el PR documental al aceptarse ADR-025 y el PR A (R8).
+el PR A. Ningún otro ADR cambia; las notas de ADR-024 §3 («Ampliación futura») y
+de ADR-017 §3 que remiten a ADR-025, y la de inventario de ADR-013, las escriben,
+respectivamente, el PR documental al aceptarse ADR-025 y el PR A (R8).
 
 ## Decisiones del Plan
 
@@ -166,24 +168,38 @@ Locales y reversibles. Cada una con su alternativa descartada.
   por año. `cash_flow_month` es de un mes y trae lo real, que la proyección no
   usa; sesenta llamadas multiplicarían el costo y romperían la instantánea
   única. Las **reglas** de la 011 sí se reutilizan, en el dominio (R3).
-- **R3 · Lo previsto de cada mes, con las reglas de `src/domain/cash-flow/`.**
-  La proyección llama a las funciones puras que la 011 expone en su contrato de
-  salida (ADR-024 §9) para clasificar cada instancia (fijo, rango, condicional,
-  desconocido), elegir la fuente única de cada cuota y repartir «tu parte»; no
-  las copia. Si el contrato no expone alguna para un mes futuro, se para y va al
-  gestor. *Alternativa:* reescribir las reglas para la proyección. Dos reglas
+- **R3 · Lo previsto de cada mes, con las funciones de `src/domain/cash-flow/`.**
+  La proyección llama, mes a mes, a las funciones puras de la 011 que sirven para
+  cualquier mes: `forecast` (lo previsto del contexto, con la ventana de FR-014),
+  `forecastShare` («tu parte»), `tableInstallments` (las cuotas de la tabla
+  desde hoy), `b2` (la forma fijo y rango) y `occurrenceViewerPart`. **No**
+  usa `cashFlow` ni `cashFlowMonth`, que lanzan `outOfHorizon` después del mes
+  en curso + 12. Con un ajuste sobre un crédito con recurrencia vinculada
+  (FR-030), quita de las entradas de `forecast` las instancias de esa
+  recurrencia desde la fecha del ajuste y suma las filas de la tabla simulada
+  (R5). No copia ninguna regla; si falta alguna para un mes futuro, se para y va
+  al gestor. *Alternativa:* reescribir las reglas para la proyección. Dos reglas
   de la fuente de una cuota acabarían divergiendo.
 - **R4 · Riesgo de rendimiento de la expansión.** `recurring_occurrences_between`
-  se llama **una vez**, de hoy al cierre del horizonte (como mucho, el mes en
-  curso + 60), nunca con `p_to = infinity`. La T093 de la 007 dejó la expansión
-  en O(1) por instancia; con unas veinte reglas son del orden de mil instancias.
+  se llama **una vez**, del día 1 del mes en curso al cierre del horizonte (como
+  mucho, el mes en curso + 60), nunca con `p_to = infinity`; las reglas con fin
+  se leen además por regla para el resumen después del horizonte (FR-023). Con
+  unas veinte reglas son del orden de mil instancias. La tabla de cada crédito se
+  arma **una vez por crédito y escenario**, no por mes.
   El horizonte por defecto es de 12 meses (R6) y los 60 se piden a propósito. Si
   la p95 sube, la mitigación es cachear por petición, no ampliar ventanas.
   *Alternativa:* precargar siempre 60 meses. Multiplica por cinco la expansión
   sin que nadie la pida.
-- **R5 · Créditos y bienes supuestos con los motores existentes.** Un crédito
-  supuesto es un objeto con la forma de entrada de `creditSchedule` y
-  `simulateCredit`, sin fila en la base; un bien supuesto, una entrada con la
+- **R5 · Créditos, abonos y bienes supuestos con los motores existentes.**
+  `simulateCredit` admite un solo abono supuesto, así que la proyección usa
+  `buildSchedule` directamente: los abonos únicos del escenario como eventos
+  `prepayment` con `createdAt: SIMULATED_AT`, y como mucho **un abono mensual
+  por crédito y escenario** con la opción `monthly` (la escritura lo valida). Si
+  un abono único pasa del saldo de su fecha (`prepayment_exceeds_balance`), el
+  adaptador lo recorta a ese saldo (calculado con `creditBalanceAt` y los eventos
+  anteriores) y lo dice (E5e). Un crédito supuesto es un objeto con la forma de
+  `CreditTerms` (`startKind: 'disbursement'`, desembolso el mes anterior a la
+  primera cuota), sin fila en la base; un bien supuesto, una entrada con la
   forma de la del patrimonio a una fecha. Si esas funciones exigen un id o un
   campo que solo existe en la base, el PR A añade un **adaptador en
   `src/domain/projections/`** y **no** cambia `src/domain/credits/` ni
@@ -232,7 +248,7 @@ el de la 011, y los aprueban los fundadores antes del PR B.
 | Comp | Qué muestra | Estados mínimos |
 | --- | --- | --- |
 | **12·1 · Proyección (base)** | La gráfica mes a mes del saldo (banda), las deudas y el patrimonio, con el punto de partida declarado y lo proyectado punteado; la tabla equivalente; los supuestos siempre visibles; los avisos; las metas con su mes estimado; en Yo, «tu parte de lo de Nosotros» en su línea y su bloque aparte; en Nosotros, sin saldo y «sin ingresos compartidos registrados» | Yo con banda; Yo sin «otros gastos» (aviso); Nosotros; sin punto de partida; saldo que baja de $0; con datos desactualizados; vacío; horizonte de 3 y de 60 meses |
-| **12·2 · Editor de escenario** | El nombre, el horizonte, la lista de ajustes con su resumen, el selector de los diez tipos y la hoja de cada uno (importe, rango, fechas, cuotas, tasa, elemento al que apunta); el ajuste «sin efecto» | escenario nuevo; con varios ajustes; ajuste sin efecto; tope de 10 escenarios; conflicto de edición en Nosotros |
+| **12·2 · Editor de escenario** | El nombre, el horizonte, la lista de ajustes con su resumen, el selector de los tipos que valen en el contexto (once en Yo, seis en Nosotros) y la hoja de cada uno (importe, rango, fechas, cuotas, tasa, elemento al que apunta); el ajuste «sin efecto» | escenario nuevo; con varios ajustes; ajuste sin efecto; tope de 10 escenarios; conflicto de edición en Nosotros |
 | **12·3 · Comparación** | La base y hasta dos escenarios en la misma gráfica y en una tabla al final del horizonte, con la diferencia descrita; el caso «abonar o invertir» con sus columnas y la tasa supuesta rotulada | dos escenarios; «abonar o invertir»; escenario igual a la base; un escenario que baja de $0 |
 
 Cada uno a 390 y 1440 px, en claro y oscuro. Lo demás (selectores, filas de
@@ -304,7 +320,8 @@ algo de otra lista, se para y se plantea al gestor.
 | Una cuota cuenta dos veces | Una sola fuente por cuota, con las reglas de la 011 (R3); propiedad del dominio |
 | Un aporte baja el saldo, o lo apartado se lee como «libre» | Aportes fuera del saldo (FR-022); lo apartado en su línea con aviso neutro (FR-051); E7 |
 | Lo privado del otro se filtra por un escenario o por la diferencia entre escenarios | Escenarios de Nosotros solo con lo compartido (FR-066); equivalencia byte a byte de E9; pgTAP 21b (V3) |
-| El motor del crédito diverge entre Créditos y Proyecciones | Mismo motor (R5); los casos E5 y E6 se calcularon con un script validado contra S1, S2, S3 y S8 |
+| El motor del crédito diverge entre Créditos y Proyecciones | Mismo motor (R5); los casos E5 a E5e, E6 y E9b se calcularon con un script validado contra S1, S2, S3 y S8, y el gestor los recalculó con los motores reales |
+| Una cuota vieja de una recurrencia vinculada sigue restando tras un abono, o un crédito saldado sigue proyectando cuotas | La tabla simulada pasa a ser la fuente desde el ajuste y la recurrencia se suprime (FR-030; E5c, E5d) |
 | La expansión de 60 meses hace lenta la ruta | Una sola llamada acotada (R4); horizonte por defecto de 12 meses (R6); alerta de p95 |
 | Cambian los contratos de la 007 a la 011 antes del PR A | R3, R5 y R7 los leen tal cual; el gestor revisa el Plan si cambian |
 | El caso E2E empuja `e2e` por encima de su presupuesto | El gestor mide antes del PR B (R9); el caso se reduce, sin subir presupuestos |
@@ -365,10 +382,16 @@ información y no asesoría, y proyecciones de terceros o de grupos de más de d
 
 ## Lo que no es pregunta, pero queda pendiente
 
-- **El registro en el maestro** de las respuestas de Clarify lo escribe el gestor
-  cuando los fundadores respondan, con la aceptación de ADR-025.
-- **La nota en ADR-024 §3** («Ampliación futura: … ADR-i») que remita a ADR-025
-  se escribe al aceptarse ADR-025, en este mismo PR.
+- **El registro en el maestro** de las respuestas de Clarify: hecho (decisión
+  43); la aceptación de ADR-025 se anota con el GO.
+- **Las notas en ADR-024 §3** («Ampliación futura: … ADR-i») **y en ADR-017
+  §3** que remitan a ADR-025 se escriben al aceptarse ADR-025, en este mismo PR.
+- **La rentabilidad de los inmuebles de inversión**: la 40.12 la pasó a esta spec
+  y C-11 (a) la dejó fuera de v1; queda registrada en `docs/BACKLOG_MVP2.md`,
+  «Ideas sin decidir», sin destino decidido.
+- **Decisión 43.8 («una lista cerrada de diez»)**: el ajuste 11, «cambiar un
+  supuesto de la base», lo añadió el gestor en la revisión del 13 de diciembre de
+  2026 para cumplir la 43.2; el gestor decide si el maestro lleva una constancia.
 - **El ingreso compartido** (ADR-j) sigue para después; una proyección de
   Nosotros con saldo dependería de él (C-7).
 - **Estadísticas y sugerencias** (28.3, Q4) sigue fuera de la hoja de ruta de los
