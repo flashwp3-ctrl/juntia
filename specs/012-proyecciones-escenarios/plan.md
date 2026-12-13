@@ -391,7 +391,8 @@ información y no asesoría, y proyecciones de terceros o de grupos de más de d
   «Ideas sin decidir», sin destino decidido.
 - **Decisión 43.8 («una lista cerrada de diez»)**: el ajuste 11, «cambiar un
   supuesto de la base», lo añadió el gestor en la revisión del 13 de diciembre de
-  2026 para cumplir la 43.2; el gestor decide si el maestro lleva una constancia.
+  2026 para cumplir la 43.2; la constancia está en el maestro, debajo de la tabla
+  de la decisión 43.
 - **El ingreso compartido** (ADR-j) sigue para después; una proyección de
   Nosotros con saldo dependería de él (C-7).
 - **Estadísticas y sugerencias** (28.3, Q4) sigue fuera de la hoja de ruta de los

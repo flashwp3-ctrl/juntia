@@ -2297,6 +2297,8 @@ Los fundadores respondieron el 13 de diciembre de 2026 las dieciséis preguntas 
 | 43.15 | Avisos (C-15) | **Descriptivos y solo dentro de la proyección**, en copy condicional: el primer mes en que el saldo bajaría de $0 (por borde), el mes en que una meta llegaría, el saldo pendiente de cada crédito al final, meses con varios gastos únicos y lo apartado que pasa del saldo. Nunca en Inicio ni por notificación |
 | 43.16 | Navegación (C-16) | «Proyecciones» en `/plan/proyecciones`, con «Base» y «Escenarios». Inicio y §15.3 no cambian. Desde el simulador de Créditos, «Llevar a un escenario» |
 
+*Constancia (13 dic 2026, revisión adversarial del gestor sobre el PR #192):* la lista de la 43.8 pasa a once ajustes. El undécimo, `base_override` («otros gastos» y «tu parte», solo en Yo y desde una fecha), no es una decisión nueva: cumple lo que la 43.2 y la opción (a) de C-2 prometían («pueden cambiarla en un escenario»).
+
 **ADR-025 · Proyecciones y escenarios** sigue **Propuesto**: pasa a Aceptado solo con el GO definitivo de GPT, en el mismo PR y antes de su merge (ADR-012). **Lo que esta decisión no autoriza:** ni implementar ni migrar nada de la 012 antes del merge de su PR documental, de la aceptación de ADR-025 y de la de la 011 (28.18, condición 6). No autoriza ninguna cifra proyectada fuera de la ruta de Proyecciones, ni cambia la 22.9, ADR-017 §3 ni ADR-024 §3 fuera de ella. No encarga los comps 12·1 a 12·3, que se piden aparte. Cada migración exige copia previa real y el «sí» de un fundador (32.4).
 
 #### Dataset dorado: quién lo produce y cuándo
