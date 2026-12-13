@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- Fuente de los comps 11·1 a 11·3 (spec 011 · Flujo y liquidez) en un solo archivo. Cabecera, kit de Recurrentes y primitivos copiados tal cual de los comps aprobados de la 010 (que los copiaron de la 009). Se sirve por HTTP (node serve.mjs <carpeta>) y se captura con shoot.mjs. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juntia DS v1 · 16 Flujo 11·1–11·3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Brygada+1918:ital,wght@0,400..700;1,400..700&family=Onest:wght@400..700&family=Spline+Sans+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/duotone/style.css">
+<style>
+/* 07 Recurrentes · tokens de I2 Bosque & Arena (copiados de src/styles/tokens.css) */
+/* Copia literal de recurrentes/kit.css del proyecto «Juntia: Responsive design y design system» (Claude Design), etag 1795723355234498 */
+*{box-sizing:border-box}
+body{margin:0;background:#ECE6DA;color:#1A1C1A;font-family:'Onest',system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+a{color:#2F5A45}a:hover{color:#1A1C1A}
+.lt{--canvas:#F7F3EB;--raised:#EEE7DA;--sunken:#E7DFD0;--overlay:#FCFAF5;--ink:#1A1C1A;--ink2:#6C665B;--ink3:#48443C;--onAct:#F7F3EB;--line:#DDD3C2;--line2:#C9BDA8;--act:#2D4B3D;--saving:#2F5A45;--savingSub:#D9E5DC;--pend:#48443C;--danger:#B4452F;--dangerSub:#F8DED6;--warn:#7A5200;--warnSub:#F6E7C2;--ok:#2D4B3D;--focus:#2E5866;--p1:#6F98A8;--p2:#D3B07A;--prev:#8C8475;--scrim:rgba(26,28,26,.32);
+--c-market-bg:#DDE6D6;--c-market:#43603F;--c-rest-bg:#F5DDCF;--c-rest:#97472A;--c-home-bg:#DCE8EC;--c-home:#2E5866;--c-trans-bg:#E9E2D2;--c-trans:#5E5240;--c-health-bg:#D8EAE4;--c-health:#2C6656;--c-ent-bg:#F0E4BC;--c-ent:#6B5410;--c-shop-bg:#F1DCDD;--c-shop:#8A4048;--c-serv-bg:#E1E4EC;--c-serv:#44506A;--c-off-bg:#E3E4CF;--c-off:#52532A;--c-cloth-bg:#EEDCE5;--c-cloth:#684257;--c-inc-bg:#F1E2C6;--c-inc:#7A5418;--c-other-bg:#E7E3DA;--c-other:#4F4B44;--t-emer-bg:#D9E5DC;--t-emer:#2F5A45;--t-other-bg:#D0CBC5;--t-other:#4E4A43;
+background:var(--canvas);color:var(--ink);color-scheme:light}
+.dk{--canvas:#121416;--raised:#191C1F;--sunken:#22262A;--overlay:#1E2125;--ink:#F3EFE7;--ink2:#A29C92;--ink3:#D0CAC0;--onAct:#F3EFE7;--line:#2C3135;--line2:#3A4045;--act:#3E6B55;--saving:#93C2A6;--savingSub:#1C2A23;--pend:#D0CAC0;--danger:#F0A08C;--dangerSub:#3A211B;--warn:#E8C46A;--warnSub:#33290F;--ok:#93C2A6;--focus:#8FB3C1;--p1:#8FB3C1;--p2:#E0C08C;--prev:#A29C92;--scrim:rgba(0,0,0,.55);
+--c-market-bg:#222D23;--c-market:#A8C69C;--c-rest-bg:#36261F;--c-rest:#F2AD8C;--c-home-bg:#1C2A30;--c-home:#9CC3D1;--c-trans-bg:#2A2721;--c-trans:#CDBFA6;--c-health-bg:#1A2C27;--c-health:#92CDB9;--c-ent-bg:#322C1A;--c-ent:#E2C774;--c-shop-bg:#33232A;--c-shop:#E6A9B0;--c-serv-bg:#23262F;--c-serv:#B3BCD1;--c-off-bg:#272A1D;--c-off:#C0CAA1;--c-cloth-bg:#33232C;--c-cloth:#D6B1C5;--c-inc-bg:#2E2716;--c-inc:#E3C27A;--c-other-bg:#26272A;--c-other:#C8C3BA;--t-emer-bg:#1C2A23;--t-emer:#93C2A6;--t-other-bg:#353739;--t-other:#C3C8CC;
+background:var(--canvas);color:var(--ink);color-scheme:dark}
+
+/* página del documento */
+.doc{padding:80px;display:flex;flex-direction:column;gap:96px;width:3240px}
+.dochead{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:72px;align-items:end;max-width:2400px}
+.kick{font:500 12px 'Spline Sans Mono',monospace;letter-spacing:.06em;color:#6C665B;text-decoration:none}
+.h1{margin:0;font:500 120px/.92 'Brygada 1918',serif;letter-spacing:-.015em}
+.lead{margin:0;font:400 17px/1.55 'Onest',sans-serif;color:#48443C;max-width:900px;text-wrap:pretty}
+.navchips{display:flex;gap:8px;flex-wrap:wrap}
+.navchips a{font:500 12px 'Spline Sans Mono',monospace;padding:8px 12px;border-radius:10px;border:1px solid #C9BDA8;color:#1A1C1A;text-decoration:none}
+.rules{padding:24px 26px;border-radius:24px;background:#2D4B3D;color:#F7F3EB;display:flex;flex-direction:column;gap:12px}
+.rules b{font:600 12px 'Onest';letter-spacing:.1em;color:#EAD5AE}
+.rules ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font:400 15px/1.5 'Onest'}
+.docsec{display:flex;flex-direction:column;gap:32px}
+.sechead{display:flex;align-items:baseline;gap:18px;border-top:1px solid #1A1C1A;padding-top:16px;flex-wrap:wrap}
+.secnum{font:500 13px 'Spline Sans Mono',monospace;color:#6C665B}
+.h2{margin:0;font:500 56px/1.06 'Brygada 1918',serif;letter-spacing:-.015em}
+.secsub{font:400 16px/1.5 'Onest';color:#48443C;max-width:1200px;text-wrap:pretty}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:2400px}
+.note{padding:22px 24px;border-radius:22px;background:#FCFAF5;box-shadow:0 0 0 1px #DDD3C2;display:flex;flex-direction:column;gap:12px}
+.note>span{font:600 11px 'Onest';letter-spacing:.09em;color:#6C665B}
+.note ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.note li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:baseline;font:400 15px/1.5 'Onest';text-wrap:pretty}
+.tag{font:600 12px 'Spline Sans Mono',monospace;padding:2px 0;border-radius:6px;text-align:center}
+.tagP{background:#F6E7C2;color:#7A5200}.tagV{background:#E7DFD0;color:#48443C}.tagR{background:#D9E5DC;color:#2D4B3D}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:nowrap}
+.cap{display:flex;flex-direction:column;gap:12px}
+.capt{font:500 12px 'Spline Sans Mono',monospace;letter-spacing:.04em;color:#6C665B;max-width:390px;text-wrap:pretty}
+.capt b{color:#1A1C1A;font-weight:600}
+.group{display:flex;flex-direction:column;gap:20px}
+.grouph{font:600 13px 'Onest';letter-spacing:.06em;color:#48443C;text-transform:uppercase}
+
+/* marcos */
+.phone{width:390px;border-radius:44px;overflow:hidden;position:relative;display:grid;grid-template-columns:1fr;box-shadow:0 0 0 1px rgba(26,28,26,.12),0 30px 60px -30px rgba(26,28,26,.35)}
+.phone>*{grid-area:1/1}
+.pin{min-height:844px;display:flex;flex-direction:column}
+.phone.auto .pin{min-height:0}
+.sbar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font:600 14px 'Onest'}
+.desk{width:1440px;min-height:900px;border-radius:18px;overflow:hidden;position:relative;display:grid;grid-template-columns:248px 1fr;grid-template-rows:auto;box-shadow:0 0 0 1px rgba(26,28,26,.12),0 30px 60px -30px rgba(26,28,26,.35)}
+.side{grid-column:1;grid-row:1;background:var(--raised);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:6px}
+.logo{font:600 24px 'Brygada 1918',serif;padding:4px 10px 16px}
+.ctx{display:grid;grid-template-columns:1fr 1fr;background:var(--sunken);border-radius:12px;padding:3px;margin:0 4px 14px}
+.ctx span{text-align:center;font:600 13px 'Onest';padding:8px 0;border-radius:9px;color:var(--ink2)}
+.ctx span.on{background:var(--overlay);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.snav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;font:500 15px 'Onest';color:var(--ink2)}
+.snav.on{background:var(--overlay);color:var(--ink);font-weight:600}
+.snav i{font-size:21px}
+.snew{margin:10px 4px;height:46px;border-radius:14px;background:var(--act);color:var(--onAct);display:flex;align-items:center;justify-content:center;gap:8px;font:600 15px 'Onest'}
+.sfoot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px;font:500 14px 'Onest'}
+.main{grid-column:2;grid-row:1;padding:40px 56px 56px;display:flex;flex-direction:column;gap:24px;min-width:0;position:relative}
+
+/* barra inferior móvil */
+.tabbar{margin-top:auto;height:84px;border-top:1px solid var(--line);background:var(--raised);display:grid;grid-template-columns:repeat(5,1fr);align-items:start;padding-top:10px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;font:500 11px 'Onest';color:var(--ink2)}
+.tab i{font-size:24px}.tab.on{color:var(--ink);font-weight:600}
+.tabplus{width:52px;height:40px;border-radius:14px;background:var(--act);color:var(--onAct);display:flex;align-items:center;justify-content:center;font-size:24px;justify-self:center}
+
+/* cabeceras de pantalla */
+.top{padding:6px 20px 0;display:flex;flex-direction:column;gap:14px}
+.crumb{display:flex;align-items:center;justify-content:space-between}
+.back{display:flex;align-items:center;gap:6px;font:500 15px 'Onest';color:var(--ink2)}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 14px 'Onest';color:#1A1C1A}
+.av1{background:var(--p1)}.av2{background:var(--p2)}
+.title{margin:0;font:500 38px/1.04 'Brygada 1918',serif;letter-spacing:-.015em}
+.tm{margin:0;font:600 21px/1.12 'Brygada 1918',serif}
+.tl{margin:0;font:500 26px/1.08 'Brygada 1918',serif;letter-spacing:-.01em}
+.body{padding:16px 20px 24px;display:flex;flex-direction:column;gap:18px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sunken);border-radius:12px;padding:3px}
+.seg span{text-align:center;font:600 14px 'Onest';padding:9px 0;border-radius:9px;color:var(--ink2)}
+.seg span.on{background:var(--overlay);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+/* tipografía utilitaria */
+.ov{font:600 11px 'Onest';letter-spacing:.09em;color:var(--ink2);text-transform:uppercase}
+.mono{font:500 11px 'Spline Sans Mono',monospace;letter-spacing:.02em;color:var(--ink2)}
+.bs{font:400 13px/1.45 'Onest';color:var(--ink2);text-wrap:pretty}
+.bm{font:400 15px/1.45 'Onest';text-wrap:pretty}
+.lm{font:600 13px 'Onest'}
+.ink2{color:var(--ink2)}
+.mxl{font:600 40px/1 'Onest';letter-spacing:-.03em}
+.mm{font:600 26px/1.1 'Onest';letter-spacing:-.02em}
+.ms{font:600 15px/1.3 'Onest'}
+.fx{display:flex}.col{flex-direction:column}.ac{align-items:center}.jb{justify-content:space-between}.wrap{flex-wrap:wrap}
+.g4{gap:4px}.g6{gap:6px}.g8{gap:8px}.g10{gap:10px}.g12{gap:12px}.g16{gap:16px}.g20{gap:20px}.g24{gap:24px}
+
+/* tarjetas y filas */
+.card{background:var(--overlay);border-radius:22px;box-shadow:0 0 0 1px var(--line);padding:16px}
+.card.flat{background:var(--raised);box-shadow:none}
+.list{display:flex;flex-direction:column}
+.item{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.it-t{font:600 15px 'Onest';overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it-m{font:400 12px/1.35 'Onest';color:var(--ink2);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.it-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.chip{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px}
+.chip.prev{background:transparent!important;border:1.5px dashed var(--line2)}
+.amt-prev{font:500 15px 'Onest';color:var(--ink2)}
+.amt-real{font:600 15px 'Onest';color:var(--ink)}
+.est{font:500 11px 'Onest';color:var(--ink2)}
+.unknown{font:500 14px 'Onest';color:var(--ink2);font-style:italic}
+
+/* badges de estado: ícono + texto */
+.badge{display:inline-flex;align-items:center;gap:4px;font:600 11px 'Onest';letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:7px;white-space:nowrap}
+.badge i{font-size:12px}
+.b-prev{border:1px dashed var(--line2);color:var(--ink2)}
+.b-pend{border:1.5px dashed var(--pend);color:var(--pend)}
+.b-ok{background:var(--savingSub);color:var(--ok)}
+.b-omit{background:var(--sunken);color:var(--ink2)}
+.b-canc{background:var(--sunken);color:var(--ink2);text-decoration:line-through}
+.b-priv{background:var(--sunken);color:var(--ink)}
+.b-warn{background:var(--warnSub);color:var(--warn)}
+.b-dang{background:var(--dangerSub);color:var(--danger)}
+.b-neutral{background:var(--sunken);color:var(--ink3)}
+
+/* botones */
+.btn{height:52px;padding:0 20px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:8px;font:600 16px 'Onest';border:0}
+.btn.pri{background:var(--act);color:var(--onAct)}
+.btn.sec{background:var(--sunken);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line2)}
+.btn.dang{background:var(--danger);color:var(--canvas)}
+.btn.sm{height:38px;padding:0 14px;border-radius:12px;font-size:14px}
+.btn.dis{opacity:.45}
+.link{font:600 14px 'Onest';color:var(--saving);display:inline-flex;align-items:center;gap:4px}
+
+/* hoja y modal */
+.sheetwrap{position:relative;z-index:2;min-height:100%;padding-top:150px;background:var(--scrim);display:flex;flex-direction:column;justify-content:flex-end}
+.sheet{background:var(--overlay);border-radius:28px 28px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:16px}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line2);align-self:center}
+.modalwrap{grid-column:1/-1;grid-row:1;position:relative;z-index:2;background:var(--scrim);display:flex;justify-content:center;align-items:flex-start;padding:72px 0}
+.modal{width:520px;background:var(--overlay);border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 60px -20px rgba(0,0,0,.4)}
+.modal.center{align-self:center}
+
+/* campos */
+.field{display:flex;flex-direction:column;gap:6px}
+.flabel{font:500 13px 'Onest';color:var(--ink3);display:flex;justify-content:space-between;gap:8px}
+.input{min-height:48px;border-radius:14px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--line);padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 16px 'Onest'}
+.input.ro{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2)}
+.input.err{box-shadow:inset 0 0 0 2px var(--danger)}
+.input.phd{color:var(--ink2);font-weight:400}
+.ferr{font:500 13px 'Onest';color:var(--danger);display:flex;gap:6px;align-items:flex-start}
+.fhelp{font:400 12px/1.4 'Onest';color:var(--ink2)}
+.radios{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.radio{min-height:46px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line2);display:flex;align-items:center;justify-content:center;gap:6px;font:600 14px 'Onest';padding:6px 8px;text-align:center}
+.radio.on{box-shadow:inset 0 0 0 2px var(--act);background:var(--savingSub);color:var(--ink)}
+.radio.off{opacity:.4}
+
+/* avisos */
+.notice{border-radius:16px;padding:12px 14px;display:flex;gap:10px;font:400 14px/1.45 'Onest';align-items:flex-start;text-wrap:pretty}
+.notice i{font-size:19px;flex:none;margin-top:1px}
+.n-info{background:var(--raised);color:var(--ink)}
+.n-warn{background:var(--warnSub);color:var(--ink)}
+.n-warn i{color:var(--warn)}
+.n-dang{background:var(--dangerSub);color:var(--ink)}
+.n-dang i{color:var(--danger)}
+.n-ok{background:var(--savingSub);color:var(--ink)}
+.n-ok i{color:var(--ok)}
+.toast{position:absolute;left:16px;right:16px;bottom:100px;background:var(--ink);color:var(--canvas);border-radius:16px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font:500 14px 'Onest'}
+.toast b{color:var(--canvas);text-decoration:underline}
+
+.total{border-radius:20px;padding:14px 16px;box-shadow:inset 0 0 0 1.5px var(--line2);border-style:dashed;display:flex;flex-direction:column;gap:6px;background:transparent}
+.total .num{font:600 26px/1.1 'Onest';letter-spacing:-.02em;color:var(--ink)}
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.arrow{width:40px;height:40px;border-radius:12px;background:var(--raised);display:flex;align-items:center;justify-content:center;font-size:19px}
+.datehd{font:500 11px 'Spline Sans Mono',monospace;color:var(--ink2);padding:14px 0 2px;letter-spacing:.04em;text-transform:uppercase}
+.skel{background:var(--sunken);border-radius:10px}
+.divider{height:1px;background:var(--line)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;background:var(--raised);font:600 13px 'Onest'}
+.pill.pend{box-shadow:inset 0 0 0 1.5px var(--pend);background:transparent;border-style:dashed}
+.focus{outline:2px solid var(--focus);outline-offset:2px}
+.big{font-size:200%}
+
+</style>
+<style>
+/* Copiado de los comps aprobados de la 009 (09 Créditos). Todo sale de los tokens de kit.css. */
+.btn.md{height:44px;padding:0 16px;border-radius:14px;font-size:15px}
+.hit{min-height:44px;min-width:44px;align-items:center}
+.seg span{min-height:38px;display:flex;align-items:center;justify-content:center}
+
+/* tramas de los componentes: capital liso, interés rayado, seguros punteado */
+.sw{width:14px;height:14px;border-radius:4px;flex:none;display:inline-block}
+.sw-cap{background:var(--saving)}
+.sw-int{background:repeating-linear-gradient(135deg,var(--c-trans) 0 2.5px,var(--c-trans-bg) 2.5px 5.5px);box-shadow:inset 0 0 0 1.5px var(--c-trans)}
+.sw-seg{background:radial-gradient(circle,var(--c-serv) 1.4px,var(--c-serv-bg) 1.6px) 0 0/5px 5px;box-shadow:inset 0 0 0 1.5px var(--c-serv)}
+.dbar{display:flex;gap:3px;border-radius:8px;overflow:hidden;width:100%}
+.dbar>span{display:block;min-width:6px;border-radius:3px}
+.crow{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:0}
+.crow.sum{border-top:1.5px solid var(--ink);border-bottom:0;margin-top:2px}
+
+/* marcas de la tabla */
+.mk{display:inline-flex;align-items:center;gap:4px;font:600 11px/1.2 'Onest';letter-spacing:.03em;padding:3px 7px;border-radius:7px;white-space:nowrap}
+.mk i{font-size:13px}
+.mk-venc{color:var(--ink3);border:1px dashed var(--line2)}
+.mk-reg{background:var(--sunken);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.mk-sin{color:var(--ink2);padding-left:0}
+.mk-prox{background:var(--act);color:var(--onAct)}
+.mk-fut{color:var(--ink2);border:1px solid var(--line)}
+.numc{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:600 14px 'Spline Sans Mono',monospace;flex:none}
+.numc.v{border:1.5px dashed var(--line2);color:var(--ink2)}
+.numc.p{background:var(--act);color:var(--onAct)}
+.numc.f{background:var(--raised);color:var(--ink)}
+.numc.a{background:var(--sunken);color:var(--ink)}
+
+/* nota de la 28.10 */
+.nota-cap{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line2);font:400 13px/1.45 'Onest';color:var(--ink);text-wrap:pretty}
+.nota-cap i{font-size:18px;color:var(--ink2);margin-top:1px;flex:none}
+
+/* hero */
+.hero{display:flex;flex-direction:column;gap:8px}
+.origin{display:inline-flex;align-items:center;gap:6px;font:500 13px 'Onest';color:var(--ink2)}
+.kv{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;background:var(--raised)}
+.kv b{font:600 18px 'Onest';letter-spacing:-.01em}
+.sup{font:500 12px/1.4 'Onest';color:var(--ink2);display:flex;gap:6px;align-items:flex-start}
+.sup i{font-size:14px;margin-top:1px}
+
+/* tabla 390 */
+.trow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);min-height:60px}
+.trow .amt{font:600 15px 'Onest'}
+.trow.v .amt{color:var(--ink2);font-weight:500}
+.trow.p{background:var(--raised);margin:0 -12px;padding:12px;border-radius:16px;border-bottom:0;box-shadow:inset 0 0 0 2px var(--act)}
+.trow.ab{background:var(--sunken);margin:4px -12px;padding:12px;border-radius:16px;border-bottom:0}
+.texp{grid-column:1/-1;padding:4px 0 0 52px}
+.ghd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:16px 0 4px;border-bottom:1px solid var(--ink)}
+.ghd .lm{font-size:14px}
+.sindes{border-radius:16px;border:1.5px dashed var(--line2);padding:14px;display:flex;gap:10px;align-items:flex-start}
+.sindes i{font-size:20px;color:var(--ink2);flex:none}
+
+/* tabla 1440 */
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font:500 14px 'Onest'}
+.tbl th{position:sticky;top:0;background:var(--overlay);text-align:right;font:600 12px 'Onest';letter-spacing:.04em;color:var(--ink2);padding:12px 12px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+.tbl th:first-child,.tbl th:nth-child(2),.tbl th:last-child{text-align:left}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tbl td:first-child,.tbl td:nth-child(2),.tbl td:last-child{text-align:left}
+.tbl tr.v td{color:var(--ink2)}
+.tbl tr.p td{background:var(--raised);color:var(--ink);font-weight:600}
+.tbl tr.p td:first-child{box-shadow:inset 3px 0 0 var(--act)}
+.tbl tr.ab td{background:var(--sunken);color:var(--ink)}
+.tbl tr.gap td{color:var(--ink2);text-align:center;font:500 12px 'Spline Sans Mono',monospace;background:transparent}
+.thc{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
+.tscroll{max-height:640px;overflow:hidden;border-radius:16px;box-shadow:0 0 0 1px var(--line);background:var(--overlay)}
+.sticky-hint{font:500 11px 'Spline Sans Mono',monospace;color:var(--ink2)}
+
+/* simulador */
+.alt{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:22px;background:var(--overlay);box-shadow:0 0 0 1px var(--line2)}
+.alt h3{margin:0;font:600 21px/1.12 'Brygada 1918',serif;display:flex;gap:8px;align-items:center}
+.alt .line{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--line)}
+.alt .line b{font:600 20px 'Onest';letter-spacing:-.01em}
+.alt .line s{color:var(--ink2);text-decoration:none;font:500 13px 'Onest'}
+.base{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;border:1.5px dashed var(--line2);font:400 13px/1.45 'Onest';color:var(--ink2)}
+.ph-slot{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:8px;font:500 11px 'Spline Sans Mono',monospace;color:var(--ink2);background:repeating-linear-gradient(135deg,var(--sunken) 0 6px,var(--raised) 6px 12px)}
+.nosave{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--sunken);font:500 14px/1.4 'Onest'}
+.nosave i{font-size:19px;flex:none}
+
+/* acuerdo de Nosotros */
+.share{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.share:last-child{border-bottom:0}
+.pct{font:600 13px 'Spline Sans Mono',monospace;padding:4px 8px;border-radius:8px;background:var(--sunken)}
+
+/* texto al 200 % */
+.big200 .pin{font-size:200%}
+.big200 .title{font-size:52px}
+.big200 .trow{grid-template-columns:1fr;gap:6px}
+.big200 .trow .amt,.big200 .bs,.big200 .lm,.big200 .mk,.big200 .mono,.big200 .ms{font-size:200%!important}
+.big200 .numc{width:auto;min-width:56px;height:56px;font-size:26px;padding:0 8px;justify-self:start}
+.acts .btn.sec,.acts .btn.ghost{font-size:14px;white-space:nowrap;padding:0 10px}
+
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<style>
+/* 10 Patrimonio · solo lo nuevo [P]. Todo sale de los tokens de kit.css. */
+.chip.acc{background:var(--t-emer-bg);color:var(--t-emer)}
+.chip.bien{background:var(--c-home-bg);color:var(--c-home)}
+.chip.deuda{background:var(--c-trans-bg);color:var(--c-trans)}
+.eq{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:6px;align-items:stretch}
+.eq .op{display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--ink2)}
+.kv .none{font:500 16px 'Onest';font-style:italic;color:var(--ink2)}
+.kv small{font:400 12px/1.35 'Onest';color:var(--ink2)}
+.blk-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.blk-sum{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.aparte{border-radius:22px;border:1.5px dashed var(--line2);padding:16px;display:flex;flex-direction:column;gap:12px}
+.aparte-h{display:flex;align-items:center;gap:8px;font:600 11px 'Onest';letter-spacing:.09em;color:var(--ink2);text-transform:uppercase}
+.aparte-h::after{content:'';flex:1;height:1px;background:var(--line2)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.trio .kv b{font-size:15px}
+.rrow{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+.rrow:last-child{border-bottom:0}
+.rrow.conf{background:var(--warnSub);margin:6px -10px;padding:14px 10px;border-radius:16px;border-bottom:0;box-shadow:inset 0 0 0 1.5px var(--warn)}
+.rhead{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center}
+.rctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.tog{min-height:48px;padding:0 14px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 14px 'Onest';box-shadow:inset 0 0 0 1.5px var(--line2);white-space:nowrap;color:var(--ink)}
+.tog.on{background:var(--savingSub);box-shadow:inset 0 0 0 2px var(--act)}
+.tog.dis{opacity:.4}
+.input.amt{justify-content:flex-start;gap:6px}
+.input.amt .cur{color:var(--ink2)}
+.input.foc{box-shadow:inset 0 0 0 2px var(--focus)}
+.input .caret{display:inline-block;width:1.5px;height:20px;background:var(--ink);margin-left:-4px}
+.footbar{border-top:1px solid var(--line);padding:14px 0 0;display:flex;flex-direction:column;gap:10px}
+.rtab-h,.rtab-r{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 230px 150px;gap:16px;align-items:center}
+.rtab-h{padding:0 12px 10px;border-bottom:1.5px solid var(--ink);font:600 12px 'Onest';letter-spacing:.04em;color:var(--ink2)}
+.rtab-r{padding:12px;border-bottom:1px solid var(--line)}
+.rtab-r.conf{background:var(--warnSub);border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--warn);border-bottom:0;margin:6px 0}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.strike{text-decoration:line-through;color:var(--ink2)}
+.mrow{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.mrow.sum{border-top:1.5px solid var(--ink);border-bottom:0;margin-top:2px}
+.mrow .op{font-size:16px;color:var(--ink2);display:flex;justify-content:center}
+.muted-amt{font:500 15px 'Onest';color:var(--ink2)}
+.empty{display:flex;flex-direction:column;gap:14px;padding:28px 20px;border-radius:22px;background:var(--raised)}
+.empty .ico{width:56px;height:56px;border-radius:18px;background:var(--overlay);display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--ink2)}
+.overlay{grid-area:1/1;position:relative;z-index:2;background:var(--scrim);display:flex;flex-direction:column;justify-content:flex-end;padding-top:96px}
+.dmodal{grid-column:1/-1;grid-row:1;position:relative;z-index:2;background:var(--scrim);display:flex;justify-content:center;align-items:flex-start;padding:56px 0}
+.dmodal .modal{width:940px}
+.under{opacity:.55;pointer-events:none}
+.meta{font:400 12px/1.5 'Onest';color:var(--ink2);text-wrap:pretty}
+.netrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:end}
+</style>
+<script type="text/babel">
+// ui.jsx · primitivos copiados de los comps aprobados de la 009 (que copian recurrentes/kit.jsx); lo nuevo de la 010 va al final.
+const fmt = (n) => '$' + Math.abs(n).toLocaleString('es-CO').replace(/,/g, '.');
+const fmtS = (n) => (n < 0 ? '−' : '') + fmt(n);
+const I = ({ n, w = 'ph', s, c }) => <i className={`${w} ph-${n}`} style={{ fontSize: s, color: c }} aria-hidden="true"></i>;
+const HOY = '20 dic 2026';
+const PEOPLE = { A: ['av1', 'Ana'], B: ['av2', 'Beto'] };
+const Av = ({ k }) => <span className={'avatar ' + PEOPLE[k][0]}>{k}</span>;
+
+const ST = {
+  priv: ['b-priv', 'lock-simple', 'Privado'],
+  pareja: ['b-neutral', 'users-three', 'De Nosotros'],
+  pagado: ['b-neutral', 'flag-checkered', 'Pagado'],
+  credito: ['b-neutral', 'link-simple', 'Con crédito'],
+  est: ['b-neutral', 'approximate-equals', 'Estimado'],
+  anul: ['b-canc', 'prohibit', 'Anulada'],
+  vig: ['b-ok', 'push-pin', 'Vigente'],
+};
+const Badge = ({ s, children, icon }) => {
+  const [cls, ic, txt] = ST[s] || ['b-neutral', icon || 'info', s];
+  return <span className={'badge ' + cls}><I n={icon || ic} w="ph-bold" />{children || txt}</span>;
+};
+// Marca de desactualizado: ícono, texto y días, nunca solo color (FR-041)
+const Stale = ({ d, short }) => <span className="badge b-warn"><I n="clock-counter-clockwise" w="ph-bold" />{short ? 'Desactualizado' : `Desactualizado · ${d} días`}</span>;
+const Btn = ({ k = 'pri', sm, md, icon, children, style }) => (
+  <span className={`btn ${k}${sm ? ' sm' : ''}${md ? ' md' : ''}`} style={style} role="button">{icon && <I n={icon} w="ph-bold" />}{children}</span>
+);
+const Notice = ({ k = 'info', icon = 'info', children }) => <div className={`notice n-${k}`}><I n={icon} w="ph-bold" /><div className="fx col g8" style={{ minWidth: 0 }}>{children}</div></div>;
+const Seg = ({ opts, on }) => <div className="seg">{opts.map((o) => <span key={o} className={o === on ? 'on' : ''} role="tab" aria-selected={o === on}>{o}</span>)}</div>;
+
+const TabBar = ({ nav = 'Plan' }) => (
+  <nav className="tabbar">
+    {[['house', 'Inicio'], ['list-bullets', 'Actividad']].map(([i, l]) => <span key={l} className={'tab' + (nav === l ? ' on' : '')}><I n={i} w={nav === l ? 'ph-fill' : 'ph'} />{l}</span>)}
+    <span className="tabplus"><I n="plus" w="ph-bold" /></span>
+    {[['flag-banner', 'Metas'], ['compass', 'Plan']].map(([i, l]) => <span key={l} className={'tab' + (nav === l ? ' on' : '')}><I n={i} w={nav === l ? 'ph-fill' : 'ph'} />{l}</span>)}
+  </nav>
+);
+const Top = ({ title, back = 'Plan', who = 'A', ctx = 'Yo', sub }) => (
+  <div className="top">
+    <div className="crumb">
+      <span className="back hit" role="link"><I n="caret-left" w="ph-bold" />{back}</span>
+      <span className="fx ac g10"><div style={{ width: 150 }}><Seg opts={['Yo', 'Nosotros']} on={ctx} /></div><Av k={who} /></span>
+    </div>
+    <h1 className="title">{title}</h1>
+    {sub}
+  </div>
+);
+const Phone = ({ t = 'lt', tab = true, children, overlay }) => (
+  <div className={`phone auto ${t}`}>
+    <div className={'pin' + (overlay ? ' under' : '')}>
+      <div className="sbar"><span>9:41</span><span className="fx g6"><I n="cell-signal-full" w="ph-fill" /><I n="wifi-high" w="ph-bold" /><I n="battery-full" w="ph-fill" /></span></div>
+      <div className="fx col" style={{ flex: 1 }}>{children}</div>
+      {tab && <TabBar />}
+    </div>
+    {overlay && <div className="overlay">{overlay}</div>}
+  </div>
+);
+const Desk = ({ t = 'lt', ctx = 'Yo', who = 'A', children, modal }) => (
+  <div className={`desk ${t}`}>
+    <aside className="side">
+      <div className="logo">Juntia</div>
+      <div className="ctx"><span className={ctx === 'Yo' ? 'on' : ''}>Yo</span><span className={ctx === 'Nosotros' ? 'on' : ''}>Nosotros</span></div>
+      {[['house', 'Inicio'], ['list-bullets', 'Actividad'], ['flag-banner', 'Metas'], ['compass', 'Plan'], ['scales', 'Balance']].map(([i, l]) => (
+        <span key={l} className={'snav' + (l === 'Plan' ? ' on' : '')}><I n={i} w={l === 'Plan' ? 'ph-fill' : 'ph'} />{l}</span>
+      ))}
+      <span className="snew"><I n="plus" w="ph-bold" />Anotar</span>
+      <div className="sfoot"><Av k={who} />{PEOPLE[who][1]}</div>
+    </aside>
+    <main className="main">{children}</main>
+    {modal && <div className="dmodal">{modal}</div>}
+  </div>
+);
+
+const Mesa = ({ id, w, label, children }) => (
+  <div className="cap" style={{ maxWidth: w }}>
+    <div data-mesa={id}>{children}</div>
+    <span className="capt" style={{ maxWidth: w }}><b>{id}</b> · {label}</span>
+  </div>
+);
+const Pair = ({ id, w, label, render }) => (
+  <div className="row" style={{ gap: w === 1440 ? 40 : 24 }}>
+    <Mesa id={`${id}-${w}-claro`} w={w} label={label + ' · claro'}>{render('lt')}</Mesa>
+    <Mesa id={`${id}-${w}-oscuro`} w={w} label={label + ' · oscuro'}>{render('dk')}</Mesa>
+  </div>
+);
+const Rowx = ({ children, gap = 40 }) => <div className="row" style={{ gap, flexWrap: 'wrap' }}>{children}</div>;
+const Notes = ({ p = [], v = [], r = [] }) => (
+  <div className="notes">
+    <div className="note"><span>LO QUE PROPONEMOS</span><ul>{p.map((x, i) => <li key={i}><span className="tag tagP">[P]</span><span>{x}</span></li>)}</ul></div>
+    <div className="note"><span>POR VERIFICAR Y REGLAS QUE APLICA</span><ul>
+      {v.map((x, i) => <li key={'v' + i}><span className="tag tagV">[V]</span><span>{x}</span></li>)}
+      {r.map((x, i) => <li key={'r' + i}><span className="tag tagR">REGLA</span><span>{x}</span></li>)}
+    </ul></div>
+  </div>
+);
+const Section = ({ id, num, title, sub, children }) => (
+  <section id={id} data-screen-label={num + ' ' + title} className="docsec">
+    <div className="sechead"><span className="secnum">{num}</span><h2 className="h2">{title}</h2><span className="secsub">{sub}</span></div>
+    {children}
+  </section>
+);
+const Group = ({ title, children }) => <div className="group"><span className="grouph">{title}</span>{children}</div>;
+const Both = ({ id, label, m, d }) => (
+  <Group title={`${id} · ${label}`}>
+    <Rowx><Pair id={id} w={390} label={label} render={m} /></Rowx>
+    <Pair id={id} w={1440} label={label} render={d} />
+  </Group>
+);
+
+/* ---------- Nuevo de la 011 [P] ---------- */
+
+// Tipos de cuenta de la 010 (ícono y nombre visibles; la clase da el fondo del chip, nunca sola).
+const TYPE = {
+  ahorros: ['piggy-bank', 'Ahorros', 'acc'], corriente: ['bank', 'Corriente', 'acc'], efectivo: ['money', 'Efectivo', 'acc'],
+  cdt: ['certificate', 'CDT', 'acc'], fondo: ['chart-pie-slice', 'Fondo de inversión', 'acc'],
+  pension: ['umbrella', 'Pensión voluntaria', 'acc'], bolsa: ['chart-line-up', 'Acciones', 'acc'],
+};
+const Chip = ({ t }) => <span className={'chip ' + TYPE[t][2]}><I n={TYPE[t][0]} /></span>;
+const Meta = ({ parts }) => <span className="meta">{parts.filter(Boolean).map((x, i) => <React.Fragment key={i}>{i > 0 && <span aria-hidden="true"> · </span>}{x}</React.Fragment>)}</span>;
+const Rng = ({ r }) => <>{fmt(r[0])} a {fmt(r[1])}</>;
+
+// Cabeceras de Flujo: título, las dos secciones (P-1) y, en «Entra y sale», el selector de mes.
+const SECS = ['Entra y sale', 'Dónde está el dinero'];
+const MonthBar = ({ m, tag, desk }) => (
+  <div className="monthbar" style={desk ? { gap: 12 } : null}>
+    <span className="arrow hit" role="button" aria-label="Mes anterior"><I n="caret-left" w="ph-bold" /></span>
+    <span className="fx col ac g4" style={desk ? { minWidth: 200 } : null}><span className="ms" style={{ fontSize: 17 }}>{m}</span><span className="mk mk-reg">{tag}</span></span>
+    <span className="arrow hit" role="button" aria-label="Mes siguiente"><I n="caret-right" w="ph-bold" /></span>
+  </div>
+);
+const FlowTopM = ({ sec, ctx, who = 'A', month }) => (
+  <Top title="Flujo" ctx={ctx} who={who} sub={<div className="fx col g12"><Seg opts={SECS} on={sec} />{month}</div>} />
+);
+const FlowTopD = ({ sec, sub, right }) => (
+  <div className="fx jb" style={{ alignItems: 'flex-end', gap: 24 }}>
+    <div className="fx col g8">
+      <span className="back hit" role="link"><I n="caret-left" w="ph-bold" />Plan</span>
+      <h1 className="title" style={{ fontSize: 56 }}>Flujo</h1>
+      <div style={{ width: 420 }}><Seg opts={SECS} on={sec} /></div>
+      {sub && <span className="bs">{sub}</span>}
+    </div>
+    {right}
+  </div>
+);
+
+// Una línea del flujo: ícono, rótulo, importe o forma b2 (fijo y estimado por separado) y su detalle.
+const B2 = ({ b }) => (
+  <div className="b2t">
+    <span>Fijo</span>{b.f == null ? <span className="unknown" style={{ fontSize: 14, justifySelf: 'end' }}>Ninguno</span> : <b>{fmt(b.f)}</b>}
+    <span>Estimado</span>{b.e == null ? <span className="unknown" style={{ fontSize: 14, justifySelf: 'end' }}>Ninguno</span> : <b className="fx ac g4" style={{ justifyContent: 'flex-end' }}><I n="approximate-equals" w="ph-bold" s={14} /><Rng r={b.e} /></b>}
+  </div>
+);
+const Line = ({ icon, t, amt, none, meta, b2, children }) => (
+  <div className="fl">
+    <span className="fic"><I n={icon} w="ph-bold" /></span>
+    <div className="fl-b">
+      <div className="fl-h"><span className="fl-t">{t}</span>{amt != null && <span className="famt">{fmt(amt)}</span>}{none && <span className="unknown" style={{ textAlign: 'right' }}>{none}</span>}</div>
+      {meta && <span className="meta">{meta}</span>}
+      {b2 && <B2 b={b2} />}
+      {children}
+    </div>
+  </div>
+);
+const Subh = ({ children }) => <span className="subh">{children}</span>;
+
+// La diferencia de lo real (C-5): una frase con su alcance, en tinta normal, sin color de alerta (P-2).
+const Diff = ({ d, yo = true }) => (
+  <div className="diff"><I n="equals" w="ph-bold" />
+    <span>{yo && <b>En lo tuyo (sin tu parte de Nosotros): </b>}{d.dir === 'in' ? <>entraron <b>{fmt(d.v)}</b> más de lo que salió.</> : <>salió <b>{fmt(d.v)}</b> más de lo que entró.</>}</span>
+  </div>
+);
+
+// Lista corta de movimientos o de instancias (reutiliza la fila de Actividad y de Recurrentes; solo a 1440).
+const MiniList = ({ title, rows, prev, link }) => (
+  <div className="fx col g4">
+    <Subh>{title}</Subh>
+    <div className="list">{rows.map((r, i) => (
+      <div key={i} className={'mrow2' + (prev ? ' p' : '')}>
+        <span className="mono" style={{ fontSize: 12 }}>{r.d}</span>
+        <span className="fx col" style={{ minWidth: 0 }}><span className="lm" style={{ fontWeight: 500, fontSize: 14 }}>{r.n}</span>{r.m && <span className="meta">{r.m}</span>}</span>
+        <span className={prev ? 'amt-prev' : 'amt-real'} style={{ fontSize: 14, textAlign: 'right' }}>{r.in ? '+' : ''}{r.r ? <Rng r={r.r} /> : r.c ? <span className="unknown" style={{ fontSize: 13 }}>No suma</span> : fmt(r.v)}</span>
+      </div>
+    ))}</div>
+    {link && <span className="link hit" role="link" style={{ fontSize: 13 }}>{link}<I n="caret-right" w="ph-bold" /></span>}
+  </div>
+);
+
+// «Ya pasó»: lo registrado del mes, hasta hoy. Borde sólido e ícono de check.
+const PaneReal = ({ r, desk, yo = true }) => (
+  <section className="pane real">
+    <div className="pane-h"><span className="fx ac g8"><I n="check-circle" w="ph-bold" s={22} /><h3 className="tm">Ya pasó</h3></span><span className="mk mk-reg"><I n="pencil-simple-line" w="ph-bold" />Registrado</span></div>
+    <span className="bs">{r.lead}</span>
+    <div className="list">
+      <Line icon="arrow-down-left" t="Entró" amt={r.entro} none={r.entroNone} meta={r.entroN} />
+      <Line icon="arrow-up-right" t="Salió" amt={r.salio} none={r.salioNone} meta={r.salioN} />
+    </div>
+    {r.diff && <Diff d={r.diff} yo={yo} />}
+    {r.nodiff && <span className="sup"><I n="info" w="ph-bold" />{r.nodiff}</span>}
+    <Subh>Fuera de entró y salió</Subh>
+    <div className="list">
+      {r.abonos !== undefined && <Line icon="hand-coins" t="Abonos a créditos" amt={r.abonos && r.abonos.v} none={r.abonos ? null : 'Ninguno'} meta={r.abonos ? r.abonos.m : 'Un abono no es un gasto: va en su fila.'} />}
+      <Line icon="flag-banner" t="Apartado para metas" amt={r.metas && r.metas.v} none={r.metas ? null : 'Ninguno'} meta={r.metas ? r.metas.m : null} />
+    </div>
+    {r.fut && <><Subh>Registrado con fecha futura · no suma</Subh><div className="list">{r.fut}</div></>}
+    {desk && r.movs && <MiniList title={'Movimientos de ' + r.mes} rows={r.movs} link="Ver en Actividad" />}
+    {!desk && <span className="link hit" role="link">Ver los movimientos<I n="caret-right" w="ph-bold" /></span>}
+  </section>
+);
+
+// «Por confirmar»: lo previsto que queda. Borde punteado, ícono de reloj e importes en peso 500 (como Recurrentes).
+const PanePrev = ({ p, desk }) => (
+  <section className="pane prev">
+    <div className="pane-h"><span className="fx ac g8"><I n="clock" w="ph-bold" s={22} /><h3 className="tm">{p.title || 'Por confirmar'}</h3></span><span className="mk mk-venc"><I n="calendar-dots" w="ph-bold" />Previsto</span></div>
+    <span className="bs">{p.lead}</span>
+    {p.empty ? <div className="sindes"><I n="calendar-blank" w="ph-bold" /><span className="bs" style={{ color: 'var(--ink)' }}>{p.empty}</span></div> : <div className="list">
+      {p.entra !== undefined && <Line icon="arrow-down-left" t="Entra" b2={p.entra} none={p.entra ? null : p.entraNone} meta={p.entraM}>
+        {p.cond && <div className="cond"><span className="ov">Aparte · no suma</span>{p.cond.map((c) => (
+          <div key={c.n} className="fx jb g8"><span className="fx col g4" style={{ minWidth: 0 }}><span className="lm">{c.n} · condicional</span><span className="meta">«{c.c}» · {c.d}</span></span><span className="amt-prev" style={{ whiteSpace: 'nowrap' }}>{fmt(c.v)}</span></div>
+        ))}</div>}
+      </Line>}
+      <Line icon="arrow-up-right" t="Sale" b2={p.sale} meta={p.saleM} />
+      {p.tabla && <Line icon="table" t="Cuotas según la tabla del crédito" amt={p.tabla.reduce((s, x) => s + x.v, 0)} meta="En su propia línea: no entra en «Sale» ni se suma con ella.">
+        {p.tabla.map((x) => <div key={x.n} className="fx col g8"><span className="meta"><b style={{ color: 'var(--ink)', fontWeight: 600 }}>{x.n}</b> · cuota {x.q} · vence el {x.d}</span>
+          {x.dup && <div className="dup"><I n="copy" w="ph-bold" /><span><b>Posible doble registro.</b> La recurrencia «{x.dup}» tiene el mismo importe y el mismo día, y no está vinculada a este crédito. Si es la misma cuota, vincúlenla desde el crédito.<span className="link hit" role="link" style={{ display: 'flex', fontSize: 13 }}>Revisar en Créditos<I n="caret-right" w="ph-bold" /></span></span></div>}
+        </div>)}
+      </Line>}
+      {p.aportes && <Line icon="flag-banner" t="Aportes programados" amt={p.aportes.v} meta={p.aportes.m} />}
+    </div>}
+    {p.nota && <span className="sup"><I n="info" w="ph-bold" />{p.nota}</span>}
+    {desk && p.inst && <MiniList title="Instancias" rows={p.inst} prev link="Ver en Recurrentes" />}
+    {!desk && p.inst && <span className="link hit" role="link">Ver las {p.inst.length} instancias<I n="caret-right" w="ph-bold" /></span>}
+  </section>
+);
+
+// Compromisos con fin (C-15): una línea por compromiso, «desde este mes», sin total; las pasadas sin resolver, aparte y sin importe.
+const Compromisos = ({ c, past, nota }) => (
+  <section className="card fx col g12">
+    <div className="pane-h"><span className="fx ac g8"><I n="flag-checkered" w="ph-bold" s={22} /><h3 className="tm">Compromisos con fin</h3></span><span className="mk mk-venc"><I n="calendar-dots" w="ph-bold" />Previsto</span></div>
+    <span className="bs">Lo que falta de cada uno hasta su última cuota. Cada línea va sola: no se suman entre sí, no es una deuda y no se resta de nada.</span>
+    {c.map((x) => (
+      <div key={x.n} className="cm">
+        <div className="fx ac g12"><span className="chip" style={{ background: 'var(--c-home-bg)', color: 'var(--c-home)' }}><I n={x.icon} /></span>
+          <span className="fx col g4" style={{ minWidth: 0 }}><span className="it-t">{x.n}</span><Meta parts={x.meta} /></span></div>
+        <div className="fx col g4">
+          <span className="lm">Desde este mes faltan {x.k} cuotas</span>
+          <span className="mm" style={{ fontWeight: 500 }}>{x.r ? <>entre {fmt(x.r[0])} y {fmt(x.r[1])}</> : fmt(x.v)}</span>
+          <span className="meta">por confirmar · la última, el {x.last}</span>
+        </div>
+      </div>
+    ))}
+    {past && <div className="pastbox">
+      <span className="ov">De meses pasados · sin resolver · no se suman a la línea</span>
+      {past.map((x) => <div key={x.q} className="fx jb ac g8 wrap"><span className="fx col g4"><span className="lm">{x.n} · cuota {x.q}</span><span className="meta">Prevista el {x.d}</span></span><span className="link hit" role="link" style={{ fontSize: 13 }}>Ver en Recurrentes<I n="caret-right" w="ph-bold" /></span></div>)}
+    </div>}
+    {nota && <span className="sup"><I n="info" w="ph-bold" />{nota}</span>}
+  </section>
+);
+
+// Aviso sin importe (FR-044): un vencimiento no es un ingreso.
+const Venc = ({ t, d }) => (
+  <div className="nota-cap"><I n="calendar-check" w="ph-bold" /><span><b>Vence {t} · {d}.</b> Es un aviso, no un ingreso: su saldo sigue en «Dónde está el dinero».</span></div>
+);
+
+// «Tu parte de lo de Nosotros» en el flujo (C-2; patrón aprobado 39.4): aparte, punteado, y nunca sumada a lo tuyo.
+const TuParteFlujo = ({ p }) => (
+  <div className="aparte">
+    <span className="aparte-h"><I n="users-three" w="ph-bold" s={14} />Aparte · no se suma a lo tuyo</span>
+    <div className="fx col g4"><span className="tm">Tu parte de lo de Nosotros</span><span className="bs">Sale del reparto de cada gasto compartido, el guardado o el de su recurrencia.</span></div>
+    <div className="duo">
+      <div className="kv"><span className="ov">Ya pasó</span>{p.real == null ? <span className="none">Nada registrado</span> : <b>{fmt(p.real)}</b>}<small>{p.realM || 'Gastos compartidos del mes'}</small></div>
+      <div className="kv prevkv"><span className="ov">Por confirmar</span>{p.prev ? <B2 b={p.prev} /> : <span className="none">Nada por confirmar</span>}</div>
+    </div>
+    <span className="link hit" role="link">Ver lo de Nosotros<I n="caret-right" w="ph-bold" /></span>
+  </div>
+);
+
+/* ---------- Dónde está el dinero ---------- */
+const GROUPS = { vista: ['wallet', 'A la vista'], venc: ['calendar-check', 'Con vencimiento'], dif: ['lock-key', 'De difícil disponibilidad'], sin: ['question', 'Sin indicar'] };
+const StaleN = ({ n }) => <span className="badge b-warn"><I n="clock-counter-clockwise" w="ph-bold" />{n === 1 ? '1 desactualizado' : `${n} desactualizados`}</span>;
+const AcctRow = ({ a }) => (
+  <div className="acct">
+    <div className="item" style={{ borderBottom: 0, padding: 0 }}>
+      <Chip t={a.t} />
+      <span className="fx col g4" style={{ minWidth: 0 }}>
+        <span className="it-t">{a.n}</span>
+        <Meta parts={[TYPE[a.t][1], a.f && <span className="mono" style={{ fontSize: 12 }}>{a.f}</span>, a.by && `por ${PEOPLE[a.by][1]}`]} />
+      </span>
+      <span className="it-r">{a.v == null ? <><span className="unknown">Sin saldo</span><span className="meta">No suma</span></> : <span className="amt-real">{fmt(a.v)}</span>}</span>
+    </div>
+    {(a.stale || a.vence) && <span className="fx g6 wrap" style={{ marginLeft: 52 }}>{a.stale && <Stale d={a.stale} />}{a.vence && <span className="mk mk-venc"><I n="calendar-check" w="ph-bold" />Vence {a.vence}</span>}</span>}
+    {a.metas && <div className="apart">
+      <span className="fx jb g8"><span className="lm" style={{ fontWeight: 500 }}><I n="flag-banner" w="ph-bold" s={14} /> Apartado para metas</span><b className="ms">{fmt(a.metas.v)}</b></span>
+      <span className="meta">{a.metas.m}</span>
+      {a.metas.over && <span className="sup" style={{ color: 'var(--ink)' }}><I n="info" w="ph-bold" />Lo apartado para metas pasa del saldo declarado de esta cuenta.</span>}
+    </div>}
+    {a.v == null && <span className="link hit" role="link" style={{ fontSize: 13, alignSelf: 'flex-end' }}>Agregar saldo en Patrimonio<I n="caret-right" w="ph-bold" /></span>}
+  </div>
+);
+const Grupo = ({ g, desk }) => (
+  <div className="card fx col g8" style={desk ? { padding: 22 } : null}>
+    <div className="blk-h">
+      <span className="fx g8" style={{ alignItems: "flex-start" }}><I n={GROUPS[g.k][0]} w="ph-bold" s={20} style={{ marginTop: 3 }} /><h3 className="tm">{GROUPS[g.k][1]}</h3></span>
+      <span className="blk-sum">{g.sum == null ? <span className="unknown">Ninguna cuenta</span> : <><span className="ms" style={{ fontWeight: 600 }}>{fmt(g.sum)}</span><span className="bs" style={{ fontSize: 12 }}>Saldos declarados</span></>}</span>
+    </div>
+    {g.sum != null && <span className="fx g8 wrap ac">{g.stale ? <><span className="meta">El más antiguo, del {g.old}</span><StaleN n={g.stale} /></> : <Meta parts={[`El más antiguo, del ${g.old}`, "ninguno desactualizado"]} />}</span>}
+    {g.accts && g.accts.length ? <div className="list">{g.accts.map((a) => <AcctRow key={a.n} a={a} />)}</div> : null}
+  </div>
+);
+const TuParteDinero = ({ p }) => (
+  <div className="aparte">
+    <span className="aparte-h"><I n="users-three" w="ph-bold" s={14} />Aparte · no se suma a lo tuyo</span>
+    <div className="fx col g4"><span className="tm">Tu parte de lo de Nosotros</span><span className="bs">Sale de la participación de cada cuenta de Nosotros. Es informativa.</span></div>
+    <div className="duo">{p.map(([k, v]) => <div key={k} className="kv"><span className="ov">{GROUPS[k][1]}</span><b>{fmt(v)}</b><small>Saldos declarados</small></div>)}</div>
+    <span className="link hit" role="link">Ver lo de Nosotros<I n="caret-right" w="ph-bold" /></span>
+  </div>
+);
+const NotaPatri = ({ yo = true }) => (
+  <div className="nota-cap"><I n="scales" w="ph-bold" /><span>Los grupos no restan lo que está por confirmar ni lo apartado para metas, y no hay un total de los grupos: el total de lo que {yo ? 'tienes' : 'tienen'} está en Patrimonio. <span className="link" style={{ fontSize: 13 }}>Ver Patrimonio</span></span></div>
+);
+
+// Cobertura teórica (C-10): la cifra, la marca «Teórica», sus dos supuestos siempre visibles y sus marcas (P-9).
+const Cobertura = ({ c, desk }) => (
+  <section className="card fx col g12" style={desk ? { padding: 22 } : null}>
+    <div className="pane-h"><span className="fx ac g8"><I n="lifebuoy" w="ph-bold" s={22} /><h3 className="tm">Fondo de emergencia</h3></span>{c.cob != null && <span className="mk mk-reg"><I n="function" w="ph-bold" />Teórica</span>}</div>
+    {c.cob != null ? <div className="fx col g4">
+      <span className="ov">Cobertura teórica</span>
+      <span className="fx ac g8 wrap"><span className="mxl">{c.cob} meses</span></span>
+      <span className="bs" style={{ color: 'var(--ink)' }}>de gasto esencial, en teoría. Es una división, no una garantía.</span>
+    </div> : <div className="sindes"><I n={c.noIcon} w="ph-bold" /><div className="fx col g8"><span className="lm">{c.noT}</span><span className="bs" style={{ color: 'var(--ink)' }}>{c.noP}</span>{c.noAct && <span className="fx"><Btn k={c.noAct[0]} md icon={c.noAct[1]}>{c.noAct[2]}</Btn></span>}</div></div>}
+    <div className="list">
+      <div className="covrow"><span className="fx col g4" style={{ minWidth: 0 }}><span className="lm">{c.yo === false ? 'Metas de emergencia de ustedes' : 'Tus metas de emergencia'}</span>{c.metas ? c.metas.map((m) => <span key={m.n} className="meta">{m.n} · {fmt(m.v)}{m.where ? ` · ${m.where}` : ''}</span>) : <span className="meta">Ninguna meta activa de tipo emergencia</span>}</span>{c.saldo != null ? <b className="ms">{fmt(c.saldo)}</b> : <span className="unknown">Ninguna</span>}</div>
+      <div className="covrow"><span className="fx col g4" style={{ minWidth: 0 }}><span className="lm">{c.yo === false ? 'Gasto esencial que declararon' : 'Gasto esencial que declaraste'}</span>{c.gasto ? <span className="meta">Al mes · declarado el {c.gastoF}{c.by ? ` por ${PEOPLE[c.by][1]}` : ''}</span> : null}{c.gastoStale && <span className="fx"><Stale d={c.gastoStale} /></span>}</span>{c.gasto ? <span className="fx col g4" style={{ alignItems: 'flex-end' }}><b className="ms">{fmt(c.gasto)}</b><span className="link hit" role="link" style={{ fontSize: 13 }}>Cambiar</span></span> : <span className="unknown">Sin declarar</span>}</div>
+    </div>
+    {c.cob != null && <div className="fx col g8">
+      <span className="ov">Supone dos cosas</span>
+      <span className="sup" style={{ color: 'var(--ink)' }}><I n="number-circle-one" w="ph-bold" />Que el gasto esencial de cada mes es el declarado: {fmt(c.gasto)}, al {c.gastoF}.</span>
+      <span className="sup" style={{ color: 'var(--ink)' }}><I n="number-circle-two" w="ph-bold" />Que el dinero de {c.metas && c.metas.length > 1 ? 'esas metas' : 'esa meta'} se puede usar.</span>
+    </div>}
+    {c.marks && c.marks.map((m, i) => <div key={i} className="nota-cap"><I n={m[0]} w="ph-bold" /><span>{m[1]}</span></div>)}
+  </section>
+);
+
+Object.assign(window, { TYPE, Chip, Meta, Rng, SECS, MonthBar, FlowTopM, FlowTopD, B2, Line, Subh, Diff, MiniList, PaneReal, PanePrev, Compromisos, Venc, TuParteFlujo, GROUPS, StaleN, AcctRow, Grupo, TuParteDinero, NotaPatri, Cobertura, fmt, fmtS, I, HOY, PEOPLE, Av, Badge, Stale, Btn, Notice, Seg, TabBar, Top, Phone, Desk, Mesa, Pair, Rowx, Notes, Section, Group, Both });
+</script>
+<style>
+/* 11 Flujo · solo lo nuevo [P]. Todo sale de los tokens de kit.css y de lo aprobado en la 009 y la 010. */
+/* Contraste AA: sobre --sunken la tinta es --ink, nunca --ink2 (selectores y marcas). */
+.seg span{color:var(--ink);font-weight:500}
+.seg span.on{font-weight:600}
+.ctx span{color:var(--ink);font-weight:500}
+.ctx span.on{font-weight:600}
+.chip.acc{background:var(--t-emer-bg);color:var(--t-emer)}
+.blk-h{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px}
+.blk-h .tm{text-wrap:balance}
+.blk-sum{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.aparte{border-radius:22px;border:1.5px dashed var(--line2);padding:16px;display:flex;flex-direction:column;gap:12px}
+.aparte-h{display:flex;align-items:center;gap:8px;font:600 11px 'Onest';letter-spacing:.09em;color:var(--ink2);text-transform:uppercase}
+.aparte-h::after{content:'';flex:1;height:1px;background:var(--line2)}
+.kv .none{font:500 16px 'Onest';font-style:italic;color:var(--ink2)}
+.kv small{font:400 12px/1.35 'Onest';color:var(--ink2)}
+.kv.prevkv{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line2)}
+.kv.prevkv .b2t b{font-weight:500}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.duo .kv b{font-size:16px}
+.phone .duo{grid-template-columns:1fr}
+.meta{font:400 12px/1.5 'Onest';color:var(--ink2);text-wrap:pretty}
+.empty{display:flex;flex-direction:column;gap:14px;padding:28px 20px;border-radius:22px;background:var(--raised)}
+.empty .ico{width:56px;height:56px;border-radius:18px;background:var(--overlay);display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--ink2)}
+.arrow{width:44px;height:44px}
+/* los dos bloques del mes: lo real con borde sólido, lo previsto con borde punteado e importes en peso 500 */
+.pane{border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pane.real{background:var(--overlay);box-shadow:0 0 0 1px var(--line)}
+.pane.prev{background:transparent;border:1.5px dashed var(--line2)}
+.pane-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fl{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.fl:last-child{border-bottom:0}
+.fic{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;background:var(--raised);color:var(--ink)}
+.pane.prev .fic{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line2)}
+.fl-b{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fl-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-height:36px;align-items:center}
+.fl-t{font:600 16px 'Onest'}
+.famt{font:600 20px 'Onest';letter-spacing:-.01em;white-space:nowrap}
+.pane.prev .famt{font-weight:500}
+.b2t{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:baseline;font:400 13px 'Onest';color:var(--ink2)}
+.b2t b{font:600 16px 'Onest';color:var(--ink);text-align:right;white-space:nowrap}
+.pane.prev .b2t b{font-weight:500}
+.subh{display:flex;align-items:center;gap:8px;font:600 11px 'Onest';letter-spacing:.09em;color:var(--ink2);text-transform:uppercase;padding-top:6px}
+.subh::after{content:'';flex:1;height:1px;background:var(--line)}
+.diff{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--raised);font:400 14px/1.45 'Onest';color:var(--ink);text-wrap:pretty}
+.diff i{font-size:18px;margin-top:1px;flex:none}
+.cond{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line2)}
+.dup{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--raised);font:400 13px/1.45 'Onest';color:var(--ink);text-wrap:pretty}
+.dup i{font-size:18px;flex:none;margin-top:1px}
+.mrow2{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.mrow2:last-child{border-bottom:0}
+.cm{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--line2)}
+.pastbox{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:16px;border:1.5px dashed var(--line2)}
+.acct{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.acct:last-child{border-bottom:0}
+.apart{display:flex;flex-direction:column;gap:4px;margin-left:52px;padding:10px 12px;border-radius:14px;background:var(--raised)}
+.apart .lm{display:inline-flex;gap:6px;align-items:center}
+.covrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line)}
+.covrow:last-child{border-bottom:0}
+.flowgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.compact{padding:6px 20px 10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line);background:var(--canvas)}
+</style>
+<script type="text/babel">
+// screens-1.jsx · 11·1 Entra y sale. Hoy (ficticio) es el 20 de diciembre de 2026, como en casos-sinteticos.md.
+const D = 'diciembre';
+const E = {
+  // F1 + F1b (abono) en Yo de Ana, con «tu parte» de F2
+  a: { ctx: 'Yo', who: 'A', m: 'Diciembre 2026', tag: 'Mes en curso · hoy, 20 dic',
+    r: { mes: D, lead: 'Lo registrado en diciembre, hasta hoy.', entro: 6550000, entroN: '2 ingresos: Salario y Venta de la bicicleta', salio: 1084477, salioN: '4 gastos privados', diff: { dir: 'in', v: 5465523 },
+      abonos: { v: 1000000, m: 'Libre inversión · por Ana · 15 dic · no es un gasto' }, metas: { v: 500000, m: 'Viaje · 2 dic · no es una salida' },
+      movs: [{ d: '1 dic', n: 'Salario', m: 'Confirmado desde su recurrencia', v: 6200000, in: 1 }, { d: '3 dic', n: 'Mercado', v: 420000 }, { d: '5 dic', n: 'Gimnasio', m: 'Confirmado desde su recurrencia', v: 150000 },
+        { d: '10 dic', n: 'Cuota del crédito libre inversión', m: 'Anotada a mano', v: 277777 }, { d: '12 dic', n: 'Venta de la bicicleta', v: 350000, in: 1 }, { d: '14 dic', n: 'Varios', v: 236700 }] },
+    p: { lead: 'Lo que queda de diciembre, según tus recurrencias y tus créditos. No se suma con lo que ya pasó.',
+      entra: { f: 3100000, e: [800000, 1200000] }, cond: [{ n: 'Bono', c: 'si se cumple la meta del trimestre', d: '30 dic', v: 2000000 }],
+      sale: { f: 1570000, e: [180000, 240000] }, saleM: 'Gastos de tus recurrencias', aportes: { v: 300000, m: 'Fondo de emergencia · 25 dic · no es una salida' },
+      inst: [{ d: '20 dic', n: 'Prima', m: 'Ingreso · por confirmar desde hoy', v: 3100000, in: 1 }, { d: '22 dic', n: 'Internet', v: 120000 }, { d: '26 dic', n: 'Servicios públicos', r: [180000, 240000] },
+        { d: '28 dic', n: 'Honorarios', m: 'Ingreso', r: [800000, 1200000], in: 1 }, { d: '28 dic', n: 'Seguro del carro', m: 'Anual', v: 1450000 }, { d: '30 dic', n: 'Bono', m: 'Ingreso condicional', c: 1 }] },
+    tp: { real: 1999180, prev: { f: 175000, e: [70000, 95001] } } },
+  // F2 + el abono de F3, en Nosotros
+  b: { ctx: 'Nosotros', who: 'B', m: 'Diciembre 2026', tag: 'Mes en curso · hoy, 20 dic',
+    r: { mes: D, lead: 'Lo registrado en diciembre como de Nosotros, hasta hoy.', entroNone: 'Sin ingresos compartidos registrados', entroN: 'El ingreso de cada uno es privado y se anota en su Yo.', salio: 3968359, salioN: '4 gastos compartidos, por su importe completo',
+      nodiff: 'Sin entradas compartidas no hay diferencia que mostrar.', abonos: { v: 4000000, m: 'Crédito de vivienda · por Ana · 16 dic · no es un gasto' }, metas: null,
+      movs: [{ d: '1 dic', n: 'Arriendo', m: 'Pagó Beto · confirmado desde su recurrencia', v: 2400000 }, { d: '6 dic', n: 'Mercado', m: 'Pagó Ana', v: 380001 }, { d: '9 dic', n: 'Cena', m: 'Pagó Ana · 60/40', v: 150000 },
+        { d: '15 dic', n: 'Cuota de la vivienda', m: 'Pagó Beto · confirmada desde su recurrencia', v: 1038358 }] },
+    p: { lead: 'Lo que queda de diciembre, según las recurrencias de Nosotros. No se suma con lo que ya pasó.', sale: { f: 350000, e: [140000, 190001] }, saleM: 'Gastos de las recurrencias de Nosotros',
+      nota: 'Los aportes programados de cada uno son privados: aparecen aquí cuando se confirman.',
+      inst: [{ d: '27 dic', n: 'Administración', m: 'Partes iguales', v: 350000 }, { d: '29 dic', n: 'Energía', m: 'Partes iguales', r: [140000, 190001] }] } },
+  // F4 · Yo de Ana, enero (mes futuro: solo lo previsto)
+  c: { ctx: 'Yo', who: 'A', m: 'Enero 2027', tag: 'Mes futuro · 1 de 12', fut: true,
+    p: { title: 'Previsto para enero', lead: 'Enero aún no empieza: todo es previsto. Nada se suma con otro mes.', entra: { f: 6200000, e: null }, entraM: 'Salario · 1 ene',
+      sale: { f: 270000, e: [180000, 240000] }, saleM: 'Gastos de tus recurrencias', tabla: [{ n: 'Libre inversión', q: '11 de 36', d: '10 ene', v: 277777 }], aportes: { v: 300000, m: 'Fondo de emergencia · 25 ene · no es una salida' },
+      inst: [{ d: '1 ene', n: 'Salario', m: 'Ingreso', v: 6200000, in: 1 }, { d: '5 ene', n: 'Gimnasio', v: 150000 }, { d: '22 ene', n: 'Internet', v: 120000 }, { d: '26 ene', n: 'Servicios públicos', r: [180000, 240000] }] },
+    venc: ['CDT a 180 días', '15 ene 2027'], none: 'Nada registrado con fecha de enero.',
+    tp: { real: null, realM: 'Enero aún no empieza', prev: { f: 1894179, e: [70000, 95001] } } },
+  // F3b · Nosotros, enero, con la recurrencia desvinculada y activa
+  d: { ctx: 'Nosotros', who: 'A', m: 'Enero 2027', tag: 'Mes futuro · 1 de 12', fut: true,
+    p: { title: 'Previsto para enero', lead: 'Enero aún no empieza: todo es previsto. Nada se suma con otro mes.', entra: null, entraNone: 'Sin ingresos compartidos', entraM: 'El ingreso de cada uno es privado.',
+      sale: { f: 3788358, e: [140000, 190001] }, saleM: 'Gastos de las recurrencias de Nosotros: Arriendo, Administración y Cuota de la vivienda',
+      tabla: [{ n: 'Crédito de vivienda', q: '25 de 180', d: '15 ene', v: 1038358, dup: 'Cuota de la vivienda' }],
+      nota: 'Los aportes programados de cada uno son privados: aparecen aquí cuando se confirman.',
+      inst: [{ d: '1 ene', n: 'Arriendo', m: 'Paga Beto · partes iguales', v: 2400000 }, { d: '15 ene', n: 'Cuota de la vivienda', m: 'Sin vincular a un crédito', v: 1038358 }, { d: '27 ene', n: 'Administración', v: 350000 }, { d: '29 ene', n: 'Energía', r: [140000, 190001] }] },
+    none: 'Nada registrado con fecha de enero.' },
+  // F5 · Yo de Ana, noviembre (mes pasado: solo lo real)
+  e: { ctx: 'Yo', who: 'A', m: 'Noviembre 2026', tag: 'Mes pasado', past: true,
+    r: { mes: 'noviembre', lead: 'Lo registrado en noviembre.', entro: 6200000, entroN: '1 ingreso: Salario', salio: 2421677, salioN: '6 gastos privados', diff: { dir: 'in', v: 3778323 },
+      abonos: null, metas: { v: 500000, m: 'Viaje · 2 nov · no es una salida' },
+      movs: [{ d: '1 nov', n: 'Salario', v: 6200000, in: 1 }, { d: '4 nov', n: 'Mercado', v: 610000 }, { d: '5 nov', n: 'Gimnasio', v: 150000 }, { d: '10 nov', n: 'Cuota 9 · libre inversión', m: 'Anotada a mano', v: 277777 },
+        { d: '15 nov', n: 'Restaurante', v: 263900 }, { d: '20 nov', n: 'Ropa', v: 1000000 }, { d: '22 nov', n: 'Internet', v: 120000 }] } },
+  // F11a + F11g · Nosotros, diciembre: la cuota inicial a la constructora
+  f: { ctx: 'Nosotros', who: 'A', m: 'Diciembre 2026', tag: 'Mes en curso · hoy, 20 dic',
+    r: { mes: D, lead: 'Lo registrado en diciembre como de Nosotros, hasta hoy.', entroNone: 'Sin ingresos compartidos registrados', entroN: 'El ingreso de cada uno es privado y se anota en su Yo.', salio: 1500000, salioN: '1 gasto compartido: Cuota inicial · Apartamento, cuota 12 de 24',
+      nodiff: 'Sin entradas compartidas no hay diferencia que mostrar.', abonos: null, metas: null,
+      movs: [{ d: '10 dic', n: 'Cuota inicial · Apartamento', m: 'Cuota 12 de 24 · pagó Ana · 50/50', v: 1500000 }] },
+    p: { lead: 'Lo que queda de diciembre, según las recurrencias de Nosotros. No se suma con lo que ya pasó.', empty: 'Nada por confirmar en lo que queda de diciembre.' },
+    cm: [{ n: 'Cuota inicial · Apartamento', icon: 'buildings', meta: ['24 cuotas, mensual, el día 10', 'paga Ana', '50/50'], k: 12, v: 18000000, last: '10 de diciembre de 2027' }],
+    pastq: [{ n: 'Cuota inicial · Apartamento', q: '11 de 24', d: '10 nov 2026' }],
+    cmNota: 'Lo que falta pagarle a la constructora no es una deuda: el inmueble está en Patrimonio por lo pagado y aquí no cambia nada.' },
+  // F11e · Yo de Ana, diciembre: un compromiso con rango; sin ingresos registrados (incompleto) y nada por confirmar
+  g: { ctx: 'Yo', who: 'A', m: 'Diciembre 2026', tag: 'Mes en curso · hoy, 20 dic',
+    r: { mes: D, lead: 'Lo registrado en diciembre, hasta hoy.', entroNone: 'Ninguno registrado', salio: 1000000, salioN: '1 gasto privado: Matrícula, cuota 2 de 4',
+      nodiff: 'La diferencia aparece cuando hay algo registrado en los dos lados.', abonos: null, metas: null,
+      movs: [{ d: '5 dic', n: 'Matrícula', m: 'Cuota 2 de 4 · confirmada desde su recurrencia', v: 1000000 }] },
+    p: { lead: 'Lo que queda de diciembre, según tus recurrencias y tus créditos. No se suma con lo que ya pasó.', empty: 'Nada por confirmar en lo que queda de diciembre.' },
+    cm: [{ n: 'Matrícula', icon: 'graduation-cap', meta: ['Privado', '4 cuotas, mensual, el día 5', 'estimada'], k: 2, r: [1800000, 2200000], last: '5 de febrero de 2027' }],
+    cmNota: 'La cuota inicial del apartamento es de Nosotros: lo que falta de ella está en Nosotros. Aquí solo va tu parte de lo que ya se pagó.',
+    tp: { real: 750000, realM: 'Cuota inicial, cuota 12: tu parte', prev: null } },
+  // Propio del comp: Yo de Beto, salió más de lo que entró; por confirmar, solo estimados; «tu parte» de F2
+  h: { ctx: 'Yo', who: 'B', m: 'Diciembre 2026', tag: 'Mes en curso · hoy, 20 dic',
+    r: { mes: D, lead: 'Lo registrado en diciembre, hasta hoy.', entro: 2800000, entroN: '1 ingreso: Salario', salio: 3150000, salioN: '4 gastos privados', diff: { dir: 'out', v: 350000 },
+      abonos: null, metas: null,
+      movs: [{ d: '1 dic', n: 'Salario', v: 2800000, in: 1 }, { d: '4 dic', n: 'Arreglo del carro', v: 1900000 }, { d: '7 dic', n: 'Mercado', v: 520000 }, { d: '11 dic', n: 'Farmacia', v: 180000 }, { d: '13 dic', n: 'Ropa', v: 550000 }] },
+    p: { lead: 'Lo que queda de diciembre, según tus recurrencias y tus créditos. No se suma con lo que ya pasó.', entra: null, entraNone: 'Nada por confirmar', sale: { f: null, e: [60000, 95000] }, saleM: 'Gastos de tus recurrencias',
+      inst: [{ d: '24 dic', n: 'Gas', r: [60000, 95000] }] },
+    tp: { real: 1969179, prev: { f: 175000, e: [70000, 95000] } } },
+};
+
+const RightFut = ({ s }) => (
+  <div className="fx col g16">
+    {s.venc && <Venc t={s.venc[0]} d={s.venc[1]} />}
+    <div className="sindes"><I n="pencil-simple-line" w="ph-bold" /><span className="bs" style={{ color: 'var(--ink)' }}>{s.none} {s.ctx === 'Yo' ? 'Si anotas algo' : 'Si anotan algo'} con fecha de este mes, se lista aquí aparte y no suma.</span></div>
+  </div>
+);
+const PastNote = () => (
+  <section className="pane prev">
+    <div className="pane-h"><span className="fx ac g8"><I n="clock" w="ph-bold" s={22} /><h3 className="tm">Por confirmar</h3></span></div>
+    <span className="bs" style={{ color: 'var(--ink)' }}>Noviembre ya pasó: aquí solo va lo registrado. Lo que quedó sin confirmar no se mueve a diciembre.</span>
+    <div className="sindes"><I n="hourglass-medium" w="ph-bold" /><div className="fx col g8"><span className="lm">1 por confirmar de noviembre</span><span className="link hit" role="link" style={{ fontSize: 13 }}>Ver en Recurrentes<I n="caret-right" w="ph-bold" /></span></div></div>
+  </section>
+);
+
+const FlowM = ({ st, t }) => {
+  const s = E[st];
+  return (
+    <Phone t={t}>
+      <FlowTopM sec="Entra y sale" ctx={s.ctx} who={s.who} month={<MonthBar m={s.m} tag={s.tag} />} />
+      <div className="body">
+        {s.r && <PaneReal r={s.r} yo={s.ctx === 'Yo'} />}
+        {s.past ? <PastNote /> : <PanePrev p={s.p} />}
+        {s.fut && <RightFut s={s} />}
+        {s.cm && <Compromisos c={s.cm} past={null} nota={s.cmNota} />}
+        {s.tp && <TuParteFlujo p={s.tp} />}
+      </div>
+    </Phone>
+  );
+};
+// a 1440: «ya pasó» y «por confirmar» lado a lado; abajo, los compromisos con fin y tu parte.
+const FlowD = ({ st, t }) => {
+  const s = E[st];
+  const cm = s.cm && <Compromisos c={s.cm} past={s.pastq} nota={s.cmNota} />;
+  return (
+    <Desk t={t} ctx={s.ctx} who={s.who}>
+      <FlowTopD sec="Entra y sale" sub={s.ctx === 'Yo' ? 'Lo tuyo, mes por mes: lo que ya pasó y, al lado, lo que está por confirmar.' : 'Lo de Nosotros, mes por mes: lo que ya pasó y, al lado, lo que está por confirmar.'} right={<MonthBar m={s.m} tag={s.tag} desk />} />
+      <div className="flowgrid">
+        {s.fut ? <><PanePrev p={s.p} desk /><div className="fx col g24"><RightFut s={s} />{s.tp && <TuParteFlujo p={s.tp} />}</div></>
+          : <><PaneReal r={s.r} desk yo={s.ctx === 'Yo'} />{s.past ? <PastNote /> : <div className="fx col g24"><PanePrev p={s.p} desk />{cm}</div>}</>}
+      </div>
+      {!s.fut && s.tp && <TuParteFlujo p={s.tp} />}
+    </Desk>
+  );
+};
+// a 390 la línea de las cuotas pasadas también va (F11g)
+const FlowMF = ({ t }) => {
+  const s = E.f;
+  return (
+    <Phone t={t}>
+      <FlowTopM sec="Entra y sale" ctx={s.ctx} who={s.who} month={<MonthBar m={s.m} tag={s.tag} />} />
+      <div className="body"><PaneReal r={s.r} yo={false} /><PanePrev p={s.p} /><Compromisos c={s.cm} past={s.pastq} nota={s.cmNota} /></div>
+    </Phone>
+  );
+};
+
+const EMPTY1 = { icon: 'arrows-down-up', h: 'Lo que entra y lo que sale de cada mes',
+  p: 'Cuando registres ingresos, gastos o recurrencias, aquí verás lo que ya pasó y, al lado, lo que está por confirmar. Las dos cosas nunca se suman.',
+  acts: [['pri', 'plus', 'Anotar un movimiento'], ['sec', 'repeat', 'Crear una recurrencia']], foot: 'Flujo solo lee: no cambia ninguna otra cifra de Juntia.' };
+const EmptyBody = ({ e, desk }) => (
+  <div className="empty" style={desk ? { padding: 40, maxWidth: 760 } : null}>
+    <span className="ico"><I n={e.icon} w="ph-bold" /></span>
+    <h2 className="tl" style={desk ? { fontSize: 32 } : null}>{e.h}</h2>
+    <span className="bm">{e.p}</span>
+    <div className={desk ? 'fx g8 wrap' : 'fx col g8'}>{e.acts.map(([k, i, l]) => <Btn key={l} k={k} md icon={i}>{l}</Btn>)}</div>
+    {e.foot && <span className="sup"><I n="info" w="ph-bold" />{e.foot}</span>}
+  </div>
+);
+const EmptyFM = ({ t }) => <Phone t={t}><FlowTopM sec="Entra y sale" ctx="Yo" month={<MonthBar m="Diciembre 2026" tag="Mes en curso · hoy, 20 dic" />} /><div className="body"><EmptyBody e={EMPTY1} /></div></Phone>;
+const EmptyFD = ({ t }) => <Desk t={t} ctx="Yo"><FlowTopD sec="Entra y sale" right={<MonthBar m="Diciembre 2026" tag="Mes en curso · hoy, 20 dic" desk />} /><EmptyBody e={EMPTY1} desk /></Desk>;
+
+function S111() {
+  return (
+    <Section id="s1" num="11·1" title="Entra y sale" sub="Hija de Plan, en /plan/flujo. Por contexto y mes: «Ya pasó» (lo registrado hasta hoy, borde sólido) y «Por confirmar» (lo previsto que queda, borde punteado), lado a lado a 1440 y uno encima del otro a 390. Ninguna cifra combina los dos. En Yo, tu parte de lo de Nosotros va aparte; los compromisos con fin, en su bloque, una línea por compromiso.">
+      <Notes
+        p={[
+          'P-1 · Las dos secciones de Flujo («Entra y sale» y «Dónde está el dinero») se cambian con un selector de dos opciones bajo el título, como Yo y Nosotros.',
+          'P-2 · La diferencia de lo real es una frase dentro de «Ya pasó», con su alcance («En lo tuyo (sin tu parte de Nosotros): …») y en tinta normal. Si salió más de lo que entró (h), la frase lo dice igual, sin rojo ni alarma.',
+          'P-3 · Abonos a créditos y apartado para metas van en «Ya pasó», bajo la línea «Fuera de entró y salió», cada uno en su fila. En Nosotros, «Entró» dice «Sin ingresos compartidos registrados» y no hay diferencia.',
+          'P-4 · A 390, «Por confirmar» muestra los totales (fijo y estimado por separado) y los condicionales; la lista de instancias se abre con «Ver las N instancias». A 1440 la lista va visible.',
+          'P-5 · «Compromisos con fin» es un bloque propio debajo de «Por confirmar», solo al mirar el mes en curso y en el contexto de la recurrencia. Cada compromiso es una tarjeta con «Desde este mes faltan N cuotas», su suma (o su rango) y la fecha de la última. No hay total entre compromisos.',
+          'P-6 · Las cuotas de meses pasados sin resolver van aparte, en un recuadro punteado, sin importe, con «cuota n de N», la fecha prevista y «Ver en Recurrentes».',
+          'P-7 · El aviso de posible doble registro va dentro de la línea «Cuotas según la tabla del crédito»: nombra la recurrencia, dice por qué y lleva a Créditos. Es neutro: no descuenta ni bloquea.',
+          'Un mes futuro (c, d) muestra solo lo previsto y, al lado, el aviso de un vencimiento (sin importe) y lo registrado con fecha de ese mes. Un mes pasado (e) muestra solo lo real y la nota de lo que quedó por confirmar.',
+        ]}
+        v={[
+          'Los importes de 11·1h (Yo de Beto: entró, salió, los movimientos y el gas) y el de la Matrícula registrada en 11·1g ($1.000.000) son del comp; los casos no los dan. Todo lo demás es de F1, F1b, F2, F3, F3b, F4, F5 y F11.',
+          'Contraste AA de la tinta secundaria y de la marca ámbar, sobre todo en oscuro; texto al 200 %: se miden en el PR B con Playwright y axe.',
+          'El caso E2E (R8) y los tiempos de cambio de mes (INP < 200 ms): en el PR B.',
+        ]}
+        r={[
+          'FR-020 y 29.4: lo previsto y lo real nunca se suman. En a no aparece $9.650.000 (entró + entra fijo) ni una resta de lo previsto; tampoco un «cierre estimado».',
+          'FR-014 y FR-030: fijo y estimado por separado (b2); las cuotas según la tabla en su línea, fuera de «Sale». En d, los $3.788.358 y los $1.038.358 nunca se suman ($4.826.716 no aparece).',
+          'FR-032 y F1b: el abono de $1.000.000 no cambia «Salió» ($1.084.477) ni la diferencia ($5.465.523).',
+          'FR-016 y DEC-G04: lo apartado y los aportes programados no son salidas, y el aporte programado nunca aparece en Nosotros.',
+          'FR-018 y C-15: una línea por compromiso, «desde este mes», sin total; la cuota 11 sin resolver va aparte y no suma. Lo que falta a la constructora no es deuda.',
+          'FR-072 y C-2: tu parte de lo de Nosotros, aparte y sin sumarse; los $3.083.657 (lo tuyo + tu parte de a) no aparecen.',
+          'FR-090: ninguna pantalla dice «disponible», «libre», «te alcanza», «margen», «excedente» ni «sobrante».',
+        ]}
+      />
+      <Both id="11·1a" label="Yo de Ana, diciembre: ya pasó, por confirmar con un condicional, un abono y tu parte (F1, F1b, F2)" m={(t) => <FlowM st="a" t={t} />} d={(t) => <FlowD st="a" t={t} />} />
+      <Both id="11·1b" label="Nosotros, diciembre: sin ingresos compartidos y un abono a la vivienda (F2, F3)" m={(t) => <FlowM st="b" t={t} />} d={(t) => <FlowD st="b" t={t} />} />
+      <Both id="11·1c" label="Yo de Ana, enero (mes futuro): una cuota según la tabla del crédito y un vencimiento (F4)" m={(t) => <FlowM st="c" t={t} />} d={(t) => <FlowD st="c" t={t} />} />
+      <Both id="11·1d" label="Nosotros, enero: recurrencia desvinculada y activa, posible doble registro (F3b)" m={(t) => <FlowM st="d" t={t} />} d={(t) => <FlowD st="d" t={t} />} />
+      <Both id="11·1e" label="Yo de Ana, noviembre (mes pasado): solo lo real y 1 por confirmar (F5)" m={(t) => <FlowM st="e" t={t} />} d={(t) => <FlowD st="e" t={t} />} />
+      <Both id="11·1f" label="Nosotros, diciembre: la cuota inicial a la constructora y una cuota pasada sin resolver (F11a, F11g)" m={(t) => <FlowMF t={t} />} d={(t) => <FlowD st="f" t={t} />} />
+      <Both id="11·1g" label="Yo de Ana, diciembre: un compromiso con rango, sin ingresos registrados y nada por confirmar (F11e)" m={(t) => <FlowM st="g" t={t} />} d={(t) => <FlowD st="g" t={t} />} />
+      <Both id="11·1h" label="Yo de Beto, diciembre: salió más de lo que entró y solo estimados por confirmar (comp; tu parte de F2)" m={(t) => <FlowM st="h" t={t} />} d={(t) => <FlowD st="h" t={t} />} />
+      <Both id="11·1i" label="Yo, vacío (FR-001)" m={(t) => <EmptyFM t={t} />} d={(t) => <EmptyFD t={t} />} />
+    </Section>
+  );
+}
+Object.assign(window, { S111, EmptyBody });
+</script>
+<script type="text/babel">
+// screens-2.jsx · 11·2 Dónde está el dinero y 11·3 Cobertura teórica (en la misma pantalla).
+const VISTA_A = [
+  { t: 'ahorros', n: 'Ahorros', v: 3250000, f: '18 dic 2026', metas: { v: 4600000, m: 'Viaje ($2.000.000) y Fondo de emergencia ($2.600.000)', over: true } },
+  { t: 'efectivo', n: 'Billetera', v: 180000, f: '5 nov 2026', stale: 45 },
+  { t: 'fondo', n: 'Fondo de inversión', v: 2400000, f: '1 dic 2026' },
+  { t: 'corriente', n: 'Corriente', v: null },
+];
+const GA = [
+  { k: 'vista', sum: 5830000, old: '5 nov 2026', stale: 1, accts: VISTA_A },
+  { k: 'venc', sum: 8000000, old: '30 nov 2026', stale: 0, accts: [{ t: 'cdt', n: 'CDT a 180 días', v: 8000000, f: '30 nov 2026', vence: '15 ene 2027 · en 26 días' }] },
+  { k: 'dif', sum: 15300000, old: '15 oct 2026', stale: 0, accts: [{ t: 'pension', n: 'Pensión voluntaria', v: 15300000, f: '15 oct 2026' }] },
+  { k: 'sin', sum: 1150000, old: '10 dic 2026', stale: 0, accts: [{ t: 'bolsa', n: 'Acciones', v: 1150000, f: '10 dic 2026' }] },
+];
+const COB = {
+  // F8a con el vínculo de F7b
+  a1: { cob: '1,3', saldo: 2600000, metas: [{ n: 'Fondo de emergencia', v: 2600000, where: 'en Ahorros, a la vista, saldo al 18 dic 2026' }], gasto: 1950000, gastoF: '1 dic 2026',
+    marks: [['info', 'En Ahorros, lo apartado para metas pasa del saldo declarado. La cifra no cambia por eso.']] },
+  // F8b · dos metas de emergencia
+  b2: { cob: '2,0', saldo: 3900000, metas: [{ n: 'Fondo de emergencia', v: 2600000, where: 'en Ahorros, a la vista' }, { n: 'Emergencias del carro', v: 1300000, where: 'sin cuenta vinculada' }], gasto: 1950000, gastoF: '1 dic 2026',
+    marks: [['info', 'En Ahorros, lo apartado para metas pasa del saldo declarado. La cifra no cambia por eso.']] },
+  // F8c · sin gasto esencial
+  c: { cob: null, saldo: 2600000, metas: [{ n: 'Fondo de emergencia', v: 2600000, where: 'en Ahorros' }], gasto: null, noIcon: 'pencil-simple-line', noT: 'Sin cobertura: falta el gasto esencial',
+    noP: 'Declara cuánto es tu gasto esencial de un mes. Lo decides tú; Juntia no lo calcula de tus gastos.', noAct: ['pri', 'pencil-simple-line', 'Declarar gasto esencial'] },
+  // F8f · sin metas de emergencia
+  f: { cob: null, saldo: null, metas: null, gasto: 1950000, gastoF: '1 dic 2026', noIcon: 'flag-banner', noT: 'Sin cobertura: no hay metas de emergencia',
+    noP: 'La cobertura usa solo las metas activas de tipo emergencia. Sin ninguna, no hay cifra, ni siquiera 0,0.', noAct: ['sec', 'flag-banner', 'Ver Metas'] },
+  // F10 · gasto esencial desactualizado (96 días)
+  d: { cob: '1,3', saldo: 2600000, metas: [{ n: 'Fondo de emergencia', v: 2600000, where: 'en Ahorros, a la vista' }], gasto: 1950000, gastoF: '15 sep 2026', gastoStale: 96,
+    marks: [['clock-counter-clockwise', 'El gasto esencial tiene más de 90 días. La cobertura se calcula igual, con esa cifra; actualízalo cuando puedas.']] },
+  // F8e · una meta de emergencia activa con saldo $0
+  e: { cob: '0,0', saldo: 0, metas: [{ n: 'Fondo de emergencia', v: 0, where: 'sin cuenta vinculada' }], gasto: 1950000, gastoF: '1 dic 2026' },
+  // F8d · Nosotros
+  n: { yo: false, cob: '0,3', saldo: 1000000, metas: [{ n: 'Emergencias de la casa', v: 1000000, where: 'sin cuenta vinculada' }], gasto: 3000000, gastoF: '1 dic 2026', by: 'B' },
+  // 11·2c: F8a con la cuenta de la meta desactualizada
+  s: { cob: '1,3', saldo: 2600000, metas: [{ n: 'Fondo de emergencia', v: 2600000, where: 'en Ahorros, a la vista, saldo al 2 oct 2026' }], gasto: 1950000, gastoF: '1 dic 2026',
+    marks: [['clock-counter-clockwise', 'El saldo de Ahorros, donde está la meta, está desactualizado. La cifra no cambia por eso.'], ['info', 'En Ahorros, lo apartado para metas pasa del saldo declarado.']] },
+  // 11·2d: sin cuentas, con la meta sin vincular
+  z: { cob: '1,3', saldo: 2600000, metas: [{ n: 'Fondo de emergencia', v: 2600000, where: 'sin cuenta vinculada' }], gasto: 1950000, gastoF: '1 dic 2026' },
+};
+const W = {
+  // F6 + F7b + F6b + F8a
+  a: { ctx: 'Yo', who: 'A', g: GA, tp: [['vista', 175001], ['venc', 6000000]], cob: COB.a1 },
+  // F6b + F8d (Nosotros): dos grupos vacíos
+  b: { ctx: 'Nosotros', who: 'B', g: [
+    { k: 'vista', sum: 350001, old: '19 dic 2026', stale: 0, accts: [{ t: 'efectivo', n: 'Efectivo de la casa', v: 350001, f: '19 dic 2026', by: 'A' }] },
+    { k: 'venc', sum: 10000000, old: '1 dic 2026', stale: 0, accts: [{ t: 'cdt', n: 'CDT de los dos', v: 10000000, f: '1 dic 2026', by: 'B', vence: '1 jun 2027' }] },
+    { k: 'dif', sum: null }, { k: 'sin', sum: null }], cob: COB.n },
+  // Propio del comp: todo desactualizado (fechas del comp, saldos de F6)
+  c: { ctx: 'Yo', who: 'A', staleAll: 6, g: [
+    { k: 'vista', sum: 5830000, old: '1 sep 2026', stale: 3, accts: [
+      { t: 'ahorros', n: 'Ahorros', v: 3250000, f: '2 oct 2026', stale: 79, metas: { v: 4600000, m: 'Viaje ($2.000.000) y Fondo de emergencia ($2.600.000)', over: true } },
+      { t: 'efectivo', n: 'Billetera', v: 180000, f: '5 nov 2026', stale: 45 }, { t: 'fondo', n: 'Fondo de inversión', v: 2400000, f: '1 sep 2026', stale: 110 }, { t: 'corriente', n: 'Corriente', v: null }] },
+    { k: 'venc', sum: 8000000, old: '1 sep 2026', stale: 1, accts: [{ t: 'cdt', n: 'CDT a 180 días', v: 8000000, f: '1 sep 2026', stale: 110, vence: '15 ene 2027 · en 26 días' }] },
+    { k: 'dif', sum: 15300000, old: '1 sep 2026', stale: 1, accts: [{ t: 'pension', n: 'Pensión voluntaria', v: 15300000, f: '1 sep 2026', stale: 110 }] },
+    { k: 'sin', sum: 1150000, old: '1 sep 2026', stale: 1, accts: [{ t: 'bolsa', n: 'Acciones', v: 1150000, f: '1 sep 2026', stale: 110 }] }],
+    tp: [['vista', 175001], ['venc', 6000000]], cob: COB.s },
+  d: { ctx: 'Yo', who: 'A', empty: true, cob: COB.z },
+};
+const SUB2 = (yo) => yo ? 'Tus cuentas de Patrimonio, agrupadas por la disponibilidad que les diste, con la fecha de cada saldo.' : 'Las cuentas de Nosotros, agrupadas por la disponibilidad que les dieron, con la fecha de cada saldo.';
+const StaleTop = ({ n }) => (
+  <Notice icon="clock-counter-clockwise">
+    <span><b>{n} saldos desactualizados.</b> Siguen sumando en su grupo, con su fecha; actualízalos cuando puedas.</span>
+    <span className="fx"><Btn k="sec" md icon="list-checks">Revisar saldos</Btn></span>
+  </Notice>
+);
+const EMPTY2 = { icon: 'bank', h: 'Aún no hay cuentas en Patrimonio',
+  p: 'Esta sección agrupa las cuentas que registres en Patrimonio, con el saldo que declares y su fecha. Sin cuentas, no hay grupos ni cifras.',
+  acts: [['pri', 'wallet', 'Ir a Patrimonio']], foot: null };
+
+const DineroM = ({ st, t, cob }) => {
+  const s = W[st]; const yo = s.ctx === 'Yo';
+  return (
+    <Phone t={t}>
+      <FlowTopM sec="Dónde está el dinero" ctx={s.ctx} who={s.who} month={<span className="bs">{SUB2(yo)}</span>} />
+      <div className="body">
+        {s.empty ? <EmptyBody e={EMPTY2} /> : <>
+          {s.staleAll && <StaleTop n={s.staleAll} />}
+          {s.g.map((g) => <Grupo key={g.k} g={g} />)}
+          <NotaPatri yo={yo} />
+        </>}
+        <Cobertura c={cob || s.cob} />
+        {s.tp && <TuParteDinero p={s.tp} />}
+      </div>
+    </Phone>
+  );
+};
+const DineroD = ({ st, t, cob }) => {
+  const s = W[st]; const yo = s.ctx === 'Yo';
+  return (
+    <Desk t={t} ctx={s.ctx} who={s.who}>
+      <FlowTopD sec="Dónde está el dinero" sub={SUB2(yo)} right={s.empty ? null : <Btn k="sec" md icon="list-checks">Revisar saldos</Btn>} />
+      {s.staleAll && <StaleTop n={s.staleAll} />}
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.3fr) minmax(0,1fr)', gap: 28, alignItems: 'start' }}>
+        <div className="fx col g24">{s.empty ? <EmptyBody e={EMPTY2} desk /> : <>{s.g.map((g) => <Grupo key={g.k} g={g} desk />)}</>}</div>
+        <div className="fx col g24"><Cobertura c={cob || s.cob} desk />{s.tp && <TuParteDinero p={s.tp} />}{!s.empty && <NotaPatri yo={yo} />}</div>
+      </div>
+    </Desk>
+  );
+};
+// 11·3 a 390: la misma pantalla, desplazada hasta la cobertura (debajo del último grupo).
+const CobM = ({ c, t }) => (
+  <Phone t={t}>
+    <div className="compact">
+      <div className="crumb"><span className="back hit" role="link"><I n="caret-left" w="ph-bold" />Plan</span><span className="fx ac g10"><div style={{ width: 150 }}><Seg opts={['Yo', 'Nosotros']} on="Yo" /></div><Av k="A" /></span></div>
+      <span className="tm">Flujo · Dónde está el dinero</span>
+    </div>
+    <div className="body">
+      <Grupo g={GA[3]} />
+      <NotaPatri />
+      <Cobertura c={c} />
+    </div>
+  </Phone>
+);
+
+function S112() {
+  return (
+    <Section id="s2" num="11·2" title="Dónde está el dinero" sub="La segunda sección de Flujo. Las cuentas de Patrimonio agrupadas por su disponibilidad declarada: cada grupo suma sus saldos declarados, dice el más antiguo y cuántos están desactualizados. No hay total de los grupos ni nada se les resta. Al final, la cobertura teórica (11·3) y, en Yo, tu parte de lo de Nosotros.">
+      <Notes
+        p={[
+          'P-8 · Los cuatro grupos se muestran siempre, en el mismo orden; uno sin cuentas dice «Ninguna cuenta», sin cifra (b).',
+          'P-9 · «Apartado para metas» va dentro de la fila de su cuenta, con el nombre y el saldo de cada meta. Si pasa del saldo declarado, una línea neutra con ícono de información lo dice, sin ámbar ni cifra de faltante.',
+          'Cada grupo: ícono y nombre, «Saldos declarados» bajo la suma, «El más antiguo, del …» y el recuento de desactualizados con su marca (ícono, texto y días en cada cuenta). La cuenta sin saldo dice «Sin saldo · No suma» y lleva a Patrimonio.',
+          'Con todo desactualizado (c), el aviso de la 010 («Revisar saldos») va arriba, y cada grupo sigue sumando con su fecha.',
+          'A 1440, los grupos a la izquierda; la cobertura, tu parte y la nota de Patrimonio a la derecha. A 390, en ese orden, uno debajo del otro.',
+        ]}
+        v={[
+          'Las fechas de 11·2c (todo desactualizado), el nombre «Emergencias de la casa» y la fecha y el autor del gasto esencial de Nosotros (b) son del comp; los saldos y lo demás, de F6, F6b, F7b, F8 y F10.',
+          'Contraste AA de la marca ámbar y de la tinta secundaria, en claro y en oscuro: se mide en el PR B.',
+        ]}
+        r={[
+          'FR-040 a FR-043 y C-8: la suma de cada grupo se rotula «saldos declarados», con la fecha más antigua; un saldo viejo sigue sumando y se cuenta.',
+          'FR-042: ningún grupo resta lo por confirmar, los compromisos ni lo apartado, y no hay total de los cuatro grupos (en a no aparece $30.280.000; ese total vive en Patrimonio).',
+          'FR-052 y F7b: lo apartado ($4.600.000) pasa del saldo ($3.250.000) y se dice en tono neutro; −$1.350.000 y «libre» no aparecen.',
+          'FR-072 y F6b: tu parte (A la vista $175.001, Con vencimiento $6.000.000) va aparte y no se suma a tus grupos.',
+          'FR-090 y DEC-R17: ninguna cifra de «disponible», «libre» ni «te alcanza».',
+        ]}
+      />
+      <Both id="11·2a" label="Yo de Ana: cuatro grupos, una cuenta sin saldo, una desactualizada, lo apartado que pasa del saldo y tu parte (F6, F6b, F7b, F8a)" m={(t) => <DineroM st="a" t={t} />} d={(t) => <DineroD st="a" t={t} />} />
+      <Both id="11·2b" label="Nosotros, vista de Beto: dos grupos vacíos y la cobertura de Nosotros (F6b, F8d)" m={(t) => <DineroM st="b" t={t} />} d={(t) => <DineroD st="b" t={t} />} />
+      <Both id="11·2c" label="Yo, todo desactualizado (comp; saldos de F6)" m={(t) => <DineroM st="c" t={t} />} d={(t) => <DineroD st="c" t={t} />} />
+      <Both id="11·2d" label="Yo, sin cuentas: lleva a Patrimonio; la cobertura sigue (F8a, sin vínculo)" m={(t) => <DineroM st="d" t={t} />} d={(t) => <DineroD st="d" t={t} />} />
+    </Section>
+  );
+}
+function S113() {
+  return (
+    <Section id="s3" num="11·3" title="Cobertura teórica del fondo de emergencia" sub="Una tarjeta al final de «Dónde está el dinero». La cifra es el saldo de las metas de emergencia entre el gasto esencial que ustedes declaran, en meses con un decimal truncado. Siempre dice «teórica» y sus dos supuestos. A 390 se ve la pantalla desplazada hasta la tarjeta; a 1440, la pantalla completa.">
+      <Notes
+        p={[
+          'P-10 · La cifra va grande («2,0 meses»), con la marca «Teórica» y la frase «de gasto esencial, en teoría. Es una división, no una garantía.» Los dos supuestos van siempre visibles debajo, numerados.',
+          'Sin gasto esencial (b), una invitación a declararlo, con la hoja de la base de la distribución (08·x); sin metas de emergencia (c), la explicación y un enlace a Metas, sin recomendar ahorrar.',
+          'Gasto esencial con más de 90 días (d): la marca de desactualizado en la fila, y la cifra se calcula igual. Con saldo $0 (e): «0,0 meses», en tinta normal.',
+          'Las marcas de la cuenta de la meta (desactualizada, apartado mayor que el saldo) van como notas debajo; no cambian la cifra (11·2a y 11·2c).',
+        ]}
+        v={[
+          'La cifra sale truncada en enteros: 2,0 (F8b), 1,3 (F8a y F10), 0,3 (F8d), 0,0 (F8e). La prueba es del dominio (PR A, V1).',
+        ]}
+        r={[
+          'FR-060 a FR-064 y C-10: «teórica», los dos supuestos, el gasto esencial declarado con su fecha, sin derivarlo del historial.',
+          'FR-063: nunca «estás cubierta», «es seguro», «te alcanza» ni «puedes».',
+          'F8f: sin metas de emergencia, «Sin cobertura», no 0,0.',
+        ]}
+      />
+      <Group title="11·3a · Dos metas de emergencia: 2,0 meses (F8b)"><Rowx><Pair id="11·3a" w={390} label="Dos metas de emergencia: 2,0 meses (F8b)" render={(t) => <CobM c={COB.b2} t={t} />} /></Rowx><Pair id="11·3a" w={1440} label="Dos metas de emergencia: 2,0 meses (F8b)" render={(t) => <DineroD st="a" t={t} cob={COB.b2} />} /></Group>
+      <Group title="11·3b · Sin gasto esencial declarado (F8c)"><Rowx><Pair id="11·3b" w={390} label="Sin gasto esencial declarado (F8c)" render={(t) => <CobM c={COB.c} t={t} />} /></Rowx><Pair id="11·3b" w={1440} label="Sin gasto esencial declarado (F8c)" render={(t) => <DineroD st="a" t={t} cob={COB.c} />} /></Group>
+      <Group title="11·3c · Sin metas de emergencia (F8f)"><Rowx><Pair id="11·3c" w={390} label="Sin metas de emergencia (F8f)" render={(t) => <CobM c={COB.f} t={t} />} /></Rowx><Pair id="11·3c" w={1440} label="Sin metas de emergencia (F8f)" render={(t) => <DineroD st="a" t={t} cob={COB.f} />} /></Group>
+      <Group title="11·3d · Gasto esencial desactualizado, 96 días (F10)"><Rowx><Pair id="11·3d" w={390} label="Gasto esencial desactualizado, 96 días (F10)" render={(t) => <CobM c={COB.d} t={t} />} /></Rowx><Pair id="11·3d" w={1440} label="Gasto esencial desactualizado, 96 días (F10)" render={(t) => <DineroD st="a" t={t} cob={COB.d} />} /></Group>
+      <Group title="11·3e · Una meta de emergencia con saldo $0: 0,0 meses (F8e)"><Rowx><Pair id="11·3e" w={390} label="Meta de emergencia con saldo $0: 0,0 meses (F8e)" render={(t) => <CobM c={COB.e} t={t} />} /></Rowx><Pair id="11·3e" w={1440} label="Meta de emergencia con saldo $0: 0,0 meses (F8e)" render={(t) => <DineroD st="a" t={t} cob={COB.e} />} /></Group>
+    </Section>
+  );
+}
+
+const Q = ({ n, children }) => <li><span className="tag tagP">{n}</span><span>{children}</span></li>;
+function SFin() {
+  return (
+    <Section id="sfin" num="11·fin" title="Preguntas para los fundadores" sub="Lo que el comp propone y ustedes deciden. En cada una, la opción (a) es la recomendada y es la que dibujan los comps.">
+      <div data-mesa="11·fin-preguntas" className="notes" style={{ background: '#ECE6DA' }}>
+        <div className="note"><span>11·1 · ENTRA Y SALE</span><ul>
+          <Q n="P-1">Cambiar entre las dos secciones. (a) Un selector de dos opciones bajo el título; (b) una sola página larga con las dos secciones seguidas.</Q>
+          <Q n="P-2">La diferencia de lo real. (a) Una frase dentro de «Ya pasó», con su alcance y en tinta normal; (b) una cifra con signo en su propia fila.</Q>
+          <Q n="P-3">Abonos y lo apartado para metas. (a) En «Ya pasó», bajo «Fuera de entró y salió», cada uno en su fila; (b) en una tarjeta aparte, debajo de los dos bloques.</Q>
+          <Q n="P-4">Instancias por confirmar a 390. (a) Totales visibles y la lista con «Ver las N instancias»; (b) la lista siempre abierta.</Q>
+          <Q n="P-5">Compromisos con fin. (a) Bloque propio bajo «Por confirmar», solo en el mes en curso; (b) en todos los meses, siempre contado desde el mes en curso.</Q>
+          <Q n="P-6">Cuotas pasadas sin resolver. (a) Aparte, sin importe, con «cuota n de N», fecha y enlace a Recurrentes; (b) con su importe, sin sumarlo.</Q>
+          <Q n="P-7">Posible doble registro. (a) Aviso neutro dentro de la línea de la tabla, con el nombre de la recurrencia y «Revisar en Créditos»; (b) solo un ícono con una palabra.</Q>
+        </ul></div>
+        <div className="note"><span>11·2 Y 11·3</span><ul>
+          <Q n="P-8">Grupos sin cuentas. (a) Los cuatro siempre, en el mismo orden; el vacío dice «Ninguna cuenta», sin cifra; (b) ocultar los grupos vacíos.</Q>
+          <Q n="P-9">Lo apartado que pasa del saldo. (a) Una línea neutra con ícono de información en la fila de la cuenta; (b) la marca ámbar de advertencia.</Q>
+          <Q n="P-10">La cifra de la cobertura. (a) Grande, con «Teórica» y los dos supuestos siempre visibles; (b) pequeña, con los supuestos en un «¿Cómo se calcula?» que se abre.</Q>
+        </ul></div>
+      </div>
+    </Section>
+  );
+}
+Object.assign(window, { S112, S113, SFin });
+</script>
+<script type="text/babel">
+function Doc() {
+  return (
+    <div className="doc">
+      <header className="dochead">
+        <div className="fx col g16">
+          <span className="kick">PLAN · I2 BOSQUE &amp; ARENA · SPEC 011 · FLUJO Y LIQUIDEZ</span>
+          <h1 className="h1">Flujo</h1>
+          <p className="lead">Tres patrones nuevos: el resumen del mes («Entra y sale»), los grupos por disponibilidad («Dónde está el dinero») y la cobertura teórica del fondo de emergencia. El selector de mes, las listas, los importes previstos, las hojas de vincular y de declarar y los estados de carga y de error reutilizan lo aprobado y no se dibujan. Cada mesa a 390 y a 1440, en claro y en oscuro. Datos ficticios de Ana y Beto, de los casos F1 a F11 de contracts/casos-sinteticos.md; hoy es el 20 de diciembre de 2026. Todo es propuesta [P]: no cambia la spec, ADR-024 ni una decisión.</p>
+          <nav className="navchips"><a href="#s1">11·1 Entra y sale</a><a href="#s2">11·2 Dónde está el dinero</a><a href="#s3">11·3 Cobertura teórica</a><a href="#sfin">11·fin Preguntas</a></nav>
+        </div>
+        <div className="rules">
+          <b>REGLAS QUE EL DISEÑO RESPETA</b>
+          <ol>
+            <li>Describir, no inferir: lo registrado, lo previsto y lo declarado, cada uno con su rótulo y su fecha.</li>
+            <li>Lo previsto y lo real van lado a lado y nunca se suman, se restan ni se comparan.</li>
+            <li>Ninguna cifra de dinero disponible, margen ni saldo acumulado; nunca «te alcanza» ni una recomendación.</li>
+            <li>Un abono no es un gasto y un aporte no es una salida: cada uno en su fila.</li>
+            <li>Las cuotas según la tabla del crédito y cada compromiso con fin van en su propia línea, sin total con otra.</li>
+            <li>Tu parte de lo de Nosotros va aparte y nunca se suma a lo tuyo.</li>
+            <li>La ausencia no es $0. Nada depende solo del color; sobre un fondo hundido, la tinta es la principal.</li>
+          </ol>
+        </div>
+      </header>
+      <S111 /><S112 /><S113 /><SFin />
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<Doc />);
+</script>
+</body>
+</html>
