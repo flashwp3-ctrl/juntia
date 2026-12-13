@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-13
 
-**Status**: Draft — Specify, Plan y Tasks en un solo PR documental (decisión 34.27.6; nota de ADR-012 §3.1), **con Clarify pendiente**: dieciséis preguntas `[NEEDS CLARIFICATION]` (C-1 a C-16), con sus opciones y la recomendada en [clarify-preguntas.md](clarify-preguntas.md). Todo lo que depende de ellas está escrito sobre las opciones (a); si una respuesta es otra, la spec, el Plan, las Tasks, el modelo de datos, los casos y ADR-025 se reescriben antes del GO. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6), en el worktree asignado y en la rama `claude/012-proyecciones-docs-64bd77`: `speckit_new_target` dio `OK: destino libre … (número 012)`, `create-new-feature.sh --number 12 --short-name proyecciones-escenarios` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 13 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 011. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge.
+**Status**: Draft — Specify, Plan y Tasks en un solo PR documental (decisión 34.27.6; nota de ADR-012 §3.1), **Clarify hecho** el 13 de diciembre de 2026: los fundadores eligieron la opción (a), la recomendada, en las dieciséis preguntas (C-1 a C-16; maestro, decisión 43). La spec, el Plan, las Tasks, el modelo de datos, los casos y ADR-025 ya estaban escritos sobre las opciones (a) y no cambian de fondo. ADR-025 sigue **Propuesto**: pasa a Aceptado con el GO definitivo de GPT, en este PR y antes de su merge. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6), en el worktree asignado y en la rama `claude/012-proyecciones-docs-64bd77`: `speckit_new_target` dio `OK: destino libre … (número 012)`, `create-new-feature.sh --number 12 --short-name proyecciones-escenarios` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 13 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 011. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge.
 
 **Input**: Encargo del gestor del 13 de diciembre de 2026, que transmite el pedido de GPT de adelantar en paralelo la documentación del último bloque de planificación financiera, **sin implementar nada antes del cierre de la 011** (28.18, condiciones 3 y 6; 34.27.6). Parte de la decisión 28 (28.3, 28.8, 28.9, 28.11, 28.12, 28.16 y «Lo que no cambia»), la 22.9, la 29.4, la 32, la 34 (34.27 y 34.28), la 35 (35.1, 35.6), la 36.3, la 37 (37.5, 37.6, 37.8, 37.14), la 40 (40.2, 40.7, 40.11, 40.12) y la 42, del contrato de salida de la 011 (ADR-024 §9; [spec de la 011](../011-flujo-liquidez/spec.md), «Interfaz hacia la spec siguiente»), de ADR-022 §9 y §10 y de ADR-023 §8, de la propuesta de los fundadores (bloque D, C.7, C.9, §3 y §8.5) y del análisis (§3 fila C-7, §4 fila «E», §6 ADR-g, ADR-h y ADR-i, §7.2). Resumen:
 
@@ -95,13 +95,24 @@ visibles. Esta spec los define, con su política, en ADR-025.
 | ADR-023 §8 | La función pura del patrimonio a una fecha y el historial de fotos de cada elemento |
 | ADR-024 §3, §4 y §9 | Las fuentes del flujo de un mes en una función pura, la disponibilidad declarada de cada cuenta, la cobertura teórica y la política «describir, no inferir», que esta spec **amplía con su ADR (ADR-i)** y no sustituye en silencio |
 
-### Las dieciséis preguntas de Clarify
+## Clarifications
 
-Las marcas `[NEEDS CLARIFICATION]` de esta spec están en
-[clarify-preguntas.md](clarify-preguntas.md), una por pregunta y con el mismo
-número (C-1 a C-16), redactadas para los fundadores con un ejemplo y la
-consecuencia práctica de cada opción. Todo lo que depende de ellas está escrito
-sobre la opción (a), la recomendada.
+### Session 2026-12-13 · Clarify
+
+La sesión de la spec preparó dieciséis preguntas cerradas, una por marca, con una
+opción recomendada (a) y su razón ([clarify-preguntas.md](clarify-preguntas.md),
+que queda como registro, con las demás opciones), y el gestor las llevó a los
+fundadores. Respondieron el 13 de diciembre de 2026, y el gestor transmitió su
+texto a esta sesión. `/speckit-clarify` no se invocó: las respuestas se
+registran aquí a mano, como en la 007 a la 011. Respuesta literal de Alejandro,
+en nombre de los dos, para las dieciséis:
+
+> «si a todas nos vamos con lo recoemndado [recomendado]»
+
+Es decir, **C-1 a C-16, todas en la opción (a)**. El maestro las registra como
+la **decisión 43** (43.1 a 43.16, en el mismo orden: C-*n* es la 43.*n*); donde
+esta spec decía `[NEEDS CLARIFICATION: C-n · …]`, ahora dice «(C-*n*; decisión
+43.*n*)». Lo escrito sobre las opciones (a) queda como estaba.
 
 ### Lo que ya está decidido y esta spec no reabre
 
@@ -419,8 +430,7 @@ comps aprobados; axe sin violaciones graves.
 - **FR-002**: Sin cuentas con saldo, recurrencias ni créditos en el contexto, la
   ruta muestra un estado vacío que explica qué necesita, sin cifras ni «$0»
   (DEC-R01).
-- **FR-003**: Vive en una ruta hija de Plan [NEEDS CLARIFICATION: C-16 · ¿dónde
-  vive y cómo se llama?]. Con C-16 (a): «Proyecciones», en
+- **FR-003**: Vive en una ruta hija de Plan (C-16; decisión 43.16). Con C-16 (a): «Proyecciones», en
   `/plan/proyecciones`, con «Base» y «Escenarios»; el simulador de un crédito de
   la 009 ofrece «Llevar a un escenario», que abre un escenario nuevo con ese
   abono como ajuste.
@@ -431,7 +441,7 @@ comps aprobados; axe sin violaciones graves.
 #### La base (28.12; ADR-024 §9)
 
 - **FR-010**: La **base** de un contexto es lo que ya está registrado,
-  proyectado tal como está [NEEDS CLARIFICATION: C-1 · ¿qué entra en la base?].
+  proyectado tal como está (C-1; decisión 43.1).
   Con C-1 (a):
   - las instancias de Recurrentes **sin resolver** con fecha de hoy en adelante,
     cada una con el importe, el reparto y la condición de **su versión exacta**
@@ -452,8 +462,7 @@ comps aprobados; axe sin violaciones graves.
   funciones no expone algo que la proyección necesita, se para y va al gestor
   (28.18, condición 7).
 - **FR-012**: Los gastos que no están en Recurrentes (mercado, salidas, varios)
-  [NEEDS CLARIFICATION: C-2 · ¿cómo entran los gastos que no están en
-  Recurrentes?]. Con C-2 (a): un supuesto **«otros gastos del mes»** que la
+  (C-2; decisión 43.2). Con C-2 (a): un supuesto **«otros gastos del mes»** que la
   persona escribe por contexto (un importe fijo o un rango, en pesos enteros),
   que se aplica **desde el mes siguiente** al de hoy; sin escribirlo, la base
   muestra un aviso visible de que no los incluye. Juntia no lo calcula del
@@ -471,7 +480,7 @@ comps aprobados; axe sin violaciones graves.
 #### Punto de partida y saldo proyectado
 
 - **FR-020**: El saldo proyectado arranca de un **punto de partida** declarado
-  [NEEDS CLARIFICATION: C-3 · ¿desde dónde arranca el saldo?]. Con C-3 (a): la
+  (C-3; decisión 43.3). Con C-3 (a): la
   suma de los saldos declarados de las cuentas del grupo **«a la vista»** del
   contexto (010; ADR-024 §3), cada una con su fecha; la persona puede añadir
   otros grupos como supuesto de la base. El saldo declarado se toma como el de
@@ -479,8 +488,7 @@ comps aprobados; axe sin violaciones graves.
   fecha y el recuento; una cuenta «sin saldo» no suma.
 - **FR-021**: El saldo proyectado al cierre de cada mes es el del mes anterior
   más lo que entra y menos lo que sale ese mes según la base y los ajustes. Con
-  estimados [NEEDS CLARIFICATION: C-4 · ¿cómo se muestran los rangos en el
-  tiempo?]. Con C-4 (a): una **banda** con dos extremos acumulados mes a mes: el
+  estimados (C-4; decisión 43.4). Con C-4 (a): una **banda** con dos extremos acumulados mes a mes: el
   **bajo** (ingresos en su mínimo y gastos en su máximo) y el **alto** (al
   revés). Nunca un punto medio ni un solo extremo sin el otro.
 - **FR-022**: **Qué baja el saldo:** los gastos previstos, las cuotas de los
@@ -489,8 +497,7 @@ comps aprobados; axe sin violaciones graves.
   aparte para invertir (FR-062). **Qué no lo baja:** los aportes a metas (lo
   apartado sigue en las cuentas, DEC-G03; va en su propia línea, FR-051) y las
   liquidaciones entre los dos (no se proyectan, §5.1).
-- **FR-023**: El horizonte [NEEDS CLARIFICATION: C-5 · ¿hasta cuándo se
-  proyecta?]. Con C-5 (a): **hasta 60 meses** después del mes en curso, con
+- **FR-023**: El horizonte (C-5; decisión 43.5). Con C-5 (a): **hasta 60 meses** después del mes en curso, con
   atajos de 3, 6, 12, 36 y 60 meses y un mes elegido dentro del tope. Lo que cae
   después del horizonte se resume sin sumarlo (FR-032).
 - **FR-024**: La proyección es **mensual**: el saldo es el del cierre de cada mes.
@@ -517,8 +524,7 @@ comps aprobados; axe sin violaciones graves.
   salvo C-9 y C-10), más las inversiones supuestas de los ajustes, menos las
   deudas proyectadas y las otras deudas. Parte de la función del patrimonio a hoy
   de la 010 y no la reimplementa. Las metas no se suman (37.6).
-- **FR-041**: El inmueble sobre planos en la proyección [NEEDS CLARIFICATION:
-  C-10 · ¿suben las cuotas a la constructora el valor del inmueble?]. Con C-10
+- **FR-041**: El inmueble sobre planos en la proyección (C-10; decisión 43.10). Con C-10
   (a): la persona puede **marcar**, como supuesto de la proyección, que una
   recurrencia de gasto del mismo contexto paga un bien; cada cuota proyectada de
   esa recurrencia sale del saldo (o de «tu parte») y suma lo mismo al valor
@@ -531,8 +537,7 @@ comps aprobados; axe sin violaciones graves.
 
 - **FR-050**: Cada meta activa del contexto proyecta su saldo con los aportes
   programados y los de los ajustes, y el mes en que llegaría a su objetivo, en
-  copy condicional (GLOSSARY §9) [NEEDS CLARIFICATION: C-12 · ¿cómo se proyectan
-  varias metas a la vez?]. Con C-12 (a): cada meta por su lado, con los importes
+  copy condicional (GLOSSARY §9) (C-12; decisión 43.12). Con C-12 (a): cada meta por su lado, con los importes
   y fechas que la persona escribe; **Juntia no reparte ni prioriza** entre
   metas, ni sugiere importes. Una meta sin objetivo no tiene fecha estimada.
 - **FR-051**: Lo apartado para metas proyectado va en su propia línea y **no se
@@ -545,8 +550,7 @@ comps aprobados; axe sin violaciones graves.
   contexto: un nombre, un horizonte y una lista de ajustes. **Nunca es una copia
   de los datos** que se edita: si un dato real cambia, el escenario lo refleja al
   recalcularse. Crear, editar o borrar un escenario no cambia ningún dato real.
-- **FR-061**: Un escenario usa una **lista cerrada de ajustes** [NEEDS
-  CLARIFICATION: C-8 · ¿qué se puede cambiar en un escenario?]. Con C-8 (a), y
+- **FR-061**: Un escenario usa una **lista cerrada de ajustes** (C-8; decisión 43.8). Con C-8 (a), y
   con pesos enteros y fechas de hoy en adelante:
   1. **cambiar o quitar un ingreso** registrado desde una fecha, y opcionalmente
      hasta otra (perder un ingreso, un aumento);
@@ -570,28 +574,24 @@ comps aprobados; axe sin violaciones graves.
      entregado, un vehículo);
   10. **invertir**: un importe que sale del saldo hacia una inversión supuesta,
       con la tasa de FR-062.
-- **FR-062**: Rendimiento y valorización [NEEDS CLARIFICATION: C-9 · ¿puede un
-  escenario suponer un rendimiento o una valorización?]. Con C-9 (a): **solo con
+- **FR-062**: Rendimiento y valorización (C-9; decisión 43.9). Con C-9 (a): **solo con
   una tasa E.A. que la persona escribe**, en el ajuste «invertir» y en un bien
   supuesto o con valor supuesto; sin tasa escrita, 0 %. La tasa se rotula «tasa
   que supones; Juntia no la conoce ni la sugiere». El rendimiento se calcula al
   cierre de cada mes completo después de la fecha del ajuste, con la tasa mensual
   de ADR-022 §3.1, **truncado al peso**, sin prorrateo por días. Juntia no
   propone tasas ni dice qué opción conviene.
-- **FR-063**: Los inmuebles de inversión (40.12) [NEEDS CLARIFICATION: C-11 ·
-  ¿cómo entran el arriendo y los gastos de un inmueble de inversión?]. Con C-11
+- **FR-063**: Los inmuebles de inversión (40.12) (C-11; decisión 43.11). Con C-11
   (a): su flujo se expresa con ajustes (el arriendo como ingreso nuevo de quien
   lo recibe, en su Yo, 28.9; la administración, el predial y los seguros como
   gastos mensuales; la vacancia como meses sin arriendo), y la proyección muestra
   su efecto en el saldo y el patrimonio. **No hay una cifra de «rentabilidad»**
   (bruta, neta ni después de financiación) en v1.
-- **FR-064**: Guardar escenarios [NEEDS CLARIFICATION: C-13 · ¿se guardan los
-  escenarios?]. Con C-13 (a): un escenario guarda **solo sus supuestos** (nombre,
+- **FR-064**: Guardar escenarios (C-13; decisión 43.13). Con C-13 (a): un escenario guarda **solo sus supuestos** (nombre,
   horizonte, ajustes), **nunca resultados**; se recalcula al abrirlo, con los
   datos y el «hoy» de ese momento. Los de Yo son de su dueño; los de Nosotros,
   de la pareja, y los dos los editan. Hasta 10 por contexto. Se pueden borrar.
-- **FR-065**: Comparar [NEEDS CLARIFICATION: C-14 · ¿cómo se comparan los
-  escenarios?]. Con C-14 (a): la base y **hasta dos escenarios del mismo
+- **FR-065**: Comparar (C-14; decisión 43.14). Con C-14 (a): la base y **hasta dos escenarios del mismo
   contexto** a la vez, en la misma gráfica y en una tabla al final del
   horizonte, con la diferencia frente a la base descrita en palabras («sería
   $6.800.000 más bajo que en la base»). Nunca un escenario de Yo contra uno de
@@ -611,8 +611,7 @@ comps aprobados; axe sin violaciones graves.
 
 #### Avisos (D.8)
 
-- **FR-070**: Avisos de la proyección [NEEDS CLARIFICATION: C-15 · ¿qué avisos
-  muestra?]. Con C-15 (a), **solo dentro de la proyección**, descriptivos y en
+- **FR-070**: Avisos de la proyección (C-15; decisión 43.15). Con C-15 (a), **solo dentro de la proyección**, descriptivos y en
   copy condicional: el primer mes en que el saldo proyectado (cada extremo de la
   banda) bajaría de $0; el mes en que una meta llegaría a su objetivo; el saldo
   pendiente de cada crédito al final del horizonte; meses con varios gastos
@@ -621,8 +620,7 @@ comps aprobados; axe sin violaciones graves.
 
 #### Nosotros y privacidad (28.11; ADR-g)
 
-- **FR-080**: Qué proyecta Nosotros [NEEDS CLARIFICATION: C-7 · ¿qué proyecta
-  Nosotros?]. Con C-7 (a): las deudas, el patrimonio y los compromisos de
+- **FR-080**: Qué proyecta Nosotros (C-7; decisión 43.7). Con C-7 (a): las deudas, el patrimonio y los compromisos de
   Nosotros mes a mes (los gastos compartidos previstos y las cuotas de sus
   créditos, por mes, en forma b2), **sin saldo proyectado**, porque Nosotros no
   tiene ingresos registrados (28.9; 40.11), y lo dice: «sin ingresos compartidos
@@ -632,8 +630,7 @@ comps aprobados; axe sin violaciones graves.
   Nosotros solo usa lo compartido. La lectura nueva da **el mismo error** para un
   contexto o un escenario ajeno que para uno inexistente, y las lecturas de
   Nosotros son **idénticas byte a byte** con y sin lo privado de cada uno.
-- **FR-082**: En Yo, lo de Nosotros [NEEDS CLARIFICATION: C-6 · ¿resta la
-  proyección de Yo tu parte de lo de Nosotros?]. Con C-6 (a): la proyección de Yo
+- **FR-082**: En Yo, lo de Nosotros (C-6; decisión 43.6). Con C-6 (a): la proyección de Yo
   **resta del saldo, en una línea propia**, tu parte prevista de lo de Nosotros
   (los gastos compartidos de Recurrentes por el reparto de su versión, con
   `splitAmount`; las cuotas de los créditos de Nosotros por tu responsabilidad,
@@ -871,10 +868,8 @@ aceptación.
 
 ## Lo que hace falta para pasar a Plan
 
-1. **Clarify** de las dieciséis preguntas (C-1 a C-16), en
-   [clarify-preguntas.md](clarify-preguntas.md). Si una respuesta no es la (a),
-   la spec, el Plan, las Tasks, el modelo de datos, los casos y ADR-025 se
-   reescriben antes del GO.
+1. **Clarify** de las dieciséis preguntas (C-1 a C-16): **hecho** el 13 de
+   diciembre de 2026, todas en (a) (decisión 43; «Clarifications»).
 2. **ADR-025 · Proyecciones y escenarios** (el ADR-i del análisis, con la parte
    de ADR-g y ADR-h que toca a esta capa, y la ampliación de la política de
    ADR-024 §3 dentro de la ruta), **Propuesto** en este PR; se acepta con el GO

@@ -12,7 +12,7 @@ description: "Lista de tareas de la especificación 012 · Proyecciones y escena
 > pendiente** (maestro §15.9): ninguna tarea la da por cerrada sin su salida.
 
 **Input**: `specs/012-proyecciones-escenarios/`:
-- [spec.md](spec.md), **con Clarify pendiente** (C-1 a C-16; [clarify-preguntas.md](clarify-preguntas.md));
+- [spec.md](spec.md), **con Clarify hecho** (C-1 a C-16, todas en (a), 13 de diciembre de 2026; decisión 43; [clarify-preguntas.md](clarify-preguntas.md));
 - [ADR-025](../../docs/adr/ADR-025-proyecciones-y-escenarios.md), **Propuesto**;
 - [plan.md](plan.md) (R1–R11), [data-model.md](data-model.md) y
   [contracts/casos-sinteticos.md](contracts/casos-sinteticos.md).
@@ -21,8 +21,8 @@ Todo eso está en el mismo PR documental que este archivo (34.27.6).
 
 **Prerequisites**: plan.md, spec.md, data-model.md y contracts/.
 
-**Status**: Draft — fase Tasks, **escrita sobre las opciones (a) de Clarify**.
-Si una respuesta es otra, estas tareas se reescriben antes del GO. **Ningún
+**Status**: Draft — fase Tasks, **escrita sobre las opciones (a) de Clarify**, que
+los fundadores eligieron el 13 de diciembre de 2026 (decisión 43). **Ningún
 código se implementa antes del merge de este PR, de la aceptación de ADR-025 y
 de la de la 011.**
 
@@ -90,7 +90,7 @@ encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Condiciones de entrada (antes de T001)
 
-- [ ] T000 Clarify respondido (C-1 a C-16) y registrado en la spec y en el maestro (por el gestor); la spec, el Plan, estas Tasks, el modelo de datos, los casos y ADR-025 ajustados a las respuestas; con el GO definitivo de GPT, ADR-025 pasa a Aceptado **en este mismo PR, antes del merge**, con la nota en ADR-024 §3 que remite a él; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
+- [ ] T000 Clarify respondido (C-1 a C-16) y registrado en la spec y en el maestro (**hecho** el 13 de diciembre de 2026: todas (a), decisión 43; la tarea sigue abierta: se cierra con el merge del #192); la spec, el Plan, estas Tasks, el modelo de datos, los casos y ADR-025 ajustados a las respuestas; con el GO definitivo de GPT, ADR-025 pasa a Aceptado **en este mismo PR, antes del merge**, con la nota en ADR-024 §3 que remite a él; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
 - [ ] T000a La 011 aceptada (28.18, condición 6), con su contrato de salida (ADR-024 §9) igual al que leen R2 y R3; los contratos de la 007 a la 010 iguales a los que leen R5 y R7 — gestor
 
 ---

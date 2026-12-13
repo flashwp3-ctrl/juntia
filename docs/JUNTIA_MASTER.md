@@ -815,6 +815,7 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
   - **Cuentas, activos y patrimonio (spec 010): aceptada con salvedades el 12 de diciembre de 2026** (decisión 41), en producción desde ese día: el backend con el #186 (`f2f98f5`; migraciones con la etiqueta `db-prod-2026-12-12-patrimonio`) y la interfaz con el #187 (`802f8ef`). Salvedades: T035 (SC-006 a SC-008 y VoiceOver) y la revalidación de K con datos reales (32.3), pendientes. La evidencia está en `specs/010-cuentas-activos-patrimonio/evidence.md`.
     - *Constancia:* hasta este cierre, esta línea decía que la 010 estaba «en documentación activa» desde el 12 de diciembre de 2026 (PR #182), con el Clarify respondido ese día (decisión 37).
   - **Flujo y liquidez (spec 011): en documentación activa** desde el 12 de diciembre de 2026 (PR #188), con el Clarify respondido ese día (decisión 40). Sus comps 11·1 a 11·3 quedaron **aprobados** el 12 de diciembre de 2026 (decisión 42, PR #190), condición del PR B.
+  - **Proyecciones y escenarios (spec 012): en documentación activa** desde el 13 de diciembre de 2026 (PR #192), con el Clarify respondido ese día (decisión 43).
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
   - **Presupuesto integral v1 (spec 008), «Distribución mensual»: aceptada con salvedades el 12 de diciembre de 2026** (decisión 38). Está en producción desde el 11 de diciembre de 2026.
     - Alejandro respondió en nombre de los fundadores, literalmente: «Aceptada con salvedades».
@@ -2272,6 +2273,31 @@ El 12 de diciembre de 2026, con los comps 11·1 a 11·3 en el PR #190 (`specs/01
 | 42.10 | La cifra de la cobertura (P-10; 40.10) | Grande, con la marca «Teórica» y los dos supuestos siempre visibles |
 
 **Lo que esta decisión no autoriza.** No verifica las `[V]` de los comps, que siguen abiertas para el PR B: el texto al 200 %, el contraste AA de la marca ámbar y de la tinta secundaria, el teclado y el lector de pantalla (y el CLS). No cambia ADR-024 ni el alcance de la 011, y no autoriza el PR B antes de que el PR A esté en producción (Plan, pasos 6 y 7).
+
+#### Decisión 43: Proyecciones y escenarios, Clarify de la spec 012
+
+Los fundadores respondieron el 13 de diciembre de 2026 las dieciséis preguntas de Clarify de la spec 012 · Proyecciones y escenarios (C-1 a C-16; `specs/012-proyecciones-escenarios/clarify-preguntas.md`, PR #192). Alejandro respondió en nombre de los dos, literalmente: «si a todas nos vamos con lo recoemndado [recomendado]». Las dieciséis quedan en la opción (a), la recomendada (C-*n* es la 43.*n*); el gestor transmitió su texto.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 43.1 | Qué entra en la base (C-1) | **Solo lo registrado, tal como está**: las instancias de Recurrentes sin resolver, las cuotas de los créditos y los aportes programados. Los ingresos condicionales y desconocidos quedan «fuera de la base» y un escenario puede incluirlos. **Nada se extrapola del historial** (22.9) |
+| 43.2 | Gastos que no están en Recurrentes (C-2) | Un supuesto **«otros gastos del mes»** que la persona escribe, fijo o como rango. Sin él, un aviso visible lo dice. Juntia no lo deriva del historial |
+| 43.3 | Punto de partida del saldo (C-3) | La suma de las cuentas del grupo **«a la vista»** (el de Flujo, 40.8), con la fecha más antigua y el recuento de desactualizadas; la persona puede añadir otros grupos como supuesto. Las demás cuentas siguen en el patrimonio proyectado |
+| 43.4 | Rangos a lo largo de los meses (C-4) | Una **banda bajo–alto**, extremo por extremo; **nunca el punto medio** (ADR-017 §2) |
+| 43.5 | Horizonte (C-5) | **Hasta 60 meses**, mes a mes, con atajos de 3, 6, 12, 36 y 60; 12 por defecto. Lo que cae después se resume (saldo pendiente al final, fecha estimada de terminación) |
+| 43.6 | «Tu parte» en Yo (C-6) | Se resta, **en una línea propia y rotulada**, con el supuesto visible «pagas tu parte desde tus cuentas», que se puede quitar. Su parte del patrimonio y de las deudas de Nosotros, aparte y sin sumar (35.3, 37.5, 40.2) |
+| 43.7 | Qué proyecta Nosotros (C-7) | Deudas, patrimonio y compromisos de Nosotros, mes a mes, **sin saldo proyectado**, con «sin ingresos compartidos registrados» (28.9; 40.11) |
+| 43.8 | Ajustes de un escenario (C-8) | **Una lista cerrada de diez**: cambiar o quitar un ingreso; un ingreso nuevo; incluir un ingreso condicional; un gasto único o en cuotas; un gasto mensual nuevo o cambiado; un abono extra a un crédito; un crédito supuesto; un aporte a una meta; un bien o su valor supuesto; invertir. Sin ajustes libres por mes |
+| 43.9 | Rendimiento y valorización (C-9) | **Solo con una tasa que la persona escribe**, rotulada como suya; sin tasa, 0 %. Juntia no propone ninguna tasa. Es de una inversión supuesta o de un bien, nunca de una meta (DEC-G05 no cambia). «Abonar o invertir» se muestra en columnas, **sin ganador** (DEC-R17) |
+| 43.10 | Inmueble sobre planos (C-10) | Una **marca**, solo de Proyecciones, para que las cuotas de una recurrencia (la cuota inicial a la constructora) suban el valor del bien proyectado; no cambia la recurrencia ni el bien real (37.8). Sin marca, el valor se queda quieto y un aviso lo dice |
+| 43.11 | Inmuebles de inversión (C-11; 40.12) | Con los ajustes de siempre: el arriendo como ingreso nuevo de quien lo recibe, los gastos como gastos mensuales y la vacancia como meses sin arriendo. **Sin cifra de rentabilidad** en v1 |
+| 43.12 | Varias metas a la vez (C-12) | **Cada meta por su lado**, con los importes que escribe la persona y el mes en que llegaría, en copy condicional. Juntia no reparte ni prioriza. Lo apartado no se resta del saldo y, si pasa del saldo proyectado, un aviso neutro lo dice |
+| 43.13 | Guardar escenarios (C-13) | **Solo sus supuestos** (nombre, horizonte y ajustes), nunca resultados; se recalculan al abrirlos. Hasta 10 por contexto. Los de Yo, de su dueño; los de Nosotros, de los dos, con conflicto de edición avisado. Se pueden borrar (cierra lo que la 35.6 dejó a esta spec) |
+| 43.14 | Comparar (C-14) | La base y **hasta dos escenarios del mismo contexto**, en la misma gráfica y en una tabla, con la diferencia frente a la base en palabras. Nunca Yo contra Nosotros, ni un orden por resultado ni un «mejor» |
+| 43.15 | Avisos (C-15) | **Descriptivos y solo dentro de la proyección**, en copy condicional: el primer mes en que el saldo bajaría de $0 (por borde), el mes en que una meta llegaría, el saldo pendiente de cada crédito al final, meses con varios gastos únicos y lo apartado que pasa del saldo. Nunca en Inicio ni por notificación |
+| 43.16 | Navegación (C-16) | «Proyecciones» en `/plan/proyecciones`, con «Base» y «Escenarios». Inicio y §15.3 no cambian. Desde el simulador de Créditos, «Llevar a un escenario» |
+
+**ADR-025 · Proyecciones y escenarios** sigue **Propuesto**: pasa a Aceptado solo con el GO definitivo de GPT, en el mismo PR y antes de su merge (ADR-012). **Lo que esta decisión no autoriza:** ni implementar ni migrar nada de la 012 antes del merge de su PR documental, de la aceptación de ADR-025 y de la de la 011 (28.18, condición 6). No autoriza ninguna cifra proyectada fuera de la ruta de Proyecciones, ni cambia la 22.9, ADR-017 §3 ni ADR-024 §3 fuera de ella. No encarga los comps 12·1 a 12·3, que se piden aparte. Cada migración exige copia previa real y el «sí» de un fundador (32.4).
 
 #### Dataset dorado: quién lo produce y cuándo
 

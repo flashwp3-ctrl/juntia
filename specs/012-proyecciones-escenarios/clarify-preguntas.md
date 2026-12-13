@@ -1,5 +1,7 @@
 # Proyecciones y escenarios (012) · preguntas de Clarify para los fundadores
 
+> **Respondidas el 13 dic 2026: todas (a).** Literal de Alejandro, en nombre de los fundadores: «si a todas nos vamos con lo recoemndado [recomendado]». Registro en [spec.md](spec.md), «Session 2026-12-13 · Clarify», y en el maestro, decisión 43 (C-*n* es la 43.*n*). Este archivo queda como registro de lo que se preguntó y de las demás opciones.
+
 13 de diciembre de 2026. Son las marcas `[NEEDS CLARIFICATION]` de [spec.md](spec.md), una por pregunta, con el mismo número (C-1 a C-16). Solo entra lo que no resuelven la decisión 28 (28.9, 28.11, 28.12), la 22.9, la 29.4, la 32, la 34.27, la 34.28, la 35, la 37 ni la 40. Todas son **propuestas `[P]`**: ninguna está decidida hasta que ustedes respondan (maestro §15.9). La primera opción de cada una, la **(a)**, es la recomendada. **Todas las cifras son ficticias**: salen de los casos de Ana y Beto de las specs 009 a 011 y de [contracts/casos-sinteticos.md](contracts/casos-sinteticos.md); ninguna sale de `docs/propuestas/`.
 
 **Qué es esta pantalla, en una frase.** Proyecciones toma lo que ya tienen en Juntia (sus recurrentes, sus créditos, sus cuentas, sus metas) y lo «corre hacia adelante» mes a mes, para ver cómo quedarían el saldo de sus cuentas, sus deudas y su patrimonio. Un **escenario** es un «¿y si…?» encima de eso: un viaje, un abono, un ingreso que se pierde. Nada de eso toca sus datos reales.

@@ -2,14 +2,14 @@
 
 **Branch**: `claude/012-proyecciones-docs-64bd77` (la carpeta de la spec y la rama son independientes, ADR-012 §1.5) | **Date**: 2026-12-13 | **Spec**: [spec.md](spec.md)
 
-**Input**: la spec, **con Clarify pendiente** (C-1 a C-16;
-[clarify-preguntas.md](clarify-preguntas.md)), y
+**Input**: la spec, **con Clarify hecho** el 13 de diciembre de 2026 (C-1 a
+C-16, todas en (a); decisión 43; [clarify-preguntas.md](clarify-preguntas.md)), y
 [ADR-025](../../docs/adr/ADR-025-proyecciones-y-escenarios.md) · Proyecciones y
-escenarios, **Propuesto** en este mismo PR. `main` en `f3932e3`.
+escenarios, **Propuesto** en este mismo PR. `main` en `cd08925`.
 
 **Status**: Draft — fase Plan, en el mismo PR documental que Specify, Clarify y
-Tasks (34.27.6). **Escrito sobre las opciones (a) de Clarify**; si una respuesta
-es otra, este Plan se reescribe antes del GO. Nada se implementa hasta el merge
+Tasks (34.27.6). **Escrito sobre las opciones (a) de Clarify**, que los fundadores
+eligieron el 13 de diciembre de 2026 (decisión 43). Nada se implementa hasta el merge
 de este PR, la aceptación de ADR-025 y la de la 011 (ADR-012; 28.18, condición
 6).
 
@@ -130,7 +130,7 @@ proyección. El rendimiento de C-9 (a) es de una **inversión supuesta** o de un
 
 ### Propuestas `[P]` que toca el slice
 
-Las dieciséis de Clarify (C-1 a C-16), **pendientes**. ADR-025 no añade
+Las dieciséis de Clarify (C-1 a C-16), **resueltas** el 13 de diciembre de 2026, todas en (a) (decisión 43). ADR-025 no añade
 propuestas propias: sus decisiones de arquitectura salen de las opciones (a);
 si una respuesta cambia, el ADR se ajusta antes del GO.
 
@@ -315,7 +315,7 @@ algo de otra lista, se para y se plantea al gestor.
 
 ```text
 specs/012-proyecciones-escenarios/
-├── spec.md                     # Specify (Clarify pendiente)
+├── spec.md                     # Specify (Clarify hecho: decisión 43)
 ├── clarify-preguntas.md        # C-1 a C-16, para los fundadores
 ├── plan.md                     # este archivo
 ├── data-model.md               # tablas, restricciones, cifras derivadas
