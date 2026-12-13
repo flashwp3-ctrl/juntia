@@ -2,14 +2,13 @@
 
 **Branch**: `claude/011-flujo-liquidez-docs` (la carpeta de la spec y la rama son independientes, ADR-012 §1.5) | **Date**: 2026-12-12 | **Spec**: [spec.md](spec.md)
 
-**Input**: la spec, **con Clarify pendiente** (C-1 a C-15, [clarify-preguntas.md](clarify-preguntas.md)),
+**Input**: la spec, **con Clarify hecho** (C-1 a C-15, todas en (a), 12 de diciembre de 2026; decisión 40; [clarify-preguntas.md](clarify-preguntas.md)),
 y [ADR-024](../../docs/adr/ADR-024-flujo-y-liquidez.md) · Flujo y liquidez,
 **Propuesto** en este mismo PR. `main` en `f2f98f5`.
 
 **Status**: Draft — fase Plan, en el mismo PR documental que Specify, Clarify y
-Tasks (34.27.6). **Escrito sobre las opciones (a) de Clarify**: si una respuesta
-es otra, este Plan, las Tasks, el modelo de datos, los casos y ADR-024 se
-reescriben antes del GO. Nada se implementa hasta el merge de este PR, la
+Tasks (34.27.6). **Escrito sobre las opciones (a) de Clarify**, que los fundadores eligieron
+el 12 de diciembre de 2026 (decisión 40). Nada se implementa hasta el merge de este PR, la
 aceptación de ADR-024 y la de la 010 (ADR-012; 28.18, condición 6).
 
 > **Qué es este documento.** Dice **cómo** se construye lo que la spec y ADR-024
@@ -109,7 +108,7 @@ gestor lo asigne); sin cifras reales.
 ## Constitution Check — comprobación de jerarquía
 
 Ninguna contradicción con el maestro, los ADR aceptados ni `docs/design/` **con
-las opciones (a)**, siempre que ADR-024 se acepte: es la política explícita que
+las opciones (a) elegidas en Clarify** (decisión 40), siempre que ADR-024 se acepte: es la política explícita que
 DEC-R17 exige para describir la liquidez, y la ampliación acotada de ADR-017 §3
 que la 29.4 deja a esta spec. Con ellas, la spec no enmienda §5.1, DEC-G04,
 ADR-010, ADR-017 fuera de Flujo, ADR-021, ADR-022 ni ADR-023. **Con C-4 (b),
@@ -119,7 +118,7 @@ hace falta ADR-j antes del PR A.
 
 ### Propuestas `[P]` que toca el slice
 
-Las quince de Clarify (C-1 a C-15), **pendientes** de los fundadores. ADR-024 no
+Las quince de Clarify (C-1 a C-15), **resueltas en (a)** el 12 de diciembre de 2026 (decisión 40). ADR-024 no
 añade propuestas propias: sus decisiones de arquitectura salen de las respuestas.
 
 ### Verificaciones `[V]` que toca el slice
@@ -219,7 +218,7 @@ tanda que 11·2.
 
 | Paso | Qué | Quién | Condición |
 | --- | --- | --- | --- |
-| 0 | **Clarify** (C-1 a C-15) y ajuste de la spec, el Plan, las Tasks, los casos y ADR-024 a las respuestas | fundadores; sesión de la spec | — |
+| 0 | **Clarify** (C-1 a C-15; **hecho** el 12 de diciembre de 2026, todas (a), decisión 40) y ajuste de la spec, el Plan, las Tasks, los casos y ADR-024 a las respuestas | fundadores; sesión de la spec | — |
 | 1 | **Aceptación de ADR-024**, en este mismo PR, con el GO definitivo de GPT | gestor, con el texto de los fundadores | paso 0 |
 | 2 | Merge de este PR; cierra T000 | fundadores | paso 1 |
 | 3 | **Comps** 11·1 a 11·3 aprobados a 390 y 1440 px | fundadores | después del paso 0; en paralelo con 2 |
@@ -283,7 +282,7 @@ tarea necesita algo de otra lista, se para y se plantea al gestor.
 
 ```text
 specs/011-flujo-liquidez/
-├── spec.md                     # Specify (Clarify pendiente)
+├── spec.md                     # Specify y Clarify (decisión 40)
 ├── clarify-preguntas.md        # C-1 a C-15, para los fundadores
 ├── plan.md                     # este archivo
 ├── data-model.md               # tablas, restricciones, cifras derivadas

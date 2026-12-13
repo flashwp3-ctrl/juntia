@@ -814,6 +814,7 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
     - La evidencia está en `specs/009-creditos-deudas/evidence.md`.
   - **Cuentas, activos y patrimonio (spec 010): aceptada con salvedades el 12 de diciembre de 2026** (decisión 41), en producción desde ese día: el backend con el #186 (`f2f98f5`; migraciones con la etiqueta `db-prod-2026-12-12-patrimonio`) y la interfaz con el #187 (`802f8ef`). Salvedades: T035 (SC-006 a SC-008 y VoiceOver) y la revalidación de K con datos reales (32.3), pendientes. La evidencia está en `specs/010-cuentas-activos-patrimonio/evidence.md`.
     - *Constancia:* hasta este cierre, esta línea decía que la 010 estaba «en documentación activa» desde el 12 de diciembre de 2026 (PR #182), con el Clarify respondido ese día (decisión 37).
+  - **Flujo y liquidez (spec 011): en documentación activa** desde el 12 de diciembre de 2026 (PR #188), con el Clarify respondido ese día (decisión 40).
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
   - **Presupuesto integral v1 (spec 008), «Distribución mensual»: aceptada con salvedades el 12 de diciembre de 2026** (decisión 38). Está en producción desde el 11 de diciembre de 2026.
     - Alejandro respondió en nombre de los fundadores, literalmente: «Aceptada con salvedades».
@@ -2218,6 +2219,30 @@ El 12 de diciembre de 2026, con los comps 10·1 a 10·3 en el PR #185 (`specs/01
 | 39.10 | Parte de cada uno de «valor menos lo que se debe» (P-10) | No se muestra; la participación reparte solo el valor |
 
 **Lo que esta decisión no autoriza.** No verifica las `[V]` de los comps (texto al 200 %, contraste AA, teclado, lector de pantalla y CLS), que siguen abiertas para el PR B. No cambia ADR-023 ni el alcance de la 010.
+
+#### Decisión 40: Flujo y liquidez, Clarify de la spec 011
+
+Los fundadores respondieron el 12 de diciembre de 2026 las quince preguntas de Clarify de la spec 011 · Flujo y liquidez (C-1 a C-15; `specs/011-flujo-liquidez/clarify-preguntas.md`, PR #188). Alejandro respondió en nombre de los dos, literalmente: «Sí, todas (a)». Las quince quedan en la opción (a), la recomendada (C-*n* es la 40.*n*); el gestor transmitió su texto.
+
+| # | Tema | Elección |
+| --- | --- | --- |
+| 40.1 | Flujo de cada contexto (C-1) | **Yo y Nosotros por separado**: en Yo, los ingresos, los gastos privados y los abonos a créditos de Yo; en Nosotros, los gastos compartidos por su importe completo y los abonos a créditos de Nosotros, sin ingresos. Las liquidaciones no son entradas ni salidas. Ninguna métrica nueva; `net_cash_outflow` sigue sin implementarse |
+| 40.2 | Lo de Nosotros en Yo (C-2) | «Tu parte de lo de Nosotros» en un bloque aparte, **sin sumarla** (como 35.3 y 37.5): la parte real guardada, la prevista por el reparto de cada versión y los aportes propios a metas compartidas |
+| 40.3 | Qué es lo previsto (C-3) | Las instancias de Recurrentes sin resolver (los ingresos condicionales y desconocidos, aparte y sin sumar), las cuotas de la tabla de un crédito sin recurrencia vinculada que vencen después de hoy y, aparte, los aportes programados |
+| 40.4 | Previsto y real (C-4) | **Lado a lado, nunca combinados**: ni «cierre estimado» ni diferencias por instancia (29.4) |
+| 40.5 | Diferencia entre lo que entra y lo que sale (C-5) | **Solo en lo real**, descrita en palabras; nunca en lo previsto |
+| 40.6 | Créditos en el flujo (C-6) | Una sola fuente por cuota: la recurrencia vinculada o, si no hay, la tabla, rotulada. Un abono real es una salida aparte que no es gasto; los abonos planeados siguen en «otro» (35.7) |
+| 40.7 | Horizonte (C-7) | Los meses pasados (solo lo real), el en curso y los 12 siguientes (solo lo previsto), mes por mes, **sin saldo acumulado** |
+| 40.8 | Dónde está el dinero (C-8) | Las cuentas de la 010 agrupadas por disponibilidad, con la suma de cada grupo rotulada «saldos declarados» y su fecha más antigua. **Sin total general ni cifra de «disponible»** (DEC-R17) |
+| 40.9 | Metas y cuentas (C-9) | Vínculo informativo de una meta con una cuenta del mismo contexto: «apartado para metas», con un aviso neutro si pasa del saldo. Nunca un «libre» (cierra lo que dejó abierto la 37.6) |
+| 40.10 | Fondo de emergencia (C-10) | Cobertura **teórica**: el saldo de las metas de emergencia dividido entre un gasto esencial mensual **declarado**, en meses con un decimal truncado y con sus supuestos a la vista (cierra la 34.6, P-10) |
+| 40.11 | Ingreso compartido y arriendos (C-11) | El ingreso sigue privado (§7.3; 28.9). Un arriendo de algo de los dos lo registra quien lo recibe. ADR-j no se escribe en v1 |
+| 40.12 | Inmuebles de inversión (C-12) | Su flujo y su rentabilidad no entran en v1: pasan a Proyecciones y escenarios |
+| 40.13 | Datos viejos (C-13) | Los saldos desactualizados siguen sumando, con su fecha y el recuento por grupo. El gasto esencial declarado se desactualiza a los 90 días |
+| 40.14 | Navegación (C-14) | «Flujo» en `/plan/flujo`, con «Entra y sale» y «Dónde está el dinero». Inicio y §15.3 no cambian |
+| 40.15 | Compromisos con fin (C-15) | Una línea por compromiso (por ejemplo, la cuota inicial a la constructora) con lo que falta hasta la última cuota, en forma b2 y con la fecha de la última. **Sin total** entre compromisos y sin restarlo de nada. No es una deuda (37.8; 010 FR-036) |
+
+**ADR-024 · Flujo y liquidez** sigue **Propuesto**. Pasa a Aceptado solo con el GO definitivo de GPT, en el mismo PR y antes de su merge (ADR-012). **Lo que esta decisión no autoriza:** ni implementar ni migrar nada de la 011 antes del merge de su PR documental, de la aceptación de ADR-024 y de la de la 010 (28.18, condición 6). Cada migración exige copia previa real y el «sí» de un fundador (32.4).
 
 #### Decisión 41: aceptación de la 010 (Cuentas, activos y patrimonio)
 

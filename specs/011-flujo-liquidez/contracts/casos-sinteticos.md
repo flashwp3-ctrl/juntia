@@ -2,8 +2,8 @@
 
 **Todo es ficticio.** Ninguna cifra sale de los fundadores ni de
 `docs/propuestas/`. Son el resultado esperado de SC-001 y de FR-010 a FR-073 (F11, de FR-018), y
-están escritos para las opciones (a) de Clarify ([clarify-preguntas.md](../clarify-preguntas.md)):
-si una respuesta es otra, el caso que dependa de ella se reescribe antes del GO.
+están escritos para las opciones (a) de Clarify ([clarify-preguntas.md](../clarify-preguntas.md)),
+que los fundadores eligieron el 12 de diciembre de 2026 (decisión 40).
 
 **Cómo se calculó, aparte de la implementación.** La sesión de documentación de
 la spec lo hizo el 12 de diciembre de 2026 a mano y lo comprobó con aritmética

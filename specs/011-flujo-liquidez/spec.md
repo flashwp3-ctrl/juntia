@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Draft — Specify, Plan y Tasks en un solo PR documental (decisión 34.27.6; nota de ADR-012 §3.1), **con Clarify pendiente**: quince preguntas `[NEEDS CLARIFICATION]` (C-1 a C-15), con sus opciones y la recomendada en [clarify-preguntas.md](clarify-preguntas.md). Todo lo que depende de ellas está escrito sobre las opciones (a); si una respuesta es otra, la spec, el Plan, las Tasks, el modelo de datos, los casos y ADR-024 se reescriben antes del GO. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6), en el worktree asignado y en la rama `claude/011-flujo-liquidez-docs`: `speckit_new_target` dio `OK: destino libre … (número 011)`, `create-new-feature.sh --number 11 --short-name flujo-liquidez` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 12 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 010. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge.
+**Status**: Draft — Specify, Plan y Tasks en un solo PR documental (decisión 34.27.6; nota de ADR-012 §3.1), **Clarify hecho** el 12 de diciembre de 2026: los fundadores eligieron la opción (a), la recomendada, en las quince preguntas (C-1 a C-15; maestro, decisión 40). ADR-024 sigue **Propuesto** hasta el GO definitivo de GPT; el merge del PR documental cierra T000. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6), en el worktree asignado y en la rama `claude/011-flujo-liquidez-docs`: `speckit_new_target` dio `OK: destino libre … (número 011)`, `create-new-feature.sh --number 11 --short-name flujo-liquidez` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 12 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 010. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge.
 
 **Input**: Encargo del gestor del 12 de diciembre de 2026, que transmite el pedido de GPT de adelantar en paralelo la documentación de Flujo y liquidez (28.18, condición 3; 34.27.6), a partir de la decisión 28 (28.3, 28.8, 28.9, 28.11, 28.12, 28.16 y «Lo que no cambia»), la 29.4, la 32, la 34 (34.3, 34.6 P-10, 34.27 y 34.28), la 35 (35.1 y 35.7), la 36.3 y la 37 (37.6, 37.9, 37.11 y 37.12), la propuesta de los fundadores (B.7, C.2, C.7, C.9, §3 y §4) y el análisis (§2, §3 fila C-3, §4 fila «P2», §6 ADR-f, ADR-g, ADR-h y ADR-j, §7.1). Resumen:
 
@@ -12,14 +12,14 @@
 
 > **Qué es este documento.** Dice **qué** construye Flujo y liquidez y **por
 > qué**. **No decide nada nuevo**: lo decidido se cita, y lo que no lo está se
-> marca `[NEEDS CLARIFICATION]` para Clarify. Jerarquía: maestro (§15 prevalece)
+> marcó `[NEEDS CLARIFICATION]` y Clarify lo resolvió (decisión 40). Jerarquía: maestro (§15 prevalece)
 > > ADR > paquete de `docs/design/` y `docs/CONVENTIONS.md` > esta spec
 > (`AGENTS.md` §2). La propuesta y el análisis (`docs/propuestas/`) **no son
 > autoridad**. En este archivo `[P]` significa **propuesta** y `[V]`,
 > **verificación pendiente** (maestro §15.9).
 >
 > **Desviación de la plantilla, a propósito.** Como en la 003 a la 010, hay más
-> de tres `[NEEDS CLARIFICATION]` (quince preguntas): lo no decidido va a los fundadores
+> de tres `[NEEDS CLARIFICATION]` (quince preguntas): lo no decidido fue a los fundadores
 > en lugar de resolverse en la spec. Este bloque toca a la vez lo previsto
 > (ADR-017), los créditos (ADR-022), el patrimonio (ADR-023), las metas
 > (ADR-010) y la regla más delicada del producto (DEC-R17); cada marca es una
@@ -96,17 +96,23 @@ pendientes están en el flujo previsto, mes por mes (FR-018).
 
 ## Clarifications
 
-### Pendiente · Clarify
+### Session 2026-12-12 · Clarify
 
-Las marcas `[NEEDS CLARIFICATION]` de las quince preguntas de esta spec están en
-[clarify-preguntas.md](clarify-preguntas.md), una por pregunta (C-1 a C-15),
-con sus opciones, la recomendada primero y su razón. Las responden los
-fundadores; las respuestas se registran aquí, con su literal, y en el maestro,
-en una decisión nueva de §15.10 que escribe el gestor. Hasta entonces, **todo lo
-que depende de ellas está escrito sobre las opciones (a)** y es una propuesta
-`[P]` (maestro §15.9).
+La sesión de la spec preparó quince preguntas cerradas, una por marca, con una
+opción recomendada (a) y su razón ([clarify-preguntas.md](clarify-preguntas.md),
+que queda como registro, con las demás opciones), y el gestor las llevó a los
+fundadores. Respondieron el 12 de diciembre de 2026, y el gestor transmitió su
+texto a esta sesión. `/speckit-clarify` no se invocó: las respuestas se
+registran aquí a mano, como en la 007 a la 010. Respuesta literal de Alejandro,
+en nombre de los dos, para las quince:
 
-| # | Marca | Opción (a), recomendada | Lo que depende |
+> «Sí, todas (a)»
+
+Es decir, **C-1 a C-15, todas en la opción (a)**. El maestro las registra como
+la **decisión 40** (40.1 a 40.15, en el mismo orden: C-*n* es la 40.*n*); donde
+esta spec cita una C-*n*, la autoridad es la 40.*n*.
+
+| # | Marca | Opción (a) elegida | Lo que queda |
 | --- | --- | --- | --- |
 | C-1 | FR-010 · ¿Qué es el flujo de cada contexto? | Lo que entra y sale **de cada contexto por separado**: en Yo, lo privado; en Nosotros, lo compartido. Las liquidaciones entre los dos no son entradas ni salidas de ninguno | FR-010 a FR-012 |
 | C-2 | FR-072 · ¿Cómo se ve lo de Nosotros en Yo? | «Tu parte de lo de Nosotros», **aparte y sin sumarla**, como en Créditos y Patrimonio | FR-072, FR-073 |
@@ -140,7 +146,7 @@ tratan (ninguno se reabre):
 | Lo que falta de un compromiso con fin (constructora) | 007 Q13 («para una spec posterior»); propuesta A.5 | FR-018; C-15 |
 | Saldo futuro, déficit, escenarios, deuda a la entrega de un inmueble | 28.12; propuesta D y §3 (preguntas 6, 11 y 12) | Proyecciones; contrato de salida |
 
-**Comprobaciones con las opciones (a)** (sin decisión nueva):
+**Comprobaciones tras Clarify** (sin decisión nueva):
 
 - **Ningún peso contado dos veces (FR-088).** Lo previsto y lo real no se suman
   (C-4); una cuota sale de una sola fuente (C-6); los aportes no son salidas; una
@@ -154,7 +160,7 @@ tratan (ninguno se reabre):
   previsto de un saldo, ni suma lo que vendrá a lo que hay.
 
 **Efecto documental:** ADR-024 · Flujo y liquidez, **Propuesto** en este mismo PR
-y escrito sobre estas opciones. Pasa a Aceptado solo con el GO definitivo de GPT,
+y ajustado a estas respuestas. Pasa a Aceptado solo con el GO definitivo de GPT,
 en este PR y antes del merge.
 
 ### Lo que ya está decidido y esta spec no reabre
@@ -445,7 +451,7 @@ con teclado y lector de pantalla.
   apartadas y el fondo de emergencia, C.9).
 - **FR-003**: Vive en **«Flujo»**, ruta hija de Plan (`/plan/flujo`), con esas
   dos secciones. La navegación no gana destinos (§15.3) e Inicio no cambia
-  [NEEDS CLARIFICATION: C-14 · ¿dónde vive y cómo se llama?].
+  (C-14; decisión 40.14).
 - **FR-004**: Los nombres visibles se confirman con los comps y entran en
   `docs/GLOSSARY.md` en el PR B, como la 28.7.
 - **FR-005**: Los avisos son solo dentro de la app (28.8): sin notificaciones.
@@ -453,8 +459,7 @@ con teclado y lector de pantalla.
 #### El flujo del mes
 
 - **FR-010**: El flujo de un mes es **lo que entra y lo que sale de cada
-  contexto por separado** [NEEDS CLARIFICATION: C-1 · ¿qué es el flujo de cada
-  contexto?]:
+  contexto por separado** (C-1; decisión 40.1):
   - **En Yo**: entra lo que la persona registra como ingreso; sale lo que paga
     en gastos **privados** y en abonos a sus créditos de Yo.
   - **En Nosotros**: sale lo que se registra en gastos **compartidos** y en
@@ -470,8 +475,7 @@ con teclado y lector de pantalla.
 - **FR-012**: El flujo **no es** una métrica nueva de §5.1 ni sustituye ninguna:
   no es `net_cash_outflow`, `gasto_consumo`, `group_total` ni
   `total_destinado_neto`, y no se rotula como ellas (FR-085).
-- **FR-013**: Lo previsto de un mes [NEEDS CLARIFICATION: C-3 · ¿qué entra en lo
-  previsto?] son:
+- **FR-013**: Lo previsto de un mes (C-3; decisión 40.3) son:
   - las **instancias de Recurrentes sin resolver** (previstas y por confirmar)
     con fecha prevista en el mes, del contexto: gastos (privados en Yo,
     compartidos en Nosotros) e ingresos (solo en Yo);
@@ -510,24 +514,22 @@ con teclado y lector de pantalla.
   - lo que falta pagar **nunca** se resta del patrimonio, de un grupo de
     disponibilidad ni de la cobertura (FR-042).
 
-  Si además se muestra **lo que falta de cada compromiso hasta su fin**
-  [NEEDS CLARIFICATION: C-15 · ¿se muestra lo que falta de un compromiso con
-  fin?]: con (a), una línea por compromiso con las cuotas sin resolver desde el
-  mes en curso hasta la última, su suma con la forma b2 (FR-014) y la fecha de
+  Además se muestra **lo que falta de cada compromiso hasta su fin**
+  (C-15; decisión 40.15): una línea por compromiso, con las cuotas sin
+  resolver desde el mes en curso hasta la última, su suma con la forma b2 (FR-014) y la fecha de
   la última; sin un total de todos los compromisos (caso F11).
 
 #### Lo previsto y lo real
 
 - **FR-020**: Lo previsto y lo real se muestran **lado a lado y nunca se
   combinan**: ni suma, ni resta, ni diferencia, ni porcentaje, ni barra de
-  avance entre los dos [NEEDS CLARIFICATION: C-4 · ¿se combinan lo previsto y lo
-  real?]. Es la ampliación acotada de ADR-017 §3 que fija ADR-024: dentro de
+  avance entre los dos (C-4; decisión 40.4). Es la ampliación acotada de ADR-017 §3 que fija ADR-024: dentro de
   Flujo pueden convivir en la misma pantalla, y siguen sin mezclarse en una
   cifra.
 - **FR-021**: La **diferencia entre lo que entra y lo que sale** se muestra
   **solo en lo real**, descrita en tono neutro («entró $X más de lo que salió» o
   «salió $X más de lo que entró»), y solo si los dos lados tienen algo
-  registrado [NEEDS CLARIFICATION: C-5 · ¿se muestra la diferencia?]. **Nunca**
+  registrado (C-5; decisión 40.5). **Nunca**
   en lo previsto: ni «margen», «excedente», «sobrante», «capacidad de pago» ni
   «disponible» (29.4; DEC-R17).
 - **FR-022**: En el **mes en curso**, «ya pasó» (lo real hasta hoy) y «por
@@ -538,14 +540,14 @@ con teclado y lector de pantalla.
   sus importes.
 - **FR-024**: Se pueden ver los meses pasados, el en curso y **los 12 meses
   siguientes** (el mismo horizonte que la distribución, 34.23), **mes por mes**
-  [NEEDS CLARIFICATION: C-7 · ¿qué meses se pueden ver?]. No hay cifra que sume
+  (C-7; decisión 40.7). No hay cifra que sume
   meses ni saldo que pase de un mes al siguiente: eso es una proyección, de la
   spec siguiente (28.12).
 
 #### Créditos en el flujo (ADR-022 §10; 009)
 
 - **FR-030**: La cuota de un crédito entra en lo previsto **desde una sola
-  fuente** [NEEDS CLARIFICATION: C-6 · ¿cómo entran las cuotas y los abonos?]:
+  fuente** (C-6; decisión 40.6):
   - con una **recurrencia vinculada** (009, FR-052), solo por sus instancias,
     como cualquier gasto previsto;
   - sin ella, por las **cuotas de la tabla** (`creditSchedule`, ADR-022 §10), con
@@ -570,8 +572,7 @@ con teclado y lector de pantalla.
   activos) se agrupan por su **disponibilidad declarada**: «a la vista», «con
   vencimiento», «de difícil disponibilidad» y «sin indicar» (37.12). Cada grupo
   muestra **la suma de sus saldos vigentes**, rotulada «saldos declarados», con
-  la fecha del saldo más antiguo del grupo [NEEDS CLARIFICATION: C-8 · ¿cómo se
-  muestra dónde está el dinero?].
+  la fecha del saldo más antiguo del grupo (C-8; decisión 40.8).
 - **FR-041**: Una cuenta sin ninguna foto aparece «sin saldo» en su grupo y no
   suma; un 0 escrito suma $0. Un grupo sin ninguna cuenta con foto no muestra
   suma (DEC-R01).
@@ -581,7 +582,7 @@ con teclado y lector de pantalla.
   vive en Patrimonio, 39.1).
 - **FR-043**: Un saldo desactualizado (umbral de la 010 por tipo, 37.13) **sigue
   sumando** con su fecha, y cada grupo dice cuántos de sus saldos lo están
-  [NEEDS CLARIFICATION: C-13 · ¿qué pasa con los datos viejos?]. Nunca se oculta
+  (C-13; decisión 40.13). Nunca se oculta
   ni se pone en cero.
 - **FR-044**: Una cuenta «con vencimiento» muestra su fecha. Si vence dentro del
   horizonte, el mes de su vencimiento lo dice en «Entra y sale» como un **aviso
@@ -594,8 +595,7 @@ con teclado y lector de pantalla.
 
 - **FR-050**: Una meta se puede vincular a **una** cuenta (clase `account`) del
   **mismo contexto**: una meta privada, a una cuenta de su dueño; una compartida,
-  a una de Nosotros. Una cuenta puede tener varias metas [NEEDS CLARIFICATION:
-  C-9 · ¿una meta se puede vincular a su cuenta?].
+  a una de Nosotros. Una cuenta puede tener varias metas (C-9; decisión 40.9).
 - **FR-051**: Un vínculo de distinto contexto no se ofrece y la base lo rechaza
   sin escribir.
 - **FR-052**: La cuenta muestra **«apartado para metas»**: la suma de los saldos
@@ -611,8 +611,7 @@ con teclado y lector de pantalla.
 - **FR-060**: La **cobertura teórica** de un contexto es la suma de los saldos
   de sus metas activas de tipo emergencia (`goal_type = 'emergency'`) dividida
   entre el **gasto esencial mensual declarado** del mismo contexto, en meses con
-  un decimal **truncado** (enteros: `⌊10 × saldo ÷ gasto⌋ ÷ 10`) [NEEDS
-  CLARIFICATION: C-10 · ¿se calcula la cobertura?].
+  un decimal **truncado** (enteros: `⌊10 × saldo ÷ gasto⌋ ÷ 10`) (C-10; decisión 40.10).
 - **FR-061**: El **gasto esencial mensual** lo declara la persona, en Yo para su
   Yo y en Nosotros para Nosotros (cualquiera de los dos, con autor), con su
   fecha; es un importe mayor que cero. Sin declaración, no hay cobertura: hay una
@@ -625,8 +624,7 @@ con teclado y lector de pantalla.
 - **FR-063**: La cobertura **nunca** afirma solvencia ni autoriza un gasto:
   nunca «estás cubierta», «es seguro», «te alcanza» ni «puedes» (DEC-R17).
 - **FR-064**: El gasto esencial declarado se **desactualiza a los 90 días**,
-  como la base de la distribución (34.8), calibrable (28.16) [NEEDS
-  CLARIFICATION: C-13]. Desactualizado, la cobertura sigue con su marca.
+  como la base de la distribución (34.8), calibrable (28.16) (C-13; decisión 40.13). Desactualizado, la cobertura sigue con su marca.
 
 #### Nosotros y privacidad (28.11; §15.5)
 
@@ -640,7 +638,7 @@ con teclado y lector de pantalla.
   comparta nada: con todo en Yo, Nosotros muestra su estado vacío.
 - **FR-072**: Yo muestra lo propio y, en un bloque aparte, **«tu parte de lo de
   Nosotros»**, **sin sumarlos** en una sola cifra, como ADR-022 §7 y la 37.5
-  [NEEDS CLARIFICATION: C-2 · ¿cómo se ve lo de Nosotros en Yo?]. «Tu parte»
+  (C-2; decisión 40.2). «Tu parte»
   incluye: en lo real, la parte asignada a la persona en los gastos compartidos
   del mes (`transaction_allocations`, tal como están guardadas); en lo previsto,
   su parte de los gastos compartidos sin resolver según el reparto de su versión
@@ -662,11 +660,9 @@ con teclado y lector de pantalla.
 - **FR-080**: El ingreso sigue **privado** (§7.3). Un arriendo de un bien de
   Nosotros lo registra **quien lo recibe**, en su Yo, por lo recibido. Nosotros
   dice «sin ingresos compartidos registrados» y la limitación de la 28.9 se
-  sigue diciendo [NEEDS CLARIFICATION: C-11 · ¿entran el ingreso compartido y
-  los arriendos?].
+  sigue diciendo (C-11; decisión 40.11).
 - **FR-081**: El flujo y la rentabilidad de un inmueble de inversión (propuesta
-  C.7) **no** entran en v1; pasan a Proyecciones y escenarios [NEEDS
-  CLARIFICATION: C-12 · ¿flujo o rentabilidad de un inmueble?]. Sus movimientos
+  C.7) **no** entran en v1; pasan a Proyecciones y escenarios (C-12; decisión 40.12). Sus movimientos
   sí están en el flujo, sin agruparse por inmueble: el arriendo, como ingreso de
   quien lo recibe (FR-080), y la administración, el predial, el seguro y la cuota
   de su crédito, como los gastos o las cuotas que ya son (FR-011, FR-013,
@@ -713,7 +709,7 @@ con teclado y lector de pantalla.
 
 #### Escrituras, exportación, borrado, copia y auditoría (ADR-013)
 
-- **FR-095**: Las únicas escrituras nuevas son, con las opciones (a), el
+- **FR-095**: Las únicas escrituras nuevas son, con Clarify (40.9 y 40.10), el
   **vínculo de una meta con una cuenta** (C-9) y la **declaración del gasto
   esencial** (C-10). Cada una es idempotente por intención, va por funciones con
   `juntia_writer`, exige la versión esperada donde cambia algo existente y deja
@@ -882,9 +878,10 @@ va al nivel B (32.3): la de P2 se hace **según la evidencia de K** (análisis
 
 ## Lo que hace falta para pasar a Plan
 
-1. **Clarify** de las marcas `[NEEDS CLARIFICATION]` de las quince preguntas (C-1 a C-15), en
-   [clarify-preguntas.md](clarify-preguntas.md), y el ajuste de la spec, el
-   Plan, las Tasks, el modelo de datos, los casos y ADR-024 a las respuestas.
+1. ~~**Clarify** de las quince preguntas (C-1 a C-15).~~ **Hecho** el 12 de
+   diciembre de 2026, todas en (a) («Session 2026-12-12 · Clarify»; decisión 40).
+   La spec, el Plan, las Tasks, el modelo de datos, los casos y ADR-024 ya estaban
+   escritos sobre esas opciones.
 2. **ADR-024 · Flujo y liquidez** (la parte de ADR-f sobre la política de
    inferencia de DEC-R17 que ADR-023 dejó a esta spec, con la de ADR-g y ADR-h
    que toca a esta capa, y la ampliación acotada de ADR-017 §3), **Propuesto** en

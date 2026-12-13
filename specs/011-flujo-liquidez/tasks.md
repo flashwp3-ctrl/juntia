@@ -12,7 +12,7 @@ description: "Lista de tareas de la especificación 011 · Flujo y liquidez"
 > pendiente** (maestro §15.9): ninguna tarea la da por cerrada sin su salida.
 
 **Input**: `specs/011-flujo-liquidez/`:
-- [spec.md](spec.md), **con Clarify pendiente** (C-1 a C-15, [clarify-preguntas.md](clarify-preguntas.md));
+- [spec.md](spec.md), **con Clarify hecho** (C-1 a C-15, todas en (a), 12 de diciembre de 2026; decisión 40; [clarify-preguntas.md](clarify-preguntas.md));
 - [ADR-024](../../docs/adr/ADR-024-flujo-y-liquidez.md), Propuesto;
 - [plan.md](plan.md) (R1–R10), [data-model.md](data-model.md) y
   [contracts/casos-sinteticos.md](contracts/casos-sinteticos.md).
@@ -21,8 +21,8 @@ Todo eso está en el mismo PR documental que este archivo (34.27.6).
 
 **Prerequisites**: plan.md, spec.md, data-model.md y contracts/.
 
-**Status**: Draft — fase Tasks, **escrita sobre las opciones (a) de Clarify**: si
-una respuesta es otra, las tareas afectadas se reescriben antes del GO. **Ningún
+**Status**: Draft — fase Tasks, **escrita sobre las opciones (a) de Clarify**, que
+los fundadores eligieron el 12 de diciembre de 2026 (decisión 40). **Ningún
 código se implementa antes del merge de este PR, de la aceptación de ADR-024 y de
 la de la 010.**
 
@@ -85,7 +85,7 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Condiciones de entrada (antes de T001)
 
-- [ ] T000 Clarify respondido (C-1 a C-15) y registrado en la spec; la spec, el Plan, estas Tasks, el modelo de datos, los casos y ADR-024 ajustados a las respuestas; con el GO definitivo de GPT, ADR-024 pasa a Aceptado **en este mismo PR, antes del merge**; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
+- [ ] T000 Clarify respondido (C-1 a C-15) y registrado en la spec (**hecho** el 12 de diciembre de 2026: todas (a), decisión 40; la tarea sigue abierta hasta el merge); la spec, el Plan, estas Tasks, el modelo de datos, los casos y ADR-024 ajustados a las respuestas; con el GO definitivo de GPT, ADR-024 pasa a Aceptado **en este mismo PR, antes del merge**; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
 - [ ] T000a La 010 aceptada (28.18, condición 6), con su contrato de salida (ADR-023 §8) igual al que lee R6; los contratos de la 007, la 008 y la 009 iguales a los que leen R3 y R5 — gestor
 
 ---

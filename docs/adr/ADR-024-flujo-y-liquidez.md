@@ -1,6 +1,6 @@
 # ADR-024 — Flujo y liquidez: capa de solo lectura, previsto junto a lo real y la política de inferencia de DEC-R17
 
-**Estado:** **Propuesto** (12 de diciembre de 2026), en el PR documental de la spec 011 (decisión 34.27.6). Toma la parte de **ADR-f** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6) que ADR-023 dejó a Flujo y liquidez, es decir, **la política de inferencia que exige DEC-R17**, con la parte de **ADR-g** (privacidad) y de **ADR-h** (frescura) que toca a esta capa, y una **ampliación acotada de ADR-017 §3** dentro de Flujo. **Está escrito sobre las opciones (a) de las quince preguntas de Clarify** de la spec (C-1 a C-15, `specs/011-flujo-liquidez/clarify-preguntas.md`), que los fundadores **todavía no han respondido**: si una respuesta es otra, este ADR se reescribe antes del GO. No tiene propuestas `[P]` propias: sus decisiones de arquitectura salen de esas respuestas. Pasa a Aceptado solo con el GO definitivo de GPT, en este mismo PR y antes del merge. **Alcance:** la spec 011.
+**Estado:** **Propuesto** (12 de diciembre de 2026), en el PR documental de la spec 011 (decisión 34.27.6). Toma la parte de **ADR-f** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6) que ADR-023 dejó a Flujo y liquidez, es decir, **la política de inferencia que exige DEC-R17**, con la parte de **ADR-g** (privacidad) y de **ADR-h** (frescura) que toca a esta capa, y una **ampliación acotada de ADR-017 §3** dentro de Flujo. **Aplica Clarify**: las quince preguntas de la spec (C-1 a C-15, `specs/011-flujo-liquidez/clarify-preguntas.md`), respondidas el 12 de diciembre de 2026 por los fundadores, todas en la opción (a) (literal de Alejandro: «Sí, todas (a)»; maestro, decisión 40). No tiene propuestas `[P]` propias: sus decisiones de arquitectura salen de esas respuestas. Pasa a Aceptado solo con el GO definitivo de GPT, en este mismo PR y antes del merge. **Alcance:** la spec 011.
 
 **Cómo leer este ADR.** Decide **arquitectura**: qué se calcula, de qué fuentes, qué cifras pueden existir y cuáles no, qué se guarda y cómo se protege. Lo de producto está en la decisión 28 (28.9, 28.11, 28.12), la 29.4, la 35, la 37 y las respuestas de Clarify. `[V]` es una verificación pendiente (maestro §15.9). Los nombres de tablas, columnas y funciones son **de trabajo**: el Plan los fija. **Todos los importes de los ejemplos son ficticios.**
 
@@ -14,7 +14,7 @@ Tres reglas vigentes limitan lo que se puede mostrar:
 - **29.4 y ADR-017 §3:** ninguna cifra mezcla lo previsto con lo real. Su alcance es la 007 (F106-7), y deja que Flujo y liquidez decida, con su propia aprobación, cómo se muestran.
 - **El total de previstos de ADR-017 §4** existe solo para los gastos y no es liquidez. Totales de ingresos previstos o de aportes programados no existen todavía.
 
-Con las opciones (a), la política es **«describir, no inferir»**: Flujo muestra lo registrado, lo previsto y lo declarado, cada uno con su naturaleza y su fecha, y no produce ninguna cifra que diga cuánto se puede gastar.
+Con Clarify (decisión 40), la política es **«describir, no inferir»**: Flujo muestra lo registrado, lo previsto y lo declarado, cada uno con su naturaleza y su fecha, y no produce ninguna cifra que diga cuánto se puede gastar.
 
 **Lo que no se puede romper:** las métricas de §5.1 y DEC-G04, los presupuestos (ADR-004), el ledger de metas (ADR-010), Recurrentes (ADR-016 a ADR-018), la distribución mensual (ADR-021), los créditos (ADR-022), el patrimonio (ADR-023), el dinero en unidades menores (ADR-002), el acceso a datos (ADR-013), el ingreso privado de §7.3 y la privacidad de la 28.11.
 
@@ -87,14 +87,12 @@ El mes en curso muestra «ya pasó» y «por confirmar» **lado a lado**; un mes
 
 ### 6. Lo único que se guarda: dos tablas pequeñas
 
-Con C-9 y C-10 en (a), y sin columnas nuevas en tablas existentes:
+Con C-9 y C-10 (40.9 y 40.10), y sin columnas nuevas en tablas existentes:
 
 - **Vínculo meta–cuenta:** una meta, a lo sumo una cuenta de clase `account` **del mismo contexto** (trigger), con versión. Informativo: no mueve dinero, no cambia el ledger ni el saldo.
 - **Gasto esencial declarado:** un importe mensual por contexto (dueño XOR pareja), `> 0`, múltiplo de 100, con fecha y autor. **De solo inserción**; rige la más reciente. Declarar exige la declaración vigente vista; si cambió, se rechaza sin escribir (concurrencia en Nosotros).
 
 Tres escrituras (vincular, desvincular, declarar), `security definer`, propiedad de `juntia_writer`, sin `BYPASSRLS` ni `service_role`, con la idempotencia resuelta **antes** de cualquier validación y auditoría de solo inserción (ADR-013). Ninguna escribe en `transactions`, el ledger de metas, Recurrentes, presupuestos, distribución, créditos ni patrimonio.
-
-Con C-9 y C-10 en (b) o (c), no hay tablas ni escrituras nuevas.
 
 ### 7. Cobertura teórica (C-10)
 

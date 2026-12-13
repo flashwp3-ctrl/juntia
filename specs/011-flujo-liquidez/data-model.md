@@ -1,20 +1,18 @@
 # Data Model: 011 · Flujo y liquidez
 
-**Fuente:** ADR-024 (Propuesto) y la spec, sobre las opciones (a) de Clarify. Los
+**Fuente:** ADR-024 (Propuesto) y la spec, sobre las opciones (a) de Clarify, elegidas el 12 de diciembre de 2026 (decisión 40). Los
 nombres son los del Plan; el PR A los puede ajustar solo si una restricción del
 esquema existente lo obliga, y lo dice en su descripción. **Todos los importes
-son ficticios.** Si una respuesta de Clarify es otra, este archivo se reescribe
-antes del GO.
+son ficticios.**
 
 **Lo esencial de esta spec no se guarda.** El flujo de un mes, los grupos de
 disponibilidad y la cobertura se calculan al leer, en el dominio, con las
-lecturas que ya existen. Con las opciones (a) hay **dos tablas nuevas**, pequeñas,
+lecturas que ya existen. Con Clarify (40.9 y 40.10) hay **dos tablas nuevas**, pequeñas,
 en `juntia_data`, controladas (ADR-013): el vínculo de una meta con una cuenta
 (C-9) y el gasto esencial declarado (C-10). **Ninguna tabla existente gana
 columnas**, ninguna función existente se redefine y ninguna escritura de esta
 spec toca las tablas de movimientos, metas, recurrencias, distribución, créditos
-ni patrimonio. Si C-9 y C-10 quedan en (b), no hay ninguna tabla nueva y el PR A
-no tiene migración de tablas.
+ni patrimonio.
 
 ## `juntia_data.goal_account_links` (C-9; FR-050 a FR-053)
 
@@ -99,7 +97,7 @@ de lo previsto, ni un saldo con lo previsto, ni lo propio con «tu parte»
 
 ## Lecturas
 
-Con las opciones (a), el PR A **compone las lecturas que ya existen**, sin
+Con Clarify (decisión 40), el PR A **compone las lecturas que ya existen**, sin
 cambiar su contrato, y añade una sola lectura nueva, de solo lectura:
 
 - **Recurrentes:** `public.recurring_occurrences_between(p_from, p_to,
