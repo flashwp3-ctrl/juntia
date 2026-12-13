@@ -742,6 +742,41 @@ Nota de inventario, sin decisión nueva: aplica ADR-023 §6 y §9 en el PR A de 
   existente redefinida; `audit_events` e `idempotency_records` solo amplían sus
   listas de valores.
 
+## Nota del 12 de diciembre de 2026 — inventario de Flujo y liquidez (011)
+
+Nota de inventario, sin decisión nueva: aplica ADR-024 §6 en el PR A de la 011
+(T010). Las dos tablas nuevas son **controladas** en el sentido de §2:
+
+| Tabla | Controlada | `authenticated` | `juntia_writer` |
+| --- | --- | --- | --- |
+| `goal_account_links` | sí (vínculo meta–cuenta con versión; la fila nunca se borra) | `select` por RLS, sin `usage` sobre `juntia_data`: lee por `cash_flow_month` | `select`, `insert`, `update` de `item_id`, `version`, `updated_by` y `updated_at`, por RLS |
+| `essential_expense_declarations` | sí (importe; solo inserción) | ídem | `select`, `insert`, por RLS |
+
+- **Funciones `security definer`**: solo las tres de escritura en
+  `juntia_private` (`link_goal_to_account`, `unlink_goal_from_account`,
+  `declare_essential_expense`), de `juntia_writer`: el patrón de §3. Sus
+  envoltorios `public` son `security invoker`.
+- Las auxiliares de las escrituras (`cash_flow_amount`, `cash_flow_lock_goal`,
+  `cash_flow_check_account`) son `security invoker`, con `execute` solo para
+  `juntia_writer`.
+- Las lecturas (`cash_flow_month` y, para la exportación, `cash_flow_export`) y
+  sus auxiliares (`cash_flow_occurrence_json` y `cash_flow_read_raise`) son
+  `security invoker` con la RLS de quien llama. `cash_flow_month` compone en una
+  sola sentencia `recurring_occurrences_between` (por mes y, para C-15, por regla
+  con `lateral`), `credits_screen` y `net_worth_screen` sin redefinirlas.
+  `cash_flow_export` devuelve la historia completa de los vínculos y de las
+  declaraciones del gasto esencial que la RLS deja leer (FR-096).
+- Un índice nuevo sobre una tabla de la 007, sin cambiar su contrato:
+  `recurring_occurrence_links(transaction_id) where superseded_at is null`, para
+  el vínculo de cada movimiento real del mes con su instancia.
+- Los dos triggers (el vínculo de mismo contexto y clase `account`; el gasto
+  esencial de solo inserción y sin fecha futura) son `security invoker` y
+  exceptúan solo al dueño de la tabla, para el borrado administrativo de cuenta
+  y la carga de restauración: ninguno se suspende en esos dos caminos.
+- Ningún rol nuevo, ninguna política nueva en tablas existentes y ninguna
+  función existente redefinida; `audit_events` e `idempotency_records` solo
+  amplían sus listas de valores.
+
 ## Referencias
 
 - `docs/JUNTIA_MASTER.md` §5, §7.1–7.5, §10.1, §15.6.3 y §15.10 (decisión 1 y el

@@ -334,4 +334,21 @@ begin
     else not exists(select 1 from juntia_data.group_members m where m.group_id=i.group_id and m.user_id=a.user_id and m.status='active') end)
  then raise exception 'RESTORE_INVARIANTS: net-worth-actors';end if;
 
+ -- 011 · Flujo y liquidez (ADR-024 §6; T016). El guardián del vínculo y el del gasto esencial exceptúan al dueño de la
+ -- tabla, que es quien carga: lo que comprueban se mira aquí. El vínculo meta–cuenta (C-9): con cuenta, una de clase
+ -- account del MISMO contexto que la meta; quien lo creó y quien lo cambió pertenecen a ese contexto.
+ if exists(select 1 from juntia_data.goal_account_links l join juntia_data.savings_goals g on g.id=l.goal_id
+   left join juntia_data.net_worth_items i on i.id=l.item_id
+   where (l.item_id is not null and (i.item_class<>'account' or i.owner_user_id is distinct from g.owner_user_id or i.group_id is distinct from g.group_id))
+    or exists(select 1 from unnest(array[l.created_by,l.updated_by]) a(user_id) where case when g.owner_user_id is not null then a.user_id is distinct from g.owner_user_id
+     else not exists(select 1 from juntia_data.group_members m where m.group_id=g.group_id and m.user_id=a.user_id and m.status='active') end))
+ then raise exception 'RESTORE_INVARIANTS: cash-flow-link';end if;
+ -- El gasto esencial (C-12): la de Nosotros, de una pareja activa y escrita por un integrante activo; ninguna con fecha
+ -- posterior al día de Bogotá en que se registró. «De una persona o de la pareja» y «en Yo la escribe su dueña» son checks.
+ if exists(select 1 from juntia_data.essential_expense_declarations d where d.group_id is not null and (
+     not exists(select 1 from juntia_data.groups g where g.id=d.group_id and g.status='active')
+     or not exists(select 1 from juntia_data.group_members m where m.group_id=d.group_id and m.user_id=d.author_user_id and m.status='active')))
+  or exists(select 1 from juntia_data.essential_expense_declarations d where d.declared_on>(d.created_at at time zone 'America/Bogota')::date)
+ then raise exception 'RESTORE_INVARIANTS: cash-flow-essential';end if;
+
 end $invariants$;

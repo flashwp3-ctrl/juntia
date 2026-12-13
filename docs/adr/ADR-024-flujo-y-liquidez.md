@@ -131,7 +131,9 @@ Ninguna spec reimplementa el cálculo del flujo, ni el de los créditos (ADR-022
 
 ### 10. Inventario de lo nuevo
 
-Dos tablas controladas, cada una con RLS, funciones de escritura, idempotencia, auditoría, exportación (lo propio y lo de Nosotros, nunca lo privado del otro), borrado de cuenta (`scope.sql` y `closure.sql`), copia y ensayo de restauración; si el trigger de solo inserción lo exige, con el patrón de carga de la 010, sin suspender triggers. Una lectura nueva (`cash_flow_month`). La nota de ADR-013 que las lista la escribe el PR A. Con datos reales en producción (34.28), la migración exige copia previa real y el «sí» de un fundador (32.4).
+Dos tablas controladas, cada una con RLS, funciones de escritura, idempotencia, auditoría, exportación (lo propio y lo de Nosotros, nunca lo privado del otro), borrado de cuenta (`scope.sql` y `closure.sql`), copia y ensayo de restauración; si el trigger de solo inserción lo exige, con el patrón de carga de la 010, sin suspender triggers. Dos lecturas nuevas: `cash_flow_month` y `cash_flow_export` (ver la nota del 13 de diciembre). La nota de ADR-013 que las lista la escribe el PR A. Con datos reales en producción (34.28), la migración exige copia previa real y el «sí» de un fundador (32.4).
+
+**Nota del 13 de diciembre de 2026 (precisión de implementación del PR A, #191).** La exportación necesita la historia completa de las declaraciones del gasto esencial y de los vínculos meta–cuenta (FR-096). `cash_flow_month` solo devuelve la declaración vigente. Por eso el PR A añade una segunda lectura, `public.cash_flow_export()`. Es `stable security invoker` con la RLS de quien exporta, solo para `authenticated`, y devuelve lo propio y lo de Nosotros, nunca lo privado del otro, con las personas como me/partner. No cambia ninguna decisión de este ADR. El PR A añade también un índice parcial sobre una tabla de la 007, `recurring_occurrence_links(transaction_id) where superseded_at is null`, que no cambia su contrato.
 
 ## Evidencia
 

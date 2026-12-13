@@ -171,7 +171,10 @@ export function toDomainCredit(credit: CreditListItem): NetWorthCreditInput {
 // Lecturas.
 // ---------------------------------------------------------------------------------------------------------------------
 export async function netWorthScreen(c: SupabaseClient, i: { context: NetWorthContext }): Promise<NetWorthScreen> {
-  const raw = await rpc(c, "net_worth_screen", { p_context: i.context });
+  return parseNetWorthScreen(await rpc(c, "net_worth_screen", { p_context: i.context }));
+}
+/** 011 · El objeto de `net_worth_screen`, también cuando llega dentro de `cash_flow_month` (la misma forma). */
+export function parseNetWorthScreen(raw: Record<string, unknown>): NetWorthScreen {
   return {
     context: raw.context === "us" ? "us" : "me", today: str(raw.today), items: (raw.items as Json[]).map(parseListItem),
     sharedItems: raw.shared_items === null || raw.shared_items === undefined ? null : (raw.shared_items as Json[]).map(parseListItem),

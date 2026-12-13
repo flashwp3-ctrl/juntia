@@ -163,6 +163,31 @@ en la posición N. **Nunca** con `p_to = infinity` sin `p_rule_id` (R4). La
 con sus versiones, pausas, omisiones y fin a mano: Flujo no la calcula por su
 cuenta.
 
+**La exportación (precisión del 13 de diciembre de 2026, PR A).** Una segunda
+lectura, `public.cash_flow_export()` (`stable security invoker`, solo
+`authenticated`), devuelve la historia completa que FR-096 necesita: los
+vínculos meta–cuenta, incluidos los quitados, y todas las declaraciones del gasto
+esencial, con lo propio y lo de Nosotros, nunca lo privado del otro, y las personas como
+me/partner. `cash_flow_month` solo trae la vigente. La declaran ADR-024 §10 y la
+nota de ADR-013.
+
+**Lo descriptivo de la lectura (F191-01, revisión del PR A, 13 de diciembre de
+2026).** `cash_flow_month` trae, además de las cifras, lo descriptivo que
+muestran los comps aprobados (decisión 42), de columnas que ya existen, en la
+misma sentencia y con su RLS:
+
+- de cada movimiento, también si su fecha es futura: el concepto
+  (`description`; sin él, la categoría), la categoría y, en un gasto de la pareja,
+  quién pagó y el reparto guardado;
+- de cada versión: la categoría, la frecuencia de la regla (unidad e intervalo)
+  y el día;
+- de cada meta: su nombre, con su estado;
+- de la declaración vigente del gasto esencial: su autor (FR-061, FR-074).
+
+El autor de cada foto de una cuenta ya venía en `net_worth_screen`; el
+adaptador lo conserva. Las personas viajan como me/partner. Nada de esto es una
+cifra ni entra en un cálculo: el dominio financiero no lo usa.
+
 ### Política de coherencia (F188-01)
 
 Hay datos que dependen unos de otros: cada instancia y el reparto de su versión;

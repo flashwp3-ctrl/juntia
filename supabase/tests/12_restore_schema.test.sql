@@ -372,5 +372,39 @@ select is(pg_temp.undo($$insert into juntia_data.net_worth_items(owner_user_id,i
 select is(pg_temp.undo($$insert into juntia_data.net_worth_items(owner_user_id,item_class,item_type,name,final_price_minor,created_by,updated_by)
   values('a0081200-0000-4000-8000-00000000000a','asset','home','Precio alterado',100,'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning 'ok'$$),
  '23514','patrimonio · una fila restaurada con precio final fuera de sobre planos se rechaza');
+-- 011 · T007 (ADR-024 §6; Plan R9): la restauración conoce las dos tablas de Flujo y las carga SIN suspender ningún
+-- trigger: el guardián del vínculo y el del gasto esencial eximen al dueño de la tabla, con filas válidas. Un vínculo
+-- desvinculado (item_id nulo, versión 3) y una declaración con fecha anterior al reloj se restauran tal cual. El ensayo con
+-- el texto real del protocolo va en tests/integration/restore-cash-flow.test.ts (T016).
+select has_table('juntia_data'::name,t::name,'la restauración carga '||t) from unnest(array['goal_account_links','essential_expense_declarations']) t;
+select is((select count(*)::int from pg_trigger t where not t.tgisinternal and t.tgenabled='O' and (t.tgrelid,t.tgname) in (
+  ('juntia_data.goal_account_links'::regclass,'goal_account_links_guard'),('juntia_data.goal_account_links'::regclass,'goal_account_links_no_truncate'),
+  ('juntia_data.essential_expense_declarations'::regclass,'essential_expense_guard'),
+  ('juntia_data.essential_expense_declarations'::regclass,'essential_expense_no_truncate'))),4,'flujo · los cuatro triggers existen, activos, con su nombre');
+select is((select count(*)::int from pg_trigger where not tgisinternal and tgrelid in('juntia_data.goal_account_links'::regclass,
+  'juntia_data.essential_expense_declarations'::regclass)),4,'flujo · no hay otros triggers en las dos tablas, ni suspendidos');
+select is((select array_agg(distinct confrelid::regclass::text order by confrelid::regclass::text) from pg_constraint
+  where conrelid=t.r and contype='f'),t.want,'flujo · '||t.r::text||' referencia '||array_to_string(t.want,', ')||': la carga los pone antes')
+ from (values ('juntia_data.goal_account_links'::regclass,array['auth.users','juntia_data.net_worth_items','juntia_data.savings_goals']),
+  ('juntia_data.essential_expense_declarations'::regclass,array['auth.users','juntia_data.groups'])) t(r,want);
+select ok(pg_get_constraintdef((select oid from pg_constraint where conrelid='juntia_data.audit_events'::regclass and conname='audit_events_entity_type_check'))
+  ~ 'essential_expense','flujo · la auditoría se restaura: audit_events admite goal_account_link y essential_expense');
+select is(pg_temp.undo($q$with i as (insert into juntia_data.net_worth_items(id,owner_user_id,item_class,item_type,name,created_by,updated_by)
+   values('e1101200-0000-4000-8000-0000000000f1','a0081200-0000-4000-8000-00000000000a','account','savings','Ahorros restaurados',
+    'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning id),
+  l as (insert into juntia_data.goal_account_links(goal_id,item_id,version,created_by,created_at,updated_by,updated_at)
+   values('60081200-0000-4000-8000-0000000000a1',null,3,'a0081200-0000-4000-8000-00000000000a','2025-01-01 09:00:00-05',
+    'b0081200-0000-4000-8000-00000000000b','2025-02-01 09:00:00-05') returning 1),
+  d as (insert into juntia_data.essential_expense_declarations(owner_user_id,group_id,amount_minor,declared_on,author_user_id,created_at) values
+   ('a0081200-0000-4000-8000-00000000000a',null,195000000,'2025-01-01','a0081200-0000-4000-8000-00000000000a','2025-01-01 09:00:00-05'),
+   (null,'90081200-0000-4000-8000-000000000001',300000000,'2025-01-02','b0081200-0000-4000-8000-00000000000b','2025-01-02 09:00:00-05') returning 1)
+  select 'ok' from (select count(*) from l) a,(select count(*) from d) b,(select count(*) from i) c$q$),'ok',
+ 'flujo · dueño: un vínculo desvinculado en versión 3 y dos declaraciones, sin suspender nada');
+select is(pg_temp.undo($q$insert into juntia_data.essential_expense_declarations(owner_user_id,amount_minor,declared_on,author_user_id)
+  values('a0081200-0000-4000-8000-00000000000a',150,'2025-01-01','a0081200-0000-4000-8000-00000000000a') returning 'ok'$q$),'23514',
+ 'flujo · una declaración restaurada con un importe que no es de pesos enteros se rechaza');
+select is(pg_temp.undo($q$insert into juntia_data.goal_account_links(goal_id,item_id,version,created_by,updated_by)
+  values('60081200-0000-4000-8000-0000000000a1',null,0,'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning 'ok'$q$),'23514',
+ 'flujo · un vínculo restaurado con versión 0 se rechaza');
 select * from finish();
 rollback;

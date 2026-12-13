@@ -26,6 +26,10 @@ create temp view recurrentes(o) as values
  ('juntia_private.create_credit'),('juntia_private.update_credit'),('juntia_private.credit_json'),('juntia_private.credits_recurring_context'),
  ('public.create_credit'),('public.update_credit'),('public.credit_detail'),
  ('public.home_pending_module'),
+ -- 011 (ADR-024 §1 y §6; F188-01): la lectura de Flujo compone recurring_occurrences_between (por mes y, para C-15, por
+ -- regla) y une a cada instancia su versión exacta, sin redefinir el contrato de la 007; su auxiliar da forma a las
+ -- instancias. Lee Recurrentes; nada de Recurrentes lee Flujo.
+ ('juntia_private.cash_flow_occurrence_json'),('public.cash_flow_month'),
  ('public.change_recurring_frequency'),('public.confirm_contribution_occurrence'),('public.confirm_expense_occurrence'),('public.confirm_income_occurrence'),
  ('public.create_recurring_rule'),('public.delete_recurring_rule'),('public.end_recurring_rule'),('public.link_occurrence'),('public.pause_recurring_rule'),
  ('public.recurring_end_preview'),('public.recurring_expense_total'),('public.recurring_link_search'),('public.recurring_link_suggestions'),
@@ -33,7 +37,7 @@ create temp view recurrentes(o) as values
  ('public.resume_recurring_rule'),('public.skip_occurrence'),('public.unskip_occurrence'),('public.update_recurring_rule');
 select is(array(select distinct n.nspname||'.'||p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname in ('public','juntia_private','juntia_data') and p.prokind='f' and pg_get_functiondef(p.oid)~*'recurring_|occurrence' order by 1),
- array(select o from recurrentes order by 1),'dependencia · pg_get_functiondef(): solo las funciones de Recurrentes nombran recurring_* u occurrence');
+ array(select o from recurrentes order by 1),'dependencia · pg_get_functiondef(): solo las funciones de Recurrentes (y las del crédito, 009, y la lectura de Flujo, 011) nombran recurring_* u occurrence');
 select is(array(select schemaname||'.'||viewname from pg_views where schemaname in ('public','juntia_private','juntia_data') and definition~*'recurring_|occurrence' order by 1),
  array['public.occurrence_links','public.recurring_link_history','public.recurring_rules_overview'],'dependencia · pg_get_viewdef(): solo las tres vistas de Recurrentes');
 select is(array(select distinct coalesce(n2.nspname||'.'||v.relname,n3.nspname||'.'||p.proname) from pg_depend d
@@ -43,14 +47,17 @@ select is(array(select distinct coalesce(n2.nspname||'.'||v.relname,n3.nspname||
   -- T093: sin el esquema tests (solo pruebas; seed.sql), donde vive la referencia de antes de O1, tests.recurring_between_before.
   where d.classid in ('pg_rewrite'::regclass,'pg_proc'::regclass) and coalesce(n2.nspname,n3.nspname) is distinct from 'tests' order by 1),
  array(select o from recurrentes where o in ('juntia_private.distribution_executed','public.recurring_end_preview','public.recurring_link_search','public.recurring_link_suggestions','public.recurring_occurrences_between',
-  'public.recurring_pending','public.recurring_rule_detail','public.credit_detail')
+  'public.recurring_pending','public.recurring_rule_detail','public.credit_detail','public.cash_flow_month')
   union all select unnest(array['public.occurrence_links','public.recurring_link_history','public.recurring_rules_overview']) order by 1),
- 'dependencia · pg_depend: solo vistas y lecturas de Recurrentes (y el detalle del crédito, 009) dependen de las tablas recurring_*');
+ 'dependencia · pg_depend: solo vistas y lecturas de Recurrentes (y el detalle del crédito, 009, y la lectura de Flujo, 011) dependen de las tablas recurring_*');
 select is((select count(*) from pg_depend d join pg_proc f on d.refclassid='pg_proc'::regclass and f.oid=d.refobjid and f.proname~'^recurring_'
   left join pg_proc p on d.classid='pg_proc'::regclass and p.oid=d.objid
   left join pg_rewrite rw on d.classid='pg_rewrite'::regclass and rw.oid=d.objid left join pg_class v on v.oid=rw.ev_class
-  where coalesce(p.proname,v.relname) is not null and coalesce(p.proname,v.relname)!~'^(recurring_|occurrence_|home_pending_module$)'),0::bigint,
- 'dependencia · pg_depend: ninguna función ni vista ajena depende de una función recurring_* (el módulo de Inicio de B es de Recurrentes)');
+  where coalesce(p.proname,v.relname) is not null and coalesce(p.proname,v.relname)!~'^(recurring_|occurrence_|home_pending_module$)'
+   -- 011: la única dependencia ajena admitida es la lectura de Flujo sobre la proyección de la 007; cualquier otra cuenta.
+   and not (p.oid is not null and p.oid='public.cash_flow_month(text,date)'::regprocedure
+    and f.oid='public.recurring_occurrences_between(date,date,text,uuid,integer)'::regprocedure)),0::bigint,
+ 'dependencia · pg_depend: ninguna función ni vista ajena depende de una función recurring_* (el módulo de Inicio de B es de Recurrentes; y la lectura de Flujo, 011, solo de recurring_occurrences_between)');
 -- Las métricas reales, por nombre, no nombran Recurrentes (F141-30).
 create temp view metricas(v) as values ('me_month_summary'),('couple_month_summary'),('couple_balance'),('couple_expenses'),('couple_settlements'),
  ('metric_months'),('budget_months'),('budget_history'),('goals_overview'),('goals_totals'),('goal_entries'),('goal_member_balances'),('goal_activity'),

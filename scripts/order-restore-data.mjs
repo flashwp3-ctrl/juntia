@@ -70,6 +70,10 @@ const tableOrder=['auth.users','auth.identities','juntia_data.profiles',
   // que la confirmada en el volcado (anular mueve la fila): esa clave foránea es diferible y se difiere al principio de la
   // carga (NET_WORTH_DEFER), así que se comprueba al final, con SET CONSTRAINTS ALL IMMEDIATE. Antes de audit_events.
   'juntia_data.net_worth_items','juntia_data.net_worth_snapshots','juntia_data.net_worth_item_shares','juntia_data.net_worth_credit_links',
+  // 011 (ADR-024 §6; plan R9): las dos tablas de Flujo, después de las metas y de Patrimonio (el vínculo apunta a la meta y
+  // a la cuenta) y de groups (la declaración de la pareja). Sin protocolo propio ni triggers suspendidos: el guardián del
+  // vínculo y el del gasto esencial exceptúan al dueño de la tabla, y check-invariants.sql mira lo que ellos comprobarían.
+  'juntia_data.goal_account_links','juntia_data.essential_expense_declarations',
   'juntia_data.audit_events','juntia_data.idempotency_records'];
 
 // 010 (T016): solo esta clave foránea, y solo si la copia trae fotos. Nunca suspende un trigger ni otra restricción.

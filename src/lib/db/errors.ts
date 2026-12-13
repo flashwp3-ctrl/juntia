@@ -37,6 +37,11 @@ const kinds = {
   JT801: "netWorthItemNotFound", JT802: "netWorthVersionConflict", JT803: "netWorthItemArchived", JT804: "netWorthInvalid",
   JT805: "netWorthSnapshotInFuture", JT806: "netWorthSnapshotNotFound", JT807: "netWorthSnapshotAlreadyVoided",
   JT808: "netWorthConfirmStale", JT809: "netWorthLinkNotAllowed", JT810: "netWorthSharesInvalid", JT811: "netWorthCreditNotFound",
+  // 011 Flujo y liquidez (ADR-024 §6; migración 20261212140100_cash_flow_functions.sql). JT901 y JT902 son los mismos para
+  // una meta o una cuenta inexistentes que para unas que quien escribe no ve. JT903 trae en `detail` la versión vigente
+  // del vínculo (0 si la meta no tiene fila); JT904, el campo; JT905, el id de la declaración vigente (vacío si no hay).
+  JT901: "cashFlowGoalNotFound", JT902: "cashFlowAccountNotFound", JT903: "cashFlowLinkConflict", JT904: "cashFlowInvalid",
+  JT905: "cashFlowEssentialConflict", JT906: "cashFlowLinkNotAllowed",
   JT101: "alreadyInCouple", JT102: "invitationNotFound", JT103: "invitationAlreadyAccepted", JT104: "invitationInvalid",
   JT105: "coupleNotActive", JT106: "nothingToSettle", JT107: "settlementExceedsPending", JT108: "invalidEmail",
   JT109: "invalidTokenHash", JT110: "invalidSplit", JT111: "notCoupleMember", JT112: "settlementNotFound",
@@ -49,13 +54,17 @@ const kinds = {
   "40P01": "retryable", "40001": "retryable", "23514": "constraintViolation", "23503": "constraintViolation",
   "23505": "constraintViolation", "42501": "forbidden", PGRST301: "notAuthenticated",
 } as const;
-export type DbErrorKind = (typeof kinds)[keyof typeof kinds] | "unexpected" | "network" | "retryExhausted";
+export type DbErrorKind = (typeof kinds)[keyof typeof kinds] | "unexpected" | "network" | "retryExhausted"
+  /** 011 · F188-01: la lectura de un mes no casa (una versión o un vínculo que falta) ni tras releer una vez. */
+  | "cashFlowIncoherent";
 /** 004 PR C (revisión del PR #68): datos del rechazo que el servidor da en `detail`; JT204 trae el disponible vigente. */
 export type DbErrorDetail = { availableMinor?: string; transactionIds?: string[]; presetScope?: "me" | "couple";
   /** 008 · JT601 (y 009 · JT702): la versión actual. JT604: el último mes admitido. JT611: el motivo con copy propio. */
   currentVersion?: number; lastMonth?: string; reason?: "provisionNeedsDate";
   /** 010 · JT808: por elemento, la foto vigente que ahora rige (nula si se anularon todas), con su importe en minor. */
-  staleConfirms?: readonly StaleConfirm[] };
+  staleConfirms?: readonly StaleConfirm[];
+  /** 011 · JT905: la declaración del gasto esencial que ahora rige (nula si no hay ninguna). */
+  currentDeclarationId?: string | null };
 export type StaleConfirm = Readonly<{ itemId: string; currentSnapshotId: string | null; currentAmountMinor: string | null; currentAsOfDate: string | null }>;
 export class DbError extends Error {
   /**
@@ -92,9 +101,15 @@ function presetDetail(error: object): DbErrorDetail | undefined {
 function distributionDetail(code: string, error: object): DbErrorDetail | undefined {
   const raw = "details" in error ? error.details : "detail" in error ? error.detail : undefined;
   if (typeof raw !== "string") return undefined;
-  if (code === "JT601" || code === "JT702" || code === "JT802") return /^[0-9]{1,9}$/.test(raw) ? { currentVersion: Number(raw) } : undefined;
+  if (code === "JT601" || code === "JT702" || code === "JT802" || code === "JT903") return /^[0-9]{1,9}$/.test(raw) ? { currentVersion: Number(raw) } : undefined;
   if (code === "JT604") return /^[0-9]{4}-(?:0[1-9]|1[0-2])-01$/.test(raw) ? { lastMonth: raw } : undefined;
   return code === "JT611" && raw === "provisionNeedsDate" ? { reason: "provisionNeedsDate" } : undefined;
+}
+/** 011 · El `detail` de JT905: el id de la declaración vigente, o vacío si no hay ninguna; cualquier otra forma se ignora. */
+function essentialDetail(error: object): DbErrorDetail | undefined {
+  const raw = "details" in error ? error.details : "detail" in error ? error.detail : undefined;
+  if (raw === "" || raw === null) return { currentDeclarationId: null };
+  return typeof raw === "string" && UUID_RE.test(raw) ? { currentDeclarationId: raw } : undefined;
 }
 /** 010 · El `detail` de JT808: una lista corta de elementos que quien escribe ya ve; cualquier otra forma se ignora. */
 function staleConfirmsDetail(error: object): DbErrorDetail | undefined {
@@ -143,7 +158,7 @@ export function mapDbError(error: unknown): DbError {
       && /"occurrenceChainTooLong"/.test(error.message)) return new DbError("occurrenceChainTooLong");
     if ("code" in error && error.code === "23505" && "message" in error && typeof error.message === "string"
       && /unique constraint "(?:group_members_one_couple_per_person|group_invitations_one_pending)"/.test(error.message)) return new DbError("alreadyInCouple");
-    if ("code" in error && typeof error.code === "string" && Object.hasOwn(kinds, error.code)) return new DbError(kinds[error.code as keyof typeof kinds], error.code === "JT204" ? detailOf(error) : error.code === "JT305" ? selectionDetail(error) : error.code === "JT502" ? presetDetail(error) : /^JT(?:6(?:01|04|11)|702|802)$/.test(error.code) ? distributionDetail(error.code, error) : error.code === "JT808" ? staleConfirmsDetail(error) : undefined);
+    if ("code" in error && typeof error.code === "string" && Object.hasOwn(kinds, error.code)) return new DbError(kinds[error.code as keyof typeof kinds], error.code === "JT204" ? detailOf(error) : error.code === "JT305" ? selectionDetail(error) : error.code === "JT502" ? presetDetail(error) : /^JT(?:6(?:01|04|11)|702|802|903)$/.test(error.code) ? distributionDetail(error.code, error) : error.code === "JT808" ? staleConfirmsDetail(error) : error.code === "JT905" ? essentialDetail(error) : undefined);
     // PostgREST envuelve los fallos de fetch en un objeto con code vacío.
     if ("code" in error && error.code === "" && "message" in error && typeof error.message === "string"
       && /^(?:TypeError: (?:fetch failed|Failed to fetch|Load failed)|AbortError:|FetchError:)/.test(error.message)) return new DbError("network");

@@ -90,3 +90,21 @@ it("[V2] 010: net_worth_items, net_worth_snapshots, net_worth_item_shares y net_
   }
   expect(Number(runnerSql(`select count(*) from juntia_data.net_worth_items where created_by='${sara.id}'`))).toBe(0);
 });
+// 011 · T015 (ADR-024 §6): las dos tablas de Flujo y liquidez tampoco admiten escrituras directas con un JWT real, por
+// ningún esquema: solo las tres funciones de escritura las tocan.
+it("[V2] 011: goal_account_links y essential_expense_declarations rechazan escrituras directas", async () => {
+  const { apiUrl, publishableKey } = runnerEnv();
+  for (const table of ["goal_account_links", "essential_expense_declarations"]) {
+    const filter = table === "goal_account_links" ? "goal_id" : "id";
+    for (const schema of ["public", "juntia_data"]) {
+      for (const method of ["POST", "PATCH", "DELETE"]) {
+        const response = await fetch(`${apiUrl}/rest/v1/${table}?${filter}=eq.${randomUUID()}`, { method,
+          headers: { apikey: publishableKey, Authorization: `Bearer ${sara.token}`, "Content-Type": "application/json", "Content-Profile": schema, "Accept-Profile": schema },
+          ...(method === "DELETE" ? {} : { body: "{}" }) });
+        expect(response.ok, `${method} ${schema}.${table}`).toBe(false);
+        expect(["PGRST205", "PGRST106", "42501"], `${method} ${schema}.${table}`).toContain((await response.json()).code);
+      }
+    }
+  }
+  expect(Number(runnerSql(`select count(*) from juntia_data.essential_expense_declarations where author_user_id='${sara.id}'`))).toBe(0);
+});

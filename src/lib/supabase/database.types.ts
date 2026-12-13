@@ -308,6 +308,12 @@ export type Database = {
 "cancel_usage_request":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_request_id": string }; Returns: Json
                            },
+"cash_flow_export":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"cash_flow_month":
+{ Args: { "p_context": string,"p_month": string }; Returns: Json
+                           },
 "change_recurring_frequency":
 { Args: { "p_allow_no_successor"?: boolean,"p_expected_cancellations": Json,"p_expected_version": number,"p_idempotency_key": string,"p_new_rule": Json,"p_rule_id": string }; Returns: Json
                            },
@@ -389,6 +395,9 @@ export type Database = {
 "credits_screen":
 { Args: { "p_context": string }; Returns: Json
                            },
+"declare_essential_expense":
+{ Args: { "p_amount_minor": string,"p_context": string,"p_declared_on"?: string,"p_expected_current_id"?: string,"p_idempotency_key": string }; Returns: Json
+                           },
 "delete_capture_preset":
 { Args: { "p_expected_version": number,"p_preset_id": string }; Returns: Json
                            },
@@ -418,6 +427,9 @@ export type Database = {
                            },
 "link_credit_to_item":
 { Args: { "p_credit_id": string,"p_expected_version": number,"p_idempotency_key": string,"p_item_id": string }; Returns: Json
+                           },
+"link_goal_to_account":
+{ Args: { "p_expected_version"?: number,"p_goal_id": string,"p_idempotency_key": string,"p_item_id": string }; Returns: Json
                            },
 "link_occurrence":
 { Args: { "p_goal_entry_id"?: string,"p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_transaction_id"?: string,"p_version_no": number }; Returns: Json
@@ -530,6 +542,9 @@ export type Database = {
                            },
 "unlink_credit_from_item":
 { Args: { "p_credit_id": string,"p_expected_version": number,"p_idempotency_key": string,"p_item_id": string }; Returns: Json
+                           },
+"unlink_goal_from_account":
+{ Args: { "p_expected_version": number,"p_goal_id": string,"p_idempotency_key": string }; Returns: Json
                            },
 "unskip_occurrence":
 { Args: { "p_idempotency_key": string,"p_planned_date": string,"p_position": number,"p_rule_id": string,"p_version_no": number }; Returns: Json

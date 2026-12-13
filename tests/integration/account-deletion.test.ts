@@ -1547,3 +1547,103 @@ rollback;`)).toThrow(new RegExp(`ACCOUNT_DELETION_CLOSURE: net_worth_snapshots $
     expect(nw(counts([lone.id]))).toEqual([1, 3, 0, 0]);
   });
 });
+
+// 011 · T015 (FR-096; ADR-024 §6; plan R9): el borrado administrativo con las dos tablas de Flujo y liquidez. Persona con
+// una meta de Yo vinculada a su cuenta (vincular, cambiar y quitar: la fila se conserva) y dos declaraciones del gasto
+// esencial; pareja completa con sus dos Yo y su Nosotros (el vínculo de la meta compartida y la declaración de la pareja),
+// que siguen la regla de las metas de Nosotros; y un cierre negativo (un vínculo de fuera con una cuenta del alcance).
+// Ningún trigger de Flujo se suspende: los dos guardianes dejan borrar al dueño de la tabla.
+describe("borrado manual · Flujo y liquidez (011)", { timeout: 240_000 }, () => {
+  const CF_TABLES = ["goal_account_links", "essential_expense_declarations"];
+  const cfTriggers = () => runnerSql(`select string_agg(tgname||'='||tgenabled::text,',' order by tgname) from pg_trigger
+    where not tgisinternal and tgrelid in(${CF_TABLES.map((t) => `'juntia_data.${t}'::regclass`).join(",")})`);
+  const goal = async (who: SeededUser, context: "me" | "us", name: string) =>
+    (await call(who, "create_goal", { p_idempotency_key: randomUUID(), p_context: context, p_name: name, p_goal_type: "other", p_target_minor: "100000000",
+      p_target_month: null }) as { id: string }).id;
+  const account = async (who: SeededUser, context: "me" | "us", name: string) =>
+    (await call(who, "create_net_worth_item", { p_idempotency_key: randomUUID(), p_context: context, p_item_class: "account", p_item_type: "savings", p_name: name,
+      p_availability: "on_demand", p_first_amount_minor: "50000000", p_first_as_of_date: "2026-11-01" }) as { item_id: string }).item_id;
+  const link = (who: SeededUser, goalId: string, itemId: string, expected: number | null) =>
+    call(who, "link_goal_to_account", { p_idempotency_key: randomUUID(), p_goal_id: goalId, p_item_id: itemId, p_expected_version: expected });
+  const declare = async (who: SeededUser, context: "me" | "us", amount: string, expected: string | null) =>
+    (await call(who, "declare_essential_expense", { p_idempotency_key: randomUUID(), p_context: context, p_amount_minor: amount,
+      p_expected_current_id: expected }) as { declaration_id: string }).declaration_id;
+  /** Las filas de las dos tablas que nombran a unas personas o a un grupo. */
+  const cfRows = (users: string[], groupId: string | null) => {
+    const list = users.map((u) => `'${u}'`).join(",");
+    return JSON.parse(runnerSql(`select jsonb_build_object(
+      'goal_account_links',(select count(*) from juntia_data.goal_account_links where created_by in(${list}) or updated_by in(${list})
+        or goal_id in(select id from juntia_data.savings_goals where owner_user_id in(${list})${groupId ? ` or group_id='${groupId}'` : ""})),
+      'essential_expense_declarations',(select count(*) from juntia_data.essential_expense_declarations where owner_user_id in(${list}) or author_user_id in(${list})
+        ${groupId ? `or group_id='${groupId}'` : ""}))::text`)) as Record<string, number>;
+  };
+  const zero = Object.fromEntries(CF_TABLES.map((t) => [t, 0]));
+  const cf = (c: Record<string, number>) => CF_TABLES.map((t) => c[t]);
+  /** Una meta de Yo vinculada a una cuenta, cambiada a otra y luego desvinculada; y dos declaraciones de Yo. */
+  async function yo(who: SeededUser) {
+    const g = await goal(who, "me", `Fondo de ${who.displayName}`);
+    const a = await account(who, "me", `Ahorros de ${who.displayName}`);
+    const b = await account(who, "me", `Bolsillo de ${who.displayName}`);
+    await link(who, g, a, null);
+    await link(who, g, b, 1);
+    await call(who, "unlink_goal_from_account", { p_idempotency_key: randomUUID(), p_goal_id: g, p_expected_version: 2 });
+    const first = await declare(who, "me", "180000000", null);
+    await declare(who, "me", "190000000", first);
+    return { goal: g, account: a };
+  }
+
+  it("positivo · persona con Yo y pareja completa con Nosotros: cero filas de las dos tablas, ningún trigger suspendido y la tercera persona intacta", async () => {
+    const lone = await loner();
+    await yo(lone);
+    const third = await loner();
+    await yo(third);
+    const pair = await couple();
+    await yo(pair.sara);
+    await yo(pair.tomas);
+    const usAccount = await account(pair.tomas, "us", "Cuenta de los dos");
+    await link(pair.sara, pair.goalId, usAccount, null);
+    await declare(pair.tomas, "us", "400000000", null);
+    const thirdBefore = counts([third.id]);
+    const triggersBefore = cfTriggers();
+    expect(triggersBefore).not.toMatch(/=[^O,]/);
+
+    const before = counts([lone.id]);
+    expect(cf(before)).toEqual([1, 2]);
+    let result = await runDeletion({ manifestPath: manifest([lone.id], null), auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(cfRows([lone.id], null)).toEqual(zero);
+
+    const users = [pair.sara.id, pair.tomas.id];
+    const pairBefore = counts(users, pair.groupId);
+    // Dos Yo (un vínculo y dos declaraciones cada uno) y Nosotros (el vínculo de la meta compartida y una declaración).
+    expect(cf(pairBefore)).toEqual([3, 5]);
+    result = await runDeletion({ manifestPath: manifest(users, pair.groupId), auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(total(result.counts_after)).toBe(0);
+    expect(cfRows(users, pair.groupId)).toEqual(zero);
+    expect(Number(runnerSql(`select count(*) from juntia_data.audit_events where entity_type in('goal_account_link','essential_expense')
+      and (actor_user_id in('${lone.id}','${pair.sara.id}','${pair.tomas.id}') or visible_to_user_id in('${lone.id}','${pair.sara.id}','${pair.tomas.id}'))`))).toBe(0);
+    expect(counts([third.id])).toEqual(thirdBefore);
+    expect(cfTriggers()).toBe(triggersBefore);
+    expect(triggersEnabled()).toBe(allEnabled);
+  });
+
+  it("cierre · un vínculo de fuera con una cuenta del alcance detiene el borrado sin datos (en una transacción que se revierte)", async () => {
+    const lone = await loner();
+    const inside = await yo(lone);
+    const third = await loner();
+    const outside = await yo(third);
+    // La corrupción no se confirma nunca: el cierre corre en la misma transacción, que termina en rollback.
+    const scope = resolve("scripts/account-deletion/scope.sql").replaceAll("\\", "/");
+    expect(() => runnerSql(`begin;
+set local session_replication_role='replica';
+update juntia_data.goal_account_links set item_id='${inside.account}' where goal_id='${outside.goal}';
+set local session_replication_role='origin';
+\\set users '{${lone.id}}'
+\\set group_id ''
+\\i '${scope}'
+rollback;`)).toThrow(new RegExp(`ACCOUNT_DELETION_CLOSURE: goal_account_links ${outside.goal}`));
+    expect(runnerSql(`select coalesce(item_id::text,'-') from juntia_data.goal_account_links where goal_id='${outside.goal}'`)).toBe("-");
+    expect(cf(counts([lone.id]))).toEqual([1, 2]);
+  });
+});

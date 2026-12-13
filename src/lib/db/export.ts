@@ -14,6 +14,7 @@ import { listPresetRows } from "./presets";
 import { CHOICES } from "@/domain/distribution/choice";
 import { creditsScreen, type CreditListItem, type CreditsScreen } from "./credits";
 import { netWorthScreen, type NetWorthListItem, type NetWorthScreen } from "./net-worth";
+import { cashFlowExport, type CashFlowExport } from "./cash-flow";
 import { distributionHistory, distributionScreen, type DistributionAllocation, type DistributionHistoryEntry, type DistributionHistoryRevision } from "./distribution";
 
 export type ExportFormat = "json" | "csv";
@@ -56,6 +57,9 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   // 010: Patrimonio, igual (solo por net_worth_screen, que ya lleva la privacidad).
   const netWorthReads=netWorthScreen(client,{context:"me"});
   netWorthReads.catch(()=>undefined);
+  // 011: Flujo y liquidez, igual (solo por cash_flow_export, que ya lleva la privacidad).
+  const cashFlowReads=cashFlowExport(client);
+  cashFlowReads.catch(()=>undefined);
   // F44-2: todas las páginas, por cursor sobre el orden total (fecha, `created_at`, `id`); el `id` ordena pero no sale
   // en el archivo. Garantía con escrituras concurrentes: paginate.ts. Si una página falla, no hay archivo (el route
   // handler responde 500): nunca uno parcial con 200.
@@ -129,13 +133,17 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   const credits=buildCredits(creditScreen);
   // 010 (ADR-023 §9; FR-091): los elementos de Patrimonio de quien exporta y los de Nosotros, después de los créditos y
   // con la misma regla: sin elementos, el archivo queda igual que antes de la 010.
-  const netWorth=buildNetWorth(await netWorthReads,creditScreen);
+  const netWorthScreenData=await netWorthReads;
+  const netWorth=buildNetWorth(netWorthScreenData,creditScreen);
+  // 011 (ADR-024 §6; FR-096): los vínculos meta–cuenta y las declaraciones del gasto esencial, después de Patrimonio y con
+  // la misma regla: sin ninguno, el archivo queda igual que antes de la 011.
+  const cashFlow=buildCashFlow(await cashFlowReads,netWorthScreenData,goalData.map(g=>({id:g.id,name:g.name,context:scope(g.id)})));
 
   const exportedAt = bogotaInstant(now);
   // F23 (propuesta aprobada por los fundadores, 11 nov 2026): el archivo trae movimientos, metas, aportes y presupuestos.
   const filename = `juntia-datos-${exportedAt.slice(0, 10)}.${format}`;
   if (format === "json") {
-    const body = JSON.stringify({ exported_at: exportedAt, currency: "COP", note: copy.export.fileNote, ...collections, ...distribution?.json, ...credits?.json, ...netWorth?.json }, null, 2);
+    const body = JSON.stringify({ exported_at: exportedAt, currency: "COP", note: copy.export.fileNote, ...collections, ...distribution?.json, ...credits?.json, ...netWorth?.json, ...cashFlow?.json }, null, 2);
     return { body, filename, contentType: "application/json; charset=utf-8" };
   }
   // CSV: sin outing_ref; el movimiento dice el nombre de su plan en la columna final outing_name (vacía sin plan).
@@ -143,7 +151,7 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   const records=[...Object.entries(collections).flatMap(([type,items])=>(items as Record<string,unknown>[]).map(item=>{
     const {outing_ref:ref,...rest}=item as Record<string,unknown>&{outing_ref?:number|null};
     return (type==="transactions"?{...rest,record_type:type,outing_name:outingName(ref??null)}:{...rest,record_type:type}) as Record<string,unknown>;
-  })),...distribution?.csv??[],...credits?.csv??[],...netWorth?.csv??[]];
+  })),...distribution?.csv??[],...credits?.csv??[],...netWorth?.csv??[],...cashFlow?.csv??[]];
   // F128-8: outing_name es de verdad la última columna, después de las dinámicas de las demás colecciones.
   const columns=[...new Set([...COLUMNS,"record_type",...records.flatMap(r=>Object.keys(r))].filter(c=>c!=="outing_name")),"outing_name"];
   const lines=[columns.join(","),...records.map(row=>columns.map(column=>{const v=row[column];return csvCell(v==null?null:typeof v==="object"?JSON.stringify(v):String(v));}).join(","))];
@@ -362,5 +370,40 @@ function buildNetWorth(screen: NetWorthScreen, creditScreen: CreditsScreen) {
       return [{ record_type: "net_worth_item", ...row, shares, linked_credit_refs },
         ...snapshots(x).map((s) => ({ record_type: "net_worth_snapshot", context: x.context, item_ref: i + 1, ...s }))];
     }) as Record<string, unknown>[],
+  };
+}
+
+// =====================================================================================================================
+// 011 · T014 · Flujo y liquidez en la exportación (ADR-024 §6; FR-096). Por cash_flow_export: los vínculos meta–cuenta de
+// las metas que quien exporta ve y el historial de declaraciones del gasto esencial de Yo de quien exporta y de Nosotros,
+// nunca lo privado del otro (la RLS no lo deja leer). Sin UUID ni versiones: la meta va por su nombre y su contexto (como
+// goal_entries) y la cuenta por el `item_ref` de la clave `net_worth_items` de este mismo archivo. Son dos lecturas
+// distintas (cash_flow_export y net_worth_screen), no una instantánea: un vínculo quitado sale con `unlinked: true` y
+// `account_ref` nulo; uno con cuenta que no está entre las cuentas exportadas (archivada o cambiada entre las dos
+// lecturas) sale con `unlinked: false` y `account_ref` nulo, sin confundirse. Personas como me/partner; importes como texto.
+// =====================================================================================================================
+function buildCashFlow(data: CashFlowExport, worth: NetWorthScreen, goals: readonly { id: string; name: string; context: string }[]) {
+  if (!data.links.length && !data.essential.length) return null;
+  const itemIds = [...worth.items, ...(worth.sharedItems ?? [])].map((x) => x.id);
+  const goal = (id: string) => goals.find((g) => g.id === id);
+  const goal_account_links = data.links.map((l) => ({
+    context: goal(l.goalId)?.context ?? null, goal_name: goal(l.goalId)?.name ?? null,
+    unlinked: l.itemId === null,
+    account_ref: l.itemId === null || !itemIds.includes(l.itemId) ? null : itemIds.indexOf(l.itemId) + 1,
+    created_at: l.createdAt, updated_at: l.updatedAt,
+  }));
+  const essential_expense_declarations = planningMoney(data.essential.map((d) => ({
+    context: d.context, amount_minor: d.amountMinor.toString(), declared_on: d.declaredOn, author: d.author, created_at: d.createdAt,
+  })));
+  const json = {
+    ...(goal_account_links.length ? { goal_account_links } : {}),
+    ...(essential_expense_declarations.length ? { essential_expense_declarations } : {}),
+  };
+  return {
+    json,
+    csv: [
+      ...goal_account_links.map((x) => ({ record_type: "goal_account_link", ...x })),
+      ...essential_expense_declarations.map((x) => ({ record_type: "essential_expense_declaration", ...x })),
+    ] as Record<string, unknown>[],
   };
 }
