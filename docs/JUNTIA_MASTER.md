@@ -812,7 +812,8 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
     - Alejandro respondió, literalmente: «cierra la 09».
     - Las salvedades: el contraste externo de la 28.15 (T036) se sustituye por un contraste sintético; T037 (SC-007, SC-008 y VoiceOver) queda pendiente; y al empezar a usarla, se compara el primer extracto real con la tabla de Juntia.
     - La evidencia está en `specs/009-creditos-deudas/evidence.md`.
-  - **Cuentas, activos y patrimonio (spec 010): en documentación activa** desde el 12 de diciembre de 2026 (PR #182), con el Clarify respondido ese día (decisión 37).
+  - **Cuentas, activos y patrimonio (spec 010): aceptada con salvedades el 12 de diciembre de 2026** (decisión 41), en producción desde ese día: el backend con el #186 (`f2f98f5`; migraciones con la etiqueta `db-prod-2026-12-12-patrimonio`) y la interfaz con el #187 (`802f8ef`). Salvedades: T035 (SC-006 a SC-008 y VoiceOver) y la revalidación de K con datos reales (32.3), pendientes. La evidencia está en `specs/010-cuentas-activos-patrimonio/evidence.md`.
+    - *Constancia:* hasta este cierre, esta línea decía que la 010 estaba «en documentación activa» desde el 12 de diciembre de 2026 (PR #182), con el Clarify respondido ese día (decisión 37).
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
   - **Presupuesto integral v1 (spec 008), «Distribución mensual»: aceptada con salvedades el 12 de diciembre de 2026** (decisión 38). Está en producción desde el 11 de diciembre de 2026.
     - Alejandro respondió en nombre de los fundadores, literalmente: «Aceptada con salvedades».
@@ -2218,6 +2219,15 @@ El 12 de diciembre de 2026, con los comps 10·1 a 10·3 en el PR #185 (`specs/01
 
 **Lo que esta decisión no autoriza.** No verifica las `[V]` de los comps (texto al 200 %, contraste AA, teclado, lector de pantalla y CLS), que siguen abiertas para el PR B. No cambia ADR-023 ni el alcance de la 010.
 
+#### Decisión 41: aceptación de la 010 (Cuentas, activos y patrimonio)
+
+El 12 de diciembre de 2026, tras el GO definitivo de GPT sobre el PR #187 (HEAD `54b5303`), su merge (`802f8ef`) y el despliegue en Vercel, Alejandro respondió en nombre de los fundadores, literalmente: «Aceptada con salvedades». El gestor transmitió su texto.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 41.1 | Aceptación de la 010 | **Aceptada con salvedades.** Las salvedades, sin darse por superadas:<br>- T035: SC-006, SC-007, SC-008 y VoiceOver en iPhone con Safari sobre US1 a US3 (V6), que hacen los dos fundadores;<br>- la revalidación de K con datos reales (32.3), en la fila de `specs/005-gate-mvp-1/evidence.md`;<br>- con el primer dato real, la copia previa a cada migración de producción es obligatoria (32.4). |
+| 41.2 | Producción | El backend entró con T018 (copia previa no hecha por la 32.4, con la autorización literal «Solo pruebas; sí, aplica»; `closure.sql` en solo lectura con las cuatro tablas `net_worth_*` en 0) y la interfaz con el #187. El detalle está en `specs/010-cuentas-activos-patrimonio/evidence.md` §1 y §2 |
+| 41.3 | Lo que no cambia | La 36.3: los fundadores completan los siete bloques de planificación antes de usar Juntia en el día a día; no se inician T094 ni el nivel B. Siguen en el backlog T037 de la 009, la mejora SQL de `update_credit` y T050 de la 007. Lo siguiente es Flujo y liquidez (011) y, después, Proyecciones y escenarios |
 #### Dataset dorado: quién lo produce y cuándo
 
 El caso de octubre de `docs/design/COMPONENT_SPECIFICATIONS.md` y la tabla de DEC-G04 de `docs/design/HANDOFF_CLAUDE_CODE.md` son el **dataset dorado** de la suite (ADR-011). Retirarlo de las pantallas de la 001 no lo hace opcional. Vive en **un único módulo tipado del dominio**, que crece por slice:
