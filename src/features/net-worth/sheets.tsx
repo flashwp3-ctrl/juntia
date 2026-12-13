@@ -104,12 +104,12 @@ function SnapshotForm({ item, today, onSaved, onCancel }: { item: SnapshotTarget
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
       {item.current ? <p className="text-[length:var(--body-s-size)] leading-[1.5] text-pretty text-ink-secondary">{c.snapshot.current(cop(item.current.amount), dateLabel(item.current.asOfDate))}</p> : null}
-      <AmountInput label={c.snapshot.amount[amountKey(item)]} limit="netWorth" value={amount} onValueChange={setAmount} error={amountError} disabled={write.locked} />
-      <Input type="date" label={c.snapshot.date} value={date} max={today} onChange={(e) => setDate(e.target.value)} error={dateError} disabled={write.locked} inputClassName="text-base" />
+      <AmountInput label={c.snapshot.amount[amountKey(item)]} limit="netWorth" value={amount} onValueChange={setAmount} error={amountError} disabled={write.pending || write.locked} />
+      <Input type="date" label={c.snapshot.date} value={date} max={today} onChange={(e) => setDate(e.target.value)} error={dateError} disabled={write.pending || write.locked} inputClassName="text-base" />
       <WriteFeedback write={write} />
       <SheetActions>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.snapshot.save}</Button>
+        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.snapshot.save}</Button>
       </SheetActions>
     </form>
   );
@@ -135,7 +135,7 @@ function VoidBody({ snapshot, onSaved, onCancel }: { snapshot: { id: string; amo
       <WriteFeedback write={write} />
       <SheetActions>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        <Button variant="danger" icon="x" onClick={() => void write.submit({ idempotencyKey: newKey(), snapshotId: snapshot.id })} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.confirm.voidAction}</Button>
+        <Button variant="danger" icon="x" onClick={() => void write.submit({ idempotencyKey: newKey(), snapshotId: snapshot.id })} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.confirm.voidAction}</Button>
       </SheetActions>
     </div>
   );
@@ -161,7 +161,7 @@ function ArchiveBody({ item, linked, onSaved, onConflict, onCancel }: { item: Sh
       <WriteFeedback write={write} draft />
       <SheetActions>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        <Button variant="danger" icon="archive" onClick={() => void write.submit({ idempotencyKey: newKey(), itemId: item.id, expectedVersion: openedVersion })} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.confirm.archiveAction}</Button>
+        <Button variant="danger" icon="archive" onClick={() => void write.submit({ idempotencyKey: newKey(), itemId: item.id, expectedVersion: openedVersion })} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.confirm.archiveAction}</Button>
       </SheetActions>
     </div>
   );
@@ -194,13 +194,13 @@ function SharesForm({ item, members, shares, onSaved, onConflict, onCancel }: { 
     <form className="flex flex-col gap-4" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
       {members.map((m) => (
         <Input key={m.userId} label={c.shares.percentLabel(m.name)} inputMode="numeric" value={values[m.userId] ?? ""} inputClassName="text-base"
-          onChange={(e) => setValues((v) => ({ ...v, [m.userId]: e.target.value.replace(/\D/g, "").slice(0, 3) }))} disabled={write.locked} />
+          onChange={(e) => setValues((v) => ({ ...v, [m.userId]: e.target.value.replace(/\D/g, "").slice(0, 3) }))} disabled={write.pending || write.locked} />
       ))}
       {tried && !valid ? <p role="alert" className="text-[length:var(--body-s-size)] font-medium text-danger">{c.shares.sumError}</p> : null}
       <WriteFeedback write={write} draft />
       <SheetActions>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.shares.save}</Button>
+        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.shares.save}</Button>
       </SheetActions>
     </form>
   );
@@ -229,7 +229,7 @@ function LinkForm({ item, options, onSaved, onConflict, onCancel }: { item: Shee
           <legend className="sr-only">{c.link.sheetTitle}</legend>
           {options.map((o) => (
             <label key={o.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[16px] px-3.5 py-3 shadow-[inset_0_0_0_1.5px_var(--color-border-subtle)] has-[:checked]:shadow-[inset_0_0_0_2px_var(--color-action-primary)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-focus-ring)]">
-              <input type="radio" name="link-credit" value={o.id} checked={choice === o.id} onChange={() => setChoice(o.id)} disabled={write.locked} className="size-4 shrink-0 accent-[var(--color-action-primary)]" />
+              <input type="radio" name="link-credit" value={o.id} checked={choice === o.id} onChange={() => setChoice(o.id)} disabled={write.pending || write.locked} className="size-4 shrink-0 accent-[var(--color-action-primary)]" />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-[length:var(--label-m-size)] font-semibold text-ink">{o.name}</span>
                 <span className="text-[length:var(--body-s-size)] text-ink-secondary tabular-nums">{c.link.balance(cop(o.balance))}</span>
@@ -265,7 +265,7 @@ function UnlinkBody({ item, credit, onSaved, onConflict, onCancel }: { item: She
       <WriteFeedback write={write} draft />
       <SheetActions>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        <Button variant="danger" icon="link-break" onClick={() => void write.submit({ idempotencyKey: newKey(), itemId: item.id, expectedVersion: openedVersion, creditId: credit.id })} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.actions.unlink}</Button>
+        <Button variant="danger" icon="link-break" onClick={() => void write.submit({ idempotencyKey: newKey(), itemId: item.id, expectedVersion: openedVersion, creditId: credit.id })} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.actions.unlink}</Button>
       </SheetActions>
     </div>
   );

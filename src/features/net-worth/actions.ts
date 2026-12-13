@@ -7,12 +7,12 @@
 import { revalidatePath } from "next/cache";
 import { ITEM_TYPES, isTypeOfClass, type Availability, type ItemClass, type NetWorthWarning } from "@/domain/net-worth";
 import {
-  archiveNetWorthItem, createNetWorthItem, linkCreditToItem, netWorthDraftWarnings, recordNetWorthSnapshots, setNetWorthItemShares,
+  archiveNetWorthItem, createNetWorthItem, linkCreditToItem, netWorthDraftWarnings, netWorthItemDetail, recordNetWorthSnapshots, setNetWorthItemShares,
   toMinor, unlinkCreditFromItem, updateNetWorthItem, voidNetWorthSnapshot, type NetWorthFieldsInput, type SnapshotRowInput,
 } from "@/lib/db/net-worth";
 import { writeStatus } from "@/lib/db/write-status";
 import { createClient } from "@/lib/supabase/server";
-import { netWorthOutcomeFromError, type NetWorthOutcome, type NetWorthSaved, type NetWorthStatusOutcome } from "./outcome";
+import { netWorthOutcomeFromError, type NetWorthOutcome, type NetWorthStaleConfirm, type NetWorthSaved, type NetWorthStatusOutcome } from "./outcome";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
@@ -150,10 +150,26 @@ export async function recordNetWorthSnapshotsAction(input: unknown): Promise<Net
       clean.push({ itemId: r.itemId, kind: "confirm", confirmsSnapshotId: r.confirmsSnapshotId });
     } else return INVALID;
   }
-  return run(async () => {
+  const out = await run(async () => {
     await recordNetWorthSnapshots(await createClient(), { idempotencyKey: k.key, rows: clean });
     return {};
   });
+  if (out.status !== "rejected" || out.error !== "netWorthConfirmStale" || !out.staleConfirms) return out;
+  return { ...out, staleConfirms: await withAuthors(out.staleConfirms) };
+}
+
+/** M3 (#187): el autor real de la foto vigente nueva de cada fila de JT808. Si la lectura falla, sin autor (no se inventa). */
+async function withAuthors(stale: readonly NetWorthStaleConfirm[]): Promise<NetWorthStaleConfirm[]> {
+  const client = await createClient();
+  return Promise.all(stale.map(async (s) => {
+    if (!s.currentSnapshotId) return { ...s, currentAuthor: null };
+    try {
+      const detail = await netWorthItemDetail(client, { itemId: s.itemId });
+      return { ...s, currentAuthor: detail.snapshots.find((x) => x.id === s.currentSnapshotId)?.author ?? null };
+    } catch {
+      return { ...s, currentAuthor: null };
+    }
+  }));
 }
 
 /** Anular una foto (FR-021): se conserva tachada y deja de regir. Las confirmaciones «sin cambio» que la tenían siguen. */

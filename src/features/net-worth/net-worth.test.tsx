@@ -145,7 +145,7 @@ describe("«Revisar saldos» (T024; FR-025; F182-02)", () => {
     await user.type(cdt, "1234567890");
     await user.type(cdt, "{Backspace}1");
     expect(cdt.value).toBe("1.234.567.891");
-    await user.click(view.getByRole("checkbox", { name: c.review.sameLabel("Apartamento") }));
+    await user.click(view.getByRole("button", { name: c.review.sameLabel("Apartamento") }));
     expect(view.getByRole("button", { name: c.review.save(2) })).toBeTruthy();
     await user.click(view.getByRole("button", { name: c.review.save(2) }));
     expect(recordNetWorthSnapshotsAction).toHaveBeenCalledTimes(1);
@@ -162,9 +162,9 @@ describe("«Revisar saldos» (T024; FR-025; F182-02)", () => {
     const { model } = rows();
     render(<ReviewForm rows={model.review} today={TODAY} onSaved={vi.fn()} onCancel={vi.fn()} />);
     await user.click(view.getByRole("radio", { name: c.review.all(model.review.length) }));
-    expect(view.queryByRole("checkbox", { name: c.review.sameLabel("Efectivo") })).toBeNull();
+    expect(view.queryByRole("button", { name: c.review.sameLabel("Efectivo") })).toBeNull();
     await user.type(view.getByLabelText(c.review.newLabel("Tarjeta")), "900000");
-    expect((view.getByRole("checkbox", { name: c.review.sameLabel("Tarjeta") }) as HTMLInputElement).disabled).toBe(true);
+    expect((view.getByRole("button", { name: c.review.sameLabel("Tarjeta") }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("F182-02 · JT808: marca la fila, muestra el saldo vigente nuevo, desmarca su «sin cambio» y conserva los demás borradores", async () => {
@@ -172,23 +172,60 @@ describe("«Revisar saldos» (T024; FR-025; F182-02)", () => {
     const { s, model } = rows();
     recordNetWorthSnapshotsAction.mockResolvedValueOnce({
       status: "rejected", error: "netWorthConfirmStale",
-      staleConfirms: [{ itemId: s.home.id, currentSnapshotId: "aaaaaaaa-0000-4000-8000-999999999999", currentAmountMinor: String(335_000_000n * 100n), currentAsOfDate: "2026-12-19" }],
+      staleConfirms: [{ itemId: s.home.id, currentSnapshotId: "aaaaaaaa-0000-4000-8000-999999999999", currentAmountMinor: String(335_000_000n * 100n), currentAsOfDate: "2026-12-19", currentAuthor: "partner" }],
     });
-    render(<ReviewForm rows={model.review} today={TODAY} onSaved={vi.fn()} onCancel={vi.fn()} />);
+    render(<ReviewForm rows={model.review} today={TODAY} members={members} onSaved={vi.fn()} onCancel={vi.fn()} />);
     await user.click(view.getByRole("radio", { name: c.review.all(model.review.length) }));
     await user.type(view.getByLabelText(c.review.newLabel("CDT Banco")), "20150000");
-    await user.click(view.getByRole("checkbox", { name: c.review.sameLabel("Apartamento") }));
+    await user.click(view.getByRole("button", { name: c.review.sameLabel("Apartamento") }));
     await user.click(view.getByRole("button", { name: c.review.save(2) }));
     expect(await view.findByText(c.review.nothingSaved)).toBeTruthy();
     expect(view.getByText(c.review.changedBody("$320.000.000", "1 oct 2026", "$335.000.000", "19 dic 2026"), { exact: false })).toBeTruthy();
-    expect((view.getByRole("checkbox", { name: c.review.sameLabel("Apartamento") }) as HTMLInputElement).checked).toBe(false);
+    expect(view.getByRole("button", { name: c.review.sameLabel("Apartamento") }).getAttribute("aria-pressed")).toBe("false");
+    // B1: el aviso «tu borrador sigue aquí» va en la fila que conserva su borrador, no en la que cambió.
+    expect(view.getAllByText(c.review.kept)).toHaveLength(1);
     expect((view.getByLabelText(c.review.newLabel("CDT Banco")) as HTMLInputElement).value).toBe("20.150.000");
     // Confirmar de nuevo la foto vigente nueva: otra carga y otra clave.
-    await user.click(view.getByRole("checkbox", { name: c.review.sameLabel("Apartamento") }));
+    await user.click(view.getByRole("button", { name: c.review.sameLabel("Apartamento") }));
     await user.click(view.getByRole("button", { name: c.review.save(2) }));
     const [first, second] = recordNetWorthSnapshotsAction.mock.calls.map((call) => call[0]);
     expect(second!.idempotencyKey).not.toBe(first!.idempotencyKey);
     expect((second!.rows as unknown[])[1]).toEqual({ itemId: s.home.id, kind: "confirm", confirmsSnapshotId: "aaaaaaaa-0000-4000-8000-999999999999" });
+  });
+
+  it("M3 (pre-revisión del 187): en Nosotros, la fila dice el autor real del saldo vigente nuevo tras JT808", async () => {
+    const user = userEvent.setup();
+    const { s, model } = rows();
+    recordNetWorthSnapshotsAction.mockResolvedValueOnce({
+      status: "rejected", error: "netWorthConfirmStale",
+      staleConfirms: [{ itemId: s.home.id, currentSnapshotId: "aaaaaaaa-0000-4000-8000-999999999998", currentAmountMinor: String(330_000_000n * 100n), currentAsOfDate: "2026-12-19", currentAuthor: "me" }],
+    });
+    render(<ReviewForm rows={model.review} today={TODAY} members={members} onSaved={vi.fn()} onCancel={vi.fn()} />);
+    await user.click(view.getByRole("radio", { name: c.review.all(model.review.length) }));
+    await user.click(view.getByRole("button", { name: c.review.sameLabel("Apartamento") }));
+    await user.click(view.getByRole("button", { name: c.review.save(1) }));
+    expect(await view.findByText(c.review.nothingSaved)).toBeTruthy();
+    expect(view.getAllByText(`· ${c.row.by("Ana")}`).length).toBeGreaterThan(0);
+    expect(view.queryByText(`· ${c.row.by("Beto")}`)).toBeNull();
+  });
+
+  it("M1 (pre-revisión del 187): JT808 sin detalle desmarca todos los «sin cambio», muestra el aviso y conserva lo escrito", async () => {
+    const user = userEvent.setup();
+    const { model } = rows();
+    recordNetWorthSnapshotsAction.mockResolvedValueOnce({ status: "rejected", error: "netWorthConfirmStale" });
+    render(<ReviewForm rows={model.review} today={TODAY} onSaved={vi.fn()} onCancel={vi.fn()} />);
+    await user.click(view.getByRole("radio", { name: c.review.all(model.review.length) }));
+    await user.type(view.getByLabelText(c.review.newLabel("CDT Banco")), "20150000");
+    await user.click(view.getByRole("button", { name: c.review.sameLabel("Apartamento") }));
+    await user.click(view.getByRole("button", { name: c.review.sameLabel("Tarjeta") }));
+    await user.click(view.getByRole("button", { name: c.review.save(3) }));
+    expect(await view.findByText(c.errors.netWorthConfirmStale)).toBeTruthy();
+    expect(view.getByRole("button", { name: c.review.sameLabel("Apartamento") }).getAttribute("aria-pressed")).toBe("false");
+    expect(view.getByRole("button", { name: c.review.sameLabel("Tarjeta") }).getAttribute("aria-pressed")).toBe("false");
+    expect((view.getByLabelText(c.review.newLabel("CDT Banco")) as HTMLInputElement).value).toBe("20.150.000");
+    // Un nuevo intento solo lleva lo escrito: ningún «sin cambio» viejo vuelve a viajar.
+    await user.click(view.getByRole("button", { name: c.review.save(1) }));
+    expect((recordNetWorthSnapshotsAction.mock.calls[1]![0].rows as { kind: string }[]).map((x) => x.kind)).toEqual(["new"]);
   });
 
   it("reviewPayload: «sin cambio» sin foto vigente no se manda", () => {
@@ -216,6 +253,15 @@ describe("detalle (T023, T025 a T028)", () => {
     const card = view.getByRole("region", { name: c.detail.credit.title });
     expect(within(card).getByText(c.detail.credit.paid)).toBeTruthy();
     expect(within(card).queryByText(c.detail.credit.equity)).toBeNull();
+  });
+
+  it("B3 (pre-revisión del 187): con el crédito vinculado archivado, el texto no dice «pagado»", () => {
+    const s = scenario();
+    const model = buildDetail(detailOf(s.home), [{ ...s.apto, status: "archived" as const }], s.items, null);
+    render(<NetWorthItemView model={model} members={null} />);
+    const card = view.getByRole("region", { name: c.detail.credit.title });
+    expect(within(card).getByText(c.detail.credit.archivedLinked)).toBeTruthy();
+    expect(within(card).queryByText(c.detail.credit.paid)).toBeNull();
   });
 
   it("M1 · un bien archivado conserva el vínculo y se puede desvincular", () => {

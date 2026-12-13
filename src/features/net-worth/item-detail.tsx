@@ -184,7 +184,8 @@ function CreditCard({ model, ctx, archived, onLink, onUnlink }: { model: DetailM
           ) : counting.length > 0 ? (
             <p className="text-[0.875rem] leading-[1.45] text-pretty text-ink-secondary">{d.credit.noValue}</p>
           ) : (
-            <p className="text-[0.875rem] leading-[1.45] text-pretty text-ink">{d.credit.paid}</p>
+            // B3 (#187): «pagado» solo si lo está; un crédito archivado tiene su propio texto, neutro.
+            <p className="text-[0.875rem] leading-[1.45] text-pretty text-ink">{linked.every((l) => l.status === "paid") ? d.credit.paid : d.credit.archivedLinked}</p>
           )}
           {counting.length > 0 ? <p className="text-[0.8125rem] leading-[1.45] text-pretty text-ink-secondary">{d.credit.note[ctx]}</p> : null}
           <ul className="flex flex-col gap-1.5">

@@ -139,23 +139,23 @@ export function ItemForm({ context, today, initialClass = "account", item: curre
       {!editing ? (
         <div className="flex flex-col gap-2">
           <span className="text-[length:var(--label-m-size)] font-semibold text-ink">{f.itemClass}</span>
-          <Segmented role="radiogroup" label={f.itemClass} stretch value={d.itemClass} onValueChange={setClass} disabled={write.locked}
+          <Segmented role="radiogroup" label={f.itemClass} stretch value={d.itemClass} onValueChange={setClass} disabled={write.pending || write.locked}
             options={[{ value: "account", label: c.classes.account }, { value: "asset", label: c.classes.asset }, { value: "liability", label: c.classes.liability }]} />
         </div>
       ) : null}
       <label className="flex flex-col gap-1.5 text-[length:var(--label-s-size)] font-medium text-ink-secondary">
         {f.type}
-        <select value={d.itemType} disabled={write.locked} onChange={(e) => setType(e.target.value as ItemType)} className={select}>
+        <select value={d.itemType} disabled={write.pending || write.locked} onChange={(e) => setType(e.target.value as ItemType)} className={select}>
           {ITEM_TYPES[d.itemClass].map((t) => <option key={t} value={t}>{c.types[t]}</option>)}
         </select>
       </label>
-      <Input label={f.name} placeholder={f.namePlaceholder} value={d.name} maxLength={60} onChange={(e) => set("name", e.target.value)} error={errors.name} disabled={write.locked} inputClassName="text-base" />
+      <Input label={f.name} placeholder={f.namePlaceholder} value={d.name} maxLength={60} onChange={(e) => set("name", e.target.value)} error={errors.name} disabled={write.pending || write.locked} inputClassName="text-base" />
       {shownWarnings.map((w) => <InlineNotice key={w} icon="warning-circle">{c.warnings[w]}</InlineNotice>)}
       {d.itemClass === "account" ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-[length:var(--label-s-size)] font-medium text-ink-secondary">
             {f.availability}
-            <select value={d.availability} disabled={write.locked} onChange={(e) => set("availability", e.target.value as Availability | "")} className={select}>
+            <select value={d.availability} disabled={write.pending || write.locked} onChange={(e) => set("availability", e.target.value as Availability | "")} className={select}>
               <option value="">{c.availability.unset}</option>
               <option value="on_demand">{c.availability.on_demand}</option>
               <option value="term">{c.availability.term}</option>
@@ -163,30 +163,31 @@ export function ItemForm({ context, today, initialClass = "account", item: curre
             </select>
             <span className="font-normal leading-[1.4]">{f.availabilityHelp}</span>
           </label>
-          {d.availability === "term" ? <Input type="date" label={f.maturity} value={d.maturity} onChange={(e) => set("maturity", e.target.value)} error={errors.maturity} disabled={write.locked} inputClassName="text-base" /> : null}
+          {d.availability === "term" ? <Input type="date" label={f.maturity} value={d.maturity} onChange={(e) => set("maturity", e.target.value)} error={errors.maturity} disabled={write.pending || write.locked} inputClassName="text-base" /> : null}
         </div>
       ) : null}
       {!editing ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <AmountInput label={f.firstAmount[amountKey]} help={f.firstAmountHelp} limit="netWorth" value={d.firstAmount} onValueChange={(v) => set("firstAmount", v)} error={errors.firstAmount} disabled={write.locked} />
-          {d.firstAmount !== null ? <Input type="date" label={f.firstDate} value={d.firstDate} max={today} onChange={(e) => set("firstDate", e.target.value)} error={errors.firstDate} disabled={write.locked} inputClassName="text-base" /> : null}
+        // B4 (#187): a ancho completo, para que $999.999.999.999 se vea entero; la fecha va debajo.
+        <div className="flex flex-col gap-4">
+          <AmountInput label={f.firstAmount[amountKey]} help={f.firstAmountHelp} limit="netWorth" value={d.firstAmount} onValueChange={(v) => set("firstAmount", v)} error={errors.firstAmount} disabled={write.pending || write.locked} />
+          {d.firstAmount !== null ? <Input type="date" label={f.firstDate} value={d.firstDate} max={today} onChange={(e) => set("firstDate", e.target.value)} error={errors.firstDate} disabled={write.pending || write.locked} inputClassName="text-base" /> : null}
         </div>
       ) : null}
       {d.itemType === "off_plan" ? (
         <>
           <InlineNotice icon="info">{f.offPlanNote}</InlineNotice>
-          <AmountInput label={f.finalPrice} help={f.finalPriceHelp} limit="netWorth" value={d.finalPrice} onValueChange={(v) => set("finalPrice", v)} disabled={write.locked} />
+          <AmountInput label={f.finalPrice} help={f.finalPriceHelp} limit="netWorth" value={d.finalPrice} onValueChange={(v) => set("finalPrice", v)} disabled={write.pending || write.locked} />
         </>
       ) : null}
-      {d.itemClass === "asset" ? <AmountInput label={f.acquisition} help={f.acquisitionHelp} limit="netWorth" value={d.acquisition} onValueChange={(v) => set("acquisition", v)} disabled={write.locked} /> : null}
-      <Input label={f.holder} help={f.holderHelp} value={d.holder} maxLength={120} onChange={(e) => set("holder", e.target.value)} disabled={write.locked} inputClassName="text-base" />
-      <Input label={f.note} value={d.note} maxLength={280} onChange={(e) => set("note", e.target.value)} disabled={write.locked} inputClassName="text-base" />
+      {d.itemClass === "asset" ? <AmountInput label={f.acquisition} help={f.acquisitionHelp} limit="netWorth" value={d.acquisition} onValueChange={(v) => set("acquisition", v)} disabled={write.pending || write.locked} /> : null}
+      <Input label={f.holder} help={f.holderHelp} value={d.holder} maxLength={120} onChange={(e) => set("holder", e.target.value)} disabled={write.pending || write.locked} inputClassName="text-base" />
+      <Input label={f.note} value={d.note} maxLength={280} onChange={(e) => set("note", e.target.value)} disabled={write.pending || write.locked} inputClassName="text-base" />
       {s.phase === "unknown" ? <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
       {rejected === "netWorthVersionConflict" && editing && reload ? <NetWorthConflictReload onReload={reload} />
         : rejected ? <InlineNotice tone="danger" icon="warning-circle">{rejected === "netWorthVersionConflict" ? c.notices.conflict : netWorthErrorText(rejected)}</InlineNotice> : null}
       <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
         {onCancel ? <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button> : null}
-        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{editing ? f.saveEdit : f.save}</Button>
+        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{editing ? f.saveEdit : f.save}</Button>
       </div>
     </form>
   );

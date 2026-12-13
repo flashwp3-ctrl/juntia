@@ -54,7 +54,7 @@ export function NetWorthSummary({ model, members }: { model: SummaryModel; membe
         onSaved={(m) => onSaved(m)} />
       <SnapshotSheet open={typeof sheet === "object" && sheet !== null && "snapshot" in sheet} onOpenChange={(o) => { if (!o) close(); }}
         item={typeof sheet === "object" && sheet && "snapshot" in sheet ? sheet.snapshot : null} today={today} onSaved={onSaved} />
-      <ReviewSheet open={sheet === "review"} onOpenChange={(o) => (o ? open("review") : close())} rows={model.review} today={today} onSaved={onSaved} />
+      <ReviewSheet open={sheet === "review"} onOpenChange={(o) => (o ? open("review") : close())} rows={model.review} today={today} members={context === "us" ? members : null} onSaved={onSaved} />
     </>
   );
 
@@ -192,7 +192,7 @@ function Box({ label, sub, value, muted }: { label: string; sub: string; value: 
   return (
     <div className="flex min-w-0 flex-col gap-0.5 rounded-[16px] bg-sunken px-3 py-3 sm:px-3.5">
       <span className="text-[0.6875rem] font-semibold tracking-[0.06em] text-ink uppercase">{label}</span>
-      <span className={`text-[clamp(0.9375rem,4.4vw,1.25rem)] leading-[1.25] font-semibold whitespace-nowrap tabular-nums ${muted ? "font-medium text-ink-secondary italic" : "text-ink"}`}>{value}</span>
+      <span className={`text-[clamp(0.9375rem,4.4vw,1.25rem)] leading-[1.25] font-semibold whitespace-nowrap tabular-nums ${muted ? "font-medium text-ink italic" : "text-ink"}`}>{value}</span>
       <span className="text-[0.75rem] leading-[1.3] text-ink">{sub}</span>
     </div>
   );

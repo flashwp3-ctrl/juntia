@@ -61,7 +61,8 @@ export type SummaryModel = Readonly<{
 
 export type ReviewRow = Readonly<{
   id: string; name: string; itemClass: ItemClass; itemType: ItemType;
-  current: Readonly<{ snapshotId: string; amount: bigint; asOfDate: string; author: Author }> | null;
+  /** `author` es `null` cuando no se sabe (un JT808 cuyo elemento no se pudo leer). */
+  current: Readonly<{ snapshotId: string; amount: bigint; asOfDate: string; author: Author | null }> | null;
   stale: boolean; daysSince: number | null;
 }>;
 
@@ -143,7 +144,7 @@ export function reviewRow(item: NetWorthListItem, today: string): ReviewRow {
   return {
     id: row.id, name: row.name, itemClass: row.itemClass, itemType: row.itemType, stale: row.stale, daysSince: row.daysSince,
     current: row.snapshotId === null || row.value === null || row.asOfDate === null ? null
-      : { snapshotId: row.snapshotId, amount: row.value, asOfDate: row.asOfDate, author: row.author ?? "me" },
+      : { snapshotId: row.snapshotId, amount: row.value, asOfDate: row.asOfDate, author: row.author },
   };
 }
 

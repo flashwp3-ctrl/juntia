@@ -1406,6 +1406,7 @@ export const copy = {
         estimated:"Estimado",
         note:{me:"Es una estimación: el valor lo declaraste tú y el saldo sale de la tabla del crédito. No cambia el patrimonio neto: el crédito resta una sola vez, en Deudas.",us:"Es una estimación: el valor lo declararon ustedes y el saldo sale de la tabla del crédito. No cambia el patrimonio neto: el crédito resta una sola vez, en Deudas."},
         paid:"Sin deuda vigente vinculada: no hay nada que restarle al valor. El crédito pagado ya no suma en Deudas.",
+        archivedLinked:"El crédito vinculado está archivado: no resta en Deudas y aquí no hay nada que restarle al valor.",
         paidChip:"Pagado",
         archivedChip:"Archivado",
         none:{me:"Sin crédito vinculado. Si tomaste un crédito para este bien, vincúlalo aquí para ver su valor menos lo que se debe.",us:"Sin crédito vinculado. Si tomaron un crédito para este bien, vincúlenlo aquí para ver su valor menos lo que se debe."},
