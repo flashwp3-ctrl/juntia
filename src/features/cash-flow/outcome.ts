@@ -28,4 +28,11 @@ export function cashFlowOutcomeFromError(error: unknown): Exclude<CashFlowOutcom
   return out;
 }
 
+/** M1 de la pre-revisión del #193: estos rechazos no dicen nada de la carga (la sesión, la pareja o un fallo sin más). Si
+ * llegan al reintentar una escritura de resultado desconocido, no prueban que no se escribió: el desconocido se conserva,
+ * con su carga y su clave, y el aviso va dentro de él. Los demás (validación, conflicto, no encontrado) sí responden a la
+ * carga y cierran el desconocido. */
+const PAYLOAD_INDEPENDENT: ReadonlySet<CashFlowError> = new Set(["notAuthenticated", "coupleNotActive", "unexpected"]);
+export const keepsUnknown = (error: CashFlowError) => PAYLOAD_INDEPENDENT.has(error);
+
 export const cashFlowErrorText = (error: CashFlowError) => copy.cashFlow.errors[error];

@@ -13,12 +13,12 @@ import { InlineNotice } from "@/components/ui/inline-notice";
 import { Segmented } from "@/components/ui/segmented";
 import { copy } from "@/lib/copy/es";
 import { monthName, monthTitle, shortDate } from "@/lib/format";
-import { Mark } from "./flow-ui";
+import { BeyondHorizon, Mark } from "./flow-ui";
 import type { FlowModel } from "./model";
 import { MonthSection } from "./month-section";
 import { MoneySection, ReviewBalancesLink, type MoneyActions } from "./money-section";
 import { cashFlowHref, type FlowSection } from "./paths";
-import { EssentialSheet, LinkGoalSheet, UnlinkGoalSheet, type LinkTarget, type UnlinkTarget } from "./sheets";
+import { EssentialSheet, LinkGoalSheet, UnlinkGoalSheet, type LinkTarget } from "./sheets";
 
 const c = copy.cashFlow;
 const monthLong = (month: string) => `${monthName(month)} de ${month.slice(0, 4)}`;
@@ -37,7 +37,7 @@ export function MonthNav({ model, section }: { model: FlowModel; section: FlowSe
         <Link href={cashFlowHref({ month: nav.previous, section })} aria-label={c.month.previous(monthLong(nav.previous))} className={arrow}><AppIcon name="caret-left" weight="bold" size={18} /></Link>
         <div className="flex min-w-0 flex-col items-center gap-1 text-center lg:min-w-[200px]">
           <h2 className="text-[0.9375rem] leading-[1.3] font-semibold text-ink">{monthTitle(model.month)}</h2>
-          <Mark kind="registered">{tag}</Mark>
+          <Mark kind="registered" icon={false}>{tag}</Mark>
         </div>
         {nav.next ? (
           <Link href={cashFlowHref({ month: nav.next, section })} aria-label={c.month.next(monthLong(nav.next))} className={arrow}><AppIcon name="caret-right" weight="bold" size={18} /></Link>
@@ -77,48 +77,79 @@ export function CashFlowHeader({ section, onSection, context, aside }: { section
   );
 }
 
-export function CashFlowView({ model, initialSection }: { model: FlowModel; initialSection: FlowSection }) {
+/** La sección vive en el cliente y se refleja en la URL sin volver a pedir nada (también en error, sin pareja y fuera del horizonte: B3). */
+function useSection(initial: FlowSection) {
+  const [section, setSection] = useState<FlowSection>(initial);
+  const change = useCallback((next: FlowSection) => {
+    setSection(next);
+    window.history.replaceState(window.history.state, "", cashFlowHref({ month: new URLSearchParams(window.location.search).get("mes"), section: next }));
+  }, []);
+  return [section, change] as const;
+}
+
+/** Error y Nosotros sin pareja: el mismo estado en las dos secciones, con las pestañas vivas. */
+export function CashFlowFrame({ initialSection, children }: { initialSection: FlowSection; children: ReactNode }) {
+  const [section, changeSection] = useSection(initialSection);
+  return (
+    <>
+      <CashFlowHeader section={section} onSection={changeSection} />
+      <div role="tabpanel" aria-label={section === "month" ? c.sections.month : c.sections.money}>{children}</div>
+    </>
+  );
+}
+
+export type Beyond = { last: string; lastLabel: string };
+
+/** `beyond`: el mes pedido pasa del horizonte. «Entra y sale» lo dice; «Dónde está el dinero» no depende del mes (B3). */
+export function CashFlowView({ model, initialSection, beyond = null }: { model: FlowModel; initialSection: FlowSection; beyond?: Beyond | null }) {
   const router = useRouter();
-  const [section, setSection] = useState<FlowSection>(initialSection);
-  const [flash, setFlash] = useState<string | null>(null);
+  const [section, changeSection] = useSection(initialSection);
+  const [flash, setFlash] = useState<{ text: string; tone: "success" | "info" } | null>(null);
   const [linking, setLinking] = useState<LinkTarget | null>(null);
-  const [unlinking, setUnlinking] = useState<UnlinkTarget | null>(null);
+  // A1: solo el id; el nombre y la versión salen del modelo vivo en cada render.
+  const [unlinking, setUnlinking] = useState<string | null>(null);
   const [essentialOpen, setEssentialOpen] = useState(false);
   const panelId = useId();
 
-  const changeSection = useCallback((next: FlowSection) => {
-    setSection(next);
-    // Solo la URL: la sección no vuelve a pedir nada al servidor (los saldos ya vinieron con el mes).
-    window.history.replaceState(window.history.state, "", cashFlowHref({ month: new URLSearchParams(window.location.search).get("mes"), section: next }));
-  }, []);
 
   const saved = (message: string) => {
     setLinking(null);
     setUnlinking(null);
     setEssentialOpen(false);
-    setFlash(message);
+    setFlash({ text: message, tone: "success" });
     router.refresh();
   };
   const refresh = () => router.refresh();
   const actions: MoneyActions = {
     onLink: (account) => { setFlash(null); setLinking(account); },
-    onUnlink: (goal) => { setFlash(null); setUnlinking(goal); },
+    onUnlink: (goal) => { setFlash(null); setUnlinking(goal.goalId); },
     onEssential: () => { setFlash(null); setEssentialOpen(true); },
   };
+  const linked = unlinking === null ? null : model.liquidity.groups.flatMap((g) => g.accounts).flatMap((a) => a.goals).find((g) => g.id === unlinking) ?? null;
+  const unlinkTarget = linked ? { goalId: linked.id, goalName: linked.name, linkVersion: linked.linkVersion } : null;
+  const gone = unlinking !== null && linked === null;
+  // Si la meta ya no tiene cuenta (otro la desvinculó o la movió), el aviso y la hoja se cierra. Se ajusta en el render,
+  // no en un efecto: en el siguiente, `gone` ya es falso.
+  if (gone) {
+    setUnlinking(null);
+    setFlash({ text: c.linkSheet.gone, tone: "info" });
+  }
   const accountName = (itemId: string) => model.liquidity.groups.flatMap((g) => g.accounts).find((a) => a.id === itemId)?.name ?? null;
 
   return (
     <>
       <CashFlowHeader section={section} onSection={changeSection} context={model.context}
-        aside={section === "month" ? <MonthNav model={model} section={section} /> : model.liquidity.noAccounts ? null : <div className="hidden lg:block"><ReviewBalancesLink /></div>} />
-      <div id={panelId} role="tabpanel" aria-label={section === "month" ? c.sections.month : c.sections.money} className="flex flex-col gap-5 pt-5 pb-8 lg:pt-7">
-        {flash ? <InlineNotice tone="success" icon="check-circle">{flash}</InlineNotice> : null}
-        {section === "month" ? <MonthSection model={model} /> : <MoneySection model={model} actions={actions} />}
+        aside={section === "month" ? (beyond ? null : <MonthNav model={model} section={section} />) : model.liquidity.noAccounts ? null : <div className="hidden lg:block"><ReviewBalancesLink /></div>} />
+      {/* V-M7: `html` lleva tabular-nums; aquí las cifras van proporcionales (fechas, nombres, la cobertura) y solo las
+          columnas de importes alineados llevan tabular-nums. */}
+      <div id={panelId} role="tabpanel" aria-label={section === "month" ? c.sections.month : c.sections.money} className="flex flex-col gap-5 pt-5 pb-8 proportional-nums lg:pt-7">
+        {flash ? <InlineNotice tone={flash.tone} icon={flash.tone === "success" ? "check-circle" : "info"}>{flash.text}</InlineNotice> : null}
+        {section === "month" ? (beyond ? <BeyondHorizon last={beyond.last} lastLabel={beyond.lastLabel} href={cashFlowHref({ month: beyond.last, section: "month" })} /> : <MonthSection model={model} />) : <MoneySection model={model} actions={actions} />}
       </div>
-      <LinkGoalSheet open={linking !== null} onOpenChange={(o) => { if (!o) setLinking(null); }} account={linking} goals={model.linkable} accountName={accountName} onSaved={saved} onConflict={refresh} />
-      <UnlinkGoalSheet open={unlinking !== null} onOpenChange={(o) => { if (!o) setUnlinking(null); }} target={unlinking} onSaved={saved} onConflict={refresh} />
+      <LinkGoalSheet open={linking !== null} onOpenChange={(o) => { if (!o) setLinking(null); }} account={linking} goals={model.linkable} accountName={accountName} onSaved={saved} onConflict={refresh} stamp={model} />
+      <UnlinkGoalSheet open={unlinkTarget !== null} onOpenChange={(o) => { if (!o) setUnlinking(null); }} target={unlinkTarget} onSaved={saved} onConflict={refresh} stamp={model} />
       <EssentialSheet open={essentialOpen} onOpenChange={setEssentialOpen} context={model.context} current={model.coverage.essential} currentId={model.essentialCurrentId}
-        showAuthor={model.context === "us"} onSaved={saved} onConflict={refresh} />
+        showAuthor={model.context === "us"} onSaved={saved} onConflict={refresh} stamp={model} />
     </>
   );
 }

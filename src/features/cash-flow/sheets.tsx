@@ -23,23 +23,26 @@ const c = copy.cashFlow;
 const newKey = () => crypto.randomUUID();
 const CONFLICTS: ReadonlySet<CashFlowError> = new Set(["cashFlowLinkConflict", "cashFlowEssentialConflict"]);
 
-type WriteOpts = { action: CashFlowWriteAction; run: (p: CashFlowPayload) => Promise<CashFlowOutcome>; onSaved: () => void; onConflict?: () => void };
-function useSheetWrite({ action, run, onSaved, onConflict }: WriteOpts) {
+/** M2 de la pre-revisión del #193: `stamp` es la identidad del modelo que pinta la pantalla. Tras un conflicto, «Cargar lo
+ * vigente» espera a que `router.refresh()` traiga un modelo nuevo; si no, volvería a montar la hoja con lo viejo. */
+type WriteOpts = { action: CashFlowWriteAction; run: (p: CashFlowPayload) => Promise<CashFlowOutcome>; onSaved: () => void; onConflict?: () => void; stamp: unknown };
+function useSheetWrite({ action, run, onSaved, onConflict, stamp }: WriteOpts) {
   const [error, setError] = useState<CashFlowError | null>(null);
+  const [conflictStamp, setConflictStamp] = useState<{ at: unknown } | null>(null);
   const write = useCashFlowWrite({
     action, run,
     onOk: () => { setError(null); onSaved(); },
-    onRejected: (r) => { setError(r.error); if (CONFLICTS.has(r.error)) onConflict?.(); },
+    onRejected: (r) => { setError(r.error); if (CONFLICTS.has(r.error)) { setConflictStamp({ at: stamp }); onConflict?.(); } },
   });
   useSheetBusy(write.pending || write.locked);
-  return { ...write, error };
+  return { ...write, error, fresh: conflictStamp !== null && conflictStamp.at !== stamp };
 }
 
-function ConflictReload({ text, action, onReload }: { text: string; action: string; onReload: () => void }) {
+function ConflictReload({ text, action, onReload, ready }: { text: string; action: string; onReload: () => void; ready: boolean }) {
   return (
     <div role="alert" className="flex flex-col gap-2.5 rounded-[16px] bg-danger-subtle px-3.5 py-3 text-[0.8125rem] leading-[1.45] font-medium text-ink">
       <span className="text-pretty">{text}</span>
-      <Button size="sm" variant="secondary" icon="arrow-clockwise" className="self-start" onClick={onReload}>{action}</Button>
+      <Button size="sm" variant="secondary" icon="arrow-clockwise" className="self-start" onClick={onReload} loading={!ready} loadingLabel={c.reloading}>{action}</Button>
     </div>
   );
 }
@@ -47,8 +50,8 @@ function ConflictReload({ text, action, onReload }: { text: string; action: stri
 function WriteFeedback({ write, conflict }: { write: ReturnType<typeof useSheetWrite>; conflict: { text: string; action: string } }) {
   const s = write.state;
   const reload = useSheetReload();
-  if (s.phase === "unknown") return <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />;
-  if (write.error && CONFLICTS.has(write.error) && reload) return <ConflictReload text={conflict.text} action={conflict.action} onReload={reload} />;
+  if (s.phase === "unknown") return <WriteUnknown checking={s.checking} notFound={s.notFound} message={s.notice ? `${cashFlowErrorText(s.notice)} ${copy.writes.unknown}` : undefined} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />;
+  if (write.error && CONFLICTS.has(write.error) && reload) return <ConflictReload text={conflict.text} action={conflict.action} onReload={reload} ready={write.fresh} />;
   if (write.error) return <InlineNotice tone="danger" icon="warning-circle">{cashFlowErrorText(write.error)}</InlineNotice>;
   return null;
 }
@@ -57,7 +60,7 @@ function SheetActions({ children }: { children: ReactNode }) {
   return <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">{children}</div>;
 }
 
-type Base = { open: boolean; onOpenChange: (open: boolean) => void; onSaved: (message: string) => void; onConflict?: () => void };
+type Base = { open: boolean; onOpenChange: (open: boolean) => void; onSaved: (message: string) => void; onConflict?: () => void; stamp: unknown };
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Vincular una meta (FR-050 a FR-052): las metas del contexto; la que ya está en esta cuenta va marcada y no se reenvía.
@@ -71,11 +74,11 @@ export function LinkGoalSheet({ open, onOpenChange, account, goals, accountName,
   );
 }
 
-function LinkForm({ account, goals, accountName, onSaved, onConflict, onCancel }: { account: LinkTarget; goals: readonly LinkableGoal[]; accountName: (itemId: string) => string | null; onSaved: (m: string) => void; onConflict?: () => void; onCancel: () => void }) {
+function LinkForm({ account, goals, accountName, onSaved, onConflict, onCancel, stamp }: { account: LinkTarget; goals: readonly LinkableGoal[]; accountName: (itemId: string) => string | null; onSaved: (m: string) => void; onConflict?: () => void; onCancel: () => void; stamp: unknown }) {
   // F181-01: la versión del vínculo de cada meta, tal como estaba al abrir la hoja. Un refresco por detrás no la cambia.
   const [opened] = useState(() => new Map(goals.map((g) => [g.id, g.linkVersion] as const)));
   const [choice, setChoice] = useState<string | null>(null);
-  const write = useSheetWrite({ action: "link_goal_to_account", run: linkGoalAction, onSaved: () => onSaved(c.linkSheet.saved), onConflict });
+  const write = useSheetWrite({ action: "link_goal_to_account", run: linkGoalAction, onSaved: () => onSaved(c.linkSheet.saved), onConflict, stamp });
   const busy = write.pending || write.locked;
   const submit = () => {
     if (choice === null) return;
@@ -114,18 +117,20 @@ function LinkForm({ account, goals, accountName, onSaved, onConflict, onCancel }
 // ---------------------------------------------------------------------------------------------------------------------
 // Quitar el vínculo: la meta sigue igual; solo deja de mostrarse como apartado en esta cuenta.
 // ---------------------------------------------------------------------------------------------------------------------
+// A1 de la pre-revisión del #193: la vista guarda solo el id de la meta y deriva el nombre y la versión del modelo vivo
+// (como item-detail.tsx de la 010). Así «Cargar lo vigente» vuelve a montar la hoja con la versión nueva.
 export type UnlinkTarget = { goalId: string; goalName: string; linkVersion: number };
-export function UnlinkGoalSheet({ open, onOpenChange, target, onSaved, onConflict }: Base & { target: UnlinkTarget | null }) {
+export function UnlinkGoalSheet({ open, onOpenChange, target, onSaved, onConflict, stamp }: Base & { target: UnlinkTarget | null }) {
   return (
     <GuardedSheet open={open && target !== null} onOpenChange={onOpenChange} title={target ? c.linkSheet.unlinkTitle(target.goalName) : ""} description={c.linkSheet.unlinkBody} adaptive>
-      {open && target ? <UnlinkBody target={target} onSaved={onSaved} onConflict={onConflict} onCancel={() => onOpenChange(false)} /> : null}
+      {open && target ? <UnlinkBody target={target} onSaved={onSaved} onConflict={onConflict} stamp={stamp} onCancel={() => onOpenChange(false)} /> : null}
     </GuardedSheet>
   );
 }
 
-function UnlinkBody({ target, onSaved, onConflict, onCancel }: { target: UnlinkTarget; onSaved: (m: string) => void; onConflict?: () => void; onCancel: () => void }) {
+function UnlinkBody({ target, onSaved, onConflict, onCancel, stamp }: { target: UnlinkTarget; onSaved: (m: string) => void; onConflict?: () => void; onCancel: () => void; stamp: unknown }) {
   const [openedVersion] = useState(target.linkVersion);
-  const write = useSheetWrite({ action: "unlink_goal_from_account", run: unlinkGoalAction, onSaved: () => onSaved(c.linkSheet.unlinked), onConflict });
+  const write = useSheetWrite({ action: "unlink_goal_from_account", run: unlinkGoalAction, onSaved: () => onSaved(c.linkSheet.unlinked), onConflict, stamp });
   const busy = write.pending || write.locked;
   return (
     <div className="flex flex-col gap-4">
@@ -151,14 +156,14 @@ export function EssentialSheet({ open, onOpenChange, context, current, currentId
   );
 }
 
-function EssentialForm({ context, current, currentId, showAuthor, onSaved, onConflict, onCancel }: { context: "me" | "us"; current: EssentialModel | null; currentId: string | null; showAuthor: boolean; onSaved: (m: string) => void; onConflict?: () => void; onCancel: () => void }) {
+function EssentialForm({ context, current, currentId, showAuthor, onSaved, onConflict, onCancel, stamp }: { context: "me" | "us"; current: EssentialModel | null; currentId: string | null; showAuthor: boolean; onSaved: (m: string) => void; onConflict?: () => void; onCancel: () => void; stamp: unknown }) {
   const [expectedCurrentId] = useState(currentId);
   const [shown] = useState(current);
   const [amount, setAmount] = useState<number | null>(null);
   const [tried, setTried] = useState(false);
   // Qué botón se pulsó, para el aviso: una ref, porque el resultado llega en el cierre del envío, no en el render siguiente.
   const kept = useRef(false);
-  const write = useSheetWrite({ action: "declare_essential_expense", run: declareEssentialAction, onSaved: () => onSaved(kept.current ? c.essentialSheet.kept : c.essentialSheet.saved), onConflict });
+  const write = useSheetWrite({ action: "declare_essential_expense", run: declareEssentialAction, onSaved: () => onSaved(kept.current ? c.essentialSheet.kept : c.essentialSheet.saved), onConflict, stamp });
   const busy = write.pending || write.locked;
   const value = toPesos(amount);
   const amountError = tried && (value === null || value < 1n) ? c.essentialSheet.required : undefined;

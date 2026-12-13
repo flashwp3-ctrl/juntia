@@ -119,15 +119,18 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Phase 4: PR A · gate y producción
 
-- [ ] T017 Candidato final del PR A marcado listo; gate completo; pre-revisión adversarial del gestor por flujo completo y luego GPT — gestor
+- [x] T017 Candidato final del PR A marcado listo; gate completo; pre-revisión adversarial del gestor por flujo completo y luego GPT — gestor
   - Nota del 13 de diciembre de 2026 (DB-M3 de la pre-revisión del #191): la medición de `cash_flow_month` con el volumen D-8 queda **pendiente**, porque sembrar D-8 en `juntia-dev` requiere la autorización de un fundador y no hay volumen sembrado. El índice `recurring_occurrence_links(transaction_id)` y el recorte de C-15 a `pending` y `forecast` ya están aplicados. `scripts/dev-target/measure-cash-flow-d8.mjs` está listo: solo lee, en rollback, una vez por contexto. La alerta de p95 sigue sin bloquear (34.27.5).
+  - Cierre: GPT dio el GO definitivo sobre `6010c47` y los fundadores fusionaron el #191 en `cd08925` ([evidence.md](evidence.md) §1). La medición D-8 sigue pendiente, sin bloquear.
 - [x] T018 **Migraciones primero**: consulta de solo lectura, **copia previa real** (32.4), las dos migraciones en producción, verificación, `supabase migration list`, merge del PR A y `closure.sql` en solo lectura — gestor, con el «sí» de un fundador
+  - Nota (M4 de la pre-revisión del #193): la copia previa **no se hizo**, con autorización del fundador, porque producción no tiene datos reales (32.4); las palabras y los conteos de antes y después están en [evidence.md](evidence.md) §2, puntos 1, 2 y 6.
 
 ---
 
 ## Phase 5: PR B · base de la ruta
 
-- [ ] T019 Comps aprobados 11·1 a 11·3 ([plan.md](plan.md), «Comps que se piden»), con su referencia inmutable (capturas con SHA-256, como la 008 a la 010) en `specs/011-flujo-liquidez/comps/` (paso 3 del Plan) — fundadores y gestor
+- [x] T019 Comps aprobados 11·1 a 11·3 ([plan.md](plan.md), «Comps que se piden»), con su referencia inmutable (capturas con SHA-256, como la 008 a la 010) en `specs/011-flujo-liquidez/comps/` (paso 3 del Plan) — fundadores y gestor
+  - Aprobados por los fundadores el 12 de diciembre de 2026 (decisión 42, «Sí, con las (a)»), con `SHA256SUMS.txt` en `comps/` (#190).
 - [x] T020 Ruta `src/app/(app)/plan/flujo/` con sus dos secciones, esqueleto (CLS = 0), estados vacío, de carga y de error reutilizados y el selector de mes reutilizado con el horizonte (FR-024); la entrada en el resumen de Plan (`src/features/plan/`); Inicio sin cambios (FR-001 a FR-003) — agente
 
 ## Phase 6: User Story 1 - Ver qué entró y qué salió este mes (Priority: P1) 🎯 MVP · PR B
@@ -154,6 +157,7 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 - [x] T029 Copy en `src/lib/copy/es.ts` (R10) y los términos nuevos en `docs/GLOSSARY.md`; prueba que recorre las cadenas nuevas buscando los términos prohibidos de FR-090 (SC-005) — agente
 - [x] T030 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-008); la ruta en `tests/a11y/route-registry.ts` — agente
+  - Nota (M3 de la pre-revisión del #193): el gate corre axe a 390 px (claro y oscuro, la ruta y las dos hojas). El caso de 1440 lleva `@sweep` y **no corre en el gate**: queda para el barrido manual, como en la 009 y la 010. No se da por cubierto.
 - [ ] T031 Un caso en `tests/e2e/budgets.e2e.ts`: abrir Flujo, ver «ya pasó» y «por confirmar», pasar al mes siguiente y abrir «Dónde está el dinero» (R8); el gestor confirma el presupuesto de `e2e`, con los casos de la 009 y la 010, antes — agente y gestor
 - [x] T032 Alerta simple de p95 de la ruta (FR-113) — agente
 - [ ] T033 Capturas a 390 y 1440 frente a los comps aprobados; candidato listo, gate, pre-revisión y GPT; merge — agente, gestor y fundadores

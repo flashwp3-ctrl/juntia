@@ -181,7 +181,6 @@ describe("Dónde está el dinero y cobertura (T024, T026, T027)", () => {
     expect(within(card).getByText(c.coverage.tag)).toBeTruthy();
     expect(within(card).getByText(c.coverage.assumptions)).toBeTruthy();
     expect(within(card).getByText(c.coverage.explain)).toBeTruthy();
-    expect(F8.a.tenths).toBe(13n);
   });
 
   it("F8c · sin gasto esencial: «Sin cobertura» y el camino para declararlo", () => {
@@ -240,15 +239,111 @@ describe("hojas (T024, T026; F178-02, F181-01, F181-02)", () => {
     expect(declareEssentialAction.mock.calls[0][0]).toMatchObject({ expectedCurrentId: "ess-ana", amount: F8.a.essential.toString() });
   });
 
-  it("gasto esencial: JT905 pide cargar el vigente en vez de reenviar el borrador", async () => {
+  it("gasto esencial: JT905 pide cargar el vigente; el botón espera al modelo nuevo y el envío siguiente lleva la vigente nueva (M2)", async () => {
     const user = userEvent.setup();
-    declareEssentialAction.mockResolvedValueOnce({ status: "rejected", error: "cashFlowEssentialConflict", currentDeclarationId: "otra" });
-    render(<CashFlowView model={modelOf(anaWorld("2026-12"))} initialSection="money" />);
+    declareEssentialAction.mockResolvedValueOnce({ status: "rejected", error: "cashFlowEssentialConflict", currentDeclarationId: "ess-ana-2" });
+    const { rerender } = render(<CashFlowView model={modelOf(anaWorld("2026-12"))} initialSection="money" />);
     await user.click(view.getByRole("button", { name: c.coverage.change }));
     const dialog = await view.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: c.essentialSheet.keep }));
     expect(await within(dialog).findByText(c.essentialSheet.conflict)).toBeTruthy();
-    expect(within(dialog).getByRole("button", { name: c.essentialSheet.reload })).toBeTruthy();
+    // Sin modelo nuevo, «Cargar el vigente» espera: volvería a montar la hoja con lo viejo.
+    expect(within(dialog).queryByRole("button", { name: c.essentialSheet.reload })).toBeNull();
+    const newer = anaWorld("2026-12", { essential: [...cases.ESSENTIAL, declaration("ess-ana-2", "me", 2_100_000n, "2026-12-10")] });
+    rerender(<CashFlowView model={modelOf(newer)} initialSection="money" />);
+    await user.click(await within(dialog).findByRole("button", { name: c.essentialSheet.reload }));
+    await user.click(await within(view.getByRole("dialog")).findByRole("button", { name: c.essentialSheet.keep }));
+    await waitFor(() => expect(declareEssentialAction).toHaveBeenCalledTimes(2));
+    expect(declareEssentialAction.mock.calls[1][0]).toMatchObject({ expectedCurrentId: "ess-ana-2", amount: "2100000" });
+    expect(declareEssentialAction.mock.calls[1][0].idempotencyKey).not.toBe(declareEssentialAction.mock.calls[0][0].idempotencyKey);
+  });
+
+  it("gasto esencial (M1): tras «desconocido», un rechazo de sesión al reintentar no borra el desconocido ni su carga", async () => {
+    const user = userEvent.setup();
+    declareEssentialAction.mockResolvedValueOnce({ status: "unknown" }).mockResolvedValueOnce({ status: "rejected", error: "notAuthenticated" }).mockResolvedValueOnce(OK);
+    render(<CashFlowView model={modelOf(anaWorld("2026-12"))} initialSection="money" />);
+    await user.click(view.getByRole("button", { name: c.coverage.change }));
+    const dialog = await view.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: c.essentialSheet.keep }));
+    await user.click(await within(dialog).findByRole("button", { name: copy.writes.retry }));
+    expect(await within(dialog).findByText(c.errors.notAuthenticated, { exact: false })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: copy.writes.retry })).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: copy.writes.retry }));
+    await waitFor(() => expect(declareEssentialAction).toHaveBeenCalledTimes(3));
+    const [first, second, third] = declareEssentialAction.mock.calls.map((call) => call[0]);
+    expect(second).toEqual(first);
+    expect(third).toEqual(first);
+  });
+
+  it("«desconocido» no cierra la hoja, y «Comprobar estado» la cierra si la escritura se hizo", async () => {
+    const user = userEvent.setup();
+    linkGoalAction.mockResolvedValueOnce({ status: "unknown" });
+    checkCashFlowWriteAction.mockResolvedValueOnce({ state: "completed", value: { kind: "link", goalId: "g-viaje", itemId: "a-ahorros", version: 1 } } as never);
+    render(<CashFlowView model={modelOf(anaWorld("2026-12"))} initialSection="money" />);
+    await user.click(within(view.getByRole("region", { name: c.money.groups.on_demand })).getAllByRole("button", { name: c.money.earmark.link })[0]);
+    const dialog = await view.findByRole("dialog");
+    await user.click(within(dialog).getByRole("radio", { name: /g-viaje/ }));
+    await user.click(within(dialog).getByRole("button", { name: c.linkSheet.save }));
+    await within(dialog).findByRole("button", { name: copy.writes.retry });
+    await user.keyboard("{Escape}");
+    expect(view.getByRole("dialog")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: copy.writes.check }));
+    await waitFor(() => expect(checkCashFlowWriteAction).toHaveBeenCalledWith({ action: "link_goal_to_account", idempotencyKey: linkGoalAction.mock.calls[0][0].idempotencyKey }));
+    expect(await view.findByText(c.linkSheet.saved)).toBeTruthy();
+    await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+  });
+
+  it("vincular una meta: «Reintentar» tras «desconocido» reenvía la misma clave y la misma carga", async () => {
+    const user = userEvent.setup();
+    linkGoalAction.mockResolvedValueOnce({ status: "unknown" }).mockResolvedValueOnce({ status: "ok", value: { kind: "link", goalId: "g-viaje", itemId: "a-ahorros", version: 1 } });
+    render(<CashFlowView model={modelOf(anaWorld("2026-12"))} initialSection="money" />);
+    await user.click(within(view.getByRole("region", { name: c.money.groups.on_demand })).getAllByRole("button", { name: c.money.earmark.link })[0]);
+    const dialog = await view.findByRole("dialog");
+    await user.click(within(dialog).getByRole("radio", { name: /g-viaje/ }));
+    await user.click(within(dialog).getByRole("button", { name: c.linkSheet.save }));
+    await user.click(await within(dialog).findByRole("button", { name: copy.writes.retry }));
+    await waitFor(() => expect(linkGoalAction).toHaveBeenCalledTimes(2));
+    expect(linkGoalAction.mock.calls[1][0]).toEqual(linkGoalAction.mock.calls[0][0]);
+  });
+
+  it("quitar el vínculo: «Reintentar» tras «desconocido» reenvía la misma clave y la misma carga", async () => {
+    const user = userEvent.setup();
+    unlinkGoalAction.mockResolvedValueOnce({ status: "unknown" }).mockResolvedValueOnce({ status: "ok", value: { kind: "link", goalId: "g-viaje", itemId: null, version: 4 } });
+    render(<CashFlowView model={modelOf(anaWorld("2026-12", { links: [{ goalId: "g-viaje", itemId: "a-ahorros", version: 3 }] as never }))} initialSection="money" />);
+    await user.click(view.getByRole("button", { name: c.money.earmark.unlink("g-viaje") }));
+    const dialog = await view.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: c.linkSheet.unlinkAction }));
+    await user.click(await within(dialog).findByRole("button", { name: copy.writes.retry }));
+    await waitFor(() => expect(unlinkGoalAction).toHaveBeenCalledTimes(2));
+    expect(unlinkGoalAction.mock.calls[1][0]).toEqual(unlinkGoalAction.mock.calls[0][0]);
+  });
+
+  it("quitar el vínculo (A1): JT903, el modelo nuevo y «Cargar lo vigente»: el segundo envío lleva la versión 4", async () => {
+    const user = userEvent.setup();
+    unlinkGoalAction.mockResolvedValueOnce({ status: "rejected", error: "cashFlowLinkConflict", currentVersion: 4 });
+    const at = (version: number) => modelOf(anaWorld("2026-12", { links: [{ goalId: "g-viaje", itemId: "a-ahorros", version }] as never }));
+    const { rerender } = render(<CashFlowView model={at(3)} initialSection="money" />);
+    await user.click(view.getByRole("button", { name: c.money.earmark.unlink("g-viaje") }));
+    const dialog = await view.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: c.linkSheet.unlinkAction }));
+    expect(await within(dialog).findByText(c.linkSheet.conflict)).toBeTruthy();
+    rerender(<CashFlowView model={at(4)} initialSection="money" />);
+    await user.click(await within(dialog).findByRole("button", { name: c.linkSheet.reload }));
+    await user.click(await within(view.getByRole("dialog")).findByRole("button", { name: c.linkSheet.unlinkAction }));
+    await waitFor(() => expect(unlinkGoalAction).toHaveBeenCalledTimes(2));
+    expect(unlinkGoalAction.mock.calls[0][0]).toMatchObject({ expectedVersion: 3 });
+    expect(unlinkGoalAction.mock.calls[1][0]).toMatchObject({ goalId: "g-viaje", expectedVersion: 4 });
+  });
+
+  it("quitar el vínculo (A1): si la meta ya no tiene cuenta, el aviso y la hoja se cierra", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<CashFlowView model={modelOf(anaWorld("2026-12", { links: [{ goalId: "g-viaje", itemId: "a-ahorros", version: 3 }] as never }))} initialSection="money" />);
+    await user.click(view.getByRole("button", { name: c.money.earmark.unlink("g-viaje") }));
+    await view.findByRole("dialog");
+    rerender(<CashFlowView model={modelOf(anaWorld("2026-12", { links: [{ goalId: "g-viaje", itemId: null, version: 4 }] as never }))} initialSection="money" />);
+    expect(await view.findByText(c.linkSheet.gone)).toBeTruthy();
+    await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+    expect(unlinkGoalAction).not.toHaveBeenCalled();
   });
 
   it("vincular una meta: se envía con la versión del vínculo vista al abrir (null si no había)", async () => {
@@ -278,6 +373,17 @@ describe("hojas (T024, T026; F178-02, F181-01, F181-02)", () => {
 });
 
 describe("secciones, entrada y copy (T020, T029)", () => {
+  it("B3 · fuera del horizonte, «Entra y sale» lo dice y «Dónde está el dinero» sigue funcionando", async () => {
+    const user = userEvent.setup();
+    render(<CashFlowView model={modelOf(anaWorld("2026-12"))} initialSection="month" beyond={{ last: "2027-12", lastLabel: "diciembre de 2027" }} />);
+    expect(view.getByText(c.beyond.title)).toBeTruthy();
+    expect(view.queryByRole("region", { name: c.real.title })).toBeNull();
+    await act(async () => { await user.click(view.getByRole("tab", { name: c.sections.money })); });
+    expect(view.getByRole("region", { name: c.coverage.title })).toBeTruthy();
+    expect(view.queryByText(c.beyond.title)).toBeNull();
+  });
+
+
   it("las secciones cambian sin pedir nada al servidor y quedan en la URL", async () => {
     const user = userEvent.setup();
     const replace = vi.spyOn(window.history, "replaceState");
@@ -304,5 +410,19 @@ describe("secciones, entrada y copy (T020, T029)", () => {
     walk(c);
     expect(strings.length).toBeGreaterThan(100);
     for (const s of strings) for (const p of FORBIDDEN) expect(s, s).not.toMatch(p);
+  });
+});
+
+describe("pre-revisión del PR B (V-M2, V-M11)", () => {
+  it("V-M2 · Nosotros dice por qué no hay diferencia", () => {
+    render(<CashFlowView model={modelOf(usWorld("2026-12"))} initialSection="month" />);
+    expect(within(pane(c.real.title)).getByText(c.real.difference.noneUs)).toBeTruthy();
+  });
+
+  it("V-M11 · en Yo, «Tu parte de lo de Nosotros» va también en un mes futuro, con «Nada registrado»", () => {
+    render(<CashFlowView model={modelOf(anaWorld("2027-01"))} initialSection="month" />);
+    const share = view.getByRole("region", { name: c.yourShare.title });
+    expect(within(share).getByText(c.yourShare.nothingReal)).toBeTruthy();
+    expect(within(share).getByText(c.yourShare.notStarted("Enero"))).toBeTruthy();
   });
 });

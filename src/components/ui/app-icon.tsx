@@ -1,13 +1,5 @@
 // FR-008; DESIGN_SYSTEM.md §3; maestro §15.2: Phosphor con wrapper tipado e imports individuales (SSR).
 import { ArrowDownLeft } from "@phosphor-icons/react/dist/ssr/ArrowDownLeft";
-import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr/ArrowUpRight";
-import { ArrowsDownUp } from "@phosphor-icons/react/dist/ssr/ArrowsDownUp";
-import { Function as FunctionIcon } from "@phosphor-icons/react/dist/ssr/Function";
-import { PencilSimpleLine } from "@phosphor-icons/react/dist/ssr/PencilSimpleLine";
-import { CalendarDots } from "@phosphor-icons/react/dist/ssr/CalendarDots";
-import { LockKey } from "@phosphor-icons/react/dist/ssr/LockKey";
-import { NumberCircleOne } from "@phosphor-icons/react/dist/ssr/NumberCircleOne";
-import { NumberCircleTwo } from "@phosphor-icons/react/dist/ssr/NumberCircleTwo";
 import { BookmarkSimple } from "@phosphor-icons/react/dist/ssr/BookmarkSimple";
 import { Lightning } from "@phosphor-icons/react/dist/ssr/Lightning";
 import { Minus } from "@phosphor-icons/react/dist/ssr/Minus";
@@ -278,16 +270,6 @@ const icons = {
   "prohibit": Prohibit,
   "package": Package,
   "chart-line-up": ChartLineUp,
-  // 011 PR B (comps 11·1 a 11·3): «Salió», el vacío de Flujo, las marcas «Registrado», «Previsto» y «Teórica», el grupo
-  // «De difícil disponibilidad» y los dos supuestos de la cobertura, con los nombres de Phosphor 2.1.10.
-  "arrow-up-right": ArrowUpRight,
-  "arrows-down-up": ArrowsDownUp,
-  function: FunctionIcon,
-  "pencil-simple-line": PencilSimpleLine,
-  "calendar-dots": CalendarDots,
-  "lock-key": LockKey,
-  "number-circle-one": NumberCircleOne,
-  "number-circle-two": NumberCircleTwo,
 } as const satisfies Record<string, Icon>;
 
 export type AppIconName = keyof typeof icons;

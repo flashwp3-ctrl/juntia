@@ -14,6 +14,7 @@ import {
   type RealShare, type ForecastShare,
 } from "@/domain/cash-flow";
 import type { Availability, ItemType } from "@/domain/net-worth";
+import { currentSnapshot } from "@/domain/net-worth/snapshot";
 
 /** Los nombres visibles de las personas de la lectura («me» y «partner» en la frontera; «ana» y «beto» en los casos). */
 export type Names = Readonly<Record<string, string>>;
@@ -49,6 +50,8 @@ export type InstanceRow = Readonly<{
   payer: string | null; split: SplitLabel | null; goalName: string | null;
   /** Para decir «Anual» o «Trimestral» en la fila (11·1a); la mensual no se rotula. */
   frequency: Frequency | null;
+  /** 11·1d: la recurrencia que el aviso de posible doble registro señala, sin vínculo con el crédito. */
+  unlinkedCredit: boolean;
 }>;
 export type TableRow = Readonly<{
   key: string; creditId: string; creditName: string; n: number; termMonths: number | null; dueDate: string; amount: bigint;
@@ -59,6 +62,8 @@ export type ForecastModel = Readonly<{
   income: (B2 & Readonly<{ conditional: readonly InstanceRow[] }>) | null;
   expenses: B2 & Readonly<{ unknown: readonly InstanceRow[] }>;
   expenseNames: readonly string[];
+  /** «Salario · 1 ene» bajo «Entra» (11·1c): los ingresos previstos que suman, con su fecha. */
+  incomeItems: readonly Readonly<{ name: string; date: string }>[];
   table: Readonly<{ total: bigint | null; items: readonly TableRow[] }>;
   scheduled: Readonly<{ total: bigint | null; items: readonly InstanceRow[] }> | null;
   instances: readonly InstanceRow[];
@@ -78,6 +83,8 @@ export type AccountModel = Readonly<{
   id: string; name: string; itemType: ItemType; availability: Availability | null; maturityDate: string | null;
   value: bigint | null; asOfDate: string | null; stale: boolean; staleDays: number | null;
   earmarked: bigint | null; earmarkExceedsBalance: boolean;
+  /** V-M4: en Nosotros, quién declaró el saldo vigente («· por Ana»; F191-01). */
+  author: string | null;
   goals: readonly Readonly<{ id: string; name: string; balance: bigint; linkVersion: number; status: "active" | "completed" | "archived" }>[];
 }>;
 export type GroupModel = Readonly<{
@@ -178,6 +185,7 @@ export function buildFlowModel(input: CashFlowInput, flow: CashFlow, names: Name
       payer: shared && v ? nameOf(names, v.payer) : null,
       split: shared && v ? splitOf(v.splitMode, v.splitPercents, order) : null,
       goalName: o?.goalId ? goalName.get(o.goalId) ?? null : null,
+      unlinkedCredit: false,
       frequency: v ? { unit: v.unit, interval: v.interval, refDay: v.refDay, weekday: v.weekday, semimonthDays: v.semimonthDays } : null,
     };
   };
@@ -224,14 +232,22 @@ export function buildFlowModel(input: CashFlowInput, flow: CashFlow, names: Name
         dueDate: t.dueDate, amount: t.amount, possibleDouble: t.possibleDoubleCount ? { ruleName: twin?.name ?? null } : null,
       };
     });
+    const twins = new Set(fc.tableInstallments.items.flatMap((t) => {
+      if (!t.possibleDoubleCount) return [];
+      const twin = input.occurrences.find((o) => o.context === input.context && o.kind === "expense" && !linked.has(o.ruleId)
+        && o.amount.kind === "fixed" && o.amount.amount === t.amount && o.plannedDate === t.dueDate);
+      return twin ? [twin.ruleId] : [];
+    }));
+    const marked = instances.map((i) => (twins.has(i.ruleId) ? { ...i, unlinkedCredit: true } : i));
     const expenseNames = [...new Set(instances.filter((i) => i.kind === "expense").map((i) => i.name))];
     forecast = {
       income: fc.income === null ? null : { fixed: fc.income.fixed, range: fc.income.range, conditional: pick(fc.income.conditional) },
       expenses: { fixed: fc.expenses.fixed, range: fc.expenses.range, unknown: pick(fc.expenses.unknown) },
       expenseNames,
+      incomeItems: instances.filter((i) => i.kind === "income" && !i.conditional).map((i) => ({ name: i.name, date: i.date })),
       table: { total: fc.tableInstallments.total, items: table },
       scheduled: fc.scheduledContributions === null ? null : { total: fc.scheduledContributions.total, items: pick(fc.scheduledContributions.items) },
-      instances,
+      instances: marked,
       paidRule: fc.paidRule.map((w) => ({ creditId: w.creditId, creditName: creditOf.get(w.creditId)?.name ?? "", ruleName: input.occurrences.find((o) => o.ruleId === w.ruleId)?.name ?? null })),
       nothing: instances.length === 0 && table.length === 0,
     };
@@ -259,12 +275,14 @@ export function buildFlowModel(input: CashFlowInput, flow: CashFlow, names: Name
   // --- Dónde está el dinero ---------------------------------------------------------------------------------------------
   const goalsById = new Map(input.goals.map((g) => [g.id, g]));
   const linkOf = new Map(input.links.map((l) => [l.goalId, l]));
+  const accountOf = new Map(input.accounts.map((a) => [a.id, a]));
   const groups: GroupModel[] = flow.liquidity.groups.map((g) => ({
     key: g.key, declaredTotal: g.declaredTotal, oldestDate: g.oldestDate, staleCount: g.staleCount,
     accounts: g.accounts.map((a): AccountModel => ({
       id: a.id, name: a.name, itemType: a.itemType, availability: a.availability, maturityDate: a.maturityDate,
       value: a.value, asOfDate: a.asOfDate, stale: a.stale, staleDays: a.stale && a.asOfDate ? daysBetween(a.asOfDate, input.today) : null,
       earmarked: a.earmarked, earmarkExceedsBalance: a.earmarkExceedsBalance,
+      author: input.context === "us" ? nameOf(names, (currentSnapshot(accountOf.get(a.id)?.snapshots ?? []) as { author?: string } | null)?.author ?? null) : null,
       goals: a.goalIds.map((id) => {
         const goal = goalsById.get(id)!;
         return { id, name: goal.name, balance: flowGoalBalance(goal), linkVersion: linkOf.get(id)?.version ?? 0, status: goal.status };

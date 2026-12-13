@@ -6,7 +6,7 @@
 import { useCallback, useRef, useState } from "react";
 import { TIMED_OUT, withTimeout } from "@/features/shared/use-write";
 import { checkCashFlowWriteAction, type CashFlowWriteAction } from "./actions";
-import type { CashFlowOutcome, CashFlowSaved, CashFlowStatusOutcome } from "./outcome";
+import { keepsUnknown, type CashFlowError, type CashFlowOutcome, type CashFlowSaved, type CashFlowStatusOutcome } from "./outcome";
 
 export type CashFlowPayload = { idempotencyKey: string } & Record<string, unknown>;
 export type CashFlowRejection = Extract<CashFlowOutcome, { status: "rejected" }>;
@@ -15,7 +15,7 @@ export type CashFlowWriteState =
   | { phase: "pending" }
   | { phase: "ok"; value: CashFlowSaved }
   | { phase: "rejected"; rejection: CashFlowRejection }
-  | { phase: "unknown"; checking: boolean; notFound: boolean };
+  | { phase: "unknown"; checking: boolean; notFound: boolean; notice?: CashFlowError };
 
 type Options = {
   action: CashFlowWriteAction;
@@ -30,6 +30,8 @@ export function useCashFlowWrite({ action, run, check = checkCashFlowWriteAction
   const last = useRef<CashFlowPayload | null>(null);
   const busy = useRef(false);
   const generation = useRef(0);
+  // M1: si la fase anterior era «desconocido», un rechazo que no depende de la carga no lo borra.
+  const wasUnknown = useRef(false);
 
   const send = useCallback(async (payload: CashFlowPayload) => {
     if (busy.current) return;
@@ -46,13 +48,19 @@ export function useCashFlowWrite({ action, run, check = checkCashFlowWriteAction
     if (mine !== generation.current) return;
     if (outcome === TIMED_OUT) { generation.current++; outcome = { status: "unknown" }; }
     busy.current = false;
+    const fromUnknown = wasUnknown.current;
+    wasUnknown.current = false;
     if (outcome.status === "ok") {
       setState({ phase: "ok", value: outcome.value });
       onOk?.(outcome.value);
+    } else if (outcome.status === "rejected" && fromUnknown && keepsUnknown(outcome.error)) {
+      wasUnknown.current = true;
+      setState({ phase: "unknown", checking: false, notFound: false, notice: outcome.error });
     } else if (outcome.status === "rejected") {
       setState({ phase: "rejected", rejection: outcome });
       onRejected?.(outcome);
     } else {
+      wasUnknown.current = true;
       setState({ phase: "unknown", checking: false, notFound: false });
     }
   }, [run, onOk, onRejected]);
@@ -77,9 +85,11 @@ export function useCashFlowWrite({ action, run, check = checkCashFlowWriteAction
     if (result === TIMED_OUT) { generation.current++; result = null; }
     busy.current = false;
     if (result?.state === "completed") {
+      wasUnknown.current = false;
       setState({ phase: "ok", value: result.value });
       onOk?.(result.value);
     } else {
+      wasUnknown.current = true;
       setState({ phase: "unknown", checking: false, notFound: result?.state === "not_found" });
     }
   }, [action, check, onOk]);
@@ -88,6 +98,7 @@ export function useCashFlowWrite({ action, run, check = checkCashFlowWriteAction
     generation.current++;
     last.current = null;
     busy.current = false;
+    wasUnknown.current = false;
     setState({ phase: "idle" });
   }, []);
 

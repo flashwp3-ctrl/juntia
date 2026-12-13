@@ -2,8 +2,8 @@
 // El contexto lo decide la cookie, como el resto de Plan; en Nosotros se comprueba la pareja antes de leer nada del grupo.
 // El mes llega en `?mes=AAAA-MM` y la sección en `?seccion=dinero`. Un fallo de lectura es el estado de error, nunca un
 // vacío ni un cero; un mes más allá del horizonte es su propio estado y no se pide al servidor.
-import { CashFlowHeader, CashFlowView } from "@/features/cash-flow/cash-flow-view";
-import { BeyondHorizon, CashFlowLoadError, CashFlowSkeleton } from "@/features/cash-flow/flow-ui";
+import { CashFlowFrame, CashFlowHeader, CashFlowView } from "@/features/cash-flow/cash-flow-view";
+import { CashFlowLoadError, CashFlowSkeleton } from "@/features/cash-flow/flow-ui";
 import { loadCashFlow } from "@/features/cash-flow/load";
 import { cashFlowHref, monthFromParam, sectionFromParam, type FlowSection } from "@/features/cash-flow/paths";
 import { ContextView } from "@/features/context/context-view";
@@ -29,11 +29,12 @@ function Frame({ section, children }: { section: FlowSection; children: React.Re
 async function view(context: "me" | "us", month: string | null, section: FlowSection) {
   const volver = cashFlowHref({ month, section });
   const result = await loadCashFlow(context, month, volver);
-  if (result.status === "noCouple") return <Frame section={section}><UsUnavailable /></Frame>;
-  if (result.status === "error") return <Frame section={section}><CashFlowLoadError incoherent={result.incoherent} /></Frame>;
+  // B3: las pestañas funcionan también en estos estados; «Dónde está el dinero» no depende del mes.
+  if (result.status === "noCouple") return <CashFlowFrame initialSection={section}><UsUnavailable /></CashFlowFrame>;
+  if (result.status === "error") return <CashFlowFrame initialSection={section}><CashFlowLoadError incoherent={result.incoherent} /></CashFlowFrame>;
   if (result.status === "beyond") {
-    const label = `${monthName(result.last)} de ${result.last.slice(0, 4)}`;
-    return <Frame section={section}><BeyondHorizon last={result.last} lastLabel={label} href={cashFlowHref({ month: result.last, section })} /></Frame>;
+    const beyond = { last: result.last, lastLabel: `${monthName(result.last)} de ${result.last.slice(0, 4)}` };
+    return <CashFlowView key={context} model={result.model} initialSection={section} beyond={beyond} />;
   }
   // La key fija conserva el aviso de éxito y la hoja abierta tras router.refresh() (como en la 009 y la 010).
   return <CashFlowView key={context} model={result.model} initialSection={section} />;

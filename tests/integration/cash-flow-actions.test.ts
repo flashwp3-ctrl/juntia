@@ -59,9 +59,9 @@ describe("011 PR B · F178-02 por la Server Action (cliente → acción → adap
     expect(runnerSql(`select amount_minor::text from juntia_data.essential_expense_declarations where id='${written}'`)).toBe(minor(1_800_000n).toString());
   }, CASE_TIMEOUT);
 
-  it("vincular una meta con la respuesta perdida: el reintento con la versión vista al abrir (null) devuelve el mismo vínculo", async () => {
+  it("vincular una meta con la respuesta perdida: «Comprobar estado» lo encuentra y el reintento con la versión vista al abrir (null) devuelve el mismo vínculo", async () => {
     const { sara } = await fixtures.accounts();
-    const { linkGoalAction } = await import("../../src/features/cash-flow/actions");
+    const { linkGoalAction, checkCashFlowWriteAction } = await import("../../src/features/cash-flow/actions");
     const goalId = ((await rpc(sara.client, "create_goal", { p_idempotency_key: randomUUID(), p_context: "me", p_name: "Viaje", p_goal_type: "other",
       p_target_minor: minor(5_000_000n).toString(), p_target_month: null })) as { id: string }).id;
     const item = await createNetWorthItem(sara.client, {
@@ -73,6 +73,9 @@ describe("011 PR B · F178-02 por la Server Action (cliente → acción → adap
     requestClient.current = losingFirstResponse(sara.client, "link_goal_to_account");
     expect(await linkGoalAction(payload)).toEqual({ status: "unknown" });
     requestClient.current = sara.client;
+    // «Comprobar estado» (B4 de la pre-revisión del #193): la clave encuentra el vínculo escrito.
+    expect(await checkCashFlowWriteAction({ action: "link_goal_to_account", idempotencyKey: payload.idempotencyKey }))
+      .toEqual({ state: "completed", value: { kind: "link", goalId, itemId: item.itemId, version: 1 } });
     expect(await linkGoalAction(payload)).toEqual({ status: "ok", value: { kind: "link", goalId, itemId: item.itemId, version: 1 } });
     expect(runnerSql(`select version from juntia_data.goal_account_links where goal_id='${goalId}'`)).toBe("1");
   }, CASE_TIMEOUT);

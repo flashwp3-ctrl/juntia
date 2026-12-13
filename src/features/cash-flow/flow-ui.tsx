@@ -18,19 +18,22 @@ import { linkStyles } from "./paths";
 
 const c = copy.cashFlow;
 
-export const overline = "text-[0.6875rem] font-semibold tracking-[0.09em] text-ink-secondary uppercase";
+export const overlineBase = "text-[0.6875rem] font-semibold tracking-[0.09em] uppercase";
+export const overline = `${overlineBase} text-ink-secondary`;
 export const meta = "text-[0.75rem] leading-[1.5] text-pretty text-ink-secondary";
 export const body = "text-[0.8125rem] leading-[1.45] text-pretty text-ink-secondary";
 export const cardClass = "flex flex-col gap-3 rounded-[22px] bg-overlay p-4 shadow-[0_0_0_1px_var(--color-border-subtle)] lg:p-[22px]";
 export const textLink = "inline-flex min-h-11 items-center gap-1 self-start rounded-[var(--radius-md)] text-[0.8125rem] font-semibold text-ink underline decoration-[var(--color-border-strong)] underline-offset-4 hover:decoration-current";
 
 /** Las marcas de 11·1: «Registrado» (sólida), «Previsto» (punteada) y «Teórica». */
-export function Mark({ kind, children }: { kind: "registered" | "forecast" | "theoretical"; children: ReactNode }) {
+// B5 de la pre-revisión del #193: sin íconos nuevos en AppIcon (haría correr todo a11y). «Registrado» y «Previsto» usan
+// los que ya hay; «Teórica» lleva la «ƒ» como texto.
+export function Mark({ kind, children, icon: withIcon = true }: { kind: "registered" | "forecast" | "theoretical"; children: ReactNode; icon?: boolean }) {
   const look = kind === "forecast" ? "border border-dashed border-border-emphasis text-ink" : "bg-sunken text-ink shadow-[inset_0_0_0_1px_var(--color-border-strong)]";
-  const icon: AppIconName = kind === "registered" ? "pencil-simple-line" : kind === "forecast" ? "calendar-dots" : "function";
+  const icon: AppIconName | null = kind === "registered" ? "note-pencil" : kind === "forecast" ? "calendar-blank" : null;
   return (
-    <span className={`inline-flex items-center gap-1 rounded-[7px] px-[7px] py-[3px] text-[0.6875rem] leading-[1.2] font-semibold tracking-[0.03em] whitespace-nowrap ${look}`}>
-      <AppIcon name={icon} weight="bold" size={13} />
+    <span className={`inline-flex items-center gap-1 rounded-[7px] px-[7px] py-[3px] text-[0.6875rem] leading-[1.2] font-semibold tracking-[0.03em] whitespace-nowrap proportional-nums ${look}`}>
+      {!withIcon ? null : icon ? <AppIcon name={icon} weight="bold" size={13} /> : <span aria-hidden="true" className="font-serif text-[0.8125rem] leading-none italic">ƒ</span>}
       {children}
     </span>
   );
@@ -75,17 +78,20 @@ export function B2Table({ value, forecast = true }: { value: B2; forecast?: bool
 }
 
 /** Una línea del flujo: ícono, rótulo, importe (o su ausencia) y su detalle. */
-export function Line({ icon, title, amount, none, detail, forecast = false, children }: { icon: AppIconName; title: string; amount?: bigint | null; none?: string | null; detail?: ReactNode; forecast?: boolean; children?: ReactNode }) {
+/** `icon="out"`: la flecha de «Salió»/«Sale» (arrow-down-left girada), sin un ícono nuevo en AppIcon (B5). */
+export function Line({ icon, title, amount, none, detail, forecast = false, children }: { icon: AppIconName | "out"; title: string; amount?: bigint | null; none?: string | null; detail?: ReactNode; forecast?: boolean; children?: ReactNode }) {
   return (
     <div className="grid grid-cols-[36px_minmax(0,1fr)] items-start gap-3 border-b border-border py-3 last:border-b-0">
       <span aria-hidden="true" className={`grid size-9 place-items-center rounded-[12px] text-ink ${forecast ? "shadow-[inset_0_0_0_1.5px_var(--color-border-strong)]" : "bg-raised"}`}>
-        <AppIcon name={icon} weight="bold" size={19} />
+        <AppIcon name={icon === "out" ? "arrow-down-left" : icon} weight="bold" size={19} className={icon === "out" ? "rotate-180" : undefined} />
       </span>
       <div className="flex min-w-0 flex-col gap-1.5">
-        <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-2">
-          <span className="text-base font-semibold text-ink">{title}</span>
+        {/* Con cifra, el rótulo cede y la cifra queda a la derecha (también a 390); sin cifra, el texto de ausencia es el que cede. */}
+        <div className={`grid min-h-9 items-center gap-x-2 ${amount != null ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-[auto_minmax(0,1fr)]"}`}>
+          <span className="text-base font-semibold text-pretty text-ink">{title}</span>
           {amount != null ? <span className={`text-[1.25rem] tracking-[-0.01em] whitespace-nowrap text-ink tabular-nums ${forecast ? "font-medium" : "font-semibold"}`}>{cop(amount)}</span> : null}
           {amount == null && none ? <span className="text-right text-[0.875rem] font-medium text-ink-secondary italic">{none}</span> : null}
+          {amount == null && !none ? <span /> : null}
         </div>
         {detail ? <span className={meta}>{detail}</span> : null}
         {children}
@@ -143,9 +149,10 @@ export function Apart({ title, lead, children }: { title: string; lead: string; 
 export function KeyValue({ label, forecast = false, children, note }: { label: string; forecast?: boolean; children: ReactNode; note?: string }) {
   return (
     <div className={`flex flex-col gap-1 rounded-[16px] px-3.5 py-3 ${forecast ? "shadow-[inset_0_0_0_1.5px_var(--color-border-strong)]" : "bg-raised"}`}>
-      <span className={overline}>{label}</span>
+      {/* V-M8: sobre el fondo hundido, tinta principal (AA). */}
+      <span className={`${overlineBase} ${forecast ? "text-ink-secondary" : "text-ink"}`}>{label}</span>
       {children}
-      {note ? <small className="text-[0.75rem] leading-[1.35] text-ink-secondary">{note}</small> : null}
+      {note ? <small className={`text-[0.75rem] leading-[1.35] proportional-nums ${forecast ? "text-ink-secondary" : "text-ink"}`}>{note}</small> : null}
     </div>
   );
 }

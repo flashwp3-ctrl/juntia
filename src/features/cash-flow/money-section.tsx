@@ -22,7 +22,10 @@ import { linkStyles } from "./paths";
 const c = copy.cashFlow;
 const NET_WORTH = "/plan/patrimonio";
 const GOALS = "/metas";
-const groupIcon: Record<GroupKey, AppIconName> = { on_demand: "wallet", term: "calendar-check", restricted: "lock-key", unspecified: "question" };
+/** Los dos supuestos, numerados sin íconos nuevos (B5). */
+const Num = ({ n }: { n: number }) => <span aria-hidden="true" className="mt-px grid size-[14px] shrink-0 place-items-center rounded-full border-[1.5px] border-current text-[0.5625rem] leading-none font-bold">{n}</span>;
+
+const groupIcon: Record<GroupKey, AppIconName> = { on_demand: "wallet", term: "calendar-check", restricted: "lock-simple", unspecified: "question" };
 
 const civil = (date: string) => Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))) / 86_400_000;
 const daysUntil = (from: string, to: string) => Math.round(civil(to) - civil(from));
@@ -33,7 +36,7 @@ export type MoneyActions = {
   onEssential: () => void;
 };
 
-function AccountRow({ account, today, actions }: { account: AccountModel; today: string; actions: MoneyActions }) {
+function AccountRow({ account, today, actions, canLink }: { account: AccountModel; today: string; actions: MoneyActions; canLink: boolean }) {
   const maturity = account.maturityDate;
   const days = maturity ? daysUntil(today, maturity) : null;
   return (
@@ -42,7 +45,7 @@ function AccountRow({ account, today, actions }: { account: AccountModel; today:
         <TypeTile itemClass="account" icon={typeIcon[account.itemType]} />
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-[0.9375rem] font-semibold break-words text-ink">{account.name}</span>
-          <span className={meta}>{[copy.netWorth.types[account.itemType], account.asOfDate ? dateLabel(account.asOfDate) : null].filter(Boolean).join(" · ")}</span>
+          <span className={meta}>{[copy.netWorth.types[account.itemType], account.asOfDate ? dateLabel(account.asOfDate) : null, account.author ? c.money.by(account.author) : null].filter(Boolean).join(" · ")}</span>
         </span>
         <span className="flex flex-col items-end text-right">
           {account.value === null ? (
@@ -65,8 +68,13 @@ function AccountRow({ account, today, actions }: { account: AccountModel; today:
           <ul className="flex flex-col">
             {account.goals.map((g) => (
               <li key={g.id} className="flex flex-wrap items-center justify-between gap-x-2">
-                <span className={meta}>{c.money.earmark.goal(g.name, cop(g.balance))}</span>
-                <Button variant="ghost" size="sm" icon="link-break" label={c.money.earmark.unlink(g.name)} onClick={() => actions.onUnlink({ goalId: g.id, goalName: g.name, linkVersion: g.linkVersion })} />
+                {/* V-M8: tinta principal sobre el fondo hundido. */}
+                <span className="text-[0.75rem] leading-[1.5] text-ink proportional-nums">{c.money.earmark.goal(g.name, cop(g.balance))}</span>
+                {/* V-M10: 44 px y su nombre accesible. */}
+                <button type="button" aria-label={c.money.earmark.unlink(g.name)} onClick={() => actions.onUnlink({ goalId: g.id, goalName: g.name, linkVersion: g.linkVersion })}
+                  className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-md)] text-ink hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]">
+                  <AppIcon name="link-break" weight="bold" size={18} />
+                </button>
               </li>
             ))}
           </ul>
@@ -75,16 +83,19 @@ function AccountRow({ account, today, actions }: { account: AccountModel; today:
           ) : null}
         </div>
       ) : null}
-      <span className="ml-[52px] flex flex-wrap items-center gap-x-4">
-        {/* Los comps no dibujan la entrada a la hoja (11·2: «reutilizan lo aprobado»): un enlace de texto, sin el peso de un botón en cada cuenta. */}
-        <button type="button" className={`${textLink} min-h-11`} onClick={() => actions.onLink({ itemId: account.id, name: account.name })}><AppIcon name="link" weight="bold" size={14} />{c.money.earmark.link}</button>
-        {account.value === null ? <Link href={NET_WORTH} className={textLink}>{c.money.addBalance}<AppIcon name="caret-right" weight="bold" size={14} /></Link> : null}
-      </span>
+      {/* Los comps no dibujan la entrada a la hoja (11·2: «reutilizan lo aprobado»): un enlace discreto, solo en las cuentas
+          con saldo y cuando hay metas que vincular (pre-revisión del #193). */}
+      {(account.value !== null && canLink) || account.value === null ? (
+        <span className="ml-[52px] flex flex-wrap items-center gap-x-4">
+          {account.value !== null && canLink ? <button type="button" className={textLink} onClick={() => actions.onLink({ itemId: account.id, name: account.name })}><AppIcon name="link" weight="bold" size={14} />{c.money.earmark.link}</button> : null}
+          {account.value === null ? <Link href={NET_WORTH} className={textLink}>{c.money.addBalance}<AppIcon name="caret-right" weight="bold" size={14} /></Link> : null}
+        </span>
+      ) : null}
     </li>
   );
 }
 
-function Group({ group, today, actions }: { group: GroupModel; today: string; actions: MoneyActions }) {
+function Group({ group, today, actions, linkable }: { group: GroupModel; today: string; actions: MoneyActions; linkable: FlowModel["linkable"] }) {
   const id = useId();
   return (
     <section aria-labelledby={id} className={cardClass}>
@@ -105,7 +116,7 @@ function Group({ group, today, actions }: { group: GroupModel; today: string; ac
           {group.staleCount > 0 ? <Chip tone="warning" icon="clock-counter-clockwise">{c.money.staleCount(group.staleCount)}</Chip> : null}
         </span>
       ) : null}
-      {group.accounts.length > 0 ? <ul className="flex flex-col">{[...group.accounts].sort((x, y) => Number(x.value === null) - Number(y.value === null)).map((a) => <AccountRow key={a.id} account={a} today={today} actions={actions} />)}</ul> : null}
+      {group.accounts.length > 0 ? <ul className="flex flex-col">{[...group.accounts].sort((x, y) => Number(x.value === null) - Number(y.value === null)).map((a) => <AccountRow key={a.id} account={a} today={today} actions={actions} canLink={linkable.some((g) => g.itemId !== a.id)} />)}</ul> : null}
     </section>
   );
 }
@@ -114,7 +125,7 @@ function Group({ group, today, actions }: { group: GroupModel; today: string; ac
 // C-10 · Cobertura teórica: la cifra, la marca «Teórica» y sus dos supuestos; sin metas de emergencia o sin gasto
 // esencial, «Sin cobertura» y el camino para completarla.
 // ---------------------------------------------------------------------------------------------------------------------
-function Coverage({ coverage, context, onEssential }: { coverage: CoverageModel; context: "me" | "us"; onEssential: () => void }) {
+function Coverage({ coverage, context, today, onEssential }: { coverage: CoverageModel; context: "me" | "us"; today: string; onEssential: () => void }) {
   const id = useId();
   const theoretical = coverage.status === "theoretical" && coverage.tenths !== null;
   const whole = coverage.tenths !== null ? (coverage.tenths / 10n).toString() : "";
@@ -124,6 +135,7 @@ function Coverage({ coverage, context, onEssential }: { coverage: CoverageModel;
     ...(g.account.earmarkExceedsBalance ? [c.coverage.markExceeds(g.account.name)] : []),
     ...(g.account.stale ? [c.coverage.markStale(g.account.name)] : []),
   ]);
+  const essentialDays = essential?.stale ? daysUntil(essential.declaredOn, today) : null;
   return (
     <section aria-labelledby={id} className={cardClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -136,20 +148,20 @@ function Coverage({ coverage, context, onEssential }: { coverage: CoverageModel;
       {theoretical ? (
         <div className="flex flex-col gap-1">
           <span className={overline}>{c.coverage.overline}</span>
-          <span className="text-[2.5rem] leading-none font-semibold tracking-[-0.03em] text-ink tabular-nums">{c.coverage.months(whole, tenth)}</span>
+          <span className="text-[2.5rem] leading-none font-semibold tracking-[-0.03em] text-ink proportional-nums">{c.coverage.months(whole, tenth)}</span>
           <span className="text-[0.8125rem] leading-[1.45] text-pretty text-ink">{c.coverage.explain}</span>
         </div>
       ) : coverage.status === "noEmergencyGoal" ? (
         <Dashed icon="lifebuoy">
           <span className="font-semibold">{c.coverage.noGoal.title}</span>
           <span>{c.coverage.noGoal.body[context]}</span>
-          <Link href={GOALS} className={`${linkStyles.secondary} self-start`}>{c.coverage.noGoal.action}</Link>
+          <Link href={GOALS} className={`${linkStyles.secondary} self-start`}><AppIcon name="flag-banner" weight="bold" size={18} />{c.coverage.noGoal.action}</Link>
         </Dashed>
       ) : (
         <Dashed icon="scales">
           <span className="font-semibold">{c.coverage.noDeclaration.title}</span>
           <span>{c.coverage.noDeclaration.body[context]}</span>
-          <Button variant="secondary" icon="plus" className="self-start" onClick={onEssential}>{c.coverage.noDeclaration.action}</Button>
+          <Button icon="pencil-simple" className="self-start" onClick={onEssential}>{c.coverage.noDeclaration.action}</Button>
         </Dashed>
       )}
       <dl className="flex flex-col">
@@ -159,7 +171,8 @@ function Coverage({ coverage, context, onEssential }: { coverage: CoverageModel;
             {coverage.goals.length === 0 ? <span className={meta}>{c.coverage.noGoals}</span> : coverage.goals.map((g) => (
               <span key={g.id} className={meta}>
                 {c.coverage.goalLine(g.name, cop(g.balance))}
-                {g.account ? <> · {c.coverage.inAccount(g.account.name, c.money.groups[g.account.group], g.account.asOfDate ? dateLabel(g.account.asOfDate) : null)}</> : null}
+                {/* V-M6: cada meta dice siempre dónde está su dinero. */}
+                {" · "}{g.account ? c.coverage.inAccount(g.account.name, c.money.groups[g.account.group], g.account.asOfDate ? dateLabel(g.account.asOfDate) : null) : c.coverage.noAccount}
               </span>
             ))}
           </dt>
@@ -169,7 +182,7 @@ function Coverage({ coverage, context, onEssential }: { coverage: CoverageModel;
           <dt className="flex min-w-0 flex-col gap-1">
             <span className="text-[0.8125rem] font-semibold text-ink">{c.coverage.essential[context]}</span>
             {essential ? <span className={meta}>{c.coverage.essentialMeta(dateLabel(essential.declaredOn), context === "us" ? essential.author : null)}</span> : <span className={meta}>{c.coverage.notDeclared}</span>}
-            {essential?.stale ? <span className="flex items-start gap-1.5 text-[0.75rem] leading-[1.4] font-medium text-ink"><AppIcon name="clock-counter-clockwise" weight="bold" size={14} className="mt-px shrink-0" />{c.coverage.staleNote}</span> : null}
+            {essentialDays !== null ? <span className="self-start"><Chip tone="warning" icon="clock-counter-clockwise">{c.coverage.staleChip(essentialDays)}</Chip></span> : null}
           </dt>
           <dd className="flex flex-col items-end gap-1">
             {essential ? <span className="text-[0.9375rem] font-semibold whitespace-nowrap text-ink tabular-nums">{cop(essential.amount)}</span> : null}
@@ -180,10 +193,11 @@ function Coverage({ coverage, context, onEssential }: { coverage: CoverageModel;
       {theoretical && essential ? (
         <div className="flex flex-col gap-2">
           <span className={overline}>{c.coverage.assumptions}</span>
-          <span className="flex items-start gap-1.5 text-[0.75rem] leading-[1.4] font-medium text-ink"><AppIcon name="number-circle-one" weight="bold" size={14} className="mt-px shrink-0" />{c.coverage.assumeEssential(cop(essential.amount), dateLabel(essential.declaredOn))}</span>
-          <span className="flex items-start gap-1.5 text-[0.75rem] leading-[1.4] font-medium text-ink"><AppIcon name="number-circle-two" weight="bold" size={14} className="mt-px shrink-0" />{c.coverage.assumeGoals(coverage.goals.length)}</span>
+          <span className="flex items-start gap-1.5 text-[0.75rem] leading-[1.4] font-medium text-ink"><Num n={1} />{c.coverage.assumeEssential(cop(essential.amount), dateLabel(essential.declaredOn))}</span>
+          <span className="flex items-start gap-1.5 text-[0.75rem] leading-[1.4] font-medium text-ink"><Num n={2} />{c.coverage.assumeGoals(coverage.goals.length)}</span>
         </div>
       ) : null}
+      {essentialDays !== null ? <Note icon="clock-counter-clockwise"><span>{c.coverage.staleNote[context]}</span></Note> : null}
       {marks.map((m) => <Note key={m}><span>{m}</span></Note>)}
     </section>
   );
@@ -220,7 +234,7 @@ function NoAccounts({ context }: { context: "me" | "us" }) {
       <span aria-hidden="true" className="grid size-14 place-items-center rounded-[18px] bg-overlay text-ink-secondary"><AppIcon name="bank" weight="bold" size={28} /></span>
       <h3 className="font-serif text-[length:var(--title-l-size)] leading-[1.2] font-medium text-balance text-ink">{c.money.noAccounts.title}</h3>
       <p className="text-[0.9375rem] leading-[1.5] text-pretty text-ink">{c.money.noAccounts.body[context]}</p>
-      <Link href={NET_WORTH} className={`${linkStyles.primary} self-start`}><AppIcon name="wallet" weight="bold" size={18} />{c.money.noAccounts.action}</Link>
+      <Link href={NET_WORTH} className={`${linkStyles.primary} w-full justify-center lg:w-auto lg:self-start`}><AppIcon name="wallet" weight="bold" size={18} />{c.money.noAccounts.action}</Link>
     </section>
   );
 }
@@ -235,9 +249,10 @@ export function MoneySection({ model, actions }: { model: FlowModel; actions: Mo
   const staleWithBalance = liquidity.groups.flatMap((g) => g.accounts).filter((a) => a.value !== null && a.stale).length;
   const side: ReactNode = (
     <div className="flex flex-col gap-5 lg:gap-6">
-      <Coverage coverage={model.coverage} context={model.context} onEssential={actions.onEssential} />
+      <Coverage coverage={model.coverage} context={model.context} today={model.today} onEssential={actions.onEssential} />
       <YourShareMoney model={model} />
-      {liquidity.noAccounts ? null : <NetWorthNote context={model.context} />}
+      {/* A 390, la nota de los grupos va antes de la cobertura; a 1440, al final de la columna (11·2a). */}
+      {liquidity.noAccounts ? null : <div className="order-first lg:order-none"><NetWorthNote context={model.context} /></div>}
     </div>
   );
   return (
@@ -252,7 +267,7 @@ export function MoneySection({ model, actions }: { model: FlowModel; actions: Mo
       ) : null}
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-7">
         <div className="flex flex-col gap-5 lg:gap-6">
-          {liquidity.noAccounts ? <NoAccounts context={model.context} /> : liquidity.groups.map((g) => <Group key={g.key} group={g} today={model.today} actions={actions} />)}
+          {liquidity.noAccounts ? <NoAccounts context={model.context} /> : liquidity.groups.map((g) => <Group key={g.key} group={g} today={model.today} actions={actions} linkable={model.linkable} />)}
         </div>
         {side}
       </div>

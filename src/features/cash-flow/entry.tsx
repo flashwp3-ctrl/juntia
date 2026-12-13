@@ -12,7 +12,7 @@ export function CashFlowEntry({ context }: { context: "me" | "us" }) {
     <div className="flex flex-col rounded-[var(--radius-lg)] border border-border bg-raised">
       <Link href={CASH_FLOW_PATH} className="flex min-h-[60px] items-center gap-3 rounded-[var(--radius-lg)] px-3.5 py-3 hover:bg-sunken">
         <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-saving-subtle text-saving">
-          <AppIcon name="arrows-down-up" weight="duotone" size={20} />
+          <AppIcon name="arrows-left-right" weight="duotone" size={20} className="rotate-90" />
         </span>
         <span className="flex min-w-0 flex-col">
           <span className="text-[length:var(--label-m-size)] font-semibold text-ink">{c.entry.title}</span>

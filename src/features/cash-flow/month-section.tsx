@@ -24,6 +24,8 @@ const RECURRING = "/plan/recurrentes";
 
 const joinNames = (names: readonly string[]) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} y ${names.at(-1)}`);
 const dot = (parts: readonly (string | null | false | undefined)[]) => parts.filter(Boolean).join(" · ");
+const upper = (text: string) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
+const title = (month: string) => upper(monthName(month));
 
 function splitText(split: SplitLabel | null): string | null {
   if (split === null) return null;
@@ -62,7 +64,7 @@ function Disclosure({ count, show, hide, title, children, link }: { count: numbe
 function Row({ date, title, detail, amount, forecast = false, marker }: { date: string; title: string; detail?: string | null; amount: ReactNode; forecast?: boolean; marker?: ReactNode }) {
   return (
     <li className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-border py-2 last:border-b-0">
-      <span className="font-mono text-[0.75rem] text-ink tabular-nums">{shortDate(date)}</span>
+      <span className="text-[0.75rem] font-medium text-ink">{shortDate(date)}</span>
       <span className="flex min-w-0 flex-col">
         <span className="text-[0.875rem] font-medium break-words text-ink">{title}</span>
         {detail ? <span className={meta}>{detail}</span> : null}
@@ -74,12 +76,12 @@ function Row({ date, title, detail, amount, forecast = false, marker }: { date: 
 }
 
 function movementDetail(m: MovementRow): string | null {
-  return dot([
+  return upper(dot([
     m.installment ? c.real.installment(m.installment.position, m.installment.count) : null,
     m.fromRecurrence && !m.installment ? c.real.fromRecurrence : null,
     m.payer ? c.real.paidBy(m.payer) : null,
     splitText(m.split),
-  ]) || null;
+  ])) || null;
 }
 
 function MovementList({ rows, monthLabel }: { rows: readonly MovementRow[]; monthLabel: string }) {
@@ -107,7 +109,7 @@ function RealPane({ model, real }: { model: FlowModel; real: RealModel }) {
     <Pane kind="real" icon="check-circle" title={c.real.title} mark={<Mark kind="registered">{c.tags.registered}</Mark>} lead={lead}>
       <div className="flex flex-col">
         <Line icon="arrow-down-left" title={c.real.income} amount={real.income} none={us && real.noSharedIncome ? c.real.noShared : c.real.none} detail={incomeDetail} />
-        <Line icon="arrow-up-right" title={c.real.expenses} amount={real.expenses} none={c.real.none} detail={expenseDetail} />
+        <Line icon="out" title={c.real.expenses} amount={real.expenses} none={c.real.none} detail={expenseDetail} />
       </div>
       {real.difference ? (
         <div className="flex items-start gap-2.5 rounded-[14px] bg-raised px-3.5 py-3 text-[0.875rem] leading-[1.45] text-pretty text-ink">
@@ -119,7 +121,13 @@ function RealPane({ model, real }: { model: FlowModel; real: RealModel }) {
             )}
           </span>
         </div>
-      ) : null}
+      ) : (
+        // V-M2: por qué no hay diferencia, en vez de callarlo.
+        <p className="flex items-start gap-2.5 rounded-[14px] bg-raised px-3.5 py-3 text-[0.8125rem] leading-[1.45] text-pretty text-ink">
+          <AppIcon name="equals" weight="bold" size={18} className="mt-px shrink-0" />
+          <span>{us ? c.real.difference.noneUs : c.real.difference.noneMe}</span>
+        </p>
+      )}
       <Subhead>{c.real.outside}</Subhead>
       <div className="flex flex-col">
         <Line icon="hand-coins" title={c.real.prepayments.title} amount={real.prepayments.total} none={c.real.prepayments.none}
@@ -149,8 +157,8 @@ function instanceDetail(i: InstanceRow): string | null {
   const kind = i.kind === "income" ? (i.conditional ? c.forecast.instance.conditional : c.forecast.instance.income)
     : i.kind === "goal_contribution" ? c.forecast.instance.contribution(i.goalName) : null;
   const every = i.frequency && !(i.frequency.unit === "month" && i.frequency.interval === 1) ? frequencyText({ ...i.frequency, refDay: null }) : null;
-  const text = dot([kind, every, i.payer ? c.forecast.instance.paidBy(i.payer) : null, splitText(i.split)]);
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : null;
+  const text = dot([kind, i.unlinkedCredit ? c.forecast.instance.unlinkedCredit : null, every, i.payer ? c.forecast.instance.paidBy(i.payer) : null, splitText(i.split)]);
+  return text ? upper(text) : null;
 }
 
 function instanceAmount(i: InstanceRow): ReactNode {
@@ -177,7 +185,7 @@ function ForecastLines({ model, fc }: { model: FlowModel; fc: ForecastModel }) {
   return (
     <div className="flex flex-col">
       {fc.income ? (
-        <Line icon="arrow-down-left" title={c.forecast.income} forecast>
+        <Line icon="arrow-down-left" title={c.forecast.income} forecast detail={fc.incomeItems.length > 0 ? fc.incomeItems.map((i) => `${i.name} · ${shortDate(i.date)}`).join(" · ") : null}>
           <B2Table value={fc.income} />
           {fc.income.conditional.length > 0 ? (
             <div className="flex flex-col gap-2 rounded-[14px] px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--color-border-strong)]">
@@ -199,7 +207,7 @@ function ForecastLines({ model, fc }: { model: FlowModel; fc: ForecastModel }) {
       ) : (
         <Line icon="arrow-down-left" title={c.forecast.income} none={c.forecast.noShared} detail={c.forecast.noSharedNote} forecast />
       )}
-      <Line icon="arrow-up-right" title={c.forecast.expenses} forecast detail={us ? c.forecast.expensesDetail.us(joinNames(fc.expenseNames)) : c.forecast.expensesDetail.me}>
+      <Line icon="out" title={c.forecast.expenses} forecast detail={us ? c.forecast.expensesDetail.us(joinNames(fc.expenseNames)) : c.forecast.expensesDetail.me}>
         <B2Table value={fc.expenses} />
         {fc.expenses.unknown.length > 0 ? (
           <span className={meta}>{c.forecast.unknownExpenses}: {joinNames(fc.expenses.unknown.map((i) => i.name))}</span>
@@ -298,7 +306,7 @@ function FutureSide({ model }: { model: FlowModel }) {
           <ul className="flex flex-col">{model.futureDated.map((m) => <Row key={m.id} date={m.date} title={m.concept} detail={movementDetail(m)} amount={`${m.type === "income" ? "+" : ""}${cop(m.amount)}`} forecast />)}</ul>
         </section>
       ) : (
-        <Dashed icon="pencil-simple-line"><span>{c.forecast.registeredNone[model.context](label)}</span></Dashed>
+        <Dashed icon="note-pencil"><span>{c.forecast.registeredNone[model.context](label)}</span></Dashed>
       )}
     </div>
   );
@@ -320,7 +328,15 @@ function Maturities({ model }: { model: FlowModel }) {
 // ---------------------------------------------------------------------------------------------------------------------
 // C-15 · Compromisos con fin: una línea por compromiso, desde este mes, sin total. Lo pasado sin resolver va aparte.
 // ---------------------------------------------------------------------------------------------------------------------
-function Commitments({ lines }: { lines: readonly CommitmentModel[] }) {
+/** V-M5: quién paga (o «Privado»), las cuotas con su día y «estimada» si es un rango, como en 11·1f y 11·1g. */
+function commitmentMeta(l: CommitmentModel, context: "me" | "us"): string {
+  const every = frequencyText(l.frequency);
+  const count = l.occurrenceCount ? (every ? c.commitments.countEvery(l.occurrenceCount, every) : c.commitments.count(l.occurrenceCount)) : every;
+  const estimated = l.remaining.range !== null ? c.commitments.estimated : null;
+  return upper(context === "me" ? dot([c.commitments.private, count, estimated]) : dot([count, l.payer ? c.commitments.payer(l.payer) : null, splitText(l.split), estimated]));
+}
+
+function Commitments({ lines, context }: { lines: readonly CommitmentModel[]; context: "me" | "us" }) {
   const id = useId();
   if (lines.length === 0) return null;
   const past = lines.flatMap((l) => l.pastUnresolved.map((p) => ({ ...p, name: l.name, ruleId: l.ruleId, count: l.occurrenceCount })));
@@ -341,7 +357,7 @@ function Commitments({ lines }: { lines: readonly CommitmentModel[] }) {
               <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-category-home-bg text-category-home-fg"><AppIcon name="calendar-check" weight="duotone" size={21} /></span>
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-[0.9375rem] font-semibold break-words text-ink">{l.name}</span>
-                <span className={meta}>{dot([frequencyText(l.frequency), l.occurrenceCount ? c.commitments.count(l.occurrenceCount) : null, l.payer ? c.commitments.payer(l.payer) : null, splitText(l.split)])}</span>
+                <span className={meta}>{commitmentMeta(l, context)}</span>
               </span>
             </div>
             <div className="flex flex-col gap-1">
@@ -372,7 +388,7 @@ function Commitments({ lines }: { lines: readonly CommitmentModel[] }) {
           ))}
         </div>
       ) : null}
-      <p className="flex items-start gap-1.5 text-[0.75rem] leading-[1.4] text-ink-secondary"><AppIcon name="info" weight="bold" size={14} className="mt-px shrink-0" />{c.commitments.note}</p>
+      <p className="flex items-start gap-1.5 text-[0.75rem] leading-[1.4] text-ink-secondary"><AppIcon name="info" weight="bold" size={14} className="mt-px shrink-0" />{c.commitments.note[context]}</p>
     </section>
   );
 }
@@ -380,28 +396,37 @@ function Commitments({ lines }: { lines: readonly CommitmentModel[] }) {
 // ---------------------------------------------------------------------------------------------------------------------
 // C-2 · Tu parte de lo de Nosotros: aparte, punteada, nunca sumada a lo tuyo.
 // ---------------------------------------------------------------------------------------------------------------------
+/** V-M11: en Yo va siempre, también en meses pasados y futuros; sin nada, «Nada registrado» o «Nada por confirmar». La cifra
+ * va arriba y su rótulo debajo (11·1a). */
 function YourShare({ model }: { model: FlowModel }) {
+  if (model.context !== "me") return null;
   const share = model.yourShare;
-  if (share === null || model.context !== "me") return null;
-  const none = <span className="text-base font-medium text-ink-secondary italic">{c.yourShare.none}</span>;
+  const nothing = (text: string) => <span className="text-base font-medium text-ink italic">{text}</span>;
+  const real = share?.real ?? null;
+  const fc = share?.forecast ?? null;
+  const realNote = model.kind === "future" ? c.yourShare.notStarted(title(model.month)) : c.yourShare.expenses;
   return (
     <Apart title={c.yourShare.title} lead={c.yourShare.body.month}>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {share.real ? (
-          <KeyValue label={c.yourShare.real}>
+        <KeyValue label={c.yourShare.real} note={real?.expenses != null ? undefined : realNote}>
+          {real === null || (real.expenses === null && real.contributions === null) ? nothing(c.yourShare.nothingReal) : (
             <span className="flex flex-col gap-1.5">
-              <span className="flex items-baseline justify-between gap-2"><small className="text-[0.75rem] text-ink-secondary">{c.yourShare.expenses}</small>{share.real.expenses === null ? none : <b className="text-[1.125rem] font-semibold text-ink tabular-nums">{cop(share.real.expenses)}</b>}</span>
-              {share.real.contributions !== null ? <span className="flex items-baseline justify-between gap-2"><small className="text-[0.75rem] text-ink-secondary">{c.yourShare.contributions}</small><b className="text-[1.125rem] font-semibold text-ink tabular-nums">{cop(share.real.contributions)}</b></span> : null}
+              {real.expenses !== null ? <span className="flex flex-col"><b className="text-[1.125rem] font-semibold text-ink tabular-nums">{cop(real.expenses)}</b><small className="text-[0.75rem] text-ink">{c.yourShare.expenses}</small></span> : null}
+              {real.contributions !== null ? <span className="flex flex-col"><b className="text-[1.125rem] font-semibold text-ink tabular-nums">{cop(real.contributions)}</b><small className="text-[0.75rem] text-ink">{c.yourShare.contributions}</small></span> : null}
             </span>
-          </KeyValue>
-        ) : null}
-        {share.forecast ? (
+          )}
+        </KeyValue>
+        {model.kind === "past" ? null : (
           <KeyValue label={c.yourShare.forecast} forecast>
-            <B2Table value={share.forecast.expenses} />
-            {share.forecast.tableInstallments !== null ? <span className="flex items-baseline justify-between gap-2"><small className="text-[0.75rem] text-ink-secondary">{c.yourShare.table}</small><b className="text-base font-medium text-ink tabular-nums">{cop(share.forecast.tableInstallments)}</b></span> : null}
-            {share.forecast.scheduledContributions !== null ? <span className="flex items-baseline justify-between gap-2"><small className="text-[0.75rem] text-ink-secondary">{c.yourShare.scheduled}</small><b className="text-base font-medium text-ink tabular-nums">{cop(share.forecast.scheduledContributions)}</b></span> : null}
+            {fc === null ? nothing(c.yourShare.nothingForecast) : (
+              <>
+                <B2Table value={fc.expenses} />
+                {fc.tableInstallments !== null ? <span className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2"><small className="text-[0.75rem] text-ink-secondary">{c.yourShare.table}</small><b className="text-base font-medium text-ink">{cop(fc.tableInstallments)}</b></span> : null}
+                {fc.scheduledContributions !== null ? <span className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2"><small className="text-[0.75rem] text-ink-secondary">{c.yourShare.scheduled}</small><b className="text-base font-medium text-ink">{cop(fc.scheduledContributions)}</b></span> : null}
+              </>
+            )}
           </KeyValue>
-        ) : null}
+        )}
       </div>
     </Apart>
   );
@@ -414,7 +439,7 @@ function EmptyMonth({ context }: { context: "me" | "us" }) {
   const annotate = useOptionalAnnotate();
   return (
     <section className="flex max-w-[760px] flex-col gap-3.5 rounded-[22px] bg-raised px-5 py-7 lg:p-10">
-      <span aria-hidden="true" className="grid size-14 place-items-center rounded-[18px] bg-overlay text-ink-secondary"><AppIcon name="arrows-down-up" weight="bold" size={28} /></span>
+      <span aria-hidden="true" className="grid size-14 place-items-center rounded-[18px] bg-overlay text-ink-secondary"><AppIcon name="arrows-left-right" weight="bold" size={28} className="rotate-90" /></span>
       <h2 className="font-serif text-[length:var(--title-l-size)] leading-[1.2] font-medium text-balance text-ink lg:text-[2rem]">{c.empty.title}</h2>
       <p className="text-[0.9375rem] leading-[1.5] text-pretty text-ink">{c.empty.body[context]}</p>
       <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap">
@@ -423,7 +448,7 @@ function EmptyMonth({ context }: { context: "me" | "us" }) {
         ) : null}
         <Link href={RECURRING} className={linkStyles.secondary}><AppIcon name="repeat" weight="bold" size={18} />{c.empty.recurrence}</Link>
       </div>
-      <p className="flex items-start gap-1.5 text-[0.75rem] leading-[1.4] text-ink-secondary"><AppIcon name="info" weight="bold" size={14} className="mt-px shrink-0" />{c.empty.readOnly}</p>
+      <p className="flex items-start gap-1.5 text-[0.75rem] leading-[1.4] text-ink"><AppIcon name="info" weight="bold" size={14} className="mt-px shrink-0" />{c.empty.readOnly}</p>
     </section>
   );
 }
@@ -450,7 +475,7 @@ export function MonthSection({ model }: { model: FlowModel }) {
           <div className="flex flex-col gap-5 lg:gap-6">
             <Maturities model={model} />
             {fc ? <ForecastPane model={model} fc={fc} /> : null}
-            <Commitments lines={model.commitments} />
+            <Commitments lines={model.commitments} context={model.context} />
           </div>
         )}
       </div>

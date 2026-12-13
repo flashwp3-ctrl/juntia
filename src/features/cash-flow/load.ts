@@ -17,7 +17,7 @@ import { buildFlowModel, type FlowModel, type Names } from "./model";
 
 export type CashFlowLoad =
   | { status: "ok"; model: FlowModel }
-  | { status: "beyond"; last: string }
+  | { status: "beyond"; last: string; model: FlowModel }
   | { status: "noCouple" }
   | { status: "error"; incoherent: boolean };
 
@@ -42,16 +42,23 @@ async function couple(): Promise<{ ok: true; names: Names | null } | { ok: false
 }
 
 export async function loadCashFlow(context: CashFlowContext, requested: string | null, volver: string): Promise<CashFlowLoad> {
-  const current = todayInBogota().slice(0, 7);
-  const last = addMonths(current, HORIZON_MONTHS);
-  const month = requested ?? current;
-  if (month > last) return { status: "beyond", last };
+  // B2 de la pre-revisión del #193: el horizonte se decide con el `today` de la lectura, no con el reloj de este servidor.
+  // El reloj solo elige qué mes leer primero: si el pedido parece fuera, se lee el mes en curso (que «Dónde está el
+  // dinero» necesita igual) y con su `today` se confirma.
+  const guess = todayInBogota().slice(0, 7);
+  const month = requested ?? guess;
   const pair = await couple();
   if (!pair.ok) return { status: "error", incoherent: false };
   if (context === "us" && !pair.names) return { status: "noCouple" };
   try {
-    const { input, flow } = await timed(P95, async () => cashFlowOverview(await createClient(), { context, month }));
-    return { status: "ok", model: buildFlowModel(input, flow, pair.names ?? {}, categoryName) };
+    const client = await createClient();
+    const read = (m: string) => timed(P95, () => cashFlowOverview(client, { context, month: m }));
+    const model = ({ input, flow }: Awaited<ReturnType<typeof read>>) => buildFlowModel(input, flow, pair.names ?? {}, categoryName);
+    const first = await read(month > addMonths(guess, HORIZON_MONTHS) ? guess : month);
+    const last = addMonths(first.input.today.slice(0, 7), HORIZON_MONTHS);
+    if (month > last) return { status: "beyond", last, model: model(first) };
+    if (first.input.month.slice(0, 7) === month) return { status: "ok", model: model(first) };
+    return { status: "ok", model: model(await read(month)) };
   } catch (error) {
     const kind = kindOf(error);
     if (kind === "notAuthenticated") redirect(`/entrar?volver=${encodeURIComponent(volver)}`);
