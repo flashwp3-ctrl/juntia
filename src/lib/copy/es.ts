@@ -1204,6 +1204,28 @@ export const copy = {
   // 009 PR A (T011; ADR-022 §5): solo los errores de Créditos y deudas, uno por código JT701–JT713 más los de P0 que
   // lanzan sus escrituras. Texto fijo, sin nombrar el Yo de nadie: un crédito ajeno da el mismo mensaje que uno que no
   // existe. El resto del copy llega con el PR B. Redacción para revisión de los fundadores en el PR.
+  // 010 PR A (T011; ADR-023 §4): solo los errores de Patrimonio, uno por código JT801–JT811 más los de P0 que lanzan sus
+  // escrituras. Texto fijo, sin nombrar el Yo de nadie: un elemento o un crédito ajenos dan el mismo mensaje que uno que
+  // no existe (FR-080). Sin «disponible» (FR-085). El resto del copy llega con el PR B. Redacción para revisión de los
+  // fundadores en el PR.
+  netWorth: {errors:{
+    netWorthItemNotFound:"No encontramos este elemento.",
+    netWorthVersionConflict:"Este elemento cambió en otro lugar. Revisa lo último antes de guardar.",
+    netWorthItemArchived:"Este elemento está archivado y ya no admite cambios.",
+    netWorthInvalid:"Revisa los datos: hay algo que no cuadra.",
+    netWorthSnapshotInFuture:"Esa fecha todavía no llega. Registra el saldo de hoy o de un día anterior.",
+    netWorthSnapshotNotFound:"No encontramos ese saldo.",
+    netWorthSnapshotAlreadyVoided:"Ese saldo ya estaba anulado.",
+    netWorthConfirmStale:"Algunos saldos cambiaron mientras revisaban. Mírenlos antes de guardar; lo demás sigue como lo dejaron.",
+    netWorthLinkNotAllowed:"Ese crédito no se puede vincular con este bien.",
+    netWorthSharesInvalid:"Los porcentajes deben ser enteros y sumar 100.",
+    netWorthCreditNotFound:"No encontramos ese crédito.",
+    notAuthenticated:"Tu sesión caducó. Vuelve a entrar para continuar.",
+    coupleNotActive:"Necesitas una pareja activa para continuar.",
+    idempotencyKeyReused:"Algo salió mal. Inténtalo de nuevo.",
+    invalidIdempotencyKey:"Algo salió mal. Inténtalo de nuevo.",
+    unexpected:"Algo salió mal. Inténtalo de nuevo.",
+  }},
   credits: {errors:{
     creditNotFound:"No encontramos este crédito.",
     creditVersionConflict:"El crédito cambió en otro lugar. Revisa lo último antes de guardar.",

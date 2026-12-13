@@ -116,12 +116,30 @@ create temp table del_credit_events on commit drop as
 create temp table del_credit_shares on commit drop as
  select credit_id,user_id from juntia_data.credit_shares
  where credit_id in(select id from del_credits) or user_id in(select id from del_users);
+-- 010 (ADR-023 §9; plan R8; FR-091): las cuatro tablas de Patrimonio. Los elementos de una persona o un grupo del
+-- alcance y los que nombran a una persona del alcance (`created_by`, `updated_by`): uno de Nosotros sigue la regla de
+-- las metas y los créditos de Nosotros (ADR-003 sigue sin salida de la pareja: con pareja activa el alcance ya es la
+-- pareja completa). Las fotos de esos elementos y las escritas o anuladas por una persona del alcance; la participación,
+-- por su elemento o por su persona; los vínculos bien–crédito, por su elemento, por su crédito o por quien los creó.
+create temp table del_nw_items on commit drop as
+ select id from juntia_data.net_worth_items
+ where owner_user_id in(select id from del_users) or group_id in(select id from del_groups)
+  or created_by in(select id from del_users) or updated_by in(select id from del_users);
+create temp table del_nw_snapshots on commit drop as
+ select id from juntia_data.net_worth_snapshots
+ where item_id in(select id from del_nw_items) or author_user_id in(select id from del_users) or voided_by in(select id from del_users);
+create temp table del_nw_shares on commit drop as
+ select item_id,user_id from juntia_data.net_worth_item_shares
+ where item_id in(select id from del_nw_items) or user_id in(select id from del_users);
+create temp table del_nw_links on commit drop as
+ select credit_id from juntia_data.net_worth_credit_links
+ where item_id in(select id from del_nw_items) or credit_id in(select id from del_credits) or created_by in(select id from del_users);
 create temp table del_audit_classified on commit drop as
  select id from juntia_data.audit_events where visible_to_user_id in(select id from del_users);
 -- Entidades que una auditoría puede nombrar por `entity_id` (transaction, settlement, group, invitation, budget, goal,
 -- goal_entry, usage_request, outing, outing_tag y, desde la 007, regla, pausa, instancia y vínculo de Recurrentes y,
 -- desde el PR C, el atajo: F87-1 se mantiene para su auditoría; desde la 008, la raíz de la distribución; desde la 009,
--- el crédito y su evento).
+-- el crédito y su evento; desde la 010, el elemento de Patrimonio y su foto).
 create temp table del_entities on commit drop as
  select id from del_transactions union select id from del_settlements union select id from del_groups
  union select id from del_invitations union select id from del_budgets union select id from del_goals
@@ -130,7 +148,8 @@ create temp table del_entities on commit drop as
  union select id from del_rec_rules union select id from del_rec_pauses union select id from del_rec_occurrences union select id from del_rec_links
  union select id from del_capture_presets
  union select id from del_distributions
- union select id from del_credits union select id from del_credit_events;
+ union select id from del_credits union select id from del_credit_events
+ union select id from del_nw_items union select id from del_nw_snapshots;
 
 -- Cierre del alcance (§3). Cada fila nombra la tabla y el id de la primera fila que lo rompe; nunca sus datos.
 do $closure$
@@ -236,13 +255,34 @@ begin
   (select 'credit_events '||e.id from juntia_data.credit_events e where e.id in(select id from del_credit_events)
     and e.credit_id not in(select id from del_credits) limit 1),
   (select 'credit_shares '||s.credit_id from juntia_data.credit_shares s where (s.credit_id,s.user_id) in(select credit_id,user_id from del_credit_shares)
-    and s.credit_id not in(select id from del_credits) limit 1)
+    and s.credit_id not in(select id from del_credits) limit 1),
+  -- 010 (ADR-023 §9): Patrimonio. Dentro → fuera: un elemento del alcance de una persona o un grupo de fuera; una foto, una
+  -- participación o un vínculo del alcance de un elemento de fuera; un vínculo del alcance de un crédito de fuera; una foto
+  -- del alcance que confirma una de fuera (`confirms_snapshot_id`). Fuera → dentro: una foto de fuera que confirma una del
+  -- alcance, o un vínculo de fuera de un elemento o un crédito del alcance. Con datos coherentes no aparecen: las fotos de
+  -- un elemento entran todas juntas y una foto solo confirma otra del mismo elemento.
+  (select 'net_worth_items '||i.id from juntia_data.net_worth_items i where i.id in(select id from del_nw_items)
+    and ((i.owner_user_id is not null and i.owner_user_id not in(select id from del_users))
+     or (i.group_id is not null and i.group_id not in(select id from del_groups))) limit 1),
+  (select 'net_worth_snapshots '||s.id from juntia_data.net_worth_snapshots s where s.id in(select id from del_nw_snapshots)
+    and (s.item_id not in(select id from del_nw_items)
+     or (s.confirms_snapshot_id is not null and s.confirms_snapshot_id not in(select id from del_nw_snapshots))) limit 1),
+  (select 'net_worth_snapshots '||s.id from juntia_data.net_worth_snapshots s where s.id not in(select id from del_nw_snapshots)
+    and s.confirms_snapshot_id in(select id from del_nw_snapshots) limit 1),
+  (select 'net_worth_item_shares '||s.item_id from juntia_data.net_worth_item_shares s where (s.item_id,s.user_id) in(select item_id,user_id from del_nw_shares)
+    and s.item_id not in(select id from del_nw_items) limit 1),
+  (select 'net_worth_credit_links '||l.credit_id from juntia_data.net_worth_credit_links l where l.credit_id in(select credit_id from del_nw_links)
+    and (l.item_id not in(select id from del_nw_items) or l.credit_id not in(select id from del_credits)) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_CLOSURE: %', hit; end if;
 end $closure$;
 
 -- Recuento del alcance por tabla, en el orden del borrado. Solo números (evidencia: §3, «En la evidencia»).
 create temp view del_counts as select jsonb_build_object(
+ 'net_worth_credit_links',(select count(*) from juntia_data.net_worth_credit_links where credit_id in(select credit_id from del_nw_links)),
+ 'net_worth_item_shares',(select count(*) from juntia_data.net_worth_item_shares where (item_id,user_id) in(select item_id,user_id from del_nw_shares)),
+ 'net_worth_snapshots',(select count(*) from juntia_data.net_worth_snapshots where id in(select id from del_nw_snapshots)),
+ 'net_worth_items',(select count(*) from juntia_data.net_worth_items where id in(select id from del_nw_items)),
  'credit_shares',(select count(*) from juntia_data.credit_shares where (credit_id,user_id) in(select credit_id,user_id from del_credit_shares)),
  'credit_events',(select count(*) from juntia_data.credit_events where id in(select id from del_credit_events)),
  'credits',(select count(*) from juntia_data.credits where id in(select id from del_credits)),
@@ -282,6 +322,10 @@ create temp view del_counts as select jsonb_build_object(
 -- F87-10 (revisión del PR #87): los IDENTIFICADORES del alcance por tabla, no solo sus recuentos. La clave de cada fila es
 -- su clave primaria; en `signup_allowlist`, la huella del correo y nunca el correo. Solo identificadores, sin datos.
 create temp view del_ids as select jsonb_build_object(
+ 'net_worth_credit_links',(select coalesce(jsonb_agg(credit_id::text order by credit_id::text),'[]') from juntia_data.net_worth_credit_links where credit_id in(select credit_id from del_nw_links)),
+ 'net_worth_item_shares',(select coalesce(jsonb_agg(item_id||':'||user_id order by item_id||':'||user_id),'[]') from juntia_data.net_worth_item_shares where (item_id,user_id) in(select item_id,user_id from del_nw_shares)),
+ 'net_worth_snapshots',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.net_worth_snapshots where id in(select id from del_nw_snapshots)),
+ 'net_worth_items',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.net_worth_items where id in(select id from del_nw_items)),
  'credit_shares',(select coalesce(jsonb_agg(credit_id||':'||user_id order by credit_id||':'||user_id),'[]') from juntia_data.credit_shares where (credit_id,user_id) in(select credit_id,user_id from del_credit_shares)),
  'credit_events',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.credit_events where id in(select id from del_credit_events)),
  'credits',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.credits where id in(select id from del_credits)),

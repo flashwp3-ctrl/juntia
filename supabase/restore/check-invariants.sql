@@ -295,4 +295,43 @@ begin
     else not exists(select 1 from juntia_data.group_members m where m.group_id=c.group_id and m.user_id=a.user_id and m.status='active') end)
  then raise exception 'RESTORE_INVARIANTS: credit-actors';end if;
 
+ -- 010 · Cuentas, activos y patrimonio (ADR-023 §9; T016). Los guardias, los chequeos de la foto y del vínculo y el
+ -- trigger diferido de la participación exceptúan al dueño de la tabla, que es quien carga: lo que comprueban se mira aquí.
+ -- El contexto: de una persona o de la pareja, nunca de los dos ni de ninguno; la de Nosotros, activa.
+ if exists(select 1 from juntia_data.net_worth_items i where (i.owner_user_id is null)=(i.group_id is null)
+   or (i.group_id is not null and not exists(select 1 from juntia_data.groups g where g.id=i.group_id and g.status='active')))
+ then raise exception 'RESTORE_INVARIANTS: net-worth-context';end if;
+ -- La foto que confirma otra (R3): del mismo elemento, con el mismo importe y nunca a sí misma. La clave foránea diferible
+ -- (order-restore-data.mjs) asegura que la confirmada exista al cerrar la carga. Revisión del PR #186: el trigger de la
+ -- foto también exime al dueño, así que aquí van sus otras dos reglas: ninguna foto con fecha posterior al día de Bogotá en
+ -- que se registró (FR-021), y ningún «sin cambio» de una foto que ya estaba anulada cuando se registró.
+ if exists(select 1 from juntia_data.net_worth_snapshots s join juntia_data.net_worth_snapshots c on c.id=s.confirms_snapshot_id
+   where c.item_id<>s.item_id or c.amount_minor<>s.amount_minor or c.id=s.id or c.voided_at<s.created_at)
+  or exists(select 1 from juntia_data.net_worth_snapshots s where s.as_of_date>(s.created_at at time zone 'America/Bogota')::date)
+ then raise exception 'RESTORE_INVARIANTS: net-worth-confirms';end if;
+ -- La participación: solo en Nosotros, una fila por integrante activo, ninguna de nadie más, y suma 100.
+ if exists(select 1 from juntia_data.net_worth_item_shares s join juntia_data.net_worth_items i on i.id=s.item_id where i.group_id is null)
+  or exists(select 1 from juntia_data.net_worth_items i where i.group_id is not null and (
+    (select coalesce(sum(s.percent),0) from juntia_data.net_worth_item_shares s where s.item_id=i.id)<>100
+    or exists(select 1 from juntia_data.group_members m where m.group_id=i.group_id and m.status='active'
+      and (select count(*) from juntia_data.net_worth_item_shares s where s.item_id=i.id and s.user_id=m.user_id)<>1)
+    or exists(select 1 from juntia_data.net_worth_item_shares s where s.item_id=i.id and not exists(
+      select 1 from juntia_data.group_members m where m.group_id=i.group_id and m.user_id=s.user_id and m.status='active'))))
+ then raise exception 'RESTORE_INVARIANTS: net-worth-shares';end if;
+ -- El vínculo bien–crédito (C-7): un bien (clase asset) del MISMO contexto que el crédito.
+ if exists(select 1 from juntia_data.net_worth_credit_links l join juntia_data.net_worth_items i on i.id=l.item_id
+   join juntia_data.credits c on c.id=l.credit_id
+   where i.item_class<>'asset' or i.owner_user_id is distinct from c.owner_user_id or i.group_id is distinct from c.group_id)
+ then raise exception 'RESTORE_INVARIANTS: net-worth-link';end if;
+ -- Quien escribe pertenece al contexto: en Yo, la dueña; en Nosotros, un integrante activo. Autores del elemento, de sus
+ -- fotos y de sus vínculos, y quien anuló.
+ if exists(select 1 from juntia_data.net_worth_items i
+   cross join lateral (select unnest(array[i.created_by,i.updated_by]) as user_id
+     union all select s.author_user_id from juntia_data.net_worth_snapshots s where s.item_id=i.id
+     union all select s.voided_by from juntia_data.net_worth_snapshots s where s.item_id=i.id and s.voided_by is not null
+     union all select l.created_by from juntia_data.net_worth_credit_links l where l.item_id=i.id) a
+   where case when i.owner_user_id is not null then a.user_id is distinct from i.owner_user_id
+    else not exists(select 1 from juntia_data.group_members m where m.group_id=i.group_id and m.user_id=a.user_id and m.status='active') end)
+ then raise exception 'RESTORE_INVARIANTS: net-worth-actors';end if;
+
 end $invariants$;

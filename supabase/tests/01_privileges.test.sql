@@ -53,9 +53,9 @@ select is(has_table_privilege(r, 'juntia_data.' || t, 'SELECT'), r = 'authentica
 from unnest(array['anon','authenticated']) r cross join unnest(array['profiles','categories','signup_allowlist','transactions','audit_events','idempotency_records']) t;
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef), 0::bigint, '[V7] ningún definer en public');
 select is((select jsonb_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  '["accept_invitation", "approve_usage_request", "archive_credit", "archive_goal", "cancel_invitation", "cancel_usage_request", "change_recurring_frequency", "clear_distribution_adjustment", "close_outing", "complete_first_entry", "complete_goal", "confirm_contribution_occurrence", "confirm_expense_occurrence", "confirm_income_occurrence", "contribute_to_goal", "create_budget", "create_capture_preset", "create_capture_preset_from_transaction", "create_credit", "create_expense_with_goal", "create_expense_with_goal_in_outing", "create_goal", "create_invitation", "create_outing", "create_recurring_rule", "create_shared_expense", "create_shared_expense_in_outing", "create_transaction", "create_transaction_in_outing", "credit_detail", "credit_record_event", "credits_screen", "delete_capture_preset", "delete_outing", "delete_recurring_rule", "dismiss_home_pending", "distribution_history", "distribution_screen", "end_recurring_rule", "ensure_profile", "home_pending_module", "link_occurrence", "outing_candidates", "outing_delete_preview", "outing_detail", "pause_recurring_rule", "preview_invitation", "reclassify_to_shared", "recurring_end_preview", "recurring_expense_total", "recurring_link_search", "recurring_link_suggestions", "recurring_occurrences_between", "recurring_pending", "recurring_pending_counts", "recurring_rule_detail", "regenerate_invitation", "register_settlement", "reject_usage_request", "remove_goal_usage", "reopen_outing", "resume_recurring_rule", "save_distribution_adjustment", "save_distribution_standing", "set_credit_shares", "set_expense_outing", "set_theme", "skip_occurrence", "tag_expenses", "undo_reclassify_to_shared", "unskip_occurrence", "update_budget", "update_capture_preset", "update_credit", "update_display_name", "update_goal", "update_outing", "update_recurring_rule", "update_shared_expense", "update_transaction", "void_credit_event", "void_goal_entry", "void_settlement", "void_shared_expense", "void_transaction", "withdraw_from_goal", "write_status"]'::jsonb, '[V7] lista exacta de entradas authenticated (006: diez escrituras y tres lecturas de Planes; 007: trece escrituras y ocho funciones de lectura de Recurrentes; PR B: el descarte y el módulo de Inicio; PR C: las cuatro escrituras de los Atajos; 008: tres escrituras y dos lecturas de la distribución; 009: seis escrituras y dos lecturas de Créditos)');
+  '["accept_invitation", "approve_usage_request", "archive_credit", "archive_goal", "archive_net_worth_item", "cancel_invitation", "cancel_usage_request", "change_recurring_frequency", "clear_distribution_adjustment", "close_outing", "complete_first_entry", "complete_goal", "confirm_contribution_occurrence", "confirm_expense_occurrence", "confirm_income_occurrence", "contribute_to_goal", "create_budget", "create_capture_preset", "create_capture_preset_from_transaction", "create_credit", "create_expense_with_goal", "create_expense_with_goal_in_outing", "create_goal", "create_invitation", "create_net_worth_item", "create_outing", "create_recurring_rule", "create_shared_expense", "create_shared_expense_in_outing", "create_transaction", "create_transaction_in_outing", "credit_detail", "credit_record_event", "credits_screen", "delete_capture_preset", "delete_outing", "delete_recurring_rule", "dismiss_home_pending", "distribution_history", "distribution_screen", "end_recurring_rule", "ensure_profile", "home_pending_module", "link_credit_to_item", "link_occurrence", "net_worth_item_detail", "net_worth_screen", "outing_candidates", "outing_delete_preview", "outing_detail", "pause_recurring_rule", "preview_invitation", "reclassify_to_shared", "record_net_worth_snapshots", "recurring_end_preview", "recurring_expense_total", "recurring_link_search", "recurring_link_suggestions", "recurring_occurrences_between", "recurring_pending", "recurring_pending_counts", "recurring_rule_detail", "regenerate_invitation", "register_settlement", "reject_usage_request", "remove_goal_usage", "reopen_outing", "resume_recurring_rule", "save_distribution_adjustment", "save_distribution_standing", "set_credit_shares", "set_expense_outing", "set_net_worth_item_shares", "set_theme", "skip_occurrence", "tag_expenses", "undo_reclassify_to_shared", "unlink_credit_from_item", "unskip_occurrence", "update_budget", "update_capture_preset", "update_credit", "update_display_name", "update_goal", "update_net_worth_item", "update_outing", "update_recurring_rule", "update_shared_expense", "update_transaction", "void_credit_event", "void_goal_entry", "void_net_worth_snapshot", "void_settlement", "void_shared_expense", "void_transaction", "withdraw_from_goal", "write_status"]'::jsonb, '[V7] lista exacta de entradas authenticated (006: diez escrituras y tres lecturas de Planes; 007: trece escrituras y ocho funciones de lectura de Recurrentes; PR B: el descarte y el módulo de Inicio; PR C: las cuatro escrituras de los Atajos; 008: tres escrituras y dos lecturas de la distribución; 009: seis escrituras y dos lecturas de Créditos)');
 select is((select jsonb_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='juntia_private' and has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  '["accept_invitation", "approve_usage_request", "archive_credit", "archive_goal", "cancel_invitation", "cancel_usage_request", "change_recurring_frequency", "clear_distribution_adjustment", "close_outing", "complete_first_entry", "complete_goal", "confirm_contribution_occurrence", "confirm_expense_occurrence", "confirm_income_occurrence", "contribute_to_goal", "create_budget", "create_capture_preset", "create_capture_preset_from_transaction", "create_credit", "create_expense_with_goal", "create_expense_with_goal_in_outing", "create_goal", "create_invitation", "create_outing", "create_recurring_rule", "create_shared_expense", "create_shared_expense_in_outing", "create_transaction", "create_transaction_in_outing", "credit_event_json", "credit_json", "credit_read_raise", "credit_record_event", "credit_shares_json", "delete_capture_preset", "delete_outing", "delete_recurring_rule", "dismiss_home_pending", "distribution_effective", "distribution_executed", "distribution_figures", "distribution_raise", "distribution_today", "end_recurring_rule", "ensure_profile", "is_couple_member", "is_group_member", "is_invited_to", "link_occurrence", "pause_recurring_rule", "preview_invitation", "reclassify_to_shared", "recurring_positions", "regenerate_invitation", "register_settlement", "reject_usage_request", "remove_goal_usage", "reopen_outing", "resume_recurring_rule", "save_distribution_adjustment", "save_distribution_standing", "set_credit_shares", "set_expense_outing", "set_theme", "shares_couple_with", "skip_occurrence", "tag_expenses", "undo_reclassify_to_shared", "unskip_occurrence", "update_budget", "update_capture_preset", "update_credit", "update_display_name", "update_goal", "update_outing", "update_recurring_rule", "update_shared_expense", "update_transaction", "void_credit_event", "void_goal_entry", "void_settlement", "void_shared_expense", "void_transaction", "withdraw_from_goal", "write_status"]'::jsonb, '[V7] implementaciones y cuatro auxiliares accesibles por SQL (007: trece escrituras y recurring_positions; PR B: dismiss_home_pending; PR C: las cuatro escrituras de los Atajos; 008: tres implementaciones, dos componentes, la proyección, distribution_today y distribution_raise; 009: seis implementaciones, tres auxiliares de lectura y el lanzador de errores de las lecturas de Créditos)');
+  '["accept_invitation", "approve_usage_request", "archive_credit", "archive_goal", "archive_net_worth_item", "cancel_invitation", "cancel_usage_request", "change_recurring_frequency", "clear_distribution_adjustment", "close_outing", "complete_first_entry", "complete_goal", "confirm_contribution_occurrence", "confirm_expense_occurrence", "confirm_income_occurrence", "contribute_to_goal", "create_budget", "create_capture_preset", "create_capture_preset_from_transaction", "create_credit", "create_expense_with_goal", "create_expense_with_goal_in_outing", "create_goal", "create_invitation", "create_net_worth_item", "create_outing", "create_recurring_rule", "create_shared_expense", "create_shared_expense_in_outing", "create_transaction", "create_transaction_in_outing", "credit_event_json", "credit_json", "credit_read_raise", "credit_record_event", "credit_shares_json", "delete_capture_preset", "delete_outing", "delete_recurring_rule", "dismiss_home_pending", "distribution_effective", "distribution_executed", "distribution_figures", "distribution_raise", "distribution_today", "end_recurring_rule", "ensure_profile", "is_couple_member", "is_group_member", "is_invited_to", "link_credit_to_item", "link_occurrence", "net_worth_item_json", "net_worth_list_item_json", "net_worth_read_raise", "net_worth_shares_json", "net_worth_snapshot_json", "pause_recurring_rule", "preview_invitation", "reclassify_to_shared", "record_net_worth_snapshots", "recurring_positions", "regenerate_invitation", "register_settlement", "reject_usage_request", "remove_goal_usage", "reopen_outing", "resume_recurring_rule", "save_distribution_adjustment", "save_distribution_standing", "set_credit_shares", "set_expense_outing", "set_net_worth_item_shares", "set_theme", "shares_couple_with", "skip_occurrence", "tag_expenses", "undo_reclassify_to_shared", "unlink_credit_from_item", "unskip_occurrence", "update_budget", "update_capture_preset", "update_credit", "update_display_name", "update_goal", "update_net_worth_item", "update_outing", "update_recurring_rule", "update_shared_expense", "update_transaction", "void_credit_event", "void_goal_entry", "void_net_worth_snapshot", "void_settlement", "void_shared_expense", "void_transaction", "withdraw_from_goal", "write_status"]'::jsonb, '[V7] implementaciones y cuatro auxiliares accesibles por SQL (007: trece escrituras y recurring_positions; PR B: dismiss_home_pending; PR C: las cuatro escrituras de los Atajos; 008: tres implementaciones, dos componentes, la proyección, distribution_today y distribution_raise; 009: seis implementaciones, tres auxiliares de lectura y el lanzador de errores de las lecturas de Créditos)');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','juntia_private') and has_function_privilege('anon',p.oid,'EXECUTE')), 0::bigint, '[V7] anon sin funciones');
 select ok(not has_sequence_privilege(r,c.oid,p), '[V7] sin secuencias ' || r || '.' || c.relname || '.' || p)
 from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join unnest(array['anon','authenticated']) r cross join unnest(array['USAGE','SELECT','UPDATE']) p
@@ -177,7 +177,23 @@ where p.proowner=(select oid from pg_roles where rolname='postgres') and n.nspna
     'juntia_private.credit_json(juntia_data.credits)'::regprocedure,
     'juntia_private.credit_event_json(juntia_data.credit_events)'::regprocedure,
     'juntia_private.credit_shares_json(uuid)'::regprocedure,
-    'juntia_private.credit_read_raise(text,text,text)'::regprocedure
+    'juntia_private.credit_read_raise(text,text,text)'::regprocedure,
+    -- 010 Cuentas, activos y patrimonio (ADR-023 §4 y §6): ocho envoltorios, dos lecturas y cinco auxiliares invoker de lectura.
+    'public.create_net_worth_item(text,text,text,text,text,text,text,text,date,text,text,text,date)'::regprocedure,
+    'public.update_net_worth_item(text,uuid,integer,text,text,text,text,text,date,text,text)'::regprocedure,
+    'public.archive_net_worth_item(text,uuid,integer)'::regprocedure,
+    'public.set_net_worth_item_shares(text,uuid,integer,jsonb)'::regprocedure,
+    'public.record_net_worth_snapshots(text,jsonb)'::regprocedure,
+    'public.void_net_worth_snapshot(text,uuid)'::regprocedure,
+    'public.link_credit_to_item(text,uuid,integer,uuid)'::regprocedure,
+    'public.unlink_credit_from_item(text,uuid,integer,uuid)'::regprocedure,
+    'public.net_worth_screen(text)'::regprocedure,
+    'public.net_worth_item_detail(uuid)'::regprocedure,
+    'juntia_private.net_worth_item_json(juntia_data.net_worth_items)'::regprocedure,
+    'juntia_private.net_worth_snapshot_json(juntia_data.net_worth_snapshots)'::regprocedure,
+    'juntia_private.net_worth_shares_json(uuid)'::regprocedure,
+    'juntia_private.net_worth_list_item_json(juntia_data.net_worth_items)'::regprocedure,
+    'juntia_private.net_worth_read_raise(text,text,text)'::regprocedure
   ]::oid[])
   and not exists(select 1 from pg_depend d where d.classid='pg_proc'::regclass and d.objid=p.oid and d.refclassid='pg_extension'::regclass and d.deptype='e')
   and (has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE')
@@ -420,7 +436,9 @@ select is((select pg_get_userbyid(proowner)::text from pg_proc where oid=m.sig),
  from credit_matrix m;
 select is((select proconfig from pg_proc where oid=m.sig),array['search_path=""'],'009 search_path vacío: '||m.sig::text) from credit_matrix m;
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','juntia_private')
-  and (p.proname like 'credit%' or p.proname like '%\_credit%') and p.prorettype<>'trigger'::regtype and p.oid<>all(select sig from credit_matrix)),0::bigint,
+  and (p.proname like 'credit%' or p.proname like '%\_credit%') and p.prorettype<>'trigger'::regtype and p.oid<>all(select sig from credit_matrix)
+  -- 010: vincular y desvincular un bien con un crédito son de Patrimonio (su matriz, más abajo).
+  and p.proname not in ('link_credit_to_item','unlink_credit_from_item')),0::bigint,
  '009 ninguna función de créditos fuera de la matriz');
 select ok(not p.prosecdef and not has_function_privilege(r,p.oid,'EXECUTE'),'009 trigger invoker sin execute: '||r||'.'||p.proname)
  from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join unnest(array['anon','authenticated','juntia_writer','juntia_figures_reader']) r
@@ -434,5 +452,76 @@ select ok(c.relrowsecurity,'009 RLS: '||c.relname) from pg_class c where c.oid i
 -- Ninguna lectura de rol efectivo authenticated nombra lo que authenticated no puede ejecutar (F173-4a).
 select ok(pg_get_functiondef(m.sig) !~ '(current_uid|month_bogota|today_bogota|clock_timestamp)','009 sin auxiliares prohibidas en '||m.sig::text)
  from credit_matrix m where not m.definer and 'authenticated'=any(m.granted);
+-- =====================================================================================================================
+-- 010 · Cuentas, activos y patrimonio (T007): matriz de rol efectivo (ADR-023 §4 y §6; data-model.md, «Escrituras» y
+-- «Lecturas»). Las ocho escrituras privadas son definer de juntia_writer; la base común, invoker con execute solo para
+-- juntia_writer; las lecturas y sus auxiliares, invoker con execute para authenticated.
+-- =====================================================================================================================
+create temp table net_worth_matrix(sig regprocedure,granted text[],definer boolean);
+insert into net_worth_matrix values
+ ('public.create_net_worth_item(text,text,text,text,text,text,text,text,date,text,text,text,date)',array['authenticated'],false),
+ ('public.update_net_worth_item(text,uuid,integer,text,text,text,text,text,date,text,text)',array['authenticated'],false),
+ ('public.archive_net_worth_item(text,uuid,integer)',array['authenticated'],false),
+ ('public.set_net_worth_item_shares(text,uuid,integer,jsonb)',array['authenticated'],false),
+ ('public.record_net_worth_snapshots(text,jsonb)',array['authenticated'],false),
+ ('public.void_net_worth_snapshot(text,uuid)',array['authenticated'],false),
+ ('public.link_credit_to_item(text,uuid,integer,uuid)',array['authenticated'],false),
+ ('public.unlink_credit_from_item(text,uuid,integer,uuid)',array['authenticated'],false),
+ ('public.net_worth_screen(text)',array['authenticated'],false),
+ ('public.net_worth_item_detail(uuid)',array['authenticated'],false),
+ ('juntia_private.create_net_worth_item(text,text,text,text,text,text,text,text,date,text,text,text,date)',array['authenticated','juntia_writer'],true),
+ ('juntia_private.update_net_worth_item(text,uuid,integer,text,text,text,text,text,date,text,text)',array['authenticated','juntia_writer'],true),
+ ('juntia_private.archive_net_worth_item(text,uuid,integer)',array['authenticated','juntia_writer'],true),
+ ('juntia_private.set_net_worth_item_shares(text,uuid,integer,jsonb)',array['authenticated','juntia_writer'],true),
+ ('juntia_private.record_net_worth_snapshots(text,jsonb)',array['authenticated','juntia_writer'],true),
+ ('juntia_private.void_net_worth_snapshot(text,uuid)',array['authenticated','juntia_writer'],true),
+ ('juntia_private.link_credit_to_item(text,uuid,integer,uuid)',array['authenticated','juntia_writer'],true),
+ ('juntia_private.unlink_credit_from_item(text,uuid,integer,uuid)',array['authenticated','juntia_writer'],true),
+ ('juntia_private.net_worth_item_json(juntia_data.net_worth_items)',array['authenticated'],false),
+ ('juntia_private.net_worth_snapshot_json(juntia_data.net_worth_snapshots)',array['authenticated'],false),
+ ('juntia_private.net_worth_shares_json(uuid)',array['authenticated'],false),
+ ('juntia_private.net_worth_list_item_json(juntia_data.net_worth_items)',array['authenticated'],false),
+ ('juntia_private.net_worth_read_raise(text,text,text)',array['authenticated'],false),
+ ('juntia_private.net_worth_amount(text,boolean)',array['juntia_writer'],false),
+ ('juntia_private.net_worth_check_fields(text,text,text,text,text,text,date,bigint,bigint)',array['juntia_writer'],false),
+ ('juntia_private.net_worth_lock(uuid,integer)',array['juntia_writer'],false),
+ ('juntia_private.net_worth_current_snapshot(uuid)',array['juntia_writer'],false),
+ ('juntia_private.net_worth_finish(text,text,juntia_data.net_worth_items,text,jsonb,jsonb)',array['juntia_writer'],false);
+select is(has_function_privilege(r,m.sig,'EXECUTE'),r=any(m.granted),'010 matriz: '||r||' sobre '||m.sig::text)
+ from net_worth_matrix m cross join unnest(array['authenticated','anon','juntia_writer','juntia_membership','juntia_figures_reader']) r
+ where not (r='juntia_writer' and m.sig::text like 'public.%');
+select is((select prosecdef from pg_proc where oid=m.sig),m.definer,'010 definer solo en las ocho escrituras privadas: '||m.sig::text) from net_worth_matrix m;
+select is((select pg_get_userbyid(proowner)::text from pg_proc where oid=m.sig),case when m.definer then 'juntia_writer' else 'postgres' end,'010 dueño de '||m.sig::text)
+ from net_worth_matrix m;
+select is((select proconfig from pg_proc where oid=m.sig),array['search_path=""'],'010 search_path vacío: '||m.sig::text) from net_worth_matrix m;
+select is((select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','juntia_private')
+  and p.proname ~ '(net_worth|credit_to_item|credit_from_item)' and p.prorettype<>'trigger'::regtype and p.oid<>all(select sig from net_worth_matrix)),0::bigint,
+ '010 ninguna función de patrimonio fuera de la matriz');
+select ok(not p.prosecdef and not has_function_privilege(r,p.oid,'EXECUTE'),'010 trigger invoker sin execute: '||r||'.'||p.proname)
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join unnest(array['anon','authenticated','juntia_writer','juntia_figures_reader']) r
+ where n.nspname='juntia_private' and p.prorettype='trigger'::regtype and p.proname like 'net_worth%';
+select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='juntia_private' and p.prorettype='trigger'::regtype
+  and p.proname like 'net_worth%'),6,'010 seis funciones de trigger propias (identidad, fotos, foto nueva, participación, su suma y vínculo)');
+select is(has_table_privilege(r,'juntia_data.'||t,p),r='authenticated' and p='SELECT','010 grant exacto '||r||' '||t||' '||p)
+ from unnest(array['anon','authenticated']) r cross join unnest(array['net_worth_items','net_worth_snapshots','net_worth_item_shares','net_worth_credit_links']) t
+ cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p;
+select is(has_table_privilege('juntia_writer','juntia_data.'||t,p),p in ('SELECT','INSERT') or (t='net_worth_credit_links' and p='DELETE'),
+ '010 writer: select e insert; delete solo del vínculo (desvincular) '||t||' '||p)
+ from unnest(array['net_worth_items','net_worth_snapshots','net_worth_item_shares','net_worth_credit_links']) t
+ cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p;
+select is(has_column_privilege('juntia_writer','juntia_data.'||c.table_name,c.column_name,'UPDATE'),
+ (c.table_name='net_worth_items' and c.column_name in ('item_type','name','note','legal_holder','availability','maturity_date','final_price_minor','acquisition_minor',
+   'status','archived_at','version','updated_by','updated_at'))
+ or (c.table_name='net_worth_snapshots' and c.column_name in ('voided_at','voided_by'))
+ or (c.table_name='net_worth_item_shares' and c.column_name='percent'),
+ '010 writer actualiza solo lo editable: '||c.table_name||'.'||c.column_name)
+ from information_schema.columns c where c.table_schema='juntia_data' and c.table_name like 'net\_worth\_%';
+select ok(c.relrowsecurity,'010 RLS: '||c.relname) from pg_class c where c.oid in ('juntia_data.net_worth_items'::regclass,'juntia_data.net_worth_snapshots'::regclass,
+ 'juntia_data.net_worth_item_shares'::regclass,'juntia_data.net_worth_credit_links'::regclass);
+select is((select count(*)::int from pg_class c where c.relnamespace='juntia_data'::regnamespace and c.relkind='r' and c.relname like 'net\_worth\_%'),4,
+ '010 cuatro tablas, ni una más');
+-- Ninguna lectura de rol efectivo authenticated nombra lo que authenticated no puede ejecutar (F173-4a).
+select ok(pg_get_functiondef(m.sig) !~ '(current_uid|month_bogota|today_bogota|clock_timestamp)','010 sin auxiliares prohibidas en '||m.sig::text)
+ from net_worth_matrix m where not m.definer and 'authenticated'=any(m.granted);
 select * from finish();
 rollback;

@@ -38,6 +38,18 @@ export function setupCoupleFixtures(slots=1) {
     // Los usuarios/perfiles/sesiones persisten. Otros archivos tienen otros UUID.
     runnerSql(`begin; set local session_replication_role='replica';
       do $$ begin
+        -- 010: el patrimonio del propio archivo (de Yo de sus personas y de sus parejas), antes que los créditos a los que
+        -- se vincula y que las parejas (en replica no hay FK ni los triggers de solo inserción).
+        if to_regclass('juntia_data.net_worth_items') is not null then
+          delete from juntia_data.net_worth_credit_links where item_id in(select id from juntia_data.net_worth_items where created_by=any(${actors}) or owner_user_id=any(${actors})
+            or group_id in(select id from juntia_data.groups where owner_user_id=any(${actors})));
+          delete from juntia_data.net_worth_item_shares where item_id in(select id from juntia_data.net_worth_items where created_by=any(${actors}) or owner_user_id=any(${actors})
+            or group_id in(select id from juntia_data.groups where owner_user_id=any(${actors})));
+          delete from juntia_data.net_worth_snapshots where item_id in(select id from juntia_data.net_worth_items where created_by=any(${actors}) or owner_user_id=any(${actors})
+            or group_id in(select id from juntia_data.groups where owner_user_id=any(${actors})));
+          delete from juntia_data.net_worth_items where created_by=any(${actors}) or owner_user_id=any(${actors})
+            or group_id in(select id from juntia_data.groups where owner_user_id=any(${actors}));
+        end if;
         -- 009: los créditos del propio archivo (de Yo de sus personas y de sus parejas), antes que las recurrencias a
         -- las que se vinculan y que las parejas.
         if to_regclass('juntia_data.credits') is not null then

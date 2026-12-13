@@ -298,5 +298,79 @@ select is(pg_temp.undo($$insert into juntia_data.credits(group_id,name,start_kin
    rate_monthly_e18,created_by,updated_by) values('90081200-0000-4000-8000-000000000001','Tasa alterada','disbursement','2010-01-10',9500000000,108000,103835800,180,'2010-02-10',10,
    8583006947708345,'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning 'ok'$$),'23514',
  'créditos · una fila restaurada con la tasa alterada se rechaza (credits_rate_exact)');
+-- 010 · T007 (ADR-023 §9; Plan R8): la restauración conoce las cuatro tablas de Patrimonio y las carga SIN suspender
+-- ningún trigger: los guardianes, la foto nueva, la participación diferida y el vínculo eximen al dueño de la tabla con
+-- filas válidas; los check (tipo de su clase, importes) se cumplen igual en una fila restaurada. La referencia de una foto
+-- a la que confirma es deferrable: la carga pone la confirmada antes o difiere la FK al final (precisión del GO de GPT).
+-- El ensayo con el texto real del protocolo va en tests/integration/restore-net-worth.test.ts (T016).
+select has_table('juntia_data'::name,t::name,'la restauración carga '||t)
+ from unnest(array['net_worth_items','net_worth_snapshots','net_worth_item_shares','net_worth_credit_links']) t;
+select is((select count(*)::int from pg_trigger t where not t.tgisinternal and t.tgenabled='O' and (t.tgrelid,t.tgname) in (
+  ('juntia_data.net_worth_items'::regclass,'net_worth_items_guard'),('juntia_data.net_worth_items'::regclass,'net_worth_items_no_truncate'),
+  ('juntia_data.net_worth_items'::regclass,'net_worth_items_check_group'),
+  ('juntia_data.net_worth_snapshots'::regclass,'net_worth_snapshots_guard'),('juntia_data.net_worth_snapshots'::regclass,'net_worth_snapshots_check'),
+  ('juntia_data.net_worth_snapshots'::regclass,'net_worth_snapshots_no_truncate'),
+  ('juntia_data.net_worth_item_shares'::regclass,'net_worth_item_shares_guard'),('juntia_data.net_worth_item_shares'::regclass,'net_worth_item_shares_no_truncate'),
+  ('juntia_data.net_worth_item_shares'::regclass,'net_worth_item_shares_check'),
+  ('juntia_data.net_worth_credit_links'::regclass,'net_worth_credit_links_check'),('juntia_data.net_worth_credit_links'::regclass,'net_worth_credit_links_no_truncate'))),11,
+ 'patrimonio · los once triggers existen, activos, con su nombre');
+select is((select count(*)::int from pg_trigger where not tgisinternal and tgrelid in('juntia_data.net_worth_items'::regclass,'juntia_data.net_worth_snapshots'::regclass,
+  'juntia_data.net_worth_item_shares'::regclass,'juntia_data.net_worth_credit_links'::regclass)),11,'patrimonio · no hay otros triggers en las cuatro tablas, ni suspendidos');
+select is((select array_agg(distinct confrelid::regclass::text order by confrelid::regclass::text) from pg_constraint
+  where conrelid=t.r and contype='f'),t.want,'patrimonio · '||t.r::text||' referencia '||array_to_string(t.want,', ')||': la carga los pone antes')
+ from (values ('juntia_data.net_worth_items'::regclass,array['auth.users','juntia_data.groups']),
+  ('juntia_data.net_worth_snapshots'::regclass,array['auth.users','juntia_data.net_worth_items','juntia_data.net_worth_snapshots']),
+  ('juntia_data.net_worth_item_shares'::regclass,array['auth.users','juntia_data.net_worth_items']),
+  ('juntia_data.net_worth_credit_links'::regclass,array['auth.users','juntia_data.credits','juntia_data.net_worth_items'])) t(r,want);
+select ok((select condeferrable from pg_constraint where conrelid='juntia_data.net_worth_snapshots'::regclass and conname='net_worth_snapshots_confirms_snapshot_id_fkey'),
+ 'patrimonio · la referencia a la foto confirmada es deferrable');
+select ok(pg_get_constraintdef((select oid from pg_constraint where conrelid='juntia_data.audit_events'::regclass and conname='audit_events_entity_type_check')) ~ 'net_worth_snapshot',
+ 'patrimonio · la auditoría se restaura: audit_events admite net_worth_item y net_worth_snapshot');
+create function pg_temp.s_net_worth_load(p_order text) returns text language plpgsql as $$
+begin
+ insert into juntia_data.credits(id,owner_user_id,name,start_kind,start_date,principal_minor,rate_ea_millionths,installment_minor,term_months,first_due_date,pay_day,
+   rate_monthly_e18,created_by,updated_by)
+  values('c1101200-0000-4000-8000-000000000001','a0081200-0000-4000-8000-00000000000a','Hipoteca restaurada','disbursement','2010-01-10',9500000000,108000,
+   103835800,180,'2010-02-10',10,8583006947708344,'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a');
+ insert into juntia_data.net_worth_items(id,owner_user_id,group_id,item_class,item_type,name,acquisition_minor,status,archived_at,version,created_by,updated_by) values
+  ('e1101200-0000-4000-8000-000000000001','a0081200-0000-4000-8000-00000000000a',null,'asset','home','Casa restaurada',25000000000,'archived',now(),3,
+   'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a'),
+  ('e1101200-0000-4000-8000-000000000002',null,'90081200-0000-4000-8000-000000000001','account','cdt','CDT de los dos',null,'active',null,2,
+   'a0081200-0000-4000-8000-00000000000a','b0081200-0000-4000-8000-00000000000b');
+ update juntia_data.net_worth_items set availability='term',maturity_date='2027-06-30' where id='e1101200-0000-4000-8000-000000000002';
+ if p_order='deferred' then set constraints juntia_data.net_worth_snapshots_confirms_snapshot_id_fkey deferred; end if;
+ if p_order in ('confirmer_first','deferred') then
+  -- La que confirma, antes que la confirmada.
+  insert into juntia_data.net_worth_snapshots(id,item_id,as_of_date,amount_minor,author_user_id,confirms_snapshot_id,created_at) values
+   ('f1101200-0000-4000-8000-000000000002','e1101200-0000-4000-8000-000000000001','2025-02-01',38000000000,'b0081200-0000-4000-8000-00000000000b',
+    'f1101200-0000-4000-8000-000000000001','2025-02-01 09:00:00-05');
+ end if;
+ insert into juntia_data.net_worth_snapshots(id,item_id,as_of_date,amount_minor,author_user_id,created_at,voided_at,voided_by) values
+  ('f1101200-0000-4000-8000-000000000001','e1101200-0000-4000-8000-000000000001','2025-01-01',38000000000,'a0081200-0000-4000-8000-00000000000a',
+   '2025-01-01 09:00:00-05',null,null),
+  ('f1101200-0000-4000-8000-000000000003','e1101200-0000-4000-8000-000000000002','2025-01-01',500000000,'a0081200-0000-4000-8000-00000000000a',
+   '2025-01-01 09:00:00-05','2025-01-02 09:00:00-05','b0081200-0000-4000-8000-00000000000b');
+ if p_order='confirmed_first' then
+  insert into juntia_data.net_worth_snapshots(id,item_id,as_of_date,amount_minor,author_user_id,confirms_snapshot_id,created_at) values
+   ('f1101200-0000-4000-8000-000000000002','e1101200-0000-4000-8000-000000000001','2025-02-01',38000000000,'b0081200-0000-4000-8000-00000000000b',
+    'f1101200-0000-4000-8000-000000000001','2025-02-01 09:00:00-05');
+ end if;
+ insert into juntia_data.net_worth_item_shares(item_id,user_id,percent) values
+  ('e1101200-0000-4000-8000-000000000002','a0081200-0000-4000-8000-00000000000a',70),('e1101200-0000-4000-8000-000000000002','b0081200-0000-4000-8000-00000000000b',30);
+ insert into juntia_data.net_worth_credit_links(credit_id,item_id,created_by) values
+  ('c1101200-0000-4000-8000-000000000001','e1101200-0000-4000-8000-000000000001','a0081200-0000-4000-8000-00000000000a');
+ set constraints all immediate;
+ return 'ok';
+end $$;
+select is(pg_temp.undo('select pg_temp.s_net_worth_load(''confirmed_first'')'),'ok',
+ 'patrimonio · dueño: bien archivado en versión 3, foto anulada, «sin cambio» después de su confirmada, participación 70/30 y vínculo, sin suspender nada');
+select is(pg_temp.undo('select pg_temp.s_net_worth_load(''deferred'')'),'ok','patrimonio · dueño: la que confirma antes que la confirmada, con la FK diferida al final');
+select is(pg_temp.undo('select pg_temp.s_net_worth_load(''confirmer_first'')'),'23503','patrimonio · sin diferir la FK, la que confirma no va antes que la confirmada');
+select is(pg_temp.undo($$insert into juntia_data.net_worth_items(owner_user_id,item_class,item_type,name,created_by,updated_by)
+  values('a0081200-0000-4000-8000-00000000000a','account','home','Tipo alterado','a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning 'ok'$$),
+ '23514','patrimonio · una fila restaurada con un tipo de otra clase se rechaza (net_worth_items_type_of_class)');
+select is(pg_temp.undo($$insert into juntia_data.net_worth_items(owner_user_id,item_class,item_type,name,final_price_minor,created_by,updated_by)
+  values('a0081200-0000-4000-8000-00000000000a','asset','home','Precio alterado',100,'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning 'ok'$$),
+ '23514','patrimonio · una fila restaurada con precio final fuera de sobre planos se rechaza');
 select * from finish();
 rollback;
