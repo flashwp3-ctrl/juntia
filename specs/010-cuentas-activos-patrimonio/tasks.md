@@ -148,7 +148,7 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 - [ ] T030 Copy en `src/lib/copy/es.ts` (R9) y los términos nuevos en `docs/GLOSSARY.md`; barrido de textos prohibidos (SC-005; FR-085), que incluye «Activos» y «Pasivos» (FR-087): ninguno visible en Patrimonio; el rótulo de lo que tienen es el del comp 10·1 aprobado («Lo que tienes» en Yo, «Lo que tienen» en Nosotros; decisión 39.1) — agente
 - [ ] T031 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-009); la ruta en `tests/a11y/route-registry.ts` — agente
-- [ ] T032 Un caso en `tests/e2e/budgets.e2e.ts`: crear una cuenta y un bien, ver el patrimonio neto y actualizar un saldo con «Revisar saldos» (R7); el gestor confirma el presupuesto de `e2e`, con el caso de la 009, antes — agente y gestor
+- [ ] T032 Un caso en `tests/e2e/budgets.e2e.ts`: crear una cuenta y un bien, ver el patrimonio neto y actualizar un saldo con «Revisar saldos» (R7); el gestor confirma el presupuesto de `e2e`, con el caso de la 009, antes — agente y gestor. **Presupuesto confirmado por el gestor (12 dic 2026):** el job `e2e` tardó 257 s en el último gate verde (#186, run 49020468522), con un presupuesto de 660 s; el caso de Patrimonio cabe con holgura. Si el gate lo sube de 360 s, se avisa al gestor
 - [ ] T033 Alerta simple de p95 de la ruta (FR-113) — agente
 - [ ] T034 Capturas a 390 y 1440 frente a los comps aprobados; candidato listo, gate, pre-revisión y GPT; merge — agente, gestor y fundadores
 
