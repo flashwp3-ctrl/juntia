@@ -12,7 +12,7 @@ description: "Lista de tareas de la especificación 011 · Flujo y liquidez"
 > pendiente** (maestro §15.9): ninguna tarea la da por cerrada sin su salida.
 
 **Input**: `specs/011-flujo-liquidez/`:
-- [spec.md](spec.md), **con Clarify pendiente** (C-1 a C-14, [clarify-preguntas.md](clarify-preguntas.md));
+- [spec.md](spec.md), **con Clarify pendiente** (C-1 a C-15, [clarify-preguntas.md](clarify-preguntas.md));
 - [ADR-024](../../docs/adr/ADR-024-flujo-y-liquidez.md), Propuesto;
 - [plan.md](plan.md) (R1–R10), [data-model.md](data-model.md) y
   [contracts/casos-sinteticos.md](contracts/casos-sinteticos.md).
@@ -35,7 +35,7 @@ con `speckit_check` y `speckit_scope` en `OK`.
 
 - **PR A** (base de datos, dominio, servidor sin pantallas, exportación, borrado
   y restauración) va por capas. **Su primera verificación bloqueante** son los
-  casos sintéticos F1 a F10 en verde en el dominio, antes de cualquier migración.
+  casos sintéticos F1 a F11 en verde en el dominio, antes de cualquier migración.
 - **PR B** (pantallas) va por historias, en orden de prioridad. Parte de `main`
   con A mergeado y en producción.
 - **Cierre**: solo `evidence.md` y el maestro.
@@ -85,7 +85,7 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Condiciones de entrada (antes de T001)
 
-- [ ] T000 Clarify respondido (C-1 a C-14) y registrado en la spec; la spec, el Plan, estas Tasks, el modelo de datos, los casos y ADR-024 ajustados a las respuestas; con el GO definitivo de GPT, ADR-024 pasa a Aceptado **en este mismo PR, antes del merge**; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
+- [ ] T000 Clarify respondido (C-1 a C-15) y registrado en la spec; la spec, el Plan, estas Tasks, el modelo de datos, los casos y ADR-024 ajustados a las respuestas; con el GO definitivo de GPT, ADR-024 pasa a Aceptado **en este mismo PR, antes del merge**; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
 - [ ] T000a La 010 aceptada (28.18, condición 6), con su contrato de salida (ADR-023 §8) igual al que lee R6; los contratos de la 007, la 008 y la 009 iguales a los que leen R3 y R5 — gestor
 
 ---
@@ -94,10 +94,10 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 **Purpose**: el cálculo exacto antes que nada (SC-001; V1, V2).
 
-- [ ] T001 [P] Copiar F1 a F10 y las propiedades de `contracts/casos-sinteticos.md` a `tests/fixtures/cash-flow/cases.ts`, **sin recalcularlas**; F3 toma los créditos de las fixtures S1, S2 y S6 de la 009 (`tests/fixtures/credits/cases.ts`) y F6 las cuentas con el formato de `tests/fixtures/net-worth/cases.ts` — agente
-- [ ] T002 Tests de dominio (Vitest) en rojo en `src/domain/cash-flow/*.test.ts`: lo real de Yo y de Nosotros (F1, F2, F5), con la diferencia solo en lo real (FR-021) y lo apartado para metas fuera de las salidas (FR-016); lo previsto con fijo, rango extremo por extremo, condicionales y desconocidos sin sumar, y aportes programados aparte (F1, F4; FR-013 a FR-015); el mes pasado solo real, el futuro solo previsto y el horizonte de 12 meses (F4, F5; FR-022 a FR-024); cuotas de una sola fuente, solo posteriores a hoy, y el cambio al desvincular la recurrencia (F3; FR-030, FR-031); el abono como salida aparte (FR-032); «tu parte» real y prevista con mayor residuo y desempate por orden de ingreso (F2, F4; FR-072, FR-073); grupos de disponibilidad, «sin saldo», fecha más antigua y recuento de desactualizadas (F6; FR-040 a FR-044); apartado para metas y su aviso (F7; FR-052); cobertura truncada a la décima y sus tres casos sin cifra (F8); desactualización del gasto esencial a 90 y 96 días (F10); propiedades (separación, partes que suman, una fuente por cuota, determinismo, sin floats) — agente
+- [ ] T001 [P] Copiar F1 a F11 y las propiedades de `contracts/casos-sinteticos.md` a `tests/fixtures/cash-flow/cases.ts`, **sin recalcularlas**; F3 toma los créditos de las fixtures S1, S2 y S6 de la 009 (`tests/fixtures/credits/cases.ts`) y F6 las cuentas con el formato de `tests/fixtures/net-worth/cases.ts` — agente
+- [ ] T002 Tests de dominio (Vitest) en rojo en `src/domain/cash-flow/*.test.ts`: lo real de Yo y de Nosotros (F1, F2, F5), con la diferencia solo en lo real (FR-021) y lo apartado para metas fuera de las salidas (FR-016); lo previsto con fijo, rango extremo por extremo, condicionales y desconocidos sin sumar, y aportes programados aparte (F1, F4; FR-013 a FR-015); el mes pasado solo real, el futuro solo previsto y el horizonte de 12 meses (F4, F5; FR-022 a FR-024); cuotas de una sola fuente, solo posteriores a hoy, y el cambio al desvincular la recurrencia (F3; FR-030, FR-031); el abono como salida aparte (FR-032); «tu parte» real y prevista con mayor residuo y desempate por orden de ingreso (F2, F4; FR-072, FR-073); grupos de disponibilidad, «sin saldo», fecha más antigua y recuento de desactualizadas (F6; FR-040 a FR-044); apartado para metas y su aviso (F7; FR-052); cobertura truncada a la décima y sus tres casos sin cifra (F8); desactualización del gasto esencial a 90 y 96 días (F10); compromisos con fin: cuotas mes por mes y lo que falta hasta la última, con versión nueva, cuota sin confirmar, rango, sin recurrencia, terminado y sin total (F11; FR-018); propiedades (separación, partes que suman, una fuente por cuota, determinismo, sin floats) — agente
 - [ ] T003 Implementar `src/domain/cash-flow/` (`month`, `forecast`, `credits`, `liquidity`, `coverage`, `staleness`, `index`) según ADR-024 y R1, R5, R6 y R7, hasta T002 en verde, importando `creditSchedule`, `creditShares`, `netWorthShares` e `isSnapshotStale` sin modificarlos — agente
-- [ ] T004 **Checkpoint bloqueante**: F1 a F10 al peso (y al decimal truncado). Si algo no coincide, se para y va al gestor; si es una cuota o un saldo de la 009 o la 010, es su contrato y no se toca aquí — agente y gestor
+- [ ] T004 **Checkpoint bloqueante**: F1 a F11 al peso (y al decimal truncado). Si algo no coincide, se para y va al gestor; si es una cuota o un saldo de la 009 o la 010, es su contrato y no se toca aquí — agente y gestor
 
 ## Phase 2: PR A · base de datos
 
@@ -136,7 +136,7 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Phase 7: User Story 2 - Ver lo que viene en los próximos meses (Priority: P1) · PR B
 
-- [ ] T023 [US2] Lo previsto con los importes de Recurrentes (fijo, rango, condicional con su condición, desconocido), los aportes programados aparte y las cuotas «según la tabla del crédito» (FR-013 a FR-015, FR-030, FR-091); mes pasado solo real con su nota y mes futuro solo previsto (FR-023, FR-024) — agente
+- [ ] T023 [US2] Lo previsto con los importes de Recurrentes (fijo, rango, condicional con su condición, desconocido), los aportes programados aparte y las cuotas «según la tabla del crédito» (FR-013 a FR-015, FR-030, FR-091); los compromisos con fin con «cuota n de N» y la línea de lo que falta, sin total (FR-018); mes pasado solo real con su nota y mes futuro solo previsto (FR-023, FR-024) — agente
 
 ## Phase 8: User Story 3 - Ver dónde está el dinero (Priority: P1) · PR B
 
@@ -184,7 +184,7 @@ marcadas `[P]` dentro de una fase no comparten archivos.
 | Requisito o criterio | Tareas |
 | --- | --- |
 | FR-001 a FR-005 | T020 |
-| FR-010 a FR-017; SC-001; V1 | T001 a T004, T011, T021 a T023 |
+| FR-010 a FR-018; SC-001; V1 | T001 a T004, T011, T021 a T023 |
 | FR-020 a FR-024; SC-004 | T002, T021, T023 |
 | FR-030 a FR-033; V2 | T002, T012, T023 |
 | FR-040 a FR-045 | T002, T024 |

@@ -1,6 +1,6 @@
 # ADR-024 — Flujo y liquidez: capa de solo lectura, previsto junto a lo real y la política de inferencia de DEC-R17
 
-**Estado:** **Propuesto** (12 de diciembre de 2026), en el PR documental de la spec 011 (decisión 34.27.6). Toma la parte de **ADR-f** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6) que ADR-023 dejó a Flujo y liquidez, es decir, **la política de inferencia que exige DEC-R17**, con la parte de **ADR-g** (privacidad) y de **ADR-h** (frescura) que toca a esta capa, y una **ampliación acotada de ADR-017 §3** dentro de Flujo. **Está escrito sobre las opciones (a) de las catorce preguntas de Clarify** de la spec (C-1 a C-14, `specs/011-flujo-liquidez/clarify-preguntas.md`), que los fundadores **todavía no han respondido**: si una respuesta es otra, este ADR se reescribe antes del GO. No tiene propuestas `[P]` propias: sus decisiones de arquitectura salen de esas respuestas. Pasa a Aceptado solo con el GO definitivo de GPT, en este mismo PR y antes del merge. **Alcance:** la spec 011.
+**Estado:** **Propuesto** (12 de diciembre de 2026), en el PR documental de la spec 011 (decisión 34.27.6). Toma la parte de **ADR-f** del análisis (`docs/propuestas/analisis-planificacion-financiera.md` §6) que ADR-023 dejó a Flujo y liquidez, es decir, **la política de inferencia que exige DEC-R17**, con la parte de **ADR-g** (privacidad) y de **ADR-h** (frescura) que toca a esta capa, y una **ampliación acotada de ADR-017 §3** dentro de Flujo. **Está escrito sobre las opciones (a) de las quince preguntas de Clarify** de la spec (C-1 a C-15, `specs/011-flujo-liquidez/clarify-preguntas.md`), que los fundadores **todavía no han respondido**: si una respuesta es otra, este ADR se reescribe antes del GO. No tiene propuestas `[P]` propias: sus decisiones de arquitectura salen de esas respuestas. Pasa a Aceptado solo con el GO definitivo de GPT, en este mismo PR y antes del merge. **Alcance:** la spec 011.
 
 **Cómo leer este ADR.** Decide **arquitectura**: qué se calcula, de qué fuentes, qué cifras pueden existir y cuáles no, qué se guarda y cómo se protege. Lo de producto está en la decisión 28 (28.9, 28.11, 28.12), la 29.4, la 35, la 37 y las respuestas de Clarify. `[V]` es una verificación pendiente (maestro §15.9). Los nombres de tablas, columnas y funciones son **de trabajo**: el Plan los fija. **Todos los importes de los ejemplos son ficticios.**
 
@@ -36,6 +36,7 @@ El flujo de un mes, los grupos de disponibilidad y la cobertura **no se guardan*
 
 - **Ingresos previstos** de un mes en Yo (instancias sin resolver de ingresos fijos y estimados).
 - **Aportes programados** de un mes en Yo, aparte de las salidas.
+- **Lo que falta de un compromiso con fin** (C-15): por cada recurrencia de gasto con fecha final o número de cuotas, las instancias sin resolver desde el mes en curso hasta la última, con el importe de su versión, en forma b2, con su número y la fecha de la última. Una línea por compromiso, **sin total** entre compromisos. Es lo previsto de un compromiso, no un saldo: no es deuda (010 FR-036) y no se resta de nada. Puede pasar del horizonte de 12 meses porque no es un mes ni un saldo acumulado.
 
 Lo que **sigue prohibido**, igual que en ADR-017 §3:
 
@@ -55,6 +56,7 @@ El mes en curso muestra «ya pasó» y «por confirmar» **lado a lado**; un mes
 | --- | --- |
 | Entró, salió y la diferencia de lo real de un mes | lo registrado |
 | Totales previstos con forma b2 | «por confirmar» o «previsto»; los estimados como rango |
+| Lo que falta de un compromiso con fin, por compromiso | «por confirmar», con el número de cuotas y la fecha de la última; nunca «deuda» ni «saldo» |
 | Suma de los saldos de las cuentas de un grupo de disponibilidad | «saldos declarados», con la fecha más antigua y el recuento de desactualizadas |
 | «Apartado para metas» de una cuenta | la suma de sus metas; un aviso neutro si pasa del saldo |
 | Cobertura teórica del fondo de emergencia | «teórica», con sus dos supuestos (el gasto esencial declarado con su fecha, y que el dinero de la meta se puede usar) |
@@ -69,6 +71,7 @@ El mes en curso muestra «ya pasó» y «por confirmar» **lado a lado**; un mes
 
 - **Lo real:** los movimientos activos con fecha en el mes, por contexto, con la parte de quien lee en Nosotros (las asignaciones guardadas).
 - **Lo previsto:** las instancias **sin resolver** de `recurring_occurrences_between`, con la proyección autorizada de ADR-016 §7.6, sin redefinirla. Una instancia resuelta ya está en lo real.
+- **Compromisos con fin (35.2; 007 Q13):** la cuota inicial a una constructora es una recurrencia de gasto; sus cuotas pendientes entran en lo previsto mes por mes, como cualquier instancia, y sin recurrencia no aparecen. Flujo no las infiere del inmueble sobre planos ni de su precio final (010 FR-034 a FR-036).
 - **Cuotas de crédito (C-6):** **una sola fuente por cuota.** Con recurrencia vinculada (009), la de la recurrencia; sin ella, la de `creditSchedule` (ADR-022 §10), rotulada «según la tabla del crédito», y solo si vence después de hoy. Al desvincular, la fuente cambia sin duplicar.
 - **Abonos:** los eventos de abono no anulados del mes, en su fila, que no es gasto. Los abonos planeados siguen en «otro» de la Distribución mensual (35.7).
 - **Aportes:** nunca son salidas (DEC-G04).
@@ -103,7 +106,7 @@ Los saldos usan los umbrales de la 010 por tipo (`isSnapshotStale`), sin cambiar
 
 ### 9. Contrato de salida para Proyecciones y escenarios
 
-- **Las fuentes del flujo de un mes**, en una función pura del dominio, por contexto: lo real, lo previsto con su forma y los abonos.
+- **Las fuentes del flujo de un mes**, en una función pura del dominio, por contexto: lo real, lo previsto con su forma, los abonos y los compromisos con fin con su última cuota.
 - **La disponibilidad declarada** de cada cuenta, con su fecha, su grupo y sus metas vinculadas, y **la cobertura teórica** con su gasto esencial.
 - **La política de §3**, que Proyecciones amplía con ADR-i. Un saldo acumulado entre meses, un margen previsto o una fecha de déficit solo pueden existir allí, como simulación con supuestos visibles.
 
@@ -115,14 +118,14 @@ Dos tablas controladas, cada una con RLS, funciones de escritura, idempotencia, 
 
 ## Evidencia
 
-Casos sintéticos F1 a F10 en `specs/011-flujo-liquidez/contracts/casos-sinteticos.md`, con su resultado esperado calculado aparte, más pruebas de propiedad: lo previsto y lo real nunca se combinan; los rangos se suman extremo por extremo; una cuota tiene una sola fuente; las partes de Nosotros suman exactamente su total; ninguna métrica cambia; el resultado es determinista y sin flotantes. **Sin contraste externo**: no hay un algoritmo que contrastar con un banco.
+Casos sintéticos F1 a F11 en `specs/011-flujo-liquidez/contracts/casos-sinteticos.md`, con su resultado esperado calculado aparte, más pruebas de propiedad: lo previsto y lo real nunca se combinan; los rangos se suman extremo por extremo; una cuota tiene una sola fuente; las partes de Nosotros suman exactamente su total; ninguna métrica cambia; el resultado es determinista y sin flotantes. **Sin contraste externo**: no hay un algoritmo que contrastar con un banco.
 
 ## Verificación pendiente [V]
 
 | # | Qué | Cuándo |
 | --- | --- | --- |
-| V1 | F1 a F10 coinciden al peso (y al decimal truncado) en el dominio | Pruebas del dominio |
-| V2 | Ninguna cuota se cuenta desde dos fuentes, también al vincular y desvincular la recurrencia; ningún abono ni aporte es salida de consumo | Pruebas del dominio e integración |
+| V1 | F1 a F11 coinciden al peso (y al decimal truncado) en el dominio | Pruebas del dominio |
+| V2 | Ninguna cuota se cuenta desde dos fuentes, también al vincular y desvincular la recurrencia; lo que falta de un compromiso con fin no se suma entre compromisos ni se resta de nada (F11); ningún abono ni aporte es salida de consumo | Pruebas del dominio e integración |
 | V3 | RLS: ningún dato de Yo es legible por la otra persona, también por lo previsto, recuentos, vínculos, errores o exportación; las lecturas de Nosotros son idénticas con y sin lo privado | pgTAP e integración |
 | V4 | Las dos escrituras: mismo contexto, idempotencia antes de validar, versión o declaración vigente, rechazo sin escribir ni auditar en una llamada directa inválida | pgTAP e integración |
 | V5 | Con Flujo y sin él, las métricas de §5.1, DEC-G04, los presupuestos, la distribución, Recurrentes, las metas, los créditos y el patrimonio dan exactamente lo mismo; el borrado de cuenta y la restauración cubren las tablas nuevas | Integración y ensayo de restauración |
@@ -140,6 +143,8 @@ Casos sintéticos F1 a F10 en `specs/011-flujo-liquidez/contracts/casos-sintetic
 - **Un cierre estimado del mes** (C-4 (b), (c)): una predicción con aspecto de dato; viola la 29.4 y DEC-R17 sin política de proyección.
 - **Margen previsto** (C-5 (b)): se lee como «te alcanza».
 - **Una sola cifra «a la vista»** (C-8 (c)): número héroe que se lee como «disponible».
+- **Lo que falta a la constructora como deuda:** ya descartado por la 010 (FR-036): el inmueble cuenta lo pagado y restar lo pendiente lo descontaría dos veces.
+- **Un total de todos los compromisos con fin** (C-15 (c)): se lee como una deuda total y compite con el patrimonio.
 - **Calcular el flujo en SQL:** reimplementaría la expansión por versiones y la tabla de la 009 en PL/pgSQL.
 - **Gasto esencial derivado del historial** (C-10 (b)): Juntia decidiría qué es esencial; es de Estadísticas y sugerencias.
 - **Guardar el flujo calculado:** una segunda fuente de verdad que se desincroniza con cada movimiento o instancia.
@@ -147,6 +152,6 @@ Casos sintéticos F1 a F10 en `specs/011-flujo-liquidez/contracts/casos-sintetic
 ## Referencias
 
 - Maestro §2.4, §5.1, §5.2, DEC-R17 (§2 y §5.3), §5.6 (DEC-G01, DEC-G04), §7.3, §15.3, §15.5; decisiones 28.9, 28.11, 28.12, 28.16, 29.4, 32.2 a 32.4, 34.6 (P-10), 34.27, 34.28, 35 y 37
-- `specs/011-flujo-liquidez/spec.md` y `clarify-preguntas.md` (C-1 a C-14)
+- `specs/011-flujo-liquidez/spec.md` y `clarify-preguntas.md` (C-1 a C-15)
 - ADR-002, ADR-010, ADR-013, ADR-016, ADR-017, ADR-018, ADR-021, ADR-022, ADR-023
 - `docs/propuestas/analisis-planificacion-financiera.md` §6 (ADR-f, ADR-g, ADR-h, ADR-i, ADR-j)

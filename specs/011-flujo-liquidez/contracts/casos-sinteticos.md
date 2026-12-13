@@ -1,7 +1,7 @@
 # Casos sintéticos de Flujo y liquidez (SC-001)
 
 **Todo es ficticio.** Ninguna cifra sale de los fundadores ni de
-`docs/propuestas/`. Son el resultado esperado de SC-001 y de FR-010 a FR-073, y
+`docs/propuestas/`. Son el resultado esperado de SC-001 y de FR-010 a FR-073 (F11, de FR-018), y
 están escritos para las opciones (a) de Clarify ([clarify-preguntas.md](../clarify-preguntas.md)):
 si una respuesta es otra, el caso que dependa de ella se reescribe antes del GO.
 
@@ -275,6 +275,44 @@ Con las cuentas de Ana, Beto y Caro:
 | 2026-09-15 | 96 | **Sí** |
 
   Desactualizado, la cobertura se calcula igual y lleva su marca.
+
+## F11 · Compromisos con fin: la cuota inicial a la constructora (FR-018; C-15)
+
+**Fixture independiente:** no se mezcla con F1 a F10 (sus totales no cambian).
+Solo tiene estas recurrencias, la misma pareja y el mismo «hoy».
+
+- **«Cuota inicial · Apartamento»**: recurrencia de gasto de **Nosotros**, fija
+  de $1.500.000, mensual el día 10, desde el 2026-01-10, **24 cuotas** (la última
+  el 2027-12-10), pagada por Ana, 50/50. Las cuotas 1 a 12 (enero a diciembre de
+  2026) están confirmadas: la de diciembre, el 2026-12-10, es un gasto real de
+  $1.500.000. El inmueble sobre planos está en Patrimonio por lo pagado (010)
+  y no cambia nada aquí.
+
+| Variante | Diciembre de 2026 en Nosotros | Línea de C-15 (a) |
+| --- | --- | --- |
+| **F11a** (base) | Ya pasó: $1.500.000 («cuota 12 de 24»). Por confirmar: nada de este compromiso | «Faltan 12 cuotas: $18.000.000 por confirmar; la última, el 10 de diciembre de 2027» (cuotas 13 a 24 × $1.500.000) |
+| **F11b**: versión nueva de $1.600.000 desde la cuota 19 (reajuste) | Igual que F11a | «Faltan 12 cuotas: $18.600.000» (6 × $1.500.000 = $9.000.000 + 6 × $1.600.000 = $9.600.000) |
+| **F11c**: la cuota 12 sin confirmar | Ya pasó: nada de este compromiso. Por confirmar: fijo $1.500.000 («cuota 12 de 24») | «Faltan 13 cuotas: $19.500.000» |
+| **F11d**: la recurrencia no existe | Nada | Ninguna línea. No hay deuda, ni aviso, ni inferencia desde el inmueble |
+
+- **Meses siguientes (F11a):** enero de 2027 muestra en «por confirmar» fijo
+  $1.500.000 («cuota 13 de 24»), y en el Yo de cada uno «tu parte» prevista
+  de $750.000 (C-2). Diciembre de 2027 (mes en curso + 12) muestra la cuota 24
+  de 24. Enero de 2028 no se puede abrir (C-7), y además ya no hay cuotas.
+- **«Tu parte» y la línea de C-15:** la línea de lo que falta solo está en
+  Nosotros. En Yo no hay línea de «tu parte de lo que falta».
+- **Un compromiso con rango, en Yo (F11e):** «Matrícula», recurrencia de gasto
+  privada de Ana, estimada entre $900.000 y $1.100.000, mensual el día 5, desde
+  el 2026-11-05, **4 cuotas**. Las cuotas 1 y 2 (noviembre y diciembre) están
+  confirmadas. Resultado: «Faltan 2 cuotas: entre $1.800.000 y $2.200.000 por
+  confirmar; la última, el 5 de febrero de 2027». En el Yo de Beto no aparece
+  nada (F9).
+- **Sin total:** ninguna respuesta suma la línea de F11a con la de F11e, ni con
+  ninguna otra, y ninguna cifra de «Dónde está el dinero», del patrimonio ni de
+  la cobertura cambia con F11.
+- **Terminado (F11f):** si la recurrencia se finaliza a mano después de la cuota
+  12, no hay línea ni cuotas previstas, y nada dice que el compromiso esté pagado
+  (007, Q13).
 
 ---
 

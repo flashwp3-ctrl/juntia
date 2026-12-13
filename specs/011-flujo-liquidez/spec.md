@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-12
 
-**Status**: Draft — Specify, Plan y Tasks en un solo PR documental (decisión 34.27.6; nota de ADR-012 §3.1), **con Clarify pendiente**: catorce marcas `[NEEDS CLARIFICATION]` (C-1 a C-14), con sus opciones y la recomendada en [clarify-preguntas.md](clarify-preguntas.md). Todo lo que depende de ellas está escrito sobre las opciones (a); si una respuesta es otra, la spec, el Plan, las Tasks, el modelo de datos, los casos y ADR-024 se reescriben antes del GO. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6), en el worktree asignado y en la rama `claude/011-flujo-liquidez-docs`: `speckit_new_target` dio `OK: destino libre … (número 011)`, `create-new-feature.sh --number 11 --short-name flujo-liquidez` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 12 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 010. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge.
+**Status**: Draft — Specify, Plan y Tasks en un solo PR documental (decisión 34.27.6; nota de ADR-012 §3.1), **con Clarify pendiente**: quince preguntas `[NEEDS CLARIFICATION]` (C-1 a C-15), con sus opciones y la recomendada en [clarify-preguntas.md](clarify-preguntas.md). Todo lo que depende de ellas está escrito sobre las opciones (a); si una respuesta es otra, la spec, el Plan, las Tasks, el modelo de datos, los casos y ADR-024 se reescriben antes del GO. Spec abierta por el procedimiento de spec nueva de ADR-012 (`[V]` 4, condición 6), en el worktree asignado y en la rama `claude/011-flujo-liquidez-docs`: `speckit_new_target` dio `OK: destino libre … (número 011)`, `create-new-feature.sh --number 11 --short-name flujo-liquidez` creó la plantilla, y `speckit_check` y `speckit_scope` dieron `OK` el 12 de diciembre de 2026. **`/speckit-specify` no se invocó**: la skill no se puede invocar desde un agente (`disable-model-invocation`) y esta spec la escribió a mano la sesión de documentación, por encargo del gestor, con la forma de la 010. Si el gestor quiere la invocación humana de ADR-012, se hace sobre este mismo directorio antes del merge.
 
 **Input**: Encargo del gestor del 12 de diciembre de 2026, que transmite el pedido de GPT de adelantar en paralelo la documentación de Flujo y liquidez (28.18, condición 3; 34.27.6), a partir de la decisión 28 (28.3, 28.8, 28.9, 28.11, 28.12, 28.16 y «Lo que no cambia»), la 29.4, la 32, la 34 (34.3, 34.6 P-10, 34.27 y 34.28), la 35 (35.1 y 35.7), la 36.3 y la 37 (37.6, 37.9, 37.11 y 37.12), la propuesta de los fundadores (B.7, C.2, C.7, C.9, §3 y §4) y el análisis (§2, §3 fila C-3, §4 fila «P2», §6 ADR-f, ADR-g, ADR-h y ADR-j, §7.1). Resumen:
 
@@ -19,7 +19,7 @@
 > **verificación pendiente** (maestro §15.9).
 >
 > **Desviación de la plantilla, a propósito.** Como en la 003 a la 010, hay más
-> de tres `[NEEDS CLARIFICATION]` (catorce): lo no decidido va a los fundadores
+> de tres `[NEEDS CLARIFICATION]` (quince preguntas): lo no decidido va a los fundadores
 > en lugar de resolverse en la spec. Este bloque toca a la vez lo previsto
 > (ADR-017), los créditos (ADR-022), el patrimonio (ADR-023), las metas
 > (ADR-010) y la regla más delicada del producto (DEC-R17); cada marca es una
@@ -48,6 +48,21 @@
 > de los ejemplos son **ficticios** e inventados aquí; ninguno sale de
 > `docs/propuestas/`.
 
+### Patrimonio, liquidez y flujo: tres preguntas distintas
+
+Esta spec usa tres palabras que no son sinónimos. Ninguna cifra de una se
+presenta como la de otra.
+
+| Palabra | Pregunta | Dónde vive | Qué es |
+| --- | --- | --- | --- |
+| **Patrimonio** | ¿Cuánto tenemos y cuánto debemos, a la fecha de cada dato? | Patrimonio (010) | Una foto: activos menos deudas, con su fecha |
+| **Liquidez** | ¿Qué tan rápido se puede usar lo que tenemos? | «Dónde está el dinero» (esta spec) | Las cuentas agrupadas por la disponibilidad que la persona declaró; **describe**, no dice cuánto se puede gastar (DEC-R17) |
+| **Flujo** | ¿Qué entró y qué salió en un mes, y qué falta por confirmar? | «Entra y sale» (esta spec) | Movimientos de un periodo: lo registrado y, aparte, lo previsto |
+
+Un inmueble sobre planos lo muestra bien: su valor pagado está en el
+patrimonio; no está en la liquidez, porque no es una cuenta; y sus cuotas
+pendientes están en el flujo previsto, mes por mes (FR-018).
+
 ### Fuentes que aplica
 
 | Fuente | Qué aporta a Flujo y liquidez |
@@ -68,6 +83,7 @@
 | Decisiones 32.2, 32.3 y 32.4 | P2 se valida con datos ficticios; su revalidación con datos reales va al nivel B; copia previa a cada migración |
 | Decisiones 34.3, 34.6 (P-10) | Los abonos van a «otro» en la distribución; la cobertura del fondo de emergencia llega con Flujo y liquidez |
 | Decisiones 34.27, 34.28 y 36.3 | Criterios proporcionales, un PR documental, Nivel C propio; los siete bloques antes del uso diario |
+| Decisión 35.2, 37.8; 007 (Q13); 009 FR-002; 010 FR-034 a FR-036 | La cuota inicial a una constructora es una recurrencia de gasto, no un crédito; un compromiso puede tener fecha final o número de cuotas («cuota n de N»); el inmueble sobre planos cuenta por lo pagado y lo que falta pagar no es deuda |
 | Decisión 35 (35.1, 35.7) | La cuota es un gasto real completo y ninguna métrica cambió; un abono extraordinario es un evento del crédito, no un gasto; los abonos planeados siguen en «otro» «salvo una decisión futura (por ejemplo, con Flujo y liquidez)» |
 | Decisión 37 (37.6, 37.9, 37.11, 37.12) | El vínculo de las metas con las cuentas, ADR-j y los arriendos pasan a esta spec; no hay transferencias como movimiento; la liquidez de cada cuenta es un dato descriptivo, nunca una cifra de «disponible» |
 | ADR-010 | El ledger de metas, el gasto con meta y «Tu disponible» de una meta no cambian |
@@ -82,8 +98,8 @@
 
 ### Pendiente · Clarify
 
-Las catorce marcas `[NEEDS CLARIFICATION]` de esta spec están en
-[clarify-preguntas.md](clarify-preguntas.md), una por pregunta (C-1 a C-14),
+Las marcas `[NEEDS CLARIFICATION]` de las quince preguntas de esta spec están en
+[clarify-preguntas.md](clarify-preguntas.md), una por pregunta (C-1 a C-15),
 con sus opciones, la recomendada primero y su razón. Las responden los
 fundadores; las respuestas se registran aquí, con su literal, y en el maestro,
 en una decisión nueva de §15.10 que escribe el gestor. Hasta entonces, **todo lo
@@ -106,6 +122,23 @@ que depende de ellas está escrito sobre las opciones (a)** y es una propuesta
 | C-12 | FR-081 · ¿Se calcula el flujo o la rentabilidad de un inmueble de inversión? | **No en v1**: pasa a Proyecciones y escenarios | FR-081 |
 | C-13 | FR-043 · ¿Qué pasa con los datos viejos y cuándo se vence el gasto esencial? | Los viejos suman con su fecha y se cuentan en cada grupo, como en Patrimonio; el gasto esencial declarado se desactualiza a los 90 días | FR-043, FR-064 |
 | C-14 | FR-003 · ¿Dónde vive y cómo se llama? | «Flujo», ruta hija de Plan (`/plan/flujo`), con dos secciones: «Entra y sale» y «Dónde está el dinero»; Inicio no cambia; los nombres se confirman con los comps | FR-003, FR-004 |
+| C-15 | FR-018 · ¿Se muestra lo que falta de un compromiso con fin? | Sí, **una línea por compromiso** (como la cuota inicial a la constructora): las cuotas por confirmar hasta la última, su suma (fijo y rango por separado) y la fecha de la última; **sin total** de todos los compromisos y sin restarlo de nada | FR-018 |
+
+**Pendientes de los bloques anteriores que llegan a esta spec**, y dónde se
+tratan (ninguno se reabre):
+
+| Pendiente | Origen | Aquí |
+| --- | --- | --- |
+| La política de inferencia de DEC-R17 | ADR-023 §8; 37.12 | ADR-024 §3; C-4, C-5, C-8 |
+| El vínculo de las metas con las cuentas | 37.6 | C-9 |
+| La cobertura del fondo de emergencia | 34.6 (P-10) | C-10 |
+| El ingreso compartido (ADR-j) y los arriendos | 28.9; 37.11 | C-11 |
+| El flujo y la rentabilidad de los inmuebles de inversión | 37.11; propuesta C.7 | C-12 |
+| Los abonos planeados en la distribución | 35.7 («salvo una decisión futura») | Siguen en «otro»; esta spec no los cambia (FR-033) |
+| El capital de la cuota como consumo | 28.10; 37.10 | No cambia (FR-085); fuera de alcance |
+| Las transferencias entre cuentas | 28.9; 37.9 | Siguen sin existir (FR-082) |
+| Lo que falta de un compromiso con fin (constructora) | 007 Q13 («para una spec posterior»); propuesta A.5 | FR-018; C-15 |
+| Saldo futuro, déficit, escenarios, deuda a la entrega de un inmueble | 28.12; propuesta D y §3 (preguntas 6, 11 y 12) | Proyecciones; contrato de salida |
 
 **Comprobaciones con las opciones (a)** (sin decisión nueva):
 
@@ -361,6 +394,15 @@ con teclado y lector de pantalla.
   crédito (009, K-2), no aquí.
 - **Crédito pagado o archivado**: no aporta cuotas previstas; un abono real
   registrado antes de pagarlo sigue en su mes.
+- **Cuota inicial a la constructora sin recurrencia**: no aparece en lo
+  previsto ni en ningún lado (FR-018); Flujo no la infiere del inmueble sobre
+  planos ni de su precio final, y no hay vínculo entre el inmueble y la
+  recurrencia.
+- **Compromiso con fin cuyo importe cambia** (una versión nueva de la
+  recurrencia, por ejemplo un reajuste de la constructora): cada cuota usa el
+  importe de su versión, en el mes y en lo que falta (C-15; F11b).
+- **Compromiso con fin terminado**: no aporta cuotas previstas; «terminado» no
+  prueba que se haya pagado (007, Q13).
 - **Gasto con meta**: el gasto cuenta una vez en lo que salió; el uso de la meta
   no es una entrada ni otra salida (DEC-G04).
 - **Retiro de una meta**: se muestra como «retirado de metas», aparte; no es una
@@ -454,6 +496,25 @@ con teclado y lector de pantalla.
   Recurrentes (ADR-016 §7.6; ADR-017 §6): cada contexto ve solo lo que su
   contexto autoriza. Los aportes programados, siempre privados de quien aporta,
   nunca aparecen en Nosotros (ADR-018).
+- **FR-018**: Los **compromisos con fin** son las recurrencias de gasto con fecha
+  final o número de cuotas (007, Q13; propuesta A.5). El caso principal es la
+  cuota inicial de un inmueble sobre planos, que **ya está decidida**: es una
+  recurrencia de gasto (35.2; 009 FR-002), cada cuota pagada es un gasto real o
+  un gasto con meta (28.10; 010 FR-035), y lo que falta pagarle a la constructora
+  **no es una deuda** (010 FR-036). En Flujo:
+  - cada cuota pendiente aparece, **mes por mes**, en lo previsto de su mes
+    (FR-013), como cualquier instancia, con «cuota n de N»;
+  - una cuota pagada aparece en lo real de su mes, como el gasto que es;
+  - si no se registró la recurrencia, la cuota **no aparece en ningún lado**:
+    Flujo no la deduce del inmueble ni de su precio final (010 FR-034);
+  - lo que falta pagar **nunca** se resta del patrimonio, de un grupo de
+    disponibilidad ni de la cobertura (FR-042).
+
+  Si además se muestra **lo que falta de cada compromiso hasta su fin**
+  [NEEDS CLARIFICATION: C-15 · ¿se muestra lo que falta de un compromiso con
+  fin?]: con (a), una línea por compromiso con las cuotas sin resolver desde el
+  mes en curso hasta la última, su suma con la forma b2 (FR-014) y la fecha de
+  la última; sin un total de todos los compromisos (caso F11).
 
 #### Lo previsto y lo real
 
@@ -605,7 +666,11 @@ con teclado y lector de pantalla.
   los arriendos?].
 - **FR-081**: El flujo y la rentabilidad de un inmueble de inversión (propuesta
   C.7) **no** entran en v1; pasan a Proyecciones y escenarios [NEEDS
-  CLARIFICATION: C-12 · ¿flujo o rentabilidad de un inmueble?].
+  CLARIFICATION: C-12 · ¿flujo o rentabilidad de un inmueble?]. Sus movimientos
+  sí están en el flujo, sin agruparse por inmueble: el arriendo, como ingreso de
+  quien lo recibe (FR-080), y la administración, el predial, el seguro y la cuota
+  de su crédito, como los gastos o las cuotas que ya son (FR-011, FR-013,
+  FR-030). El inmueble se ve en Patrimonio por su valor declarado (ADR-023).
 - **FR-082**: Las transferencias entre cuentas propias siguen sin existir como
   movimiento (37.9), y la transferencia entre la pareja sigue sin representarse
   (28.9): ninguna es una entrada ni una salida.
@@ -691,7 +756,8 @@ Esta spec deja, sin diseñar Proyecciones y escenarios:
 
 - **Las fuentes del flujo de un mes**, en una función pura del dominio, por
   contexto: lo real, lo previsto (con su forma fija, estimada, condicional o
-  desconocida) y los abonos. Proyecciones parte de ellas para sus supuestos y
+  desconocida), los abonos y los compromisos con fin con su última cuota
+  (FR-018). Proyecciones parte de ellas para sus supuestos y
   no las reimplementa.
 - **La disponibilidad declarada** de cada cuenta, con su fecha, su grupo y sus
   metas vinculadas, y **la cobertura teórica** con su gasto esencial declarado.
@@ -771,7 +837,7 @@ Todos se verifican con datos ficticios (32.2); la revalidación con datos reales
 va al nivel B (32.3): la de P2 se hace **según la evidencia de K** (análisis
 §8.3; 32.3), y no bloquea la aceptación.
 
-- **SC-001**: Con los casos sintéticos F1 a F10, con sus variantes, de
+- **SC-001**: Con los casos sintéticos F1 a F11, con sus variantes, de
   [contracts/casos-sinteticos.md](contracts/casos-sinteticos.md), lo real, lo
   previsto (fijo y estimado), los abonos, «tu parte de lo de Nosotros», las sumas
   por grupo de disponibilidad, lo apartado por cuenta y la cobertura coinciden
@@ -816,7 +882,7 @@ va al nivel B (32.3): la de P2 se hace **según la evidencia de K** (análisis
 
 ## Lo que hace falta para pasar a Plan
 
-1. **Clarify** de las catorce marcas `[NEEDS CLARIFICATION]` (C-1 a C-14), en
+1. **Clarify** de las marcas `[NEEDS CLARIFICATION]` de las quince preguntas (C-1 a C-15), en
    [clarify-preguntas.md](clarify-preguntas.md), y el ajuste de la spec, el
    Plan, las Tasks, el modelo de datos, los casos y ADR-024 a las respuestas.
 2. **ADR-024 · Flujo y liquidez** (la parte de ADR-f sobre la política de

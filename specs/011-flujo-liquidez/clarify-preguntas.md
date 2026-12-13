@@ -1,6 +1,6 @@
 # Flujo y liquidez (011) · preguntas de Clarify para los fundadores
 
-12 de diciembre de 2026. Son las marcas `[NEEDS CLARIFICATION]` de [spec.md](spec.md), una por pregunta, con el mismo número (C-1 a C-14). Solo entra lo que no resuelven la decisión 28 (28.9, 28.11, 28.12), la 29.4, la 32, la 34.27, la 34.28, la 35 ni la 37. Todas son **propuestas `[P]`**: ninguna está decidida hasta que ustedes respondan (maestro §15.9). La primera opción de cada una es la recomendada. **Todas las cifras son ficticias** e inventadas aquí; ninguna sale de `docs/propuestas/`.
+12 de diciembre de 2026. Son las marcas `[NEEDS CLARIFICATION]` de [spec.md](spec.md), una por pregunta, con el mismo número (C-1 a C-15). Solo entra lo que no resuelven la decisión 28 (28.9, 28.11, 28.12), la 29.4, la 32, la 34.27, la 34.28, la 35 ni la 37. Todas son **propuestas `[P]`**: ninguna está decidida hasta que ustedes respondan (maestro §15.9). La primera opción de cada una es la recomendada. **Todas las cifras son ficticias** e inventadas aquí; ninguna sale de `docs/propuestas/`.
 
 **Ya decidido, no se pregunta:**
 
@@ -131,11 +131,23 @@
 
 *Por qué (a):* Plan agrupa todo lo que planifica sin tocar la barra, y juntar el mes y el dinero en una pantalla responde la pregunta completa. (b) parte la respuesta en dos sitios. (c) cambia §15.3.
 
+## Bloque 4 · Añadida tras la revisión de GPT
+
+**C-15 · ¿Se muestra lo que falta de un compromiso con fin, como la cuota inicial a la constructora?** (FR-018)
+
+**Ya decidido, no se pregunta:** la cuota inicial a la constructora es una recurrencia de gasto con fecha final o número de cuotas, no un crédito (35.2; 007 Q13); cada cuota pagada es un gasto real o un gasto con meta (28.10); el inmueble sobre planos cuenta en el patrimonio por lo pagado, y lo que falta pagar **no es una deuda** (37.8; 010 FR-034 a FR-036). Con C-3 (a), cada cuota pendiente ya aparece, mes por mes, en «por confirmar» de su mes, con «cuota n de N». Si no crearon la recurrencia, no aparece en ningún lado. Lo que se pregunta es solo si, además, se muestra lo que falta hasta el final.
+
+- **(a) Recomendada. Una línea por compromiso, en «Entra y sale».** Por ejemplo: «Cuota inicial · Apartamento: faltan 12 cuotas, $18.000.000 por confirmar; la última, el 10 de diciembre de 2027». Cuenta las cuotas sin resolver desde el mes en curso hasta la última, cada una con el importe de su versión (fijos y rangos por separado; las de importe desconocido se cuentan sin sumarlas). Va solo para las recurrencias de gasto con fecha final o número de cuotas, de cualquier tipo, no solo la constructora. En Yo, los compromisos privados; en Nosotros, los compartidos, por su importe completo. **Sin un total** de todos los compromisos. **Nunca** se resta del patrimonio, de un grupo de «Dónde está el dinero» ni de la cobertura. No es una deuda y no se rotula como tal.
+- (b) Solo mes por mes, dentro de los 12 meses de C-7, sin la línea de lo que falta. Para ver cuántas cuotas faltan, van a Recurrentes («cuota n de N»).
+- (c) Como (a), más un total de todos los compromisos con fin.
+
+*Por qué (a):* «¿cuánto nos falta pagarle a la constructora y hasta cuándo?» es una pregunta concreta, y la respuesta ya está en la recurrencia, sin inventar nada. Es lo previsto sin mezclarlo con lo real (29.4), con la misma forma del total de Recurrentes, y no contradice que no sea deuda: es lo que falta de un compromiso, no un saldo que reste. La 007 (Q13) dejó la terminación registrada para «una spec posterior». (b) deja la cifra fuera cuando el compromiso va más allá de 12 meses, que es lo normal en un inmueble sobre planos. (c) junta cosas distintas en un número que se lee como una deuda total, y compite con el patrimonio. *Costo de (a):* una cifra prevista nueva (la amplía ADR-024 §2), que solo es tan buena como la recurrencia. Si la constructora reajusta la cuota y no actualizan la recurrencia, la cifra queda corta, y se rotula «por confirmar». La deuda que quedará al recibir el inmueble (el crédito hipotecario futuro) **no** es esto: es una pregunta de Proyecciones.
+
 ---
 
 ## Lo que sale de las respuestas (para el gestor, no para preguntar)
 
-- **ADR-024 · Flujo y liquidez** (la parte de ADR-f sobre la política de inferencia de DEC-R17 que ADR-023 dejó a esta spec, con la de ADR-g y ADR-h que toca a esta capa, y la ampliación acotada de ADR-017 §3), **Propuesto** en este mismo PR y escrito sobre las opciones (a). Si alguna respuesta es otra, se reescribe antes del GO. Si C-4 es (b) o (c), C-5 es (b) o C-8 es (c), la política cambia de «describir» a «inferir» y la spec vuelve a Specify en esa parte. Si C-11 es (b), hace falta ADR-j antes del PR A. Si C-1 es (b), hace falta un ADR de métricas para `net_cash_outflow`.
+- **ADR-024 · Flujo y liquidez** (la parte de ADR-f sobre la política de inferencia de DEC-R17 que ADR-023 dejó a esta spec, con la de ADR-g y ADR-h que toca a esta capa, y la ampliación acotada de ADR-017 §3), **Propuesto** en este mismo PR y escrito sobre las opciones (a). Si alguna respuesta es otra, se reescribe antes del GO. Si C-4 es (b) o (c), C-5 es (b) o C-8 es (c), la política cambia de «describir» a «inferir» y la spec vuelve a Specify en esa parte. Si C-11 es (b), hace falta ADR-j antes del PR A. Si C-1 es (b), hace falta un ADR de métricas para `net_cash_outflow`. Si C-15 es (b), se quita de ADR-024 §2 la cifra de lo que falta de un compromiso, y F11 se reduce a la parte mes por mes.
 - **Claude Design**, solo para los patrones nuevos (spec, «Patrones de pantalla»): «Entra y sale» (11·1), «Dónde está el dinero» (11·2) y la cobertura teórica (11·3). Con C-14 (b), 11·2 se rediseña dentro de Patrimonio.
 - **Con C-9 y C-10 en (b) o (c)**, no hay tablas nuevas ni migración de tablas; el PR A queda en la lectura, el dominio y las pruebas.
 - **E2E:** ninguna spec nueva (6 de 6); el flujo principal entra como un caso en una existente (Plan, R8).

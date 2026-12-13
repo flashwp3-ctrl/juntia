@@ -84,6 +84,7 @@ quien lee:
 | Por confirmar · estimado | (Σ mínimos, Σ máximos) de las instancias `range` sin resolver del mes | F1, F4 |
 | Condicionales y desconocidos | lista, sin suma | F1 |
 | Aportes programados | Σ instancias de aporte programado sin resolver del mes (solo Yo) | F1, F4 |
+| Lo que falta de un compromiso con fin | por cada recurrencia de gasto con fecha final o número de cuotas: las instancias sin resolver desde el mes en curso hasta la última, con el importe de su versión, en forma b2; su número y la fecha de la última; sin total entre compromisos | F11 |
 | «Tu parte» real | Σ `transaction_allocations` de la persona en los gastos compartidos del mes | F2 |
 | «Tu parte» prevista | reparto de cada instancia compartida sin resolver según su versión, extremo por extremo; mayor residuo con `creditShares` | F2, F4 |
 | Grupo de disponibilidad | Σ fotos vigentes de las cuentas activas con foto del grupo; fecha más antigua; recuento de desactualizadas | F6 |

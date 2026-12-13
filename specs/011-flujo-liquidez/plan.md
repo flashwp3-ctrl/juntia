@@ -2,7 +2,7 @@
 
 **Branch**: `claude/011-flujo-liquidez-docs` (la carpeta de la spec y la rama son independientes, ADR-012 §1.5) | **Date**: 2026-12-12 | **Spec**: [spec.md](spec.md)
 
-**Input**: la spec, **con Clarify pendiente** (C-1 a C-14, [clarify-preguntas.md](clarify-preguntas.md)),
+**Input**: la spec, **con Clarify pendiente** (C-1 a C-15, [clarify-preguntas.md](clarify-preguntas.md)),
 y [ADR-024](../../docs/adr/ADR-024-flujo-y-liquidez.md) · Flujo y liquidez,
 **Propuesto** en este mismo PR. `main` en `f2f98f5`.
 
@@ -82,7 +82,7 @@ DEC-R17 es **«describir, no inferir»** (ADR-024 §3): ninguna cifra de
 `public`; ADR-013). **Dos tablas nuevas** ([data-model.md](data-model.md));
 ninguna tabla existente gana columnas; ninguna función existente se redefine.
 
-**Testing**: dominio (Vitest) con los casos F1 a F10 de
+**Testing**: dominio (Vitest) con los casos F1 a F11 de
 [contracts/casos-sinteticos.md](contracts/casos-sinteticos.md) y pruebas de
 propiedad; pgTAP (`supabase/tests/20*.test.sql`); integración
 (`tests/integration/cash-flow*.test.ts`); componentes (RTL); **un caso E2E en
@@ -119,7 +119,7 @@ hace falta ADR-j antes del PR A.
 
 ### Propuestas `[P]` que toca el slice
 
-Las catorce de Clarify (C-1 a C-14), **pendientes** de los fundadores. ADR-024 no
+Las quince de Clarify (C-1 a C-15), **pendientes** de los fundadores. ADR-024 no
 añade propuestas propias: sus decisiones de arquitectura salen de las respuestas.
 
 ### Verificaciones `[V]` que toca el slice
@@ -206,7 +206,7 @@ el de la 010, y los aprueban los fundadores antes del PR B.
 
 | Comp | Qué muestra | Estados mínimos |
 | --- | --- | --- |
-| **11·1 · Entra y sale** | «Ya pasó» y «por confirmar» lado a lado (en 390, uno encima del otro con su rótulo); entradas y salidas; fijo y estimado como rango; condicionales y desconocidos aparte, sin suma; abonos; cuotas «según la tabla del crédito»; apartado para metas y aportes programados; la diferencia de lo real descrita; en Yo, «tu parte de lo de Nosotros» en un bloque aparte; en Nosotros, «sin ingresos compartidos registrados» | mes en curso en Yo; en Nosotros; mes pasado (solo real); mes futuro (solo previsto); vacío; sin recurrencias; solo estimados; con condicionales; salió más de lo que entró |
+| **11·1 · Entra y sale** | «Ya pasó» y «por confirmar» lado a lado (en 390, uno encima del otro con su rótulo); entradas y salidas; fijo y estimado como rango; condicionales y desconocidos aparte, sin suma; abonos; cuotas «según la tabla del crédito»; apartado para metas y aportes programados; la diferencia de lo real descrita; en Yo, «tu parte de lo de Nosotros» en un bloque aparte; en Nosotros, «sin ingresos compartidos registrados» | mes en curso en Yo; en Nosotros; mes pasado (solo real); mes futuro (solo previsto); vacío; sin recurrencias; solo estimados; con condicionales; salió más de lo que entró; con compromisos con fin y su línea de lo que falta (C-15) |
 | **11·2 · Dónde está el dinero** | Grupos por disponibilidad con su suma de saldos declarados, la fecha más antigua y el recuento de desactualizadas; las cuentas de cada grupo; vencimientos próximos; «apartado para metas» por cuenta y su aviso neutro si supera el saldo; en Yo, «tu parte» de Nosotros aparte | normal en Yo; en Nosotros; un grupo vacío; cuentas sin saldo; todo desactualizado; apartado mayor que el saldo; sin cuentas (lleva a Patrimonio) |
 | **11·3 · Cobertura teórica** | La cobertura en meses con un decimal, el saldo de las metas de emergencia, el gasto esencial declarado con su fecha y los supuestos | con cobertura; sin gasto esencial (invita a declararlo); sin metas de emergencia; gasto esencial desactualizado; cobertura 0,0 |
 
@@ -219,7 +219,7 @@ tanda que 11·2.
 
 | Paso | Qué | Quién | Condición |
 | --- | --- | --- | --- |
-| 0 | **Clarify** (C-1 a C-14) y ajuste de la spec, el Plan, las Tasks, los casos y ADR-024 a las respuestas | fundadores; sesión de la spec | — |
+| 0 | **Clarify** (C-1 a C-15) y ajuste de la spec, el Plan, las Tasks, los casos y ADR-024 a las respuestas | fundadores; sesión de la spec | — |
 | 1 | **Aceptación de ADR-024**, en este mismo PR, con el GO definitivo de GPT | gestor, con el texto de los fundadores | paso 0 |
 | 2 | Merge de este PR; cierra T000 | fundadores | paso 1 |
 | 3 | **Comps** 11·1 a 11·3 aprobados a 390 y 1440 px | fundadores | después del paso 0; en paralelo con 2 |
@@ -230,7 +230,7 @@ tanda que 11·2.
 | 8 | Gate, revisión y merge del PR B (sin migraciones) | gestor y fundadores | GO del PR B |
 | 9 | Verificaciones humanas; PR de cierre con `evidence.md` | los fundadores y el gestor | A y B en producción |
 
-**Dónde se cierra cada `[V]` de ADR-024:** V1 (casos F1 a F10 al peso) y V2 (no
+**Dónde se cierra cada `[V]` de ADR-024:** V1 (casos F1 a F11 al peso) y V2 (no
 doble conteo de cuotas) en el PR A, dominio; V3 (privacidad, F9) y V4 (las dos
 escrituras: mismo contexto, idempotencia y concurrencia) en el PR A, pgTAP e
 integración; V5 (0 cambios en las métricas; exportación, borrado y restauración
@@ -241,7 +241,7 @@ SC-005 y SC-007) en el PR B y el paso 9.
 
 | PR | Archivos principales | Listo cuando |
 | --- | --- | --- |
-| A | `supabase/migrations/<ts>_cash_flow_tables.sql` y `<ts>_cash_flow_functions.sql`; `supabase/tests/20_cash_flow.test.sql`, `20a_cash_flow_tables.test.sql`, `20b_cash_flow_privacy.test.sql`, `01_privileges.test.sql` y `12_restore_schema.test.sql`; `src/domain/cash-flow/`; `src/lib/db/cash-flow.ts`, `errors.ts`, `export.ts`; `scope.sql` y `closure.sql`; `tests/fixtures/cash-flow/`; `tests/integration/cash-flow*.test.ts` y `restore-cash-flow.test.ts`; `controlled-tables.test.ts`; la nota de ADR-013 | V1 a V5 en verde; F1 a F10 al peso |
+| A | `supabase/migrations/<ts>_cash_flow_tables.sql` y `<ts>_cash_flow_functions.sql`; `supabase/tests/20_cash_flow.test.sql`, `20a_cash_flow_tables.test.sql`, `20b_cash_flow_privacy.test.sql`, `01_privileges.test.sql` y `12_restore_schema.test.sql`; `src/domain/cash-flow/`; `src/lib/db/cash-flow.ts`, `errors.ts`, `export.ts`; `scope.sql` y `closure.sql`; `tests/fixtures/cash-flow/`; `tests/integration/cash-flow*.test.ts` y `restore-cash-flow.test.ts`; `controlled-tables.test.ts`; la nota de ADR-013 | V1 a V5 en verde; F1 a F11 al peso |
 | B | `src/app/(app)/plan/flujo/`; `src/features/cash-flow/`; `src/features/plan/` (solo la entrada); `src/lib/copy/es.ts`; `docs/GLOSSARY.md`; `tests/e2e/budgets.e2e.ts` (un caso); `tests/a11y/` (la ruta) | axe y el caso E2E en verde; capturas frente a los comps aprobados |
 | Cierre | `specs/011-flujo-liquidez/evidence.md`; el maestro (§15.1) | V6; SC-006 a SC-008 |
 
@@ -284,11 +284,11 @@ tarea necesita algo de otra lista, se para y se plantea al gestor.
 ```text
 specs/011-flujo-liquidez/
 ├── spec.md                     # Specify (Clarify pendiente)
-├── clarify-preguntas.md        # C-1 a C-14, para los fundadores
+├── clarify-preguntas.md        # C-1 a C-15, para los fundadores
 ├── plan.md                     # este archivo
 ├── data-model.md               # tablas, restricciones, cifras derivadas
 ├── contracts/
-│   └── casos-sinteticos.md     # F1 a F10, con el resultado esperado
+│   └── casos-sinteticos.md     # F1 a F11, con el resultado esperado
 ├── tasks.md                    # Tasks (34.27.6, mismo PR)
 ├── checklists/requirements.md
 ├── design-prompt.md            # después de Clarify: los comps 11·1 a 11·3
