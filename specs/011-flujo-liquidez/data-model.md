@@ -55,7 +55,7 @@ columnas a `savings_goals` ni a `net_worth_items`.
 
 El gasto esencial mensual declarado de un contexto, con su historia. **Solo
 inserción**, como las fotos de la 010: declarar otro importe es una fila nueva;
-rige la más reciente.
+rige la más reciente por `declared_on`, luego por `created_at` y luego por `id` (el mayor).
 
 | Columna | Tipo | Regla |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ rige la más reciente.
 | `amount_minor` | `bigint` | `> 0`, múltiplo de 100, ≤ 99.999.999.900 (el tope de un gasto) |
 | `declared_on` | `date` | la fecha de la declaración en `America/Bogota`; no futura |
 | `author_user_id` | `uuid` | quien la escribe; en Nosotros, cualquiera de los dos (FR-074) |
-| `created_at` | `timestamptz` | `clock_timestamp()`; desempata dos del mismo día |
+| `created_at` | `timestamptz` | `clock_timestamp()`; desempata dos del mismo día (y, si coincide, `id`) |
 
 - Un `UPDATE` no está permitido; un `DELETE` solo lo hace el borrado de cuenta
   (trigger, como `credit_events` y `net_worth_snapshots`).
@@ -89,7 +89,7 @@ Las calcula el dominio al leer (`src/domain/cash-flow/`), con lo visible para
 quien lee. **Límites de mes:** del día 1 al último día del mes en
 `America/Bogota`, sobre `transaction_date` (movimientos), `entry_date` (aportes y
 retiros de metas) y `effective_date` (eventos de crédito). **En el mes en curso,
-lo real va hasta hoy, incluido**; lo registrado con fecha posterior se lista
+lo real va hasta hoy, incluido**; un movimiento con fecha posterior se lista
 aparte y no suma (FR-011).
 
 | Cifra | Regla | Caso |
@@ -97,19 +97,19 @@ aparte y no suma (FR-011).
 | Entró (real) de un mes, Yo | Σ ingresos de la persona con fecha en el mes (hasta hoy en el mes en curso), activos | F1, F5 |
 | Salió (real) de un mes, Yo | Σ **gastos** privados de la persona en el mes (hasta hoy en el mes en curso), activos; **sin abonos** | F1, F1b, F5 |
 | Salió (real) de un mes, Nosotros | Σ gastos de la pareja en el mes, activos (`group_total` del mes); sin abonos | F2 |
-| Abonos a créditos (real) | Σ eventos de abono no anulados de los créditos del contexto, con `effective_date` en el mes; **fila propia**, fuera de «salió» | F1b, F3 |
+| Abonos a créditos (real) | Σ eventos de abono no anulados de los créditos del contexto, también de los ya pagados o archivados, con `effective_date` en el mes; **fila propia**, fuera de «salió» | F1b, F3 |
 | Diferencia (real), Yo | entró − **gastos** (salió), solo si los dos tienen algo registrado; con su signo descrito en palabras y el rótulo de alcance «en lo tuyo (sin tu parte de Nosotros)»; los abonos y lo apartado no la cambian | F1, F1b, F5 |
-| Registrado con fecha futura | lista de movimientos, abonos y aportes del contexto con fecha posterior a hoy en el mes en curso (o en un mes futuro); **sin suma** | F1c |
+| Registrado con fecha futura | lista de **movimientos** (ingresos y gastos) del contexto con fecha posterior a hoy en el mes en curso (o en un mes futuro); **sin suma**. Los abonos y los aportes no pueden tener fecha futura (009 FR-031; JT208) | F1c |
 | Apartado / retirado de metas | aportes (`contribution`) / retiros (`withdrawal`) del mes en las metas del contexto, **sin los anulados** (con un `void` que los anula) **ni los usos** (`usage`, parte de un gasto con meta) (Yo: privadas; Nosotros: compartidas) | F1 |
 | Por confirmar · fijo | Σ importes `fixed` de las instancias de Recurrentes sin resolver del mes; **sin las cuotas de la tabla** | F1, F4 |
 | Por confirmar · estimado | (Σ mínimos, Σ máximos) de las instancias `range` sin resolver del mes | F1, F4 |
-| Cuotas según la tabla del crédito | Σ cuotas de `creditSchedule` (cuota más seguros vigentes) que vencen hoy o después, en el mes, de los créditos del contexto **sin recurrencia vinculada**; **línea propia**, sin total combinado con las instancias | F3, F4 |
+| Cuotas según la tabla del crédito | Σ de `payment + insurance` de las filas de `creditSchedule` (el total del motor, sin sumar otro seguro) que vencen hoy o después, en el mes, de los créditos **activos** del contexto **sin recurrencia vinculada** (un crédito pagado o archivado no aporta); **línea propia**, sin total combinado con las instancias | F3, F4 |
 | Aviso de posible doble registro | por cada cuota de la tabla: existe en el contexto una recurrencia de gasto activa, **no vinculada** a ningún crédito, con el mismo importe y el mismo día del mes; solo un aviso, sin cifra | F3b |
-| Condicionales y desconocidos | lista, sin suma | F1 |
+| Condicionales y desconocidos | lista, sin suma; la condición, de la versión exacta | F1 |
 | Aportes programados | Σ instancias de aporte programado sin resolver del mes (solo Yo; las de metas compartidas, en «tu parte») | F1, F4 |
 | Lo que falta de un compromiso con fin | por cada recurrencia de gasto con fecha final o número de cuotas, **no vinculada a un crédito** y de frecuencia distinta de `once`: las instancias sin resolver desde el mes en curso hasta la última, con el importe de su versión, en forma b2, rotulada «desde este mes»; su número y la fecha de la última; las sin resolver de meses pasados, en una lista aparte sin sumar; sin total entre compromisos | F11 |
 | «Tu parte» real | Σ `transaction_allocations` de la persona en los gastos compartidos del mes | F2 |
-| «Tu parte» prevista de Recurrentes | reparto de cada instancia compartida sin resolver **según su versión** (`split_mode`, porcentajes o partes, que trae `cash_flow_month`), extremo por extremo; mayor residuo con `splitAmount` (`src/domain/allocations/`) | F2, F4, F11b |
+| «Tu parte» prevista de Recurrentes | reparto de cada instancia compartida sin resolver **según su versión exacta** (`rule_id + version_no`: `split_mode`, porcentajes o partes, que trae `cash_flow_month`; la fijada, si la tiene), extremo por extremo; mayor residuo con `splitAmount` (`src/domain/allocations/`) | F2, F4, F11b |
 | «Tu parte» de las cuotas de la tabla | cada cuota de la tabla de un crédito de Nosotros repartida según la responsabilidad acordada del crédito, con `creditShares` (009) | F3 |
 | Grupo de disponibilidad | Σ fotos vigentes de las cuentas activas con foto del grupo; fecha más antigua; recuento de desactualizadas | F6 |
 | «Tu parte» de un grupo | Σ `netWorthShares(saldo, participación)` de la persona en las cuentas de Nosotros del grupo | F6b |
@@ -124,46 +124,69 @@ cuotas de la tabla con las instancias de Recurrentes, ni un abono con los gastos
 
 ## Lecturas
 
-Con Clarify (decisión 40), el PR A **compone las lecturas que ya existen**, sin
-cambiar su contrato, y añade una sola lectura nueva, de solo lectura:
+Con Clarify (decisión 40), el PR A añade **una sola lectura nueva**, de solo
+lectura, `public.cash_flow_month(p_context, p_month)`, que **compone dentro de
+la misma sentencia** las lecturas que ya existen, **sin redefinir sus
+contratos**. Las tres son funciones SQL `stable security invoker`: llamadas
+dentro de una sentencia, ven su misma instantánea.
 
-- **Recurrentes:** `public.recurring_occurrences_between(p_from, p_to,
-  p_context, p_rule_id)` (007), con la proyección autorizada de ADR-016 §7.6.
-  Para la línea de C-15 se lee **por regla** (`p_rule_id`), solo para las reglas
-  con número de cuotas o fecha final, con `p_to` igual a la fecha de la última
-  cuota; **nunca** con `p_to = infinity` sin `p_rule_id` (R4).
-- **Créditos:** `public.credits_screen` y los términos y eventos del dominio de
-  la 009, para `creditSchedule`, `creditShares`, los abonos y el aviso `paidRule`
-  (ADR-022 §10).
-- **Patrimonio:** `public.net_worth_screen(p_context)` (010), con la
-  disponibilidad, el vencimiento, la foto vigente y la participación.
-- **Metas:** las lecturas de metas existentes, con su `goal_balance` y su
-  `goal_type`.
-- **Nueva: `public.cash_flow_month(p_context, p_month)`**, que devuelve:
-  - los movimientos reales del mes del contexto (ingresos y gastos privados de
-    quien lee, en Yo; gastos de la pareja con la parte de quien lee, en
-    Nosotros), con el vínculo de cada movimiento a la instancia de Recurrentes
-    que lo creó, si lo hay, para «cuota n de N» en lo real (FR-018);
-  - los abonos del mes y los aportes y retiros del mes, sin anulados ni usos;
-  - lo registrado con fecha posterior a hoy, marcado aparte (FR-011);
-  - **las versiones vigentes en el rango de las reglas compartidas visibles**,
-    con su pagador y su reparto (`split_mode`, porcentajes o partes) o la parte
-    de quien lee ya calculada, porque `recurring_occurrences_between` no trae el
-    reparto y `recurring_rules_overview` trae solo la última versión. **Los
-    contratos de la 007 no cambian** (A2);
-  - los vínculos meta–cuenta visibles y el gasto esencial vigente del contexto.
+| Fuente, llamada dentro de la sentencia | Qué aporta |
+| --- | --- |
+| `public.recurring_occurrences_between(p_from, p_to, p_context, p_rule_id)` (007) | las instancias del mes, con la proyección autorizada de ADR-016 §7.6, cada una con su `rule_id` y su `version_no` |
+| `juntia_data.recurring_rule_versions`, unida por **`rule_id + version_no`**, bajo la misma RLS | los datos de la **versión exacta** de cada instancia: pagador, reparto (`split_mode`, porcentajes o partes) y texto de la condición. Para una instancia con valores fijados (ADR-016 §2) es la versión fijada, no la última (F2b) |
+| `public.credits_screen(p_context)` (009) | los créditos del contexto con sus términos, sus eventos, su estado y su vínculo con una recurrencia (`recurring_rule_id`), para elegir la fuente de cada cuota y calcular `creditSchedule` y `creditShares` en el dominio |
+| `public.net_worth_screen(p_context)` (010) | las cuentas con su disponibilidad, su vencimiento, su foto vigente y su participación |
+| las tablas de esta spec y de Metas, bajo su RLS | los vínculos meta–cuenta visibles, los movimientos del ledger de las metas del contexto (el dominio calcula `goal_balance` con `src/domain/goals/`) y el gasto esencial vigente |
 
-  Devuelve filas y totales por tipo, **nunca** combinados con lo previsto. Un
-  contexto ajeno da **el mismo error** que uno que no existe (FR-070). **Agrega
-  sus fuentes en una sola sentencia SQL con un único `today`** (la fecha de
-  Bogotá calculada una vez), como ADR-021, para que ninguna parte vea otro
-  instante. Las lecturas que compone el cliente (Recurrentes, Créditos,
-  Patrimonio, Metas) son llamadas aparte: su **tolerancia** es la de cualquier
-  pantalla con varias lecturas (un cambio entre dos llamadas se ve en la
-  siguiente carga), y como Flujo nunca combina sus cifras con las de
-  `cash_flow_month`, ninguna cifra queda inconsistente; la integración lo prueba
-  con una escritura entre las dos lecturas (T012). El Plan (R2) explica por qué
-  es una lectura nueva y no un cálculo en el cliente sobre las de Actividad.
+Además devuelve:
+
+- los movimientos reales del mes del contexto (ingresos y gastos privados de
+  quien lee, en Yo; gastos de la pareja con la parte de quien lee, en Nosotros),
+  con el vínculo de cada movimiento a la instancia de Recurrentes que lo creó, si
+  lo hay, para «cuota n de N» en lo real (FR-018);
+- los abonos del mes (eventos de abono no anulados, también de créditos ya
+  pagados o archivados) y los aportes y retiros del mes, sin anulados ni usos;
+- los movimientos con fecha posterior a hoy, marcados aparte (FR-011).
+
+**Un único `today`** (la fecha de Bogotá calculada una vez) sirve a toda la
+sentencia, como ADR-021. Devuelve filas por tipo, **nunca** combinadas con lo
+previsto. Un contexto ajeno da **el mismo error** que uno que no existe (FR-070).
+Los contratos de la 007, la 009 y la 010 **no cambian**.
+
+**Lo que falta de un compromiso con fin (C-15).** Se lee **por regla**
+(`p_rule_id`), solo para las reglas de gasto con número de cuotas o fecha final,
+no vinculadas a un crédito y no `once`, también dentro de la sentencia: con
+`p_to` igual a la fecha final de la regla si la tiene; con número de cuotas, sin
+tope de fecha pero **siempre con `p_rule_id`**, porque la proyección se detiene
+en la posición N. **Nunca** con `p_to = infinity` sin `p_rule_id` (R4). La
+última cuota y su fecha son **la última instancia que devuelve la proyección**,
+con sus versiones, pausas, omisiones y fin a mano: Flujo no la calcula por su
+cuenta.
+
+### Política de coherencia (F188-01)
+
+Hay datos que dependen unos de otros: cada instancia y el reparto de su versión;
+cada vínculo meta–cuenta y el saldo de su meta; la fuente de cada cuota y el
+vínculo entre el crédito y su recurrencia.
+
+1. **Primera opción, la que se implementa:** todo lo que una cifra de Flujo
+   combina sale de **la misma sentencia** de `cash_flow_month`, como dice la
+   tabla de arriba. Ninguna cifra mezcla datos de dos instantáneas.
+2. **Si alguna parte no pudiera componerse en la sentencia** (el PR A lo dice en
+   su descripción, con su motivo), el servidor **comprueba la coherencia antes de
+   calcular**: cada instancia tiene su `(rule_id, version_no)` entre las
+   versiones devueltas; cada crédito sin recurrencia vinculada sigue sin ella en
+   la lectura de Recurrentes (y al revés); cada vínculo meta–cuenta tiene su meta
+   y su ledger. Si algo falta o no casa, **relee una vez**, acotado a lo que
+   falta (las versiones de esas reglas, o esa regla); si sigue sin casar, la
+   sección muestra **un estado de error claro**, con «Reintentar».
+3. **Nunca** se sustituye en silencio una versión por otra (por ejemplo, la
+   última en vez de la fijada) ni se muestran cifras parciales.
+4. Sin Realtime ni transacciones distribuidas: una lectura es una foto
+   coherente; el cambio siguiente se ve en la siguiente carga.
+
+La integración lo prueba (T012): una **edición real de una recurrencia** entre
+dos lecturas, y la instancia conserva el importe y el reparto de su versión.
 
 ## Escrituras
 

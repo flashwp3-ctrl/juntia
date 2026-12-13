@@ -145,50 +145,66 @@ Locales y reversibles. Cada una con su alternativa descartada.
   SQL que devuelva el flujo calculado. Exigiría reimplementar en PL/pgSQL la
   expansión de recurrencias por versión y la tabla de amortización de la 009, que
   hoy viven en TypeScript.
-- **R2 · Una sola lectura nueva, `cash_flow_month`.** Los movimientos del mes por
-  contexto, con la parte de quien lee en Nosotros y el vínculo de cada movimiento
-  con su instancia de Recurrentes; los aportes y retiros sin anulados ni usos;
-  los abonos; lo registrado con fecha posterior a hoy, marcado aparte; **las
-  versiones vigentes en el rango de las reglas compartidas visibles, con su
-  pagador y su reparto** (o la parte de quien lee ya calculada), porque
+- **R2 · Una sola lectura nueva, `cash_flow_month`, que compone en una sola
+  sentencia (F188-01).** Llama **dentro de la misma sentencia**, con una sola
+  instantánea y un único `today` (como ADR-021), a `recurring_occurrences_between`,
+  `credits_screen` y `net_worth_screen`, funciones `stable security invoker`, sin
+  redefinir sus contratos; une a cada instancia los datos de **su versión
+  exacta** por `rule_id + version_no` en `recurring_rule_versions` (pagador,
+  reparto y condición; la fijada, si la tiene), porque
   `recurring_occurrences_between` no trae el reparto y `recurring_rules_overview`
-  trae solo la última versión, **sin cambiar los contratos de la 007** (A2); los
-  vínculos y el gasto esencial vigente. Todo en una llamada con error
-  indistinguible para un contexto ajeno, y **en una sola sentencia SQL con un
-  único `today`** (la fecha de Bogotá calculada una vez), como ADR-021. Las
-  lecturas de la 007 a la 010 que el servidor compone son llamadas aparte; su
-  tolerancia (un cambio entre dos llamadas se ve en la siguiente carga) no
-  produce cifras inconsistentes porque Flujo nunca combina sus cifras, y la
-  integración lo prueba con una escritura entre dos lecturas (M6). *Alternativa:* componer las lecturas de Actividad en el
-  cliente. Actividad pagina y filtra para su propia pantalla; usarla como fuente
-  del flujo ataría las dos y multiplicaría las llamadas.
+  trae solo la última versión; y añade los movimientos del mes con la parte de
+  quien lee y su vínculo con la instancia, los abonos, los aportes y retiros sin
+  anulados ni usos, los movimientos con fecha futura marcados aparte, los
+  vínculos meta–cuenta con el ledger de sus metas y el gasto esencial vigente.
+  Error indistinguible para un contexto ajeno. **Política de coherencia**
+  ([data-model.md](data-model.md), «Política de coherencia»): todo lo que una
+  cifra combina sale de esa sentencia; si una parte quedara fuera, el servidor
+  comprueba la coherencia (cada `version_no` entre las versiones devueltas, cada
+  vínculo crédito–recurrencia igual en las dos fuentes, cada vínculo
+  meta–cuenta con su meta), relee una vez lo que falta y, si no casa, muestra un
+  estado de error claro; nunca sustituye una versión por otra ni muestra cifras
+  parciales. Sin Realtime ni transacciones distribuidas. *Alternativa:* llamar
+  las lecturas por separado desde el servidor. Una edición entre dos llamadas
+  podría mezclar una instancia con el reparto de otra versión. *Otra
+  alternativa:* componer las lecturas de Actividad en el cliente. Actividad
+  pagina y filtra para su propia pantalla; usarla como fuente del flujo ataría
+  las dos y multiplicaría las llamadas.
 - **R3 · Lo previsto viene de `recurring_occurrences_between`, sin redefinirla.**
-  El servidor la llama con el mes y el contexto; el dominio filtra las instancias
-  sin resolver, separa fijo, rango, condicional y desconocido, y reparte las
-  compartidas con la versión de cada instancia. *Alternativa:* una lectura nueva
-  de lo previsto. Duplicaría la proyección autorizada de ADR-016 §7.6 y su
-  privacidad ya probada (15g).
+  `cash_flow_month` la llama dentro de su sentencia con el mes y el contexto; el
+  dominio filtra las instancias sin resolver, separa fijo, rango, condicional y
+  desconocido, y reparte las compartidas con **la versión exacta** de cada
+  instancia (F2b). *Alternativa:* una lectura nueva de lo previsto. Duplicaría la
+  proyección autorizada de ADR-016 §7.6 y su privacidad ya probada (15g).
 - **R4 · Riesgo de rendimiento de la expansión.** La T093 de la 007 dejó la
   expansión en O(1) por instancia (`15g_recurring_between_o1.test.sql`). Un mes es
   la ventana más corta; el horizonte de 12 meses (C-7) se abre **mes a mes**, sin
   precargar. **La línea de C-15** (lo que falta de un compromiso con fin) se lee
   **por regla**: solo las reglas de gasto con número de cuotas o fecha final, no
-  vinculadas a un crédito y no `once`, cada una con `p_rule_id` y `p_to` igual a
-  la fecha de su última cuota. **Nunca** se llama con `p_to = infinity` sin
-  `p_rule_id`. F11 lo prueba en integración sobre la lectura real. Si la p95 de la ruta sube, la mitigación es cachear por petición, no
-  ampliar la ventana. *Alternativa:* precargar el año. Multiplica por doce la
-  expansión sin que nadie la pida.
+  vinculadas a un crédito y no `once`, cada una con `p_rule_id`; con `p_to` igual
+  a la fecha final si la regla la tiene, y con número de cuotas sin tope de fecha
+  pero siempre con `p_rule_id`, porque la proyección se detiene en la posición N.
+  **La última cuota es la última instancia que devuelve la proyección**, con sus
+  versiones, pausas, omisiones y fin: Flujo no la calcula. **Nunca** se llama con
+  `p_to = infinity` sin `p_rule_id`. F11 lo prueba en integración sobre la
+  lectura real. Si la p95 de la ruta sube, la mitigación es cachear por
+  petición, no ampliar la ventana. *Alternativa:* precargar el año. Multiplica
+  por doce la expansión sin que nadie la pida.
 - **R5 · Las cuotas de la tabla reutilizan `creditSchedule`.** Para un crédito
-  sin recurrencia vinculada, el dominio toma de `creditSchedule` (009) las cuotas
-  con vencimiento en el mes, hoy o después, y las pone en **su propia línea**,
-  «según la tabla del crédito», **fuera del total de gastos previstos de
-  Recurrentes** (A1). Con recurrencia vinculada, la cuota sale **solo** de la
-  recurrencia (FR-030). El aviso de posible doble registro compara cada cuota de
-  la tabla con las recurrencias de gasto activas no vinculadas del contexto
-  (mismo importe y mismo día del mes), como `possibleDoubleCount` de la 010. Un
-  crédito pagado con su recurrencia vinculada activa conserva sus instancias con
-  el aviso `paidRule` de la 009 (FR-034). *Alternativa:* usar siempre la tabla. Contaría dos veces la cuota
-  cuando la recurrencia ya la muestra.
+  **activo** sin recurrencia vinculada, el dominio toma de `creditSchedule` (009)
+  las cuotas con vencimiento en el mes, hoy o después, con el importe total del
+  motor (`payment + insurance` de cada fila, como el detalle del crédito; sin
+  sumar otro seguro), y las pone en **su propia línea**, «según la tabla del
+  crédito», **fuera del total de gastos previstos de Recurrentes** (A1). Con
+  recurrencia vinculada, la cuota sale **solo** de la recurrencia (FR-030). El
+  aviso de posible doble registro compara cada cuota de la tabla con las
+  recurrencias de gasto activas no vinculadas del contexto (mismo importe y mismo
+  día del mes), como `possibleDoubleCount` de la 010; es una ayuda, no una
+  garantía. Un crédito pagado o archivado no aporta cuotas de la tabla; si su
+  recurrencia vinculada sigue activa, sus instancias siguen (en uno pagado, con
+  el aviso `paidRule` de la 009), y sus abonos siguen en lo real (FR-034).
+  *Alternativa:* usar siempre la tabla. Contaría dos veces la cuota cuando la
+  recurrencia ya la muestra.
 - **R6 · Los repartos reutilizan `splitAmount`, `creditShares` y
   `netWorthShares`.** «Tu parte» prevista de una instancia compartida de
   Recurrentes usa `splitAmount` (`src/domain/allocations/`) con el reparto de

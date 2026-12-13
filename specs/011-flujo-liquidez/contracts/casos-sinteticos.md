@@ -2,7 +2,8 @@
 
 **Todo es ficticio.** Ninguna cifra sale de los fundadores ni de
 `docs/propuestas/`. Son el resultado esperado de SC-001 y de FR-010 a FR-073 (F11, de FR-018), con las
-correcciones de la revisión adversarial del 12 de diciembre de 2026 (F1b, F1c y F3b), y
+correcciones de la revisión adversarial del 12 de diciembre de 2026 (F1b, F1c y F3b)
+y del GO condicionado de GPT (F2b; F1c sin abonos ni aportes con fecha futura), y
 están escritos para las opciones (a) de Clarify ([clarify-preguntas.md](../clarify-preguntas.md)),
 que los fundadores eligieron el 12 de diciembre de 2026 (decisión 40).
 
@@ -97,14 +98,18 @@ Variante de F1, **independiente**. Hoy, 2026-12-20, Ana registra:
 | --- | --- | ---: | --- |
 | Almuerzo | 2026-12-20 (hoy) | 45.000 | En «salió»: hoy cuenta |
 | Regalo | 2026-12-24 | 95.000 | Aparte, «registrado con fecha futura», **sin sumar** |
-| Aporte manual a Viaje | 2026-12-28 | 100.000 | Aparte, «registrado con fecha futura», sin sumar a lo apartado |
-| Abono al crédito de libre inversión | 2026-12-30 | 200.000 | Aparte, «registrado con fecha futura», sin sumar a los abonos |
 | Gasto «Matrícula del curso» | 2027-01-05 | 60.000 | En enero, aparte de lo previsto y sin sumar |
 
 Diciembre: **salió $1.129.477** ($1.084.477 + $45.000); apartado **$500.000**;
-abonos: ninguno registrado hasta hoy; diferencia **«entraron $5.420.523 más de
+diferencia **«entraron $5.420.523 más de
 lo que salió»**. Lo registrado con fecha futura no entra en ninguna de esas
 cifras. El 24 de diciembre, cuando ya sea «hoy», el regalo pasa a «salió».
+
+**Solo los movimientos** admiten fecha futura (002, Q13). Un abono con fecha
+futura no existe: la 009 lo rechaza (FR-031); un abono planeado vive en «otro»
+de la Distribución mensual y no es un evento ni una instancia de Flujo (FR-033).
+Un aporte o un retiro de meta con fecha futura tampoco: la base de Metas lo
+rechaza (JT208). F1c no los usa.
 
 ## F2 · Nosotros en diciembre y «tu parte» (FR-010, FR-072)
 
@@ -154,6 +159,29 @@ propio):
   tienen «tu parte», con `creditShares` (F3).
 - **Ninguna lectura de Yo** devuelve un campo con lo propio más «tu parte» (por
   ejemplo, $1.084.477 + $1.999.180 = $3.083.657 para Ana).
+
+### F2b · Una instancia que conserva una versión anterior (F188-03; ADR-016 §2)
+
+Variante **independiente** de F2 (F2 y F4 no la incluyen). Regla «Administración»
+de Nosotros, mensual el día 27:
+
+| Paso | Fecha | Qué pasa |
+| --- | --- | --- |
+| 1 | — | Versión 1: fija de $350.000, partes iguales |
+| 2 | 2026-12-15 | Se omite la instancia del 2026-12-27: queda **fijada en la versión 1** (su primer hecho) |
+| 3 | 2026-12-16 | Se deshace la omisión: vuelve a estar sin resolver y **conserva la versión 1 fijada** (P7 (a)) |
+| 4 | 2026-12-20 (hoy) | Se edita la regla: versión 2, fija de $400.000, reparto 60/40 (Ana/Beto). El corte c es noviembre, así que la versión 2 rige desde diciembre para las posiciones **sin valores fijados** |
+
+| Mes | Instancia | Versión exacta | Importe | «Tu parte» de Ana | «Tu parte» de Beto |
+| --- | --- | --- | ---: | ---: | ---: |
+| Diciembre de 2026 | 2026-12-27 | **1** (fijada) | **350.000** | **175.000** | **175.000** |
+| Enero de 2027 | 2027-01-27 | 2 | 400.000 | 240.000 | 160.000 |
+
+La lectura trae los datos de la versión **por `rule_id + version_no`** de cada
+instancia. Si tomara la última versión de la regla, diciembre daría $400.000 y
+$240.000 / $160.000: **es el error que este caso detecta**. Lo mismo vale para
+el texto de la condición de un ingreso condicional: sale de la versión exacta de
+la instancia, y solo lo lee la dueña de la regla.
 
 ## F3 · Créditos en el flujo (FR-030 a FR-034)
 
@@ -362,6 +390,10 @@ Con las cuentas de Ana, Beto y Caro:
 
   Desactualizado, la cobertura se calcula igual y lleva su marca.
 
+- **Gasto esencial vigente:** con dos declaraciones del mismo `declared_on`,
+  rige la de `created_at` mayor; si también coinciden, la de `id` mayor. El
+  resultado nunca depende del orden de lectura.
+
 ## F11 · Compromisos con fin: la cuota inicial a la constructora (FR-018; C-15)
 
 **Fixture independiente:** no se mezcla con F1 a F10 (sus totales no cambian).
@@ -406,8 +438,11 @@ Solo tiene estas recurrencias, la misma pareja y el mismo «hoy».
   (007, Q13).
 - **Dominio e integración:** F11 se prueba en el dominio y **también en
   integración, sobre la lectura real**: `recurring_occurrences_between` por regla
-  (`p_rule_id`), con `p_to` igual a la fecha de la última cuota (2027-12-10 en
-  F11a; 2027-02-05 en F11e), nunca con `p_to = infinity` sin `p_rule_id` (R4).
+  (`p_rule_id`); las dos reglas de F11 tienen número de cuotas, así que se leen
+  sin tope de fecha pero siempre con `p_rule_id`, y nunca con `p_to = infinity`
+  sin `p_rule_id` (R4). La última cuota (2027-12-10 en F11a; 2027-02-05 en F11e)
+  es **la última instancia que devuelve la proyección**, no un cálculo de Flujo;
+  en F11f, la proyección no devuelve instancias después del fin a mano.
 
 ---
 

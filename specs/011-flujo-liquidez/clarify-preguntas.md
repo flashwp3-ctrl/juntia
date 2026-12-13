@@ -42,6 +42,7 @@
   - las instancias de Recurrentes **sin resolver** del mes: gastos e ingresos fijos o estimados; los ingresos condicionales (con su condición) y los de importe desconocido, listados aparte y **sin sumar**;
   - las cuotas de un crédito **sin** recurrencia vinculada, según su tabla, si vencen después de hoy;
   - los aportes programados a metas, aparte, porque ahorrar no es gastar.
+  > *Precisión del 12 de diciembre de 2026 (GO condicionado de GPT, F188), sin cambiar la respuesta:* «si vencen después de hoy» se lee «si todavía no han vencido»: la cuota que vence hoy cuenta, como en Recurrentes (spec, FR-031).
 - (b) Solo los gastos previstos de Recurrentes, como su total de hoy.
 - (c) Como (a), y usar la base declarada de la Distribución mensual como el ingreso previsto.
 
