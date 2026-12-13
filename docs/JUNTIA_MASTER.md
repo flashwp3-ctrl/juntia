@@ -814,7 +814,7 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
     - La evidencia está en `specs/009-creditos-deudas/evidence.md`.
   - **Cuentas, activos y patrimonio (spec 010): aceptada con salvedades el 12 de diciembre de 2026** (decisión 41), en producción desde ese día: el backend con el #186 (`f2f98f5`; migraciones con la etiqueta `db-prod-2026-12-12-patrimonio`) y la interfaz con el #187 (`802f8ef`). Salvedades: T035 (SC-006 a SC-008 y VoiceOver) y la revalidación de K con datos reales (32.3), pendientes. La evidencia está en `specs/010-cuentas-activos-patrimonio/evidence.md`.
     - *Constancia:* hasta este cierre, esta línea decía que la 010 estaba «en documentación activa» desde el 12 de diciembre de 2026 (PR #182), con el Clarify respondido ese día (decisión 37).
-  - **Flujo y liquidez (spec 011): en documentación activa** desde el 12 de diciembre de 2026 (PR #188), con el Clarify respondido ese día (decisión 40).
+  - **Flujo y liquidez (spec 011): en documentación activa** desde el 12 de diciembre de 2026 (PR #188), con el Clarify respondido ese día (decisión 40). Sus comps 11·1 a 11·3 quedaron **aprobados** el 12 de diciembre de 2026 (decisión 42, PR #190), condición del PR B.
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
   - **Presupuesto integral v1 (spec 008), «Distribución mensual»: aceptada con salvedades el 12 de diciembre de 2026** (decisión 38). Está en producción desde el 11 de diciembre de 2026.
     - Alejandro respondió en nombre de los fundadores, literalmente: «Aceptada con salvedades».
@@ -2253,6 +2253,26 @@ El 12 de diciembre de 2026, tras el GO definitivo de GPT sobre el PR #187 (HEAD 
 | 41.1 | Aceptación de la 010 | **Aceptada con salvedades.** Las salvedades, sin darse por superadas:<br>- T035: SC-006, SC-007, SC-008 y VoiceOver en iPhone con Safari sobre US1 a US3 (V6), que hacen los dos fundadores;<br>- la revalidación de K con datos reales (32.3), en la fila de `specs/005-gate-mvp-1/evidence.md`;<br>- con el primer dato real, la copia previa a cada migración de producción es obligatoria (32.4). |
 | 41.2 | Producción | El backend entró con T018 (copia previa no hecha por la 32.4, con la autorización literal «Solo pruebas; sí, aplica»; `closure.sql` en solo lectura con las cuatro tablas `net_worth_*` en 0) y la interfaz con el #187. El detalle está en `specs/010-cuentas-activos-patrimonio/evidence.md` §1 y §2 |
 | 41.3 | Lo que no cambia | La 36.3: los fundadores completan los siete bloques de planificación antes de usar Juntia en el día a día; no se inician T094 ni el nivel B. Siguen en el backlog T037 de la 009, la mejora SQL de `update_credit` y T050 de la 007. Lo siguiente es Flujo y liquidez (011) y, después, Proyecciones y escenarios |
+
+#### Decisión 42: comps de la spec 011 (Flujo y liquidez)
+
+El 12 de diciembre de 2026, con los comps 11·1 a 11·3 en el PR #190 (`specs/011-flujo-liquidez/comps/` y `design-comps.md`), Alejandro respondió en nombre de los fundadores, literalmente: «Sí, con las (a)». El gestor transmitió su texto. Quedan **aprobados** los comps 11·1 (Entra y sale), 11·2 (Dónde está el dinero) y 11·3 (Cobertura teórica del fondo de emergencia), a 390 y 1440 px, en claro y oscuro, con sus capturas y hashes sin cambios, y las diez preguntas P-1 a P-10 en la opción (a), la recomendada (P-*n* es la 42.*n*).
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 42.1 | Pasar entre las dos secciones de Flujo (P-1) | Un selector de dos opciones bajo el título, como el de Yo y Nosotros |
+| 42.2 | La diferencia de lo real (P-2; 40.5) | Una frase dentro de «Ya pasó», con su alcance («En lo tuyo (sin tu parte de Nosotros): …») y en tinta normal, también cuando salió más de lo que entró |
+| 42.3 | Abonos y lo apartado para metas (P-3) | En «Ya pasó», bajo la línea «Fuera de entró y salió», cada uno en su fila |
+| 42.4 | Instancias por confirmar a 390 (P-4) | Los totales visibles y la lista con «Ver las N instancias»; a 1440, la lista abierta |
+| 42.5 | Compromisos con fin (P-5; 40.15) | Un bloque propio bajo «Por confirmar», solo al mirar el mes en curso; una línea por compromiso, sin total |
+| 42.6 | Cuotas de meses pasados sin resolver (P-6) | Aparte, sin importe, con «cuota n de N», la fecha y un enlace a Recurrentes |
+| 42.7 | Posible doble registro (P-7) | Un aviso neutro dentro de la línea «Cuotas según la tabla del crédito», con el nombre de la recurrencia y «Revisar en Créditos» |
+| 42.8 | Grupos sin cuentas (P-8; 40.8) | Los cuatro grupos siempre, en el mismo orden; el vacío dice «Ninguna cuenta», sin cifra |
+| 42.9 | Lo apartado que pasa del saldo (P-9; 40.9) | Una línea neutra con ícono de información en la fila de la cuenta, sin la marca ámbar ni cifra de faltante |
+| 42.10 | La cifra de la cobertura (P-10; 40.10) | Grande, con la marca «Teórica» y los dos supuestos siempre visibles |
+
+**Lo que esta decisión no autoriza.** No verifica las `[V]` de los comps, que siguen abiertas para el PR B: el texto al 200 %, el contraste AA de la marca ámbar y de la tinta secundaria, el teclado y el lector de pantalla (y el CLS). No cambia ADR-024 ni el alcance de la 011, y no autoriza el PR B antes de que el PR A esté en producción (Plan, pasos 6 y 7).
+
 #### Dataset dorado: quién lo produce y cuándo
 
 El caso de octubre de `docs/design/COMPONENT_SPECIFICATIONS.md` y la tabla de DEC-G04 de `docs/design/HANDOFF_CLAUDE_CODE.md` son el **dataset dorado** de la suite (ADR-011). Retirarlo de las pantallas de la 001 no lo hace opcional. Vive en **un único módulo tipado del dominio**, que crece por slice:
