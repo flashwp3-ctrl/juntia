@@ -429,3 +429,32 @@ del dominio llegaron con el PR A; aquí entran con su texto visible. «Activos»
 | Participación | `net_worth_item_shares` | «Participación · informativa». No crea deudas en Balance ni cambia la titularidad legal |
 | Tu parte de lo de Nosotros | `personShare()` en Yo | Aparte, con borde punteado, y nunca sumada a lo propio (FR-053) |
 | Parte de cada uno | `personShare()` en Nosotros | «Parte de cada uno · informativa» (39.5) |
+
+### Términos e identificadores de la 011 · Flujo y liquidez (PR B)
+
+Fuente: spec 011 (FR-090 a FR-092), ADR-024, la decisión 42 y los comps aprobados 11·1 a 11·3
+(`specs/011-flujo-liquidez/design-comps.md`). Los identificadores del esquema y del dominio llegaron con el PR A; aquí entran
+con su texto visible. Ninguna pantalla de Flujo dice «disponible», «libre», «te alcanza», «puedes gastar», «tienes para»,
+«margen», «excedente», «sobrante» ni «estás cubierta» (DEC-R17, FR-090); `src/features/cash-flow/cash-flow.test.tsx` lo
+recorre en pantalla y en el copy.
+
+| Término | Identificador | Interfaz / precisión |
+| --- | --- | --- |
+| Ruta | `/plan/flujo` (`?mes=AAAA-MM`, `?seccion=dinero`) | «Flujo», ruta hija de Plan, con dos secciones: «Entra y sale» y «Dónde está el dinero» (P-1) |
+| Ya pasó | `MonthFlow.real` | Lo registrado del mes (hasta hoy en el mes en curso), con la marca «Registrado» y borde sólido |
+| Por confirmar / Previsto para <mes> | `MonthFlow.forecast` | Lo previsto que queda del mes en curso, o un mes futuro entero, con la marca «Previsto» y borde punteado. Nunca se suma con «Ya pasó» (FR-020) |
+| Entró / Salió | `real.income` / `real.expenses` | Ingresos y gastos registrados. En Nosotros, «Sin ingresos compartidos registrados»: el ingreso de cada uno es privado |
+| Entra / Sale | `forecast.income` / `forecast.expenses` | En dos filas, «Fijo» y «Estimado» (rango), nunca sumadas entre sí. Un ingreso condicional va «Aparte · no suma» |
+| La diferencia | `real.difference` | Una frase con su alcance: «En lo tuyo (sin tu parte de Nosotros): entraron $X más de lo que salió». Sin color de alerta (P-2) |
+| Fuera de entró y salió | `real.prepayments`, `real.contributions`, `real.withdrawals` | «Abonos a créditos», «Apartado para metas» y «Retirado de metas»: cada uno en su fila; un abono no es un gasto |
+| Registrado con fecha futura · no suma | `MonthFlow.futureDated` | Se lista y no suma hasta que llegue su fecha (FR-011) |
+| Cuotas según la tabla del crédito | `forecast.tableInstallments` | En su propia línea: no entra en «Sale» ni se suma con ella (R4) |
+| Posible doble registro | `TableInstallment.possibleDoubleCount` | Aviso neutro cuando una recurrencia no vinculada tiene el mismo importe y el mismo día que la cuota |
+| Por confirmar desde hoy / desde el <fecha> | `InstanceRow.pending` (`plannedDate` ≤ hoy) | DB-B1: una instancia cuya fecha ya llegó y sigue sin resolver se ve pendiente; una posterior, futura. No redefine los estados de la 007 |
+| Compromisos con fin | `CashFlow.commitments` (C-15) | «Desde este mes faltan N cuotas», una línea por compromiso y sin total. No es una deuda. Solo en el mes en curso (P-5) |
+| Dónde está el dinero | `Liquidity.groups` | «A la vista», «Con vencimiento», «De difícil disponibilidad» y «Sin indicar», con «Saldos declarados» y la fecha más antigua. Sin total de los grupos ni resta de lo previsto |
+| Apartado para metas | `goal_account_links` (`LiquidityAccount.earmarked`) | El vínculo es informativo: no mueve dinero ni cambia la meta. «Vincular una meta» y «Quitar el vínculo» |
+| Cobertura teórica | `Coverage.theoretical.tenths` | «X,Y meses de gasto esencial, en teoría. Es una división, no una garantía», con la marca «Teórica» y sus dos supuestos siempre a la vista |
+| Gasto esencial | `essential_expense_declarations` | «Gasto esencial que declaraste / declararon». Lo deciden ustedes; Juntia no lo calcula. «Sigue igual» lo confirma con la fecha de hoy |
+| Sin cobertura | `Coverage.noDeclaration` / `noEmergencyGoal` | «Sin cobertura: falta el gasto esencial» o «Sin cobertura» sin metas de emergencia, con el camino para completarla |
+| Tu parte de lo de Nosotros | `MonthFlow.yourShare`, `Liquidity.yourShare` en Yo | «Aparte · no se suma a lo tuyo», con borde punteado (patrón 39.4) |
