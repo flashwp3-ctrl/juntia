@@ -14,9 +14,11 @@ export type InputProps = Omit<ComponentPropsWithRef<"input">, "size" | "prefix">
   end?: ReactNode;
   fieldClassName?: string;
   inputClassName?: string;
+  /** 010 · 10·2: el rótulo queda solo para lectores de pantalla (en una tabla, el encabezado de la columna ya lo muestra). */
+  hideLabel?: boolean;
 };
 
-export function Input({ label, help, error, endIcon, prefix, end, disabled, id, fieldClassName = "", inputClassName = "", className = "", ...rest }: InputProps) {
+export function Input({ label, help, error, endIcon, prefix, end, disabled, id, fieldClassName = "", inputClassName = "", className = "", hideLabel = false, ...rest }: InputProps) {
   const autoId = useId();
   const inputId = id ?? `${autoId}-input`;
   const labelId = `${autoId}-label`;
@@ -38,7 +40,7 @@ export function Input({ label, help, error, endIcon, prefix, end, disabled, id, 
           prefijo, ícono) enfoca el <input> por la activación nativa del label, también antes de hidratar. El nombre
           accesible sale solo del rótulo por aria-labelledby, sin el «$» ni el valor. */}
       <label className="flex min-w-0 flex-col gap-1.5">
-        <span id={labelId} className="text-[length:var(--label-s-size)] leading-[var(--label-s-line)] font-medium text-ink-secondary">
+        <span id={labelId} className={`${hideLabel ? "sr-only " : ""}text-[length:var(--label-s-size)] leading-[var(--label-s-line)] font-medium text-ink-secondary`}>
           {label}
         </span>
         {/* D-05 (T077): body.m va en el marco y el <input> lo hereda (preflight le da `font: inherit`). Así una clase de

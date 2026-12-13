@@ -40,6 +40,8 @@ type BottomSheetProps = {
   /** Como hoja, en la parada del contenido: mientras esta clave no cambie, la hoja no se acorta (crece si hace falta). Así lo
    *  que está arriba no se mueve cuando el contenido pierde alto (Gasto → Ingreso en Anotar; decisión del 12 nov 2026). */
   holdKey?: string;
+  /** 010 · 10·2: como diálogo (desde 768 px), un panel ancho para una tabla de varias filas, en lugar de los 520 px de §Modal. */
+  wide?: boolean;
 };
 
 const WIDE = "(min-width: 768px)";
@@ -60,6 +62,7 @@ const standard = [0.2, 0, 0, 1] as const; // ease.standard, como §Modal
 // anclado arriba (decisión de los fundadores del 12 nov 2026; ver `DIALOG_FRAME_ANCHORED`).
 const DIALOG_FRAME = `${DIALOG_FRAME_ANCHORED} z-[var(--z-modal)]`;
 const DIALOG_PANEL = `pointer-events-auto flex ${DIALOG_PANEL_HEIGHT} w-full flex-col overflow-y-auto rounded-[var(--radius-2xl)] bg-overlay text-ink shadow-overlay focus-visible:outline-none max-w-[520px] gap-3.5 px-[22px] pt-5 pb-[22px]`;
+const DIALOG_PANEL_WIDE = DIALOG_PANEL.replace("max-w-[520px]", "max-w-[940px]");
 
 /** Lo que tapa el teclado nativo por debajo del viewport visual (0 sin teclado o sin `visualViewport`). */
 function useKeyboardInset(active: boolean) {
@@ -76,7 +79,7 @@ function useKeyboardInset(active: boolean) {
   return inset;
 }
 
-export function BottomSheet({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, bare = false, draggable = false, expanded: expandedProp = false, adaptive = false, holdKey }: BottomSheetProps) {
+export function BottomSheet({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, bare = false, draggable = false, expanded: expandedProp = false, adaptive = false, holdKey, wide: widePanel = false }: BottomSheetProps) {
   const reduced = useReducedMotion();
   const wide = useWide();
   const asDialog = adaptive && wide;
@@ -167,7 +170,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                   data-modal={asDialog ? "" : undefined}
                   data-stop={draggable && !asDialog ? (expanded ? "full" : "content") : undefined}
                   style={asDialog ? undefined : { bottom: inset }}
-                  className={asDialog ? DIALOG_PANEL : "fixed inset-x-0 bottom-0 z-[var(--z-sheet)] text-ink focus-visible:outline-none"}
+                  className={asDialog ? (widePanel ? DIALOG_PANEL_WIDE : DIALOG_PANEL) : "fixed inset-x-0 bottom-0 z-[var(--z-sheet)] text-ink focus-visible:outline-none"}
                 >
                   {/* La entrada y la salida mueven el contenedor; el arrastre mueve la hoja dentro de él (dos valores de
                       movimiento distintos, sin mezclar porcentajes con píxeles). Como diálogo, estas dos capas no pintan nada. */}

@@ -404,3 +404,28 @@ entran con su texto visible.
 | Sin seguros declarados | ningún evento `insurance` por encima de $0 | «Sin seguros declarados»; la tabla oculta la columna, nunca muestra $0 (K-3) |
 | Responsabilidad acordada | `credit_shares` | «Responsabilidad acordada · informativa». No crea deudas en Balance ni cambia el titular ante el banco |
 | Terminación estimada | última cuota de la tabla | Siempre con «estimada»: supone pagos puntuales y sin abonos nuevos |
+
+### Términos e identificadores de la 010 · Patrimonio (PR B)
+
+Fuente: spec 010 (FR-024, FR-085 a FR-087), ADR-023, la decisión 39 y los comps aprobados 10·1 a 10·3
+(`specs/010-cuentas-activos-patrimonio/design-comps.md`, P-1 a P-10 con la opción (a)). Los identificadores del esquema y
+del dominio llegaron con el PR A; aquí entran con su texto visible. «Activos» y «Pasivos» nunca salen en pantalla (FR-087).
+
+| Término | Identificador | Interfaz / precisión |
+| --- | --- | --- |
+| Ruta | `/plan/patrimonio`; `/plan/patrimonio/[id]` | «Patrimonio», ruta hija de Plan. El alta va en una hoja desde el resumen, sin ruta propia |
+| Patrimonio neto | `netWorth().net` (`src/domain/net-worth/`) | «Patrimonio neto · a hoy, <fecha>». Suma de saldos y valores declarados, cada uno a su fecha. Nunca «disponible» ni «te alcanza» |
+| Lo que tienes / Lo que tienen | `netWorth().assets` | «Lo que tienes» en Yo y «Lo que tienen» en Nosotros (39.1); nunca «Activos» |
+| Deudas | `netWorth().debts` | «Deudas»: créditos de la 009 (saldo de capital a hoy) y otras deudas declaradas; nunca «Pasivos» |
+| Cuenta / Bien / Otra deuda | `item_class` = `account` / `asset` / `liability` | «Cuenta», «Bien», «Otra deuda». Un crédito de la 009 no es una otra deuda |
+| Foto | `net_worth_snapshots` | «Saldo» o «valor» con su fecha. No crea un gasto, un ingreso ni un movimiento |
+| Sin saldo | elemento sin foto vigente | «Sin saldo»: no suma y no es $0 (FR-073) |
+| Sin cambio | fila `confirm` (`confirms_snapshot_id`) | «Sin cambio»: confirma la foto vigente que se vio. Anular esa foto no anula la confirmación (FR-021) |
+| Revisar saldos | `record_net_worth_snapshots` en lote | «Revisar saldos»: todo con la fecha de hoy y en una sola escritura. Si una foto confirmada cambió (JT808), no se guarda nada y la fila se marca (F182-02) |
+| Desactualizado | `STALE_AFTER_DAYS` por tipo | «Desactualizado · N días», con ícono y texto. Sigue sumando con su fecha |
+| Disponibilidad | `availability` = `on_demand` / `term` / `restricted` | «A la vista», «Con vencimiento», «De difícil disponibilidad», «Sin indicar». Dato descriptivo: no crea un «disponible» |
+| Valor menos lo que se debe | `assetEquity()` | Siempre con «Estimado». Informativo: el crédito resta una sola vez, en Deudas (FR-033) |
+| Inmueble sobre planos | `item_type = 'off_plan'` | Cuenta «lo pagado hasta hoy»; el precio del inmueble terminado es informativo y no suma (FR-034) |
+| Participación | `net_worth_item_shares` | «Participación · informativa». No crea deudas en Balance ni cambia la titularidad legal |
+| Tu parte de lo de Nosotros | `personShare()` en Yo | Aparte, con borde punteado, y nunca sumada a lo propio (FR-053) |
+| Parte de cada uno | `personShare()` en Nosotros | «Parte de cada uno · informativa» (39.5) |

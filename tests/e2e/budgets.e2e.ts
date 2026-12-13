@@ -13,6 +13,7 @@ import { randomUUID } from "node:crypto";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { moneyFromPesos } from "../../src/domain/money";
 import { shiftMonth, todayInBogota } from "../../src/domain/transactions";
+import { dateLabel } from "../../src/features/credits/format";
 import { copy } from "../../src/lib/copy/es";
 import { budgetHistory, budgetMonths, createBudget } from "../../src/lib/db/budgets";
 import { distributionScreen } from "../../src/lib/db/distribution";
@@ -401,5 +402,46 @@ test("créditos · Sara registra un crédito desde el saldo de hoy, ve el saldo 
   await expect(sheet).toBeHidden();
   await expect(main.getByText("$115.000.000", { exact: true })).toBeVisible();
   await expect(main.getByRole("region", { name: k.prepayments.title })).toContainText("$5.000.000");
+  await sara.context.close();
+});
+
+// 010 PR B · T032 (FR-010, FR-025, FR-073; R7). Patrimonio, un solo caso: Sara crea en Yo una cuenta y un bien, ve el
+// patrimonio neto con la resta a la vista y actualiza un saldo con «Revisar saldos». Qué rompería sin que ninguna capa
+// inferior se entere: el alta real con su Server Action, la cifra que el servidor vuelve a calcular con el dominio y la
+// escritura en lote de la hoja. Las reglas, P2b y la idempotencia viven en dominio, pgTAP, integración y componentes.
+test("patrimonio · Sara crea una cuenta y un bien, ve el patrimonio neto y actualiza un saldo con «Revisar saldos»", async ({ browser, baseURL }, testInfo) => {
+  test.slow();
+  const k = copy.netWorth;
+  const pair = await seedCouple({ index: testInfo.parallelIndex });
+  const sara = await open(browser, baseURL!, pair.sara, "me", "me", 1440);
+  const main = sara.page.getByRole("main");
+  await sara.page.goto("/plan/patrimonio");
+  await expect(main.getByText(k.empty.me.title)).toBeVisible();
+
+  await main.getByRole("button", { name: k.empty.me.account }).click();
+  let sheet = sara.page.getByRole("dialog", { name: k.form.createTitle });
+  await sheet.getByRole("textbox", { name: k.form.name, exact: true }).fill("Ahorros");
+  await sheet.getByRole("textbox", { name: k.form.firstAmount.account, exact: true }).fill("8000000");
+  await sheet.getByRole("button", { name: k.form.save, exact: true }).click();
+  await expect(sheet).toBeHidden();
+  await expect(main.getByText(k.form.saved)).toBeVisible();
+
+  await main.getByRole("button", { name: k.actions.add, exact: true }).click();
+  sheet = sara.page.getByRole("dialog", { name: k.form.createTitle });
+  await sheet.getByRole("radio", { name: k.classes.asset, exact: true }).click();
+  await sheet.getByRole("textbox", { name: k.form.name, exact: true }).fill("Moto");
+  await sheet.getByRole("textbox", { name: k.form.firstAmount.asset, exact: true }).fill("12000000");
+  await sheet.getByRole("button", { name: k.form.save, exact: true }).click();
+  await expect(sheet).toBeHidden();
+
+  const hero = main.getByRole("region", { name: k.hero.net(dateLabel(today())) });
+  await expect(hero.getByText("$20.000.000", { exact: true }).first()).toBeVisible();
+
+  await main.getByRole("button", { name: k.actions.review }).first().click();
+  const review = sara.page.getByRole("dialog", { name: k.review.title });
+  await review.getByRole("textbox", { name: k.review.newLabel("Ahorros") }).fill("8500000");
+  await review.getByRole("button", { name: k.review.save(1) }).click();
+  await expect(review).toBeHidden();
+  await expect(hero.getByText("$20.500.000", { exact: true }).first()).toBeVisible();
   await sara.context.close();
 });
