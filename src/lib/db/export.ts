@@ -15,6 +15,7 @@ import { CHOICES } from "@/domain/distribution/choice";
 import { creditsScreen, type CreditListItem, type CreditsScreen } from "./credits";
 import { netWorthScreen, type NetWorthListItem, type NetWorthScreen } from "./net-worth";
 import { cashFlowExport, type CashFlowExport } from "./cash-flow";
+import { projectionExport, type ProjectionExport } from "./projections";
 import { distributionHistory, distributionScreen, type DistributionAllocation, type DistributionHistoryEntry, type DistributionHistoryRevision } from "./distribution";
 
 export type ExportFormat = "json" | "csv";
@@ -60,6 +61,9 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   // 011: Flujo y liquidez, igual (solo por cash_flow_export, que ya lleva la privacidad).
   const cashFlowReads=cashFlowExport(client);
   cashFlowReads.catch(()=>undefined);
+  // 012: Proyecciones, igual (solo por projection_export, que ya lleva la privacidad).
+  const projectionReads=projectionExport(client);
+  projectionReads.catch(()=>undefined);
   // F44-2: todas las páginas, por cursor sobre el orden total (fecha, `created_at`, `id`); el `id` ordena pero no sale
   // en el archivo. Garantía con escrituras concurrentes: paginate.ts. Si una página falla, no hay archivo (el route
   // handler responde 500): nunca uno parcial con 200.
@@ -114,7 +118,8 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   const history=await planningPages<BudgetHistoryTransport>(client,"budget_history",{},["changed_at"],options);
   const budgets=history.map(h=>({context:metadata.get(h.budget_id)?.context,category:metadata.get(h.budget_id)?.category,effective_month:h.effective_month,previous_limit_minor:h.previous_limit_minor,limit_minor:h.limit_minor,changed_by:name(h.changed_by),changed_at:h.changed_at}));
   const outings=outingData.map(o=>({outing_ref:outingRef.get(o.id)!,context:o.scope==="me"?"me":"us",name:o.name,outing_type:o.outing_type,starts_on:o.starts_on,ends_on:o.ends_on,budget_minor:o.budget_minor,status:o.status,created_at:o.created_at}));
-  const recurrence=buildRecurrences(await recurrenceReads,{name,goalName,categoryName:(id:string|null)=>id?copy.categories[id as CategoryId]??null:null,
+  const recurrenceData=await recurrenceReads;
+  const recurrence=buildRecurrences(recurrenceData,{name,goalName,categoryName:(id:string|null)=>id?copy.categories[id as CategoryId]??null:null,
     transactionIndex:(id:string)=>{const i=[...data.map(r=>r.id),...shared.map(r=>r.id)].indexOf(id);return i<0?null:i+1;},
     entryIndex:(id:string)=>{const i=entries.findIndex(e=>e.id===id);return i<0||entries[i].voided?null:i+1;}});
   // 007 PR C (ADR-019 §9; T108): los atajos que quien exporta ve por la RLS, sus privados y los de su pareja, nunca los
@@ -138,12 +143,20 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   // 011 (ADR-024 §6; FR-096): los vínculos meta–cuenta y las declaraciones del gasto esencial, después de Patrimonio y con
   // la misma regla: sin ninguno, el archivo queda igual que antes de la 011.
   const cashFlow=buildCashFlow(await cashFlowReads,netWorthScreenData,goalData.map(g=>({id:g.id,name:g.name,context:scope(g.id)})));
+  // 012 (ADR-025; FR-084): los supuestos de la base, las marcas y los escenarios con sus ajustes, después de Flujo y con la
+  // misma regla: sin ninguno, el archivo queda igual que antes de la 012. Ninguna cifra proyectada.
+  const projections=buildProjections(await projectionReads,{
+    recurrences:recurrenceData.rules.map(r=>r.id),
+    credits:[...creditScreen.credits,...(creditScreen.sharedCredits??[])].map(c=>c.id),
+    items:[...netWorthScreenData.items,...(netWorthScreenData.sharedItems??[])].map(x=>x.id),
+    goalName,
+  });
 
   const exportedAt = bogotaInstant(now);
   // F23 (propuesta aprobada por los fundadores, 11 nov 2026): el archivo trae movimientos, metas, aportes y presupuestos.
   const filename = `juntia-datos-${exportedAt.slice(0, 10)}.${format}`;
   if (format === "json") {
-    const body = JSON.stringify({ exported_at: exportedAt, currency: "COP", note: copy.export.fileNote, ...collections, ...distribution?.json, ...credits?.json, ...netWorth?.json, ...cashFlow?.json }, null, 2);
+    const body = JSON.stringify({ exported_at: exportedAt, currency: "COP", note: copy.export.fileNote, ...collections, ...distribution?.json, ...credits?.json, ...netWorth?.json, ...cashFlow?.json, ...projections?.json }, null, 2);
     return { body, filename, contentType: "application/json; charset=utf-8" };
   }
   // CSV: sin outing_ref; el movimiento dice el nombre de su plan en la columna final outing_name (vacía sin plan).
@@ -151,7 +164,7 @@ export async function exportTransactions(client: SupabaseClient, format: ExportF
   const records=[...Object.entries(collections).flatMap(([type,items])=>(items as Record<string,unknown>[]).map(item=>{
     const {outing_ref:ref,...rest}=item as Record<string,unknown>&{outing_ref?:number|null};
     return (type==="transactions"?{...rest,record_type:type,outing_name:outingName(ref??null)}:{...rest,record_type:type}) as Record<string,unknown>;
-  })),...distribution?.csv??[],...credits?.csv??[],...netWorth?.csv??[],...cashFlow?.csv??[]];
+  })),...distribution?.csv??[],...credits?.csv??[],...netWorth?.csv??[],...cashFlow?.csv??[],...projections?.csv??[]];
   // F128-8: outing_name es de verdad la última columna, después de las dinámicas de las demás colecciones.
   const columns=[...new Set([...COLUMNS,"record_type",...records.flatMap(r=>Object.keys(r))].filter(c=>c!=="outing_name")),"outing_name"];
   const lines=[columns.join(","),...records.map(row=>columns.map(column=>{const v=row[column];return csvCell(v==null?null:typeof v==="object"?JSON.stringify(v):String(v));}).join(","))];
@@ -404,6 +417,53 @@ function buildCashFlow(data: CashFlowExport, worth: NetWorthScreen, goals: reado
     csv: [
       ...goal_account_links.map((x) => ({ record_type: "goal_account_link", ...x })),
       ...essential_expense_declarations.map((x) => ({ record_type: "essential_expense_declaration", ...x })),
+    ] as Record<string, unknown>[],
+  };
+}
+
+// =====================================================================================================================
+// 012 · T014 · Proyecciones y escenarios en la exportación (ADR-025; FR-084). Por projection_export: el historial de
+// supuestos de la base, las marcas y los escenarios con sus ajustes, de Yo de quien exporta y de Nosotros, nunca lo privado
+// del otro (la RLS no lo deja leer). Sin UUID ni versiones: la recurrencia, el crédito y el bien van por el `*_ref` de su
+// colección en este mismo archivo y la meta por su nombre; lo apuntado que ya no está en el archivo sale nulo, sin decir
+// por qué. Solo entradas guardadas: ninguna cifra proyectada.
+// =====================================================================================================================
+type ProjectionRefs = { recurrences: readonly string[]; credits: readonly string[]; items: readonly string[]; goalName: (id: string) => string | null };
+function buildProjections(data: ProjectionExport, refs: ProjectionRefs) {
+  if (!data.assumptions.length && !data.marks.length && !data.scenarios.length) return null;
+  const refOf = (list: readonly string[], id: unknown) => (typeof id === "string" && list.includes(id) ? list.indexOf(id) + 1 : null);
+  const projection_base_assumptions = planningMoney(data.assumptions.map((d) => ({
+    context: d.context, declared_on: d.declared_on, author: d.author, start_groups: d.start_groups, other_expenses_kind: d.other_expenses_kind,
+    other_expenses_minor: d.other_expenses_minor, other_expenses_min_minor: d.other_expenses_min_minor,
+    other_expenses_max_minor: d.other_expenses_max_minor, include_partner_share: d.include_partner_share,
+    default_horizon_months: d.default_horizon_months,
+  })));
+  const projection_asset_marks = data.marks.map((m) => ({
+    context: m.context, recurrence_ref: refOf(refs.recurrences, m.rule_id), unmarked: m.item_id === null, item_ref: refOf(refs.items, m.item_id),
+  }));
+  const projection_scenarios = planningMoney(data.scenarios.map((x, i) => ({
+    scenario_ref: i + 1, context: x.context, name: x.name, horizon_months: x.horizon_months,
+    adjustments: (x.adjustments as Record<string, unknown>[]).map((a) => ({
+      position: a.position, kind: a.kind, label: a.label, recurrence_ref: refOf(refs.recurrences, a.rule_id), credit_ref: refOf(refs.credits, a.credit_id),
+      goal_name: typeof a.goal_id === "string" ? refs.goalName(a.goal_id) : null, item_ref: refOf(refs.items, a.item_id),
+      amount_minor: a.amount_minor, amount_min_minor: a.amount_min_minor, amount_max_minor: a.amount_max_minor,
+      other_expenses_kind: a.other_expenses_kind, include_partner_share: a.include_partner_share, goal_target_minor: a.goal_target_minor,
+      starts_on: a.starts_on, ends_on: a.ends_on, installments: a.installments, frequency: a.frequency, credit_mode: a.credit_mode,
+      rate_ea_millionths: a.rate_ea_millionths, share_first_member_bp: a.share_first_member_bp,
+    })),
+  })));
+  const json = {
+    ...(projection_base_assumptions.length ? { projection_base_assumptions } : {}),
+    ...(projection_asset_marks.length ? { projection_asset_marks } : {}),
+    ...(projection_scenarios.length ? { projection_scenarios } : {}),
+  };
+  return {
+    json,
+    csv: [
+      ...projection_base_assumptions.map((x) => ({ record_type: "projection_base_assumption", ...x })),
+      ...projection_asset_marks.map((x) => ({ record_type: "projection_asset_mark", ...x })),
+      ...projection_scenarios.flatMap(({ adjustments, ...x }) => [{ record_type: "projection_scenario", ...x },
+        ...adjustments.map((a) => ({ record_type: "projection_adjustment", context: x.context, scenario_ref: x.scenario_ref, ...a }))]),
     ] as Record<string, unknown>[],
   };
 }

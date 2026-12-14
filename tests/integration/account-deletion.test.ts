@@ -1647,3 +1647,71 @@ rollback;`)).toThrow(new RegExp(`ACCOUNT_DELETION_CLOSURE: goal_account_links ${
     expect(cf(counts([lone.id]))).toEqual([1, 2]);
   });
 });
+
+// 012 · T015 (ADR-025): el borrado administrativo con las cuatro tablas de Proyecciones. Persona con supuestos, una marca y
+// un escenario de Yo; pareja completa con sus dos Yo y su Nosotros, que sigue la regla de las metas de Nosotros; y una
+// tercera persona intacta. Ningún trigger se suspende: los guardianes dejan borrar al dueño de la tabla.
+describe("borrado manual · Proyecciones y escenarios (012)", { timeout: 240_000 }, () => {
+  const TABLES = ["projection_base_assumptions", "projection_asset_payment_marks", "projection_scenarios", "projection_adjustments"];
+  const triggers = () => runnerSql(`select string_agg(tgname||'='||tgenabled::text,',' order by tgname) from pg_trigger
+    where not tgisinternal and tgrelid in(${TABLES.map((t) => `'juntia_data.${t}'::regclass`).join(",")})`);
+  const today = () => runnerSql("select ((now() at time zone 'America/Bogota')::date)::text");
+  const declare = (who: SeededUser, context: "me" | "us") => call(who, "projection_declare_base_assumptions", { p_idempotency_key: randomUUID(),
+    p_context: context, p_other_expenses_kind: "none", p_default_horizon_months: 12,
+    ...(context === "me" ? { p_start_groups: ["on_demand"], p_include_partner_share: true } : {}) });
+  const scenario = (who: SeededUser, context: "me" | "us") => call(who, "projection_save_scenario", { p_idempotency_key: randomUUID(), p_context: context,
+    p_name: "Escenario", p_horizon_months: 12, p_adjustments: [{ id: randomUUID(), position: 1, kind: "expense_once", label: "Gasto", amount_minor: "100000000",
+      starts_on: today() }] });
+  /** Supuestos, una marca (con su recurrencia y su bien) y un escenario de Yo. */
+  async function yo(who: SeededUser) {
+    const rule = (await call(who, "create_recurring_rule", { p_idempotency_key: randomUUID(), p_kind: "expense", p_context: "me", p_goal_id: null, p_unit: "day",
+      p_interval: 1, p_start_date: today(), p_day: null, p_end_date: null, p_occurrence_count: 1,
+      p_version: { name: "Cuota inicial", amount_kind: "fixed", amount_minor: "90000000", category_id: "home" } })) as { rule_id: string };
+    const home = (await call(who, "create_net_worth_item", { p_idempotency_key: randomUUID(), p_context: "me", p_item_class: "asset", p_item_type: "home",
+      p_name: "Inmueble", p_first_amount_minor: "30000000000", p_first_as_of_date: today() })) as { item_id: string };
+    await declare(who, "me");
+    await call(who, "projection_set_asset_mark", { p_idempotency_key: randomUUID(), p_rule_id: rule.rule_id, p_item_id: home.item_id });
+    await scenario(who, "me");
+  }
+  const rows = (users: string[], groupId: string | null) => {
+    const list = users.map((u) => `'${u}'`).join(",");
+    const group = groupId ? `or group_id='${groupId}'` : "";
+    return JSON.parse(runnerSql(`select jsonb_build_object(
+      'projection_base_assumptions',(select count(*) from juntia_data.projection_base_assumptions where owner_user_id in(${list}) or author_user_id in(${list}) ${group}),
+      'projection_asset_payment_marks',(select count(*) from juntia_data.projection_asset_payment_marks where owner_user_id in(${list}) or created_by in(${list}) ${group}),
+      'projection_scenarios',(select count(*) from juntia_data.projection_scenarios where owner_user_id in(${list}) or created_by in(${list}) ${group}),
+      'projection_adjustments',(select count(*) from juntia_data.projection_adjustments where created_by in(${list})))::text`)) as Record<string, number>;
+  };
+  const zero = Object.fromEntries(TABLES.map((t) => [t, 0]));
+  const of = (c: Record<string, number>) => TABLES.map((t) => c[t]);
+
+  it("positivo · persona con Yo y pareja completa con Nosotros: cero filas de las cuatro tablas, ningún trigger suspendido y la tercera persona intacta", async () => {
+    const lone = await loner();
+    await yo(lone);
+    const third = await loner();
+    await yo(third);
+    const pair = await couple();
+    await yo(pair.sara);
+    await yo(pair.tomas);
+    await declare(pair.tomas, "us");
+    await scenario(pair.sara, "us");
+    const thirdBefore = counts([third.id]);
+    const triggersBefore = triggers();
+    expect(triggersBefore).not.toMatch(/=[^O,]/);
+
+    expect(of(counts([lone.id]))).toEqual([1, 1, 1, 1]);
+    let result = await runDeletion({ manifestPath: manifest([lone.id], null), auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(rows([lone.id], null)).toEqual(zero);
+
+    const users = [pair.sara.id, pair.tomas.id];
+    expect(of(counts(users, pair.groupId))).toEqual([3, 2, 3, 3]);
+    result = await runDeletion({ manifestPath: manifest(users, pair.groupId), auth: testAuth(fakeClock()).auth, db, sleep: noSleep, target: "juntia-dev" });
+    expect(result.phase).toBe("verified");
+    expect(total(result.counts_after)).toBe(0);
+    expect(rows(users, pair.groupId)).toEqual(zero);
+    expect(counts([third.id])).toEqual(thirdBefore);
+    expect(triggers()).toBe(triggersBefore);
+    expect(triggersEnabled()).toBe(allEnabled);
+  });
+});

@@ -10,7 +10,7 @@ Reglas comunes a las cuatro tablas (ADR-013; como la 009 a la 011):
 
 - esquema `juntia_data`, controladas (sin `INSERT`/`UPDATE`/`DELETE` directos de
   `authenticated`), RLS por dueño o membresía activa de la pareja;
-- **dueño XOR pareja** (`owner_user_id` o `couple_id`, nunca los dos) en las
+- **dueño XOR pareja** (`owner_user_id` o `group_id`, nunca los dos) en las
   tres primeras; `projection_adjustments` **no** lleva contexto propio: lo
   hereda de su escenario;
 - importes en `bigint` (unidades menores), `> 0` salvo donde se dice, múltiplos
@@ -32,7 +32,7 @@ esencial de la 011 (ADR-024 §6).
 | Columna | Tipo | Regla |
 | --- | --- | --- |
 | `id` | `uuid` | |
-| `owner_user_id` / `couple_id` | `uuid` | XOR |
+| `owner_user_id` / `group_id` | `uuid` | XOR |
 | `start_groups` | `text[]` nulo | Solo en Yo: subconjunto no vacío de los grupos de disponibilidad de la 010 (`a la vista` por defecto, C-3), sin repetidos; **nulo en Nosotros**, que no tiene saldo (C-7) |
 | `other_expenses_kind` | `text` | `none`, `fixed` o `range` (C-2); **siempre `none` en Nosotros** |
 | `other_expenses_minor` | `bigint` | Solo con `fixed` |
@@ -56,7 +56,7 @@ proyección**.
 | `id` | `uuid` | |
 | `rule_id` | `uuid` | Recurrencia de tipo gasto, **de importe fijo** en su versión vigente al marcar, no vinculada a un crédito; **única** (una marca por regla) |
 | `item_id` | `uuid` nulo | Elemento de patrimonio de clase `asset` (bien); nulo = marca quitada |
-| `owner_user_id` / `couple_id` | `uuid` | XOR; igual al contexto de la regla y del bien (trigger) |
+| `owner_user_id` / `group_id` | `uuid` | XOR; igual al contexto de la regla y del bien (trigger) |
 | `version` | `int` | Sube en cada cambio |
 
 Al leer, suman al bien solo las instancias **sin resolver** de versión fija con
@@ -70,7 +70,7 @@ validar; con versión esperada nula y una marca ya existente, se rechaza.
 | Columna | Tipo | Regla |
 | --- | --- | --- |
 | `id` | `uuid` | |
-| `owner_user_id` / `couple_id` | `uuid` | XOR |
+| `owner_user_id` / `group_id` | `uuid` | XOR |
 | `name` | `text` | 1 a 60 caracteres recortados; único por contexto |
 | `horizon_months` | `smallint` | 1 a 60 |
 | `version` | `int` | Sube en cada guardado |
@@ -93,7 +93,7 @@ referencias no se dispara para él (FR-066, FR-069).
 
 | Columna | Tipo | Regla |
 | --- | --- | --- |
-| `id` | `uuid` | Estable entre guardados; lo genera el cliente al crear el ajuste |
+| `id` | `uuid` | Estable entre guardados; lo genera el cliente al crear el ajuste. La clave primaria es (`scenario_id`, `id`) |
 | `scenario_id` | `uuid` | FK; `on delete cascade` (la única FK de la tabla) |
 | `position` | `smallint` | 1 a 30, única por escenario |
 | `kind` | `text` | Uno de los once de FR-061: `income_change`, `income_new`, `income_include_conditional`, `expense_once`, `expense_monthly`, `credit_extra_payment`, `credit_hypothetical`, `goal_contribution`, `asset_value`, `invest`, `base_override` |
@@ -181,8 +181,9 @@ escenario (ADR-025 §3):
 invoker`, que **compone en una sola sentencia**, con una sola instantánea y un
 único `today` (como ADR-021 y `cash_flow_month`, F188-01):
 
-- las instancias sin resolver de `recurring_occurrences_between` del contexto
-  (y, en Yo, las de Nosotros para «tu parte»), **desde el día 1 del mes en curso
+- las instancias de `recurring_occurrences_between` del contexto
+  (y, en Yo, las de Nosotros para «tu parte»), con su estado (las ya resueltas
+  también viajan: D1 las necesita para no repetir la cuota del mes), **desde el día 1 del mes en curso
   hasta `hasta`**, en una sola llamada acotada, con los datos de su **versión
   exacta** por `rule_id + version_no`; y, para el resumen después del horizonte,
   las de cada regla con fecha final o número de cuotas, **por regla**

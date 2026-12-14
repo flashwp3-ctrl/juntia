@@ -42,6 +42,13 @@ const kinds = {
   // del vínculo (0 si la meta no tiene fila); JT904, el campo; JT905, el id de la declaración vigente (vacío si no hay).
   JT901: "cashFlowGoalNotFound", JT902: "cashFlowAccountNotFound", JT903: "cashFlowLinkConflict", JT904: "cashFlowInvalid",
   JT905: "cashFlowEssentialConflict", JT906: "cashFlowLinkNotAllowed",
+  // 012 Proyecciones y escenarios (ADR-025; migración 20261214120100_projections_functions.sql). JT921 y JT925 son los
+  // mismos para algo inexistente que para algo que quien escribe no ve. JT922 trae en `detail` la versión vigente (0 si no
+  // hay fila); JT924, el id de la declaración vigente (vacío si no hay); JT923, el campo o el id del ajuste; JT925 y
+  // JT928, el id del ajuste.
+  JT921: "projectionScenarioNotFound", JT922: "projectionVersionConflict", JT923: "projectionInvalid",
+  JT924: "projectionAssumptionsConflict", JT925: "projectionReferenceNotFound", JT926: "projectionScenarioLimit",
+  JT927: "projectionNameTaken", JT928: "projectionOverlap", JT929: "projectionMarkNotAllowed",
   JT101: "alreadyInCouple", JT102: "invitationNotFound", JT103: "invitationAlreadyAccepted", JT104: "invitationInvalid",
   JT105: "coupleNotActive", JT106: "nothingToSettle", JT107: "settlementExceedsPending", JT108: "invalidEmail",
   JT109: "invalidTokenHash", JT110: "invalidSplit", JT111: "notCoupleMember", JT112: "settlementNotFound",
@@ -56,7 +63,9 @@ const kinds = {
 } as const;
 export type DbErrorKind = (typeof kinds)[keyof typeof kinds] | "unexpected" | "network" | "retryExhausted"
   /** 011 · F188-01: la lectura de un mes no casa (una versión o un vínculo que falta) ni tras releer una vez. */
-  | "cashFlowIncoherent";
+  | "cashFlowIncoherent"
+  /** 012 · T011: la lectura de una proyección no casa (una versión o un vínculo) ni tras releer una vez. */
+  | "projectionIncoherent";
 /** 004 PR C (revisión del PR #68): datos del rechazo que el servidor da en `detail`; JT204 trae el disponible vigente. */
 export type DbErrorDetail = { availableMinor?: string; transactionIds?: string[]; presetScope?: "me" | "couple";
   /** 008 · JT601 (y 009 · JT702): la versión actual. JT604: el último mes admitido. JT611: el motivo con copy propio. */
@@ -64,7 +73,9 @@ export type DbErrorDetail = { availableMinor?: string; transactionIds?: string[]
   /** 010 · JT808: por elemento, la foto vigente que ahora rige (nula si se anularon todas), con su importe en minor. */
   staleConfirms?: readonly StaleConfirm[];
   /** 011 · JT905: la declaración del gasto esencial que ahora rige (nula si no hay ninguna). */
-  currentDeclarationId?: string | null };
+  currentDeclarationId?: string | null;
+  /** 012 · JT923, JT925 y JT928: el ajuste (o, en JT923, el campo) que la base rechazó. */
+  adjustmentId?: string; field?: string };
 export type StaleConfirm = Readonly<{ itemId: string; currentSnapshotId: string | null; currentAmountMinor: string | null; currentAsOfDate: string | null }>;
 export class DbError extends Error {
   /**
@@ -101,7 +112,7 @@ function presetDetail(error: object): DbErrorDetail | undefined {
 function distributionDetail(code: string, error: object): DbErrorDetail | undefined {
   const raw = "details" in error ? error.details : "detail" in error ? error.detail : undefined;
   if (typeof raw !== "string") return undefined;
-  if (code === "JT601" || code === "JT702" || code === "JT802" || code === "JT903") return /^[0-9]{1,9}$/.test(raw) ? { currentVersion: Number(raw) } : undefined;
+  if (code === "JT601" || code === "JT702" || code === "JT802" || code === "JT903" || code === "JT922") return /^[0-9]{1,9}$/.test(raw) ? { currentVersion: Number(raw) } : undefined;
   if (code === "JT604") return /^[0-9]{4}-(?:0[1-9]|1[0-2])-01$/.test(raw) ? { lastMonth: raw } : undefined;
   return code === "JT611" && raw === "provisionNeedsDate" ? { reason: "provisionNeedsDate" } : undefined;
 }
@@ -132,6 +143,13 @@ function staleConfirmsDetail(error: object): DbErrorDetail | undefined {
     return undefined;
   }
 }
+/** 012 · El `detail` de JT923, JT925 y JT928: el id de un ajuste o, en JT923, el nombre de un campo. */
+function projectionDetail(error: object): DbErrorDetail | undefined {
+  const raw = "details" in error ? error.details : "detail" in error ? error.detail : undefined;
+  if (typeof raw !== "string") return undefined;
+  if (UUID_RE.test(raw)) return { adjustmentId: raw };
+  return /^[A-Za-z]{1,40}$/.test(raw) ? { field: raw } : undefined;
+}
 function detailOf(error: object): DbErrorDetail | undefined {
   const raw = "details" in error ? error.details : "detail" in error ? error.detail : undefined;
   if (typeof raw !== "string") return undefined;
@@ -158,7 +176,7 @@ export function mapDbError(error: unknown): DbError {
       && /"occurrenceChainTooLong"/.test(error.message)) return new DbError("occurrenceChainTooLong");
     if ("code" in error && error.code === "23505" && "message" in error && typeof error.message === "string"
       && /unique constraint "(?:group_members_one_couple_per_person|group_invitations_one_pending)"/.test(error.message)) return new DbError("alreadyInCouple");
-    if ("code" in error && typeof error.code === "string" && Object.hasOwn(kinds, error.code)) return new DbError(kinds[error.code as keyof typeof kinds], error.code === "JT204" ? detailOf(error) : error.code === "JT305" ? selectionDetail(error) : error.code === "JT502" ? presetDetail(error) : /^JT(?:6(?:01|04|11)|702|802|903)$/.test(error.code) ? distributionDetail(error.code, error) : error.code === "JT808" ? staleConfirmsDetail(error) : error.code === "JT905" ? essentialDetail(error) : undefined);
+    if ("code" in error && typeof error.code === "string" && Object.hasOwn(kinds, error.code)) return new DbError(kinds[error.code as keyof typeof kinds], error.code === "JT204" ? detailOf(error) : error.code === "JT305" ? selectionDetail(error) : error.code === "JT502" ? presetDetail(error) : /^JT(?:6(?:01|04|11)|702|802|903|922)$/.test(error.code) ? distributionDetail(error.code, error) : error.code === "JT808" ? staleConfirmsDetail(error) : error.code === "JT905" || error.code === "JT924" ? essentialDetail(error) : /^JT92[358]$/.test(error.code) ? projectionDetail(error) : undefined);
     // PostgREST envuelve los fallos de fetch en un objeto con code vacío.
     if ("code" in error && error.code === "" && "message" in error && typeof error.message === "string"
       && /^(?:TypeError: (?:fetch failed|Failed to fetch|Load failed)|AbortError:|FetchError:)/.test(error.message)) return new DbError("network");

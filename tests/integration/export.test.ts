@@ -22,6 +22,7 @@ import { saveDistributionStanding } from "../../src/lib/db/distribution";
 import { createCredit, recordCreditEvent, voidCreditEvent } from "../../src/lib/db/credits";
 import { createNetWorthItem, linkCreditToItem, recordNetWorthSnapshots, voidNetWorthSnapshot } from "../../src/lib/db/net-worth";
 import { declareEssentialExpense, linkGoalToAccount, unlinkGoalFromAccount } from "../../src/lib/db/cash-flow";
+import { declareBaseAssumptions, saveScenario, setAssetPaymentMark } from "../../src/lib/db/projections";
 
 vi.mock("server-only", () => ({}));
 const current = vi.hoisted(() => ({ client: null as unknown }));
@@ -478,4 +479,66 @@ it("011: con Flujo, lo anterior no cambia; se añaden los vínculos y las declar
   expect(ca.records.slice(0, cb.records.length).map((r) => Object.fromEntries(cb.header.map((c) => [c, r[c]])))).toEqual(cb.records);
   expect(ca.records.slice(cb.records.length).map((r) => r.record_type)).toEqual(
     ["goal_account_link", "goal_account_link", "essential_expense_declaration", "essential_expense_declaration", "essential_expense_declaration"]);
+}, 300_000);
+
+// 012 · T014 (ADR-025; FR-084): Proyecciones solo AÑADE sus claves al final (y en CSV sus filas al final): los supuestos,
+// las marcas y los escenarios con sus ajustes de quien exporta y de Nosotros, con importes como texto, sin ids ni versiones
+// (la recurrencia y el bien por su `*_ref`, la meta por su nombre) y sin cifras proyectadas; nunca lo privado del otro.
+it("012: con Proyecciones, lo anterior no cambia; se añaden los propios y los de Nosotros, nunca los privados del otro", async () => {
+  const p = await couples.couple();
+  const now = new Date();
+  const later = runnerSql("select ((now() at time zone 'America/Bogota')::date+40)::text");
+  const today = runnerSql("select ((now() at time zone 'America/Bogota')::date)::text");
+  const rule = ((await rpc(p.sara.client, "create_recurring_rule", { p_idempotency_key: randomUUID(), p_kind: "expense", p_context: "me", p_goal_id: null,
+    p_unit: "day", p_interval: 1, p_start_date: today, p_day: null, p_end_date: null, p_occurrence_count: 2,
+    p_version: { name: "Cuota inicial de Sara", amount_kind: "fixed", amount_minor: "90000000", category_id: "home" } })) as { rule_id: string }).rule_id;
+  const home = await createNetWorthItem(p.sara.client, { idempotencyKey: randomUUID(), context: "me", itemClass: "asset", itemType: "home",
+    name: "Apartamento de Sara en proyección", availability: null, maturityDate: null, firstSnapshot: { amountMinor: 300_000_000_00n, asOfDate: today } });
+  const exportAll = async () => ({ json: (await exportTransactions(p.sara.client, "json", now)).body, csv: (await exportTransactions(p.sara.client, "csv", now)).body });
+  const before = await exportAll();
+  expect(Object.keys(JSON.parse(before.json))).not.toContain("projection_scenarios");
+
+  const declared = await declareBaseAssumptions(p.sara.client, { idempotencyKey: randomUUID(), context: "me", expectedCurrentId: null,
+    otherExpenses: { kind: "range", min: 1_000_000n, max: 1_500_000n }, defaultHorizonMonths: 24, startGroups: ["on_demand"], includePartnerShare: false });
+  await setAssetPaymentMark(p.sara.client, { idempotencyKey: randomUUID(), ruleId: rule, itemId: home.itemId, expectedVersion: null });
+  const mine = await saveScenario(p.sara.client, { idempotencyKey: randomUUID(), context: "me", name: "Escenario de Sara", horizonMonths: 12, adjustments: [
+    { id: randomUUID(), position: 1, kind: "expense_monthly", startsOn: later, ruleId: rule, label: null, amount: { kind: "fixed", amount: 0n }, endsOn: null,
+      installments: null, shareFirstMemberBp: null },
+    { id: randomUUID(), position: 2, kind: "asset_value", startsOn: later, itemId: home.itemId, label: null, amount: 310_000_000n, rateEaMillionths: null },
+  ] });
+  const ours = await saveScenario(p.tomas.client, { idempotencyKey: randomUUID(), context: "us", name: "Escenario de los dos", horizonMonths: 36, adjustments: [
+    { id: randomUUID(), position: 1, kind: "expense_once", startsOn: later, label: "Nevera", amount: 3_000_000n, installments: 3, shareFirstMemberBp: 6000 },
+  ] });
+  const tomasPrivate = await saveScenario(p.tomas.client, { idempotencyKey: randomUUID(), context: "me", name: "Privado de Tomás en proyección",
+    horizonMonths: 12, adjustments: [] });
+  const after = await exportAll();
+
+  const [b, a] = [JSON.parse(before.json), JSON.parse(after.json)];
+  expect(Object.keys(a)).toEqual([...Object.keys(b), "projection_base_assumptions", "projection_asset_marks", "projection_scenarios"]);
+  for (const key of Object.keys(b)) expect(a[key], key).toEqual(b[key]);
+  const itemRef = (a.net_worth_items as { item_ref: number; name: string }[]).find((x) => x.name === "Apartamento de Sara en proyección")!.item_ref;
+  expect(a.projection_base_assumptions).toMatchObject([{ context: "me", author: "me", start_groups: ["on_demand"], other_expenses_kind: "range",
+    other_expenses_min_minor: "100000000", other_expenses_max_minor: "150000000", include_partner_share: false, default_horizon_months: 24 }]);
+  expect(a.projection_asset_marks).toEqual([{ context: "me", recurrence_ref: 1, unmarked: false, item_ref: itemRef }]);
+  expect(a.projection_scenarios).toMatchObject([
+    { scenario_ref: 1, context: "me", name: "Escenario de Sara", horizon_months: 12, adjustments: [
+      { position: 1, kind: "expense_monthly", recurrence_ref: 1, amount_minor: "0", starts_on: later },
+      { position: 2, kind: "asset_value", item_ref: itemRef, amount_minor: "31000000000" },
+    ] },
+    { scenario_ref: 2, context: "us", name: "Escenario de los dos", horizon_months: 36, adjustments: [
+      { position: 1, kind: "expense_once", label: "Nevera", amount_minor: "300000000", installments: 3, share_first_member_bp: 6000 },
+    ] },
+  ]);
+  for (const text of [after.json, after.csv]) {
+    expect(text).not.toContain("Privado de Tomás en proyección");
+    for (const id of [declared.assumptionId, mine.scenarioId, ours.scenarioId, tomasPrivate.scenarioId, rule, home.itemId, p.sara.id, p.tomas.id]) {
+      expect(text).not.toContain(id);
+    }
+  }
+  const [cb, ca] = [csvRecords(before.csv), csvRecords(after.csv)];
+  expect(ca.header.filter((c) => cb.header.includes(c))).toEqual(cb.header);
+  expect(ca.header.at(-1)).toBe("outing_name");
+  expect(ca.records.slice(0, cb.records.length).map((r) => Object.fromEntries(cb.header.map((c) => [c, r[c]])))).toEqual(cb.records);
+  expect(ca.records.slice(cb.records.length).map((r) => r.record_type)).toEqual(["projection_base_assumption", "projection_asset_mark",
+    "projection_scenario", "projection_adjustment", "projection_adjustment", "projection_scenario", "projection_adjustment"]);
 }, 300_000);

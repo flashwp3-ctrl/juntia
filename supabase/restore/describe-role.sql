@@ -12,4 +12,5 @@ select json_build_object('current_user',current_user,'session_user',session_user
   'distributions','distribution_revisions','distribution_allocations','distribution_provision_marks','distribution_shared_figures',
   'credits','credit_events','credit_shares',
   'net_worth_items','net_worth_snapshots','net_worth_item_shares','net_worth_credit_links',
-  'goal_account_links','essential_expense_declarations')));
+  'goal_account_links','essential_expense_declarations',
+  'projection_base_assumptions','projection_asset_payment_marks','projection_scenarios','projection_adjustments')));

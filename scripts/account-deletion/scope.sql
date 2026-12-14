@@ -145,12 +145,32 @@ create temp table del_goal_links on commit drop as
 create temp table del_essential on commit drop as
  select id from juntia_data.essential_expense_declarations
  where owner_user_id in(select id from del_users) or group_id in(select id from del_groups) or author_user_id in(select id from del_users);
+-- 012 (ADR-025; FR-090): las cuatro tablas de Proyecciones. Los supuestos, las marcas y los escenarios de una persona o un
+-- grupo del alcance y los que nombran a una persona del alcance; las marcas cuya recurrencia o bien sean del alcance; los
+-- ajustes de esos escenarios y los escritos por una persona del alcance. Uno de Nosotros sigue la regla de las metas de
+-- Nosotros (ADR-003 sigue sin salida de la pareja). Las marcas y los ajustes apuntan sin clave foránea.
+create temp table del_proj_assumptions on commit drop as
+ select id from juntia_data.projection_base_assumptions
+ where owner_user_id in(select id from del_users) or group_id in(select id from del_groups) or author_user_id in(select id from del_users);
+create temp table del_proj_marks on commit drop as
+ select id from juntia_data.projection_asset_payment_marks
+ where owner_user_id in(select id from del_users) or group_id in(select id from del_groups)
+  or rule_id in(select id from del_rec_rules) or item_id in(select id from del_nw_items)
+  or created_by in(select id from del_users) or updated_by in(select id from del_users);
+create temp table del_proj_scenarios on commit drop as
+ select id from juntia_data.projection_scenarios
+ where owner_user_id in(select id from del_users) or group_id in(select id from del_groups)
+  or created_by in(select id from del_users) or updated_by in(select id from del_users);
+create temp table del_proj_adjustments on commit drop as
+ select scenario_id,id from juntia_data.projection_adjustments
+ where scenario_id in(select id from del_proj_scenarios) or created_by in(select id from del_users);
 create temp table del_audit_classified on commit drop as
  select id from juntia_data.audit_events where visible_to_user_id in(select id from del_users);
 -- Entidades que una auditoría puede nombrar por `entity_id` (transaction, settlement, group, invitation, budget, goal,
 -- goal_entry, usage_request, outing, outing_tag y, desde la 007, regla, pausa, instancia y vínculo de Recurrentes y,
 -- desde el PR C, el atajo: F87-1 se mantiene para su auditoría; desde la 008, la raíz de la distribución; desde la 009,
--- el crédito y su evento; desde la 010, el elemento de Patrimonio y su foto).
+-- el crédito y su evento; desde la 010, el elemento de Patrimonio y su foto; desde la 012, los supuestos de la base, la
+-- marca y el escenario).
 create temp table del_entities on commit drop as
  select id from del_transactions union select id from del_settlements union select id from del_groups
  union select id from del_invitations union select id from del_budgets union select id from del_goals
@@ -161,7 +181,8 @@ create temp table del_entities on commit drop as
  union select id from del_distributions
  union select id from del_credits union select id from del_credit_events
  union select id from del_nw_items union select id from del_nw_snapshots
- union select id from del_essential;
+ union select id from del_essential
+ union select id from del_proj_assumptions union select id from del_proj_marks union select id from del_proj_scenarios;
 
 -- Cierre del alcance (§3). Cada fila nombra la tabla y el id de la primera fila que lo rompe; nunca sus datos.
 do $closure$
@@ -292,13 +313,30 @@ begin
     and (l.goal_id not in(select id from del_goals) or (l.item_id is not null and l.item_id not in(select id from del_nw_items))) limit 1),
   (select 'essential_expense_declarations '||d.id from juntia_data.essential_expense_declarations d where d.id in(select id from del_essential)
     and ((d.owner_user_id is not null and d.owner_user_id not in(select id from del_users))
-     or (d.group_id is not null and d.group_id not in(select id from del_groups))) limit 1)
+     or (d.group_id is not null and d.group_id not in(select id from del_groups))) limit 1),
+  -- 012: Proyecciones. Dentro → fuera: un supuesto, una marca o un escenario del alcance de una persona o un grupo de
+  -- fuera; un ajuste del alcance de un escenario de fuera. Con datos coherentes no aparecen.
+  (select 'projection_base_assumptions '||x.id from juntia_data.projection_base_assumptions x where x.id in(select id from del_proj_assumptions)
+    and ((x.owner_user_id is not null and x.owner_user_id not in(select id from del_users))
+     or (x.group_id is not null and x.group_id not in(select id from del_groups))) limit 1),
+  (select 'projection_asset_payment_marks '||x.id from juntia_data.projection_asset_payment_marks x where x.id in(select id from del_proj_marks)
+    and ((x.owner_user_id is not null and x.owner_user_id not in(select id from del_users))
+     or (x.group_id is not null and x.group_id not in(select id from del_groups))) limit 1),
+  (select 'projection_scenarios '||x.id from juntia_data.projection_scenarios x where x.id in(select id from del_proj_scenarios)
+    and ((x.owner_user_id is not null and x.owner_user_id not in(select id from del_users))
+     or (x.group_id is not null and x.group_id not in(select id from del_groups))) limit 1),
+  (select 'projection_adjustments '||x.id from juntia_data.projection_adjustments x where (x.scenario_id,x.id) in(select scenario_id,id from del_proj_adjustments)
+    and x.scenario_id not in(select id from del_proj_scenarios) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_CLOSURE: %', hit; end if;
 end $closure$;
 
 -- Recuento del alcance por tabla, en el orden del borrado. Solo números (evidencia: §3, «En la evidencia»).
 create temp view del_counts as select jsonb_build_object(
+ 'projection_adjustments',(select count(*) from juntia_data.projection_adjustments where (scenario_id,id) in(select scenario_id,id from del_proj_adjustments)),
+ 'projection_scenarios',(select count(*) from juntia_data.projection_scenarios where id in(select id from del_proj_scenarios)),
+ 'projection_asset_payment_marks',(select count(*) from juntia_data.projection_asset_payment_marks where id in(select id from del_proj_marks)),
+ 'projection_base_assumptions',(select count(*) from juntia_data.projection_base_assumptions where id in(select id from del_proj_assumptions)),
  'goal_account_links',(select count(*) from juntia_data.goal_account_links where goal_id in(select goal_id from del_goal_links)),
  'essential_expense_declarations',(select count(*) from juntia_data.essential_expense_declarations where id in(select id from del_essential)),
  'net_worth_credit_links',(select count(*) from juntia_data.net_worth_credit_links where credit_id in(select credit_id from del_nw_links)),
@@ -344,6 +382,10 @@ create temp view del_counts as select jsonb_build_object(
 -- F87-10 (revisión del PR #87): los IDENTIFICADORES del alcance por tabla, no solo sus recuentos. La clave de cada fila es
 -- su clave primaria; en `signup_allowlist`, la huella del correo y nunca el correo. Solo identificadores, sin datos.
 create temp view del_ids as select jsonb_build_object(
+ 'projection_adjustments',(select coalesce(jsonb_agg(scenario_id||':'||id order by scenario_id||':'||id),'[]') from juntia_data.projection_adjustments where (scenario_id,id) in(select scenario_id,id from del_proj_adjustments)),
+ 'projection_scenarios',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.projection_scenarios where id in(select id from del_proj_scenarios)),
+ 'projection_asset_payment_marks',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.projection_asset_payment_marks where id in(select id from del_proj_marks)),
+ 'projection_base_assumptions',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.projection_base_assumptions where id in(select id from del_proj_assumptions)),
  'goal_account_links',(select coalesce(jsonb_agg(goal_id::text order by goal_id::text),'[]') from juntia_data.goal_account_links where goal_id in(select goal_id from del_goal_links)),
  'essential_expense_declarations',(select coalesce(jsonb_agg(id::text order by id::text),'[]') from juntia_data.essential_expense_declarations where id in(select id from del_essential)),
  'net_worth_credit_links',(select coalesce(jsonb_agg(credit_id::text order by credit_id::text),'[]') from juntia_data.net_worth_credit_links where credit_id in(select credit_id from del_nw_links)),

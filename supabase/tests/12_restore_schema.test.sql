@@ -406,5 +406,39 @@ select is(pg_temp.undo($q$insert into juntia_data.essential_expense_declarations
 select is(pg_temp.undo($q$insert into juntia_data.goal_account_links(goal_id,item_id,version,created_by,updated_by)
   values('60081200-0000-4000-8000-0000000000a1',null,0,'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning 'ok'$q$),'23514',
  'flujo · un vínculo restaurado con versión 0 se rechaza');
+-- 012 · T007 (ADR-025; Plan R8): la restauración conoce las cuatro tablas de Proyecciones y las carga SIN suspender ningún
+-- trigger: los tres guardianes eximen al dueño de la tabla. Unos supuestos con fecha anterior al reloj, una marca quitada
+-- en versión 3 y un escenario con un ajuste cuya fecha ya pasó y cuya recurrencia ya no existe se restauran tal cual. El
+-- ensayo con el texto real del protocolo va en tests/integration/restore-projections.test.ts (T016).
+create temp table projection_tables(r regclass,want text[]);
+insert into projection_tables values ('juntia_data.projection_base_assumptions',array['auth.users','juntia_data.groups']),
+ ('juntia_data.projection_asset_payment_marks',array['auth.users','juntia_data.groups']),
+ ('juntia_data.projection_scenarios',array['auth.users','juntia_data.groups']),
+ ('juntia_data.projection_adjustments',array['auth.users','juntia_data.projection_scenarios']);
+select is((select count(*)::int from pg_trigger t join projection_tables x on x.r=t.tgrelid where not t.tgisinternal and t.tgenabled='O'),7,
+ 'proyecciones · siete triggers, todos activos: tres guardianes y cuatro que impiden truncar');
+select is((select array_agg(distinct c.confrelid::regclass::text order by c.confrelid::regclass::text) from pg_constraint c
+  where c.conrelid=t.r and c.contype='f'),t.want,'proyecciones · '||t.r::text||' referencia '||array_to_string(t.want,', ')||': la carga los pone antes')
+ from projection_tables t;
+select ok((select pg_get_constraintdef(oid) from pg_constraint where conrelid='juntia_data.audit_events'::regclass and conname='audit_events_entity_type_check')
+  ~ 'projection_scenario','proyecciones · la auditoría se restaura: audit_events admite las tres entidades');
+select is(pg_temp.undo($q$with a as (insert into juntia_data.projection_base_assumptions(owner_user_id,group_id,start_groups,other_expenses_kind,
+    include_partner_share,default_horizon_months,declared_on,author_user_id) values
+   ('a0081200-0000-4000-8000-00000000000a',null,array['on_demand'],'none',true,12,'2025-01-01','a0081200-0000-4000-8000-00000000000a'),
+   (null,'90081200-0000-4000-8000-000000000001',null,'none',null,60,'2025-01-02','b0081200-0000-4000-8000-00000000000b') returning 1),
+  m as (insert into juntia_data.projection_asset_payment_marks(rule_id,item_id,owner_user_id,version,created_by,updated_by)
+   values('e1201200-0000-4000-8000-0000000000f1',null,'a0081200-0000-4000-8000-00000000000a',3,
+    'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning 1),
+  s as (insert into juntia_data.projection_scenarios(id,owner_user_id,name,horizon_months,version,created_by,updated_by)
+   values('e1201200-0000-4000-8000-0000000000e1','a0081200-0000-4000-8000-00000000000a','Restaurado',12,4,
+    'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning id),
+  j as (insert into juntia_data.projection_adjustments(id,scenario_id,position,kind,rule_id,amount_minor,starts_on,created_by)
+   select 'e1201200-0000-4000-8000-0000000000d1',s.id,1,'expense_monthly','e1201200-0000-4000-8000-0000000000f2',0,'2025-01-01',
+    'a0081200-0000-4000-8000-00000000000a' from s returning 1)
+  select 'ok' from (select count(*) from a) x,(select count(*) from m) y,(select count(*) from j) z$q$),'ok',
+ 'proyecciones · dueño: supuestos con fecha pasada, marca quitada y un ajuste vencido y sin su recurrencia, sin suspender nada');
+select is(pg_temp.undo($q$insert into juntia_data.projection_scenarios(owner_user_id,name,horizon_months,created_by,updated_by)
+  values('a0081200-0000-4000-8000-00000000000a','Fuera de rango',61,'a0081200-0000-4000-8000-00000000000a','a0081200-0000-4000-8000-00000000000a') returning 'ok'$q$),
+ '23514','proyecciones · un escenario restaurado con un horizonte de 61 se rechaza');
 select * from finish();
 rollback;
