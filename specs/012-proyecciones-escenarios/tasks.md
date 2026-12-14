@@ -44,7 +44,7 @@ con `speckit_check` y `speckit_scope` en `OK`.
 **Quién**:
 
 - **Agente**: la sesión que implementa.
-- **Gestor**: coordina, concede `juntia-dev` a una sola sesión a la vez, hace la
+- **Gestor**: coordina, hace la
   pre-revisión adversarial, lleva los briefs a GPT, marca listo el candidato
   final y aplica las migraciones de producción con el «sí» de un fundador.
 - **Fundadores**: «los dos» o «un fundador».
@@ -68,8 +68,9 @@ encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 - Sin cifras reales. Los importes de las pruebas son los de
   `contracts/casos-sinteticos.md` o ficticios redondos.
-- Sin Docker ni Supabase local. Las pruebas de base corren en el gate de CI, o
-  contra `juntia-dev` cuando el gestor lo conceda (`docs/TESTING.md`, P1–P8).
+- Sin Docker ni Supabase local. Las pruebas de base, de integración y E2E corren
+  solo en GitHub Actions; `juntia-dev` está bloqueado para pruebas, siembras y
+  mediciones (decisión 45; `docs/TESTING.md`, «Consumo de infraestructura»).
 - Ningún agente lanza CI a mano (`gh workflow run`, `gh run rerun`) ni toca
   producción. Pushes agrupados, el PR en borrador mientras itera.
 - Ninguna escritura de esta spec escribe en tablas de la 001 a la 011

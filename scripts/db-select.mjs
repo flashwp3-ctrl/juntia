@@ -35,6 +35,8 @@ export const RULES = [
   /^src\/features\/expenses\/goal-funding\/funded-context\.ts$/, /^src\/features\/outings\/(?:model|load|picker-load)\.ts$/,
   // tests/integration/recurrences-confirm-amount.test.ts confirma con el reparto que arma la app (F157-1).
   /^src\/features\/recurrences\/occurrence-split\.ts$/,
+  // 011 PR B: tests/integration/cash-flow-actions.test.ts recorre la Server Action de Flujo y su lectura del resultado.
+  /^src\/features\/cash-flow\/(?:actions|outcome)\.ts$/,
   /^src\/lib\/copy\/es\.ts$/,
   /^tests\/fixtures\//, /^src\/domain\//,
   // 008 PR A · T003 (M-8; FR-092): la Distribución mensual. Ya las cubre /^supabase\// de arriba; se nombran para que la

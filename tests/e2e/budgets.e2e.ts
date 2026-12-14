@@ -445,3 +445,43 @@ test("patrimonio · Sara crea una cuenta y un bien, ve el patrimonio neto y actu
   await expect(hero.getByText("$20.500.000", { exact: true }).first()).toBeVisible();
   await sara.context.close();
 });
+
+// 011 PR B · T031 (FR-001 a FR-005, FR-010, FR-020; R7). Flujo, un solo caso: Sara abre Flujo en Yo con un gasto de hoy y
+// una recurrencia mensual que empieza el mes siguiente; ve «Ya pasó» y «Por confirmar» por separado, pasa al mes siguiente
+// (la instancia, prevista y sin sumarse a nada de este mes) y abre «Dónde está el dinero». Qué rompería sin que ninguna capa
+// inferior se entere: la lectura real del servidor con el dominio, el mes que llega por la URL y la sección que cambia en
+// el cliente. Las cifras, la coherencia y la idempotencia viven en dominio, pgTAP, integración y componentes.
+test("flujo · Sara ve lo que ya pasó y lo que está por confirmar, pasa al mes siguiente y abre «Dónde está el dinero»", async ({ browser, baseURL }, testInfo) => {
+  test.slow();
+  const k = copy.cashFlow;
+  const pair = await seedCouple({ index: testInfo.parallelIndex });
+  const rpcAs = async (name: string, args: Record<string, unknown>) => {
+    const { error } = await pair.sara.client.rpc(name, { p_idempotency_key: randomUUID(), ...args });
+    if (error) throw error;
+  };
+  await rpcAs("create_transaction", { p_type: "expense", p_amount_minor: moneyFromPesos(123_400n).amountMinor.toString(), p_category_id: "market",
+    p_transaction_date: today(), p_description: "Mercado de la semana" });
+  const next = shiftMonth(today().slice(0, 7), 1);
+  await rpcAs("create_recurring_rule", { p_kind: "expense", p_context: "me", p_goal_id: null, p_unit: "month", p_interval: 1, p_start_date: `${next}-05`,
+    p_day: { ref_day: 5 }, p_end_date: null, p_occurrence_count: null,
+    p_version: { name: "Gimnasio", amount_kind: "fixed", amount_minor: moneyFromPesos(150_000n).amountMinor.toString(), category_id: "entertainment" } });
+
+  const sara = await open(browser, baseURL!, pair.sara, "me", "me", 1440);
+  const main = sara.page.getByRole("main");
+  await sara.page.goto("/plan/flujo");
+  const real = main.getByRole("region", { name: k.real.title, exact: true });
+  await expect(real).toContainText("$123.400");
+  await expect(main.getByRole("region", { name: k.forecast.title, exact: true })).toBeVisible();
+
+  await main.getByRole("link", { name: k.month.next(`${monthName(next)} de ${next.slice(0, 4)}`), exact: true }).click();
+  const forecast = main.getByRole("region", { name: k.forecast.futureTitle(monthName(next)), exact: true });
+  await expect(forecast).toContainText("$150.000");
+  await expect(main.getByRole("region", { name: k.real.title, exact: true })).toHaveCount(0);
+  await expect(sara.page).toHaveURL(new RegExp(`mes=${next}`));
+
+  await main.getByRole("tab", { name: k.sections.money, exact: true }).click();
+  await expect(main.getByText(k.money.noAccounts.title, { exact: true })).toBeVisible();
+  await expect(main.getByRole("region", { name: k.coverage.title, exact: true })).toBeVisible();
+  await expect(sara.page).toHaveURL(/seccion=dinero/);
+  await sara.context.close();
+});
