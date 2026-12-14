@@ -1,9 +1,10 @@
 // 012 · T002 · Inmueble sobre planos y su entrega: E6, E6b y E6c al peso (FR-040, FR-041, FR-061, FR-080).
 import { ADJ, ANA, BETO, E6, E6B, E6C, planosWorld, scenario } from "../golden/projections";
 import { monthlyRateE18, theoreticalInstallment } from "../credits";
+import { hypotheticalRun, installments } from "./debts";
 import { compare, project } from "./index";
 import { at, linesOf, plain } from "./testing";
-import type { Line, MonthProjection } from "./types";
+import type { Adjustment, Line, MonthProjection } from "./types";
 
 const us = (marked = true) => project(planosWorld({ marked }), { context: "us", horizonMonths: 8 });
 const property = (m: MonthProjection) => m.assets.find(a => a.itemId === "i-planos")!.value;
@@ -19,12 +20,18 @@ describe("E6 · la base de Nosotros", () => {
     expect(p.months.map(property)).toEqual(E6.property);
     expect(p.months.map(m => m.netWorth!.low)).toEqual(E6.netWorth);
     expect(p.months.map(m => m.netWorth!.high)).toEqual(E6.netWorth);
+    expect(at(p, "2026-12").otherAccounts).toBe(10_350_001n);
   });
   it("sin saldo proyectado; los compromisos del mes y la parte de cada uno", () => {
     expect(p.months.every(m => m.balance === null)).toBe(true);
     expect(p.startPoint).toBeNull();
     expect(p.months.map(m => m.commitments.fixed)).toEqual(E6.commitment);
     for (const l of at(p, "2027-01").lines) expect([part(l, ANA), part(l, BETO)]).toEqual([E6.partEach, E6.partEach]);
+  });
+  it("con 3 meses, las 3 cuotas que quedan de la constructora van resumidas, sin sumarse (FR-023)", () => {
+    const short = project(planosWorld(), { context: "us", horizonMonths: 3 });
+    expect(short.afterHorizon).toEqual([{ ref: "r-constructora", source: "recurrence", count: 3, amount: { fixed: 4_920_000n, range: null }, lastDate: "2027-06-05" }]);
+    expect(p.afterHorizon).toEqual([]);
   });
   it("E6b · sin la marca, el bien no cambia y un aviso cuenta las cuotas", () => {
     const b = us(false);
@@ -51,6 +58,8 @@ describe("E6 · «Entrega»", () => {
     expect(200_000_000n - d.firstBalance).toBe(d.firstPrincipal);
     expect(d.installment - d.firstPrincipal).toBe(d.firstInterest);
     expect(p.credits.find(x => x.supposed)).toMatchObject({ estimatedInstallments: 240, estimatedEnd: "2047-07-15" });
+    const run = hypotheticalRun(ADJ.mortgage as Extract<Adjustment, { kind: "credit_hypothetical" }>, "us");
+    expect(installments(run).at(-1)).toMatchObject({ n: 240, payment: d.lastInstallment });
   });
   it("los compromisos de agosto: la cuota supuesta y la parte de cada uno", () => {
     const line = at(p, "2027-08").lines.find(l => l.source === "hypothetical_credit")!;

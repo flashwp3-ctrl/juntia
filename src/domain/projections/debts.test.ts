@@ -1,6 +1,7 @@
 // 012 · T002 · Créditos en la proyección: E5, E5b, E5c, E5d, E5e y E9b al peso (FR-030 a FR-032, FR-062, FR-066).
 import { ADJ, E1, E5, E5B, E5C, E5D, E5E, E9B, anaWorld, betoWorld, scenario } from "../golden/projections";
 import { monthlyRateE18 } from "../credits";
+import { installments, realCreditRun } from "./debts";
 import { compare, project } from "./index";
 import { at, linesOf, pair } from "./testing";
 import type { Adjustment, Line, Projection } from "./types";
@@ -16,6 +17,7 @@ describe("E5 · abonar o invertir", () => {
   const invest = beto([ADJ.invest]);
   it("base: saldo, intereses y fecha del crédito a diciembre de 2031", () => {
     expect(pay.base.months.at(-1)!.month).toBe(E5.end);
+    expect(at(pay.base, "2026-12").debtTotal).toBe(89_085_668n);
     expect(at(pay.base, E5.end).debtTotal).toBe(E5.base.loan);
     expect(credit(pay.base)).toMatchObject({ horizonInterest: E5.base.interest, estimatedInstallments: E5.base.lastN });
     expect(credit(pay.base).estimatedEnd!.slice(0, 7)).toBe(E5.base.endsOn);
@@ -73,6 +75,11 @@ describe("E5c · recurrencia vinculada y «reducir cuota»", () => {
     expect(credit(p).estimatedEnd!.slice(0, 7)).toBe(E5C.endsOn);
     expect(c.scenarios[0]!.difference.balance).toEqual({ low: E5C.balanceOver, high: E5C.balanceOver });
     expect(c.scenarios[0]!.difference.netWorth).toEqual({ low: E5C.netWorthOver, high: E5C.netWorthOver });
+  });
+  it("la cuota 180, que absorbe el residuo (S3)", () => {
+    const world = betoWorld({ linked: true });
+    const run = realCreditRun(world.credits.find(x => x.id === "cr-beto")!, [ADJ.payInstallment as Extract<Adjustment, { kind: "credit_extra_payment" }>], world.today);
+    expect(installments(run).at(-1)).toMatchObject({ n: E5C.lastN, payment: E5C.lastPayment });
   });
 });
 
@@ -135,6 +142,9 @@ describe("E9b · un abono de Yo a un crédito de Nosotros", () => {
   it("«tu parte» de la cuota no cambia y el crédito terminaría en la cuota 160", () => {
     const total = (x: Projection, month: string) => at(x, month).lines.filter(l => l.source === "partner_share").reduce((s, l) => s + low(l), 0n);
     for (const month of ["2027-01", "2027-02", "2027-03", "2027-04"]) expect(total(p, month)).toBe(total(c.base, month));
+    // $1.894.179 fijos (con los $519.179 de la cuota de la vivienda) y la Energía desde $70.000.
+    expect(total(p, "2027-02")).toBe(1_894_179n + 70_000n);
+    expect(E9B.sharedInstallment * 2n).toBe(E5.installment);
     expect(p.credits.find(x => x.creditId === "cr-vivienda")!.estimatedInstallments).toBe(E9B.lastN);
   });
   it("la base de Nosotros no cambia por un escenario de Yo (FR-083)", () => {

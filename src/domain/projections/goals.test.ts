@@ -29,8 +29,9 @@ describe("E7 · tres metas", () => {
   });
   it("E7b · sin salario, lo apartado pasa del saldo bajo: aviso sin cifra", () => {
     const b = run([ADJ.toTrip, ADJ.wedding, ADJ.noSalary], 4);
-    expect(b.alerts).toContainEqual({ code: "earmarked_exceeds_balance", month: "2027-04" });
-    expect(at(b, "2027-04").earmarked).toBe(E7.aprilEarmarked);
+    expect([at(b, "2027-04").earmarked, at(b, "2027-04").balance!.low]).toEqual([E7.aprilEarmarked, E7.aprilLowNoSalary]);
+    // El aviso va en el primer mes en que ocurre, como el del saldo bajo $0: aquí empieza antes de abril.
+    expect(b.alerts).toContainEqual({ code: "earmarked_exceeds_balance", month: "2027-02" });
   });
   it("E7c · a 12 meses, dos no llegarían dentro del horizonte", () => {
     const c = run([ADJ.toTrip, ADJ.wedding], 12);

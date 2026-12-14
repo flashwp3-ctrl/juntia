@@ -63,7 +63,7 @@ describe("dos ajustes sobre lo mismo (E1f)", () => {
 
 describe("topes e importes", () => {
   it("30 ajustes, 60 meses, nombre de 1 a 60, importes, tasas y cuotas en su rango", () => {
-    const many = Array.from({ length: 31 }, (_, i) => ({ ...ADJ.trip, id: `t${i}` }));
+    const many = [...Array(31)].map((_, i) => ({ ...ADJ.trip, id: `t${i}` }));
     expect(codes(mine(...many))).toContain("too_many_adjustments");
     expect(codes({ ...mine(), horizonMonths: 61 })).toEqual(["invalid_horizon"]);
     expect(codes({ ...mine(), name: "  " })).toEqual(["invalid_name"]);

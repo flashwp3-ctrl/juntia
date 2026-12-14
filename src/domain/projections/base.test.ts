@@ -16,6 +16,16 @@ describe("E1 · la base de Ana en Yo, a 4 meses", () => {
     expect(p.months.map(m => pair(m.flow))).toEqual(E1.net);
     expect(p.months.map(m => pair(m.balance))).toEqual(E1.balance);
   });
+  it("el desglose de diciembre y de enero, línea por línea", () => {
+    const amounts = (month: string, source: string) => at(p, month).lines.filter(l => l.source === source).map(l => l.amount);
+    const range = (min: bigint, max: bigint) => ({ kind: "range", min, max });
+    const fixed = (amount: bigint) => ({ kind: "fixed", amount });
+    // Administración $175.000 y Energía $70.000 a $95.001; desde enero, $1.894.179 fijos más la Energía.
+    expect(amounts("2026-12", "partner_share")).toEqual([range(245_000n, 270_001n)]);
+    expect(amounts("2027-01", "partner_share")).toEqual([range(1_964_179n, 1_989_180n)]);
+    expect(amounts("2027-01", "credit_table")).toEqual([fixed(277_777n)]);
+    expect(amounts("2027-01", "other_expenses")).toEqual([range(900_000n, 1_300_000n)]);
+  });
   it("deuda S6, patrimonio y apartado de cada mes", () => {
     expect(p.months.map(m => m.debtTotal)).toEqual(E1.debt);
     expect(p.months.map(m => pair(m.netWorth))).toEqual(E1.netWorth);
@@ -43,6 +53,15 @@ describe("E1 · la base de Ana en Yo, a 4 meses", () => {
 });
 
 describe("variantes de E1", () => {
+  it("un importe desconocido no se suma y queda listado fuera de la base (FR-021)", () => {
+    const world = anaWorld();
+    const unknown = { ...world, occurrences: world.occurrences.map(o => (o.ruleId === "r-gym" ? { ...o, amount: { kind: "unknown" as const } } : o)) };
+    const p = project(unknown, { context: "me", horizonMonths: 4 });
+    expect(linesOf(p, l => l.ref === "r-gym")).toEqual([]);
+    expect(p.outsideBase).toContainEqual({ ruleId: "r-gym", date: "2027-01-05", reason: "unknown", amount: null });
+    // Sin los $150.000 de enero a abril, cada extremo de abril sube $600.000.
+    expect(pair(at(p, "2027-04").balance)).toEqual(E1.balance[4]!.map(x => x + 600_000n));
+  });
   it("E1b · sin «otros gastos»: el saldo de abril y su aviso", () => {
     const p = me({ otherExpenses: { kind: "none" } });
     expect(pair(at(p, "2027-04").balance)).toEqual(E1B.april);
