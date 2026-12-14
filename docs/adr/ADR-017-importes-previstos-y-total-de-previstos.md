@@ -141,7 +141,9 @@ No sustituye lo que decidan, con su propia aprobación, specs posteriores como
 Flujo y liquidez (28.3). La protección de §5.1 y de DEC-G04 sí es permanente:
 ninguna de esas métricas incluye nunca nada previsto.
 
-**Nota (12 de diciembre de 2026).** Dentro de la ruta de Flujo, ADR-024 §2 fija una ampliación acotada de esta sección (totales previstos nuevos, lado a lado con lo real y nunca combinados). Fuera de Flujo, esta sección rige igual. ADR-024 está Propuesto mientras no tenga el GO definitivo.
+**Nota (12 de diciembre de 2026).** Dentro de la ruta de Flujo, ADR-024 §2 fija una ampliación acotada de esta sección (totales previstos nuevos, lado a lado con lo real y nunca combinados). Fuera de Flujo, esta sección rige igual. ADR-024 quedó Aceptado ese mismo día.
+
+**Nota (13 de diciembre de 2026).** Dentro de la ruta de Proyecciones, [ADR-025](ADR-025-proyecciones-y-escenarios.md) §5 (Aceptado) amplía además esta sección: el saldo proyectado combina un saldo declarado con lo previsto, rotulado como simulación con supuestos visibles. Fuera de esa ruta, esta sección rige igual.
 
 - **Ninguna métrica de §5.1, de DEC-G04, de presupuestos (ADR-004), de Balance,
   de Análisis ni de Metas** incluye nada previsto. Lo garantiza ADR-016 §1 y se

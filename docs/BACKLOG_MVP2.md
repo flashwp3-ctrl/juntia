@@ -155,6 +155,7 @@ vuelve a los fundadores antes de entrar en una spec.
 | --- | --- |
 | Renombrar la pestaña «Plan» (presupuestos) a «Presupuesto» | Solo si en el uso real se confunde con «Planes». La spec 006 (Q2 y Q3) evita el choque sin renombrar un destino aprobado |
 | Avisarle a la pareja cuando se elimina o se reabre un plan compartido | Hoy no existen notificaciones en Juntia: requiere decidir primero el mecanismo de avisos |
+| Rentabilidad de los inmuebles de inversión (arriendo neto frente al valor, con supuestos escritos) | La 40.12 la pasó a Proyecciones (spec 012) y la 43.11 (C-11 (a)) la dejó fuera de v1: el inmueble entra como bien y el arriendo como ingreso, sin rentabilidad. Se reconsidera si en el uso real la piden |
 
 ## Propuestas de los fundadores
 
