@@ -65,7 +65,7 @@ insert into k select 'cuota',public.create_recurring_rule(gen_random_uuid()::tex
  '{"name":"Cuota del crédito","amount_kind":"fixed","amount_minor":"103835800","category_id":"home"}');
 insert into k select 'arriendo_nos',public.create_recurring_rule(gen_random_uuid()::text,'expense','us',null,'month',1,pg_temp.day(1)::text,
  jsonb_build_object('ref_day',extract(day from pg_temp.day(1))::int),null,null,
- '{"name":"Arriendo","amount_kind":"fixed","amount_minor":"200000000","category_id":"home","payer_user_id":"a0120000-0000-4000-8000-0000000000a1","split_mode":"equal"}');
+ '{"name":"Arriendo","amount_kind":"fixed","amount_minor":"200000000","category_id":"home","payer_user_id":"a0120000-0000-4000-8000-0000000000a1","split_mode":"equal","parts":{"a0120000-0000-4000-8000-0000000000a1":"100000000","b0120000-0000-4000-8000-0000000000a2":"100000000"}}');
 insert into k select 'credito',public.create_credit(gen_random_uuid()::text,'me','Crédito de Ana',null,'disbursement','2010-01-10','9500000000',108000,
  '8583006947708344','103835800',180,'2010-02-10',10,null,pg_temp.id('cuota'));
 insert into k select 'credito_nos',public.create_credit(gen_random_uuid()::text,'us','Crédito de los dos',null,'disbursement','2010-01-10','9500000000',108000,
@@ -182,7 +182,7 @@ select is(pg_temp.err($q$select public.projection_save_scenario(gen_random_uuid(
 -- =====================================================================================================================
 insert into k select 'seguro',public.create_recurring_rule(gen_random_uuid()::text,'expense','us',null,'month',1,pg_temp.day(1)::text,
  jsonb_build_object('ref_day',extract(day from pg_temp.day(1))::int),null,null,
- '{"name":"Seguro","amount_kind":"fixed","amount_minor":"5000000","category_id":"home","payer_user_id":"a0120000-0000-4000-8000-0000000000a1","split_mode":"equal"}');
+ '{"name":"Seguro","amount_kind":"fixed","amount_minor":"5000000","category_id":"home","payer_user_id":"a0120000-0000-4000-8000-0000000000a1","split_mode":"equal","parts":{"a0120000-0000-4000-8000-0000000000a1":"2500000","b0120000-0000-4000-8000-0000000000a2":"2500000"}}');
 insert into k select 'adj_seguro',pg_temp.adj('expense_monthly',jsonb_build_object('rule_id',pg_temp.id('seguro'),'amount_minor','0'));
 insert into k select 'adj_casa',pg_temp.adj('asset_value',jsonb_build_object('item_id',pg_temp.id('casa_nos'),'amount_minor','100','position',2));
 insert into k select 'e10',public.projection_save_scenario(gen_random_uuid()::text,'us','E10',12,
@@ -253,6 +253,12 @@ select is(pg_temp.assume('{"owner_user_id":null,"group_id":"90120000-0000-4000-8
 select is(split_part(pg_temp.err($q$insert into juntia_data.projection_adjustments(id,scenario_id,position,kind,amount_minor,starts_on,created_by)
   select gen_random_uuid(),s.id,1,'invest',0,current_date,s.created_by from juntia_data.projection_scenarios s limit 1$q$),'|',1),'23514',
  'el check de importe cero rige también para el dueño');
+
+set constraints juntia_data.projection_adjustments_positions immediate;
+select is(split_part(pg_temp.err($q$insert into juntia_data.projection_adjustments
+  select * from jsonb_populate_record(null::juntia_data.projection_adjustments,
+   (select to_jsonb(a)||jsonb_build_object('id',gen_random_uuid()) from juntia_data.projection_adjustments a limit 1))$q$),'|',1),'23505',
+ 'dos ajustes no comparten posición en un escenario, tampoco escritos por el dueño');
 
 select * from finish();
 rollback;

@@ -44,7 +44,7 @@ grant select,insert on k,rd to authenticated;
 select tests.authenticate_as('a0120000-0000-4000-8000-0000000000b1');
 insert into k select 'arriendo_nos',public.create_recurring_rule(gen_random_uuid()::text,'expense','us',null,'month',1,pg_temp.day(1)::text,
  jsonb_build_object('ref_day',extract(day from pg_temp.day(1))::int),null,null,
- '{"name":"Arriendo","amount_kind":"fixed","amount_minor":"200000000","category_id":"home","payer_user_id":"a0120000-0000-4000-8000-0000000000b1","split_mode":"equal"}');
+ '{"name":"Arriendo","amount_kind":"fixed","amount_minor":"200000000","category_id":"home","payer_user_id":"a0120000-0000-4000-8000-0000000000b1","split_mode":"equal","parts":{"a0120000-0000-4000-8000-0000000000b1":"100000000","b0120000-0000-4000-8000-0000000000b2":"100000000"}}');
 insert into k select 'meta_nos',public.create_goal(gen_random_uuid()::text,'us','Casa','home','1000000000',null);
 insert into k select 'casa_nos',public.create_net_worth_item(gen_random_uuid()::text,'us','asset','home','Casa de los dos');
 reset role;

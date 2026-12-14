@@ -626,7 +626,8 @@ select is((select count(*) from pg_proc p join pg_namespace n on n.oid=p.proname
  '012 ninguna función de proyecciones fuera de la matriz');
 select ok(not p.prosecdef and not has_function_privilege(r,p.oid,'EXECUTE'),'012 trigger invoker sin execute: '||r||'.'||p.proname)
  from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join unnest(array['anon','authenticated','juntia_writer','juntia_figures_reader']) r
- where n.nspname='juntia_private' and p.prorettype='trigger'::regtype and p.proname in ('projection_assumptions_guard','projection_marks_guard','projection_adjustments_guard');
+ where n.nspname='juntia_private' and p.prorettype='trigger'::regtype and p.proname in ('projection_assumptions_guard','projection_marks_guard','projection_adjustments_guard',
+  'projection_adjustments_positions');
 create temp table projection_tables(t text);
 insert into projection_tables values ('projection_base_assumptions'),('projection_asset_payment_marks'),('projection_scenarios'),('projection_adjustments');
 select is(has_table_privilege(r,'juntia_data.'||t,p),r='authenticated' and p='SELECT','012 grant exacto '||r||' '||t||' '||p)

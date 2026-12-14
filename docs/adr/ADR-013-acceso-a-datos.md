@@ -809,6 +809,10 @@ Nota de inventario, sin decisión nueva: aplica ADR-025 en el PR A de la 012
   suspende en esos dos caminos. Las marcas y los ajustes apuntan a
   recurrencias, créditos, metas y bienes **sin clave foránea**: borrar lo
   apuntado no los toca (FR-066).
+- La posición única de un ajuste la comprueba un trigger de restricción diferido
+  (`projection_adjustments_positions`, sin excepción para el dueño), no una
+  restricción `unique` diferible: el respaldo carga con
+  `ON CONFLICT DO NOTHING`, que PostgreSQL no admite contra ellas.
 - Ningún rol nuevo, ninguna política nueva en tablas existentes y ninguna
   función existente redefinida; `audit_events` e `idempotency_records` solo
   amplían sus listas de valores.

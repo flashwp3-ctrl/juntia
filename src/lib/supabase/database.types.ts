@@ -458,7 +458,7 @@ export type Database = {
 { Args: { "p_token_hash": string }; Returns: Json
                            },
 "projection_declare_base_assumptions":
-{ Args: { "p_context": string,"p_default_horizon_months": number,"p_expected_current_id"?: string,"p_idempotency_key": string,"p_include_partner_share"?: boolean,"p_other_expenses_kind": string,"p_other_expenses_max_minor"?: string,"p_other_expenses_min_minor"?: string,"p_other_expenses_minor"?: string,"p_start_groups"?: string[] }; Returns: Json
+{ Args: { "p_context": string,"p_default_horizon_months": number,"p_expected_current_id"?: string,"p_idempotency_key": string,"p_include_partner_share"?: boolean,"p_other_expenses_kind": string,"p_other_expenses_max_minor"?: string,"p_other_expenses_min_minor"?: string,"p_other_expenses_minor"?: string,"p_start_groups"?: (string)[] }; Returns: Json
                            },
 "projection_delete_scenario":
 { Args: { "p_expected_version": number,"p_idempotency_key": string,"p_scenario_id": string }; Returns: Json
@@ -467,7 +467,7 @@ export type Database = {
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "projection_inputs":
-{ Args: { "p_context": string,"p_scenario_ids"?: string[],"p_to": string }; Returns: Json
+{ Args: { "p_context": string,"p_scenario_ids"?: (string)[],"p_to": string }; Returns: Json
                            },
 "projection_save_scenario":
 { Args: { "p_adjustments": Json,"p_context": string,"p_expected_version"?: number,"p_horizon_months": number,"p_idempotency_key": string,"p_name": string,"p_scenario_id"?: string }; Returns: Json

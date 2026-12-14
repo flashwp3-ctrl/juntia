@@ -115,7 +115,6 @@ create table juntia_data.projection_adjustments (
  created_by uuid not null references auth.users(id),
  created_at timestamptz not null default clock_timestamp(),
  primary key(scenario_id,id),
- constraint projection_adjustments_position unique(scenario_id,position) deferrable initially deferred,
  constraint projection_adjustments_dates check(ends_on is null or ends_on>=starts_on),
  constraint projection_adjustments_amount_cap check(kind='asset_value' or amount_minor is null or amount_minor<=99999999900),
  -- Cero solo para quitar: un ingreso registrado o un gasto mensual registrado.
@@ -350,6 +349,20 @@ end $$;
 create trigger projection_adjustments_guard before insert or update on juntia_data.projection_adjustments
  for each row execute function juntia_private.projection_adjustments_guard();
 
+-- La posición es única por escenario y se comprueba al cerrar la escritura, para poder intercambiar posiciones. No es una
+-- restricción unique diferible: el respaldo carga con ON CONFLICT DO NOTHING, que PostgreSQL no admite contra ellas
+-- (55000). Sin excepción para el dueño: es integridad pura y la copia la cumple.
+create function juntia_private.projection_adjustments_positions() returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+ if exists(select 1 from juntia_data.projection_adjustments a where a.scenario_id=new.scenario_id
+   group by a.position having count(*)>1) then
+  raise exception using errcode='23505',message='projectionPosition';
+ end if;
+ return null;
+end $$;
+create constraint trigger projection_adjustments_positions after insert or update on juntia_data.projection_adjustments
+ deferrable initially deferred for each row execute function juntia_private.projection_adjustments_positions();
+
 create trigger projection_assumptions_no_truncate before truncate on juntia_data.projection_base_assumptions
  for each statement execute function juntia_private.planning_append_only();
 create trigger projection_marks_no_truncate before truncate on juntia_data.projection_asset_payment_marks
@@ -360,7 +373,8 @@ create trigger projection_adjustments_no_truncate before truncate on juntia_data
  for each statement execute function juntia_private.planning_append_only();
 
 revoke all on function juntia_private.projection_assumptions_guard(),juntia_private.projection_marks_guard(),
- juntia_private.projection_adjustments_guard() from public,anon,authenticated,juntia_writer;
+ juntia_private.projection_adjustments_guard(),juntia_private.projection_adjustments_positions()
+ from public,anon,authenticated,juntia_writer;
 
 -- =====================================================================================================================
 -- Ampliaciones de tablas existentes: las listas de 20261212140000_cash_flow_tables.sql, más lo nuevo, al final.

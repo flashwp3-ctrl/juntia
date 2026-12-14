@@ -95,7 +95,7 @@ referencias no se dispara para él (FR-066, FR-069).
 | --- | --- | --- |
 | `id` | `uuid` | Estable entre guardados; lo genera el cliente al crear el ajuste. La clave primaria es (`scenario_id`, `id`) |
 | `scenario_id` | `uuid` | FK; `on delete cascade` (la única FK de la tabla) |
-| `position` | `smallint` | 1 a 30, única por escenario |
+| `position` | `smallint` | 1 a 30, única por escenario (trigger diferido, no `unique` diferible: el respaldo carga con `ON CONFLICT DO NOTHING`) |
 | `kind` | `text` | Uno de los once de FR-061: `income_change`, `income_new`, `income_include_conditional`, `expense_once`, `expense_monthly`, `credit_extra_payment`, `credit_hypothetical`, `goal_contribution`, `asset_value`, `invest`, `base_override` |
 | `label` | `text` nulo | 1 a 60 caracteres (gasto o ingreso nuevo, meta supuesta, bien supuesto) |
 | `rule_id` | `uuid` nulo, **sin FK** | Recurrencia a la que apunta (`income_change`, `income_include_conditional`, `expense_monthly` al cambiar o quitar) |

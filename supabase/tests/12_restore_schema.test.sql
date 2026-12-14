@@ -415,8 +415,10 @@ insert into projection_tables values ('juntia_data.projection_base_assumptions',
  ('juntia_data.projection_asset_payment_marks',array['auth.users','juntia_data.groups']),
  ('juntia_data.projection_scenarios',array['auth.users','juntia_data.groups']),
  ('juntia_data.projection_adjustments',array['auth.users','juntia_data.projection_scenarios']);
-select is((select count(*)::int from pg_trigger t join projection_tables x on x.r=t.tgrelid where not t.tgisinternal and t.tgenabled='O'),7,
- 'proyecciones · siete triggers, todos activos: tres guardianes y cuatro que impiden truncar');
+select is((select count(*)::int from pg_trigger t join projection_tables x on x.r=t.tgrelid where not t.tgisinternal and t.tgenabled='O'),8,
+ 'proyecciones · ocho triggers, todos activos: tres guardianes, el de las posiciones y cuatro que impiden truncar');
+select is((select count(*)::int from pg_constraint where connamespace='juntia_data'::regnamespace and contype in ('p','u','x') and condeferrable),0,
+ 'ninguna unicidad diferible: el respaldo carga con ON CONFLICT DO NOTHING, que no las admite');
 select is((select array_agg(distinct c.confrelid::regclass::text order by c.confrelid::regclass::text) from pg_constraint c
   where c.conrelid=t.r and c.contype='f'),t.want,'proyecciones · '||t.r::text||' referencia '||array_to_string(t.want,', ')||': la carga los pone antes')
  from projection_tables t;

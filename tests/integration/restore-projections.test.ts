@@ -30,7 +30,8 @@ function dump(o: { oursAssumptionAuthor?: string; mineDeclaredOn?: string } = {}
     `INSERT INTO juntia_data.projection_scenarios (id, owner_user_id, group_id, name, horizon_months, version, created_by, created_at, updated_by, updated_at) VALUES ('${id}', ${context}, '${name}', 12, 4, '${by}', '2026-10-01 12:00:00+00', '${by}', '2026-10-02 12:00:00+00');`;
   const adjustment = (scenarioId: string, position: number, by: string) =>
     `INSERT INTO juntia_data.projection_adjustments (scenario_id, id, position, kind, label, rule_id, credit_id, goal_id, item_id, amount_minor, amount_min_minor, amount_max_minor, other_expenses_kind, include_partner_share, goal_target_minor, starts_on, ends_on, installments, frequency, credit_mode, rate_ea_millionths, share_first_member_bp, created_by, created_at) VALUES ('${scenarioId}', '${ids.gone}', ${position}, 'expense_monthly', NULL, '${ids.gone}', NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, '2026-01-15', NULL, NULL, NULL, NULL, NULL, NULL, '${by}', '2026-10-01 12:00:00+00');`;
-  // Al revés del orden de carga, como puede venir del volcado.
+  // Al revés del orden de carga, como puede venir del volcado, y con el sufijo de backup.sh (--on-conflict-do-nothing):
+  // PostgreSQL no lo admite contra una unicidad diferible.
   return [
     adjustment(ids.oursScenario, 1, member),
     adjustment(ids.mineScenario, 1, owner),
@@ -39,7 +40,7 @@ function dump(o: { oursAssumptionAuthor?: string; mineDeclaredOn?: string } = {}
     `INSERT INTO juntia_data.projection_asset_payment_marks (id, rule_id, item_id, owner_user_id, group_id, version, created_by, created_at, updated_by, updated_at) VALUES ('${ids.mark}', '${ids.gone}', NULL, '${owner}', NULL, 3, '${owner}', '2026-10-01 12:00:00+00', '${owner}', '2026-10-03 12:00:00+00');`,
     assumption(ids.ours, `NULL, '${group}'`, "NULL", "NULL", "2026-10-01", o.oursAssumptionAuthor ?? member),
     assumption(ids.mine, `'${owner}', NULL`, "'{on_demand}'", "true", o.mineDeclaredOn ?? "2026-10-01", owner),
-  ].join("\n");
+  ].map((row) => row.replace(/\);$/, ") ON CONFLICT DO NOTHING;")).join("\n");
 }
 const load = (ordered: string) => {
   const sql = `select tests.create_user('${owner}','restore-projections-owner@seed.test');select tests.create_user('${member}','restore-projections-member@seed.test');`
@@ -66,7 +67,7 @@ it("012: la copia carga tal cual (fechas pasadas, marca quitada en versión 3 y 
     ${triggers};
     rollback;`);
   expect(result.split(/\r?\n/).slice(-5)).toEqual(["-:3", "4:12,4:12", "2026-01-15,2026-01-15", "0", before]);
-  expect(Number(before)).toBe(7);
+  expect(Number(before)).toBe(8);
   expect(runnerSql(left)).toBe("0");
   expect(runnerSql(triggers)).toBe(before);
 }, TIMEOUT);
@@ -78,5 +79,5 @@ it("012: un autor ajeno al contexto y unos supuestos con fecha posterior a su re
   expect(() => runnerSql(`\\set VERBOSITY terse\nbegin;${load(orderRestoreData(dump({ mineDeclaredOn: "2026-10-09" })))}commit;`))
     .toThrow(/RESTORE_INVARIANTS: projection-content/);
   expect(runnerSql(left)).toBe("0");
-  expect(runnerSql(triggers)).toBe("7");
+  expect(runnerSql(triggers)).toBe("8");
 }, TIMEOUT);
