@@ -1,0 +1,15 @@
+import { createRequire } from 'module';const require=createRequire(process.env.APPDATA+'/npm/node_modules/@playwright/cli/package.json');
+const { chromium } = require('playwright');import fs from 'fs';
+const out=process.argv[2];const only=process.argv[3];const groups=(process.argv[4]||'1,2,3,f').split(',');fs.mkdirSync(out,{recursive:true});
+const b=await chromium.launch();const errs=[];let audit=[],txt=[],n=0;
+for(const g of groups){const pg=await b.newPage({viewport:{width:3240,height:1200},deviceScaleFactor:1});
+pg.on('console',m=>{if(m.type()==='error'||(m.type()==='warning'&&!/in-browser Babel/.test(m.text())))errs.push(m.type()+': '+m.text().slice(0,300));});pg.on('pageerror',e=>errs.push('pageerror: '+e.message));
+pg.on('requestfailed',r=>errs.push('reqfail: '+r.url()));
+await pg.goto('http://127.0.0.1:5183/comps-012.html?g='+g);await pg.waitForSelector('[data-mesa]',{timeout:90000});await pg.evaluate(()=>document.fonts.ready);await pg.waitForTimeout(1500);
+const ids=await pg.$$eval('[data-mesa]',els=>els.map(e=>e.getAttribute('data-mesa')));n+=ids.length;
+txt=txt.concat(await pg.$$eval('[data-mesa]',els=>els.map(e=>'### '+e.getAttribute('data-mesa')+'\n'+e.innerText)));
+// auditoría: desbordes horizontales y acciones de menos de 44 px (las pestañas del selector, 38 px más 3 px de relleno)
+audit=audit.concat(await pg.evaluate(()=>{const r=[];document.querySelectorAll('[data-mesa]').forEach(m=>{const f=m.firstElementChild;if(!f)return;const W=f.getBoundingClientRect();f.querySelectorAll('*').forEach(e=>{if(e.ownerSVGElement)return;const b=e.getBoundingClientRect();if(b.width>0&&(b.right>W.right+1)&&getComputedStyle(e).position!=='absolute')r.push(m.dataset.mesa+' overflow '+e.className+' '+(e.textContent||'').slice(0,40));if(e.clientWidth>0&&e.scrollWidth>e.clientWidth+1&&!e.matches('.tab,.it-t'))r.push(m.dataset.mesa+' scroll '+e.className+' '+e.scrollWidth+'>'+e.clientWidth+' '+(e.textContent||'').slice(0,40));});f.querySelectorAll('[role=button],[role=link],[role=tab],.btn').forEach(e=>{const b=e.getBoundingClientRect();const min=e.getAttribute('role')==='tab'?38:44;if(b.height<min-0.5)r.push(m.dataset.mesa+' small '+Math.round(b.width)+'x'+Math.round(b.height)+' '+e.className+' '+e.textContent.slice(0,30));});});return r;}));
+for(const id of ids){if(only&&only!=='-'&&!only.split(',').some(o=>id.startsWith(o)))continue;const el=await pg.$(`[data-mesa="${id}"]`);await el.screenshot({path:out+'/'+id.replace(/·/g,'-')+'.png'});}
+await pg.close();}
+fs.writeFileSync(out+'/_texto.txt',txt.join('\n'));fs.writeFileSync(out+'/_audit.txt',audit.join('\n'));console.log('mesas',n,'audit',audit.length);console.log(audit.slice(0,40).join('\n'));console.log(errs.slice(0,30).join('\n'));await b.close();
