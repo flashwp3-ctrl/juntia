@@ -351,4 +351,24 @@ begin
   or exists(select 1 from juntia_data.essential_expense_declarations d where d.declared_on>(d.created_at at time zone 'America/Bogota')::date)
  then raise exception 'RESTORE_INVARIANTS: cash-flow-essential';end if;
 
+ -- 012 · Proyecciones y escenarios (ADR-025; T016). Los guardianes exceptúan al dueño de la tabla, que es quien carga: lo
+ -- que comprueban y puede mirarse después se mira aquí. Quien escribe pertenece al contexto (en Yo, la dueña; en
+ -- Nosotros, un integrante activo); ningún supuesto con fecha posterior al día de Bogotá en que se registró; como mucho
+ -- diez escenarios por contexto; ningún tipo de ajuste de Yo en un escenario de Nosotros, ni parte de cada uno en uno de Yo.
+ if exists(select 1 from (
+    select owner_user_id,group_id,author_user_id as user_id from juntia_data.projection_base_assumptions
+    union all select m.owner_user_id,m.group_id,unnest(array[m.created_by,m.updated_by]) from juntia_data.projection_asset_payment_marks m
+    union all select s.owner_user_id,s.group_id,unnest(array[s.created_by,s.updated_by]) from juntia_data.projection_scenarios s
+    union all select s.owner_user_id,s.group_id,a.created_by from juntia_data.projection_adjustments a
+     join juntia_data.projection_scenarios s on s.id=a.scenario_id) x
+   where case when x.owner_user_id is not null then x.user_id is distinct from x.owner_user_id
+    else not exists(select 1 from juntia_data.group_members m where m.group_id=x.group_id and m.user_id=x.user_id and m.status='active') end)
+ then raise exception 'RESTORE_INVARIANTS: projection-actors';end if;
+ if exists(select 1 from juntia_data.projection_base_assumptions d where d.declared_on>(d.created_at at time zone 'America/Bogota')::date)
+  or exists(select 1 from juntia_data.projection_scenarios s group by s.owner_user_id,s.group_id having count(*)>10)
+  or exists(select 1 from juntia_data.projection_adjustments a join juntia_data.projection_scenarios s on s.id=a.scenario_id
+   where case when s.group_id is not null then a.kind in ('income_change','income_new','income_include_conditional','invest','base_override')
+    else a.share_first_member_bp is not null end)
+ then raise exception 'RESTORE_INVARIANTS: projection-content';end if;
+
 end $invariants$;

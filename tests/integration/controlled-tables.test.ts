@@ -108,3 +108,22 @@ it("[V2] 011: goal_account_links y essential_expense_declarations rechazan escri
   }
   expect(Number(runnerSql(`select count(*) from juntia_data.essential_expense_declarations where author_user_id='${sara.id}'`))).toBe(0);
 });
+// 012 · T015 (ADR-025): las cuatro tablas de Proyecciones y escenarios tampoco admiten escrituras directas con un JWT real,
+// por ningún esquema: solo las cuatro funciones de escritura las tocan.
+it("[V2] 012: las cuatro tablas de Proyecciones rechazan escrituras directas", async () => {
+  const { apiUrl, publishableKey } = runnerEnv();
+  const tables = ["projection_base_assumptions", "projection_asset_payment_marks", "projection_scenarios", "projection_adjustments"];
+  for (const table of tables) {
+    for (const schema of ["public", "juntia_data"]) {
+      for (const method of ["POST", "PATCH", "DELETE"]) {
+        const response = await fetch(`${apiUrl}/rest/v1/${table}?id=eq.${randomUUID()}`, { method,
+          headers: { apikey: publishableKey, Authorization: `Bearer ${sara.token}`, "Content-Type": "application/json", "Content-Profile": schema, "Accept-Profile": schema },
+          ...(method === "DELETE" ? {} : { body: "{}" }) });
+        expect(response.ok, `${method} ${schema}.${table}`).toBe(false);
+        expect(["PGRST205", "PGRST106", "42501"], `${method} ${schema}.${table}`).toContain((await response.json()).code);
+      }
+    }
+  }
+  expect(Number(runnerSql(`select (select count(*) from juntia_data.projection_scenarios where created_by='${sara.id}')
+    +(select count(*) from juntia_data.projection_base_assumptions where author_user_id='${sara.id}')`))).toBe(0);
+});

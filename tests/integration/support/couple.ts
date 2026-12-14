@@ -38,6 +38,14 @@ export function setupCoupleFixtures(slots=1) {
     // Los usuarios/perfiles/sesiones persisten. Otros archivos tienen otros UUID.
     runnerSql(`begin; set local session_replication_role='replica';
       do $$ begin
+        -- 012: los supuestos, marcas y escenarios del propio archivo, antes que las parejas (en replica no hay cascada).
+        if to_regclass('juntia_data.projection_scenarios') is not null then
+          delete from juntia_data.projection_adjustments where created_by=any(${actors})
+            or scenario_id in(select id from juntia_data.projection_scenarios where created_by=any(${actors}) or updated_by=any(${actors}));
+          delete from juntia_data.projection_scenarios where created_by=any(${actors}) or updated_by=any(${actors});
+          delete from juntia_data.projection_asset_payment_marks where created_by=any(${actors}) or updated_by=any(${actors});
+          delete from juntia_data.projection_base_assumptions where author_user_id=any(${actors}) or owner_user_id=any(${actors});
+        end if;
         -- 011: los vínculos meta–cuenta y las declaraciones del gasto esencial del propio archivo, antes que las metas, el
         -- patrimonio y las parejas a los que apuntan (en replica no hay FK ni los triggers de solo inserción).
         if to_regclass('juntia_data.goal_account_links') is not null then

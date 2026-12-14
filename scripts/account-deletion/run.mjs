@@ -380,6 +380,8 @@ export async function runDeletion({ manifestPath, mode = "run", auth, db, clock 
     // (fotos, participación y vínculos que cuelguen de ellos) y `net_worth_group`.
     // 011 (ADR-024 §6): las ramas de Flujo por personas, `cash_flow_refs` contra las metas y las cuentas del plan y
     // `cash_flow_group` (las declaraciones de la pareja).
+    // 012 (ADR-025): las ramas de Proyecciones por personas, `projection_refs` contra los identificadores del plan y
+    // `projection_group`.
     // No dependen de scope.sql.
     const planned = (table) => {
       const list = (state.ids_at_plan?.[table] ?? []).filter((id) => UUID.test(id));
@@ -424,7 +426,16 @@ export async function runDeletion({ manifestPath, mode = "run", auth, db, clock 
         union all select 1 from juntia_data.net_worth_credit_links where created_by in(${ids})
         union all select 1 from juntia_data.goal_account_links where created_by in(${ids}) or updated_by in(${ids})
         union all select 1 from juntia_data.essential_expense_declarations where owner_user_id in(${ids}) or author_user_id in(${ids})
+        union all select 1 from juntia_data.projection_base_assumptions where owner_user_id in(${ids}) or author_user_id in(${ids})
+        union all select 1 from juntia_data.projection_asset_payment_marks where owner_user_id in(${ids}) or created_by in(${ids}) or updated_by in(${ids})
+        union all select 1 from juntia_data.projection_scenarios where owner_user_id in(${ids}) or created_by in(${ids}) or updated_by in(${ids})
+        union all select 1 from juntia_data.projection_adjustments where created_by in(${ids})
         union all select 1 from juntia_data.audit_events where actor_user_id in(${ids}) or visible_to_user_id in(${ids})) r),
+      'projection_refs',(select count(*) from (
+        select 1 from juntia_data.projection_scenarios where id = any(${planned("projection_scenarios")})
+        union all select 1 from juntia_data.projection_adjustments where scenario_id = any(${planned("projection_scenarios")})
+        union all select 1 from juntia_data.projection_asset_payment_marks where id = any(${planned("projection_asset_payment_marks")})
+        union all select 1 from juntia_data.projection_base_assumptions where id = any(${planned("projection_base_assumptions")})) r),
       'credit_refs',(select count(*) from (
         select 1 from juntia_data.credits where id = any(${planned("credits")})
         union all select 1 from juntia_data.credit_events where credit_id = any(${planned("credits")})
@@ -452,11 +463,14 @@ export async function runDeletion({ manifestPath, mode = "run", auth, db, clock 
       'credits_group',${manifest.group_id ? `(select count(*) from juntia_data.credits where group_id='${manifest.group_id}')` : "0"},
       'net_worth_group',${manifest.group_id ? `(select count(*) from juntia_data.net_worth_items where group_id='${manifest.group_id}')` : "0"},
       'cash_flow_group',${manifest.group_id ? `(select count(*) from juntia_data.essential_expense_declarations where group_id='${manifest.group_id}')` : "0"},
+      'projection_group',${manifest.group_id ? `(select count(*) from juntia_data.projection_scenarios where group_id='${manifest.group_id}')
+        +(select count(*) from juntia_data.projection_base_assumptions where group_id='${manifest.group_id}')
+        +(select count(*) from juntia_data.projection_asset_payment_marks where group_id='${manifest.group_id}')` : "0"},
       'distributions_group',${manifest.group_id ? `(select count(*) from juntia_data.distributions where group_id='${manifest.group_id}')` : "0"},
       'goal_events_orphan',(select count(*) from juntia_data.goal_status_events e where not exists(select 1 from juntia_data.savings_goals g where g.id=e.goal_id)))::text`));
     if (left.rows || left.allowlist || left.group || left.outings_group || left.recurring_group || left.capture_presets_group || left.goal_events_orphan
       || left.distribution_refs || left.distributions_group || left.credit_refs || left.credits_group
-      || left.net_worth_refs || left.net_worth_group || left.cash_flow_refs || left.cash_flow_group) stop("verify", `quedan filas: ${JSON.stringify(left)}`);
+      || left.net_worth_refs || left.net_worth_group || left.cash_flow_refs || left.cash_flow_group || left.projection_refs || left.projection_group) stop("verify", `quedan filas: ${JSON.stringify(left)}`);
     enter("verified");
   }
   return state;

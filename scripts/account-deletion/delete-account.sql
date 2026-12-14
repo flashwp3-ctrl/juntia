@@ -14,7 +14,8 @@
 --    estado sigue en `locked`: `--resume` reintenta. Mientras dura la transacción, estas tablas no admiten otras lecturas
 --    ni escrituras (segundos, en un procedimiento manual).
 set local lock_timeout = :'lock_timeout';
-lock table juntia_data.goal_account_links, juntia_data.essential_expense_declarations, juntia_data.net_worth_credit_links, juntia_data.net_worth_item_shares, juntia_data.net_worth_snapshots, juntia_data.net_worth_items,
+lock table juntia_data.projection_adjustments, juntia_data.projection_scenarios, juntia_data.projection_asset_payment_marks,
+  juntia_data.projection_base_assumptions, juntia_data.goal_account_links, juntia_data.essential_expense_declarations, juntia_data.net_worth_credit_links, juntia_data.net_worth_item_shares, juntia_data.net_worth_snapshots, juntia_data.net_worth_items,
   juntia_data.credit_shares, juntia_data.credit_events, juntia_data.credits, juntia_data.distribution_allocations, juntia_data.distribution_provision_marks, juntia_data.distribution_shared_figures,
   juntia_data.distribution_revisions, juntia_data.distributions, juntia_data.recurring_occurrence_links, juntia_data.recurring_occurrences, juntia_data.recurring_rule_pauses,
   juntia_data.recurring_rule_versions, juntia_data.recurring_rules, juntia_data.goal_status_events, juntia_data.goal_usage_confirmations, juntia_data.goal_usage_allocations, juntia_data.goal_ledger_entries,
@@ -35,6 +36,7 @@ select 'COUNTS_BEFORE '||counts::text from del_counts;
 --    §11): tampoco los de los créditos; `credits_guard`, `credit_events_guard` y `credit_shares_guard` exceptúan al dueño.
 --    010 (ADR-023 §9; plan R8): tampoco los de Patrimonio; los cuatro guardias y el chequeo del vínculo exceptúan al dueño.
 --    011 (ADR-024 §6; plan R9): tampoco los de Flujo; el guardián del vínculo y el del gasto esencial exceptúan al dueño.
+--    012 (ADR-025): tampoco los de Proyecciones; sus tres guardianes exceptúan al dueño.
 alter table juntia_data.audit_events disable trigger audit_events_append_only;
 alter table juntia_data.budget_versions disable trigger budget_versions_append_only;
 alter table juntia_data.goal_ledger_entries disable trigger goal_ledger_append_only;
@@ -50,6 +52,11 @@ update juntia_data.goal_ledger_entries set confirmation_id=null
  where id in(select id from del_entries) and confirmation_id is not null;
 
 -- 4. Borrado en orden de dependencias.
+-- 012 (ADR-025): ajustes → escenarios → marcas y supuestos, antes que los grupos y las personas a los que apuntan.
+delete from juntia_data.projection_adjustments where (scenario_id,id) in(select scenario_id,id from del_proj_adjustments);
+delete from juntia_data.projection_scenarios where id in(select id from del_proj_scenarios);
+delete from juntia_data.projection_asset_payment_marks where id in(select id from del_proj_marks);
+delete from juntia_data.projection_base_assumptions where id in(select id from del_proj_assumptions);
 -- 011 (ADR-024 §6; plan R9): los vínculos meta–cuenta y las declaraciones del gasto esencial, antes que las cuentas de
 -- Patrimonio, las metas, los grupos y las personas a los que apuntan.
 delete from juntia_data.goal_account_links where goal_id in(select goal_id from del_goal_links);
@@ -195,6 +202,15 @@ begin
     or goal_id in(select id from del_goals) or item_id in(select id from del_nw_items) limit 1),
   (select 'essential_expense_declarations' from juntia_data.essential_expense_declarations where owner_user_id in(select id from del_users)
     or author_user_id in(select id from del_users) or group_id in(select id from del_groups) limit 1),
+  -- 012 (ADR-025): las columnas de persona de las cuatro tablas, y ninguna fila de un grupo o un escenario del alcance.
+  (select 'projection_base_assumptions' from juntia_data.projection_base_assumptions where owner_user_id in(select id from del_users)
+    or author_user_id in(select id from del_users) or group_id in(select id from del_groups) limit 1),
+  (select 'projection_asset_payment_marks' from juntia_data.projection_asset_payment_marks where owner_user_id in(select id from del_users)
+    or created_by in(select id from del_users) or updated_by in(select id from del_users) or group_id in(select id from del_groups) limit 1),
+  (select 'projection_scenarios' from juntia_data.projection_scenarios where owner_user_id in(select id from del_users)
+    or created_by in(select id from del_users) or updated_by in(select id from del_users) or group_id in(select id from del_groups) limit 1),
+  (select 'projection_adjustments' from juntia_data.projection_adjustments where created_by in(select id from del_users)
+    or scenario_id in(select id from del_proj_scenarios) limit 1),
   (select 'signup_allowlist' from juntia_data.signup_allowlist where email in(select lower(email) from auth.users where id in(select id from del_users)) limit 1)
  ) into hit;
  if hit is not null then raise exception 'ACCOUNT_DELETION_LEFTOVER: %', hit; end if;

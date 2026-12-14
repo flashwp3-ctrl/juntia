@@ -95,6 +95,14 @@ El punto de partida usa los umbrales de la 010 (`isSnapshotStale`) sin cambiarlo
 
 Cuatro tablas controladas, cada una con RLS, funciones de escritura, idempotencia, auditoría, exportación (lo propio y lo de Nosotros, nunca lo privado del otro ni cifras calculadas), borrado de cuenta (`scope.sql` y `closure.sql`), copia y ensayo de restauración; si el trigger de solo inserción lo exige, con el patrón de carga de la 010, sin suspender triggers. La nota de ADR-013 la escribe el PR A. La migración exige copia previa real y el «sí» de un fundador (32.4).
 
+### Precisiones del checkpoint T004 (14 de diciembre de 2026)
+
+Con los casos E1 a E10 al peso en el dominio, GPT dio GO al checkpoint del PR A (#197, HEAD `aa08570`) con dos precisiones. No cambian ninguna cifra de E1 a E10.
+
+- **La fuente de una cuota cambia por período mensual** (precisa el punto «Un crédito con recurrencia vinculada y un ajuste» de §4). El corte es el mes de la primera cuota **programada** del crédito posterior a la fecha del primer ajuste (la del mismo día va antes que el abono, ADR-022 §4), aunque la simulación elimine esa cuota por amortización completa. Desde ese mes se suprimen las instancias de la recurrencia vinculada y cuentan las filas de la tabla simulada, salvo en un mes cuya instancia ya esté resuelta. La misma regla rige «tu parte» en Yo. Sustituye «las instancias desde ese día se suprimen», que con días distintos contaba un mes dos veces o ninguna (casos E5f a E5i y E9c).
+- **Un importe nuevo de un gasto compartido «por importes»** se reparte en la proporción exacta de los importes de la versión de la instancia, en `bigint` y con mayor residuo, cada extremo de un rango por separado (E6d). La recurrencia y los motores existentes no cambian.
+- **Menores, confirmadas:** «otros gastos del mes» rige desde el mes siguiente al de hoy (FR-012) y, en un escenario, desde el mes de su fecha; el abono mensual simulado se mantiene hasta saldar el crédito, sin fecha final en v1; el importe de un gasto en cuotas es el total y los pesos sobrantes van a las primeras; el aviso de lo apartado y el de cuotas que no suben ningún bien son los de `specs/012-proyecciones-escenarios/contracts/casos-sinteticos.md`.
+
 ## Evidencia
 
 Casos sintéticos E1 a E10 en `specs/012-proyecciones-escenarios/contracts/casos-sinteticos.md`, con su resultado esperado calculado aparte con un script de enteros que reproduce primero las fixtures S1, S2, S3 y S8 de la 009 al peso. Pruebas de propiedad: la banda nunca se colapsa; los aportes no bajan el saldo; una cuota tiene una sola fuente; las partes suman su total; la base es igual con y sin escenarios guardados; ninguna métrica cambia; el resultado es determinista y sin flotantes. **Sin contraste externo**: el motor del crédito ya tiene el suyo (36.1) y no cambia.

@@ -777,6 +777,46 @@ Nota de inventario, sin decisión nueva: aplica ADR-024 §6 en el PR A de la 011
   función existente redefinida; `audit_events` e `idempotency_records` solo
   amplían sus listas de valores.
 
+## Nota del 14 de diciembre de 2026 — inventario de Proyecciones y escenarios (012)
+
+Nota de inventario, sin decisión nueva: aplica ADR-025 en el PR A de la 012
+(T010). Las cuatro tablas nuevas son **controladas** en el sentido de §2:
+
+| Tabla | Controlada | `authenticated` | `juntia_writer` |
+| --- | --- | --- | --- |
+| `projection_base_assumptions` | sí (supuestos de la base; solo inserción) | `select` por RLS, sin `usage` sobre `juntia_data`: lee por `projection_inputs` | `select`, `insert`, por RLS |
+| `projection_asset_payment_marks` | sí (marca con versión) | ídem | `select`, `insert`, `update` de `item_id`, `version`, `updated_by` y `updated_at`, por RLS |
+| `projection_scenarios` | sí (escenario con versión) | ídem | `select`, `insert`, `delete` y `update` de `name`, `horizon_months`, `version`, `updated_by` y `updated_at`, por RLS |
+| `projection_adjustments` | sí (ajustes; hereda el contexto de su escenario) | ídem | `select`, `insert`, `delete` y `update` solo de `position`, por RLS |
+
+- **Funciones `security definer`**: solo las cuatro de escritura en
+  `juntia_private` (`projection_declare_base_assumptions`,
+  `projection_set_asset_mark`, `projection_save_scenario`,
+  `projection_delete_scenario`), de `juntia_writer`: el patrón de §3. Sus
+  envoltorios `public` son `security invoker`.
+- Las auxiliares de las escrituras (`projection_minor`, `projection_day`,
+  `projection_adjustment_row`) son `security invoker`, con `execute` solo para
+  `juntia_writer`.
+- Las lecturas (`projection_inputs` y `projection_export`) y sus auxiliares
+  (`projection_adjustment_json` y `projection_read_raise`) son
+  `security invoker` con la RLS de quien llama. `projection_inputs` compone en
+  una sola sentencia `recurring_occurrences_between`, `credits_screen` y
+  `net_worth_screen` sin redefinirlas, y reutiliza
+  `cash_flow_occurrence_json` de la 011.
+- Los tres guardianes (supuestos, marcas y ajustes) y los cuatro que impiden
+  truncar son `security invoker` y exceptúan solo al dueño de la tabla, para el
+  borrado administrativo de cuenta y la carga de restauración: ninguno se
+  suspende en esos dos caminos. Las marcas y los ajustes apuntan a
+  recurrencias, créditos, metas y bienes **sin clave foránea**: borrar lo
+  apuntado no los toca (FR-066).
+- La posición única de un ajuste la comprueba un trigger de restricción diferido
+  (`projection_adjustments_positions`, sin excepción para el dueño), no una
+  restricción `unique` diferible: el respaldo carga con
+  `ON CONFLICT DO NOTHING`, que PostgreSQL no admite contra ellas.
+- Ningún rol nuevo, ninguna política nueva en tablas existentes y ninguna
+  función existente redefinida; `audit_events` e `idempotency_records` solo
+  amplían sus listas de valores.
+
 ## Referencias
 
 - `docs/JUNTIA_MASTER.md` §5, §7.1–7.5, §10.1, §15.6.3 y §15.10 (decisión 1 y el

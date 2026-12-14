@@ -74,6 +74,10 @@ const tableOrder=['auth.users','auth.identities','juntia_data.profiles',
   // a la cuenta) y de groups (la declaración de la pareja). Sin protocolo propio ni triggers suspendidos: el guardián del
   // vínculo y el del gasto esencial exceptúan al dueño de la tabla, y check-invariants.sql mira lo que ellos comprobarían.
   'juntia_data.goal_account_links','juntia_data.essential_expense_declarations',
+  // 012 (ADR-025; plan R8): las cuatro tablas de Proyecciones, después de groups. Los ajustes, después de su escenario (la
+  // única clave foránea). Sin triggers suspendidos: los tres guardianes exceptúan al dueño de la tabla.
+  'juntia_data.projection_base_assumptions','juntia_data.projection_asset_payment_marks','juntia_data.projection_scenarios',
+  'juntia_data.projection_adjustments',
   'juntia_data.audit_events','juntia_data.idempotency_records'];
 
 // 010 (T016): solo esta clave foránea, y solo si la copia trae fotos. Nunca suspende un trigger ni otra restricción.
