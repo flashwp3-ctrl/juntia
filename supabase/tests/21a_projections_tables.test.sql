@@ -175,6 +175,16 @@ select is(pg_temp.try('me',jsonb_build_array(p.a,p.b)),p.want,'lo mismo: '||p.na
 insert into k select 'fin_hoy',public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'month',1,pg_temp.day(0)::text,
  jsonb_build_object('ref_day',extract(day from pg_temp.day(0))::int),null,1,
  '{"name":"Última cuota hoy","amount_kind":"fixed","amount_minor":"100","category_id":"home"}');
+insert into k select 'fin_resuelta',public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'month',1,pg_temp.day(0)::text,
+ jsonb_build_object('ref_day',extract(day from pg_temp.day(0))::int),null,1,
+ '{"name":"Última cuota de hoy, omitida","amount_kind":"fixed","amount_minor":"100","category_id":"home"}');
+select public.skip_occurrence(gen_random_uuid()::text,pg_temp.id('fin_resuelta'),1,pg_temp.day(0),1);
+insert into k select 'fin_ayer',public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'month',1,pg_temp.day(-1)::text,
+ jsonb_build_object('ref_day',extract(day from pg_temp.day(-1))::int),null,1,
+ '{"name":"Última cuota ayer","amount_kind":"fixed","amount_minor":"100","category_id":"home"}');
+insert into k select 'fin_manana',public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'month',1,pg_temp.day(1)::text,
+ jsonb_build_object('ref_day',extract(day from pg_temp.day(1))::int),null,1,
+ '{"name":"Última cuota mañana","amount_kind":"fixed","amount_minor":"100","category_id":"home"}');
 insert into k select 'fin_luego',public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'month',1,pg_temp.day(1)::text,
  jsonb_build_object('ref_day',extract(day from pg_temp.day(1))::int),null,3,
  '{"name":"Tres cuotas","amount_kind":"fixed","amount_minor":"100","category_id":"home"}');
@@ -202,7 +212,10 @@ update juntia_data.credits set status='paid',paid_at=now() where id=pg_temp.id('
 select tests.authenticate_as('a0120000-0000-4000-8000-0000000000a1');
 select is(pg_temp.one('me','expense_monthly',jsonb_build_object('rule_id',pg_temp.id(x.n),'amount_minor','0')),x.want,'elegible · recurrencia: '||x.why)
  from (values ('terminada','JT925|projectionReferenceNotFound','terminada a mano'),
-  ('fin_hoy','JT925|projectionReferenceNotFound','con su última instancia cumplida'),
+  ('fin_ayer','JT925|projectionReferenceNotFound','con su última instancia ayer'),
+  ('fin_hoy','ok','con su última instancia hoy, sin resolver'),
+  ('fin_resuelta','JT925|projectionReferenceNotFound','con su última instancia de hoy ya omitida'),
+  ('fin_manana','ok','con su última instancia mañana'),
   ('fin_luego','ok','con instancias por delante'),('pausada','ok','en pausa')) x(n,want,why);
 select is(pg_temp.one('me','goal_contribution',jsonb_build_object('goal_id',pg_temp.id('meta_vieja'),'amount_minor','100','frequency','once')),
  'JT925|projectionReferenceNotFound','elegible · meta archivada');

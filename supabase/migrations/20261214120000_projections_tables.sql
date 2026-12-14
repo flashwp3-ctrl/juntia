@@ -323,15 +323,11 @@ begin
    and r.owner_user_id is not distinct from s_owner and r.group_id is not distinct from s_group
    and r.kind=case when new.kind='expense_monthly' then 'expense' else 'income' end
    and r.lifecycle='open' and (r.end_date is null or r.end_date>=v_today)
-   -- Con número de veces o de una sola fecha, termina el día de su última instancia.
-   and ((r.occurrence_count is null and r.unit<>'once') or coalesce(
-     (select o.planned_date from juntia_data.recurring_occurrences o where o.rule_id=r.id and o."position"=coalesce(r.occurrence_count,1)),
-     (select p.planned_date from juntia_private.recurring_positions(r.unit,r."interval",r.origin_period_start,
-       (select jsonb_agg(jsonb_build_object('from',x.day_from_position,'ref_day',x.ref_day,'weekday',x.weekday,
-         'semimonth_days',to_jsonb(x.semimonth_days),'once_date',x.once_date) order by x.version_no)
-        from juntia_data.recurring_rule_versions x where x.rule_id=r.id),
-       null,coalesce(r.occurrence_count,1),coalesce(r.occurrence_count,1),'9999-12-31'::date) p),
-     'infinity'::date)>v_today));
+   -- Si tiene fin (fecha, número de veces o una sola fecha), le queda alguna instancia de hoy en adelante sin resolver.
+   -- La de hoy cuenta mientras no esté confirmada ni omitida. El case evita expandir las que no tienen fin.
+   and case when r.end_date is null and r.occurrence_count is null and r.unit<>'once' then true
+     else exists(select 1 from public.recurring_occurrences_between(v_today,coalesce(r.end_date,'9999-12-31'::date),'any',r.id) x
+       where x.state not in ('confirmed','skipped','cancelled','outside')) end);
  elsif new.credit_id is not null then
   v_ok:=exists(select 1 from juntia_data.credits c where c.id=new.credit_id and c.status='active'
    and ((c.owner_user_id is not distinct from s_owner and c.group_id is not distinct from s_group) or (not v_us and c.group_id is not null)));

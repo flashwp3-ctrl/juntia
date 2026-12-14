@@ -125,7 +125,7 @@ encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Phase 4: PR A · gate y producción
 
-- [ ] T017 Candidato final del PR A marcado listo; gate completo; pre-revisión adversarial del gestor por flujo completo y luego GPT — gestor (GPT: **NO GO** el 14 de diciembre de 2026 sobre `38bcbfa`, run 49306629082; F197-01 y F197-02 corregidos, pendiente el GO. El fallo de `a11y-session` del run 49303927013 sobre `fe2443d`, en `tests/a11y/home-plan.a11y.ts`, queda como **intermitente de causa no determinada**: pasó en el run siguiente sin ningún cambio dirigido a él)
+- [ ] T017 Candidato final del PR A marcado listo; gate completo; pre-revisión adversarial del gestor por flujo completo y luego GPT — gestor (GPT: **NO GO** el 14 de diciembre de 2026 sobre `38bcbfa`, run 49306629082; F197-01 y F197-02 corregidos en `03b42a1`, run 49327873158; segundo **NO GO** acotado sobre ese SHA por F197-02a, la última instancia de hoy sin resolver: corregido, pendiente el GO. El fallo de `a11y-session` del run 49303927013 sobre `fe2443d`, en `tests/a11y/home-plan.a11y.ts`, queda como **intermitente de causa no determinada**: pasó en el run siguiente sin ningún cambio dirigido a él)
 - [ ] T018 **Migraciones primero**: consulta de solo lectura, **copia previa real** (32.4), las dos migraciones en producción, verificación, `supabase migration list`, merge del PR A y `closure.sql` en solo lectura — gestor, con el «sí» de un fundador
 
 ---

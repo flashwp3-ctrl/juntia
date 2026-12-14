@@ -144,7 +144,8 @@ rige el de `starts_on` más reciente.
 escenario de Yo, también de Nosotros si su dueño es miembro activo, **solo** con
 `credit_extra_payment` y `goal_contribution`; en uno de Nosotros, **nunca** de
 Yo (el mismo error que un id inexistente). Además deben seguir **elegibles**:
-recurrencia sin terminar (en pausa vale), crédito activo, meta sin archivar y
+recurrencia sin terminar (en pausa vale; si tiene fin, le queda alguna instancia de hoy en
+adelante sin confirmar ni omitir: la de hoy cuenta mientras esté pendiente), crédito activo, meta sin archivar y
 bien activo; lo que dejó de serlo se rechaza con ese mismo error (F197-02).
 **Sin FK**: borrar, terminar o
 archivar el elemento nunca se bloquea por un escenario, y la validación se hace
