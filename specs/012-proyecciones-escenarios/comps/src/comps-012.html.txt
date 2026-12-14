@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- Fuente de los comps 12·1 a 12·3 (spec 012 · Proyecciones y escenarios) en un solo archivo. Cabecera, kit, primitivos y estilos de la 009 a la 011 copiados tal cual de los comps aprobados de la 011. Se sirve por HTTP (node serve.mjs <carpeta>) y se captura con shoot.mjs; ?g=1, 2, 3 o f dibuja un solo grupo. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juntia DS v1 · 17 Proyecciones 12·1–12·3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Brygada+1918:ital,wght@0,400..700;1,400..700&family=Onest:wght@400..700&family=Spline+Sans+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/duotone/style.css">
+<style>
+/* 07 Recurrentes · tokens de I2 Bosque & Arena (copiados de src/styles/tokens.css) */
+/* Copia literal de recurrentes/kit.css del proyecto «Juntia: Responsive design y design system» (Claude Design), etag 1795723355234498 */
+*{box-sizing:border-box}
+body{margin:0;background:#ECE6DA;color:#1A1C1A;font-family:'Onest',system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+a{color:#2F5A45}a:hover{color:#1A1C1A}
+.lt{--canvas:#F7F3EB;--raised:#EEE7DA;--sunken:#E7DFD0;--overlay:#FCFAF5;--ink:#1A1C1A;--ink2:#6C665B;--ink3:#48443C;--onAct:#F7F3EB;--line:#DDD3C2;--line2:#C9BDA8;--act:#2D4B3D;--saving:#2F5A45;--savingSub:#D9E5DC;--pend:#48443C;--danger:#B4452F;--dangerSub:#F8DED6;--warn:#7A5200;--warnSub:#F6E7C2;--ok:#2D4B3D;--focus:#2E5866;--p1:#6F98A8;--p2:#D3B07A;--prev:#8C8475;--scrim:rgba(26,28,26,.32);
+--c-market-bg:#DDE6D6;--c-market:#43603F;--c-rest-bg:#F5DDCF;--c-rest:#97472A;--c-home-bg:#DCE8EC;--c-home:#2E5866;--c-trans-bg:#E9E2D2;--c-trans:#5E5240;--c-health-bg:#D8EAE4;--c-health:#2C6656;--c-ent-bg:#F0E4BC;--c-ent:#6B5410;--c-shop-bg:#F1DCDD;--c-shop:#8A4048;--c-serv-bg:#E1E4EC;--c-serv:#44506A;--c-off-bg:#E3E4CF;--c-off:#52532A;--c-cloth-bg:#EEDCE5;--c-cloth:#684257;--c-inc-bg:#F1E2C6;--c-inc:#7A5418;--c-other-bg:#E7E3DA;--c-other:#4F4B44;--t-emer-bg:#D9E5DC;--t-emer:#2F5A45;--t-other-bg:#D0CBC5;--t-other:#4E4A43;
+background:var(--canvas);color:var(--ink);color-scheme:light}
+.dk{--canvas:#121416;--raised:#191C1F;--sunken:#22262A;--overlay:#1E2125;--ink:#F3EFE7;--ink2:#A29C92;--ink3:#D0CAC0;--onAct:#F3EFE7;--line:#2C3135;--line2:#3A4045;--act:#3E6B55;--saving:#93C2A6;--savingSub:#1C2A23;--pend:#D0CAC0;--danger:#F0A08C;--dangerSub:#3A211B;--warn:#E8C46A;--warnSub:#33290F;--ok:#93C2A6;--focus:#8FB3C1;--p1:#8FB3C1;--p2:#E0C08C;--prev:#A29C92;--scrim:rgba(0,0,0,.55);
+--c-market-bg:#222D23;--c-market:#A8C69C;--c-rest-bg:#36261F;--c-rest:#F2AD8C;--c-home-bg:#1C2A30;--c-home:#9CC3D1;--c-trans-bg:#2A2721;--c-trans:#CDBFA6;--c-health-bg:#1A2C27;--c-health:#92CDB9;--c-ent-bg:#322C1A;--c-ent:#E2C774;--c-shop-bg:#33232A;--c-shop:#E6A9B0;--c-serv-bg:#23262F;--c-serv:#B3BCD1;--c-off-bg:#272A1D;--c-off:#C0CAA1;--c-cloth-bg:#33232C;--c-cloth:#D6B1C5;--c-inc-bg:#2E2716;--c-inc:#E3C27A;--c-other-bg:#26272A;--c-other:#C8C3BA;--t-emer-bg:#1C2A23;--t-emer:#93C2A6;--t-other-bg:#353739;--t-other:#C3C8CC;
+background:var(--canvas);color:var(--ink);color-scheme:dark}
+
+/* página del documento */
+.doc{padding:80px;display:flex;flex-direction:column;gap:96px;width:3240px}
+.dochead{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:72px;align-items:end;max-width:2400px}
+.kick{font:500 12px 'Spline Sans Mono',monospace;letter-spacing:.06em;color:#6C665B;text-decoration:none}
+.h1{margin:0;font:500 120px/.92 'Brygada 1918',serif;letter-spacing:-.015em}
+.lead{margin:0;font:400 17px/1.55 'Onest',sans-serif;color:#48443C;max-width:900px;text-wrap:pretty}
+.navchips{display:flex;gap:8px;flex-wrap:wrap}
+.navchips a{font:500 12px 'Spline Sans Mono',monospace;padding:8px 12px;border-radius:10px;border:1px solid #C9BDA8;color:#1A1C1A;text-decoration:none}
+.rules{padding:24px 26px;border-radius:24px;background:#2D4B3D;color:#F7F3EB;display:flex;flex-direction:column;gap:12px}
+.rules b{font:600 12px 'Onest';letter-spacing:.1em;color:#EAD5AE}
+.rules ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font:400 15px/1.5 'Onest'}
+.docsec{display:flex;flex-direction:column;gap:32px}
+.sechead{display:flex;align-items:baseline;gap:18px;border-top:1px solid #1A1C1A;padding-top:16px;flex-wrap:wrap}
+.secnum{font:500 13px 'Spline Sans Mono',monospace;color:#6C665B}
+.h2{margin:0;font:500 56px/1.06 'Brygada 1918',serif;letter-spacing:-.015em}
+.secsub{font:400 16px/1.5 'Onest';color:#48443C;max-width:1200px;text-wrap:pretty}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:2400px}
+.note{padding:22px 24px;border-radius:22px;background:#FCFAF5;box-shadow:0 0 0 1px #DDD3C2;display:flex;flex-direction:column;gap:12px}
+.note>span{font:600 11px 'Onest';letter-spacing:.09em;color:#6C665B}
+.note ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.note li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:baseline;font:400 15px/1.5 'Onest';text-wrap:pretty}
+.tag{font:600 12px 'Spline Sans Mono',monospace;padding:2px 0;border-radius:6px;text-align:center}
+.tagP{background:#F6E7C2;color:#7A5200}.tagV{background:#E7DFD0;color:#48443C}.tagR{background:#D9E5DC;color:#2D4B3D}
+.row{display:flex;gap:40px;align-items:flex-start;flex-wrap:nowrap}
+.cap{display:flex;flex-direction:column;gap:12px}
+.capt{font:500 12px 'Spline Sans Mono',monospace;letter-spacing:.04em;color:#6C665B;max-width:390px;text-wrap:pretty}
+.capt b{color:#1A1C1A;font-weight:600}
+.group{display:flex;flex-direction:column;gap:20px}
+.grouph{font:600 13px 'Onest';letter-spacing:.06em;color:#48443C;text-transform:uppercase}
+
+/* marcos */
+.phone{width:390px;border-radius:44px;overflow:hidden;position:relative;display:grid;grid-template-columns:1fr;box-shadow:0 0 0 1px rgba(26,28,26,.12),0 30px 60px -30px rgba(26,28,26,.35)}
+.phone>*{grid-area:1/1}
+.pin{min-height:844px;display:flex;flex-direction:column}
+.phone.auto .pin{min-height:0}
+.sbar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font:600 14px 'Onest'}
+.desk{width:1440px;min-height:900px;border-radius:18px;overflow:hidden;position:relative;display:grid;grid-template-columns:248px 1fr;grid-template-rows:auto;box-shadow:0 0 0 1px rgba(26,28,26,.12),0 30px 60px -30px rgba(26,28,26,.35)}
+.side{grid-column:1;grid-row:1;background:var(--raised);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:6px}
+.logo{font:600 24px 'Brygada 1918',serif;padding:4px 10px 16px}
+.ctx{display:grid;grid-template-columns:1fr 1fr;background:var(--sunken);border-radius:12px;padding:3px;margin:0 4px 14px}
+.ctx span{text-align:center;font:600 13px 'Onest';padding:8px 0;border-radius:9px;color:var(--ink2)}
+.ctx span.on{background:var(--overlay);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.snav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;font:500 15px 'Onest';color:var(--ink2)}
+.snav.on{background:var(--overlay);color:var(--ink);font-weight:600}
+.snav i{font-size:21px}
+.snew{margin:10px 4px;height:46px;border-radius:14px;background:var(--act);color:var(--onAct);display:flex;align-items:center;justify-content:center;gap:8px;font:600 15px 'Onest'}
+.sfoot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px;font:500 14px 'Onest'}
+.main{grid-column:2;grid-row:1;padding:40px 56px 56px;display:flex;flex-direction:column;gap:24px;min-width:0;position:relative}
+
+/* barra inferior móvil */
+.tabbar{margin-top:auto;height:84px;border-top:1px solid var(--line);background:var(--raised);display:grid;grid-template-columns:repeat(5,1fr);align-items:start;padding-top:10px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;font:500 11px 'Onest';color:var(--ink2)}
+.tab i{font-size:24px}.tab.on{color:var(--ink);font-weight:600}
+.tabplus{width:52px;height:40px;border-radius:14px;background:var(--act);color:var(--onAct);display:flex;align-items:center;justify-content:center;font-size:24px;justify-self:center}
+
+/* cabeceras de pantalla */
+.top{padding:6px 20px 0;display:flex;flex-direction:column;gap:14px}
+.crumb{display:flex;align-items:center;justify-content:space-between}
+.back{display:flex;align-items:center;gap:6px;font:500 15px 'Onest';color:var(--ink2)}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 14px 'Onest';color:#1A1C1A}
+.av1{background:var(--p1)}.av2{background:var(--p2)}
+.title{margin:0;font:500 38px/1.04 'Brygada 1918',serif;letter-spacing:-.015em}
+.tm{margin:0;font:600 21px/1.12 'Brygada 1918',serif}
+.tl{margin:0;font:500 26px/1.08 'Brygada 1918',serif;letter-spacing:-.01em}
+.body{padding:16px 20px 24px;display:flex;flex-direction:column;gap:18px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sunken);border-radius:12px;padding:3px}
+.seg span{text-align:center;font:600 14px 'Onest';padding:9px 0;border-radius:9px;color:var(--ink2)}
+.seg span.on{background:var(--overlay);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+
+/* tipografía utilitaria */
+.ov{font:600 11px 'Onest';letter-spacing:.09em;color:var(--ink2);text-transform:uppercase}
+.mono{font:500 11px 'Spline Sans Mono',monospace;letter-spacing:.02em;color:var(--ink2)}
+.bs{font:400 13px/1.45 'Onest';color:var(--ink2);text-wrap:pretty}
+.bm{font:400 15px/1.45 'Onest';text-wrap:pretty}
+.lm{font:600 13px 'Onest'}
+.ink2{color:var(--ink2)}
+.mxl{font:600 40px/1 'Onest';letter-spacing:-.03em}
+.mm{font:600 26px/1.1 'Onest';letter-spacing:-.02em}
+.ms{font:600 15px/1.3 'Onest'}
+.fx{display:flex}.col{flex-direction:column}.ac{align-items:center}.jb{justify-content:space-between}.wrap{flex-wrap:wrap}
+.g4{gap:4px}.g6{gap:6px}.g8{gap:8px}.g10{gap:10px}.g12{gap:12px}.g16{gap:16px}.g20{gap:20px}.g24{gap:24px}
+
+/* tarjetas y filas */
+.card{background:var(--overlay);border-radius:22px;box-shadow:0 0 0 1px var(--line);padding:16px}
+.card.flat{background:var(--raised);box-shadow:none}
+.list{display:flex;flex-direction:column}
+.item{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.it-t{font:600 15px 'Onest';overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it-m{font:400 12px/1.35 'Onest';color:var(--ink2);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.it-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.chip{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px}
+.chip.prev{background:transparent!important;border:1.5px dashed var(--line2)}
+.amt-prev{font:500 15px 'Onest';color:var(--ink2)}
+.amt-real{font:600 15px 'Onest';color:var(--ink)}
+.est{font:500 11px 'Onest';color:var(--ink2)}
+.unknown{font:500 14px 'Onest';color:var(--ink2);font-style:italic}
+
+/* badges de estado: ícono + texto */
+.badge{display:inline-flex;align-items:center;gap:4px;font:600 11px 'Onest';letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:7px;white-space:nowrap}
+.badge i{font-size:12px}
+.b-prev{border:1px dashed var(--line2);color:var(--ink2)}
+.b-pend{border:1.5px dashed var(--pend);color:var(--pend)}
+.b-ok{background:var(--savingSub);color:var(--ok)}
+.b-omit{background:var(--sunken);color:var(--ink2)}
+.b-canc{background:var(--sunken);color:var(--ink2);text-decoration:line-through}
+.b-priv{background:var(--sunken);color:var(--ink)}
+.b-warn{background:var(--warnSub);color:var(--warn)}
+.b-dang{background:var(--dangerSub);color:var(--danger)}
+.b-neutral{background:var(--sunken);color:var(--ink3)}
+
+/* botones */
+.btn{height:52px;padding:0 20px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:8px;font:600 16px 'Onest';border:0}
+.btn.pri{background:var(--act);color:var(--onAct)}
+.btn.sec{background:var(--sunken);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line2)}
+.btn.dang{background:var(--danger);color:var(--canvas)}
+.btn.sm{height:38px;padding:0 14px;border-radius:12px;font-size:14px}
+.btn.dis{opacity:.45}
+.link{font:600 14px 'Onest';color:var(--saving);display:inline-flex;align-items:center;gap:4px}
+
+/* hoja y modal */
+.sheetwrap{position:relative;z-index:2;min-height:100%;padding-top:150px;background:var(--scrim);display:flex;flex-direction:column;justify-content:flex-end}
+.sheet{background:var(--overlay);border-radius:28px 28px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:16px}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line2);align-self:center}
+.modalwrap{grid-column:1/-1;grid-row:1;position:relative;z-index:2;background:var(--scrim);display:flex;justify-content:center;align-items:flex-start;padding:72px 0}
+.modal{width:520px;background:var(--overlay);border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 60px -20px rgba(0,0,0,.4)}
+.modal.center{align-self:center}
+
+/* campos */
+.field{display:flex;flex-direction:column;gap:6px}
+.flabel{font:500 13px 'Onest';color:var(--ink3);display:flex;justify-content:space-between;gap:8px}
+.input{min-height:48px;border-radius:14px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--line);padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 16px 'Onest'}
+.input.ro{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2)}
+.input.err{box-shadow:inset 0 0 0 2px var(--danger)}
+.input.phd{color:var(--ink2);font-weight:400}
+.ferr{font:500 13px 'Onest';color:var(--danger);display:flex;gap:6px;align-items:flex-start}
+.fhelp{font:400 12px/1.4 'Onest';color:var(--ink2)}
+.radios{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.radio{min-height:46px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line2);display:flex;align-items:center;justify-content:center;gap:6px;font:600 14px 'Onest';padding:6px 8px;text-align:center}
+.radio.on{box-shadow:inset 0 0 0 2px var(--act);background:var(--savingSub);color:var(--ink)}
+.radio.off{opacity:.4}
+
+/* avisos */
+.notice{border-radius:16px;padding:12px 14px;display:flex;gap:10px;font:400 14px/1.45 'Onest';align-items:flex-start;text-wrap:pretty}
+.notice i{font-size:19px;flex:none;margin-top:1px}
+.n-info{background:var(--raised);color:var(--ink)}
+.n-warn{background:var(--warnSub);color:var(--ink)}
+.n-warn i{color:var(--warn)}
+.n-dang{background:var(--dangerSub);color:var(--ink)}
+.n-dang i{color:var(--danger)}
+.n-ok{background:var(--savingSub);color:var(--ink)}
+.n-ok i{color:var(--ok)}
+.toast{position:absolute;left:16px;right:16px;bottom:100px;background:var(--ink);color:var(--canvas);border-radius:16px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font:500 14px 'Onest'}
+.toast b{color:var(--canvas);text-decoration:underline}
+
+.total{border-radius:20px;padding:14px 16px;box-shadow:inset 0 0 0 1.5px var(--line2);border-style:dashed;display:flex;flex-direction:column;gap:6px;background:transparent}
+.total .num{font:600 26px/1.1 'Onest';letter-spacing:-.02em;color:var(--ink)}
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.arrow{width:40px;height:40px;border-radius:12px;background:var(--raised);display:flex;align-items:center;justify-content:center;font-size:19px}
+.datehd{font:500 11px 'Spline Sans Mono',monospace;color:var(--ink2);padding:14px 0 2px;letter-spacing:.04em;text-transform:uppercase}
+.skel{background:var(--sunken);border-radius:10px}
+.divider{height:1px;background:var(--line)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;background:var(--raised);font:600 13px 'Onest'}
+.pill.pend{box-shadow:inset 0 0 0 1.5px var(--pend);background:transparent;border-style:dashed}
+.focus{outline:2px solid var(--focus);outline-offset:2px}
+.big{font-size:200%}
+
+</style>
+<style>
+/* Copiado de los comps aprobados de la 009 (09 Créditos). Todo sale de los tokens de kit.css. */
+.btn.md{height:44px;padding:0 16px;border-radius:14px;font-size:15px}
+.hit{min-height:44px;min-width:44px;align-items:center}
+.seg span{min-height:38px;display:flex;align-items:center;justify-content:center}
+
+/* tramas de los componentes: capital liso, interés rayado, seguros punteado */
+.sw{width:14px;height:14px;border-radius:4px;flex:none;display:inline-block}
+.sw-cap{background:var(--saving)}
+.sw-int{background:repeating-linear-gradient(135deg,var(--c-trans) 0 2.5px,var(--c-trans-bg) 2.5px 5.5px);box-shadow:inset 0 0 0 1.5px var(--c-trans)}
+.sw-seg{background:radial-gradient(circle,var(--c-serv) 1.4px,var(--c-serv-bg) 1.6px) 0 0/5px 5px;box-shadow:inset 0 0 0 1.5px var(--c-serv)}
+.dbar{display:flex;gap:3px;border-radius:8px;overflow:hidden;width:100%}
+.dbar>span{display:block;min-width:6px;border-radius:3px}
+.crow{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:0}
+.crow.sum{border-top:1.5px solid var(--ink);border-bottom:0;margin-top:2px}
+
+/* marcas de la tabla */
+.mk{display:inline-flex;align-items:center;gap:4px;font:600 11px/1.2 'Onest';letter-spacing:.03em;padding:3px 7px;border-radius:7px;white-space:nowrap}
+.mk i{font-size:13px}
+.mk-venc{color:var(--ink3);border:1px dashed var(--line2)}
+.mk-reg{background:var(--sunken);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.mk-sin{color:var(--ink2);padding-left:0}
+.mk-prox{background:var(--act);color:var(--onAct)}
+.mk-fut{color:var(--ink2);border:1px solid var(--line)}
+.numc{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:600 14px 'Spline Sans Mono',monospace;flex:none}
+.numc.v{border:1.5px dashed var(--line2);color:var(--ink2)}
+.numc.p{background:var(--act);color:var(--onAct)}
+.numc.f{background:var(--raised);color:var(--ink)}
+.numc.a{background:var(--sunken);color:var(--ink)}
+
+/* nota de la 28.10 */
+.nota-cap{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line2);font:400 13px/1.45 'Onest';color:var(--ink);text-wrap:pretty}
+.nota-cap i{font-size:18px;color:var(--ink2);margin-top:1px;flex:none}
+
+/* hero */
+.hero{display:flex;flex-direction:column;gap:8px}
+.origin{display:inline-flex;align-items:center;gap:6px;font:500 13px 'Onest';color:var(--ink2)}
+.kv{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;background:var(--raised)}
+.kv b{font:600 18px 'Onest';letter-spacing:-.01em}
+.sup{font:500 12px/1.4 'Onest';color:var(--ink2);display:flex;gap:6px;align-items:flex-start}
+.sup i{font-size:14px;margin-top:1px}
+
+/* tabla 390 */
+.trow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);min-height:60px}
+.trow .amt{font:600 15px 'Onest'}
+.trow.v .amt{color:var(--ink2);font-weight:500}
+.trow.p{background:var(--raised);margin:0 -12px;padding:12px;border-radius:16px;border-bottom:0;box-shadow:inset 0 0 0 2px var(--act)}
+.trow.ab{background:var(--sunken);margin:4px -12px;padding:12px;border-radius:16px;border-bottom:0}
+.texp{grid-column:1/-1;padding:4px 0 0 52px}
+.ghd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:16px 0 4px;border-bottom:1px solid var(--ink)}
+.ghd .lm{font-size:14px}
+.sindes{border-radius:16px;border:1.5px dashed var(--line2);padding:14px;display:flex;gap:10px;align-items:flex-start}
+.sindes i{font-size:20px;color:var(--ink2);flex:none}
+
+/* tabla 1440 */
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font:500 14px 'Onest'}
+.tbl th{position:sticky;top:0;background:var(--overlay);text-align:right;font:600 12px 'Onest';letter-spacing:.04em;color:var(--ink2);padding:12px 12px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+.tbl th:first-child,.tbl th:nth-child(2),.tbl th:last-child{text-align:left}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tbl td:first-child,.tbl td:nth-child(2),.tbl td:last-child{text-align:left}
+.tbl tr.v td{color:var(--ink2)}
+.tbl tr.p td{background:var(--raised);color:var(--ink);font-weight:600}
+.tbl tr.p td:first-child{box-shadow:inset 3px 0 0 var(--act)}
+.tbl tr.ab td{background:var(--sunken);color:var(--ink)}
+.tbl tr.gap td{color:var(--ink2);text-align:center;font:500 12px 'Spline Sans Mono',monospace;background:transparent}
+.thc{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
+.tscroll{max-height:640px;overflow:hidden;border-radius:16px;box-shadow:0 0 0 1px var(--line);background:var(--overlay)}
+.sticky-hint{font:500 11px 'Spline Sans Mono',monospace;color:var(--ink2)}
+
+/* simulador */
+.alt{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:22px;background:var(--overlay);box-shadow:0 0 0 1px var(--line2)}
+.alt h3{margin:0;font:600 21px/1.12 'Brygada 1918',serif;display:flex;gap:8px;align-items:center}
+.alt .line{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--line)}
+.alt .line b{font:600 20px 'Onest';letter-spacing:-.01em}
+.alt .line s{color:var(--ink2);text-decoration:none;font:500 13px 'Onest'}
+.base{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;border:1.5px dashed var(--line2);font:400 13px/1.45 'Onest';color:var(--ink2)}
+.ph-slot{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:8px;font:500 11px 'Spline Sans Mono',monospace;color:var(--ink2);background:repeating-linear-gradient(135deg,var(--sunken) 0 6px,var(--raised) 6px 12px)}
+.nosave{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--sunken);font:500 14px/1.4 'Onest'}
+.nosave i{font-size:19px;flex:none}
+
+/* acuerdo de Nosotros */
+.share{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.share:last-child{border-bottom:0}
+.pct{font:600 13px 'Spline Sans Mono',monospace;padding:4px 8px;border-radius:8px;background:var(--sunken)}
+
+/* texto al 200 % */
+.big200 .pin{font-size:200%}
+.big200 .title{font-size:52px}
+.big200 .trow{grid-template-columns:1fr;gap:6px}
+.big200 .trow .amt,.big200 .bs,.big200 .lm,.big200 .mk,.big200 .mono,.big200 .ms{font-size:200%!important}
+.big200 .numc{width:auto;min-width:56px;height:56px;font-size:26px;padding:0 8px;justify-self:start}
+.acts .btn.sec,.acts .btn.ghost{font-size:14px;white-space:nowrap;padding:0 10px}
+
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<style>
+/* 10 Patrimonio · solo lo nuevo [P]. Todo sale de los tokens de kit.css. */
+.chip.acc{background:var(--t-emer-bg);color:var(--t-emer)}
+.chip.bien{background:var(--c-home-bg);color:var(--c-home)}
+.chip.deuda{background:var(--c-trans-bg);color:var(--c-trans)}
+.eq{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:6px;align-items:stretch}
+.eq .op{display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--ink2)}
+.kv .none{font:500 16px 'Onest';font-style:italic;color:var(--ink2)}
+.kv small{font:400 12px/1.35 'Onest';color:var(--ink2)}
+.blk-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.blk-sum{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.aparte{border-radius:22px;border:1.5px dashed var(--line2);padding:16px;display:flex;flex-direction:column;gap:12px}
+.aparte-h{display:flex;align-items:center;gap:8px;font:600 11px 'Onest';letter-spacing:.09em;color:var(--ink2);text-transform:uppercase}
+.aparte-h::after{content:'';flex:1;height:1px;background:var(--line2)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.trio .kv b{font-size:15px}
+.rrow{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+.rrow:last-child{border-bottom:0}
+.rrow.conf{background:var(--warnSub);margin:6px -10px;padding:14px 10px;border-radius:16px;border-bottom:0;box-shadow:inset 0 0 0 1.5px var(--warn)}
+.rhead{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center}
+.rctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.tog{min-height:48px;padding:0 14px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 14px 'Onest';box-shadow:inset 0 0 0 1.5px var(--line2);white-space:nowrap;color:var(--ink)}
+.tog.on{background:var(--savingSub);box-shadow:inset 0 0 0 2px var(--act)}
+.tog.dis{opacity:.4}
+.input.amt{justify-content:flex-start;gap:6px}
+.input.amt .cur{color:var(--ink2)}
+.input.foc{box-shadow:inset 0 0 0 2px var(--focus)}
+.input .caret{display:inline-block;width:1.5px;height:20px;background:var(--ink);margin-left:-4px}
+.footbar{border-top:1px solid var(--line);padding:14px 0 0;display:flex;flex-direction:column;gap:10px}
+.rtab-h,.rtab-r{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 230px 150px;gap:16px;align-items:center}
+.rtab-h{padding:0 12px 10px;border-bottom:1.5px solid var(--ink);font:600 12px 'Onest';letter-spacing:.04em;color:var(--ink2)}
+.rtab-r{padding:12px;border-bottom:1px solid var(--line)}
+.rtab-r.conf{background:var(--warnSub);border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--warn);border-bottom:0;margin:6px 0}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.strike{text-decoration:line-through;color:var(--ink2)}
+.mrow{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.mrow.sum{border-top:1.5px solid var(--ink);border-bottom:0;margin-top:2px}
+.mrow .op{font-size:16px;color:var(--ink2);display:flex;justify-content:center}
+.muted-amt{font:500 15px 'Onest';color:var(--ink2)}
+.empty{display:flex;flex-direction:column;gap:14px;padding:28px 20px;border-radius:22px;background:var(--raised)}
+.empty .ico{width:56px;height:56px;border-radius:18px;background:var(--overlay);display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--ink2)}
+.overlay{grid-area:1/1;position:relative;z-index:2;background:var(--scrim);display:flex;flex-direction:column;justify-content:flex-end;padding-top:96px}
+.dmodal{grid-column:1/-1;grid-row:1;position:relative;z-index:2;background:var(--scrim);display:flex;justify-content:center;align-items:flex-start;padding:56px 0}
+.dmodal .modal{width:940px}
+.under{opacity:.55;pointer-events:none}
+.meta{font:400 12px/1.5 'Onest';color:var(--ink2);text-wrap:pretty}
+.netrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:end}
+</style>
+<script type="text/babel">
+// ui.jsx · primitivos copiados de los comps aprobados de la 009 (que copian recurrentes/kit.jsx); lo nuevo de la 010 va al final.
+const fmt = (n) => '$' + Math.abs(n).toLocaleString('es-CO').replace(/,/g, '.');
+const fmtS = (n) => (n < 0 ? '−' : '') + fmt(n);
+const I = ({ n, w = 'ph', s, c }) => <i className={`${w} ph-${n}`} style={{ fontSize: s, color: c }} aria-hidden="true"></i>;
+const HOY = '20 dic 2026';
+const PEOPLE = { A: ['av1', 'Ana'], B: ['av2', 'Beto'] };
+const Av = ({ k }) => <span className={'avatar ' + PEOPLE[k][0]}>{k}</span>;
+
+const ST = {
+  priv: ['b-priv', 'lock-simple', 'Privado'],
+  pareja: ['b-neutral', 'users-three', 'De Nosotros'],
+  pagado: ['b-neutral', 'flag-checkered', 'Pagado'],
+  credito: ['b-neutral', 'link-simple', 'Con crédito'],
+  est: ['b-neutral', 'approximate-equals', 'Estimado'],
+  anul: ['b-canc', 'prohibit', 'Anulada'],
+  vig: ['b-ok', 'push-pin', 'Vigente'],
+};
+const Badge = ({ s, children, icon }) => {
+  const [cls, ic, txt] = ST[s] || ['b-neutral', icon || 'info', s];
+  return <span className={'badge ' + cls}><I n={icon || ic} w="ph-bold" />{children || txt}</span>;
+};
+// Marca de desactualizado: ícono, texto y días, nunca solo color (FR-041)
+const Stale = ({ d, short }) => <span className="badge b-warn"><I n="clock-counter-clockwise" w="ph-bold" />{short ? 'Desactualizado' : `Desactualizado · ${d} días`}</span>;
+const Btn = ({ k = 'pri', sm, md, icon, children, style }) => (
+  <span className={`btn ${k}${sm ? ' sm' : ''}${md ? ' md' : ''}`} style={style} role="button">{icon && <I n={icon} w="ph-bold" />}{children}</span>
+);
+const Notice = ({ k = 'info', icon = 'info', children }) => <div className={`notice n-${k}`}><I n={icon} w="ph-bold" /><div className="fx col g8" style={{ minWidth: 0 }}>{children}</div></div>;
+const Seg = ({ opts, on }) => <div className="seg">{opts.map((o) => <span key={o} className={o === on ? 'on' : ''} role="tab" aria-selected={o === on}>{o}</span>)}</div>;
+
+const TabBar = ({ nav = 'Plan' }) => (
+  <nav className="tabbar">
+    {[['house', 'Inicio'], ['list-bullets', 'Actividad']].map(([i, l]) => <span key={l} className={'tab' + (nav === l ? ' on' : '')}><I n={i} w={nav === l ? 'ph-fill' : 'ph'} />{l}</span>)}
+    <span className="tabplus"><I n="plus" w="ph-bold" /></span>
+    {[['flag-banner', 'Metas'], ['compass', 'Plan']].map(([i, l]) => <span key={l} className={'tab' + (nav === l ? ' on' : '')}><I n={i} w={nav === l ? 'ph-fill' : 'ph'} />{l}</span>)}
+  </nav>
+);
+const Top = ({ title, back = 'Plan', who = 'A', ctx = 'Yo', sub }) => (
+  <div className="top">
+    <div className="crumb">
+      <span className="back hit" role="link"><I n="caret-left" w="ph-bold" />{back}</span>
+      <span className="fx ac g10"><div style={{ width: 150 }}><Seg opts={['Yo', 'Nosotros']} on={ctx} /></div><Av k={who} /></span>
+    </div>
+    <h1 className="title">{title}</h1>
+    {sub}
+  </div>
+);
+const Phone = ({ t = 'lt', tab = true, children, overlay }) => (
+  <div className={`phone auto ${t}`}>
+    <div className={'pin' + (overlay ? ' under' : '')}>
+      <div className="sbar"><span>9:41</span><span className="fx g6"><I n="cell-signal-full" w="ph-fill" /><I n="wifi-high" w="ph-bold" /><I n="battery-full" w="ph-fill" /></span></div>
+      <div className="fx col" style={{ flex: 1 }}>{children}</div>
+      {tab && <TabBar />}
+    </div>
+    {overlay && <div className="overlay">{overlay}</div>}
+  </div>
+);
+const Desk = ({ t = 'lt', ctx = 'Yo', who = 'A', children, modal }) => (
+  <div className={`desk ${t}`}>
+    <aside className="side">
+      <div className="logo">Juntia</div>
+      <div className="ctx"><span className={ctx === 'Yo' ? 'on' : ''}>Yo</span><span className={ctx === 'Nosotros' ? 'on' : ''}>Nosotros</span></div>
+      {[['house', 'Inicio'], ['list-bullets', 'Actividad'], ['flag-banner', 'Metas'], ['compass', 'Plan'], ['scales', 'Balance']].map(([i, l]) => (
+        <span key={l} className={'snav' + (l === 'Plan' ? ' on' : '')}><I n={i} w={l === 'Plan' ? 'ph-fill' : 'ph'} />{l}</span>
+      ))}
+      <span className="snew"><I n="plus" w="ph-bold" />Anotar</span>
+      <div className="sfoot"><Av k={who} />{PEOPLE[who][1]}</div>
+    </aside>
+    <main className="main">{children}</main>
+    {modal && <div className="dmodal">{modal}</div>}
+  </div>
+);
+
+const Mesa = ({ id, w, label, children }) => (
+  <div className="cap" style={{ maxWidth: w }}>
+    <div data-mesa={id}>{children}</div>
+    <span className="capt" style={{ maxWidth: w }}><b>{id}</b> · {label}</span>
+  </div>
+);
+const Pair = ({ id, w, label, render }) => (
+  <div className="row" style={{ gap: w === 1440 ? 40 : 24 }}>
+    <Mesa id={`${id}-${w}-claro`} w={w} label={label + ' · claro'}>{render('lt')}</Mesa>
+    <Mesa id={`${id}-${w}-oscuro`} w={w} label={label + ' · oscuro'}>{render('dk')}</Mesa>
+  </div>
+);
+const Rowx = ({ children, gap = 40 }) => <div className="row" style={{ gap, flexWrap: 'wrap' }}>{children}</div>;
+const Notes = ({ p = [], v = [], r = [] }) => (
+  <div className="notes">
+    <div className="note"><span>LO QUE PROPONEMOS</span><ul>{p.map((x, i) => <li key={i}><span className="tag tagP">[P]</span><span>{x}</span></li>)}</ul></div>
+    <div className="note"><span>POR VERIFICAR Y REGLAS QUE APLICA</span><ul>
+      {v.map((x, i) => <li key={'v' + i}><span className="tag tagV">[V]</span><span>{x}</span></li>)}
+      {r.map((x, i) => <li key={'r' + i}><span className="tag tagR">REGLA</span><span>{x}</span></li>)}
+    </ul></div>
+  </div>
+);
+const Section = ({ id, num, title, sub, children }) => (
+  <section id={id} data-screen-label={num + ' ' + title} className="docsec">
+    <div className="sechead"><span className="secnum">{num}</span><h2 className="h2">{title}</h2><span className="secsub">{sub}</span></div>
+    {children}
+  </section>
+);
+const Group = ({ title, children }) => <div className="group"><span className="grouph">{title}</span>{children}</div>;
+const Both = ({ id, label, m, d }) => (
+  <Group title={`${id} · ${label}`}>
+    <Rowx><Pair id={id} w={390} label={label} render={m} /></Rowx>
+    <Pair id={id} w={1440} label={label} render={d} />
+  </Group>
+);
+
+</script>
+<style>
+/* 11 Flujo · solo lo nuevo [P]. Todo sale de los tokens de kit.css y de lo aprobado en la 009 y la 010. */
+/* Contraste AA: sobre --sunken la tinta es --ink, nunca --ink2 (selectores y marcas). */
+.seg span{color:var(--ink);font-weight:500}
+.seg span.on{font-weight:600}
+.ctx span{color:var(--ink);font-weight:500}
+.ctx span.on{font-weight:600}
+.chip.acc{background:var(--t-emer-bg);color:var(--t-emer)}
+.blk-h{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px}
+.blk-h .tm{text-wrap:balance}
+.blk-sum{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.aparte{border-radius:22px;border:1.5px dashed var(--line2);padding:16px;display:flex;flex-direction:column;gap:12px}
+.aparte-h{display:flex;align-items:center;gap:8px;font:600 11px 'Onest';letter-spacing:.09em;color:var(--ink2);text-transform:uppercase}
+.aparte-h::after{content:'';flex:1;height:1px;background:var(--line2)}
+.kv .none{font:500 16px 'Onest';font-style:italic;color:var(--ink2)}
+.kv small{font:400 12px/1.35 'Onest';color:var(--ink2)}
+.kv.prevkv{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line2)}
+.kv.prevkv .b2t b{font-weight:500}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.duo .kv b{font-size:16px}
+.phone .duo{grid-template-columns:1fr}
+.meta{font:400 12px/1.5 'Onest';color:var(--ink2);text-wrap:pretty}
+.empty{display:flex;flex-direction:column;gap:14px;padding:28px 20px;border-radius:22px;background:var(--raised)}
+.empty .ico{width:56px;height:56px;border-radius:18px;background:var(--overlay);display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--ink2)}
+.arrow{width:44px;height:44px}
+/* los dos bloques del mes: lo real con borde sólido, lo previsto con borde punteado e importes en peso 500 */
+.pane{border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pane.real{background:var(--overlay);box-shadow:0 0 0 1px var(--line)}
+.pane.prev{background:transparent;border:1.5px dashed var(--line2)}
+.pane-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fl{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.fl:last-child{border-bottom:0}
+.fic{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;background:var(--raised);color:var(--ink)}
+.pane.prev .fic{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line2)}
+.fl-b{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fl-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-height:36px;align-items:center}
+.fl-t{font:600 16px 'Onest'}
+.famt{font:600 20px 'Onest';letter-spacing:-.01em;white-space:nowrap}
+.pane.prev .famt{font-weight:500}
+.b2t{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:baseline;font:400 13px 'Onest';color:var(--ink2)}
+.b2t b{font:600 16px 'Onest';color:var(--ink);text-align:right;white-space:nowrap}
+.pane.prev .b2t b{font-weight:500}
+.subh{display:flex;align-items:center;gap:8px;font:600 11px 'Onest';letter-spacing:.09em;color:var(--ink2);text-transform:uppercase;padding-top:6px}
+.subh::after{content:'';flex:1;height:1px;background:var(--line)}
+.diff{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--raised);font:400 14px/1.45 'Onest';color:var(--ink);text-wrap:pretty}
+.diff i{font-size:18px;margin-top:1px;flex:none}
+.cond{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line2)}
+.dup{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--raised);font:400 13px/1.45 'Onest';color:var(--ink);text-wrap:pretty}
+.dup i{font-size:18px;flex:none;margin-top:1px}
+.mrow2{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.mrow2:last-child{border-bottom:0}
+.cm{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--line2)}
+.pastbox{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:16px;border:1.5px dashed var(--line2)}
+.acct{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.acct:last-child{border-bottom:0}
+.apart{display:flex;flex-direction:column;gap:4px;margin-left:52px;padding:10px 12px;border-radius:14px;background:var(--raised)}
+.apart .lm{display:inline-flex;gap:6px;align-items:center}
+.covrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line)}
+.covrow:last-child{border-bottom:0}
+.flowgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.compact{padding:6px 20px 10px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line);background:var(--canvas)}
+</style>
+<style>
+/* 12 Proyecciones · solo lo nuevo [P]. Todo sale de los tokens de kit.css y de lo aprobado en la 009 a la 011. */
+.nw{white-space:nowrap}
+.hz{display:flex;flex-wrap:wrap;gap:6px}
+.hzc{min-height:44px;min-width:50px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font:600 14px 'Onest';box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--ink);white-space:nowrap}
+.hzc.on{background:var(--savingSub);box-shadow:inset 0 0 0 2px var(--act)}
+.heror{font:600 28px/1.18 'Onest';letter-spacing:-.02em}
+.desk .heror{font-size:34px}
+.legend{display:flex;flex-direction:column;gap:4px;font:500 12px/1.4 'Onest';color:var(--ink)}
+.desk .legend{flex-direction:row;flex-wrap:wrap;gap:6px 18px}
+.legend>span{display:inline-flex;align-items:center;gap:8px}
+.supc{display:flex;flex-direction:column;gap:6px}
+.srow{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.srow:last-child{border-bottom:0}
+.srow .link{min-height:44px}
+.fic{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;background:var(--raised);color:var(--ink);flex:none}
+.card .tm,.aparte .tm{margin:0 0 2px}
+.kvrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font:400 13px/1.4 'Onest'}
+.kvrow:last-child{border-bottom:0}
+.kvrow b{font:600 15px 'Onest';text-align:right;max-width:210px}
+.desk .kvrow b{max-width:none}
+.kvrow.sum{border-top:1.5px solid var(--ink)}
+.mcard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.mcard:last-child{border-bottom:0}
+.mcard>.lm{grid-column:1/-1}
+.mcard b{font:500 14px 'Onest';text-align:right;max-width:200px}
+.ptab{width:100%;border-collapse:collapse;font:500 13px 'Onest';margin-top:8px}
+.ptab th{font:600 12px 'Onest';color:var(--ink2);text-align:right;padding:8px 6px;border-bottom:1.5px solid var(--ink);vertical-align:bottom}
+.ptab th:first-child{text-align:left;padding-left:0}
+.ptab tbody th{color:var(--ink);border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+.ptab td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ptab.cmp tbody th{white-space:normal;max-width:150px}
+.thk{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.grow{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.grow:last-child{border-bottom:0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 396px;gap:24px;align-items:start}
+.cols.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.xbtn{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none;color:var(--ink)}
+.adj{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:var(--overlay);box-shadow:0 0 0 1px var(--line)}
+.adj.off{background:transparent;box-shadow:none;border:1.5px dashed var(--line2)}
+.adj-h{display:grid;grid-template-columns:36px minmax(0,1fr) 44px;gap:12px;align-items:start}
+.offn{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--raised);font:400 13px/1.45 'Onest'}
+.offn i{font-size:18px;flex:none}
+.scrow{display:grid;grid-template-columns:36px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:8px 0;min-height:60px;border-bottom:1px solid var(--line)}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.scard{display:grid;grid-template-columns:36px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:12px 16px}
+.tyrow{display:grid;grid-template-columns:36px minmax(0,1fr) 20px;gap:12px;align-items:center;min-height:54px;padding:5px 0;border-bottom:1px solid var(--line)}
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px;align-items:start}
+.modalbox{width:520px;background:var(--overlay);border-radius:26px;box-shadow:0 24px 60px -20px rgba(0,0,0,.4),0 0 0 1px var(--line);overflow:hidden;color:var(--ink)}
+.modalbox.wide{width:860px;align-self:flex-start}
+.modalbox .grab{display:none}
+.modalbox .sheet{border-radius:26px;padding:24px}
+.board{display:grid;gap:24px;padding:24px;align-items:start;background:var(--sunken)}
+.board.m{grid-template-columns:repeat(4,390px);width:1680px}
+.board.d{grid-template-columns:repeat(2,520px);justify-content:center;width:1440px}
+.sheetbox{width:390px;color:var(--ink)}
+.sheetbox .sheet{border-radius:28px 28px 0 0}
+.pk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:12px;background:var(--overlay);box-shadow:inset 0 0 0 1.5px var(--line2);font:600 14px 'Onest';color:var(--ink);white-space:nowrap}
+.pk.add{background:transparent;border:1.5px dashed var(--line2);box-shadow:none}
+.cblk{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.cblk:last-child{border-bottom:0}
+.cline{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center}
+.cline b{font:500 14px 'Onest';text-align:right;max-width:170px}
+.radios{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(105px,1fr))}
+.two{display:flex;flex-direction:column;align-items:flex-end}
+.scrow [role=link],.scard [role=link]{min-height:44px;justify-content:center}
+</style>
+<script type="text/babel">
+/* ---------- Nuevo de la 012 [P] ---------- */
+const Meta = ({ parts }) => <span className="meta">{parts.filter(Boolean).map((x, i) => <React.Fragment key={i}>{i > 0 && <span aria-hidden="true"> · </span>}{x}</React.Fragment>)}</span>;
+const R = ({ a, b }) => <><span className="nw">{fmtS(a)}{b != null && b !== a ? ' a' : ''}</span>{b != null && b !== a && <> <span className="nw">{fmtS(b)}</span></>}</>;
+const Subh = ({ children }) => <span className="subh">{children}</span>;
+const Lnk = ({ children, s = 14 }) => <span className="link hit" role="link" style={{ fontSize: s }}>{children}<I n="caret-right" w="ph-bold" /></span>;
+
+/* Marcas de cada serie: forma, trazo y trama. Nada depende solo del color. */
+const SER = {
+  saldo: { c: 'var(--saving)', dash: '7 4', mark: 'circle', tex: 'diag', name: 'Saldo proyectado (banda)' },
+  deuda: { c: 'var(--c-trans)', dash: '2 4', mark: 'square', tex: null, name: 'Deudas proyectadas' },
+  patr: { c: 'var(--focus)', dash: '12 4 2 4', mark: 'tri', tex: 'dots', name: 'Patrimonio proyectado (banda)' },
+  bien: { c: 'var(--c-trans)', dash: '2 4', mark: 'square', tex: null, name: 'Valor proyectado del inmueble' },
+  base: { c: 'var(--ink2)', dash: '8 4', mark: 'circle', tex: null, name: 'Base' },
+  e1: { c: 'var(--saving)', dash: '2 3', mark: 'square', tex: 'diag', name: 'Escenario 1' },
+  e2: { c: 'var(--c-rest)', dash: '12 4 2 4', mark: 'tri', tex: 'dots', name: 'Escenario 2' },
+};
+const Mark = ({ m, x, y, c, solid }) => {
+  const st = { fill: solid ? c : 'var(--overlay)', stroke: c, strokeWidth: 1.6 };
+  if (m === 'square') return <rect x={x - 3.5} y={y - 3.5} width="7" height="7" style={st} />;
+  if (m === 'tri') return <path d={`M${x} ${y - 4.6}L${x + 4.6} ${y + 3.6}L${x - 4.6} ${y + 3.6}Z`} style={st} />;
+  return <circle cx={x} cy={y} r="3.6" style={st} />;
+};
+const Tex = ({ id, s }) => s.tex === 'diag'
+  ? <pattern id={id} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" style={{ fill: s.c, opacity: .08 }} /><rect width="2" height="7" style={{ fill: s.c, opacity: .35 }} /></pattern>
+  : <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" style={{ fill: s.c, opacity: .08 }} /><circle cx="2" cy="2" r="1.3" style={{ fill: s.c, opacity: .6 }} /></pattern>;
+let UID = 0;
+const useUid = () => React.useState(() => 'c' + (++UID))[0];
+// series: {k, lo, hi} (banda) o {k, v} (línea). null = sin dato. El punto de «Hoy» (índice 0) es sólido: declarado.
+const Chart = ({ w = 318, h = 210, x, series, min = 0, max, ticks, solid0 = true, label }) => {
+  const u = useUid();
+  const L = 44, RR = 8, T = 8, B = 22;
+  const px = (i) => L + 6 + i * ((w - L - RR - 12) / (x.length - 1));
+  const py = (v) => T + (max - v) * ((h - T - B) / (max - min));
+  const path = (arr) => arr.map((v, i) => `${i ? 'L' : 'M'}${px(i)} ${py(v)}`).join('');
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label || 'Gráfica mes a mes. Las mismas cifras están en la tabla.'} style={{ display: 'block', overflow: 'visible' }}>
+      <defs>{series.map((s, i) => SER[s.k].tex && <Tex key={i} id={u + i} s={SER[s.k]} />)}</defs>
+      {ticks.map((t) => <g key={t}>
+        <line x1={L} x2={w - RR} y1={py(t)} y2={py(t)} style={{ stroke: t === 0 && min < 0 ? 'var(--ink)' : 'var(--line)', strokeWidth: t === 0 && min < 0 ? 1.5 : 1 }} />
+        <text x={L - 6} y={py(t) + 4} textAnchor="end" style={{ font: "500 10px 'Spline Sans Mono',monospace", fill: 'var(--ink2)' }}>{t === 0 ? '$0' : (t < 0 ? '−$' : '$') + Math.abs(t) / 1e6 + ' M'}</text>
+      </g>)}
+      {solid0 && <line x1={px(0)} x2={px(0)} y1={T} y2={h - B} style={{ stroke: 'var(--line2)' }} />}
+      {series.map((s, i) => {
+        const S = SER[s.k];
+        const arrs = s.v ? [s.v] : [s.lo, s.hi];
+        return <g key={i}>
+          {!s.v && <path d={path(s.hi) + s.lo.map((v, j) => [px(j), py(v)]).reverse().map(([a, b]) => `L${a} ${b}`).join('') + 'Z'} style={{ fill: S.tex ? `url(#${u + i})` : 'none' }} />}
+          {arrs.map((a, k) => <path key={k} d={path(a)} style={{ fill: 'none', stroke: S.c, strokeWidth: 1.8, strokeDasharray: S.dash }} />)}
+          {arrs.map((a, k) => a.map((v, j) => (j > 0 || !solid0) && (x.length < 9 || j % 2 === 0 || j === x.length - 1) && <Mark key={k + '-' + j} m={S.mark} x={px(j)} y={py(v)} c={S.c} />))}
+          {solid0 && <Mark m={S.mark} x={px(0)} y={py(arrs[0][0])} c={S.c} solid />}
+        </g>;
+      })}
+      {x.map((t, i) => <text key={i} x={px(i)} y={h - 6} textAnchor={i === 0 ? 'start' : i === x.length - 1 ? 'end' : 'middle'} style={{ font: "500 10px 'Spline Sans Mono',monospace", fill: 'var(--ink2)' }}>{t}</text>)}
+    </svg>
+  );
+};
+const Sample = ({ k }) => {
+  const u = useUid(), S = SER[k];
+  return <svg width="30" height="14" aria-hidden="true" style={{ flex: 'none' }}>
+    {S.tex && <><defs><Tex id={u} s={S} /></defs><rect x="0" y="1" width="30" height="12" style={{ fill: `url(#${u})` }} /></>}
+    <line x1="0" x2="30" y1="7" y2="7" style={{ stroke: S.c, strokeWidth: 1.8, strokeDasharray: S.dash }} />
+    <Mark m={S.mark} x={15} y={7} c={S.c} />
+  </svg>;
+};
+const Legend = ({ items, start = true }) => (
+  <div className="legend">
+    {items.map(([k, n]) => <span key={k + n}><Sample k={k} />{n || SER[k].name}</span>)}
+    {start && <span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" style={{ fill: 'var(--ink)' }} /></svg>Punto sólido: hoy, declarado. Punteado: proyectado</span>}
+  </div>
+);
+
+/* ---------- Datos (casos-sinteticos.md) ---------- */
+const X4 = ['Hoy', 'Dic', 'Ene', 'Feb', 'Mar', 'Abr'];
+const E1 = {
+  m: ['Dic 2026', 'Ene 2027', 'Feb 2027', 'Mar 2027', 'Abr 2027'],
+  lo: [7649999, 9773042, 11896085, 14019128, 16142171],
+  hi: [8135000, 10743044, 13351088, 15959132, 18567176],
+  d: [7222230, 6944453, 6666676, 6388899, 6111122],
+  plo: [24877769, 27278589, 29679409, 32080229, 34481049],
+  phi: [25362770, 28248591, 31134412, 34020233, 36906054],
+  ap: [4900000, 5200000, 5500000, 5800000, 6100000],
+};
+const HOYP = { s: 5830000, d: 7222230, p: 23057770 };
+const E1B = { lo: [7649999, 11073042, 14496085, 17919128, 21342171], hi: [8135000, 11643044, 15151088, 18659132, 22167176], plo: [24877769, 28578589, 32279409, 35980229, 39681049], phi: [25362770, 29148591, 32934412, 36720233, 40506054] };
+const E3 = { lo: [7649999, 9773042, 5696085, 1619128, -2457829], hi: [8135000, 10743044, 7151088, 3559132, -32824], plo: [24877769, 27278589, 23479409, 19680229, 15881049], phi: [25362770, 28248591, 24934412, 21620233, 18306054] };
+const VIAJE = { lo: [7649999, 9773042, 5096085, 7219128, 9342171], hi: [8135000, 10743044, 6551088, 9159132, 11767176], plo: [24877769, 27278589, 22879409, 25280229, 27681049], phi: [25362770, 28248591, 24334412, 27220233, 30106054] };
+const mainSeries = (s) => [
+  { k: 'saldo', lo: [HOYP.s, ...s.lo], hi: [HOYP.s, ...s.hi] },
+  { k: 'deuda', v: [HOYP.d, ...E1.d] },
+  { k: 'patr', lo: [HOYP.p, ...s.plo], hi: [HOYP.p, ...s.phi] },
+];
+const YTICKS = [0, 10e6, 20e6, 30e6, 40e6];
+
+/* ---------- Cabeceras y piezas ---------- */
+const SECS = ['Base', 'Escenarios'];
+const PTopM = ({ sec = 'Base', ctx = 'Yo', who = 'A', title = 'Proyecciones', back = 'Plan', noseg }) => (
+  <Top title={title} back={back} ctx={ctx} who={who} sub={noseg ? null : <Seg opts={SECS} on={sec} />} />
+);
+const PTopD = ({ sec = 'Base', title = 'Proyecciones', back = 'Plan', sub, right, noseg }) => (
+  <div className="fx jb" style={{ alignItems: 'flex-end', gap: 24 }}>
+    <div className="fx col g8">
+      <span className="back hit" role="link"><I n="caret-left" w="ph-bold" />{back}</span>
+      <h1 className="title" style={{ fontSize: 48 }}>{title}</h1>
+      {!noseg && <div style={{ width: 320 }}><Seg opts={SECS} on={sec} /></div>}
+      {sub && <span className="bs">{sub}</span>}
+    </div>
+    {right}
+  </div>
+);
+const Hz = ({ on, other }) => (
+  <div className="fx col g6">
+    <span className="ov">Hasta dónde mirar</span>
+    <div className="hz">
+      {['3 m', '6 m', '12 m', '36 m', '60 m'].map((t) => <span key={t} className={'hzc' + (on === t ? ' on' : '')} role="button" aria-pressed={on === t}>{on === t && <I n="check" w="ph-bold" />}{t}</span>)}
+      <span className={'hzc' + (other ? ' on' : '')} role="button">{other ? <><I n="check" w="ph-bold" />{other}</> : 'Otro mes'}</span>
+    </div>
+  </div>
+);
+const Proy = () => <span className="mk mk-venc"><I n="chart-line-up" w="ph-bold" />Proyectado</span>;
+const Hero = ({ t, a, b, s, none }) => (
+  <div className="fx col g6">
+    <div className="fx jb ac g8 wrap"><span className="lm">{t}</span><Proy /></div>
+    {none ? <span className="unknown" style={{ fontSize: 17 }}>{none}</span> : <span className="heror"><R a={a} b={b} /></span>}
+    {s && <span className="bs">{s}</span>}
+  </div>
+);
+const Sup = ({ rows, title = 'Con estos supuestos' }) => (
+  <section className="card supc">
+    <h3 className="tm">{title}</h3>
+    <div className="list">{rows.map((r, i) => (
+      <div className="srow" key={i}>
+        <span className="fic"><I n={r[0]} w="ph-bold" /></span>
+        <span className="fx col g4" style={{ minWidth: 0 }}>
+          <span className="lm">{r[1]}</span>
+          {r[2] && <span className="meta">{r[2]}</span>}
+          {r[3] && <span className="fx g16 wrap">{[].concat(r[3]).map((a) => <Lnk key={a} s={13}>{a}</Lnk>)}</span>}
+          {r[4]}
+        </span>
+      </div>
+    ))}</div>
+  </section>
+);
+const SUP_E1 = (o = {}) => [
+  ['wallet', 'Punto de partida: $5.830.000', o.stale || 'Saldos declarados de 3 cuentas a la vista. El más antiguo, del 5 nov 2026.', 'Cambiar grupos', <span><span className="badge b-warn"><I n="clock-counter-clockwise" w="ph-bold" />{o.n || '1 de 3 desactualizado'}</span></span>],
+  ['arrows-clockwise', 'Lo registrado en Recurrentes y en Créditos', 'Sin ingresos condicionales: Bono, $2.000.000, queda fuera.'],
+  o.sinOtros ? ['shopping-bag', 'Otros gastos del mes: sin escribir', 'No se restan.', 'Escribir'] : ['shopping-bag', 'Otros gastos del mes: $900.000 a $1.300.000', 'Desde enero de 2027. Lo escribiste tú.', 'Cambiar'],
+  ['users-three', 'Restas tu parte de lo de Nosotros', 'Pagas tu parte de lo compartido desde tus cuentas.', 'Quitar'],
+  ['calendar-dots', o.hz || 'Hasta abril de 2027, mes a mes', 'El saldo es el del cierre de cada mes. En diciembre cuenta lo que está sin confirmar desde el día 1 y las cuotas desde hoy.'],
+  ['hand-coins', 'Cuotas pagadas a tiempo', 'Las de la tabla de cada crédito.'],
+  ['equals', 'Sin reajustes ni inflación', 'Los importes son los registrados hoy.'],
+];
+const Aviso = ({ children, icon = 'info' }) => <Notice icon={icon}><span>{children}</span></Notice>;
+const AV_DEUDA = <Aviso>Con estos supuestos, al cierre de abril de 2027 quedarían <b>$6.111.122</b> por pagar del crédito de libre inversión, según su tabla. Terminación estimada: febrero de 2029.</Aviso>;
+
+/* mes a mes: tarjetas a 390, tabla a 1440 */
+const COLS_YO = ['Saldo proyectado', 'Deudas', 'Patrimonio proyectado', 'Apartado para metas'];
+const rowsYo = (s, idx = [0, 1, 2, 3, 4], months = E1.m) => idx.map((i) => [months[i], [<R a={s.lo[i]} b={s.hi[i]} />, fmt(E1.d[i]), <R a={s.plo[i]} b={s.phi[i]} />, fmt(E1.ap[i])]]);
+const Months = ({ cols, rows, desk, title = 'Mes a mes', foot, sub = 'Al cierre de cada mes · proyectado' }) => (
+  <section className="card">
+    <div className="fx jb ac g8 wrap"><h3 className="tm">{title}</h3><span className="meta">{sub}</span></div>
+    {desk ? (
+      <table className="ptab"><thead><tr><th>Cierre de</th>{cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+        <tbody>{rows.map((r) => <tr key={r[0]}><th scope="row">{r[0]}</th>{r[1].map((v, i) => <td key={i}>{v}</td>)}</tr>)}</tbody></table>
+    ) : (
+      <div className="list">{rows.map((r) => <div className="mcard" key={r[0]}><span className="lm">{r[0]}</span>{r[1].map((v, i) => <React.Fragment key={i}><span className="meta">{cols[i]}</span><b>{v}</b></React.Fragment>)}</div>)}</div>
+    )}
+    {foot}
+  </section>
+);
+const Flow = () => (
+  <section className="card">
+    <div className="fx col g4"><h3 className="tm">Lo que entra y sale cada mes</h3><span className="meta">De enero a abril de 2027, cada mes · proyectado</span></div>
+    <div className="list" style={{ marginTop: 8 }}>
+      {[['Entra', '$6.200.000'], ['Sale de tus recurrencias', <span className="two"><span className="nw">Fijo $270.000</span><span className="nw">≈ $180.000 a $240.000</span></span>], ['Cuota de libre inversión', '$277.777'], ['Tu parte de lo de Nosotros', <span className="two"><span className="nw">Fijo $1.894.179</span><span className="nw">≈ $70.000 a $95.001</span></span>], ['Otros gastos del mes', <R a={900000} b={1300000} />]].map(([a, b], i) => <div className="kvrow" key={i}><span>{a}</span><b>{b}</b></div>)}
+      <div className="kvrow sum"><span>El saldo subiría cada mes</span><b><R a={2123043} b={2608044} /></b></div>
+    </div>
+  </section>
+);
+const Goal = ({ n, now, of, s, line }) => (
+  <div className="grow"><span className="fic"><I n="flag-banner" w="ph-bold" /></span><span className="fx col g4" style={{ minWidth: 0 }}><span className="lm">{n}</span><span className="meta">{line || <>{now} de {of} al cierre del horizonte</>}</span><span className="bm" style={{ fontSize: 13 }}>{s}</span></span></div>
+);
+const Goals = ({ list, foot = 'Lo apartado no se resta del saldo: sigue en tus cuentas.' }) => (
+  <section className="card"><h3 className="tm">Metas</h3><div className="list">{list}</div><span className="meta">{foot}</span></section>
+);
+const GOALS_E1 = [<Goal key="v" n="Viaje" now="$2.000.000" of="$6.800.000" s="Sin aportes programados: se quedaría igual." />, <Goal key="f" n="Fondo de emergencia" now="$4.100.000" of="$10.000.000" s="Con estos aportes, no llegaría a su objetivo dentro del horizonte." />];
+const TuParte = () => (
+  <section className="aparte">
+    <span className="aparte-h"><I n="users-three" w="ph-bold" />Aparte · no se suma a lo tuyo</span>
+    <h3 className="tm">Tu parte de lo de Nosotros</h3>
+    <span className="bs">A abril de 2027, proyectado. La deuda, según la tabla; terminación estimada: noviembre de 2038.</span>
+    <div className="list">
+      <div className="kvrow"><span>Cuentas a la vista</span><b>$175.001</b></div>
+      <div className="kvrow"><span>CDT</span><b>$6.000.000</b></div>
+      <div className="kvrow"><span>Deuda de la vivienda</span><b>$41.918.722</b></div>
+    </div>
+  </section>
+);
+const ChartCard = ({ desk, x = X4, series, legend, max = 40e6, min = 0, ticks = YTICKS, title = 'Saldo, deudas y patrimonio', w, h }) => (
+  <section className="card fx col g12">
+    <h3 className="tm">{title}</h3>
+    <Chart x={x} series={series} max={max} min={min} ticks={ticks} w={w || (desk ? 612 : 318)} h={h || (desk ? 300 : 220)} />
+    <Legend items={legend} />
+  </section>
+);
+const LEG_YO = [['saldo'], ['deuda'], ['patr']];
+
+/* ---------- 12·1 · estados ---------- */
+// Cada estado devuelve {ctx, who, hz, main:(desk)=>…, side:(desk)=>…, order 390}
+const yoState = ({ s = E1, avisoTop, sup = {}, extra, sub = 'Si todo sigue como está registrado.' } = {}) => ({
+  hz: <Hz other="abr 2027" />,
+  top: avisoTop,
+  hero: <Hero t="Saldo de tus cuentas a la vista, a abril de 2027" a={s.lo[4]} b={s.hi[4]} s={sub} />,
+  chart: (desk) => <ChartCard desk={desk} series={mainSeries(s)} legend={LEG_YO} />,
+  months: (desk) => <Months desk={desk} cols={COLS_YO} rows={rowsYo(s)} />,
+  sup: <Sup rows={SUP_E1(sup)} />,
+  avisos: <div className="fx col g8">{extra}{AV_DEUDA}</div>,
+  flow: <Flow />,
+  goals: <Goals list={GOALS_E1} />,
+  tu: <TuParte />,
+});
+const ST1 = {
+  a: yoState(),
+  b: {
+    ...yoState({ s: E1B, sup: { sinOtros: true }, avisoTop: <Notice icon="info"><span><b>Esta proyección no incluye los gastos que no están en Recurrentes</b> (mercado, salidas, varios).</span><span><Btn k="ghost" md icon="pencil-simple">Escribir otros gastos del mes</Btn></span></Notice> }),
+    flow: null,
+    chart: (desk) => <ChartCard desk={desk} series={mainSeries(E1B)} max={50e6} ticks={[0, 10e6, 20e6, 30e6, 40e6, 50e6]} legend={LEG_YO} />,
+  },
+  c: {
+    ctx: 'Nosotros',
+    hz: <Hz other="ago 2027" />,
+    top: <Notice icon="info"><span><b>Sin ingresos compartidos registrados.</b> Por eso Nosotros no tiene saldo proyectado.</span></Notice>,
+    hero: <Hero t="Patrimonio de Nosotros, a agosto de 2027" a={50190001} s="Sube con pagos que no se restan de ningún saldo en esta vista (ver los supuestos)." />,
+    chart: (desk) => <ChartCard desk={desk} title="Patrimonio e inmueble" x={desk ? ['Hoy', 'Dic', 'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago'] : ['Hoy', '', 'Ene', '', 'Mar', '', 'May', '', '', 'Ago']} max={60e6} ticks={[0, 20e6, 40e6, 60e6]} legend={[['patr', 'Patrimonio proyectado'], ['bien']]} series={[{ k: 'bien', v: [30e6, 30e6, 31640000, 33280000, 34920000, 36560000, 38200000, 39840000, 39840000, 39840000] }, { k: 'patr', v: [40350001, 40350001, 41990001, 43630001, 45270001, 46910001, 48550001, 50190001, 50190001, 50190001] }]} />,
+    months: (desk) => <Months desk={desk} cols={['Valor del inmueble', 'Patrimonio de Nosotros', 'Compromisos del mes']} rows={[['Dic 2026', '$30.000.000', '$40.350.001', 'Nada por confirmar'], ['Ene 2027', '$31.640.000', '$41.990.001', '$1.640.000'], ['Feb 2027', '$33.280.000', '$43.630.001', '$1.640.000'], ['Mar 2027', '$34.920.000', '$45.270.001', '$1.640.000'], ['Abr 2027', '$36.560.000', '$46.910.001', '$1.640.000'], ['May 2027', '$38.200.000', '$48.550.001', '$1.640.000'], ['Jun 2027', '$39.840.000', '$50.190.001', '$1.640.000'], ['Jul 2027', '$39.840.000', '$50.190.001', 'Nada por confirmar'], ['Ago 2027', '$39.840.000', '$50.190.001', 'Nada por confirmar']].map(([m, ...r]) => [m, r])} />,
+    sup: <Sup rows={[
+      ['users-three', 'Las cuotas y los gastos de Nosotros los pagan ustedes desde sus cuentas de Yo', 'Aquí no se restan de ningún saldo.'],
+      ['house-line', '«Cuota inicial constructora» paga el Inmueble sobre planos', 'Cada cuota sin confirmar sube su valor en $1.640.000. La última, el 5 de junio de 2027.', 'Quitar la marca'],
+      ['wallet', 'Cuentas de Nosotros: $10.350.001', 'Saldos declarados, sin cambios.'],
+      ['arrows-clockwise', 'Lo registrado en Recurrentes y en Créditos de Nosotros', 'Sin reajustes ni inflación.'],
+      ['flag-banner', 'En metas solo cuentan los aportes de un escenario', 'Los aportes programados de cada uno son privados.'],
+    ]} />,
+    avisos: null,
+    flow: <section className="card"><h3 className="tm">Parte de cada uno de cada cuota</h3><div className="list"><div className="kvrow"><span>Ana</span><b>$820.000</b></div><div className="kvrow"><span>Beto</span><b>$820.000</b></div></div><span className="meta">Informativa · 50/50. Deudas de Nosotros: ninguna registrada.</span></section>,
+    goals: null, tu: null,
+  },
+  d: {
+    hz: <Hz other="abr 2027" />,
+    top: <Notice icon="wallet"><span><b>Falta el punto de partida.</b> Ninguna cuenta a la vista tiene saldo, así que no hay saldo ni total de patrimonio proyectado.</span><span><Btn k="ghost" md icon="plus">Registrar un saldo en Patrimonio</Btn></span></Notice>,
+    hero: <section className="card"><h3 className="tm">A abril de 2027, cada cosa por separado</h3><div className="list"><div className="kvrow"><span>Demás cuentas, sin cambios</span><b>$24.450.000</b></div><div className="kvrow"><span>Deuda de libre inversión · proyectada</span><b>$6.111.122</b></div><div className="kvrow"><span>Apartado para metas · proyectado</span><b>$6.100.000</b></div></div><span className="meta">No se suman entre sí.</span></section>,
+    chart: (desk) => <ChartCard desk={desk} title="Deuda, mes a mes" max={10e6} ticks={[0, 5e6, 10e6]} series={[{ k: 'deuda', v: [HOYP.d, ...E1.d] }]} legend={[['deuda']]} />,
+    months: (desk) => <Months desk={desk} cols={['Deudas', 'Apartado para metas']} rows={E1.m.map((m, i) => [m, [fmt(E1.d[i]), fmt(E1.ap[i])]])} />,
+    sup: <Sup rows={[['wallet', 'Sin punto de partida', 'Las cuentas a la vista están sin saldo.', 'Cambiar grupos'], ...SUP_E1().slice(1)]} />,
+    avisos: <div className="fx col g8">{AV_DEUDA}</div>, flow: null, goals: <Goals list={GOALS_E1} />, tu: <TuParte />,
+  },
+  e: {
+    ...yoState({ s: E3, sub: 'Tu recurrencia «Salario» termina en enero de 2027.', extra: <Aviso>Con estos supuestos, el saldo proyectado <b>bajaría de $0 en abril de 2027</b>, en los dos extremos de la banda.</Aviso> }),
+    flow: null,
+    chart: (desk) => <ChartCard desk={desk} series={mainSeries(E3)} min={-10e6} ticks={[-10e6, 0, 10e6, 20e6, 30e6, 40e6]} legend={LEG_YO} h={desk ? 320 : 250} />,
+  },
+  f: yoState({
+    avisoTop: <Notice k="warn" icon="clock-counter-clockwise"><span><b>2 de 3 saldos del punto de partida están desactualizados.</b> Siguen sumando, con su fecha. El más antiguo es del 1 oct 2026.</span><span><Btn k="ghost" md>Revisar saldos</Btn></span></Notice>,
+    sup: { stale: 'Saldos declarados de 3 cuentas a la vista. El más antiguo, del 1 oct 2026.', n: '2 de 3 desactualizados' },
+  }),
+  h: {
+    ...yoState(),
+    hz: <Hz on="3 m" />,
+    hero: <Hero t="Saldo de tus cuentas a la vista, a marzo de 2027" a={14019128} b={15959132} s="Si todo sigue como está registrado." />,
+    chart: (desk) => <ChartCard desk={desk} x={X4.slice(0, 5)} series={mainSeries(E1).map((s) => s.v ? { ...s, v: s.v.slice(0, 5) } : { ...s, lo: s.lo.slice(0, 5), hi: s.hi.slice(0, 5) })} legend={LEG_YO} />,
+    months: (desk) => <Months desk={desk} cols={COLS_YO} rows={rowsYo(E1, [0, 1, 2, 3])} />,
+    sup: <Sup rows={SUP_E1({ hz: 'Hasta marzo de 2027, mes a mes' })} />,
+    avisos: <Aviso>Con estos supuestos, al cierre de marzo de 2027 quedarían <b>$6.388.899</b> por pagar del crédito de libre inversión, según su tabla. Terminación estimada: febrero de 2029.</Aviso>,
+    flow: null,
+    goals: <Goals list={[GOALS_E1[0], <Goal key="f" n="Fondo de emergencia" now="$3.800.000" of="$10.000.000" s="Con estos aportes, no llegaría a su objetivo dentro del horizonte." />]} />,
+    tu: null,
+  },
+};
+// 60 meses: saldo y patrimonio ILUSTRATIVOS (propios del comp); deuda según S6; el mes de la meta, de E7.
+const L60 = { lo: [16142171, 33126515, 58603031, 84079547, 109556063, 135032579], hi: [18567176, 39431528, 70728056, 102024584, 133321112, 164617640], d: [6111122, 3888906, 555582, 0, 0, 0], plo: [34481049, 53687609, 82497449, 108529547, 134006063, 159482579], phi: [36906054, 59992622, 94622474, 126474584, 157771112, 189067640] };
+const M60 = ['Abr 2027', 'Dic 2027', 'Dic 2028', 'Dic 2029', 'Dic 2030', 'Dic 2031'];
+const C60 = ({ desk }) => <ChartCard desk={desk} x={['Hoy', 'Abr 27', '2027', '2028', '2029', '2030', '2031'].filter((_, i) => desk || i !== 1)} max={200e6} ticks={[0, 50e6, 100e6, 150e6, 200e6]} legend={LEG_YO}
+  series={[{ k: 'saldo', lo: [HOYP.s, ...L60.lo], hi: [HOYP.s, ...L60.hi] }, { k: 'deuda', v: [HOYP.d, ...L60.d] }, { k: 'patr', lo: [HOYP.p, ...L60.plo], hi: [HOYP.p, ...L60.phi] }].map((s) => desk ? s : Object.fromEntries(Object.entries(s).map(([k, v]) => [k, Array.isArray(v) ? v.filter((_, i) => i !== 1) : v])))} />;
+ST1.i = {
+  hz: <Hz on="60 m" />,
+  hero: <Hero t="Saldo de tus cuentas a la vista, a diciembre de 2031" a={L60.lo[5]} b={L60.hi[5]} s="A 60 meses todo depende de que nada cambie: la banda y la distancia son grandes." />,
+  chart: (desk) => <C60 desk={desk} />,
+  months: (desk) => <Months desk={desk} title="Año a año" sub="Al cierre de cada diciembre · proyectado" cols={['Saldo proyectado', 'Deudas', 'Patrimonio proyectado']} rows={M60.slice(1).map((m, j) => [m, [<R a={L60.lo[j + 1]} b={L60.hi[j + 1]} />, fmt(L60.d[j + 1]), <R a={L60.plo[j + 1]} b={L60.phi[j + 1]} />]])} foot={<span className="btn ghost md" role="button" style={{ alignSelf: 'flex-start' }}><I n="list" w="ph-bold" />Ver los 60 meses</span>} />,
+  sup: <Sup rows={SUP_E1({ hz: 'Hasta diciembre de 2031, mes a mes' })} />,
+  avisos: <div className="fx col g8"><Aviso>Con estos supuestos, el crédito de libre inversión <b>quedaría saldado en febrero de 2029</b>.</Aviso><Aviso icon="flag-banner">Con estos aportes, el Fondo de emergencia <b>llegaría a su objetivo en diciembre de 2028</b>.</Aviso></div>,
+  flow: null,
+  goals: <Goals list={[GOALS_E1[0], <Goal key="f" n="Fondo de emergencia" line="$10.100.000 de $10.000.000 en diciembre de 2028" s="Con estos aportes, llegaría a su objetivo en diciembre de 2028." />]} />,
+  tu: null,
+};
+const Base390 = ({ s, t }) => (
+  <Phone t={t}><PTopM ctx={s.ctx || 'Yo'} /><div className="body">
+    {s.hz}{s.top}{s.hero}{s.chart(false)}{s.sup}{s.avisos}{s.months(false)}{s.flow}{s.goals}{s.tu}
+  </div></Phone>
+);
+const Base1440 = ({ s, t }) => (
+  <Desk t={t} ctx={s.ctx || 'Yo'}>
+    <PTopD right={<div style={{ width: 420 }}>{s.hz}</div>} />
+    <div className="cols">
+      <div className="fx col g16">{s.hero}{s.chart(true)}{s.months(true)}{s.flow}</div>
+      <div className="fx col g16">{s.top}{s.sup}{s.avisos}{s.goals}{s.tu}</div>
+    </div>
+  </Desk>
+);
+const Vacio = ({ desk }) => (
+  <div className="empty" style={desk ? { maxWidth: 640 } : null}>
+    <span className="ico"><I n="chart-line-up" w="ph-duotone" /></span>
+    <h3 className="tl">Aún no hay qué proyectar</h3>
+    <span className="bm">La proyección necesita al menos una cuenta con saldo o una recurrencia. Con eso muestra, mes a mes, cómo evolucionarían el saldo, las deudas y el patrimonio.</span>
+    <span className="bs">Solo lee lo que ya registraste; lo único que guarda son supuestos.</span>
+    <Btn icon="bank">Ir a Patrimonio</Btn><Btn k="ghost" icon="arrows-clockwise">Ir a Recurrentes</Btn>
+  </div>
+);
+function S121() {
+  const st = (k, label) => <Both id={'12·1' + k} label={label} m={(t) => <Base390 s={ST1[k]} t={t} />} d={(t) => <Base1440 s={ST1[k]} t={t} />} />;
+  return (
+    <Section id="s1" num="12·1" title="Proyección (base)" sub="Lo registrado, proyectado sin cambios, con los supuestos a la vista.">
+      {st('a', 'Yo con banda, a abril de 2027 (E1)')}
+      {st('b', 'Yo sin «otros gastos del mes», con su aviso (E1b)')}
+      {st('c', 'Nosotros: sin saldo y sin ingresos compartidos (E6)')}
+      {st('d', 'Sin punto de partida (E1g)')}
+      {st('e', 'El saldo baja de $0 (cifras de E3)')}
+      {st('f', 'Con datos desactualizados (E10b)')}
+      <Both id="12·1g" label="Vacío (FR-002)" m={(t) => <Phone t={t}><PTopM /><div className="body"><Vacio /></div></Phone>} d={(t) => <Desk t={t}><PTopD /><Vacio desk /></Desk>} />
+      {st('h', 'Horizonte de 3 meses (E1)')}
+      {st('i', 'Horizonte de 60 meses (cifras ilustrativas del comp)')}
+    </Section>
+  );
+}
+Object.assign(window, { S121 });
+</script>
+<script type="text/babel">
+/* ---------- 12·2 · Editor de escenario ---------- */
+const Fld = ({ l, v, ph, help, err, ic, cur, ro }) => (
+  <div className="field"><span className="flabel">{l}</span>
+    <div className={'input' + (cur ? ' amt' : '') + (err ? ' err' : '') + (ph ? ' phd' : '')} role="button">{cur && <span className="cur">$</span>}{v || ph}{ic && <I n={ic} w="ph-bold" />}</div>
+    {err && <span className="ferr"><I n="warning-circle" w="ph-bold" />{err}</span>}
+    {help && <span className="fhelp">{help}</span>}
+  </div>
+);
+const Rad = ({ l, opts, on }) => (
+  <div className="field">{l && <span className="flabel">{l}</span>}<div className="radios">{opts.map((o) => <span key={o} className={'radio' + (o === on ? ' on' : '')} role="button" aria-pressed={o === on}>{o === on && <I n="check" w="ph-bold" />}{o}</span>)}</div></div>
+);
+const Pick = ({ l, v, s }) => (
+  <div className="field"><span className="flabel">{l}</span><div className="input" role="button" style={{ padding: '8px 14px' }}><span className="fx col" style={{ minWidth: 0 }}><span>{v}</span>{s && <span className="meta">{s}</span>}</span><I n="caret-down" w="ph-bold" /></div></div>
+);
+const Sheet = ({ icon, t, children, cta = 'Añadir al escenario' }) => (
+  <div className="sheet"><span className="grab"></span>
+    <div className="fx jb ac g8"><span className="fx ac g10" style={{ minWidth: 0 }}><span className="fic"><I n={icon} w="ph-bold" /></span><h3 className="tm">{t}</h3></span><span className="xbtn" role="button" aria-label="Cerrar"><I n="x" w="ph-bold" /></span></div>
+    {children}<Btn>{cta}</Btn>
+  </div>
+);
+const RATE = 'Tasa que supones; Juntia no la conoce ni la sugiere.';
+const SHEETS = [
+  <Sheet icon="arrow-down-left" t="Cambiar o quitar un ingreso"><Pick l="Ingreso" v="Salario" s="$6.200.000 · el día 1 de cada mes" /><Rad opts={['Cambiar', 'Quitar']} on="Quitar" /><Fld l="Desde" v="1 feb 2027" ic="calendar-blank" /><Fld l="Hasta (opcional)" ph="Sin fecha final" ic="calendar-blank" /></Sheet>,
+  <Sheet icon="plus-circle" t="Ingreso nuevo"><Fld l="Nombre" v="Segundo ingreso" /><Rad l="Cada cuánto" opts={['Mensual', 'Una vez']} on="Mensual" /><Rad l="Importe" opts={['Fijo', 'Estimado']} on="Fijo" /><Fld l="Importe" cur v="4.300.000" /><Fld l="Primera fecha" v="15 mar 2027" ic="calendar-blank" /><Fld l="Termina (opcional)" ph="Sin fecha final ni número de meses" ic="caret-down" /></Sheet>,
+  <Sheet icon="seal-question" t="Incluir un ingreso condicional"><Pick l="Ingreso" v="Bono" s="Condicional · 30 dic 2026" /><Fld l="Importe" cur v="2.000.000" help="Si el importe fuera desconocido, aquí escribes el que supones." /><Notice><span>Quedará como «incluido en este escenario; es condicional».</span></Notice></Sheet>,
+  <Sheet icon="shopping-bag" t="Gasto único o en cuotas"><Fld l="Nombre" v="Viaje" /><Fld l="Importe total" cur v="6.800.000" /><Rad opts={['Una vez', 'En cuotas']} on="En cuotas" /><Fld l="Número de cuotas" v="4" help="4 cuotas mensuales de $1.700.000. Una cae después de abril de 2027." /><Fld l="Primera fecha" v="10 feb 2027" ic="calendar-blank" /></Sheet>,
+  <Sheet icon="arrows-clockwise" t="Gasto mensual" cta="Añadir al escenario"><Rad opts={['Nuevo', 'Cambiar', 'Quitar']} on="Quitar" /><Pick l="Gasto" v="Gimnasio" s="$150.000 · el día 5 de cada mes" /><Fld l="Desde" v="1 mar 2027" ic="calendar-blank" err="Se cruza con «Cambiar Gimnasio desde el 1 ene 2027». Pon una fecha final al primero." /><Fld l="Hasta (opcional)" ph="Sin fecha final" ic="calendar-blank" /></Sheet>,
+  <Sheet icon="hand-coins" t="Abono extra a un crédito"><Pick l="Crédito" v="Crédito de Beto" s="Saldo $89.085.668 según la tabla" /><Rad opts={['Una vez', 'Cada mes']} on="Una vez" /><Fld l="Importe" cur v="4.000.000" /><Fld l="Fecha" v="21 dic 2026" ic="calendar-blank" /><Rad l="Qué cambia" opts={['Reducir plazo', 'Reducir cuota']} on="Reducir plazo" /></Sheet>,
+  <Sheet icon="credit-card" t="Crédito supuesto"><Fld l="Monto" cur v="200.000.000" /><Fld l="Tasa que supones (E.A.)" v="12 %" help={RATE} /><Fld l="Número de cuotas (1 a 480)" v="240" /><Fld l="Primera cuota" v="15 ago 2027" ic="calendar-blank" help="Se desembolsa un mes antes, a un tercero: no entra a ninguna cuenta." /><Rad l="Responsabilidad (en Nosotros)" opts={['50 / 50', 'Otra']} on="50 / 50" /><div className="nosave"><I n="calendar-check" w="ph-bold" /><span>Cuota calculada: <b>$2.117.247</b></span></div></Sheet>,
+  <Sheet icon="flag-banner" t="Aporte a una meta"><Rad opts={['Meta existente', 'Meta supuesta']} on="Meta supuesta" /><Fld l="Nombre" v="Boda" /><Fld l="Objetivo" cur v="20.000.000" /><Rad opts={['Cada mes', 'Una vez']} on="Cada mes" /><Fld l="Aporte" cur v="500.000" /><Fld l="Desde" v="2 ene 2027" ic="calendar-blank" help="Un aporte no baja el saldo." /></Sheet>,
+  <Sheet icon="house-line" t="Bien o valor de un bien"><Rad opts={['Bien existente', 'Bien supuesto']} on="Bien existente" /><Pick l="Bien" v="Inmueble sobre planos" s="Declarado $30.000.000 · 6 dic 2026" /><Fld l="Valor que supones" cur v="250.000.000" /><Fld l="Desde" v="1 jul 2027" ic="calendar-blank" /><Fld l="Valorización que supones (E.A., opcional)" v="6 %" help={RATE + ' Sin tasa, el valor no cambia.'} /></Sheet>,
+  <Sheet icon="trend-up" t="Invertir"><Fld l="Importe que sale del saldo" cur v="4.000.000" /><Fld l="Fecha" v="21 dic 2026" ic="calendar-blank" /><Fld l="Tasa que supones (E.A., opcional)" v="9 %" help={RATE + ' Sin tasa, «sin rendimiento supuesto».'} /></Sheet>,
+  <Sheet icon="sliders-horizontal" t="Supuesto de la base" cta="Añadir al escenario"><Fld l="Desde" v="1 ene 2027" ic="calendar-blank" /><Rad l="Otros gastos del mes" opts={['No cambiar', 'Fijo', 'Rango', 'Ninguno']} on="Rango" /><Fld l="Desde" cur v="600.000" /><Fld l="Hasta" cur v="1.000.000" help="La base dice $900.000 a $1.300.000." /><Rad l="Tu parte de lo de Nosotros" opts={['No cambiar', 'Restar', 'No restar']} on="No cambiar" /></Sheet>,
+];
+const TY = [
+  ['Ingresos', [['arrow-down-left', 'Cambiar o quitar un ingreso', 'Perder un ingreso, un aumento'], ['plus-circle', 'Ingreso nuevo', 'Mensual o una vez'], ['seal-question', 'Incluir un ingreso condicional', 'O uno de importe desconocido']]],
+  ['Gastos', [['shopping-bag', 'Gasto único o en cuotas', 'Un viaje, una boda'], ['arrows-clockwise', 'Gasto mensual', 'Nuevo, cambiar o quitar']]],
+  ['Créditos e inversiones', [['hand-coins', 'Abono extra a un crédito', 'Reducir plazo o cuota'], ['credit-card', 'Crédito supuesto', 'Monto, tasa y cuotas'], ['trend-up', 'Invertir', 'Sale del saldo']]],
+  ['Metas y bienes', [['flag-banner', 'Aporte a una meta', 'Existente o supuesta'], ['house-line', 'Bien o valor de un bien', 'Un inmueble, un vehículo']]],
+  ['La base', [['sliders-horizontal', 'Supuesto de la base', 'Otros gastos o tu parte']]],
+];
+const NOS_OK = ['Gasto único o en cuotas', 'Gasto mensual', 'Abono extra a un crédito', 'Crédito supuesto', 'Aporte a una meta', 'Bien o valor de un bien'];
+const Types = ({ yo, grid }) => (
+  <div className="sheet"><span className="grab"></span>
+    <div className="fx jb ac g8"><h3 className="tm">Añadir ajuste</h3><span className="xbtn" role="button" aria-label="Cerrar"><I n="x" w="ph-bold" /></span></div>
+    <span className="bs">{yo ? 'En Yo: once tipos.' : 'En Nosotros: seis tipos. Nosotros no tiene ingresos ni saldo.'}</span>
+    <div className={grid ? 'tgrid' : 'fx col g8'}>{TY.map(([g, l]) => { const f = yo ? l : l.filter((x) => NOS_OK.includes(x[1])); return f.length ? <div key={g} className="fx col"><Subh>{g}</Subh>{f.map(([ic, n, s]) => (
+      <div className="tyrow" role="button" key={n}><span className="fic"><I n={ic} w="ph-bold" /></span><span className="fx col" style={{ minWidth: 0 }}><span className="lm" style={{ fontSize: 15 }}>{n}</span><span className="meta">{!yo && n === 'Aporte a una meta' ? 'De Nosotros o supuesta' : s}</span></span><I n="caret-right" w="ph-bold" /></div>
+    ))}</div> : null; })}</div>
+  </div>
+);
+const Adj = ({ ic, t, m, v, off, past, note }) => (
+  <div className={'adj' + (off || past ? ' off' : '')}>
+    <div className="adj-h"><span className="fic"><I n={ic} w="ph-bold" /></span>
+      <span className="fx col g4" style={{ minWidth: 0 }}><span className="lm" style={{ fontSize: 15 }}>{t}</span><span className="meta">{m}</span>{v && <span className={off || past ? 'amt-prev' : 'ms'}>{v}</span>}</span>
+      <span className="xbtn" role="button" aria-label={'Acciones de ' + t}><I n="dots-three" w="ph-bold" /></span></div>
+    {(off || past) && <div className="offn"><I n={past ? 'calendar-x' : 'prohibit'} w="ph-bold" /><span><b>{past ? 'Ya pasó, sin efecto.' : 'Sin efecto.'}</b> {note}</span></div>}
+  </div>
+);
+const NameHz = ({ name, ph, hz = <Hz other="abr 2027" /> }) => <><Fld l="Nombre del escenario" v={name} ph={ph} />{hz}</>;
+const Result = ({ t, a, b, diff, s }) => (
+  <section className="card fx col g12">
+    <Hero t={t} a={a} b={b} />
+    {diff && <div className="diff"><I n="arrows-left-right" w="ph-bold" /><span>{diff}</span></div>}
+    {s && <span className="meta">{s}</span>}
+    <Lnk>Comparar con la base</Lnk>
+  </section>
+);
+const Foot = ({ save = 'Guardar escenario', del }) => <div className="fx col g8"><Btn icon="floppy-disk">{save}</Btn>{del && <Btn k="ghost" md icon="trash">Borrar escenario</Btn>}<span className="meta">Se guardan solo los supuestos. No cambia ningún dato real.</span></div>;
+const BaseSup = <Sup title="Supuestos que hereda de la base" rows={[['wallet', 'Punto de partida: $5.830.000', 'Saldos declarados, el más antiguo del 5 nov 2026. 1 de 3 desactualizado.'], ['shopping-bag', 'Otros gastos del mes: $900.000 a $1.300.000', 'Desde enero de 2027.'], ['users-three', 'Restas tu parte de lo de Nosotros'], ['hand-coins', 'Cuotas pagadas a tiempo, sin reajustes ni inflación', 'Proyección mensual, hasta abril de 2027.']]} />;
+const AddBtn = () => <Btn k="ghost" icon="plus">Añadir ajuste</Btn>;
+
+const ED = {
+  nuevo: {
+    title: 'Escenario nuevo',
+    form: <><NameHz ph="Por ejemplo, Viaje" hz={<Hz on="12 m" />} /><div className="sindes"><I n="stack" w="ph-bold" /><span className="bs" style={{ color: 'var(--ink)' }}>Sin ajustes todavía: este escenario es igual a la base.</span></div><AddBtn /><Foot /></>,
+    side: BaseSup,
+  },
+  varios: {
+    title: 'Arriendo del apartamento',
+    form: <><NameHz name="Arriendo del apartamento" /><Subh>Ajustes · 3 de 30</Subh>
+      <Adj ic="plus-circle" t="Arriendo" m="Ingreso nuevo · mensual, día 5 · del 5 al 31 mar 2027" v="$1.800.000" />
+      <Adj ic="plus-circle" t="Arriendo" m="Ingreso nuevo · mensual, día 5 · desde el 5 may 2027" v="$1.800.000" />
+      <Adj ic="arrows-clockwise" t="Administración del apartamento" m="Gasto mensual nuevo · día 5 · desde el 5 mar 2027" v="$250.000" />
+      <AddBtn /><Foot del /></>,
+    side: <><Result t="Con este escenario, saldo a abril de 2027" a={17442171} b={19867176} diff={<>Sería <b>$1.300.000 más alto</b> que en la base.</>} s="Abril queda sin arriendo. El de mayo cae después del horizonte." />{BaseSup}</>,
+  },
+  sinefecto: {
+    title: 'Ajustes de enero',
+    form: <><NameHz name="Ajustes de enero" /><Subh>Ajustes · 2 de 30</Subh>
+      <Adj off ic="arrows-clockwise" t="Cambiar Gimnasio" m="Gasto mensual · desde el 1 ene 2027" v="$200.000" note="Lo que cambiaba ya no está. Se conserva aquí y no se calcula." />
+      <Adj ic="shopping-bag" t="Viaje" m="Gasto único · 10 feb 2027" v="$6.800.000" />
+      <AddBtn /><Foot del /></>,
+    side: <><section className="card fx col g12"><span className="lm">Frente a la base de hoy, a abril de 2027</span><div className="diff"><I n="arrows-left-right" w="ph-bold" /><span>El saldo proyectado sería <b>$6.800.000 más bajo</b>. El ajuste sin efecto no cuenta.</span></div><Lnk>Comparar con la base</Lnk></section>{BaseSup}</>,
+  },
+  pasado: {
+    title: 'Viaje e ingreso',
+    form: <><Notice icon="calendar-dots"><span><b>Hoy es 1 de marzo de 2027.</b> El escenario se recalcula con los datos de hoy.</span></Notice><NameHz name="Viaje e ingreso" hz={<Hz on="12 m" />} /><Subh>Ajustes · 2 de 30</Subh>
+      <Adj past ic="shopping-bag" t="Viaje" m="Gasto único · 10 feb 2027" v="$6.800.000" note="Su fecha ya quedó atrás y no resta nada." />
+      <Adj ic="plus-circle" t="Segundo ingreso" m="Mensual, día 15 · desde hoy: la primera, el 15 mar 2027" v="$4.300.000" />
+      <AddBtn /><Foot del /></>,
+    side: <Sup title="Supuestos de este escenario" rows={[['calendar-dots', 'Lo mensual se aplica desde hoy', 'Las fechas anteriores no cuentan.'], ['pencil-simple', 'Los importes los escribiste tú'], ['wallet', 'Lo demás, como en la base de hoy', null, 'Ver los supuestos de la base']]} />,
+  },
+  conflicto: {
+    ctx: 'Nosotros', title: 'Entrega',
+    form: <><Notice k="warn" icon="arrows-clockwise"><span><b>Este escenario cambió mientras lo editabas.</b> No se guardó ni se sobrescribió nada. Abajo ves la versión guardada.</span></Notice>
+      <div className="pastbox"><span className="ov">Tu cambio sin guardar</span><span className="fx col g4"><span className="lm">Lo que falta a la constructora</span><span className="meta">Gasto único · 1 jul 2027 · $10.160.000</span></span><span className="fx g8 wrap"><Btn k="sec" md icon="plus">Volver a añadirlo</Btn><Btn k="ghost" md>Descartar</Btn></span></div>
+      <NameHz name="Entrega" hz={<Hz other="ago 2027" />} /><Subh>Ajustes guardados · 2 de 30</Subh>
+      <Adj ic="house-line" t="Valor del Inmueble sobre planos" m="Desde el 1 jul 2027 · sin tasa de valorización" v="$250.000.000" />
+      <Adj ic="credit-card" t="Crédito supuesto" m="12 % E.A. que suponen · 240 cuotas desde el 15 ago 2027 · 50/50" v="$200.000.000" />
+      <AddBtn /><Foot del /></>,
+    side: <><section className="card fx col g12"><Hero t="Patrimonio de Nosotros, a agosto de 2027" a={60569489} s="Sale de los supuestos de abajo; no es un resultado." /><div className="list"><div className="kvrow"><span>Cuota supuesta de agosto</span><b>$2.117.247</b></div><div className="kvrow"><span>Parte de Ana</span><b>$1.058.624</b></div><div className="kvrow"><span>Parte de Beto</span><b>$1.058.623</b></div></div></section>
+      <Sup title="Supuestos de este escenario" rows={[['house-line', 'El valor de $250.000.000 lo escribieron ustedes'], ['credit-card', 'El crédito va a un tercero: no entra a ninguna cuenta', 'Tasa que suponen 12 % E.A.; Juntia no la conoce ni la sugiere.'], ['question', 'Los $10.160.000 que faltarían pagar a la constructora no están aquí'], ['users-three', 'Las cuotas las pagan desde sus cuentas de Yo', 'Aquí no se restan de ningún saldo.']]} /></>,
+  },
+};
+const Ed390 = ({ e, t }) => <Phone t={t}><PTopM title={e.title} back="Escenarios" ctx={e.ctx || 'Yo'} noseg /><div className="body">{e.form}{e.side}</div></Phone>;
+const Ed1440 = ({ e, t }) => <Desk t={t} ctx={e.ctx || 'Yo'}><PTopD title={e.title} back="Escenarios" noseg /><div className="cols even"><div className="fx col g12">{e.form}</div><div className="fx col g16">{e.side}</div></div></Desk>;
+
+/* lista de escenarios */
+const LIST = [['Viaje', 'abr 2027', '1 ajuste'], ['Sin salario desde febrero', 'abr 2027', '1 ajuste'], ['Tres metas', '60 meses', '2 ajustes'], ['Menos gastos', 'abr 2027', '1 ajuste'], ['Arriendo del apartamento', 'abr 2027', '3 ajustes'], ['Segundo ingreso', 'abr 2027', '2 ajustes'], ['Abono a la vivienda', 'abr 2027', '1 ajuste'], ['Remodelación', '12 meses', '1 ajuste'], ['Moto', '36 meses', '2 ajustes'], ['Ajustes de enero', 'abr 2027', '2 ajustes']];
+const ScList = ({ n, desk }) => (
+  <div className={desk ? 'sgrid' : 'list'}>{LIST.slice(0, n).map(([a, b, c]) => (
+    <div className={desk ? 'card scard' : 'scrow'} key={a}><span className="fic"><I n="stack" w="ph-bold" /></span><span className="fx col" style={{ minWidth: 0 }} role="link"><span className="lm" style={{ fontSize: 15 }}>{a}</span><span className="meta">Hasta {b} · {c}</span></span><span className="xbtn" role="button" aria-label={'Abrir ' + a}><I n="caret-right" w="ph-bold" /></span></div>
+  ))}</div>
+);
+const ListBody = ({ n, desk }) => (
+  <>
+    <div className="fx jb ac g8 wrap"><Subh>Tus escenarios · {n} de 10</Subh></div>
+    {n >= 10 && <Notice icon="stack"><span><b>Ya hay 10 escenarios en Yo, el máximo.</b> Para crear otro, borra uno. Los de Nosotros se cuentan aparte.</span></Notice>}
+    <ScList n={n} desk={desk} />
+    <div className={'fx g8 ' + (desk ? 'wrap' : 'col')}>{n < 10 && <Btn icon="plus">Nuevo escenario</Btn>}<Btn k="ghost" icon="arrows-left-right">Comparar con la base</Btn></div>
+    <span className="meta">Cada uno se recalcula al abrirlo, con los datos de ese día.</span>
+  </>
+);
+const Ctx = ({ t, yo, desk }) => desk
+  ? <Desk t={t} ctx={yo ? 'Yo' : 'Nosotros'} modal={<div className="modalbox wide"><Types yo={yo} grid /></div>}><PTopD title={yo ? 'Viaje' : 'Entrega'} back="Escenarios" noseg /><div style={{ height: 600 }}></div></Desk>
+  : <Phone t={t} tab={false} overlay={<Types yo={yo} />}><PTopM title={yo ? 'Viaje' : 'Entrega'} back="Escenarios" ctx={yo ? 'Yo' : 'Nosotros'} noseg /><div style={{ height: yo ? 960 : 640 }}></div></Phone>;
+const Board = ({ t, desk }) => <div className={`board ${t} ${desk ? 'd' : 'm'}`}>{SHEETS.map((s, i) => <div key={i} className={desk ? 'modalbox' : 'sheetbox'}>{s}</div>)}</div>;
+function S122() {
+  const ed = (k, id, label) => <Both id={'12·2' + id} label={label} m={(t) => <Ed390 e={ED[k]} t={t} />} d={(t) => <Ed1440 e={ED[k]} t={t} />} />;
+  const lst = (n, id, label) => <Both id={'12·2' + id} label={label} m={(t) => <Phone t={t}><PTopM sec="Escenarios" /><div className="body"><ListBody n={n} /></div></Phone>} d={(t) => <Desk t={t}><PTopD sec="Escenarios" /><ListBody n={n} desk /></Desk>} />;
+  return (
+    <Section id="s2" num="12·2" title="Editor de escenario" sub="Nombre, horizonte, ajustes, el selector de tipos y la hoja de cada uno.">
+      {lst(4, 'a', 'La lista de escenarios')}
+      {ed('nuevo', 'b', 'Escenario nuevo, sin ajustes')}
+      {ed('varios', 'c', 'Con varios ajustes (E8)')}
+      {ed('sinefecto', 'd', 'Un ajuste sin efecto (E10c)')}
+      {ed('pasado', 'e', 'Un ajuste cuya fecha ya pasó (E10d)')}
+      {lst(10, 'f', 'Tope de 10 escenarios')}
+      {ed('conflicto', 'g', 'Conflicto de edición en Nosotros (FR-067)')}
+      <Both id="12·2h" label="Selector de tipo en Yo (11)" m={(t) => <Ctx t={t} yo />} d={(t) => <Ctx t={t} yo desk />} />
+      <Both id="12·2i" label="Selector de tipo en Nosotros (6)" m={(t) => <Ctx t={t} />} d={(t) => <Ctx t={t} desk />} />
+      <Group title="12·2j · Las once hojas, a ancho de 390"><Rowx><Mesa id="12·2j-390-claro" w={1700} label="Hojas · claro"><Board t="lt" /></Mesa><Mesa id="12·2j-390-oscuro" w={1700} label="Hojas · oscuro"><Board t="dk" /></Mesa></Rowx></Group>
+      <Group title="12·2j · Las once hojas, como modal en 1440"><Rowx><Mesa id="12·2j-1440-claro" w={1440} label="Modales · claro"><Board t="lt" desk /></Mesa><Mesa id="12·2j-1440-oscuro" w={1440} label="Modales · oscuro"><Board t="dk" desk /></Mesa></Rowx></Group>
+    </Section>
+  );
+}
+Object.assign(window, { S122, Result });
+</script>
+<script type="text/babel">
+/* ---------- 12·3 · Comparación ---------- */
+const Picked = ({ a, b }) => (
+  <div className="fx col g8">
+    <span className="ov">Comparar · la base y hasta dos escenarios</span>
+    <div className="fx g8 wrap"><span className="pk"><Sample k="base" />Base</span>{a && <span className="pk" role="button"><Sample k="e1" />{a}<I n="x" w="ph-bold" /></span>}{b && <span className="pk" role="button"><Sample k="e2" />{b}<I n="x" w="ph-bold" /></span>}{!b && <span className="pk add" role="button"><I n="plus" w="ph-bold" />Escenario</span>}</div>
+  </div>
+);
+const Mag = ({ on }) => <Seg opts={['Saldo', 'Deudas', 'Patrimonio']} on={on} />;
+const band = (k, s) => ({ k, lo: [HOYP.s, ...s.lo], hi: [HOYP.s, ...s.hi] });
+const DTab = ({ cols, rows, desk }) => desk ? (
+  <table className="ptab cmp"><thead><tr><th>A abril de 2027, proyectado</th>{cols.map(([k, n]) => <th key={n}><span className="thk"><Sample k={k} />{n}</span></th>)}</tr></thead>
+    <tbody>{rows.map(([n, v]) => <tr key={n}><th scope="row">{n}</th>{v.map((x, i) => <td key={i}>{x}</td>)}</tr>)}</tbody></table>
+) : (
+  <div className="list">{rows.map(([n, v]) => <div className="cblk" key={n}><span className="lm">{n}</span>{cols.map(([k, c], i) => <div className="cline" key={c}><Sample k={k} /><span className="meta">{c}</span><b>{v[i]}</b></div>)}</div>)}</div>
+);
+const Words = ({ items }) => <div className="fx col g8">{items.map((x, i) => <div className="diff" key={i}><I n="arrows-left-right" w="ph-bold" /><span>{x}</span></div>)}</div>;
+const HZN = <Aviso icon="calendar-dots">Comparado hasta <b>abril de 2027</b>, el horizonte más corto de los comparados.</Aviso>;
+const SupCmp = ({ extra = [] }) => <Sup rows={[...extra, ['wallet', 'Punto de partida: $5.830.000', 'El mismo para todos. 1 de 3 desactualizado; el más antiguo, del 5 nov 2026.'], ['shopping-bag', 'Otros gastos del mes: $900.000 a $1.300.000', 'Desde enero de 2027.'], ['users-three', 'Restas tu parte de lo de Nosotros'], ['hand-coins', 'Cuotas pagadas a tiempo, sin reajustes ni inflación', 'Proyección mensual.']]} />;
+const CmpChart = ({ desk, series, legend, min = 0, max = 20e6, ticks = [0, 5e6, 10e6, 15e6, 20e6], mag = 'Saldo', x = X4 }) => (
+  <section className="card fx col g12">
+    <Mag on={mag} />
+    <Chart x={x} series={series} min={min} max={max} ticks={ticks} w={desk ? 612 : 318} h={desk ? 320 : 250} />
+    <Legend items={legend} />
+  </section>
+);
+const base2 = band('base', E1);
+const C3 = {
+  dos: {
+    head: <Picked a="Viaje" b="Sin salario" />,
+    chart: (d) => <CmpChart desk={d} series={[base2, band('e1', VIAJE), band('e2', E3)]} min={-5e6} ticks={[-5e6, 0, 5e6, 10e6, 15e6, 20e6]} legend={[['base'], ['e1', 'Viaje'], ['e2', 'Sin salario']]} />,
+    words: <Words items={[<>Con el escenario <b>Viaje</b>, el saldo proyectado a abril de 2027 sería <b>$6.800.000 más bajo</b> que en la base.</>, <>Con el escenario <b>Sin salario</b>, el saldo proyectado a abril de 2027 sería <b>$18.600.000 más bajo</b> que en la base.</>]} />,
+    table: (d) => <DTab desk={d} cols={[['base', 'Base'], ['e1', 'Viaje'], ['e2', 'Sin salario']]} rows={[['Saldo proyectado', [<R a={16142171} b={18567176} />, <R a={9342171} b={11767176} />, <R a={-2457829} b={-32824} />]], ['Deudas proyectadas', ['$6.111.122', '$6.111.122', '$6.111.122']], ['Patrimonio proyectado', [<R a={34481049} b={36906054} />, <R a={27681049} b={30106054} />, <R a={15881049} b={18306054} />]]]} />,
+    avisos: <><Aviso>Con el escenario Sin salario, el saldo proyectado <b>bajaría de $0 en abril de 2027</b>.</Aviso>{HZN}</>,
+    sup: <SupCmp extra={[['shopping-bag', 'Viaje: un gasto de $6.800.000', '10 feb 2027.'], ['arrow-down-left', 'Sin salario: quitas el Salario', 'Desde el 1 feb 2027.']]} />,
+  },
+  igual: {
+    head: <Picked a="Escenario nuevo" />,
+    chart: (d) => <CmpChart desk={d} series={[base2, band('e1', E1)]} legend={[['base'], ['e1', 'Escenario nuevo (encima de la base)']]} />,
+    words: <Notice icon="equals"><span><b>Este escenario no tiene ajustes: es igual a la base.</b></span><span><Btn k="ghost" md icon="plus">Añadir ajuste</Btn></span></Notice>,
+    table: (d) => <DTab desk={d} cols={[['base', 'Base'], ['e1', 'Escenario nuevo']]} rows={[['Saldo proyectado', [<R a={16142171} b={18567176} />, <R a={16142171} b={18567176} />]], ['Deudas proyectadas', ['$6.111.122', '$6.111.122']], ['Patrimonio proyectado', [<R a={34481049} b={36906054} />, <R a={34481049} b={36906054} />]]]} />,
+    avisos: null, sup: <SupCmp />,
+  },
+  cero: {
+    head: <Picked a="Sin salario" />,
+    chart: (d) => <CmpChart desk={d} series={[base2, band('e1', E3)]} min={-5e6} ticks={[-5e6, 0, 5e6, 10e6, 15e6, 20e6]} legend={[['base'], ['e1', 'Sin salario']]} />,
+    words: <><Aviso>Con estos supuestos, el saldo proyectado <b>bajaría de $0 en abril de 2027</b>, en los dos extremos de la banda.</Aviso><Words items={[<>Con el escenario <b>Sin salario</b>, el saldo proyectado a abril de 2027 sería <b>$18.600.000 más bajo</b> que en la base.</>]} /></>,
+    table: (d) => <DTab desk={d} cols={[['base', 'Base'], ['e1', 'Sin salario']]} rows={[['Saldo proyectado', [<R a={16142171} b={18567176} />, <R a={-2457829} b={-32824} />]], ['Deudas proyectadas', ['$6.111.122', '$6.111.122']], ['Patrimonio proyectado', [<R a={34481049} b={36906054} />, <R a={15881049} b={18306054} />]]]} />,
+    avisos: null, sup: <SupCmp extra={[['arrow-down-left', 'Sin salario: quitas el Salario', 'Desde el 1 feb 2027.']]} />,
+  },
+};
+/* abonar o invertir (E5): puntos intermedios de la gráfica ILUSTRATIVOS */
+const DEB = [89085668, 85600000, 81700000, 77400000, 72700000, 67719740];
+const DAB = [85085668, 81200000, 76800000, 72000000, 66700000, 61040009];
+const AB = {
+  head: <Picked a="Abonar $4.000.000" b="Invertir $4.000.000" />,
+  chart: (d) => <CmpChart desk={d} mag="Deudas" x={['Hoy', '2027', '2028', '2029', '2030', '2031']} min={0} max={100e6} ticks={[0, 25e6, 50e6, 75e6, 100e6]} legend={[['base'], ['e1', 'Abonar'], ['e2', 'Invertir (igual que la base)']]} series={[{ k: 'base', v: DEB }, { k: 'e2', v: DEB }, { k: 'e1', v: [89085668, ...DAB.slice(1)] }]} />,
+  words: <Words items={[<>Con <b>Abonar</b>, la deuda proyectada a diciembre de 2031 sería <b>$6.679.731 más baja</b> que en la base, y el patrimonio proyectado, <b>$2.679.731 más alto</b>.</>, <>Con <b>Invertir</b>, con la tasa que supones, el patrimonio proyectado sería <b>$2.154.457 más alto</b> que en la base.</>]} />,
+  cols: [['base', 'Base'], ['e1', 'Abonar'], ['e2', 'Invertir']],
+  rows: [['Deuda del crédito', ['$67.719.740', '$61.040.009', '$67.719.740']], ['Intereses de las cuotas del horizonte', ['$40.935.552', '$38.255.821', '$40.935.552']], ['Inversión supuesta', ['No hay', 'No hay', '$6.154.457']], ['Terminación estimada del crédito', ['dic 2039', 'nov 2038 · 13 cuotas antes', 'dic 2039']], ['Patrimonio frente a la base', ['No aplica', '+$2.679.731', '+$2.154.457']]],
+};
+const RateTag = <Notice icon="percent"><span><b>Tasa que supones: 9 % E.A.</b> en «Invertir». Juntia no la conoce ni la sugiere.</span></Notice>;
+const SupAB = <Sup rows={[['hand-coins', 'Abonar: $4.000.000 el 21 dic 2026, reducir plazo', 'La cuota sigue en $1.038.358.'], ['trend-up', 'Invertir: $4.000.000 el 21 dic 2026, al 9 % E.A. que supones', 'Sin impuestos ni costos; el rendimiento se suma cada mes.'], ['wallet', 'En los dos, el saldo de tus cuentas baja $4.000.000', 'Por eso la línea del saldo es la misma.'], ['calendar-dots', 'Hasta diciembre de 2031, con cuotas pagadas a tiempo', 'Las columnas van en el orden en que las elegiste.']]} />;
+const Cmp390 = ({ s, t }) => <Phone t={t}><PTopM sec="Escenarios" title="Comparación" back="Escenarios" who={s.who} noseg /><div className="body">{s.head}{s.chart(false)}{s.rate}{s.words}{s.table(false)}{s.avisos}{s.sup}</div></Phone>;
+const Cmp1440 = ({ s, t }) => <Desk t={t} who={s.who}><PTopD title="Comparación" back="Escenarios" noseg right={<div style={{ width: 620 }}>{s.head}</div>} /><div className="cols"><div className="fx col g16">{s.chart(true)}<section className="card">{s.table(true)}</section></div><div className="fx col g16">{s.rate}{s.words}{s.avisos}{s.sup}</div></div></Desk>;
+const ABS = { who: 'B', head: AB.head, chart: AB.chart, rate: RateTag, words: AB.words, avisos: null, sup: SupAB,
+  table: (d) => d ? <><h3 className="tm" style={{ margin: '0 0 8px' }}>A diciembre de 2031</h3><table className="ptab cmp"><thead><tr><th>Proyectado</th>{AB.cols.map(([k, n]) => <th key={n}><span className="thk"><Sample k={k} />{n}</span></th>)}</tr></thead><tbody>{AB.rows.map(([n, v]) => <tr key={n}><th scope="row">{n}</th>{v.map((x, i) => <td key={i}>{x}</td>)}</tr>)}</tbody></table></>
+    : <section className="card"><h3 className="tm">A diciembre de 2031, proyectado</h3><DTab cols={AB.cols} rows={AB.rows} /></section> };
+function S123() {
+  const c = (s, id, label) => <Both id={'12·3' + id} label={label} m={(t) => <Cmp390 s={s} t={t} />} d={(t) => <Cmp1440 s={s} t={t} />} />;
+  const wrap = (s) => ({ ...s, table: (d) => d ? s.table(true) : <section className="card">{s.table(false)}</section> });
+  return (
+    <Section id="s3" num="12·3" title="Comparación" sub="La base y hasta dos escenarios, con la diferencia descrita y sin ganador.">
+      {c(wrap(C3.dos), 'a', 'Dos escenarios (E2 y E3)')}
+      {c(ABS, 'b', 'Abonar o invertir (E5)')}
+      {c(wrap(C3.igual), 'c', 'Un escenario igual a la base')}
+      {c(wrap(C3.cero), 'd', 'Un escenario que baja de $0 (E3)')}
+    </Section>
+  );
+}
+Object.assign(window, { S123 });
+</script>
+<script type="text/babel">
+const Q = ({ n, children }) => <li><span className="tag tagP">{n}</span><span>{children}</span></li>;
+function SFin() {
+  return (
+    <Section id="sfin" num="12·fin" title="Preguntas para los fundadores" sub="Lo que el comp propone y ustedes deciden. En cada una, la opción (a) es la recomendada y es la que dibujan los comps. El detalle, con sus consecuencias, está en design-comps.md.">
+      <div data-mesa="12·fin-preguntas" className="notes" style={{ background: '#ECE6DA' }}>
+        <div className="note"><span>12·1 · PROYECCIÓN</span><ul>
+          <Q n="P-1">La gráfica. (a) Una sola con saldo, deudas y patrimonio; (b) tres gráficas pequeñas, una debajo de otra.</Q>
+          <Q n="P-2">Los supuestos a 390. (a) Justo después de la gráfica, todos abiertos; (b) antes de cualquier cifra.</Q>
+          <Q n="P-3">El mes a mes en plazos largos. (a) Año a año, con «Ver los 60 meses»; (b) los 60 meses seguidos.</Q>
+          <Q n="P-4">Cómo se elige el horizonte. (a) Botones 3, 6, 12, 36, 60 y «Otro mes»; (b) una lista desplegable.</Q>
+        </ul></div>
+        <div className="note"><span>12·2 Y 12·3</span><ul>
+          <Q n="P-5">Abrir un escenario. (a) Ajustes y resultado en la misma pantalla; (b) primero el resultado, los ajustes en «Editar».</Q>
+          <Q n="P-6">Elegir el tipo de ajuste. (a) Lista agrupada con todos; (b) primero el grupo y después el tipo.</Q>
+          <Q n="P-7">Conflicto en Nosotros. (a) Mostrar lo guardado y conservar a la vista el cambio sin guardar; (b) solo volver a cargar.</Q>
+          <Q n="P-8">La gráfica de la comparación. (a) Una cifra a la vez (saldo, deudas o patrimonio); (b) las tres apiladas.</Q>
+          <Q n="P-9">La diferencia. (a) En una frase y además en la tabla; (b) solo una fila de la tabla.</Q>
+        </ul></div>
+      </div>
+    </Section>
+  );
+}
+function Doc() {
+  const g = new URLSearchParams(location.search).get('g');
+  return (
+    <div className="doc">
+      <header className="dochead">
+        <div className="fx col g16">
+          <span className="kick">PLAN · I2 BOSQUE &amp; ARENA · SPEC 012 · PROYECCIONES Y ESCENARIOS</span>
+          <h1 className="h1">Proyecciones</h1>
+          <p className="lead">Tres patrones nuevos: la proyección, el editor de escenario y la comparación. Datos ficticios de los casos E1 a E10; hoy es el 20 de diciembre de 2026. Todo es propuesta [P]: no cambia la spec, ADR-025 ni una decisión.</p>
+        </div>
+        <div className="rules"><b>REGLAS QUE EL DISEÑO RESPETA</b><ol>
+          <li>Cada cifra dice «proyectado» o «con estos supuestos», y los supuestos están a la vista.</li>
+          <li>La banda son dos extremos; nunca un punto medio.</li>
+          <li>Sin ganador, sin orden por resultado y sin consejo.</li>
+          <li>Sin punto de partida no hay saldo ni total de patrimonio.</li>
+          <li>Trazo, forma, trama y texto: nada depende solo del color.</li>
+        </ol></div>
+      </header>
+      {(!g || g === '1') && <S121 />}{(!g || g === '2') && <S122 />}{(!g || g === '3') && <S123 />}{(!g || g === 'f') && <SFin />}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<Doc />);
+</script>
+</body>
+</html>

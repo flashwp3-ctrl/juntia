@@ -2323,6 +2323,17 @@ El 13 de diciembre de 2026, tras el aviso de Supabase por egress, Alejandro pidi
 | 45.3 | Planes y arnés | Los planes de `auto_explain` hacia el cliente se rechazan también con el opt-in, y el arnés de `tests/perf/` queda **suspendido** hasta disponer de un entorno efímero compatible (F195-01 y F195-02) |
 | 45.4 | Lo que no cambia | Los gates, los controles de seguridad y lo que se prueba |
 
+#### Decisión 46: comps 12·1 a 12·3 de Proyecciones y escenarios
+
+El 14 de diciembre de 2026, ante las preguntas P-1 a P-9 de `specs/012-proyecciones-escenarios/design-comps.md` (PR #196), los fundadores respondieron, literalmente: «sobre las comps aceptamos todas tus recomendaciones». Son de presentación: no cambian cifras, alcance, spec ni ADR-025.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 46.1 | La proyección (P-1 a P-4) | Una sola gráfica con saldo, deudas y patrimonio; los supuestos después de la gráfica, abiertos; en 36 y 60 meses, año a año con «Ver los 60 meses»; el horizonte con botones de 3, 6, 12, 36 y 60 y «Otro mes» |
+| 46.2 | El editor (P-5 a P-7) | Los ajustes y el resultado en la misma pantalla; el tipo de ajuste en una lista agrupada; ante un conflicto en Nosotros, se muestra lo guardado y queda a la vista el cambio sin guardar |
+| 46.3 | La comparación (P-8 y P-9) | Una cifra a la vez en la gráfica (saldo, deudas o patrimonio) y la diferencia con la base en una frase, además de la tabla |
+| 46.4 | Comps | Aprobados los de 12·1 a 12·3 como están dibujados (paso 3 del Plan). El patrimonio, cuando es un rango, va como banda y no como una línea: su punto medio no se muestra (ADR-025 §5). Los comportamientos sin mesa que `design-comps.md` lista siguen exigidos por la spec en el PR B. No se da por verificada ninguna `[V]` |
+
 #### Dataset dorado: quién lo produce y cuándo
 
 El caso de octubre de `docs/design/COMPONENT_SPECIFICATIONS.md` y la tabla de DEC-G04 de `docs/design/HANDOFF_CLAUDE_CODE.md` son el **dataset dorado** de la suite (ADR-011). Retirarlo de las pantallas de la 001 no lo hace opcional. Vive en **un único módulo tipado del dominio**, que crece por slice:
