@@ -134,32 +134,32 @@ encima de su presupuesto, se detiene y se plantea, sin subirlo.
 ## Phase 5: PR B · base de la ruta
 
 - [x] T019 Comps aprobados 12·1 a 12·3 ([plan.md](plan.md), «Comps que se piden»), con su referencia inmutable (capturas con SHA-256, como la 008 a la 011) en `specs/012-proyecciones-escenarios/comps/` (paso 3 del Plan) — fundadores y gestor
-- [ ] T020 Ruta `src/app/(app)/plan/proyecciones/` con sus dos secciones («Base» y «Escenarios»), esqueleto (CLS = 0), estados vacío, de carga y de error reutilizados y el selector de horizonte; la entrada en el resumen de Plan (`src/features/plan/`) **sin cifras**; Inicio sin cambios (FR-001 a FR-004) — agente
+- [x] T020 Ruta `src/app/(app)/plan/proyecciones/` con sus dos secciones («Base» y «Escenarios»), esqueleto (CLS = 0), estados vacío, de carga y de error reutilizados y el selector de horizonte; la entrada en el resumen de Plan (`src/features/plan/`) **sin cifras**; Inicio sin cambios (FR-001 a FR-004) — agente
 
 ## Phase 6: User Story 1 - Ver cómo evolucionaría lo de hoy (Priority: P1) 🎯 MVP · PR B
 
-- [ ] T021 [P] [US1] Componentes (RTL): la gráfica SVG con la banda, el punto de partida sólido y lo proyectado punteado, y su tabla equivalente (R10; FR-102, FR-111); los supuestos siempre visibles (FR-100); cada cifra con «proyectado» o «con estos supuestos» (FR-101); «tu parte de lo de Nosotros» en su línea (FR-082); la nota «la proyección es mensual: no ve una baja dentro de un mes» (FR-024) — agente
-- [ ] T022 [US1] «Base» (comp 12·1): saldo, deudas, patrimonio y metas mes a mes; la hoja de supuestos de la base (grupos del punto de partida, «otros gastos del mes», «tu parte») con la declaración vigente de apertura (F181-01 de la 010) y `GuardedSheet` (F181-02); la hoja de la marca del inmueble (C-10); los avisos descriptivos solo dentro de la ruta (FR-070) — agente
+- [x] T021 [P] [US1] Componentes (RTL): la gráfica SVG con la banda, el punto de partida sólido y lo proyectado punteado, y su tabla equivalente (R10; FR-102, FR-111); los supuestos siempre visibles (FR-100); cada cifra con «proyectado» o «con estos supuestos» (FR-101); «tu parte de lo de Nosotros» en su línea (FR-082); la nota «la proyección es mensual: no ve una baja dentro de un mes» (FR-024) — agente
+- [x] T022 [US1] «Base» (comp 12·1): saldo, deudas, patrimonio y metas mes a mes; la hoja de supuestos de la base (grupos del punto de partida, «otros gastos del mes», «tu parte») con la declaración vigente de apertura (F181-01 de la 010) y `GuardedSheet` (F181-02); la hoja de la marca del inmueble (C-10); los avisos descriptivos solo dentro de la ruta (FR-070) — agente
 
 ## Phase 7: User Story 2 - Probar un escenario y compararlo con la base (Priority: P1) · PR B
 
-- [ ] T023 [US2] «Escenarios» y el editor (comp 12·2): crear, nombrar, elegir horizonte, añadir los once tipos de ajuste que valen en el contexto con su hoja, el ajuste «sin efecto» y el «ya pasó, sin efecto» (FR-069), el tope de 10 y el conflicto de edición en Nosotros; guardar solo supuestos (FR-060 a FR-067); con la versión de apertura del borrador y `GuardedSheet` — agente
-- [ ] T024 [US2] Comparación (comp 12·3): la base y hasta dos escenarios en la misma gráfica y en la tabla al final del horizonte, con la diferencia descrita en palabras y sin veredicto (FR-065) — agente
+- [x] T023 [US2] «Escenarios» y el editor (comp 12·2): crear, nombrar, elegir horizonte, añadir los once tipos de ajuste que valen en el contexto con su hoja, el ajuste «sin efecto» y el «ya pasó, sin efecto» (FR-069), el tope de 10 y el conflicto de edición en Nosotros; guardar solo supuestos (FR-060 a FR-067); con la versión de apertura del borrador y `GuardedSheet` — agente
+- [x] T024 [US2] Comparación (comp 12·3): la base y hasta dos escenarios en la misma gráfica y en la tabla al final del horizonte, con la diferencia descrita en palabras y sin veredicto (FR-065) — agente
 
 ## Phase 8: User Story 3 - Abonar al crédito o invertir (Priority: P1) · PR B
 
-- [ ] T025 [US3] El caso «abonar o invertir» en la comparación: saldo e intereses del crédito con el abono, valor de la inversión supuesta con su tasa rotulada como de la persona, sin tasa por defecto y sin ganador (FR-061, FR-062; E5, E5b); el botón «Llevar a un escenario» del simulador de la 009 (`src/features/credits/`), que solo navega con los datos del abono (C-16) — agente
+- [x] T025 [US3] El caso «abonar o invertir» en la comparación: saldo e intereses del crédito con el abono, valor de la inversión supuesta con su tasa rotulada como de la persona, sin tasa por defecto y sin ganador (FR-061, FR-062; E5, E5b); el botón «Llevar a un escenario» del simulador de la 009 (`src/features/credits/`), que solo navega con los datos del abono (C-16) — agente
 
 ## Phase 9: Historias P2 · PR B
 
-- [ ] T026 [P] [US4] Inmueble sobre planos en Nosotros: los pagos marcados como hacia un bien, el ajuste de entrega con crédito supuesto (desembolso el mes anterior a la primera cuota) y la parte de cada uno, con los supuestos al lado de la diferencia; el Yo de cada uno sin cambios (E6, E6c; FR-041, FR-061, FR-083) — agente
-- [ ] T027 [P] [US5] Varias metas: cada meta con su mes estimado, la que no llega con su aviso y lo apartado en su línea (E7, E7b, E7c; FR-050, FR-051) — agente
-- [ ] T028 [P] [US6] Nosotros: sin saldo, «sin ingresos compartidos registrados», solo lo compartido; el supuesto visible de que las cuotas se pagan desde Yo; ninguna pista del Yo del otro, tampoco por la diferencia entre escenarios ni por un ajuste «sin efecto» (E9, E9b; FR-080 a FR-083) — agente
+- [x] T026 [P] [US4] Inmueble sobre planos en Nosotros: los pagos marcados como hacia un bien, el ajuste de entrega con crédito supuesto (desembolso el mes anterior a la primera cuota) y la parte de cada uno, con los supuestos al lado de la diferencia; el Yo de cada uno sin cambios (E6, E6c; FR-041, FR-061, FR-083) — agente
+- [x] T027 [P] [US5] Varias metas: cada meta con su mes estimado, la que no llega con su aviso y lo apartado en su línea (E7, E7b, E7c; FR-050, FR-051) — agente
+- [x] T028 [P] [US6] Nosotros: sin saldo, «sin ingresos compartidos registrados», solo lo compartido; el supuesto visible de que las cuotas se pagan desde Yo; ninguna pista del Yo del otro, tampoco por la diferencia entre escenarios ni por un ajuste «sin efecto» (E9, E9b; FR-080 a FR-083) — agente
 - [ ] T029 [P] [US7] 390 y 1440 px diseñados por separado: en 390, la tabla debajo de la gráfica y la comparación por pestañas o en columnas que caben; en 1440, lado a lado; lo proyectado, la banda, lo de Nosotros y los avisos sin depender del color (FR-102, FR-110) — agente
 
 ## Phase 10: Transversal · PR B
 
-- [ ] T030 Copy en `src/lib/copy/es.ts` (R11) y los términos nuevos en `docs/GLOSSARY.md` (FR-103); prueba que recorre las cadenas nuevas buscando los términos prohibidos de FR-101 (SC-005) y que cada cifra proyectada lleve su rótulo — agente
+- [x] T030 Copy en `src/lib/copy/es.ts` (R11) y los términos nuevos en `docs/GLOSSARY.md` (FR-103); prueba que recorre las cadenas nuevas buscando los términos prohibidos de FR-101 (SC-005) y que cada cifra proyectada lleve su rótulo — agente
 - [ ] T031 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-009); la ruta en `tests/a11y/route-registry.ts` — agente
 - [ ] T032 Un caso en `tests/e2e/budgets.e2e.ts`: abrir Proyecciones, ver la base, crear el escenario «Viaje» con un gasto único, compararlo y borrarlo (R9); el gestor confirma el presupuesto de `e2e`, con los casos de la 009 a la 011, antes — agente y gestor
 - [ ] T033 Alerta simple de p95 de la ruta (FR-118) — agente

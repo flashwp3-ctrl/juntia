@@ -75,23 +75,23 @@ export function Comparison({ screen }: { screen: ProjectionScreen }) {
   const base = screen.base;
   const columns = [{ id: "base", name: c.compare.base, projection: base }, ...screen.compared];
   const horizon = screen.compare?.horizonMonths ?? base.horizonMonths;
-  const lastMonth = columns[0]!.projection.months[horizon - 1]?.month ?? base.last.month;
+  const lastMonth = columns[0]!.projection.months[horizon]?.month ?? base.last.month;
   const shapes = ["circle", "square", "triangle"] as const;
   const dashes = ["6 4", "2 3", "8 3 2 3"] as const;
   const series: ChartSeries[] = columns.map((col, index) => ({
     id: col.id, label: col.name, kind: "band", shape: shapes[index]!, dash: dashes[index]!,
-    points: col.projection.months.slice(0, horizon).map((m, i) => {
+    points: col.projection.months.slice(0, horizon + 1).map((m, i) => {
       const band = bandOf(col.projection, i, magnitude);
       return { month: m.month, low: band?.low ?? null, high: band?.high ?? null, exact: band?.low === band?.high };
     }),
   }));
-  const last = (view: ProjectionView) => view.months[horizon - 1] ?? view.last;
+  const last = (view: ProjectionView) => view.months[horizon] ?? view.last;
   const extraCredits = new Set(screen.compared.flatMap((x) => x.projection.credits.filter((cr) => cr.simulatedFrom !== null || cr.supposed).map((cr) => cr.creditId)));
   const invests = screen.compared.some((x) => last(x.projection).investments !== null);
   const rows: { label: string; of: (v: ProjectionView) => React.ReactNode }[] = [
-    ...(me ? [{ label: c.base.final.balance, of: (v: ProjectionView) => { const b = last(v).balance; return b ? <BandValue band={b} signedValue /> : c.noFigure; } }] : []),
+    ...(me ? [{ label: c.base.final.balance, of: (v: ProjectionView) => { const b = last(v).balance; return b ? <BandValue band={b} /> : c.noFigure; } }] : []),
     { label: c.base.final.debts, of: (v) => { const d = last(v).debtTotal; return d === null ? c.noFigure : cop(d); } },
-    { label: c.base.final.netWorth, of: (v) => { const n = last(v).netWorth; return n ? <BandValue band={n} signedValue /> : c.noFigure; } },
+    { label: c.base.final.netWorth, of: (v) => { const n = last(v).netWorth; return n ? <BandValue band={n} /> : c.noFigure; } },
     { label: c.base.final.earmarked, of: (v) => { const e = last(v).earmarked; return e === null ? c.noFigure : cop(e); } },
     ...[...extraCredits].map((id) => ({
       label: `${c.compare.interest} · ${screen.catalog.credits.find((r) => r.id === id)?.name ?? screen.compared.flatMap((x) => x.projection.credits).find((cr) => cr.creditId === id)?.name ?? c.line.fallbackCredit}`,
@@ -241,6 +241,13 @@ const fingerprint = (a: Adjustment) => JSON.stringify(Object.entries(a).filter((
   (_k, v) => (typeof v === "bigint" ? `${v}n` : v));
 const numbered = (list: readonly Adjustment[]) => list.map((a, i) => ({ ...a, position: i + 1 }));
 
+const fetchPreview = async (screen: ProjectionScreen, next: Draft): Promise<Preview | "error"> => {
+  const out = await previewScenarioAction({
+    context: screen.context, horizonMonths: next.months, adjustments: numbered(next.adjustments).map(encodeAdjustment),
+  }).catch(() => ({ status: "error" as const }));
+  return out.status === "ok" ? { result: out.result, difference: out.difference } : "error";
+};
+
 export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: ProjectionScreen; onSaved: (message: string) => void; onConflict: () => void }) {
   const router = useRouter();
   const open = screen.open;
@@ -275,15 +282,14 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
   const recalculate = async (next: Draft) => {
     const mine = ++request.current;
     setPreview("loading");
-    const out = await previewScenarioAction({
-      context: screen.context, horizonMonths: next.months, adjustments: numbered(next.adjustments).map(encodeAdjustment),
-    }).catch(() => ({ status: "error" as const }));
-    if (mine !== request.current) return;
-    setPreview(out.status === "ok" ? { result: out.result, difference: out.difference } : "error");
+    const out = await fetchPreview(screen, next);
+    if (mine === request.current) setPreview(out);
   };
   const carried = !open && screen.prefill !== null;
   useEffect(() => {
-    if (carried) void recalculate(draft);
+    if (!carried) return;
+    const mine = ++request.current;
+    void fetchPreview(screen, draft).then((out) => { if (mine === request.current) setPreview(out); });
     // Solo al montar: después, cada cambio pide su cálculo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -456,7 +462,7 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
             {preview === "error" ? <InlineNotice tone="danger" icon="warning-circle">{c.scenarios.previewFailed}</InlineNotice> : (
               <>
                 <span className={overline}>{me ? c.base.final.balance : c.base.final.netWorth}</span>
-                <span className="text-[1.5rem] font-medium break-words text-ink">{headline ? <BandValue band={headline} signedValue /> : c.noFigure}</span>
+                <span className="text-[1.5rem] font-medium break-words text-ink">{headline ? <BandValue band={headline} /> : c.noFigure}</span>
                 {headlineDiff ? <Note tone="raised" icon="arrows-left-right">{differenceText(draft.name.trim() || c.scenarios.newDraft, me ? c.compare.what.balance : c.compare.what.netWorth, headlineDiff)}</Note> : null}
                 {shown && dirty ? <p className={meta}>{c.scenarios.preview}</p> : null}
               </>

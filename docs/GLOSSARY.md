@@ -458,3 +458,23 @@ recorre en pantalla y en el copy.
 | Gasto esencial | `essential_expense_declarations` | «Gasto esencial que declaraste / declararon». Lo deciden ustedes; Juntia no lo calcula. «Sigue igual» lo confirma con la fecha de hoy |
 | Sin cobertura | `Coverage.noDeclaration` / `noEmergencyGoal` | «Sin cobertura: falta el gasto esencial» o «Sin cobertura» sin metas de emergencia, con el camino para completarla |
 | Tu parte de lo de Nosotros | `MonthFlow.yourShare`, `Liquidity.yourShare` en Yo | «Aparte · no se suma a lo tuyo», con borde punteado (patrón 39.4) |
+
+### Términos e identificadores de la 012 · Proyecciones y escenarios (PR B)
+
+Capa de simulación calculada al leer (ADR-025): no guarda cifras ni cambia ningún dato real. Cada cifra proyectada va
+con su texto visible. Ninguna pantalla dice «disponible», «libre», «te alcanza», «puedes», «margen», «conviene», «mejor»
+ni califica u ordena escenarios (FR-101, DEC-R17).
+
+| Término | Identificador | Interfaz / precisión |
+| --- | --- | --- |
+| Proyecciones | `/plan/proyecciones` (`?seccion`, `?meses`, `?escenario`, `?compara`) | Ruta hija de Plan, con «Base» y «Escenarios». La entrada en Plan no lleva cifras |
+| Base | `Projection` sin escenario | Lo registrado, proyectado tal como está, con sus supuestos a la vista |
+| Escenario | `projection_scenarios` | Capa de supuestos con nombre y horizonte; hasta 10 por contexto. Nunca guarda resultados |
+| Ajuste | `projection_adjustments` | Un supuesto de un escenario; once tipos en Yo y seis en Nosotros; hasta 30 |
+| Horizonte | `horizonMonths` (1 a 60) | El mes en curso y los N siguientes |
+| Proyectado / Con estos supuestos | marca punteada | La marca acompaña a toda cifra calculada hacia adelante |
+| Punto de partida | `StartPoint` | Los saldos declarados de los grupos elegidos, con la fecha más antigua. Sin él no hay saldo ni total de patrimonio |
+| Otros gastos del mes | `otherExpenses` | Lo declara la persona (fijo o rango); Juntia no lo calcula ni lo sugiere |
+| Sin efecto / Ya pasó, sin efecto | `AdjustmentStatus` | Lo que apunta a algo que no está, o con fecha pasada. No dice por qué |
+| Tasa que supones | `rateEaMillionths` | La escribe la persona; Juntia no la conoce ni la sugiere |
+| Llevar a un escenario | `carryToScenarioHref` | Del simulador de Créditos; solo navega con los datos del abono |

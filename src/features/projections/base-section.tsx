@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import type { Alert, Amount, Band } from "@/domain/projections";
-import { cop, dateLabel, signed } from "@/features/credits/format";
+import { cop, dateLabel } from "@/features/credits/format";
 import { copy } from "@/lib/copy/es";
 import { monthTitle } from "@/lib/format";
 import { ProjectionChart, type ChartSeries } from "./chart";
@@ -68,7 +68,7 @@ export function HorizonSelector({ screen }: { screen: ProjectionScreen }) {
     <section aria-labelledby="projection-horizon" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="projection-horizon" className={overline}>{c.horizon.label}</h2>
-        <span className="text-[0.75rem] text-ink-secondary">{c.horizon.until(monthTitle(monthAt(screen.today, horizonMonths - 1)))}</span>
+        <span className="text-[0.75rem] text-ink-secondary">{c.horizon.until(monthTitle(monthAt(screen.today, horizonMonths)))}</span>
       </div>
       <div className="flex flex-wrap gap-2">
         {HORIZON_SHORTCUTS.map((n) => {
@@ -95,7 +95,7 @@ export function HorizonSelector({ screen }: { screen: ProjectionScreen }) {
   );
 }
 
-const bandCell = (band: Band | null) => (band === null ? c.noFigure : <BandValue band={band} signedValue />);
+const bandCell = (band: Band | null) => (band === null ? c.noFigure : <BandValue band={band} />);
 const moneyCell = (value: bigint | null) => (value === null ? c.noFigure : cop(value));
 
 function Lines({ lines }: { lines: readonly LineView[] }) {
@@ -216,7 +216,7 @@ export function AssumptionsCard({ screen, view, onEdit, idPrefix = "projection" 
         {me && start ? (
           <>
             <dt className="text-ink-secondary">{c.base.startPoint.title}<span className={`block ${meta}`}>{c.base.startPoint.accounts(start.accountCount)}. {c.base.startPoint.at(dateLabel(start.oldestDate))}</span></dt>
-            <dd className="text-right font-semibold text-ink tabular-nums">{signed(start.amount)}</dd>
+            <dd className="text-right font-semibold text-ink tabular-nums">{cop(start.amount)}</dd>
           </>
         ) : null}
         {me ? (
