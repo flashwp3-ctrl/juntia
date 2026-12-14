@@ -162,7 +162,7 @@ encima de su presupuesto, se detiene y se plantea, sin subirlo.
 - [x] T030 Copy en `src/lib/copy/es.ts` (R11) y los términos nuevos en `docs/GLOSSARY.md` (FR-103); prueba que recorre las cadenas nuevas buscando los términos prohibidos de FR-101 (SC-005) y que cada cifra proyectada lleve su rótulo — agente
 - [ ] T031 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-009); la ruta en `tests/a11y/route-registry.ts` — agente
 - [ ] T032 Un caso en `tests/e2e/budgets.e2e.ts`: abrir Proyecciones, ver la base, crear el escenario «Viaje» con un gasto único, compararlo y borrarlo (R9); el gestor confirma el presupuesto de `e2e`, con los casos de la 009 a la 011, antes — agente y gestor
-- [ ] T033 Alerta simple de p95 de la ruta (FR-118) — agente
+- [x] T033 Alerta simple de p95 de la ruta (FR-118) — agente
 - [ ] T034 Capturas a 390 y 1440 frente a los comps aprobados; candidato listo, gate, pre-revisión y GPT; merge — agente, gestor y fundadores
 
 ---
