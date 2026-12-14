@@ -551,12 +551,19 @@ comps aprobados; axe sin violaciones graves.
   `buildSchedule` de la 009 y los abonos como eventos simulados (varios únicos y
   como mucho **un abono mensual por crédito y escenario**, la opción `monthly`),
   sin prorrateo por días (35.10); `simulateCredit` solo admite un abono y no
-  basta. **Un crédito con recurrencia vinculada y un ajuste:** desde la fecha del
-  primer ajuste sobre ese crédito, su cuota sale de la **tabla simulada**
-  (`payment + insurance`) y las instancias de la recurrencia vinculada con fecha
-  desde ese día **se suprimen**; así un «reducir cuota» no sigue restando la
-  cuota vieja y un crédito saldado no sigue proyectando cuotas (E5c, E5d). La
-  tabla simulada se arma **una vez por crédito y escenario**.
+  basta. **Un crédito con recurrencia vinculada y un ajuste:** la fuente de su
+  cuota **cambia por período mensual**. El primer mes es el de la primera cuota
+  **programada** del crédito (la de la tabla sin los abonos del escenario)
+  posterior a la fecha del primer ajuste; la que cae el mismo día va antes que el
+  abono (ADR-022 §4) y no cuenta. Desde ese mes la cuota sale de la **tabla
+  simulada** (`payment + insurance`) y las instancias de la recurrencia vinculada
+  de esos meses **se suprimen**, sea su día anterior o posterior al de la cuota,
+  también si la simulación elimina esa cuota porque el crédito queda saldado. Un
+  mes cuya instancia ya está resuelta no suma cuota de la tabla. Así un «reducir
+  cuota» no sigue restando la cuota vieja, un crédito saldado no sigue
+  proyectando cuotas y ningún mes se cuenta dos veces ni se salta (E5c, E5d, E5f
+  a E5i). La misma regla rige «tu parte» en Yo (E9c). La tabla simulada se arma
+  **una vez por crédito y escenario**.
 - **FR-031**: Las otras deudas de la 010 (sin tabla) se mantienen con su saldo
   declarado y su fecha, con el supuesto visible de que no cambian.
 - **FR-032**: Al final del horizonte, cada crédito muestra su saldo pendiente y
@@ -624,10 +631,15 @@ comps aprobados; axe sin violaciones graves.
   4. **gasto único** en una fecha, o repartido en un número de cuotas mensuales
      (un viaje, una boda, una remodelación);
   5. **gasto mensual nuevo, o cambiar o quitar uno** registrado, desde una fecha
-     y opcionalmente hasta otra;
+     y opcionalmente hasta otra. Si cambia el importe de un gasto de Nosotros
+     repartido «por importes», cada parte sale en la **proporción exacta de los
+     importes de la versión** de la instancia, con mayor residuo (ADR-002; el
+     empate, a quien entró primero) y cada extremo de un rango por separado; las
+     partes suman el total y la recurrencia real no cambia (E6d);
   6. **abono extra a un crédito**, único o mensual, «reducir plazo» o «reducir
      cuota», con el motor de la 009 (FR-030): varios únicos por crédito, y como
-     mucho **un mensual por crédito y escenario**;
+     mucho **un mensual por crédito y escenario**, que se mantiene hasta saldar
+     el crédito: en v1 no tiene fecha final;
   7. **crédito supuesto**: monto, tasa E.A., número de cuotas (1 a 480) y
      primera cuota, con el motor de la 009 (su cuota es la teórica de ADR-022
      §3.5); el **desembolso es el mes anterior a la primera cuota, el mismo día**

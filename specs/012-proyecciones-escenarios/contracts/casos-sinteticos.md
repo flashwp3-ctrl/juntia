@@ -7,7 +7,8 @@ están escritos para las opciones (a) de Clarify
 el 13 de diciembre de 2026 (decisión 43). La revisión adversarial del gestor del
 mismo día añadió E1d, E1e, E5c, E5d, E5e, E6c, E9b y E10d. La ronda 1 de GPT sobre el
 PR #192 añadió E1f, E1g, E7c y E10e, calculados a mano como diferencias sobre
-E1, E1d y E7.
+E1, E1d y E7. El checkpoint T004 (14 de diciembre de 2026) añadió E5f a E5i, E6d
+y E9c, también a mano.
 
 **Cómo se calculó, aparte de la implementación.** La sesión de documentación de
 la spec lo hizo el 13 de diciembre de 2026 con un script de referencia **fuera
@@ -260,9 +261,9 @@ crédito», fija de $1.038.358, día 15, de la que sale la cuota en la base (una
 sola fuente, ADR-024 §4). Escenario «Abonar, cuota»: abono único de
 **$4.000.000 el 2026-12-21, «reducir cuota»**.
 
-- **Desde la fecha del ajuste, la fuente de ese crédito es la tabla simulada** y
-  las instancias de su recurrencia vinculada desde esa fecha se suprimen (FR-030).
-  La tabla es **exactamente S3** de la 009: cuota de **$991.735** desde la 25
+- **Desde el mes de la primera cuota programada posterior al ajuste (enero de
+  2027), la fuente de ese crédito es la tabla simulada** y las instancias de su
+  recurrencia vinculada de esos meses se suprimen (FR-030). La tabla es **exactamente S3** de la 009: cuota de **$991.735** desde la 25
   (2027-01-15).
 - Cada mes desde enero de 2027 sale **$46.623 menos** que en la base
   (1.038.358 − 991.735). Si la recurrencia siguiera restando $1.038.358, la
@@ -287,6 +288,9 @@ cuota (`buildSchedule` con `monthly`; uno por crédito y escenario, Plan R5).
 | 57 | 2029-09-15 | 1.038.358 | 2.000.000 | 2.772.468 |
 | 58 | 2029-10-15 | 1.038.358 | **1.757.906** | **0** |
 
+- El primer abono cae el mismo día que la cuota 25 y va después de ella
+  (ADR-022 §4): **la cuota de enero de 2027 sale de la recurrencia** y la tabla
+  manda desde febrero. Las cifras no cambian.
 - El último abono se recorta al saldo (**$1.757.906**), a la vista. El crédito
   queda **saldado en octubre de 2029**, dentro del horizonte.
 - Las **26 instancias** de la recurrencia vinculada de noviembre de 2029 a
@@ -296,6 +300,19 @@ cuota (`buildSchedule` con `monthly`; uno por crédito y escenario, Plan R5).
   $40.935.552); saldo de las cuentas **$40.760.598 más bajo** que en la base;
   deuda $0 (base $67.719.740); patrimonio proyectado **+$26.959.142**, que son
   los intereses que no se pagan dentro del horizonte.
+
+### E5f a E5i · El corte es por mes (FR-030)
+
+Como E5c, variando el día de la recurrencia vinculada (la cuota del crédito es
+el día 15):
+
+| Caso | Recurrencia | Abono | Enero de 2027 | Febrero de 2027 |
+| --- | --- | --- | --- | --- |
+| E5f | día 25 | 2027-01-20 | la instancia del 25 (el abono es posterior a la cuota) | la tabla (15) |
+| E5g | día 5 | 2027-01-10 | **solo** la tabla (15); la instancia del 5 se suprime | la tabla |
+| E5g, ya resuelta (hoy 2027-01-08, la del 5 confirmada) | día 5 | 2027-01-10 | **nada** | la tabla |
+| E5h, abono de $200.000.000 (saldado) | día 25 | 2027-01-10 | **nada**; el abono se recorta a $89.085.668 | nada |
+| E5i | día 15 | 2027-01-15 | la instancia del 15 (mismo día: la cuota va antes) | la tabla |
 
 ### E5e · Abono mayor que el saldo (Edge Cases)
 
@@ -381,6 +398,17 @@ proyección».
 - Compromisos de agosto en «Entrega»: la cuota supuesta $2.117.247; la parte de
   cada uno, **$1.058.624** (Ana, que entró primero) y **$1.058.623** (Beto).
 - La base de Yo de Ana y de Beto **no cambia** por este escenario (FR-083).
+
+### E6d · Cambiar un gasto compartido repartido «por importes» (FR-061)
+
+Gasto de Nosotros de $1.000.000, con la versión repartida $600.000 (Ana) y
+$400.000 (Beto). Un escenario de Nosotros lo cambia:
+
+| Importe nuevo | Ana | Beto |
+| --- | ---: | ---: |
+| fijo $1.000.001 | 600.001 | 400.000 |
+| rango, extremo bajo $900.000 | 540.000 | 360.000 |
+| rango, extremo alto $1.100.001 | 660.001 | 440.000 |
 
 ### E6c · El inmueble entregado con una valorización supuesta (FR-062)
 
@@ -476,8 +504,9 @@ plazo»**, después de la cuota 25.
 
 - **El saldo de Ana baja el importe completo** ($2.000.000 en enero), porque sale
   de sus cuentas.
-- La deuda de la vivienda se proyecta con la tabla simulada desde el 2027-01-20
-  (FR-030): como es «reducir plazo», la cuota sigue en $1.038.358 y «tu parte» de
+- La deuda de la vivienda se proyecta con la tabla simulada desde el 2027-01-20 y
+  la cuota sale de ella desde febrero, el mes de la primera cuota programada
+  posterior al abono (FR-030): como es «reducir plazo», la cuota sigue en $1.038.358 y «tu parte» de
   la cuota no cambia ($519.179).
 - **«Tu parte» de la deuda** baja según `creditShares` (50/50):
 
@@ -494,6 +523,14 @@ plazo»**, después de la cuota 25.
 - El crédito terminaría en la cuota 160 en lugar de la 167.
 - **La base de Nosotros y la de Beto no cambian** (FR-083); Beto no ve nada del
   escenario.
+
+### E9c · La misma regla de corte en «tu parte» (FR-030, FR-082)
+
+Como E9b con «reducir plazo» (la cuota no cambia): con la recurrencia de la
+vivienda el día 25, 5 o 15 y el abono el 2027-01-20, 01-10 o 01-15, «tu parte»
+de cada mes es **la misma que en la base**. Si el abono es de $200.000.000 el
+2027-01-10 (saldado antes de la cuota de enero), con la recurrencia el día 25,
+«tu parte» de enero queda en **$1.445.000 a $1.470.001** (sin los $519.179).
 
 ## E10 · Datos viejos y ajustes sin efecto (FR-020, FR-066, FR-069)
 

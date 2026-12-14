@@ -1,11 +1,13 @@
 // 012 · T003 · Lo previsto de cada mes de la proyección, con las funciones de la 011 (ADR-025 §2; Plan R3): `forecast`,
 // `forecastShare`, `tableInstallments`, `b2` y `occurrenceViewerPart`, llamadas mes a mes. No copia ninguna regla; no usa
 // `cashFlow` ni `cashFlowMonth`, que solo llegan al mes en curso + 12. También los supuestos por defecto (Plan R6).
+import { CoherenceError } from "../cash-flow/coherence";
 import { forecast, forecastShare, occurrenceViewerPart, type B2 } from "../cash-flow/forecast";
 import { installmentViewerPart, tableInstallments } from "../cash-flow/credits";
 import { addMonths, monthBounds } from "../cash-flow/month";
 import type { FlowContext, FlowCredit, FlowOccurrence, Month } from "../cash-flow/types";
 import { dueDate, type InstallmentRow } from "../credits";
+import { proportionalShares } from "./debts";
 import type { Amount, BaseAssumptions, Line, MemberPart, OutsideBase, ProjectionInput } from "./types";
 
 export const MAX_HORIZON_MONTHS = 60;
@@ -41,12 +43,22 @@ export const fixedAmount = (amount: bigint): Amount => ({ kind: "fixed", amount 
 
 export type RecurringMonth = Readonly<{ lines: Line[]; outside: OutsideBase[] }>;
 
-/** La parte de cada persona de una instancia compartida, con el reparto de su versión. */
-function occurrenceParts(o: FlowOccurrence, input: ProjectionInput): MemberPart[] | null {
+/**
+ * La parte de cada persona de una instancia compartida, con el reparto de su versión. Si un ajuste le cambió el importe a
+ * un gasto repartido «por importes», en la proporción de los importes de la versión, cada extremo por separado (FR-061).
+ */
+function occurrenceParts(o: FlowOccurrence, input: ProjectionInput, rescaled: boolean): MemberPart[] | null {
   if (input.members.length === 0) return null;
-  return [...input.members].sort((a, b) => a.joinOrder - b.joinOrder).map(m => ({
-    userId: m.userId, amount: occurrenceViewerPart(o, input.versions, input.members, m.userId) as Amount,
-  }));
+  const ordered = [...input.members].sort((a, b) => a.joinOrder - b.joinOrder);
+  if (!rescaled) {
+    return ordered.map(m => ({ userId: m.userId, amount: occurrenceViewerPart(o, input.versions, input.members, m.userId) as Amount }));
+  }
+  const weights = input.versions.find(v => v.ruleId === o.ruleId && v.versionNo === o.versionNo)?.parts;
+  if (!weights || o.amount.kind === "unknown") throw new CoherenceError(`parts ${o.ruleId}#${o.versionNo}`);
+  const split = (amount: bigint) => proportionalShares(amount, ordered, weights);
+  if (o.amount.kind === "fixed") return split(o.amount.amount).map(p => ({ userId: p.userId, amount: fixedAmount(p.amount) }));
+  const max = split(o.amount.max);
+  return split(o.amount.min).map((p, k) => ({ userId: p.userId, amount: { kind: "range", min: p.amount, max: max[k]!.amount } }));
 }
 
 /**
@@ -72,8 +84,7 @@ export function recurringMonth(input: ProjectionInput, context: FlowContext, mon
     const o = byKey.get(k)!;
     lines.push({
       direction: i.kind === "income" ? "in" : "out", source: "recurrence", ref: i.ruleId, date: i.plannedDate, amount: i.amount,
-      // Un importe cambiado en un reparto «por importes» no tiene parte de cada uno definida: no se inventa.
-      parts: context === "us" && !rescaled.has(o) ? occurrenceParts(o, input) : null,
+      parts: context === "us" ? occurrenceParts(o, input, rescaled.has(o)) : null,
     });
   }
   for (const t of f.tableInstallments.items) {

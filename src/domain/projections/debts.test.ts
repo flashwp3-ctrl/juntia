@@ -89,7 +89,8 @@ describe("E5d · abono mensual que salda el crédito", () => {
   it("cuota, abono y saldo de las filas del caso", () => {
     for (const row of E5D.rows) {
       const m = at(p, row.date.slice(0, 7));
-      expect(m.lines.filter(l => l.source === "credit_table").map(l => [l.date, l.amount])).toEqual([[row.date, { kind: "fixed", amount: row.payment }]]);
+      // Enero sale de la recurrencia: el primer abono es el mismo día de la cuota y va después de ella (E5i).
+      expect(m.lines.filter(l => l.source === "credit_table" || l.ref === "r-cuota-beto").map(l => [l.date, l.amount])).toEqual([[row.date, { kind: "fixed", amount: row.payment }]]);
       expect(m.lines.filter(l => l.source === "prepayment").map(l => l.amount)).toEqual([{ kind: "fixed", amount: row.extra }]);
       expect(m.debtTotal).toBe(row.balanceAfter);
     }

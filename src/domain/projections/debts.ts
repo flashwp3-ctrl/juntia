@@ -3,7 +3,8 @@
 // una entrada del motor sin fila en la base. La tabla se arma UNA vez por crédito y escenario, y de sus filas salen las
 // cuotas, los abonos y el saldo al cierre de cada mes (la misma lectura que `creditBalanceAt`).
 import { CoherenceError } from "../cash-flow/coherence";
-import type { FlowContext, FlowCredit } from "../cash-flow/types";
+import { isUnresolved } from "../cash-flow/forecast";
+import type { FlowContext, FlowCredit, FlowOccurrence, Month } from "../cash-flow/types";
 import {
   SIMULATED_AT, buildSchedule, creditBalanceAt, dueDate, monthlyRateE18, theoreticalInstallment,
   type CreditEvent, type CreditTerms, type InstallmentRow, type MonthlySimulation, type PrepaymentMode, type ScheduleRow,
@@ -21,8 +22,10 @@ export type CreditRun = Readonly<{
   shareFirstMemberBp: number | null;
   terms: CreditTerms;
   rows: readonly ScheduleRow[];
-  /** Desde esta fecha manda la tabla simulada (FR-030); nula sin abonos del escenario. */
+  /** La fecha del primer abono del escenario sobre este crédito; nula sin abonos. */
   cut: string | null;
+  /** El primer mes en que la cuota sale de la tabla simulada (FR-030); nulo si no queda ninguna cuota que cambiar. */
+  sourceFrom: Month | null;
   /** El ajuste del que sale cada abono simulado, por `eventId`. */
   prepaymentAdjustment: (eventId: string) => string;
   clipped: readonly ClippedPrepayment[];
@@ -61,9 +64,14 @@ export function realCreditRun(credit: FlowCredit, extras: readonly Extra[], toda
     result = buildSchedule(credit.terms, events(), options);
   }
   const cuts = [...extras.filter(a => a.frequency === "once" && a.startsOn >= today).map(a => a.startsOn), ...(from === null ? [] : [from])].sort();
+  // D1: la primera cuota PROGRAMADA (la tabla sin los abonos del escenario) después del abono; la del mismo día va antes
+  // que él (ADR-022). Aunque la simulación la elimine porque el crédito quede saldado, su mes ya cambia de fuente.
+  const cut = cuts[0] ?? null;
+  const scheduled = cut === null ? undefined : buildSchedule(credit.terms, credit.events).rows.find(r => r.kind === "installment" && r.dueDate > cut);
+  const sourceFrom = scheduled?.kind === "installment" ? scheduled.dueDate.slice(0, 7) : null;
   return {
     id: credit.id, name: credit.name, context: credit.context, supposed: false, credit, shareFirstMemberBp: null, terms: credit.terms,
-    rows: result.rows, cut: cuts[0] ?? null,
+    rows: result.rows, cut, sourceFrom,
     prepaymentAdjustment: eventId => (eventId.startsWith(MONTHLY_PREFIX) && monthly !== undefined ? monthly.id : eventId),
     clipped: [...clipped.values()], origin: creditBalanceAt(credit.terms, credit.events, today).origin,
   };
@@ -88,13 +96,26 @@ export function hypotheticalRun(a: Hypothetical, context: FlowContext): CreditRu
   if (result.violations.length > 0) throw new RangeError("invalidHypotheticalCredit");
   return {
     id: a.id, name: a.label, context, supposed: true, credit: null, shareFirstMemberBp: context === "us" ? a.shareFirstMemberBp ?? 5000 : null,
-    terms, rows: result.rows, cut: null, prepaymentAdjustment: id => id, clipped: [], origin: "calculated",
+    terms, rows: result.rows, cut: null, sourceFrom: null, prepaymentAdjustment: id => id, clipped: [], origin: "calculated",
   };
 }
 
 const rowDate = (r: ScheduleRow) => (r.kind === "installment" ? r.dueDate : r.date);
 export const installments = (run: CreditRun) => run.rows.filter((r): r is InstallmentRow => r.kind === "installment");
 export const simulatedPrepayments = (run: CreditRun) => run.rows.filter(r => r.kind === "prepayment" && r.simulated) as Extract<ScheduleRow, { kind: "prepayment" }>[];
+
+/**
+ * Las cuotas de la tabla simulada o supuesta que la proyección resta. Un crédito sin recurrencia (o supuesto), desde hoy.
+ * Uno vinculado, desde el mes en que cambia de fuente y sin repetir un mes cuya instancia ya está resuelta.
+ */
+export function tableRows(run: CreditRun, today: string, occurrences: readonly FlowOccurrence[]): InstallmentRow[] {
+  const rule = run.credit?.recurringRuleId ?? null;
+  const rows = installments(run).filter(r => r.dueDate >= today);
+  if (rule === null) return rows;
+  if (run.sourceFrom === null) return [];
+  const resolved = new Set(occurrences.filter(o => o.ruleId === rule && !isUnresolved(o)).map(o => o.plannedDate.slice(0, 7)));
+  return rows.filter(r => r.dueDate.slice(0, 7) >= run.sourceFrom! && !resolved.has(r.dueDate.slice(0, 7)));
+}
 
 /** El saldo de capital al cierre de `date`; nulo antes del desembolso o del punto de partida (F186-01). */
 export function balanceAt(run: CreditRun, date: string): bigint | null {
@@ -121,12 +142,28 @@ export function creditSummary(run: CreditRun, today: string, end: string): Credi
   };
 }
 
-/** Las partes de un importe de Nosotros por puntos básicos: mayor residuo en pesos; el empate, a quien entró primero. */
-export function basisPointShares(amount: bigint, firstMemberBp: number, members: readonly Readonly<{ userId: string; joinOrder: number }>[]): { userId: string; amount: bigint }[] {
+type Shareholder = Readonly<{ userId: string; joinOrder: number }>;
+
+/** Reparte un importe en la proporción exacta de los pesos: mayor residuo en pesos; el empate, a quien entró primero. */
+export function proportionalShares(amount: bigint, members: readonly Shareholder[], weights: Readonly<Record<string, bigint>>): { userId: string; amount: bigint }[] {
   const ordered = [...members].sort((a, b) => a.joinOrder - b.joinOrder);
-  if (ordered.length !== 2) return ordered.map(m => ({ userId: m.userId, amount }));
-  const numerator = amount * BigInt(firstMemberBp);
-  const remainder = numerator % 10_000n;
-  const first = numerator / 10_000n + (remainder * 2n >= 10_000n && remainder !== 0n ? 1n : 0n);
-  return [{ userId: ordered[0]!.userId, amount: first }, { userId: ordered[1]!.userId, amount: amount - first }];
+  const total = ordered.reduce((s, m) => s + (weights[m.userId] ?? 0n), 0n);
+  if (total <= 0n || amount < 0n) throw new RangeError("invalidShares");
+  const parts = ordered.map(m => {
+    const numerator = amount * (weights[m.userId] ?? 0n);
+    return { userId: m.userId, joinOrder: m.joinOrder, amount: numerator / total, remainder: numerator % total };
+  });
+  let left = amount - parts.reduce((s, p) => s + p.amount, 0n);
+  for (const p of [...parts].sort((a, b) => (a.remainder === b.remainder ? a.joinOrder - b.joinOrder : a.remainder > b.remainder ? -1 : 1))) {
+    if (left === 0n) break;
+    p.amount++; left--;
+  }
+  return parts.map(p => ({ userId: p.userId, amount: p.amount }));
+}
+
+/** Las partes de un importe de Nosotros por puntos básicos de quien entró primero. */
+export function basisPointShares(amount: bigint, firstMemberBp: number, members: readonly Shareholder[]): { userId: string; amount: bigint }[] {
+  const [first, second] = [...members].sort((a, b) => a.joinOrder - b.joinOrder);
+  if (first === undefined || second === undefined) return members.map(m => ({ userId: m.userId, amount }));
+  return proportionalShares(amount, members, { [first.userId]: BigInt(firstMemberBp), [second.userId]: BigInt(10_000 - firstMemberBp) });
 }

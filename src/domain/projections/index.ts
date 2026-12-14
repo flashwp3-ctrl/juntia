@@ -14,7 +14,7 @@ import {
   assumptionsOf, fixedAmount, inMonth, lastDay, monthsOf, partnerShare, recurringMonth,
 } from "./base";
 import {
-  balanceAt, basisPointShares, creditSummary, hypotheticalRun, installments, realCreditRun, simulatedPrepayments, type CreditRun,
+  balanceAt, basisPointShares, creditSummary, hypotheticalRun, realCreditRun, simulatedPrepayments, tableRows, type CreditRun,
 } from "./debts";
 import { contributionDates, projectGoals } from "./goals";
 import { activeItems, assetValues, compound, constantLines, startPoint, viewerItemShares } from "./net-worth";
@@ -61,9 +61,10 @@ export function project(input: ProjectionInput, options: Readonly<{ context: Flo
   const baseCredits = input.credits.filter(c => !simulatedIds.has(c.id));
 
   // ----------------------------------------------------------------------------------------------- Recurrentes ajustadas
-  // Desde el primer abono simulado, las instancias de la recurrencia vinculada se suprimen: manda la tabla (FR-030).
-  const suppressedFrom = new Map(simulated.filter(r => r.credit!.recurringRuleId !== null).map(r => [r.credit!.recurringRuleId!, r.cut!]));
-  const kept = input.occurrences.filter(o => { const cut = suppressedFrom.get(o.ruleId); return cut === undefined || o.plannedDate < cut; });
+  // La fuente de la cuota cambia por mes (FR-030): desde ese mes, las instancias de la recurrencia vinculada se suprimen.
+  const suppressedFrom = new Map(simulated.filter(r => r.credit!.recurringRuleId !== null && r.sourceFrom !== null)
+    .map(r => [r.credit!.recurringRuleId!, r.sourceFrom!]));
+  const kept = input.occurrences.filter(o => { const from = suppressedFrom.get(o.ruleId); return from === undefined || o.plannedDate.slice(0, 7) < from; });
   const adjusted = adjustOccurrences(kept, input.versions, adjustments, context, today);
   for (const id of adjusted.applied) applied.add(id);
   const occurrences: FlowOccurrence[] = adjusted.occurrences;
@@ -117,9 +118,8 @@ export function project(input: ProjectionInput, options: Readonly<{ context: Flo
     for (const run of runs) {
       // Las cuotas de la tabla simulada o supuesta, desde hoy. En Yo, las de Nosotros van en «tu parte».
       if (run.context === context && (run.supposed || run.cut !== null)) {
-        const from = run.credit !== null && run.credit.recurringRuleId !== null ? run.cut! : today;
-        for (const r of installments(run)) {
-          if (!inMonth(r.dueDate, month) || r.dueDate < from || r.dueDate < today) continue;
+        for (const r of tableRows(run, today, input.occurrences)) {
+          if (!inMonth(r.dueDate, month)) continue;
           const amount = r.payment + r.insurance;
           lines.push({ direction: "out", source: run.supposed ? "hypothetical_credit" : "credit_table", ref: run.id, date: r.dueDate, amount: fixedAmount(amount), parts: parts(run, amount) });
         }
@@ -133,8 +133,8 @@ export function project(input: ProjectionInput, options: Readonly<{ context: Flo
     }
     if (context === "me") {
       if (couple) {
-        const fromTables = simulated.filter(r => r.context === "us").flatMap(r => installments(r)
-          .filter(row => row.dueDate >= (r.credit!.recurringRuleId === null ? today : r.cut!)).map(row => ({ credit: r.credit!, row })));
+        const fromTables = simulated.filter(r => r.context === "us")
+          .flatMap(r => tableRows(r, today, input.occurrences).map(row => ({ credit: r.credit!, row })));
         const share = partnerShare(input, month, occurrences, baseCredits, fromTables, shareIncluded);
         if (share !== null) lines.push({ direction: "out", source: "partner_share", ref: "partner_share", date: null, amount: share, parts: null });
       }
