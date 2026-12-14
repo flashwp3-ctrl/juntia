@@ -9,6 +9,9 @@
 begin;
 select no_plan();
 set local timezone to 'America/Bogota';
+-- SELECT directo como authenticated con USAGE temporal de prueba (como en 10a): no altera los grants de la app, que la
+-- transacción revierte; los privilegios de tabla y la RLS siguen siendo los reales.
+grant usage on schema juntia_data to authenticated;
 
 select tests.create_user('a0120000-0000-4000-8000-0000000000c1','ana.proyfn@seed.test');
 select tests.create_user('b0120000-0000-4000-8000-0000000000c2','bruno.proyfn@seed.test');
