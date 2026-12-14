@@ -209,9 +209,46 @@ mide solo la ejecución, con las dependencias ya instaladas; uno de job incluye
 
 Si vas a ejecutar una sola cosa antes de abrir un PR, ejecuta `verify`.
 
-### Iterar contra `juntia-dev` (decisión 18, ADR-011 §9.9)
+### Consumo de infraestructura (decisión 45, 13 de diciembre de 2026)
 
-Mientras desarrollas, las capas de base de datos se iteran contra `juntia-dev`
+Origen: el 10 y el 11 de diciembre se agotó la cuota de egress de la organización de Supabase (plan Free, 5 GB por ciclo), que
+producción comparte. Informe: [docs/audits/2026-12-supabase-egress.md](audits/2026-12-supabase-egress.md).
+
+**Dónde corre cada cosa.** pgTAP, integración, restauración, E2E y axe con sesión corren en GitHub Actions, con un Supabase
+efímero en el runner (jobs `db-sql`, `db-integration`, `restore-drill`, `e2e` y `a11y-session`). En el equipo: `verify`. Sin Docker
+en los equipos, sin proveedores ni servicios pagos. Los gates no cambian.
+
+**`juntia-dev` está bloqueado por defecto** para pruebas, siembras y mediciones. El bloqueo está en `loadEnvTest`
+(`scripts/dev-target/env.mjs`), la única puerta a `.env.test`, y `.claude/settings.json` deniega los comandos a los agentes. Solo un
+fundador puede habilitar **un** comando, en una terminal interactiva (PowerShell o Windows Terminal), con
+`$env:JUNTIA_ALLOW_DEV_CLOUD="1"`, y la quita al terminar. No es un muro contra una acción deliberada: quien lea `.env.test` por
+su cuenta lo salta, y hacerlo incumple este contrato.
+
+**Umbrales preventivos** (sobre la cuota del ciclo, en el Usage Dashboard):
+
+| Señal | Qué se hace |
+| --- | --- |
+| 50 % (2,5 GB) | Se informa a los fundadores y se anota de dónde viene |
+| 70 % (3,5 GB) | Se detiene toda operación alojada que no sea imprescindible hasta que los fundadores decidan |
+| Un día con más de 250 MB | Anomalía: se investiga ese mismo día |
+| Crecimiento sin operaciones que lo expliquen | Se trata como posible acceso no autorizado: rotar la contraseña y la clave secreta |
+
+**Quién mira.** Los agentes no tienen acceso al panel: lo revisan los fundadores, **cada día** durante la investigación del
+incidente y mientras siga el desarrollo intensivo; después, con una frecuencia proporcional al riesgo (como mínimo semanal) y
+siempre tras cada migración o medición alojada. **Antes de una operación alojada** que descargue datos se escribe la estimación de bytes; por encima de 100 MB
+necesita el «sí» de un fundador. Quedan prohibidos contra un proyecto alojado `auto_explain` con salida al cliente y los volcados
+repetidos.
+
+**Bloqueado también con el opt-in.** Los planes de `auto_explain` hacia el cliente (incluido `seed-volume-d8.mjs --explain`). Y el
+arnés de rendimiento de `tests/perf/` (F-1 y la siembra DS-9) **queda suspendido**: solo sabe correr contra `juntia-dev` y hoy
+no tiene ruta efímera. No se construye una ahora; volver a usarlo exige un entorno compatible y una decisión.
+
+### Iterar contra `juntia-dev` (decisión 18, ADR-011 §9.9; **suspendido por la decisión 45**)
+
+> **Bloqueado por defecto.** Lo que sigue, P1 a P6 incluidos, solo aplica cuando un fundador lo habilita para un comando. Los
+> agentes iteran con `verify` y con el CI del borrador.
+
+Antes, mientras desarrollabas, las capas de base de datos se iteran contra `juntia-dev`
 (`itfrhnadovezpahikuol`), que es desechable y no guarda datos reales. **Nada de lo
 que sale de aquí es evidencia**: el gate sigue siendo `verify` más los jobs de base de datos
 (`db-sql`, `db-integration` y `restore-drill`; antes de C3, `db`) y `e2e` del CI sobre el mismo commit, y el CI corre solo en los puntos de control

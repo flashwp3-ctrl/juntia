@@ -449,6 +449,9 @@ La primera aplicación de esta regla es la 001. El maestro §15.10, decisión 12
 
 ### 9. Sin Docker en los equipos de desarrollo (enmienda del 4 de noviembre de 2026, maestro §15.10, decisión 17)
 
+> **Enmienda del 13 de diciembre de 2026 (decisión 45).** La iteración contra `juntia-dev` (§9.9) queda **bloqueada por defecto**:
+> las capas que necesitan Supabase corren solo en GitHub Actions. La política de consumo y sus umbrales están en `docs/TESTING.md`.
+
 Supabase local necesita Docker, y Docker Desktop vuelve lento el equipo de los
 fundadores. Los fundadores decidieron no usarlo en sus equipos. Los controles no
 cambian; cambia **dónde** corre cada uno.

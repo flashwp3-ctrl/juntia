@@ -2284,6 +2284,17 @@ El 13 de diciembre de 2026, tras el GO definitivo de GPT sobre el PR #193 (HEAD 
 | 44.2 | Producción | El backend entró con T018 (copia previa no hecha por la 32.4, con la autorización literal «Solo pruebas; sí, aplica»; `closure.sql` en solo lectura con las dos tablas de Flujo en 0) y la interfaz con el #193. El detalle está en `specs/011-flujo-liquidez/evidence.md` |
 | 44.3 | Lo que no cambia | La 36.3: los fundadores completan los siete bloques de planificación antes de usar Juntia en el día a día; no se inician T094 ni el nivel B. Siguen en el backlog T037 de la 009, T035 de la 010, la mejora SQL de `update_credit`, T050 de la 007 y el caso de `keepsUnknown` en Patrimonio. Lo siguiente es Proyecciones y escenarios (012), el último bloque |
 
+#### Decisión 45: consumo de infraestructura y bloqueo de `juntia-dev` (enmienda la 18)
+
+El 13 de diciembre de 2026, tras el aviso de Supabase por egress, Alejandro pidió, literalmente: «Traslada las pruebas automatizadas de base de datos, integración y E2E que requieren Supabase al entorno efímero de GitHub Actions. Prohíbe técnicamente las pruebas automatizadas contra juntia-dev por defecto. […] No introduzcas Docker en mi equipo, nuevos proveedores ni servicios pagos. Mantén todos los gates obligatorios y los controles de seguridad».
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 45.1 | Dónde corren las pruebas con Supabase | Solo en GitHub Actions. `juntia-dev` queda bloqueado por defecto para pruebas, siembras y mediciones (`loadEnvTest` y `.claude/settings.json`); solo un fundador habilita un comando, en una terminal interactiva |
+| 45.2 | Consumo | La política y los umbrales de `docs/TESTING.md`, «Consumo de infraestructura». Los umbrales los propuso el gestor; el merge de este PR los adopta |
+| 45.3 | Planes y arnés | Los planes de `auto_explain` hacia el cliente se rechazan también con el opt-in, y el arnés de `tests/perf/` queda **suspendido** hasta disponer de un entorno efímero compatible (F195-01 y F195-02) |
+| 45.4 | Lo que no cambia | Los gates, los controles de seguridad y lo que se prueba |
+
 #### Dataset dorado: quién lo produce y cuándo
 
 El caso de octubre de `docs/design/COMPONENT_SPECIFICATIONS.md` y la tabla de DEC-G04 de `docs/design/HANDOFF_CLAUDE_CODE.md` son el **dataset dorado** de la suite (ADR-011). Retirarlo de las pantallas de la 001 no lo hace opcional. Vive en **un único módulo tipado del dominio**, que crece por slice:
