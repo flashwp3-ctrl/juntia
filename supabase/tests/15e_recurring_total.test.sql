@@ -62,7 +62,7 @@ select is((select count(*) from pg_depend d join pg_proc f on d.refclassid='pg_p
    and not (p.oid is not null and p.oid='public.cash_flow_month(text,date)'::regprocedure
     and f.oid='public.recurring_occurrences_between(date,date,text,uuid,integer)'::regprocedure)
    -- 012: y la de la proyección, sobre la misma función.
-   and not (p.oid is not null and p.oid='public.projection_inputs(text,date,uuid[])'::regprocedure
+   and not (p.oid is not null and p.oid='public.projection_inputs(text,integer,uuid[])'::regprocedure
     and f.oid='public.recurring_occurrences_between(date,date,text,uuid,integer)'::regprocedure)),0::bigint,
  'dependencia · pg_depend: ninguna función ni vista ajena depende de una función recurring_* (el módulo de Inicio de B es de Recurrentes; y la lectura de Flujo, 011, solo de recurring_occurrences_between)');
 -- Las métricas reales, por nombre, no nombran Recurrentes (F141-30).

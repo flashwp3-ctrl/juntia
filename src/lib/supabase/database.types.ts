@@ -467,7 +467,7 @@ export type Database = {
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "projection_inputs":
-{ Args: { "p_context": string,"p_scenario_ids"?: (string)[],"p_to": string }; Returns: Json
+{ Args: { "p_context": string,"p_horizon_months"?: number,"p_scenario_ids"?: (string)[] }; Returns: Json
                            },
 "projection_save_scenario":
 { Args: { "p_adjustments": Json,"p_context": string,"p_expected_version"?: number,"p_horizon_months": number,"p_idempotency_key": string,"p_name": string,"p_scenario_id"?: string }; Returns: Json

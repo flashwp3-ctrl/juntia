@@ -15,14 +15,13 @@
 // enteros: la conversión (÷ 100 al leer, × 100 al escribir) de lo propio de Proyecciones vive SOLO en este archivo; lo de
 // la 007 a la 010 se lee con los mismos analizadores que ellas usan.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { addMonths, monthBounds, type CommitmentSource } from "@/domain/cash-flow";
+import type { CommitmentSource } from "@/domain/cash-flow";
 import { CoherenceError } from "@/domain/cash-flow/coherence";
 import {
   compare, MAX_HORIZON_MONTHS,
   type Adjustment, type Amount, type AssetPaymentMark, type BaseAssumptions, type Comparison, type OtherExpenses,
   type ProjectionInput, type ProjectionItem, type Scenario,
 } from "@/domain/projections";
-import { todayInBogota } from "@/domain/transactions";
 import { parseCashFlowMonth } from "./cash-flow";
 import { DbError } from "./errors";
 import { parseNetWorthScreen, toDomainItem, type NetWorthListItem } from "./net-worth";
@@ -39,6 +38,8 @@ export type CreditLink = Readonly<{ creditId: string; ruleId: string }>;
 /** Lo leído, ya en pesos: la entrada del dominio y lo que la pantalla necesita para escribir (ids y versiones). */
 export type ProjectionRead = Readonly<{
   context: ProjectionContext;
+  /** El horizonte efectivo que resolvió la base: hasta ahí llegan las instancias leídas (R4). */
+  horizonMonths: number;
   input: ProjectionInput;
   assumptions: ProjectionAssumptionsRecord | null;
   marks: readonly ProjectionMarkRecord[];
@@ -176,6 +177,7 @@ export function parseProjectionInputs(raw: Json): ProjectionRead {
   const marks = arr(raw.marks).map(markOf);
   return {
     context,
+    horizonMonths: int(raw.horizon_months),
     input: {
       today: flow.today, viewer: flow.viewer, members: flow.members, occurrences: flow.occurrences, versions: flow.versions, credits: flow.credits,
       goals: flow.goals.map((g) => ({ ...g, target: targets.get(g.id)! })),
@@ -195,17 +197,19 @@ export function parseProjectionInputs(raw: Json): ProjectionRead {
 // Lectura y cálculo.
 // ---------------------------------------------------------------------------------------------------------------------
 /**
- * La lectura de un contexto, sin calcular. `horizonMonths` es hasta dónde se quiere proyectar (por defecto, los 60 meses,
- * que cubren el horizonte de cualquier escenario); `scenarioIds`, cero, uno o dos escenarios del contexto.
+ * La lectura de un contexto, sin calcular. `horizonMonths` es hasta dónde se quiere mirar (sin él, el de los supuestos
+ * vigentes); `scenarioIds`, cero, uno o dos escenarios del contexto. La base recorta al escenario más corto y solo expande
+ * las recurrencias hasta ahí (R4).
  */
 export async function projectionRead(c: SupabaseClient, i: {
   context: ProjectionContext; horizonMonths?: number; scenarioIds?: readonly string[];
 }): Promise<ProjectionRead> {
-  const months = i.horizonMonths ?? MAX_HORIZON_MONTHS;
-  if (!Number.isInteger(months) || months < 1 || months > MAX_HORIZON_MONTHS) throw new DbError("projectionInvalid", { field: "to" });
-  const to = monthBounds(addMonths(todayInBogota().slice(0, 7), months)).last;
+  const months = i.horizonMonths ?? null;
+  if (months !== null && (!Number.isInteger(months) || months < 1 || months > MAX_HORIZON_MONTHS)) {
+    throw new DbError("projectionInvalid", { field: "horizonMonths" });
+  }
   return parseProjectionInputs(await rpc(c, "projection_inputs", {
-    p_context: i.context, p_to: to, p_scenario_ids: i.scenarioIds?.length ? [...i.scenarioIds] : null,
+    p_context: i.context, p_horizon_months: months, p_scenario_ids: i.scenarioIds?.length ? [...i.scenarioIds] : null,
   }));
 }
 
@@ -232,15 +236,14 @@ export function projectionReadProblems(read: ProjectionRead): string[] {
 export async function projectionOverview(c: SupabaseClient, i: {
   context: ProjectionContext; horizonMonths?: number; scenarioIds?: readonly string[];
 }): Promise<ProjectionOverview> {
-  // La lectura llega siempre a 60 meses: el horizonte por defecto está dentro de lo leído y no se conoce antes de leer.
-  const read = () => projectionRead(c, { context: i.context, scenarioIds: i.scenarioIds });
+  const read = () => projectionRead(c, { context: i.context, horizonMonths: i.horizonMonths, scenarioIds: i.scenarioIds });
   let first = await read();
   if (projectionReadProblems(first).length > 0) {
     first = await read();
     if (projectionReadProblems(first).length > 0) throw new DbError("projectionIncoherent");
   }
   try {
-    return { read: first, comparison: compare(first.input, { context: i.context, horizonMonths: i.horizonMonths, scenarios: first.selected }) };
+    return { read: first, comparison: compare(first.input, { context: i.context, horizonMonths: first.horizonMonths, scenarios: first.selected }) };
   } catch (error) {
     if (error instanceof CoherenceError || error instanceof RangeError) throw new DbError("projectionIncoherent");
     throw error;

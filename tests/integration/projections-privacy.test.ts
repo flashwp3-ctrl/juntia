@@ -33,7 +33,7 @@ async function goal(c: SupabaseClient, context: "me" | "us", name: string) {
 }
 const lastDayIn = (months: number) => monthBounds(addMonths(todayInBogota().slice(0, 7), months)).last;
 async function rawInputs(c: SupabaseClient, context: "me" | "us", scenarios: string[] | null = null) {
-  const r = await c.rpc("projection_inputs", { p_context: context, p_to: lastDayIn(12), p_scenario_ids: scenarios });
+  const r = await c.rpc("projection_inputs", { p_context: context, p_horizon_months: 12, p_scenario_ids: scenarios });
   expect(r.error).toBeNull();
   return JSON.stringify(r.data);
 }
@@ -119,13 +119,13 @@ describe("012 · E9 y SC-003: Proyecciones no se filtra ni cambia ninguna cifra"
       const exported = JSON.stringify((await c.rpc("projection_export", {})).data);
       for (const secret of SECRETS) expect(exported, `${who} exportación`).not.toContain(secret);
       for (const id of [saraScenario.scenarioId, randomUUID()]) {
-        const error = (await c.rpc("projection_inputs", { p_context: "me", p_to: lastDayIn(12), p_scenario_ids: [id] })).error;
+        const error = (await c.rpc("projection_inputs", { p_context: "me", p_horizon_months: 12, p_scenario_ids: [id] })).error;
         expect(error, who).toMatchObject({ code: "JT921" });
       }
     }
     //    Caro sin pareja en `us`: el mismo error que un contexto inexistente.
-    const caroUs = await caro.client.rpc("projection_inputs", { p_context: "us", p_to: lastDayIn(12) });
-    const bogus = await caro.client.rpc("projection_inputs", { p_context: "los dos", p_to: lastDayIn(12) });
+    const caroUs = await caro.client.rpc("projection_inputs", { p_context: "us", p_horizon_months: 12 });
+    const bogus = await caro.client.rpc("projection_inputs", { p_context: "los dos", p_horizon_months: 12 });
     expect(caroUs.error).toMatchObject({ code: "JT923" });
     expect({ ...caroUs.error }).toEqual({ ...bogus.error });
   }, CASE_TIMEOUT);

@@ -91,7 +91,7 @@ select is(pg_temp.err($q$select public.projection_declare_base_assumptions('d012
 insert into k select 'd2',public.projection_declare_base_assumptions(gen_random_uuid()::text,'me','range',36,pg_temp.id('d1'),array['on_demand','term'],false,null,'100','200');
 select is(pg_temp.v('d2')->>'status','ok','supuestos · la segunda, con la vigente vista');
 select lives_ok($q$select public.projection_declare_base_assumptions(gen_random_uuid()::text,'us','none',60)$q$,'supuestos · Nosotros solo el horizonte');
-select is((public.projection_inputs('me',pg_temp.day(30))->'assumptions'->>'default_horizon_months')::int,36,'supuestos · rige la última');
+select is((public.projection_inputs('me')->'assumptions'->>'default_horizon_months')::int,36,'supuestos · rige la última');
 reset role;
 select is((select count(*)::int from juntia_data.audit_events where entity_type='projection_assumption' and action='create'),3,'supuestos · tres auditorías');
 
@@ -201,28 +201,31 @@ select is(pg_temp.others(),(select o from base),'FR-001 · ninguna escritura toc
 -- La lectura.
 -- =====================================================================================================================
 select tests.authenticate_as('a0120000-0000-4000-8000-0000000000c1');
-select is(pg_temp.err(format($q$select public.projection_inputs('me',%L)$q$,pg_temp.day(-1))),'JT923|projectionInvalid|to','lectura · fin anterior a hoy');
-select is(pg_temp.err($q$select public.projection_inputs('me',(date_trunc('month',pg_temp.day(0))+interval '61 months')::date)$q$),'JT923|projectionInvalid|to','lectura · más de 60 meses');
-select lives_ok($q$select public.projection_inputs('me',(date_trunc('month',pg_temp.day(0))+interval '61 months'-interval '1 day')::date)$q$,'lectura · 60 meses');
-select is(pg_temp.err($q$select public.projection_inputs('them',pg_temp.day(1))$q$),'JT923|projectionInvalid|context','lectura · contexto');
-select is(pg_temp.err($q$select public.projection_inputs('me',pg_temp.day(1),array[gen_random_uuid(),gen_random_uuid(),gen_random_uuid()])$q$),
+select is(pg_temp.err($q$select public.projection_inputs('me',0)$q$),'JT923|projectionInvalid|horizonMonths','lectura · horizonte 0');
+select is(pg_temp.err($q$select public.projection_inputs('me',61)$q$),'JT923|projectionInvalid|horizonMonths','lectura · más de 60 meses');
+select lives_ok($q$select public.projection_inputs('me',60)$q$,'lectura · 60 meses');
+select is(pg_temp.err($q$select public.projection_inputs('them',1)$q$),'JT923|projectionInvalid|context','lectura · contexto');
+select is(pg_temp.err($q$select public.projection_inputs('me',1,array[gen_random_uuid(),gen_random_uuid(),gen_random_uuid()])$q$),
  'JT923|projectionInvalid|scenarios','lectura · tres escenarios');
-insert into k select 'in',public.projection_inputs('me',pg_temp.day(400));
+-- R4: el horizonte efectivo sale de lo pedido o de los supuestos (36 los de Ana, arriba).
+select is((public.projection_inputs('me')->>'horizon_months')::int,36,'lectura · sin pedirlo, el declarado');
+select is((public.projection_inputs('me',3)->>'horizon_months')::int,3,'lectura · el pedido');
+insert into k select 'in',public.projection_inputs('me',12);
 select is(pg_temp.v('in')->>'today',pg_temp.day(0)::text,'lectura · un hoy');
 select ok(not exists(select 1 from jsonb_array_elements(pg_temp.v('in')->'occurrences') o where not exists(
   select 1 from jsonb_array_elements(pg_temp.v('in')->'versions') v where v->>'rule_id'=o->>'rule_id' and v->>'version_no'=o->>'version_no')),
  'lectura · cada instancia con su versión');
 select ok(not exists(select 1 from jsonb_array_elements(pg_temp.v('in')->'occurrences') o
-  where (o->>'planned_date')::date<date_trunc('month',pg_temp.day(0))::date or (o->>'planned_date')::date>pg_temp.day(400)),
+  where (o->>'planned_date')::date<date_trunc('month',pg_temp.day(0))::date or (o->>'planned_date')::date>=(date_trunc('month',pg_temp.day(0))+interval '13 months')::date),
  'lectura · acotada del día 1 del mes al fin pedido');
 select is((select array_agg(c->>'name')::text from jsonb_array_elements(pg_temp.v('in')->'commitments') c),'{"Seis cuotas"}',
  'lectura · por regla, solo la que tiene fin');
 select is((select jsonb_array_length(c->'occurrences') from jsonb_array_elements(pg_temp.v('in')->'commitments') c),6,'lectura · sus seis instancias');
-select is((select count(*)::int from jsonb_array_elements(public.projection_inputs('me',pg_temp.day(1))->'commitments') c
+select is((select count(*)::int from jsonb_array_elements(public.projection_inputs('me',1)->'commitments') c
   cross join lateral jsonb_array_elements(c->'occurrences')),6,'lectura · lo que queda no depende del horizonte');
 select is((select array_agg(distinct o->>'context' order by o->>'context')::text from jsonb_array_elements(pg_temp.v('in')->'occurrences') o),'{me,us}',
  'lectura · en Yo, también las de Nosotros para «tu parte»');
-select ok((select bool_and(o->>'context'='us') from jsonb_array_elements(public.projection_inputs('us',pg_temp.day(100))->'occurrences') o),
+select ok((select bool_and(o->>'context'='us') from jsonb_array_elements(public.projection_inputs('us',4)->'occurrences') o),
  'lectura · Nosotros solo lo de Nosotros');
 select is(jsonb_array_length(pg_temp.v('in')->'marks'),1,'lectura · la marca quitada viaja con su versión');
 select is(jsonb_array_length(pg_temp.v('in')->'goals'),1,'lectura · metas');

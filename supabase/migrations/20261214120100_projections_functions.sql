@@ -356,13 +356,15 @@ end $$;
 revoke all on function juntia_private.projection_read_raise(text,text,text) from public,anon,authenticated;
 grant execute on function juntia_private.projection_read_raise(text,text,text) to authenticated;
 
--- Las entradas de la proyección de un contexto. p_to: el último día que se quiere proyectar, a lo sumo el del mes en
--- curso + 60. p_scenario_ids: ninguno, uno o dos escenarios del contexto, con sus ajustes. Un contexto que no es me ni us,
+-- Las entradas de la proyección de un contexto. El horizonte efectivo se resuelve aquí, en la misma instantánea (R4):
+-- p_horizon_months (1 a 60) o, si es nulo, el de los supuestos vigentes (12 sin declaración), recortado al del escenario
+-- elegido más corto. Las instancias llegan hasta el cierre de ese horizonte y ni un día más. p_scenario_ids: ninguno, uno o dos escenarios del contexto, con sus ajustes. Un contexto que no es me ni us,
 -- o us sin pareja activa, da el mismo error; un escenario ajeno, el mismo que uno inexistente. En una SOLA sentencia (la
 -- última): un único today; las instancias desde el día 1 del mes en curso (todas, con su estado; en me, también las de
 -- Nosotros); la versión EXACTA de cada una; lo que queda de cada regla con fin, por regla; créditos, patrimonio, metas,
 -- supuestos vigentes, marcas y escenarios. En us, nada privado entra: la respuesta es la misma con y sin lo de cada uno.
-create function public.projection_inputs(p_context text,p_to date,p_scenario_ids uuid[] default null) returns jsonb
+create function public.projection_inputs(p_context text,p_horizon_months integer default null,p_scenario_ids uuid[] default null)
+returns jsonb
 language sql stable security invoker set search_path=''
 begin atomic
  select juntia_private.projection_read_raise('JT001','notAuthenticated',null) where (select auth.uid()) is null;
@@ -370,9 +372,8 @@ begin atomic
   where p_context is null or p_context not in ('me','us')
    or (p_context='us' and not exists(select 1 from juntia_data.group_members m join juntia_data.groups g on g.id=m.group_id
     where m.user_id=(select auth.uid()) and m.status='active' and g.status='active'));
- select juntia_private.projection_read_raise('JT923','projectionInvalid','to')
-  where p_to is null or p_to<(statement_timestamp() at time zone 'America/Bogota')::date
-   or p_to>(date_trunc('month',(statement_timestamp() at time zone 'America/Bogota'))+interval '61 months'-interval '1 day')::date;
+ select juntia_private.projection_read_raise('JT923','projectionInvalid','horizonMonths')
+  where p_horizon_months is not null and p_horizon_months not between 1 and 60;
  select juntia_private.projection_read_raise('JT923','projectionInvalid','scenarios')
   where p_scenario_ids is not null and (cardinality(p_scenario_ids)>2 or array_position(p_scenario_ids,null) is not null);
  select juntia_private.projection_read_raise('JT921','projectionScenarioNotFound',null)
@@ -384,8 +385,18 @@ begin atomic
  couple as materialized (
   select m.user_id,m.join_order,m.group_id from juntia_data.group_members m join juntia_data.groups g on g.id=m.group_id
   where m.status='active' and g.status='active' and juntia_private.is_couple_member(g.id)),
+ current_assumption as materialized (
+  select d.* from juntia_data.projection_base_assumptions d
+  where (p_context='me' and d.owner_user_id=(select auth.uid())) or (p_context='us' and d.group_id is not null)
+  order by d.declared_on desc,d.created_at desc,d.id desc limit 1),
+ -- least ignora los nulos: sin escenarios elegidos manda lo pedido o lo declarado.
+ horizon as materialized (
+  select least(coalesce(p_horizon_months,(select d.default_horizon_months from current_assumption d),12),
+   (select min(s.horizon_months) from juntia_data.projection_scenarios s where s.id=any(p_scenario_ids))) as months),
  occ as materialized (
-  select o.* from public.recurring_occurrences_between(date_trunc('month',(statement_timestamp() at time zone 'America/Bogota'))::date,p_to,
+  select o.* from horizon h
+  cross join lateral public.recurring_occurrences_between(date_trunc('month',(statement_timestamp() at time zone 'America/Bogota'))::date,
+   (date_trunc('month',(statement_timestamp() at time zone 'America/Bogota'))+make_interval(months=>h.months+1)-interval '1 day')::date,
    case when p_context='me' then 'any' else 'us' end) o),
  com_rules as materialized (
   select r.id,r.kind,r.unit,r.end_date,r.occurrence_count,case when r.group_id is null then 'me' else 'us' end as context
@@ -415,6 +426,7 @@ begin atomic
  select jsonb_build_object(
   'context',p_context,
   'today',b.today,
+  'horizon_months',(select h.months from horizon h),
   'members',(select coalesce(jsonb_agg(jsonb_build_object('person',case when c.user_id=b.uid then 'me' else 'partner' end,'join_order',c.join_order)
     order by c.join_order),'[]'::jsonb) from couple c),
   'occurrences',(select coalesce(jsonb_agg(juntia_private.cash_flow_occurrence_json(o.rule_id,o.kind,o.context,o."position",o.planned_date,
@@ -451,9 +463,7 @@ begin atomic
      'other_expenses_max_minor',d.other_expenses_max_minor::text,'include_partner_share',d.include_partner_share,
      'default_horizon_months',d.default_horizon_months,'declared_on',d.declared_on,
      'author',case when d.author_user_id=b.uid then 'me' else 'partner' end)
-   from juntia_data.projection_base_assumptions d
-   where (p_context='me' and d.owner_user_id=b.uid) or (p_context='us' and d.group_id is not null)
-   order by d.declared_on desc,d.created_at desc,d.id desc limit 1),
+   from current_assumption d),
   'marks',(select coalesce(jsonb_agg(jsonb_build_object('rule_id',m.rule_id,'item_id',m.item_id,'version',m.version,
      'context',case when m.group_id is null then 'me' else 'us' end) order by m.rule_id),'[]'::jsonb)
    from juntia_data.projection_asset_payment_marks m where p_context='me' or m.group_id is not null),
@@ -467,8 +477,8 @@ begin atomic
    from juntia_data.projection_scenarios s where s.id=any(p_scenario_ids)))
  from b;
 end;
-revoke all on function public.projection_inputs(text,date,uuid[]) from public,anon;
-grant execute on function public.projection_inputs(text,date,uuid[]) to authenticated;
+revoke all on function public.projection_inputs(text,integer,uuid[]) from public,anon;
+grant execute on function public.projection_inputs(text,integer,uuid[]) to authenticated;
 
 -- La exportación (FR-084): la historia de supuestos, las marcas y los escenarios con sus ajustes que la RLS deja leer a
 -- quien exporta (lo propio y lo de Nosotros, nunca lo privado del otro). Ninguna cifra calculada.

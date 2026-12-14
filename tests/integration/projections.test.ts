@@ -237,6 +237,22 @@ describe("012 · 60 meses y coherencia (R4; F188-01)", () => {
     expect(elapsed).toBeLessThan(20_000);
   }, CASE_TIMEOUT);
 
+  it("R4 · una consulta de 3 o 12 meses no expande 60: las instancias llegan solo hasta el horizonte efectivo (F197-01)", async () => {
+    const { sara } = await fixtures.accounts();
+    const next = nextMonthFirst();
+    const monthly = await rule(sara.client, fixedExpense("Gimnasio", 100_000n), { start: next });
+    const short = await saveScenario(sara.client, { idempotencyKey: randomUUID(), context: "me", name: "Corto", horizonMonths: 3, adjustments: [] });
+    const read = async (o: { horizonMonths?: number; scenarioIds?: string[] }) => {
+      const r = await projectionRead(sara.client, { context: "me", ...o });
+      return [r.horizonMonths, r.input.occurrences.filter((x) => x.ruleId === monthly).length];
+    };
+    // Una instancia el día 1 de cada mes desde el siguiente: tantas como meses de horizonte.
+    expect(await read({ horizonMonths: 3 })).toEqual([3, 3]);
+    expect(await read({})).toEqual([12, 12]);
+    expect(await read({ horizonMonths: 24, scenarioIds: [short.scenarioId] })).toEqual([3, 3]);
+    expect(await read({ horizonMonths: 60 })).toEqual([60, 60]);
+  }, CASE_TIMEOUT);
+
   it("una edición real de una recurrencia compartida entre dos lecturas: cada instancia conserva el importe y el reparto de SU versión", async () => {
     const p = await fixtures.couple();
     const today = day(0);

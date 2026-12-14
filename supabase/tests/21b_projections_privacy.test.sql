@@ -28,7 +28,7 @@ create function pg_temp.day(n integer) returns date language sql stable return (
 create function pg_temp.adj(p_kind text,p_extra jsonb default '{}') returns jsonb language sql
  return jsonb_build_object('id',gen_random_uuid(),'position',1,'kind',p_kind,'starts_on',pg_temp.day(10))||p_extra;
 create function pg_temp.inputs(p_ctx text,p_ids uuid[] default null) returns jsonb language sql
- return public.projection_inputs(p_ctx,pg_temp.day(200),p_ids);
+ return public.projection_inputs(p_ctx,7,p_ids);
 create function pg_temp.save(p_ctx text,p_name text,p_adjustments jsonb,p_id uuid default null,p_version integer default null) returns text language sql
  return pg_temp.err(format('select public.projection_save_scenario(gen_random_uuid()::text,%L,%L,12,%L::jsonb,%L,%L)',p_ctx,p_name,p_adjustments,p_id,p_version));
 -- Los recuentos de las cuatro tablas, con la RLS de quien pregunta.

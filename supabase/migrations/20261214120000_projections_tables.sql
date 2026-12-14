@@ -288,8 +288,10 @@ create trigger projection_marks_guard before insert or update or delete on junti
 
 -- 3. El ajuste nuevo o cambiado (cambiarlo es borrarlo e insertarlo; el update solo mueve la posición y no revalida):
 --    el tipo vale en el contexto de su escenario (FR-061), la fecha no es anterior a hoy (FR-069), lo apuntado es del
---    contexto que corresponde y visible para quien escribe (FR-066: el mismo error para lo ajeno que para lo inexistente),
---    y no hay otro ajuste sobre lo mismo (FR-061). Los que ya estaban y no cambiaron no se vuelven a insertar.
+--    contexto que corresponde, visible para quien escribe y sigue elegible: recurrencia sin terminar (el mismo criterio
+--    que el estado de recurring_rules_overview; en pausa vale), crédito activo, meta sin archivar y bien activo (FR-066:
+--    el mismo error para lo ajeno y lo que dejó de ser elegible que para lo inexistente). Y no hay otro ajuste sobre lo
+--    mismo (FR-061). Los que ya estaban y no cambiaron no se vuelven a insertar (E10e).
 create function juntia_private.projection_adjustments_guard() returns trigger language plpgsql security invoker set search_path='' as $$
 declare
  s_owner uuid; s_group uuid; v_us boolean; v_ok boolean; v_today date:=(statement_timestamp() at time zone 'America/Bogota')::date;
@@ -319,15 +321,25 @@ begin
  if new.rule_id is not null then
   v_ok:=exists(select 1 from juntia_data.recurring_rules r where r.id=new.rule_id
    and r.owner_user_id is not distinct from s_owner and r.group_id is not distinct from s_group
-   and r.kind=case when new.kind='expense_monthly' then 'expense' else 'income' end);
+   and r.kind=case when new.kind='expense_monthly' then 'expense' else 'income' end
+   and r.lifecycle='open' and (r.end_date is null or r.end_date>=v_today)
+   -- Con número de veces o de una sola fecha, termina el día de su última instancia.
+   and ((r.occurrence_count is null and r.unit<>'once') or coalesce(
+     (select o.planned_date from juntia_data.recurring_occurrences o where o.rule_id=r.id and o."position"=coalesce(r.occurrence_count,1)),
+     (select p.planned_date from juntia_private.recurring_positions(r.unit,r."interval",r.origin_period_start,
+       (select jsonb_agg(jsonb_build_object('from',x.day_from_position,'ref_day',x.ref_day,'weekday',x.weekday,
+         'semimonth_days',to_jsonb(x.semimonth_days),'once_date',x.once_date) order by x.version_no)
+        from juntia_data.recurring_rule_versions x where x.rule_id=r.id),
+       null,coalesce(r.occurrence_count,1),coalesce(r.occurrence_count,1),'9999-12-31'::date) p),
+     'infinity'::date)>v_today));
  elsif new.credit_id is not null then
-  v_ok:=exists(select 1 from juntia_data.credits c where c.id=new.credit_id
+  v_ok:=exists(select 1 from juntia_data.credits c where c.id=new.credit_id and c.status='active'
    and ((c.owner_user_id is not distinct from s_owner and c.group_id is not distinct from s_group) or (not v_us and c.group_id is not null)));
  elsif new.goal_id is not null then
-  v_ok:=exists(select 1 from juntia_data.savings_goals g where g.id=new.goal_id
+  v_ok:=exists(select 1 from juntia_data.savings_goals g where g.id=new.goal_id and g.status<>'archived'
    and ((g.owner_user_id is not distinct from s_owner and g.group_id is not distinct from s_group) or (not v_us and g.group_id is not null)));
  elsif new.item_id is not null then
-  v_ok:=exists(select 1 from juntia_data.net_worth_items i where i.id=new.item_id and i.item_class='asset'
+  v_ok:=exists(select 1 from juntia_data.net_worth_items i where i.id=new.item_id and i.item_class='asset' and i.status='active'
    and i.owner_user_id is not distinct from s_owner and i.group_id is not distinct from s_group);
  end if;
  if not v_ok then raise exception using errcode='JT925',message='projectionReferenceNotFound',detail=new.id::text; end if;

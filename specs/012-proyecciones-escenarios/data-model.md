@@ -143,7 +143,10 @@ rige el de `starts_on` más reciente.
 `credit_id`, `goal_id` e `item_id` deben ser del contexto del escenario; en un
 escenario de Yo, también de Nosotros si su dueño es miembro activo, **solo** con
 `credit_extra_payment` y `goal_contribution`; en uno de Nosotros, **nunca** de
-Yo (el mismo error que un id inexistente). **Sin FK**: borrar, terminar o
+Yo (el mismo error que un id inexistente). Además deben seguir **elegibles**:
+recurrencia sin terminar (en pausa vale), crédito activo, meta sin archivar y
+bien activo; lo que dejó de serlo se rechaza con ese mismo error (F197-02).
+**Sin FK**: borrar, terminar o
 archivar el elemento nunca se bloquea por un escenario, y la validación se hace
 solo al escribir; si después el elemento desaparece o se pierde el acceso, el
 ajuste se conserva y la lectura lo marca «sin efecto», sin distinguir un caso del
@@ -177,14 +180,16 @@ escenario (ADR-025 §3):
 
 ## Lecturas
 
-**Una lectura nueva, `projection_inputs(contexto, hasta)`**, `stable security
+**Una lectura nueva, `projection_inputs(contexto, horizonte, escenarios)`**, `stable security
 invoker`, que **compone en una sola sentencia**, con una sola instantánea y un
 único `today` (como ADR-021 y `cash_flow_month`, F188-01):
 
 - las instancias de `recurring_occurrences_between` del contexto
   (y, en Yo, las de Nosotros para «tu parte»), con su estado (las ya resueltas
   también viajan: D1 las necesita para no repetir la cuota del mes), **desde el día 1 del mes en curso
-  hasta `hasta`**, en una sola llamada acotada, con los datos de su **versión
+  hasta el cierre del horizonte efectivo** (lo pedido o, sin pedirlo, el de los
+  supuestos vigentes; 12 sin declaración; recortado al del escenario elegido más
+  corto; se resuelve en la misma sentencia; F197-01), en una sola llamada acotada, con los datos de su **versión
   exacta** por `rule_id + version_no`; y, para el resumen después del horizonte,
   las de cada regla con fecha final o número de cuotas, **por regla**
   (`p_rule_id`, `p_to` igual a su última instancia), nunca de reglas abiertas

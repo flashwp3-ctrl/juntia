@@ -170,6 +170,48 @@ insert into pair values
 select is(pg_temp.try('me',jsonb_build_array(p.a,p.b)),p.want,'lo mismo: '||p.name) from pair p;
 
 -- =====================================================================================================================
+-- FR-066: lo que todavía existe pero dejó de ser elegible se rechaza como lo inexistente (F197-02). En pausa vale.
+-- =====================================================================================================================
+insert into k select 'fin_hoy',public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'month',1,pg_temp.day(0)::text,
+ jsonb_build_object('ref_day',extract(day from pg_temp.day(0))::int),null,1,
+ '{"name":"Última cuota hoy","amount_kind":"fixed","amount_minor":"100","category_id":"home"}');
+insert into k select 'fin_luego',public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'month',1,pg_temp.day(1)::text,
+ jsonb_build_object('ref_day',extract(day from pg_temp.day(1))::int),null,3,
+ '{"name":"Tres cuotas","amount_kind":"fixed","amount_minor":"100","category_id":"home"}');
+insert into k select 'terminada',public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'month',1,pg_temp.day(1)::text,
+ jsonb_build_object('ref_day',extract(day from pg_temp.day(1))::int),null,null,
+ '{"name":"Terminada","amount_kind":"fixed","amount_minor":"100","category_id":"home"}');
+insert into k select 'pausada',public.create_recurring_rule(gen_random_uuid()::text,'expense','me',null,'month',1,pg_temp.day(1)::text,
+ jsonb_build_object('ref_day',extract(day from pg_temp.day(1))::int),null,null,
+ '{"name":"Pausada","amount_kind":"fixed","amount_minor":"100","category_id":"home"}');
+select public.end_recurring_rule(gen_random_uuid()::text,pg_temp.id('terminada'),1,
+ public.recurring_end_preview(pg_temp.id('terminada'),'end',null)->'expected');
+select public.pause_recurring_rule(gen_random_uuid()::text,pg_temp.id('pausada'),1);
+insert into k select 'meta_vieja',public.create_goal(gen_random_uuid()::text,'me','Vieja','other','1000000000',null);
+select public.archive_goal(gen_random_uuid()::text,pg_temp.id('meta_vieja'),1);
+insert into k select 'bien_viejo',public.create_net_worth_item(gen_random_uuid()::text,'me','asset','vehicle','Carro viejo');
+select public.archive_net_worth_item(gen_random_uuid()::text,pg_temp.id('bien_viejo'),1);
+insert into k select 'credito_viejo',public.create_credit(gen_random_uuid()::text,'me','Archivado',null,'disbursement','2010-01-10','9500000000',108000,
+ '8583006947708344','103835800',180,'2010-02-10',10,null,null);
+select public.archive_credit(gen_random_uuid()::text,pg_temp.id('credito_viejo'),1);
+insert into k select 'credito_pagado',public.create_credit(gen_random_uuid()::text,'me','Pagado',null,'disbursement','2010-01-10','9500000000',108000,
+ '8583006947708344','103835800',180,'2010-02-10',10,null,null);
+-- «Pagado» lo pone un evento de la 009; aquí basta la marca de estado, escrita como dueño.
+reset role;
+update juntia_data.credits set status='paid',paid_at=now() where id=pg_temp.id('credito_pagado');
+select tests.authenticate_as('a0120000-0000-4000-8000-0000000000a1');
+select is(pg_temp.one('me','expense_monthly',jsonb_build_object('rule_id',pg_temp.id(x.n),'amount_minor','0')),x.want,'elegible · recurrencia: '||x.why)
+ from (values ('terminada','JT925|projectionReferenceNotFound','terminada a mano'),
+  ('fin_hoy','JT925|projectionReferenceNotFound','con su última instancia cumplida'),
+  ('fin_luego','ok','con instancias por delante'),('pausada','ok','en pausa')) x(n,want,why);
+select is(pg_temp.one('me','goal_contribution',jsonb_build_object('goal_id',pg_temp.id('meta_vieja'),'amount_minor','100','frequency','once')),
+ 'JT925|projectionReferenceNotFound','elegible · meta archivada');
+select is(pg_temp.one('me','asset_value',jsonb_build_object('item_id',pg_temp.id('bien_viejo'),'amount_minor','100')),
+ 'JT925|projectionReferenceNotFound','elegible · bien archivado');
+select is(pg_temp.one('me','credit_extra_payment',jsonb_build_object('credit_id',pg_temp.id(x.n),'amount_minor','100','frequency','once','credit_mode','term')),
+ 'JT925|projectionReferenceNotFound','elegible · crédito '||x.why) from (values ('credito_viejo','archivado'),('credito_pagado','pagado')) x(n,why);
+
+-- =====================================================================================================================
 -- Escenarios: nombre, horizonte y tope de 10 por contexto.
 -- =====================================================================================================================
 select is(pg_temp.err($q$select public.projection_save_scenario(gen_random_uuid()::text,'me','  ',12,'[]')$q$),'JT923|projectionInvalid|name','nombre vacío');
