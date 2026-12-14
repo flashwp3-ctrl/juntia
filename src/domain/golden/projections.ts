@@ -100,7 +100,7 @@ export const E6B = { property: 30_000_000n, netWorth: 40_350_001n, unmarked: 6 }
 export const E6C = { rateE18: 4_867_550_565_343_037n, augustGain: 1_216_887n, augustValue: 251_216_887n, augustNetWorth: 61_786_376n } as const;
 export const E7 = {
   viaje: { month: "2027-06", balance: 6_800_000n }, fondo: { month: "2028-12", balance: 10_100_000n }, boda: { month: "2030-04", balance: 20_000_000n },
-  aprilEarmarked: 11_300_000n,
+  aprilEarmarked: 11_300_000n, aprilLowNoSalary: -2_457_829n,
 } as const;
 export const E7C = { fondo: 6_500_000n, boda: 6_000_000n } as const;
 export const E8 = { march: [15_569_128n, 17_509_132n] as Pair, marchOver: 1_550_000n, april: [17_442_171n, 19_867_176n] as Pair, aprilOver: 1_300_000n } as const;
@@ -122,7 +122,7 @@ const range = (min: bigint, max: bigint) => ({ kind: "range", min, max }) as con
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Fechas del día `day` de cada mes de 2027-01 en adelante, hasta 2032-02 (cubre los 60 meses). */
 function monthsFrom2027(day: number, count = 62): string[] {
-  return Array.from({ length: count }, (_, i) => `${2027 + Math.floor(i / 12)}-${pad((i % 12) + 1)}-${pad(day)}`);
+  return [...Array(count)].map((_, i) => `${2027 + Math.floor(i / 12)}-${pad((i % 12) + 1)}-${pad(day)}`);
 }
 function monthly(ruleId: string, kind: FlowOccurrence["kind"], context: FlowContext, day: number, amount: FlowOccurrence["amount"],
   firstPosition: number, o: Partial<{ goalId: string }> = {}): FlowOccurrence[] {
