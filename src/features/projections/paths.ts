@@ -63,4 +63,10 @@ export function monthsBetween(a: string, b: string): number {
   return yb * 12 + (mb - 1) - (ya * 12 + (ma - 1));
 }
 
+export type Prefill = Readonly<{ creditId: string; amount: string; date: string; mode: "term" | "payment"; frequency: "once" | "monthly" }>;
+
+/** T025 (C-16): del simulador de Créditos a un escenario nuevo. Solo navega con los datos del abono; no escribe. */
+export const carryToScenarioHref = (p: Prefill) =>
+  `${PROJECTIONS_PATH}?seccion=${SECTION_PARAM.scenarios}&escenario=nuevo&abono=${[p.creditId, p.amount, p.date, p.mode, p.frequency].join(",")}`;
+
 export { MONTH_RE };

@@ -44,7 +44,8 @@ function Marker({ shape, x, y, solid }: { shape: ChartSeries["shape"]; x: number
   return <circle cx={x} cy={y} r={3} fill={fill} stroke="currentColor" strokeWidth={1.4} />;
 }
 
-export function ProjectionChart({ series, caption, ariaLabel }: { series: readonly ChartSeries[]; caption: string; ariaLabel: string }) {
+/** `table={false}`: quien la usa pinta su propia tabla equivalente con las mismas cifras (la «Mes a mes» de la base). */
+export function ProjectionChart({ series, caption, ariaLabel, table = true }: { series: readonly ChartSeries[]; caption: string; ariaLabel: string; table?: boolean }) {
   const patternPrefix = useId().replace(/:/g, "");
   const months = series[0]?.points.map((p) => p.month) ?? [];
   const values = series.flatMap((s) => s.points.flatMap((p) => [p.low, p.high]).filter((v): v is bigint => v !== null));
@@ -74,7 +75,7 @@ export function ProjectionChart({ series, caption, ariaLabel }: { series: readon
           {[0.25, 0.5, 0.75].map((t) => <line key={t} x1={PAD.left} x2={W - PAD.right} y1={PAD.top + t * (H - PAD.top - PAD.bottom)} y2={PAD.top + t * (H - PAD.top - PAD.bottom)} stroke="var(--color-border-subtle)" strokeWidth="0.6" />)}
           {zeroY !== null ? <line x1={PAD.left} x2={W - PAD.right} y1={zeroY} y2={zeroY} stroke="var(--color-border-strong)" strokeWidth="0.8" strokeDasharray="2 2" /> : null}
           {series.map((s, index) => {
-            const pts = s.points.map((p, i) => (p.high === null ? null : { ...p, x: x(i), low: p.low === null ? p.high : p.low, yHigh: y(p.high), yLow: y(p.low === null ? p.high : p.low) })).filter((p): p is NonNullable<typeof p> => p !== null);
+            const pts = s.points.flatMap((p, i) => (p.high === null ? [] : [{ month: p.month, x: x(i), low: p.low ?? p.high, high: p.high, yHigh: y(p.high), yLow: y(p.low ?? p.high) }]));
             const line = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.yHigh.toFixed(1)}`).join(" ");
             const band = s.kind === "band" && pts.some((p) => p.low !== p.high)
               ? `${pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.yHigh.toFixed(1)}`).join(" ")} ${[...pts].reverse().map((p) => `L${p.x.toFixed(1)},${p.yLow.toFixed(1)}`).join(" ")} Z`
@@ -84,7 +85,9 @@ export function ProjectionChart({ series, caption, ariaLabel }: { series: readon
               <g key={s.id} style={{ color }}>
                 {band ? <path d={band} fill={`url(#${patternPrefix}-pat-${index})`} stroke="none" /> : null}
                 <path d={line} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray={s.dash} strokeLinecap="round" strokeLinejoin="round" />
+                {band ? <path d={pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.yLow.toFixed(1)}`).join(" ")} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray={s.dash} strokeLinecap="round" strokeLinejoin="round" /> : null}
                 {pts.map((p, i) => <Marker key={p.month} shape={s.shape} x={p.x} y={p.yHigh} solid={i === 0} />)}
+                {band ? pts.map((p, i) => (p.low === p.high ? null : <Marker key={`low-${p.month}`} shape={s.shape} x={p.x} y={p.yLow} solid={i === 0} />)) : null}
               </g>
             );
           })}
@@ -104,7 +107,8 @@ export function ProjectionChart({ series, caption, ariaLabel }: { series: readon
         ))}
       </ul>
       <figcaption className="text-[0.75rem] leading-[1.45] text-pretty text-ink-secondary">{caption}</figcaption>
-      <div aria-label={ariaLabel}>
+      {table ? (
+      <div role="group" aria-label={ariaLabel}>
         <p className={`mb-2 lg:hidden ${c.chart.table}`}>{c.chart.table}</p>
         <div className="flex flex-col gap-2 lg:hidden">
           {series[0]?.points.map((p, i) => (
@@ -116,7 +120,7 @@ export function ProjectionChart({ series, caption, ariaLabel }: { series: readon
                 return (
                   <div key={s.id} className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
                     <dt className="text-ink-secondary">{s.label}</dt>
-                    <dd className="text-right text-ink tabular-nums">{point?.high == null ? copy.forecast.none : point.low === point.high ? cop(point.high) : c.chart.range(cop(point.low), cop(point.high))}</dd>
+                    <dd className="text-right text-ink tabular-nums">{point?.high == null ? c.noFigure : point.low === point.high ? cop(point.high) : c.chart.range(cop(point.low ?? point.high), cop(point.high))}</dd>
                   </div>
                 );
               })}
@@ -139,13 +143,14 @@ export function ProjectionChart({ series, caption, ariaLabel }: { series: readon
                 </th>
                 {series.map((s) => {
                   const point = s.points[i];
-                  return <td key={s.id} className="py-1.5 pr-3 text-right text-ink tabular-nums">{point?.high == null ? copy.forecast.none : point.low === point.high ? cop(point.high) : c.chart.range(cop(point.low), cop(point.high))}</td>;
+                  return <td key={s.id} className="py-1.5 pr-3 text-right text-ink tabular-nums">{point?.high == null ? c.noFigure : point.low === point.high ? cop(point.high) : c.chart.range(cop(point.low ?? point.high), cop(point.high))}</td>;
                 })}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      ) : null}
     </figure>
   );
 }

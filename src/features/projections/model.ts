@@ -12,7 +12,11 @@ import { cop } from "@/features/credits/format";
 const c = copy.projections;
 
 export type Names = Readonly<Record<string, string>>;
-export type Reference = Readonly<{ id: string; name: string; context: FlowContext }>;
+export type Reference = Readonly<{
+  id: string; name: string; context: FlowContext;
+  /** Solo en recurrencias: para ofrecer cada ajuste sobre las que admite. */
+  kind?: "expense" | "income" | "goal_contribution"; open?: boolean;
+}>;
 
 export type LineView = Readonly<{
   key: string;
@@ -125,12 +129,10 @@ export type ProjectionScreen = Readonly<{
   /** Solo para la marca de C-10: las recurrencias de gasto fijas y los bienes que admite. */
   markOptions: readonly Readonly<{ ruleId: string; ruleName: string; items: readonly Reference[] }>[];
   /** T025: el abono que llega del simulador de Créditos para empezar un escenario (C-16). */
-  prefill: Readonly<{ creditId: string; creditName: string; amount: string; date: string; mode: "term" | "payment" }> | null;
-  names: Readonly<{ me: string; partner: string; viewerId: string }>;
+  prefill: Readonly<{ creditId: string; creditName: string; amount: string; date: string; mode: "term" | "payment"; frequency: "once" | "monthly" }> | null;
+  names: Readonly<{ me: string; partner: string; viewerId: string; first: string }>;
   empty: boolean;
 }>;
-
-const amountText = (a: Amount) => (a.kind === "fixed" ? `${a.amount}` : `${a.min}—${a.max}`);
 
 /** Un importe de un ajuste en pesos, como se lee en la lista. */
 const show = (a: Amount) => (a.kind === "fixed" ? cop(a.amount) : `${cop(a.min)}–${cop(a.max)}`);
@@ -190,7 +192,7 @@ function creditOf(x: CreditSummary, names: Names): CreditView {
   return { creditId: x.creditId, name: names[x.creditId] ?? "", supposed: x.supposed, balanceAtEnd: x.balanceAtEnd, horizonInterest: x.horizonInterest, estimatedEnd: x.estimatedEnd, origin: x.origin, simulatedFrom: x.simulatedFrom };
 }
 
-export type AdjustmentNames = Readonly<{ rules: Names; credits: Names; goals: Names; items: Names; adjustments: Names }>;
+export type AdjustmentNames = Readonly<{ rules: Names; credits: Names; goals: Names; items: Names; adjustments: Names; members: Names }>;
 
 /**
  * El texto de un ajuste en la lista y en la hoja (12·2c): qué cambia y desde cuándo. No lleva cifras calculadas por
@@ -244,5 +246,3 @@ export function projectionView(p: Projection, names: AdjustmentNames, adjustment
     assumptions: p.assumptions,
   };
 }
-
-export { amountText };

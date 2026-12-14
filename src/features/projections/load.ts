@@ -5,15 +5,16 @@ import "server-only";
 // lectura que no casa (`projectionIncoherent`), es el estado de error, nunca un vacío ni un cero. El modelo se arma aquí, en
 // el servidor, con lo que ya calculó el dominio (R6); el dominio no se recalcula en la interfaz.
 import { redirect } from "next/navigation";
-import { DEFAULT_HORIZON_MONTHS } from "@/domain/projections";
+import { compare, DEFAULT_HORIZON_MONTHS, type Adjustment, type Comparison } from "@/domain/projections";
 import { loadCouple } from "@/features/couple/load";
-import { projectionOverview, type ProjectionContext, type ProjectionRead } from "@/lib/db/projections";
+import { projectionOverview, projectionRead, projectionReadProblems, type ProjectionContext, type ProjectionRead } from "@/lib/db/projections";
 import { DbError, mapDbError } from "@/lib/db/errors";
 import { timed, type P95Alert } from "@/lib/perf/p95-alert";
 import { createClient } from "@/lib/supabase/server";
 import {
   adjustmentNames, projectionView, type AdjustmentNames, type Names, type ProjectionScreen, type Reference, type ScenarioOpen,
 } from "./model";
+import type { Prefill } from "./paths";
 
 export type ProjectionsLoad =
   | { status: "ok"; screen: ProjectionScreen }
@@ -27,7 +28,7 @@ export type ProjectionsRequest = Readonly<{
   horizonMonths: number | null;
   scenarioId: string | null;
   compareIds: readonly string[];
-  prefill: Readonly<{ creditId: string; amount: string; date: string; mode: "term" | "payment" }> | null;
+  prefill: Prefill | null;
   volver: string;
 }>;
 
@@ -54,7 +55,12 @@ async function couple(): Promise<{ ok: true; active: boolean; me: string; partne
 function references(read: ProjectionRead): ProjectionScreen["catalog"] {
   const rules = new Map<string, Reference>(), credits = new Map<string, Reference>(), goals = new Map<string, Reference>(), items = new Map<string, Reference>();
   const add = (map: Map<string, Reference>, id: string, name: string, context: "me" | "us") => { if (!map.has(id)) map.set(id, { id, name, context }); };
-  for (const o of read.input.occurrences) add(rules, o.ruleId, o.name, o.context);
+  for (const o of read.input.occurrences) {
+    const open = o.certainty === "conditional" || o.amount.kind === "unknown";
+    const seen = rules.get(o.ruleId);
+    if (!seen) rules.set(o.ruleId, { id: o.ruleId, name: o.name, context: o.context, kind: o.kind, open });
+    else if (open && !seen.open) rules.set(o.ruleId, { ...seen, open });
+  }
   for (const c of read.input.commitments) add(rules, c.rule.ruleId, c.rule.name, c.rule.context);
   for (const c of read.input.credits) add(credits, c.id, c.name, c.context);
   for (const g of read.input.goals) add(goals, g.id, g.name, g.context);
@@ -89,6 +95,7 @@ function names(read: ProjectionRead, who: { me: string; partner: string }): { na
     goals: Object.fromEntries(references(read).goals.map((g) => [g.id, g.name])),
     items: Object.fromEntries(references(read).items.map((i) => [i.id, i.name])),
     adjustments: {},
+    members: memberNames,
   };
   return { names: base, members: memberNames };
 }
@@ -97,6 +104,26 @@ function isEmpty(read: ProjectionRead): boolean {
   const p = read.input;
   return p.occurrences.length === 0 && p.credits.filter((c) => c.status === "active").length === 0
     && p.goals.length === 0 && p.items.every((i) => i.snapshots.length === 0) && p.commitments.length === 0;
+}
+
+/**
+ * El resultado de un borrador sin guardar (P-5a): se lee lo mismo que la pantalla y se calcula con el dominio. Solo lee.
+ * Lanza si la lectura no casa; quien llama lo convierte en el estado de error.
+ */
+export async function previewScenario(context: ProjectionContext, horizonMonths: number, adjustments: readonly Adjustment[]) {
+  const pair = await couple();
+  if (!pair.ok || (context === "us" && !pair.active)) throw new DbError("coupleNotActive");
+  const data = await projectionRead(await createClient(), { context, horizonMonths });
+  if (projectionReadProblems(data).length > 0) throw new DbError("projectionIncoherent");
+  const comparison: Comparison = compare(data.input, {
+    context, horizonMonths, scenarios: [{ id: "draft", context, name: "draft", horizonMonths, adjustments }],
+  });
+  const { names: baseNames } = names(data, pair);
+  const scenario = comparison.scenarios[0]!;
+  return {
+    result: projectionView(scenario.projection, { ...baseNames, adjustments: adjustmentNames(adjustments, baseNames) }, adjustments),
+    difference: scenario.difference,
+  };
 }
 
 export async function loadProjections(request: ProjectionsRequest): Promise<ProjectionsLoad> {
@@ -138,7 +165,7 @@ export async function loadProjections(request: ProjectionsRequest): Promise<Proj
       : null;
     const credit = request.prefill === null ? null : data.input.credits.find((c) => c.id === request.prefill!.creditId);
     const prefill = request.prefill && credit
-      ? { creditId: credit.id, creditName: credit.name, amount: request.prefill.amount, date: request.prefill.date, mode: request.prefill.mode }
+      ? { ...request.prefill, creditName: credit.name }
       : null;
 
     return {
@@ -161,7 +188,7 @@ export async function loadProjections(request: ProjectionsRequest): Promise<Proj
           : null,
         marks: data.marks.map((m) => ({ ruleId: m.ruleId, itemId: m.itemId, version: m.version })),
         markOptions: markOptions(data, request.context),
-        names: { ...members, viewerId: data.input.viewer, me: pair.me, partner: pair.partner },
+        names: { viewerId: data.input.viewer, me: pair.me, partner: pair.partner, first: members[data.input.members[0]?.userId ?? ""] ?? "" },
         empty: isEmpty(data),
         prefill,
       },

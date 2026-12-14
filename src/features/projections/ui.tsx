@@ -52,7 +52,7 @@ export function Figure({ label, amount, band, note, size = "lg", mark = true }: 
   const value = band !== undefined && band !== null
     ? <BandValue band={band} />
     : amount === undefined || amount === null
-      ? <span className="text-[0.875rem] font-medium text-ink-secondary italic">{copy.forecast.none}</span>
+      ? <span className="text-[0.875rem] font-medium text-ink-secondary italic">{c.noFigure}</span>
       : cop(amount);
   return (
     <div className="flex min-w-0 flex-col gap-1">
