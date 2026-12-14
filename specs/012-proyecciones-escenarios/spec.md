@@ -375,9 +375,12 @@ comps aprobados; axe sin violaciones graves.
 
 ### Edge Cases
 
-- **Sin punto de partida** (ninguna cuenta con saldo en los grupos elegidos):
-  no hay saldo proyectado; las deudas y el patrimonio se proyectan igual, y la
-  pantalla invita a registrar un saldo en Patrimonio (C-3).
+- **Sin punto de partida** (en Yo, ninguna cuenta con saldo en los grupos
+  elegidos): no hay saldo proyectado **ni total de patrimonio proyectado**; las
+  deudas, los bienes, las inversiones supuestas y las demás cuentas se muestran
+  cada uno en su línea, sin sumarlos, y la pantalla dice que falta el punto de
+  partida e invita a registrar un saldo en Patrimonio (C-3; FR-040; E1g). Un
+  saldo declarado de $0 sí es un punto de partida.
 - **Saldo desactualizado en el punto de partida**: sigue sumando, con su fecha,
   y la proyección dice cuántos lo están (C-3; 40.13).
 - **Cuenta «sin saldo»**: no suma al punto de partida ni al patrimonio.
@@ -403,7 +406,9 @@ comps aprobados; axe sin violaciones graves.
   origen rotulado (009 FR-056).
 - **Ajuste cuyo objetivo desaparece** (la recurrencia termina, el crédito se paga
   o se archiva, la meta se archiva): el ajuste queda «sin efecto» y se dice;
-  nunca se aplica a otro elemento ni se borra solo (FR-066).
+  nunca se aplica a otro elemento ni se borra solo, y se conserva al renombrar o
+  editar otros ajustes (FR-066; E10e).
+- **Dos ajustes sobre lo mismo**: la regla de FR-061 (E1f).
 - **Abono supuesto mayor que el saldo proyectado del crédito**: el adaptador lo
   recorta al saldo de esa fecha ante `prepayment_exceeds_balance` y lo dice («se
   aplicarían $X de $Y; el crédito quedaría saldado»); el saldo de las cuentas
@@ -565,7 +570,12 @@ comps aprobados; axe sin violaciones graves.
   declarado sin cambios, más los bienes con su valor declarado (sin valorización
   salvo C-9 y C-10), más las inversiones supuestas de los ajustes, menos las
   deudas proyectadas y las otras deudas. Parte de la función del patrimonio a hoy
-  de la 010 y no la reimplementa. Las metas no se suman (37.6).
+  de la 010 y no la reimplementa. Las metas no se suman (37.6). **En Yo, sin
+  punto de partida no hay total de patrimonio proyectado** (ni en la base ni en
+  un escenario, ni diferencia entre ellos): no se toma el saldo como $0 ni se
+  suma lo demás como si fuera el total; cada componente se muestra en su línea
+  (E1g). En Nosotros no hay punto de partida: el patrimonio es el de la 010 con
+  las cuentas en su saldo declarado, como hasta ahora (E6).
 - **FR-041**: El inmueble sobre planos en la proyección (C-10; decisión 43.10). Con C-10
   (a): la persona puede **marcar**, como supuesto de la proyección, que una
   recurrencia de gasto **de importe fijo**, del mismo contexto y sin crédito
@@ -653,6 +663,20 @@ comps aprobados; axe sin violaciones graves.
   Desde un escenario de Yo, sobre un elemento **de Nosotros** solo valen el
   abono a un crédito de Nosotros (6) y el aporte a una meta de Nosotros (8)
   (FR-066).
+
+  **Dos ajustes sobre lo mismo** (una sola regla; E1f):
+
+  - **Sobre una misma recurrencia** (ajustes 1, 3 y 5): sus periodos, de «desde»
+    a «hasta» (sin «hasta», sin fin), **no se pueden cruzar**. Si se cruzan, el
+    guardado se rechaza sin escribir nada y se dice cuáles son; para escalonar,
+    el primero lleva «hasta».
+  - **Sobre un mismo supuesto de la base** (ajuste 11: «otros gastos» y «tu
+    parte», cada uno por separado) y **sobre un mismo bien existente** (ajuste
+    9), que solo tienen «desde»: desde su fecha rige el de «desde» más reciente;
+    dos con la misma fecha se rechazan.
+  - Los demás ajustes crean elementos nuevos o se suman (gastos e ingresos
+    nuevos, abonos, aportes, inversiones); los abonos conservan su límite de uno
+    mensual por crédito.
 - **FR-062**: Rendimiento y valorización (C-9; decisión 43.9). Con C-9 (a): **solo con
   una tasa E.A. que la persona escribe**, en el ajuste «invertir» y en un bien
   supuesto o con valor supuesto; sin tasa escrita, 0 %. La tasa se rotula «tasa
@@ -694,8 +718,11 @@ comps aprobados; axe sin violaciones graves.
   bloque de «tu parte». Nada de eso cambia la base ni los escenarios de Nosotros
   (FR-083).
   **Referencias sin bloqueo:** los ajustes guardan el id del elemento **sin FK**
-  que impida borrar, terminar o archivar ese elemento; se validan solo al
-  escribir. Si el elemento desaparece (recurrencia terminada, crédito pagado o
+  que impida borrar, terminar o archivar ese elemento. Se validan **solo al
+  escribir un ajuste nuevo o cambiado** (algún dato distinto del guardado, sin
+  contar su posición). **Un ajuste que no cambia se conserva tal cual**, aunque
+  su elemento ya no exista o ya no se pueda leer: renombrar el escenario o editar
+  otros ajustes se acepta, y su ausencia no es un error (E10e). Si el elemento desaparece (recurrencia terminada, crédito pagado o
   archivado, meta archivada, acceso perdido), el ajuste queda **«sin efecto»**,
   se dice y no se calcula; nunca se reasigna ni se borra solo, y la lectura no
   distingue «borrado» de «sin acceso», para no delatar nada de la otra persona.

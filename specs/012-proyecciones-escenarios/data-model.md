@@ -83,9 +83,13 @@ autor y el instante, sin el contenido.
 ## `juntia_data.projection_adjustments` (C-8, C-9; FR-061, FR-062, FR-066)
 
 Los ajustes de un escenario, en orden. Se escriben **solo junto con su
-escenario** (guardar reemplaza la lista entera, con la versión esperada del
-escenario). Cada ajuste conserva su `id` entre guardados, para saber cuáles son
-nuevos o cambiados (FR-069).
+escenario** (guardar envía la lista entera, con la versión esperada del
+escenario; lo que no viene se borra). Cada ajuste conserva su `id` entre
+guardados. Es **nuevo** si su `id` no está guardado en ese escenario y
+**cambiado** si difiere de la fila guardada en algo distinto de `position`; la
+comparación la hace el servidor. Un ajuste **sin cambios no se vuelve a insertar
+ni se revalida** (solo se puede mover su `position`), así que el trigger de
+referencias no se dispara para él (FR-066, FR-069).
 
 | Columna | Tipo | Regla |
 | --- | --- | --- |
@@ -128,7 +132,14 @@ ADR-017 §1), y solo los tipos que valen en el contexto del escenario (FR-061):
 
 El PR A la fija en el dominio y en pgTAP, **una fila por tipo y contexto**.
 
-**A qué apunta cada ajuste (FR-066), validado en la escritura:** `rule_id`,
+**Dos ajustes sobre lo mismo** (FR-061), validado al escribir para cada par en
+que alguno es nuevo o cambió: con el mismo `rule_id`, los periodos
+`[starts_on, ends_on]` (`ends_on` nulo = sin fin) no se cruzan; con
+`base_override` sobre el mismo supuesto, o `asset_value` sobre el mismo
+`item_id` (ambos sin `ends_on`), no comparten `starts_on`, y desde cada fecha
+rige el de `starts_on` más reciente.
+
+**A qué apunta cada ajuste (FR-066), validado al escribir un ajuste nuevo o cambiado:** `rule_id`,
 `credit_id`, `goal_id` e `item_id` deben ser del contexto del escenario; en un
 escenario de Yo, también de Nosotros si su dueño es miembro activo, **solo** con
 `credit_extra_payment` y `goal_contribution`; en uno de Nosotros, **nunca** de
@@ -155,7 +166,7 @@ escenario (ADR-025 §3):
 | Deuda *m* por crédito | `creditBalanceAt` al cierre de *m*; con abonos del escenario, la tabla de `buildSchedule` con los abonos únicos como eventos simulados (recortados al saldo) y como mucho uno mensual, armada una vez por crédito y escenario. Desde el primer ajuste sobre un crédito con recurrencia vinculada, su cuota sale de esa tabla y se suprimen las instancias de la recurrencia (FR-030). Un crédito supuesto, su tabla desde el desembolso (el mes anterior a la primera cuota) |
 | Bien *m* | Valor vigente + Σ cuotas marcadas (C-10) sin resolver, de versión fija y posteriores a la foto, hasta *m*; o el valor supuesto de un ajuste desde su fecha; con tasa, valorización al cierre de cada mes posterior al de la fecha, truncada al peso |
 | Inversión supuesta *m* | Importe invertido + rendimientos mensuales truncados al peso (FR-062) |
-| Patrimonio *m* (bajo, alto) | Saldo proyectado + demás cuentas + bienes + inversiones − deudas − otras deudas |
+| Patrimonio *m* (bajo, alto) | Saldo proyectado + demás cuentas + bienes + inversiones − deudas − otras deudas. **En Yo, nulo sin punto de partida** (como el saldo): los componentes van por línea, sin total (FR-040). En Nosotros, sin saldo proyectado: cuentas declaradas + bienes − deudas − otras deudas |
 | Meta *m* | `goal_balance` + aportes hasta *m*: en Yo, los programados propios y los de los ajustes; en Nosotros, solo los de los ajustes (FR-050); mes del objetivo |
 | Aportado a lo de Nosotros (Yo) | Σ de los abonos de un escenario de Yo a créditos de Nosotros, en su línea, junto a cuánto baja «tu parte» de la deuda (FR-066; E9b) |
 | Después del horizonte | Por crédito, su saldo pendiente y fecha estimada; por ajuste en cuotas, las que quedan; por recurrencia con fin, sus instancias leídas por regla (FR-023) |
@@ -188,9 +199,10 @@ invoker`, que **compone en una sola sentencia**, con una sola instantánea y un
 
 **Sin redefinir** ninguna de esas funciones. El servidor comprueba la coherencia
 antes de calcular (cada `version_no` entre las versiones devueltas; cada vínculo
-crédito–recurrencia igual en las dos fuentes; cada ajuste con su elemento), relee
-una vez lo que falta y, si no casa, devuelve un error claro; nunca mezcla
-versiones ni devuelve cifras parciales. El mismo error para un contexto o un
+crédito–recurrencia igual en las dos fuentes), relee una vez lo que falta y, si
+no casa, devuelve un error claro; nunca mezcla versiones ni devuelve cifras
+parciales. **Un ajuste cuyo elemento no está en las entradas no es un error de
+coherencia**: queda «sin efecto» (FR-066), sin releer y sin decir por qué falta. El mismo error para un contexto o un
 escenario ajeno que para uno inexistente. En Nosotros, la respuesta es idéntica
 byte a byte con y sin lo privado de cada uno (E9).
 
@@ -203,7 +215,7 @@ de recurrencias es acotada (R4 del Plan).
 | --- | --- | --- |
 | `projection_declare_base_assumptions` | Inserta los supuestos de la base | Declaración vigente vista, bajo `pg_advisory_xact_lock` por contexto |
 | `projection_set_asset_mark` | Crea, cambia o quita (nulo) la marca de una regla | Versión esperada; `FOR UPDATE` |
-| `projection_save_scenario` | Crea o reemplaza un escenario con su lista de ajustes, validando la matriz, el mismo contexto, las fechas, los topes y el crédito supuesto | Versión esperada del escenario; tope de 10 bajo `pg_advisory_xact_lock` al crear |
+| `projection_save_scenario` | Crea o reemplaza un escenario con su lista de ajustes, validando la matriz, los topes, el crédito supuesto, los ajustes sobre lo mismo y, en los ajustes nuevos o cambiados, el contexto de la referencia y las fechas | Versión esperada del escenario; tope de 10 bajo `pg_advisory_xact_lock` al crear |
 | `projection_delete_scenario` | Borra un escenario y sus ajustes | Versión esperada |
 
 Orden en cada escritura: idempotencia, bloqueo y versión, validación, escritura,

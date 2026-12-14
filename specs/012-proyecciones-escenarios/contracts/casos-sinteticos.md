@@ -5,7 +5,9 @@
 están escritos para las opciones (a) de Clarify
 ([clarify-preguntas.md](../clarify-preguntas.md)), que los fundadores eligieron
 el 13 de diciembre de 2026 (decisión 43). La revisión adversarial del gestor del
-mismo día añadió E1d, E1e, E5c, E5d, E5e, E6c, E9b y E10d.
+mismo día añadió E1d, E1e, E5c, E5d, E5e, E6c, E9b y E10d. La ronda 1 de GPT sobre el
+PR #192 añadió E1f, E1g, E7c y E10e, calculados a mano como diferencias sobre
+E1, E1d y E7.
 
 **Cómo se calculó, aparte de la implementación.** La sesión de documentación de
 la spec lo hizo el 13 de diciembre de 2026 con un script de referencia **fuera
@@ -132,6 +134,31 @@ diciembre, por confirmar». Diciembre: **$7.499.999 a $7.985.000**; abril de
 2027: **$15.992.171 a $18.417.176** ($150.000 menos en todos los meses). La
 cuota 10 de S6 (2026-12-10) **no** entra: las cuotas de la tabla cuentan desde
 hoy (como `tableInstallments` de la 011).
+
+### E1f · Dos ajustes sobre lo mismo (FR-061)
+
+Sobre «Menos gastos» (E1d):
+
+- un segundo cambio de «otros gastos del mes», **$500.000 a $900.000 desde el
+  2027-03-01**: enero y febrero usan $600.000 a $1.000.000, marzo y abril el
+  nuevo. Abril de 2027: **$17.542.171 a $19.967.176**;
+- el segundo con fecha **2027-01-01**, la misma del primero: **rechazado**.
+
+Sobre E1, sobre la recurrencia del Gimnasio ($150.000):
+
+- «cambiar a $200.000 desde el 2027-01-01» (sin «hasta») y «quitar desde el
+  2027-03-01»: **rechazado**, los periodos se cruzan;
+- el primero con «hasta el 2027-02-28»: aceptado. Enero y febrero restan $50.000
+  más; marzo y abril, $150.000 menos. Abril de 2027: **$16.342.171 a
+  $18.767.176**.
+
+### E1g · Sin punto de partida (FR-040)
+
+Como E1, pero las cuentas del grupo «a la vista» están todas «sin saldo». **No
+hay saldo proyectado ni total de patrimonio proyectado**, y la pantalla dice que
+falta el punto de partida. A abril de 2027 se muestran, cada uno en su línea y
+sin sumarlos: las demás cuentas $24.450.000, la deuda S6 $6.111.122 y lo
+apartado $6.100.000. No aparece ningún «$0» de saldo ni de patrimonio.
 
 ---
 
@@ -393,6 +420,11 @@ meses, ajustes:
 - **E7b**: con «Tres metas» y además el ajuste de E3, a abril de 2027 lo
   apartado ($11.300.000) pasa del borde bajo del saldo proyectado
   (−$2.457.829): aviso neutro, sin cifra de «faltante» ni «libre» (FR-051).
+- **E7c**: «Tres metas» con horizonte de **12 meses** (hasta diciembre de 2027).
+  Viaje llega en junio. **El Fondo de emergencia queda en $6.500.000 de
+  $10.000.000** (2.900.000 + 12 × 300.000) y **la Boda en $6.000.000 de
+  $20.000.000** (12 × 500.000): «con estos supuestos, no llegaría a su objetivo
+  dentro del horizonte», sin proponer importes.
 - Juntia no reparte, no ordena y no sugiere importes.
 
 ## E8 · Un inmueble de inversión, en Yo de Ana (FR-063)
@@ -484,6 +516,13 @@ plazo»**, después de la cuota 25.
   ajuste nuevo se rechaza («la fecha ya pasó»), sin escribir nada.
 
 ---
+
+- **E10e · guardar con un ajuste sin efecto** (FR-066). En el escenario de E10c,
+  Ana **renombra** y añade un gasto único nuevo: **se acepta**, y el ajuste del
+  Gimnasio se conserva igual, «sin efecto». Si cambia su importe a $210.000, se
+  **rechaza** sin escribir, con el mismo error que un id inexistente. Lo mismo
+  con un abono de Ana a un crédito de Nosotros que Beto archivó (E9): se conserva
+  y la lectura no dice si fue archivado o si Ana perdió el acceso.
 
 ## Propiedades (todas las pruebas)
 
