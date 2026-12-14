@@ -107,7 +107,8 @@ export function adjustOccurrences(occurrences: readonly FlowOccurrence[], versio
         && (x.endsOn === null || o.plannedDate <= x.endsOn)
         && o.kind === (x.kind === "expense_monthly" ? "expense" : "income"))
       : undefined;
-    if (a === undefined) { out.push(o); continue; }
+    // Incluir un importe desconocido sin escribir uno no cambia nada: el ajuste queda «sin efecto».
+    if (a === undefined || (a.kind === "income_include_conditional" && a.amount === null && o.amount.kind === "unknown")) { out.push(o); continue; }
     applied.add(a.id);
     let next: FlowOccurrence;
     if (a.kind === "income_include_conditional") {

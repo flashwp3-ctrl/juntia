@@ -91,6 +91,7 @@ select is(pg_temp.one('us','income_include_conditional',jsonb_build_object('rule
 select is(pg_temp.one('me','expense_once','{"label":"Viaje","amount_minor":"300000000","installments":3}'),'ok','matriz me expense_once');
 select is(pg_temp.one('us','expense_once','{"label":"Viaje","amount_minor":"300000000","share_first_member_bp":6000}'),'ok','matriz us expense_once');
 select is(pg_temp.one('me','expense_monthly',jsonb_build_object('rule_id',pg_temp.id('gym'),'amount_minor','0')),'ok','matriz me expense_monthly');
+select is(pg_temp.one('me','expense_monthly',jsonb_build_object('rule_id',pg_temp.id('gym'),'amount_minor','100','installments',3)),'JT923|projectionInvalid','cambiar un gasto registrado no admite cuotas');
 select is(pg_temp.one('us','expense_monthly',jsonb_build_object('rule_id',pg_temp.id('arriendo_nos'),'amount_min_minor','100','amount_max_minor','200')),'ok','matriz us expense_monthly');
 select is(pg_temp.one('me','credit_extra_payment',jsonb_build_object('credit_id',pg_temp.id('credito'),'amount_minor','100000000','frequency','once','credit_mode','term')),'ok','matriz me credit_extra_payment');
 select is(pg_temp.one('us','credit_extra_payment',jsonb_build_object('credit_id',pg_temp.id('credito_nos'),'amount_minor','100000000','frequency','monthly','credit_mode','payment')),'ok','matriz us credit_extra_payment');

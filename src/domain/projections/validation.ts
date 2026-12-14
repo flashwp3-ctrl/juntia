@@ -53,7 +53,8 @@ function fieldCodes(a: Adjustment, context: FlowContext): ViolationCode[] {
     case "expense_monthly":
       if (a.ruleId === null) need(label(a.label), "invalid_label");
       need(amountOk(a.amount, a.ruleId !== null), "invalid_amount");
-      if (a.installments !== null) need(integer(a.installments, 1, MAX_TERM_MONTHS), "invalid_installments");
+      // Cambiar o quitar uno registrado va «desde» y «hasta» (FR-061): el número de cuotas no significa nada.
+      if (a.installments !== null) need(a.ruleId === null && integer(a.installments, 1, MAX_TERM_MONTHS), "invalid_installments");
       break;
     case "credit_extra_payment": need(money(a.amount), "invalid_amount"); break;
     case "credit_hypothetical":

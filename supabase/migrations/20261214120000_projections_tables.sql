@@ -140,7 +140,7 @@ create table juntia_data.projection_adjustments (
     goal_target_minor,ends_on,frequency,credit_mode,rate_ea_millionths)=0
   when 'expense_monthly' then (rule_id is null)<>(label is null)
    and (amount_minor is null)<>(amount_min_minor is null)
-   and (rule_id is null or share_first_member_bp is null)
+   and (rule_id is null or num_nonnulls(share_first_member_bp,installments)=0)
    and num_nonnulls(credit_id,goal_id,item_id,other_expenses_kind,include_partner_share,goal_target_minor,frequency,credit_mode,
     rate_ea_millionths)=0
   when 'credit_extra_payment' then credit_id is not null and amount_minor is not null and frequency is not null and credit_mode is not null

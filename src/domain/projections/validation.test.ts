@@ -79,6 +79,12 @@ describe("topes e importes", () => {
   });
 });
 
+describe("cuotas al cambiar un gasto registrado (FR-061)", () => {
+  it("cambiar o quitar uno registrado no admite número de cuotas", () => {
+    expect(codes(mine({ ...ADJ.gym200, installments: 3 }))).toEqual(["invalid_installments"]);
+  });
+});
+
 describe("fechas pasadas y ajustes que no cambian (E10d, E10e)", () => {
   const saved = mine(ADJ.trip, { ...ADJ.secondIncome, startsOn: "2027-01-15" });
   it("renombrar con ajustes viejos se acepta; uno nuevo con fecha pasada, no", () => {

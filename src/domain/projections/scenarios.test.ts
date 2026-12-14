@@ -70,6 +70,16 @@ describe("E4 · segundo ingreso y bono incluido", () => {
   });
 });
 
+describe("incluir un ingreso desconocido (FR-061, ajuste 3)", () => {
+  const world = anaWorld();
+  const unknown = { ...world, occurrences: world.occurrences.map(o => (o.ruleId === "r-bono" ? { ...o, amount: { kind: "unknown" as const } } : o)) };
+  it("sin un importe supuesto queda sin efecto y sigue fuera de la base", () => {
+    const p = run([{ ...ADJ.bonus, amount: null }], 4, unknown);
+    expect(p.adjustments).toEqual([{ id: ADJ.bonus.id, status: "no_effect" }]);
+    expect(p.outsideBase.some(o => o.ruleId === "r-bono")).toBe(true);
+  });
+});
+
 describe("E8 · un inmueble de inversión", () => {
   const p = run([ADJ.rentMarch, ADJ.rentMay, ADJ.administration]);
   it("marzo y abril (la vacancia), sin cifra de rentabilidad", () => {
