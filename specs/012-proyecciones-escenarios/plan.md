@@ -144,7 +144,7 @@ esta spec no lo cambia.
 
 ### ADR que necesita el slice
 
-**ADR-025**, en este PR, **Propuesto**. Su aceptación es condición para empezar
+**ADR-025**, en este PR, **Aceptado** (13 de diciembre de 2026). Su aceptación es condición para empezar
 el PR A. Ningún otro ADR cambia; las notas de ADR-024 §3 («Ampliación futura») y
 de ADR-017 §3 que remiten a ADR-025, y la de inventario de ADR-013, las escriben,
 respectivamente, el PR documental al aceptarse ADR-025 y el PR A (R8).

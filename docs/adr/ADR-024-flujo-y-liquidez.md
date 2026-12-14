@@ -83,6 +83,8 @@ El mes en curso muestra «ya pasó» y «por confirmar» **lado a lado**; un mes
 
 **Ampliación futura:** Proyecciones y escenarios amplía esta política con su ADR (ADR-i), con supuestos visibles (28.12). No la sustituye en silencio.
 
+**Nota (13 de diciembre de 2026).** Esa ampliación es [ADR-025](ADR-025-proyecciones-y-escenarios.md) §5 (Aceptado), que rige solo dentro de la ruta de Proyecciones. Fuera de ella, esta sección no cambia.
+
 ### 4. Fuentes y ningún peso contado dos veces
 
 - **Lo real:** los movimientos activos con fecha en el mes, por contexto, con la parte de quien lee en Nosotros (las asignaciones guardadas).

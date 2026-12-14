@@ -816,7 +816,7 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
     - *Constancia:* hasta este cierre, esta línea decía que la 010 estaba «en documentación activa» desde el 12 de diciembre de 2026 (PR #182), con el Clarify respondido ese día (decisión 37).
   - **Flujo y liquidez (spec 011): aceptada con salvedades el 13 de diciembre de 2026** (decisión 44), en producción desde ese día: el backend con el #191 (`cd08925`; migraciones con la etiqueta `db-prod-2026-12-13-flujo`) y la interfaz con el #193 (`8b730d2`). Salvedades: axe a 1440, la medición D-8 y la revalidación con datos reales (32.3), pendientes. La evidencia está en `specs/011-flujo-liquidez/evidence.md`.
     - *Constancia:* hasta este cierre, esta línea decía que la 011 estaba «en documentación activa» desde el 12 de diciembre de 2026 (PR #188), con el Clarify respondido ese día (decisión 40) y los comps aprobados (decisión 42, PR #190).
-  - **Proyecciones y escenarios (spec 012): en documentación activa** desde el 13 de diciembre de 2026 (PR #192), con el Clarify respondido ese día (decisión 43).
+  - **Proyecciones y escenarios (spec 012): en documentación activa** desde el 13 de diciembre de 2026 (PR #192), con el Clarify respondido ese día (decisión 43) y ADR-025 aceptado.
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
   - **Presupuesto integral v1 (spec 008), «Distribución mensual»: aceptada con salvedades el 12 de diciembre de 2026** (decisión 38). Está en producción desde el 11 de diciembre de 2026.
     - Alejandro respondió en nombre de los fundadores, literalmente: «Aceptada con salvedades».
@@ -2300,7 +2300,7 @@ Los fundadores respondieron el 13 de diciembre de 2026 las dieciséis preguntas 
 
 *Constancia (13 dic 2026, revisión adversarial del gestor sobre el PR #192):* la lista de la 43.8 pasa a once ajustes. El undécimo, `base_override` («otros gastos» y «tu parte», solo en Yo y desde una fecha), no es una decisión nueva: cumple lo que la 43.2 y la opción (a) de C-2 prometían («pueden cambiarla en un escenario»).
 
-**ADR-025 · Proyecciones y escenarios** sigue **Propuesto**: pasa a Aceptado solo con el GO definitivo de GPT, en el mismo PR y antes de su merge (ADR-012). **Lo que esta decisión no autoriza:** ni implementar ni migrar nada de la 012 antes del merge de su PR documental, de la aceptación de ADR-025 y de la de la 011 (28.18, condición 6). No autoriza ninguna cifra proyectada fuera de la ruta de Proyecciones, ni cambia la 22.9, ADR-017 §3 ni ADR-024 §3 fuera de ella. No encarga los comps 12·1 a 12·3, que se piden aparte. Cada migración exige copia previa real y el «sí» de un fundador (32.4).
+**ADR-025 · Proyecciones y escenarios** quedó **Aceptado** el 13 de diciembre de 2026 con el GO definitivo de GPT sobre el PR #192, en el mismo PR y antes de su merge (ADR-012). **Lo que esta decisión no autoriza:** ni implementar ni migrar nada de la 012 antes del merge de su PR documental, de la aceptación de ADR-025 y de la de la 011 (28.18, condición 6). No autoriza ninguna cifra proyectada fuera de la ruta de Proyecciones, ni cambia la 22.9, ADR-017 §3 ni ADR-024 §3 fuera de ella. No encarga los comps 12·1 a 12·3, que se piden aparte. Cada migración exige copia previa real y el «sí» de un fundador (32.4).
 
 #### Decisión 44: aceptación de la 011 (Flujo y liquidez)
 

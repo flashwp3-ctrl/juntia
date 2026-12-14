@@ -13,7 +13,7 @@ description: "Lista de tareas de la especificación 012 · Proyecciones y escena
 
 **Input**: `specs/012-proyecciones-escenarios/`:
 - [spec.md](spec.md), **con Clarify hecho** (C-1 a C-16, todas en (a), 13 de diciembre de 2026; decisión 43; [clarify-preguntas.md](clarify-preguntas.md));
-- [ADR-025](../../docs/adr/ADR-025-proyecciones-y-escenarios.md), **Propuesto**;
+- [ADR-025](../../docs/adr/ADR-025-proyecciones-y-escenarios.md), **Aceptado**;
 - [plan.md](plan.md) (R1–R11), [data-model.md](data-model.md) y
   [contracts/casos-sinteticos.md](contracts/casos-sinteticos.md).
 
