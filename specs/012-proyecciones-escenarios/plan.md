@@ -227,10 +227,11 @@ Locales y reversibles. Cada una con su alternativa descartada.
   009 a la 011 antes del PR B (presupuesto de 660 s, `docs/TESTING.md` §9); si
   no cabe, el caso se reduce (sin la comparación) y no se suben presupuestos.
   *Alternativa:* otra spec E2E. Prohibido por el tope (6 de 6).
-- **R10 · La gráfica.** SVG propio con los tokens de `docs/design/`: la banda del
-  saldo como área con borde punteado, la deuda y el patrimonio como líneas
-  punteadas (lo proyectado) desde un punto sólido (el punto de partida
-  declarado), y una tabla equivalente debajo o al lado. *Alternativa:* una
+- **R10 · La gráfica.** SVG propio con los tokens de `docs/design/`: el saldo, y
+  el patrimonio cuando es un rango, como banda con borde punteado (nunca una
+  línea por el punto medio; ADR-025 §5); la deuda, y el patrimonio cuando es
+  exacto, como línea punteada; lo proyectado sale de un punto sólido (el punto de
+  partida declarado), con una tabla equivalente debajo o al lado (decisión 46). *Alternativa:* una
   biblioteca de gráficas. Una dependencia nueva para tres líneas (`AGENTS.md`
   13).
 - **R11 · Copy.** En `src/lib/copy/es.ts`. Los términos nuevos entran en

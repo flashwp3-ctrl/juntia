@@ -132,7 +132,7 @@ encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Phase 5: PR B · base de la ruta
 
-- [ ] T019 Comps aprobados 12·1 a 12·3 ([plan.md](plan.md), «Comps que se piden»), con su referencia inmutable (capturas con SHA-256, como la 008 a la 011) en `specs/012-proyecciones-escenarios/comps/` (paso 3 del Plan) — fundadores y gestor
+- [x] T019 Comps aprobados 12·1 a 12·3 ([plan.md](plan.md), «Comps que se piden»), con su referencia inmutable (capturas con SHA-256, como la 008 a la 011) en `specs/012-proyecciones-escenarios/comps/` (paso 3 del Plan) — fundadores y gestor
 - [ ] T020 Ruta `src/app/(app)/plan/proyecciones/` con sus dos secciones («Base» y «Escenarios»), esqueleto (CLS = 0), estados vacío, de carga y de error reutilizados y el selector de horizonte; la entrada en el resumen de Plan (`src/features/plan/`) **sin cifras**; Inicio sin cambios (FR-001 a FR-004) — agente
 
 ## Phase 6: User Story 1 - Ver cómo evolucionaría lo de hoy (Priority: P1) 🎯 MVP · PR B

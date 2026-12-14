@@ -1,8 +1,10 @@
 # Comps de diseño · 012 Proyecciones y escenarios (12·1 a 12·3)
 
-**Estado: propuestos, sin aprobar.** Los fundadores todavía no los vieron ni
-respondieron las preguntas P-1 a P-9. La aprobación es el paso 3 del
-[Plan](plan.md) y condición del PR B. Aprobarlos no verifica ninguna `[V]`.
+**Estado: aprobados** por los fundadores el 14 de diciembre de 2026, con la
+opción (a) en P-1 a P-9 (maestro, decisión 46). Es el paso 3 del
+[Plan](plan.md) y condición del PR B. La aprobación no verifica ninguna `[V]`.
+Las capturas no se rehacen: `12-fin-preguntas.png` muestra las preguntas tal
+como se hicieron.
 
 **Jerarquía** (`AGENTS.md` §2). De mayor a menor: el maestro y sus decisiones
 (la 43 para esta spec); ADR-025 y los ADR que cita, con los contratos de dinero y
@@ -180,10 +182,11 @@ Los nombres visibles («Proyecciones», «Base», «Escenarios», «Punto de par
 «Otros gastos del mes», «Ajuste», «Tasa que supones») entran en
 `docs/GLOSSARY.md` en el PR B, si se aprueban (FR-103).
 
-## Preguntas para los fundadores · sin decidir
+## Preguntas para los fundadores · respondidas: (a) en las nueve
 
 Son de presentación: ninguna cambia cifras, alcance, spec ni ADR-025. La opción
-**(a)** es la recomendada y es la que está dibujada.
+**(a)** era la recomendada, es la dibujada y es la que eligieron los fundadores
+(decisión 46).
 
 ### 12·1 · Proyección
 
