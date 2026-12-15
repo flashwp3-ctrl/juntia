@@ -72,7 +72,8 @@ export function ProjectionsView({ screen, editing }: { screen: ProjectionScreen;
         ) : (
           <>
             <ScenarioList screen={screen} />
-            {screen.compared.length > 0 ? <Comparison screen={screen} /> : <p className="text-[0.8125rem] text-ink-secondary">{c.compare.nothing}</p>}
+            {/* Sin escenarios elegidos, la lista ya dice que se comparan hasta dos con la base. */}
+            {screen.compared.length > 0 ? <Comparison screen={screen} /> : null}
           </>
         )}
       </div>

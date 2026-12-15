@@ -87,6 +87,16 @@ Son las de los comps aprobados (`comps/09-fin-respuestas.png`):
 | D-4 | Dentro de «Pagado hasta hoy según la tabla», bajo el capital, y repetida al pie de la tabla. Texto: «Aunque el capital baja la deuda, la cuota completa, capital incluido, sigue contando como gasto del mes en Inicio y en Actividad» |
 | D-5 | Una tarjeta neutra «Responsabilidad acordada · informativa», con avatares, porcentaje y la parte de cada uno, sin flechas ni «debe», y una línea que dice que no crea deudas en Balance |
 
+**Cambio a D-4 (15 de diciembre de 2026, #200, M3).** La verificación por agentes encontró que la frase de D-4 no se
+entendía. Los fundadores decidieron, literal: «Corrige con tu criterio». El texto pasa a ser:
+
+- Dentro de «Pagado hasta hoy según la tabla» y al pie de la tabla: «En Inicio y en Actividad, la cuota completa cuenta
+  como gasto del mes, aunque una parte sea capital que baja la deuda.»
+- Nuevo, junto al desglose de la próxima cuota en el detalle: «Para tu presupuesto, la cuota completa cuenta como gasto
+  del mes, aunque una parte sea capital.»
+
+FR-064 se sigue cumpliendo. El comp `comps/09-fin-respuestas.png` no se rehace.
+
 ## Notas para la implementación
 
 El PR B las recoge **sin otra ronda de diseño**. No cambian el alcance.

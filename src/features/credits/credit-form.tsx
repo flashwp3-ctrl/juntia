@@ -4,7 +4,7 @@
 // o el número de cuotas (uno de los dos basta; el otro se calcula), seguros opcionales al crear y el día de pago. Una cuota
 // que no cubre el interés del primer mes se rechaza aquí, antes de enviar, con el mismo motor que usa la base.
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
@@ -13,6 +13,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { WriteUnknown } from "@/features/shared/write-unknown";
 import { creditViolations, deriveTermMonths, monthlyRateE18, theoreticalInstallment, type CreditEvent, type CreditTerms } from "@/domain/credits";
 import type { CreditRecord } from "@/lib/db/credits";
+import { markFocusOnArrival } from "@/lib/a11y/focus-on-arrival";
 import { copy } from "@/lib/copy/es";
 import { createCreditAction, updateCreditAction } from "./actions";
 import { creditPath } from "./credit-ui";
@@ -67,7 +68,8 @@ export function validateDraft(d: CreditDraft, today: string, events: readonly Cr
   if (termIn !== null && (!Number.isInteger(termIn) || termIn < 1 || termIn > 480)) errors.term = f.termInvalid;
   if (installmentIn === null && termIn === null) errors.installment = f.oneOf;
   if (!DATE.test(d.firstDue)) errors.firstDue = f.required;
-  if (!Number.isInteger(payDay) || payDay < 1 || payDay > 31) errors.payDay = f.payDayInvalid;
+  // M3: el día de pago es opcional (vacío, sale de la fecha de la cuota). Vacío y sin fecha, el error va solo en la fecha.
+  if (d.payDay.trim() !== "" || DATE.test(d.firstDue)) { if (!Number.isInteger(payDay) || payDay < 1 || payDay > 31) errors.payDay = f.payDayInvalid; }
   if (Object.keys(errors).length > 0 || principal === null || rate === null) return { ok: false, errors };
 
   const rateE18 = monthlyRateE18(rate);
@@ -116,6 +118,13 @@ export function CreditForm({ context, today, credit: current = null, events = []
   const reload = useSheetReload();
   const [d, setD] = useState<CreditDraft>(() => (credit ? draftOf(credit) : emptyDraft()));
   const [errors, setErrors] = useState<Errors>({});
+  // M9: al fallar la validación, el foco va al primer campo inválido en el orden del formulario (el visual).
+  const formRef = useRef<HTMLFormElement>(null);
+  const [focusInvalid, setFocusInvalid] = useState(0);
+  useEffect(() => {
+    if (focusInvalid === 0) return;
+    formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+  }, [focusInvalid]);
   const [rejected, setRejected] = useState<CreditError | null>(null);
   const write = useCreditWrite({
     action: editing ? "update_credit" : "create_credit",
@@ -130,7 +139,7 @@ export function CreditForm({ context, today, credit: current = null, events = []
   const submit = () => {
     setRejected(null);
     const result = validateDraft(d, today, events);
-    if (!result.ok) { setErrors(result.errors); return; }
+    if (!result.ok) { setErrors(result.errors); setFocusInvalid((n) => n + 1); return; }
     const t = result.terms;
     const terms = {
       name: d.name.trim(), legalHolder: d.holder.trim() === "" ? null : d.holder.trim(), startKind: t.startKind, startDate: t.startDate,
@@ -145,14 +154,14 @@ export function CreditForm({ context, today, credit: current = null, events = []
 
   const s = write.state;
   return (
-    <form className="flex flex-col gap-4" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <form ref={formRef} className="flex flex-col gap-4" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
       {!editing ? <p className="text-[0.8125rem] leading-[1.45] text-ink-secondary">{context === "us" ? f.contextUs : f.contextMe}</p> : null}
       <Input label={f.name} placeholder={f.namePlaceholder} value={d.name} maxLength={80} onChange={(e) => set("name", e.target.value)} error={errors.name} disabled={write.locked} inputClassName="text-base" />
       <div className="flex flex-col gap-2">
         <span id="credit-start" className="text-[length:var(--label-m-size)] font-semibold text-ink">{f.start}</span>
         <Segmented role="radiogroup" label={f.start} stretch value={d.startKind} onValueChange={(v) => set("startKind", v)} disabled={write.locked}
           options={[{ value: "anchor", label: f.startAnchor }, { value: "disbursement", label: f.startDisbursement }]} />
-        {anchor ? <p className="text-[0.75rem] leading-[1.4] text-ink-secondary">{f.startAnchorHelp}</p> : null}
+        <p className="text-[0.75rem] leading-[1.4] text-pretty text-ink-secondary">{anchor ? f.startAnchorHelp : f.startDisbursementHelp}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <AmountInput label={anchor ? f.balance : f.principal} value={d.principal} onValueChange={(v) => set("principal", v)} error={errors.principal} disabled={write.locked} />
@@ -194,6 +203,6 @@ export function CreditFormSheet({ open, onOpenChange, ...props }: FormProps & { 
 /** El alta en su propia ruta: al guardar, va al detalle del crédito nuevo. */
 export function NewCreditForm({ context, today }: { context: "me" | "us"; today: string }) {
   const router = useRouter();
-  return <CreditForm context={context} today={today} onSaved={(_, id) => router.push(creditPath(id))} onCancel={() => router.back()} />;
+  return <CreditForm context={context} today={today} onSaved={(_, id) => { markFocusOnArrival(); router.push(creditPath(id)); }} onCancel={() => router.back()} />;
 }
 

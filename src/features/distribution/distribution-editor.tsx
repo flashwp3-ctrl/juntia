@@ -18,6 +18,7 @@ import { WriteUnknown } from "@/features/shared/write-unknown";
 import { addMonths } from "@/domain/distribution";
 import type { DistributionScreen } from "@/lib/db/distribution";
 import { copy } from "@/lib/copy/es";
+import { markFocusOnArrival } from "@/lib/a11y/focus-on-arrival";
 import { shortDate } from "@/lib/format";
 import { checkDistributionWriteAction, readDistributionAction, readDistributionHistoryAction, saveDistributionAction, type DistributionWriteInput, type DistributionWriteKind } from "./actions";
 import { IntentionCard, UnassignedMe, UnassignedUs } from "./distribution-parts";
@@ -97,7 +98,8 @@ export function DistributionEditor({ data, variant, onDone }: Props) {
     mode === "create" ? "created" : input.kind === "adjustment" ? (monthKind(screen) === "current" ? "only" : "adjustment") : "from";
   const onOk = (_: unknown, input: DistributionWriteInput) => {
     const kind = saved(input);
-    if (variant === "page") router.push(`${DISTRIBUTION_PATH}?mes=${monthParam(screen.month)}&listo=${kind}`);
+    // El foco llega al mes de la vista (focus-on-arrival), también tras «Aplicar lo mío», que guarda por aquí.
+    if (variant === "page") { markFocusOnArrival(); router.push(`${DISTRIBUTION_PATH}?mes=${monthParam(screen.month)}&listo=${kind}`); }
     else { router.refresh(); onDone?.(kind); }
   };
   // JT601: leer la versión nueva y lo cambiado (D-16); JT602: volver a leer y decirlo.
@@ -214,6 +216,7 @@ export function DistributionEditor({ data, variant, onDone }: Props) {
       <div className="flex flex-col gap-1.5">
         {"me" in live ? <UnassignedMe amount={live.me} /> : <UnassignedUs result={live.us} partnerName={partnerName} />}
         {"me" in live && live.me === null ? null : <p className="text-[length:var(--label-s-size)] text-ink-secondary">{c.editor.unsavedLive}</p>}
+        <LiveAnnouncement text={announcementOf(live)} />
       </div>
 
 
@@ -271,6 +274,38 @@ export function DistributionEditor({ data, variant, onDone }: Props) {
       {conflict?.phase === "ready" ? <PreviewDialog open={preview} onOpenChange={setPreview} fresh={conflict.fresh} goalName={goalName} /> : null}
     </form>
   );
+}
+
+/** Lo que el lector oye de «Sin asignar» mientras se escribe: solo la cifra y su estado, no la tarjeta entera. */
+function announcementOf(live: ReturnType<typeof liveUnassigned>): string {
+  if ("me" in live) {
+    if (live.me === null) return "";
+    if (live.me < 0n) return c.unassigned.over.me(money(-live.me));
+    if (live.me === 0n) return c.unassigned.done.title;
+    return c.editor.liveAnnounce(c.unassigned.label, money(live.me));
+  }
+  const us = live.us;
+  if (us.state === "no_figures") return c.unassigned.noFigures.title;
+  if (us.amountMinor < 0n) return c.unassigned.over.us(money(-us.amountMinor));
+  if (us.amountMinor === 0n && !us.partial) return c.unassigned.done.title;
+  return c.editor.liveAnnounce(us.partial ? c.unassigned.partialLabel : c.unassigned.label, money(us.amountMinor));
+}
+
+/** Tras la última tecla, el lector espera este tiempo antes de oír el nuevo «Sin asignar» (verificación por agentes, M8). */
+const ANNOUNCE_DELAY_MS = 800;
+
+/** Región viva, cortés y con retardo: no anuncia al abrir el editor, solo cuando lo escrito cambia la cifra. */
+function LiveAnnouncement({ text }: { text: string }) {
+  const [spoken, setSpoken] = useState("");
+  const initial = useRef(text);
+  const changed = useRef(false);
+  useEffect(() => {
+    if (!changed.current && text === initial.current) return;
+    changed.current = true;
+    const timer = setTimeout(() => setSpoken(text), ANNOUNCE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return <p aria-live="polite" aria-atomic="true" data-live-unassigned="" className="sr-only">{spoken}</p>;
 }
 
 const withLine = (lines: Draft["others"], i: number, patch: Partial<Draft["others"][number]>) => {

@@ -71,6 +71,21 @@ describe("OccurrenceRow", () => {
       .toBe("/actividad/22222222-2222-4222-8222-222222222222");
   });
 
+  it("M1: la ficha punteada lleva el glifo de la categoría; un ingreso y un gasto ya no se ven iguales (07·6a)", () => {
+    render(<ul>
+      <OccurrenceRow occurrence={{ ...base, state: "forecast" }} />
+      <OccurrenceRow occurrence={{ ...base, state: "forecast", kind: "income", categoryId: null, name: "Clases particulares" }} />
+      <OccurrenceRow occurrence={{ ...base, state: "pending", kind: "goal_contribution", categoryId: null, name: "Aporte" }} />
+    </ul>);
+    const glyphs = screen.getAllByRole("listitem").map((li) => li.querySelector("[data-forecast-mark]")?.getAttribute("data-glyph"));
+    expect(glyphs).toEqual(["house-line", "arrow-down-left", "piggy-bank"]);
+  });
+
+  it("B10: «Ver en Actividad» dice de qué instancia es", () => {
+    render(<ul><OccurrenceRow occurrence={{ ...base, state: "confirmed", activityHref: "/actividad/x" }} /></ul>);
+    expect(screen.getByRole("link", { name: `${copy.recurrences.detail.seeActivity} · Cuota inicial del apartamento · 10 nov · 7 de 24` })).toBeTruthy();
+  });
+
   it("una pendiente de una regla archivada lo dice en su propia fila", () => {
     render(<ul><OccurrenceRow occurrence={{ ...base, archived: true, total: null, name: "Mantenimiento de bicicleta" }} /></ul>);
     expect(screen.getByRole("listitem").textContent).toContain(copy.recurrences.detail.archivedRow);

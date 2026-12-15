@@ -18,8 +18,8 @@ import { OccurrenceRow } from "./occurrence-row";
 import { SkipSheet, UnskipControl } from "./skip-sheet";
 
 export const HISTORY_PAGE = 12;
-/** El nombre accesible dice de qué instancia es el botón («Confirmar · 12 nov»); el texto visible sigue siendo el verbo. */
-const Where = ({ when }: { when: string }) => <>{" "}<span className="sr-only">· {when}</span></>;
+/** El nombre accesible dice de qué instancia es el botón («Confirmar · Internet · 12 nov», B10); el texto visible sigue siendo el verbo. */
+const Where = ({ of }: { of: string }) => <>{" "}<span className="sr-only">{of}</span></>;
 type Open = { sheet: "confirm" | "link" | "skip"; target: OccurrenceTarget } | null;
 
 /** Qué filas llevan acciones: las por confirmar, la siguiente prevista de una regla activa y las omitidas (su Deshacer o el motivo). */
@@ -31,13 +31,14 @@ function RowActions({ occurrence, data, onOpen }: { occurrence: OccurrenceView; 
   const when = shortDate(occurrence.plannedDate);
   if (occurrence.state === "skipped") return <UnskipControl target={targetOf(occurrence, data)} block={unskipBlock(occurrence, data)} />;
   const go = (sheet: NonNullable<Open>["sheet"]) => onOpen({ sheet, target: targetOf(occurrence, data) });
+  const of = copy.recurrences.calendar.of(occurrence.name ?? data.rule.name, when);
   const goalClosed = data.rule.kind === "goal_contribution" && data.goalStatus !== undefined && data.goalStatus !== "active";
   return (
-    <div role="group" aria-label={`${a.label} · ${when}`} className="flex flex-wrap items-center gap-2">
+    <div role="group" aria-label={`${a.label} ${of}`} className="flex flex-wrap items-center gap-2">
       {goalClosed ? <p className="basis-full text-[0.8125rem] text-ink-secondary">{copy.recurrences.lifecycle.goalClosedRow}</p> : null}
-      <Button variant="primary" size="sm" icon="check" disabled={goalClosed} onClick={() => go("confirm")}>{a.confirm}<Where when={when} /></Button>
-      <Button variant="secondary" size="sm" icon="link" onClick={() => go("link")}>{a.link}<Where when={when} /></Button>
-      <Button variant="ghost" size="sm" icon="minus-circle" onClick={() => go("skip")}>{a.skip}<Where when={when} /></Button>
+      <Button variant="primary" size="sm" icon="check" disabled={goalClosed} onClick={() => go("confirm")}>{a.confirm}<Where of={of} /></Button>
+      <Button variant="secondary" size="sm" icon="link" onClick={() => go("link")}>{a.link}<Where of={of} /></Button>
+      <Button variant="ghost" size="sm" icon="minus-circle" onClick={() => go("skip")}>{a.skip}<Where of={of} /></Button>
     </div>
   );
 }

@@ -85,6 +85,11 @@ export type AdjustmentView = Readonly<{
   startsOn: string;
   status: AdjustmentStatus["status"];
   description: string;
+  /** La tasa E.A. escrita, en millonésimas (inversión, bien o crédito supuesto); `null` si el tipo no la lleva o no se escribió. */
+  rateEaMillionths: number | null;
+  /** El importe escrito cuando es uno solo (no un rango), y si es único o mensual: para decir lo que sale del saldo. */
+  amount: bigint | null;
+  frequency: "once" | "monthly" | null;
 }>;
 
 export type ProjectionView = Readonly<{
@@ -267,6 +272,9 @@ export function projectionView(p: Projection, names: AdjustmentNames, adjustment
       id: a.id, kind: a.kind, startsOn: a.startsOn,
       status: status.get(a.id) ?? "no_effect",
       description: describeAdjustment(a, names),
+      rateEaMillionths: "rateEaMillionths" in a ? a.rateEaMillionths : null,
+      amount: "amount" in a && typeof a.amount === "bigint" ? a.amount : null,
+      frequency: "frequency" in a ? a.frequency : a.kind === "invest" ? "once" : null,
     })),
     alerts: p.alerts,
     assumptions: p.assumptions,

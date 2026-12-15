@@ -478,7 +478,8 @@ function AdjustmentFields({ kind, context, today, position, initial, catalog, fi
       <Input type="date" label={kind === "credit_hypothetical" ? c.editor.firstInstallment : c.editor.start} value={startsOn} min={today} onChange={(e) => setStartsOn(e.target.value)} inputClassName="text-base" />
       {hasEnd ? <Input type="date" label={c.editor.end} value={endsOn} min={startsOn} onChange={(e) => setEndsOn(e.target.value)} inputClassName="text-base" /> : null}
       {hasInstallments ? (
-        <Input label={kind === "credit_hypothetical" ? c.editor.installments : c.editor.installmentsOptional} inputMode="numeric" value={installments} onChange={(e) => setInstallments(digits(e.target.value))} inputClassName="text-base" />
+        <Input label={kind === "credit_hypothetical" ? c.editor.installments : c.editor.installmentsOptional} inputMode="numeric" value={installments} onChange={(e) => setInstallments(digits(e.target.value))}
+          help={kind === "expense_once" ? c.editor.installmentsOnceHelp : undefined} inputClassName="text-base" />
       ) : null}
       {RATE_KINDS.includes(kind) ? <Input label={c.editor.rate} value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" help={c.editor.rateHelp} inputClassName="text-base" /> : null}
       {context === "us" && SHARE_KINDS.includes(kind) ? (

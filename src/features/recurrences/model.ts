@@ -28,6 +28,8 @@ export type OccurrenceView = {
   amount: ForecastAmountValue;
   kind: RecurrenceKind;
   categoryId: string | null;
+  /** M1 (07·6a): la clase de un ingreso, para «Ingreso habitual» bajo el nombre; `null` fuera de ingresos. Opcional en fixtures. */
+  incomeType?: "usual" | "extraordinary" | null;
   condition: string | null;
   /** Reabierta por D1: vuelve a «Por confirmar» porque se anuló el movimiento que la confirmaba. */
   reopened: boolean;
@@ -51,7 +53,7 @@ export function occurrenceView(o: OccurrenceTransport, extra: { condition: strin
   if (!isVisibleState(o.state)) return null;
   return {
     ruleId: o.rule_id, position: o.position, plannedDate: o.planned_date, state: o.state,
-    name: extra.withName ? o.name : null, versionNo: o.version_no, certainty: o.certainty, total: o.occurrence_count, amount: amountOf(o), kind: o.kind, categoryId: o.category_id,
+    name: extra.withName ? o.name : null, versionNo: o.version_no, certainty: o.certainty, total: o.occurrence_count, amount: amountOf(o), kind: o.kind, categoryId: o.category_id, incomeType: o.income_type,
     condition: o.certainty === "conditional" ? extra.condition : null, reopened: o.reopened, archived: extra.archived && o.state === "pending",
     activityHref: o.state === "confirmed" && o.effective_transaction_id ? `/actividad/${o.effective_transaction_id}` : null,
   };

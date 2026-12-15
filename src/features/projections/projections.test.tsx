@@ -25,7 +25,7 @@ const { cop } = await import("@/features/credits/format");
 const { adjustmentNames, projectionView } = await import("./model");
 const { decodeAdjustment, encodeAdjustment } = await import("./adjustment");
 const { ProjectionsView } = await import("./projections-screen");
-const { differenceText } = await import("./scenarios-section");
+const { differenceText, sameOutflow } = await import("./scenarios-section");
 const { ProjectionsEntry } = await import("./entry");
 const { carryToScenarioHref, compareFromParam, horizonFromParam } = await import("./paths");
 const cases = await import("@/domain/golden/projections");
@@ -144,6 +144,25 @@ describe("Base (T021, T022)", () => {
     expect(link.getAttribute("aria-label")).toContain(c.scenarios.where(c.horizon.months(4)));
   });
 
+  // Verificación por agentes (15 dic 2026), M5 y B6: la cifra de cada meta dice de qué mes es, «no llegaría» dice hasta
+  // cuándo se mira, y si los aportes la pasan del objetivo se dice que siguen hasta darla por lograda (spec 004 (a)).
+  it("las metas dicen de qué mes es su cifra y hasta cuándo se mira", () => {
+    render(<ProjectionsView screen={screenOf()} editing={null} />);
+    const goals = region(c.base.goals.title);
+    // Fondo de emergencia: $2.600.000 + 5 aportes de $300.000 (dic a abr).
+    expect(within(goals).getByText(c.base.goals.balanceAt("Abril 2027", cop(4_100_000n)), { exact: false })).toBeTruthy();
+    expect(within(goals).getAllByText(c.base.goals.notReached(c.horizon.months(4), "Abril 2027")).length).toBeGreaterThan(0);
+    expect(within(goals).getByText(c.base.goals.sumNote)).toBeTruthy();
+    expect(within(goals).queryByText(c.base.goals.passTarget)).toBeNull();
+  });
+
+  it("M5 · con aportes que pasan el objetivo, se dice que siguen hasta darla por lograda", () => {
+    render(<ProjectionsView screen={screenOf({ months: 60 })} editing={null} />);
+    const goals = region(c.base.goals.title);
+    // El Fondo ($10.000.000) llegaría en diciembre de 2028 (E7) y sigue con $300.000 al mes: al cierre de 2031 pasa del objetivo.
+    expect(within(goals).getAllByText(c.base.goals.passTarget)).toHaveLength(1);
+  });
+
   it("«tu parte» va en su bloque aparte y no tiene un total sumado a lo propio", () => {
     render(<ProjectionsView screen={screenOf()} editing={null} />);
     const share = region(c.yourShare.title);
@@ -215,6 +234,13 @@ describe("Escenarios (T023)", () => {
     await user.click(within(page.getByRole("dialog", { name: c.scenarios.deleteTitle })).getByRole("button", { name: c.scenarios.deleteAction }));
     expect(deleteScenarioAction).toHaveBeenCalledWith(expect.objectContaining({ scenarioId: trip().id, expectedVersion: 1 }));
     expect(await page.findByText(c.scenarios.deleted)).toBeTruthy();
+  });
+
+  it("el enlace de comparar lleva en su nombre el texto que se ve (WCAG 2.5.3)", () => {
+    const screen = screenOf({ section: "scenarios" });
+    render(<ProjectionsView screen={{ ...screen, scenarios: [{ id: "s1", name: "Viaje", horizonMonths: 4, version: 1 }] }} editing={null} />);
+    const link = page.getByRole("link", { name: c.scenarios.compare("Viaje") });
+    expect(link.getAttribute("aria-label")!.startsWith(link.textContent!)).toBe(true);
   });
 
   it("con 10 escenarios no hay botón apagado: se explica el tope", () => {
@@ -341,6 +367,66 @@ describe("Comparación (T024)", () => {
     expect(page.getByText(c.compare.noVerdict)).toBeTruthy();
     expect(container.textContent).toContain(both(E2.april));
     sweep(container, "comparación");
+  });
+
+  // Verificación por agentes (15 dic 2026), M6: la tasa y los supuestos de cada escenario, junto a la comparación, y por qué
+  // el saldo es el mismo en las dos opciones. Sin veredicto.
+  const payOrInvest = () => screenOf({ world: betoWorld(), months: 60, section: "scenarios", compared: [scenario("Abonar", 60, [ADJ.payTerm]), scenario("Invertir", 60, [ADJ.invest])] });
+  it("E5 · abonar o invertir: la tasa, el importe y la fecha se ven sin abrir nada, y el saldo igual se explica", () => {
+    const { container } = render(<ProjectionsView screen={payOrInvest()} editing={null} />);
+    expect(page.getByText(c.compare.rateFor("9 %", "Invertir"))).toBeTruthy();
+    const supposed = region(c.compare.supposedTitle);
+    expect(supposed.textContent).toContain(c.adjustmentText.invest(cop(4_000_000n)));
+    expect(supposed.textContent).toContain(c.compare.rate("9 %"));
+    expect(supposed.textContent).toContain("21 dic 2026");
+    expect(page.getByText(c.compare.sameOutflow("«Abonar» y en «Invertir»", cop(4_000_000n), "21 dic 2026"))).toBeTruthy();
+    sweep(container, "abonar o invertir");
+  });
+
+  // F200-02 (GPT sobre 8f0970fd): la cifra que se dice es la que salió. Un abono recortado por el motor no la acredita.
+  it("F200-02 · con un abono recortado, el saldo igual no se explica con el importe solicitado", () => {
+    const investSame = { ...ADJ.invest, amount: ADJ.payTooMuch.amount, startsOn: ADJ.payTooMuch.startsOn, rateEaMillionths: null };
+    const screen = screenOf({ section: "scenarios", compared: [scenario("Abonar", 4, [ADJ.payTooMuch]), scenario("Invertir", 4, [investSame])] });
+    expect(screen.compared[0]!.projection.alerts.some((al) => al.code === "prepayment_clipped")).toBe(true);
+    expect(sameOutflow(screen.base, screen.compared, 4)).toBeNull();
+    const { container } = render(<ProjectionsView screen={screen} editing={null} />);
+    expect(container.textContent).not.toContain("Por eso el saldo proyectado es el mismo");
+  });
+
+  it("F200-02 · si la salida cae fuera del horizonte, no hay explicación", () => {
+    const screen = payOrInvest();
+    expect(sameOutflow(screen.base, screen.compared, 60)).not.toBeNull();
+    const late = (x: (typeof screen.compared)[number]) => ({ ...x, projection: { ...x.projection, adjustments: x.projection.adjustments.map((ad) => ({ ...ad, startsOn: "2040-01-01" })) } });
+    expect(sameOutflow(screen.base, screen.compared.map(late), 60)).toBeNull();
+  });
+
+  it("M7 · a 60 meses la tabla de la comparación va año a año, con «Ver los 60 meses»", async () => {
+    render(<ProjectionsView screen={payOrInvest()} editing={null} />);
+    const table = page.getByRole("group", { name: c.compare.title });
+    // Diciembre de 2026 a 2031: seis cierres de año (el último mes del horizonte es diciembre de 2031).
+    expect(within(table).getAllByRole("row")).toHaveLength(1 + 6);
+    await userEvent.click(within(table).getByRole("button", { name: c.base.viewAll(60) }));
+    expect(within(table).getAllByRole("row")).toHaveLength(1 + 61);
+    expect(within(table).getByRole("button", { name: c.base.viewYears }).getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("B9 · cambiar «Qué comparar» se anuncia", async () => {
+    render(<ProjectionsView screen={payOrInvest()} editing={null} />);
+    expect(page.getByRole("status").textContent).toBe("");
+    await userEvent.click(page.getByRole("radio", { name: c.compare.magnitude.debts }));
+    expect(page.getByRole("status").textContent).toBe(c.compare.nowShowing(c.compare.magnitude.debts));
+  });
+
+  it("B6 · un escenario solo de aportes a metas explica por qué el saldo da lo mismo", () => {
+    render(<ProjectionsView screen={screenOf({ section: "scenarios", compared: [scenario("Aporte", 4, [ADJ.toTrip])] })} editing={null} />);
+    expect(page.getByText(c.compare.difference.sameFor("Aporte", c.compare.what.balance))).toBeTruthy();
+    expect(page.getByText(c.compare.goalsNoBalance)).toBeTruthy();
+  });
+
+  it("B7 · la lista dice que se comparan hasta dos, y el nombre no se corta", () => {
+    render(<ProjectionsView screen={{ ...screenOf({ section: "scenarios" }), scenarios: [{ id: "s1", name: "Sin salario desde febrero", horizonMonths: 4, version: 1 }] }} editing={null} />);
+    expect(page.getByText(c.compare.nothing)).toBeTruthy();
+    expect(page.getByText("Sin salario desde febrero").className).not.toContain("truncate");
   });
 
   it("la frase de la diferencia cubre igual, más alto, más bajo y extremos de signo distinto", () => {

@@ -5,7 +5,7 @@
 // historial) y los destinos. A 390 la edición es otra pantalla y a 1440 se abre en línea, con la misma acción (D-13).
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
@@ -13,6 +13,7 @@ import { Modal } from "@/components/ui/modal";
 import { WriteUnknown } from "@/features/shared/write-unknown";
 import { addMonths } from "@/domain/distribution";
 import { copy } from "@/lib/copy/es";
+import { useFocusOnArrival } from "@/lib/a11y/focus-on-arrival";
 import { shortDate } from "@/lib/format";
 import { checkDistributionWriteAction, saveDistributionAction } from "./actions";
 import { DistributionEditor, type SavedKind } from "./distribution-editor";
@@ -62,7 +63,21 @@ export function DistributionView({ data, saved }: { data: DistributionData; save
   const write = useDistributionWrite({ run: saveDistributionAction, check: checkDistributionWriteAction, onOk, onRejected });
 
   const message = localSaved === "reviewed" ? c.saved.reviewed(shortDate(screen.today)) : savedMessage(localSaved ?? saved, screen.month);
-  const notice = message ? <InlineNotice tone="success" icon="check-circle">{message}</InlineNotice> : null;
+  // Foco al llegar tras guardar en la pantalla de edición (verificación por agentes, 15 dic 2026): el mes, con el aviso
+  // de lo guardado como descripción para que el lector lo diga al recibir el foco.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusOnArrival(heading);
+  // En línea (1440) no hay navegación: al cerrarse el editor, el foco va al mes si se guardó y al botón de editar si se canceló.
+  const returnFocus = useRef<"heading" | "edit" | null>(null);
+  useEffect(() => {
+    const target = returnFocus.current;
+    returnFocus.current = null;
+    if (target === "heading") heading.current?.focus();
+    else if (target === "edit") document.querySelector<HTMLElement>("[data-return=\"edit\"]")?.focus();
+  }, [inline]);
+  const noticeId = useId();
+  const notice = message ? <div id={noticeId}><InlineNotice tone="success" icon="check-circle">{message}</InlineNotice></div> : null;
+  const monthBar = <MonthBar screen={screen} headingRef={heading} describedBy={message ? noticeId : undefined} />;
 
   // --- Sin distribución -----------------------------------------------------------------------------------------------
   if (!screen.rule) {
@@ -72,7 +87,7 @@ export function DistributionView({ data, saved }: { data: DistributionData; save
     return (
       <div className="flex flex-col gap-5 pt-4 pb-8 lg:pt-8">
         {notice}
-        <MonthBar screen={screen} />
+        {monthBar}
         <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-start lg:gap-x-10">
           <div className="flex flex-col gap-4">
             {past ? (
@@ -121,10 +136,10 @@ export function DistributionView({ data, saved }: { data: DistributionData; save
       : kind === "future" ? c.notice.futureStanding(upperMonth(screen.month)) : null;
 
   return (
-    <div className="flex flex-col gap-5 pt-4 pb-8 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-start lg:gap-x-10 lg:gap-y-5 lg:pt-8">
+    <div className="flex flex-col gap-5 pt-4 pb-8 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-5 lg:pt-8">
       <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-1">
         {notice}
-        <MonthBar screen={screen} />
+        {monthBar}
         {monthNotice ? <p className="flex items-start gap-2.5 rounded-[16px] bg-sunken px-3.5 py-3 text-[0.8125rem] leading-[1.45] font-medium text-ink">
           <AppIcon name={kind === "past" ? "lock-simple" : "calendar-blank"} weight="bold" size={20} className="shrink-0 text-ink-secondary" /><span>{monthNotice}</span>
         </p> : null}
@@ -162,7 +177,7 @@ export function DistributionView({ data, saved }: { data: DistributionData; save
             <>
               <Link href={editHref(ctx, screen.month)} className={`${linkStyles.primary} lg:hidden`}><AppIcon name="pencil-simple" weight="bold" size={17} />{editName}</Link>
               {/* El contenedor oculta el botón a 390: la clase propia del Button (inline-flex) gana a un «hidden» suyo. */}
-              <div className="hidden lg:contents"><Button icon="pencil-simple" onClick={() => setInline(true)} aria-expanded={inline}>{editName}</Button></div>
+              <div className="hidden lg:contents"><Button icon="pencil-simple" data-return="edit" onClick={() => setInline(true)} aria-expanded={inline}>{editName}</Button></div>
             </>
           ) : null}
           {editable && adjustment && kind === "future" ? (
@@ -178,7 +193,7 @@ export function DistributionView({ data, saved }: { data: DistributionData; save
       <div className="flex flex-col gap-4 lg:col-start-1 lg:row-start-2">
         {inline ? (
           <div className="hidden lg:block">
-            <DistributionEditor data={data} variant="inline" onDone={(kindSaved) => { setInline(false); if (kindSaved) setLocalSaved(kindSaved); }} />
+            <DistributionEditor data={data} variant="inline" onDone={(kindSaved) => { returnFocus.current = kindSaved ? "heading" : "edit"; setInline(false); if (kindSaved) setLocalSaved(kindSaved); }} />
           </div>
         ) : null}
         <div className={inline ? "lg:hidden" : undefined}>

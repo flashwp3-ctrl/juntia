@@ -341,7 +341,8 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
 
       {step.kind === "loadError" ? (
         <div className="flex flex-col items-start gap-2">
-          <FieldError>{c.suggestionsError}</FieldError>
+          {/* role="alert": sin campo al que describir, el error no se anunciaba (verificación por agentes, 15 dic 2026). */}
+          <div role="alert"><FieldError>{c.suggestionsError}</FieldError></div>
           <Button variant="secondary" icon="arrow-clockwise" onClick={() => void loadSuggestions()}>{c.retry}</Button>
         </div>
       ) : null}

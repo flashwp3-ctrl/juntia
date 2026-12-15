@@ -19,6 +19,8 @@ describe("07·6 · total b2 en Yo (P-3)", () => {
     card("me", { fixed: [3, 2_158_900], range: [1, 60_000, 90_000] });
     expect(screen.getByText(t.label.me("noviembre"))).toBeTruthy();
     expect(screen.getByText(t.note.me)).toBeTruthy();
+    // B2: una línea aparte dice qué filas cuentan; el rótulo y la nota siguen literales.
+    expect(screen.getByText(t.scope.me)).toBeTruthy();
     expect(text()).toContain("$2.158.900 en 3 gastos fijos");
     expect(text()).toContain("1 estimado entre $60.000 y $90.000");
     // b2: nunca un único número que sume rangos ni un rango que mezcle los fijos (regla 2; P-2).
@@ -35,6 +37,8 @@ describe("07·6g–6i · total b2 en Nosotros, los tres momentos de P6 (D-6)", (
     card("us", { fixed: [...fixed], range: [1, 180_000, 240_000] });
     expect(screen.getByText(t.label.us("noviembre"))).toBeTruthy();
     expect(screen.getByText(t.note.us)).toBeTruthy();
+    // B2: en Nosotros, el aporte a una meta compartida no entra en el total, y la tarjeta lo dice.
+    expect(screen.getByText(t.scope.us)).toBeTruthy();
     expect(text()).toContain(line);
     expect(text()).toContain("1 estimado entre $180.000 y $240.000");
   });

@@ -26,6 +26,19 @@ export function deriveOccurrenceState(o: OccurrenceInput, today: string): { stat
   return { state: o.plannedDate <= today ? "pending" : "forecast", reopened: false };
 }
 
+/** Los estados con rótulo propio (GLOSSARY): los que se ven en una lista de instancias. */
+export type VisibleState = "forecast" | "pending" | "confirmed" | "skipped" | "cancelled";
+export type StateCounts = Record<VisibleState, number>;
+/**
+ * 007 · M1b (verificación por agentes, 15 dic 2026): cuántas instancias hay en cada estado visible, para el resumen del mes del
+ * calendario (07·6a). Solo cuenta: no suma importes. `consumed` y `outside` no tienen rótulo y no se cuentan.
+ */
+export function countByState(states: Iterable<string>): StateCounts {
+  const n: StateCounts = { forecast: 0, pending: 0, confirmed: 0, skipped: 0, cancelled: 0 };
+  for (const s of states) if (Object.hasOwn(n, s)) n[s as VisibleState]++;
+  return n;
+}
+
 export type RuleState = "active" | "paused" | "ended_auto" | "ended_manual" | "archived";
 /** §6.1. lastPositionDate: la fecha de la posición N (la fijada si la tiene) o la de una sola fecha. */
 export function ruleState(r: { lifecycle: "open" | "ended_manual" | "archived"; hasOpenPause: boolean; lastPositionDate: string | null; endDate: string | null }, today: string): RuleState {

@@ -22,10 +22,10 @@ vi.mock("./actions", () => ({
 }));
 
 const { copy } = await import("@/lib/copy/es");
-const { creditBalanceAt } = await import("@/domain/credits");
-const { creditTerms } = await import("@/lib/db/credits");
+const { creditBalanceAt, lastInstallmentCause, buildSchedule, monthlyRateE18 } = await import("@/domain/credits");
+const { creditTerms, creditEvents } = await import("@/lib/db/credits");
 const { CreditsList, CreditsEntry } = await import("./credits-list");
-const { CreditForm, CreditFormSheet, validateDraft, emptyDraft } = await import("./credit-form");
+const { CreditForm, CreditFormSheet, NewCreditForm, validateDraft, emptyDraft } = await import("./credit-form");
 const { CreditDetailView } = await import("./credit-detail");
 const { CreditTableView } = await import("./credit-table");
 const { CreditSimulatorView } = await import("./credit-simulator");
@@ -289,9 +289,11 @@ describe("revisión adversarial del gestor (PR B)", () => {
     const user = userEvent.setup();
     const { rerender } = render(<CreditDetailView detail={detail()} members={null} linkOptions={[]} />);
     await sendPrepayment(user);
-    expect(await view.findByText(c.prepaymentSheet.saved)).toBeTruthy();
+    // B11: el aviso lleva el saldo tras el abono que la hoja ya mostraba.
+    const saved = /^Abono registrado\. Saldo después del abono: \$/;
+    expect(await view.findByText(saved)).toBeTruthy();
     rerender(<CreditDetailView detail={detail({}, { version: 4 })} members={null} linkOptions={[]} />);
-    expect(view.getByText(c.prepaymentSheet.saved)).toBeTruthy();
+    expect(view.getByText(saved)).toBeTruthy();
   });
 
   it("2 · «Quitar vínculo» dice «Vínculo quitado.» y manda el vínculo nulo con el seguro guardado", async () => {
@@ -447,5 +449,99 @@ describe("revisión de GPT (F181-01 y F181-02)", () => {
     await user.click(within(view.getByRole("dialog")).getByRole("button", { name: copy.writes.check }));
     expect(checkCreditWriteAction).toHaveBeenLastCalledWith({ action: "record_credit_event", idempotencyKey: key });
     expect(view.getByRole("dialog")).toBeTruthy();
+  });
+});
+
+// Verificación por agentes (15 dic 2026): M3, M4, M9, el foco al llegar y los bajos B11 de Créditos. Datos ficticios.
+describe("verificación por agentes (M3, M4, M9, B11)", () => {
+  // El caso del arnés «abono-plazo», reconstruido: $95.000.000 al 10,8 % E.A., 180 cuotas de $1.038.358 desde el 5 ene 2025,
+  // y un abono de $4.000.000 que reduce el plazo el 10 dic 2026.
+  const S1 = { principalMinor: 95_000_000n * 100n, rateEaMillionths: 108_000, rateMonthlyE18: monthlyRateE18(108_000), installmentMinor: 1_038_358n * 100n, termMonths: 180, startDate: "2024-12-05", firstDueDate: "2025-01-05", payDay: 5 };
+  const abonoPlazo = () => detail({ today: "2026-12-15", events: [event({ kind: "prepayment", effectiveDate: "2026-12-10", amountMinor: 4_000_000n * 100n, prepaymentMode: "term" })] }, S1);
+
+  it("M4 · tras un abono a plazo, la última cuota ($856.459 menos) lleva la nota del abono, no la del redondeo", () => {
+    const d = abonoPlazo();
+    const rows = buildSchedule(creditTerms(d.credit), creditEvents(d.events)).rows.filter((r) => r.kind === "installment");
+    const last = rows.at(-1)!, prev = rows.at(-2)!;
+    expect(prev.payment - last.payment).toBe(856_459n);
+    const { container } = render(<CreditTableView detail={d} members={null} />);
+    expect(container.textContent).toContain("menos que las demás: tras el abono que redujo el plazo");
+    expect(container.textContent).not.toContain("redondeo");
+    expect(view.getAllByText(c.table.marks.lastRest).length).toBeGreaterThan(0);
+    expect(view.queryAllByText(c.table.marks.last)).toHaveLength(0);
+  });
+
+  it("M4 · con la cuota teórica y sin abonos, la diferencia es de redondeo y conserva su nota", () => {
+    const d = detail();
+    expect(lastInstallmentCause(buildSchedule(creditTerms(d.credit), creditEvents(d.events)))).toBe("rounding");
+    const { container } = render(<CreditTableView detail={d} members={null} />);
+    expect(container.textContent).toContain("$149 más que las demás: absorbe el redondeo al peso");
+    expect(view.getAllByText(c.table.marks.last).length).toBeGreaterThan(0);
+  });
+
+  it("B11 · los botones que despliegan cuotas plegadas dicen que están cerrados", () => {
+    render(<CreditTableView detail={detail()} members={null} />);
+    const buttons = view.getAllByRole("button", { name: /Mostrar las cuotas/ });
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const b of buttons) expect(b.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("M9 · guardar vacío lleva el foco al primer campo con error, y el día de pago vacío no da error", async () => {
+    const user = userEvent.setup();
+    render(<CreditForm context="me" today={TODAY} onSaved={vi.fn()} />);
+    await user.click(view.getByRole("button", { name: c.form.save }));
+    expect(document.activeElement).toBe(view.getByLabelText(c.form.name));
+    expect(view.queryByText(c.form.payDayInvalid)).toBeNull();
+    expect(validateDraft({ ...emptyDraft(), name: "Moto", principal: 10_000_000, startDate: "2026-11-01", rate: "12", term: "24", firstDue: "2026-12-05" }, TODAY).ok).toBe(true);
+    // Corregido el nombre, el foco va al siguiente inválido.
+    await user.type(view.getByLabelText(c.form.name), "Moto");
+    await user.click(view.getByRole("button", { name: c.form.save }));
+    expect(document.activeElement).toBe(view.getByLabelText(c.form.balance));
+  });
+
+  it("M3 · cada forma de registrar dice cuándo elegirla; la nota de la cuota se entiende", async () => {
+    const user = userEvent.setup();
+    render(<CreditForm context="me" today={TODAY} onSaved={vi.fn()} />);
+    expect(view.getByText(c.form.startAnchorHelp)).toBeTruthy();
+    await user.click(view.getByRole("radio", { name: c.form.startDisbursement }));
+    expect(view.getByText(c.form.startDisbursementHelp)).toBeTruthy();
+    expect(c.paid.limitation).toMatch(/la cuota completa cuenta como gasto del mes/);
+    expect(c.paid.limitation).not.toMatch(/capital incluido/);
+  });
+
+  it("M3 · la nota corta de la cuota va junto al desglose de la próxima cuota", () => {
+    render(<CreditDetailView detail={detail()} members={null} linkOptions={[]} />);
+    const next = view.getByRole("region", { name: c.detail.next });
+    expect(next.textContent).toContain(c.paid.limitationShort);
+  });
+
+  it("foco al llegar · tras «Registrar el crédito», el detalle enfoca su título", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<NewCreditForm context="me" today={TODAY} />);
+    await user.type(view.getByLabelText(c.form.name), "Moto");
+    await user.type(view.getByLabelText(c.form.balance), "10000000");
+    fireEvent.change(view.getByLabelText(c.form.balanceDate), { target: { value: "2026-11-01" } });
+    await user.type(view.getByLabelText(c.form.rate), "12");
+    await user.type(view.getByLabelText(c.form.termRemaining), "24");
+    fireEvent.change(view.getByLabelText(c.form.nextDue), { target: { value: "2026-12-05" } });
+    await user.click(view.getByRole("button", { name: c.form.save }));
+    await vi.waitFor(() => expect(createCreditAction).toHaveBeenCalled());
+    await act(async () => {});
+    unmount();
+    render(<CreditDetailView detail={detail()} members={null} linkOptions={[]} />);
+    expect(document.activeElement).toBe(view.getByRole("heading", { level: 1, name: "Apartamento" }));
+  });
+
+  it("sin guardar antes, entrar al detalle no mueve el foco", () => {
+    render(<CreditDetailView detail={detail()} members={null} linkOptions={[]} />);
+    expect(document.activeElement).not.toBe(view.getByRole("heading", { level: 1, name: "Apartamento" }));
+  });
+
+  it("B11 · el diálogo de anular dice el importe y la fecha del abono", async () => {
+    const user = userEvent.setup();
+    render(<CreditDetailView detail={detail({ events: [event({ kind: "prepayment", effectiveDate: "2026-06-10", amountMinor: 5_000_000n * 100n, prepaymentMode: "term" })] })} members={null} linkOptions={[]} />);
+    await user.click(view.getAllByRole("button", { name: /^Anular el abono del/ })[0]!);
+    const dialog = await view.findByRole("dialog");
+    expect(within(dialog).getByText(/^Abono de \$.*5\.000\.000 del .*\. El crédito se vuelve a calcular sin él/)).toBeTruthy();
   });
 });

@@ -1,6 +1,7 @@
 // 007 PR A2a · T053. Una instancia de una recurrencia: fecha, nombre, importe, estado, condición y «7 de 24» solo con N
 // (FR-042; C-5: «cuota» nunca va en el indicador). Lo previsto y lo por confirmar llevan la ficha de contorno punteado,
-// distinguible sin color (P-8); lo confirmado, la ficha de su categoría. La fila sola no trae acciones: en el detalle, la lista
+// distinguible sin color (P-8), con el glifo de su categoría dentro (07·6a; M1 de la verificación por agentes); lo confirmado, la
+// ficha de su categoría. La fila sola no trae acciones: en el detalle, la lista
 // (instance-list.tsx) le pasa confirmar, vincular y omitir, o el deshacer de una omisión (A2b).
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -36,18 +37,30 @@ export function OccurrenceStateBadge({ state }: { state: VisibleOccurrenceState 
 
 const isCategory = (id: string | null): id is Category => id !== null && id in categories;
 
+const categoryOf = (o: OccurrenceView): Category => (isCategory(o.categoryId) ? o.categoryId : o.kind === "income" ? "income" : "other");
+
 /** 007 PR B2: también la usa el calendario (calendar/calendar.tsx), con la misma ficha. */
 export function Chip({ occurrence }: { occurrence: OccurrenceView }) {
   if (occurrence.state === "confirmed") {
     if (occurrence.kind === "goal_contribution") return <CategoryIcon kind="saving" />;
-    const category = isCategory(occurrence.categoryId) ? occurrence.categoryId : occurrence.kind === "income" ? "income" : "other";
-    return <CategoryIcon kind="category" category={category} />;
+    return <CategoryIcon kind="category" category={categoryOf(occurrence)} />;
   }
-  // Lo que todavía no es un hecho: ficha neutra de contorno punteado con el ícono de recurrencia.
+  // Lo que todavía no es un hecho: ficha neutra de contorno punteado (P-8) con el glifo de su categoría, o la alcancía de un aporte
+  // (07·6a): el ingreso y el gasto ya no se ven iguales. El tipo también va en el texto de la fila, no solo en el glifo.
+  const glyph: AppIconName = occurrence.kind === "goal_contribution" ? "piggy-bank" : categories[categoryOf(occurrence)].icon;
   return (
-    <span aria-hidden="true" data-forecast-mark="" className="inline-grid size-10 shrink-0 place-items-center rounded-[32%] border-[length:var(--border-strong)] border-dashed border-border-emphasis text-ink-secondary">
-      <AppIcon name="repeat" size={20} />
+    <span aria-hidden="true" data-forecast-mark="" data-glyph={glyph} className="inline-grid size-10 shrink-0 place-items-center rounded-[32%] border-[length:var(--border-strong)] border-dashed border-border-emphasis text-ink-secondary">
+      <AppIcon name={glyph} size={20} />
     </span>
+  );
+}
+
+/** B10: «Ver en Actividad», con la fila a la que pertenece en texto oculto, para que dos enlaces no se llamen igual. */
+export function ActivityLink({ href, of, className }: { href: string; of: string; className: string }) {
+  return (
+    <Link href={href} className={className}>
+      {copy.recurrences.detail.seeActivity}{" "}<span className="sr-only">{of}</span>
+    </Link>
   );
 }
 
@@ -70,9 +83,8 @@ export function OccurrenceRow({ occurrence, actions }: { occurrence: OccurrenceV
           {archived && <p className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.archivedRow}</p>}
           {reopened && state === "pending" && <p className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.reopenedRow}</p>}
           {activityHref && (
-            <Link href={activityHref} className="mt-1 inline-flex min-h-6 items-center text-[0.8125rem] font-semibold text-ink underline underline-offset-2">
-              {copy.recurrences.detail.seeActivity}
-            </Link>
+            <ActivityLink href={activityHref} of={`· ${[title, meta].filter(Boolean).join(" · ")}`}
+              className="mt-1 inline-flex min-h-6 items-center text-[0.8125rem] font-semibold text-ink underline underline-offset-2" />
           )}
         </div>
         {/* Ronda 3 (gate de CI de 6d13953): a 360, «Entre $180.000 y $240.000 · estimado» desbordaba la fila; como en la lista

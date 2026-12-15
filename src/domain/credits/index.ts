@@ -6,3 +6,4 @@ export * from "./balance";
 export * from "./simulate";
 export * from "./shares";
 export * from "./staleness";
+export * from "./last-installment";

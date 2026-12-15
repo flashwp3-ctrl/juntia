@@ -52,11 +52,12 @@ describe("T051 · US2 · asignado frente a ejecutado", () => {
   // «"Pagado con meta · $X" bajo su destino y en ningún otro sitio, sin total (D-7)».
   it("«Pagado con meta» sale bajo su destino y en ningún otro sitio, sin total", () => {
     render(<DistributionView data={data(meScreen())} />);
-    const lines = screen.getAllByText(/Pagado con meta/);
+    // La línea con cifra; «Cómo se lee esta vista» nombra el término sin cifra (verificación por agentes, M2).
+    const lines = screen.getAllByText(/Pagado con meta ·/);
     expect(lines).toHaveLength(1);
     expect(row("Día a día")).toContainElement(lines[0]);
     expect(lines[0].closest("li")).toHaveTextContent("Pagado con meta · $400.000");
-    expect(screen.getByText("Informativo: no se suma.")).toBeInTheDocument();
+    expect(screen.getByText(/Ya está descontado de lo ejecutado: es informativo, no se suma ni se compara con lo asignado\./)).toBeInTheDocument();
   });
 
   // «"Otro" con "No ejecuta" (FR-036)».
@@ -99,5 +100,19 @@ describe("T051 · US2 · asignado frente a ejecutado", () => {
     render(<DistributionView data={withRows([day({ executed_minor: "12345600", paid_with_goal_minor: "7700" })])} />);
     expect(within(row("Día a día")).getByText("$123.456")).toBeInTheDocument();
     expect(within(row("Día a día")).getByText(/Pagado con meta · \$77/)).toBeInTheDocument();
+  });
+
+  // Verificación por agentes (15 dic 2026): con todo el gasto pagado con meta, lo ejecutado es $0; «Sin movimientos»
+  // contradecía la línea «Pagado con meta» que va debajo.
+  it("ejecutado $0 porque una meta pagó todo: muestra $0, no «Sin movimientos»", () => {
+    render(<DistributionView data={withRows([day({ executed_minor: "0", paid_with_goal_minor: "100000000" })])} />);
+    expect(within(row("Día a día")).getByText("$0")).toBeInTheDocument();
+    expect(within(row("Día a día")).queryByText("Sin movimientos")).toBeNull();
+    expect(within(row("Día a día")).getByText(/Pagado con meta · \$1\.000\.000/)).toBeInTheDocument();
+  });
+
+  it("ejecutado $0 sin pagos con meta: «Sin movimientos»", () => {
+    render(<DistributionView data={withRows([day({ executed_minor: "0", paid_with_goal_minor: null })])} />);
+    expect(within(row("Día a día")).getByText("Sin movimientos")).toBeInTheDocument();
   });
 });
