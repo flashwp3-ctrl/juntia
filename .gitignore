@@ -42,3 +42,10 @@ supabase/.temp/
 supabase/.branches/
 # Diagnósticos locales de agentes (nunca versionados)
 *.tmp.mjs
+
+# Copias de producción (quickstart de la 002 §4): nunca entran al repositorio, que es público.
+# backup.sh publica en la carpeta actual; lo recomendado es correrlo desde una carpeta fuera del repo (§4.4).
+juntia-*.tar.gpg
+juntia-*.manifest.txt
+.juntia-backup.*/
+juntia-restore-*.log
