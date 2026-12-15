@@ -204,6 +204,7 @@ describe("ConfirmSheet · precedencia de 07·8", () => {
     actions.linkSuggestionsAction.mockResolvedValueOnce({ ok: false });
     render(<ConfirmSheet target={target()} today={TODAY} members={null} onClose={onClose} />);
     expect(await screen.findByText(c.suggestionsError)).toBeTruthy();
+    expect(screen.getAllByRole("alert").some((alert) => alert.textContent?.includes(c.suggestionsError))).toBe(true);
     expect(screen.queryByRole("button", { name: c.oneTap.expense("$95.000") })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: c.retry }));
     expect(await screen.findByRole("button", { name: c.oneTap.expense("$95.000") })).toBeTruthy();

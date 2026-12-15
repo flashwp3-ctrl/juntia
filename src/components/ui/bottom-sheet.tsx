@@ -16,6 +16,7 @@ import { copy } from "@/lib/copy/es";
 import { dialog, sheet, sheetDismiss } from "@/lib/motion/tokens";
 import { Button } from "./button";
 import { DIALOG_FRAME_ANCHORED, DIALOG_PANEL_HEIGHT } from "./modal";
+import { useReturnFocus } from "./return-focus";
 type BottomSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -146,6 +147,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   });
   // Adaptable: el contenido de la hoja va siempre dentro del mismo marco (como diálogo, el de §Modal; como hoja, uno que no
   // pinta nada), así que el árbol de React es el mismo a los dos lados de 768 px.
+  const focus = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus);
   const framed = (node: ReactNode) => (adaptive ? <div className={asDialog ? DIALOG_FRAME : "contents"}>{node}</div> : node);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -163,7 +165,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
               />
             </Dialog.Overlay>
             {framed(
-              <Dialog.Content asChild forceMount onCloseAutoFocus={onCloseAutoFocus} onOpenAutoFocus={onOpenAutoFocus} {...(description || bare ? {} : { "aria-describedby": undefined })}>
+              <Dialog.Content asChild forceMount onCloseAutoFocus={focus.onCloseAutoFocus} onOpenAutoFocus={focus.onOpenAutoFocus} {...(description || bare ? {} : { "aria-describedby": undefined })}>
                 <m.div
                   {...motionProps}
                   data-bottom-sheet={asDialog ? undefined : ""}

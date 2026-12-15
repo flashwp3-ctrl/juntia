@@ -11,6 +11,7 @@ import { copy } from "@/lib/copy/es";
 import { sheetTitleSize } from "@/lib/text-fit";
 import { dialog } from "@/lib/motion/tokens";
 import { Button } from "./button";
+import { useReturnFocus } from "./return-focus";
 
 type ModalProps = {
   open: boolean;
@@ -83,6 +84,7 @@ export function Modal({ open, onOpenChange, title, description, trigger, childre
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.12 } }
     : { initial: { opacity: 0, scale: dialog.initialScale }, animate: { opacity: 1, scale: dialog.finalScale }, exit: { opacity: 0, scale: dialog.initialScale }, transition: { duration: seconds, ease: standard } };
   const confirm = size === "confirm";
+  const focus = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
@@ -106,8 +108,8 @@ export function Modal({ open, onOpenChange, title, description, trigger, childre
                 asChild
                 forceMount
                 role={role}
-                onCloseAutoFocus={onCloseAutoFocus}
-                onOpenAutoFocus={onOpenAutoFocus}
+                onCloseAutoFocus={focus.onCloseAutoFocus}
+                onOpenAutoFocus={focus.onOpenAutoFocus}
                 {...(description || bare ? {} : { "aria-describedby": undefined })}
               >
                 <m.div
