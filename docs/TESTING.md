@@ -825,7 +825,8 @@ momentos de CI, no en dos capas.
 | 6 | Recurrentes (spec 007) | recurrencias, «Por confirmar», calendario |
 
 Las cuatro familias de smoke de §10.1 más US-12 y Mi cuenta caben en las cinco primeras;
-la sexta la añadió la 007 (`recurrences.e2e.ts`; `scripts/e2e-select.mjs`). El tope está lleno: 6 de 6.
+la sexta la añadió la 007 (`recurrences.e2e.ts`; `scripts/e2e-select.mjs`). El tope está lleno: 6 de 6. La PWA (ADR-026)
+no añade ninguna: su comprobación con sesión es un caso de la spec 1 («PWA», en el §4).
 
 **Cada especificación de slice declara cuántas añade, con un máximo de 2.** Si
 crees necesitar más, **detente y plantéalo**. No las añadas y lo menciones después.
@@ -891,6 +892,56 @@ aparte dentro del job de Vitest. **No tiene presupuesto de tiempo propio: cabe
 dentro de los < 90 s de `verify`.** Las dos palabras del maestro son el límite:
 *selectivo* y *en flujos críticos*. Si esa capa empieza a necesitar su propio
 presupuesto, el problema no es el presupuesto: es que hay un test por componente.
+
+### PWA (ADR-026, decisión 50)
+
+La PWA básica instalable no añade ninguna spec E2E ni ningún archivo a11y: el tope sigue en 6 de 6. Sus pruebas, por capa:
+
+| Qué | Dónde | Job |
+| --- | --- | --- |
+| El manifest (criterio 1), los colores sacados de `tokens.css`, las cabeceras de `/sw.js` y `/offline.html`, el `matcher` del proxy compilado con el mismo código de Next, el texto literal de la página «Sin conexión» y la versión de la caché atada al hash de `offline.html` | `tests/pwa.test.ts` | `app` (componentes) |
+| Los iconos 192, 512 y 512 `maskable`: tamaño, sin transparencia, baldosa bosque y la marca dentro del círculo seguro | `tests/brand-assets.test.ts` | `app` (componentes) |
+| El ciclo de vida de `public/sw.js` con `node:vm` y Cache Storage y `fetch` simulados: instalación validada, actualización, baja (`scripts/pwa/sw-baja.js`), rutas excluidas, recuperación, y que nunca escribe más que `offline.html` (R1 a R6) | `tests/sw.test.ts` | `app` (componentes) |
+| El aviso de Recuperar en iOS instalado, antes del campo del correo (criterio 6), y `theme-color` con el tema elegido (criterio 7) | `src/features/auth/recover-form.test.tsx`, `src/components/pwa/theme-color.test.ts` | `app` (componentes) |
+| Sin sesión, con el build real: axe WCAG 2.0, 2.1 y 2.2, A y AA, de `/offline.html` a 390 px en los dos temas; las etiquetas que emite el build (R13); las cabeceras servidas; sin red → «Sin conexión»; con red → «Reintentar» → la app; Cache Storage con solo la página offline (criterios 3, 4, 5 y 7) | `tests/a11y/routes.a11y.ts`, describe «PWA», solo con `A11Y_JOB=app` | `app` (axe) |
+| Con sesión (R7): navegar por pantallas con sesión y cerrar sesión deja una sola caché `juntia-offline-*` con una sola entrada, la página offline; `/sw.js`, el manifest y `/offline.html` no pasan por el proxy | un caso de `tests/e2e/access-account.e2e.ts` (spec 1) | `e2e` |
+
+**El service worker está bloqueado en todos los proyectos de Playwright** (`serviceWorkers: "block"` en el `use` global de
+`playwright.config.ts`), para que no cambie lo que miden ni sus tiempos. Solo el describe «PWA» de `routes.a11y.ts`
+(`test.use`) y el caso R7 de la spec 1 (su propio contexto) lo permiten. Un archivo o un caso nuevo que lo necesite lo
+permite en su contexto, nunca en el proyecto. `a11y-session` no corre ningún caso de la PWA.
+
+**Cambiar la página offline.** Se cambia el texto en `copy.offline` (`src/lib/copy/es.ts`) o la plantilla de
+`scripts/brand/generate-assets.mjs` y se ejecuta `node scripts/brand/generate-assets.mjs pwa`, que reescribe
+`public/offline.html` y la `VERSION` de `public/sw.js` con su hash: la caché cambia de nombre y `activate` borra la anterior.
+`tests/pwa.test.ts` falla si la página cambia sin la versión.
+
+**Baja (ADR-026 §2.7).** Solo si los fundadores deciden retirar el service worker:
+
+1. Copiar `scripts/pwa/sw-baja.js` encima de `public/sw.js` (mismo nombre y ruta: los teléfonos buscan `/sw.js`).
+2. Poner `SW_REGISTER = false` en `src/components/pwa/pwa-client.tsx`, para que la app deje de registrarlo.
+3. Desplegar. Cada teléfono, en su siguiente navegación, instala el reemplazo, que borra solo las cachés `juntia-offline-*`,
+   se da de baja y no atiende ninguna petición. `tests/sw.test.ts` prueba ese reemplazo.
+4. Mantener el reemplazo desplegado mientras pueda quedar algún teléfono con el service worker anterior. **No basta con
+   borrar `sw.js`**: si responde 404, el navegador conserva el instalado [V].
+5. Después, si se quiere que Juntia deje de ser instalable, borrar `src/app/manifest.ts`, los iconos de `public/pwa/` y
+   las etiquetas `appleWebApp` del layout.
+
+**Vuelta atrás de un despliegue (V12, R12).** Sin despliegues artificiales para tener un par. Lo que pasa con el par
+disponible:
+
+- **Hacia un despliegue que también tiene la PWA:** el navegador compara `/sw.js` byte a byte al navegar (`no-cache` y
+  `updateViaCache: "none"`). Si el del despliegue anterior es distinto, lo instala y, al activarse, borra la caché de la
+  otra versión; si es igual, no cambia nada. En los dos casos solo atiende navegaciones y sin red muestra «Sin conexión».
+- **Hacia un despliegue sin la PWA** (cualquiera anterior al merge de su PR, como `2a99a3e`): ese despliegue responde 404 en
+  `/sw.js`, así que el service worker instalado **se queda** [V] y sigue haciendo lo mismo: deja pasar las navegaciones a la
+  red, sin tocar lo demás, y sin red muestra la página offline que ya guardó. El manifest y los iconos ya no están, así que
+  la app instalada puede perder el icono o el nombre al actualizarse [V], pero sigue abriendo `/`. Si eso no se quiere, el
+  procedimiento de baja de arriba, sobre el despliegue que se restaure.
+
+**Lo que no se verifica aquí** (ADR-026 §5.2, dentro de V3 básica, en los teléfonos reales): instalar en iPhone (y en
+Android si alguno lo usa), abrir desde el icono, entrar, modo avión → «Sin conexión», volver a conectar → «Reintentar»,
+cerrar sesión, y lo observado sobre las cookies de iOS (R8). Los `[V]` de esta sección se cierran ahí.
 
 ---
 

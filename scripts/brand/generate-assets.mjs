@@ -1,11 +1,15 @@
-// Genera los iconos y la imagen para compartir de la marca 1c en src/app (comp 09b, aprobado el 23 nov 2026).
+// Genera los iconos y la imagen para compartir de la marca 1c en src/app (comp 09b, aprobado el 23 nov 2026) y, desde la
+// PWA (decisión 50, ADR-026), los iconos del manifest, la página «Sin conexión» y los colores de la PWA.
 // No corre en el build ni en CI: los archivos resultantes se versionan y son estáticos. Se vuelve a ejecutar solo si cambia
 // la marca:  node scripts/brand/generate-assets.mjs
 // Necesita red (Brygada 1918 y Onest desde Google Fonts, las mismas que carga next/font) y Chromium de Playwright.
-import { readFile, writeFile } from "node:fs/promises";
+// Solo la PWA, sin red y sin tocar los archivos de src/app:  node scripts/brand/generate-assets.mjs pwa
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { BRAND_PRIMITIVES, LOCKUP, MASTER, SMALL, TILE_16, TILE_32 } from "../../src/components/brand/logo-geometry.ts";
+import { copy } from "../../src/lib/copy/es.ts";
 
 const app = fileURLToPath(new URL("../../src/app/", import.meta.url));
 // Los colores salen de los primitivos de tokens.css: los hex solo viven allí (ADR-011 §6, regla 7).
@@ -15,6 +19,15 @@ const C = Object.fromEntries(Object.entries(BRAND_PRIMITIVES).map(([key, name]) 
   if (!hex) throw new Error(`tokens.css no define --${name}`);
   return [key, hex];
 }));
+// Tokens semánticos de un tema (los bloques `:root, [data-theme="light"]` y `[data-theme="dark"]` de tokens.css).
+const BLOCKS = { light: ':root, [data-theme="light"] {', dark: '[data-theme="dark"] {' };
+const semantic =(theme, name) => {
+  const start = tokens.indexOf(BLOCKS[theme]);
+  const block = start >= 0 ? tokens.slice(start, tokens.indexOf("}", start)) : "";
+  const hex = block.match(new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6})`))?.[1];
+  if (!hex) throw new Error(`tokens.css no define --${name} en el tema ${theme}`);
+  return hex;
+};
 const FONTS = "https://fonts.googleapis.com/css2?family=Brygada+1918:ital,wght@0,400;1,400;1,500&family=Onest:wght@600&display=block";
 
 const paths = (g, stem, curve) => `<path d="${g.stem}" fill="${stem}"/><path d="${g.curve}" fill="${curve}"/>`;
@@ -60,6 +73,79 @@ function ico(pngs) {
   return Buffer.concat([header, ...pngs.map((p) => p.data)]);
 }
 
+// ── PWA (decisión 50, ADR-026) ──────────────────────────────────────────────────────────────────────────────────────
+const pub = fileURLToPath(new URL("../../public/", import.meta.url));
+const brandLib = fileURLToPath(new URL("../../src/lib/brand/", import.meta.url));
+// Los colores del manifest y de theme-color: el canvas de cada tema (splash lino, decisión 50.1). manifest.ts y el
+// layout los importan de este JSON porque los hex solo viven en tokens.css (ADR-011 §6, regla 7); tests/pwa.test.ts
+// comprueba que coinciden.
+const pwaColors = { canvasLight: semantic("light", "color-surface-canvas"), canvasDark: semantic("dark", "color-surface-canvas") };
+
+// Icono bosque (decisión 50.1): la baldosa del icono de iPhone a sangre, sin transparencia ni esquinas (las pone el
+// sistema). `any` con el isotipo al 60 %, como apple-icon.png; `maskable` al 48 %, dentro del círculo seguro (el 80 %
+// central del lado: la diagonal del isotipo, 0,48 × √2 ≈ 0,68, cabe).
+const pwaIcon = (size, share) => page(size, size,
+  `<div style="width:${size}px;height:${size}px;background:${C.forest};display:grid;place-items:center">${svg(MASTER, Math.round(size * share), C.linen, C.sand)}</div>`);
+
+const escapeHtml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Variables de cada tema para la página offline: las mismas que usa la app (texto, acción, foco y la J de la marca).
+const offlineVars = (theme) => [
+  ["canvas", semantic(theme, "color-surface-canvas")], ["ink", semantic(theme, "color-text-primary")],
+  ["ink-2", semantic(theme, "color-text-secondary")], ["action", semantic(theme, "color-action-primary")],
+  ["on-action", semantic(theme, "color-text-onAction")], ["focus", semantic(theme, "color-focus-ring")],
+  ["stem", theme === "dark" ? C.forestDark : C.forest], ["curve", theme === "dark" ? C.sandDark : C.sand600],
+].map(([key, value]) => `--${key}:${value}`).join(";");
+
+// «Sin conexión» (decisión 50.2, ADR-026 §2.3): HTML autónomo, sin datos, sin chunks de Next y sin fuentes externas (usa la
+// del sistema). El tema sigue la cookie `juntia_theme` como el script bloqueante de la app y, sin ella, prefers-color-scheme.
+// «Reintentar» vuelve a pedir la URL que falló (el service worker sirve esta página en su lugar); abierta directamente,
+// lleva a la app. Ningún texto promete que algo se guardó (R10).
+const offlineHtml = `<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>${escapeHtml(`${copy.offline.title} · ${copy.shell.brand}`)}</title>
+<style>
+:root{${offlineVars("light")};color-scheme:light}
+:root[data-theme="dark"]{${offlineVars("dark")};color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){${offlineVars("dark")};color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:var(--canvas);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{min-height:100vh;min-height:100dvh;max-width:28rem;margin:0 auto;padding:32px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center}
+svg{width:56px;height:56px}.s{fill:var(--stem)}.c{fill:var(--curve)}
+h1{font-size:1.5rem;line-height:1.25;font-weight:600}
+p{font-size:1rem;line-height:1.5;color:var(--ink-2);text-wrap:pretty}
+button{min-height:48px;min-width:44px;padding:0 28px;border:0;border-radius:999px;background:var(--action);color:var(--on-action);font:inherit;font-size:1rem;font-weight:600;cursor:pointer}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+</style>
+<script>(function(){try{var k=document.cookie.match(/(?:^|;\\s*)juntia_theme=(light|dark)(?:;|$)/);if(k){document.documentElement.setAttribute("data-theme",k[1])}}catch(e){}})();</script>
+</head>
+<body>
+<main>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 ${MASTER.viewBox} ${MASTER.viewBox}"><path class="s" d="${MASTER.stem}"/><path class="c" d="${MASTER.curve}"/></svg>
+<h1>${escapeHtml(copy.offline.title)}</h1>
+<p>${escapeHtml(copy.offline.body)}</p>
+<button type="button" id="retry">${escapeHtml(copy.offline.retry)}</button>
+</main>
+<script>document.getElementById("retry").addEventListener("click",function(){if(location.pathname==="/offline.html"){location.replace("/")}else{location.reload()}});</script>
+</body>
+</html>
+`;
+
+/** La versión de la caché de sw.js sale del contenido de offline.html: cambiar la página cambia la caché (ADR-026 §8). */
+async function writeOfflineAndVersion() {
+  await writeFile(`${pub}offline.html`, offlineHtml);
+  const version = createHash("sha256").update(offlineHtml).digest("hex").slice(0, 12);
+  const sw = await readFile(`${pub}sw.js`, "utf8");
+  if (!/const VERSION = "[0-9a-f]+";/.test(sw)) throw new Error("public/sw.js no declara const VERSION");
+  await writeFile(`${pub}sw.js`, sw.replace(/const VERSION = "[0-9a-f]+";/, `const VERSION = "${version}";`));
+  console.log(`offline.html → caché juntia-offline-${version}`);
+}
+
+const onlyPwa = process.argv.slice(2).includes("pwa");
 const browser = await chromium.launch();
 try {
   const shot = async (w, h, html, transparent = false) => {
@@ -70,6 +156,20 @@ try {
     await p.close();
     return data;
   };
+  await mkdir(`${pub}pwa`, { recursive: true });
+  await mkdir(brandLib, { recursive: true });
+  await writeFile(`${brandLib}pwa-colors.json`, `${JSON.stringify(pwaColors, null, 2)}\n`);
+  await writeFile(`${pub}pwa/icon-192.png`, await shot(192, 192, pwaIcon(192, 0.6)));
+  await writeFile(`${pub}pwa/icon-512.png`, await shot(512, 512, pwaIcon(512, 0.6)));
+  await writeFile(`${pub}pwa/icon-maskable-512.png`, await shot(512, 512, pwaIcon(512, 0.48)));
+  await writeOfflineAndVersion();
+  if (!onlyPwa) await brandAssets(shot);
+} finally {
+  await browser.close();
+}
+
+/** Los archivos de la marca 1c en src/app y la medida del logotipo (necesitan las fuentes de Google). */
+async function brandAssets(shot) {
   await writeFile(`${app}icon.svg`, iconSvg);
   await writeFile(`${app}apple-icon.png`, await shot(180, 180, apple));
   const ogPng = await shot(1200, 630, og);
@@ -86,6 +186,5 @@ try {
   await p.evaluate(() => document.fonts.ready);
   const width = await p.evaluate(() => document.getElementById("w").getBoundingClientRect().width / 100);
   console.log(`«Juntia» mide ${width.toFixed(4)} em (lockup: isotipo ${LOCKUP.isotype} em, separación ${LOCKUP.gap} em)`);
-} finally {
-  await browser.close();
+  await p.close();
 }

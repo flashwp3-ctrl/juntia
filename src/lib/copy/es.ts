@@ -982,6 +982,10 @@ export const copy = {
   // Marca 1c (comp 09b, fundadores 23 nov 2026). La misma tarjeta para todos los enlaces, también la invitación: sin datos.
   // La descripción la eligieron los fundadores el 24 nov 2026 (la opción 2).
   share: { description: "Las cuentas de la pareja, claras: quién pagó, cuánto le toca a cada uno y lo que ahorran juntos.", imageAlt: "Juntia. Lo tuyo, lo mío y lo nuestro. Finanzas en pareja." },
+  // Decisión 50.2 y ADR-026 §2.3: la página estática «Sin conexión» (public/offline.html, que genera
+  // scripts/brand/generate-assets.mjs con estos textos). El cuerpo es el texto literal de la decisión 50.2. No promete que
+  // algo se guardó ni que se guardará después (R10).
+  offline: { title: "Sin conexión", body: "Juntia necesita internet para mostrar y guardar tus datos. Vuelve a conectarte para continuar", retry: "Reintentar" },
   nav: { home: "Inicio", activity: "Actividad", goals: "Metas", plan: "Plan", balance: "Balance", account: "Mi cuenta", annotate: "Anotar", annotateBlock: "Anotar gasto", shortcut: "N" },
   context: { me: "Yo", us: "Nosotros", label: "Contexto", announce: (label: string) => `Ahora ves: ${label}` },
   // P0-1, PR D (02·5, 02·6, 02·1, 04·1). Copy nuevo para revisión de los fundadores en el PR.
@@ -2830,7 +2834,9 @@ export const copy = {
     networkError: "No pudimos conectar. Inténtalo de nuevo.",
     recover: { title: "Recupera tu acceso", description: "Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.", submit: "Enviar enlace", submitting: "Enviando…", sent: "Si podemos enviar el enlace, lo recibirás en tu correo. Si no llega, inténtalo más tarde.", linkExpired: "Este enlace caducó o ya se usó. Pide uno nuevo.", missing: "Escribe tu correo.",
       // Aprobado el 5 nov 2026 (Alejandro): enlace de recuperación de la plantilla por defecto abierto en otro navegador.
-      otherBrowser: "Abre el enlace en el mismo navegador donde lo pediste o pide uno nuevo." },
+      otherBrowser: "Abre el enlace en el mismo navegador donde lo pediste o pide uno nuevo.",
+      // Decisión 50.4 (ADR-026 §2.5): solo con la app instalada en iOS y antes del campo del correo. Redacción del PR de la PWA.
+      iosInstalled: "En el iPhone, la recuperación se inicia y se completa en Safari: abre Juntia en Safari, pide ahí el enlace y crea tu contraseña nueva. Después, entra en la app con la contraseña nueva." },
     newPassword: { title: "Crea una contraseña nueva", label: "Contraseña nueva", repeat: "Repítela", repeatPlaceholder: "Repite la contraseña", help: "Usa al menos 8 caracteres.", mismatch: "Las dos contraseñas no coinciden.", submit: "Guardar contraseña", submitting: "Guardando…", weak: "Usa una contraseña de al menos 8 caracteres.", same: "Elige una contraseña distinta de la anterior." },
     signUp: {
       title: "Crea tu cuenta", nameLabel: "¿Cómo quieres que te llamemos?", nameHelp: "Así te saludamos y así te verá tu pareja.", namePlaceholder: "Ej.: Alejandro", passwordPlaceholder: "Crea una contraseña", passwordHelp: "Al menos 8 caracteres. Usa una que no uses en otro sitio.",

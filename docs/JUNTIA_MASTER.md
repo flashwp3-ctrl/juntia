@@ -829,7 +829,7 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
     - **Plan de habilitación del uso real, aprobado el 15 de diciembre de 2026** (decisión 49, literal: «Sí, aprobamos»). El orden está en la 49.2. Estado de cada paso, sin dar por hecho nada que no lo esté:
       - **C1 (`update_credit`): hecho.** El #202 tuvo el GO definitivo de GPT sobre `1c732ad8` (run 49602154012) y se fusionó en `96544c78`. Su migración se aplicó en producción antes del merge: etiqueta `db-prod-2026-12-15-update-credit`, 33 migraciones verificadas (49.3). El egress del ciclo está pendiente de confirmar por los fundadores;
       - **V14 del esquema definitivo:** pendiente (49.4);
-      - **PWA básica instalable** (decisión 50, literal: «Sí, ratificamos»; ADR-026, aceptado): sin implementar. Su PR de código va después de V14 y antes de V12;
+      - **PWA básica instalable** (decisión 50, literal: «Sí, ratificamos»; ADR-026, aceptado): implementada en su PR de código, **en borrador, sin gate completo y sin GO**. No está en `main` ni en producción. Va después de V14 y antes de V12; lo de los teléfonos (ADR-026 §5.2) se hace en V3 básica;
       - pendientes: V12, V16, V3 básica con la parte A de V10, FR-067, V11, T050, A1, P9, el PR documental del grupo A con la guía de configuración inicial, T092 y T094.
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
   - **Presupuesto integral v1 (spec 008), «Distribución mensual»: aceptada con salvedades el 12 de diciembre de 2026** (decisión 38). Está en producción desde el 11 de diciembre de 2026.

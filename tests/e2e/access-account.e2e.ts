@@ -21,6 +21,7 @@ import { createSharedExpense } from "../../src/lib/db/shared-expenses";
 import { runnerSql } from "../integration/support/sql";
 import { confirmLink } from "../support/mailpit";
 import { currentPhase, goTab, markPhase, navigationRequests, recordMain, ROUTER_CACHE_MS } from "../support/router-cache";
+import { cacheStorage, cachedOfflineBody, OFFLINE_HTML, SW_CACHE, waitForServiceWorker } from "../support/pwa";
 import { seedInvitation, seedMovements, seedUser } from "../support/seed";
 import { expectedShareOrigin, shareOriginProblem } from "../support/share-origin";
 import { attachNavigations, expect, recordNavigations, routerSettled, signInContext, test } from "./fixtures";
@@ -293,6 +294,37 @@ test("cerrar sesión → S3 y ninguna ruta de producto sin volver a entrar", asy
     await page.goto(route);
     await expect(page, route).toHaveURL(/\/entrar\?volver=/);
   }
+});
+
+// ADR-026 R7 (decisión 50; §5.1, criterio 4): la comprobación autenticada de la PWA, dentro de la spec 1 y sin una spec nueva
+// (el tope está lleno). Con el service worker PERMITIDO solo en este contexto: navegar por pantallas con sesión y cerrar sesión
+// deja en Cache Storage una sola caché del namespace propio con una sola entrada, la página offline pública, sin ningún dato
+// privado. Y con sesión, /sw.js y el manifest no pasan por el proxy (criterio 5): sin cookies renovadas ni `private`.
+test("PWA (R7): con el service worker, navegar con sesión y cerrar sesión deja en Cache Storage solo la página offline", async ({ browser, baseURL }) => {
+  const user = await seedUser({ role: "pwa", index: test.info().parallelIndex });
+  const context = await browser.newContext({ baseURL, reducedMotion: "reduce", serviceWorkers: "allow" });
+  await signInContext(context, user);
+  const page = await context.newPage();
+  await page.goto("/");
+  await waitForServiceWorker(page);
+  for (const route of ["/actividad", "/metas", "/plan", "/balance", "/cuenta", "/cuenta/privacidad", "/cuenta/seguridad"]) {
+    await page.goto(route);
+    await expect(page, route).toHaveURL(new RegExp(`${route}$`));
+  }
+  for (const path of ["/sw.js", "/manifest.webmanifest", "/offline.html"]) {
+    const response = await context.request.get(path);
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()["set-cookie"], path).toBeUndefined();
+    expect(response.headers()["cache-control"] ?? "", path).not.toContain("private");
+  }
+  await expect(page.getByRole("textbox", { name: copy.account.profile.emailLabel })).toHaveValue(user.email);
+  await page.getByRole("button", { name: copy.account.signOut.label, exact: true }).click();
+  await expect(page).toHaveURL(/\/entrar\?aviso=sesion-cerrada$/);
+  expect(await cacheStorage(page)).toEqual({ [SW_CACHE]: ["/offline.html"] });
+  const body = await cachedOfflineBody(page);
+  expect(body).toBe(OFFLINE_HTML);
+  expect(body).not.toContain(user.email);
+  await context.close();
 });
 
 test("Exportar: el archivo JSON y el CSV llegan como descarga, con su nombre y un tamaño, sin abrirlos", async ({ page, goldenSara }) => {

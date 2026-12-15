@@ -10,6 +10,7 @@
 // estados sin sesión; con A11Y_JOB=e2e (job e2e, con Supabase en el runner) los que necesitan sesión de usuario o de
 // recuperación, con una cuenta sembrada (T049), y los que necesitan la respuesta real de Auth. Dos temas, 390 y 1440.
 import { randomUUID } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { sharedOctober2026 } from "../../src/domain/golden/october-2026";
 import { formatMoney, moneyFromPesos, type Money } from "../../src/domain/money";
@@ -20,7 +21,9 @@ import { updateDisplayName } from "../../src/lib/db/profile";
 import { registerSettlement } from "../../src/lib/db/settlements";
 import { createSharedExpense } from "../../src/lib/db/shared-expenses";
 import { copy } from "../../src/lib/copy/es";
-import { analyzeAtRest } from "../support/a11y";
+import { analyzeAtRest, overflow as pageOverflow, target44 } from "../support/a11y";
+import { cacheStorage, cachedOfflineBody, OFFLINE_HTML, SW_CACHE, waitForServiceWorker } from "../support/pwa";
+import pwaColors from "../../src/lib/brand/pwa-colors.json";
 import { seedCouple, seedMovements, seedSharedMovements, seedUser, type SeededUser } from "../support/seed";
 import { runnerSql } from "../integration/support/sql";
 import { openWithSession, reach, targetPath } from "../support/states";
@@ -1108,5 +1111,100 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
       return !!active && (active.getAttribute("href")?.includes(id) === true || active.textContent?.includes("Japón") === true);
     }, japan), { message: "el foco está en la tarjeta de Japón" }).toBe(true);
     await context.close();
+  });
+});
+
+// ADR-026 (decisión 50), §5.1, criterios 3, 4, 5 y 7, y R13, sin sesión: en el job app (sin Supabase), con el build de
+// producción y el service worker PERMITIDO solo aquí (los proyectos lo bloquean, playwright.config.ts). La comprobación con
+// sesión (R7) es un caso de la spec E2E 1 (tests/e2e/access-account.e2e.ts). Los casos se definen solo en su job.
+if (JOB === "app") test.describe("PWA · «Sin conexión», manifest y etiquetas (decisión 50)", () => {
+  test.use({ serviceWorkers: "allow" });
+  const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
+
+  for (const colorScheme of THEMES) {
+    test(`/offline.html · axe WCAG 2.0, 2.1 y 2.2 A y AA · ${colorScheme} · 390px`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/offline.html");
+      await expect(page.getByRole("heading", { level: 1, name: copy.offline.title })).toBeVisible();
+      await expect(page.getByText(copy.offline.body, { exact: true })).toBeVisible();
+      const canvas = colorScheme === "dark" ? pwaColors.canvasDark : pwaColors.canvasLight;
+      const hex = (rgb: string) => `#${rgb.match(/\d+/g)!.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+      expect(hex(await page.evaluate(() => getComputedStyle(document.body).backgroundColor))).toBe(canvas.toUpperCase());
+      const result = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+      expect(result.violations.map(({ id, impact }) => `${id}:${impact}`), `/offline.html ${colorScheme}`).toEqual([]);
+      expect((await pageOverflow(page)).scrollWidth).toBeLessThanOrEqual(390);
+      await target44(page, copy.offline.retry);
+    });
+  }
+
+  test("/offline.html sigue el tema elegido en Mi cuenta (cookie juntia_theme), no solo el del sistema", async ({ page, baseURL }) => {
+    await page.context().addCookies([{ name: "juntia_theme", value: "dark", url: baseURL! }]);
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/offline.html");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  });
+
+  test("R13: el build emite el manifest, theme-color, las etiquetas de appleWebApp y formatDetection; theme-color sigue al tema elegido", async ({ page, baseURL }) => {
+    await page.context().addCookies([{ name: "juntia_theme", value: "dark", url: baseURL! }]);
+    await page.emulateMedia({ colorScheme: "light" });
+    const html = await (await page.request.get("/entrar")).text();
+    // Tal como sale del servidor, antes de hidratar: una etiqueta theme-color por esquema.
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest"');
+    expect(html).toContain(`<meta name="theme-color" content="${pwaColors.canvasLight}" media="(prefers-color-scheme: light)"/>`);
+    expect(html).toContain(`<meta name="theme-color" content="${pwaColors.canvasDark}" media="(prefers-color-scheme: dark)"/>`);
+    // Next 16.4.6 emite `mobile-web-app-capable` (no `apple-mobile-web-app-capable`): iOS 16.4 o posterior lee `display` del
+    // manifest [V, en los teléfonos, ADR-026 §5.2].
+    expect(html).toContain('<meta name="mobile-web-app-capable" content="yes"/>');
+    expect(html).toContain(`<meta name="apple-mobile-web-app-title" content="${copy.shell.brand}"/>`);
+    expect(html).toContain('<meta name="apple-mobile-web-app-status-bar-style" content="default"/>');
+    expect(html).toContain('<meta name="format-detection" content="telephone=no"/>');
+    expect(html).toMatch(/<link rel="apple-touch-icon" href="\/apple-icon\.png[^"]*"/);
+    // Hidratada, con el tema oscuro elegido y el sistema claro: las dos etiquetas pasan al canvas oscuro (decisión 50.6).
+    await page.goto("/entrar");
+    await expect.poll(() => page.locator('meta[name="theme-color"]').evaluateAll((metas) => metas.map((meta) => meta.getAttribute("content"))))
+      .toEqual([pwaColors.canvasDark, pwaColors.canvasDark]);
+  });
+
+  test("criterio 5: /sw.js, el manifest y /offline.html responden con sus cabeceras", async ({ page }) => {
+    const sw = await page.request.get("/sw.js");
+    expect(sw.status()).toBe(200);
+    expect(sw.headers()["content-type"]).toBe("application/javascript; charset=utf-8");
+    expect(sw.headers()["cache-control"]).toBe("no-cache, no-store, must-revalidate");
+    expect(sw.headers()["content-security-policy"]).toBe("default-src 'self'; script-src 'self'");
+    const offline = await page.request.get("/offline.html");
+    expect(offline.status()).toBe(200);
+    expect(offline.headers()["content-type"]).toMatch(/^text\/html/);
+    expect(offline.headers()["cache-control"]).toBe("no-cache");
+    expect(offline.headers()["x-robots-tag"]).toBe("noindex");
+    expect(await offline.text()).toBe(OFFLINE_HTML);
+    const manifest = await page.request.get("/manifest.webmanifest");
+    expect(manifest.status()).toBe(200);
+    expect(manifest.headers()["content-type"]).toMatch(/^application\/manifest\+json/);
+    expect(await manifest.json()).toMatchObject({ name: copy.shell.brand, display: "standalone", start_url: "/", scope: "/" });
+    for (const response of [sw, offline, manifest]) expect(response.headers()["set-cookie"], response.url()).toBeUndefined();
+  });
+
+  test("criterios 3 y 4: sin red, una navegación muestra «Sin conexión»; con red, «Reintentar» vuelve a la app; Cache Storage solo guarda la página offline", async ({ page, context }) => {
+    await page.goto("/entrar");
+    await waitForServiceWorker(page);
+    expect(await cacheStorage(page)).toEqual({ [SW_CACHE]: ["/offline.html"] });
+    expect(await cachedOfflineBody(page)).toBe(OFFLINE_HTML);
+    await context.setOffline(true);
+    await page.goto("/actividad");
+    await expect(page.getByRole("heading", { level: 1, name: copy.offline.title })).toBeVisible();
+    await expect(page.getByText(copy.offline.body, { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/actividad$/);
+    // Una ruta excluida (R3) no recibe la página offline: el navegador muestra su propio error de red. En otra pestaña, para
+    // que la página de error del navegador no interrumpa la navegación siguiente de esta.
+    const other = await context.newPage();
+    await expect(other.goto("/auth/confirm")).rejects.toThrow(/ERR_INTERNET_DISCONNECTED/);
+    await other.close();
+    await context.setOffline(false);
+    await page.getByRole("button", { name: copy.offline.retry }).click();
+    // Sin sesión, la app lleva a Entrar con la vuelta a la ruta que falló.
+    await expect(page).toHaveURL(/\/entrar\?volver=/);
+    await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(copy.offline.title);
+    expect(await cacheStorage(page)).toEqual({ [SW_CACHE]: ["/offline.html"] });
   });
 });

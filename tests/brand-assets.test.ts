@@ -12,7 +12,7 @@ import { copy } from "../src/lib/copy/es";
 const APP = "src/app";
 const read = (name: string) => readFileSync(join(APP, name));
 
-type Png = { width: number; height: number; colorType: number; pixels: Buffer };
+type Png = { width: number; height: number; colorType: number; channels: number; pixels: Buffer };
 
 /** Decodificador PNG mínimo (8 bits, RGB o RGBA, sin entrelazado): lo justo para medir y leer el canal alfa. */
 function decodePng(data: Buffer): Png {
@@ -50,7 +50,7 @@ function decodePng(data: Buffer): Png {
       pixels[y * stride + x] = (value + predictor) & 0xff;
     }
   }
-  return { width, height, colorType, pixels: channels === 4 ? pixels : Buffer.alloc(0) };
+  return { width, height, colorType, channels, pixels };
 }
 
 const opaque = (png: Png) => png.colorType === 2 || png.pixels.every((value, i) => i % 4 !== 3 || value === 255);
@@ -86,6 +86,39 @@ describe("iconos de la marca 1c", () => {
     const png = decodePng(read("apple-icon.png"));
     expect([png.width, png.height]).toEqual([180, 180]);
     expect(opaque(png)).toBe(true);
+  });
+});
+
+// Decisión 50.1 y ADR-026 §5.1, criterio 1: los iconos del manifest existen, miden lo que declaran, no tienen transparencia
+// y son la baldosa bosque (forest 700 de tokens.css). En el maskable, toda la marca cabe en el círculo seguro (80 % central).
+describe("iconos de la PWA (decisión 50)", () => {
+  const forest = readFileSync("src/styles/tokens.css", "utf8").match(/--forest-700:\s*#([0-9A-Fa-f]{6})/)![1];
+  const [fr, fg, fb] = [0, 2, 4].map((i) => parseInt(forest.slice(i, i + 2), 16));
+  const pixel = (png: Png, x: number, y: number) => {
+    const at = (y * png.width + x) * png.channels;
+    return [png.pixels[at], png.pixels[at + 1], png.pixels[at + 2]];
+  };
+  const isForest = ([r, g, b]: number[]) => Math.abs(r - fr) <= 1 && Math.abs(g - fg) <= 1 && Math.abs(b - fb) <= 1;
+
+  it.each([["icon-192.png", 192], ["icon-512.png", 512], ["icon-maskable-512.png", 512]])("%s mide %i px, es opaco y es la baldosa bosque", (name, size) => {
+    const png = decodePng(readFileSync(join("public/pwa", name)));
+    expect([png.width, png.height]).toEqual([size, size]);
+    expect(opaque(png)).toBe(true);
+    for (const [x, y] of [[0, 0], [size - 1, 0], [0, size - 1], [size - 1, size - 1]]) expect(isForest(pixel(png, x, y)), `${name}: esquina ${x},${y}`).toBe(true);
+    // La marca está: el centro del isotipo no es todo bosque.
+    let mark = 0;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!isForest(pixel(png, x, y))) mark++;
+    expect(mark, `${name}: el isotipo`).toBeGreaterThan(size * size * 0.03);
+  });
+
+  it("icon-maskable-512.png: la marca cabe entera en la zona segura (círculo del 80 % central)", () => {
+    const png = decodePng(readFileSync("public/pwa/icon-maskable-512.png"));
+    const center = png.width / 2, radius = png.width * 0.4;
+    const outside: string[] = [];
+    for (let y = 0; y < png.height; y++) for (let x = 0; x < png.width; x++) {
+      if (!isForest(pixel(png, x, y)) && Math.hypot(x + 0.5 - center, y + 0.5 - center) > radius) outside.push(`${x},${y}`);
+    }
+    expect(outside).toEqual([]);
   });
 });
 
