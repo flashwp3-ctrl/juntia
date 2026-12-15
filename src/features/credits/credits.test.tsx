@@ -505,8 +505,14 @@ describe("verificación por agentes (M3, M4, M9, B11)", () => {
     expect(view.getByText(c.form.startAnchorHelp)).toBeTruthy();
     await user.click(view.getByRole("radio", { name: c.form.startDisbursement }));
     expect(view.getByText(c.form.startDisbursementHelp)).toBeTruthy();
-    expect(c.paid.limitation).toMatch(/sigue contando como gasto del mes/);
+    expect(c.paid.limitation).toMatch(/la cuota completa cuenta como gasto del mes/);
     expect(c.paid.limitation).not.toMatch(/capital incluido/);
+  });
+
+  it("M3 · la nota corta de la cuota va junto al desglose de la próxima cuota", () => {
+    render(<CreditDetailView detail={detail()} members={null} linkOptions={[]} />);
+    const next = view.getByRole("region", { name: c.detail.next });
+    expect(next.textContent).toContain(c.paid.limitationShort);
   });
 
   it("foco al llegar · tras «Registrar el crédito», el detalle enfoca su título", async () => {

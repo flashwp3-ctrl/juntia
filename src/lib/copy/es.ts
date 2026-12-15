@@ -2390,8 +2390,8 @@ export const copy = {
       undisclosedTitle: (date: string) => `Antes del ${date}: sin desglosar`,
       undisclosedBody: "Juntia no reconstruye el capital ni el interés de lo pagado antes del punto de partida.",
       // M3 (verificación por agentes, 15 dic 2026): la frase de D-4 no se entendía; FR-064 sigue cumplido.
-      limitation: "En Inicio y en Actividad, la cuota completa sigue contando como gasto del mes, aunque una parte sea capital que baja la deuda.",
-      limitationShort: "La cuota completa sigue contando como gasto del mes, aunque una parte sea capital.",
+      limitation: "En Inicio y en Actividad, la cuota completa cuenta como gasto del mes, aunque una parte sea capital que baja la deuda.",
+      limitationShort: "Para tu presupuesto, la cuota completa cuenta como gasto del mes, aunque una parte sea capital.",
     },
     registered: {
       title: "Registrado en Juntia",

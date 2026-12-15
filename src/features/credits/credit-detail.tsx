@@ -230,6 +230,8 @@ function NextCard({ model }: { model: CreditModel }) {
       </div>
       <Breakdown principal={next.principal} interest={next.interest} insurance={next.insurance} hasInsurance={model.hasInsurance} totalLabel={c.detail.total} total={total} />
       <p className="text-[0.75rem] leading-[1.4] text-pretty text-ink-secondary">{c.detail.componentsNote}</p>
+      {/* M3 (verificación por agentes, 15 dic 2026): junto al desglose, donde se busca; «Pagado hasta hoy» conserva la nota larga. */}
+      <Note icon="receipt">{c.paid.limitationShort}</Note>
       {next.n === model.lastN ? <Note>{c.detail.lastNote(cop(total))}</Note> : null}
       <Link href={`${creditPath(model.credit.id)}/tabla`} className="-ml-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-[var(--radius-md)] px-1 text-[length:var(--label-m-size)] font-semibold text-ink underline underline-offset-4 hover:bg-sunken">
         {c.actions.seeTable}<AppIcon name="arrow-right" weight="bold" size={16} />
