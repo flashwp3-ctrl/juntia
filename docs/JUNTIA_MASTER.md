@@ -762,13 +762,13 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
   - **Equivalencia del despliegue (31.8):** `git diff --name-only 2a99a3e f99d99d` lista 29 archivos, todos `.md`, sin código, configuración, migraciones ni pruebas. Este PR también cambia solo documentos, así que la equivalencia se mantiene al mergearlo.
   - **La sesión de FR-013** se hizo en `juntia-dev`, con un build de producción, revisando los registros del servidor de la app. Las líneas propias de Vercel en producción se revisan en la repetición de los 7 días (decisión 31, segunda precisión del 1 de diciembre de 2026).
   - **Pendiente antes del uso con datos reales** (precondición de 005-T094; nada de esto está superado; salida en `specs/005-gate-mvp-1/evidence.md`, «Antes del uso con datos reales»):
-    - la copia cifrada de producción (T079) y la **restauración real** (V14, T097). **Hechas el 15 de diciembre de 2026** (decisión 47, destino A): `COPIA LISTA`, `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`, con datos de prueba; la fila está en `specs/005-gate-mvp-1/evidence.md`, «Antes del uso con datos reales»;
+    - la copia cifrada de producción (T079) y la **restauración real** (V14, T097). **Hechas el 15 de diciembre de 2026** (decisión 47, destino A): `COPIA LISTA`, `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`, con datos de prueba; la fila está en `specs/005-gate-mvp-1/evidence.md`, «Antes del uso con datos reales». Esa copia tenía 32 migraciones: **la V14 del esquema definitivo, con la migración de C1, está pendiente** (49.4);
     - la cadencia semanal de copias (FR-062), que sigue pendiente: el día fijo, el dueño y el recordatorio los eligen los fundadores;
     - V3, el humo de release, con la parte A de V10, la exportación con un gasto ficticio (T081, T089);
     - «Mi cuenta → Privacidad» en producción (FR-067);
     - V11, la recuperación de acceso, con el límite de correos de Auth (T090);
     - V12, la vuelta atrás entre dos despliegues compatibles con el mismo esquema, nunca a `2a99a3e` (T091);
-    - V16, los estados extremos en `juntia-dev` (T104a);
+    - V16, los estados extremos en `juntia-dev` (T104a); por la 49 (P1), se hace en el arnés local, sin Supabase;
     - restaurar en `juntia-dev` las migraciones de Planes, que quedaron fuera tras el ensayo del borrado (V15), antes del despliegue de Planes y de V16. **Estado actual (2 de diciembre de 2026):** el gestor aplicó en `juntia-dev` `20261130120000_outings` y `20261130120100_outings_move_to_pair`, y quedó con 15 migraciones, las mismas que producción. **Desviación temporal:** se hizo después del merge del PR B (#130), no antes del despliegue de Planes. Antes de V16 se vuelve a comprobar la equivalencia del esquema con producción (`specs/005-gate-mvp-1/evidence.md`, «Antes del uso con datos reales»).
   - **Pendiente en el nivel B**, la validación por uso real (30.6, 31.3 y 32.1). **Condición de inicio:** que Planes, Recurrentes y calendario, el Presupuesto integral v1, Créditos y deudas, Cuentas, activos y patrimonio, Flujo y liquidez, y Proyecciones y escenarios estén aceptados y en producción (decisión 32, que enmienda la 30.6; ningún dato real antes). **Enmienda del 11 de diciembre de 2026 (34.28, que enmienda la 32.1):** basta con que el Presupuesto integral v1 (008) esté aceptado y en producción; los otros cuatro bloques se suman con la app en uso. Lo demás de esta condición no cambia: todas las filas de «Antes del uso con datos reales» y T092. Que las filas de «Antes del uso con datos reales» estén cerradas; y que el **escenario humano completo de §4 (T092)** esté hecho, porque T094 depende de él (30.6 y 30.7; no está superado). *Constancia:* hasta el 2 de diciembre de 2026, la condición era «Planes, Recurrentes y calendario y el Presupuesto integral v1» (30.6). Incluye:
     - la revalidación con datos reales de P1, K, P2 y E (32.3) y la de SC-006 de la 006 y SC-005 de la 007 (32.5), con su propio criterio de cierre, que no termina con los 7 días;
@@ -825,7 +825,12 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
     - las demás filas de «Antes del uso con datos reales» (`specs/005-gate-mvp-1/evidence.md`): la cadencia semanal de copias (FR-062), V3 con la parte A de V10 (T081, T089), «Mi cuenta → Privacidad» en producción (FR-067), V11 (T090), V12 (T091) y V16, los estados extremos en `juntia-dev` (T104a; su PR, el #177, sigue en borrador);
     - el escenario humano completo de §4 (T092);
     - y, después, la apertura del periodo con T094, que da inicio al nivel B (sus pendientes, en «Pendiente en el nivel B», arriba, no cambian).
-    - **Para las copias con datos reales** (recomendación del gestor tras T097, no una decisión): cada copia se guarda en dos lugares distintos, y la frase de cifrado queda accesible para los dos fundadores.
+    - **Para las copias con datos reales** (recomendación del gestor tras T097, no una decisión): cada copia se guarda en dos lugares distintos, y la frase de cifrado queda accesible para los dos fundadores. *15 de diciembre de 2026:* pasa a ser una decisión, con la cadencia de los domingos (49, A1).
+    - **Plan de habilitación del uso real, aprobado el 15 de diciembre de 2026** (decisión 49, literal: «Sí, aprobamos»). El orden está en la 49.2. Estado de cada paso, sin dar por hecho nada que no lo esté:
+      - **C1 (`update_credit`): hecho.** El #202 tuvo el GO definitivo de GPT sobre `1c732ad8` (run 49602154012) y se fusionó en `96544c78`. Su migración se aplicó en producción antes del merge: etiqueta `db-prod-2026-12-15-update-credit`, 33 migraciones verificadas (49.3). El egress del ciclo está pendiente de confirmar por los fundadores;
+      - **V14 del esquema definitivo:** pendiente (49.4);
+      - **PWA básica instalable** (decisión 50, literal: «Sí, ratificamos»; ADR-026, aceptado): sin implementar. Su PR de código va después de V14 y antes de V12;
+      - pendientes: V12, V16, V3 básica con la parte A de V10, FR-067, V11, T050, A1, P9, el PR documental del grupo A con la guía de configuración inicial, T092 y T094.
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
   - **Presupuesto integral v1 (spec 008), «Distribución mensual»: aceptada con salvedades el 12 de diciembre de 2026** (decisión 38). Está en producción desde el 11 de diciembre de 2026.
     - Alejandro respondió en nombre de los fundadores, literalmente: «Aceptada con salvedades».
@@ -2383,6 +2388,62 @@ En la misma revisión, GPT aceptó la evidencia operativa de T097 y pidió conso
 | 48.6 | Aceptación de la 012 | **Aceptada con salvedades** el 15 de diciembre de 2026, con T035 sustituida (48.1). No hubo una frase propia de los fundadores para la 012: su aceptación es la que pidieron en el primer literal, que deja la prueba de ellos para el uso real. Las salvedades están en `specs/012-proyecciones-escenarios/evidence.md` |
 | 48.7 | Cuándo rige | Con el merge del #200 y de este PR documental, cada uno con el GO definitivo de GPT. El #200 tiene el GO definitivo de GPT sobre `c0ca80c` (run 49590848988; F200-01 y F200-02 cerrados, sin hallazgos nuevos) y lo fusionaron los fundadores en `86ff758`, con el despliegue de Vercel verificado. Falta el merge de este PR documental |
 | 48.8 | Lo que no cambia | Las revalidaciones con datos reales (32.3 y 32.5), las filas de «Antes del uso con datos reales», T092, T094 y el nivel B (32.1, 34.28 y 36.3); el nivel C (31.4), con V5. No autoriza ningún dato real ni rebaja ningún criterio de las specs: solo cambia quién y cómo hace estas tareas. No es un precedente para otras verificaciones humanas |
+
+#### Decisión 49: plan de habilitación del uso real
+
+El 15 de diciembre de 2026, ante el plan consolidado que preparó el gestor para habilitar el uso con datos reales (con su recomendación y las precisiones de GPT, que dio GO a su planteamiento técnico), los fundadores respondieron, literal:
+
+> «Sí, aprobamos»
+
+El plan reparte lo pendiente en tres grupos: **A**, lo estrictamente necesario antes del primer dato real o de abrir T094 (las filas de «Antes del uso con datos reales» de `specs/005-gate-mvp-1/evidence.md` y T092); **B**, las comprobaciones del periodo de uso real y su observación longitudinal (nivel B); y **C**, lo opcional que no impide usar Juntia. El plan no está en el repositorio: esta decisión registra lo que aprobaron. Si una fila y el texto literal difieren, manda el texto literal.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 49.1 | Qué se aprueba | El plan, con las propuestas P1 a P10, la cadencia A1 y la corrección C1 tal como quedaron con las precisiones de GPT (tabla de abajo). P1, P2, P3, P5 y P8 cambian quién o cómo se hace una verificación: rigen **por esta aprobación expresa**, no por la decisión 48, que no es un precedente (48.8). P4, P6, P7, P9 y P10 no sustituyen ninguna verificación |
+| 49.2 | Orden | 1) C1, el #202; 2) V14 sobre el esquema definitivo; 3) el PR documental de las decisiones 49 y 50 y de ADR-026; 4) el PR de la PWA (decisión 50); 5) su despliegue; 6) V12; 7) V16; 8) V3 básica, con la parte A de V10, «Mi cuenta → Privacidad» (FR-067), V11 y T050, en una sesión por fundador. Después, un PR documental con las filas del grupo A, el #177 actualizado y la guía de configuración inicial; T092; y T094. A1 y P9 se hacen después de V14 y antes de T092. *Constancia:* el orden aprobado no tenía la PWA; la decisión 50 la pone entre V14 y V12 |
+| 49.3 | C1 hecho | **C1 está en producción.** El #202 tuvo el GO definitivo de GPT sobre `1c732ad8` (run 49602154012) y se fusionó en `96544c78`. La migración `20261215120000_update_credit_clear_signals.sql` se aplicó en producción **antes** del merge (R15). Producción queda con **33 migraciones verificadas**, y los privilegios de la firma de 18 argumentos de `update_credit` se verificaron en solo lectura. Etiqueta: `db-prod-2026-12-15-update-credit`. Copia previa: «no hay copia, lo esperado» (32.4; producción todavía no tiene datos reales). **El egress del ciclo está pendiente de confirmar por los fundadores** en el panel de Supabase |
+| 49.4 | V14 del esquema definitivo | **Pendiente.** La copia y la restauración del 15 de diciembre de 2026 (T079 y T097, decisión 47) se hicieron sobre el esquema de 32 migraciones: no se les atribuye la migración de C1, que no contenían. Una copia y una restauración nuevas, con `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`, acreditan el esquema definitivo. Las hace el fundador con gpg, con el gestor |
+| 49.5 | Lo que no cambia | No se habilita ningún dato real ni se abre T094 hasta cerrar las filas del grupo A y T092 (32.1, 34.28 y 36.3). Cada paso de escritura en producción, en Vercel o en `juntia-dev` necesita el «sí» de un fundador; `juntia-dev` sigue bloqueado (decisión 45) y los agentes no lanzan CI. Antes de cualquier operación en la nube se comprueba el consumo vigente y se registran los límites. Ninguna verificación trasladada se da por superada (31.5), ningún umbral cambia, y los agentes no ven cifras reales, credenciales, extractos, copias ni exportaciones |
+
+**Las propuestas, tal como quedaron:**
+
+| # | Qué | Queda así |
+| --- | --- | --- |
+| P1 | V16 por equivalencia | Variante (b): el arnés local de la decisión 48, sin Supabase ni `juntia-dev`, sobre el SHA que se vaya a usar con datos reales. La equivalencia con el #177 se acredita por archivo, **incluidas las dependencias compartidas** (primitivos). Se repiten las siete celdas si es sencillo con el arnés; si no, solo las afectadas, con justificación. Se pierde que la siembra pase por el servidor real |
+| P2 | V12 | El gestor hace el rollback y la promoción con la herramienta de Vercel, con la autorización expresa de la dueña de la cuenta antes de **cada** operación. Se usan dos despliegues existentes compatibles con el mismo esquema; nunca `2a99a3e`. Con la PWA, rige además ADR-026 (sin despliegues artificiales) |
+| P3 | V3 y las metas | Opción (i): lo que depende de metas, del teclado nativo y del giro pasa al primer día de uso real, con V4 y V6 (nivel B). V3 conserva una comprobación básica de acceso y de persistencia entre dispositivos. No se crea ninguna meta ficticia |
+| P4 | T092 | Se integra en la primera sesión útil de configuración financiera real, con la guía de configuración inicial. **No se fabrican movimientos** para cumplir criterios: si algo aún no ocurrió, se registra como pendiente y se pide la decisión |
+| P5 | FR-013 durante los 7 días | Muestreo declarado en las ventanas de uso, sin afirmar cobertura completa. No se contrata infraestructura ni se exportan registros sensibles. Cualquier fuga sigue siendo crítica |
+| P6 | La red en V3 | Aceptada: el gestor da una lista cerrada de dominios esperados y el fundador responde «solo esos: sí/no». No se comparte un HAR |
+| P7 | V11 | Aceptada, sin cambio: humana, al final de la sesión de V3, un fundador por vez, espaciados por el límite de correos de Auth |
+| P8 | T050 | Se reutiliza la evidencia existente (la exportación de V3 y el `closure.sql` en solo lectura de la 011 y la 012), pero se comprueban **todos** los criterios originales antes de levantar la guardia. Un fundador da el «sí» para levantarla |
+| P9 | Los movimientos de prueba de producción | Se anulan los 3 activos desde la interfaz, con autorización, conservando la auditoría y verificando que no contaminen los totales |
+| P10 | Recordatorio de la copia | Recordatorio semanal en el calendario, sin automatización |
+| A1 | Cadencia de copias (FR-062) | Los domingos, a cargo del fundador con gpg. Cada copia se guarda en dos ubicaciones seguras, y los dos fundadores acceden a la frase de cifrado por el gestor de contraseñas. Rige desde el primer dato real (32.4) |
+| C1 | `update_credit` | Un PR pequeño y aislado, antes de V12, V16 y V3, seguido de una V14 nueva (49.4). **Hecho** (49.3) |
+
+Además: T050 y la medición D-8 no bloquean, y D-8 no se ejecuta ahora. No se añaden otras mejoras de UX ni funcionalidades; la única excepción es la PWA básica de la decisión 50. La guía de configuración inicial la prepara el gestor para el caso de uso original (cuentas y saldos, ingresos, recurrentes, apartamentos, créditos, metas, distribución mensual y proyecciones), respetando Yo y Nosotros.
+
+#### Decisión 50: PWA básica instalable antes del uso con datos reales
+
+El 15 de diciembre de 2026, ante la propuesta técnica del gestor (instalar Juntia como app de pantalla de inicio, con un service worker mínimo y sin modo offline) y las respuestas de GPT a sus siete preguntas, los fundadores respondieron, literal:
+
+> «Sí, ratificamos»
+
+La arquitectura y sus requisitos obligatorios están en **ADR-026** (`docs/adr/ADR-026-pwa-instalable-minima.md`), aceptado con esta decisión. Si una fila y el texto literal difieren, manda el texto literal.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 50.1 | Qué se hace | Juntia se puede instalar en iPhone y Android como app de pantalla de inicio: manifest, iconos de la marca, modo standalone y colores de tema. El splash es **lino** y el icono, **bosque**. **Levanta el aplazamiento** registrado en `docs/design/DESIGN_SYSTEM.md` §3a («Sin manifest ni service worker») |
+| 50.2 | Service worker mínimo | Sí, con service worker mínimo (GPT, respuesta 1). Cuando una navegación falla por falta de red, muestra una página estática «Sin conexión», con el texto: «Juntia necesita internet para mostrar y guardar tus datos. Vuelve a conectarte para continuar». Nada más se guarda en el teléfono |
+| 50.3 | **No es un modo offline** | Sin red no se lee ni se guarda nada, y la página lo dice. CLAUDE.md (punto 10), §7.5, ADR-006 y la «PWA más completa» de MVP-3 no cambian |
+| 50.4 | Recuperar la contraseña en iOS instalado | **Antes** de pedir el correo, la app avisa que la recuperación se inicia y se completa en Safari, y que después se entra en la app con la contraseña nueva. La redacción final va en el PR de la PWA, con ese contenido |
+| 50.5 | Android | Compatible, sin laboratorio de dispositivos: se valida en los teléfonos reales de los fundadores. No cierra «Android real» del nivel C (31.4) |
+| 50.6 | Incluido además | La sincronización de `theme-color` con el tema elegido en Mi cuenta y `formatDetection`, **sin tocar `themeScript`** |
+| 50.7 | Especificación | Sin spec de Spec Kit: bastan ADR-026, esta decisión y los criterios de aceptación del ADR |
+| 50.8 | Fuera de alcance | El offline completo, cualquier cola de sincronización, las notificaciones push, la PWA avanzada de MVP-3 y el SMTP propio (sigue aplazado) |
+| 50.9 | Cuándo rige y orden | Rige con el merge del PR documental que la registra, con el GO de GPT. La implementación va en **un PR de código aparte**, después de V14 del esquema definitivo y antes de V12, V16 y V3 (49.2), con un único gate completo sobre el candidato final |
+| 50.10 | Lo que no cambia | P3 de la decisión 49: no se recuperan las verificaciones trasladadas al primer día ni se añaden gastos ficticios. Sin migraciones, dependencias nuevas, Docker, `juntia-dev` ni servicios externos. No reabre la aceptación técnica de MVP-1 (nivel A) ni ninguna aceptación de las specs |
 
 #### Dataset dorado: quién lo produce y cuándo
 
