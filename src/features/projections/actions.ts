@@ -11,7 +11,7 @@ import { declareBaseAssumptions, deleteScenario, saveScenario, setAssetPaymentMa
 import { writeStatus } from "@/lib/db/write-status";
 import { createClient } from "@/lib/supabase/server";
 import { decodeAdjustment, kindAllowed, type EncodedAdjustment } from "./adjustment";
-import { previewScenario } from "./load";
+import { loadSnapshot } from "./load";
 import { projectionOutcomeFromError, type ProjectionOutcome, type ProjectionSaved, type ProjectionStatusOutcome } from "./outcome";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -61,10 +61,10 @@ function adjustmentOf(raw: unknown, context: "me" | "us"): EncodedAdjustment | n
 
 const refresh = () => revalidatePath("/plan", "layout");
 
-async function run(write: () => Promise<ProjectionSaved>): Promise<ProjectionOutcome> {
+async function run(write: () => Promise<ProjectionSaved>, revalidate = true): Promise<ProjectionOutcome> {
   try {
     const value = await write();
-    refresh();
+    if (revalidate) refresh();
     return { status: "ok", value };
   } catch (error) {
     return projectionOutcomeFromError(error);
@@ -153,25 +153,24 @@ export async function saveScenarioAction(input: unknown): Promise<ProjectionOutc
   });
 }
 
-/** El efecto de un borrador, sin guardar nada (P-5a). No revalida ni escribe. */
-export async function previewScenarioAction(input: unknown) {
+/** La instantánea de un horizonte mayor para el editor (P-5a). No revalida ni escribe. */
+export async function projectionSnapshotAction(input: unknown) {
   const failed = { status: "error" as const };
   const v = obj(input);
   if (!v || (v.context !== "me" && v.context !== "us")) return failed;
-  const context: "me" | "us" = v.context === "us" ? "us" : "me";
   const months = horizon(v.horizonMonths);
-  if (months === null || !Array.isArray(v.adjustments) || v.adjustments.length > MAX_ADJUSTMENTS) return failed;
-  const adjustments = v.adjustments.map((a) => adjustmentOf(a, context));
-  if (adjustments.some((a) => a === null)) return failed;
+  if (months === null) return failed;
   try {
-    const out = await previewScenario(context, months, (adjustments as EncodedAdjustment[]).map(decodeAdjustment));
-    return { status: "ok" as const, ...out };
+    return { status: "ok" as const, snapshot: await loadSnapshot(v.context, months) };
   } catch {
     return failed;
   }
 }
 
-/** Borrar un escenario con la versión que se vio al abrirlo. */
+/**
+ * Borrar un escenario con la versión que se vio al abrirlo. No revalida: la página abierta es la del escenario que ya no
+ * existe, y volver a pintarla la cambiaría por «no encontrado». Quien llama va a la lista y la refresca.
+ */
 export async function deleteScenarioAction(input: unknown): Promise<ProjectionOutcome> {
   const v = obj(input);
   if (!v || !uuid(v.idempotencyKey) || !uuid(v.scenarioId) || !isVersion(v.expectedVersion)) return INVALID;
@@ -179,7 +178,7 @@ export async function deleteScenarioAction(input: unknown): Promise<ProjectionOu
   return run(async () => {
     const r = await deleteScenario(await createClient(), payload);
     return { kind: "scenarioDeleted", scenarioId: r.scenarioId };
-  });
+  }, false);
 }
 
 /** Las acciones de `idempotency_records` de cada escritura. */

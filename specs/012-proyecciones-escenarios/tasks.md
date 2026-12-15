@@ -155,7 +155,7 @@ encima de su presupuesto, se detiene y se plantea, sin subirlo.
 - [x] T026 [P] [US4] Inmueble sobre planos en Nosotros: los pagos marcados como hacia un bien, el ajuste de entrega con crédito supuesto (desembolso el mes anterior a la primera cuota) y la parte de cada uno, con los supuestos al lado de la diferencia; el Yo de cada uno sin cambios (E6, E6c; FR-041, FR-061, FR-083) — agente
 - [x] T027 [P] [US5] Varias metas: cada meta con su mes estimado, la que no llega con su aviso y lo apartado en su línea (E7, E7b, E7c; FR-050, FR-051) — agente
 - [x] T028 [P] [US6] Nosotros: sin saldo, «sin ingresos compartidos registrados», solo lo compartido; el supuesto visible de que las cuotas se pagan desde Yo; ninguna pista del Yo del otro, tampoco por la diferencia entre escenarios ni por un ajuste «sin efecto» (E9, E9b; FR-080 a FR-083) — agente
-- [ ] T029 [P] [US7] 390 y 1440 px diseñados por separado: en 390, la tabla debajo de la gráfica y la comparación por pestañas o en columnas que caben; en 1440, lado a lado; lo proyectado, la banda, lo de Nosotros y los avisos sin depender del color (FR-102, FR-110) — agente
+- [x] T029 [P] [US7] 390 y 1440 px diseñados por separado: en 390, la tabla debajo de la gráfica y la comparación por pestañas o en columnas que caben; en 1440, lado a lado; lo proyectado, la banda, lo de Nosotros y los avisos sin depender del color (FR-102, FR-110) — agente
 
 ## Phase 10: Transversal · PR B
 

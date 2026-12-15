@@ -37,3 +37,10 @@ Las migraciones se aplicaron en producción el **14 de diciembre de 2026**, ante
 - **`a11y-session` intermitente** de causa no determinada (run 49303927013, `tests/a11y/home-plan.a11y.ts`).
 - **Sin prueba dirigida** de la cifra de intereses de toda la vida; el límite de 20 s a 60 meses no se midió.
 - **Sin verificar:** un crédito cuyo plazo terminó sin registro de pago seguiría `active` y contaría como elegible.
+
+## 4. PR B: revisión visual y de consumo (14 de diciembre de 2026)
+
+- **Visual:** pantallas renderizadas en local a 390 y 1440 px, claro y oscuro, con los mundos ficticios de las pruebas, en una página temporal que no se confirmó (sin base de datos: no se ejercitaron la lectura, las escrituras ni la sesión). Se compararon por muestreo con 12·1a, 12·1c, 12·1g, 12·2c, 12·2h y 12·3a. Se corrigieron: la escala de la gráfica (las series salían planas), los marcadores y el año en horizontes largos, el mes a mes a 390, el estado vacío, «Otro mes» elegido, los compromisos del mes en Nosotros, la jerarquía de la cifra principal y el selector de tipo agrupado.
+- **Diferencias que quedan frente a los comps:** «Editar» y «Quitar» en lugar del menú «…»; el horizonte del editor es una lista; «3 meses» y no «3 m»; los supuestos en lista de dos columnas y no con íconos; la comparación va bajo la lista y no en una pantalla propia; «Lo que entra y sale» muestra el mes en curso y no el mes típico.
+- **Sin ver:** el tope de 10 escenarios, el conflicto de edición, los ajustes sin efecto o vencidos, el texto al 200 % y los anchos intermedios.
+- **Consumo:** una prueba con la acción simulada cuenta las lecturas: cero al cambiar ajustes, una al pedir un horizonte mayor. Sin mediciones contra Supabase alojado.

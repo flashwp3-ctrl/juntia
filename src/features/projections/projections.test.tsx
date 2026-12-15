@@ -10,10 +10,12 @@ import type { Adjustment, ProjectionInput, Scenario } from "@/domain/projections
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), back: vi.fn() }), usePathname: () => "/plan/proyecciones", useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/components/shell/context-selector", () => ({ ContextSelector: () => null, useOptionalContextChoice: () => null }));
 type Outcome = { status: "ok"; value: unknown } | { status: "rejected"; error: string; currentVersion?: number } | { status: "unknown" };
+const deleteScenarioAction = vi.fn(async () => ({ status: "ok" as const, value: { kind: "scenarioDeleted" as const, scenarioId: "s" } }));
 const saveScenarioAction = vi.fn<(p: Record<string, unknown>) => Promise<Outcome>>();
-const previewScenarioAction = vi.fn(async () => ({ status: "error" as const }));
+type SnapshotOutcome = { status: "ok"; snapshot: { input: ProjectionInput; horizonMonths: number } } | { status: "error" };
+const projectionSnapshotAction = vi.fn<(p: { context: "me" | "us"; horizonMonths: number }) => Promise<SnapshotOutcome>>();
 vi.mock("./actions", () => ({
-  saveScenarioAction, previewScenarioAction, declareBaseAssumptionsAction: vi.fn(), setAssetPaymentMarkAction: vi.fn(), deleteScenarioAction: vi.fn(),
+  saveScenarioAction, projectionSnapshotAction, declareBaseAssumptionsAction: vi.fn(), setAssetPaymentMarkAction: vi.fn(), deleteScenarioAction,
   checkProjectionWriteAction: vi.fn(async () => ({ state: "not_found" as const })),
 }));
 
@@ -70,6 +72,7 @@ function screenOf(o: Options = {}): Screen {
     open: o.open ? { id: o.open.id, name: o.open.name, horizonMonths: months, version: o.open.version, adjustments: o.open.adjustments, result: compared[0]!.projection } : null,
     catalog: catalogOf(world), assumptions: null, marks: [], markOptions: [], prefill: null,
     names: { me: "Ana", partner: "Beto", viewerId: cases.ANA, first: "Ana" }, empty: false,
+    snapshot: o.section === "scenarios" ? { input: world, horizonMonths: months } : null,
   };
 }
 
@@ -77,7 +80,8 @@ afterEach(cleanup);
 beforeEach(() => {
   saveScenarioAction.mockReset();
   saveScenarioAction.mockResolvedValue({ status: "ok", value: { kind: "scenario", scenarioId: "s", version: 2 } });
-  previewScenarioAction.mockClear();
+  projectionSnapshotAction.mockReset();
+  projectionSnapshotAction.mockImplementation(async (p) => ({ status: "ok", snapshot: { input: anaWorld(), horizonMonths: p.horizonMonths } }));
 });
 
 // DEC-R17, FR-101: nada que suene a dinero «libre», a promesa ni a consejo. «Libre inversión» es el nombre de un crédito.
@@ -108,6 +112,17 @@ describe("Base (T021, T022)", () => {
     expect(within(monthly).getAllByRole("row")).toHaveLength(1 + 5);
     expect(region(c.chart.title).querySelector("[aria-hidden='true'] svg")).toBeTruthy();
     expect(page.getByText(c.horizon.note)).toBeTruthy();
+  });
+
+  it("la gráfica reparte los puntos en el alto: meses y series distintas no quedan en la misma línea", () => {
+    render(<ProjectionsView screen={screenOf()} editing={null} />);
+    const circles = [...region(c.chart.title).querySelectorAll("figure > div[aria-hidden] circle")];
+    const heights = circles.map((el) => Number(el.getAttribute("cy")));
+    expect(circles.length).toBeGreaterThanOrEqual(10);
+    // El saldo de E1 va de 7,6 a 18,6 millones: tiene que ocupar buena parte de los 180 del dibujo.
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(40);
+    const top = [...Array(5).keys()].map((i) => heights[i]!);
+    expect(new Set(top).size).toBe(5);
   });
 
   it("«tu parte» va en su bloque aparte y no tiene un total sumado a lo propio", () => {
@@ -174,12 +189,85 @@ describe("Escenarios (T023)", () => {
     expect(saveScenarioAction).not.toHaveBeenCalled();
   });
 
+  it("borrar pide la confirmación, manda la versión vista y deja el aviso", async () => {
+    const user = userEvent.setup();
+    render(<ProjectionsView screen={screenOf({ section: "scenarios", open: trip() })} editing={trip().id} />);
+    await user.click(page.getByRole("button", { name: c.scenarios.deleteAction }));
+    await user.click(within(page.getByRole("dialog", { name: c.scenarios.deleteTitle })).getByRole("button", { name: c.scenarios.deleteAction }));
+    expect(deleteScenarioAction).toHaveBeenCalledWith(expect.objectContaining({ scenarioId: trip().id, expectedVersion: 1 }));
+    expect(await page.findByText(c.scenarios.deleted)).toBeTruthy();
+  });
+
   it("con 10 escenarios no hay botón apagado: se explica el tope", () => {
     const screen = screenOf({ section: "scenarios" });
     const full = { ...screen, scenarios: [...Array(10).keys()].map((i) => ({ id: `s${i}`, name: `E${i}`, horizonMonths: 4, version: 1 })) };
     render(<ProjectionsView screen={full} editing={null} />);
     expect(page.getByText(c.scenarios.limit)).toBeTruthy();
     expect(page.queryByRole("link", { name: c.scenarios.create })).toBeNull();
+  });
+});
+
+describe("La vista previa no vuelve a leer por cada cambio (P-5a)", () => {
+  const trip = () => ({ ...scenario("Viaje", 4, [ADJ.trip, ADJ.gym200]), version: 1 });
+  const editor = () => render(<ProjectionsView screen={screenOf({ section: "scenarios", open: trip() })} editing={trip().id} />);
+  const horizon = (user: ReturnType<typeof userEvent.setup>, months: number) => user.selectOptions(page.getByLabelText(c.editor.horizon), String(months));
+  const removeFirst = (user: ReturnType<typeof userEvent.setup>) => user.click(page.getAllByRole("button", { name: new RegExp(`^${c.editor.remove}:`) })[0]!);
+
+  it("ajustes sucesivos y horizontes menores se calculan en memoria: cero llamadas", async () => {
+    const user = userEvent.setup();
+    editor();
+    await removeFirst(user);
+    await removeFirst(user);
+    expect(region(c.scenarios.resultAt("Abril 2027")).textContent).toContain(both(E1.balance[4]!));
+    await horizon(user, 2);
+    expect(region(c.scenarios.resultAt("Febrero 2027")).textContent).toContain(both(E1.balance[2]!));
+    await horizon(user, 4);
+    expect(projectionSnapshotAction).not.toHaveBeenCalled();
+  });
+
+  it("un horizonte mayor lee una sola vez, y lo leído sirve para los cambios siguientes", async () => {
+    const user = userEvent.setup();
+    editor();
+    await horizon(user, 12);
+    await waitFor(() => expect(region(c.scenarios.resultAt("Diciembre 2027"))).toBeTruthy());
+    expect(projectionSnapshotAction.mock.calls).toEqual([[{ context: "me", horizonMonths: 12 }]]);
+    await removeFirst(user);
+    await horizon(user, 7);
+    await horizon(user, 12);
+    expect(projectionSnapshotAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("con una lectura en curso no se lanza otra; al terminar, solo la que falte", async () => {
+    const pending: ((horizonMonths: number) => void)[] = [];
+    projectionSnapshotAction.mockImplementation(() => new Promise((resolve) => {
+      pending.push((horizonMonths) => resolve({ status: "ok", snapshot: { input: anaWorld(), horizonMonths } }));
+    }));
+    const user = userEvent.setup();
+    editor();
+    await horizon(user, 6);
+    await horizon(user, 9);
+    await horizon(user, 12);
+    await removeFirst(user);
+    expect(projectionSnapshotAction).toHaveBeenCalledTimes(1);
+    expect(page.getByText(c.scenarios.previewLoading)).toBeTruthy();
+    pending[0]!(6);
+    await waitFor(() => expect(projectionSnapshotAction).toHaveBeenCalledTimes(2));
+    expect(projectionSnapshotAction.mock.calls[1]).toEqual([{ context: "me", horizonMonths: 12 }]);
+    pending[1]!(12);
+    await waitFor(() => expect(page.queryByText(c.scenarios.previewLoading)).toBeNull());
+    expect(projectionSnapshotAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("si la lectura falla no reintenta sola", async () => {
+    projectionSnapshotAction.mockResolvedValue({ status: "error" });
+    const user = userEvent.setup();
+    editor();
+    await horizon(user, 12);
+    await page.findByText(c.scenarios.previewFailed);
+    await removeFirst(user);
+    expect(projectionSnapshotAction).toHaveBeenCalledTimes(1);
+    await user.click(page.getByRole("button", { name: c.scenarios.previewRetry }));
+    await waitFor(() => expect(projectionSnapshotAction).toHaveBeenCalledTimes(2));
   });
 });
 

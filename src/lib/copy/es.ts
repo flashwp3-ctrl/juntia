@@ -1626,6 +1626,8 @@ export const copy = {
       none: "Nada con fin queda después del horizonte.",
     },
     us: {
+      monthCommitments: "Compromisos del mes",
+      noCommitments: "Nada por confirmar",
       noBalance: "Nosotros no tiene un saldo proyectado: no hay ingresos compartidos registrados.",
       noShared: "Sin ingresos compartidos registrados",
       noSharedNote: "El ingreso de cada uno es privado y se anota en su Yo.",
@@ -1663,6 +1665,7 @@ export const copy = {
     band: "Rango",
     solid: "Hoy",
     projected: "Proyectado",
+    todayKey: "Punto relleno: hoy. Punteado: proyectado.",
     table: "La misma cifra, mes a mes",
     column: { month: "Mes", balance: "Saldo", debts: "Deudas", netWorth: "Patrimonio", earmarked: "Apartado" },
     range: (low: string, high: string) => `Entre ${low} y ${high}`,
@@ -1747,7 +1750,8 @@ export const copy = {
     newDraft: "Escenario sin guardar",
     preview: "Calculado con lo que ves aquí, todavía sin guardar.",
     previewLoading: "Calculando…",
-    previewFailed: "No pudimos calcular este borrador. Revisa tu conexión; lo guardado sigue igual.",
+    previewRetry: "Reintentar",
+      previewFailed: "No pudimos calcular este borrador. Revisa tu conexión; lo guardado sigue igual.",
     resultAt: (month: string) => `Con este escenario, al cierre de ${month}`,
     compareWithBase: "Comparar con la base",
     recalculated: "Cada uno se recalcula al abrirlo, con los datos de ese día.",
@@ -1866,6 +1870,7 @@ export const copy = {
     invest: "Invertir",
     base_override: "Cambiar un supuesto de la base",
   },
+  kindGroups: { income: "Ingresos", expense: "Gastos", credit: "Créditos e inversiones", goals: "Metas y bienes", base: "La base" },
   kindBody: {
     income_change: "Baja, sube o quita un ingreso registrado desde una fecha.",
     income_new: "Un ingreso que hoy no está, mensual o de una vez.",
@@ -1957,6 +1962,8 @@ export const copy = {
   },
   empty: {
     title: "Todavía no hay nada que proyectar",
+    netWorth: "Ir a Patrimonio",
+    recurrences: "Ir a Recurrentes",
     body: {
       me: "Proyecciones lee las cuentas con saldo, las recurrencias y los créditos. Registra alguno en Patrimonio, Recurrentes o Créditos y vuelve aquí.",
       us: "Cuando Nosotros tenga cuentas con saldo, recurrencias o créditos compartidos, la proyección aparecerá aquí.",

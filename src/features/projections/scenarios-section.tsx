@@ -1,11 +1,11 @@
 "use client";
 // 012 PR B · T023 a T028 (comps 12·2 y 12·3; FR-060 a FR-069, FR-080 a FR-083). «Escenarios»: la lista, el editor y la
-// comparación. Un escenario guarda solo supuestos; lo que se ve al editar lo calcula el servidor sin escribir nada. Se
+// comparación. Un escenario guarda solo supuestos; lo que se ve al editar se calcula en el navegador sobre lo ya leído (preview.ts), sin escribir nada. Se
 // guarda con la versión que se vio al abrir: si el escenario cambió en otro lugar, se muestra lo guardado y el cambio
 // propio queda a la vista para volver a añadirlo (P-7a). La comparación no ordena ni califica (FR-065, DEC-R17).
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
@@ -17,12 +17,14 @@ import { cop, dateLabel } from "@/features/credits/format";
 import { WriteUnknown } from "@/features/shared/write-unknown";
 import { copy } from "@/lib/copy/es";
 import { monthTitle } from "@/lib/format";
-import { previewScenarioAction, saveScenarioAction } from "./actions";
+import { saveScenarioAction } from "./actions";
 import { encodeAdjustment } from "./adjustment";
 import { Alerts, AssumptionsCard, GoalsCard, MonthlyTable } from "./base-section";
 import { ProjectionChart, type ChartSeries } from "./chart";
 import { describeAdjustment, type AdjustmentNames, type ProjectionScreen, type ProjectionView } from "./model";
 import { projectionErrorText, type ProjectionError } from "./outcome";
+import { previewDraft, type DraftPreview } from "./preview";
+import { useSnapshot } from "./use-snapshot";
 import { linkStyles, projectionsHref } from "./paths";
 import { AdjustmentSheet, DeleteScenarioSheet } from "./sheets";
 import { BandValue, body, cardClass, Mark, meta, Note, overline } from "./ui";
@@ -40,7 +42,9 @@ export const NEW_HREF = `${projectionsHref({ section: "scenarios" })}&escenario=
 function namesOf(screen: ProjectionScreen): AdjustmentNames {
   const by = (list: ProjectionScreen["catalog"]["rules"]) => Object.fromEntries(list.map((r) => [r.id, r.name]));
   const { rules, credits, goals, items } = screen.catalog;
-  return { rules: by(rules), credits: by(credits), goals: by(goals), items: by(items), adjustments: {}, members: {} };
+  const input = screen.snapshot?.input;
+  const members = Object.fromEntries((input?.members ?? []).map((m) => [m.userId, m.userId === input!.viewer ? screen.names.me : screen.names.partner]));
+  return { rules: by(rules), credits: by(credits), goals: by(goals), items: by(items), adjustments: {}, members };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -235,18 +239,9 @@ export function ScenarioList({ screen }: { screen: ProjectionScreen }) {
 // ---------------------------------------------------------------------------------------------------------------------
 type Draft = Readonly<{ name: string; months: number; adjustments: readonly Adjustment[] }>;
 type Opened = Draft & Readonly<{ version: number | null }>;
-type Preview = { result: ProjectionView; difference: ProjectionScreen["compared"][number]["difference"] };
-
 const fingerprint = (a: Adjustment) => JSON.stringify(Object.entries(a).filter(([k]) => k !== "position").sort(([x], [y]) => (x < y ? -1 : 1)),
   (_k, v) => (typeof v === "bigint" ? `${v}n` : v));
 const numbered = (list: readonly Adjustment[]) => list.map((a, i) => ({ ...a, position: i + 1 }));
-
-const fetchPreview = async (screen: ProjectionScreen, next: Draft): Promise<Preview | "error"> => {
-  const out = await previewScenarioAction({
-    context: screen.context, horizonMonths: next.months, adjustments: numbered(next.adjustments).map(encodeAdjustment),
-  }).catch(() => ({ status: "error" as const }));
-  return out.status === "ok" ? { result: out.result, difference: out.difference } : "error";
-};
 
 export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: ProjectionScreen; onSaved: (message: string) => void; onConflict: () => void }) {
   const router = useRouter();
@@ -258,11 +253,9 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
   const [draft, setDraft] = useState<Draft>(opened);
   const [pending, setPending] = useState<Draft & { base: Draft } | null>(null);
   const [conflicted, setConflicted] = useState(false);
-  const [preview, setPreview] = useState<Preview | "loading" | "error" | null>(null);
   const [sheet, setSheet] = useState<{ initial: Adjustment | null } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<ProjectionError | "name" | null>(null);
-  const request = useRef(0);
 
   // La versión nueva del servidor (tras guardar o tras un conflicto): se adopta lo guardado; si venía de un conflicto, el
   // borrador propio queda a la vista (P-7a). Se ajusta en el render, como en la 011.
@@ -272,32 +265,15 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
     setConflicted(false);
     setOpened(next);
     setDraft(next);
-    setPreview(null);
     setError(null);
   }
 
   const dirty = draft.name !== opened.name || draft.months !== opened.months
     || draft.adjustments.map(fingerprint).join("|") !== opened.adjustments.map(fingerprint).join("|");
 
-  const recalculate = async (next: Draft) => {
-    const mine = ++request.current;
-    setPreview("loading");
-    const out = await fetchPreview(screen, next);
-    if (mine === request.current) setPreview(out);
-  };
-  const carried = !open && screen.prefill !== null;
-  useEffect(() => {
-    if (!carried) return;
-    const mine = ++request.current;
-    void fetchPreview(screen, draft).then((out) => { if (mine === request.current) setPreview(out); });
-    // Solo al montar: después, cada cambio pide su cálculo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const change = (patch: Partial<Draft>) => {
-    const next = { ...draft, ...patch };
-    setDraft(next);
+    setDraft({ ...draft, ...patch });
     setError(null);
-    if (patch.adjustments !== undefined || patch.months !== undefined) void recalculate(next);
   };
 
   const write = useProjectionWrite({
@@ -325,7 +301,7 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
     });
   };
 
-  const names = namesOf(screen);
+  const names = useMemo(() => namesOf(screen), [screen]);
   const firstName = screen.names.first;
   const check = (value: Adjustment): ViolationCode | null => {
     const catalog = screen.catalog;
@@ -346,10 +322,20 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
     setSheet(null);
   };
 
-  const shown: Preview | null = typeof preview === "object" && preview !== null ? preview : null;
-  const saved = open ? screen.compared.find((x) => x.id === open.id) ?? null : null;
+  // La vista previa se calcula aquí, sobre la instantánea (preview.ts): cambiar un ajuste no vuelve a leer.
+  const wider = useSnapshot(screen.snapshot!, screen.context, draft.months);
+  const computed = useMemo<DraftPreview | "error" | null>(() => {
+    if (draft.months > wider.snapshot.horizonMonths) return null;
+    try {
+      return previewDraft(wider.snapshot, { context: screen.context, horizonMonths: draft.months, adjustments: numbered(draft.adjustments) }, names.members);
+    } catch {
+      return "error";
+    }
+  }, [wider.snapshot, screen.context, draft.months, draft.adjustments, names.members]);
+  const shown = computed !== "error" ? computed : null;
+  const preview = computed === "error" || wider.error ? "error" : wider.loading ? "loading" : null;
   const result = shown?.result ?? open?.result ?? screen.base;
-  const difference = shown?.difference ?? (dirty ? null : saved?.difference ?? null);
+  const difference = shown?.difference ?? null;
   const status = new Map(result.adjustments.map((a) => [a.id, a.status]));
   const full = !open && screen.scenarios.length >= MAX_SCENARIOS;
   const me = screen.context === "me";
@@ -430,8 +416,8 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
                     {off ? <Mark kind="off">{state === "expired" ? c.scenarios.expired : c.scenarios.noEffect}</Mark> : null}
                     {state === "no_effect" ? <span className={meta}>{c.scenarios.noEffectNote}</span> : null}
                     <span className="flex gap-2">
-                      <Button size="sm" variant="secondary" disabled={busy} aria-label={`${c.editor.edit}: ${text}`} onClick={() => setSheet({ initial: a })}>{c.editor.edit}</Button>
-                      <Button size="sm" variant="ghost" disabled={busy} aria-label={`${c.editor.remove}: ${text}`} onClick={() => change({ adjustments: draft.adjustments.filter((b) => b.id !== a.id) })}>{c.editor.remove}</Button>
+                      <Button size="sm" variant="secondary" disabled={busy} onClick={() => setSheet({ initial: a })}>{c.editor.edit}<span className="sr-only">: {text}</span></Button>
+                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => change({ adjustments: draft.adjustments.filter((b) => b.id !== a.id) })}>{c.editor.remove}<span className="sr-only">: {text}</span></Button>
                     </span>
                   </li>
                 );
@@ -459,7 +445,12 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
               <Mark kind="projected" />
             </div>
             {preview === "loading" ? <p className={meta}>{c.scenarios.previewLoading}</p> : null}
-            {preview === "error" ? <InlineNotice tone="danger" icon="warning-circle">{c.scenarios.previewFailed}</InlineNotice> : (
+            {preview === "error" ? (
+              <>
+                <InlineNotice tone="danger" icon="warning-circle">{c.scenarios.previewFailed}</InlineNotice>
+                {wider.error ? <Button size="sm" variant="secondary" className="self-start" onClick={wider.retry}>{c.scenarios.previewRetry}</Button> : null}
+              </>
+            ) : (
               <>
                 <span className={overline}>{me ? c.base.final.balance : c.base.final.netWorth}</span>
                 <span className="text-[1.5rem] font-medium break-words text-ink">{headline ? <BandValue band={headline} /> : c.noFigure}</span>
@@ -487,7 +478,7 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
         position={sheet?.initial?.position ?? draft.adjustments.length + 1} initial={sheet?.initial ?? null} catalog={screen.catalog}
         firstName={firstName} check={check} onSubmit={submitAdjustment} />
       <DeleteScenarioSheet open={deleting} onOpenChange={setDeleting} screen={screen} scenarioId={open?.id ?? null} stamp={screen}
-        onSaved={(message) => { setDeleting(false); onSaved(message); router.replace(listHref()); }} onConflict={() => router.refresh()} />
+        onSaved={(message) => { setDeleting(false); onSaved(message); router.replace(listHref()); router.refresh(); }} onConflict={() => router.refresh()} />
     </div>
   );
 }

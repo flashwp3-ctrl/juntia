@@ -24,9 +24,9 @@ function prefillOf(value: string | undefined) {
   return { creditId: creditId!, amount: amount!, date: date!, mode, frequency } as const;
 }
 
-type Request = Omit<Parameters<typeof loadProjections>[0], "context" | "volver"> & { editing: string | null };
+type Request = Omit<Parameters<typeof loadProjections>[0], "context" | "volver"> & { editing: boolean; editorKey: string | null };
 
-async function view(context: "me" | "us", { editing, ...request }: Request) {
+async function view(context: "me" | "us", { editorKey, ...request }: Request) {
   const volver = projectionsHref({ section: request.section });
   const result = await loadProjections({ ...request, context, volver });
   const frame = (children: React.ReactNode) => <ProjectionsFrame section={request.section}>{children}</ProjectionsFrame>;
@@ -34,7 +34,7 @@ async function view(context: "me" | "us", { editing, ...request }: Request) {
   if (result.status === "error") return frame(<ProjectionsLoadError incoherent={result.incoherent} />);
   if (result.status === "notFound") return frame(<ScenarioNotFound />);
   // La key fija conserva el aviso de éxito y la hoja abierta tras router.refresh().
-  return <ProjectionsView key={context} screen={result.screen} editing={editing} />;
+  return <ProjectionsView key={context} screen={result.screen} editing={editorKey} />;
 }
 
 export default async function ProjectionsPage({ searchParams }: { searchParams: Search }) {
@@ -42,13 +42,15 @@ export default async function ProjectionsPage({ searchParams }: { searchParams: 
   const section: ProjectionSection = sectionFromParam(one(params.seccion));
   const scenarioId = idFromParam(one(params.escenario));
   const prefill = prefillOf(one(params.abono));
+  const editorKey = scenarioId ?? (one(params.escenario) === "nuevo" ? "new" : null);
   const request: Request = {
     section,
     horizonMonths: horizonFromParam(one(params.meses), MAX_HORIZON_MONTHS),
     scenarioId,
     compareIds: compareFromParam(one(params.compara)),
     prefill,
-    editing: scenarioId ?? (one(params.escenario) === "nuevo" ? "new" : null),
+    editing: editorKey !== null,
+    editorKey,
   };
   const context = await serverContext();
   const pending = <ProjectionsFrame section={section}><ProjectionsSkeleton /></ProjectionsFrame>;

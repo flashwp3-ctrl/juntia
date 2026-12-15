@@ -14,7 +14,7 @@ import { copy } from "@/lib/copy/es";
 import { monthTitle } from "@/lib/format";
 import { ProjectionChart, type ChartSeries } from "./chart";
 import type { GoalView, LineView, MonthView, ProjectionScreen, ProjectionView, YourShareView } from "./model";
-import { HORIZON_SHORTCUTS, monthAt, projectionsHref } from "./paths";
+import { HORIZON_SHORTCUTS, linkStyles, monthAt, projectionsHref } from "./paths";
 import { AlertNote, BandValue, body, cardClass, Figure, Mark, meta, Note, overline } from "./ui";
 
 const c = copy.projections;
@@ -64,6 +64,7 @@ export function Alerts({ alerts, catalog, idPrefix = "projection" }: { alerts: r
 export function HorizonSelector({ screen }: { screen: ProjectionScreen }) {
   const router = useRouter();
   const { section, horizonMonths } = screen;
+  const custom = !HORIZON_SHORTCUTS.some((n) => n === horizonMonths);
   return (
     <section aria-labelledby="projection-horizon" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -80,11 +81,12 @@ export function HorizonSelector({ screen }: { screen: ProjectionScreen }) {
             </Link>
           );
         })}
-        <label className="inline-flex min-h-11 items-center rounded-full bg-raised px-3 shadow-[inset_0_0_0_1.5px_var(--color-border-subtle)]">
+        <label className={`inline-flex min-h-11 items-center gap-1 rounded-full px-3 ${custom ? "bg-ink text-canvas" : "bg-raised text-ink shadow-[inset_0_0_0_1.5px_var(--color-border-subtle)]"}`}>
+          {custom ? <AppIcon name="check" weight="bold" size={14} /> : null}
           <span className="sr-only">{c.horizon.other}</span>
-          <select value={HORIZON_SHORTCUTS.some((n) => n === horizonMonths) ? "" : horizonMonths}
+          <select value={custom ? horizonMonths : ""}
             onChange={(e) => { if (e.target.value) router.push(projectionsHref({ section, months: Number(e.target.value) })); }}
-            className="min-h-11 bg-transparent text-[0.8125rem] font-semibold text-ink">
+            className="min-h-11 bg-transparent text-[0.8125rem] font-semibold [&>option]:bg-raised [&>option]:text-ink">
             <option value="">{c.horizon.other}</option>
             {[...Array(60).keys()].map((i) => <option key={i} value={i + 1}>{c.horizon.months(i + 1)}</option>)}
           </select>
@@ -97,6 +99,16 @@ export function HorizonSelector({ screen }: { screen: ProjectionScreen }) {
 
 const bandCell = (band: Band | null) => (band === null ? c.noFigure : <BandValue band={band} />);
 const moneyCell = (value: bigint | null) => (value === null ? c.noFigure : cop(value));
+/** Lo que sale en el mes (B2): lo fijo y lo estimado, cada uno en su línea y sin sumarlos (comp 12·1c). */
+function commitmentCell({ fixed, range }: MonthView["commitments"]) {
+  if (fixed === null && range === null) return c.base.us.noCommitments;
+  return (
+    <span className="flex flex-col">
+      {fixed !== null ? <span>{cop(fixed)}</span> : null}
+      {range !== null ? <span>≈ {c.chart.range(cop(range.min), cop(range.max))}</span> : null}
+    </span>
+  );
+}
 
 function Lines({ lines }: { lines: readonly LineView[] }) {
   if (lines.length === 0) return null;
@@ -123,7 +135,9 @@ function columnsOf(context: "me" | "us") {
     { label: c.base.final.netWorth, of: (m: MonthView) => bandCell(m.netWorth) },
     { label: c.base.final.earmarked, of: (m: MonthView) => moneyCell(m.earmarked) },
   ];
-  return context === "me" ? [{ label: c.base.final.balance, of: (m: MonthView) => bandCell(m.balance) }, ...cells] : cells;
+  return context === "me"
+    ? [{ label: c.base.final.balance, of: (m: MonthView) => bandCell(m.balance) }, ...cells]
+    : [...cells, { label: c.base.us.monthCommitments, of: (m: MonthView) => commitmentCell(m.commitments) }];
 }
 
 /** El mes a mes: tabla a 1440 y un bloque por mes por debajo, cada uno con lo que entra y sale. */
@@ -139,9 +153,9 @@ export function MonthlyTable({ view, rows }: { view: ProjectionView; rows: reado
               <span className="flex items-center justify-between gap-2 text-[0.8125rem] font-semibold text-ink">
                 {monthTitle(m.month)}<AppIcon name="caret-down" weight="bold" size={14} className="transition-transform group-open:rotate-180" />
               </span>
-              <span className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 text-[0.8125rem]">
+              <span className="flex flex-col gap-0.5 text-[0.8125rem]">
                 {columns.map((col) => (
-                  <span key={col.label} className="contents"><span className="text-ink-secondary">{col.label}</span><span className="text-right text-ink tabular-nums">{col.of(m)}</span></span>
+                  <span key={col.label} className="flex flex-wrap justify-between gap-x-3"><span className="text-ink-secondary">{col.label}</span><span className="ml-auto text-right text-ink tabular-nums">{col.of(m)}</span></span>
                 ))}
               </span>
             </summary>
@@ -349,9 +363,19 @@ export function BaseSection({ screen, onAssumptions, onMark }: {
     return { ruleId: m.ruleId, rule: option?.ruleName ?? c.line.fallbackRule, item: option?.items.find((i) => i.id === m.itemId)?.name ?? c.base.us.asset };
   });
 
+  if (screen.empty) {
+    return (
+      <section aria-labelledby="projection-empty" className={cardClass}>
+        <h2 id="projection-empty" className={heading}>{c.empty.title}</h2>
+        <p className={body}>{c.empty.body[screen.context]}</p>
+        <Link href="/plan/patrimonio" className={linkStyles.primary}>{c.empty.netWorth}</Link>
+        <Link href="/plan/recurrentes" className={linkStyles.secondary}>{c.empty.recurrences}</Link>
+      </section>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5">
-      {screen.empty ? <Note icon="info">{c.empty.body[screen.context]}</Note> : null}
       <HorizonSelector screen={screen} />
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
         {/* Por debajo de 1024, las dos columnas se deshacen (`contents`) y el orden lo da `order-*`. */}
@@ -359,10 +383,12 @@ export function BaseSection({ screen, onAssumptions, onMark }: {
           <section aria-labelledby="projection-main" className={`order-1 ${cardClass}`}>
             <CardHead id="projection-main" title={c.base.final.title(monthTitle(last.month))} />
             <div className="grid gap-4 sm:grid-cols-2">
-              {me ? <Figure label={c.base.final.balance} band={last.balance} mark={false} /> : null}
-              <Figure label={c.base.final.debts} amount={last.debtTotal} mark={false} />
-              <Figure label={c.base.final.netWorth} band={last.netWorth} mark={false} />
-              <Figure label={c.base.final.earmarked} amount={last.earmarked} mark={false} />
+              <div className="sm:col-span-2">
+                {me ? <Figure label={c.base.final.balance} band={last.balance} mark={false} size="xl" /> : <Figure label={c.base.final.netWorth} band={last.netWorth} mark={false} size="xl" />}
+              </div>
+              <Figure label={c.base.final.debts} amount={last.debtTotal} mark={false} size="md" />
+              {me ? <Figure label={c.base.final.netWorth} band={last.netWorth} mark={false} size="md" /> : null}
+              <Figure label={c.base.final.earmarked} amount={last.earmarked} mark={false} size="md" />
             </div>
             {!me ? <Note icon="users">{c.base.us.noBalance}<span className={meta}>{c.base.us.pay}</span></Note> : null}
             {me && last.balance === null ? <Note icon="bank">{c.base.noStartPoint}</Note> : null}

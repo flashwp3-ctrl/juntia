@@ -243,6 +243,16 @@ export function AdjustmentSheet({ open, onOpenChange, initial, ...rest }: Adjust
   );
 }
 
+/** Los grupos del selector (12·2h y 12·2i). En Nosotros, un grupo sin tipos permitidos no sale. */
+const groupTitle = "text-[0.6875rem] font-semibold tracking-[0.08em] text-ink-secondary uppercase";
+const KIND_GROUPS = [
+  ["income", ["income_change", "income_new", "income_include_conditional"]],
+  ["expense", ["expense_once", "expense_monthly"]],
+  ["credit", ["credit_extra_payment", "credit_hypothetical", "invest"]],
+  ["goals", ["goal_contribution", "asset_value"]],
+  ["base", ["base_override"]],
+] as const satisfies readonly (readonly [string, readonly AdjustmentKind[]])[];
+
 type FieldsProps = Omit<AdjustmentSheetProps, "open" | "onOpenChange"> & { onCancel: () => void };
 
 function AdjustmentPicker(props: FieldsProps) {
@@ -250,16 +260,24 @@ function AdjustmentPicker(props: FieldsProps) {
   if (kind !== null) return <AdjustmentFields {...props} kind={kind} />;
   return (
     <div className="flex flex-col gap-2">
-      <ul className="flex flex-col gap-1.5">
-        {ADJUSTMENT_KINDS_BY_CONTEXT[props.context].map((k) => (
-          <li key={k}>
-            <button type="button" onClick={() => setKind(k)} className="flex min-h-12 w-full flex-col items-start gap-0.5 rounded-[14px] bg-raised px-3.5 py-2.5 text-left shadow-[inset_0_0_0_1.5px_var(--color-border-subtle)] hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-              <span className="text-[0.8125rem] font-semibold text-ink">{c.kinds[k]}</span>
-              <span className="text-[0.75rem] leading-[1.4] text-pretty text-ink-secondary">{c.kindBody[k]}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {KIND_GROUPS.map(([group, kinds]) => {
+        const allowed = kinds.filter((k) => ADJUSTMENT_KINDS_BY_CONTEXT[props.context].includes(k));
+        return allowed.length === 0 ? null : (
+          <section key={group} aria-labelledby={`adjustment-group-${group}`} className="flex flex-col gap-1.5">
+            <h3 id={`adjustment-group-${group}`} className={groupTitle}>{c.kindGroups[group]}</h3>
+            <ul className="flex flex-col gap-1.5">
+              {allowed.map((k) => (
+                <li key={k}>
+                  <button type="button" onClick={() => setKind(k)} className="flex min-h-12 w-full flex-col items-start gap-0.5 rounded-[14px] bg-raised px-3.5 py-2.5 text-left shadow-[inset_0_0_0_1.5px_var(--color-border-subtle)] hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                    <span className="text-[0.8125rem] font-semibold text-ink">{c.kinds[k]}</span>
+                    <span className="text-[0.75rem] leading-[1.4] text-pretty text-ink-secondary">{c.kindBody[k]}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
       <SheetActions><Button variant="ghost" onClick={props.onCancel}>{c.editor.cancel}</Button></SheetActions>
     </div>
   );

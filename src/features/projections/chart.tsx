@@ -7,7 +7,7 @@
 import { useId } from "react";
 import { cop } from "@/features/credits/format";
 import { copy } from "@/lib/copy/es";
-import { monthName } from "@/lib/format";
+import { monthName, monthTitle } from "@/lib/format";
 
 const c = copy.projections;
 type Point = Readonly<{ month: string; low: bigint | null; high: bigint | null; exact: boolean }>;
@@ -21,7 +21,7 @@ export type ChartSeries = Readonly<{
   points: readonly Point[];
 }>;
 
-const W = 340, H = 190, PAD = { left: 8, right: 8, top: 14, bottom: 24 };
+const W = 340, H = 190, PAD = { left: 44, right: 10, top: 10, bottom: 24 };
 const SERIES_COLOR = [
   "var(--color-text-primary)",
   "var(--color-finance-saving)",
@@ -34,6 +34,21 @@ function shortMoney(v: bigint): string {
   if (abs >= 1_000_000n) { const m = abs / 100_000n; return `${sign}$${m / 10n},${m % 10n} M`; }
   if (abs >= 1_000n) return `${sign}$${abs / 1_000n} K`;
   return `${sign}$${abs}`;
+}
+
+/** El eje: desde $0 (o por debajo si hay negativos), en pasos redondos y con cinco divisiones como mucho. */
+function scale(values: readonly bigint[]): { lo: bigint; hi: bigint; step: bigint } {
+  const max = values.reduce((a, b) => (b > a ? b : a), 0n);
+  const min = values.reduce((a, b) => (b < a ? b : a), 0n);
+  for (let unit = 1n; ; unit *= 10n) {
+    for (const base of [1n, 2n, 5n]) {
+      const step = base * unit;
+      const lo = -((-min + step - 1n) / step) * step;
+      let hi = ((max + step - 1n) / step) * step;
+      if (hi === lo) hi = lo + step;
+      if ((hi - lo) / step <= 5n) return { lo, hi, step };
+    }
+  }
 }
 
 function Marker({ shape, x, y, solid }: { shape: ChartSeries["shape"]; x: number; y: number; solid: boolean }) {
@@ -51,15 +66,21 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
   const values = series.flatMap((s) => s.points.flatMap((p) => [p.low, p.high]).filter((v): v is bigint => v !== null));
   if (months.length === 0 || values.length === 0) return <p role="note" className="text-[0.8125rem] text-ink-secondary">{c.chart.empty}</p>;
 
-  const max = values.reduce((a, b) => (b > a ? b : a), 0n);
-  const min = values.reduce((a, b) => (b < a ? b : a), 0n);
-  const span = max - min === 0n ? 1n : max - min;
-  const pad = span / 20n;
-  const lo = min - pad, hi = max + pad, range = hi - lo === 0n ? 1n : hi - lo;
+  const { lo, hi, step } = scale(values);
+  const range = hi - lo;
   const x = (i: number) => PAD.left + (months.length === 1 ? (W - PAD.left - PAD.right) / 2 : (i * (W - PAD.left - PAD.right)) / (months.length - 1));
-  const y = (v: bigint) => PAD.top + Number(((hi - v) * BigInt(Math.round((H - PAD.top - PAD.bottom) * 1000))) / (range * 1000n)) / 1000;
+  // En milésimas de unidad del dibujo, con enteros; solo la coordenada es un número.
+  const y = (v: bigint) => PAD.top + Number(((hi - v) * BigInt((H - PAD.top - PAD.bottom) * 1000)) / range) / 1000;
+  const gridLines = [...Array(Number(range / step) + 1).keys()].map((k) => lo + BigInt(k) * step);
   const zeroY = lo < 0n && hi > 0n ? y(0n) : null;
-  const ticks = months.map((_, i) => i).filter((i) => months.length <= 6 || i === 0 || i === months.length - 1 || i % Math.ceil(months.length / 5) === 0);
+  // Con horizontes largos: un marcador cada varios meses (los dos extremos, siempre) y el año en el eje.
+  const long = months.length > 13;
+  const last = months.length - 1;
+  const every = Math.ceil(months.length / 8);
+  const marked = (i: number) => !long || i === last || (i % every === 0 && last - i >= every / 2);
+  const tickEvery = Math.max(1, Math.ceil(months.length / (long ? 4 : 6)));
+  const ticks = months.map((_, i) => i).filter((i) => i === last || (i % tickEvery === 0 && (i === 0 || last - i >= tickEvery / 2)));
+  const tick = (month: string) => `${monthName(month).slice(0, 3)}${long ? ` ${month.slice(2, 4)}` : ""}`;
 
   return (
     <figure className="flex min-w-0 flex-col gap-3">
@@ -72,10 +93,15 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
               </pattern>
             ))}
           </defs>
-          {[0.25, 0.5, 0.75].map((t) => <line key={t} x1={PAD.left} x2={W - PAD.right} y1={PAD.top + t * (H - PAD.top - PAD.bottom)} y2={PAD.top + t * (H - PAD.top - PAD.bottom)} stroke="var(--color-border-subtle)" strokeWidth="0.6" />)}
+          {gridLines.map((v) => (
+            <g key={String(v)}>
+              <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} stroke="var(--color-border-subtle)" strokeWidth="0.6" />
+              <text x={PAD.left - 5} y={y(v) + 2.8} textAnchor="end" fontSize="10" fill="var(--color-text-secondary)">{shortMoney(v)}</text>
+            </g>
+          ))}
           {zeroY !== null ? <line x1={PAD.left} x2={W - PAD.right} y1={zeroY} y2={zeroY} stroke="var(--color-border-strong)" strokeWidth="0.8" strokeDasharray="2 2" /> : null}
           {series.map((s, index) => {
-            const pts = s.points.flatMap((p, i) => (p.high === null ? [] : [{ month: p.month, x: x(i), low: p.low ?? p.high, high: p.high, yHigh: y(p.high), yLow: y(p.low ?? p.high) }]));
+            const pts = s.points.flatMap((p, i) => (p.high === null ? [] : [{ i, month: p.month, x: x(i), low: p.low ?? p.high, high: p.high, yHigh: y(p.high), yLow: y(p.low ?? p.high) }]));
             const line = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.yHigh.toFixed(1)}`).join(" ");
             const band = s.kind === "band" && pts.some((p) => p.low !== p.high)
               ? `${pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.yHigh.toFixed(1)}`).join(" ")} ${[...pts].reverse().map((p) => `L${p.x.toFixed(1)},${p.yLow.toFixed(1)}`).join(" ")} Z`
@@ -86,25 +112,25 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
                 {band ? <path d={band} fill={`url(#${patternPrefix}-pat-${index})`} stroke="none" /> : null}
                 <path d={line} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray={s.dash} strokeLinecap="round" strokeLinejoin="round" />
                 {band ? <path d={pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.yLow.toFixed(1)}`).join(" ")} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray={s.dash} strokeLinecap="round" strokeLinejoin="round" /> : null}
-                {pts.map((p, i) => <Marker key={p.month} shape={s.shape} x={p.x} y={p.yHigh} solid={i === 0} />)}
-                {band ? pts.map((p, i) => (p.low === p.high ? null : <Marker key={`low-${p.month}`} shape={s.shape} x={p.x} y={p.yLow} solid={i === 0} />)) : null}
+                {pts.map((p) => (marked(p.i) ? <Marker key={p.month} shape={s.shape} x={p.x} y={p.yHigh} solid={p.i === 0} /> : null))}
+                {band ? pts.map((p) => (p.low === p.high || !marked(p.i) ? null : <Marker key={`low-${p.month}`} shape={s.shape} x={p.x} y={p.yLow} solid={p.i === 0} />)) : null}
               </g>
             );
           })}
-          {ticks.map((i) => <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize="8" fill="var(--color-text-secondary)">{monthName(months[i]).slice(0, 3)}</text>)}
-          <text x={PAD.left} y={PAD.top - 4} fontSize="8" fill="var(--color-text-secondary)">{shortMoney(hi)}</text>
-          <text x={PAD.left} y={H - PAD.bottom + 10} fontSize="8" fill="var(--color-text-secondary)">{shortMoney(lo)}</text>
+          {ticks.map((i) => <text key={i} x={x(i)} y={H - 6} textAnchor={i === last ? "end" : "middle"} fontSize="10" fill="var(--color-text-secondary)">{tick(months[i]!)}</text>)}
         </svg>
       </div>
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5" aria-hidden="true">
         {series.map((s) => (
           <li key={s.id} className="flex items-center gap-1.5 text-[0.75rem] text-ink-secondary">
-            <svg viewBox="0 0 16 8" width="16" height="8" className="shrink-0" aria-hidden="true">
-              <line x1="1" y1="4" x2="15" y2="4" stroke="currentColor" strokeWidth="2" strokeDasharray={s.dash} />
+            <svg viewBox="0 0 24 8" width="24" height="8" className="shrink-0" aria-hidden="true">
+              <line x1="1" y1="4" x2="23" y2="4" stroke="currentColor" strokeWidth="1.5" strokeDasharray={s.dash} />
+              <Marker shape={s.shape} x={12} y={4} solid={false} />
             </svg>
             {s.label}
           </li>
         ))}
+        <li className="text-[0.75rem] text-ink-secondary">{c.chart.todayKey}</li>
       </ul>
       <figcaption className="text-[0.75rem] leading-[1.45] text-pretty text-ink-secondary">{caption}</figcaption>
       {table ? (
@@ -113,7 +139,7 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
         <div className="flex flex-col gap-2 lg:hidden">
           {series[0]?.points.map((p, i) => (
             <dl key={p.month} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[12px] bg-raised px-3 py-2 text-[0.8125rem]">
-              <dt className="font-semibold text-ink">{`${monthName(p.month)} ${p.month.slice(0, 4)}`}</dt>
+              <dt className="font-semibold text-ink">{monthTitle(p.month)}</dt>
               <dd className="text-right text-[0.75rem] font-medium text-ink-secondary">{i === 0 ? c.mark.today : c.mark.projected}</dd>
               {series.map((s) => {
                 const point = s.points[i];
@@ -139,7 +165,7 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
             {series[0]?.points.map((p, i) => (
               <tr key={p.month} className="border-b border-border last:border-b-0">
                 <th scope="row" className="py-1.5 pr-3 font-medium text-ink">
-                  {`${monthName(p.month)} ${p.month.slice(0, 4)}`}{i === 0 ? <span className="pl-1.5 text-[0.6875rem] font-semibold text-ink-secondary">{c.mark.today}</span> : null}
+                  {monthTitle(p.month)}{i === 0 ? <span className="pl-1.5 text-[0.6875rem] font-semibold text-ink-secondary">{c.mark.today}</span> : null}
                 </th>
                 {series.map((s) => {
                   const point = s.points[i];

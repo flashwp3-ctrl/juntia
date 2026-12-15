@@ -6,6 +6,8 @@ import type {
   Adjustment, AdjustmentKind, AdjustmentStatus, Alert, Amount, Band, Comparison, CreditSummary, GoalProjection,
   MonthProjection, OtherExpenses, Projection, StartPoint,
 } from "@/domain/projections";
+import type { ProjectionInput } from "@/domain/projections";
+import type { ProjectionSnapshot } from "./preview";
 import { copy } from "@/lib/copy/es";
 import { cop } from "@/features/credits/format";
 
@@ -132,7 +134,31 @@ export type ProjectionScreen = Readonly<{
   prefill: Readonly<{ creditId: string; creditName: string; amount: string; date: string; mode: "term" | "payment"; frequency: "once" | "monthly" }> | null;
   names: Readonly<{ me: string; partner: string; viewerId: string; first: string }>;
   empty: boolean;
+  /** La entrada del cálculo, solo con el editor abierto (preview.ts). */
+  snapshot: ProjectionSnapshot | null;
 }>;
+
+/** Lo que un ajuste puede señalar, con su nombre: sale de la entrada del cálculo, en el servidor y en la vista previa. */
+export function referencesOf(input: ProjectionInput): ProjectionScreen["catalog"] {
+  const rules = new Map<string, Reference>(), credits = new Map<string, Reference>(), goals = new Map<string, Reference>(), items = new Map<string, Reference>();
+  const add = (map: Map<string, Reference>, id: string, name: string, context: "me" | "us") => { if (!map.has(id)) map.set(id, { id, name, context }); };
+  for (const o of input.occurrences) {
+    const open = o.certainty === "conditional" || o.amount.kind === "unknown";
+    const seen = rules.get(o.ruleId);
+    if (!seen) rules.set(o.ruleId, { id: o.ruleId, name: o.name, context: o.context, kind: o.kind, open });
+    else if (open && !seen.open) rules.set(o.ruleId, { ...seen, open });
+  }
+  for (const c of input.commitments) add(rules, c.rule.ruleId, c.rule.name, c.rule.context);
+  for (const c of input.credits) add(credits, c.id, c.name, c.context);
+  for (const g of input.goals) add(goals, g.id, g.name, g.context);
+  for (const i of input.items) add(items, i.id, i.name, i.context);
+  return {
+    rules: [...rules.values()].sort((a, b) => a.name.localeCompare(b.name, "es")),
+    credits: [...credits.values()].sort((a, b) => a.name.localeCompare(b.name, "es")),
+    goals: [...goals.values()].sort((a, b) => a.name.localeCompare(b.name, "es")),
+    items: [...items.values()].sort((a, b) => a.name.localeCompare(b.name, "es")),
+  };
+}
 
 /** Un importe de un ajuste en pesos, como se lee en la lista. */
 const show = (a: Amount) => (a.kind === "fixed" ? cop(a.amount) : `${cop(a.min)}–${cop(a.max)}`);

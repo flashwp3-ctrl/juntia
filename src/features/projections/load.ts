@@ -5,16 +5,17 @@ import "server-only";
 // lectura que no casa (`projectionIncoherent`), es el estado de error, nunca un vacío ni un cero. El modelo se arma aquí, en
 // el servidor, con lo que ya calculó el dominio (R6); el dominio no se recalcula en la interfaz.
 import { redirect } from "next/navigation";
-import { compare, DEFAULT_HORIZON_MONTHS, type Adjustment, type Comparison } from "@/domain/projections";
+import { DEFAULT_HORIZON_MONTHS } from "@/domain/projections";
 import { loadCouple } from "@/features/couple/load";
 import { projectionOverview, projectionRead, projectionReadProblems, type ProjectionContext, type ProjectionRead } from "@/lib/db/projections";
 import { DbError, mapDbError } from "@/lib/db/errors";
 import { timed, type P95Alert } from "@/lib/perf/p95-alert";
 import { createClient } from "@/lib/supabase/server";
 import {
-  adjustmentNames, projectionView, type AdjustmentNames, type Names, type ProjectionScreen, type Reference, type ScenarioOpen,
+  adjustmentNames, projectionView, referencesOf, type AdjustmentNames, type Names, type ProjectionScreen, type ScenarioOpen,
 } from "./model";
 import type { Prefill } from "./paths";
+import { snapshotOf, type ProjectionSnapshot } from "./preview";
 
 export type ProjectionsLoad =
   | { status: "ok"; screen: ProjectionScreen }
@@ -27,6 +28,8 @@ export type ProjectionsRequest = Readonly<{
   section: "base" | "scenarios";
   horizonMonths: number | null;
   scenarioId: string | null;
+  /** El editor está abierto (un escenario o uno nuevo): solo entonces viaja la instantánea al navegador. */
+  editing: boolean;
   compareIds: readonly string[];
   prefill: Prefill | null;
   volver: string;
@@ -52,27 +55,6 @@ async function couple(): Promise<{ ok: true; active: boolean; me: string; partne
   }
 }
 
-function references(read: ProjectionRead): ProjectionScreen["catalog"] {
-  const rules = new Map<string, Reference>(), credits = new Map<string, Reference>(), goals = new Map<string, Reference>(), items = new Map<string, Reference>();
-  const add = (map: Map<string, Reference>, id: string, name: string, context: "me" | "us") => { if (!map.has(id)) map.set(id, { id, name, context }); };
-  for (const o of read.input.occurrences) {
-    const open = o.certainty === "conditional" || o.amount.kind === "unknown";
-    const seen = rules.get(o.ruleId);
-    if (!seen) rules.set(o.ruleId, { id: o.ruleId, name: o.name, context: o.context, kind: o.kind, open });
-    else if (open && !seen.open) rules.set(o.ruleId, { ...seen, open });
-  }
-  for (const c of read.input.commitments) add(rules, c.rule.ruleId, c.rule.name, c.rule.context);
-  for (const c of read.input.credits) add(credits, c.id, c.name, c.context);
-  for (const g of read.input.goals) add(goals, g.id, g.name, g.context);
-  for (const i of read.input.items) add(items, i.id, i.name, i.context);
-  return {
-    rules: [...rules.values()].sort((a, b) => a.name.localeCompare(b.name, "es")),
-    credits: [...credits.values()].sort((a, b) => a.name.localeCompare(b.name, "es")),
-    goals: [...goals.values()].sort((a, b) => a.name.localeCompare(b.name, "es")),
-    items: [...items.values()].sort((a, b) => a.name.localeCompare(b.name, "es")),
-  };
-}
-
 /** C-10: solo las recurrencias de gasto de importe fijo y los bienes activos del contexto. */
 function markOptions(read: ProjectionRead, context: "me" | "us"): ProjectionScreen["markOptions"] {
   const items = read.input.items
@@ -90,10 +72,10 @@ function names(read: ProjectionRead, who: { me: string; partner: string }): { na
   const memberNames: Record<string, string> = {};
   for (const m of read.input.members) memberNames[m.userId] = m.userId === read.input.viewer ? who.me : who.partner;
   const base: AdjustmentNames = {
-    rules: Object.fromEntries(references(read).rules.map((r) => [r.id, r.name])),
-    credits: Object.fromEntries(references(read).credits.map((c) => [c.id, c.name])),
-    goals: Object.fromEntries(references(read).goals.map((g) => [g.id, g.name])),
-    items: Object.fromEntries(references(read).items.map((i) => [i.id, i.name])),
+    rules: Object.fromEntries(referencesOf(read.input).rules.map((r) => [r.id, r.name])),
+    credits: Object.fromEntries(referencesOf(read.input).credits.map((c) => [c.id, c.name])),
+    goals: Object.fromEntries(referencesOf(read.input).goals.map((g) => [g.id, g.name])),
+    items: Object.fromEntries(referencesOf(read.input).items.map((i) => [i.id, i.name])),
     adjustments: {},
     members: memberNames,
   };
@@ -107,23 +89,14 @@ function isEmpty(read: ProjectionRead): boolean {
 }
 
 /**
- * El resultado de un borrador sin guardar (P-5a): se lee lo mismo que la pantalla y se calcula con el dominio. Solo lee.
- * Lanza si la lectura no casa; quien llama lo convierte en el estado de error.
+ * La instantánea para el editor cuando el borrador pide un horizonte mayor que el ya leído. Solo lee; en Nosotros sin
+ * pareja activa, la lectura falla en la base. Lanza si no casa; quien llama lo convierte en el estado de error.
  */
-export async function previewScenario(context: ProjectionContext, horizonMonths: number, adjustments: readonly Adjustment[]) {
-  const pair = await couple();
-  if (!pair.ok || (context === "us" && !pair.active)) throw new DbError("coupleNotActive");
-  const data = await projectionRead(await createClient(), { context, horizonMonths });
+export async function loadSnapshot(context: ProjectionContext, horizonMonths: number): Promise<ProjectionSnapshot> {
+  const client = await createClient();
+  const data = await timed(P95, () => projectionRead(client, { context, horizonMonths }));
   if (projectionReadProblems(data).length > 0) throw new DbError("projectionIncoherent");
-  const comparison: Comparison = compare(data.input, {
-    context, horizonMonths, scenarios: [{ id: "draft", context, name: "draft", horizonMonths, adjustments }],
-  });
-  const { names: baseNames } = names(data, pair);
-  const scenario = comparison.scenarios[0]!;
-  return {
-    result: projectionView(scenario.projection, { ...baseNames, adjustments: adjustmentNames(adjustments, baseNames) }, adjustments),
-    difference: scenario.difference,
-  };
+  return snapshotOf(data.input, data.horizonMonths);
 }
 
 export async function loadProjections(request: ProjectionsRequest): Promise<ProjectionsLoad> {
@@ -182,7 +155,7 @@ export async function loadProjections(request: ProjectionsRequest): Promise<Proj
         compare: compared.length > 0 ? comparison : null,
         compared,
         open,
-        catalog: references(data),
+        catalog: referencesOf(data.input),
         assumptions: data.assumptions
           ? { id: data.assumptions.id, declaredOn: data.assumptions.declaredOn, author: data.assumptions.author, defaultHorizonMonths: data.assumptions.defaultHorizonMonths }
           : null,
@@ -191,6 +164,7 @@ export async function loadProjections(request: ProjectionsRequest): Promise<Proj
         names: { viewerId: data.input.viewer, me: pair.me, partner: pair.partner, first: members[data.input.members[0]?.userId ?? ""] ?? "" },
         empty: isEmpty(data),
         prefill,
+        snapshot: request.section === "scenarios" && request.editing ? snapshotOf(data.input, data.horizonMonths) : null,
       },
     };
   } catch (error) {

@@ -48,7 +48,7 @@ export function BandValue({ band, signedValue = false, className = "" }: { band:
 }
 
 /** Una cifra proyectada con su rótulo y su marca. `band` pinta los dos extremos; `amount` es un valor exacto. */
-export function Figure({ label, amount, band, note, size = "lg", mark = true }: { label: string; amount?: bigint | null; band?: Band | null; note?: ReactNode; size?: "lg" | "md"; mark?: boolean }) {
+export function Figure({ label, amount, band, note, size = "lg", mark = true }: { label: string; amount?: bigint | null; band?: Band | null; note?: ReactNode; size?: "xl" | "lg" | "md"; mark?: boolean }) {
   const value = band !== undefined && band !== null
     ? <BandValue band={band} />
     : amount === undefined || amount === null
@@ -60,7 +60,7 @@ export function Figure({ label, amount, band, note, size = "lg", mark = true }: 
         <span className={overline}>{label}</span>
         {mark ? <Mark kind="projected" /> : null}
       </span>
-      <span className={`${size === "lg" ? "text-[1.5rem] leading-[1.15]" : "text-[1.125rem] leading-[1.25]"} font-medium tracking-[-0.01em] break-words text-ink tabular-nums`}>{value}</span>
+      <span className={`${size === "xl" ? "text-[1.875rem] leading-[1.15]" : size === "lg" ? "text-[1.5rem] leading-[1.15]" : "text-[1.125rem] leading-[1.25]"} font-medium tracking-[-0.01em] break-words text-ink tabular-nums`}>{value}</span>
       {note ? <span className={meta}>{note}</span> : null}
     </div>
   );
