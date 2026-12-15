@@ -1147,6 +1147,12 @@ servicios y ejecución. Es lo que tarda el check en ponerse verde.
 > del PR #83: `e2e` 321 s y `a11y-session` 398 s. Enmienda las decisiones 19.5 y 21.4 y ADR-011 §4. Si `a11y-session`
 > solo ve archivos neutros, se salta en segundos.
 >
+> **Margen de `a11y-session` (15 de diciembre de 2026; maestro, decisión 48.5).** En el gate del PR #200 (run
+> 49585274573), `a11y-session` tardó **572 s de 660**, por las vistas nuevas de la verificación con agentes. Pasa y no
+> bloquea, pero el margen se achica. **El presupuesto no se sube automáticamente:** como dice ADR-011, un presupuesto solo se
+> mueve por una decisión documentada de los fundadores, nunca porque una medición se acerque a él. Si una corrida lo supera,
+> se para y se plantea, como en la 24.14 (partir el job antes que subir el tope).
+>
 > **Repositorio público desde el 18 de noviembre de 2026** (decisión 25.1): los minutos de Actions dejan de ser una
 > restricción mientras siga público. Los presupuestos de esta tabla **no** cambian por eso: miden lo que espera quien
 > mira el PR, no lo que se factura.

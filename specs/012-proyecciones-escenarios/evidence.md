@@ -14,7 +14,7 @@ Registrar un fallo no equivale a superarlo, y una tarea que no se hizo no se da 
   - Lo fusionaron los fundadores en `77bb4eb` el 14 de diciembre de 2026.
 - **PR B (#198):** la interfaz (T019 a T034). GPT dio el **GO definitivo sobre `34e1f74`** (F198-01 y F198-02 cerrados; secciones 4 y 5). Gate: run 49467984123. Lo fusionaron los fundadores en `e94adc3` el 15 de diciembre de 2026.
 - **Documentación, Clarify y ADR-025:** #192, fusionado el 14 de diciembre de 2026 (decisión 43). **Comps:** #196, fusionado el 14 de diciembre de 2026 (decisión 46).
-- **Verificación con agentes y sus correcciones:** #200, que sustituye T035 (decisión 48; sección 8).
+- **Verificación con agentes y sus correcciones:** #200, que sustituye T035 (decisión 48; sección 8), con GO de GPT condicionado a F200-01 y F200-02 (dos explicaciones financieras de M4 y M6).
 
 ## 2. Producción (T018)
 
@@ -118,7 +118,7 @@ Los fundadores pidieron el 15 de diciembre de 2026 recrear con agentes «la part
 - **Corregido en el #200, para la 012:** el nombre de «Comparación» no coincidía con lo que se ve (D5, WCAG 2.5.3); una clase errónea en el texto de ayuda del gráfico a 390 (D6); el foco caía en `<body>` al cerrar «Añadir un ajuste» (D7); la tarjeta de metas dice el mes de su cifra y que los aportes siguen hasta darla por lograda, sin cambiar el motor (M5); la tasa supuesta y los supuestos junto a «abonar o invertir», sin ganador (M6); la comparación a 390 con 60 meses va año a año, con «Ver los 60 meses» (M7); y parte de B6, B7 y B9.
 - **No hecho:** la vista previa en vivo dentro de la hoja de ajuste (B9).
 
-Queda como salvedad, para el feedback del uso real: VoiceOver real en iPhone con Safari y el tiempo de SC-006.
+**Cómo se registra** (aceptación de GPT sobre el #200, literal): «Registrar como sustituidas por decisión de los fundadores, no como verificaciones humanas ejecutadas. Mantener VoiceOver real y tiempos humanos como salvedades para el uso cotidiano». Quedan como salvedad, para el feedback del uso real: VoiceOver real en iPhone con Safari y el tiempo de SC-006.
 
 ## 9. Lo que sigue abierto (salvedades)
 
@@ -128,7 +128,7 @@ Queda como salvedad, para el feedback del uso real: VoiceOver real en iPhone con
 - **Copia previa:** con el primer dato real es obligatoria antes de cada migración de producción (32.4).
 - **De la sección 3:** el `a11y-session` intermitente, sin causa determinada; sin prueba dirigida de los intereses de toda la vida, y el límite de 20 s a 60 meses sin medir; sin verificar, el crédito cuyo plazo terminó sin registro de pago.
 - **De las secciones 4 y 5:** el aviso moderado `landmark-unique` al comparar dos escenarios; un ajuste guardado que señala una recurrencia posterior al horizonte guardado no se puede editar hasta ampliarlo; y, en pantalla, sin ver por una persona: el tope de 10 escenarios, el conflicto de edición, los ajustes sin efecto y los anchos intermedios.
-- **`a11y-session`** iba en 572 s de 660 en el gate del #200: no bloquea, pero el margen se achica.
+- **`a11y-session`** tardó 572 s de los 660 s del presupuesto en el gate del #200 (run 49585274573): no bloquea, pero el margen se achica, y **el presupuesto no se sube automáticamente** (`docs/TESTING.md`, tabla de presupuestos).
 - **Fuera de la 012, para no perderlo:** T117, T118 y T120 de la 007; T050 de la 007; `update_credit`; la medición D-8 de la 011; el caso de `keepsUnknown` en Patrimonio; y los pendientes declarados del #200 (decisión 48.5).
 
 ## 10. Aceptación

@@ -169,7 +169,7 @@ encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Phase 11: Cierre
 
-- [x] T035 SC-006, SC-007 y VoiceOver en iPhone con Safari sobre US1 a US3 (V6) — los dos fundadores. **Sustituida (decisión 48)** por la verificación con agentes del #200, el 15 dic 2026; **no verificada por personas**. Salvedades: VoiceOver real en iPhone con Safari y el tiempo de SC-006, para el feedback del uso real ([evidence.md](evidence.md) §8)
+- [x] T035 SC-006, SC-007 y VoiceOver en iPhone con Safari sobre US1 a US3 (V6) — los dos fundadores. **Sustituida (decisión 48), por decisión de los fundadores; no es una verificación humana ejecutada** (aceptación de GPT sobre el #200). Se apoya en la verificación con agentes del #200, el 15 dic 2026; **no verificada por personas**. Salvedades: VoiceOver real en iPhone con Safari y el tiempo de SC-006, para el feedback del uso real ([evidence.md](evidence.md) §8)
 - [x] T036 `specs/012-proyecciones-escenarios/evidence.md` con cada `[V]` y su salida; el maestro (§15.1 y la decisión que registre esta spec); la fila de la revalidación de E en «Revalidación con datos reales» de `specs/005-gate-mvp-1/evidence.md` (32.3), abierta y no superada — gestor. **Hecha** en el PR documental de cierre ([evidence.md](evidence.md) §6 a §10; maestro, decisión 48)
 
 ## Dependencies & Execution Order
