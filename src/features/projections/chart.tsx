@@ -68,10 +68,12 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
 
   const { lo, hi, step } = scale(values);
   const range = hi - lo;
-  const x = (i: number) => PAD.left + (months.length === 1 ? (W - PAD.left - PAD.right) / 2 : (i * (W - PAD.left - PAD.right)) / (months.length - 1));
   // En milésimas de unidad del dibujo, con enteros; solo la coordenada es un número.
   const y = (v: bigint) => PAD.top + Number(((hi - v) * BigInt((H - PAD.top - PAD.bottom) * 1000)) / range) / 1000;
   const gridLines = [...Array(Number(range / step) + 1).keys()].map((k) => lo + BigInt(k) * step);
+  // El margen izquierdo sigue a la etiqueta más larga: con cientos de millones no cabe en el fijo.
+  const left = Math.max(PAD.left, 8 + 6 * Math.max(...gridLines.map((v) => shortMoney(v).length)));
+  const x = (i: number) => left + (months.length === 1 ? (W - left - PAD.right) / 2 : (i * (W - left - PAD.right)) / (months.length - 1));
   const zeroY = lo < 0n && hi > 0n ? y(0n) : null;
   // Con horizontes largos: un marcador cada varios meses (los dos extremos, siempre) y el año en el eje.
   const long = months.length > 13;
@@ -95,11 +97,11 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
           </defs>
           {gridLines.map((v) => (
             <g key={String(v)}>
-              <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} stroke="var(--color-border-subtle)" strokeWidth="0.6" />
-              <text x={PAD.left - 5} y={y(v) + 2.8} textAnchor="end" fontSize="10" fill="var(--color-text-secondary)">{shortMoney(v)}</text>
+              <line x1={left} x2={W - PAD.right} y1={y(v)} y2={y(v)} stroke="var(--color-border-subtle)" strokeWidth="0.6" />
+              <text x={left - 5} y={y(v) + 2.8} textAnchor="end" fontSize="10" fill="var(--color-text-secondary)">{shortMoney(v)}</text>
             </g>
           ))}
-          {zeroY !== null ? <line x1={PAD.left} x2={W - PAD.right} y1={zeroY} y2={zeroY} stroke="var(--color-border-strong)" strokeWidth="0.8" strokeDasharray="2 2" /> : null}
+          {zeroY !== null ? <line x1={left} x2={W - PAD.right} y1={zeroY} y2={zeroY} stroke="var(--color-border-strong)" strokeWidth="0.8" strokeDasharray="2 2" /> : null}
           {series.map((s, index) => {
             const pts = s.points.flatMap((p, i) => (p.high === null ? [] : [{ i, month: p.month, x: x(i), low: p.low ?? p.high, high: p.high, yHigh: y(p.high), yLow: y(p.low ?? p.high) }]));
             const line = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.yHigh.toFixed(1)}`).join(" ");

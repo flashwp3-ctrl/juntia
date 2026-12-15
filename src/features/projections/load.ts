@@ -5,7 +5,7 @@ import "server-only";
 // lectura que no casa (`projectionIncoherent`), es el estado de error, nunca un vacío ni un cero. El modelo se arma aquí, en
 // el servidor, con lo que ya calculó el dominio (R6); el dominio no se recalcula en la interfaz.
 import { redirect } from "next/navigation";
-import { DEFAULT_HORIZON_MONTHS } from "@/domain/projections";
+import { DEFAULT_HORIZON_MONTHS, MAX_HORIZON_MONTHS } from "@/domain/projections";
 import { loadCouple } from "@/features/couple/load";
 import { projectionOverview, projectionRead, projectionReadProblems, type ProjectionContext, type ProjectionRead } from "@/lib/db/projections";
 import { DbError, mapDbError } from "@/lib/db/errors";
@@ -105,18 +105,12 @@ export async function loadProjections(request: ProjectionsRequest): Promise<Proj
   if (request.context === "us" && !pair.active) return { status: "noCouple" };
   try {
     const client = await createClient();
-    const scenarios = request.section === "scenarios" && request.scenarioId === null ? request.compareIds : [];
-    const read = (horizonMonths: number | null, scenarioIds: readonly string[]) =>
-      timed(P95, () => projectionOverview(client, { context: request.context, horizonMonths: horizonMonths ?? undefined, scenarioIds }));
-    let overview = await read(request.horizonMonths, scenarios);
-
-    // El resultado de un escenario abierto se lee a SU horizonte (12·2c), aunque pase del de la base.
+    // F198-01: el escenario abierto se selecciona SIEMPRE, sea su horizonte menor, igual o mayor que el de la base. Se pide el
+    // máximo porque la base lo recorta al del escenario elegido (projection_inputs): una sola lectura, a su horizonte (12·2c).
     const openId = request.section === "scenarios" ? request.scenarioId : null;
-    if (openId !== null) {
-      const summary = overview.read.scenarios.find((s) => s.id === openId);
-      if (!summary) return { status: "notFound" };
-      if (summary.horizonMonths > overview.read.horizonMonths) overview = await read(summary.horizonMonths, [openId]);
-    }
+    const overview = await timed(P95, () => projectionOverview(client, openId === null
+      ? { context: request.context, horizonMonths: request.horizonMonths ?? undefined, scenarioIds: request.section === "scenarios" ? request.compareIds : [] }
+      : { context: request.context, horizonMonths: MAX_HORIZON_MONTHS, scenarioIds: [openId] }));
 
     const { read: data, comparison } = overview;
     const { names: baseNames, members } = names(data, pair);
@@ -136,6 +130,8 @@ export async function loadProjections(request: ProjectionsRequest): Promise<Proj
     const open: ScenarioOpen | null = openRecord && openCompared
       ? { id: openRecord.id, name: openRecord.name, horizonMonths: openRecord.horizonMonths, version: openRecord.version, adjustments: openRecord.adjustments, result: openCompared.projection }
       : null;
+    // Un escenario pedido que no vino en la lectura no se abre como uno nuevo: guardarlo crearía otro.
+    if (openId !== null && open === null) return { status: "notFound" };
     const credit = request.prefill === null ? null : data.input.credits.find((c) => c.id === request.prefill!.creditId);
     const prefill = request.prefill && credit
       ? { ...request.prefill, creditName: credit.name }

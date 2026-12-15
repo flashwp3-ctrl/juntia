@@ -114,6 +114,11 @@ describe("Base (T021, T022)", () => {
     expect(page.getByText(c.horizon.note)).toBeTruthy();
   });
 
+  it("«Lo que entra y sale» dice a qué mes corresponden sus cifras", () => {
+    render(<ProjectionsView screen={screenOf()} editing={null} />);
+    expect(within(region(c.base.income)).getByText(c.base.incomeNote("Diciembre 2026"))).toBeTruthy();
+  });
+
   it("la gráfica reparte los puntos en el alto: meses y series distintas no quedan en la misma línea", () => {
     render(<ProjectionsView screen={screenOf()} editing={null} />);
     const circles = [...region(c.chart.title).querySelectorAll("figure > div[aria-hidden] circle")];
@@ -123,6 +128,14 @@ describe("Base (T021, T022)", () => {
     expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(40);
     const top = [...Array(5).keys()].map((i) => heights[i]!);
     expect(new Set(top).size).toBe(5);
+  });
+
+  it("las etiquetas del eje caben a la izquierda, también con cientos de millones", () => {
+    render(<ProjectionsView screen={screenOf({ months: 60 })} editing={null} />);
+    const labels = [...region(c.chart.title).querySelectorAll("figure > div[aria-hidden] svg text")].filter((el) => el.textContent!.includes("$"));
+    expect(labels.some((el) => el.textContent!.length >= 8)).toBe(true);
+    // Alineadas por su final en x: con letra de 10 ocupan hasta unas 6 unidades por carácter.
+    for (const el of labels) expect(Number(el.getAttribute("x"))).toBeGreaterThanOrEqual(el.textContent!.length * 6);
   });
 
   it("«tu parte» va en su bloque aparte y no tiene un total sumado a lo propio", () => {

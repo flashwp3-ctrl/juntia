@@ -44,3 +44,20 @@ Las migraciones se aplicaron en producción el **14 de diciembre de 2026**, ante
 - **Diferencias que quedan frente a los comps:** «Editar» y «Quitar» en lugar del menú «…»; el horizonte del editor es una lista; «3 meses» y no «3 m»; los supuestos en lista de dos columnas y no con íconos; la comparación va bajo la lista y no en una pantalla propia; «Lo que entra y sale» muestra el mes en curso y no el mes típico.
 - **Sin ver:** el tope de 10 escenarios, el conflicto de edición, los ajustes sin efecto o vencidos, el texto al 200 % y los anchos intermedios.
 - **Consumo:** una prueba con la acción simulada cuenta las lecturas: cero al cambiar ajustes, una al pedir un horizonte mayor. Sin mediciones contra Supabase alojado.
+
+## 5. PR B: pre-revisión adversarial y capturas finales (14 de diciembre de 2026)
+
+**Hallazgos corregidos antes del gate:**
+
+| Hallazgo | Origen | Corrección y prueba |
+| --- | --- | --- |
+| F198-01 (Alto): un escenario con horizonte menor o igual que el de la base se abría como nuevo, y guardar creaba otro | GPT, preventiva | El cargador selecciona siempre el escenario abierto, con una sola lectura que la base recorta a su horizonte. `load.test.tsx` (falla con el cargador anterior) y dos casos en pgTAP 21 |
+| La gráfica salía plana: la escala dividía de más | Revisión visual | Escala corregida, con pasos redondos. Prueba de geometría |
+| Con cientos de millones las etiquetas del eje salían cortadas | Capturas finales a 60 meses | El margen izquierdo sigue a la etiqueta más larga. Prueba |
+| La vista previa releía la base por cada cambio | GPT, preventiva | Cálculo en memoria (plan R12). Pruebas que cuentan las llamadas |
+| Borrar un escenario revalidaba la página borrada y perdía la confirmación; también al comprobar el estado | Pre-revisión | Sin revalidar; ir a la lista y refrescar. Prueba del flujo |
+| Todos los «Editar» y «Quitar» se anunciaban igual | Pre-revisión | El nombre del ajuste va en texto solo para lectores de pantalla |
+
+**Capturas:** [evidence/pr-b/](evidence/pr-b/), nombradas `estado-ancho-tema.png`, a 390 y 1440 px, claro y oscuro: base (4 y 60 meses), sin datos, Nosotros (vacío y «Planos»), sin escenarios, lista con comparación, editor y «Añadir ajuste». Datos ficticios, sin base de datos; se rehicieron sobre el código final del PR. La barra inferior que aparece a media página en las de 390 es la fija de navegación dentro de una captura de página completa.
+
+**Las diferencias visuales de la sección 4 quedaron aceptadas** en la revisión preventiva de GPT; las cifras de «Lo que entra y sale» nombran su mes, con prueba.
