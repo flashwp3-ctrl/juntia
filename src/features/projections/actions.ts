@@ -197,7 +197,8 @@ export async function checkProjectionWriteAction(input: unknown): Promise<Projec
     if (status.state !== "completed") return { state: "not_found" };
     const r = obj(status.result);
     if (!r) return { state: "error" };
-    refresh();
+    // Igual que al borrar: la página del escenario borrado no se vuelve a pintar.
+    if (v.action !== "projection_delete_scenario") refresh();
     if (v.action === "projection_declare_base_assumptions") {
       if (typeof r.assumption_id !== "string" || (r.context !== "me" && r.context !== "us") || typeof r.declared_on !== "string") return { state: "error" };
       return { state: "completed", value: { kind: "assumptions", assumptionId: r.assumption_id, context: r.context, declaredOn: r.declared_on } };
