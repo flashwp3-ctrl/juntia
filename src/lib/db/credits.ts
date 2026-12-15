@@ -234,12 +234,17 @@ export async function createCredit(c: SupabaseClient, i: CreditTermsInput & { id
 }
 
 /** Editar las condiciones (§4): la tabla completa se recalcula con los eventos existentes (FR-034). */
-/** Lo que una edición debe enviar siempre: `update_credit` guarda 0 si el seguro llega nulo y quita el vínculo si llega nulo
- * (revisión del PR #181). Sin migración nueva: el tipo obliga a todo llamador a mandarlos; la corrección en SQL, en
- * docs/BACKLOG_MVP2.md. */
+/** Una edición manda el estado completo del seguro y del vínculo (revisión del PR #181). Desde la migración
+ * 20261215120000_update_credit_clear_signals, `update_credit` conserva lo guardado si un campo llega nulo y solo lo quita
+ * con su señal: aquí el seguro viaja siempre como valor ("0" guarda 0) y el vínculo nulo viaja como
+ * `p_clear_recurring_rule`. El tipo sigue obligando a mandar los dos, para que la interfaz nunca dependa de lo guardado. */
 export type CreditUpdateInput = CreditTermsInput & { insuranceMinor: bigint; recurringRuleId: string | null };
+export const updateCreditArgs = (i: CreditUpdateInput & { idempotencyKey: string; creditId: string; expectedVersion: number }) => ({
+  p_idempotency_key: i.idempotencyKey, p_credit_id: i.creditId, p_expected_version: i.expectedVersion, ...termsArgs(i),
+  p_insurance_minor: i.insuranceMinor.toString(), p_recurring_rule_id: i.recurringRuleId, p_clear_recurring_rule: i.recurringRuleId === null,
+});
 export async function updateCredit(c: SupabaseClient, i: CreditUpdateInput & { idempotencyKey: string; creditId: string; expectedVersion: number }) {
-  const args = { p_idempotency_key: i.idempotencyKey, p_credit_id: i.creditId, p_expected_version: i.expectedVersion, ...termsArgs(i) };
+  const args = updateCreditArgs(i);
   return guardedWrite(c, "update_credit", i.idempotencyKey, async () => {
     const detail = await creditDetail(c, { creditId: i.creditId });
     checkVersion(detail, i.expectedVersion);

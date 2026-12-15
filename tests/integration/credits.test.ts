@@ -79,6 +79,28 @@ describe("009 · vínculo con una recurrencia (FR-052)", () => {
     expect(detail.credit).toMatchObject({ recurringRuleId: null, version: 1, status: "active" });
     expect(detail.recurring).toBeNull();
   }, CASE_TIMEOUT);
+
+  it("C1: omitir el seguro y el vínculo en la RPC los conserva; el adaptador quita el vínculo con su señal", async () => {
+    const { sara } = await fixtures.accounts();
+    const start = runnerSql("select (current_date+20)::text");
+    const created = await sara.client.rpc("create_recurring_rule", { p_idempotency_key: randomUUID(), p_kind: "expense", p_context: "me", p_goal_id: null,
+      p_unit: "day", p_interval: 1, p_start_date: start, p_day: null, p_end_date: null, p_occurrence_count: null,
+      p_version: { name: "Cuota del crédito", amount_kind: "fixed", amount_minor: "103835800", category_id: "services" } });
+    expect(created.error).toBeNull();
+    const ruleId = (created.data as { rule_id: string }).rule_id;
+    const insuranceMinor = minor(85_000n), installmentMinor = minor(S1.installment + 85_000n);
+    const { creditId } = await createCredit(sara.client, { idempotencyKey: randomUUID(), context: "me", ...s1({ recurringRuleId: ruleId, insuranceMinor, installmentMinor }) });
+    // La RPC directa, sin los dos campos: antes guardaba 0 y quitaba el vínculo.
+    const omitted = await sara.client.rpc("update_credit", { p_idempotency_key: randomUUID(), p_credit_id: creditId, p_expected_version: 1, p_name: "Hipoteca",
+      p_legal_holder: null, p_start_kind: "disbursement", p_start_date: "2010-01-10", p_principal_minor: minor(S1.principal).toString(), p_rate_ea_millionths: 108000,
+      p_rate_monthly_e18: "8583006947708344", p_installment_minor: installmentMinor.toString(), p_term_months: S1.termMonths, p_first_due_date: "2010-02-10", p_pay_day: 10 });
+    expect(omitted.error).toBeNull();
+    expect((await creditDetail(sara.client, { creditId })).credit).toMatchObject({ version: 2, insuranceMinor, recurringRuleId: ruleId });
+    // El adaptador con el estado completo: vínculo nulo → p_clear_recurring_rule; el seguro viaja como valor.
+    const unlinked = await updateCredit(sara.client, { idempotencyKey: randomUUID(), creditId, expectedVersion: 2, ...s1({ installmentMinor }), insuranceMinor, recurringRuleId: null });
+    expect(unlinked.version).toBe(3);
+    expect((await creditDetail(sara.client, { creditId })).credit).toMatchObject({ version: 3, insuranceMinor, recurringRuleId: null });
+  }, CASE_TIMEOUT);
 });
 
 describe("009 · eventos, versión y estados", () => {

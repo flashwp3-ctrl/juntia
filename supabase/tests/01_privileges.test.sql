@@ -167,7 +167,7 @@ where p.proowner=(select oid from pg_roles where rolname='postgres') and n.nspna
     'juntia_private.distribution_raise(text,text,text)'::regprocedure,
     -- 009 Créditos y deudas (ADR-022 §5; plan R5, R6): seis envoltorios, dos lecturas y tres auxiliares invoker de lectura.
     'public.create_credit(text,text,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid)'::regprocedure,
-    'public.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid)'::regprocedure,
+    'public.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid,boolean,boolean)'::regprocedure,
     'public.archive_credit(text,uuid,integer)'::regprocedure,
     'public.credit_record_event(text,uuid,integer,text,date,text,text,boolean,integer)'::regprocedure,
     'public.void_credit_event(text,uuid,integer,uuid)'::regprocedure,
@@ -424,7 +424,7 @@ select is(juntia_private.distribution_horizon_months(),12,'008 horizonte · la c
 create temp table credit_matrix(sig regprocedure,granted text[],definer boolean);
 insert into credit_matrix values
  ('public.create_credit(text,text,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid)',array['authenticated'],false),
- ('public.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid)',array['authenticated'],false),
+ ('public.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid,boolean,boolean)',array['authenticated'],false),
  ('public.archive_credit(text,uuid,integer)',array['authenticated'],false),
  ('public.credit_record_event(text,uuid,integer,text,date,text,text,boolean,integer)',array['authenticated'],false),
  ('public.void_credit_event(text,uuid,integer,uuid)',array['authenticated'],false),
@@ -432,7 +432,7 @@ insert into credit_matrix values
  ('public.credits_screen(text)',array['authenticated'],false),
  ('public.credit_detail(uuid)',array['authenticated'],false),
  ('juntia_private.create_credit(text,text,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid)',array['authenticated','juntia_writer'],true),
- ('juntia_private.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid)',array['authenticated','juntia_writer'],true),
+ ('juntia_private.update_credit(text,uuid,integer,text,text,text,date,text,integer,text,text,integer,date,integer,text,uuid,boolean,boolean)',array['authenticated','juntia_writer'],true),
  ('juntia_private.archive_credit(text,uuid,integer)',array['authenticated','juntia_writer'],true),
  ('juntia_private.credit_record_event(text,uuid,integer,text,date,text,text,boolean,integer)',array['authenticated','juntia_writer'],true),
  ('juntia_private.void_credit_event(text,uuid,integer,uuid)',array['authenticated','juntia_writer'],true),
