@@ -85,7 +85,9 @@ printf '%s\n' "$imported" > "$DRILL_SNAPSHOT_MARKER"
 echo "F40-1: escritura concurrente confirmada después del dump; snapshot importado=$imported" >&2
 SH
 chmod +x "$WORK/concurrent-bin/pg_dump"
-backup_copy() { (cd "$WORK/good"; PATH="$WORK/concurrent-bin:$PATH" DB="$DB_URL" bash "$ROOT/scripts/backup.sh" --mode ci --sha "$GITHUB_SHA"); }
+# PR #199 (M1): la copia buena y la verificación del camino A corren con BACKUP_ROLE=postgres, como el login temporal del CLI
+# en Windows: pg_dump --role y el SET ROLE del manifiesto contra PostgreSQL de verdad. Las demás copias, sin él.
+backup_copy() { (cd "$WORK/good"; PATH="$WORK/concurrent-bin:$PATH" DB="$DB_URL" BACKUP_ROLE=postgres bash "$ROOT/scripts/backup.sh" --mode ci --sha "$GITHUB_SHA"); }
 restore_step backup backup_copy
 # backup.sh conserva el diagnóstico de pg_dump en su temporal privado; el marcador
 # del test confirma fuera de él que la escritura sí se ejecutó (sin esperas fijas).
@@ -134,7 +136,7 @@ restore_step path-a.order node "$ROOT/scripts/order-restore-data.mjs" "$WORK/dat
 restore_quiet_step path-a.role "$WORK/path-a-role.log" psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -f "$ROOT/supabase/restore/describe-role.sql"
 cat "$WORK/path-a-role.log"
 restore_quiet_step path-a.load "$WORK/path-a-sql.log" psql "$DB_URL" -X -v VERBOSITY=verbose -v ON_ERROR_STOP=1 -1 -f "$WORK/ordered.sql" -f "$ROOT/supabase/restore/check-invariants.sql" -c 'set constraints all immediate'
-restore_step path-a.manifest bash "$ROOT/scripts/backup-manifest.sh" --verify --mode ci --sha "$GITHUB_SHA" --manifest "$WORK/manifest.txt" --migrations "$ROOT/supabase/migrations" --db "$DB_URL" --data "$WORK/data.sql"
+restore_step path-a.manifest env BACKUP_ROLE=postgres bash "$ROOT/scripts/backup-manifest.sh" --verify --mode ci --sha "$GITHUB_SHA" --manifest "$WORK/manifest.txt" --migrations "$ROOT/supabase/migrations" --db "$DB_URL" --data "$WORK/data.sql"
 restore_quiet_step path-a.login "$WORK/login.log" node "$ROOT/tests/support/restore-user.mjs" login
 # 006 · F128-3: el caso histórico sobrevive a la restauración, con los dos triggers de la etiqueta activos.
 restore_mark path-a.outings

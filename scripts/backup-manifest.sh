@@ -59,6 +59,8 @@ psql "$DB" -X -qAt -v ON_ERROR_STOP=1 -v import_snapshot="$IMPORT_SNAPSHOT" -v s
 \if :use_role
 set role :"role";
 \endif
+-- Sin RLS: si el rol no la salta, la consulta falla en lugar de contar menos filas en silencio (como hace pg_dump).
+set row_security = off;
 begin isolation level repeatable read read only;
 \if :import_snapshot
 set transaction snapshot :'snapshot';

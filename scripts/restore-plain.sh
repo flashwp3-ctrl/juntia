@@ -49,7 +49,8 @@ SHA=$(sed -n 's/^sha=//p' "$WORK/manifest.txt")
 test "$(sed -n 's/^mode=//p' "$WORK/manifest.txt")" = "$MODE"
 if [[ $MODE = ci ]]; then test "$SHA" = "$EXPECTED_SHA"; fi
 test "$(sha256sum "$WORK/data.sql" | cut -d' ' -f1)" = "$(sed -n 's/^data_sha256=//p' "$WORK/manifest.txt")"
-restore_quiet_step plain.checkout "$WORK/worktree.log" git -C "$ROOT" worktree add --detach "$SRC" "$SHA"
+# Las migraciones se aplican con LF aunque el equipo use core.autocrlf=true (los cuerpos de las funciones no llevan CR).
+restore_quiet_step plain.checkout "$WORK/worktree.log" git -C "$ROOT" -c core.autocrlf=false -c core.eol=lf worktree add --detach "$SRC" "$SHA"
 server_version=$(psql "$PG/postgres" -X -qAt -v ON_ERROR_STOP=1 -c 'show server_version_num' | tr -d '\r')
 if [[ ! $server_version =~ ^[0-9]+$ || $server_version -lt 170000 ]]; then echo "El servidor de restauración debe ser PostgreSQL 17 o posterior (server_version_num=${server_version:-?})" | tee -a "$LOG" >&2; exit 1; fi
 test "$(psql "$PG/postgres" -X -qAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_database where datname='$DBNAME'" | tr -d '\r')" = 0

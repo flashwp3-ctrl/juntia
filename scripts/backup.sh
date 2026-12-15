@@ -8,7 +8,7 @@ STEP=inicio STEP_LOG=
 # Nunca imprime el log crudo: solo el paso y, si la hay, la primera línea ERROR/FATAL (sin DETAIL, CONTEXT ni filas).
 backup_failed() {
   local rc=$1 line=$2 cause=
-  if [[ -n $STEP_LOG && -f $STEP_LOG ]]; then cause=$(grep -m 1 -E '(ERROR|FATAL|error):' "$STEP_LOG" | tr -d '\r' | cut -c1-300 || true); fi
+  if [[ -n $STEP_LOG && -f $STEP_LOG ]]; then cause=$(grep -m 1 -E '(ERROR|FATAL|error|fatal):' "$STEP_LOG" | tr -d '\r' | cut -c1-300 || true); fi
   echo "COPIA FALLIDA: paso=$STEP exit=$rc línea=$line${cause:+ causa: $cause}" >&2
 }
 fail() { trap - ERR; echo "COPIA FALLIDA: paso=$STEP: $*" >&2; exit 1; }
@@ -25,6 +25,14 @@ done
 STEP=referencia
 if [[ $MODE = production ]]; then
   [[ -z "${BACKUP_NAME:-}${BACKUP_TEST_CORRUPT:-}" ]] || fail 'BACKUP_NAME y BACKUP_TEST_CORRUPT son solo del ensayo de CI'
+  # El proyecto: nada más impediría copiar juntia-dev con la etiqueta de producción y darla por buena (sus migraciones
+  # pueden coincidir). La conexión tiene que nombrar la ref esperada: el usuario del pooler termina en «.<ref>» y la
+  # conexión directa va a db.<ref>.supabase.co. Si DB trae su propio usuario o host (URL o clave=valor), manda DB.
+  REF_EXPECTED=${EXPECTED_PROJECT_REF:-}
+  [[ $REF_EXPECTED =~ ^[a-z0-9]{20}$ ]] || fail 'exporta EXPECTED_PROJECT_REF con la ref del proyecto de producción (20 caracteres)'
+  if [[ $DB == *://* || $DB == *=* ]]; then connection_identity=$DB; else connection_identity="${PGUSER:-} ${PGHOST:-}"; fi
+  [[ $connection_identity == *".$REF_EXPECTED"* || $connection_identity == *"db.$REF_EXPECTED."* ]] \
+    || fail "la conexión no es del proyecto $REF_EXPECTED (revisa PGUSER, PGHOST o DB)"
   # -C "$ROOT": la etiqueta sale del repositorio del script, no de la carpeta actual (la copia puede ir fuera del repo).
   # Por defecto, la última db-prod-* de origin/main. --tag elige otra (p. ej., la de un proyecto que va detrás); da igual
   # cuál: el manifiesto rechaza la copia si las migraciones aplicadas no son exactamente las de esa etiqueta.
@@ -34,6 +42,7 @@ if [[ $MODE = production ]]; then
   fi
   [[ $TAG = db-prod-* ]] && git -C "$ROOT" rev-parse -q --verify "refs/tags/$TAG^{commit}" > /dev/null \
     || fail "la etiqueta $TAG no es db-prod-* o no existe aquí (git fetch origin --tags)"
+  git -C "$ROOT" merge-base --is-ancestor "$TAG" origin/main || fail "la etiqueta $TAG no está en la historia de origin/main"
   REF=$TAG; manifest_ref=(--tag "$TAG")
 elif [[ $MODE = ci && ${GITHUB_ACTIONS:-} = true ]]; then
   [[ $SHA =~ ^[0-9a-f]{40}$ ]] || fail '--sha necesita 40 hexadecimales'
@@ -64,7 +73,8 @@ STEP=destino
 test ! -e "$OUT_GPG" || fail "ya existe $NAME.tar.gpg; nunca se sobrescribe"
 test ! -e "$OUT_MAN" || fail "ya existe $NAME.manifest.txt; nunca se sobrescribe"
 STEP=worktree STEP_LOG="$WORK/worktree.log"
-git -C "$ROOT" worktree add --detach "$SRC" "$REF" > "$STEP_LOG" 2>&1
+# Las migraciones salen con LF aunque el equipo use core.autocrlf=true.
+git -C "$ROOT" -c core.autocrlf=false -c core.eol=lf worktree add --detach "$SRC" "$REF" > "$STEP_LOG" 2>&1
 # La sesión exportadora debe seguir viva hasta terminar dump Y manifiesto.
 # Requiere conexión directa o pooler de sesión, nunca de transacción.
 STEP=instantanea STEP_LOG="$WORK/snapshot.log"
@@ -108,9 +118,11 @@ if [[ $MODE = ci ]]; then
   if [[ ${BACKUP_TEST_CORRUPT:-0} = 1 ]]; then printf 'corrupt synthetic archive' > "$WORK/juntia.tar.gpg"; fi
   gpg --batch --pinentry-mode loopback --passphrase-fd 3 -d -o "$WORK/check.tar" "$WORK/juntia.tar.gpg" 3<<<"$JUNTIA_BACKUP_PASSPHRASE"
 else
-  # Sin --batch: la frase la escribe el fundador en la ventana de pinentry (pinentry-w32 en Windows).
-  gpg --symmetric --cipher-algo AES256 -o "$WORK/juntia.tar.gpg" "$WORK/juntia.tar"
-  gpg -d -o "$WORK/check.tar" "$WORK/juntia.tar.gpg"
+  # Sin --batch: la frase la escribe el fundador en la ventana de pinentry (pinentry-w32 en Windows). Sin caché del
+  # agente, para que el descifrado de comprobación pruebe la frase guardada (pegada desde el gestor de contraseñas) y no
+  # la recién escrita.
+  gpg --no-symkey-cache --symmetric --cipher-algo AES256 -o "$WORK/juntia.tar.gpg" "$WORK/juntia.tar"
+  gpg --no-symkey-cache -d -o "$WORK/check.tar" "$WORK/juntia.tar.gpg"
 fi
 STEP=comprobacion
 cmp -s "$WORK/juntia.tar" "$WORK/check.tar" || fail 'el descifrado de comprobación no coincide con el original'

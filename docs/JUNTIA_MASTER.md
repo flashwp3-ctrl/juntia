@@ -2334,6 +2334,16 @@ El 14 de diciembre de 2026, ante las preguntas P-1 a P-9 de `specs/012-proyeccio
 | 46.3 | La comparación (P-8 y P-9) | Una cifra a la vez en la gráfica (saldo, deudas o patrimonio) y la diferencia con la base en una frase, además de la tabla |
 | 46.4 | Comps | Aprobados los de 12·1 a 12·3 como están dibujados (paso 3 del Plan). El patrimonio, cuando es un rango, va como banda y no como una línea: su punto medio no se muestra (ADR-025 §5). Los comportamientos sin mesa que `design-comps.md` lista siguen exigidos por la spec en el PR B. No se da por verificada ninguna `[V]` |
 
+#### Decisión 47: destino de la restauración real de una copia de producción
+
+El 15 de diciembre de 2026, ante los destinos propuestos en el PR #199 (quickstart de la 002 §4.4), los fundadores respondieron, literalmente: «A: PostgreSQL local». Es el destino de la restauración real de V14 (`specs/005-gate-mvp-1/tasks.md`, T097), que con la copia de T079 es condición previa al primer dato real (32.4 y 36.3).
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 47.1 | Destino elegido (A) | Un clúster PostgreSQL 17 **desechable** en el equipo de un fundador, creado para la prueba, que solo escucha en `localhost` y se borra al terminar. Se restaura con `scripts/restore-plain.sh` hasta `RESTAURACIÓN LISTA`. La receta está en el quickstart de la 002 §4.4 |
+| 47.2 | Descartado: el CI (D) | El job `restore-drill` alimentado con la copia real: el repositorio es público, y los logs y los artefactos de CI también. Ningún dato real pasa por CI |
+| 47.3 | Lo que no cambia | La 32.4, la 36.3 y T079/T097 siguen pendientes; esta decisión solo fija dónde se restaura. WSL (B) y un proyecto Supabase temporal (C) quedan como alternativas descartadas en §4.4 |
+
 #### Dataset dorado: quién lo produce y cuándo
 
 El caso de octubre de `docs/design/COMPONENT_SPECIFICATIONS.md` y la tabla de DEC-G04 de `docs/design/HANDOFF_CLAUDE_CODE.md` son el **dataset dorado** de la suite (ADR-011). Retirarlo de las pantallas de la 001 no lo hace opcional. Vive en **un único módulo tipado del dominio**, que crece por slice:
