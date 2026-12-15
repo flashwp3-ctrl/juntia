@@ -3,6 +3,9 @@
 set -Eeuo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 source "$ROOT/scripts/restore-progress.sh"
+# Portable: PG_BIN y el CR de psql.exe de Windows (pg-tools.sh; quickstart §4.4).
+source "$ROOT/scripts/pg-tools.sh"
+pg_tools_init psql createdb dropdb gpg tar git sha256sum node
 ARCHIVE=${1:?ruta del .tar.gpg}; shift
 MODE=production; EXPECTED_SHA=
 while (($#)); do
@@ -47,19 +50,20 @@ test "$(sed -n 's/^mode=//p' "$WORK/manifest.txt")" = "$MODE"
 if [[ $MODE = ci ]]; then test "$SHA" = "$EXPECTED_SHA"; fi
 test "$(sha256sum "$WORK/data.sql" | cut -d' ' -f1)" = "$(sed -n 's/^data_sha256=//p' "$WORK/manifest.txt")"
 restore_quiet_step plain.checkout "$WORK/worktree.log" git -C "$ROOT" worktree add --detach "$SRC" "$SHA"
-test "$(psql "$PG/postgres" -X -qAt -v ON_ERROR_STOP=1 -c 'show server_version_num')" -ge 170000
-test "$(psql "$PG/postgres" -X -qAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_database where datname='$DBNAME'")" = 0
+server_version=$(psql "$PG/postgres" -X -qAt -v ON_ERROR_STOP=1 -c 'show server_version_num' | tr -d '\r')
+if [[ ! $server_version =~ ^[0-9]+$ || $server_version -lt 170000 ]]; then echo "El servidor de restauración debe ser PostgreSQL 17 o posterior (server_version_num=${server_version:-?})" | tee -a "$LOG" >&2; exit 1; fi
+test "$(psql "$PG/postgres" -X -qAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_database where datname='$DBNAME'" | tr -d '\r')" = 0
 restore_quiet_step plain.create "$WORK/create.log" createdb --maintenance-db="$PG/postgres" "$DBNAME"; CREATED_DB=1
 restore_quiet_step plain.bootstrap "$WORK/bootstrap.log" psql "$PG/$DBNAME" -X -v VERBOSITY=verbose -v ON_ERROR_STOP=1 -f "$SRC/supabase/restore/plain-postgres-bootstrap.sql"
 restore_mark plain.auth-shape
 if [[ $MODE = ci ]]; then
   : "${DB_URL:?}"
   columns="select n.nspname,c.relname,a.attname,format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attgenerated from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='auth' and c.relname in ('users','identities') and a.attnum>0 and not a.attisdropped order by c.relname,a.attnum"
-  psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "$columns" > "$WORK/stack-columns"
-  psql "$PG/$DBNAME" -X -qAt -v ON_ERROR_STOP=1 -c "$columns" > "$WORK/plain-columns"
+  psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "$columns" | tr -d '\r' > "$WORK/stack-columns"
+  psql "$PG/$DBNAME" -X -qAt -v ON_ERROR_STOP=1 -c "$columns" | tr -d '\r' > "$WORK/plain-columns"
   diff -u "$WORK/stack-columns" "$WORK/plain-columns"
-  psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select pg_get_functiondef('auth.uid()'::regprocedure)" > "$WORK/stack-uid"
-  psql "$PG/$DBNAME" -X -qAt -v ON_ERROR_STOP=1 -c "select pg_get_functiondef('auth.uid()'::regprocedure)" > "$WORK/plain-uid"
+  psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "select pg_get_functiondef('auth.uid()'::regprocedure)" | tr -d '\r' > "$WORK/stack-uid"
+  psql "$PG/$DBNAME" -X -qAt -v ON_ERROR_STOP=1 -c "select pg_get_functiondef('auth.uid()'::regprocedure)" | tr -d '\r' > "$WORK/plain-uid"
   diff -u "$WORK/stack-uid" "$WORK/plain-uid"
   echo 'Auth: columnas y auth.uid() coinciden con el stack' | tee -a "$LOG"
 fi

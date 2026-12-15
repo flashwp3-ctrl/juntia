@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # T027: mismo formato y mismas comprobaciones para CI y producción; solo sumas y recuentos.
+# Portable: la salida de psql.exe de Windows trae CRLF; se quita el CR antes de compararla (quickstart §4.4).
 set -euo pipefail
+reject() { echo "MANIFIESTO RECHAZADO: $*" >&2; exit 1; }
 ACTION= MODE= SHA= TAG= MIGRATIONS= DB= DATA= MANIFEST= SNAPSHOT=
 while (($#)); do
   case "$1" in
@@ -11,24 +13,30 @@ while (($#)); do
     --manifest) MANIFEST=$2; shift 2 ;; *) echo 'Argumento de manifiesto no válido' >&2; exit 1 ;;
   esac
 done
-test "$ACTION" = write || test "$ACTION" = verify
+test "$ACTION" = write || test "$ACTION" = verify || reject 'falta --write o --verify'
 if [[ $ACTION = write ]]; then
-  [[ $SNAPSHOT =~ ^[0-9A-Fa-f]+-[0-9A-Fa-f]+-[0-9]+$ ]]
+  [[ $SNAPSHOT =~ ^[0-9A-Fa-f]+-[0-9A-Fa-f]+-[0-9]+$ ]] || reject "identificador de instantánea no válido"
   IMPORT_SNAPSHOT=true
 else
-  test -z "$SNAPSHOT"; IMPORT_SNAPSHOT=false
+  test -z "$SNAPSHOT" || reject '--verify no admite --snapshot'
+  IMPORT_SNAPSHOT=false
 fi
-test -d "$MIGRATIONS"; test -f "$DATA"; test -n "$DB"
+test -d "$MIGRATIONS" || reject "no existe la carpeta de migraciones $MIGRATIONS"
+test -f "$DATA" || reject "no existe $DATA"
+test -n "$DB" || reject 'falta --db'
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+source "$ROOT/scripts/pg-tools.sh"
+pg_tools_init psql git sha256sum || reject 'faltan herramientas'
+pg_backup_role_check || reject 'BACKUP_ROLE'
 if [[ $MODE = production ]]; then
-  if [[ $ACTION = verify && -z $TAG ]]; then TAG=$(sed -n 's/^tag=//p' "$MANIFEST"); fi
-  [[ $TAG = db-prod-* ]]
-  SHA=$(git -C "$ROOT" rev-parse --verify "$TAG^{commit}")
+  if [[ $ACTION = verify && -z $TAG ]]; then TAG=$(sed -n 's/^tag=//p' "$MANIFEST" | tr -d '\r'); fi
+  [[ $TAG = db-prod-* ]] || reject "etiqueta no válida: ${TAG:-vacía}"
+  SHA=$(git -C "$ROOT" rev-parse --verify "$TAG^{commit}") || reject "la etiqueta $TAG no existe aquí: corre git fetch origin --tags"
 elif [[ $MODE = ci ]]; then
-  [[ $SHA =~ ^[0-9a-f]{40}$ ]]
-  test "$(git -C "$ROOT" rev-parse --verify "$SHA^{commit}")" = "$SHA"
-  test -z "$TAG"
-else exit 1; fi
+  [[ $SHA =~ ^[0-9a-f]{40}$ ]] || reject '--sha necesita 40 hexadecimales'
+  test "$(git -C "$ROOT" rev-parse --verify "$SHA^{commit}")" = "$SHA" || reject "el commit $SHA no existe aquí"
+  test -z "$TAG" || reject 'el modo ci no lleva etiqueta'
+else reject "modo no válido: ${MODE:-vacío}"; fi
 WORK=$(mktemp -d)
 trap 'rc=$?; rm -rf "$WORK"; exit "$rc"' EXIT
 export PGTZ=UTC PGDATESTYLE=ISO
@@ -37,13 +45,20 @@ git -C "$ROOT" ls-tree "$SHA:supabase/migrations" | awk '{print $3 "  " $4}' > "
 for file in "$MIGRATIONS"/*.sql; do
   name=$(basename "$file")
   expected=$(awk -v name="$name" '$2==name {print $1}' "$WORK/git-files")
-  test -n "$expected"; test "$(git -C "$ROOT" hash-object "$file")" = "$expected"
+  test -n "$expected" || reject "la migración $name no está en el commit $SHA"
+  test "$(git -C "$ROOT" hash-object "$file")" = "$expected" || reject "la migración $name difiere del commit $SHA"
   printf '%s\n' "${name%%_*}"
 done | sort > "$WORK/expected-versions"
-test "$(wc -l < "$WORK/git-files")" = "$(wc -l < "$WORK/expected-versions")"
+test "$(wc -l < "$WORK/git-files")" = "$(wc -l < "$WORK/expected-versions")" || reject "faltan migraciones del commit $SHA en $MIGRATIONS"
 # F40-1: TODAS las consultas del manifiesto comparten una conexión/transacción.
 # --write importa la instantánea viva de backup.sh; --verify usa su propia RR.
-psql "$DB" -X -qAt -v ON_ERROR_STOP=1 -v import_snapshot="$IMPORT_SNAPSHOT" -v snapshot="$SNAPSHOT" <<'SQL' > "$WORK/database-manifest"
+# BACKUP_ROLE (pg-tools.sh): el SET ROLE va antes del BEGIN, porque SET TRANSACTION SNAPSHOT debe ser lo primero de la transacción.
+use_role=false; if [[ -n ${BACKUP_ROLE:-} ]]; then use_role=true; fi
+psql "$DB" -X -qAt -v ON_ERROR_STOP=1 -v import_snapshot="$IMPORT_SNAPSHOT" -v snapshot="$SNAPSHOT" \
+  -v use_role="$use_role" -v role="${BACKUP_ROLE:-}" <<'SQL' | tr -d '\r' > "$WORK/database-manifest"
+\if :use_role
+set role :"role";
+\endif
 begin isolation level repeatable read read only;
 \if :import_snapshot
 set transaction snapshot :'snapshot';
@@ -77,7 +92,7 @@ fi
 } > "$WORK/actual"
 if [[ $ACTION = write ]]; then cat "$WORK/actual";
 else
-  diff -u "$MANIFEST" "$WORK/actual"
+  diff -u "$MANIFEST" "$WORK/actual" || reject 'el manifiesto de la copia no coincide con la base restaurada (diff arriba)'
   cat "$WORK/actual"
   echo 'MANIFIESTO COINCIDE'
 fi

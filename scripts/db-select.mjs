@@ -23,7 +23,7 @@ export const RULES = [
   /^src\/lib\/db\//, /^src\/lib\/supabase\//,
   // Copia y restauración, y el chequeo de tipos generados.
   /^scripts\/backup[^/]*\.sh$/, /^scripts\/restore[^/]*$/, /^scripts\/order-restore-data\.mjs$/, /^scripts\/restore-diagnostics\.mjs$/,
-  /^scripts\/check-db-types\.mjs$/,
+  /^scripts\/pg-tools\.sh$/, /^scripts\/check-db-types\.mjs$/,
   // Lo que configura esas capas y el propio CI (incluidos el informe, el agregador y este selector).
   /^package(?:-lock)?\.json$/, /^vitest\.config\.mts$/, /^vitest\.setup\.ts$/, /^scripts\/ci(?:-[a-z]+)?\.mjs$/, /^scripts\/db-select\.mjs$/,
   /^\.github\/workflows\//,
