@@ -112,6 +112,12 @@ describe("alta (T021, R11)", () => {
     expect(payload.itemClass).toBe("account");
   });
 
+  it("«Disponibilidad» se llama solo así; su ayuda es la descripción", () => {
+    render(<ItemForm context="me" today={TODAY} onSaved={vi.fn()} />);
+    const field = view.getByRole("combobox", { name: c.form.availability });
+    expect(document.getElementById(field.getAttribute("aria-describedby")!)?.textContent).toBe(c.form.availabilityHelp);
+  });
+
   it("sin saldo, el alta no manda foto (queda «sin saldo», no $0)", async () => {
     const user = userEvent.setup();
     render(<ItemForm context="us" today={TODAY} initialClass="asset" onSaved={vi.fn()} />);
