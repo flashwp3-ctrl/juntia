@@ -2365,7 +2365,7 @@ Sobre los defectos que esa verificación dejó abiertos, respondieron, literalme
 
 > «Corrige con tu criterio»
 
-El gestor transmitió los dos textos. La verificación y sus correcciones están en el PR #200. GPT dio primero un GO condicionado a F200-01 y F200-02 (dos explicaciones financieras de M4 y M6) y después el **GO definitivo sobre `c0ca80c`** (run 49590848988), con F200-01 y F200-02 cerrados y sin hallazgos nuevos. Los fundadores lo fusionaron en `86ff758`; despliegue de Vercel verificado.
+El gestor transmitió los dos textos. La verificación y sus correcciones están en el PR #200. GPT dio primero un NO GO acotado a F200-01 y F200-02 (dos explicaciones financieras de M4 y M6) y después el **GO definitivo sobre `c0ca80c`** (run 49590848988), con F200-01 y F200-02 cerrados y sin hallazgos nuevos. Los fundadores lo fusionaron en `86ff758`; despliegue de Vercel verificado.
 
 **Aceptación de GPT sobre el #200**, que fija cómo se registra la sustitución, literal:
 

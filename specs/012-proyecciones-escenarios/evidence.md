@@ -14,7 +14,7 @@ Registrar un fallo no equivale a superarlo, y una tarea que no se hizo no se da 
   - Lo fusionaron los fundadores en `77bb4eb` el 14 de diciembre de 2026.
 - **PR B (#198):** la interfaz (T019 a T034). GPT dio el **GO definitivo sobre `34e1f74`** (F198-01 y F198-02 cerrados; secciones 4 y 5). Gate: run 49467984123. Lo fusionaron los fundadores en `e94adc3` el 15 de diciembre de 2026.
 - **Documentación, Clarify y ADR-025:** #192, fusionado el 14 de diciembre de 2026 (decisión 43). **Comps:** #196, fusionado el 14 de diciembre de 2026 (decisión 46).
-- **Verificación con agentes y sus correcciones:** #200, que sustituye T035 (decisión 48; sección 8). GPT dio el GO condicionado a F200-01 y F200-02 (dos explicaciones financieras de M4 y M6) y después el **GO definitivo sobre `c0ca80c`** (run 49590848988), con los dos cerrados y sin hallazgos nuevos. Los fundadores lo fusionaron en `86ff758`; despliegue de Vercel verificado.
+- **Verificación con agentes y sus correcciones:** #200, que sustituye T035 (decisión 48; sección 8). GPT dio primero un NO GO acotado a F200-01 y F200-02 (dos explicaciones financieras de M4 y M6) y después el **GO definitivo sobre `c0ca80c`** (run 49590848988), con los dos cerrados y sin hallazgos nuevos. Los fundadores lo fusionaron en `86ff758`; despliegue de Vercel verificado.
 
 ## 2. Producción (T018)
 
