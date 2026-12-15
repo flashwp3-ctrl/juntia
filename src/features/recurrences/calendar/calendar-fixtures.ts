@@ -20,7 +20,7 @@ export const row = (r: RuleView, over: Partial<OccurrenceTransport> = {}): Occur
   rule_id: r.id, kind: r.kind, context: r.context, position: 1, planned_date: "2026-11-01", version_no: 1, state: "pending", reopened: false,
   occurrence_id: null, occurrence_count: r.total, name: r.name, amount_kind: r.amount.kind,
   amount_minor: r.amount.kind === "fixed" ? r.amount.minor : null, amount_min_minor: r.amount.kind === "range" ? r.amount.min : null,
-  amount_max_minor: r.amount.kind === "range" ? r.amount.max : null, income_type: null, certainty: r.certainty, category_id: r.categoryId,
+  amount_max_minor: r.amount.kind === "range" ? r.amount.max : null, income_type: r.incomeType, certainty: r.certainty, category_id: r.categoryId,
   goal_id: r.goalId, link_id: null, link_mode: null, linked_transaction_id: null, linked_goal_entry_id: null, effective_transaction_id: null,
   effective_goal_entry_id: null, effective_voided_at: null, unskipped_at: null, rule_created_at: r.createdAt, ...over,
 });

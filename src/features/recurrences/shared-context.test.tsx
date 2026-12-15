@@ -267,7 +267,7 @@ describe("Las acciones de las filas del detalle (07·3 con A2b)", () => {
       for (const name of [a.confirm, a.link, a.skip]) expect(within(item).getByRole("button", { name: new RegExp(`^${name}`) })).toBeTruthy();
     }
     expect(within(items[2]!).queryByRole("button")).toBeNull();
-    expect(within(items[2]!).getByRole("link", { name: copy.recurrences.detail.seeActivity })).toBeTruthy();
+    expect(within(items[2]!).getByRole("link", { name: new RegExp(`^${copy.recurrences.detail.seeActivity} · `) })).toBeTruthy();
     // Las filas no llevan acciones de la regla: pausar, finalizar y eliminar son del ciclo de vida (07·11, A2c), fuera de la lista.
     expect(within(list).queryByRole("button", { name: /^(Pausar|Finalizar|Eliminar)/ })).toBeNull();
     expect(document.body.textContent).not.toMatch(/pagad/);
@@ -275,7 +275,8 @@ describe("Las acciones de las filas del detalle (07·3 con A2b)", () => {
 
   it("los botones nombran la instancia para el lector de pantalla", () => {
     render(<RecurrenceDetail data={detail([row(11, "2026-11-12", "pending")])} />);
-    expect(screen.getByRole("button", { name: `${a.confirm} · 12 nov` })).toBeTruthy();
+    // B10: el nombre dice el pago y la fecha, no solo la fecha.
+    expect(screen.getByRole("button", { name: `${a.confirm} ${copy.recurrences.calendar.of("Internet", "12 nov")}` })).toBeTruthy();
   });
 
   it("abrir Confirmar desde la fila pide las sugerencias de esa instancia", async () => {

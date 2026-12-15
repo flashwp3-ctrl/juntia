@@ -5,6 +5,9 @@
 // lo único con cifra agregada: la lista no suma nada. Confirmar, vincular y omitir abren las hojas de A2b con la misma regla que
 // el detalle (FR-043); una instancia fijada en otra versión se resuelve en su detalle (FR-012a). En Yo, lo de la pareja va en una
 // línea aparte, con su recuento y el cambio a Nosotros, nunca sumado (FR-050; P2 (a)).
+// Verificación por agentes (15 dic 2026): como en 07·6a, cada mes lleva bajo su título el resumen por estado (M1b), y cada fila,
+// bajo el nombre, su tipo: «Ingreso habitual», «Solo tú lo ves» en un aporte y, para el lector de pantalla, «Gasto» (M1). La
+// fecha ya la dice el encabezado del día; el nombre accesible de la fila la dice una sola vez (B10).
 import Link from "next/link";
 import { useState } from "react";
 import { useOptionalContextChoice } from "@/components/shell/context-selector";
@@ -12,12 +15,13 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/lib/copy/es";
 import { monthTitle, shortDate } from "@/lib/format";
+import { countByState } from "@/domain/recurrences/state";
 import { shiftMonth } from "@/domain/transactions";
 import { ConfirmSheet } from "../confirm-sheet";
 import { ForecastAmount } from "../forecast-amount";
 import { LinkSheet } from "../link-sheet";
 import type { DetailData, OccurrenceTarget } from "../model";
-import { Chip, OccurrenceStateBadge } from "../occurrence-row";
+import { ActivityLink, Chip, OccurrenceStateBadge } from "../occurrence-row";
 import { SkipSheet } from "../skip-sheet";
 import { byDate, calendarHref, itemKey, type CalendarItem, type CalendarMonth } from "./calendar-model";
 import { ExpenseTotalCard } from "./expense-total-card";
@@ -39,8 +43,33 @@ function meta(item: CalendarItem, date: string) {
   return total !== null ? <>{date} · <span>{copy.recurrences.position(position, total)}</span></> : date;
 }
 
+/** M1: el tipo de la fila. El ingreso y el aporte se ven (07·6a); el gasto, que el comp deja sin línea, solo se oye. */
+function KindLine({ item }: { item: CalendarItem }) {
+  const { view } = item;
+  const k = c.kindLine;
+  const position = view.total !== null ? copy.recurrences.position(view.position, view.total) : null;
+  const sep = position ? " · " : "";
+  if (view.kind === "income") return <>{position}{sep}{k.income[view.incomeType ?? "none"]}</>;
+  if (view.kind === "goal_contribution") return <>{position}{sep}<span className="sr-only">{k.goal_contribution} · </span>{k.onlyYou}</>;
+  return <>{position}<span className="sr-only">{sep}{k.expense}</span></>;
+}
+
+/** B1: lo que dice la fila además de su tipo: la condición, que volvió a por confirmar, o qué es «Omitida». */
+function Notes({ item }: { item: CalendarItem }) {
+  const { view } = item;
+  const line = "text-[0.8125rem] text-ink-secondary";
+  return (
+    <>
+      {view.condition ? <span className={line}>{copy.recurrences.detail.condition(view.condition)}</span> : null}
+      {view.reopened && view.state === "pending" ? <span className={line}>{copy.recurrences.detail.reopenedRow}</span> : null}
+      {view.state === "skipped" ? <span className={line}>{c.skippedRow}</span> : null}
+    </>
+  );
+}
+
 function Actions({ item, onOpen }: { item: CalendarItem; onOpen: (open: NonNullable<Open>) => void }) {
   const when = shortDate(item.view.plannedDate);
+  const of = c.of(item.view.name ?? "", when);
   const ruleHref = `/plan/recurrentes/${item.view.ruleId}`;
   const seeRule = (
     <Link href={ruleHref} className="inline-flex min-h-10 items-center gap-1 text-[length:var(--label-m-size)] font-semibold text-ink underline-offset-2 hover:underline">
@@ -57,10 +86,13 @@ function Actions({ item, onOpen }: { item: CalendarItem; onOpen: (open: NonNulla
     );
   }
   const go = (sheet: NonNullable<Open>["sheet"]) => onOpen({ sheet, target });
-  const where = <>{" "}<span className="sr-only">· {when}</span></>;
+  const where = <>{" "}<span className="sr-only">{of}</span></>;
+  // B1: «Por confirmar» en una fecha que ya llegó no dice si se pagó; la línea lo describe sin suponerlo (DEC-R17).
+  const help = item.view.state === "pending" && !item.view.reopened ? c.pendingHelp[item.view.kind] : null;
   return (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label={`${a.label} · ${when}`} className="flex flex-wrap items-center gap-2">
+      {help ? <p className="text-[0.8125rem] text-ink-secondary">{help}</p> : null}
+      <div role="group" aria-label={`${a.label} ${of}`} className="flex flex-wrap items-center gap-2">
         {item.goalClosed ? <p className="basis-full text-[0.8125rem] text-ink-secondary">{copy.recurrences.lifecycle.goalClosedRow}</p> : null}
         <Button variant="primary" size="sm" icon="check" disabled={item.goalClosed} onClick={() => go("confirm")}>{a.confirm}{where}</Button>
         <Button variant="secondary" size="sm" icon="link" onClick={() => go("link")}>{a.link}{where}</Button>
@@ -80,11 +112,12 @@ function Body({ item, label }: { item: CalendarItem; label?: string }) {
       <Chip occurrence={view} />
       <span className="flex min-w-0 flex-1 flex-col">
         {/* Sin aria-label, el nombre sale del contenido: empieza con «{nombre} · {fecha}» (oculto), que contiene el nombre visible,
-            y el nombre visible no se lee dos veces. Después, lo demás que se ve (fecha y N, importe y estado). */}
+            y el nombre visible no se lee dos veces. Después, lo demás que se ve: N y tipo (M1), importe y estado. La fecha no se
+            repite en la fila: la dice el encabezado del día (07·6a; B10). */}
         {label ? <><span className="sr-only">{label}</span>{" "}</> : null}
         <span aria-hidden={label ? true : undefined} className="truncate text-[0.9375rem] font-semibold text-ink">{view.name}</span>
-        <span className="text-[0.8125rem] text-ink-secondary tabular-nums">{meta(item, shortDate(view.plannedDate))}</span>
-        {view.condition ? <span className="text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.condition(view.condition)}</span> : null}
+        <span data-kind-line="" className="text-[0.8125rem] text-ink-secondary tabular-nums"><KindLine item={item} /></span>
+        <Notes item={item} />
       </span>
       <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-1 text-right">
         <ForecastAmount amount={view.amount} conditional={view.condition !== null} className={`text-[0.9375rem] font-semibold ${notFact ? "text-ink-secondary" : "text-ink"}`} />
@@ -110,9 +143,8 @@ function Row({ item, selected, onChoose, onOpen }: { item: CalendarItem; selecte
         <div className="flex min-h-[60px] flex-col gap-1 py-[10px]">
           <Body item={item} />
           {view.activityHref ? (
-            <Link href={view.activityHref} className="ml-[52px] inline-flex min-h-6 items-center self-start text-[0.8125rem] font-semibold text-ink underline underline-offset-2">
-              {copy.recurrences.detail.seeActivity}
-            </Link>
+            <ActivityLink href={view.activityHref} of={c.of(view.name ?? "", shortDate(view.plannedDate))}
+              className="ml-[52px] inline-flex min-h-6 items-center self-start text-[0.8125rem] font-semibold text-ink underline underline-offset-2" />
           ) : null}
         </div>
       )}
@@ -129,7 +161,11 @@ function Month({ context, month, selected, onChoose, onOpen }: {
   const app = useOptionalContextChoice();
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="text-[length:var(--title-s-size,1.125rem)] font-semibold text-ink">{monthTitle(month.month)}</h2>
+      <div className="flex flex-col gap-1">
+        <h2 id={id} className="text-[length:var(--title-s-size,1.125rem)] font-semibold text-ink">{monthTitle(month.month)}</h2>
+        {/* M1b (07·6a): el resumen por estado, solo recuentos; un mes sin instancias no lo lleva (lo dice su vacío). */}
+        {month.items.length > 0 ? <p className="text-[0.8125rem] text-ink-secondary tabular-nums">{c.summary(countByState(month.items.map((i) => i.view.state)))}</p> : null}
+      </div>
       {month.total ? <ExpenseTotalCard context={context} month={month.month} total={month.total} /> : null}
       {context === "me" && month.couple ? (
         <p className="flex flex-wrap items-center gap-x-2 text-[0.8125rem] text-ink-secondary">

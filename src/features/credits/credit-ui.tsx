@@ -5,7 +5,7 @@
 // Todo sale de los tokens; las tramas son las del comp (`.sw-cap`, `.sw-int`, `.sw-seg`).
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTransition, type CSSProperties, type ReactNode } from "react";
+import { useTransition, type CSSProperties, type ReactNode, type Ref } from "react";
 import { ContextSelector } from "@/components/shell/context-selector";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ export { CREDITS_PATH, creditPath, linkStyles };
 // fichas y, a 1440, las acciones arriba a la derecha.
 // ---------------------------------------------------------------------------------------------------------------------
 type Back = { href: string; label: string };
-export function CreditHeader({ title, back = { href: "/plan", label: c.back.plan }, meta, chips, actions, actionsOnMobile = true }: { title: string; back?: Back; meta?: ReactNode; chips?: ReactNode; actions?: ReactNode; actionsOnMobile?: boolean }) {
+export function CreditHeader({ title, back = { href: "/plan", label: c.back.plan }, meta, chips, actions, actionsOnMobile = true, headingRef }: { title: string; back?: Back; meta?: ReactNode; chips?: ReactNode; actions?: ReactNode; actionsOnMobile?: boolean; /** Para el foco al llegar tras guardar (useFocusOnArrival). */ headingRef?: Ref<HTMLHeadingElement> }) {
   return (
     <header className="flex flex-col gap-2 pt-2 lg:pt-0">
       <div className="flex min-h-11 flex-wrap items-center gap-2">
@@ -36,7 +36,7 @@ export function CreditHeader({ title, back = { href: "/plan", label: c.back.plan
       </div>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
         <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="font-serif text-[clamp(1.875rem,8.6vw,2.25rem)] leading-[1.08] font-medium tracking-[var(--display-xl-tracking)] text-balance break-words text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]">
+          <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="rounded-[var(--radius-sm)] outline-none focus-visible:outline-[length:var(--border-focus)] focus-visible:outline-offset-4 focus-visible:outline-focus focus-visible:outline-solid font-serif text-[clamp(1.875rem,8.6vw,2.25rem)] leading-[1.08] font-medium tracking-[var(--display-xl-tracking)] text-balance break-words text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]">
             {title}
           </h1>
           {meta ? <p className="text-[0.8125rem] leading-[1.4] text-ink-secondary">{meta}</p> : null}

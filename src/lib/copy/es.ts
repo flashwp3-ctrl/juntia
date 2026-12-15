@@ -209,13 +209,32 @@ export const copy = {
     loading:"Cargando el calendario",
     emptyMe:"No tienes recurrencias propias este mes.",
     emptyUs:"Nada previsto para este mes.",
-    couple:(n:number)=>`De la pareja este mes · ${n}`,
+    // Verificación por agentes (15 dic 2026, B1): el recuento lleva su unidad. Lo de la pareja en el calendario son gastos compartidos.
+    couple:(n:number)=>`De la pareja este mes · ${n===1?"1 gasto":`${n} gastos`}`,
     seeUs:"Ver en Nosotros",
+    // M1b (07·6a): el resumen del mes bajo su título. Solo recuentos por estado, sin importes; un estado sin instancias no se nombra.
+    summary:(n:{pending:number;forecast:number;confirmed:number;skipped:number;cancelled:number})=>[
+      n.pending>0?`${n.pending} por confirmar`:null,
+      n.forecast>0?(n.forecast===1?"1 prevista":`${n.forecast} previstas`):null,
+      n.confirmed>0?(n.confirmed===1?"1 confirmada":`${n.confirmed} confirmadas`):null,
+      n.skipped>0?(n.skipped===1?"1 omitida":`${n.skipped} omitidas`):null,
+      n.cancelled>0?(n.cancelled===1?"1 cancelada":`${n.cancelled} canceladas`):null,
+    ].filter(Boolean).join(" · "),
+    // M1 (07·6a): el tipo bajo el nombre. El ingreso y el aporte, como en el comp; el gasto, solo para el lector de pantalla.
+    kindLine:{expense:"Gasto",income:{usual:"Ingreso habitual",extraordinary:"Ingreso extraordinario",none:"Ingreso"},
+      goal_contribution:"Aporte a una meta",onlyYou:"Solo tú lo ves"},
+    // B1: qué significa «Por confirmar» en una fecha que ya llegó, y qué es «Omitida». Describen; no infieren (DEC-R17).
+    pendingHelp:{expense:"Llegó su fecha y todavía no se ha confirmado: Juntia no sabe si ya se pagó.",
+      income:"Llegó su fecha y todavía no se ha confirmado: Juntia no sabe si ya se recibió.",
+      goal_contribution:"Llegó su fecha y todavía no se ha confirmado: Juntia no sabe si ya se hizo el aporte."},
+    skippedRow:"Se omitió esta vez: no se registró nada.",
     selected:"Instancia seleccionada",
     plannedOn:(date:string)=>`prevista el ${date}`,
     seeRule:"Ver la recurrencia",
     // El nombre accesible de una fila que se elige: su nombre y su fecha, como «Por confirmar» (WCAG 2.5.3).
     choose:(name:string,date:string)=>`${name} · ${date}`,
+    // B10: las acciones y el enlace a Actividad dicen de qué fila son («Confirmar · Internet · 8 dic»), en texto oculto tras el verbo.
+    of:(name:string,date:string)=>`· ${name} · ${date}`,
     // Una instancia fijada en otra versión se resuelve en su detalle, que conoce todas las versiones (FR-012a).
     inDetail:"Se resuelve desde su recurrencia.",
   },
@@ -225,6 +244,9 @@ export const copy = {
     label:{me:(month:string)=>`Gastos de ${month} sin confirmar · solo tuyos`,us:(month:string)=>`Gastos de ${month} sin confirmar · de la pareja`},
     note:{me:"Previstos y por confirmar de tus gastos privados. No es lo pagado ni dinero disponible.",
       us:"Previstos y por confirmar de los gastos compartidos. No es lo pagado ni dinero disponible."},
+    // B2 (verificación por agentes, 15 dic 2026): una línea aparte, sin tocar el rótulo ni las notas de P-3, dice qué filas cuentan.
+    scope:{me:"Cuentan solo las filas de gastos previstas o por confirmar; los ingresos y los aportes a metas no entran.",
+      us:"Cuentan solo las filas de gastos previstas o por confirmar; los aportes a metas no entran."},
     fixedCount:(n:number)=>` en ${n===1?"1 gasto fijo":`${n} gastos fijos`}`,
     estimated:(n:number,min:string,max:string)=>`${n===1?"1 estimado":`${n} estimados`} entre ${min} y ${max}`,
     // Regla 3: un desconocido nunca suma cero; la cifra dice que es incompleta y cuántos faltan. Hoy no ocurre en gastos (§1).
@@ -1599,7 +1621,13 @@ export const copy = {
       target: (amount: string) => `Objetivo ${amount}`,
       reached: (month: string) => `Llegaría en ${month}, con estos supuestos`,
       reachedAlready: "Ya llegó a su objetivo",
-      notReached: "No llegaría dentro del horizonte, con estos supuestos",
+      // Verificación por agentes (15 dic 2026): «dentro del horizonte» se leía como «nunca»; ahora dice hasta qué mes se mira.
+      notReached: (months: string, month: string) => `No llegaría en estos ${months} (hasta ${month}), con estos supuestos`,
+      // La cifra de cada meta es la de su último mes; «Apartado para metas» del mes a mes suma todas las metas, mes por mes.
+      balanceAt: (month: string, amount: string) => `Apartado al cierre de ${month}: ${amount}`,
+      sumNote: "«Apartado para metas» suma todas las metas al cierre de cada mes.",
+      // Spec 004 (a): una meta activa sigue admitiendo aportes después del 100 %; solo «Dar por lograda» los detiene.
+      passTarget: "Con estos aportes, pasaría su objetivo. Los aportes siguen hasta darla por lograda.",
       none: "Sin metas activas.",
       supposed: "Supuesta en el escenario",
     },
@@ -1837,6 +1865,7 @@ export const copy = {
     newExpense: "Un gasto nuevo",
     choose: "Elige…",
     installmentsOptional: "Número de cuotas (opcional)",
+    installmentsOnceHelp: "Vacío: se paga completo en la fecha. Con un número, el importe total se reparte en cuotas mensuales.",
     changeAmountHint: "Escribe 0 para quitarlo desde esa fecha.",
     firstInstallment: "Primera cuota",
     shareOf: (name: string) => `Parte de ${name}, en %`,
@@ -1926,7 +1955,14 @@ export const copy = {
     interest: "Intereses del crédito en el horizonte",
     investment: "Inversión supuesta",
     earmarked: "Apartado para metas",
-    rateNote: "La tasa es la que supones; Juntia no la conoce ni la sugiere.",
+    // Verificación por agentes (15 dic 2026), comp 12·3b: la tasa y los supuestos de cada escenario, junto a la comparación (FR-100).
+    rateFor: (rate: string, name: string) => `Tasa que supones: ${rate} E.A. en «${name}». Juntia no la conoce ni la sugiere.`,
+    noRateFor: (name: string) => `«${name}» no tiene tasa escrita: la inversión supuesta conserva su valor, sin rendimiento supuesto.`,
+    supposedTitle: "Con estos supuestos",
+    rate: (rate: string) => `al ${rate} E.A. que supones`,
+    sameOutflow: (names: string, amount: string, date: string) => `En ${names}, ${amount} sale del saldo el ${date}. Por eso el saldo proyectado es el mismo.`,
+    goalsNoBalance: "Los aportes a metas no bajan el saldo ni cambian el patrimonio: van en «Apartado para metas».",
+    nowShowing: (label: string) => `Ahora ves: ${label}`,
     noVerdict: "Son supuestos que tú eliges. La comparación no ordena ni califica las opciones.",
     balance: "Saldo al final del horizonte",
     debts: "Deudas al final del horizonte",
@@ -2013,7 +2049,7 @@ export const copy = {
       haveNoneSub:"Sin saldos declarados",
       minus:"menos",
       declared:"Suma de saldos y valores declarados, cada uno a su fecha.",
-      noBalance:(n:number)=>n===1?"1 elemento sin saldo: no suma.":`${n} elementos sin saldo: no suman.`,
+      noBalance:(n:number)=>n===1?"1 elemento sin saldo todavía: no entra en la suma.":`${n} elementos sin saldo todavía: no entran en la suma.`,
       negative:"Es negativo: las deudas son mayores que lo que suma lo declarado.",
     },
     stale:{
@@ -2092,8 +2128,12 @@ export const copy = {
       finalPrice:"Precio del inmueble terminado (opcional)",
       finalPriceHelp:"Informativo: no suma. El inmueble cuenta solo lo pagado.",
       firstAmount:{account:"Saldo de hoy (opcional)",asset:"Valor estimado (opcional)",off_plan:"Lo pagado hasta hoy (opcional)",liability:"Saldo que se debe (opcional)"},
-      firstAmountHelp:"Sin saldo, el elemento queda «sin saldo» y no suma. Puedes agregarlo después.",
+      // B4 (verificación por agentes, 15 dic 2026): la ayuda dice «saldo» o «valor» según lo que se registra.
+      firstAmountHelp:{account:"Si lo dejas vacío, la cuenta no entra en la suma hasta que agregues su saldo.",asset:"Si lo dejas vacío, el bien no entra en la suma hasta que agregues su valor.",off_plan:"Si lo dejas vacío, el inmueble no entra en la suma hasta que agregues lo pagado.",liability:"Si lo dejas vacío, la deuda no entra en la suma hasta que agregues su saldo."},
       firstDate:"Fecha del dato",
+      // B11: lo que cambia en el formulario sin que se mueva el foco se anuncia.
+      firstDateShown:"Apareció el campo «Fecha del dato», debajo del importe.",
+      classChanged:(label:string)=>`Registras: ${label}. Los campos del formulario cambiaron.`,
       required:"Escribe este dato.",
       nameTooLong:"Usa máximo 60 caracteres.",
       future:"Esa fecha todavía no llega.",
@@ -2349,8 +2389,9 @@ export const copy = {
       noneStart: "Aún no vence ninguna cuota.",
       undisclosedTitle: (date: string) => `Antes del ${date}: sin desglosar`,
       undisclosedBody: "Juntia no reconstruye el capital ni el interés de lo pagado antes del punto de partida.",
-      limitation: "Aunque el capital baja la deuda, la cuota completa, capital incluido, sigue contando como gasto del mes en Inicio y en Actividad.",
-      limitationShort: "La cuota completa, capital incluido, sigue contando como gasto del mes.",
+      // M3 (verificación por agentes, 15 dic 2026): la frase de D-4 no se entendía; FR-064 sigue cumplido.
+      limitation: "En Inicio y en Actividad, la cuota completa sigue contando como gasto del mes, aunque una parte sea capital que baja la deuda.",
+      limitationShort: "La cuota completa sigue contando como gasto del mes, aunque una parte sea capital.",
     },
     registered: {
       title: "Registrado en Juntia",
@@ -2415,7 +2456,8 @@ export const copy = {
       name: "Nombre", namePlaceholder: "Por ejemplo, Apartamento",
       start: "¿Desde dónde lo registras?",
       startAnchor: "Desde el saldo de hoy", startDisbursement: "Desde el desembolso",
-      startAnchorHelp: "Lo anterior queda sin desglosar: Juntia no inventa capital ni interés.",
+      startAnchorHelp: "Para un crédito que ya lleva tiempo: escribe lo que debes hoy y las cuotas que faltan. Lo anterior queda sin desglosar: Juntia no inventa capital ni interés.",
+      startDisbursementHelp: "Si tienes los datos del inicio: el capital que te prestaron, su fecha y el número total de cuotas. Juntia arma la tabla completa.",
       balance: "Saldo de hoy", balanceDate: "Fecha del saldo",
       principal: "Capital desembolsado", principalDate: "Fecha del desembolso",
       rate: "Tasa efectiva anual (%)", rateHelp: "Como aparece en el extracto, por ejemplo 10,8.",
@@ -2424,7 +2466,7 @@ export const copy = {
       termHelp: "Si lo dejas vacío, Juntia lo calcula con la cuota.",
       insurance: "Seguros y cargos al mes (opcional)",
       firstDue: "Fecha de la primera cuota", nextDue: "Fecha de la próxima cuota",
-      payDay: "Día de pago", payDayHelp: "Del 1 al 31. En un mes más corto, la cuota cae el último día.",
+      payDay: "Día de pago (opcional)", payDayHelp: "Si lo dejas vacío, es el día de la fecha de la cuota. En un mes más corto, la cuota cae el último día.",
       holder: "Titular ante el banco (opcional)", holderHelp: "Solo informativo.",
       save: "Registrar el crédito", saveEdit: "Guardar los cambios",
       required: "Completa este dato.",
@@ -2456,6 +2498,7 @@ export const copy = {
       previewInstallment: (amount: string) => `La cuota pasaría a ${amount}.`,
       save: "Registrar el abono",
       saved: "Abono registrado.",
+      savedWith: (balance: string) => `Abono registrado. Saldo después del abono: ${balance}.`,
     },
     statementSheet: {
       title: "Saldo del extracto",
@@ -2485,6 +2528,7 @@ export const copy = {
     confirm: {
       voidTitle: "¿Anular este abono?",
       voidBody: "El crédito se vuelve a calcular sin él. La anulación queda registrada.",
+      voidBodyOf: (amount: string, date: string) => `Abono de ${amount} del ${date}. El crédito se vuelve a calcular sin él. La anulación queda registrada.`,
       voidAction: "Anular el abono",
       voided: "Abono anulado.",
       archiveTitle: "¿Archivar este crédito?",
@@ -2503,7 +2547,7 @@ export const copy = {
       noInsurance: "Este crédito no tiene seguros ni cargos declarados: la columna de seguros no se muestra.",
       caption: "Cuotas del crédito según la tabla, con pagos puntuales",
       cols: { n: "Cuota", date: "Fecha", principal: "Capital", interest: "Interés", insurance: "Seguros", total: "Cuota total", balance: "Saldo después", mark: "Marca" },
-      marks: { overdue: "Vencida", registered: "Registrada en Juntia", registeredShort: "En Juntia", unregistered: "Sin registro en Juntia", next: "Próxima", future: "Futura", last: "Última · ajusta el redondeo", registeredEvent: "Registrado en Juntia" },
+      marks: { overdue: "Vencida", registered: "Registrada en Juntia", registeredShort: "En Juntia", unregistered: "Sin registro en Juntia", next: "Próxima", future: "Futura", last: "Última · ajusta el redondeo", lastRest: "Última · paga lo que queda", registeredEvent: "Registrado en Juntia" },
       showRange: (from: number, to: number) => `Mostrar las cuotas ${from} a ${to}`,
       showNext: (n: number) => `Mostrar las siguientes ${n}`,
       collapsedOverdue: (from: number, to: number) => `Cuotas ${from} a ${to} · vencidas según la tabla`,
@@ -2524,6 +2568,8 @@ export const copy = {
       undisclosedBody: "Juntia no reconstruye las cuotas anteriores al punto de partida: ni su capital ni su interés.",
       lastNote: (amount: string, diff: string) => `La última cuota es de ${amount}, ${diff} menos que las demás: absorbe el redondeo al peso de las cuotas anteriores.`,
       lastNoteSettles: (amount: string) => `La última cuota es de ${amount}: paga lo que queda del saldo y su interés.`,
+      lastNoteRoundingMore: (amount: string, diff: string) => `La última cuota es de ${amount}, ${diff} más que las demás: absorbe el redondeo al peso de las cuotas anteriores.`,
+      lastNotePrepayment: (amount: string, diff: string) => `La última cuota es de ${amount}, ${diff} menos que las demás: tras el abono que redujo el plazo, paga lo que queda del saldo y su interés.`,
       totalsTitle: "Según la tabla, de principio a fin",
       totals: (interest: string, principal: string) => `Intereses ${interest} · capital ${principal}`,
       totalsNote: "Con pagos puntuales y sin abonos nuevos.",
@@ -2645,9 +2691,10 @@ export const copy = {
   destinations:{
     title:"Destinos",titleUs:"Destinos de la pareja",assigned:"Asignado",executed:"Ejecutado",
     noAllocation:"Sin asignación",zeroAssigned:"$0 asignado",noMovements:"Sin movimientos",noExecute:"No ejecuta",
-    paidWithGoal:(amount:string)=>`Pagado con meta · ${amount}`,paidWithGoalNote:"Informativo: no se suma.",
+    paidWithGoal:(amount:string)=>`Pagado con meta · ${amount}`,paidWithGoalNote:"Lo que se pagó con tus fondos en metas, privadas o compartidas, en gastos de este destino. Ya está descontado de lo ejecutado: es informativo, no se suma ni se compara con lo asignado.",
+    paidWithGoalNoteUs:"Lo que se pagó con sus metas compartidas en gastos de este destino. Ya está descontado de lo ejecutado: es informativo, no se suma ni se compara con lo asignado.",
     over:(amount:string)=>`Ejecutado: ${amount} por encima de lo asignado`,
-    negative:"Lo ejecutado es negativo: lo que tus metas pagaron en este destino fue más que tu parte del gasto.",
+    negative:"Lo ejecutado es negativo: en este destino, tus fondos en metas pagaron más que tu parte de los gastos. Pasa, por ejemplo, cuando una meta compartida en la que pusiste más paga un gasto que se reparte en otra proporción.",
     negativeUs:"Lo ejecutado es negativo: lo que sus metas pagaron en este destino fue más que el gasto.",
     minus:(amount:string)=>`menos ${amount}`,
     bar:(assigned:string,executed:string)=>`Asignado ${assigned}, ejecutado ${executed}`,
@@ -2666,6 +2713,8 @@ export const copy = {
       "Una cuota de crédito entra completa, sin desglosar.",
       "Lo previsto no se cuenta. Lo que está por confirmar está en Recurrentes.",
       "Un destino sin asignación muestra lo ejecutado, sin barra ni porcentaje.",
+      "Lo ejecutado ya descuenta lo que se pagó con fondos en metas. Si las metas pagaron más que la parte del gasto que cuenta en esta vista, queda negativo y se muestra con «−».",
+      "«Pagado con meta» dice cuánto de los gastos de un destino se pagó con fondos en metas. Es informativo: no se suma a lo ejecutado ni se compara con lo asignado.",
     ],
   },
   editor:{
@@ -2696,6 +2745,7 @@ export const copy = {
     future:(month:string,lower:string)=>`${month} es un mes futuro: esto se guardará como ajuste de ${lower}. La distribución vigente no cambia.`,
     rejected:(message:string)=>`No se guardó. ${message} Lo que escribiste se conserva.`,
     unsavedLive:"Se actualiza mientras escribes.",
+    liveAnnounce:(label:string,amount:string)=>`${label}: ${amount}`,
   },
   scope:{
     title:"¿Desde cuándo vale este cambio?",description:(month:string)=>`Estás editando ${month}, el mes en curso.`,label:"Desde cuándo vale el cambio",

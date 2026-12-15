@@ -4,7 +4,7 @@
 // demás, punteado. El patrimonio va como banda de dos extremos (nunca un punto medio), salvo en Nosotros, que es exacto y
 // va como línea. La tabla equivalente está siempre visible: tabla a 1440 y un bloque por mes a 390. La gráfica es
 // decorativa para lectores de pantalla (`aria-hidden`): la información viaja en la tabla con texto y cifras.
-import { useId } from "react";
+import { useId, useState } from "react";
 import { cop } from "@/features/credits/format";
 import { copy } from "@/lib/copy/es";
 import { monthName, monthTitle } from "@/lib/format";
@@ -62,6 +62,9 @@ function Marker({ shape, x, y, solid }: { shape: ChartSeries["shape"]; x: number
 /** `table={false}`: quien la usa pinta su propia tabla equivalente con las mismas cifras (la «Mes a mes» de la base). */
 export function ProjectionChart({ series, caption, ariaLabel, table = true }: { series: readonly ChartSeries[]; caption: string; ariaLabel: string; table?: boolean }) {
   const patternPrefix = useId().replace(/:/g, "");
+  // Con más de doce meses, la tabla va año a año (el cierre de cada año y el último mes) con «Ver los N meses», como el
+  // mes a mes de la base (decisión 46.1; verificación por agentes, 15 dic 2026: 61 tarjetas a 390 pasaban de 10.000 px).
+  const [all, setAll] = useState(false);
   const months = series[0]?.points.map((p) => p.month) ?? [];
   const values = series.flatMap((s) => s.points.flatMap((p) => [p.low, p.high]).filter((v): v is bigint => v !== null));
   if (months.length === 0 || values.length === 0) return <p role="note" className="text-[0.8125rem] text-ink-secondary">{c.chart.empty}</p>;
@@ -83,6 +86,10 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
   const tickEvery = Math.max(1, Math.ceil(months.length / (long ? 4 : 6)));
   const ticks = months.map((_, i) => i).filter((i) => i === last || (i % tickEvery === 0 && (i === 0 || last - i >= tickEvery / 2)));
   const tick = (month: string) => `${monthName(month).slice(0, 3)}${long ? ` ${month.slice(2, 4)}` : ""}`;
+  const folded = months.length > 13 && !all;
+  const yearEnds = new Map<string, number>();
+  months.forEach((m, i) => yearEnds.set(m.slice(0, 4), i));
+  const rows = folded ? [...yearEnds.values()] : months.map((_, i) => i);
 
   return (
     <figure className="flex min-w-0 flex-col gap-3">
@@ -139,7 +146,7 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
       <div role="group" aria-label={ariaLabel}>
         <p className="mb-2 lg:hidden">{c.chart.table}</p>
         <div className="flex flex-col gap-2 lg:hidden">
-          {series[0]?.points.map((p, i) => (
+          {rows.map((i) => ({ p: series[0]!.points[i]!, i })).map(({ p, i }) => (
             <dl key={p.month} className="flex flex-wrap justify-between gap-x-3 gap-y-1 rounded-[12px] bg-raised px-3 py-2 text-[0.8125rem]">
               <dt className="font-semibold text-ink">{monthTitle(p.month)}</dt>
               <dd className="text-right text-[0.75rem] font-medium text-ink-secondary">{i === 0 ? c.mark.today : c.mark.projected}</dd>
@@ -164,7 +171,7 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
             </tr>
           </thead>
           <tbody>
-            {series[0]?.points.map((p, i) => (
+            {rows.map((i) => ({ p: series[0]!.points[i]!, i })).map(({ p, i }) => (
               <tr key={p.month} className="border-b border-border last:border-b-0">
                 <th scope="row" className="py-1.5 pr-3 font-medium text-ink">
                   {monthTitle(p.month)}{i === 0 ? <span className="pl-1.5 text-[0.6875rem] font-semibold text-ink-secondary">{c.mark.today}</span> : null}
@@ -177,6 +184,11 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
             ))}
           </tbody>
         </table>
+        {months.length > 13 ? (
+          <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="mt-2 inline-flex min-h-11 items-center gap-1.5 self-start text-[0.8125rem] font-semibold text-ink underline underline-offset-4">
+            {all ? c.base.viewYears : c.base.viewAll(months.length - 1)}
+          </button>
+        ) : null}
       </div>
       ) : null}
     </figure>

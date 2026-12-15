@@ -73,9 +73,49 @@ export function differenceText(name: string, what: string, diff: Band | null): s
   return c.compare.difference.mixedFor(name, what, abs(low < 0n ? low : high), abs(low < 0n ? high : low));
 }
 
+/** La tasa escrita, en porcentaje con coma (la hoja la escribe igual): 90.000 millonésimas son «9 %». Solo para mostrarla. */
+const rateText = (millionths: number) => `${String(millionths / 10_000).replace(".", ",")} %`;
+type Compared = ProjectionScreen["compared"][number];
+
+/** Las tasas de cada escenario comparado, a la vista (FR-100, comp 12·3b); una inversión sin tasa lo dice (C-9). */
+function rateNotes(compared: readonly Compared[]): string[] {
+  return compared.flatMap((x) => x.projection.adjustments.flatMap((a) => {
+    if (a.rateEaMillionths !== null && (a.kind === "invest" || a.kind === "asset_value" || a.kind === "credit_hypothetical")) return [c.compare.rateFor(rateText(a.rateEaMillionths), x.name)];
+    return a.kind === "invest" ? [c.compare.noRateFor(x.name)] : [];
+  }));
+}
+
+/**
+ * Por qué dos escenarios dan el mismo saldo (comp 12·3b): solo cuando es cierto por construcción. Cada uno tiene un único
+ * ajuste aplicado, un abono único o una inversión, con el mismo importe y la misma fecha, y el saldo coincide mes a mes. El
+ * motor resta los dos del saldo el día de su fecha (ADR-025 §3.4 y §4); un abono recortado o «reducir cuota» ya no coincide.
+ */
+function sameOutflow(compared: readonly Compared[], months: number): string | null {
+  if (compared.length !== 2) return null;
+  const single = compared.map((x) => {
+    const list = x.projection.adjustments;
+    const a = list.length === 1 ? list[0]! : null;
+    return a && a.status === "applied" && a.frequency === "once" && a.amount !== null && (a.kind === "invest" || a.kind === "credit_extra_payment") ? a : null;
+  });
+  const [a, b] = single;
+  if (!a || !b || a.amount !== b.amount || a.startsOn !== b.startsOn) return null;
+  const [x, y] = compared as [Compared, Compared];
+  for (let i = 0; i <= months; i++) {
+    const p = x.projection.months[i]?.balance, q = y.projection.months[i]?.balance;
+    if (!p || !q || p.low !== q.low || p.high !== q.high) return null;
+  }
+  return c.compare.sameOutflow(`«${x.name}» y en «${y.name}»`, cop(a.amount!), dateLabel(a.startsOn));
+}
+
+/** Un escenario solo de aportes a metas da el mismo saldo: se explica para que no parezca que no funcionó (FR-022). */
+const onlyGoals = (x: Compared) => x.projection.adjustments.length > 0 && x.projection.adjustments.every((a) => a.kind === "goal_contribution");
+const isZero = (b: Band | null) => b !== null && b.low === 0n && b.high === 0n;
+
 export function Comparison({ screen }: { screen: ProjectionScreen }) {
   const me = screen.context === "me";
   const [magnitude, setMagnitude] = useState<Magnitude>(me ? "balance" : "netWorth");
+  // Cambiar la magnitud cambia la gráfica y su tabla: se anuncia, como el cambio de contexto (MOTION_SYSTEM §1).
+  const [announce, setAnnounce] = useState("");
   const base = screen.base;
   const columns = [{ id: "base", name: c.compare.base, projection: base }, ...screen.compared];
   const horizon = screen.compare?.horizonMonths ?? base.horizonMonths;
@@ -113,6 +153,8 @@ export function Comparison({ screen }: { screen: ProjectionScreen }) {
     if (magnitude !== "debts") return magnitude === "balance" ? x.difference.balance : x.difference.netWorth;
     return x.difference.debtTotal === null ? null : { low: x.difference.debtTotal, high: x.difference.debtTotal };
   };
+  const rates = rateNotes(screen.compared);
+  const same = me ? sameOutflow(screen.compared, horizon) : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -123,15 +165,46 @@ export function Comparison({ screen }: { screen: ProjectionScreen }) {
             <h2 className={heading}>{c.compare.title}</h2>
             <Mark kind="projected" />
           </div>
-          <Segmented role="radiogroup" label={c.compare.magnitude.label} stretch value={magnitude} onValueChange={setMagnitude} options={magnitudes} />
+          <Segmented role="radiogroup" label={c.compare.magnitude.label} stretch value={magnitude} options={magnitudes}
+            onValueChange={(v) => { setMagnitude(v); setAnnounce(c.compare.nowShowing(magnitudes.find((m) => m.value === v)?.label ?? "")); }} />
+          <p role="status" className="sr-only">{announce}</p>
           <ProjectionChart series={series} caption={`${c.chart.caption(monthTitle(lastMonth))}. ${c.mark.projected}.`} ariaLabel={c.compare.title} />
         </section>
         <div className="flex flex-col gap-3">
+          {rates.map((text) => <Note key={text} tone="raised" icon="percent">{text}</Note>)}
           <ul className="flex flex-col gap-2">
-            {screen.compared.map((x) => <li key={x.id}><Note tone="raised">{differenceText(x.name, what, differenceOf(x))}</Note></li>)}
+            {screen.compared.map((x) => {
+              const diff = differenceOf(x);
+              return (
+                <li key={x.id}>
+                  <Note tone="raised">{differenceText(x.name, what, diff)}{isZero(diff) && magnitude !== "debts" && onlyGoals(x) ? <span className={`block ${meta}`}>{c.compare.goalsNoBalance}</span> : null}</Note>
+                </li>
+              );
+            })}
           </ul>
+          {same && magnitude === "balance" ? <p className={meta}>{same}</p> : null}
+          <section aria-labelledby="compare-supposed" className={cardClass}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="compare-supposed" className={heading}>{c.compare.supposedTitle}</h2>
+              <Mark kind="assumption" />
+            </div>
+            {screen.compared.map((x) => (
+              <div key={x.id} className="flex flex-col gap-1">
+                <span className={`${overline} break-words`}>{x.name}</span>
+                {x.projection.adjustments.length === 0 ? <p className={meta}>{c.editor.empty}</p> : (
+                  <ul className="flex flex-col gap-1 text-[0.8125rem] text-ink">
+                    {x.projection.adjustments.map((a) => (
+                      <li key={a.id} className="break-words">
+                        {a.description}{a.rateEaMillionths !== null ? `, ${c.compare.rate(rateText(a.rateEaMillionths))}` : ""}{" "}
+                        <span className={meta}>{dateLabel(a.startsOn)}{a.status === "no_effect" ? ` · ${c.scenarios.noEffect}` : a.status === "expired" ? ` · ${c.scenarios.expired}` : ""}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </section>
           <p className={meta}>{c.compare.noVerdict}</p>
-          {invests ? <p className={meta}>{c.compare.rateNote}</p> : null}
         </div>
       </div>
       <section aria-labelledby="compare-table" className={cardClass}>
@@ -171,22 +244,17 @@ export function Comparison({ screen }: { screen: ProjectionScreen }) {
       </section>
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         <AssumptionsCard screen={screen} view={base} idPrefix="compare" />
-        <section aria-labelledby="compare-adjustments" className={cardClass}>
-          <h2 id="compare-adjustments" className={heading}>{c.editor.adjustments}</h2>
-          {screen.compared.map((x) => (
-            <div key={x.id} className="flex flex-col gap-1">
-              <span className={overline}>{x.name}</span>
-              {x.projection.adjustments.length === 0 ? <p className={meta}>{c.editor.empty}</p> : (
-                <ul className="flex flex-col gap-1 text-[0.8125rem] text-ink">
-                  {x.projection.adjustments.map((a) => (
-                    <li key={a.id}>{a.description} <span className={meta}>{dateLabel(a.startsOn)}{a.status === "no_effect" ? ` · ${c.scenarios.noEffect}` : a.status === "expired" ? ` · ${c.scenarios.expired}` : ""}</span></li>
-                  ))}
-                </ul>
-              )}
-              <Alerts alerts={x.projection.alerts} catalog={screen.catalog} idPrefix={`compare-${x.id}`} />
-            </div>
-          ))}
-        </section>
+        {/* Los ajustes de cada escenario ya están arriba, junto a la comparación; aquí, solo sus avisos. */}
+        {screen.compared.some((x) => x.projection.alerts.length > 0) ? (
+          <div className="flex flex-col gap-4">
+            {screen.compared.filter((x) => x.projection.alerts.length > 0).map((x) => (
+              <div key={x.id} className="flex flex-col gap-1">
+                <span className={`${overline} break-words`}>{x.name}</span>
+                <Alerts alerts={x.projection.alerts} catalog={screen.catalog} idPrefix={`compare-${x.id}`} />
+              </div>
+            ))}
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -213,7 +281,7 @@ export function ScenarioList({ screen }: { screen: ProjectionScreen }) {
                 <Link href={openHref(s.id)} aria-label={`${c.scenarios.open(s.name)} ${c.scenarios.where(c.horizon.months(s.horizonMonths))}`} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-md)] px-1 hover:bg-sunken">
                   <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-sunken text-ink"><AppIcon name="chart-line-up" weight="bold" size={18} /></span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-[0.875rem] font-semibold text-ink">{s.name}</span>{" "}
+                    <span className="text-[0.875rem] font-semibold break-words text-ink">{s.name}</span>{" "}
                     <span className={meta}>{c.scenarios.where(c.horizon.months(s.horizonMonths))}</span>
                   </span>
                   <AppIcon name="caret-right" weight="bold" size={16} className="ml-auto shrink-0 text-ink-secondary" />
@@ -229,7 +297,8 @@ export function ScenarioList({ screen }: { screen: ProjectionScreen }) {
           })}
         </ul>
       )}
-      {selected.length >= 2 ? <p className={meta}>{c.compare.two}</p> : null}
+      {/* El tope de dos se dice siempre junto a los botones «Comparación», no solo al llegar a él. */}
+      {screen.scenarios.length > 0 ? <p className={meta}>{selected.length >= 2 ? c.compare.two : c.compare.nothing}</p> : null}
       {full ? <Note>{c.scenarios.limit}</Note> : <Link href={NEW_HREF} className={linkStyles.primary}><AppIcon name="plus" weight="bold" size={18} />{c.scenarios.create}</Link>}
       <p className={meta}>{c.scenarios.recalculated}</p>
     </section>
@@ -457,7 +526,12 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
               <>
                 <span className={overline}>{me ? c.base.final.balance : c.base.final.netWorth}</span>
                 <span className="text-[1.5rem] font-medium break-words text-ink">{headline ? <BandValue band={headline} /> : c.noFigure}</span>
-                {headlineDiff ? <Note tone="raised" icon="arrows-left-right">{differenceText(draft.name.trim() || c.scenarios.newDraft, me ? c.compare.what.balance : c.compare.what.netWorth, headlineDiff)}</Note> : null}
+                {headlineDiff ? (
+                  <Note tone="raised" icon="arrows-left-right">
+                    {differenceText(draft.name.trim() || c.scenarios.newDraft, me ? c.compare.what.balance : c.compare.what.netWorth, headlineDiff)}
+                    {isZero(headlineDiff) && draft.adjustments.length > 0 && draft.adjustments.every((a) => a.kind === "goal_contribution") ? <span className={meta}>{c.compare.goalsNoBalance}</span> : null}
+                  </Note>
+                ) : null}
                 {shown && dirty ? <p className={meta}>{c.scenarios.preview}</p> : null}
               </>
             )}
@@ -471,7 +545,7 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
                 <h3 id="scenario-monthly" className={heading}>{c.base.monthly}</h3>
                 <MonthlyTable view={result} rows={result.horizonMonths > 12 ? result.months.filter((m, i) => m.month.endsWith("-12") || i === result.months.length - 1) : result.months} />
               </section>
-              {result.goals.length > 0 ? <GoalsCard goals={result.goals} idPrefix="scenario" /> : null}
+              {result.goals.length > 0 ? <GoalsCard goals={result.goals} view={result} idPrefix="scenario" /> : null}
             </>
           )}
         </div>

@@ -74,7 +74,10 @@ describe("Detalle (07·3)", () => {
     expect(screen.getByText(d.pause(2, "3 jun", "28 jul", 24))).toBeTruthy();
     const list = screen.getByRole("list", { name: d.instances });
     expect(within(list).getAllByRole("listitem").map((li) => li.getAttribute("data-state"))).toEqual(["forecast", "pending", "confirmed", "confirmed"]);
-    expect(within(list).getAllByRole("link", { name: d.seeActivity })).toHaveLength(2);
+    // B10: cada enlace dice de qué instancia es; los dos ya no se llaman igual.
+    const links = within(list).getAllByRole("link", { name: new RegExp(`^${d.seeActivity} · `) });
+    expect(links).toHaveLength(2);
+    expect(new Set(links.map((l) => l.textContent)).size).toBe(2);
   });
 
   it("A2b y A2c: Editar y Cambiar frecuencia, en las filas abiertas Confirmar, Vincular y Omitir, y el ciclo de vida de la regla", () => {

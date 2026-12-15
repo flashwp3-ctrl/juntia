@@ -32,6 +32,8 @@ export function ExpenseTotalCard({ context, month, total }: { context: "me" | "u
           ) : null}
           {total.unknownCount > 0 ? <p className="text-[length:var(--body-s-size)] text-ink">{t.unknown(total.unknownCount)}</p> : null}
           <p className="text-[length:var(--body-s-size)] text-ink-secondary">{t.note[context]}</p>
+          {/* B2: qué filas de la lista cuentan, en una línea aparte; el rótulo y la nota de P-3 quedan literales. */}
+          <p className="text-[length:var(--body-s-size)] text-ink-secondary">{t.scope[context]}</p>
         </>
       )}
     </section>

@@ -84,7 +84,9 @@ function PrepaymentForm({ credit, model, prefill, onSaved, onConflict, onCancel 
   const [date, setDate] = useState(prefill.date && prefill.date <= today ? prefill.date : today);
   const [mode, setMode] = useState<PrepaymentMode | null>(null);
   const [tried, setTried] = useState(false);
-  const write = useSheetWrite({ action: "record_credit_event", run: recordCreditEventAction, onSaved: () => onSaved(c.prepaymentSheet.saved), onConflict });
+  // B11: «Abono registrado.» lleva el saldo tras el abono que la hoja ya mostraba en su vista previa (sin calcular nada nuevo).
+  const savedAfter = useRef<bigint | null>(null);
+  const write = useSheetWrite({ action: "record_credit_event", run: recordCreditEventAction, onSaved: () => onSaved(savedAfter.current === null ? c.prepaymentSheet.saved : c.prepaymentSheet.savedWith(cop(savedAfter.current))), onConflict });
 
   const terms = model.terms;
   const value = toPesos(amount);
@@ -109,6 +111,7 @@ function PrepaymentForm({ credit, model, prefill, onSaved, onConflict, onCancel 
   const submit = () => {
     setTried(true);
     if (value === null || value <= 0n || over || future || before || !validDate || mode === null) return;
+    savedAfter.current = preview?.after ?? null;
     void write.submit({ idempotencyKey: newKey(), creditId: credit.id, expectedVersion: credit.version, event: { kind: "prepayment", effectiveDate: date, amount: value.toString(), mode } });
   };
 
@@ -324,10 +327,11 @@ function SharesForm({ credit, model, members, onSaved, onConflict, onCancel }: O
 // ---------------------------------------------------------------------------------------------------------------------
 // Confirmaciones: anular un abono (FR-032) y archivar (FR-004).
 // ---------------------------------------------------------------------------------------------------------------------
-export function ConfirmSheet({ open, onOpenChange, kind, ...rest }: SheetBase & { kind: "void" | "archive"; eventId?: string | null }) {
+export function ConfirmSheet({ open, onOpenChange, kind, subject = null, ...rest }: SheetBase & { kind: "void" | "archive"; eventId?: string | null; subject?: { amount: string; date: string } | null }) {
   const isVoid = kind === "void";
+  const voidBody = subject ? c.confirm.voidBodyOf(subject.amount, subject.date) : c.confirm.voidBody;
   return (
-    <GuardedSheet open={open} onOpenChange={onOpenChange} title={isVoid ? c.confirm.voidTitle : c.confirm.archiveTitle} description={isVoid ? c.confirm.voidBody : c.confirm.archiveBody} adaptive>
+    <GuardedSheet open={open} onOpenChange={onOpenChange} title={isVoid ? c.confirm.voidTitle : c.confirm.archiveTitle} description={isVoid ? voidBody : c.confirm.archiveBody} adaptive>
       {open ? <ConfirmBody {...rest} kind={kind} onCancel={() => onOpenChange(false)} /> : null}
     </GuardedSheet>
   );

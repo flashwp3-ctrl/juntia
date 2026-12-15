@@ -108,7 +108,17 @@ export function ItemForm({ context, today, initialClass = "account", item: curre
   });
   useSheetBusy(write.pending || write.locked);
   const set = <K extends keyof ItemDraft>(key: K, value: ItemDraft[K]) => { setD((x) => ({ ...x, [key]: value })); setErrors((e) => ({ ...e, [key]: undefined })); };
-  const setClass = (itemClass: ItemClass) => setD((x) => ({ ...emptyDraft(itemClass, today), name: x.name, note: x.note, holder: x.holder, firstAmount: x.firstAmount, firstDate: x.firstDate }));
+  // B11 (verificación por agentes, 15 dic 2026): cambiar «Qué es» rehace el formulario y la fecha aparece al escribir un
+  // importe; las dos cosas pasan sin mover el foco, así que se anuncian en una región educada.
+  const [announce, setAnnounce] = useState("");
+  const setClass = (itemClass: ItemClass) => {
+    setD((x) => ({ ...emptyDraft(itemClass, today), name: x.name, note: x.note, holder: x.holder, firstAmount: x.firstAmount, firstDate: x.firstDate }));
+    if (itemClass !== d.itemClass) setAnnounce(f.classChanged(c.classes[itemClass]));
+  };
+  const setFirstAmount = (v: number | null) => {
+    if (d.firstAmount === null && v !== null) setAnnounce(f.firstDateShown);
+    set("firstAmount", v);
+  };
   const setType = (itemType: ItemType) => setD((x) => ({ ...x, itemType, availability: x.itemClass === "account" ? defaultAvailability(itemType) ?? "" : "" }));
 
   // R10: los avisos al crear una otra deuda (FR-031, FR-036). Solo al crear y solo en Deudas; no bloquean.
@@ -173,7 +183,7 @@ export function ItemForm({ context, today, initialClass = "account", item: curre
       {!editing ? (
         // B4 (#187): a ancho completo, para que $999.999.999.999 se vea entero; la fecha va debajo.
         <div className="flex flex-col gap-4">
-          <AmountInput label={f.firstAmount[amountKey]} help={f.firstAmountHelp} limit="netWorth" value={d.firstAmount} onValueChange={(v) => set("firstAmount", v)} error={errors.firstAmount} disabled={write.pending || write.locked} />
+          <AmountInput label={f.firstAmount[amountKey]} help={f.firstAmountHelp[amountKey]} limit="netWorth" value={d.firstAmount} onValueChange={setFirstAmount} error={errors.firstAmount} disabled={write.pending || write.locked} />
           {d.firstAmount !== null ? <Input type="date" label={f.firstDate} value={d.firstDate} max={today} onChange={(e) => set("firstDate", e.target.value)} error={errors.firstDate} disabled={write.pending || write.locked} inputClassName="text-base" /> : null}
         </div>
       ) : null}
@@ -186,6 +196,7 @@ export function ItemForm({ context, today, initialClass = "account", item: curre
       {d.itemClass === "asset" ? <AmountInput label={f.acquisition} help={f.acquisitionHelp} limit="netWorth" value={d.acquisition} onValueChange={(v) => set("acquisition", v)} disabled={write.pending || write.locked} /> : null}
       <Input label={f.holder} help={f.holderHelp} value={d.holder} maxLength={120} onChange={(e) => set("holder", e.target.value)} disabled={write.pending || write.locked} inputClassName="text-base" />
       <Input label={f.note} value={d.note} maxLength={280} onChange={(e) => set("note", e.target.value)} disabled={write.pending || write.locked} inputClassName="text-base" />
+      <p aria-live="polite" className="sr-only">{announce}</p>
       {s.phase === "unknown" ? <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
       {rejected === "netWorthVersionConflict" && editing && reload ? <NetWorthConflictReload onReload={reload} />
         : rejected ? <InlineNotice tone="danger" icon="warning-circle">{rejected === "netWorthVersionConflict" ? c.notices.conflict : netWorthErrorText(rejected)}</InlineNotice> : null}

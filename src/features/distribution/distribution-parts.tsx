@@ -5,7 +5,7 @@
 // notas fijas (D-21). Ninguna cifra se calcula aquí: lo ejecutado y «Pagado con meta» llegan de `destinations` (F173-6), y
 // «Sin asignar» sale del dominio (ADR-021 §4.7).
 import Link from "next/link";
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import type { UsUnassigned } from "@/domain/distribution";
 import type { DistributionScreen, DistributionShownAs } from "@/lib/db/distribution";
@@ -48,7 +48,8 @@ export function MonthBadgeChip({ badge }: { badge: MonthBadge }) {
 const arrow = "grid size-11 shrink-0 place-items-center rounded-[var(--radius-md)] bg-raised text-ink shadow-raised hover:bg-sunken";
 const arrowOff = "grid size-11 shrink-0 cursor-not-allowed place-items-center rounded-[var(--radius-md)] bg-sunken text-ink-secondary";
 
-export function MonthBar({ screen }: { screen: DistributionScreen }) {
+/** `headingRef`: al llegar tras guardar, el foco va al mes (focus-on-arrival); `describedBy`, el aviso de lo guardado. */
+export function MonthBar({ screen, headingRef, describedBy }: { screen: DistributionScreen; headingRef?: Ref<HTMLHeadingElement>; describedBy?: string }) {
   const nav = monthNavigation(screen);
   const reasonId = useId();
   const badge = monthBadge(screen);
@@ -62,7 +63,7 @@ export function MonthBar({ screen }: { screen: DistributionScreen }) {
           <button type="button" aria-disabled="true" aria-label={c.month.previousNone} title={c.month.firstReason} className={arrowOff}><AppIcon name="caret-left" weight="bold" size={18} /></button>
         )}
         <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-          <h2 className="font-serif text-[length:var(--title-l-size)] leading-[1.15] font-medium text-ink">{monthYear(screen.month)}</h2>
+          <h2 ref={headingRef} tabIndex={-1} aria-describedby={describedBy} className="font-serif text-[length:var(--title-l-size)] leading-[1.15] font-medium text-ink outline-none focus-visible:outline-[length:var(--border-focus)] focus-visible:outline-offset-4 focus-visible:outline-focus focus-visible:outline-solid">{monthYear(screen.month)}</h2>
           <MonthBadgeChip badge={badge} />
         </div>
         {nav.next ? (
@@ -282,7 +283,7 @@ function Amounts({ row, context }: { row: Row; context: "me" | "us" }) {
       {paid !== null && paid > 0n ? (
         <p className="flex flex-wrap items-baseline gap-x-1.5 text-[length:var(--body-s-size)] text-ink-secondary">
           <span className="font-medium text-ink">{c.destinations.paidWithGoal(money(paid))}</span>
-          <span>{c.destinations.paidWithGoalNote}</span>
+          <span>{context === "me" ? c.destinations.paidWithGoalNote : c.destinations.paidWithGoalNoteUs}</span>
         </p>
       ) : null}
     </div>

@@ -93,9 +93,84 @@ describe("07·6 · cada instancia (FR-042)", () => {
   it("lo confirmado enlaza a Actividad; el calendario no pinta movimientos reales sin instancia (FR-044)", () => {
     view();
     const list = screen.getByRole("region", { name: "Noviembre 2026" });
-    expect(within(list).getByRole("link", { name: copy.recurrences.detail.seeActivity }).getAttribute("href")).toBe("/actividad/99999999-9999-4999-8999-999999999999");
+    // B10: el enlace dice de qué fila es, tras el texto visible.
+    expect(within(list).getByRole("link", { name: `${copy.recurrences.detail.seeActivity} ${c.of("Plan de celular", "8 nov")}` }).getAttribute("href")).toBe("/actividad/99999999-9999-4999-8999-999999999999");
     // Solo las 7 instancias de noviembre; ninguna fila sale de otro lado.
     expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+  });
+});
+
+// Verificación por agentes (15 dic 2026): M1, M1b, B1 y B10 sobre 07·6a.
+describe("07·6a · tipo de la fila, resumen del mes y nombres accesibles", () => {
+  const goal = rule({ name: "Aporte a Fondo de emergencia", kind: "goal_contribution", categoryId: null, goalId: "g1", nextPosition: 3 });
+  const extra = [row(goal, { planned_date: "2026-11-01", position: 2, state: "pending" })];
+  const withGoal = () => calendarMonthsOf("2026-11", [...extra, ...rows], new Map([...rules, [goal.id, goal]]), new Map(), totals, null);
+
+  it("M1: el ingreso dice «Ingreso habitual», el aporte «Solo tú lo ves» y el gasto «Gasto» solo para el lector de pantalla", () => {
+    view(withGoal());
+    const k = c.kindLine;
+    const salario15 = screen.getByRole("button", { name: chosen("Salario", "15 nov") });
+    expect(within(salario15).getByText(k.income.usual)).toBeTruthy();
+    expect(salario15.textContent).toContain(k.income.usual);
+    const aporte = screen.getByRole("button", { name: chosen("Aporte a Fondo de emergencia", "1 nov") });
+    expect(within(aporte).getByText(k.onlyYou)).toBeTruthy();
+    expect(aporte.textContent).toContain(k.goal_contribution);
+    const gym = screen.getByRole("button", { name: chosen("Gimnasio", "1 nov") });
+    const hidden = within(gym).getByText(k.expense, { exact: false });
+    expect(hidden.className).toContain("sr-only");
+  });
+
+  it("M1: el tipo está en el nombre accesible de la fila, y la fecha va una sola vez", () => {
+    view();
+    const salario = screen.getByRole("button", { name: chosen("Salario", "15 nov") });
+    const name = (salario.textContent ?? "").replace(/ /g, " ");
+    expect(name).toContain(c.kindLine.income.usual);
+    expect(name.match(/15 nov/g)).toHaveLength(1);
+    const gym = screen.getByRole("button", { name: chosen("Gimnasio", "1 nov") });
+    expect(gym.textContent).toContain(c.kindLine.expense);
+    expect(gym.textContent?.match(/1 nov/g)).toHaveLength(1);
+  });
+
+  it("M1: lo no confirmado lleva el glifo de su categoría dentro de la ficha punteada, no el mismo ícono para todo", () => {
+    const { container } = view(withGoal());
+    const glyphs = [...container.querySelectorAll("[data-forecast-mark]")].map((el) => el.getAttribute("data-glyph"));
+    expect(glyphs).toContain("piggy-bank");
+    expect(glyphs).toContain("arrow-down-left");
+    expect(glyphs).toContain("house-line");
+    expect(glyphs).not.toContain("repeat");
+  });
+
+  it("M1b: bajo el título de cada mes, el resumen por estado, sin importes", () => {
+    view();
+    const nov = screen.getByRole("region", { name: "Noviembre 2026" });
+    expect(within(nov).getByText("3 por confirmar · 3 previstas · 1 confirmada")).toBeTruthy();
+    const dic = screen.getByRole("region", { name: "Diciembre 2026" });
+    expect(within(dic).getByText("1 prevista")).toBeTruthy();
+  });
+
+  it("M1b: un mes vacío no lleva resumen (lo dice su vacío)", () => {
+    view(calendarMonthsOf("2026-11", [], rules, new Map(), [null, null], null), "us");
+    expect(screen.queryByText(/por confirmar ·|prevista/)).toBeNull();
+  });
+
+  it("B10: Confirmar, Vincular y Omitir nombran el pago y la fecha", () => {
+    view();
+    const p = panel();
+    expect(within(p).getByRole("button", { name: `${a.confirm} ${c.of("Gimnasio", "1 nov")}` })).toBeTruthy();
+    expect(within(p).getByRole("button", { name: `${a.link} ${c.of("Gimnasio", "1 nov")}` })).toBeTruthy();
+    expect(within(p).getByRole("button", { name: `${a.skip} ${c.of("Gimnasio", "1 nov")}` })).toBeTruthy();
+  });
+
+  it("B1: lo por confirmar elegido dice que llegó su fecha y que Juntia no sabe si se pagó; lo omitido dice qué es", () => {
+    const skipped = row(peluqueria, { planned_date: "2026-11-02", position: 3, state: "skipped" });
+    view(calendarMonthsOf("2026-11", [skipped, ...rows], rules, new Map(), totals, null));
+    expect(within(panel()).getByText(c.pendingHelp.expense)).toBeTruthy();
+    expect(screen.getByText(c.skippedRow)).toBeTruthy();
+  });
+
+  it("B1: la línea de la pareja lleva su unidad", () => {
+    expect(c.couple(4)).toBe("De la pareja este mes · 4 gastos");
+    expect(c.couple(1)).toBe("De la pareja este mes · 1 gasto");
   });
 });
 

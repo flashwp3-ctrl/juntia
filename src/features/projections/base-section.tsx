@@ -268,24 +268,36 @@ export function AssumptionsCard({ screen, view, onEdit, idPrefix = "projection" 
   );
 }
 
-export function GoalsCard({ goals, idPrefix = "projection" }: { goals: readonly GoalView[]; idPrefix?: string }) {
+/**
+ * Cada meta con su saldo al cierre del último mes del horizonte, que se dice (verificación por agentes, 15 dic 2026: la
+ * cifra de una meta se comparaba con «Apartado para metas» de otro mes, que además suma todas las metas). Si los aportes la
+ * llevan más allá del objetivo se dice que siguen hasta darla por lograda: el motor no los detiene al 100 % (spec 004 (a)).
+ */
+export function GoalsCard({ goals, view, idPrefix = "projection" }: { goals: readonly GoalView[]; view: ProjectionView; idPrefix?: string }) {
+  const lastMonth = monthTitle(view.last.month);
   return (
     <section aria-labelledby={`${idPrefix}-goals`} className={cardClass}>
       <CardHead id={`${idPrefix}-goals`} title={c.base.goals.title} />
       {goals.length === 0 ? <p className={body}>{c.base.goals.none}</p> : (
         <ul className="flex flex-col gap-2">
-          {goals.map((g) => (
-            <li key={g.id} className="flex flex-col gap-1 rounded-[14px] bg-raised px-3.5 py-3">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-ink">{g.name}</span>
-                {g.supposed ? <Mark kind="assumption">{c.base.goals.supposed}</Mark> : null}
-              </span>
-              <span className={meta}>{c.base.goals.target(cop(g.target))}{g.balances.length > 0 ? ` · ${c.base.final.earmarked}: ${cop(g.balances.at(-1)!)}` : ""}</span>
-              <span className="text-[0.8125rem] text-ink">{g.alreadyReached ? c.base.goals.reachedAlready : g.reachedMonth ? c.base.goals.reached(monthTitle(g.reachedMonth)) : c.base.goals.notReached}</span>
-            </li>
-          ))}
+          {goals.map((g) => {
+            const end = g.balances.at(-1);
+            const passes = end !== undefined && end > g.target && (g.reachedMonth !== null || (g.alreadyReached && end > g.balances[0]!));
+            return (
+              <li key={g.id} className="flex flex-col gap-1 rounded-[14px] bg-raised px-3.5 py-3">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-ink">{g.name}</span>
+                  {g.supposed ? <Mark kind="assumption">{c.base.goals.supposed}</Mark> : null}
+                </span>
+                <span className={meta}>{c.base.goals.target(cop(g.target))}{end !== undefined ? ` · ${c.base.goals.balanceAt(lastMonth, cop(end))}` : ""}</span>
+                <span className="text-[0.8125rem] text-ink">{g.alreadyReached ? c.base.goals.reachedAlready : g.reachedMonth ? c.base.goals.reached(monthTitle(g.reachedMonth)) : c.base.goals.notReached(c.horizon.months(view.horizonMonths), lastMonth)}</span>
+                {passes ? <span className={meta}>{c.base.goals.passTarget}</span> : null}
+              </li>
+            );
+          })}
         </ul>
       )}
+      {goals.length > 0 && view.last.earmarked !== null ? <p className={meta}>{c.base.goals.sumNote}</p> : null}
     </section>
   );
 }
@@ -417,7 +429,7 @@ export function BaseSection({ screen, onAssumptions, onMark }: {
         <div className="contents lg:flex lg:flex-col lg:gap-5">
           <div className="order-3"><AssumptionsCard screen={screen} view={p} onEdit={onAssumptions} /></div>
           <div className="order-4 empty:hidden"><Alerts alerts={p.alerts} catalog={screen.catalog} /></div>
-          <div className="order-7"><GoalsCard goals={p.goals} /></div>
+          <div className="order-7"><GoalsCard goals={p.goals} view={p} /></div>
           <section aria-labelledby="projection-credits" className={`order-8 ${cardClass}`}>
             <CardHead id="projection-credits" title={c.base.credits.title} />
             {p.credits.length === 0 ? <p className={body}>{c.base.credits.none}</p> : (

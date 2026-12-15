@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { Fragment, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
-import type { InstallmentRow, ScheduleRow } from "@/domain/credits";
+import { lastInstallmentCause, type InstallmentRow, type LastInstallmentCause, type ScheduleRow } from "@/domain/credits";
 import type { CreditDetail } from "@/lib/db/credits";
 import { copy } from "@/lib/copy/es";
 import { Card, CreditHeader, creditPath, Eyebrow, Note, Swatch } from "./credit-ui";
@@ -50,7 +50,7 @@ function itemsOf(model: CreditModel, open: ReadonlySet<string>): Item[] {
 }
 
 type MarkInfo = { label: string; className: string; icon?: AppIconName };
-function marksOf(row: InstallmentRow, model: CreditModel, short = false): MarkInfo[] {
+function marksOf(row: InstallmentRow, model: CreditModel, cause: LastInstallmentCause, short = false): MarkInfo[] {
   const mark = markOf(row, model);
   const out: MarkInfo[] = [];
   if (mark === "next") out.push({ label: t.marks.next, className: "bg-primary text-on-action", icon: "arrow-circle-right" });
@@ -61,7 +61,8 @@ function marksOf(row: InstallmentRow, model: CreditModel, short = false): MarkIn
       ? { label: short ? t.marks.registeredShort : t.marks.registered, className: "bg-sunken text-ink shadow-[inset_0_0_0_1px_var(--color-border-strong)]", icon: "receipt" }
       : { label: t.marks.unregistered, className: "pl-0 text-ink-secondary", icon: "question" });
   }
-  if (row.n === model.lastN && model.installments.length > 1 && row.payment !== model.installments.at(-2)!.payment) out.push({ label: t.marks.last, className: "text-ink-secondary", icon: "info" });
+  // M4: «ajusta el redondeo» solo si la diferencia es redondeo (lastInstallmentCause); si no, la última paga lo que queda.
+  if (row.n === model.lastN && cause !== "same") out.push({ label: cause === "rounding" ? t.marks.last : t.marks.lastRest, className: "text-ink-secondary", icon: "info" });
   return out;
 }
 
@@ -111,6 +112,7 @@ export function CreditTableView({ detail, members }: { detail: CreditDetail; mem
   const total = (r: InstallmentRow) => r.payment + r.insurance;
   const last = model.installments.at(-1) ?? null;
   const prev = model.installments.at(-2) ?? null;
+  const cause = useMemo(() => lastInstallmentCause(model.schedule), [model]);
   const totals = model.installments.reduce((s, r) => ({ interest: s.interest + r.interest, principal: s.principal + r.principal }), { interest: 0n, principal: 0n });
   const meta = (model.fromStartAnchor ? t.metaFromStart : t.meta)(rateLabel(credit.rateEaMillionths), model.installments.length);
 
@@ -153,7 +155,7 @@ export function CreditTableView({ detail, members }: { detail: CreditDetail; mem
                   return (
                     <tr key={`gap-${item.key}`}>
                       <td colSpan={ins ? 8 : 7} className="border-b border-border px-3 py-1.5 text-center">
-                        <button type="button" onClick={() => expand(item.key)} className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 font-mono text-[0.75rem] text-ink-secondary hover:bg-sunken hover:text-ink">
+                        <button type="button" aria-expanded={false} onClick={() => expand(item.key)} className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 font-mono text-[0.75rem] text-ink-secondary hover:bg-sunken hover:text-ink">
                           <AppIcon name="caret-down" weight="bold" size={14} />
                           {(item.overdue ? t.collapsedOverdue : t.collapsedFuture)(from, to)} · {t.showRange(from, to)}
                         </button>
@@ -186,7 +188,7 @@ export function CreditTableView({ detail, members }: { detail: CreditDetail; mem
                     {ins ? <td className="text-right tabular-nums">{cop(row.insurance)}</td> : null}
                     <td className="text-right tabular-nums">{cop(total(row))}</td>
                     <td className="text-right tabular-nums">{cop(row.balanceAfter)}</td>
-                    <td className="text-left"><span className="flex flex-wrap gap-1">{marksOf(row, model).map((m) => <Mark key={m.label} m={m} />)}</span></td>
+                    <td className="text-left"><span className="flex flex-wrap gap-1">{marksOf(row, model, cause).map((m) => <Mark key={m.label} m={m} />)}</span></td>
                   </tr>
                 );
               })}
@@ -195,10 +197,13 @@ export function CreditTableView({ detail, members }: { detail: CreditDetail; mem
         </div>
 
         {/* 390: los grupos con filas que se abren. */}
-        <MobileList model={model} items={items} members={members} onExpand={expand} />
+        <MobileList model={model} items={items} members={members} cause={cause} onExpand={expand} />
 
-        {last && prev && last.payment !== prev.payment ? (
-          <Note>{last.payment < prev.payment ? t.lastNote(cop(total(last)), cop(prev.payment - last.payment)) : t.lastNoteSettles(cop(total(last)))}</Note>
+        {last && prev && cause !== "same" ? (
+          <Note>{cause === "rounding"
+            ? (last.payment < prev.payment ? t.lastNote(cop(total(last)), cop(prev.payment - last.payment)) : t.lastNoteRoundingMore(cop(total(last)), cop(last.payment - prev.payment)))
+            : cause === "prepayment_term" && last.payment < prev.payment ? t.lastNotePrepayment(cop(total(last)), cop(prev.payment - last.payment))
+              : t.lastNoteSettles(cop(total(last)))}</Note>
         ) : null}
         <Note icon="receipt">{c.paid.limitation}</Note>
         <Card labelledBy="table-totals" className="lg:max-w-[34rem]">
@@ -231,7 +236,7 @@ function Legend({ hasInsurance }: { hasInsurance: boolean }) {
   );
 }
 
-function MobileList({ model, items, members, onExpand }: { model: CreditModel; items: Item[]; members: readonly Member[] | null; onExpand: (key: string) => void }) {
+function MobileList({ model, items, members, cause, onExpand }: { model: CreditModel; items: Item[]; members: readonly Member[] | null; cause: LastInstallmentCause; onExpand: (key: string) => void }) {
   const groups: { key: "overdue" | "next" | "future"; items: Item[] }[] = [{ key: "overdue", items: [] }, { key: "next", items: [] }, { key: "future", items: [] }];
   for (const item of items) {
     const date = item.kind === "gap" ? item.rows[0]!.dueDate : item.row.kind === "installment" ? item.row.dueDate : item.row.date;
@@ -244,7 +249,7 @@ function MobileList({ model, items, members, onExpand }: { model: CreditModel; i
         <section key={g.key} aria-labelledby={`grp-${g.key}`} className="flex flex-col">
           <h2 id={`grp-${g.key}`} className="flex items-baseline justify-between gap-2 border-b border-ink pt-4 pb-1 text-[0.875rem] font-semibold text-ink">{t.groups[g.key]}</h2>
           <ul className="flex flex-col">
-            {g.items.map((item) => <MobileItem key={item.kind === "gap" ? `gap-${item.key}` : item.row.kind === "installment" ? `n-${item.row.n}` : item.row.eventId} item={item} model={model} members={members} onExpand={onExpand} />)}
+            {g.items.map((item) => <MobileItem key={item.kind === "gap" ? `gap-${item.key}` : item.row.kind === "installment" ? `n-${item.row.n}` : item.row.eventId} item={item} model={model} members={members} cause={cause} onExpand={onExpand} />)}
           </ul>
         </section>
       ))}
@@ -252,12 +257,12 @@ function MobileList({ model, items, members, onExpand }: { model: CreditModel; i
   );
 }
 
-function MobileItem({ item, model, members, onExpand }: { item: Item; model: CreditModel; members: readonly Member[] | null; onExpand: (key: string) => void }) {
+function MobileItem({ item, model, members, cause, onExpand }: { item: Item; model: CreditModel; members: readonly Member[] | null; cause: LastInstallmentCause; onExpand: (key: string) => void }) {
   if (item.kind === "gap") {
     const from = item.rows[0]!.n, to = item.rows.at(-1)!.n;
     return (
       <li className="border-b border-border py-1">
-        <button type="button" onClick={() => onExpand(item.key)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] font-mono text-[0.75rem] text-ink-secondary hover:bg-sunken">
+        <button type="button" aria-expanded={false} onClick={() => onExpand(item.key)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] font-mono text-[0.75rem] text-ink-secondary hover:bg-sunken">
           <AppIcon name="caret-down" weight="bold" size={14} />{t.showRange(from, to)}
         </button>
       </li>
@@ -287,7 +292,7 @@ function MobileItem({ item, model, members, onExpand }: { item: Item; model: Cre
           <span aria-hidden="true" className={`grid size-10 place-items-center rounded-[12px] font-mono text-[0.875rem] font-semibold ${num}`}>{row.n}</span>
           <span className="flex min-w-0 flex-col gap-1">
             <span className="font-mono text-[0.8125rem] text-ink-secondary"><span className="sr-only">{t.cols.n} {row.n} · </span>{dateLabel(row.dueDate)}</span>
-            <span className="flex flex-wrap gap-1">{marksOf(row, model, true).map((m) => <Mark key={m.label} m={m} />)}</span>
+            <span className="flex flex-wrap gap-1">{marksOf(row, model, cause, true).map((m) => <Mark key={m.label} m={m} />)}</span>
           </span>
           <span className="flex items-center gap-1.5">
             <span className={`text-[0.9375rem] tabular-nums ${mark === "overdue" ? "font-medium text-ink-secondary" : "font-semibold text-ink"}`}>{cop(row.payment + row.insurance)}</span>

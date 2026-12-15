@@ -2,7 +2,7 @@
 import { D7 } from "../golden/recurrences-2026";
 import { positions, type Calendar } from "./calendar";
 import {
-  ChainTooLongError, deriveOccurrenceState, effectiveMovement, enteredAt, ruleState, unskipAvailable,
+  ChainTooLongError, countByState, deriveOccurrenceState, effectiveMovement, enteredAt, ruleState, unskipAvailable,
   type ChainNode, type OccurrenceInput, type Pause,
 } from "./state";
 
@@ -162,5 +162,15 @@ describe("R11 · entrada a «Por confirmar» (caso E de D-7)", () => {
     expect(afterUnskip).toBe("2027-03-03T16:00:00.000Z");
     const onDate = enteredAt({ plannedDate: "2027-03-11", ruleCreatedAt, reopenedVoidedAt: voidedAt, unskippedAt }, "2027-03-11");
     expect(onDate).toBe(afterUnskip);
+  });
+});
+
+describe("M1b · countByState: el resumen del mes cuenta por estado visible, sin importes", () => {
+  it("cuenta cada estado con rótulo e ignora los que no lo tienen (consumida, fuera, ni una clave del prototipo)", () => {
+    expect(countByState(["pending", "pending", "forecast", "confirmed", "pending", "skipped", "consumed", "outside", "toString", "pending", "forecast", "forecast", "confirmed"]))
+      .toEqual({ pending: 4, forecast: 3, confirmed: 2, skipped: 1, cancelled: 0 });
+  });
+  it("sin instancias, todo en cero", () => {
+    expect(countByState([])).toEqual({ forecast: 0, pending: 0, confirmed: 0, skipped: 0, cancelled: 0 });
   });
 });

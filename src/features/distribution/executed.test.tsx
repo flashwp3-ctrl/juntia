@@ -52,11 +52,12 @@ describe("T051 · US2 · asignado frente a ejecutado", () => {
   // «"Pagado con meta · $X" bajo su destino y en ningún otro sitio, sin total (D-7)».
   it("«Pagado con meta» sale bajo su destino y en ningún otro sitio, sin total", () => {
     render(<DistributionView data={data(meScreen())} />);
-    const lines = screen.getAllByText(/Pagado con meta/);
+    // La línea con cifra; «Cómo se lee esta vista» nombra el término sin cifra (verificación por agentes, M2).
+    const lines = screen.getAllByText(/Pagado con meta ·/);
     expect(lines).toHaveLength(1);
     expect(row("Día a día")).toContainElement(lines[0]);
     expect(lines[0].closest("li")).toHaveTextContent("Pagado con meta · $400.000");
-    expect(screen.getByText("Informativo: no se suma.")).toBeInTheDocument();
+    expect(screen.getByText(/Ya está descontado de lo ejecutado: es informativo, no se suma ni se compara con lo asignado\./)).toBeInTheDocument();
   });
 
   // «"Otro" con "No ejecuta" (FR-036)».

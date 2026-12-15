@@ -5,11 +5,12 @@
 // todo apilado. Las hojas de escritura viven aquí como estado del cliente; al guardar, el servidor vuelve a leer.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
 import type { CreditDetail } from "@/lib/db/credits";
+import { useFocusOnArrival } from "@/lib/a11y/focus-on-arrival";
 import { copy } from "@/lib/copy/es";
 import { ActionNotice, Breakdown, Card, Chip, CreditHeader, CREDITS_PATH, creditPath, Eyebrow, linkStyles, Note, partIcon, Swatch } from "./credit-ui";
 import { ConfirmSheet, LinkSheet, PrepaymentSheet, SharesSheet, StatementSheet } from "./credit-sheets";
@@ -38,6 +39,9 @@ export function CreditDetailView({ detail, members, linkOptions, prefill = null 
   const [sheet, setSheet] = useState<Sheet>(prefill && editable ? "prepayment" : null);
   const [flash, setFlash] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
+  // Tras «Registrar el crédito», el alta navega aquí: el foco va al título, no a <body>.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useFocusOnArrival(titleRef);
   // Los avisos descartados valen para la versión en que se descartaron: con otra versión (otro dato) vuelven a mostrarse.
   const [dismissedAt, setDismissedAt] = useState<{ version: number; mismatch?: boolean; change?: boolean }>({ version: credit.version });
   const dismissed = dismissedAt.version === credit.version ? dismissedAt : {};
@@ -52,6 +56,9 @@ export function CreditDetailView({ detail, members, linkOptions, prefill = null 
     router.refresh();
   };
   const onConflict = () => { setConflict(true); router.refresh(); };
+  // B11: el diálogo de anular dice qué abono es (importe y fecha).
+  const voiding = typeof sheet === "object" && sheet ? model.prepayments.find((p) => p.id === sheet.void) ?? null : null;
+  const voidSubject = voiding ? { amount: cop(voiding.amount), date: dateLabel(voiding.date) } : null;
   const base = { credit, onSaved, onConflict };
 
   const meta = [rateLabel(credit.rateEaMillionths), c.meta.term(model.lastN), model.lastN !== credit.termMonths ? c.meta.originalTerm(credit.termMonths) : null, credit.startKind === "anchor" ? c.meta.fromAnchor : null].filter(Boolean).join(" · ");
@@ -84,7 +91,7 @@ export function CreditDetailView({ detail, members, linkOptions, prefill = null 
 
   return (
     <>
-      <CreditHeader title={credit.name} back={{ href: CREDITS_PATH, label: c.back.list }} meta={meta} chips={chips} actions={actions} actionsOnMobile={false} />
+      <CreditHeader title={credit.name} back={{ href: CREDITS_PATH, label: c.back.list }} meta={meta} chips={chips} actions={actions} actionsOnMobile={false} headingRef={titleRef} />
       <div className="flex flex-col gap-4 pt-5 pb-8 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-x-8 lg:pt-7">
         {flash || conflict ? (
           <div className="flex flex-col gap-2 lg:col-span-2">
@@ -118,7 +125,7 @@ export function CreditDetailView({ detail, members, linkOptions, prefill = null 
           {members ? <SharesSheet {...base} open={sheet === "shares"} onOpenChange={(o) => (o ? openSheet("shares") : close())} model={model} members={members} /> : null}
           <CreditFormSheet open={sheet === "edit"} onOpenChange={(o) => (o ? openSheet("edit") : close())} context={credit.context} credit={credit} events={model.events} today={model.today} onSaved={onSaved} onConflict={onConflict} />
           <ConfirmSheet {...base} kind="archive" open={sheet === "archive"} onOpenChange={(o) => (o ? openSheet("archive") : close())} />
-          <ConfirmSheet {...base} kind="void" eventId={typeof sheet === "object" && sheet ? sheet.void : null} open={typeof sheet === "object" && sheet !== null} onOpenChange={(o: boolean) => { if (!o) close(); }} />
+          <ConfirmSheet {...base} kind="void" eventId={typeof sheet === "object" && sheet ? sheet.void : null} subject={voidSubject} open={typeof sheet === "object" && sheet !== null} onOpenChange={(o: boolean) => { if (!o) close(); }} />
         </>
       ) : null}
     </>

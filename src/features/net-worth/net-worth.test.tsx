@@ -364,3 +364,27 @@ describe("copy (T030)", () => {
     expect(view.getByRole("dialog", { name: c.form.createTitle })).toBeTruthy();
   });
 });
+
+// Verificación por agentes (15 dic 2026): B4 y B11 de Patrimonio. Datos ficticios.
+describe("verificación por agentes (B4, B11)", () => {
+  it("B4 · la ayuda del valor de un bien habla de su valor, no de un saldo", async () => {
+    const user = userEvent.setup();
+    render(<ItemForm context="me" today={TODAY} onSaved={vi.fn()} />);
+    expect(view.getByText(c.form.firstAmountHelp.account)).toBeTruthy();
+    await user.click(view.getByRole("radio", { name: c.classes.asset }));
+    expect(view.getByText(c.form.firstAmountHelp.asset)).toBeTruthy();
+    expect(c.form.firstAmountHelp.asset).not.toMatch(/saldo/);
+  });
+
+  it("B11 · cambiar «Qué es» y la aparición de «Fecha del dato» se anuncian", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<ItemForm context="me" today={TODAY} onSaved={vi.fn()} />);
+    const region = () => container.querySelector("[aria-live='polite'].sr-only")!;
+    expect(region().textContent).toBe("");
+    await user.type(view.getByLabelText(c.form.firstAmount.account), "1000");
+    expect(region().textContent).toBe(c.form.firstDateShown);
+    expect(view.getByLabelText(c.form.firstDate)).toBeTruthy();
+    await user.click(view.getByRole("radio", { name: c.classes.liability }));
+    expect(region().textContent).toBe(c.form.classChanged(c.classes.liability));
+  });
+});

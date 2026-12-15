@@ -289,6 +289,10 @@ declarar MVP-1 ni de que Planes esté aceptada (28.18).
 | Instancia resuelta con un movimiento real | «Confirmada» | Confirmar crea el movimiento real **una vez**, o lo vincula. Nunca «pagada» (ADR-017 `[V]` 7; FR-037) |
 | Instancia omitida | «Omitida» | No crea nada real |
 | Instancia cancelada | «Cancelada» | Al finalizar a mano, cambiar frecuencia o eliminar con historia |
+| Resumen del mes del calendario | «4 por confirmar · 3 previstas · 2 confirmadas» (y «omitidas», «canceladas») | Bajo el título de cada mes (07·6a). Solo recuentos por estado, nunca importes; un estado sin instancias no se nombra |
+| Tipo de la fila en el calendario | «Ingreso habitual» · «Ingreso extraordinario» · «Solo tú lo ves» (aporte) | Bajo el nombre (07·6a). El gasto no lleva línea visible: «Gasto» y «Aporte a una meta» van en el nombre accesible. La ficha punteada lleva el glifo de la categoría |
+| Ayuda de «Por confirmar» | «Llegó su fecha y todavía no se ha confirmado: Juntia no sabe si ya se pagó.» (o «se recibió», «se hizo el aporte») | Describe el estado sin suponer si el dinero se movió (DEC-R17). No en una reabierta por D1, que lleva su propia nota |
+| Nota de «Omitida» en el calendario | «Se omitió esta vez: no se registró nada.» | Explica la insignia «Omitida» en la fila |
 | Estados de la recurrencia | «Activa», «En pausa», «Terminó», «Finalizada», «Archivada» | **«Terminó»** (sola, por fecha final o por número de ocurrencias) y **«Finalizada»** (a mano) se distinguen siempre. Una recurrencia terminada no prueba que una deuda esté pagada |
 | Posición en un compromiso con número de ocurrencias | «n de N» («7 de 24») | Indicador neutro en **todos** los compromisos, sin excepción por tipo (C-5). «Cuota» puede ir en el **nombre** de una recurrencia («Cuota inicial del apartamento»), nunca en este indicador. n es la ocurrencia programada, **no** el número de cuotas pagadas; sin N, no se inventa |
 | Importe desconocido | «Importe desconocido» | Nunca $0 ni un guion (P-5; ADR-017 §1 y §2) |
