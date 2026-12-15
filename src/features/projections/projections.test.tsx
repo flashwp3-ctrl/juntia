@@ -277,6 +277,50 @@ describe("La vista previa no vuelve a leer por cada cambio (P-5a)", () => {
     expect(projectionSnapshotAction).toHaveBeenCalledTimes(2);
   });
 
+  it("F198-02 · una recurrencia que solo aparece al ampliar el horizonte se puede elegir, ajustar y calcular", async () => {
+    // Como en la base: cada lectura trae las instancias de su horizonte y ni un día más. «Curso» empieza en el sexto mes.
+    const read = (until: string): ProjectionInput => {
+      const world = anaWorld();
+      const gym = world.occurrences.filter((o) => o.ruleId === "r-gym" && o.plannedDate >= "2027-06-01");
+      const version = world.versions.find((v) => v.ruleId === "r-gym")!;
+      return {
+        ...world,
+        occurrences: [...world.occurrences, ...gym.map((o) => ({ ...o, ruleId: "r-curso", name: "Curso" }))].filter((o) => o.plannedDate <= until),
+        versions: [...world.versions, { ...version, ruleId: "r-curso" }],
+      };
+    };
+    const wide = read("2027-12-31");
+    projectionSnapshotAction.mockImplementation(async (p) => ({ status: "ok", snapshot: { input: wide, horizonMonths: p.horizonMonths } }));
+    const open = { ...scenario("Curso corto", 3, []), version: 1 };
+    const user = userEvent.setup();
+    render(<ProjectionsView screen={screenOf({ world: read("2027-03-31"), months: 3, section: "scenarios", open })} editing={open.id} />);
+    const openSheet = async () => {
+      await user.click(page.getByRole("button", { name: c.editor.add }));
+      await user.click(page.getByRole("button", { name: new RegExp(c.kinds.expense_monthly) }));
+      return within(page.getByLabelText(c.editor.rule));
+    };
+    expect((await openSheet()).queryByRole("option", { name: "Curso" })).toBeNull();
+    await user.click(page.getByRole("button", { name: c.editor.cancel }));
+
+    await horizon(user, 12);
+    await waitFor(() => expect(region(c.scenarios.resultAt("Diciembre 2027"))).toBeTruthy());
+    expect((await openSheet()).getByRole("option", { name: "Curso" })).toBeTruthy();
+    await user.selectOptions(page.getByLabelText(c.editor.rule), "r-curso");
+    await user.type(page.getByLabelText(c.editor.amount, { selector: "input:not([type=radio])" }), "900000");
+    await user.click(page.getByRole("button", { name: c.editor.saveAdjustment }));
+
+    expect(page.getAllByText(/Curso/, { selector: "li > span" }).length).toBeGreaterThan(0);
+    const adjustment: Adjustment = { id: "a", position: 1, kind: "expense_monthly", ruleId: "r-curso", label: null, amount: { kind: "fixed", amount: 900_000n }, startsOn: wide.today, endsOn: null, installments: null, shareFirstMemberBp: null };
+    const expected = compare(wide, { context: "me", horizonMonths: 12, scenarios: [{ ...scenario("x", 12, [adjustment]) }] }).scenarios[0]!;
+    const last = expected.projection.months.at(-1)!.balance!;
+    expect(expected.difference.balance).not.toEqual({ low: 0n, high: 0n });
+    expect(region(c.scenarios.resultAt("Diciembre 2027")).textContent).toContain(both([last.low, last.high]));
+
+    await user.click(page.getByRole("button", { name: c.editor.save }));
+    expect(saveScenarioAction.mock.calls[0]![0]).toMatchObject({ horizonMonths: 12, adjustments: [{ kind: "expense_monthly", ruleId: "r-curso" }] });
+    expect(projectionSnapshotAction.mock.calls).toEqual([[{ context: "me", horizonMonths: 12 }]]);
+  });
+
   it("si la lectura falla no reintenta sola", async () => {
     projectionSnapshotAction.mockResolvedValue({ status: "error" });
     const user = userEvent.setup();

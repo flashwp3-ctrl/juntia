@@ -21,7 +21,7 @@ import { saveScenarioAction } from "./actions";
 import { encodeAdjustment } from "./adjustment";
 import { Alerts, AssumptionsCard, GoalsCard, MonthlyTable } from "./base-section";
 import { ProjectionChart, type ChartSeries } from "./chart";
-import { describeAdjustment, type AdjustmentNames, type ProjectionScreen, type ProjectionView } from "./model";
+import { describeAdjustment, referencesOf, type AdjustmentNames, type ProjectionScreen, type ProjectionView } from "./model";
 import { projectionErrorText, type ProjectionError } from "./outcome";
 import { previewDraft, type DraftPreview } from "./preview";
 import { useSnapshot } from "./use-snapshot";
@@ -38,10 +38,10 @@ const listHref = (compare: readonly string[] = []) => projectionsHref({ section:
 const openHref = (id: string) => projectionsHref({ section: "scenarios", scenario: id });
 export const NEW_HREF = `${projectionsHref({ section: "scenarios" })}&escenario=nuevo`;
 
-/** Los nombres para describir un ajuste, a partir del catálogo que trajo el servidor. */
-function namesOf(screen: ProjectionScreen): AdjustmentNames {
+/** Los nombres para describir un ajuste, a partir del catálogo que rige en el editor. */
+function namesOf(screen: ProjectionScreen, catalog: ProjectionScreen["catalog"]): AdjustmentNames {
   const by = (list: ProjectionScreen["catalog"]["rules"]) => Object.fromEntries(list.map((r) => [r.id, r.name]));
-  const { rules, credits, goals, items } = screen.catalog;
+  const { rules, credits, goals, items } = catalog;
   const input = screen.snapshot?.input;
   const members = Object.fromEntries((input?.members ?? []).map((m) => [m.userId, m.userId === input!.viewer ? screen.names.me : screen.names.partner]));
   return { rules: by(rules), credits: by(credits), goals: by(goals), items: by(items), adjustments: {}, members };
@@ -303,10 +303,12 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
     });
   };
 
-  const names = useMemo(() => namesOf(screen), [screen]);
+  const wider = useSnapshot(screen.snapshot!, screen.context, draft.months);
+  // F198-02: selectores, nombres y validación salen de la instantánea vigente; al ampliar el horizonte aparecen referencias nuevas.
+  const catalog = useMemo(() => referencesOf(wider.snapshot.input), [wider.snapshot]);
+  const names = useMemo(() => namesOf(screen, catalog), [screen, catalog]);
   const firstName = screen.names.first;
   const check = (value: Adjustment): ViolationCode | null => {
-    const catalog = screen.catalog;
     const others = draft.adjustments.filter((a) => a.id !== value.id);
     const run = (adjustments: readonly Adjustment[]) => validateScenario({
       context: screen.context, today: screen.today, catalog,
@@ -325,7 +327,6 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
   };
 
   // La vista previa se calcula aquí, sobre la instantánea (preview.ts): cambiar un ajuste no vuelve a leer.
-  const wider = useSnapshot(screen.snapshot!, screen.context, draft.months);
   const computed = useMemo<DraftPreview | "error" | null>(() => {
     if (draft.months > wider.snapshot.horizonMonths) return null;
     try {
@@ -464,7 +465,7 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
           </section>
           {preview === "error" ? null : (
             <>
-              <Alerts alerts={result.alerts} catalog={screen.catalog} idPrefix="scenario" />
+              <Alerts alerts={result.alerts} catalog={catalog} idPrefix="scenario" />
               <AssumptionsCard screen={screen} view={result} idPrefix="scenario" />
               <section aria-labelledby="scenario-monthly" className={cardClass}>
                 <h3 id="scenario-monthly" className={heading}>{c.base.monthly}</h3>
@@ -477,7 +478,7 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
       </div>
 
       <AdjustmentSheet open={sheet !== null} onOpenChange={(o) => { if (!o) setSheet(null); }} context={screen.context} today={screen.today}
-        position={sheet?.initial?.position ?? draft.adjustments.length + 1} initial={sheet?.initial ?? null} catalog={screen.catalog}
+        position={sheet?.initial?.position ?? draft.adjustments.length + 1} initial={sheet?.initial ?? null} catalog={catalog}
         firstName={firstName} check={check} onSubmit={submitAdjustment} />
       <DeleteScenarioSheet open={deleting} onOpenChange={setDeleting} screen={screen} scenarioId={open?.id ?? null} stamp={screen}
         onSaved={(message) => { setDeleting(false); onSaved(message); router.replace(listHref()); router.refresh(); }} onConflict={() => router.refresh()} />

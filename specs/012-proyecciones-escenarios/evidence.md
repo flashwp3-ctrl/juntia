@@ -75,3 +75,9 @@ Antes de repetirlo se corrió en local axe, el barrido de anchos y el texto al 2
 | Desplazamiento horizontal con texto al 200 %: cifras principales, título, «Editar» y «Quitar», mes a mes de la comparación, avisos y la marca | Columnas que pueden encoger, filas que saltan de línea y palabras que parten |
 
 Queda un aviso **moderado** de axe (`landmark-unique`), que no bloquea: al comparar dos escenarios hay dos secciones «Avisos de la proyección». Las 36 capturas se rehicieron después de estos cambios.
+
+### F198-02 (revisión de GPT sobre `5314e7af`)
+
+El editor recalculaba con la instantánea ampliada, pero los selectores, los nombres y la validación seguían con el catálogo de la primera lectura: una recurrencia que empieza después del horizonte inicial entraba en el cálculo y no se podía elegir. Ahora el catálogo del editor sale de la instantánea vigente (`referencesOf`), sin lecturas nuevas. Prueba dirigida en `projections.test.tsx` (3 meses, recurrencia en el sexto, ampliar a 12, elegir, ajustar, calcular y guardar con una sola lectura); falla con el código anterior.
+
+Límite que queda: si un ajuste ya guardado señala una recurrencia que empieza después del horizonte **guardado** del escenario, al abrirlo se muestra con el nombre genérico y no se puede editar (sí quitar o guardar tal cual) hasta ampliar el horizonte, porque la lectura no trae instancias más allá.
