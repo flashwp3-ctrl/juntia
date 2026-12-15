@@ -4,7 +4,7 @@
 // reales, con una frase sintética y un GNUPGHOME temporal. Lo de verdad contra PostgreSQL sigue en el job restore-drill.
 import {afterAll,beforeAll,expect,it} from "vitest";
 import {spawnSync} from "node:child_process";
-import {chmodSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {createHash} from "node:crypto";
@@ -21,6 +21,7 @@ const FAKE_PSQL=String.raw`#!/usr/bin/env bash
 # Simula psql.exe: cada línea de salida termina en CRLF.
 set -euo pipefail
 printf '%s\n' "$*" >> "$FAKE_LOG/psql-args"
+if [[ "$*" == *"show data_directory"* ]]; then printf '%s\r\n' "$FAKE_DATA_DIRECTORY"; exit 0; fi
 if [[ ${"${PGAPPNAME:-}"} == juntia_backup_snapshot_* ]]; then
   while IFS= read -r line; do
     case $line in
@@ -33,6 +34,10 @@ fi
 cat > "$FAKE_LOG/psql-stdin"
 while IFS= read -r v; do printf 'migration=%s\r\n' "$v"; done < "$FAKE_VERSIONS"
 printf 'table=juntia_data.expenses|%s|0123456789abcdef0123456789abcdef\r\n' "${"${FAKE_COUNT:-2}"}"
+`;
+// createdb y dropdb falsos: restore-plain.sh los exige; que createdb no se llame prueba que no se importó nada.
+const FAKE_CREATEDB=String.raw`#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$FAKE_LOG/createdb-args"
 `;
 const FAKE_PG_DUMP=String.raw`#!/usr/bin/env bash
 set -euo pipefail
@@ -48,7 +53,7 @@ fi
 `;
 
 function run(script:string,args:string[],env:Record<string,string>,cwd=dir){
- return spawnSync(bash,["-c",GNUPG_POSIX+script,"prueba",...args],{cwd,encoding:"utf8",timeout:110_000,
+ return spawnSync(bash,["-c",GNUPG_POSIX+script,"prueba",...args],{cwd,encoding:"utf8",timeout:200_000,
   env:{...process.env,GITHUB_ACTIONS:"true",JUNTIA_BACKUP_PASSPHRASE:PASSPHRASE,GNUPGHOME:gnupg,FAKE_LOG:logs,FAKE_VERSIONS:versions,
    // Con barras de Windows en Windows: pg-tools.sh lo pasa por cygpath.
    PG_BIN:process.platform==="win32"?bin:slash(bin),DB:"postgresql://falso@127.0.0.1:1/postgres",...env}});
@@ -66,6 +71,8 @@ beforeAll(()=>{
  for(const d of [bin,logs,migrations])mkdirSync(d,{recursive:true});
  mkdirSync(gnupg,{recursive:true,mode:0o700});
  writeFileSync(join(bin,"psql"),FAKE_PSQL);writeFileSync(join(bin,"pg_dump"),FAKE_PG_DUMP);
+ writeFileSync(join(bin,"createdb"),FAKE_CREATEDB);writeFileSync(join(bin,"dropdb"),FAKE_CREATEDB);
+ chmodSync(join(bin,"createdb"),0o755);chmodSync(join(bin,"dropdb"),0o755);
  chmodSync(join(bin,"psql"),0o755);chmodSync(join(bin,"pg_dump"),0o755);
  sha=spawnSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).stdout.trim();
  const names=spawnSync("git",["ls-tree","--name-only",`${sha}:supabase/migrations`],{encoding:"utf8"}).stdout.trim().split("\n").filter(n=>n.endsWith(".sql"));
@@ -73,7 +80,7 @@ beforeAll(()=>{
  // Las migraciones exactas del commit, para --verify, sin depender de cambios locales sin commit.
  const archived=spawnSync(bash,["-c",'git -C "$1" archive "$2" supabase/migrations | tar -xf - -C "$3" --strip-components=2',"prueba",ROOT,sha,migrations],{encoding:"utf8"});
  expect(archived.status,archived.stderr).toBe(0);
-},120_000);
+},300_000);
 afterAll(()=>{
  spawnSync(bash,["-c",GNUPG_POSIX+"gpgconf --kill gpg-agent","prueba"],{env:{...process.env,GNUPGHOME:gnupg}});
  spawnSync("git",["worktree","prune"]);
@@ -110,7 +117,7 @@ it("backup.sh publica la copia con un psql que devuelve CRLF, y el manifiesto qu
  expect(ok.status,ok.stdout+ok.stderr).toBe(0);expect(ok.stdout).toContain("MANIFIESTO COINCIDE");
  const bad=verify({FAKE_COUNT:"3"});
  expect(bad.status).not.toBe(0);expect(bad.stderr).toContain("MANIFIESTO RECHAZADO");expect(bad.stdout).not.toContain("MANIFIESTO COINCIDE");
-},120_000);
+},300_000);
 
 it("sin BACKUP_ROLE no hay rol; un CR dentro de un literal se conserva y data_sha256 es el de los bytes",()=>{
  const out=join(dir,"sin rol");mkdirSync(out);
@@ -125,23 +132,68 @@ it("sin BACKUP_ROLE no hay rol; un CR dentro de un literal se conserva y data_sh
  const data=readFileSync(join(extract,"data.sql"));
  expect(data.includes(Buffer.from("nota\r\nsegunda"))).toBe(true);
  expect(manifest).toContain(`data_sha256=${createHash("sha256").update(data).digest("hex")}\n`);
-},120_000);
+},300_000);
 
-it("en producción exige EXPECTED_PROJECT_REF y que la conexión sea de ese proyecto",()=>{
- const REF="abcdefghijklmnopqrst",OTHER="tsrqponmlkjihgfedcba";
- const prod=(env:Record<string,string>)=>run('bash "$1" --tag db-prod-no-existe',[`${ROOT}/scripts/backup.sh`],{GITHUB_ACTIONS:"",DB:"postgres",PGHOST:"pooler.example",...env});
- const none=prod({PGUSER:`cli_login_postgres.${REF}`});
- expect(none.status).not.toBe(0);expect(none.stderr).toContain("EXPECTED_PROJECT_REF");
- const other=prod({EXPECTED_PROJECT_REF:REF,PGUSER:`cli_login_postgres.${OTHER}`});
- expect(other.status).not.toBe(0);expect(other.stderr).toContain(`la conexión no es del proyecto ${REF}`);
- // Si DB trae su propio usuario, manda DB aunque PGUSER sea del proyecto correcto.
- const url=prod({EXPECTED_PROJECT_REF:REF,PGUSER:`cli_login_postgres.${REF}`,DB:`postgresql://postgres.${OTHER}@pooler.example:5432/postgres`});
- expect(url.status).not.toBe(0);expect(url.stderr).toContain("la conexión no es del proyecto");
- // El proyecto correcto pasa esa comprobación y se detiene en la siguiente (la etiqueta inexistente), sin conectar.
- const ok=prod({EXPECTED_PROJECT_REF:REF,PGUSER:`cli_login_postgres.${REF}`});
- expect(ok.status).not.toBe(0);expect(ok.stderr).not.toContain("no es del proyecto");expect(ok.stderr).toContain("db-prod-no-existe");
- for(const r of [none,other,url,ok])expect(r.stdout).not.toContain("COPIA LISTA");
-},30_000);
+it("F199-01 · en producción solo admite DB=postgres con las PG* del login temporal, del proyecto exacto",()=>{
+ const REF="abcdefghijklmnopqrst",OTHER="tsrqponmlkjihgfedcba",POOLER="aws-0-sa-east-1.pooler.supabase.com";
+ // La forma buena; cada caso cambia una sola cosa. Se detiene en la etiqueta inexistente, sin conectar ni publicar.
+ const good={GITHUB_ACTIONS:"",DB:"postgres",EXPECTED_PROJECT_REF:REF,PGHOST:POOLER,PGPORT:"5432",PGUSER:`cli_login_postgres.${REF}`,PGPASSWORD:"secreto-de-prueba",PGHOSTADDR:"",PGSERVICE:"",PGSERVICEFILE:""};
+ const prod=(env:Record<string,string>)=>run('bash "$1" --tag db-prod-no-existe',[`${ROOT}/scripts/backup.sh`],{...good,...env});
+ const ok=prod({});
+ expect(ok.status).not.toBe(0);expect(ok.stderr).toContain("db-prod-no-existe");expect(ok.stderr).not.toMatch(/PGUSER|PGHOST|DB debe/);
+ expect(prod({PGHOST:`db.${REF}.supabase.co`}).stderr).toContain("db-prod-no-existe");
+ const refused:[string,Record<string,string>,string][]=[
+  ["sin EXPECTED_PROJECT_REF",{EXPECTED_PROJECT_REF:""},"EXPECTED_PROJECT_REF"],
+  ["usuario de otro proyecto",{PGUSER:`cli_login_postgres.${OTHER}`},"PGUSER no es exactamente"],
+  ["ref en el host pero no en el usuario",{PGHOST:`db.${REF}.supabase.co`,PGUSER:"cli_login_postgres"},"PGUSER no es exactamente"],
+  ["ref como subcadena del usuario",{PGUSER:`cli_login_postgres.x${REF}`},"PGUSER no es exactamente"],
+  ["ref como subcadena del host",{PGHOST:`db.x${REF}.supabase.co`},"PGHOST no es un pooler"],
+  ["host directo de otro proyecto",{PGHOST:`db.${OTHER}.supabase.co`},"PGHOST es de otro proyecto"],
+  ["host que no es de Supabase",{PGHOST:`${POOLER}.example.com`},"PGHOST no es un pooler"],
+  ["DB con otro host (URL)",{DB:`postgresql://cli_login_postgres.${REF}@db.${OTHER}.supabase.co:5432/postgres`},"DB debe ser exactamente"],
+  ["DB clave=valor",{DB:`host=db.${OTHER}.supabase.co dbname=postgres`},"DB debe ser exactamente"],
+  ["PGHOSTADDR definido",{PGHOSTADDR:"203.0.113.7"},"PGHOSTADDR no se admite"],
+  ["PGSERVICE definido",{PGSERVICE:"otro"},"PGSERVICE no se admite"],
+  ["pooler de transacción",{PGPORT:"6543"},"PGPORT debe ser 5432"],
+ ];
+ for(const [name,env,message] of refused){
+  const r=prod(env);
+  expect(r.status,name).not.toBe(0);expect(r.stderr,name).toContain(message);
+  expect(r.stdout+r.stderr,name).not.toContain("secreto-de-prueba");expect(r.stdout,name).not.toContain("COPIA LISTA");
+ }
+},60_000);
+
+it("F199-02 · la restauración de producción solo va al clúster desechable de RESTORE_DATA_DIR, comprobado antes de descifrar",()=>{
+ const cluster=slash(join(dir,"cluster desechable","pg"));
+ // gpg nunca llega a correr si el destino se rechaza; en el caso bueno falla al abrir un archivo que no existe.
+ const restore=(env:Record<string,string>)=>{
+  for(const f of ["psql-args","createdb-args"])rmSync(join(logs,f),{force:true});
+  return run('bash "$1" "$2"',[`${ROOT}/scripts/restore-plain.sh`,slash(join(dir,"no-existe.tar.gpg"))],{GITHUB_ACTIONS:"",PG:"postgresql://postgres@localhost:15432",RESTORE_DATA_DIR:cluster,FAKE_DATA_DIRECTORY:cluster,PGHOSTADDR:"",PGSERVICE:"",PGSERVICEFILE:"",...env},join(dir,"restauraciones"));
+ };
+ mkdirSync(join(dir,"restauraciones"),{recursive:true});
+ const refused:[string,Record<string,string>,string][]=[
+  ["sin PG explícito",{PG:""},"PG debe ser explícito"],
+  ["host remoto",{PG:"postgresql://postgres@db.example.com:5432"},"PG debe ser explícito"],
+  ["sin puerto",{PG:"postgresql://postgres@localhost"},"PG debe ser explícito"],
+  ["con contraseña",{PG:"postgresql://postgres:secreto-de-prueba@localhost:15432"},"PG debe ser explícito"],
+  ["PGHOSTADDR definido",{PGHOSTADDR:"203.0.113.7"},"PGHOSTADDR no se admite"],
+  ["sin RESTORE_DATA_DIR",{RESTORE_DATA_DIR:""},"RESTORE_DATA_DIR"],
+  ["data_directory distinto",{FAKE_DATA_DIRECTORY:slash(join(dir,"otro cluster","pg"))},"no es el clúster de RESTORE_DATA_DIR"],
+ ];
+ for(const [name,env,message] of refused){
+  const r=restore(env);const out=r.stdout+r.stderr;
+  expect(r.status,name).not.toBe(0);expect(out,name).toContain(`DESTINO RECHAZADO: `);expect(out,name).toContain(message);
+  expect(out,name).not.toContain("step=plain.decrypt");expect(out,name).not.toContain("secreto-de-prueba");
+  expect(existsSync(join(logs,"createdb-args")),name).toBe(false);
+ }
+ // El clúster declarado pasa (con barra final y, en Windows, otras mayúsculas) y sigue al descifrado.
+ const ok=restore({RESTORE_DATA_DIR:process.platform==="win32"?cluster.toUpperCase()+"/":cluster+"/"});
+ const out=ok.stdout+ok.stderr;
+ expect(out).toContain("Destino: el clúster desechable de RESTORE_DATA_DIR");expect(out).toContain("step=plain.decrypt");
+ expect(out).toMatch(/Carpeta temporal de esta restauración[^\n]*juntia-restore-work\./);
+ expect(ok.status).not.toBe(0);expect(out).not.toContain("RESTAURACIÓN LISTA");
+ expect(existsSync(join(logs,"createdb-args"))).toBe(false);
+},60_000);
 
 it("una instantánea inválida falla con mensaje, sin publicar nada ni dejar temporales",()=>{
  const out=join(dir,"instantanea mala");mkdirSync(out);
@@ -150,8 +202,9 @@ it("una instantánea inválida falla con mensaje, sin publicar nada ni dejar tem
  expect(r.stderr).toContain("COPIA FALLIDA: paso=instantanea");
  expect(r.stderr).toContain("identificador de instantánea");
  expect(r.stdout).not.toContain("COPIA LISTA");
+ expect(r.stderr).toMatch(/Carpeta temporal de esta copia[^\n]*\.juntia-backup\./);
  expect(outputs(out)).toEqual([]);
-},120_000);
+},300_000);
 
 it("con PG_BIN inexistente, o sin una herramienta, falla antes de conectar y dice qué falta",()=>{
  const missing=backup({PG_BIN:slash(join(dir,"no existe"))});

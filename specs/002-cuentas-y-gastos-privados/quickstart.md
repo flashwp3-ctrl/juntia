@@ -412,9 +412,11 @@ y los arreglos (PR #199, 15 de diciembre de 2026):
 | Binarios fuera del PATH | El instalador de EDB deja `psql` y `pg_dump` en `C:/Program Files/PostgreSQL/17/bin` | `PG_BIN` opcional, con barras de Windows o de Git Bash (`scripts/pg-tools.sh`). Si falta una herramienta, el mensaje lo dice antes de conectar |
 | Carpeta de trabajo | `git describe` corría en la carpeta actual, así que había que correr el script dentro del repo y la copia quedaba en la raíz de un repositorio público, sin `.gitignore` | `git -C "$ROOT"`: se corre desde una carpeta fuera del repo. Además, `.gitignore` excluye `juntia-*.tar.gpg`, `juntia-*.manifest.txt`, `.juntia-backup.*/` y `juntia-restore-*.log` |
 | Login temporal del CLI | Entra con su propio rol y solo lee las tablas como `postgres` | `BACKUP_ROLE=postgres`: `pg_dump --role` y `SET ROLE` en la sesión del manifiesto, antes del `BEGIN`. El manifiesto corre con `row_security = off`: si el rol no salta la RLS, falla en lugar de contar menos filas |
-| El proyecto equivocado | Nada impedía copiar `juntia-dev` con la etiqueta de producción y darla por buena, porque sus migraciones pueden coincidir | En modo producción es obligatoria `EXPECTED_PROJECT_REF`, y la conexión tiene que nombrarla: el usuario del pooler termina en `.<ref>`, la conexión directa va a `db.<ref>.supabase.co` y, si `DB` trae su propio usuario o host, manda `DB`. El modo `ci` no cambia |
+| El proyecto equivocado | Nada impedía copiar `juntia-dev` con la etiqueta de producción y darla por buena, porque sus migraciones pueden coincidir | En modo producción es obligatoria `EXPECTED_PROJECT_REF`, y la conexión solo se acepta de una forma: `DB=postgres` exacto y las variables `PG*` del login temporal. `PGUSER` tiene que ser exactamente `<usuario>.<ref>`, `PGPORT` 5432 y `PGHOST` un pooler `aws-N-<región>.pooler.supabase.com` o exactamente `db.<ref>.supabase.co`, con el ref esperado. Se rechazan una URL o un `key=value` en `DB`, `PGSERVICE`, `PGSERVICEFILE` y `PGHOSTADDR`. Los mensajes no imprimen la contraseña ni la conexión. El modo `ci` no cambia |
+| El destino de la restauración | `restore-plain.sh` en modo producción iba a `postgresql://postgres@localhost` por omisión, sin comprobar a qué servidor llegaba | En modo producción, `PG` tiene que ser explícito, en `localhost` o `127.0.0.1` y con puerto, sin contraseña. Se rechazan `PGSERVICE`, `PGSERVICEFILE` y `PGHOSTADDR`, y, antes de descifrar, `show data_directory` del servidor tiene que ser la carpeta de `RESTORE_DATA_DIR`. Si no, `DESTINO RECHAZADO: …; no se importó nada`. El modo `ci` y el ensayo no cambian |
+| Restos en `%TEMP%` | Las carpetas temporales eran `tmp.*`, indistinguibles de las de otros programas, y el runbook mandaba borrar `/tmp/tmp.*` | Una carpeta identificable por ejecución (`.juntia-backup.*` en la copia, `juntia-restore-work.*` en la restauración), cuya ruta el script imprime al empezar. Si el proceso muere, se borra esa y solo esa |
 | Etiqueta fija | El script solo admitía la última `db-prod-*` | `--tag db-prod-…` opcional, que tiene que estar en la historia de `origin/main`. El manifiesto sigue rechazando la copia si las migraciones aplicadas no son exactamente las de esa etiqueta |
-| La caché del agente de gpg | El descifrado de comprobación usaba la frase recién escrita, en caché, y no probaba la frase guardada | `--no-symkey-cache` en los dos `gpg` del modo producción: la comprobación pide la frase otra vez, y se pega desde el gestor de contraseñas |
+| La caché del agente de gpg | El descifrado de comprobación usaba la frase recién escrita, en caché, y no probaba la frase guardada | `--no-symkey-cache` en los dos `gpg` del modo producción de `backup.sh` y en el descifrado de producción de `restore-plain.sh`: cada uno pide la frase otra vez, y se pega desde el gestor de contraseñas |
 | `core.autocrlf` | Con `core.autocrlf=true`, el worktree de las migraciones salía con CRLF y los cuerpos de las funciones restauradas habrían llevado CR | `backup.sh` y `restore-plain.sh` crean el worktree con `-c core.autocrlf=false -c core.eol=lf` |
 | Probado sin cambios | `coproc` y `read -t` con un `.exe` nativo, `ln` (enlace duro en NTFS; rechaza un destino que ya existe), `tar` con rutas `/c/…`, rutas con espacios y `git hash-object` con `core.autocrlf=true` funcionan en Git Bash | — |
 | gpg | Sin `--batch`, gpg de Git para Windows abre la ventana de `pinentry-w32` (comprobado el 14 de diciembre de 2026) | Sin cambio: la frase la escribe o la pega el fundador en esa ventana |
@@ -441,9 +443,11 @@ comprobaciones de proyecto, de autocrlf y de caché de gpg llegaron después de 
   acceso al proyecto de producción.
 - Un clon de `flashwp3-ctrl/juntia` y una **carpeta de copias fuera del repositorio**, en un disco NTFS local y fuera de
   carpetas sincronizadas: el paso final es un enlace duro.
-- **`[V]` Volumen cifrado:** la carpeta de copias y la carpeta temporal (`%TEMP%`) deberían estar en un volumen con BitLocker
-  o con el cifrado de dispositivo de Windows activo. `data.sql` existe en claro mientras dura la copia y la restauración, y
-  `rm -rf` no es un borrado seguro. Se comprueba en Configuración › Privacidad y seguridad › Cifrado del dispositivo, o con
+- **`[V]` Volumen cifrado:** la carpeta de copias (donde la copia crea su `.juntia-backup.*`), la carpeta temporal
+  (`%TEMP%`, donde la restauración crea `juntia-restore.*` y `juntia-restore-work.*`) y la carpeta del clúster desechable
+  (`juntia-restore.*/pg`, que guarda los datos restaurados) deberían estar en un volumen con BitLocker o con el cifrado de
+  dispositivo de Windows activo. `data.sql` existe en claro mientras dura la copia y la restauración, el clúster guarda los
+  datos en claro hasta que se borra, y `rm -rf` no es un borrado seguro. Se comprueba en Configuración › Privacidad y seguridad › Cifrado del dispositivo, o con
   `manage-bde -status` en una terminal de administrador.
 
 #### Copia de producción (con el «sí» del fundador)
@@ -490,6 +494,10 @@ comprobaciones de proyecto, de autocrlf y de caché de gpg llegaron después de 
    - `DB=postgres` es el nombre de la base. El servidor, el puerto, el usuario y la contraseña temporal salen de las
      variables `PG*`, que solo viven en esa ventana. El pooler de esas variables es el de **sesión** (puerto 5432), el que
      exige la instantánea compartida. Si la conexión no es de `EXPECTED_PROJECT_REF`, el script para antes de conectar.
+   - Solo se acepta esa forma: `DB=postgres` y las variables `PG*` del `eval`, con `PGUSER` `cli_login_postgres.<ref>`, un
+     host del pooler de Supabase y el puerto 5432. Si la ventana trae `PGHOSTADDR`, `PGSERVICE` o `PGSERVICEFILE` de otra
+     cosa, el script para y pide el `unset`. Ningún mensaje imprime la contraseña ni la conexión.
+   - Al empezar, el script imprime la ruta de su carpeta temporal (`Carpeta temporal de esta copia …`): es la del paso 5.
    - gpg abre la ventana de `pinentry-w32` tres veces: la frase, su repetición y, para el descifrado de comprobación, la
      frase otra vez. **Esta tercera vez se pega desde el gestor de contraseñas**, sin reescribirla: así la comprobación
      prueba la frase guardada. Nadie más la ve.
@@ -510,10 +518,11 @@ comprobaciones de proyecto, de autocrlf y de caché de gpg llegaron después de 
    se pega en la evidencia. El worktree se conserva para la copia semanal o se borra con `git worktree remove`.
 
 5. **Tras un `COPIA FALLIDA`, una interrupción (Ctrl+C) o un cierre de la ventana:** el `trap` borra los temporales cuando
-   el script termina por sí mismo, pero no si se mata el proceso. Se borran a mano los restos, que pueden tener `data.sql`
-   en claro: `rm -rf <carpeta-de-copias>/.juntia-backup.*` y, de una restauración, las carpetas `tmp.*` de `%TEMP%`
-   (`rm -rf /tmp/tmp.*` en Git Bash, que es esa misma carpeta). `rm -rf` no es un borrado seguro: por eso la `[V]` del
-   volumen cifrado.
+   el script termina por sí mismo, pero no si se mata el proceso. Entonces se borra a mano **solo la carpeta que esa
+   ejecución imprimió al empezar** (`Carpeta temporal de esta copia …: <ruta>/.juntia-backup.XXXXXX`), que puede tener
+   `data.sql` en claro: `rm -rf -- '<esa ruta>'`. Nunca un comodín como `.juntia-backup.*` o `/tmp/tmp.*`, que puede
+   alcanzar la carpeta de otra ejecución o de otro programa. La restauración se limpia como dice su receta. `rm -rf` no es
+   un borrado seguro: por eso la `[V]` del volumen cifrado.
 
 #### Comprobar la copia sin base de datos
 
@@ -551,14 +560,20 @@ que no debe imprimir nada):
 ```bash
 umask 077
 export PG_BIN="C:/Program Files/PostgreSQL/17/bin"
-"$PG_BIN/initdb.exe" -D <carpeta-temporal>/pg -U postgres -A trust -E UTF8 \
-  --locale-provider=builtin --builtin-locale=C.UTF-8 --locale=C
-"$PG_BIN/pg_ctl.exe" -D <carpeta-temporal>/pg -l <carpeta-temporal>/pg.log \
-  -o "-p 15432 -c listen_addresses=localhost -c log_min_error_statement=panic -c log_error_verbosity=terse" start
-cd <carpeta-de-copias>
-PG=postgresql://postgres@localhost:15432 bash <clon-de-juntia>/scripts/restore-plain.sh <copia>.tar.gpg
-"$PG_BIN/pg_ctl.exe" -D <carpeta-temporal>/pg stop
-rm -rf <carpeta-temporal>
+RESTORE_TMP=$(mktemp -d "${TMPDIR:-/tmp}/juntia-restore.XXXXXX") && echo "Carpeta de esta restauración: $RESTORE_TMP"
+export RESTORE_DATA_DIR="$RESTORE_TMP/pg"
+"$PG_BIN/initdb.exe" -D "$RESTORE_DATA_DIR" -U postgres -A trust -E UTF8 \
+    --locale-provider=builtin --builtin-locale=C.UTF-8 --locale=C \
+  && "$PG_BIN/pg_ctl.exe" -D "$RESTORE_DATA_DIR" -l "$RESTORE_TMP/pg.log" -w \
+    -o "-p 15432 -c listen_addresses=localhost -c log_min_error_statement=panic -c log_error_verbosity=terse" start \
+  && (cd <carpeta-de-copias> && TMPDIR="$RESTORE_TMP" PG=postgresql://postgres@localhost:15432 \
+    bash <clon-de-juntia>/scripts/restore-plain.sh <copia>.tar.gpg)
+"$PG_BIN/pg_ctl.exe" -D "$RESTORE_DATA_DIR" -m fast stop
+"$PG_BIN/pg_ctl.exe" -D "$RESTORE_DATA_DIR" status > /dev/null
+case $? in
+  3|4) rm -rf -- "$RESTORE_TMP" && echo "borrada $RESTORE_TMP" ;;   # 3: detenido; 4: initdb no llegó a crear el clúster
+  *) echo "EL SERVIDOR SIGUE EN MARCHA: no se borró $RESTORE_TMP; detenlo con pg_ctl stop y repite estas dos líneas" ;;
+esac
 gpgconf --kill gpg-agent
 ```
 
@@ -573,7 +588,16 @@ gpgconf --kill gpg-agent
 - `--locale-provider=builtin --builtin-locale=C.UTF-8` es la intercalación por punto de código, igual en Windows y en
   Linux. `--locale=C` es solo para la parte de libc, porque Windows no tiene `C.UTF-8` (comprobado: `initdb --locale=C.UTF-8`
   falla en Windows).
-- Si la restauración falla o se interrumpe, se aplica el paso 5 de la copia y se borra la carpeta temporal del clúster.
+- **Una carpeta por restauración:** `mktemp -d` crea `juntia-restore.XXXXXX`, que guarda el clúster (`pg`), `pg.log` y,
+  con `TMPDIR` apuntando a ella, la carpeta de trabajo del script (`juntia-restore-work.*`). Se anota la ruta que imprime
+  el `echo`.
+- **Si `initdb` o `pg_ctl start` fallan**, los `&&` paran la cadena y `restore-plain.sh` no corre. Si el destino no es ese
+  clúster (otro puerto, otro servidor en `localhost:15432`, `RESTORE_DATA_DIR` equivocada), el script para con `DESTINO
+  RECHAZADO` antes de descifrar.
+- **La limpieza solo borra esa carpeta**, y solo si `pg_ctl status` confirma que el servidor está detenido (código 3) o
+  que el clúster no llegó a existir (4). Si la ventana se cerró a medias, se abre otra, se exportan `PG_BIN` y
+  `RESTORE_TMP` con la ruta anotada, y se repiten las líneas desde `export RESTORE_DATA_DIR` sin la cadena de `initdb`: el
+  `stop`, el `status` y el `case`.
 
 **`[V]` antes de la primera restauración real: la intercalación.** El manifiesto ordena cada tabla por su clave primaria, y
 hay claves de texto (`email`, `id text`, `idempotency_key`): la huella solo coincide si la base restaurada ordena el texto

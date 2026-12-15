@@ -25,14 +25,25 @@ done
 STEP=referencia
 if [[ $MODE = production ]]; then
   [[ -z "${BACKUP_NAME:-}${BACKUP_TEST_CORRUPT:-}" ]] || fail 'BACKUP_NAME y BACKUP_TEST_CORRUPT son solo del ensayo de CI'
-  # El proyecto: nada más impediría copiar juntia-dev con la etiqueta de producción y darla por buena (sus migraciones
-  # pueden coincidir). La conexión tiene que nombrar la ref esperada: el usuario del pooler termina en «.<ref>» y la
-  # conexión directa va a db.<ref>.supabase.co. Si DB trae su propio usuario o host (URL o clave=valor), manda DB.
+  # El proyecto (F199-01): nada más impediría copiar juntia-dev con la etiqueta de producción y darla por buena (sus
+  # migraciones pueden coincidir). Solo se admite la forma documentada (quickstart de la 002 §4.4): DB=postgres y las
+  # variables PG* del login temporal del CLI. Cualquier otra (URL, clave=valor, servicio, hostaddr) podría llevar la
+  # conexión a un sitio distinto del que se valida. Los mensajes no imprimen la contraseña ni la conexión.
   REF_EXPECTED=${EXPECTED_PROJECT_REF:-}
   [[ $REF_EXPECTED =~ ^[a-z0-9]{20}$ ]] || fail 'exporta EXPECTED_PROJECT_REF con la ref del proyecto de producción (20 caracteres)'
-  if [[ $DB == *://* || $DB == *=* ]]; then connection_identity=$DB; else connection_identity="${PGUSER:-} ${PGHOST:-}"; fi
-  [[ $connection_identity == *".$REF_EXPECTED"* || $connection_identity == *"db.$REF_EXPECTED."* ]] \
-    || fail "la conexión no es del proyecto $REF_EXPECTED (revisa PGUSER, PGHOST o DB)"
+  [[ $DB = postgres ]] \
+    || fail 'en producción DB debe ser exactamente «postgres»: el servidor y el usuario salen de las variables PG* del login temporal'
+  for var in PGSERVICE PGSERVICEFILE PGHOSTADDR; do
+    [[ -z ${!var:-} ]] || fail "$var no se admite en producción (unset $var)"
+  done
+  [[ ${PGPORT:-} = 5432 ]] || fail 'PGPORT debe ser 5432: el pooler de sesión del login temporal'
+  [[ ${PGUSER:-} =~ ^[a-z_][a-z0-9_]*\.([a-z0-9]{20})$ && ${BASH_REMATCH[1]} = "$REF_EXPECTED" ]] \
+    || fail "PGUSER no es exactamente «<usuario>.$REF_EXPECTED»"
+  if [[ ${PGHOST:-} =~ ^db\.([a-z0-9]{20})\.supabase\.co$ ]]; then
+    [[ ${BASH_REMATCH[1]} = "$REF_EXPECTED" ]] || fail "PGHOST es de otro proyecto, no de $REF_EXPECTED"
+  elif [[ ! ${PGHOST:-} =~ ^aws-[0-9]+-[a-z]{2}-[a-z]+-[0-9]+\.pooler\.supabase\.com$ ]]; then
+    fail 'PGHOST no es un pooler de Supabase (aws-N-<región>.pooler.supabase.com) ni db.<ref>.supabase.co'
+  fi
   # -C "$ROOT": la etiqueta sale del repositorio del script, no de la carpeta actual (la copia puede ir fuera del repo).
   # Por defecto, la última db-prod-* de origin/main. --tag elige otra (p. ej., la de un proyecto que va detrás); da igual
   # cuál: el manifiesto rechaza la copia si las migraciones aplicadas no son exactamente las de esa etiqueta.
@@ -53,6 +64,8 @@ NAME=${BACKUP_NAME:-juntia-$(date +%Y-%m-%dT%H%M%S)}
 [[ $NAME =~ ^juntia-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}$ ]] || fail "nombre no válido: $NAME"
 OUT_GPG="$PWD/$NAME.tar.gpg"; OUT_MAN="$PWD/$NAME.manifest.txt"
 WORK=$(mktemp -d "$PWD/.juntia-backup.XXXXXX"); SRC="$WORK/src"; PUBLISHED=()
+# F199-03: la carpeta de ESTA copia. Si el proceso muere sin pasar por el trap, se borra esa y solo esa.
+echo "Carpeta temporal de esta copia (si se interrumpe, bórrala a mano): $WORK" >&2
 SNAPSHOT_PID= SNAPSHOT_INPUT= SNAPSHOT_OUTPUT=
 cleanup() {
   rc=$?

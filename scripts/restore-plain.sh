@@ -13,10 +13,13 @@ while (($#)); do
 done
 [[ $MODE = production || ( $MODE = ci && ${GITHUB_ACTIONS:-} = true ) ]]
 if [[ $MODE = production ]]; then test -z "${RESTORE_TEST_MIGRATIONS:-}"; fi
+PG_GIVEN=${PG:-}
 PG=${PG:-postgresql://postgres@localhost}; PG=${PG%/}
 STAMP=$(date +%Y%m%dT%H%M%S); DBNAME="juntia_restore_${STAMP}_$$"
 LOG="$PWD/juntia-restore-${STAMP}-$$.log"
-WORK=$(mktemp -d); SRC="$WORK/src"; CREATED_DB=0; VERIFIED=0
+# F199-03: una carpeta identificable por ejecución; si el proceso muere sin pasar por el trap, se borra esa y solo esa.
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/juntia-restore-work.XXXXXX"); SRC="$WORK/src"; CREATED_DB=0; VERIFIED=0
+echo "Carpeta temporal de esta restauración (si se interrumpe, bórrala a mano): $WORK"
 cleanup() {
   rc=$?
   trap - ERR
@@ -36,11 +39,33 @@ cleanup() {
   exit "$rc"
 }
 trap cleanup EXIT
+# F199-02 (decisión 47): en producción, el destino es el clúster desechable de localhost y nada más. Se comprueba antes de
+# descifrar: un destino explícito en localhost con puerto, sin servicio ni hostaddr que lo desvíen, y que su
+# data_directory sea la carpeta que el fundador declara en RESTORE_DATA_DIR. Los mensajes no imprimen la conexión.
+target_refused() { echo "DESTINO RECHAZADO: $*; no se importó nada" | tee -a "$LOG" >&2; exit 1; }
+restore_norm_path() {
+  local p=${1%/}
+  if command -v cygpath > /dev/null 2>&1; then p=$(cygpath -m "$p"); p=${p,,}; fi
+  printf '%s' "${p%/}"
+}
+if [[ $MODE = production ]]; then
+  restore_mark plain.target
+  [[ $PG_GIVEN =~ ^postgres(ql)?://[a-z_][a-z0-9_]*@(localhost|127\.0\.0\.1):[0-9]{1,5}/?$ ]] \
+    || target_refused 'PG debe ser explícito, de la forma postgresql://postgres@localhost:<puerto> (o 127.0.0.1), sin contraseña ni parámetros'
+  for var in PGSERVICE PGSERVICEFILE PGHOSTADDR; do [[ -z ${!var:-} ]] || target_refused "$var no se admite (unset $var)"; done
+  [[ -n ${RESTORE_DATA_DIR:-} ]] || target_refused 'exporta RESTORE_DATA_DIR con la carpeta del clúster desechable (la de initdb -D)'
+  data_directory=$(psql "$PG/postgres" -X -qAt -v ON_ERROR_STOP=1 -c 'show data_directory' 2> /dev/null | tr -d '\r') \
+    || target_refused 'no se pudo leer data_directory del servidor de destino'
+  [[ -n $data_directory && $(restore_norm_path "$data_directory") = "$(restore_norm_path "$RESTORE_DATA_DIR")" ]] \
+    || target_refused 'el servidor de destino no es el clúster de RESTORE_DATA_DIR'
+  echo 'Destino: el clúster desechable de RESTORE_DATA_DIR' | tee -a "$LOG"
+fi
 restore_mark plain.decrypt
 if [[ $MODE = ci ]]; then
   : "${JUNTIA_BACKUP_PASSPHRASE:?}"
   gpg --batch --pinentry-mode loopback --passphrase-fd 3 -d -o "$WORK/juntia.tar" "$ARCHIVE" 3<<<"$JUNTIA_BACKUP_PASSPHRASE"
-else gpg -d -o "$WORK/juntia.tar" "$ARCHIVE"; fi
+# Sin caché del agente: el descifrado prueba la frase guardada, pegada desde el gestor de contraseñas.
+else gpg --no-symkey-cache -d -o "$WORK/juntia.tar" "$ARCHIVE"; fi
 restore_mark plain.archive-check
 test "$(tar -tf "$WORK/juntia.tar" | sort)" = "$(printf 'data.sql\nmanifest.txt')"
 tar -xf "$WORK/juntia.tar" -C "$WORK"
