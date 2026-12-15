@@ -210,6 +210,9 @@ select is(pg_temp.err($q$select public.projection_inputs('me',1,array[gen_random
 -- R4: el horizonte efectivo sale de lo pedido o de los supuestos (36 los de Ana, arriba).
 select is((public.projection_inputs('me')->>'horizon_months')::int,36,'lectura · sin pedirlo, el declarado');
 select is((public.projection_inputs('me',3)->>'horizon_months')::int,3,'lectura · el pedido');
+-- F198-01: abrir un escenario pide 60 meses y la lectura se recorta al horizonte del escenario elegido, y lo trae.
+select is((public.projection_inputs('us',60,array[pg_temp.id('nos')])->>'horizon_months')::int,12,'lectura · recortada al horizonte del escenario');
+select is(jsonb_array_length(public.projection_inputs('us',60,array[pg_temp.id('nos')])->'selected'),1,'lectura · con el escenario elegido');
 insert into k select 'in',public.projection_inputs('me',12);
 select is(pg_temp.v('in')->>'today',pg_temp.day(0)::text,'lectura · un hoy');
 select ok(not exists(select 1 from jsonb_array_elements(pg_temp.v('in')->'occurrences') o where not exists(

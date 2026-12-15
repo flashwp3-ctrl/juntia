@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { creditBalanceAt, simulateCredit, type InstallmentRow, type Scenario } from "@/domain/credits";
 import type { CreditDetail } from "@/lib/db/credits";
+import { carryToScenarioHref, type Prefill } from "@/features/projections/paths";
 import { copy } from "@/lib/copy/es";
 import { CreditHeader, creditPath, linkStyles } from "./credit-ui";
 import { cop, dateLabel, monthYear, rateLabel, toPesos } from "./format";
@@ -49,6 +50,9 @@ export function CreditSimulatorView({ detail, members }: { detail: CreditDetail;
   const insurance = model.next?.insurance ?? 0n;
   const end = model.estimatedEnd ? monthYear(model.estimatedEnd) : "";
   const kindLabel = kind === "single" ? s.single : s.monthly;
+  const carry = (mode: "term" | "payment") => (value === null ? null : carryToScenarioHref({
+    creditId: credit.id, amount: value.toString(), mode, date: kind === "single" ? date : fromRow!.dueDate, frequency: kind === "single" ? "once" : "monthly",
+  } satisfies Prefill));
 
   return (
     <>
@@ -95,8 +99,8 @@ export function CreditSimulatorView({ detail, members }: { detail: CreditDetail;
           <h2 id="sim-alternatives" className="text-[0.75rem] leading-[1.3] font-semibold tracking-[0.04em] text-ink-secondary uppercase">{s.alternatives} · {kindLabel}</h2>
           {result ? (
             <div className="grid gap-4 lg:grid-cols-2">
-              <Alternative title={s.term} icon="flag-checkered" model={model} scenario={result.term} insurance={insurance} mode="term" />
-              <Alternative title={s.installment} icon="arrow-line-down" model={model} scenario={result.installment} insurance={insurance} mode="installment" />
+              <Alternative title={s.term} icon="flag-checkered" model={model} scenario={result.term} insurance={insurance} mode="term" carry={carry("term")} />
+              <Alternative title={s.installment} icon="arrow-line-down" model={model} scenario={result.installment} insurance={insurance} mode="installment" carry={carry("payment")} />
             </div>
           ) : (
             <p className="rounded-[16px] bg-raised px-3.5 py-4 text-[0.875rem] text-ink-secondary">{s.empty}</p>
@@ -116,7 +120,7 @@ export function CreditSimulatorView({ detail, members }: { detail: CreditDetail;
   );
 }
 
-function Alternative({ title, icon, model, scenario, insurance, mode }: { title: string; icon: "flag-checkered" | "arrow-line-down"; model: CreditModel; scenario: Scenario; insurance: bigint; mode: "term" | "installment" }) {
+function Alternative({ title, icon, model, scenario, insurance, mode, carry }: { title: string; icon: "flag-checkered" | "arrow-line-down"; model: CreditModel; scenario: Scenario; insurance: bigint; mode: "term" | "installment"; carry: string | null }) {
   const remaining = remainingIn(scenario, model.today);
   const end = scenario.summary.estimatedEndDate ? monthYear(scenario.summary.estimatedEndDate) : "";
   const newTotal = scenario.summary.installmentCi + insurance;
@@ -139,6 +143,11 @@ function Alternative({ title, icon, model, scenario, insurance, mode }: { title:
         <b className="text-[1.25rem] font-semibold tracking-[-0.01em] text-saving tabular-nums">{cop(scenario.summary.interestSaved)}</b>
         <span className="text-[0.8125rem] text-ink-secondary">{copy.credits.simulator.savedNote}</span>
       </div>
+      {carry ? (
+        <Link href={carry} aria-label={`${copy.projections.carry}: ${title}`} className={linkStyles.secondary}>
+          <AppIcon name="chart-line-up" weight="bold" size={18} />{copy.projections.carry}
+        </Link>
+      ) : null}
     </article>
   );
 }

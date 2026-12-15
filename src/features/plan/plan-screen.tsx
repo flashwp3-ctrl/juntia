@@ -13,6 +13,7 @@ import { DistributionEntry } from "@/features/distribution/distribution-entry";
 import { CreditsEntry } from "@/features/credits/credits-list";
 import { NetWorthEntry } from "@/features/net-worth/entry";
 import { CashFlowEntry } from "@/features/cash-flow/entry";
+import { ProjectionsEntry } from "@/features/projections/entry";
 import type { DistributionScreen } from "@/lib/db/distribution";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -116,6 +117,8 @@ export function PlanScreen({ data, actions, pending = null, distribution }: { da
         <NetWorthEntry context={context} />
         {/* 011 PR B (T020): la entrada a Flujo, sin cifras. */}
         <CashFlowEntry context={context} />
+        {/* 012 PR B (T020): la entrada a Proyecciones, sin cifras. */}
+        <ProjectionsEntry context={context} />
       </section>
 
       <section aria-labelledby="plan-budgets" className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">

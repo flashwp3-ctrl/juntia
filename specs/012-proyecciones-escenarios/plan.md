@@ -239,6 +239,14 @@ Locales y reversibles. Cada una con su alternativa descartada.
   copy recorre las cadenas nuevas buscando los términos prohibidos de FR-101
   (SC-005), y otra, que cada cifra proyectada lleve «proyectado» o «con estos
   supuestos».
+- **R12 · La vista previa del borrador (PR B, P-5a).** Se calcula en el
+  navegador, con el mismo dominio puro, sobre la entrada que la página ya leyó al
+  horizonte del editor: cambiar ajustes u horizontes menores no vuelve a leer.
+  Un horizonte mayor lee una vez, nunca con dos lecturas a la vez; cada render
+  del servidor descarta lo guardado (ADR-025 §8). La instantánea viaja al
+  navegador solo con el editor abierto y es la misma respuesta que
+  `projection_inputs` da a quien la pide, sin las categorías. *Alternativa:*
+  releer por cada cambio. Una lectura completa por cada ajuste.
 
 ## Comps que se piden (34.27.6, punto 3)
 

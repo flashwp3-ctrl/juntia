@@ -451,6 +451,48 @@ test("patrimonio · Sara crea una cuenta y un bien, ve el patrimonio neto y actu
 // (la instancia, prevista y sin sumarse a nada de este mes) y abre «Dónde está el dinero». Qué rompería sin que ninguna capa
 // inferior se entere: la lectura real del servidor con el dominio, el mes que llega por la URL y la sección que cambia en
 // el cliente. Las cifras, la coherencia y la idempotencia viven en dominio, pgTAP, integración y componentes.
+// 012 PR B · T032 (R9): un solo caso, en la spec del área de Plan. FR-117: ninguna spec E2E nueva.
+test("proyecciones · Sara ve la base, crea el escenario «Viaje» con un gasto único, lo compara y lo borra", async ({ browser, baseURL }, testInfo) => {
+  test.slow();
+  const k = copy.projections;
+  const pair = await seedCouple({ index: testInfo.parallelIndex });
+  const { error } = await pair.sara.client.rpc("create_recurring_rule", {
+    p_idempotency_key: randomUUID(), p_kind: "income", p_context: "me", p_goal_id: null, p_unit: "month", p_interval: 1, p_start_date: today(),
+    p_day: { ref_day: Number(today().slice(8)) }, p_end_date: null, p_occurrence_count: null,
+    p_version: { name: "Salario", amount_kind: "fixed", amount_minor: moneyFromPesos(4_200_000n).amountMinor.toString(), income_type: "usual", certainty: "fixed" },
+  });
+  if (error) throw error;
+
+  const sara = await open(browser, baseURL!, pair.sara, "me", "me", 390);
+  const main = sara.page.getByRole("main");
+  await sara.page.goto("/plan/proyecciones");
+  await expect(main.getByRole("region", { name: k.assumptions.title, exact: true })).toBeVisible();
+
+  await main.getByRole("tab", { name: k.sections.scenarios, exact: true }).click();
+  await main.getByRole("link", { name: k.scenarios.create, exact: true }).click();
+  await main.getByLabel(k.editor.name).fill("Viaje");
+  await main.getByRole("button", { name: k.editor.add, exact: true }).click();
+  const dialog = sara.page.getByRole("dialog", { name: k.editor.addTitle, exact: true });
+  await dialog.getByRole("button", { name: new RegExp(k.kinds.expense_once) }).click();
+  await dialog.getByLabel(k.editor.label).fill("Viaje");
+  await dialog.getByLabel(k.editor.amount, { exact: true }).fill("1200000");
+  await dialog.getByRole("button", { name: k.editor.saveAdjustment, exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await main.getByRole("button", { name: k.editor.save, exact: true }).click();
+  await expect(main.getByText(k.scenarios.saved, { exact: true })).toBeVisible();
+  await expect(sara.page).toHaveURL(/escenario=[0-9a-f-]{36}/);
+
+  await main.getByRole("link", { name: k.scenarios.compareWithBase, exact: true }).click();
+  await expect(main.getByRole("region", { name: k.compare.title, exact: true })).toBeVisible();
+  await expect(main.getByText(k.compare.noVerdict, { exact: true })).toBeVisible();
+
+  await main.getByRole("link", { name: new RegExp(`^${k.scenarios.open("Viaje")} `) }).click();
+  await main.getByRole("button", { name: k.scenarios.deleteAction, exact: true }).click();
+  await sara.page.getByRole("dialog", { name: k.scenarios.deleteTitle, exact: true }).getByRole("button", { name: k.scenarios.deleteAction, exact: true }).click();
+  await expect(main.getByText(k.scenarios.deleted, { exact: true })).toBeVisible();
+  await sara.context.close();
+});
+
 test("flujo · Sara ve lo que ya pasó y lo que está por confirmar, pasa al mes siguiente y abre «Dónde está el dinero»", async ({ browser, baseURL }, testInfo) => {
   test.slow();
   const k = copy.cashFlow;
