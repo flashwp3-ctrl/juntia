@@ -476,7 +476,7 @@ comprobaciones de proyecto, de autocrlf y de caché de gpg llegaron después de 
    ```
 
    La descarga es del orden de la primera suma (`pg_table_size`, con TOAST), más el texto de los `INSERT`. Por encima de
-   100 MB necesita el «sí» de un fundador. La segunda consulta es para la `[V]` de la intercalación (abajo); su resultado se
+   100 MB necesita el «sí» de un fundador. La segunda consulta es para la intercalación (abajo); su resultado se
    anota en la evidencia.
 
 3. **La copia, enseguida.** El login temporal caduca en minutos: si pasó más de ~5 minutos desde el paso 2, se vuelve a
@@ -563,7 +563,7 @@ export PG_BIN="C:/Program Files/PostgreSQL/17/bin"
 RESTORE_TMP=$(mktemp -d "${TMPDIR:-/tmp}/juntia-restore.XXXXXX") && echo "Carpeta de esta restauración: $RESTORE_TMP"
 export RESTORE_DATA_DIR="$RESTORE_TMP/pg"
 "$PG_BIN/initdb.exe" -D "$RESTORE_DATA_DIR" -U postgres -A trust -E UTF8 \
-    --locale-provider=builtin --builtin-locale=C.UTF-8 --locale=C \
+    --locale-provider=icu --icu-locale=en-US --locale=C \
   && "$PG_BIN/pg_ctl.exe" -D "$RESTORE_DATA_DIR" -l "$RESTORE_TMP/pg.log" -w \
     -o "-p 15432 -c listen_addresses=localhost -c log_min_error_statement=panic -c log_error_verbosity=terse" start \
   && (cd <carpeta-de-copias> && TMPDIR="$RESTORE_TMP" PG=postgresql://postgres@localhost:15432 \
@@ -585,9 +585,12 @@ gpgconf --kill gpg-agent
   ese mismo usuario.
 - **`pg.log` nunca se pega** en la evidencia, en un PR ni en un chat. Los dos `-c` de arranque evitan que el servidor
   escriba las sentencias que fallan, pero un error puede seguir citando valores. Se borra con la carpeta temporal.
-- `--locale-provider=builtin --builtin-locale=C.UTF-8` es la intercalación por punto de código, igual en Windows y en
-  Linux. `--locale=C` es solo para la parte de libc, porque Windows no tiene `C.UTF-8` (comprobado: `initdb --locale=C.UTF-8`
-  falla en Windows).
+- `--locale-provider=icu --icu-locale=en-US` es la intercalación de producción (ICU `en-US`; la consulta del 15 de
+  diciembre de 2026, abajo), igual en Windows y en Linux. `--locale=C` es solo para la parte de libc, porque Windows no
+  tiene `C.UTF-8` (comprobado: `initdb --locale=C.UTF-8` falla en Windows). Si un día producción cambia de intercalación,
+  la segunda consulta del paso 2 lo dice, y el `initdb` se ajusta antes de restaurar.
+  - *Constancia:* hasta el 15 de diciembre de 2026, la receta usaba `--locale-provider=builtin --builtin-locale=C.UTF-8`,
+    el orden por punto de código, porque suponía que producción ordenaba así.
 - **Una carpeta por restauración:** `mktemp -d` crea `juntia-restore.XXXXXX`, que guarda el clúster (`pg`), `pg.log` y,
   con `TMPDIR` apuntando a ella, la carpeta de trabajo del script (`juntia-restore-work.*`). Se anota la ruta que imprime
   el `echo`.
@@ -599,10 +602,19 @@ gpgconf --kill gpg-agent
   `RESTORE_TMP` con la ruta anotada, y se repiten las líneas desde `export RESTORE_DATA_DIR` sin la cadena de `initdb`: el
   `stop`, el `status` y el `case`.
 
-**`[V]` antes de la primera restauración real: la intercalación.** El manifiesto ordena cada tabla por su clave primaria, y
-hay claves de texto (`email`, `id text`, `idempotency_key`): la huella solo coincide si la base restaurada ordena el texto
-igual que producción. La segunda consulta del paso 2 lo dice. Si producción no ordena por punto de código (`C`, `C.UTF-8` o
-`builtin`), se elige en `initdb` un proveedor y una intercalación equivalentes antes de restaurar.
+**La intercalación (era una `[V]`; resuelta el 15 de diciembre de 2026).** El manifiesto ordena cada tabla por su clave
+primaria, y hay claves de texto (`email`, `id text`, `idempotency_key`): la huella solo coincide si la base restaurada ordena
+el texto igual que producción. La segunda consulta del paso 2 lo dice, y el 15 de diciembre de 2026 dio ICU `en-US`
+(`datlocprovider` = `i`, `datlocale` = `en-US`), no el orden por punto de código que suponía la receta. Por eso el `initdb`
+del destino A usa `--locale-provider=icu --icu-locale=en-US`. La consulta se repite antes de cada restauración real: si da
+otra cosa, se elige en `initdb` un proveedor y una intercalación equivalentes antes de restaurar.
+
+**Primera corrida real (15 de diciembre de 2026; 005-T079 y T097).** Con el GO de GPT sobre el #199 y el «sí» de los
+fundadores, sobre producción con solo datos de prueba. El fundador confirmó el cifrado del disco y escribió la frase en
+`pinentry`; la estimación fue de 392 kB. Salieron `COPIA LISTA` (referencia `db-prod-2026-12-14-proyecciones`),
+`MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`, con 32 migraciones y 47 tablas, en un clúster desechable creado con la
+intercalación de producción; después se detuvo y se borró su carpeta. La salida está en `specs/005-gate-mvp-1/evidence.md`,
+«Antes del uso con datos reales».
 
 ## 5. Revisión de un PR de implementación
 

@@ -51,6 +51,7 @@ Las migraciones se aplicaron en producción el **12 de diciembre de 2026**, con 
 ## 4. Lo que sigue abierto (salvedades)
 
 - **T035:** SC-006, SC-007, SC-008 y VoiceOver en iPhone con Safari sobre US1 a US3. Lo hacen los dos fundadores. Queda pendiente, sin darse por superada.
+  - *Sustituida (decisión 48; 15 dic 2026):* agentes «usuario nuevo» con datos ficticios registraron cuentas y un bien con el total exacto, actualizaron cinco saldos en bloque y ninguno sumó lo propio con la parte de Nosotros; un sustituto de VoiceOver recorrió US1 a US3. Pasan (SC-007) o pasan con observaciones (D7, D8 y B4, corregidos en el #200). No la hicieron los fundadores: los tiempos de SC-006 y SC-007 y VoiceOver real en iPhone quedan para el feedback del uso real (maestro, 48.3).
 - **Revalidación con datos reales de K** (32.3): la fila «K · Cuentas, activos y patrimonio» de `specs/005-gate-mvp-1/evidence.md` sigue **pendiente**. Empieza con el uso con datos reales, y por la 36.3 eso ocurre cuando estén los siete bloques.
 - **El primer bien o la primera cuenta reales:** la copia previa a cada migración de producción será obligatoria (32.4).
 - **Mejoras registradas, no bloqueantes:** el a11y intermitente de `home-plan.a11y.ts` (`ERR_ABORTED` en `/`), que apareció una vez en el gate del #186 y no se repitió.

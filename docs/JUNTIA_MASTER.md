@@ -762,8 +762,8 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
   - **Equivalencia del despliegue (31.8):** `git diff --name-only 2a99a3e f99d99d` lista 29 archivos, todos `.md`, sin código, configuración, migraciones ni pruebas. Este PR también cambia solo documentos, así que la equivalencia se mantiene al mergearlo.
   - **La sesión de FR-013** se hizo en `juntia-dev`, con un build de producción, revisando los registros del servidor de la app. Las líneas propias de Vercel en producción se revisan en la repetición de los 7 días (decisión 31, segunda precisión del 1 de diciembre de 2026).
   - **Pendiente antes del uso con datos reales** (precondición de 005-T094; nada de esto está superado; salida en `specs/005-gate-mvp-1/evidence.md`, «Antes del uso con datos reales»):
-    - la copia cifrada de producción (T079) y la **restauración real** (V14, T097);
-    - la cadencia semanal de copias (FR-062);
+    - la copia cifrada de producción (T079) y la **restauración real** (V14, T097). **Hechas el 15 de diciembre de 2026** (decisión 47, destino A): `COPIA LISTA`, `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`, con datos de prueba; la fila está en `specs/005-gate-mvp-1/evidence.md`, «Antes del uso con datos reales»;
+    - la cadencia semanal de copias (FR-062), que sigue pendiente: el día fijo, el dueño y el recordatorio los eligen los fundadores;
     - V3, el humo de release, con la parte A de V10, la exportación con un gasto ficticio (T081, T089);
     - «Mi cuenta → Privacidad» en producción (FR-067);
     - V11, la recuperación de acceso, con el límite de correos de Auth (T090);
@@ -807,16 +807,25 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
   - **Recurrentes y calendario (spec 007): aceptada con salvedades el 9 de diciembre de 2026**, condicionada al GO de GPT sobre su PR de cierre (decisión 29.22).
     - Alejandro respondió, literalmente: «Aceptar ya con excepción».
     - Las salvedades: T117, T118, T119 y T120 quedan como pendientes expresos de la excepción, sin darse por superados; SC-003 pasa con la salvedad de T019.
+    - *15 de diciembre de 2026:* T119 queda sustituida por la verificación con agentes (decisión 48), con sus salvedades; no se da por hecha por los fundadores. T117, T118 y T120 no cambian.
     - La evidencia está en `specs/007-recurrentes-calendario/evidence.md`.
   - **Créditos y deudas (spec 009): aceptada con salvedades el 12 de diciembre de 2026** (decisión 36), en producción desde ese día (`82deebe`; migraciones con la etiqueta `db-prod-2026-12-12`).
     - Alejandro respondió, literalmente: «cierra la 09».
     - Las salvedades: el contraste externo de la 28.15 (T036) se sustituye por un contraste sintético; T037 (SC-007, SC-008 y VoiceOver) queda pendiente; y al empezar a usarla, se compara el primer extracto real con la tabla de Juntia.
+    - *15 de diciembre de 2026:* T037 queda sustituida por la verificación con agentes (decisión 48), con sus salvedades.
     - La evidencia está en `specs/009-creditos-deudas/evidence.md`.
   - **Cuentas, activos y patrimonio (spec 010): aceptada con salvedades el 12 de diciembre de 2026** (decisión 41), en producción desde ese día: el backend con el #186 (`f2f98f5`; migraciones con la etiqueta `db-prod-2026-12-12-patrimonio`) y la interfaz con el #187 (`802f8ef`). Salvedades: T035 (SC-006 a SC-008 y VoiceOver) y la revalidación de K con datos reales (32.3), pendientes. La evidencia está en `specs/010-cuentas-activos-patrimonio/evidence.md`.
+    - *15 de diciembre de 2026:* T035 queda sustituida por la verificación con agentes (decisión 48), con sus salvedades.
     - *Constancia:* hasta este cierre, esta línea decía que la 010 estaba «en documentación activa» desde el 12 de diciembre de 2026 (PR #182), con el Clarify respondido ese día (decisión 37).
   - **Flujo y liquidez (spec 011): aceptada con salvedades el 13 de diciembre de 2026** (decisión 44), en producción desde ese día: el backend con el #191 (`cd08925`; migraciones con la etiqueta `db-prod-2026-12-13-flujo`) y la interfaz con el #193 (`8b730d2`). Salvedades: axe a 1440, la medición D-8 y la revalidación con datos reales (32.3), pendientes. La evidencia está en `specs/011-flujo-liquidez/evidence.md`.
     - *Constancia:* hasta este cierre, esta línea decía que la 011 estaba «en documentación activa» desde el 12 de diciembre de 2026 (PR #188), con el Clarify respondido ese día (decisión 40) y los comps aprobados (decisión 42, PR #190).
-  - **Proyecciones y escenarios (spec 012): en documentación activa** desde el 13 de diciembre de 2026 (PR #192), con el Clarify respondido ese día (decisión 43) y ADR-025 aceptado.
+  - **Proyecciones y escenarios (spec 012): aceptada con salvedades el 15 de diciembre de 2026** (decisión 48), en producción: el backend con el #197 (`77bb4eb`; migraciones con la etiqueta `db-prod-2026-12-14-proyecciones`) y la interfaz con el #198 (`e94adc3`, desplegado en Vercel el 15 de diciembre de 2026). Salvedades: T035 queda sustituida por la verificación con agentes (48.1), con VoiceOver real en iPhone y los tiempos de los SC para el feedback del uso real (48.3); los defectos menores pendientes del #200 (48.5); axe a 1440; y la revalidación de E con datos reales (32.3). La evidencia está en `specs/012-proyecciones-escenarios/evidence.md`.
+    - *Constancia:* hasta este cierre, esta línea decía que la 012 estaba «en documentación activa» desde el 13 de diciembre de 2026 (PR #192), con el Clarify respondido ese día (decisión 43) y ADR-025 aceptado.
+  - **Estado al 15 de diciembre de 2026: los siete bloques de planificación (006 a 012) están construidos, aceptados con salvedades y en producción.** Con la 012 se cumple la parte de la 36.3 que pedía terminar los siete bloques antes de usar Juntia en el día a día. **La copia y la restauración real (T079 y T097) están hechas** (decisión 47). **Para habilitar el uso con datos reales sigue faltando**, sin darse por superado (32.1, enmendada por la 34.28, y 36.3):
+    - las demás filas de «Antes del uso con datos reales» (`specs/005-gate-mvp-1/evidence.md`): la cadencia semanal de copias (FR-062), V3 con la parte A de V10 (T081, T089), «Mi cuenta → Privacidad» en producción (FR-067), V11 (T090), V12 (T091) y V16, los estados extremos en `juntia-dev` (T104a; su PR, el #177, sigue en borrador);
+    - el escenario humano completo de §4 (T092);
+    - y, después, la apertura del periodo con T094, que da inicio al nivel B (sus pendientes, en «Pendiente en el nivel B», arriba, no cambian).
+    - **Para las copias con datos reales** (recomendación del gestor tras T097, no una decisión): cada copia se guarda en dos lugares distintos, y la frase de cifrado queda accesible para los dos fundadores.
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
   - **Presupuesto integral v1 (spec 008), «Distribución mensual»: aceptada con salvedades el 12 de diciembre de 2026** (decisión 38). Está en producción desde el 11 de diciembre de 2026.
     - Alejandro respondió en nombre de los fundadores, literalmente: «Aceptada con salvedades».
@@ -824,7 +833,7 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
     - PR B, #176: merge `4c1aab9`, con `gate-completo` en verde sobre `efd4f13`, desplegado en Vercel ese día.
     - El GO de GPT de #175 y #176 no está transcrito en el repositorio (38.2).
     - **Las salvedades** (38.1), sin darse por superadas:
-      - SC-001 y SC-007 (T071) y VoiceOver (T072);
+      - SC-001 y SC-007 (T071) y VoiceOver (T072), sustituidas el 15 de diciembre de 2026 por la verificación con agentes (decisión 48), con sus salvedades;
       - SC-008 parcial, sin una cifra de CLS registrada (T065);
       - la alerta p95 sin conectar a la distribución;
       - el INP en alerta (T062);
@@ -2343,6 +2352,37 @@ El 15 de diciembre de 2026, ante los destinos propuestos en el PR #199 (quicksta
 | 47.1 | Destino elegido (A) | Un clúster PostgreSQL 17 **desechable** en el equipo de un fundador, creado para la prueba, que solo escucha en `localhost` y se borra al terminar. Se restaura con `scripts/restore-plain.sh` hasta `RESTAURACIÓN LISTA`. La receta está en el quickstart de la 002 §4.4 |
 | 47.2 | Descartado: el CI (D) | El job `restore-drill` alimentado con la copia real: el repositorio es público, y los logs y los artefactos de CI también. Ningún dato real pasa por CI |
 | 47.3 | Lo que no cambia | La 32.4, la 36.3 y T079/T097 siguen pendientes; esta decisión solo fija dónde se restaura. WSL (B) y un proyecto Supabase temporal (C) quedan como alternativas descartadas en §4.4 |
+
+*Constancia (15 de diciembre de 2026):* T079 y T097 se hicieron ese día en el destino A, con el GO de GPT sobre el #199 y la autorización de los fundadores («sí autorizo»). La salida está en `specs/005-gate-mvp-1/evidence.md`, «Antes del uso con datos reales», y la receta, corregida con la intercalación de producción, en el quickstart de la 002 §4.4.
+
+#### Decisión 48: verificaciones humanas sustituidas por una verificación con agentes, y cierre de la 012
+
+El 15 de diciembre de 2026, los fundadores pidieron, literalmente:
+
+> «la parte q nos toca porfavor recreala con agentes y mira q todo funciona bien, la manera de probar nosotros sera cuando empecemos con datos rales y el feedback q tengamos telo damos para hacer correcciones si aplica»
+
+Sobre los defectos que esa verificación dejó abiertos, respondieron, literalmente:
+
+> «Corrige con tu criterio»
+
+El gestor transmitió los dos textos. La verificación y sus correcciones están en el PR #200. GPT dio primero un NO GO acotado a F200-01 y F200-02 (dos explicaciones financieras de M4 y M6) y después el **GO definitivo sobre `c0ca80c`** (run 49590848988), con F200-01 y F200-02 cerrados y sin hallazgos nuevos. Los fundadores lo fusionaron en `86ff758`; despliegue de Vercel verificado.
+
+**Aceptación de GPT sobre el #200**, que fija cómo se registra la sustitución, literal:
+
+> «Registrar como sustituidas por decisión de los fundadores, no como verificaciones humanas ejecutadas. Mantener VoiceOver real y tiempos humanos como salvedades para el uso cotidiano»
+
+En la misma revisión, GPT aceptó la evidencia operativa de T097 y pidió consolidarla en este PR, con la receta corregida para ICU `en-US` (decisión 47, constancia). **Esta decisión las registra.** Si una fila y el texto literal difieren, manda el texto literal.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 48.1 | Qué se sustituye | Las verificaciones humanas de las aceptaciones con salvedades que seguían pendientes:<br>- **007-T119:** SC-005, con la enmienda 32.5;<br>- **008-T071:** SC-001 y SC-007;<br>- **008-T072:** VoiceOver sobre US1, US3 y US7;<br>- **009-T037:** SC-007, SC-008 y VoiceOver;<br>- **010-T035:** SC-006, SC-007, SC-008 y VoiceOver;<br>- **012-T035:** SC-006, SC-007 y VoiceOver.<br>Cada una queda «sustituida (decisión 48)», **por decisión de los fundadores y no como una verificación humana ejecutada** (aceptación de GPT sobre el #200), con las salvedades de la 48.3. **Ninguna se da por verificada por personas** |
+| 48.2 | Método | Lo hicieron agentes, el 15 de diciembre de 2026:<br>- **el entorno:** un arnés local que monta los componentes reales del producto con datos ficticios, sin base de datos. No se usó `juntia-dev` (decisión 45) ni se escribió en producción. Las escrituras se simularon en el navegador: prueban la pantalla y el mensaje, no el servidor, que cubren las pruebas de integración, E2E y axe con sesión de CI de cada PR. El arnés no se sube al repositorio;<br>- **la comprensión:** 22 agentes «usuario nuevo», sin ver código ni especificación, a 390 y 1440 px, en claro y oscuro; sus respuestas se compararon con claves sintéticas. Fueron dos agentes por SC, lo que no equivale a una muestra de personas;<br>- **el sustituto de VoiceOver:** el árbol de accesibilidad, un recorrido solo con teclado, axe (WCAG 2.0, 2.1 y 2.2, A y AA) a 390 y 1440 en los dos temas, el recuento de objetivos menores de 44 px y cinco agentes «lector de pantalla» que recorrieron US1 a US3 de cada spec con el árbol y el teclado.<br>**Resultado:** todas las tareas de la 48.1 pasan con observaciones; 010 SC-007 pasa sin ellas. El detalle por SC está en el PR #200 y, con una línea, en el `evidence.md` de cada spec |
+| 48.3 | Lo que **no** se verificó | Queda como **salvedad**, para el feedback del uso real (primer literal) y el uso cotidiano (aceptación de GPT), sin darse por superado:<br>- **VoiceOver real en iPhone con Safari:** el rotor, el orden de lectura, la pronunciación de las cifras en es-CO y el anuncio de las regiones vivas. Sigue con V6 en el nivel B, y V5 sigue en el nivel C;<br>- **los tiempos de los SC con límite**, porque el reloj de los agentes incluye la compilación y las esperas de la herramienta: 008 SC-001 (3 min), 009 SC-007 (3 min), 010 SC-006 (4 min) y SC-007 (2 min), y 012 SC-006 (3 min);<br>- la escritura real contra el servidor de producción, y las fechas en es-CO en Safari iOS |
+| 48.4 | Defectos corregidos (PR #200) | Con el criterio del gestor (segundo literal):<br>- **D1 a D9**, entre ellos D7 (ALTO, accesibilidad): el foco caía en `<body>` al cerrar cualquier hoja o diálogo abierto sin disparador;<br>- **M1 a M9:** lo que es cada fila del calendario de la 007; «Pagado con meta» y el ejecutado negativo de la 008, explicados; la nota de la cuota y «Día de pago (opcional)» de la 009; «absorbe el redondeo» solo cuando lo es (009); el mes de la cifra de las metas, la tasa supuesta junto a «abonar o invertir» y la comparación año a año a 390 (012); «Sin asignar» anunciado (008); y el foco al primer error (009);<br>- el foco al encabezado del destino después de guardar y navegar, en la distribución y en el alta de crédito.<br>**Ninguna cifra cambia** (M4 y M5 solo describen). Cambian dos textos aprobados: la nota D-4 de la 009 y «De la pareja este mes · {n} gastos» de la 007, registrados en el #200 |
+| 48.5 | Pendientes declarados | Sin hacer y sin darse por superados:<br>- los nombres de las metas en «Pagado con meta» (M2), que piden cambios en el servidor y en SQL;<br>- la palabra «gasto» visible en el calendario de la 007;<br>- el foco después de guardar y navegar fuera de la distribución y del alta de crédito (M10), sin confirmar fuera del arnés;<br>- los objetivos menores de 44 px (B8), que son una decisión del sistema de diseño, y los campos de fecha nativos (B12), para revisar en el uso real;<br>- los bajos no hechos: «Lo que tienen» de la 010 (necesita gate de diseño), el título «Confirmar» de la 007 (viene de la 006), «Suele pagar …» en el panel de escritorio de la 007, la vista previa en vivo de la hoja de ajuste de la 012, «Completa este dato.» repetido en `Input` y el foco al desplegar las cuotas de la 009;<br>- el job `a11y-session`, en 572 s de 660 en el gate del #200: no bloquea, pero el margen se achica. **El presupuesto no se sube automáticamente** (`docs/TESTING.md`, tabla de presupuestos) |
+| 48.6 | Aceptación de la 012 | **Aceptada con salvedades** el 15 de diciembre de 2026, con T035 sustituida (48.1). No hubo una frase propia de los fundadores para la 012: su aceptación es la que pidieron en el primer literal, que deja la prueba de ellos para el uso real. Las salvedades están en `specs/012-proyecciones-escenarios/evidence.md` |
+| 48.7 | Cuándo rige | Con el merge del #200 y de este PR documental, cada uno con el GO definitivo de GPT. El #200 tiene el GO definitivo de GPT sobre `c0ca80c` (run 49590848988; F200-01 y F200-02 cerrados, sin hallazgos nuevos) y lo fusionaron los fundadores en `86ff758`, con el despliegue de Vercel verificado. Falta el merge de este PR documental |
+| 48.8 | Lo que no cambia | Las revalidaciones con datos reales (32.3 y 32.5), las filas de «Antes del uso con datos reales», T092, T094 y el nivel B (32.1, 34.28 y 36.3); el nivel C (31.4), con V5. No autoriza ningún dato real ni rebaja ningún criterio de las specs: solo cambia quién y cómo hace estas tareas. No es un precedente para otras verificaciones humanas |
 
 #### Dataset dorado: quién lo produce y cuándo
 

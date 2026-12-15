@@ -91,8 +91,8 @@ encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Condiciones de entrada (antes de T001)
 
-- [ ] T000 Clarify respondido (C-1 a C-16) y registrado en la spec y en el maestro (**hecho** el 13 de diciembre de 2026: todas (a), decisión 43; la tarea sigue abierta: se cierra con el merge del #192); la spec, el Plan, estas Tasks, el modelo de datos, los casos y ADR-025 ajustados a las respuestas; con el GO definitivo de GPT, ADR-025 pasa a Aceptado **en este mismo PR, antes del merge**, con la nota en ADR-024 §3 que remite a él; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
-- [ ] T000a La 011 aceptada (28.18, condición 6), con su contrato de salida (ADR-024 §9) igual al que leen R2 y R3; los contratos de la 007 a la 010 iguales a los que leen R5 y R7 — gestor
+- [x] T000 Clarify respondido (C-1 a C-16) y registrado en la spec y en el maestro (**hecho** el 13 de diciembre de 2026: todas (a), decisión 43; se cerró con el merge del #192, el 14 de diciembre de 2026); la spec, el Plan, estas Tasks, el modelo de datos, los casos y ADR-025 ajustados a las respuestas; con el GO definitivo de GPT, ADR-025 pasa a Aceptado **en este mismo PR, antes del merge**, con la nota en ADR-024 §3 que remite a él; el merge del PR documental cierra esta tarea, con el texto literal de los fundadores — **fundadores** y gestor
+- [x] T000a La 011 aceptada (28.18, condición 6), con su contrato de salida (ADR-024 §9) igual al que leen R2 y R3; los contratos de la 007 a la 010 iguales a los que leen R5 y R7 — gestor (**hecho**: la 011, aceptada con salvedades el 13 de diciembre de 2026, decisión 44)
 
 ---
 
@@ -160,17 +160,17 @@ encima de su presupuesto, se detiene y se plantea, sin subirlo.
 ## Phase 10: Transversal · PR B
 
 - [x] T030 Copy en `src/lib/copy/es.ts` (R11) y los términos nuevos en `docs/GLOSSARY.md` (FR-103); prueba que recorre las cadenas nuevas buscando los términos prohibidos de FR-101 (SC-005) y que cada cifra proyectada lleve su rótulo — agente
-- [ ] T031 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-009); la ruta en `tests/a11y/route-registry.ts` — agente
-- [ ] T032 Un caso en `tests/e2e/budgets.e2e.ts`: abrir Proyecciones, ver la base, crear el escenario «Viaje» con un gasto único, compararlo y borrarlo (R9); el gestor confirma el presupuesto de `e2e`, con los casos de la 009 a la 011, antes — agente y gestor
+- [x] T031 [P] axe con sesión en la ruta, claro y oscuro, de 360 a 1440 px (SC-009); la ruta en `tests/a11y/route-registry.ts` — agente. **Hecha en el PR B** (#198) a 390, en el gate (run 49467984123); axe con sesión a 1440 lleva `@sweep` y queda como salvedad ([evidence.md](evidence.md) §9)
+- [x] T032 Un caso en `tests/e2e/budgets.e2e.ts`: abrir Proyecciones, ver la base, crear el escenario «Viaje» con un gasto único, compararlo y borrarlo (R9); el gestor confirma el presupuesto de `e2e`, con los casos de la 009 a la 011, antes — agente y gestor. **Hecha en el PR B** (#198): `e2e` en verde con 57 casos, run 49467984123
 - [x] T033 Alerta simple de p95 de la ruta (FR-118) — agente
-- [ ] T034 Capturas a 390 y 1440 frente a los comps aprobados; candidato listo, gate, pre-revisión y GPT; merge — agente, gestor y fundadores
+- [x] T034 Capturas a 390 y 1440 frente a los comps aprobados; candidato listo, gate, pre-revisión y GPT; merge — agente, gestor y fundadores. **Hecha:** GO definitivo de GPT sobre `34e1f74`; merge `e94adc3` el 15 dic 2026, desplegado en Vercel
 
 ---
 
 ## Phase 11: Cierre
 
-- [ ] T035 SC-006, SC-007 y VoiceOver en iPhone con Safari sobre US1 a US3 (V6) — los dos fundadores
-- [ ] T036 `specs/012-proyecciones-escenarios/evidence.md` con cada `[V]` y su salida; el maestro (§15.1 y la decisión que registre esta spec); la fila de la revalidación de E en «Revalidación con datos reales» de `specs/005-gate-mvp-1/evidence.md` (32.3), abierta y no superada — gestor
+- [x] T035 SC-006, SC-007 y VoiceOver en iPhone con Safari sobre US1 a US3 (V6) — los dos fundadores. **Sustituida (decisión 48), por decisión de los fundadores; no es una verificación humana ejecutada** (aceptación de GPT sobre el #200). Se apoya en la verificación con agentes del #200, el 15 dic 2026; **no verificada por personas**. Salvedades: VoiceOver real en iPhone con Safari y el tiempo de SC-006, para el feedback del uso real ([evidence.md](evidence.md) §8)
+- [x] T036 `specs/012-proyecciones-escenarios/evidence.md` con cada `[V]` y su salida; el maestro (§15.1 y la decisión que registre esta spec); la fila de la revalidación de E en «Revalidación con datos reales» de `specs/005-gate-mvp-1/evidence.md` (32.3), abierta y no superada — gestor. **Hecha** en el PR documental de cierre ([evidence.md](evidence.md) §6 a §10; maestro, decisión 48)
 
 ## Dependencies & Execution Order
 

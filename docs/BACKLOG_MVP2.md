@@ -63,6 +63,9 @@ producto. Solo Recurrentes y calendario está abierta.
 aceptados con salvedades: 007, 008, 009 (decisión 36), 010 (decisión 41) y 011 (decisión 44). El paso 6, Proyecciones y
 escenarios (012), está en documentación (PR #192) y es el último. El maestro §15.1 manda sobre esta nota.
 
+**Estado a 15 de diciembre de 2026.** Los seis pasos están aceptados con salvedades: el paso 6, Proyecciones y escenarios
+(012), por la decisión 48. El maestro §15.1 manda sobre esta nota.
+
 ### Prerrequisitos de la decisión 28.19
 
 Estado a 25 de noviembre de 2026. **Los cuatro prerrequisitos están cumplidos.**
