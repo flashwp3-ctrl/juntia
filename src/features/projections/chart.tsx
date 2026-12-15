@@ -140,15 +140,15 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
         <p className={`mb-2 lg:hidden ${c.chart.table}`}>{c.chart.table}</p>
         <div className="flex flex-col gap-2 lg:hidden">
           {series[0]?.points.map((p, i) => (
-            <dl key={p.month} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[12px] bg-raised px-3 py-2 text-[0.8125rem]">
+            <dl key={p.month} className="flex flex-wrap justify-between gap-x-3 gap-y-1 rounded-[12px] bg-raised px-3 py-2 text-[0.8125rem]">
               <dt className="font-semibold text-ink">{monthTitle(p.month)}</dt>
               <dd className="text-right text-[0.75rem] font-medium text-ink-secondary">{i === 0 ? c.mark.today : c.mark.projected}</dd>
               {series.map((s) => {
                 const point = s.points[i];
                 return (
-                  <div key={s.id} className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
+                  <div key={s.id} className="flex w-full flex-wrap justify-between gap-x-3">
                     <dt className="text-ink-secondary">{s.label}</dt>
-                    <dd className="text-right text-ink tabular-nums">{point?.high == null ? c.noFigure : point.low === point.high ? cop(point.high) : c.chart.range(cop(point.low ?? point.high), cop(point.high))}</dd>
+                    <dd className="ml-auto text-right break-words text-ink tabular-nums">{point?.high == null ? c.noFigure : point.low === point.high ? cop(point.high) : c.chart.range(cop(point.low ?? point.high), cop(point.high))}</dd>
                   </div>
                 );
               })}

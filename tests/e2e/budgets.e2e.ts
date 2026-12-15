@@ -459,7 +459,7 @@ test("proyecciones · Sara ve la base, crea el escenario «Viaje» con un gasto 
   const { error } = await pair.sara.client.rpc("create_recurring_rule", {
     p_idempotency_key: randomUUID(), p_kind: "income", p_context: "me", p_goal_id: null, p_unit: "month", p_interval: 1, p_start_date: today(),
     p_day: { ref_day: Number(today().slice(8)) }, p_end_date: null, p_occurrence_count: null,
-    p_version: { name: "Salario", amount_kind: "fixed", amount_minor: moneyFromPesos(4_200_000n).amountMinor.toString(), category_id: "income" },
+    p_version: { name: "Salario", amount_kind: "fixed", amount_minor: moneyFromPesos(4_200_000n).amountMinor.toString(), income_type: "usual", certainty: "fixed" },
   });
   if (error) throw error;
 
@@ -486,7 +486,7 @@ test("proyecciones · Sara ve la base, crea el escenario «Viaje» con un gasto 
   await expect(main.getByRole("region", { name: k.compare.title, exact: true })).toBeVisible();
   await expect(main.getByText(k.compare.noVerdict, { exact: true })).toBeVisible();
 
-  await main.getByRole("link", { name: k.scenarios.open("Viaje"), exact: true }).click();
+  await main.getByRole("link", { name: new RegExp(`^${k.scenarios.open("Viaje")} `) }).click();
   await main.getByRole("button", { name: k.scenarios.deleteAction, exact: true }).click();
   await sara.page.getByRole("dialog", { name: k.scenarios.deleteTitle, exact: true }).getByRole("button", { name: k.scenarios.deleteAction, exact: true }).click();
   await expect(main.getByText(k.scenarios.deleted, { exact: true })).toBeVisible();

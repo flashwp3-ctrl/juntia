@@ -382,8 +382,8 @@ export function BaseSection({ screen, onAssumptions, onMark }: {
         <div className="contents lg:flex lg:flex-col lg:gap-5">
           <section aria-labelledby="projection-main" className={`order-1 ${cardClass}`}>
             <CardHead id="projection-main" title={c.base.final.title(monthTitle(last.month))} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0 sm:col-span-2">
                 {me ? <Figure label={c.base.final.balance} band={last.balance} mark={false} size="xl" /> : <Figure label={c.base.final.netWorth} band={last.netWorth} mark={false} size="xl" />}
               </div>
               <Figure label={c.base.final.debts} amount={last.debtTotal} mark={false} size="md" />

@@ -138,6 +138,12 @@ describe("Base (T021, T022)", () => {
     for (const el of labels) expect(Number(el.getAttribute("x"))).toBeGreaterThanOrEqual(el.textContent!.length * 6);
   });
 
+  it("el enlace de cada escenario se llama con todo lo que muestra (axe: el nombre contiene el texto visible)", () => {
+    render(<ProjectionsView screen={screenOf({ section: "scenarios", compared: [scenario("Viaje", 4, [ADJ.trip])] })} editing={null} />);
+    const link = page.getByRole("link", { name: new RegExp(`^${c.scenarios.open("Viaje")} `) });
+    expect(link.getAttribute("aria-label")).toContain(c.scenarios.where(c.horizon.months(4)));
+  });
+
   it("«tu parte» va en su bloque aparte y no tiene un total sumado a lo propio", () => {
     render(<ProjectionsView screen={screenOf()} editing={null} />);
     const share = region(c.yourShare.title);

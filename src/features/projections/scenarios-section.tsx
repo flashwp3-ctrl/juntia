@@ -142,12 +142,14 @@ export function Comparison({ screen }: { screen: ProjectionScreen }) {
         {/* A 390, cada concepto con sus columnas debajo; a 1440, tabla. */}
         <div className="flex flex-col gap-2 lg:hidden">
           {rows.map((row) => (
-            <dl key={row.label} className="flex flex-col gap-1 rounded-[14px] bg-raised px-3.5 py-2.5 text-[0.8125rem]">
-              <dt className="font-semibold text-ink">{row.label}</dt>
-              {columns.map((col) => (
-                <div key={col.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3"><dt className="break-words text-ink-secondary">{col.name}</dt><dd className="text-right text-ink tabular-nums">{row.of(col.projection)}</dd></div>
-              ))}
-            </dl>
+            <div key={row.label} className="flex flex-col gap-1 rounded-[14px] bg-raised px-3.5 py-2.5 text-[0.8125rem]">
+              <p className="font-semibold text-ink">{row.label}</p>
+              <dl className="flex flex-col gap-1">
+                {columns.map((col) => (
+                  <div key={col.id} className="flex flex-wrap justify-between gap-x-3"><dt className="break-words text-ink-secondary">{col.name}</dt><dd className="ml-auto text-right text-ink tabular-nums">{row.of(col.projection)}</dd></div>
+                ))}
+              </dl>
+            </div>
           ))}
         </div>
         <table className="hidden w-full text-[0.8125rem] lg:table">
@@ -208,10 +210,10 @@ export function ScenarioList({ screen }: { screen: ProjectionScreen }) {
             const blocked = !on && selected.length >= 2;
             return (
               <li key={s.id} className="flex flex-wrap items-center gap-2 py-2">
-                <Link href={openHref(s.id)} aria-label={c.scenarios.open(s.name)} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-md)] px-1 hover:bg-sunken">
+                <Link href={openHref(s.id)} aria-label={`${c.scenarios.open(s.name)} ${c.scenarios.where(c.horizon.months(s.horizonMonths))}`} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-md)] px-1 hover:bg-sunken">
                   <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-sunken text-ink"><AppIcon name="chart-line-up" weight="bold" size={18} /></span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-[0.875rem] font-semibold text-ink">{s.name}</span>
+                    <span className="truncate text-[0.875rem] font-semibold text-ink">{s.name}</span>{" "}
                     <span className={meta}>{c.scenarios.where(c.horizon.months(s.horizonMonths))}</span>
                   </span>
                   <AppIcon name="caret-right" weight="bold" size={16} className="ml-auto shrink-0 text-ink-secondary" />
@@ -415,7 +417,7 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
                     <span className={meta}>{c.kinds[a.kind]} · {dateLabel(a.startsOn)}{"endsOn" in a && a.endsOn ? ` – ${dateLabel(a.endsOn)}` : ""}</span>
                     {off ? <Mark kind="off">{state === "expired" ? c.scenarios.expired : c.scenarios.noEffect}</Mark> : null}
                     {state === "no_effect" ? <span className={meta}>{c.scenarios.noEffectNote}</span> : null}
-                    <span className="flex gap-2">
+                    <span className="flex flex-wrap gap-2">
                       <Button size="sm" variant="secondary" disabled={busy} onClick={() => setSheet({ initial: a })}>{c.editor.edit}<span className="sr-only">: {text}</span></Button>
                       <Button size="sm" variant="ghost" disabled={busy} onClick={() => change({ adjustments: draft.adjustments.filter((b) => b.id !== a.id) })}>{c.editor.remove}<span className="sr-only">: {text}</span></Button>
                     </span>

@@ -33,7 +33,7 @@ async function seedProjection(user: SeededUser): Promise<string> {
   const { error } = await user.client.rpc("create_recurring_rule", {
     p_idempotency_key: randomUUID(), p_kind: "income", p_context: "me", p_goal_id: null, p_unit: "month", p_interval: 1, p_start_date: today,
     p_day: { ref_day: Number(today.slice(8)) }, p_end_date: null, p_occurrence_count: null,
-    p_version: { name: "Salario", amount_kind: "fixed", amount_minor: (4_200_000n * 100n).toString(), category_id: "income" },
+    p_version: { name: "Salario", amount_kind: "fixed", amount_minor: (4_200_000n * 100n).toString(), income_type: "usual", certainty: "fixed" },
   });
   if (error) throw error;
   const saved = await saveScenario(user.client, {

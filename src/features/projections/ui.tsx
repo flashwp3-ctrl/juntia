@@ -30,7 +30,7 @@ export function Mark({ kind, children, icon = true }: { kind: "projected" | "tod
     : "border-[1.5px] border-dashed border-border-emphasis text-ink";
   const glyph: AppIconName | null = kind === "today" ? "calendar-check" : kind === "off" ? "prohibit" : "chart-line-up";
   return (
-    <span className={`inline-flex items-center gap-1 rounded-[7px] px-[7px] py-[3px] text-[0.6875rem] leading-[1.2] font-semibold tracking-[0.03em] whitespace-nowrap proportional-nums ${look}`}>
+    <span className={`inline-flex items-center gap-1 rounded-[7px] px-[7px] py-[3px] text-[0.6875rem] leading-[1.2] font-semibold tracking-[0.03em] max-w-full proportional-nums ${look}`}>
       {icon && glyph ? <AppIcon name={glyph} weight="bold" size={13} /> : null}
       {children ?? (kind === "today" ? c.mark.today : kind === "assumption" ? c.mark.assumption : c.mark.projected)}
     </span>
@@ -91,7 +91,7 @@ export function KeyValue({ label, projected = true, children, note }: { label: s
 /** Un aviso de la proyección: descriptivo, sin alarma y con su texto (nunca solo color). */
 export function AlertNote({ icon = "info", children }: { icon?: AppIconName; children: ReactNode }) {
   return (
-    <li className="flex items-start gap-2.5 rounded-[14px] bg-sunken px-3.5 py-3 text-[0.8125rem] leading-[1.45] text-pretty text-ink">
+    <li className="flex items-start gap-2.5 rounded-[14px] bg-sunken px-3.5 py-3 text-[0.8125rem] leading-[1.45] text-pretty break-words text-ink">
       <AppIcon name={icon} weight="bold" size={18} className="mt-px shrink-0 text-ink-secondary" />
       <span className="min-w-0">{children}</span>
     </li>

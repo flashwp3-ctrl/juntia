@@ -61,3 +61,17 @@ Las migraciones se aplicaron en producción el **14 de diciembre de 2026**, ante
 **Capturas:** [evidence/pr-b/](evidence/pr-b/), nombradas `estado-ancho-tema.png`, a 390 y 1440 px, claro y oscuro: base (4 y 60 meses), sin datos, Nosotros (vacío y «Planos»), sin escenarios, lista con comparación, editor y «Añadir ajuste». Datos ficticios, sin base de datos; se rehicieron sobre el código final del PR. La barra inferior que aparece a media página en las de 390 es la fija de navegación dentro de una captura de página completa.
 
 **Las diferencias visuales de la sección 4 quedaron aceptadas** en la revisión preventiva de GPT; las cifras de «Lo que entra y sale» nombran su mes, con prueba.
+
+### Primer gate completo (`324b0de3`, run 49436728334) y correcciones
+
+`app`, `db-sql` (con los dos casos nuevos de pgTAP 21), `db-integration` y `restore-drill` en verde. `e2e` y `a11y-session` fallaron al **preparar los datos**: las dos semillas de Proyecciones creaban un ingreso recurrente con categoría y sin `income_type` ni `certainty` (`JT407`). Ninguna pantalla llegó a abrirse.
+
+Antes de repetirlo se corrió en local axe, el barrido de anchos y el texto al 200 % sobre la página temporal (sin base de datos), y salió lo que el siguiente gate habría encontrado:
+
+| Hallazgo | Corrección |
+| --- | --- |
+| axe serio `definition-list` en «Al final del horizonte» a 390 | El concepto es un párrafo y la lista lleva solo sus pares |
+| axe serio `label-content-name-mismatch` en el enlace de cada escenario | El nombre incluye todo lo que se ve. Prueba |
+| Desplazamiento horizontal con texto al 200 %: cifras principales, título, «Editar» y «Quitar», mes a mes de la comparación, avisos y la marca | Columnas que pueden encoger, filas que saltan de línea y palabras que parten |
+
+Queda un aviso **moderado** de axe (`landmark-unique`), que no bloquea: al comparar dos escenarios hay dos secciones «Avisos de la proyección». Las 36 capturas se rehicieron después de estos cambios.
