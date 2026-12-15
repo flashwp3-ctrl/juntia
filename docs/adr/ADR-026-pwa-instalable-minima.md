@@ -35,7 +35,7 @@ Son las precisiones de GPT ratificadas con la decisión 50. Cada uno necesita su
 | R1 | **Solo el namespace propio.** Las cachés del service worker se llaman `juntia-offline-<versión>`. `activate` borra **solo** las cachés cuyo nombre empieza por `juntia-offline-` y no son la versión actual; el mecanismo de baja borra **solo** las de ese namespace. Ninguna otra caché del origen se toca |
 | R2 | **Solo el mismo origen.** El manejador `fetch` ignora (no llama a `respondWith`) toda petición cuyo origen no sea el de la app, toda petición que no sea `GET` y toda la que no sea una navegación (`mode: "navigate"`): peticiones RSC, acciones de servidor, `fetch` del cliente, `/_next/`, imágenes, fuentes, iconos y el manifest van directo al navegador |
 | R3 | **Rutas sensibles excluidas, con sus variantes exactas y subrutas.** Como mínimo `/auth`, `/api` e `/interno`, cada una tanto en su forma exacta como con cualquier subruta (`/auth/confirm`, `/api/export`, `/api/planes/…`, `/interno/…`), comparando por segmento de ruta y no por prefijo de texto. El PR inventaría las rutas de `src/app` y añade a la lista cualquier otra que maneje tokens, códigos o exportaciones (por ejemplo `/invitacion` y `/nueva-contrasena`), con su prueba |
-| R4 | **Un único recurso almacenado: la página offline estática esperada.** Se pide en `install` sin credenciales (`credentials: "omit"`), sin caché HTTP y **sin seguir redirecciones**. Solo se guarda si la respuesta es la esperada: mismo origen, 200, no redirigida y HTML; si no, la instalación falla. Nunca se guarda contenido autenticado. No hay `cache.put`, IndexedDB, `localStorage` ni `postMessage` con datos; las respuestas de la red se devuelven sin copiarlas |
+| R4 | **Un único recurso almacenado: la página offline estática esperada.** La **única escritura permitida en Cache Storage** es la de `offline.html`, que es pública, estática y validada. Se pide en `install` sin credenciales (`credentials: "omit"`), sin caché HTTP y **sin seguir redirecciones**, y solo se guarda si la respuesta es la esperada: mismo origen, 200, no redirigida y HTML; si no, la instalación falla. Si validarla antes de guardarla exige `cache.put`, se permite **solo para ese recurso**. Quedan **prohibidas** todas las escrituras de respuestas autenticadas, de datos financieros y de respuestas de navegación; tampoco hay IndexedDB, `localStorage` ni `postMessage` con datos. Las respuestas de la red se devuelven sin copiarlas |
 | R5 | **Sin `navigationPreload`.** No se habilita ni se usa la precarga de navegación |
 | R6 | **Pruebas locales del ciclo de vida del service worker:** instalación (solo la página offline, en el namespace propio), actualización (una versión nueva borra la anterior y nada más), desactivación (el reemplazo de baja borra sus cachés y se da de baja) y recuperación (al volver la red, «Reintentar» lleva a la app; un service worker defectuoso se sustituye con el siguiente despliegue) |
 | R7 | **Comprobación autenticada dirigida, reutilizando la suite existente.** Sin crear una spec E2E nueva (el tope de `docs/TESTING.md` está lleno): con el service worker permitido en un caso de una spec existente con sesión, navegar por pantallas autenticadas y cerrar sesión, y comprobar en Cache Storage que solo existe la caché del namespace propio con la página offline, sin ningún dato privado. Los proyectos existentes bloquean el service worker para no cambiar sus tiempos |
@@ -47,7 +47,11 @@ Son las precisiones de GPT ratificadas con la decisión 50. Cada uno necesita su
 | R13 | **Convenciones del build real.** Antes de implementar se leen las páginas de `manifest`, iconos, `viewport` y PWA de la versión instalada de Next (`node_modules/next/dist/docs/`), y en el HTML del build de producción se confirman las etiquetas que emite (`manifest`, `theme-color`, las de `appleWebApp` y `formatDetection`) y el respaldo de navegación completa cuando falla una petición RSC |
 | R14 | **Sin infraestructura nueva y un solo gate.** Sin dependencias nuevas, migraciones, Docker, `juntia-dev`, servicios externos ni CI lanzada a mano. Un único gate completo sobre el candidato final del PR de código |
 
-## 5. Criterios de aceptación del PR de código
+## 5. Criterios de aceptación
+
+### 5.1 Técnicos, antes del merge del PR de código
+
+Se acreditan con pruebas locales y con el gate completo sobre el candidato final.
 
 1. `/manifest.webmanifest` es JSON válido con `display: "standalone"`, `start_url` y `scope` en `/`, el nombre «Juntia», fondo lino y los iconos declarados (192, 512 y 512 `maskable`) existentes, del tamaño que declaran y sin transparencia. Los colores salen de `src/styles/tokens.css`, con una prueba que lo compruebe.
 2. Las pruebas de R1 a R7 pasan en local y en el gate completo del candidato final.
@@ -57,8 +61,13 @@ Son las precisiones de GPT ratificadas con la decisión 50. Cada uno necesita su
 6. En iOS instalado, el aviso de Recuperar aparece antes del campo del correo (prueba de componente con `display-mode: standalone`).
 7. `theme-color` cambia con el tema elegido en Mi cuenta; `themeScript` y `check:theme-script` no cambian.
 8. Los tiempos de los jobs existentes no cambian de forma apreciable (los proyectos existentes bloquean el service worker).
-9. **En los teléfonos reales de los fundadores, después del despliegue** (dentro de V3 básica, sin una corrida aparte): instalar en iPhone y, si alguno lo usa, en Android; abrir desde el icono, con el icono y el nombre correctos; entrar en la app; modo avión → «Sin conexión»; volver a conectar → «Reintentar»; cerrar sesión. Se registra lo observado sobre las cookies (R8). No se piden correos de recuperación fuera de V11.
-10. Los documentos afectados se actualizan en el mismo PR: `docs/design/DESIGN_SYSTEM.md` §3a (la lista de archivos), `docs/TESTING.md` (dónde viven las pruebas de la PWA) y el estado del maestro §15.1.
+9. Los documentos afectados se actualizan en el mismo PR: `docs/design/DESIGN_SYSTEM.md` §3a (la lista de archivos), `docs/TESTING.md` (dónde viven las pruebas de la PWA) y el estado del maestro §15.1.
+
+### 5.2 En los teléfonos reales, después del despliegue
+
+Se integran en V3 básica; no son condición del merge.
+
+1. **En los teléfonos reales de los fundadores, después del despliegue** (dentro de V3 básica, sin una corrida aparte): instalar en iPhone y, si alguno lo usa, en Android; abrir desde el icono, con el icono y el nombre correctos; entrar en la app; modo avión → «Sin conexión»; volver a conectar → «Reintentar»; cerrar sesión. Se registra lo observado sobre las cookies (R8). No se piden correos de recuperación fuera de V11.
 
 ## 6. Fuera de alcance
 
