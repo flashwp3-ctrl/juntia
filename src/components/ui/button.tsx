@@ -47,7 +47,7 @@ type ButtonProps = Omit<ComponentPropsWithRef<"button">, "disabled" | "children"
   | { children?: never; label: string; icon: AppIconName }
 );
 
-export function Button({ variant = "primary", size = "md", icon, disabled = false, loading = false, loadingLabel, children, label, className = "", onClick, type = "button", tabIndex = 0, stableWidth = false, ...rest }: ButtonProps) {
+export function Button({ variant = "primary", size = "md", icon, disabled = false, loading = false, loadingLabel, children, label, className = "", onClick, type = "button", tabIndex = 0, stableWidth = false, "aria-label": ariaLabel, ...rest }: ButtonProps) {
   const text = stableWidth && typeof children === "string" ? <StableLabel text={children} /> : children;
   const reduced = useReducedMotion();
   const inert = disabled || loading;
@@ -64,7 +64,8 @@ export function Button({ variant = "primary", size = "md", icon, disabled = fals
       // T077/D-03: Motion infiere tabindex de whileTap en SSR; fijarlo conserva el foco nativo también al hidratar con movimiento reducido.
       tabIndex={tabIndex}
       data-variant={variant}
-      aria-label={label}
+      // Un aria-label propio no se pierde cuando no hay `label` (botón con texto que necesita un nombre más preciso).
+      aria-label={label ?? ariaLabel}
       aria-disabled={inert || undefined}
       aria-busy={loading || undefined}
       onClick={handleClick}

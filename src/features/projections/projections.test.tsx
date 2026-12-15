@@ -217,6 +217,13 @@ describe("Escenarios (T023)", () => {
     expect(await page.findByText(c.scenarios.deleted)).toBeTruthy();
   });
 
+  it("el enlace de comparar lleva en su nombre el texto que se ve (WCAG 2.5.3)", () => {
+    const screen = screenOf({ section: "scenarios" });
+    render(<ProjectionsView screen={{ ...screen, scenarios: [{ id: "s1", name: "Viaje", horizonMonths: 4, version: 1 }] }} editing={null} />);
+    const link = page.getByRole("link", { name: c.scenarios.compare("Viaje") });
+    expect(link.getAttribute("aria-label")!.startsWith(link.textContent!)).toBe(true);
+  });
+
   it("con 10 escenarios no hay botón apagado: se explica el tope", () => {
     const screen = screenOf({ section: "scenarios" });
     const full = { ...screen, scenarios: [...Array(10).keys()].map((i) => ({ id: `s${i}`, name: `E${i}`, horizonMonths: 4, version: 1 })) };

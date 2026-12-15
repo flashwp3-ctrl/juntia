@@ -100,4 +100,18 @@ describe("T051 · US2 · asignado frente a ejecutado", () => {
     expect(within(row("Día a día")).getByText("$123.456")).toBeInTheDocument();
     expect(within(row("Día a día")).getByText(/Pagado con meta · \$77/)).toBeInTheDocument();
   });
+
+  // Verificación por agentes (15 dic 2026): con todo el gasto pagado con meta, lo ejecutado es $0; «Sin movimientos»
+  // contradecía la línea «Pagado con meta» que va debajo.
+  it("ejecutado $0 porque una meta pagó todo: muestra $0, no «Sin movimientos»", () => {
+    render(<DistributionView data={withRows([day({ executed_minor: "0", paid_with_goal_minor: "100000000" })])} />);
+    expect(within(row("Día a día")).getByText("$0")).toBeInTheDocument();
+    expect(within(row("Día a día")).queryByText("Sin movimientos")).toBeNull();
+    expect(within(row("Día a día")).getByText(/Pagado con meta · \$1\.000\.000/)).toBeInTheDocument();
+  });
+
+  it("ejecutado $0 sin pagos con meta: «Sin movimientos»", () => {
+    render(<DistributionView data={withRows([day({ executed_minor: "0", paid_with_goal_minor: null })])} />);
+    expect(within(row("Día a día")).getByText("Sin movimientos")).toBeInTheDocument();
+  });
 });

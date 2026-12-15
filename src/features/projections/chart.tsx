@@ -137,7 +137,7 @@ export function ProjectionChart({ series, caption, ariaLabel, table = true }: { 
       <figcaption className="text-[0.75rem] leading-[1.45] text-pretty text-ink-secondary">{caption}</figcaption>
       {table ? (
       <div role="group" aria-label={ariaLabel}>
-        <p className={`mb-2 lg:hidden ${c.chart.table}`}>{c.chart.table}</p>
+        <p className="mb-2 lg:hidden">{c.chart.table}</p>
         <div className="flex flex-col gap-2 lg:hidden">
           {series[0]?.points.map((p, i) => (
             <dl key={p.month} className="flex flex-wrap justify-between gap-x-3 gap-y-1 rounded-[12px] bg-raised px-3 py-2 text-[0.8125rem]">

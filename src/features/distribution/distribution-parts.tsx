@@ -263,11 +263,12 @@ function Amounts({ row, context }: { row: Row; context: "me" | "us" }) {
           <div className={cell}>
             <span className="text-[length:var(--label-s-size)] text-ink-secondary">{c.destinations.executed}</span>
             {executed < 0n ? (
-              <span className={`${value} inline-flex items-center gap-1`} aria-label={`${c.destinations.executed}: ${c.destinations.minus(`${pesos({ amountMinor: -executed, currency: "COP" })} pesos`)}`}>
+              <span role="img" className={`${value} inline-flex items-center gap-1`} aria-label={`${c.destinations.executed}: ${c.destinations.minus(`${pesos({ amountMinor: -executed, currency: "COP" })} pesos`)}`}>
+                {/* role="img": un aria-label en un span sin rol no se anuncia de forma fiable (axe aria-prohibited-attr, verificación por agentes 15 dic 2026); D-6 mantiene «menos … pesos» en el aria-label. */}
                 <AppIcon name="minus-circle" weight="bold" size={16} className="text-ink-secondary" />
                 <span aria-hidden="true">{signed(executed)}</span>
               </span>
-            ) : executed === 0n ? (
+            ) : executed === 0n && !(paid !== null && paid > 0n) ? (
               <span className="text-[length:var(--body-s-size)] font-medium text-ink-secondary">{c.destinations.noMovements}</span>
             ) : <span className={value}>{money(executed)}</span>}
           </div>

@@ -48,6 +48,12 @@ export function RuleGlyph({ rule, size = "md" }: { rule: Pick<RuleView, "kind" |
   );
 }
 
+/**
+ * Verificación por agentes (15 dic 2026): ink-secondary sobre bg-sunken da 4,29:1 en claro (axe, color-contrast). En la fila
+ * resaltada (seleccionada, vista previa a 1440 o con el puntero encima) el texto secundario pasa a ink.
+ */
+const selectedTone = "text-ink-secondary group-hover:text-ink group-aria-[current=page]:text-ink lg:group-data-[preview]:text-ink";
+
 function RuleRow({ rule, selected, preview = false }: { rule: RuleView; selected: boolean; preview?: boolean }) {
   const meta = [
     frequencyText(rule),
@@ -57,15 +63,15 @@ function RuleRow({ rule, selected, preview = false }: { rule: RuleView; selected
   return (
     <li>
       <Link href={`/plan/recurrentes/${rule.id}`} aria-current={selected ? "page" : undefined} data-preview={preview ? "" : undefined}
-        className="-mx-2 flex min-h-[60px] items-start gap-3 rounded-[var(--radius-md)] px-2 py-[10px] hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink aria-[current=page]:bg-sunken lg:data-[preview]:bg-sunken">
+        className="group -mx-2 flex min-h-[60px] items-start gap-3 rounded-[var(--radius-md)] px-2 py-[10px] hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink aria-[current=page]:bg-sunken lg:data-[preview]:bg-sunken">
         <RuleGlyph rule={rule} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[0.9375rem] font-semibold text-ink">{rule.name}</span>
-          <span className="block text-[0.8125rem] text-ink-secondary tabular-nums">{meta}</span>
-          {rule.conditional && rule.condition ? <span className="block text-[0.8125rem] text-ink-secondary">{copy.recurrences.detail.condition(rule.condition)}</span> : null}
+          <span className={`block text-[0.8125rem] tabular-nums ${selectedTone}`}>{meta}</span>
+          {rule.conditional && rule.condition ? <span className={`block text-[0.8125rem] ${selectedTone}`}>{copy.recurrences.detail.condition(rule.condition)}</span> : null}
         </span>
         <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-1 text-right">
-          <ForecastAmount amount={rule.amount} conditional={rule.conditional} className="text-[0.9375rem] font-semibold text-ink-secondary" />
+          <ForecastAmount amount={rule.amount} conditional={rule.conditional} className={`text-[0.9375rem] font-semibold ${selectedTone}`} />
           {rule.state !== "active" ? <RuleStateBadge state={rule.state} /> : null}
         </span>
       </Link>

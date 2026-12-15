@@ -1742,8 +1742,9 @@ export const copy = {
     limit: "Ya hay 10 escenarios. Borra uno para crear otro.",
     empty: "Sin escenarios todavía. Un escenario es una capa de supuestos sobre la base: no cambia ningún dato real.",
     open: (name: string) => `Abrir ${name}`,
-    compare: (name: string) => `Comparar ${name}`,
-    compareOn: (name: string) => `Quitar ${name} de la comparación`,
+    // El nombre empieza por lo que se ve («Comparación»): axe label-content-name-mismatch, verificación por agentes 15 dic 2026.
+    compare: (name: string) => `Comparación: añadir ${name}`,
+    compareOn: (name: string) => `Comparación: quitar ${name}`,
     horizonOf: (months: string) => months,
     adjustments: (n: number) => (n === 1 ? "1 ajuste" : `${n} ajustes`),
     where: (months: string) => `Horizonte de ${months}`,
