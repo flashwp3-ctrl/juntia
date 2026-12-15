@@ -25,7 +25,7 @@ const { cop } = await import("@/features/credits/format");
 const { adjustmentNames, projectionView } = await import("./model");
 const { decodeAdjustment, encodeAdjustment } = await import("./adjustment");
 const { ProjectionsView } = await import("./projections-screen");
-const { differenceText } = await import("./scenarios-section");
+const { differenceText, sameOutflow } = await import("./scenarios-section");
 const { ProjectionsEntry } = await import("./entry");
 const { carryToScenarioHref, compareFromParam, horizonFromParam } = await import("./paths");
 const cases = await import("@/domain/golden/projections");
@@ -381,6 +381,23 @@ describe("Comparación (T024)", () => {
     expect(supposed.textContent).toContain("21 dic 2026");
     expect(page.getByText(c.compare.sameOutflow("«Abonar» y en «Invertir»", cop(4_000_000n), "21 dic 2026"))).toBeTruthy();
     sweep(container, "abonar o invertir");
+  });
+
+  // F200-02 (GPT sobre 8f0970fd): la cifra que se dice es la que salió. Un abono recortado por el motor no la acredita.
+  it("F200-02 · con un abono recortado, el saldo igual no se explica con el importe solicitado", () => {
+    const investSame = { ...ADJ.invest, amount: ADJ.payTooMuch.amount, startsOn: ADJ.payTooMuch.startsOn, rateEaMillionths: null };
+    const screen = screenOf({ section: "scenarios", compared: [scenario("Abonar", 4, [ADJ.payTooMuch]), scenario("Invertir", 4, [investSame])] });
+    expect(screen.compared[0]!.projection.alerts.some((al) => al.code === "prepayment_clipped")).toBe(true);
+    expect(sameOutflow(screen.base, screen.compared, 4)).toBeNull();
+    const { container } = render(<ProjectionsView screen={screen} editing={null} />);
+    expect(container.textContent).not.toContain("Por eso el saldo proyectado es el mismo");
+  });
+
+  it("F200-02 · si la salida cae fuera del horizonte, no hay explicación", () => {
+    const screen = payOrInvest();
+    expect(sameOutflow(screen.base, screen.compared, 60)).not.toBeNull();
+    const late = (x: (typeof screen.compared)[number]) => ({ ...x, projection: { ...x.projection, adjustments: x.projection.adjustments.map((ad) => ({ ...ad, startsOn: "2040-01-01" })) } });
+    expect(sameOutflow(screen.base, screen.compared.map(late), 60)).toBeNull();
   });
 
   it("M7 · a 60 meses la tabla de la comparación va año a año, con «Ver los 60 meses»", async () => {

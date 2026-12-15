@@ -1,7 +1,7 @@
 // Verificación por agentes (15 dic 2026, M4): la causa de que la última cuota difiera. Solo describe; las cifras son del
 // motor. Créditos ficticios.
 import { lastInstallmentCause } from "./last-installment";
-import { buildSchedule, theoreticalInstallment, type CreditEvent, type CreditTerms, type InstallmentRow } from "./schedule";
+import { buildSchedule, installmentWarning, theoreticalInstallment, type CreditEvent, type CreditTerms, type InstallmentRow } from "./schedule";
 import { monthlyRateE18 } from "./rate";
 
 const RATE = 108_000; // 10,8 % E.A.
@@ -40,6 +40,17 @@ describe("lastInstallmentCause", () => {
     const { last, prev } = lastTwo(t);
     expect(last.payment).not.toBe(prev.payment);
     expect(lastInstallmentCause(buildSchedule(t, []))).toBe("remaining_balance");
+  });
+
+  // F200-01 (GPT sobre 8f0970fd): que no haya aviso de C-5 no prueba el redondeo. Una cuota $100 menor que la teórica
+  // queda dentro de la tolerancia del aviso, pero la última cuota carga 180 meses de esos $100 y su interés.
+  it("F200-01 · sin aviso pero con una cuota que no es la teórica, la causa es neutral: paga lo que queda", () => {
+    const t = terms({ installment: theoreticalInstallment(95_000_000n, 180, i) - 100n });
+    const r = buildSchedule(t, []);
+    expect(installmentWarning(r).warns).toBe(false);
+    const { last, prev } = lastTwo(t);
+    expect(last.payment - prev.payment).toBeGreaterThan(1_000n);
+    expect(lastInstallmentCause(r)).toBe("remaining_balance");
   });
 
   it("con una sola cuota o la última igual a la anterior, no hay causa que decir", () => {

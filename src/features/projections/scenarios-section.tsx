@@ -86,11 +86,14 @@ function rateNotes(compared: readonly Compared[]): string[] {
 }
 
 /**
- * Por qué dos escenarios dan el mismo saldo (comp 12·3b): solo cuando es cierto por construcción. Cada uno tiene un único
- * ajuste aplicado, un abono único o una inversión, con el mismo importe y la misma fecha, y el saldo coincide mes a mes. El
- * motor resta los dos del saldo el día de su fecha (ADR-025 §3.4 y §4); un abono recortado o «reducir cuota» ya no coincide.
+ * Por qué dos escenarios dan el mismo saldo (comp 12·3b): solo cuando es cierto por construcción y la cifra se acredita.
+ * Cada uno tiene un único ajuste aplicado, un abono único o una inversión, con el mismo importe solicitado y la misma
+ * fecha, y el saldo coincide mes a mes. F200-02: el importe que se dice tiene que ser el que salió de verdad. Sin texto si
+ * el motor recortó un abono (prepayment_clipped), si la fecha cae fuera del horizonte, o si el saldo de cada escenario no
+ * queda, mes a mes, justo ese importe por debajo de la base desde el mes de la fecha (y igual antes). Ante la duda, la
+ * comparación queda neutral.
  */
-function sameOutflow(compared: readonly Compared[], months: number): string | null {
+export function sameOutflow(base: ProjectionView, compared: readonly Compared[], months: number): string | null {
   if (compared.length !== 2) return null;
   const single = compared.map((x) => {
     const list = x.projection.adjustments;
@@ -98,13 +101,22 @@ function sameOutflow(compared: readonly Compared[], months: number): string | nu
     return a && a.status === "applied" && a.frequency === "once" && a.amount !== null && (a.kind === "invest" || a.kind === "credit_extra_payment") ? a : null;
   });
   const [a, b] = single;
-  if (!a || !b || a.amount !== b.amount || a.startsOn !== b.startsOn) return null;
+  if (!a || !b || a.amount === null || a.amount !== b.amount || a.startsOn !== b.startsOn) return null;
+  if (compared.some((x) => x.projection.alerts.some((al) => al.code === "prepayment_clipped"))) return null;
+  const amount = a.amount, outMonth = a.startsOn.slice(0, 7);
   const [x, y] = compared as [Compared, Compared];
+  let seen = false;
   for (let i = 0; i <= months; i++) {
-    const p = x.projection.months[i]?.balance, q = y.projection.months[i]?.balance;
-    if (!p || !q || p.low !== q.low || p.high !== q.high) return null;
+    const m = base.months[i], p = x.projection.months[i], q = y.projection.months[i];
+    if (!m || !p || !q || m.month !== p.month || m.month !== q.month) return null;
+    if (!m.balance || !p.balance || !q.balance || p.balance.low !== q.balance.low || p.balance.high !== q.balance.high) return null;
+    const after = m.month.slice(0, 7) >= outMonth;
+    if (after) seen = true;
+    const expected = after ? amount : 0n;
+    if (m.balance.low - p.balance.low !== expected || m.balance.high - p.balance.high !== expected) return null;
   }
-  return c.compare.sameOutflow(`«${x.name}» y en «${y.name}»`, cop(a.amount!), dateLabel(a.startsOn));
+  if (!seen) return null;
+  return c.compare.sameOutflow(`«${x.name}» y en «${y.name}»`, cop(amount), dateLabel(a.startsOn));
 }
 
 /** Un escenario solo de aportes a metas da el mismo saldo: se explica para que no parezca que no funcionó (FR-022). */
@@ -154,7 +166,7 @@ export function Comparison({ screen }: { screen: ProjectionScreen }) {
     return x.difference.debtTotal === null ? null : { low: x.difference.debtTotal, high: x.difference.debtTotal };
   };
   const rates = rateNotes(screen.compared);
-  const same = me ? sameOutflow(screen.compared, horizon) : null;
+  const same = me ? sameOutflow(screen.base, screen.compared, horizon) : null;
 
   return (
     <div className="flex flex-col gap-5">
