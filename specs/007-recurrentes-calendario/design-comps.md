@@ -219,6 +219,10 @@ descarta algo que los comps enseñan, manda la decisión:
   oct, 12 nov)», pero la fecha del 12 de agosto también pasó: el número exacto es
   **4**. C-8 pide el número exacto, así que la implementación cuenta el 12 de
   agosto. El comp no se corrige en esta aprobación.
+- **07·6, recuento de la pareja (15 de diciembre de 2026, #200, M1):** los comps escriben «De la pareja este mes ·
+  {n}». La verificación por agentes encontró que el número sin unidad no se entendía. Los fundadores decidieron, literal:
+  «Corrige con tu criterio». El texto pasa a ser «De la pareja este mes · {n} gastos» («· 1 gasto» con uno). El comp no
+  se rehace.
 
 ## Cuestiones para los fundadores que revela el diseño: respondidas
 
