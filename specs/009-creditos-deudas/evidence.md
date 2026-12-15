@@ -118,6 +118,8 @@ Por eso queda una **salvedad**: la primera vez que registren un crédito real, c
 | `update_credit` en SQL: no distingue entre «no lo toco» y «lo quito» en el seguro y el vínculo. Está mitigado por el tipo `CreditUpdateInput` | Backlog (`docs/BACKLOG_MVP2.md`), requiere migración | No |
 | La guarda de borrado del 007 (T050) | Backlog | No |
 
+**T037, sustituida (decisión 48; 15 dic 2026).** Cuatro agentes «usuario nuevo» con datos ficticios registraron el crédito al peso, desde el desembolso y desde el saldo de hoy, y compararon el abono a plazo con el abono a cuota, 4 de 4, notando que la app no recomienda; un sustituto de VoiceOver recorrió US1 a US3. Pasan con observaciones (D2, M3, M4 y M9, corregidos en el #200). No la hicieron los fundadores: el tiempo de SC-007 y VoiceOver real en iPhone quedan para el feedback del uso real (maestro, 48.3).
+
 ## 6. Aceptación
 
 **Créditos y deudas (spec 009) queda aceptada con salvedades el 12 de diciembre de 2026** (decisión 36), por instrucción de Alejandro: «cierra la 09». Las salvedades:

@@ -1069,14 +1069,41 @@ equivalencia del esquema de `juntia-dev` con producción.
 
 | Verificación | Tarea | Condición de cierre | SHA y esquema vigentes | Fecha | Resultado |
 | --- | --- | --- | --- | --- | --- |
-| Copia cifrada | T079 | La copia existe y `backup.sh` pasa la comprobación de migraciones | | | pendiente |
-| V14 · restauración real | T097 | Restauración limpia, `check-invariants.sql` y manifiesto, sin datos | | | pendiente |
+| Copia cifrada | T079 | La copia existe y `backup.sh` pasa la comprobación de migraciones | Scripts del #199; producción en la etiqueta `db-prod-2026-12-14-proyecciones`, 32 migraciones | 15 dic 2026 | **hecho**: `COPIA LISTA` (modo production, referencia `db-prod-2026-12-14-proyecciones`); detalle abajo |
+| V14 · restauración real | T097 | Restauración limpia, `check-invariants.sql` y manifiesto, sin datos | El mismo; destino A (decisión 47) | 15 dic 2026 | **hecho**: `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`; detalle abajo |
 | Cadencia semanal de copias | T097 (FR-062) | Lo que pide FR-062 desde el uso con datos reales | | | pendiente |
 | V3 · humo de release, con la parte A de V10 | T081, T089 | Cada fundador: los pasos de V3 en PASS, sin peticiones a terceros, JSON y CSV con el gasto ficticio, y el gasto eliminado sin efectos | | | pendiente |
 | «Mi cuenta → Privacidad» en producción | T081 (FR-067) | Lo que pedía la casilla trasladada de la checklist §7 | | | pendiente |
 | V11 · recuperación de acceso | T090 | Cada fundador en PASS y el límite de correos de Auth copiado | | | pendiente |
 | V12 · vuelta atrás | T091 | Ida y vuelta entre dos despliegues compatibles con el mismo esquema, con sus identificadores y horas; nunca a `2a99a3e` | | | pendiente |
 | V16 · estados extremos en `juntia-dev` | T104a | Las siete celdas en PASS o con su fallo registrado, con capturas a 390 y 1440 en los dos temas. Un fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica; §12.4) impide empezar el uso real hasta corregirlo y repetir V16 en esa celda; los no críticos van, clasificados, a la lista de MVP-2 (F132-7) | SHA del despliegue para datos reales; migraciones de `juntia-dev` iguales a producción | | pendiente |
+
+### T079 y T097 · copia y restauración real (15 de diciembre de 2026)
+
+Con el GO de GPT sobre el #199 y la autorización de los fundadores, literal: «sí autorizo». Se siguió la receta del
+quickstart de la 002 §4.4, con el destino A (decisión 47). Producción solo tiene datos de prueba.
+
+- **Antes de copiar:** el fundador confirmó que el disco donde se hicieron la copia y la restauración está cifrado (la `[V]`
+  del volumen cifrado). Se verificó que la conexión era la del proyecto de producción, y la estimación previa fue de
+  392 kB, muy por debajo de los 100 MB de la decisión 45. La consulta de la intercalación dio ICU `en-US` (abajo).
+- **La frase de cifrado** la escribió el fundador en la ventana de `pinentry`, y la guardó en su gestor de contraseñas.
+- **Resultados, literales:**
+  - `COPIA LISTA: … (modo production, referencia db-prod-2026-12-14-proyecciones)`;
+  - `MANIFIESTO COINCIDE`;
+  - `RESTAURACIÓN LISTA`.
+- **El manifiesto:** 32 migraciones, la última `20261214120100`, iguales a las de la etiqueta, y 47 tablas. Los recuentos y
+  las huellas de las 47 tablas coinciden entre la copia y la base restaurada. `check-invariants.sql` corrió dentro de la
+  carga de `restore-plain.sh`.
+- **El destino:** un PostgreSQL 17 desechable, solo en `localhost`, creado con `--locale-provider=icu --icu-locale=en-US
+  --locale=C`. Al terminar se detuvo el clúster y se borró su carpeta.
+- **Hallazgo:** producción ordena el texto con ICU `en-US`, no por punto de código, como suponía la receta. Con la
+  intercalación de producción en el destino, la huella coincidió. La receta quedó corregida en el quickstart de la 002 §4.4,
+  y su `[V]` de la intercalación, resuelta.
+- No se publican aquí el nombre del archivo de la copia, rutas, conteos por tabla ni logs.
+
+**Recomendación para las copias con datos reales** (del gestor; no es una decisión): cada copia se guarda en dos lugares
+distintos, y la frase de cifrado queda accesible para los dos fundadores. **La cadencia semanal** (FR-062: el día fijo, el
+dueño y el recordatorio, que eligen los fundadores) sigue pendiente en su fila.
 
 ## Revalidación con datos reales (decisión 32.3)
 
@@ -1176,6 +1203,9 @@ Llena T103.
 >
 > **Precisión del 1 de diciembre de 2026 (decisión 31).** SC-009 queda «TRASLADADO · antes
 > del uso con datos reales» (V14, T097), nunca como superado.
+>
+> **15 de diciembre de 2026.** La copia y la restauración real de V14 (T079 y T097) están hechas, con su salida en «Antes
+> del uso con datos reales»; la cadencia semanal (FR-062) sigue pendiente en su fila.
 >
 > **SC-008, en dos partes (F131-28).** Fila «SC-008 · parte A»: telemetría, errores y registros (T080, T098) y el bloque G de la sesión de FR-013;
 > cierra la aceptación técnica. La red de V3 y la exportación del gasto ficticio pasan a antes del uso real (decisión 31, precisión del 2 dic 2026). Fila

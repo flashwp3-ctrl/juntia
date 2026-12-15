@@ -156,7 +156,7 @@ job `e2e` por encima de su presupuesto, se detiene y se plantea, sin subirlo.
 
 ## Phase 11: Cierre
 
-- [ ] T035 SC-006, SC-007, SC-008 y VoiceOver en iPhone con Safari sobre US1 a US3 (V6) — los dos fundadores
+- [x] T035 SC-006, SC-007, SC-008 y VoiceOver en iPhone con Safari sobre US1 a US3 (V6) — los dos fundadores. **Sustituida (decisión 48)** por la verificación con agentes del #200, el 15 dic 2026; **no verificada por los fundadores**. Salvedades: VoiceOver real en iPhone y los tiempos de SC-006 y SC-007, para el feedback del uso real ([evidence.md](evidence.md) §4)
 - [x] T036 `specs/010-cuentas-activos-patrimonio/evidence.md` con cada `[V]` y su salida; el maestro (§15.1 y la decisión que registre esta spec); la fila de la observación de K en «Revalidación con datos reales» de `specs/005-gate-mvp-1/evidence.md` (32.3), abierta y no superada — gestor
 
 ## Dependencies & Execution Order

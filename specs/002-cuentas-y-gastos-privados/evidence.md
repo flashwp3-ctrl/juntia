@@ -2036,6 +2036,8 @@ comunicó el gestor. Preview del commit de la dueña 050a769 en `feat/002-d-anno
 
 **Pendiente · Humana, con el momento cambiado por decisión 19** (19.3; los dos fundadores, 6 de noviembre de 2026): la primera copia real de producción con `scripts/backup.sh` y su restauración en PostgreSQL 17 con `scripts/restore-plain.sh` (quickstart §4.1 y §4.3) se hacen **antes del primer movimiento real en producción**, no antes del merge del PR D: producción todavía no tiene datos reales y una copia ahora no protege nada. La hace un fundador con el gestor; ningún agente ve la contraseña de producción. Se pegan el manifiesto y el log con `exit=0`, sin datos. **Sin esta salida, no se anota ningún dato real.**
 
+**Hecha el 15 de diciembre de 2026** (005-T079 y T097; maestro, decisión 47): `COPIA LISTA`, `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`, con producción solo con datos de prueba. La salida está en `specs/005-gate-mvp-1/evidence.md`, «Antes del uso con datos reales», con el resumen del manifiesto (32 migraciones y 47 tablas, con recuentos y huellas coincidentes). El manifiesto por tabla y el log no se pegan: el repositorio es público.
+
 ### T098
 
 **Capturas a 390 y 1440 en claro y oscuro** ([`evidence/pr-d/t098/`](evidence/pr-d/t098/)), del run

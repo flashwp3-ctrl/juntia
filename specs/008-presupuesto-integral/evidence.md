@@ -127,6 +127,7 @@ La verificación de canal temporal (`[V]` 8; T017 a T020 y la parte de F-1 de T0
   - La mediana está entre 32 y 64 ms. Por la 34.27.5 queda como alerta, sin más iteración (PR #176).
 - **SC-001 y SC-007 (T071):** pendientes.
 - **VoiceOver en iPhone con Safari (T072):** pendiente.
+- **T071 y T072, sustituidas (decisión 48; 15 dic 2026):** cuatro agentes «usuario nuevo» con datos ficticios crearon la distribución con base y cuatro destinos y explicaron «Sin asignar» y el ejecutado negativo, y un sustituto de VoiceOver (axe, árbol, teclado y un agente «lector de pantalla») recorrió US1, US3 y US7: pasan con observaciones (D1, D4, D7, M2 y M8, corregidos en el #200). No las hicieron los fundadores: el tiempo de SC-001 y VoiceOver real en iPhone quedan para el feedback del uso real (maestro, 48.3).
 
 ## 7. Lo que sigue abierto
 

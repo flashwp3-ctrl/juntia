@@ -1,5 +1,7 @@
 # Evidencia · 012 Proyecciones y escenarios
 
+Evidencia de la spec 012. **Cerrada: aceptada con salvedades el 15 de diciembre de 2026** (decisión 48). El cierre está en las secciones 6 a 10; las secciones 1 a 5 son el registro de los PR.
+
 Registrar un fallo no equivale a superarlo, y una tarea que no se hizo no se da por pasada. Este archivo no tiene datos reales ni identificadores.
 
 ## 1. PR
@@ -10,6 +12,9 @@ Registrar un fallo no equivale a superarlo, y una tarea que no se hizo no se da 
   - **GO definitivo sobre `daeb7e1`** (run 49385214719, `gate-completo` en verde). Con esto se cierra T017.
   - La pre-revisión del gestor no encontró F197-01 ni F197-02.
   - Lo fusionaron los fundadores en `77bb4eb` el 14 de diciembre de 2026.
+- **PR B (#198):** la interfaz (T019 a T034). GPT dio el **GO definitivo sobre `34e1f74`** (F198-01 y F198-02 cerrados; secciones 4 y 5). Gate: run 49467984123. Lo fusionaron los fundadores en `e94adc3` el 15 de diciembre de 2026.
+- **Documentación, Clarify y ADR-025:** #192, fusionado el 14 de diciembre de 2026 (decisión 43). **Comps:** #196, fusionado el 14 de diciembre de 2026 (decisión 46).
+- **Verificación con agentes y sus correcciones:** #200, que sustituye T035 (decisión 48; sección 8).
 
 ## 2. Producción (T018)
 
@@ -34,6 +39,7 @@ Las migraciones se aplicaron en producción el **14 de diciembre de 2026**, ante
 ## 3. Lo que sigue abierto
 
 - **La copia de producción nunca se ha completado.** En Windows, `scripts/backup.sh` falla porque `psql` termina las líneas con retorno de carro. Con el primer dato real la copia es obligatoria (32.4): antes hay que corregirlo y probar una restauración.
+  - *Resuelto el 15 de diciembre de 2026:* el #199 lo corrigió, y la copia y la restauración real se hicieron ese día (005-T079 y T097; decisión 47).
 - **`a11y-session` intermitente** de causa no determinada (run 49303927013, `tests/a11y/home-plan.a11y.ts`).
 - **Sin prueba dirigida** de la cifra de intereses de toda la vida; el límite de 20 s a 60 meses no se midió.
 - **Sin verificar:** un crédito cuyo plazo terminó sin registro de pago seguiría `active` y contaría como elegible.
@@ -81,3 +87,50 @@ Queda un aviso **moderado** de axe (`landmark-unique`), que no bloquea: al compa
 El editor recalculaba con la instantánea ampliada, pero los selectores, los nombres y la validación seguían con el catálogo de la primera lectura: una recurrencia que empieza después del horizonte inicial entraba en el cálculo y no se podía elegir. Ahora el catálogo del editor sale de la instantánea vigente (`referencesOf`), sin lecturas nuevas. Prueba dirigida en `projections.test.tsx` (3 meses, recurrencia en el sexto, ampliar a 12, elegir, ajustar, calcular y guardar con una sola lectura); falla con el código anterior.
 
 Límite que queda: si un ajuste ya guardado señala una recurrencia que empieza después del horizonte **guardado** del escenario, al abrirlo se muestra con el nombre genérico y no se puede editar (sí quitar o guardar tal cual) hasta ampliar el horizonte, porque la lectura no trae instancias más allá.
+
+## 6. Despliegue y presupuestos
+
+- **Vercel:** el commit `e94adc3` de `main` reporta «Deployment has completed» (15 de diciembre de 2026). No se hizo una comprobación con sesión en producción: sin sesión, la ruta solo redirige a `/entrar`.
+- **Gate completo del PR B** (run 49467984123): `e2e` con 57 casos, con el de Proyecciones en `budgets.e2e.ts` (T032), y `a11y-session` con 211, con la ruta de Proyecciones a 390 (T031). El slice no añade ninguna spec E2E.
+
+## 7. Verificaciones y criterios
+
+| Qué | Dónde se comprobó | Estado |
+| --- | --- | --- |
+| SC-001 (E1 a E10 y variantes, al peso) | Pruebas de dominio, en el gate; checkpoint T004 con GO de GPT | hecho |
+| SC-002 (0 diferencias fuera de la ruta al usar Proyecciones; FR-090) | Integración (T013), en el gate | hecho |
+| SC-003 (privacidad; E9 byte a byte) | pgTAP 21b e integración (T006, T013), en el gate | hecho |
+| SC-004 (sin cifras fuera de la ruta, sin puntos medios, sin doble fuente de cuota) | Dominio, integración (T013) y la ruta (T020), en el gate | hecho |
+| SC-005 (sin términos prohibidos ni recomendaciones) | Prueba de copy (T030), en el gate | hecho |
+| SC-006 (responder tres preguntas sin ayuda, en menos de 3 min a 390) | T035, sustituida (decisión 48; sección 8) | **sustituida**; el tiempo, sin medir |
+| SC-007 (simulación y no predicción, supuestos, banda, «abonar o invertir» sin ganador) | T035, sustituida (decisión 48; sección 8) | **sustituida** |
+| SC-008 (un escenario reabierto se recalcula; 0 resultados guardados) | Integración (T012), en el gate | hecho |
+| SC-009 (axe en los dos temas, sin scroll horizontal de 360 a 1440, alerta de p95) | axe con sesión a 390 en el gate; texto al 200 % y barrido de anchos en local, sobre la página temporal (sección 5); alerta de p95 configurada (T033) | axe con sesión a 1440 **pendiente** |
+| V6 · VoiceOver en iPhone con Safari sobre US1 a US3 | T035, sustituida por un sustituto (decisión 48; sección 8) | **sin verificar con VoiceOver real** |
+
+## 8. T035 · sustituida por la verificación con agentes (decisión 48)
+
+Los fundadores pidieron el 15 de diciembre de 2026 recrear con agentes «la parte q nos toca» y dejar su prueba para el uso real (texto literal en el maestro, decisión 48). La verificación y sus correcciones están en el PR #200. Todas las cifras fueron ficticias, de un arnés local que monta los componentes reales sin base de datos; las escrituras se simularon, y el servidor lo cubren las pruebas de CI de las secciones 1 y 6.
+
+- **SC-006:** dos agentes «usuario nuevo» a 390 px, uno en claro y otro en oscuro, que no vieron código ni spec. Las tres respuestas, correctas en los dos. **Pasa con observaciones.** El tiempo no se midió: el reloj de los agentes incluye la compilación y las esperas de la herramienta.
+- **SC-007:** dos agentes, a 390 en claro y a 1440 en oscuro. Cuatro de cuatro en los dos; ninguno encontró la tasa supuesta de la inversión junto a la comparación (M6). **Pasa con observaciones.**
+- **VoiceOver (sustituto):** axe en las vistas de la ruta a 390 y 1440, en los dos temas; el árbol de accesibilidad; un recorrido solo con teclado; y un agente «lector de pantalla» sobre US1 a US3. **Pasa con observaciones.** No equivale a VoiceOver real en un iPhone.
+- **Corregido en el #200, para la 012:** el nombre de «Comparación» no coincidía con lo que se ve (D5, WCAG 2.5.3); una clase errónea en el texto de ayuda del gráfico a 390 (D6); el foco caía en `<body>` al cerrar «Añadir un ajuste» (D7); la tarjeta de metas dice el mes de su cifra y que los aportes siguen hasta darla por lograda, sin cambiar el motor (M5); la tasa supuesta y los supuestos junto a «abonar o invertir», sin ganador (M6); la comparación a 390 con 60 meses va año a año, con «Ver los 60 meses» (M7); y parte de B6, B7 y B9.
+- **No hecho:** la vista previa en vivo dentro de la hoja de ajuste (B9).
+
+Queda como salvedad, para el feedback del uso real: VoiceOver real en iPhone con Safari y el tiempo de SC-006.
+
+## 9. Lo que sigue abierto (salvedades)
+
+- **De T035 (decisión 48.3):** VoiceOver real en iPhone con Safari, y el tiempo de SC-006.
+- **axe con sesión a 1440** (lleva `@sweep`, fuera del gate): barrido manual, sin hacer.
+- **Revalidación con datos reales** (32.3): la fila de E en `specs/005-gate-mvp-1/evidence.md` sigue pendiente.
+- **Copia previa:** con el primer dato real es obligatoria antes de cada migración de producción (32.4).
+- **De la sección 3:** el `a11y-session` intermitente, sin causa determinada; sin prueba dirigida de los intereses de toda la vida, y el límite de 20 s a 60 meses sin medir; sin verificar, el crédito cuyo plazo terminó sin registro de pago.
+- **De las secciones 4 y 5:** el aviso moderado `landmark-unique` al comparar dos escenarios; un ajuste guardado que señala una recurrencia posterior al horizonte guardado no se puede editar hasta ampliarlo; y, en pantalla, sin ver por una persona: el tope de 10 escenarios, el conflicto de edición, los ajustes sin efecto y los anchos intermedios.
+- **`a11y-session`** iba en 572 s de 660 en el gate del #200: no bloquea, pero el margen se achica.
+- **Fuera de la 012, para no perderlo:** T117, T118 y T120 de la 007; T050 de la 007; `update_credit`; la medición D-8 de la 011; el caso de `keepsUnknown` en Patrimonio; y los pendientes declarados del #200 (decisión 48.5).
+
+## 10. Aceptación
+
+El 15 de diciembre de 2026, la 012 quedó **aceptada con salvedades** por la decisión 48. No hubo una frase propia de los fundadores para la 012: su aceptación es la que pidieron en el primer literal de esa decisión, que recrea con agentes su parte y deja su prueba para el uso real. Rige con el merge del #200 y del PR documental de este cierre, cada uno con el GO de GPT (48.7).
