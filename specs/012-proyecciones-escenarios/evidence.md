@@ -14,7 +14,7 @@ Registrar un fallo no equivale a superarlo, y una tarea que no se hizo no se da 
   - Lo fusionaron los fundadores en `77bb4eb` el 14 de diciembre de 2026.
 - **PR B (#198):** la interfaz (T019 a T034). GPT dio el **GO definitivo sobre `34e1f74`** (F198-01 y F198-02 cerrados; secciones 4 y 5). Gate: run 49467984123. Lo fusionaron los fundadores en `e94adc3` el 15 de diciembre de 2026.
 - **Documentación, Clarify y ADR-025:** #192, fusionado el 14 de diciembre de 2026 (decisión 43). **Comps:** #196, fusionado el 14 de diciembre de 2026 (decisión 46).
-- **Verificación con agentes y sus correcciones:** #200, que sustituye T035 (decisión 48; sección 8), con GO de GPT condicionado a F200-01 y F200-02 (dos explicaciones financieras de M4 y M6).
+- **Verificación con agentes y sus correcciones:** #200, que sustituye T035 (decisión 48; sección 8). GPT dio el GO condicionado a F200-01 y F200-02 (dos explicaciones financieras de M4 y M6) y después el **GO definitivo sobre `c0ca80c`** (run 49590848988), con los dos cerrados y sin hallazgos nuevos. Fusión pendiente por los fundadores.
 
 ## 2. Producción (T018)
 
@@ -122,15 +122,16 @@ Los fundadores pidieron el 15 de diciembre de 2026 recrear con agentes «la part
 
 ## 9. Lo que sigue abierto (salvedades)
 
-- **De T035 (decisión 48.3):** VoiceOver real en iPhone con Safari, y el tiempo de SC-006.
+- **De T035 (decisión 48.3):** VoiceOver real en iPhone con Safari, y el tiempo humano de SC-006.
+- **Defectos menores pendientes del #200 (decisión 48.5)**, sin darse por resueltos: los nombres de las metas en «Pagado con meta» de la 008 (piden servidor y SQL); la palabra «gasto» visible en el calendario de la 007; el foco tras guardar y navegar fuera de la distribución y del alta de crédito (M10); los objetivos menores de 44 px (B8) y los campos de fecha nativos (B12); y los bajos no hechos: «Lo que tienen» de la 010, el título «Confirmar» de la 007, «Suele pagar …» en el panel de escritorio de la 007, la vista previa en vivo de la hoja de ajuste de la 012, «Completa este dato.» repetido en `Input` y el foco al desplegar las cuotas de la 009.
 - **axe con sesión a 1440** (lleva `@sweep`, fuera del gate): barrido manual, sin hacer.
 - **Revalidación con datos reales** (32.3): la fila de E en `specs/005-gate-mvp-1/evidence.md` sigue pendiente.
 - **Copia previa:** con el primer dato real es obligatoria antes de cada migración de producción (32.4).
 - **De la sección 3:** el `a11y-session` intermitente, sin causa determinada; sin prueba dirigida de los intereses de toda la vida, y el límite de 20 s a 60 meses sin medir; sin verificar, el crédito cuyo plazo terminó sin registro de pago.
 - **De las secciones 4 y 5:** el aviso moderado `landmark-unique` al comparar dos escenarios; un ajuste guardado que señala una recurrencia posterior al horizonte guardado no se puede editar hasta ampliarlo; y, en pantalla, sin ver por una persona: el tope de 10 escenarios, el conflicto de edición, los ajustes sin efecto y los anchos intermedios.
 - **`a11y-session`** tardó 572 s de los 660 s del presupuesto en el gate del #200 (run 49585274573): no bloquea, pero el margen se achica, y **el presupuesto no se sube automáticamente** (`docs/TESTING.md`, tabla de presupuestos).
-- **Fuera de la 012, para no perderlo:** T117, T118 y T120 de la 007; T050 de la 007; `update_credit`; la medición D-8 de la 011; el caso de `keepsUnknown` en Patrimonio; y los pendientes declarados del #200 (decisión 48.5).
+- **Fuera de la 012, para no perderlo:** T117, T118 y T120 de la 007; T050 de la 007; `update_credit`; la medición D-8 de la 011; el caso de `keepsUnknown` en Patrimonio; y lo demás que el #200 deja fuera de la 012 (arriba).
 
 ## 10. Aceptación
 
-El 15 de diciembre de 2026, la 012 quedó **aceptada con salvedades** por la decisión 48. No hubo una frase propia de los fundadores para la 012: su aceptación es la que pidieron en el primer literal de esa decisión, que recrea con agentes su parte y deja su prueba para el uso real. Rige con el merge del #200 y del PR documental de este cierre, cada uno con el GO de GPT (48.7).
+El 15 de diciembre de 2026, la 012 quedó **aceptada con salvedades** por la decisión 48. No hubo una frase propia de los fundadores para la 012: su aceptación es la que pidieron en el primer literal de esa decisión, que recrea con agentes su parte y deja su prueba para el uso real. Rige con el merge del #200 (GO definitivo de GPT sobre `c0ca80c`, run 49590848988; fusión pendiente por los fundadores) y del PR documental de este cierre, con su GO (48.7).
