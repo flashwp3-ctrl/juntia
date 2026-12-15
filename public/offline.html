@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Sin conexión · Juntia</title>
+<style>
+:root{--canvas:#F7F3EB;--ink:#1A1C1A;--ink-2:#6C665B;--action:#2D4B3D;--on-action:#F7F3EB;--focus:#2E5866;--stem:#2D4B3D;--curve:#9C7330;color-scheme:light}
+:root[data-theme="dark"]{--canvas:#121416;--ink:#F3EFE7;--ink-2:#A29C92;--action:#3E6B55;--on-action:#F3EFE7;--focus:#8FB3C1;--stem:#93C2A6;--curve:#E0C08C;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--canvas:#121416;--ink:#F3EFE7;--ink-2:#A29C92;--action:#3E6B55;--on-action:#F3EFE7;--focus:#8FB3C1;--stem:#93C2A6;--curve:#E0C08C;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:var(--canvas);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{min-height:100vh;min-height:100dvh;max-width:28rem;margin:0 auto;padding:32px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center}
+svg{width:56px;height:56px}.s{fill:var(--stem)}.c{fill:var(--curve)}
+h1{font-size:1.5rem;line-height:1.25;font-weight:600}
+p{font-size:1rem;line-height:1.5;color:var(--ink-2);text-wrap:pretty}
+button{min-height:48px;min-width:44px;padding:0 28px;border:0;border-radius:999px;background:var(--action);color:var(--on-action);font:inherit;font-size:1rem;font-weight:600;cursor:pointer}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+</style>
+<script>(function(){try{var k=document.cookie.match(/(?:^|;\s*)juntia_theme=(light|dark)(?:;|$)/);if(k){document.documentElement.setAttribute("data-theme",k[1])}}catch(e){}})();</script>
+</head>
+<body>
+<main>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 32 32"><path class="s" d="M19 1H26V18H19Z"/><path class="c" d="M26 20A10.5 10.5 0 0 1 5 20H12A3.5 3.5 0 0 0 19 20Z"/></svg>
+<h1>Sin conexión</h1>
+<p>Juntia necesita internet para mostrar y guardar tus datos. Vuelve a conectarte para continuar</p>
+<button type="button" id="retry">Reintentar</button>
+</main>
+<script>document.getElementById("retry").addEventListener("click",function(){if(location.pathname==="/offline.html"){location.replace("/")}else{location.reload()}});</script>
+</body>
+</html>

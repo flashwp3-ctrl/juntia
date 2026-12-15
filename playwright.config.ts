@@ -21,7 +21,9 @@ const server = webServer();
 export default defineConfig({
   ...measurement,
   retries: process.env.CI ? 1 : 0,
-  use: { reducedMotion: "reduce", baseURL: appOrigin() },
+  // ADR-026 R7 (decisión 50): todos los proyectos bloquean el service worker de la PWA, para que no cambie lo que miden ni sus
+  // tiempos. Solo los casos de la PWA lo permiten en su contexto (routes.a11y.ts y un caso de access-account.e2e.ts).
+  use: { reducedMotion: "reduce", baseURL: appOrigin(), serviceWorkers: "block" },
   projects: [
     // Revisión del gestor del PR #60 (6): el presupuesto del job e2e bloquea desde el PR D; axe no se reintenta (es
     // determinista y su flake conocido, A4b, está resuelto), así un reintento no puede tumbar el gate por tiempo. La E2E

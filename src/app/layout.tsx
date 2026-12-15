@@ -1,8 +1,10 @@
 import { Brygada_1918, Onest, Spline_Sans_Mono } from "next/font/google";
 import { MotionProvider } from "@/components/motion-provider";
+import { PwaClient } from "@/components/pwa/pwa-client";
 import { SHELL_END_ID } from "@/components/shell/shell-end";
+import colors from "@/lib/brand/pwa-colors.json";
 import { themeScript } from "@/lib/theme-script";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { copy } from "@/lib/copy/es";
 
@@ -19,6 +21,19 @@ export const metadata: Metadata = {
   applicationName: copy.shell.brand,
   openGraph: { type: "website", locale: "es_CO", siteName: copy.shell.brand, title: copy.shell.brand, description: copy.share.description },
   twitter: { card: "summary_large_image", title: copy.shell.brand, description: copy.share.description },
+  // Decisión 50 (ADR-026 §2.1 y §2.6): app de pantalla de inicio en iOS con su nombre, la barra de estado por defecto y sin
+  // convertir cifras en enlaces de teléfono. El apple-touch-icon ya lo emite src/app/apple-icon.png.
+  appleWebApp: { capable: true, title: copy.shell.brand, statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+};
+
+// Decisión 50.6: antes de hidratar, theme-color sigue al sistema (una etiqueta por esquema); después, PwaClient la ajusta al
+// tema elegido en Mi cuenta. Sin viewportFit: "cover" (ADR-026 §3).
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: colors.canvasLight },
+    { media: "(prefers-color-scheme: dark)", color: colors.canvasDark },
+  ],
 };
 
 // Decisión 14 (maestro §15.10): Brygada 1918 en titulares, Onest en interfaz y cifras, Spline Sans Mono en metadatos.
@@ -45,6 +60,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className="bg-canvas text-ink font-sans">
         <MotionProvider>{children}</MotionProvider>
+        <PwaClient />
       </body>
     </html>
   );
