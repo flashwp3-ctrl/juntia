@@ -300,7 +300,10 @@ test("cerrar sesión → S3 y ninguna ruta de producto sin volver a entrar", asy
 // (el tope está lleno). Con el service worker PERMITIDO solo en este contexto: navegar por pantallas con sesión y cerrar sesión
 // deja en Cache Storage una sola caché del namespace propio con una sola entrada, la página offline pública, sin ningún dato
 // privado. Y con sesión, /sw.js y el manifest no pasan por el proxy (criterio 5): sin cookies renovadas ni `private`.
-test("PWA (R7): con el service worker, navegar con sesión y cerrar sesión deja en Cache Storage solo la página offline", async ({ browser, baseURL }) => {
+test("PWA (R7): con el service worker, navegar con sesión y cerrar sesión deja en Cache Storage solo la página offline", async ({ browser, baseURL, browserName }) => {
+  // La comprobación de R7 se hace en Chromium, el navegador del gate. En el proyecto e2e-webkit (job release) el service
+  // worker y Cache Storage de WebKit en Windows no son evidencia de iOS: eso se verifica en los teléfonos (ADR-026 §5.2).
+  test.skip(browserName !== "chromium", "R7 se verifica en Chromium; WebKit de escritorio no es evidencia de iOS (ADR-026 §5.2).");
   const user = await seedUser({ role: "pwa", index: test.info().parallelIndex });
   const context = await browser.newContext({ baseURL, reducedMotion: "reduce", serviceWorkers: "allow" });
   await signInContext(context, user);
@@ -311,12 +314,10 @@ test("PWA (R7): con el service worker, navegar con sesión y cerrar sesión deja
     await page.goto(route);
     await expect(page, route).toHaveURL(new RegExp(`${route}$`));
   }
-  for (const path of ["/sw.js", "/manifest.webmanifest", "/offline.html"]) {
-    const response = await context.request.get(path);
-    expect(response.status(), path).toBe(200);
-    expect(response.headers()["set-cookie"], path).toBeUndefined();
-    expect(response.headers()["cache-control"] ?? "", path).not.toContain("private");
-  }
+  // Responden con sesión. Que no pasan por el proxy lo prueba el matcher compilado con el código de Next
+  // (tests/pwa.test.ts): aquí `set-cookie` y `cache-control` no lo distinguirían, porque el proxy solo renueva cookies cuando
+  // hace falta y las cabeceras de next.config.ts mandan sobre las suyas en /sw.js y /offline.html.
+  for (const path of ["/sw.js", "/manifest.webmanifest", "/offline.html"]) expect((await context.request.get(path)).status(), path).toBe(200);
   await expect(page.getByRole("textbox", { name: copy.account.profile.emailLabel })).toHaveValue(user.email);
   await page.getByRole("button", { name: copy.account.signOut.label, exact: true }).click();
   await expect(page).toHaveURL(/\/entrar\?aviso=sesion-cerrada$/);

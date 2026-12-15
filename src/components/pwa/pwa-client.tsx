@@ -11,8 +11,17 @@ export function PwaClient() {
   useEffect(() => watchThemeColor(), []);
   useEffect(() => {
     if (!SW_REGISTER || process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    // Un fallo de registro (navegador sin soporte, Playwright con serviceWorkers: "block") deja la app como sin PWA.
-    navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
+    // Después de `load`, para no competir con la carga de la primera pantalla. Un fallo de registro (navegador sin soporte,
+    // Playwright con serviceWorkers: "block") deja la app como sin PWA; el aviso no lleva datos.
+    const register = () => {
+      navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => console.warn("Juntia: no se pudo registrar el service worker."));
+    };
+    if (document.readyState === "complete") {
+      register();
+      return;
+    }
+    window.addEventListener("load", register, { once: true });
+    return () => window.removeEventListener("load", register);
   }, []);
   return null;
 }

@@ -17,13 +17,17 @@ const OFFLINE_URL = "/offline.html";
 // la invitación (lleva el token en la URL) y la contraseña nueva (sesión de recuperación). Primer segmento de la ruta.
 const EXCLUDED = ["auth", "api", "interno", "invitacion", "nueva-contrasena"];
 
+// El primer segmento NO VACÍO (`//auth/confirm` es `auth`), decodificado y cortado en su primera `/` (`/auth%2Fconfirm` es
+// `auth`), en minúsculas: ante la duda, se excluye más, nunca menos.
 function firstSegment(pathname) {
-  const segment = pathname.split("/")[1] || "";
+  const raw = pathname.split("/").find((part) => part !== "") || "";
+  let decoded = raw;
   try {
-    return decodeURIComponent(segment).toLowerCase();
+    decoded = decodeURIComponent(raw);
   } catch {
-    return segment.toLowerCase();
+    decoded = raw;
   }
+  return decoded.split("/")[0].toLowerCase();
 }
 
 function isExcluded(pathname) {

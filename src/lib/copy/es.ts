@@ -2836,7 +2836,7 @@ export const copy = {
       // Aprobado el 5 nov 2026 (Alejandro): enlace de recuperación de la plantilla por defecto abierto en otro navegador.
       otherBrowser: "Abre el enlace en el mismo navegador donde lo pediste o pide uno nuevo.",
       // Decisión 50.4 (ADR-026 §2.5): solo con la app instalada en iOS y antes del campo del correo. Redacción del PR de la PWA.
-      iosInstalled: "En el iPhone, la recuperación se inicia y se completa en Safari: abre Juntia en Safari, pide ahí el enlace y crea tu contraseña nueva. Después, entra en la app con la contraseña nueva." },
+      iosInstalled: "En iPhone y iPad, la recuperación se inicia y se completa en Safari: abre Juntia en Safari, pide ahí el enlace y crea tu contraseña nueva. Después, entra en la app con la contraseña nueva." },
     newPassword: { title: "Crea una contraseña nueva", label: "Contraseña nueva", repeat: "Repítela", repeatPlaceholder: "Repite la contraseña", help: "Usa al menos 8 caracteres.", mismatch: "Las dos contraseñas no coinciden.", submit: "Guardar contraseña", submitting: "Guardando…", weak: "Usa una contraseña de al menos 8 caracteres.", same: "Elige una contraseña distinta de la anterior." },
     signUp: {
       title: "Crea tu cuenta", nameLabel: "¿Cómo quieres que te llamemos?", nameHelp: "Así te saludamos y así te verá tu pareja.", namePlaceholder: "Ej.: Alejandro", passwordPlaceholder: "Crea una contraseña", passwordHelp: "Al menos 8 caracteres. Usa una que no uses en otro sitio.",

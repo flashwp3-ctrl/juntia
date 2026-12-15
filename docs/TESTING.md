@@ -916,7 +916,9 @@ permite en su contexto, nunca en el proyecto. `a11y-session` no corre ningún ca
 `public/offline.html` y la `VERSION` de `public/sw.js` con su hash: la caché cambia de nombre y `activate` borra la anterior.
 `tests/pwa.test.ts` falla si la página cambia sin la versión.
 
-**Baja (ADR-026 §2.7).** Solo si los fundadores deciden retirar el service worker:
+**Baja (ADR-026 §2.7).** Solo si los fundadores deciden retirar el service worker. Los pasos 1 y 2 van **en el mismo
+despliegue**: con el reemplazo sin quitar el registro, la app lo volvería a registrar en cada carga; quitando el registro
+sin el reemplazo, el service worker instalado seguiría activo.
 
 1. Copiar `scripts/pwa/sw-baja.js` encima de `public/sw.js` (mismo nombre y ruta: los teléfonos buscan `/sw.js`).
 2. Poner `SW_REGISTER = false` en `src/components/pwa/pwa-client.tsx`, para que la app deje de registrarlo.

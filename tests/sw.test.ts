@@ -175,7 +175,7 @@ describe("sw.js · qué intercepta (R2, R3)", () => {
     await worker.install();
     await worker.activate();
     worker.fetchSpy.mockClear();
-    return { worker, caches, goOffline: () => { online = false; } };
+    return { worker, caches, goOffline: () => { online = false; }, goOnline: () => { online = true; } };
   };
 
   it("no responde a lo que no es una navegación GET del mismo origen: el navegador la atiende directamente", async () => {
@@ -201,10 +201,13 @@ describe("sw.js · qué intercepta (R2, R3)", () => {
       "/auth", "/auth/", "/auth/confirm", "/auth/confirm?code=abc&next=/nueva-contrasena", "/api", "/api/export", "/api/export?formato=csv",
       "/api/planes/activos", "/api/planes/gasto/123", "/interno", "/interno/primitivos", "/invitacion", "/invitacion?token=abc",
       "/invitacion/abc", "/nueva-contrasena", "/nueva-contrasena/", "/AUTH/confirm", "/%61uth/confirm", "/Api/export",
+      // Primer segmento no vacío, decodificado y cortado en su primera barra (pre-revisión del gestor, BAJO 1).
+      // Con el origen delante: una URL relativa que empieza por `//` sería de otro host.
+      `${ORIGIN}//auth/confirm`, "/auth%2Fconfirm", "/auth%2fconfirm?code=abc", `${ORIGIN}///api/export`, "/api%2Fexport",
     ];
     for (const url of excluded) expect(worker.fetchEvent({ url }), url).toBeNull();
     // Comparación por segmento, no por prefijo de texto: estas sí se atienden.
-    for (const url of ["/", "/authx", "/apiario", "/internos", "/invitaciones", "/cuenta", "/entrar", "/recuperar", "/plan/creditos", "/cuenta/auth"]) {
+    for (const url of ["/", "/authx", "/apiario", "/internos", "/invitaciones", "/cuenta", "/entrar", "/recuperar", "/plan/creditos", "/cuenta/auth", `${ORIGIN}//cuenta`, "/cuenta%2Fauth"]) {
       expect(worker.fetchEvent({ url }), url).not.toBeNull();
     }
   });
@@ -221,12 +224,14 @@ describe("sw.js · qué intercepta (R2, R3)", () => {
   });
 
   it("sin red, una navegación recibe la página offline; con red de nuevo, la misma URL vuelve a la red (recuperación, R6)", async () => {
-    const { worker, goOffline } = await installed(async () => new Response("<p>Inicio</p>"));
+    // El MISMO worker instalado: sin red, la página offline; con red de nuevo («Reintentar» repite la navegación), la red.
+    const { worker, caches, goOffline, goOnline } = await installed(async () => new Response("<p>Actividad</p>"));
     goOffline();
     const offline = await worker.fetchEvent({ url: "/actividad?mes=2026-10" });
     expect(await offline!.text()).toBe(OFFLINE_HTML);
-    const recovered = loadWorker(SW, fakeCaches(), async () => new Response("<p>Actividad</p>"));
-    expect(await (await recovered.fetchEvent({ url: "/actividad?mes=2026-10" }))!.text()).toBe("<p>Actividad</p>");
+    goOnline();
+    expect(await (await worker.fetchEvent({ url: "/actividad?mes=2026-10" }))!.text()).toBe("<p>Actividad</p>");
+    expect(caches.snapshot()).toEqual({ [CURRENT]: ["/offline.html"] });
   });
 
   it("sin red y sin la página guardada, el error de red del navegador (no inventa contenido)", async () => {
