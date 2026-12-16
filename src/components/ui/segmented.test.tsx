@@ -1,0 +1,133 @@
+// Segmented — capa: componentes (Vitest + RTL). PR #207, hallazgos del iPhone (15 dic 2026): la perilla se anima solo cuando
+// cambia el valor, nunca porque el control se movió en la página («hay ese salto raro»), y con `fixedWidth` todos los segmentos
+// miden lo que la etiqueta más larga («esto deberia tener igual tamaño no?»).
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { onestSemiboldEm } from "@/lib/text-fit";
+import { MotionProvider } from "@/components/motion-provider";
+import { knobStart, Segmented } from "./segmented";
+
+const calls = vi.hoisted(() => ({ animate: [] as unknown[][], reduced: false }));
+vi.mock("motion/react", async (original) => {
+  const actual = await original<typeof import("motion/react")>();
+  return { ...actual, useReducedMotion: () => calls.reduced, animate: (...args: unknown[]) => { calls.animate.push(args); return { stop: () => {} }; } };
+});
+
+beforeEach(() => { calls.animate = []; });
+afterEach(() => { calls.reduced = false; vi.restoreAllMocks(); });
+
+const options = [{ value: "me", label: "Yo" }, { value: "us", label: "Nosotros" }] as const;
+type V = (typeof options)[number]["value"];
+
+/** Cajas falsas: «Yo» en x = 100 + shift y «Nosotros» 80 px a su derecha (jsdom no hace layout). */
+let shift = 0;
+function mockBoxes() {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    const index = this.dataset.value === "us" ? 1 : 0;
+    const left = 100 + shift + index * 80;
+    return { left, right: left + 80, top: 50 + shift, bottom: 88 + shift, width: 80, height: 38, x: left, y: 50 + shift, toJSON: () => ({}) } as DOMRect;
+  });
+}
+
+function Harness({ offset = 0 }: { offset?: number }) {
+  const [value, setValue] = useState<V>("me");
+  return (
+    <MotionProvider>
+      <div style={{ marginTop: offset }}>
+        <Segmented role="radiogroup" label="Contexto" options={options} value={value} onValueChange={setValue} fixedWidth />
+      </div>
+    </MotionProvider>
+  );
+}
+const knob = () => document.querySelector<HTMLElement>("[data-segmented-knob]")!;
+
+describe("Segmented · perilla", () => {
+  it("knobStart: parte de la caja del segmento anterior, relativa al nuevo, sin importar dónde está el control", () => {
+    expect(knobStart({ left: 100, top: 50, width: 44 }, { left: 180, top: 50, width: 80 })).toEqual({ x: -80, y: 0, width: 44 });
+    // El mismo par desplazado 300 px en la página da el mismo resultado.
+    expect(knobStart({ left: 400, top: 350, width: 44 }, { left: 480, top: 350, width: 80 })).toEqual({ x: -80, y: 0, width: 44 });
+    // Cambio a mitad de un deslizamiento: parte de donde iba la perilla.
+    expect(knobStart({ left: 180, top: 50, width: 80 }, { left: 100, top: 50, width: 80 }, { x: -40, y: 0, width: 60 })).toEqual({ x: 40, y: 0, width: 60 });
+    // `wrap`: el segmento nuevo en otra fila.
+    expect(knobStart({ left: 100, top: 50, width: 80 }, { left: 100, top: 92, width: 80 })).toEqual({ x: 0, y: -42, width: 80 });
+  });
+
+  it("al montar no se anima", () => {
+    mockBoxes();
+    render(<Harness />);
+    expect(calls.animate).toHaveLength(0);
+  });
+
+  it("al cambiar el valor se desliza desde el segmento anterior (x, y y ancho, con el spring snappy)", async () => {
+    mockBoxes();
+    render(<Harness />);
+    await userEvent.setup().click(screen.getByRole("radio", { name: "Nosotros" }));
+    expect(calls.animate).toHaveLength(3);
+    expect(calls.animate.map((call) => call[1])).toEqual([0, 0, 80]);
+    expect(screen.getByRole("radio", { name: "Nosotros" }).contains(knob())).toBe(true);
+    expect(knob().style.transform).toContain("translateX(-80px)");
+  });
+
+  it("si el control se mueve en la página sin cambiar de valor (una hoja que crece, el teclado), la perilla no se anima", () => {
+    mockBoxes();
+    const { rerender } = render(<Harness />);
+    const before = knob();
+    shift = 240;
+    rerender(<Harness offset={240} />);
+    shift = 0;
+    expect(calls.animate).toHaveLength(0);
+    expect(knob()).toBe(before);
+    expect(knob().style.transform === "" || knob().style.transform === "none").toBe(true);
+  });
+
+  it("con movimiento reducido la perilla salta, sin animación", async () => {
+    calls.reduced = true;
+    mockBoxes();
+    render(<Harness />);
+    await userEvent.setup().click(screen.getByRole("radio", { name: "Nosotros" }));
+    expect(calls.animate).toHaveLength(0);
+    expect(knob().className).toMatch(/\binset-0\b/);
+  });
+});
+
+describe("Segmented · fixedWidth", () => {
+  it("todos los segmentos miden lo que la etiqueta más larga, en em más el relleno", () => {
+    render(<Segmented role="radiogroup" label="Contexto" options={options} value="me" onValueChange={() => {}} fixedWidth />);
+    const width = `calc(${onestSemiboldEm("Nosotros")}em + 1.5rem)`;
+    for (const name of ["Yo", "Nosotros"]) expect(screen.getByRole("radio", { name }).style.width).toBe(width);
+  });
+
+  it("con stretch no fija el ancho", () => {
+    render(<Segmented role="radiogroup" label="Contexto" options={options} value="me" onValueChange={() => {}} fixedWidth stretch />);
+    expect(screen.getByRole("radio", { name: "Yo" }).style.width).toBe("");
+  });
+});
+
+describe("Segmented · persistKey (pestañas que cambian de ruta)", () => {
+  function Tabs({ value }: { value: V }) {
+    return (
+      <MotionProvider>
+        <Segmented role="tablist" label="Secciones" options={options} value={value} onValueChange={() => {}} stretch persistKey="prueba" />
+      </MotionProvider>
+    );
+  }
+
+  it("la instancia de la página nueva retoma la perilla donde la dejó la anterior y la desliza hasta su valor", () => {
+    mockBoxes();
+    const first = render(<Tabs value="me" />);
+    first.unmount();
+    render(<Tabs value="us" />);
+    expect(calls.animate).toHaveLength(3);
+    expect(calls.animate.map((call) => call[1])).toEqual([0, 0, 80]);
+  });
+
+  it("sin persistKey, una instancia nueva aparece en su sitio, sin deslizarse", () => {
+    mockBoxes();
+    const first = render(<MotionProvider><Segmented role="tablist" label="S" options={options} value="me" onValueChange={() => {}} /></MotionProvider>);
+    first.unmount();
+    render(<MotionProvider><Segmented role="tablist" label="S" options={options} value="us" onValueChange={() => {}} /></MotionProvider>);
+    expect(calls.animate).toHaveLength(0);
+  });
+});

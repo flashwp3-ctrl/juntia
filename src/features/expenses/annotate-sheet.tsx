@@ -51,7 +51,7 @@ import { useWrite } from "@/features/shared/use-write";
 import { WriteUnknown } from "@/features/shared/write-unknown";
 import type { WriteAction, WriteError } from "@/features/shared/write-result";
 import type { ContextChoice } from "@/lib/context-preference";
-import { ConfirmDialog } from "./confirm-dialog";
+import { ConfirmDialog, useCloseThen } from "./confirm-dialog";
 import type { SheetMode } from "./annotate/sheet-machine";
 import { normalizeDescription, toPayloadPesos } from "./payload";
 import { SplitEditor, SplitSummary, splitSubtitle } from "./split-editor";
@@ -299,6 +299,8 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [confirming, setConfirming] = useState(false);
   const [confirmingMove, setConfirmingMove] = useState(false);
+  // PR #207: la confirmación sale primero y después baja la hoja (useCloseThen).
+  const after = useCloseThen();
   // Bloqueo tras un fallo ambiguo: dura lo que dura esta apertura de la hoja.
   const [locked, setLocked] = useState(false);
   // 02·5: el monto no tiene marco. El foco que la hoja le pone al abrir con PUNTERO no pinta el anillo (con teclado, sí: WCAG
@@ -942,7 +944,8 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
           title={copy.annotate.uncertain.title}
           description={copy.annotate.uncertain.description}
           cancel={(ref) => <Button ref={ref} variant="ghost" icon="arrow-clockwise" onClick={() => { setConfirming(false); if (sharedWrite.locked) void sharedWrite.retry(); else if (goalWrite.locked) void goalWrite.retry(); else if (editWrite.locked) void editWrite.retry(); else if (editPlan.write.locked) void editPlan.write.retry(); else void save(); }}>{copy.annotate.uncertain.retry}</Button>}
-          confirm={<Button variant="secondary" onClick={() => { setConfirming(false); onClose(); }}>{copy.annotate.uncertain.close}</Button>}
+          confirm={<Button variant="secondary" onClick={() => after.closeThen(() => setConfirming(false), onClose)}>{copy.annotate.uncertain.close}</Button>}
+          onClosed={after.onClosed}
         />
       ) : (
         <ConfirmDialog
@@ -951,7 +954,8 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
           title={editing ? copy.annotate.discard.edit : copy.annotate.discard[type]}
           description={copy.annotate.discard.description}
           cancel={(ref) => <Button ref={ref} variant="ghost" onClick={() => setConfirming(false)}>{copy.annotate.discard.keep}</Button>}
-          confirm={<Button variant="danger" onClick={() => { setConfirming(false); onClose(); }}>{copy.annotate.discard.confirm}</Button>}
+          confirm={<Button variant="danger" onClick={() => after.closeThen(() => setConfirming(false), onClose)}>{copy.annotate.discard.confirm}</Button>}
+          onClosed={after.onClosed}
         />
       )}
       {mode.kind === "edit" ? (
@@ -961,7 +965,8 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
           title={copy.annotate.discard.edit}
           description={copy.annotate.discard.description}
           cancel={(ref) => <Button ref={ref} variant="ghost" onClick={() => setConfirmingMove(false)}>{copy.annotate.discard.keep}</Button>}
-          confirm={<Button variant="danger" onClick={() => { setConfirmingMove(false); onMove?.(mode.transaction); }}>{copy.annotate.discard.confirm}</Button>}
+          confirm={<Button variant="danger" onClick={() => after.closeThen(() => setConfirmingMove(false), () => onMove?.(mode.transaction))}>{copy.annotate.discard.confirm}</Button>}
+          onClosed={after.onClosed}
         />
       ) : null}
     </form>

@@ -28,11 +28,11 @@ describe("cajas que no cambian con la fuente (opción A del PR B)", () => {
     expect(onestSemiboldEm("Ωψ")).toBeGreaterThanOrEqual(1.8);
   });
 
-  it("el selector Yo/Nosotros: cada segmento con el ancho de su texto en em más el relleno; estirado (sidebar), sin él", () => {
+  it("el selector Yo/Nosotros: los dos segmentos con el ancho del texto más largo en em más el relleno (PR 207); estirado (sidebar), sin él", () => {
     render(<ContextProvider><ContextSelector /><div data-testid="side"><ContextSelector stretch /></div></ContextProvider>);
     const [compact] = screen.getAllByRole("radiogroup", { name: copy.context.label });
     for (const option of [copy.context.me, copy.context.us]) {
-      expect(within(compact).getByRole("radio", { name: option }).style.width).toBe(`calc(${onestSemiboldEm(option)}em + 1.5rem)`);
+      expect(within(compact).getByRole("radio", { name: option }).style.width).toBe(`calc(${Math.max(onestSemiboldEm(copy.context.me), onestSemiboldEm(copy.context.us))}em + 1.5rem)`);
     }
     const stretched = within(screen.getByTestId("side")).getByRole("radio", { name: copy.context.us });
     expect(stretched.style.width).toBe("");

@@ -33,6 +33,8 @@ type ModalProps = {
   bare?: boolean;
   /** Ancho máximo: 520 (hoja como diálogo) por defecto; 440 para una confirmación (§Modal, 400–480). */
   size?: "sheet" | "confirm";
+  /** PR #207: cuando el diálogo terminó de salir (para cerrar después la hoja de debajo: useCloseThen). */
+  onExitComplete?: () => void;
 };
 
 const standard = [0.2, 0, 0, 1] as const; // ease.standard
@@ -76,7 +78,7 @@ export function SheetTitle({ children }: { children: string }) {
 }
 export const DialogDescription = Dialog.Description;
 
-export function Modal({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, role = "dialog", actions, bare = false, size = "sheet" }: ModalProps) {
+export function Modal({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, role = "dialog", actions, bare = false, size = "sheet", onExitComplete }: ModalProps) {
   const reduced = useReducedMotion();
   const seconds = dialog.durationMs / 1000;
   // Escala .98 → 1 con opacidad (MOTION_SYSTEM.md, Cuenta); con movimiento reducido, solo opacidad.
@@ -88,7 +90,7 @@ export function Modal({ open, onOpenChange, title, description, trigger, childre
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={onExitComplete}>
         {open ? (
           <Dialog.Portal forceMount>
             <Dialog.Overlay asChild forceMount>

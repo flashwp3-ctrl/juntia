@@ -8,6 +8,7 @@ import { ContextSelector } from "@/components/shell/context-selector";
 import { AppIcon } from "@/components/ui/app-icon";
 import { InlineNotice } from "@/components/ui/inline-notice";
 import { Segmented } from "@/components/ui/segmented";
+import { useRouteTab } from "@/components/ui/use-route-tab";
 import { copy } from "@/lib/copy/es";
 import { BaseSection } from "./base-section";
 import type { ProjectionScreen } from "./model";
@@ -18,7 +19,8 @@ import { AssumptionsSheet, MarkSheet, type MarkTarget } from "./sheets";
 const c = copy.projections;
 
 export function ProjectionsHeader({ section, context }: { section: ProjectionSection; context?: "me" | "us" }) {
-  const router = useRouter();
+  // PR #207: la sección la lee el servidor; el clic mueve la perilla en el acto y la página nueva la retoma.
+  const [tab, changeTab] = useRouteTab<ProjectionSection>(section, (v) => projectionsHref({ section: v }));
   return (
     <header className="flex flex-col gap-3 pt-2 lg:pt-0">
       <div className="flex min-h-11 flex-wrap items-center gap-2">
@@ -30,8 +32,7 @@ export function ProjectionsHeader({ section, context }: { section: ProjectionSec
       </div>
       <h1 className="min-w-0 break-words hyphens-auto font-serif text-[clamp(1.875rem,8.6vw,2.25rem)] leading-[1.08] font-medium tracking-[var(--display-xl-tracking)] text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]">{c.title}</h1>
       <div className="w-full lg:w-[420px]">
-        <Segmented role="tablist" label={c.sections.label} stretch value={section}
-          onValueChange={(v) => { if (v !== section) router.push(projectionsHref({ section: v })); }}
+        <Segmented role="tablist" label={c.sections.label} stretch value={tab} onValueChange={changeTab} persistKey="proyecciones"
           options={[{ value: "base", label: c.sections.base }, { value: "scenarios", label: c.sections.scenarios }]} />
       </div>
       {context ? <p className="text-[0.8125rem] leading-[1.45] text-pretty text-ink-secondary">{c.subtitle[section][context]}</p> : null}

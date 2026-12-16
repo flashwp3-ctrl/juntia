@@ -21,7 +21,7 @@ import { useWrite , TIMED_OUT, withTimeout } from "@/features/shared/use-write";
 import { WriteUnknown } from "@/features/shared/write-unknown";
 import { copy } from "@/lib/copy/es";
 import { monthName } from "@/lib/format";
-import { ConfirmDialog } from "./confirm-dialog";
+import { ConfirmDialog, useCloseThen } from "./confirm-dialog";
 import { SplitEditor } from "./split-editor";
 import { evaluateSplit, initialSplit, splitPayload, type SplitDraft } from "./split-state";
 import type { MovePreviewBase, MoveResult, ReclassifyPayload, SharedActions, SheetMember } from "./shared-types";
@@ -118,6 +118,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
   const [split, setSplit] = useState<SplitDraft>(() => ({ ...initialSplit(members, null), payerUserId: me.userId }));
   const [base, setBase] = useState<{ state: "loading" } | { state: "ready"; value: MovePreviewBase } | { state: "failed" }>({ state: "loading" });
   const [confirmingClose, setConfirmingClose] = useState(false);
+  const after = useCloseThen();
   const [rejectedShown, setRejectedShown] = useState(false);
   const statusId = `${useId()}-split`;
   const status = evaluateSplit(split, pesos, members);
@@ -293,7 +294,8 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
         title={copy.writes.close.title}
         description={copy.annotate.uncertain.description}
         cancel={(ref) => <Button ref={ref} variant="ghost" icon="arrow-clockwise" onClick={() => { setConfirmingClose(false); void write.retry(); }}>{copy.writes.retry}</Button>}
-        confirm={<Button variant="secondary" onClick={() => { setConfirmingClose(false); onClose(); }}>{copy.writes.close.confirm}</Button>}
+        confirm={<Button variant="secondary" onClick={() => after.closeThen(() => setConfirmingClose(false), onClose)}>{copy.writes.close.confirm}</Button>}
+        onClosed={after.onClosed}
       />
     </div>
   );

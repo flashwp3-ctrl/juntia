@@ -11,7 +11,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as m from "motion/react-m";
 import { AnimatePresence, animate, useMotionValue, useReducedMotion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { copy } from "@/lib/copy/es";
 import { dialog, sheet, sheetDismiss } from "@/lib/motion/tokens";
 import { Button } from "./button";
@@ -186,6 +186,32 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     const node = body.current;
     if (node && open && !asDialog) revealFocused(node);
   }, [asDialog, open, inset, keyboard.visible]);
+  // PR #207 (fundadores, 15 dic 2026: «cuando cambio a con una meta la altura cambia y todo hace salto»). La hoja se apoya
+  // abajo, así que cuando su contenido cambia de alto (otra opción, otro paso, el teclado que cambia el alto máximo) el borde
+  // superior saltaba. Ahora, antes de pintar, la hoja se desplaza lo que cambió (el borde superior queda donde estaba) y vuelve
+  // a su sitio con el spring de la hoja: el borde superior acompaña el cambio. Vale para todas las hojas, sin medir cada caso.
+  // Lo que queda por debajo mientras tanto lo cubre el relleno de la hoja (after: en el panel). Con movimiento reducido, como
+  // diálogo o durante un arrastre, el cambio es inmediato.
+  const lastHeight = useRef(0);
+  // El portal de Radix monta el contenido después del primer render: el nodo llega por estado, no por la ref.
+  const [bodyNode, setBodyNode] = useState<HTMLDivElement | null>(null);
+  const bodyRef = useCallback((node: HTMLDivElement | null) => { body.current = node; setBodyNode(node); }, []);
+  useLayoutEffect(() => {
+    const node = bodyNode;
+    if (!node || !open || asDialog || typeof ResizeObserver === "undefined") { lastHeight.current = 0; return; }
+    lastHeight.current = node.offsetHeight;
+    const observer = new ResizeObserver(() => {
+      const height = node.offsetHeight;
+      const delta = height - lastHeight.current;
+      const first = lastHeight.current === 0;
+      lastHeight.current = height;
+      if (first || Math.abs(delta) < 2 || reduced || gesture.current) return;
+      drag.set(drag.get() + delta);
+      animate(drag, 0, sheet);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [bodyNode, open, asDialog, reduced, drag]);
   const onBodyFocus = () => {
     const node = body.current;
     if (node && !asDialog) requestAnimationFrame(() => revealFocused(node));
@@ -216,12 +242,13 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                   data-bottom-sheet={asDialog ? undefined : ""}
                   data-modal={asDialog ? "" : undefined}
                   data-stop={draggable && !asDialog ? (expanded ? "full" : "content") : undefined}
-                  style={asDialog ? undefined : keyboard.keyboard ? { bottom: inset, ["--sheet-safe-bottom" as string]: "0px" } : { bottom: inset }}
+                  // El borde inferior acompaña al teclado (iOS avisa del cambio al final de su animación): sin transición, saltaba.
+                  style={asDialog ? undefined : { bottom: inset, transition: reduced ? undefined : "bottom 240ms cubic-bezier(0.2, 0, 0, 1)", ...(keyboard.keyboard ? { ["--sheet-safe-bottom" as string]: "0px" } : {}) }}
                   className={asDialog ? (widePanel ? DIALOG_PANEL_WIDE : DIALOG_PANEL) : "fixed inset-x-0 bottom-0 z-[var(--z-sheet)] text-ink focus-visible:outline-none"}
                 >
                   {/* La entrada y la salida mueven el contenedor; el arrastre mueve la hoja dentro de él (dos valores de
                       movimiento distintos, sin mezclar porcentajes con píxeles). Como diálogo, estas dos capas no pintan nada. */}
-                  <m.div style={asDialog ? undefined : { y: drag }} className={asDialog ? "contents" : "flex flex-col rounded-t-[30px] bg-overlay shadow-sheet"}>
+                  <m.div style={asDialog ? undefined : { y: drag }} className={asDialog ? "contents" : "relative flex flex-col rounded-t-[30px] bg-overlay shadow-sheet after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[50vh] after:bg-overlay after:content-['']"}>
                   {/* El asa es solo un gesto de puntero (decorativa para el lector): Escape y el botón de cerrar son la vía
                       de teclado. La franja entera de 28 px responde al arrastre. El diálogo no tiene asa. */}
                   {asDialog ? null : (
@@ -238,7 +265,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                     </div>
                   )}
                   <div
-                    ref={body}
+                    ref={bodyRef}
                     onFocus={asDialog ? undefined : onBodyFocus}
                     style={asDialog ? undefined : { maxHeight: max, height: draggable && expanded ? max : undefined }}
                     className={asDialog ? "contents" : `flex min-h-0 flex-col overflow-y-auto overscroll-contain ${SHEET_PX} ${bare ? "gap-3.5 pt-0" : `gap-4 pt-0 ${SHEET_PB}`}`}

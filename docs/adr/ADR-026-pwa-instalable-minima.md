@@ -24,7 +24,7 @@
 
 ## 3. Lo que este ADR no decide
 
-No hay modo offline, cola de sincronización, lectura desde caché, notificaciones push, aviso de instalación propio (`beforeinstallprompt`), pantallas de arranque de iOS por tamaño ni `viewport-fit=cover` (**ver la enmienda de §9**, pendiente de aprobación de los fundadores, que propone declararlo). Tampoco CSP para la app: si algún día se añade, necesitará `worker-src 'self'` y `manifest-src 'self'`, y la página offline, hashes para lo que tenga en línea.
+No hay modo offline, cola de sincronización, lectura desde caché, notificaciones push, aviso de instalación propio (`beforeinstallprompt`), pantallas de arranque de iOS por tamaño ni `viewport-fit=cover` (**la enmienda 1 de §9**, aprobada por los fundadores el 15 de diciembre de 2026, lo declara). Tampoco CSP para la app: si algún día se añade, necesitará `worker-src 'self'` y `manifest-src 'self'`, y la página offline, hashes para lo que tenga en línea.
 
 ## 4. Requisitos obligatorios
 
@@ -94,9 +94,9 @@ Se integran en V3 básica; no son condición del merge.
 - El despliegue que se verifica en V12, V16 y V3 pasa a ser el que incluye la PWA (decisión 49.2).
 - Reversión: el reemplazo de baja de 2.7 y quitar el registro; después, borrar el manifest y los iconos si se quiere volver a no ser instalable.
 
-## 9. Enmienda 1 — `viewport-fit=cover` y el teclado en las hojas (**pendiente de aprobación de los fundadores**)
+## 9. Enmienda 1 — `viewport-fit=cover` y el teclado en las hojas (**aprobada**, 15 de diciembre de 2026)
 
-**Estado:** propuesta, **pendiente de aprobación de los fundadores**. La implementa el PR de código que la acompaña, en borrador; no se fusiona sin ese «sí». · **Origen:** V3, la prueba en el teléfono antes del primer dato real (15 de diciembre de 2026), con la app instalada en un **iPhone 17 Pro Max** y abierta desde el icono (modo standalone).
+**Estado:** **aprobada** por los fundadores el 15 de diciembre de 2026. Alejandro, en nombre de los dos, literal: «y acepto q cambies el ADR». La aprobación cubre el cambio de las áreas seguras (`viewport-fit=cover`, punto 1 de «Cambio»), no otra cosa; el arreglo del teclado (punto 2) es un cambio de implementación de `BottomSheet` que no necesitaba decisión de arquitectura. La implementa el PR #207, en borrador; las [V] de abajo siguen abiertas hasta la comprobación en el iPhone. · **Origen:** V3, la prueba en el teléfono antes del primer dato real (15 de diciembre de 2026), con la app instalada en un **iPhone 17 Pro Max** y abierta desde el icono (modo standalone).
 
 **Hallazgos.**
 
