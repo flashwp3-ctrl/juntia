@@ -73,6 +73,9 @@ it("T016: budget_months y metric_months conservan sus identidades durante escrit
  await rpc(p.sara.client,"create_budget",{p_idempotency_key:randomUUID(),p_context:"us",p_category_id:"transport",p_limit_minor:"100000"});
  for(let i=0;i<5;i++){
   const write=rpc(p.sara.client,"create_expense_with_goal",fundedArgs(p,goal.id,{p_requested_minor:"0"}));
+  // Manejador antes de las lecturas: si una aserción falla antes de `await write`, un rechazo de la escritura ya no sale
+  // como «Unhandled Rejection». El `await write` de abajo sigue lanzando su error y hace fallar la prueba.
+  write.catch(()=>{});
   const [budgets,metrics]=await Promise.all([p.sara.client.from("budget_months").select("*").eq("context","us").eq("month","2026-11-01"),p.sara.client.from("metric_months").select("*").eq("context","us").eq("month","2026-11-01")]);
   expect(budgets.error).toBeNull();expect(metrics.error).toBeNull();
   for(const b of budgets.data!){if(b.limit_minor!==null){const consumed=BigInt(b.consumed_minor),limit=BigInt(b.limit_minor);expect(BigInt(b.remaining_minor)).toBe(limit-consumed);expect(b.state).toBe(consumed>limit?"over":consumed*100n>=limit*85n?"near":"within");}}
