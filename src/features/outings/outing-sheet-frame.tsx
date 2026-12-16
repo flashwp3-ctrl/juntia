@@ -4,7 +4,7 @@
 // desconocido, cerrar pregunta antes (FR-093). Sin el verde de ahorro: el plan no es una meta (comp, «Reglas»).
 import { useState, type ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { BottomSheet, SHEET_BARE_PB } from "@/components/ui/bottom-sheet";
 import { SheetTitle } from "@/components/ui/modal";
 import { UnconfirmedClose } from "@/features/goals/goal-sheet-frame";
 import { copy } from "@/lib/copy/es";
@@ -26,7 +26,7 @@ export function OutingSheetFrame({ title, onClose, phase, onRetry, children }: P
   };
   return (
     <BottomSheet open onOpenChange={requestClose} title={title} bare adaptive>
-      <div className="flex flex-col gap-4">
+      <div className={`flex flex-col gap-4 ${SHEET_BARE_PB}`}>
         <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2">
           <span aria-hidden="true" />
           <SheetTitle>{title}</SheetTitle>

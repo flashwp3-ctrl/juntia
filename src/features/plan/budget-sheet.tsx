@@ -19,7 +19,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useId, useRef, useState, type KeyboardEvent } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { BottomSheet, SHEET_BARE_PB } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { categories, CategoryIcon } from "@/components/ui/category-icon";
 import { SheetTitle } from "@/components/ui/modal";
@@ -240,7 +240,7 @@ export function BudgetSheet({ open, onClose, context, row, rows, month, idempote
   const title = target.kind === "edit" ? copy.plan.sheet.editTitle : copy.plan.sheet.createTitle;
   const consumed = chosenRow && BigInt(chosenRow.consumedMinor) > 0n ? chosenRow.consumedMinor : null;
   const body = (
-    <form noValidate onSubmit={(event) => { event.preventDefault(); submit(); }} className="flex flex-col gap-4">
+    <form noValidate onSubmit={(event) => { event.preventDefault(); submit(); }} className={`flex flex-col gap-4 ${SHEET_BARE_PB}`}>
       <div className="@container/sheethead grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 [&>:last-child]:col-start-3">
         <span />
         <SheetTitle>{title}</SheetTitle>

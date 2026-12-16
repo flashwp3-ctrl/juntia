@@ -138,7 +138,7 @@ export function LinkSheet({ target, onClose }: { target: OccurrenceTarget; onClo
         {suggestions === "failed" ? (
           <div className="flex flex-col items-start gap-2">
             <FieldError>{l.loadError}</FieldError>
-            <Button variant="secondary" size="sm" icon="arrow-clockwise" onClick={() => void loadSuggestions()}>{copy.recurrences.occurrence.confirm.retry}</Button>
+            <Button variant="secondary" icon="arrow-clockwise" className="self-start" onClick={() => void loadSuggestions()}>{copy.recurrences.occurrence.confirm.retry}</Button>
           </div>
         ) : null}
         {Array.isArray(suggestions) && suggestions.length === 0 ? <p className="text-[0.8125rem] text-ink-secondary">{l.noSuggestions}</p> : null}
