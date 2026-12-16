@@ -7,7 +7,7 @@ como está en producción (`e2e268a4`). Las pantallas, los botones y los campos 
 ## Antes de empezar
 
 - **Condición:** esta sesión solo empieza cuando las filas del grupo A de `evidence.md` («Antes del uso con datos reales») estén cerradas
-  y los dos fundadores la autoricen (49.5). Hoy siguen `[PENDIENTE]` V3 en los teléfonos con la parte A de V10, V11, los hallazgos BLOQUEA de la auditoría de UX y los MOLESTA VI1, VI2 y VI3 (decisión 51.2 y 51.6: corregidos y en producción)
+  y los dos fundadores la autoricen (49.5). Hoy siguen `[PENDIENTE]` V3 en los teléfonos, V11, los hallazgos BLOQUEA de la auditoría de UX y los MOLESTA VI1, VI2 y VI3 (decisión 51.2 y 51.6: corregidos y en producción)
   y 007-T050 (que no bloquea). Con el primer dato real empiezan a regir la copia semanal de los domingos (A1) y la copia previa a cada
   migración (32.4).
 - **Regla P4: no se fabrican movimientos.** Se anota solo lo que de verdad ocurrió. Si un paso de la guía o un criterio de §4 pide algo que
@@ -152,12 +152,21 @@ Lo que dicen la spec 010 (FR-034 a FR-036) y el maestro (28.10):
 - **Pagos anteriores a hoy:** no se anotan como gastos para cuadrar el bien (P4). Basta con poner en «Lo pagado hasta hoy» el total pagado
   a la fecha.
 
-**Sin definir en las specs `[PENDIENTE]`:**
-- si un pago a la constructora en Nosotros se reparte como cualquier gasto compartido o sigue la participación del bien. Las specs no lo
-  dicen: hoy el gasto usa su propio «Reparto» y la participación del bien no lo cambia;
-- cómo se lleva el saldo con la constructora cuando el inmueble se entrega y empieza el crédito hipotecario.
+**Participación y reparto: no son lo mismo** (regla aprobada por los fundadores, decisión 51.8: «Sí, apruebo ambas»). Es una regla de
+cómo registrar, sin cambios en la app:
 
-Si les pasa, lo anotan en la tabla del final y piden la decisión.
+- **La participación** del inmueble («Editar participación») representa **la propiedad**: de quién es y en qué parte.
+- **El reparto** de cada gasto representa **la responsabilidad económica de ese pago concreto**: quién lo pagó y quién lo asume.
+- Las dos pueden coincidir, pero no tienen que hacerlo, y la app no las iguala sola.
+- Cada pago a la constructora se registra con su pagador real («Pagó») y su reparto real («Reparto»). El valor acumulado del inmueble se
+  actualiza a mano con «Actualizar lo pagado». Así ninguna cifra se cuenta dos veces.
+- **Ejemplo genérico:** un inmueble de Nosotros con participación `{p1}` % y `{p2}` %. Este mes un fundador paga solo la cuota `{cuota}`:
+  se anota un gasto en Nosotros con «Pagó» ese fundador y el reparto que de verdad acordaron para ese pago (puede ser «50/50», o que lo
+  asuma una sola persona), sin cambiar la participación. Después, en el bien, «Actualizar lo pagado» con el nuevo total `{pagado}`.
+
+**La entrega del inmueble y el inicio de la hipoteca: `[PENDIENTE]`, no bloquea.** Mientras no se acuerde cómo evitar el doble conteo, esa
+transición **no se registra**: el bien sigue como «Inmueble sobre planos» con lo pagado hasta hoy, y la hipoteca no se crea en Créditos
+hasta que se acuerde la regla. Se retoma cuando se acerque la entrega real.
 
 ## Paso 6 · Créditos y metas
 
@@ -225,6 +234,20 @@ presupuesto creado y desactivado, en el móvil y en el escritorio. **Cada uno se
   Nosotros.
 - **Liquidación:** desde Balance (en el móvil, Inicio en Nosotros → «Ver balance»), cuando de verdad se paguen.
 
+## Al final: V10 parte A, la exportación con los primeros datos reales
+
+Secuencia aprobada (decisión 51.8: «Sí, apruebo ambas»). Ya no se exige la exportación con datos reales antes del primer dato real; se
+cierra **después de T092 y antes de autorizar T094**:
+
+1. Completar las demás precondiciones del grupo A.
+2. Autorizar T092.
+3. Ejecutar P9 (paso 0) antes del primer registro real.
+4. Registrar los primeros movimientos reales (los pasos de esta guía).
+5. **Cada fundador**, con su cuenta: Mi cuenta → «Privacidad y datos» → «Exportar mis datos» → «JSON» → «Preparar archivo» →
+   «Descargar», y lo mismo con «CSV». Comprobar que los dos archivos traen sus registros, con su tipo y su contexto, y **nada privado del
+   otro**. Al gestor solo se le pasa «sí» o «no» y el recuento por tipo, nunca el archivo ni su contenido.
+6. Con eso, el gestor cierra la fila de V10 parte A en `evidence.md`, **antes de autorizar T094**.
+
 ## Tabla para llenar al terminar
 
 El gestor la copia a `evidence.md` sin cifras, títulos ni nombres: solo «hecho», «pendiente» o «no aplica», y quién y en qué dispositivo.
@@ -248,6 +271,7 @@ El gestor la copia a `evidence.md` sin cifras, títulos ni nombres: solo «hecho
 | §4 | Gasto con meta sin doble conteo | | | | | |
 | §4 | Liquidación parcial y completa | | | | | |
 | §4 | Actividad del mes | | | | | |
+| V10 A | JSON y CSV con los primeros datos reales, sin nada privado del otro (antes de autorizar T094) | | | | | |
 
 **Lo pendiente** se anota con el motivo («no ha ocurrido») y se pide la decisión, como dice P4. T094 se abre solo después de cumplir T092
 (49.5).
