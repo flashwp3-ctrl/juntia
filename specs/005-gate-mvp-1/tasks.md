@@ -877,7 +877,7 @@ El contrato completo es [contracts/account-deletion.md](contracts/account-deleti
   - Evidencia: revisión (identificadores de los tres despliegues y la hora de cada paso).
   - Terminado cuando: las dos casillas de la checklist §4 están marcadas. *(Histórico.)* **Efectivo (F132-3):** su fila en `evidence.md`, «Antes del uso con datos reales».
 
-- [ ] T092 [US7] **Humana (los dos)**: **sesión guiada del escenario de pareja de §4**, en móvil y en escritorio, con cuentas y dispositivos distintos: una meta individual y una compartida, aportes independientes, un gasto con meta sin doble conteo y un presupuesto creado y desactivado
+- [ ] T092 [US7] **Humana (los dos)**: **sesión guiada del escenario de pareja de §4**, en móvil y en escritorio, con cuentas y dispositivos distintos: una meta individual y una compartida, aportes independientes, un gasto con meta sin doble conteo y un presupuesto creado y desactivado. **Precondición (decisión 51.2, 15 dic 2026):** corregidos y en producción los hallazgos BLOQUEA de la auditoría de UX
   - Cumple: FR-080; V13 «Antes del periodo».
   - Quién: los dos. Depende de: T081–T091. **Depende de (efectivo, decisión 31, precisión del 2 dic 2026):** la parte A no depende de ninguna tarea trasladada; se apoya en la corrida del #104 y la evidencia de C-1–C-7. La parte del escenario humano es precondición de T094. **Enmienda (decisión 31; F124-5):** las dos condiciones de T092 se separan, y ninguna depende del nivel C:
     - **aceptación técnica:** la corrida delegada del PR #104 y la evidencia nueva de C-1–C-7 (30.7). No depende de verificaciones trasladadas;

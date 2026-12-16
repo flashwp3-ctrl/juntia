@@ -835,7 +835,8 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
       - **V3 en el navegador y FR-067: hechas por el gestor por decisión de los fundadores** (literal: «si hazla»), no como verificación humana. La red, un solo dominio; «Sin conexión» y `deleteHowTo`, literales; 390 y 1440; la exportación JSON, válida pero vacía, así que no acredita contenido;
       - **P9:** los fundadores respondieron, literal: «anulalos o dejalos ahi sabemos q son de prueba». Se anulan como primer paso de T092;
       - **A1: confirmada** (15 de diciembre de 2026): el fundador con gpg, los domingos; disco externo y Google Drive; la frase en Bitwarden. El acceso de los dos a la frase es el de A1 en el plan aprobado, no una confirmación de ahora;
-      - **pendientes:** V3 en los teléfonos con la parte A de V10, V11, 007-T050 (P8), la ejecución de P9, el merge del PR documental del grupo A con la guía de configuración inicial (`specs/005-gate-mvp-1/guia-configuracion-inicial.md`), T092 y T094;
+      - **Auditoría de UX (decisión 51, literal: «si hazla así, solo lo que bloquea antes de T092»):** en curso. Antes de T092 se corrigen y se despliegan solo los hallazgos BLOQUEA; lo demás, con la app en uso;
+      - **pendientes:** V3 en los teléfonos con la parte A de V10, V11, 007-T050 (P8), la ejecución de P9, los hallazgos BLOQUEA de la auditoría de UX, corregidos y en producción (51.2), el merge del PR documental del grupo A con la guía de configuración inicial (`specs/005-gate-mvp-1/guia-configuracion-inicial.md`), T092 y T094;
       - *Constancia:* hasta el PR documental del grupo A, esta lista decía que V14 del esquema definitivo estaba pendiente; que la PWA estaba en su PR de código, en borrador, sin gate completo ni GO, y no estaba en `main` ni en producción; y que V12, V16, V3 básica con la parte A de V10, FR-067, V11, T050, A1, P9, ese PR, T092 y T094 estaban pendientes.
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
   - **Presupuesto integral v1 (spec 008), «Distribución mensual»: aceptada con salvedades el 12 de diciembre de 2026** (decisión 38). Está en producción desde el 11 de diciembre de 2026.
@@ -2428,7 +2429,7 @@ El plan reparte lo pendiente en tres grupos: **A**, lo estrictamente necesario a
 | A1 | Cadencia de copias (FR-062) | Los domingos, a cargo del fundador con gpg. Cada copia se guarda en dos ubicaciones seguras, y los dos fundadores acceden a la frase de cifrado por el gestor de contraseñas. Rige desde el primer dato real (32.4) |
 | C1 | `update_credit` | Un PR pequeño y aislado, antes de V12, V16 y V3, seguido de una V14 nueva (49.4). **Hecho** (49.3) |
 
-Además: T050 y la medición D-8 no bloquean, y D-8 no se ejecuta ahora. No se añaden otras mejoras de UX ni funcionalidades; la única excepción es la PWA básica de la decisión 50. La guía de configuración inicial la prepara el gestor para el caso de uso original (cuentas y saldos, ingresos, recurrentes, apartamentos, créditos, metas, distribución mensual y proyecciones), respetando Yo y Nosotros.
+Además: T050 y la medición D-8 no bloquean, y D-8 no se ejecuta ahora. No se añaden otras mejoras de UX ni funcionalidades; la única excepción es la PWA básica de la decisión 50. **Enmendado por la decisión 51** (15 de diciembre de 2026): antes de T092 se corrigen además los hallazgos que bloquean de la auditoría de UX. *Constancia:* sin la enmienda, esta frase no admitía ninguna otra mejora de UX antes del uso real. La guía de configuración inicial la prepara el gestor para el caso de uso original (cuentas y saldos, ingresos, recurrentes, apartamentos, créditos, metas, distribución mensual y proyecciones), respetando Yo y Nosotros.
 
 #### Decisión 50: PWA básica instalable antes del uso con datos reales
 
@@ -2450,6 +2451,25 @@ La arquitectura y sus requisitos obligatorios están en **ADR-026** (`docs/adr/A
 | 50.8 | Fuera de alcance | El offline completo, cualquier cola de sincronización, las notificaciones push, la PWA avanzada de MVP-3 y el SMTP propio (sigue aplazado) |
 | 50.9 | Cuándo rige y orden | Rige con el merge del PR documental que la registra, con el GO de GPT. La implementación va en **un PR de código aparte**, después de V14 del esquema definitivo y antes de V12, V16 y V3 (49.2), con un único gate completo sobre el candidato final |
 | 50.10 | Lo que no cambia | P3 de la decisión 49: no se recuperan las verificaciones trasladadas al primer día ni se añaden gastos ficticios. Sin migraciones, dependencias nuevas, Docker, `juntia-dev` ni servicios externos. No reabre la aceptación técnica de MVP-1 (nivel A) ni ninguna aceptación de las specs |
+
+#### Decisión 51: auditoría de UX y corrección de lo que bloquea antes de T092 (enmienda la 49)
+
+El 15 de diciembre de 2026, la prueba de V3 en el primer iPhone encontró defectos de UX que no habían visto las revisiones previas, en
+escritorio y con agentes: el área segura inferior, el teclado en «Anotar gasto» y el icono (`specs/005-gate-mvp-1/evidence.md`, fila de V3
+en los teléfonos). Los fundadores pidieron una auditoría general de UX del uso diario y, ante la propuesta del gestor de corregir antes de
+T092 solo lo que bloquea, respondieron, literal:
+
+> «si hazla así, solo lo que bloquea antes de T092»
+
+El gestor transmitió el texto. Si una fila y el texto literal difieren, manda el texto literal.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 51.1 | La auditoría | Una auditoría general de UX del uso diario, a 390 y 1440 px, con Impeccable, las heurísticas de Nielsen, las guías de Apple y el movimiento grabado cuadro a cuadro. Se hace ya. **Su informe no va al repositorio**; los hallazgos que se corrijan se citan en sus PR |
+| 51.2 | Qué se corrige antes de T092 | **Solo lo que bloquea** («BLOQUEA»): lo que impide el uso diario o puede llevar a registrar mal un dato. T092 tiene una precondición nueva: **corregidos y en producción los hallazgos BLOQUEA de la auditoría de UX** (005-T092) |
+| 51.3 | Qué se corrige después | Lo que molesta y el pulido se corrigen con la app en uso, sin bloquear T092 ni T094 |
+| 51.4 | Qué enmienda | La frase de la 49 que no admitía otras mejoras de UX ni funcionalidades antes del uso real, salvo la PWA de la decisión 50. *Constancia:* esa frase decía, literal: «No se añaden otras mejoras de UX ni funcionalidades; la única excepción es la PWA básica de la decisión 50» |
+| 51.5 | Lo que no cambia | Las filas de «Antes del uso con datos reales», P3 (sin metas ni gastos ficticios), P4, la 49.5 y el orden de T092 y T094. No añade funcionalidades. Las correcciones siguen las reglas de siempre: PR revisado, gate y GO de GPT. Las decisiones de marca, como el icono, siguen siendo de los fundadores y no se resuelven como un hallazgo BLOQUEA |
 
 #### Dataset dorado: quién lo produce y cuándo
 
