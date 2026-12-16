@@ -8,10 +8,11 @@ import PrivacyPage from "@/app/(app)/cuenta/privacidad/page";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), usePathname: () => "/cuenta/privacidad" }));
+vi.mock("@/features/couple/load", async (original) => ({ ...(await original<object>()), loadCouple: vi.fn(async () => ({ status: "none" })) }));
 
 describe("Privacidad · cómo pedir la eliminación (T057)", () => {
-  it("la nota de «Eliminar tu cuenta» dice que no está disponible y cómo pedirla, sin ser un control", () => {
-    render(<PrivacyPage />);
+  it("la nota de «Eliminar tu cuenta» dice que no está disponible y cómo pedirla, sin ser un control", async () => {
+    render(await PrivacyPage());
     const note = screen.getAllByRole("note").find((node) => within(node).queryByText(copy.account.privacy.deleteTitle));
     expect(note).toBeTruthy();
     expect(within(note!).getByText(copy.account.privacy.deleteDescription)).toBeTruthy();
