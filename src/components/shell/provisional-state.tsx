@@ -26,6 +26,19 @@ const chips = {
   danger: "bg-danger-subtle text-danger",
 } as const;
 
+/**
+ * La ficha de los vacíos (handoff, auditoría anti-slop: 88 px, radio 28, ícono Duotone de 42). Exportada para que un vacío
+ * dentro de un módulo (Metas en Inicio) use la misma ficha que los vacíos de pantalla, sin una caja propia (VI1 y VI3 de la
+ * pasada visual del 16 dic 2026: el punteado queda para lo pendiente, DESIGN_SYSTEM.md §1.5).
+ */
+export function StateChip({ icon, tone = "empty", className = "" }: { icon: AppIconName; tone?: StateBlockProps["tone"]; className?: string }) {
+  return (
+    <span aria-hidden="true" data-state-chip={tone} className={`grid size-[88px] shrink-0 place-items-center rounded-[28px] ${chips[tone]} ${className}`}>
+      <AppIcon name={icon} weight="duotone" size={42} />
+    </span>
+  );
+}
+
 // CLS = 0 (maestro §15.7): por debajo de lg, el bloque tiene un ancho fijo de 320 px, en px y no en rem. Si el ancho
 // depende del viewport (antes, hasta 22rem), en algunos anchos el respaldo y la fuente real cortan el título o la
 // descripción en palabras distintas, y el texto centrado se mueve al llegar la fuente: con Onest pasaba en la
@@ -41,9 +54,7 @@ function StateBlock({ icon, title, description, headingLevel = 2, actions, tone 
         data-provisional-state={tone}
         className="mx-auto mt-14 flex max-w-[320px] flex-col items-center gap-3.5 text-center @max-[320px]:max-w-[280px] lg:mx-0 lg:mt-12 lg:max-w-[34rem] lg:items-start lg:gap-4 lg:text-left"
       >
-        <span aria-hidden="true" className={`grid size-[88px] shrink-0 place-items-center rounded-[28px] ${chips[tone]} lg:mb-2`}>
-          <AppIcon name={icon} weight="duotone" size={42} />
-        </span>
+        <StateChip icon={icon} tone={tone} className="lg:mb-2" />
         <Heading className="font-serif text-[length:var(--state-title-size)] leading-[var(--display-l-line)] font-medium tracking-[var(--display-l-tracking)] text-ink text-balance [--state-title-size:1.75rem] lg:[--state-title-size:2.1875rem]">
           {title}
         </Heading>

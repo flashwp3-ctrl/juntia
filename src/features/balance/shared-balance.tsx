@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { initialOf } from "@/domain/account";
-import { settlementSuggestion, type MemberBalance } from "@/domain/balances";
+import { isBalanceEmpty, settlementSuggestion, type MemberBalance } from "@/domain/balances";
 import { formatMoney, type Money } from "@/domain/money";
 import { copy } from "@/lib/copy/es";
 import { pesos } from "@/lib/format";
@@ -41,7 +41,7 @@ function suggestion(balance: readonly MemberBalance[]) {
   }
 }
 /** Sin ningún gasto compartido ni liquidación: el estado vacío, nunca «Al día $0». */
-const isEmpty = (balance: readonly MemberBalance[]) => balance.length === 0 || balance.every((row) => row.paid.amountMinor === 0n && row.share.amountMinor === 0n && row.settledOut.amountMinor === 0n && row.settledIn.amountMinor === 0n);
+const isEmpty = isBalanceEmpty;
 
 const segmentClass: Record<SegmentKind, string> = {
   paid: "",

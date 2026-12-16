@@ -12,6 +12,7 @@ import { cop, personName } from "@/features/goals/format";
 import { entryMeta, entryTitle, goalEntryChips, voidedLabel } from "@/features/goals/goal-entry-row";
 import type { GoalEntryView, GoalPerson } from "@/features/goals/types";
 import { copy } from "@/lib/copy/es";
+import { MetaUnits, tableDate, tableMeta } from "./table-cells";
 
 type Props = {
   entry: GoalEntryView;
@@ -41,8 +42,9 @@ export function GoalEntryCells({ entry, people, dateLabel }: Props) {
           ) : null}
         </span>
       </td>
-      <td className={`${cell} text-[0.8125rem] text-ink-secondary`}>{entry.kind === "contribution" ? copy.activity.table.goalContribution(who) : entryMeta(entry, people, "activity")}</td>
-      <td className={`${cell} font-mono text-[0.8125rem] text-ink-secondary`}>{dateLabel}</td>
+      {/* VI2: las mismas celdas que los gastos de la tabla (unidades que no se parten, fecha en una línea). */}
+      <td className={`${cell} ${tableMeta} text-ink-secondary`}><MetaUnits units={[entry.kind === "contribution" ? copy.activity.table.goalContribution(who) : entryMeta(entry, people, "activity")]} /></td>
+      <td className={`${cell} ${tableDate} text-ink-secondary`}>{dateLabel}</td>
       <td className={`${cell} rounded-r-[14px] pr-3 text-right text-[0.9375rem] font-semibold whitespace-nowrap tabular-nums ${entry.voided ? "text-ink-secondary line-through" : entry.kind === "contribution" ? "text-saving" : "text-ink-secondary"}`}>{amount}</td>
     </tr>
   );
