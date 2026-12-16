@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { initialOf } from "@/domain/account";
-import { settlementSuggestion, type MemberBalance } from "@/domain/balances";
+import { isBalanceEmpty, settlementSuggestion, type MemberBalance } from "@/domain/balances";
 import { formatMoney, type Money } from "@/domain/money";
 import { copy } from "@/lib/copy/es";
 import { pesos } from "@/lib/format";
@@ -40,9 +40,6 @@ function suggestion(balance: readonly MemberBalance[]) {
     return null;
   }
 }
-/** Sin ningún gasto compartido ni liquidación: el estado vacío, nunca «Al día $0». */
-const isEmpty = (balance: readonly MemberBalance[]) => balance.length === 0 || balance.every((row) => row.paid.amountMinor === 0n && row.share.amountMinor === 0n && row.settledOut.amountMinor === 0n && row.settledIn.amountMinor === 0n);
-
 const segmentClass: Record<SegmentKind, string> = {
   paid: "",
   over: "shadow-[inset_0_0_0_2px_var(--color-ink)]",
@@ -99,7 +96,8 @@ export function SharedBalance({ balance, members, state = "ready", size = "scree
 
   if (state === "loading") return <BalanceSkeleton size={size} />;
   if (state === "error") return <BalanceError />;
-  if (isEmpty(balance)) {
+  // Sin ningún gasto compartido ni liquidación: el estado vacío, nunca «Al día $0».
+  if (isBalanceEmpty(balance)) {
     return (
       <section data-shared-balance="" aria-labelledby="balance-empty" className="flex flex-col items-start gap-2 rounded-[var(--radius-xl)] bg-raised p-5 shadow-raised">
         <AppIcon name="scales" weight="duotone" size={28} className="text-ink-secondary" />
