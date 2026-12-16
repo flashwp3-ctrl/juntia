@@ -25,9 +25,8 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams()
 
 const SARA = "11111111-1111-4111-8111-111111111111";
 const TOMAS = "22222222-2222-4222-8222-222222222222";
-const couple = (last: CoupleForSheet["last"] = null): CoupleForSheet => ({
+const couple = (): CoupleForSheet => ({
   members: [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }],
-  last,
 });
 
 const savedShared = (overrides: Partial<SavedShared> = {}): SavedShared => ({
@@ -59,11 +58,11 @@ function Trigger() {
   return <button type="button" onClick={(event) => openFrom(event.currentTarget)}>{copy.nav.annotate}</button>;
 }
 
-function setup({ last = null, context = "us", shared = sharedActions(), withCouple = true }: { last?: CoupleForSheet["last"]; context?: "me" | "us"; shared?: SharedActions; withCouple?: boolean } = {}) {
+function setup({ context = "us", shared = sharedActions(), withCouple = true }: { context?: "me" | "us"; shared?: SharedActions; withCouple?: boolean } = {}) {
   const user = userEvent.setup();
   const priv = privateActions();
   render(
-    <AnnotateProvider actions={priv} sharedActions={shared} couple={withCouple ? couple(last) : null} context={context} today="2026-11-05">
+    <AnnotateProvider actions={priv} sharedActions={shared} couple={withCouple ? couple() : null} context={context} today="2026-11-05">
       <Trigger />
     </AnnotateProvider>,
   );
@@ -111,22 +110,8 @@ describe("E1 en Nosotros (US-2.1, Q5; decisión 1 de los fundadores)", () => {
     expect(summary()?.textContent ?? "").toContain(copy.shared.summary.parts([["Sara", "$93.201"], ["Tomás", "$93.200"]]));
   });
 
-  // B1, «50/50, quien anota» (15 dic 2026): sustituye a T084 (6b), que recordaba el reparto y los participantes.
-  it("B1: no hereda el 55/45 que pagó Tomás la última vez; arranca en «Pagó Sara · 50/50» con los dos", async () => {
-    const { user } = setup({ last: { payerUserId: TOMAS, splitMode: "percent", percents: { [SARA]: 55, [TOMAS]: 45 }, participants: [SARA, TOMAS] } });
-    await open(user);
-    expect(summary()?.textContent ?? "").toContain(copy.shared.summary.paid("Sara", copy.shared.mode.equal));
-    expect(summary()?.textContent ?? "").toContain(copy.shared.summary.both("Sara", "Tomás"));
-    expect(summary()?.textContent ?? "").not.toContain("Pagó Tomás");
-    expect(summary()?.textContent ?? "").not.toContain("55/45");
-  });
-
-  it("B1: tampoco hereda un solo participante; vuelve a los dos al 50/50", async () => {
-    const { user } = setup({ last: { payerUserId: TOMAS, splitMode: "percent", percents: { [SARA]: 100, [TOMAS]: 0 }, participants: [SARA] } });
-    await open(user);
-    expect(summary()?.textContent ?? "").toContain(copy.shared.summary.paid("Sara", copy.shared.mode.equal));
-    expect(summary()?.textContent ?? "").toContain(copy.shared.summary.both("Sara", "Tomás"));
-  });
+  // B1, «50/50, quien anota» (15 dic 2026): sustituye a T084 (6b). La hoja ya no recibe el último reparto (la lectura se
+  // quitó del layout); que tampoco lo recuerde en memoria después de guardar lo fija la prueba del 70/30 más abajo.
 });
 
 describe("Subhoja «Reparto» (2a): Pagó, Reparto y Participan", () => {

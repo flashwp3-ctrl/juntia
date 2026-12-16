@@ -6,7 +6,7 @@
 import { nextSplitOnParticipantsChange, splitAmount, type Allocation, type SplitMode, type SplitSelection } from "@/domain/allocations";
 import { formatMoney, moneyFromPesos, type Money } from "@/domain/money";
 import { copy } from "@/lib/copy/es";
-import type { LastSplit, SavedShared, SharedSplitPayload, SheetMember } from "./shared-types";
+import type { SavedShared, SharedSplitPayload, SheetMember } from "./shared-types";
 
 /** Lo que la persona escribió: porcentajes enteros y pesos como texto, tal como están en los campos. */
 export type SplitDraft = {
@@ -55,14 +55,6 @@ function savedParticipants(saved: SavedSplit, members: readonly SheetMember[]) {
   if (saved.splitMode === "equal") return list.map((member) => member.userId);
   if (saved.splitMode === "percent" && saved.splitPercents) return list.filter((_, index) => (saved.splitPercents![index] ?? 0) > 0).map((member) => member.userId);
   return list.filter((member) => BigInt(saved.parts[member.userId] ?? "0") > 0n).map((member) => member.userId);
-}
-
-/** Lo último que usó la persona, a partir de un gasto guardado (Q5; decisión 1). */
-export function lastFromSaved(saved: SavedSplit, members: readonly SheetMember[]): LastSplit {
-  const list = ordered(members);
-  const participants = savedParticipants(saved, members);
-  const percents = saved.splitMode === "percent" && saved.splitPercents ? Object.fromEntries(list.map((member, index) => [member.userId, saved.splitPercents![index] ?? 0])) : null;
-  return { payerUserId: saved.payerUserId, splitMode: saved.splitMode, percents, participants };
 }
 
 /** El reparto de un gasto compartido guardado, para editarlo (Q12). */

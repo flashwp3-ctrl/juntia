@@ -18,10 +18,10 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams()
 
 const SARA = "11111111-1111-4111-8111-111111111111";
 const TOMAS = "22222222-2222-4222-8222-222222222222";
-// El último gasto de la pareja: 55/45 y lo pagó Tomás. Antes de B1 la hoja lo heredaba.
+// Antes de B1 la hoja recibía el último reparto de esta persona (`last`, leído por el layout); ya no existe. Que guardar
+// un 70/30 no cambie la apertura siguiente lo fija annotate-shared.test.tsx.
 const couple: CoupleForSheet = {
   members: [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }],
-  last: { payerUserId: TOMAS, splitMode: "percent", percents: { [SARA]: 55, [TOMAS]: 45 }, participants: [SARA, TOMAS] },
 };
 const saved: SavedShared = {
   id: "9d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10", categoryId: "restaurants", transactionDate: "2026-10-18", description: "Cena",
@@ -53,7 +53,7 @@ const summary = () => screen.getByRole("button", { name: new RegExp(`^${copy.sha
 afterEach(() => { Object.values(router).forEach((fn) => fn.mockClear()); });
 
 describe("B1, «50/50, quien anota» (fundadores, 15 dic 2026)", () => {
-  it("un gasto nuevo en Nosotros arranca en 50/50 con quien anota, aunque el último fuera 55/45 de Tomás", async () => {
+  it("un gasto nuevo en Nosotros arranca en 50/50 con los dos y quien anota como pagador", async () => {
     const { user } = setup();
     await user.click(screen.getByRole("button", { name: copy.nav.annotate }));
     await screen.findByRole("dialog", { name: copy.annotate.title.expense });

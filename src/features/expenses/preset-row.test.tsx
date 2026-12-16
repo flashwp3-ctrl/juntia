@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams()
 
 const SARA = "11111111-1111-4111-8111-111111111111";
 const TOMAS = "22222222-2222-4222-8222-222222222222";
-const couple: CoupleForSheet = { members: [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }], last: null };
+const couple: CoupleForSheet = { members: [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }] };
 const preset = (over: Partial<CapturePreset> & { id: string; name: string }): CapturePreset =>
   ({ scope: "me", kind: "expense", categoryId: "restaurants", amountMinor: null, split: null, note: null, version: 1, ...over });
 const ALMUERZO = preset({ id: "a0000000-0000-4000-8000-000000000001", name: "Almuerzo del trabajo", amountMinor: "2500000", note: "Corrientazo" });

@@ -11,10 +11,8 @@ import { clampMonth, monthNavigation, type CategoryId } from "@/domain/transacti
 import type { CoupleSettlementView } from "@/features/activity/couple-activity-view";
 import type { CoupleMemberView, CoupleMonthSummary } from "@/features/home/couple-home-view";
 import type { MeSummary, SharedPartRow } from "@/features/home/home-view";
-import { lastFromSaved } from "@/features/expenses/split-state";
-import { toSavedShared } from "@/features/expenses/shared-payload";
 import type { CoupleForSheet } from "@/features/expenses/shared-types";
-import { getCoupleBalance, getCoupleMonthSummary, getLastSharedExpenseBy, getMeMonthSummary, getSharedExpense, listBalanceMonths, listCoupleMonths, listMySharedParts } from "@/lib/db/couple-reads";
+import { getCoupleBalance, getCoupleMonthSummary, getMeMonthSummary, getSharedExpense, listBalanceMonths, listCoupleMonths, listMySharedParts } from "@/lib/db/couple-reads";
 import { DbError, mapDbError } from "@/lib/db/errors";
 import { getSettlement, listSettlements } from "@/lib/db/settlements";
 import { toSettlementView } from "@/features/balance/saved";
@@ -93,19 +91,13 @@ export async function loadMeShared(month: string, volver: string): Promise<Loade
 }
 
 /**
- * La pareja para la hoja de Anotar (layout): integrantes y lo último que usó esta persona en Nosotros (Q5; decisión 1),
- * leído de su último gasto compartido. Si falla, la hoja abre con «Pagó: yo» y 50/50.
+ * La pareja para la hoja de Anotar (layout): sus integrantes. PR #207 (B1; fundadores, 15 dic 2026, literal: «50/50, quien
+ * anota»): un gasto nuevo arranca en 50/50 con quien anota, así que ya no se lee el último gasto compartido de esta persona.
  */
 export async function loadCoupleForSheet(members: readonly CoupleMemberView[] | null): Promise<CoupleForSheet | null> {
   if (!members) return null;
-  const me = members.find((member) => member.isMe);
-  if (!me) return null;
-  try {
-    const last = await getLastSharedExpenseBy(await createClient(), me.userId);
-    return { members: [...members], last: last ? lastFromSaved(toSavedShared(last), members) : null };
-  } catch {
-    return { members: [...members], last: null };
-  }
+  if (!members.some((member) => member.isMe)) return null;
+  return { members: [...members] };
 }
 
 export type BalanceData = {

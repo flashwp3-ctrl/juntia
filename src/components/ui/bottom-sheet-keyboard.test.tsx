@@ -82,6 +82,41 @@ describe("BottomSheet con el teclado (visualViewport simulado)", () => {
     expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("");
   });
 
+  // Revisión de GPT del PR #207: el giro. En iOS, girar cambia el alto del layout y del viewport visual a la vez y dispara
+  // `resize` en visualViewport; la hoja se recalcula con ese evento, con o sin teclado.
+  const rotate = (layout: number, visible: number, offsetTop = 0) => {
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(layout);
+    viewport.set(visible, offsetTop);
+  };
+
+  it("girar a horizontal sin teclado: apoyada abajo y con el alto máximo del alto visible nuevo − 96", () => {
+    const { sheet, body } = renderSheet();
+    rotate(440, 440);
+    expect(sheet.style.bottom).toBe("0px");
+    expect(body.style.maxHeight).toBe("min(100dvh - 96px, 344px)");
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("");
+  });
+
+  it("girar con el teclado abierto: en horizontal sigue sobre el teclado; de vuelta en vertical, también", () => {
+    const { sheet, body } = renderSheet();
+    viewport.set(576, 0);
+    rotate(440, 240);
+    expect(sheet.style.bottom).toBe("200px");
+    expect(body.style.maxHeight).toBe("min(100dvh - 296px, 144px)");
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("0px");
+    rotate(956, 576);
+    expect(sheet.style.bottom).toBe("380px");
+    expect(body.style.maxHeight).toBe("min(100dvh - 476px, 480px)");
+  });
+
+  it("el pie: Guardar es un botón con nombre, después del contenido en el orden del foco, y fuera del área que se revela", () => {
+    renderSheet();
+    const save = screen.getByRole("button", { name: "Guardar" });
+    const input = screen.getByLabelText("Monto");
+    expect(input.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(save.closest("[data-sheet-dock]")).not.toBeNull();
+  });
+
   it("el cuerpo de la hoja respeta las áreas seguras laterales en horizontal", () => {
     const { body } = renderSheet();
     expect(body.className).toMatch(/pl-\[max\(1\.25rem,env\(safe-area-inset-left\)\)\]/);
