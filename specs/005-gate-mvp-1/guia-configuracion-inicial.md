@@ -17,6 +17,10 @@ como está en producción (`e2e268a4`). Las pantallas, los botones y los campos 
   copian al gestor, al chat ni al repositorio.
 - **Dónde:** en el móvil y en el escritorio, con las dos cuentas y dispositivos distintos (T092). Conviene alternar: unos pasos en el
   teléfono y otros en el computador.
+- **V3 en el iPhone, antes de esta sesión: nada se guarda.** El punto 16 de la lista del iPhone del #207 pide guardar un gasto de prueba
+  con reparto 55/45. En producción **no se guardan movimientos ficticios** (precisión de GPT, 16 de diciembre de 2026): en V3 se revisan
+  el formulario, los repartos y el resumen **sin guardar**, y después se descarta el borrador. La persistencia y la vuelta a 50/50 ya
+  las cubren las pruebas automáticas.
 
 ### Yo y Nosotros: cómo elige la app
 
@@ -230,6 +234,8 @@ presupuesto creado y desactivado, en el móvil y en el escritorio. **Cada uno se
 
 - **Gasto privado:** «+» con «Solo tú». El otro comprueba desde su cuenta que no lo ve.
 - **Gasto compartido:** «+» con «Nosotros» → «Reparto»: «50/50», «Porcentaje» (para 70/30, «Porcentaje de {nombre}») o «Importe».
+  Si hoy ocurre de verdad un gasto con un reparto como 55/45, revisen con él lo que en V3 se miró sin guardar: que el reparto se guarda
+  tal cual y que el siguiente gasto vuelve a 50/50. Si no ocurre, no se fabrica (P4).
 - **Gasto con meta:** en Anotar, «Cómo se pagó» → «Con una meta». Una meta personal solo paga gastos de Yo, y una compartida, solo de
   Nosotros.
 - **Liquidación:** desde Balance (en el móvil, Inicio en Nosotros → «Ver balance»), cuando de verdad se paguen.
