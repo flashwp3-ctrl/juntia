@@ -4,6 +4,7 @@
 // punteada «Crear plan» cierra la rejilla) y el Histórico en una columna lateral de 360 px. En Yo, «Tuyos» y, aparte,
 // «De la pareja», sin un total que sume las dos listas; en Nosotros, solo los de la pareja. Siempre con el fallback.
 import Link from "next/link";
+import { ExitState } from "@/components/shell/provisional-state";
 import { AppIcon } from "@/components/ui/app-icon";
 import { copy } from "@/lib/copy/es";
 import { cop, dateRange, outingIcon, outingTint } from "./format";
@@ -87,11 +88,13 @@ export function OutingsList({ plans, context, onCreate }: { plans: readonly Outi
   const ours = current ? [groups.active.ours.find((p) => p.id === current.id)!, ...groups.active.ours.filter((p) => p.id !== current.id)] : groups.active.ours;
   const nothing = groups.active.mine.length + groups.active.ours.length + groups.history.length === 0;
   if (nothing) {
+    // Vacíos añadidos (pasada visual del 16 dic 2026; decisión de los fundadores, «Inclúyelos también»): el vacío común (ExitState;
+    // handoff: ficha de 88 y texto útil) en lugar de un título y un texto sin ícono. El ícono es `bookmark-simple`, el que
+    // la app ya usa para un plan (la etiqueta del plan en las filas, el selector de plan de Anotar y el de reclasificar);
+    // el copy y la acción, «Crear plan», son los de siempre.
     return (
-      <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-        <p className={title}>{copy.outings.list.emptyTitle}</p>
-        <p className="max-w-[34ch] text-[length:var(--body-m-size)] text-ink-secondary">{copy.outings.list.empty}</p>
-        <CreateButton onCreate={onCreate} />
+      <div data-outings-empty="">
+        <ExitState icon="bookmark-simple" title={copy.outings.list.emptyTitle} description={copy.outings.list.empty} actions={<CreateButton onCreate={onCreate} />} />
       </div>
     );
   }

@@ -49,6 +49,43 @@ dibujaron:
 Cada uno a 390 y 1440 px, en claro y oscuro, y una mesa final con las preguntas
 P-1 a P-10.
 
+## Cambios después de la aprobación
+
+### 11·1i · Vacío, sustituido (16 de diciembre de 2026)
+
+**Decisión de los fundadores, literal:** «Inclúyelos también» (16 de diciembre
+de 2026), sobre los vacíos que la pasada visual de la auditoría UX dejó fuera de
+VI1 a VI3 (decisión 51; PR #208). Con ella, el vacío de Entra y sale deja de
+seguir el comp **11·1i** y pasa a la regla general de los estados vacíos de
+`docs/design/` (HANDOFF, auditoría anti-slop):
+
+- **Antes, en 11·1i:** ficha de 56 con radio 18, dentro de una tarjeta, y dos
+  botones: «Anotar un movimiento» y «Crear una recurrencia».
+- **Ahora:** ficha de 88 con radio 28 y el ícono de 42, sin la tarjeta, y **una**
+  acción primaria, «Anotar un movimiento», la primera del comp y la que
+  desbloquea el uso. «Crear una recurrencia» pasa a enlace de texto. El título,
+  la explicación y la nota «Flujo solo lee…» no cambian, y no hay copy nuevo.
+- **Lo que no cambia:** cuándo se muestra el vacío (FR-001; `model.ts`,
+  «Vacío (11·1i)»). Solo aparece sin ningún dato del mes: ni movimientos reales,
+  ni previstos, ni recurrentes, ni cuotas de la tabla, ni compromisos.
+
+**El comp original se conserva** como referencia histórica:
+`comps/11-1i-*.png`, con sus hashes en `comps/SHA256SUMS.txt`, sin editar. La
+referencia vigente de este estado es la evidencia nueva, en
+[`docs/audits/2026-12-visual-vi1-vi3/`](../../docs/audits/2026-12-visual-vi1-vi3/README.md):
+`antes/flujo-vacio-*` (sobre `e7848b00`) y `despues/flujo-vacio-*`. Sus SHA-256
+son estos:
+
+| Archivo (`despues/`) | Píxeles | SHA-256 |
+| --- | --- | --- |
+| `flujo-vacio-1440-claro.png` | 1440 × 900 | `ce6fbc7a20e240d1384f69619cb0b2fbebf602d50a5af2d1157691f07b76169b` |
+| `flujo-vacio-1440-oscuro.png` | 1440 × 900 | `3408cffac0d2f6904a086a4df93c19fefa72e74114467fa75ffe2b3f744d7d83` |
+| `flujo-vacio-390-claro.png` | 780 × 1730 (390 a 2×) | `670dd740eb173d962556eb1068c0262bfaa91ebcfca82d0608bce566547fd32e` |
+| `flujo-vacio-390-oscuro.png` | 780 × 1730 (390 a 2×) | `5b1e5ca40b2d10ca6eba0bde8865788d95748636ac97918a4fb31337bb34bf71` |
+
+No hizo falta otro PR de diseño: la sustitución va en el mismo PR que la
+implementa (#208).
+
 ## Cómo se hicieron: en local, como la 009 y la 010
 
 La cabecera de los comps aprobados de la 010 (el kit de Recurrentes con los
@@ -114,7 +151,7 @@ secciones (P-1) y el selector de mes, con su marca («Mes en curso · hoy, 20 di
 9. **En Yo, al final y aparte, «Tu parte de lo de Nosotros»**, con el patrón
    aprobado en la 010 (39.4): borde punteado, «Aparte · no se suma a lo tuyo», lo
    que ya pasó y lo por confirmar (fijo y estimado).
-10. **Vacío** (11·1i): para qué sirve, sin cifras ni $0, y que Flujo solo lee.
+10. **Vacío** (11·1i): para qué sirve, sin cifras ni $0, y que Flujo solo lee. **Sustituido** el 16 de diciembre de 2026 por la regla general de los vacíos: véase «Cambios después de la aprobación».
 
 ### 11·2 · Dónde está el dinero
 

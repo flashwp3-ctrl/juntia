@@ -159,6 +159,53 @@ describe("Entra y sale (T021, T022, T025, T028)", () => {
     expect(view.getByText(c.empty.readOnly)).toBeTruthy();
     expect(container.textContent).not.toMatch(/\$0\b/);
   });
+
+  // Vacíos añadidos (pasada visual del 16 dic 2026; decisión de los fundadores, «Inclúyelos también»): sustituye lo que dibujaba 11·1i
+  // (ficha de 56, tarjeta y dos botones) por la regla general de los vacíos: ficha de 88, sin tarjeta y una sola acción
+  // principal; «Crear una recurrencia» queda como enlace de texto.
+  it("vacíos añadidos (Inclúyelos también) · vacío: la ficha de 88 sin tarjeta, «Anotar un movimiento» como única acción y Recurrentes como enlace de texto", async () => {
+    const { AnnotateProvider } = await import("@/features/expenses/annotate-provider");
+    const base = anaWorld("2026-12");
+    const empty = { ...base, movements: [], occurrences: [], versions: [], credits: [], goals: [], accounts: [], links: [], essential: [] };
+    const { container } = render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }}><CashFlowView model={modelOf(empty)} initialSection="month" /></AnnotateProvider>);
+    const block = container.querySelector<HTMLElement>("[data-flow-empty]")!;
+    expect(block.className).not.toMatch(/bg-|rounded|shadow|border/);
+    const chip = block.querySelector<HTMLElement>("[data-state-chip]")!;
+    expect(chip.className).toContain("size-[88px]");
+    expect(chip.className).toContain("rounded-[28px]");
+    expect(within(block).getAllByRole("button").map((button) => button.getAttribute("data-variant"))).toEqual(["primary"]);
+    expect(within(block).getByRole("button", { name: c.empty.annotate })).toBeTruthy();
+    const recurrence = within(block).getByRole("link", { name: c.empty.recurrence });
+    expect(recurrence.className).toContain("underline");
+    expect(recurrence.className).not.toMatch(/shadow|bg-raised/);
+  });
+
+  // Revisión temprana del PR #208: el vacío es la ausencia de datos, no la de movimientos reales. Con recurrentes, créditos o
+  // compromisos previstos y ningún movimiento real, Flujo muestra lo previsto y no el vacío (model.ts, «Vacío (11·1i)»).
+  // Son guardas de comportamiento existente: `model.empty` ya lo decidía así antes de este PR; no detectan el cambio.
+  const NO_DATA = { movements: [], occurrences: [], versions: [], credits: [], goals: [], accounts: [], links: [], essential: [], commitments: [] };
+  const expectNotEmpty = (input: Input) => {
+    const model = modelOf(input);
+    expect(model.empty).toBe(false);
+    const { container } = render(<CashFlowView model={model} initialSection="month" />);
+    expect(container.querySelector("[data-flow-empty]")).toBeNull();
+    expect(view.queryByRole("heading", { name: c.empty.title })).toBeNull();
+    return container;
+  };
+  it("vacíos añadidos (Inclúyelos también) · guarda de comportamiento existente · solo recurrentes previstas, sin ningún movimiento real: no es el vacío", () => {
+    const base = anaWorld("2026-12");
+    expectNotEmpty({ ...base, ...NO_DATA, occurrences: base.occurrences, versions: base.versions });
+  });
+  it("vacíos añadidos (Inclúyelos también) · guarda de comportamiento existente · solo un crédito con su cuota de la tabla por venir (enero), sin ningún movimiento real: no es el vacío", () => {
+    // En diciembre la cuota del crédito libre ya venció antes de hoy (el 20): ahí no hay nada que mostrar y el vacío es correcto.
+    const base = anaWorld("2027-01");
+    expectNotEmpty({ ...base, ...NO_DATA, credits: base.credits });
+  });
+  it("vacíos añadidos (Inclúyelos también) · guarda de comportamiento existente · solo un compromiso por cuotas, sin el movimiento confirmado: no es el vacío", () => {
+    const base = f11World("2026-12", "ana", "us", "c");
+    expect(base.movements).toEqual([]);
+    expectNotEmpty(base);
+  });
 });
 
 describe("Dónde está el dinero y cobertura (T024, T026, T027)", () => {
