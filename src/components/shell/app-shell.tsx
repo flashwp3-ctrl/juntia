@@ -15,6 +15,7 @@ import { useAnnotate } from "@/features/expenses/annotate-provider";
 import { ContextSelector } from "./context-selector";
 import { ACCOUNT_HREF, isCurrent, navDestinations } from "./nav-destinations";
 import { SHELL_END_ID } from "./shell-end";
+import { pageTitleEm } from "@/lib/text-fit";
 
 const annotateName = copy.nav.annotateBlock;
 
@@ -183,6 +184,11 @@ export function PageHeader({ title, variant = "destination", backHref = "/" }: P
   const account = variant === "account";
   const back = variant === "back";
   const long = !account && (title?.length ?? 0) > 10;
+  // PR #207 (fundadores, 16 dic 2026, «sí, de acuerdo con tus recomendaciones»): junto al selector, la caja del título mide su
+  // ancho en em calculado (pageTitleEm), no el del texto pintado. Así la fila del selector se decide igual con Brygada que con
+  // su respaldo, y no cambia cuando llega la fuente (CLS 0). Nunca más ancha que su fila: solo ahí el título parte en dos líneas.
+  const em = !account && title ? pageTitleEm(title) : null;
+  const titleBox = em === null ? undefined : { flexBasis: `${em}em`, minWidth: `min(${em}em, 100%)` };
   return (
     <header className={`flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-3 pt-4 lg:gap-x-6 lg:pt-0 ${title ? "lg:border-b-[length:var(--border-hairline)] lg:border-border lg:pb-7" : ""}`}>
       {account || back ? (
@@ -195,7 +201,7 @@ export function PageHeader({ title, variant = "destination", backHref = "/" }: P
         <AccountButton className="-ml-0.5 lg:hidden" />
       )}
       {title ? (
-        <h1 className={`-my-[0.14em] max-w-full flex-[0_1_auto] py-[0.14em] font-serif ${long ? "text-[clamp(1.375rem,6.2vw,1.875rem)]" : "text-[clamp(1.5625rem,7.4vw,1.875rem)]"} leading-none font-medium tracking-[var(--display-xl-tracking)] text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]`}>
+        <h1 style={titleBox} className={`-my-[0.14em] max-w-full flex-[0_1_auto] py-[0.14em] font-serif ${long ? "text-[clamp(1.375rem,6.2vw,1.875rem)]" : "text-[clamp(1.5625rem,7.4vw,1.875rem)]"} leading-none font-medium tracking-[var(--display-xl-tracking)] text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]`}>
           {title}
         </h1>
       ) : null}

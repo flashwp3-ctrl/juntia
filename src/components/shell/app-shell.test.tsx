@@ -9,6 +9,7 @@ import { ContextProvider } from "@/components/shell/context-selector";
 import { AccountProvider } from "@/features/account/account-context";
 import { AnnotateProvider } from "@/features/expenses/annotate-provider";
 import { copy } from "@/lib/copy/es";
+import { pageTitleEm } from "@/lib/text-fit";
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), usePathname: () => "/", useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 const idleActions = { create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() };
@@ -60,6 +61,29 @@ describe("PageHeader: el saludo escala y nunca se trunca (F08, PR 207)", () => {
     expect(h1.className).not.toContain("min-w-0");
     expect(h1.className).toContain("flex-[0_1_auto]");
     expect(h1.className).toContain("lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))]");
+  });
+
+  // PR #207 (fundadores, 16 dic 2026, literal: «sí, de acuerdo con tus recomendaciones»; opción (a)): con el selector al lado,
+  // la caja del título mide su ancho calculado en em (pageTitleEm), el mismo con Brygada que con su respaldo; la fila del
+  // selector no cambia cuando llega la fuente (CLS 0, medido con la fuente demorada en las capturas del PR).
+  it("junto al selector, la caja del título mide su ancho en em calculado, sin depender de la fuente; nunca más ancha que la fila", () => {
+    const h1 = header("Hola, Carolina");
+    const em = pageTitleEm("Hola, Carolina");
+    expect(h1.style.flexBasis).toBe(`${em}em`);
+    expect(h1.style.minWidth).toBe(`min(${em}em, 100%)`);
+    expect(header("Seguridad y sesión", "account").getAttribute("style")).toBeNull();
+  });
+
+  it("pageTitleEm: nunca por debajo del texto con Brygada ni con su respaldo (suma de avances con el tracking), con un 2 % de reserva", () => {
+    // Anchos medidos en Chromium, en em, sin tracking (16 dic 2026): [Brygada 1918 500, Brygada Fallback 500].
+    const measured: Record<string, [number, number]> = { "Hola, Daniela": [6.242, 6.368], "Hola, Carolina": [6.667, 6.745], "Hola, Juan Pablo": [7.65, 7.962], "Hola, Alejandro": [7.28, 7.355], "Hola, Sara": [4.743, 4.865] };
+    for (const [text, widths] of Object.entries(measured)) {
+      const painted = Math.max(...widths) - 0.015 * [...text].length;
+      expect(pageTitleEm(text)).toBeGreaterThanOrEqual(painted);
+      expect(pageTitleEm(text)).toBeLessThanOrEqual(painted * 1.03);
+    }
+    // Un carácter fuera de las tablas cuenta como ancho: la caja nunca queda corta.
+    expect(pageTitleEm("Hola, Zoë")).toBeGreaterThan(pageTitleEm("Hola, Zoe"));
   });
 
   it("«Hola, Sara» y los destinos conservan su tamaño; sin selector (Mi cuenta) no escala", () => {
