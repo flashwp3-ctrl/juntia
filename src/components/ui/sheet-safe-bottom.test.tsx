@@ -5,7 +5,7 @@
 // `bare` lo dejan a su contenido, y tres marcos no lo ponían: GoalSheetFrame (Nueva meta, Aportar, Retirar), OutingSheetFrame
 // (planes, atajos, recurrentes) y la hoja de presupuesto. Con el teclado, la hoja pone `--sheet-safe-bottom: 0px`: el área
 // segura queda debajo del teclado. jsdom no resuelve `env()`: aquí se fija la regla en las clases y la variable.
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GoalSheetFrame } from "@/features/goals/goal-sheet-frame";
 import { OutingSheetFrame } from "@/features/outings/outing-sheet-frame";
@@ -58,9 +58,21 @@ describe("El botón principal no queda bajo el indicador de inicio", () => {
     expect(sheet().style.getPropertyValue("--sheet-safe-bottom")).toBe("0px");
   });
 
-  it("como diálogo (desde 768 px) el relleno es el del panel de §Modal, no el de la hoja", () => {
-    render(<GoalSheetFrame open title="Nueva meta" icon="piggy-bank" onClose={() => {}} phase="idle" onRetry={() => {}}><button type="submit">Crear meta</button></GoalSheetFrame>);
-    const content = screen.getByRole("button", { name: "Crear meta" }).parentElement!;
-    expect(content.className).toContain(`max-md:${SAFE}`);
+  // Revisión del #210 (N6): se simulan los 768 px (matchMedia), no solo la clase.
+  it.each(frames.slice(0, 3))("$name como diálogo (768 px): es el panel de §Modal y el relleno de la hoja solo rige por debajo de md", ({ mount }) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(min-width: 768px)", media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      mount();
+      expect(document.querySelector("[data-bottom-sheet]")).toBeNull();
+      const panel = document.querySelector<HTMLElement>("[data-modal]")!;
+      expect(panel).not.toBeNull();
+      expect(panel.style.getPropertyValue("--sheet-safe-bottom")).toBe("");
+      // El contenido lleva el relleno con `max-md:`: desde 768 px no se aplica y manda el pb-[22px] del panel.
+      const content = panel.querySelector<HTMLElement>('[class*="max-md:pb-"]')!;
+      expect(content.className).toContain(`max-md:${SAFE}`);
+      expect(content.className.split(/\s+/)).not.toContain(SAFE);
+      expect(panel.querySelector(`[class~="${SAFE}"]`)).toBeNull();
+      expect(panel.className).toContain("pb-[22px]");
+    } finally { vi.unstubAllGlobals(); }
   });
 });

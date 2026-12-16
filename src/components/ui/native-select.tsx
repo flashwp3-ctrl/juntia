@@ -14,15 +14,19 @@ export const SELECT_FIELD = "min-h-12 rounded-[var(--radius-md)] bg-sunken px-3 
 type NativeSelectProps = ComponentProps<"select"> & {
   /** Otro contenedor cuando la pantalla usa el suyo en sus campos (proyecciones, simulador de crédito). */
   className?: string;
+  /** Dentro de una píldora o una línea de texto (el horizonte de Proyecciones): ancho del contenido, la flecha con el color del
+   *  texto que la rodea y sin el relleno de un campo. */
+  inline?: boolean;
 };
 
-export function NativeSelect({ className = SELECT_FIELD, children, ...rest }: NativeSelectProps) {
+export function NativeSelect({ className = SELECT_FIELD, inline = false, children, ...rest }: NativeSelectProps) {
+  // La flecha va después del select (`peer`): se atenúa con él cuando está deshabilitado.
   return (
-    <span className="relative flex min-w-0">
-      <select {...rest} className={`${className} w-full min-w-0 appearance-none pr-9`}>
+    <span className={inline ? "relative inline-flex min-w-0" : "relative flex min-w-0"}>
+      <select {...rest} className={`${className} peer min-w-0 appearance-none ${inline ? "pr-5" : "w-full pr-9"}`}>
         {children}
       </select>
-      <AppIcon name="caret-down" weight="bold" size={14} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-secondary" />
+      <AppIcon name="caret-down" weight="bold" size={inline ? 12 : 14} className={`pointer-events-none absolute top-1/2 -translate-y-1/2 peer-disabled:opacity-60 ${inline ? "right-0" : "right-3 text-ink-secondary"}`} />
     </span>
   );
 }

@@ -159,21 +159,26 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   // al abrir, sin transición. Antes era una transición CSS de 240 ms, distinta del spring con que cambiaba el alto.
   // React escribe el `bottom` final; antes de pintar, este efecto lo devuelve al de antes y lo lleva al nuevo con el spring.
   const sheetNode = useRef<HTMLDivElement | null>(null);
-  const lift = useRef<{ value: number; running: { stop: () => void } | null }>({ value: 0, running: null });
+  const lift = useRef<{ value: number; running: { stop: () => void } | null; open: boolean }>({ value: 0, running: null, open: false });
   useLayoutEffect(() => {
     const node = sheetNode.current;
     const current = lift.current;
     current.running?.stop();
     current.running = null;
     const from = current.value;
-    current.value = inset;
-    if (!node || !open || asDialog || reduced || from === inset) return;
+    // Al abrir, sin transición. Al cerrar con el teclado abierto, la hoja sale y el borde baja a 0 con el mismo spring desde
+    // ese mismo commit, mientras la hoja todavía está (revisión del #210, N1: saltaba a 0).
+    const target = open ? inset : 0;
+    current.value = target;
+    const opening = open && !current.open;
+    current.open = open;
+    if (!node || opening || asDialog || reduced || from === target) return;
     node.style.bottom = `${from}px`;
     current.value = from;
-    current.running = animate(from, inset, {
+    current.running = animate(from, target, {
       ...sheet,
       onUpdate: (value) => { current.value = value; node.style.bottom = `${value}px`; },
-      onComplete: () => { current.value = inset; current.running = null; },
+      onComplete: () => { current.value = target; current.running = null; },
     });
   }, [inset, open, asDialog, reduced]);
   useEffect(() => () => lift.current.running?.stop(), []);
@@ -225,6 +230,20 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   // fotograma con la hoja corta. Como diálogo no hace falta: anclado arriba, el diálogo se acorta por abajo.
   const body = useRef<HTMLDivElement | null>(null);
   const held = useRef({ key: "", height: 0 });
+  // El alto máximo (y el alto fijo de la parada completa) se escriben aquí y no desde el render: durante una interpolación
+  // los controla ella, y un render a mitad de camino (el teclado que cambia el máximo) no debe pisarlos (revisión del #210,
+  // M2). Al terminar, `release` escribe los vigentes. Va antes de la retención, que mide con el máximo ya aplicado.
+  const resizing = useRef(false);
+  const fixedHeight = useRef<string | undefined>(undefined);
+  const maxHeight = useRef(max);
+  useLayoutEffect(() => {
+    fixedHeight.current = draggable && expanded ? max : undefined;
+    maxHeight.current = max;
+    const node = body.current;
+    if (!node || asDialog || resizing.current) return;
+    node.style.maxHeight = max;
+    node.style.height = fixedHeight.current ?? "";
+  });
   const holding = holdKey !== undefined && open && !asDialog && !(draggable && expanded);
   const holdId = `${holdKey}|${max}`;
   useLayoutEffect(() => {
@@ -264,15 +283,8 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   // sheet»): la hoja, que se apoya abajo, crece o se encoge por arriba, y el pie no se mueve. Con el teclado, el `bottom` sube
   // con el mismo spring (`lift`), así que el borde superior queda quieto mientras la hoja se apoya en el teclado.
   const lastHeight = useRef(0);
-  const resizing = useRef(false);
   const revealAfter = useRef(false);
-  const fixedHeight = useRef<string | undefined>(undefined);
   const touched = useRef<HTMLElement | null>(null);
-  const maxHeight = useRef(max);
-  useLayoutEffect(() => {
-    fixedHeight.current = draggable && expanded ? max : undefined;
-    maxHeight.current = max;
-  });
   // El portal de Radix monta el contenido después del primer render: el nodo llega por estado, no por la ref.
   const [bodyNode, setBodyNode] = useState<HTMLDivElement | null>(null);
   const bodyRef = useCallback((node: HTMLDivElement | null) => { body.current = node; setBodyNode(node); }, []);
@@ -284,6 +296,13 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     const release = () => {
       node.style.height = fixedHeight.current ?? "";
       node.style.maxHeight = maxHeight.current;
+      // La retención (`holdKey`) se suspende durante la interpolación (min-height manda sobre height, y la hoja saltaba al
+      // alto nuevo: revisión del #210, B1) y se vuelve a fijar aquí, midiendo el alto final (N2: también si la clave cambió).
+      if (held.current.key) {
+        node.style.minHeight = "";
+        held.current.height = Math.max(held.current.height, node.offsetHeight);
+        node.style.minHeight = `min(${held.current.height}px, ${maxHeight.current})`;
+      }
     };
     const onResize = () => {
       // Los fotogramas de la propia interpolación también cambian el alto: se ignoran y, al terminar, se vuelve a medir.
@@ -296,6 +315,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
       // Antes de pintar: el primer fotograma sigue con el alto de antes. Sin el máximo mientras tanto (con el teclado, el
       // alto de antes puede ser mayor que el máximo nuevo; el `bottom` sube a la vez y el borde superior no se mueve).
       node.style.maxHeight = "none";
+      node.style.minHeight = "";
       node.style.height = `${from}px`;
       running = animate(from, height, {
         ...sheet,
@@ -306,7 +326,9 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
           resizing.current = false;
           // Si el contenido cambió durante la interpolación, se sigue hasta la medida nueva.
           if (Math.abs(node.offsetHeight - lastHeight.current) >= 2) onResize();
-          else if (revealAfter.current) { revealAfter.current = false; revealAnchor(node, touched.current); }
+          // Si no arrancó otra interpolación (o `onResize` salió antes: un gesto, la parada completa), el desplazamiento
+          // pendiente se hace ahora; nunca queda para otra (revisión del #210, M1).
+          if (!resizing.current && revealAfter.current) { revealAfter.current = false; revealAnchor(node, touched.current); }
         },
       });
     };
@@ -339,7 +361,11 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     });
     // Se observa el contenido (el pie va dentro, en el flujo): crece cuando crece el pie. Si el contenido se reemplaza (otro
     // paso de la hoja), se observa el nuevo.
-    const watch = () => { for (const child of node.children) observer.observe(child); };
+    const watched = new Set<Element>();
+    const watch = () => {
+      for (const child of watched) if (child.parentNode !== node) { observer.unobserve(child); watched.delete(child); }
+      for (const child of node.children) if (!watched.has(child)) { observer.observe(child); watched.add(child); }
+    };
     watch();
     const children = typeof MutationObserver === "undefined" ? null : new MutationObserver(watch);
     children?.observe(node, { childList: true });
@@ -410,7 +436,6 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                     onPointerDownCapture={asDialog ? undefined : onBodyPointerDown}
                     onTouchMove={asDialog ? undefined : forgetTouched}
                     onWheel={asDialog ? undefined : forgetTouched}
-                    style={asDialog ? undefined : { maxHeight: max, height: draggable && expanded ? max : undefined }}
                     className={asDialog ? "contents" : `flex min-h-0 flex-col overflow-y-auto overscroll-contain ${SHEET_PX} ${bare ? "gap-3.5 pt-0" : `gap-4 pt-0 ${SHEET_PB}`}`}
                   >
                     {bare ? children : (

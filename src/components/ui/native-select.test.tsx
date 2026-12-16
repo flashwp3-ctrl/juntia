@@ -36,6 +36,24 @@ describe("NativeSelect", () => {
   });
 });
 
+describe("NativeSelect · flecha (revisión del PR 210, N4)", () => {
+  it("deshabilitado: la flecha se atenúa con el select", () => {
+    render(<NativeSelect aria-label="Año" disabled><option>2027</option></NativeSelect>);
+    const select = screen.getByRole("combobox", { name: "Año" });
+    expect(classes(select)).toContain("peer");
+    expect(select.parentElement!.querySelector("svg")!.getAttribute("class")).toContain("peer-disabled:opacity-60");
+  });
+
+  it("en línea (la píldora del horizonte): ancho del contenido, la flecha con el color del texto y sin el relleno de campo", () => {
+    render(<NativeSelect inline aria-label="Otro" className="min-h-11 bg-transparent"><option>Otro</option></NativeSelect>);
+    const select = screen.getByRole("combobox", { name: "Otro" });
+    expect(classes(select)).not.toContain("w-full");
+    expect(classes(select)).not.toContain("pr-9");
+    expect(classes(select.parentElement!)).toContain("inline-flex");
+    expect(select.parentElement!.querySelector("svg")!.getAttribute("class")).not.toContain("text-ink-secondary");
+  });
+});
+
 describe("Todos los select de la app pasan por NativeSelect", () => {
   it("ningún archivo de src escribe un <select> propio (con 1cbee116: patrimonio, meta, proyecciones, simulador de crédito)", () => {
     const files = execSync("git ls-files src", { encoding: "utf8" }).split("\n").filter((file) => /\.tsx$/.test(file) && !/\.test\.tsx$/.test(file) && !file.endsWith("native-select.tsx"));

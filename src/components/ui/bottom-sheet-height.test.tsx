@@ -30,15 +30,33 @@ vi.mock("motion/react", async (original) => {
 // navegador con un cambio de layout.
 let callbacks: (() => void)[] = [];
 const observe = () => { for (const callback of callbacks) callback(); };
+const observed = { observe: [] as Element[], unobserve: [] as Element[] };
 let height = 300;
+/** El máximo del área en px (jsdom no resuelve el `min(calc(…))` del máximo): el alto mínimo nunca pasa de él. */
+let cap = Infinity;
 beforeEach(() => {
+  cap = Infinity;
   state.animate = [];
   height = 300;
   callbacks = [];
-  vi.stubGlobal("ResizeObserver", class { constructor(callback: () => void) { callbacks.push(callback); } observe() {} disconnect() {} });
-  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) { return this.classList.contains("overflow-y-auto") ? height : 0; });
+  observed.observe = [];
+  observed.unobserve = [];
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(callback: () => void) { callbacks.push(callback); }
+    observe(node: Element) { observed.observe.push(node); }
+    unobserve(node: Element) { observed.unobserve.push(node); }
+    disconnect() {}
+  });
+  // El área mide su contenido (`height`) o el alto fijo de la interpolación, y nunca menos que su alto mínimo: en CSS,
+  // `min-height` manda sobre `height` (revisión del #210, B1: el doble anterior lo ignoraba).
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+    if (!this.classList.contains("overflow-y-auto")) return 0;
+    const base = this.style.height.endsWith("px") ? parseFloat(this.style.height) : height;
+    const min = /(\d+(?:\.\d+)?)px/.exec(this.style.minHeight);
+    return Math.max(base, min ? Math.min(Number(min[1]), cap) : 0);
+  });
 });
-afterEach(() => { cleanup(); state.reduced = false; callbacks = []; vi.unstubAllGlobals(); vi.restoreAllMocks(); Reflect.deleteProperty(window, "visualViewport"); });
+afterEach(() => { cleanup(); Reflect.deleteProperty(HTMLElement.prototype, "setPointerCapture"); state.reduced = false; callbacks = []; vi.unstubAllGlobals(); vi.restoreAllMocks(); Reflect.deleteProperty(window, "visualViewport"); });
 
 const renderSheet = () => render(<BottomSheet open onOpenChange={() => {}} title="Anotar gasto" bare><label htmlFor="monto">Monto</label><input id="monto" /></BottomSheet>);
 const area = () => document.querySelector<HTMLElement>("[data-bottom-sheet] .overflow-y-auto")!;
@@ -178,5 +196,131 @@ describe("BottomSheet · al abrir el teclado, una sola transición", () => {
     viewport.set(620);
     expect(heights()).toHaveLength(0);
     expect(document.querySelector<HTMLElement>("[data-bottom-sheet]")!.style.bottom).toBe("336px");
+  });
+});
+
+describe("Revisión del PR 210: la retención, el máximo y el desplazamiento pendiente", () => {
+  type Listener = () => void;
+  function fakeViewport() {
+    const listeners = new Set<Listener>();
+    const viewport = {
+      height: 956, offsetTop: 0, scale: 1,
+      addEventListener: (_: string, listener: Listener) => listeners.add(listener),
+      removeEventListener: (_: string, listener: Listener) => listeners.delete(listener),
+      set(next: number) { viewport.height = next; act(() => { for (const listener of listeners) listener(); }); },
+    };
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(956);
+    Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
+    return viewport;
+  }
+  const Held = ({ hold = "anotar", open = true, extra = false }: { hold?: string; open?: boolean; extra?: boolean }) => (
+    <BottomSheet open={open} onOpenChange={() => {}} title="Anotar gasto" bare holdKey={hold}>
+      <label htmlFor="monto">Monto</label><input id="monto" />
+      {extra ? <p>Pagó Sara · 50/50</p> : null}
+    </BottomSheet>
+  );
+
+  it("B1 · con `holdKey`, al crecer el primer fotograma sigue en el alto de antes (el alto mínimo no lo anula) y al final se retiene el nuevo", () => {
+    const { rerender } = render(<Held />);
+    expect(area().style.minHeight).toContain("300px");
+    height = 420;
+    rerender(<Held extra />); // el render que hace crecer el contenido (Nosotros): la retención mide antes que el ResizeObserver
+    observe();
+    expect(heights().at(-1)).toMatchObject({ from: 300, to: 420 });
+    // Con e8751857, la retención fijaba min-height: 420 px y la hoja saltaba a 420 aunque height fuera 300.
+    expect(area().offsetHeight).toBe(300);
+    act(() => heights().at(-1)!.options.onComplete!());
+    expect(area().style.minHeight).toContain("420px");
+    expect(area().offsetHeight).toBe(420);
+  });
+
+  it("B1 · con `holdKey`, al cerrar el teclado el alto crece interpolado mientras el borde baja (sin salto al alto nuevo)", () => {
+    const viewport = fakeViewport();
+    height = 860;
+    render(<Held />);
+    cap = 524;
+    viewport.set(620);
+    height = 524;
+    observe();
+    act(() => heights().find((call) => call.from === 860)!.options.onComplete!());
+    act(() => heights().find((call) => call.from === 0 && call.to === 336)!.options.onComplete!());
+    state.animate = [];
+    // Se cierra el teclado: en el mismo layout cambian el máximo, la clave de la retención y el alto natural (860).
+    cap = Infinity;
+    height = 860;
+    viewport.set(956);
+    observe();
+    expect(heights()).toEqual(expect.arrayContaining([expect.objectContaining({ from: 336, to: 0 }), expect.objectContaining({ from: 524, to: 860 })]));
+    // Con e8751857: min-height 860 px y el área saltaba a 860 mientras el borde todavía bajaba.
+    expect(area().offsetHeight).toBe(524);
+  });
+
+  it("N2 · si la clave de la retención cambia a mitad de la interpolación, al terminar se vuelve a fijar el alto mínimo", () => {
+    const { rerender } = render(<Held />);
+    height = 420;
+    rerender(<Held extra />);
+    observe();
+    rerender(<Held hold="como-se-pago" extra />);
+    expect(area().style.minHeight).toBe("");
+    act(() => heights().at(-1)!.options.onComplete!());
+    // Con e8751857 quedaba sin alto mínimo hasta el siguiente render.
+    expect(area().style.minHeight).toContain("420px");
+  });
+
+  it("M2 · si el teclado cambia el máximo a mitad de la interpolación, el render no lo vuelve a escribir: se aplica al terminar", () => {
+    const viewport = fakeViewport();
+    height = 600;
+    renderSheet();
+    const before = area().style.maxHeight;
+    height = 674;
+    observe(); // Nosotros: empieza a crecer
+    viewport.set(620); // y se enfoca el monto antes de que termine: el máximo baja
+    // Con e8751857, el render escribía el máximo nuevo y la hoja se recortaba de golpe.
+    expect(area().style.maxHeight).toBe("none");
+    act(() => heights().find((call) => call.from === 600)!.options.onComplete!());
+    expect(area().style.maxHeight).not.toBe("none");
+    expect(area().style.maxHeight).not.toBe(before);
+  });
+
+  it("M1 · el desplazamiento pendiente se hace al terminar aunque la medida nueva no pueda interpolarse (un arrastre en curso)", async () => {
+    Object.defineProperty(HTMLElement.prototype, "setPointerCapture", { configurable: true, value: () => {} });
+    render(<BottomSheet open onOpenChange={() => {}} title="Anotar gasto" bare draggable><label htmlFor="monto">Monto</label><input id="monto" /></BottomSheet>);
+    const body = area();
+    const input = screen.getByLabelText("Monto");
+    const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    vi.spyOn(body, "getBoundingClientRect").mockReturnValue(rect(96, 620));
+    vi.spyOn(input, "getBoundingClientRect").mockReturnValue(rect(700, 756));
+    vi.spyOn(screen.getByText("Monto"), "getBoundingClientRect").mockReturnValue(rect(680, 698));
+    height = 420;
+    observe();
+    act(() => { input.focus(); });
+    await act(() => new Promise((done) => requestAnimationFrame(() => done(null))));
+    expect(body.scrollTop).toBe(0); // pendiente: se hace al terminar
+    act(() => { document.querySelector("[data-sheet-handle]")!.dispatchEvent(Object.assign(new Event("pointerdown", { bubbles: true }), { button: 0, pointerId: 1, clientY: 10 })); });
+    height = 480; // el contenido cambia otra vez, pero hay un arrastre: no se interpola
+    act(() => heights().at(-1)!.options.onComplete!());
+    // Con e8751857 quedaba pendiente (y se aplicaba a un control viejo en otra interpolación).
+    expect(body.scrollTop).toBe(756 - 608);
+  });
+
+  it("N1 · al cerrar con el teclado abierto, el borde baja con el spring de la hoja (no salta a 0)", () => {
+    const viewport = fakeViewport();
+    const { rerender } = render(<Held />);
+    viewport.set(620);
+    const up = heights().find((call) => call.from === 0 && call.to === 336)!;
+    act(() => { up.options.onUpdate!(336); up.options.onComplete!(); });
+    state.animate = [];
+    rerender(<Held open={false} />);
+    expect(heights()).toEqual(expect.arrayContaining([expect.objectContaining({ from: 336, to: 0, options: expect.objectContaining(sheetSpring) })]));
+  });
+
+  it("N3 · el contenido reemplazado deja de observarse", async () => {
+    const { rerender } = render(<BottomSheet open onOpenChange={() => {}} title="Anotar" bare><p key="a">Anotar</p></BottomSheet>);
+    const first = area().firstElementChild!;
+    expect(observed.observe).toContain(first);
+    rerender(<BottomSheet open onOpenChange={() => {}} title="Anotar" bare><p key="b">Cómo se pagó</p></BottomSheet>);
+    await act(async () => { await Promise.resolve(); });
+    expect(observed.unobserve).toContain(first);
+    expect(observed.observe).toContain(area().firstElementChild!);
   });
 });

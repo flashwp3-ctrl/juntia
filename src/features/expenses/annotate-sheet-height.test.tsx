@@ -55,10 +55,11 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { constructor(callback: () => void) { callbacks.push(callback); } observe() {} disconnect() {} });
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
     if (!this.classList.contains("overflow-y-auto") || !this.closest("[data-bottom-sheet]")) return 0;
-    // Con un alto fijo (la interpolación en curso), el área mide eso; si no, su contenido, nunca menos que su alto mínimo.
-    if (this.style.height) return parseFloat(this.style.height);
+    // Con un alto fijo (la interpolación en curso), el área mide eso; si no, su contenido. En los dos casos, nunca menos que
+    // su alto mínimo: en CSS, min-height manda sobre height (revisión del #210, B1: el doble anterior lo ignoraba).
+    const base = this.style.height ? parseFloat(this.style.height) : natural();
     const min = /min\((\d+)px/.exec(this.style.minHeight);
-    return Math.max(natural(), min ? Number(min[1]) : 0);
+    return Math.max(base, min ? Number(min[1]) : 0);
   });
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -86,7 +87,10 @@ describe("Anotar · Solo tú ↔ Nosotros: el alto crece y se encoge, sin hueco 
     const { user, area } = await openSheet();
     await pick(user, copy.context.us);
     expect(state.heights.at(-1)).toMatchObject({ from: 600, to: 674 });
+    // El primer fotograma sigue en 600: con e8751857, la retención fijaba min-height 674 y la hoja saltaba (revisión, B1).
+    expect(area.offsetHeight).toBe(600);
     settle();
+    expect(area.offsetHeight).toBe(674);
     await pick(user, copy.annotate.onlyYou);
     // Con 1cbee116 el alto mínimo retenía 674 px: el resumen se iba y quedaba su espacio en blanco.
     expect(area.style.minHeight).not.toContain("674px");
@@ -118,6 +122,7 @@ describe("Anotar ↔ «Cómo se pagó»: una sola hoja, con el alto interpolado 
     await screen.findByRole("button", { name: new RegExp(`^${copy.goalExpense.paidWith.label}:`) });
     layout();
     expect(state.heights.at(-1)).toMatchObject({ from: 300, to: 600 });
+    expect(dialog.querySelector<HTMLElement>(".overflow-y-auto")?.offsetHeight ?? document.querySelector<HTMLElement>("[data-bottom-sheet] .overflow-y-auto")!.offsetHeight).toBe(300);
     expect(screen.getByRole("dialog", { name: copy.annotate.title.expense })).toBe(dialog);
   });
 });
