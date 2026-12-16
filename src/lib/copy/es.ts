@@ -2942,6 +2942,27 @@ export const copy = {
     privacy: {
       title: "Privacidad y datos", whoSees: "Qué ve cada uno", onlyYou: "Solo tú", onlyYouItems: ["Los gastos e ingresos que anotas", "Tu nombre visible y tu correo de acceso"],
       partnerLater: "Cuando invites a tu pareja, aquí verás qué comparten y qué sigue siendo solo tuyo.", yourData: "Tus datos",
+      // Con la invitación pendiente: quien la recibe ve el nombre visible de quien invita antes de aceptar
+      // (`preview_invitation`: solo ese nombre y el vencimiento). Aprobado por los fundadores el 15 dic 2026 (#206: «Sí, corrígelo»).
+      onlyYouItemsPending: ["Los gastos e ingresos que anotas", "Tu correo de acceso"],
+      invitationSeesName: "Quien recibe tu invitación ve tu nombre visible antes de aceptarla.",
+      // Con la pareja activa (V3 antes de los datos reales; FR-055, FR-057). Copy aprobado por los fundadores el 15 dic 2026 (#206: «si aprobamos el texto»).
+      // Cada línea se comprobó contra las RLS: todo es de Yo o de Nosotros, salvo la cifra de «Lo de Nosotros» de la
+      // distribución de Yo, que la pareja ve (ADR-021 §2.3 y §5.2); el correo no sale en ninguna vista de la pareja.
+      onlyYouItemsWithPartner: [
+        "Lo que anotas en Yo: tus gastos, ingresos, metas y presupuestos personales",
+        "Lo demás que guardas en Yo: planes, atajos, recurrentes, créditos, patrimonio, flujo, proyecciones y tu distribución mensual, salvo lo que declaras para Lo de Nosotros",
+        "Tu correo de acceso",
+      ],
+      withPartner: (name: string) => `Con ${name}`,
+      // Pre-revisión del #206: respaldo del título si la pareja está activa y no llega el nombre del otro.
+      withPartnerFallback: "Con tu pareja",
+      withPartnerItems: [
+        "Lo que anotan en Nosotros: los gastos compartidos con su reparto, las liquidaciones, las metas compartidas con sus aportes y los presupuestos de Nosotros",
+        "Lo demás que guardan en Nosotros: planes, atajos, recurrentes, créditos, patrimonio, flujo, proyecciones y la distribución mensual de Nosotros",
+        "Lo que declaras en tu distribución para Lo de Nosotros, mes a mes",
+        "Tu nombre visible",
+      ],
       export: "Exportar mis datos", exportHint: "JSON y CSV con tus movimientos, metas y presupuestos",
       deleteTitle: "Eliminar tu cuenta", deleteDescription: "La solicitud de eliminación todavía no está disponible en la app. Nada se borra sin que lo confirmes.",
       // 005 · PR B (T061; FR-067, contrato de borrado §8): cómo pedirla. Redacción para aprobar por los fundadores (T067).
