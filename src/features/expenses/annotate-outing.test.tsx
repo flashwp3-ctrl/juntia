@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams()
 
 const SARA = "11111111-1111-4111-8111-111111111111";
 const TOMAS = "22222222-2222-4222-8222-222222222222";
-const couple: CoupleForSheet = { members: [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }], last: null };
+const couple: CoupleForSheet = { members: [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }] };
 const plan = (over: Partial<PickerPlan> & { id: string; name: string }): PickerPlan =>
   ({ scope: "couple", startsOn: null, endsOn: null, status: "active", createdAt: "2026-11-20T00:00:00Z", ...over });
 // Fechas amplias: «hoy» (todayInBogota) cae dentro sin fijar el reloj.

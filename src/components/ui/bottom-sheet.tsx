@@ -11,11 +11,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as m from "motion/react-m";
 import { AnimatePresence, animate, useMotionValue, useReducedMotion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { copy } from "@/lib/copy/es";
 import { dialog, sheet, sheetDismiss } from "@/lib/motion/tokens";
 import { Button } from "./button";
 import { DIALOG_FRAME_ANCHORED, DIALOG_PANEL_HEIGHT } from "./modal";
+import { keyboardGeometry, revealDelta, sheetMaxHeight, type KeyboardGeometry } from "./keyboard-geometry";
 import { useReturnFocus } from "./return-focus";
 type BottomSheetProps = {
   open: boolean;
@@ -65,19 +66,52 @@ const DIALOG_FRAME = `${DIALOG_FRAME_ANCHORED} z-[var(--z-modal)]`;
 const DIALOG_PANEL = `pointer-events-auto flex ${DIALOG_PANEL_HEIGHT} w-full flex-col overflow-y-auto rounded-[var(--radius-2xl)] bg-overlay text-ink shadow-overlay focus-visible:outline-none max-w-[520px] gap-3.5 px-[22px] pt-5 pb-[22px]`;
 const DIALOG_PANEL_WIDE = DIALOG_PANEL.replace("max-w-[520px]", "max-w-[940px]");
 
-/** Lo que tapa el teclado nativo por debajo del viewport visual (0 sin teclado o sin `visualViewport`). */
-function useKeyboardInset(active: boolean) {
-  const [inset, setInset] = useState(0);
+/** El relleno inferior de una hoja: 20 px más el safe area, que no se descuenta con el teclado abierto (queda debajo de él).
+ *  Las hojas `bare` lo usan en su propio pie o contenido. */
+const SHEET_PB = "pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]";
+// En horizontal, con viewportFit "cover" (enmienda de ADR-026), la hoja de ancho completo no se mete bajo la isla dinámica.
+const SHEET_PX = "pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))]";
+
+const NO_KEYBOARD: KeyboardGeometry = { inset: 0, visible: null, keyboard: false };
+/** El teclado nativo medido con `visualViewport` (keyboard-geometry.ts): el `bottom` de la hoja, el alto visible y si hay teclado. */
+function useKeyboardGeometry(active: boolean): KeyboardGeometry {
+  const [geometry, setGeometry] = useState<KeyboardGeometry>(NO_KEYBOARD);
   useEffect(() => {
     const viewport = typeof window !== "undefined" ? window.visualViewport : null;
     if (!active || !viewport) return;
-    const update = () => setInset(Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)));
+    const update = () => {
+      const next = keyboardGeometry(Math.max(window.innerHeight, document.documentElement.clientHeight), viewport);
+      setGeometry((prev) => (prev.inset === next.inset && prev.visible === next.visible && prev.keyboard === next.keyboard ? prev : next));
+    };
     update();
     viewport.addEventListener("resize", update);
     viewport.addEventListener("scroll", update);
-    return () => { viewport.removeEventListener("resize", update); viewport.removeEventListener("scroll", update); };
+    return () => { viewport.removeEventListener("resize", update); viewport.removeEventListener("scroll", update); setGeometry(NO_KEYBOARD); };
   }, [active]);
-  return inset;
+  return geometry;
+}
+
+const EDITABLE = 'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"]';
+/** Lleva el campo enfocado (con su etiqueta) a la vista dentro del área desplazable de la hoja, sin mover la página: con el
+ *  teclado abierto el área visible de la hoja es más baja, y el campo puede quedar fuera de ella o debajo del pie fijo
+ *  (`data-sheet-dock`, el de Guardar). */
+export function revealFocused(container: HTMLElement) {
+  const field = document.activeElement;
+  if (!(field instanceof HTMLElement) || !container.contains(field) || !field.matches(EDITABLE)) return;
+  const dock = container.querySelector<HTMLElement>("[data-sheet-dock]");
+  if (dock?.contains(field)) return;
+  let { top, bottom } = field.getBoundingClientRect();
+  const labels = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement ? field.labels : null;
+  for (const label of labels ? [...labels] : []) {
+    if (!container.contains(label)) continue;
+    const rect = label.getBoundingClientRect();
+    top = Math.min(top, rect.top);
+    bottom = Math.max(bottom, rect.bottom);
+  }
+  // El pie solo tapa el área si es fijo: con el texto ampliado va en el flujo (Anotar, M4 del PR #207) y no tapa nada.
+  const covering = dock && getComputedStyle(dock).position === "sticky";
+  const delta = revealDelta({ container: container.getBoundingClientRect(), target: { top, bottom }, coveredBottom: covering ? dock.getBoundingClientRect().height : 0 });
+  if (delta !== 0) container.scrollTop += delta;
 }
 
 export function BottomSheet({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, bare = false, draggable = false, expanded: expandedProp = false, adaptive = false, holdKey, wide: widePanel = false }: BottomSheetProps) {
@@ -88,7 +122,8 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   const expanded = dragExpanded ?? expandedProp;
   const drag = useMotionValue(0);
   const gesture = useRef<{ id: number; startY: number; lastY: number; lastT: number; velocity: number } | null>(null);
-  const inset = useKeyboardInset(open);
+  const keyboard = useKeyboardGeometry(open);
+  const inset = keyboard.inset;
   // Una nueva petición de parada desde fuera (o una nueva apertura) manda sobre la que dejó el arrastre.
   const request = `${expandedProp}-${open}`;
   const [lastRequest, setLastRequest] = useState(request);
@@ -129,7 +164,9 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     settle();
   };
 
-  const max = `calc(100dvh - ${96 + inset}px)`;
+  // El alto máximo descuenta el teclado y nunca pasa de lo visible − 96: en iOS el viewport visual se desplaza con el teclado
+  // y, sin este límite, la parte de arriba de la hoja quedaba fuera de la vista (keyboard-geometry.ts).
+  const max = sheetMaxHeight(keyboard);
   // `holdKey`: el alto más grande que tuvo el área de la hoja desde que se abrió con esta clave y esta parada, como alto mínimo
   // (nunca por encima del máximo de la parada, que ya descuenta el teclado). Se mide antes de pintar, así que no hay un
   // fotograma con la hoja corta. Como diálogo no hace falta: anclado arriba, el diálogo se acorta por abajo.
@@ -145,6 +182,45 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     held.current.height = Math.max(held.current.height, node.offsetHeight);
     node.style.minHeight = `min(${held.current.height}px, ${max})`;
   });
+  // Con el teclado abierto o cambiando de alto, y al enfocar un campo, el campo enfocado (y su etiqueta) se lleva a la vista
+  // dentro del área desplazable. Como diálogo no hace falta: el navegador lo hace con el panel. PR #207 (pre-revisión del
+  // gestor, 16 dic 2026, M5): no con cada cambio de `inset`. Con el teclado abierto, iOS cambia `offsetTop` cuando la página se
+  // desplaza, y la hoja volvía de golpe al campo aunque la persona la hubiera desplazado. Solo al abrir o cerrar el teclado y
+  // cuando cambia el alto visible; el foco tiene su propio camino (onBodyFocus).
+  useEffect(() => {
+    const node = body.current;
+    if (node && open && !asDialog) revealFocused(node);
+  }, [asDialog, open, keyboard.keyboard, keyboard.visible]);
+  // PR #207 (fundadores, 15 dic 2026: «cuando cambio a con una meta la altura cambia y todo hace salto»). La hoja se apoya
+  // abajo, así que cuando su contenido cambia de alto (otra opción, otro paso, el teclado que cambia el alto máximo) el borde
+  // superior saltaba. Ahora, antes de pintar, la hoja se desplaza lo que cambió (el borde superior queda donde estaba) y vuelve
+  // a su sitio con el spring de la hoja: el borde superior acompaña el cambio. Vale para todas las hojas, sin medir cada caso.
+  // Lo que queda por debajo mientras tanto lo cubre el relleno de la hoja (after: en el panel). Con movimiento reducido, como
+  // diálogo o durante un arrastre, el cambio es inmediato.
+  const lastHeight = useRef(0);
+  // El portal de Radix monta el contenido después del primer render: el nodo llega por estado, no por la ref.
+  const [bodyNode, setBodyNode] = useState<HTMLDivElement | null>(null);
+  const bodyRef = useCallback((node: HTMLDivElement | null) => { body.current = node; setBodyNode(node); }, []);
+  useLayoutEffect(() => {
+    const node = bodyNode;
+    if (!node || !open || asDialog || typeof ResizeObserver === "undefined") { lastHeight.current = 0; return; }
+    lastHeight.current = node.offsetHeight;
+    const observer = new ResizeObserver(() => {
+      const height = node.offsetHeight;
+      const delta = height - lastHeight.current;
+      const first = lastHeight.current === 0;
+      lastHeight.current = height;
+      if (first || Math.abs(delta) < 2 || reduced || gesture.current) return;
+      drag.set(drag.get() + delta);
+      animate(drag, 0, sheet);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [bodyNode, open, asDialog, reduced, drag]);
+  const onBodyFocus = () => {
+    const node = body.current;
+    if (node && !asDialog) requestAnimationFrame(() => revealFocused(node));
+  };
   // Adaptable: el contenido de la hoja va siempre dentro del mismo marco (como diálogo, el de §Modal; como hoja, uno que no
   // pinta nada), así que el árbol de React es el mismo a los dos lados de 768 px.
   const focus = useReturnFocus(open, onOpenAutoFocus, onCloseAutoFocus);
@@ -171,12 +247,15 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                   data-bottom-sheet={asDialog ? undefined : ""}
                   data-modal={asDialog ? "" : undefined}
                   data-stop={draggable && !asDialog ? (expanded ? "full" : "content") : undefined}
-                  style={asDialog ? undefined : { bottom: inset }}
+                  // PR #207, M4: con el teclado abierto, el contenido puede compactarse (el resumen del reparto de Anotar).
+                  data-keyboard={!asDialog && keyboard.keyboard ? "" : undefined}
+                  // El borde inferior acompaña al teclado (iOS avisa del cambio al final de su animación): sin transición, saltaba.
+                  style={asDialog ? undefined : { bottom: inset, transition: reduced ? undefined : "bottom 240ms cubic-bezier(0.2, 0, 0, 1)", ...(keyboard.keyboard ? { ["--sheet-safe-bottom" as string]: "0px" } : {}) }}
                   className={asDialog ? (widePanel ? DIALOG_PANEL_WIDE : DIALOG_PANEL) : "fixed inset-x-0 bottom-0 z-[var(--z-sheet)] text-ink focus-visible:outline-none"}
                 >
                   {/* La entrada y la salida mueven el contenedor; el arrastre mueve la hoja dentro de él (dos valores de
                       movimiento distintos, sin mezclar porcentajes con píxeles). Como diálogo, estas dos capas no pintan nada. */}
-                  <m.div style={asDialog ? undefined : { y: drag }} className={asDialog ? "contents" : "flex flex-col rounded-t-[30px] bg-overlay shadow-sheet"}>
+                  <m.div style={asDialog ? undefined : { y: drag }} className={asDialog ? "contents" : "relative flex flex-col rounded-t-[30px] bg-overlay shadow-sheet after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[50vh] after:bg-overlay after:content-['']"}>
                   {/* El asa es solo un gesto de puntero (decorativa para el lector): Escape y el botón de cerrar son la vía
                       de teclado. La franja entera de 28 px responde al arrastre. El diálogo no tiene asa. */}
                   {asDialog ? null : (
@@ -193,9 +272,10 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                     </div>
                   )}
                   <div
-                    ref={body}
+                    ref={bodyRef}
+                    onFocus={asDialog ? undefined : onBodyFocus}
                     style={asDialog ? undefined : { maxHeight: max, height: draggable && expanded ? max : undefined }}
-                    className={asDialog ? "contents" : `flex min-h-0 flex-col overflow-y-auto overscroll-contain px-5 ${bare ? "gap-3.5 pt-0" : "gap-4 pt-0 pb-[calc(20px+env(safe-area-inset-bottom))]"}`}
+                    className={asDialog ? "contents" : `flex min-h-0 flex-col overflow-y-auto overscroll-contain ${SHEET_PX} ${bare ? "gap-3.5 pt-0" : `gap-4 pt-0 ${SHEET_PB}`}`}
                   >
                     {bare ? children : (
                       <>

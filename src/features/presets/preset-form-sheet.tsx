@@ -79,9 +79,9 @@ export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
   const [split, setSplit] = useState<SplitDraft | null>(() => {
     if (!members) return null;
     const s = editing?.split;
-    if (!s) return initialSplit(members, null);
+    if (!s) return initialSplit(members);
     // I1: con solo el pagador, el reparto inicial con ese pagador queda listo por si la persona elige «Elegir reparto».
-    if (s.splitMode === null) return { ...initialSplit(members, null), payerUserId: s.payerUserId };
+    if (s.splitMode === null) return { ...initialSplit(members), payerUserId: s.payerUserId };
     return presetSplitDraft({ ...s, splitMode: s.splitMode }, members);
   });
   // Un atajo de la pareja sin reparto (creado desde un movimiento privado) se edita sin él hasta que alguien lo elige. Uno

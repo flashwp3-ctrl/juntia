@@ -291,7 +291,7 @@ function InviteSheet({ mode, open, pair, onClose, view, actions }: SheetProps) {
           </button>
         </div>
         {/* Desde #51, la hoja sin pie propio (bare) deja al contenido su relleno inferior y el safe area; el diálogo de escritorio ya lo trae. */}
-        <form noValidate onSubmit={submitCreate} className={`flex min-w-0 flex-col gap-3.5 ${wide ? "" : "pb-[calc(20px+env(safe-area-inset-bottom))]"}`}>
+        <form noValidate onSubmit={submitCreate} className={`flex min-w-0 flex-col gap-3.5 ${wide ? "" : "pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]"}`}>
           <p className="text-[0.875rem] leading-[1.5] text-pretty text-ink-secondary">{lead}</p>
           <Input
             label={copy.couple.invite.email}

@@ -69,3 +69,38 @@ export function onestSemiboldEm(text: string) {
   const em = measured ?? [...text].reduce((total, letter) => total + (ONEST_600[letter] ?? 0.9), 0) * 1.04;
   return Math.ceil(em * 100) / 100;
 }
+
+// PR #207 (fundadores, 16 dic 2026, literal: «sí, de acuerdo con tus recomendaciones»; opción (a)): avance de cada carácter en
+// «Brygada Fallback» 500 (Georgia con el size-adjust de globals.css, 105,01 %), medido en Chromium sobre la fuente real (16 dic
+// 2026). Es lo que se pinta mientras Brygada no ha llegado; un 1–4 % más ancho que Brygada según el texto.
+const BRYGADA_FALLBACK_500: Record<string, number> = {"0":0.645,"1":0.451,"2":0.587,"3":0.579,"4":0.593,"5":0.555,"6":0.594,"7":0.528,"8":0.626,"9":0.594,"a":0.529,"b":0.588,"c":0.477,"d":0.603,"e":0.508,"f":0.342,"g":0.535,"h":0.611,"i":0.308,"j":0.307,"k":0.563,"l":0.3,"m":0.925,"n":0.62,"o":0.566,"p":0.6,"q":0.588,"r":0.43,"s":0.454,"t":0.362,"u":0.604,"v":0.522,"w":0.774,"x":0.53,"y":0.517,"z":0.466,"A":0.705,"B":0.687,"C":0.674,"D":0.787,"E":0.686,"F":0.629,"G":0.761,"H":0.856,"I":0.409,"J":0.544,"K":0.729,"L":0.634,"M":0.974,"N":0.805,"O":0.781,"P":0.64,"Q":0.781,"R":0.737,"S":0.589,"T":0.65,"U":0.794,"V":0.7,"W":1.024,"X":0.746,"Y":0.646,"Z":0.632,"á":0.529,"é":0.508,"í":0.308,"ó":0.566,"ú":0.604,"ñ":0.62,"Á":0.705,"É":0.686,"Í":0.409,"Ó":0.781,"Ú":0.794,"Ñ":0.805,"ü":0.604," ":0.253,".":0.283,",":0.283,"-":0.393,"·":0.293,"'":0.226};
+/** El tracking del título de página (`tracking-[var(--display-xl-tracking)]`, −0,015 em). */
+const PAGE_TITLE_TRACKING_EM = -0.015;
+/** Reserva para que la caja nunca quede por debajo del texto pintado (redondeo de avances entre plataformas). */
+const PAGE_TITLE_RESERVE = 1.02;
+/**
+ * PR #207: ancho del título de página (el saludo «Hola, {nombre}») en em de su propia letra, el mismo con Brygada que con su
+ * respaldo: el mayor de los dos (suma de avances, que en las dos fuentes coincide con el ancho medido sin kerning), con el
+ * tracking del título y una reserva del 2 %, redondeado hacia arriba a la centésima. Con él, el encabezado decide si el
+ * selector Yo/Nosotros cabe en la fila sin depender de qué fuente está pintada: la fila no cambia cuando llega Brygada (CLS 0).
+ * Un carácter fuera de las tablas cuenta como uno ancho (1 em), para que la caja nunca quede corta.
+ */
+export function pageTitleEm(text: string) {
+  const chars = [...text];
+  const sum = (table: Record<string, number>) => chars.reduce((total, char) => total + (table[char] ?? 1), 0);
+  const em = (Math.max(sum(BRYGADA_500), sum(BRYGADA_FALLBACK_500)) + PAGE_TITLE_TRACKING_EM * chars.length) * PAGE_TITLE_RESERVE;
+  return Math.ceil(em * 100) / 100;
+}
+
+/**
+ * PR #207, variante 3 (fundadores, 16 dic 2026, literal: «la combinación, saludo más chico y selector más angosto»): la caja del
+ * título por debajo de 410 px, en CSS. Es el mayor entre el ancho con «Brygada Fallback» y el de Brygada más 0,6 px por letra
+ * (la reserva para el redondeo por píxel de Linux que ya usa el título de las hojas: en CI se midió hasta +0,55 px por letra).
+ * Como `pageTitleEm`, no depende de qué fuente está pintada (CLS 0), pero cuesta menos ancho que el 2 % y deja los segmentos
+ * del selector iguales con «Hola, Alejo» y «Hola, Flor» a 375 y 390.
+ */
+export function pageTitleBoxNarrow(text: string) {
+  const chars = [...text];
+  const em = (table: Record<string, number>) => Math.ceil((chars.reduce((total, char) => total + (table[char] ?? 1), 0) + PAGE_TITLE_TRACKING_EM * chars.length) * 100) / 100;
+  return `max(${em(BRYGADA_FALLBACK_500)}em, calc(${em(BRYGADA_500)}em + ${+(SHEET_TITLE_GLYPH_RESERVE_PX * chars.length).toFixed(1)}px))`;
+}

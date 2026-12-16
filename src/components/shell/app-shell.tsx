@@ -6,7 +6,7 @@
 //   ≥ 1280   sidebar de 248 px (04·7 y 04·8) con la marca, el selector, los destinos, Anotar y Mi cuenta.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { MouseEvent, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { AppIcon } from "@/components/ui/app-icon";
 import { AccountButton, SidebarAccount } from "@/features/account/account-button";
@@ -15,6 +15,7 @@ import { useAnnotate } from "@/features/expenses/annotate-provider";
 import { ContextSelector } from "./context-selector";
 import { ACCOUNT_HREF, isCurrent, navDestinations } from "./nav-destinations";
 import { SHELL_END_ID } from "./shell-end";
+import { pageTitleBoxNarrow, pageTitleEm } from "@/lib/text-fit";
 
 const annotateName = copy.nav.annotateBlock;
 
@@ -66,7 +67,7 @@ const sideIdle = "text-ink-secondary xl:text-[var(--comp-nav-muted-fg)] font-med
 function SideNav({ pathname }: { pathname: string | null }) {
   const onAccount = isCurrent(ACCOUNT_HREF, pathname);
   return (
-    <aside className="fixed inset-y-0 left-0 z-[var(--z-nav)] hidden w-[76px] flex-col overflow-y-auto border-r-[length:var(--border-hairline)] border-border bg-[var(--comp-sidebar-bg)] px-3 py-6 lg:flex xl:w-[15.5rem] xl:px-[18px] xl:py-7">
+    <aside className="fixed inset-y-0 left-0 z-[var(--z-nav)] hidden w-[76px] flex-col overflow-y-auto border-r-[length:var(--border-hairline)] border-border bg-[var(--comp-sidebar-bg)] px-3 pt-[calc(24px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))] lg:flex xl:w-[15.5rem] xl:px-[18px] xl:pt-[calc(28px+env(safe-area-inset-top))] xl:pb-[calc(28px+env(safe-area-inset-bottom))]">
       {/* Marca 1c (09b): el isotipo de 28 en el rail, en lugar de la «J»; el logotipo (isotipo de 26 + «Juntia» a 28) en el sidebar. */}
       <div className="flex justify-center pb-[18px] xl:justify-start xl:px-2.5 xl:pb-[22px]">
         <Logo variant="isotype" size={28} className="xl:hidden" />
@@ -135,10 +136,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   // §Cuenta, 390). Desde 768 conserva la barra de tablet, para que Anotar siga a un toque (FR-020; F19-1).
   const stacked = isCurrent(ACCOUNT_HREF, pathname);
   return (
-    <div className="min-h-dvh">
+    // PR #207 (pre-revisión del gestor, 16 dic 2026): el body ya lleva el área segura superior de relleno (globals.css); sin
+    // restarla, una página corta mediría 100dvh más el área y se desplazaría sin motivo en el iPhone instalado. [V] en el teléfono.
+    <div className="min-h-[calc(100dvh-env(safe-area-inset-top))]">
       <a
         href="#contenido"
-        className="sr-only z-[var(--z-tooltip)] rounded-[var(--radius-md)] bg-overlay px-4 py-3 text-[length:var(--label-m-size)] font-semibold text-ink shadow-overlay focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-[var(--z-tooltip)] rounded-[var(--radius-md)] bg-overlay px-4 py-3 text-[length:var(--label-m-size)] font-semibold text-ink shadow-overlay focus:not-sr-only focus:fixed focus:top-[calc(0.75rem+env(safe-area-inset-top))] focus:left-[calc(0.75rem+env(safe-area-inset-left))]"
       >
         {copy.shell.skip}
       </a>
@@ -174,13 +177,26 @@ type PageHeaderProps = {
 // Si no caben en una línea (texto al 200 %), el selector baja de línea y sigue a la derecha: nunca se monta sobre el título.
 // F08 (auditoría Impeccable, nov 2026): el saludo «Hola, {nombre}» con nombres de 6 letras o más no cabía a 390 junto al
 // avatar y el selector. Primero escala: por debajo de 1024, un título de más de 10 caracteres junto al selector baja a
-// 6,2vw (24 px a 390; «Hola, Sara» y los destinos conservan su tamaño). Si aun así no cabe, cede ancho y se trunca con «…»;
-// solo baja de línea cuando no le quedan ni 6rem, que en rem crece con el texto ampliado. El relleno vertical con margen negativo deja sitio a tildes y descendentes
-// dentro del recorte sin cambiar el alto del encabezado.
+// 6,2vw (24 px a 390; «Hola, Sara» y los destinos conservan su tamaño). PR #207 (fundadores, 15 dic 2026, literal: «sí, de
+// acuerdo con tu recomendación»): el título nunca se trunca. Ocupa su ancho entero; el selector Yo/Nosotros toma lo que
+// sobra, desde sus segmentos naturales hasta iguales (fixedWidthBox). Si ni los naturales caben, el selector baja de línea
+// (como F79) y, solo si el título no cabe ni solo en su fila (letra al 200 % a 320), el título parte en dos líneas. El
+// relleno vertical con margen negativo deja sitio a tildes y descendentes sin cambiar el alto del encabezado.
 export function PageHeader({ title, variant = "destination", backHref = "/" }: PageHeaderProps) {
   const account = variant === "account";
   const back = variant === "back";
   const long = !account && (title?.length ?? 0) > 10;
+  // PR #207 (fundadores, 16 dic 2026, «sí, de acuerdo con tus recomendaciones»): junto al selector, la caja del título mide su
+  // ancho en em calculado (pageTitleEm), no el del texto pintado. Así la fila del selector se decide igual con Brygada que con
+  // su respaldo, y no cambia cuando llega la fuente (CLS 0). Nunca más ancha que su fila: solo ahí el título parte en dos líneas.
+  const em = !account && title ? pageTitleEm(title) : null;
+  // Variante 3 (fundadores, 16 dic 2026, literal: «la combinación, saludo más chico y selector más angosto»): por debajo de
+  // 410 px la caja es pageTitleBoxNarrow (respaldo o Brygada + 0,6 px por letra) y el título usa siempre la letra del saludo
+  // largo (6,2vw), para que el selector quede con segmentos iguales con «Hola, Alejo» y «Hola, Flor». Por encima, sin cambios.
+  const titleBox =
+    em === null || !title
+      ? undefined
+      : ({ "--title-box-wide": `${em}em`, "--title-box-narrow": pageTitleBoxNarrow(title), flexBasis: "var(--title-box, var(--title-box-wide))", minWidth: "min(var(--title-box, var(--title-box-wide)), 100%)" } as CSSProperties);
   return (
     <header className={`flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-3 pt-4 lg:gap-x-6 lg:pt-0 ${title ? "lg:border-b-[length:var(--border-hairline)] lg:border-border lg:pb-7" : ""}`}>
       {account || back ? (
@@ -193,11 +209,11 @@ export function PageHeader({ title, variant = "destination", backHref = "/" }: P
         <AccountButton className="-ml-0.5 lg:hidden" />
       )}
       {title ? (
-        <h1 className={`-my-[0.14em] min-w-0 max-w-full flex-[1_1_6rem] truncate py-[0.14em] font-serif ${long ? "text-[clamp(1.375rem,6.2vw,1.875rem)]" : "text-[clamp(1.5625rem,7.4vw,1.875rem)]"} leading-none font-medium tracking-[var(--display-xl-tracking)] text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]`}>
+        <h1 style={titleBox} className={`${titleBox ? "max-[410px]:[--title-box:var(--title-box-narrow)]" : ""} -my-[0.14em] max-w-full flex-[0_1_auto] py-[0.14em] font-serif ${long ? "text-[clamp(1.375rem,6.2vw,1.875rem)]" : `text-[clamp(1.5625rem,7.4vw,1.875rem)] ${account ? "" : "max-[410px]:text-[clamp(1.375rem,6.2vw,1.875rem)]"}`} leading-none font-medium tracking-[var(--display-xl-tracking)] text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]`}>
           {title}
         </h1>
       ) : null}
-      {account ? null : <ContextSelector className="ml-auto shrink-0 xl:hidden" />}
+      {account ? null : <ContextSelector className="ml-auto xl:hidden" />}
     </header>
   );
 }

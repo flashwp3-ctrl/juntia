@@ -6,6 +6,7 @@
 // pinta en un solo commit, que es lo que necesita la continuidad `plan-photo-{id}` desde Inicio (D4).
 import { PageHeader } from "@/components/shell/app-shell";
 import { ActivityLoadingScope } from "@/features/activity/activity-loading-scope";
+import { ActivitySegment } from "@/features/activity/activity-segment";
 import { ActivitySkeleton } from "@/features/home/home-skeleton";
 import { copy } from "@/lib/copy/es";
 
@@ -13,6 +14,8 @@ export default function ActivityLoading() {
   return (
     <>
       <PageHeader title={copy.nav.activity} />
+      {/* PR #207: las pestañas siguen a la vista mientras carga Movimientos, y su perilla retoma la de Planes. */}
+      <ActivitySegment />
       <ActivitySkeleton />
       <ActivityLoadingScope />
     </>

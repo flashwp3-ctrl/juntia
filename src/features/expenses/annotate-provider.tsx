@@ -17,12 +17,11 @@ import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useI
 import { todayInBogota } from "@/domain/transactions";
 import { copy } from "@/lib/copy/es";
 import type { ActionResult, ExpenseActions, PendingRow, SavedTransaction } from "./types";
-import type { CoupleForSheet, LastSplit, MoveResult, SavedShared, SharedActions } from "./shared-types";
+import type { CoupleForSheet, MoveResult, SavedShared, SharedActions } from "./shared-types";
 import type { SavedSettlement } from "@/features/balance/types";
 import type { ContextChoice } from "@/lib/context-preference";
 import { useOptionalContextChoice } from "@/components/shell/context-selector";
 import { newIdempotencyKey } from "./idempotency";
-import { lastFromSaved } from "./split-state";
 import type { GoalActions, SavedEntry } from "@/features/goals/types";
 import type { GoalFundingActions, SavedGoalExpense } from "./goal-funding/types";
 import type { ExpensePlanSource, OutingPickerSource } from "@/features/outings/outing-picker";
@@ -162,10 +161,8 @@ export function AnnotateProvider({ children, actions, today, couple = null, shar
   const goalRef = useLatest(goalActions);
   const fundingRef = useLatest(funding);
 
-  // Q5, decisión 1: lo último que usó esta persona en Nosotros. Nace de lo que leyó el layout y se actualiza en memoria al
-  // guardar; nunca va al almacenamiento del navegador.
-  const [lastSplit, setLastSplit] = useState<LastSplit | null>(couple?.last ?? null);
-  const coupleForSheet = useMemo(() => (couple ? { members: couple.members, last: lastSplit } : null), [couple, lastSplit]);
+  // PR #207 (B1): la hoja ya no recuerda el último reparto; recibe solo los integrantes.
+  const coupleForSheet = couple;
 
   // La hoja (sheet-machine). La referencia la leen `N` y el segundo toque en el mismo cuadro.
   const [sheet, sendSheet, sheetRef] = useMachine(reduceSheet, initialSheet);
@@ -343,10 +340,9 @@ export function AnnotateProvider({ children, actions, today, couple = null, shar
     notify({ tone: "success", message: copy.annotate.saved[saved.type], undo: saved.id, action: { label: copy.annotate.undo, onAction: () => void undoPrivate(saved, key) } });
   }, [close, highlightIn, notify, reveal, undoPrivate]);
 
-  // E5 de un gasto compartido (02·5). La siguiente apertura recuerda lo que se usó (Q5).
+  // E5 de un gasto compartido (02·5).
   const onSharedSaved = useCallback((saved: SavedShared, kind: "create" | "editShared") => {
     close();
-    if (couple) setLastSplit(lastFromSaved(saved, couple.members));
     if (kind === "editShared") {
       notify({ tone: "success", message: copy.annotate.saved.edit });
       return;
@@ -355,7 +351,7 @@ export function AnnotateProvider({ children, actions, today, couple = null, shar
     reveal({ id: saved.id, transactionDate: saved.transactionDate, context: "us" });
     const key = newIdempotencyKey();
     notify({ tone: "success", message: copy.annotate.saved.expense, undo: saved.id, action: { label: copy.annotate.undo, onAction: () => void undoShared(saved, key) } });
-  }, [close, couple, highlightIn, notify, reveal, undoShared]);
+  }, [close, highlightIn, notify, reveal, undoShared]);
 
   // Mover a Pareja (T050). El diálogo vive aquí para que A4 (el aviso con «Deshacer» y el resaltado) sobreviva a la
   // navegación; al confirmarse se pasa a Nosotros y se lleva a Actividad del mes del gasto, con la fila «movido desde Yo».

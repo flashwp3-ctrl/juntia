@@ -84,15 +84,6 @@ export async function listMySharedParts(client: SupabaseClient, month: string): 
   return (data ?? []).map((row) => ({ id: String(row.id), transactionDate: String(row.transaction_date), categoryId: row.category_id as CategoryId, description: (row.description ?? null) as string | null, amount: amount(row.amount_minor), myPart: amount(row.my_part_minor), payerUserId: String(row.payer_user_id) }));
 }
 
-/** El último gasto compartido que anotó esta persona (Q5: lo último que usó en Nosotros), o `null`. */
-export async function getLastSharedExpenseBy(client: SupabaseClient, userId: string): Promise<SharedTransaction | null> {
-  await requireClaims(client);
-  if (!UUID.test(userId)) return null;
-  const { data, error } = await client.from("couple_expenses").select("*").eq("created_by", userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (error) throw mapDbError(error);
-  return data ? sharedTransaction(data as SharedExpenseTransport) : null;
-}
-
 /**
  * F60-1 (ChatGPT, PR #60; Q11): los meses navegables de Balance. `couple_transaction_months` solo cuenta lo activo, así que
  * un mes cuya única liquidación se anuló quedaba fuera de las flechas y la anulada, inaccesible. Sin migración (la vista

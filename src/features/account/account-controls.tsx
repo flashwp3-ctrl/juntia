@@ -189,7 +189,7 @@ export function ExportEntry() {
           debajo de 768 y diálogo de 520 desde 768 en el mismo árbol, con el título serif centrado y la «×» a la derecha
           (COMPONENT_SPECIFICATIONS §BottomSheet: gesto, ×, Escape o scrim). */}
       <BottomSheet open={open} onOpenChange={(next) => { setOpen(next); if (!next) reset(); }} title={copy.account.export.title} onCloseAutoFocus={returnFocus} bare adaptive>
-        <div className="flex flex-col gap-4 max-md:pb-[calc(20px+env(safe-area-inset-bottom))]">
+        <div className="flex flex-col gap-4 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]">
           <div className="@container/sheethead grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 [&>:last-child]:col-start-3">
             <span />
             <SheetTitle>{copy.account.export.title}</SheetTitle>

@@ -9,7 +9,7 @@ import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { SheetTitle } from "@/components/ui/modal";
-import { ConfirmDialog } from "@/features/expenses/confirm-dialog";
+import { ConfirmDialog, useCloseThen } from "@/features/expenses/confirm-dialog";
 import { copy } from "@/lib/copy/es";
 
 type Props = {
@@ -53,6 +53,8 @@ export function GoalSheetFrame({ open, title, icon, onClose, phase, onRetry, chi
  * «Reintentar» (la misma clave) como opción segura. Lo usan el marco de las hojas y los diálogos de anular y de estado.
  */
 export function UnconfirmedClose({ open, onOpenChange, onRetry, onClose }: { open: boolean; onOpenChange: (open: boolean) => void; onRetry: () => void; onClose: () => void }) {
+  // PR #207: la confirmación sale primero y después se cierra la hoja o el diálogo de debajo.
+  const after = useCloseThen();
   return (
     <ConfirmDialog
       open={open}
@@ -60,7 +62,8 @@ export function UnconfirmedClose({ open, onOpenChange, onRetry, onClose }: { ope
       title={copy.writes.close.title}
       description={copy.writes.unknown}
       cancel={(ref) => <Button ref={ref} variant="ghost" icon="arrow-clockwise" onClick={() => { onOpenChange(false); onRetry(); }}>{copy.writes.retry}</Button>}
-      confirm={<Button variant="secondary" onClick={() => { onOpenChange(false); onClose(); }}>{copy.writes.close.confirm}</Button>}
+      confirm={<Button variant="secondary" onClick={() => after.closeThen(() => onOpenChange(false), onClose)}>{copy.writes.close.confirm}</Button>}
+      onClosed={after.onClosed}
     />
   );
 }

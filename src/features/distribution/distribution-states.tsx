@@ -29,7 +29,7 @@ export function DistributionHeader({ title, back = { href: "/plan", label: c.bac
           <AppIcon name="caret-left" weight="bold" size={16} />
           <span><span className="sr-only">{back.prefix}</span>{back.label}</span>
         </Link>
-        <ContextSelector className="ml-auto shrink-0 xl:hidden" />
+        <ContextSelector className="ml-auto xl:hidden" />
       </div>
       <h1 className="font-serif text-[clamp(1.875rem,8.6vw,2.25rem)] leading-[1.08] font-medium tracking-[var(--display-xl-tracking)] text-balance text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]">
         {title}

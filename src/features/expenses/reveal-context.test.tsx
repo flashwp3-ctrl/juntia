@@ -26,7 +26,6 @@ const SHARED_ID = "9d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10";
 const PRIVATE_ID = "7d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10";
 const couple: CoupleForSheet = {
   members: [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }],
-  last: null,
 };
 const savedShared = (): SavedShared => ({
   id: SHARED_ID, categoryId: "market", transactionDate: "2026-11-05", description: null,

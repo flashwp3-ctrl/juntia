@@ -146,7 +146,7 @@ describe("Hoja de liquidación (US-6.1)", { timeout: 15000 }, () => {
 describe("S4 · solo con la confirmación del servidor (T063, FR-051)", () => {
   async function settleFrom(writes: SharedActions) {
     const user = userEvent.setup();
-    render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }} sharedActions={writes} couple={{ members, last: null }}><BalancePanel balance={golden} members={members} today="2026-10-26" /></AnnotateProvider>);
+    render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }} sharedActions={writes} couple={{ members }}><BalancePanel balance={golden} members={members} today="2026-10-26" /></AnnotateProvider>);
     await user.click(screen.getByRole("button", { name: copy.balance.actions.settle }));
     await user.click(within(screen.getByRole("dialog", { name: copy.balance.settle.title })).getByRole("button", { name: copy.balance.settle.submit("$429.900") }));
     return user;
@@ -185,7 +185,7 @@ describe("S4 · la confirmación tiene que ser del saldo que se ve (F60-2)", () 
     const flipped = golden.map((row) => ({ ...row, net: { ...row.net, amountMinor: -row.net.amountMinor } }));
     // El servidor confirma Tomás → Sara por 429.900, pero lo que se ve es «Sara le debe a Tomás $429.900».
     const writes = actions({ settle: vi.fn(async () => ({ status: "ok" as const, value: saved(429900n) })) });
-    render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }} sharedActions={writes} couple={{ members, last: null }}><BalancePanel balance={flipped} members={members} today="2026-10-26" /></AnnotateProvider>);
+    render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }} sharedActions={writes} couple={{ members }}><BalancePanel balance={flipped} members={members} today="2026-10-26" /></AnnotateProvider>);
     expect(screen.getByRole("heading", { name: copy.balance.owes("Sara", "Tomás") })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: copy.balance.actions.settle }));
     await user.click(within(screen.getByRole("dialog", { name: copy.balance.settle.title })).getByRole("button", { name: copy.balance.settle.submit("$429.900") }));
@@ -201,7 +201,7 @@ describe("Cerrar con un registro sin confirmar (revisión del gestor del PR #60,
     const user = userEvent.setup();
     router.refresh.mockClear();
     const writes = actions({ settle: vi.fn(async () => ({ status: "unknown" as const })) });
-    render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }} sharedActions={writes} couple={{ members, last: null }}><BalancePanel balance={golden} members={members} today="2026-10-26" /></AnnotateProvider>);
+    render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }} sharedActions={writes} couple={{ members }}><BalancePanel balance={golden} members={members} today="2026-10-26" /></AnnotateProvider>);
     await user.click(screen.getByRole("button", { name: copy.balance.actions.settle }));
     const dialog = screen.getByRole("dialog", { name: copy.balance.settle.title });
     await user.click(within(dialog).getByRole("button", { name: copy.balance.settle.submit("$429.900") }));
@@ -223,7 +223,7 @@ describe("«Deshacer» de 6 s (US-6.8, Q11)", () => {
   it("el aviso «Liquidación registrada» ofrece «Deshacer», que anula con `undo` y la versión que devolvió el registro", async () => {
     const user = userEvent.setup();
     const writes = actions();
-    render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }} sharedActions={writes} couple={{ members, last: null }}><Offer value={saved(200000n)} /></AnnotateProvider>);
+    render(<AnnotateProvider actions={{ create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() }} sharedActions={writes} couple={{ members }}><Offer value={saved(200000n)} /></AnnotateProvider>);
     await user.click(screen.getByRole("button", { name: "registrada" }));
     const toast = screen.getByRole("status");
     expect(toast.textContent).toContain(copy.balance.settle.done);

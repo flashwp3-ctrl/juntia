@@ -20,9 +20,11 @@ export const themeLabel = (theme: Theme) => (theme === "light" ? "claro" : "oscu
  * Las rutas con sesión de FR-050 y la tabla que retiene su lectura en el servidor (research R5), fijada leyendo qué vista
  * consulta cada `page.tsx`: Inicio en Yo y Actividad leen `my_transactions` (`transactions`); Balance, `couple_balance` y
  * `couple_settlements` (`settlements`); Plan y Análisis, `budget_months` y `budget_history` (`budget_versions`); Metas,
- * `goals_overview` (`goal_ledger_entries`). Inicio en Nosotros lee `couple_balance`, y se retiene `settlements` y no
- * `transactions`: con pareja activa, el layout de (app) lee `couple_expenses` (`loadCoupleForSheet`), así que bloquear
- * `transactions` retendría el layout entero y no habría esqueleto que medir.
+ * `goals_overview` (`goal_ledger_entries`). Inicio en Nosotros lee `couple_balance`, y se retiene `settlements`, que esa
+ * página lee y el layout no. *Constancia:* hasta el PR #207 (16 dic 2026) el layout de (app) leía también el último gasto
+ * compartido (`couple_expenses`, en `loadCoupleForSheet`), y por eso aquí no se retenía `transactions`: habría retenido el
+ * layout entero. Con B1 («50/50, quien anota») esa lectura se quitó y el layout solo lee los miembros de la pareja; la tabla
+ * retenida no se cambió, porque esta medición corre en el gate y no se volvió a probar en local.
  */
 export const SESSION_ROUTES = {
   "inicio-yo": { path: "/", context: "me", table: "transactions" },

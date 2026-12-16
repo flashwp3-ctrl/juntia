@@ -15,7 +15,7 @@ import { WriteUnknown } from "@/features/shared/write-unknown";
 import type { WriteError } from "@/features/shared/write-result";
 import { copy } from "@/lib/copy/es";
 import { useOptionalAnnotate } from "../annotate-provider";
-import { ConfirmDialog } from "../confirm-dialog";
+import { ConfirmDialog, useCloseThen } from "../confirm-dialog";
 import { newIdempotencyKey } from "../idempotency";
 import { reactivationMessage } from "./reactivation";
 import { wrapLabelLg, wrapLabelMd } from "./wrap-label";
@@ -42,6 +42,7 @@ export function RemoveGoalUsage({ transactionId, version, goalName, hasPending, 
   const router = useRouter();
   const annotate = useOptionalAnnotate();
   const [open, setOpen] = useState(false);
+  const after = useCloseThen();
   const [confirmingClose, setConfirmingClose] = useState(false);
   const [doneHere, setDoneHere] = useState<string | null>(null);
   const key = useRef("");
@@ -92,7 +93,8 @@ export function RemoveGoalUsage({ transactionId, version, goalName, hasPending, 
           title={copy.writes.close.title}
           description={copy.annotate.uncertain.description}
           cancel={(ref) => <Button ref={ref} variant="ghost" onClick={() => setConfirmingClose(false)}>{copy.writes.close.keep}</Button>}
-          confirm={<Button variant="secondary" onClick={() => { setConfirmingClose(false); setOpen(false); write.reset(); }}>{copy.writes.close.confirm}</Button>}
+          confirm={<Button variant="secondary" onClick={() => after.closeThen(() => setConfirmingClose(false), () => { setOpen(false); write.reset(); })}>{copy.writes.close.confirm}</Button>}
+          onClosed={after.onClosed}
         />
       </ConfirmDialog>
     </div>

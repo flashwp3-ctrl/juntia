@@ -21,7 +21,7 @@ import { SheetTitle, Modal } from "@/components/ui/modal";
 import { Segmented } from "@/components/ui/segmented";
 import { initialOf } from "@/domain/account";
 import { formatMoney, moneyFromPesos, type Money } from "@/domain/money";
-import { ConfirmDialog } from "@/features/expenses/confirm-dialog";
+import { ConfirmDialog, useCloseThen } from "@/features/expenses/confirm-dialog";
 import type { SharedActions } from "@/features/expenses/shared-types";
 import { useWrite } from "@/features/shared/use-write";
 import type { WriteError } from "@/features/shared/write-result";
@@ -80,6 +80,7 @@ export function SettleSheet({ open, onClose, debtor, creditor, pending, today: r
   const [note, setNote] = useState("");
   const [invalid, setInvalid] = useState<string | null>(null);
   const [confirmingClose, setConfirmingClose] = useState(false);
+  const after = useCloseThen();
   const errorId = `${useId()}-error`;
   const pendingPesos = pending.amountMinor / 100n;
   const pesos = mode === "all" ? pendingPesos : other === null ? null : BigInt(other);
@@ -177,7 +178,8 @@ export function SettleSheet({ open, onClose, debtor, creditor, pending, today: r
         title={copy.writes.close.title}
         description={copy.annotate.uncertain.description}
         cancel={(ref) => <Button ref={ref} variant="ghost" icon="arrow-clockwise" onClick={() => { setConfirmingClose(false); void write.retry(); }}>{copy.writes.retry}</Button>}
-        confirm={<Button variant="secondary" onClick={() => { setConfirmingClose(false); onClose({ unconfirmed: true }); }}>{copy.writes.close.confirm}</Button>}
+        confirm={<Button variant="secondary" onClick={() => after.closeThen(() => setConfirmingClose(false), () => onClose({ unconfirmed: true }))}>{copy.writes.close.confirm}</Button>}
+        onClosed={after.onClosed}
       />
     </form>
   );

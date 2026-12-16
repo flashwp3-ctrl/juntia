@@ -4,6 +4,7 @@
 // la marca:  node scripts/brand/generate-assets.mjs
 // Necesita red (Brygada 1918 y Onest desde Google Fonts, las mismas que carga next/font) y Chromium de Playwright.
 // Solo la PWA, sin red y sin tocar los archivos de src/app:  node scripts/brand/generate-assets.mjs pwa
+// Solo los iconos de la app (apple-icon.png y los tres del manifest), sin tocar nada más:  node scripts/brand/generate-assets.mjs icons
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -51,7 +52,20 @@ const og = page(1200, 630, `<div style="width:1200px;height:630px;background:${C
 <div style="display:flex;flex-direction:column;align-items:center;gap:22px"><span style="font:400 58px/1.08 'Brygada 1918',serif;letter-spacing:-0.01em;color:${C.linen}">Lo tuyo, lo mío y <i>lo nuestro.</i></span>
 <span style="font:600 20px 'Onest',sans-serif;letter-spacing:.12em;color:${C.sandLight}">FINANZAS EN PAREJA</span></div></div>`);
 
-const apple = page(180, 180, `<div style="width:180px;height:180px;background:${C.forest};display:grid;place-items:center">${svg(MASTER, 108, C.linen, C.sand)}</div>`);
+// Icono B (decisión de los fundadores del 15 dic 2026, literal: «La B»): el isotipo al 76 % de la baldosa (antes, 60 %),
+// centrado por su caja real y no por el viewBox (centeredSvg). Lo comparten apple-icon.png y los iconos `any` del manifest.
+const ICON_SHARE = 0.76;
+// Caja real del isotipo MASTER en su viewBox de 32: x de 5 a 26 (la curva y el fuste) e y de 1 a 30,5 (la curva baja a
+// 20 + 10,5). Su centro, (15,5; 15,75), queda 0,5 a la izquierda y 0,25 arriba del centro del viewBox: se corrige moviendo
+// el viewBox, así el margen superior y el inferior (y los laterales) quedan iguales.
+const MASTER_BOX = { x0: 5, x1: 26, y0: 1, y1: 30.5 };
+const centeredSvg = (g, size, stem, curve) => {
+  const dx = g.viewBox / 2 - (MASTER_BOX.x0 + MASTER_BOX.x1) / 2;
+  const dy = g.viewBox / 2 - (MASTER_BOX.y0 + MASTER_BOX.y1) / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${-dx} ${-dy} ${g.viewBox} ${g.viewBox}">${paths(g, stem, curve)}</svg>`;
+};
+const iconTile = (size, share) => `<div style="width:${size}px;height:${size}px;background:${C.forest};display:grid;place-items:center">${centeredSvg(MASTER, Math.round(size * share), C.linen, C.sand)}</div>`;
+const apple = page(180, 180, iconTile(180, ICON_SHARE));
 
 /** ICO con entradas PNG (soportado por todos los navegadores actuales). */
 function ico(pngs) {
@@ -82,10 +96,13 @@ const brandLib = fileURLToPath(new URL("../../src/lib/brand/", import.meta.url))
 const pwaColors = { canvasLight: semantic("light", "color-surface-canvas"), canvasDark: semantic("dark", "color-surface-canvas") };
 
 // Icono bosque (decisión 50.1): la baldosa del icono de iPhone a sangre, sin transparencia ni esquinas (las pone el
-// sistema). `any` con el isotipo al 60 %, como apple-icon.png; `maskable` al 48 %, dentro del círculo seguro (el 80 %
-// central del lado: la diagonal del isotipo, 0,48 × √2 ≈ 0,68, cabe).
-const pwaIcon = (size, share) => page(size, size,
-  `<div style="width:${size}px;height:${size}px;background:${C.forest};display:grid;place-items:center">${svg(MASTER, Math.round(size * share), C.linen, C.sand)}</div>`);
+// sistema). `any` con el isotipo al 76 % (ICON_SHARE), como apple-icon.png. `maskable` al 66 %, dentro del círculo seguro
+// (radio = 40 % del lado): centrado por su caja, el punto del isotipo más lejos del centro es la esquina superior derecha del
+// fuste, a √(10,5² + 14,75²) ≈ 18,1 de 32 unidades; al 66 % son 0,66 × 18,1 / 32 ≈ 0,373 del lado, dentro del 0,40 con
+// margen. El límite teórico es 0,40 × 32 / 18,1 ≈ 0,707; 0,66 deja 2,7 puntos de lado para el antialiasing y las máscaras
+// que recortan un poco más que el círculo.
+const MASKABLE_SHARE = 0.66;
+const pwaIcon = (size, share) => page(size, size, iconTile(size, share));
 
 const escapeHtml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // Variables de cada tema para la página offline: las mismas que usa la app (texto, acción, foco y la J de la marca).
@@ -145,7 +162,9 @@ async function writeOfflineAndVersion() {
   console.log(`offline.html → caché juntia-offline-${version}`);
 }
 
-const onlyPwa = process.argv.slice(2).includes("pwa");
+const args = process.argv.slice(2);
+const onlyPwa = args.includes("pwa");
+const onlyIcons = args.includes("icons");
 const browser = await chromium.launch();
 try {
   const shot = async (w, h, html, transparent = false) => {
@@ -157,13 +176,17 @@ try {
     return data;
   };
   await mkdir(`${pub}pwa`, { recursive: true });
-  await mkdir(brandLib, { recursive: true });
-  await writeFile(`${brandLib}pwa-colors.json`, `${JSON.stringify(pwaColors, null, 2)}\n`);
-  await writeFile(`${pub}pwa/icon-192.png`, await shot(192, 192, pwaIcon(192, 0.6)));
-  await writeFile(`${pub}pwa/icon-512.png`, await shot(512, 512, pwaIcon(512, 0.6)));
-  await writeFile(`${pub}pwa/icon-maskable-512.png`, await shot(512, 512, pwaIcon(512, 0.48)));
-  await writeOfflineAndVersion();
-  if (!onlyPwa) await brandAssets(shot);
+  await writeFile(`${pub}pwa/icon-192.png`, await shot(192, 192, pwaIcon(192, ICON_SHARE)));
+  await writeFile(`${pub}pwa/icon-512.png`, await shot(512, 512, pwaIcon(512, ICON_SHARE)));
+  await writeFile(`${pub}pwa/icon-maskable-512.png`, await shot(512, 512, pwaIcon(512, MASKABLE_SHARE)));
+  if (onlyIcons) {
+    await writeFile(`${app}apple-icon.png`, await shot(180, 180, apple));
+  } else {
+    await mkdir(brandLib, { recursive: true });
+    await writeFile(`${brandLib}pwa-colors.json`, `${JSON.stringify(pwaColors, null, 2)}\n`);
+    await writeOfflineAndVersion();
+    if (!onlyPwa) await brandAssets(shot);
+  }
 } finally {
   await browser.close();
 }
