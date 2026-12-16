@@ -38,7 +38,7 @@ lo hace uno solo en Nosotros, con el otro mirando, y que el otro comprueba despu
 
 ## Paso 0 · Eliminar los 3 movimientos de prueba (P9)
 
-Decisión de los fundadores, literal: «anulalos o dejalos ahi sabemos q son de prueba». Se anulan antes de cualquier dato real.
+Decisión de los fundadores, literal: «anulalos o dejalos ahi sabemos q son de prueba». **P9 se completa antes del primer registro real**: ningún dato real se anota antes de este paso.
 
 - **Quién:** el fundador en cuya cuenta están: los 3 son privados (Yo) y no se ven desde la otra cuenta.
 - **Cómo:** en la interfaz no hay un botón «Anular» para un movimiento: **«Eliminar» anula el movimiento y conserva su auditoría**
@@ -84,6 +84,17 @@ fecha**: no crea un gasto, un ingreso ni un movimiento.
 
 **Pendiente si no lo saben hoy:** un saldo que no tengan a mano se deja sin poner (es opcional) y se anota en la tabla del final.
 
+**No duplicar los créditos en Patrimonio.** Un crédito se registra **solo en Créditos** (paso 6). Patrimonio ya lo resta como deuda,
+con su saldo a la fecha (spec 010, FR-030), y un mismo peso no se cuenta dos veces (FR-064). Por eso:
+
+- una hipoteca, un crédito de vehículo o uno de libre inversión **no** se registran además como «Otra deuda»;
+- «Otra deuda» es para lo que no es un crédito de Créditos: una tarjeta, una deuda informal o un sobregiro (FR-031);
+- si guardan como «Otra deuda» algo con el mismo nombre que un crédito del mismo contexto, Juntia avisa sin bloquear. El aviso compara
+  nombres: con otro nombre no avisa y la deuda se contaría dos veces (FR-031 y FR-064). La responsabilidad de no repetirla es de quien
+  registra;
+- un bien vinculado a su crédito («Vincular un crédito») muestra su valor menos el saldo como dato informativo, y no cambia ninguna
+  suma (FR-033).
+
 ## Paso 3 · Ingresos
 
 **Los ingresos son privados: cada uno, en su Yo.** En Nosotros la app lo dice: «Los ingresos son privados: créalos en Yo.».
@@ -124,6 +135,29 @@ recurrencia».
 - **El arriendo que pagan**, como recurrencia de gasto (paso 4); **el arriendo que reciben**, como recurrencia de ingreso en el Yo de
   quien lo recibe (la rentabilidad del inmueble no está en v1; `docs/BACKLOG_MVP2.md`, «Ideas sin decidir»).
 - **Administración, servicios e impuestos**, como recurrencias de gasto, con la categoría «Hogar».
+
+### Inmueble sobre planos: cómo se cuentan los pagos
+
+Lo que dicen la spec 010 (FR-034 a FR-036) y el maestro (28.10):
+
+- **El bien** se registra como «Inmueble sobre planos» y cuenta solo por «Lo pagado hasta hoy» `{pagado}`. «Precio del inmueble terminado
+  (opcional)» es informativo y no suma.
+- **Lo que falta pagarle a la constructora no se registra como deuda** (FR-036): ni como «Otra deuda» ni como crédito. Si en ese contexto
+  crean una «Otra deuda», Juntia lo recuerda con un aviso, sin bloquear.
+- **Cada pago a la constructora es un gasto real**, que se anota con «+» cuando ocurre (28.10, opción a). Si antes reservaron el dinero
+  en una meta, el pago se registra como gasto con «Cómo se pagó» → «Con una meta» (28.10, opción b). **Nunca se registra un pago ya hecho
+  como un mero aporte a una meta** (28.10). Si el pago se repite, puede ser una recurrencia de gasto (paso 4).
+- **El bien no se actualiza solo con esos gastos:** no los reclasifica ni los vincula (FR-035). Después de cada pago, quien lleva el bien
+  abre el bien y usa «Actualizar lo pagado» con el total pagado `{pagado}` y su fecha. Es un dato declarado: no crea un movimiento.
+- **Pagos anteriores a hoy:** no se anotan como gastos para cuadrar el bien (P4). Basta con poner en «Lo pagado hasta hoy» el total pagado
+  a la fecha.
+
+**Sin definir en las specs `[PENDIENTE]`:**
+- si un pago a la constructora en Nosotros se reparte como cualquier gasto compartido o sigue la participación del bien. Las specs no lo
+  dicen: hoy el gasto usa su propio «Reparto» y la participación del bien no lo cambia;
+- cómo se lleva el saldo con la constructora cuando el inmueble se entrega y empieza el crédito hipotecario.
+
+Si les pasa, lo anotan en la tabla del final y piden la decisión.
 
 ## Paso 6 · Créditos y metas
 
