@@ -1067,16 +1067,33 @@ Hay que restaurarlas antes del despliegue de Planes y antes de V16 («Ensayo del
 despliegue de Planes, como pedía la precondición. V16 sigue pendiente, en su fila, y antes de hacerla se vuelve a comprobar la
 equivalencia del esquema de `juntia-dev` con producción.
 
+*15 dic 2026:* esa nueva comprobación de `juntia-dev` ya no aplica. Por la decisión 49 (P1, variante b), V16 se hizo en el
+arnés local, sin Supabase, y la equivalencia se acredita por archivo (fila V16 y su detalle, abajo). El párrafo de arriba se
+conserva como constancia.
+
+**Estado al 15 dic 2026 (plan de habilitación, decisión 49).** Las filas siguen el orden de la 49.2. Lo que hizo el gestor
+a pedido de los fundadores se registra **como hecho por el gestor por decisión de los fundadores**, no como una verificación
+humana. Las filas marcadas `[PENDIENTE]` tienen sus campos a llenar y no se dan por hechas. Sobre la sesión en los
+teléfonos, los fundadores le dijeron al gestor, literal: «todo salió bien». Todavía no dieron los detalles, y no consta a
+qué pasos se refiere, así que esa frase **no cierra ninguna fila**.
+
 | Verificación | Tarea | Condición de cierre | SHA y esquema vigentes | Fecha | Resultado |
 | --- | --- | --- | --- | --- | --- |
 | Copia cifrada | T079 | La copia existe y `backup.sh` pasa la comprobación de migraciones | Scripts del #199; producción en la etiqueta `db-prod-2026-12-14-proyecciones`, 32 migraciones | 15 dic 2026 | **hecho**: `COPIA LISTA` (modo production, referencia `db-prod-2026-12-14-proyecciones`); detalle abajo |
-| V14 · restauración real | T097 | Restauración limpia, `check-invariants.sql` y manifiesto, sin datos | El mismo; destino A (decisión 47) | 15 dic 2026 | **hecho**: `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`; detalle abajo |
-| Cadencia semanal de copias | T097 (FR-062) | Lo que pide FR-062 desde el uso con datos reales | | | pendiente |
-| V3 · humo de release, con la parte A de V10 | T081, T089 | Cada fundador: los pasos de V3 en PASS, sin peticiones a terceros, JSON y CSV con el gasto ficticio, y el gasto eliminado sin efectos | | | pendiente |
-| «Mi cuenta → Privacidad» en producción | T081 (FR-067) | Lo que pedía la casilla trasladada de la checklist §7 | | | pendiente |
-| V11 · recuperación de acceso | T090 | Cada fundador en PASS y el límite de correos de Auth copiado | | | pendiente |
-| V12 · vuelta atrás | T091 | Ida y vuelta entre dos despliegues compatibles con el mismo esquema, con sus identificadores y horas; nunca a `2a99a3e` | | | pendiente |
-| V16 · estados extremos en `juntia-dev` | T104a | Las siete celdas en PASS o con su fallo registrado, con capturas a 390 y 1440 en los dos temas. Un fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica; §12.4) impide empezar el uso real hasta corregirlo y repetir V16 en esa celda; los no críticos van, clasificados, a la lista de MVP-2 (F132-7) | SHA del despliegue para datos reales; migraciones de `juntia-dev` iguales a producción | | pendiente |
+| V14 · restauración real | T097 | Restauración limpia, `check-invariants.sql` y manifiesto, sin datos | El mismo; destino A (decisión 47) | 15 dic 2026 | **hecho** sobre el esquema de 32 migraciones: `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`; detalle abajo. No acredita la migración de C1 (49.4) |
+| V14 · copia y restauración del esquema definitivo | T079, T097 (49.4) | Copia y restauración nuevas tras C1, con `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA` | Producción en la etiqueta `db-prod-2026-12-15-update-credit`, **33 migraciones** (49.3); destino A (decisión 47) | 15 dic 2026 | **hecho**: `COPIA LISTA`, `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`; detalle abajo |
+| PWA básica instalable | Decisión 50, ADR-026 | Merge con GO de GPT y despliegue en producción; los criterios de ADR-026 que no dependen de un teléfono | `e2e268a4` (merge del #204); 33 migraciones, sin migraciones nuevas | 15 dic 2026 | **hecho** en `main` y en producción; F204-01 en PASS en local. Lo de los teléfonos (ADR-026 §5.2) va en la fila de V3 en los teléfonos; detalle abajo |
+| V12 · vuelta atrás | T091 | Ida y vuelta entre dos despliegues compatibles con el mismo esquema, con sus identificadores y horas; nunca a `2a99a3e` | `25cf57e` (merge del #203) y `e2e268a` (merge del #204); los dos con 33 migraciones | 15 dic 2026 | **PASS**, ejecutado por el gestor con la sesión de la dueña y un «sí» antes de cada paso (P2); detalle abajo |
+| V16 · estados extremos en el arnés local, con equivalencia por archivo | T104a | Las siete celdas en PASS o con su fallo registrado, con capturas a 390 y 1440 en los dos temas. Un fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica; §12.4) impide empezar el uso real hasta corregirlo y repetir V16 en esa celda; los no críticos van, clasificados, a la lista de MVP-2 (F132-7). *Constancia:* decía «en `juntia-dev`», con las migraciones de `juntia-dev` iguales a producción; la 49 (P1, variante b) lo cambia por el arnés local, sin Supabase, con la equivalencia acreditada por archivo | `e2e268a4`, el SHA que se va a usar con datos reales. Sin base de datos: no aplica la lista de migraciones | 15 dic 2026 | **hecho**: 6 celdas en PASS y la celda 5 con un **FAIL no crítico** (D1: el `Segmented` del historial, `goal-history.tsx:69`); sin fallos críticos. 44 capturas en `evidence/v16/`; detalle abajo |
+| V3 · parte en el navegador | T081 | Lo que el navegador de escritorio puede comprobar de V3: la red, Privacidad, 390 y 1440 y la exportación | `e2e268a4`, Vercel «success»; 33 migraciones | 15 dic 2026 | **hecho por el gestor por decisión de los fundadores** (literal: «si hazla»), sin escrituras en producción. Red: un solo dominio. Exportación JSON válida pero **vacía**: no acredita contenido; detalle abajo |
+| «Mi cuenta → Privacidad» en producción | T081 (FR-067) | Lo que pedía la casilla trasladada de la checklist §7 | `e2e268a4` | 15 dic 2026 | **hecho por el gestor por decisión de los fundadores**: `account.privacy.deleteHowTo` coincide literal con el texto aprobado. Hallazgo menor (`partnerLater` siempre visible) con decisión `[PENDIENTE]`; detalle abajo |
+| V3 · en los teléfonos de cada fundador (ADR-026 §5.2) | T081 | Cada fundador, en su teléfono: instalar desde Safari (o Chrome en Android) y ver el icono y el nombre; abrir desde el icono sin barra de Safari, con la barra de estado y las áreas seguras bien; entrar y comprobar persistencia entre dispositivos (P3); si la sesión se copia al instalar (iOS 17.2 o superior); modo avión → «Sin conexión», y con red → «Reintentar»; salir | `e2e268a4` (anotar el SHA servido y que no se fusionó nada durante la prueba) | | **`[PENDIENTE]`**. Fundador 1: modelo ___, iOS/Android ___, cada paso PASS/FAIL ___, cookies al instalar ___. Fundador 2: ídem ___. Los fundadores dijeron «todo salió bien», sin detalles |
+| V10 · parte A (exportación) | T089 | Original: JSON y CSV con el gasto ficticio, antes de eliminarlo. Por P3 y la 50.10 no se crea ningún gasto ficticio | `e2e268a4` | | **`[PENDIENTE]`**. El JSON se descargó y es válido, pero vacío (fila de V3 en el navegador); el CSV no se probó. Falta: el CSV de cada fundador ___ y que los fundadores confirmen si, sin gasto ficticio, la parte A se da por cumplida con el formato y el contenido pasa entero a la parte B ___ |
+| V11 · recuperación de acceso | T090 | Cada fundador en PASS y el límite de correos de Auth copiado | `e2e268a4` | | **`[PENDIENTE]`**. Desde **Safari** (50.4), un fundador por vez (P7). Fundador 1: fecha ___, PASS/FAIL ___. Fundador 2: fecha ___, PASS/FAIL ___. Límite de correos de Auth copiado por la dueña: ___ (sin datos de la cuenta) |
+| Cadencia semanal de copias | T097 (FR-062) | Lo que pide FR-062 desde el uso con datos reales | | | **`[PENDIENTE]`** la confirmación de A1. La 49 ya fija los domingos, a cargo del fundador con gpg, cada copia en dos ubicaciones seguras y la frase en el gestor de contraseñas de los dos, con un recordatorio semanal en el calendario (P10). Falta: la confirmación literal de los fundadores ___, la fecha ___ y que el recordatorio está creado ___ |
+| 007-T050 · guardia del borrado de cuentas (P8) | 007-T050 | **Todos** los criterios originales de 007-T050: PR mergeado, ensayo de borrado en verde en el gate (T048), `closure.sql` en solo lectura contra producción sin ninguna parada y la exportación en producción con la cuenta de un fundador; después, el «sí» de un fundador para levantar la guardia | | | **`[PENDIENTE]`**. No bloquea el uso (49). Falta comprobar cada criterio ___ (la exportación vacía de arriba prueba que la exportación funciona, no su contenido) y el «sí» literal ___ |
+| P9 · los 3 movimientos de prueba activos | P9 (49) | Anulados desde la interfaz, con la auditoría conservada, sin efecto en los totales | | | **`[PENDIENTE]`**: es el **paso 0 de T092**; detalle abajo |
+| Procedimiento de FR-013 para los 7 días (P5) | T094 | Muestreo declarado en ventanas, sin afirmar cobertura completa | | | **descrito** abajo; se aplica desde T094. No cierra la revisión repetida de FR-013 del nivel B |
 
 ### T079 y T097 · copia y restauración real (15 de diciembre de 2026)
 
@@ -1104,6 +1121,168 @@ quickstart de la 002 §4.4, con el destino A (decisión 47). Producción solo ti
 **Recomendación para las copias con datos reales** (del gestor; no es una decisión): cada copia se guarda en dos lugares
 distintos, y la frase de cifrado queda accesible para los dos fundadores. **La cadencia semanal** (FR-062: el día fijo, el
 dueño y el recordatorio, que eligen los fundadores) sigue pendiente en su fila.
+
+*15 dic 2026:* la recomendación pasa a ser una decisión con la cadencia de los domingos (49, A1); falta su confirmación, en
+la fila de la cadencia.
+
+### V14 del esquema definitivo (15 de diciembre de 2026; 49.4)
+
+Después de C1 (#202, merge `96544c78`; migración aplicada en producción con el «sí» de Alejandro, 49.3), el fundador con
+gpg y el gestor hicieron una copia y una restauración nuevas, con la misma receta y el mismo destino A (decisión 47).
+
+- **Esquema:** 33 migraciones, las de la etiqueta `db-prod-2026-12-15-update-credit`.
+- **Resultados, literales:** `COPIA LISTA`, `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`.
+- **Egress:** Alejandro confirmó, literal, «Egress OK» antes de la copia.
+- La copia se guarda fuera del repositorio. No se publican aquí el nombre del archivo, rutas, conteos por tabla ni logs.
+
+Con esta fila, la copia y la restauración acreditan el esquema que se va a usar con datos reales. Desde el primer dato
+real, cada migración de producción exige antes una copia real (32.4).
+
+### PWA básica instalable (#204; decisión 50, ADR-026)
+
+- **En `main` y en producción:** GO técnico de GPT (run 49669286817) y merge en `e2e268a4`, que es lo que sirve
+  producción, con el despliegue de Vercel en «success». Sin migraciones nuevas.
+- **F204-01 · «Sin conexión» ante un fallo de RSC: PASS, en local** (build de producción del HEAD del #204, `3c2b8656`,
+  con Supabase apuntando a una dirección inalcanzable y sin servicios externos; Chromium de Playwright a 390 px).
+  - Con el service worker controlando `/entrar`, sin prefetch y con la red cortada, el clic en «Olvidé mi contraseña» hace
+    fallar el fetch de RSC. Next pasa a una navegación completa, que atiende el service worker con la página
+    **«Sin conexión»**, el texto de la 50.2 y el botón «Reintentar». No aparece el error boundary de la app ni la página
+    de error del navegador.
+  - Cache Storage antes y después: solo `/offline.html`. Con la red de vuelta, «Reintentar» carga «Recupera tu acceso».
+  - **Límite:** la prueba es sin sesión. Con sesión la vía es la misma, pero no se ejecutó.
+  - Capturas: `evidence/pwa/f204-01-antes.png`, `f204-01-sin-red.png` y `f204-01-reintentar.png`.
+- **Capturas de la página offline y del aviso de la 50.4** (build local, datos vacíos): `evidence/pwa/offline-light-390.png`,
+  `offline-dark-390.png`, `offline-light-1440.png`, `offline-dark-1440.png`, `recuperar-ios-instalado-light-390.png` y
+  `recuperar-ios-instalado-dark-390.png`.
+- **Lo que no se verificó aquí:** todo lo de ADR-026 §5.2 en los teléfonos, en la fila de V3 en los teléfonos.
+
+### V12 · vuelta atrás (15 de diciembre de 2026; T091)
+
+Modo P2 (decisión 49): el gestor ejecutó cada paso en el panel de Vercel, en el navegador integrado, con la sesión de la
+dueña. Antes de cada operación, un «sí» literal de Alejandro: «Sí, haz el rollback» y «Sí, promuévelo». Sin merges
+durante la prueba (31.8) y sin datos reales ni uso.
+
+- **El par:** dos despliegues de producción que ya existían, con el mismo esquema de 33 migraciones. No se creó ningún
+  despliegue artificial (ADR-026). `e2e268a` es el merge del #204, **con** la PWA, y `25cf57e`, el del #203, documental y
+  **sin** la PWA. **No se usó `2a99a3e`.**
+- **Identificadores:** los despliegues se registran por su commit; el identificador interno de Vercel no consta en la
+  evidencia.
+
+| Hora (local) | Paso | Resultado |
+| --- | --- | --- |
+| 18:58 | Estado inicial (`e2e268a`) | `/sw.js` 200, manifest 200, `/entrar` 200, y la página enlaza el manifest |
+| 19:07 | Instant Rollback a `25cf57e`, con el motivo «V12: prueba de vuelta atrás (decisión 49), sin datos reales» | `/entrar` 200 y `/` 307 al login; `/sw.js`, manifest y `offline.html` en 404, y la página no enlaza el manifest |
+| 19:09 | Promote de `e2e268a`, que deshace el rollback | `/sw.js`, manifest y `offline.html` 200; `/entrar` 200 y `/` 307; la página enlaza el manifest |
+
+**Resultado: PASS.** Producción quedó en `e2e268a`. **Durante la prueba ningún dispositivo tenía la PWA instalada:** lo
+que pasa con un service worker ya instalado ante un rollback viene del procedimiento de `docs/TESTING.md` («Vuelta atrás
+de un despliegue») y de las pruebas locales de baja, no de un teléfono. Un rollback no retira el service worker; para
+eso está el procedimiento de baja.
+
+### V16 · estados extremos en el arnés local (15 de diciembre de 2026; T104a)
+
+**Candidato:** `e2e268a4`. **Lugar:** el arnés local de la decisión 48, sin Supabase (decisión 49, P1, variante b): `next
+build` y `next start` en local, sin variables de Supabase ni sesión. No hubo conexión a producción ni a `juntia-dev`, ni
+Docker, ni CI. El arnés monta los mismos componentes que las pantallas reales, con el mismo marco que
+`src/app/(app)/layout.tsx`, y el saldo sale del dominio real (`computeBalance`). No ejerce la lectura del servidor ni el
+SQL: verifica la presentación de los estados extremos, que es lo que pide FR-041. El arnés **no se sube al repositorio**.
+**Antecedente:** el #177, corrido el 11 dic 2026 en `juntia-dev` sobre `4c1aab9`, que este PR sustituye.
+
+- **Datos, todos ficticios:** una pareja con nombres de 60 caracteres, importes en el tope de 999.999.999 y listas largas
+  (12 gastos compartidos, una liquidación activa y otra anulada, 11 categorías del Plan con consumo de hasta 3× el tope,
+  8 metas compartidas, 16 asientos en el historial). Para las celdas 6 y 7, los mismos nombres con descripciones y notas
+  de 140 caracteres e importes normales.
+- **Captura y comprobaciones:** Playwright a 390 y 1440 px, en claro y oscuro, página entera: 44 PNG en
+  `evidence/v16/`, con los nombres `<celda>--<ancho>--<tema>.png` del #177. En cada una: scroll horizontal, texto cortado
+  sin elipsis, cifras enteras, solapes, controles alcanzables y axe (WCAG 2.0, 2.1 y 2.2, A y AA).
+
+**Equivalencia por archivo, `4c1aab9` → `e2e268a4`, con las dependencias compartidas (P1).** La clausura de imports
+desde `src/app/layout.tsx`, `src/app/(app)/layout.tsx` y las cinco pantallas abarca 252 archivos de `src`; 38 cambian. Los
+archivos propios de las celdas no cambian (`features/home`, `features/balance`, `features/couple`, `features/goals`,
+incluido `goal-history.tsx`, `features/context`, `components/shell`, `segmented.tsx` y `globals.css`), salvo
+`plan-screen.tsx`, que suma cuatro entradas sin cifras (Créditos, Patrimonio, Flujo y Proyecciones) y afecta a la celda 3.
+Entre las dependencias compartidas, `bottom-sheet.tsx` y `amount-input.tsx` afectan a las hojas de la celda 5 (foco al
+cerrar; con los valores por defecto, la misma geometría y salida). Los demás cambios (`modal.tsx`, `input.tsx`,
+`button.tsx`, `app-icon.tsx`, la PWA en `src/app/layout.tsx` y `es.ts`, sin textos de estas celdas) no cambian lo que se
+ve en las celdas. **Como el arnés lo hacía sencillo, se repitieron las siete celdas.**
+
+| Celda | Vistas | Scroll horizontal | Cortado sin elipsis | Cifras enteras | axe | Resultado |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 · Inicio · Nosotros · datos extremos | 1 | no | 0 | 10/10 | 0 | **PASS** |
+| 2 · Balance · datos extremos | 1 | no | 0 | 40/40 | 0 | **PASS** |
+| 3 · Plan · datos extremos | Nosotros y Yo | no | 0 | 13/13 | 0 | **PASS** |
+| 4 · Metas · datos extremos | pila y lista | no | 0 | todas | 0 | **PASS** |
+| 5 · Meta inmersiva · datos extremos | meta, hoja de aporte y hoja de retiro | **sí: 478/390 y 1487/1440** | 0 | todas | 0 | **FAIL no crítico** (D1) |
+| 6 · Inicio · Nosotros · textos largos | 1 | no | 0 | 9/9 | 0 | **PASS** |
+| 7 · Balance · textos largos | 1 | no | 0 | 40/40 | 0 | **PASS** |
+
+Las cifras extremas se ven enteras, sin abreviar, y la elipsis nunca afecta a una cifra. Los solapes que marcó el
+detector en las celdas 2 y 3 se revisaron en la captura y no se ven; en la pila de metas, que las tarjetas de atrás
+queden cubiertas es el diseño.
+
+**D1 · celda 5 · no crítico (el mismo que registró el #177).** El filtro del Historial de la meta inmersiva
+(`Segmented role="radiogroup"`, `src/features/goals/goal-history.tsx:69`) monta las tres opciones unas sobre otras con dos
+nombres de 60 caracteres: 454 px de contenido en 342 de caja a 390, y 527 en 440 a 1440, lo que da scroll horizontal en la
+página, en los dos temas y con las hojas abiertas. Al ocultarlo, el scroll desaparece. No es un defecto de dinero,
+privacidad, pérdida de datos ni accesibilidad básica (§12.4): las cifras están enteras, axe da 0 y el filtro funciona con
+teclado y conserva su nombre accesible. Va a la lista de MVP-2 (`docs/BACKLOG_MVP2.md`); **no se corrigió**. Como
+`goal-history.tsx` y `segmented.tsx` no cambian entre los dos SHA, las medidas coinciden con las del #177.
+
+**T104a queda hecha:** siete celdas, 6 en PASS y 1 con su fallo no crítico registrado, sin fallos críticos.
+
+### V3 en el navegador y «Mi cuenta → Privacidad» (15 de diciembre de 2026)
+
+Hecho por el gestor, **a pedido de los fundadores** (literal: «si hazla»), en el navegador integrado, sobre producción
+(`e2e268a4`, Vercel «success»). Un fundador inició sesión él mismo; el gestor no escribió credenciales. Sin escrituras en
+producción. **Se registra como hecho por el gestor por decisión de los fundadores, no como una verificación humana.**
+
+| Punto | Resultado |
+| --- | --- |
+| Red (P6) | Un solo dominio contactado por el navegador: el de la app en Vercel. Supabase solo se llama desde el servidor. Los `ERR_ABORTED` son prefetch cancelados |
+| «Sin conexión» (50.2) | `/offline.html` sirve el título «Sin conexión», el cuerpo **literal** de la 50.2 y el botón «Reintentar». No se probó el corte de red real ni el service worker, que este navegador no registra (la misma limitación aparece en otro sitio con service worker): queda para el modo avión en los teléfonos. `/sw.js` responde 200, como JavaScript, con su CSP |
+| Navegación con sesión | Inicio, Actividad, Metas, Plan, Balance, Mi cuenta y Privacidad: todas 200 |
+| FR-067 · Privacidad | `account.privacy.deleteHowTo` coincide **literal** con el texto aprobado. **Hallazgo menor:** el texto `partnerLater` («Cuando invites a tu pareja…») se muestra siempre, también con la pareja activa (`src/app/(app)/cuenta/privacidad/page.tsx:26`). **`[PENDIENTE]`** la decisión de los fundadores: corregirlo o llevarlo al backlog ___ |
+| 390 y 1440 | Los mismos datos. A 390, sin scroll horizontal; a 1440, el diseño de escritorio propio |
+| Exportación (V3 y parte A de V10) | Con permiso del fundador («Sí, descárgala»): JSON, «Preparar archivo», «Archivo listo.». Leído en la página, sin guardarlo en disco: **JSON válido, pero con todas las listas vacías** (la cuenta no tiene movimientos). Acredita que la exportación funciona y su formato, **no** su contenido. El texto de la hoja describe su alcance con honestidad |
+
+**Observación para la parte B de V10 (nivel B).** La nota del gestor dice que la exportación no incluye créditos,
+cuentas ni patrimonio, la distribución mensual, el flujo ni las proyecciones. Esa lectura sale de una cuenta **vacía** y
+del texto de la hoja, que solo nombra movimientos, compartidos, liquidaciones, metas y presupuestos. **El código dice otra
+cosa:** `exportTransactions` también lee y añade al archivo, en JSON y en CSV, las recurrencias, la distribución, los
+créditos, Patrimonio, el flujo y las proyecciones (`src/lib/db/export.ts:46-66` y `:157`), cada una por su vista con
+privacidad. Con una cuenta sin datos, la exportación del 15 dic 2026 no puede mostrar si esas colecciones llegan con
+contenido. **Queda para la parte B de V10:** con datos reales, comprobar por tipo que el archivo trae los créditos, las
+cuentas, la distribución, el flujo y las proyecciones de cada uno, y nada privado del otro, contando registros sin pegar
+contenido. Que la hoja no los nombre es un desajuste de texto, sin decidir.
+
+### P9 · los movimientos de prueba de producción (paso 0 de T092)
+
+Decisión de los fundadores, literal: «anulalos o dejalos ahi sabemos q son de prueba». La 49 (P9) ya prevé anularlos
+desde la interfaz, con autorización, conservando la auditoría y verificando que no contaminen los totales.
+
+- **Dónde están:** los 3 movimientos activos están en la cuenta privada de un fundador y no se ven desde la otra cuenta (la
+  cuenta con la que el gestor hizo la exportación no tiene movimientos).
+- **Qué se hace:** se anulan como **primer paso de T092**, con ese fundador conectado, desde la interfaz ([guía de
+  configuración inicial](guia-configuracion-inicial.md), paso 0). En la interfaz es «Eliminar gasto», que anula el movimiento y conserva la auditoría. Después, ese fundador comprueba que no cuentan en
+  los totales de Yo, y los dos, que no aparecen en Nosotros.
+- **`[PENDIENTE]`:** fecha ___; los 3 anulados (sí/no) ___; los totales sin esos movimientos (sí/no) ___.
+
+### P5 · muestreo de los registros de FR-013 durante los 7 días
+
+Rige desde T094 y sustituye, por la aprobación expresa de la 49 (P5), la exigencia de cubrir los 7 días completos con
+ventanas de 1 hora (F118-4). **No afirma cobertura completa.**
+
+- **Ventanas declaradas:** cada fundador avisa al gestor cuando termina una sesión de uso. El gestor revisa los registros
+  de Vercel de producción dentro de la retención (1 hora en Hobby; la suscripción la comprueba la dueña) y anota la
+  ventana: el inicio, el fin y el número de líneas revisadas. Las horas sin revisar quedan como **no revisadas**, no
+  como limpias.
+- **Qué se busca:** las mismas familias de búsquedas de T098 (importes, tokens, correos, contraseñas, notas y
+  descripciones, nombres e ids), sin buscar con cifras ni datos reales: los patrones son genéricos.
+- **Qué se registra:** solo recuentos y PASS, FAIL o NO VERIFICADO por ventana. **No se exportan ni se copian registros**
+  ni fragmentos de ellos, y no se contrata infraestructura (ni drenajes ni planes de pago).
+- **Si aparece una fuga,** sigue siendo crítica: para el periodo y sigue la 25.5 (T096).
+- **Lo que no cubre:** la revisión repetida de FR-013 del nivel B sigue pendiente; el muestreo es su procedimiento, no su
+  cierre.
 
 ## Revalidación con datos reales (decisión 32.3)
 
