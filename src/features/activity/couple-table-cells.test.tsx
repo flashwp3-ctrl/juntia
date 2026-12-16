@@ -95,7 +95,8 @@ describe("VI2: la tabla de Nosotros no parte ni monta el texto de sus columnas",
     expect(units(cellsOf(row)[1]).map((unit) => unit.textContent)).toEqual([copy.shared.row.table(payer, rowMode(expenses[1])), `· ${copy.move.movedFromMe}`]);
   });
 
-  it("gasto pendiente: la marca PENDIENTE va en su propia línea, sin partirse", () => {
+  // Guarda de comportamiento existente: PENDIENTE ya iba fuera de las unidades antes de VI2; la prueba no detecta el cambio.
+  it("gasto pendiente (guarda): la marca PENDIENTE va en su propia línea, sin partirse", () => {
     const row = table().querySelector(`tbody tr:has([data-transaction-id="${expenses[2].id}"])`)!;
     const badge = cellsOf(row)[1].querySelector<HTMLElement>("[data-confirmation=pending]")!;
     expect(badge.className).toContain("whitespace-nowrap");
@@ -107,5 +108,33 @@ describe("VI2: la tabla de Nosotros no parte ni monta el texto de sus columnas",
     const [, meta, date] = cellsOf(row);
     expect(units(meta).map((unit) => unit.textContent)).toEqual([copy.activity.table.goalContribution("Sara")]);
     expect(date.className).toContain("whitespace-nowrap");
+  });
+
+  // Pre-revisión del gestor (M2): el retiro y el uso llevan texto libre (la meta, el motivo, la descripción). Va partido por
+  // « · » en unidades: el nombre de la persona queda fijo y el texto libre se parte dentro de sus 14rem, sin cortarse.
+  it("retiro con un motivo largo y uso con su descripción: el texto libre va entero, en unidades que se parten", () => {
+    const reason = "Adelanto del pasaje de Tomás porque la aerolínea cambió la fecha del vuelo de regreso";
+    const withdrawal = { ...contribution, id: "7bbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", kind: "withdrawal", memberUserId: "tomas", fundingMode: null, reason, createdBy: "tomas" } as unknown as GoalEntryView;
+    const usage = { ...contribution, id: "7ccccccc-cccc-4ccc-8ccc-cccccccccccc", kind: "usage", fundingMode: null, transactionId: expenses[0].id, transactionDescription: "Mercado de la semana con lo del asado" } as unknown as GoalEntryView;
+    const { container } = render(
+      <AnnotateProvider actions={idle}><ActivityFiltersProvider>
+        <CoupleActivityView expenses={expenses} settlements={[]} month="2026-10" today="2026-10-31" navigation={{ previous: null, next: null }} members={members} summary={summary} goalEntries={[withdrawal, usage]} setAsideMinor="50000000" />
+      </ActivityFiltersProvider></AnnotateProvider>,
+    );
+    const metaOf = (id: string) => cellsOf(container.querySelector(`tbody tr[data-entry-id="${id}"]`)!)[1];
+
+    const retiro = units(metaOf(withdrawal.id));
+    expect(retiro.map((unit) => unit.textContent)).toEqual(["Japón", `· ${reason}`, "· Tomás"]);
+    expect(retiro.map((unit) => unit.hasAttribute("data-meta-free"))).toEqual([true, true, false]);
+    for (const unit of retiro.filter((u) => u.hasAttribute("data-meta-free"))) {
+      expect(unit.className).toContain("[overflow-wrap:anywhere]");
+      expect(unit.className).toContain("whitespace-normal");
+      expect(unit.className).not.toContain("truncate");
+    }
+    expect(retiro[2].className).toContain("whitespace-nowrap");
+
+    const uso = units(metaOf(usage.id));
+    expect(uso.map((unit) => unit.textContent)).toEqual([copy.goalExpense.detail.rowMeta("Sara", "x").split(" · ")[0], "· Mercado de la semana con lo del asado"]);
+    expect(uso.map((unit) => unit.hasAttribute("data-meta-free"))).toEqual([false, true]);
   });
 });

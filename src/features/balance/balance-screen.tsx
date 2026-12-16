@@ -41,7 +41,9 @@ export function BalanceScreen({ data, members, today }: { data: BalanceData; mem
   // explicación)»; handoff, vacíos con ficha de 88): sin ningún gasto compartido ni liquidación (el saldo es acumulado,
   // así que ningún mes tiene nada), un solo estado vacío con su acción, como Inicio y Actividad de Nosotros vacíos. Antes,
   // la tarjeta del saldo, «Desglose» y «Liquidaciones» decían tres veces que no había nada y ninguno decía qué hacer.
-  if (isBalanceEmpty(data.balance) && data.expenses.length === 0 && data.settlements.length === 0) {
+  // Solo sin ningún mes al que ir: los meses con gastos o liquidaciones anuladas siguen en el historial (F60-1, Q11), y
+  // con ellos Balance se queda como estaba, con sus flechas, para poder llegar a esos meses.
+  if (isBalanceEmpty(data.balance) && data.expenses.length === 0 && data.settlements.length === 0 && !data.navigation.previous && !data.navigation.next) {
     return (
       <div className="pt-4 pb-6 lg:pt-8">
         <ExitState icon="scales" title={copy.balance.empty.title} description={copy.balance.empty.description} actions={<AnnotateFirst label={copy.couple.home.empty.action} />} />

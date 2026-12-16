@@ -79,9 +79,9 @@ describe("06·1 · lista e histórico", () => {
     expect(screen.getByText(copy.outings.list.emptyTitle)).toBeTruthy();
     expect(screen.getByText(copy.outings.list.empty)).toBeTruthy();
   });
-  // VI3 (pasada visual del 16 dic 2026; «Inclúyelos también»): el vacío común, con la ficha de 88 y el ícono de plan que la
+  // Vacíos añadidos (pasada visual del 16 dic 2026; «Inclúyelos también»): el vacío común, con la ficha de 88 y el ícono de plan que la
   // app ya usa (`bookmark-simple`), el título como encabezado y «Crear plan» como única acción.
-  it("VI3 · sin planes: la ficha de 88 con el ícono de plan, el título como encabezado y una sola acción", () => {
+  it("vacíos añadidos (Inclúyelos también) · sin planes: la ficha de 88 con el ícono de plan, el título como encabezado y una sola acción", () => {
     const { container } = render(<OutingsList plans={[]} context="us" />);
     const block = container.querySelector<HTMLElement>("[data-outings-empty]")!;
     const chip = block.querySelector<HTMLElement>("[data-state-chip]")!;

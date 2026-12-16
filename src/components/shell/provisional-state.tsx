@@ -12,7 +12,7 @@ type StateBlockProps = {
   description: string;
   /** `h1` cuando la pantalla no tiene otro encabezado (no encontrado, error). */
   headingLevel?: 1 | 2;
-  /** Salidas que sí funcionan (Ir a Inicio, Reintentar). Nunca en los estados vacíos. */
+  /** Salidas que sí funcionan: Ir a Inicio o Reintentar en no disponible y error; en un vacío, la acción que desbloquea el uso (una sola primaria, como «Anotar el primero»). */
   actions?: ReactNode;
   tone: "empty" | "unavailable" | "danger";
   /** Clase del ícono de la ficha (Flujo gira `arrows-left-right` para leerlo en vertical, como su comp 11·1i). */

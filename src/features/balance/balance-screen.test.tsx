@@ -69,3 +69,15 @@ describe("VI3: Balance al día no se confunde con Balance vacío", () => {
     expectSettledNotEmpty(container);
   });
 });
+
+// Pre-revisión del gestor (M1): todo anulado deja el saldo en cero, pero esos meses siguen en el historial (F60-1, Q11).
+// Si hay un mes al que ir, Balance no muestra el vacío: se queda como estaba, con las flechas para llegar a ese mes.
+describe("VI3: con historial navegable no hay vacío", () => {
+  it("diciembre sin nada y octubre con un gasto y su liquidación anulados: las flechas llevan a octubre", () => {
+    const data = { balance: computeBalance([], [], members), month: "2026-12", navigation: { previous: "2026-10", next: null }, expenses: [], totalMinor: null, settlements: [] };
+    const { container } = render(<AnnotateProvider actions={idle}><BalanceScreen data={data} members={members} today="2026-12-20" /></AnnotateProvider>);
+    expect(container.querySelector("[data-provisional-state]")).toBeNull();
+    const previous = container.querySelector<HTMLAnchorElement>('a[href="/balance?mes=2026-10#desglose"]');
+    expect(previous).toBeTruthy();
+  });
+});

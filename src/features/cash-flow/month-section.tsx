@@ -434,7 +434,7 @@ function YourShare({ model }: { model: FlowModel }) {
 
 // ---------------------------------------------------------------------------------------------------------------------
 // 11·1i · El vacío: qué es Flujo y los dos caminos (Anotar y Recurrentes). Flujo solo lee.
-// VI3 (pasada visual del 16 dic 2026; decisión de los fundadores, «Inclúyelos también»): SUSTITUYE lo que dibujaba el comp
+// Vacíos añadidos (pasada visual del 16 dic 2026; decisión de los fundadores, «Inclúyelos también»): SUSTITUYE lo que dibujaba el comp
 // aprobado 11·1i (ficha de 56 con radio 18, tarjeta y dos botones) por la regla general de los vacíos (handoff: ficha de 88
 // y texto útil; una sola acción): el estado vacío común (ExitState), sin tarjeta, con «Anotar un movimiento», la primera del
 // comp y la que empieza el flujo, como única acción principal, y «Crear una recurrencia» como enlace de texto secundario.

@@ -1,4 +1,4 @@
-// VI3 (pasada visual del 16 dic 2026; decisión de los fundadores, «Inclúyelos también») — capa: componentes (Vitest + RTL).
+// Vacíos añadidos (pasada visual del 16 dic 2026; decisión de los fundadores, «Inclúyelos también») — capa: componentes (Vitest + RTL).
 // Con Actividad vacía a 1440 no hay nada que elegir: el panel «Elige un movimiento» no se muestra y el vacío ocupa las dos
 // columnas. jsdom no evalúa `:has()`, así que se prueba la estructura de la que depende: la marca `data-activity-empty`
 // solo en el vacío real (Yo y Nosotros), dentro de la columna de la lista (`peer/list`, que ocupa las dos columnas con ella),
@@ -33,7 +33,7 @@ function screenOf(props: Partial<Parameters<typeof ActivityScreen>[0]>) {
   return { container, aside, list };
 }
 
-describe("VI3: Actividad vacía no ofrece «Elige un movimiento»", () => {
+describe("vacíos añadidos (Inclúyelos también): Actividad vacía no ofrece «Elige un movimiento»", () => {
   it("Yo, mes vacío: la marca del vacío está en la columna de la lista, que ocupa las dos columnas, y el panel se oculta", () => {
     const { list, aside } = screenOf({ server: "me", data: { ok: true, value: { rows: [], month: "2026-10", navigation } } });
     expect(list.querySelector("[data-activity-empty]")).toBeTruthy();
@@ -48,13 +48,14 @@ describe("VI3: Actividad vacía no ofrece «Elige un movimiento»", () => {
     expect(aside.className).toContain("peer-has-[[data-activity-empty]]/list:hidden");
   });
 
-  it("con movimientos y ninguno elegido, no hay marca: el panel «Elige un movimiento» sigue como hoy", () => {
+  // Guarda de comportamiento existente (pasa también sin el cambio): con movimientos, nada cambia.
+  it("guarda · con movimientos y ninguno elegido, no hay marca: el panel «Elige un movimiento» sigue como hoy", () => {
     const me = screenOf({ server: "me", data: { ok: true, value: { rows: [...saraPrivateOctober2026], month: "2026-10", navigation } } });
     expect(me.container.querySelector("[data-activity-empty]")).toBeNull();
     expect(me.aside.textContent).not.toBe("");
   });
 
-  it("Nosotros con movimientos: tampoco hay marca", () => {
+  it("guarda · Nosotros con movimientos: tampoco hay marca", () => {
     const { container } = screenOf({ server: "us", couple: { data: { ok: true, value: { expenses, settlements: [], summary: { totalMinor: "284000000", count: 6, byCategory: {} }, month: "2026-10", navigation } }, members } });
     expect(container.querySelector("[data-activity-empty]")).toBeNull();
   });
@@ -64,7 +65,7 @@ describe("VI3: Actividad vacía no ofrece «Elige un movimiento»", () => {
   const hidden = "peer-has-[[data-activity-empty]]/list:hidden";
   const meData = (rows: typeof saraPrivateOctober2026) => ({ ok: true as const, value: { rows: [...rows], month: "2026-10", navigation } });
 
-  it("Yo con movimientos y ninguno elegido: el panel dice «Elige un movimiento» y la lista no ocupa las dos columnas", () => {
+  it("guarda · Yo con movimientos y ninguno elegido: el panel dice «Elige un movimiento» y la lista no ocupa las dos columnas", () => {
     const { aside, list } = screenOf({ server: "me", data: meData(saraPrivateOctober2026) });
     expect(list.querySelector("[data-activity-empty]")).toBeNull();
     expect(aside.textContent).toContain(copy.detail.pick.title);

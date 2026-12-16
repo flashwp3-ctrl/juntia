@@ -88,7 +88,7 @@ export function OutingsList({ plans, context, onCreate }: { plans: readonly Outi
   const ours = current ? [groups.active.ours.find((p) => p.id === current.id)!, ...groups.active.ours.filter((p) => p.id !== current.id)] : groups.active.ours;
   const nothing = groups.active.mine.length + groups.active.ours.length + groups.history.length === 0;
   if (nothing) {
-    // VI3 (pasada visual del 16 dic 2026; decisión de los fundadores, «Inclúyelos también»): el vacío común (ExitState;
+    // Vacíos añadidos (pasada visual del 16 dic 2026; decisión de los fundadores, «Inclúyelos también»): el vacío común (ExitState;
     // handoff: ficha de 88 y texto útil) en lugar de un título y un texto sin ícono. El ícono es `bookmark-simple`, el que
     // la app ya usa para un plan (la etiqueta del plan en las filas, el selector de plan de Anotar y el de reclasificar);
     // el copy y la acción, «Crear plan», son los de siempre.
