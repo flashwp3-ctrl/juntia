@@ -179,6 +179,32 @@ describe("Entra y sale (T021, T022, T025, T028)", () => {
     expect(recurrence.className).toContain("underline");
     expect(recurrence.className).not.toMatch(/shadow|bg-raised/);
   });
+
+  // Revisión temprana del PR #208: el vacío es la ausencia de datos, no la de movimientos reales. Con recurrentes, créditos o
+  // compromisos previstos y ningún movimiento real, Flujo muestra lo previsto y no el vacío (model.ts, «Vacío (11·1i)»).
+  const NO_DATA = { movements: [], occurrences: [], versions: [], credits: [], goals: [], accounts: [], links: [], essential: [], commitments: [] };
+  const expectNotEmpty = (input: Input) => {
+    const model = modelOf(input);
+    expect(model.empty).toBe(false);
+    const { container } = render(<CashFlowView model={model} initialSection="month" />);
+    expect(container.querySelector("[data-flow-empty]")).toBeNull();
+    expect(view.queryByRole("heading", { name: c.empty.title })).toBeNull();
+    return container;
+  };
+  it("VI3 · solo recurrentes previstas, sin ningún movimiento real: no es el vacío", () => {
+    const base = anaWorld("2026-12");
+    expectNotEmpty({ ...base, ...NO_DATA, occurrences: base.occurrences, versions: base.versions });
+  });
+  it("VI3 · solo un crédito con su cuota de la tabla por venir (enero), sin ningún movimiento real: no es el vacío", () => {
+    // En diciembre la cuota del crédito libre ya venció antes de hoy (el 20): ahí no hay nada que mostrar y el vacío es correcto.
+    const base = anaWorld("2027-01");
+    expectNotEmpty({ ...base, ...NO_DATA, credits: base.credits });
+  });
+  it("VI3 · solo un compromiso por cuotas, sin el movimiento confirmado: no es el vacío", () => {
+    const base = f11World("2026-12", "ana", "us", "c");
+    expect(base.movements).toEqual([]);
+    expectNotEmpty(base);
+  });
 });
 
 describe("Dónde está el dinero y cobertura (T024, T026, T027)", () => {

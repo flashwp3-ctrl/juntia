@@ -5,6 +5,9 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { computeBalance } from "@/domain/balances";
+import { beforeSettlement, settlementOctober25, sharedOctober2026 } from "@/domain/golden/october-2026";
+import { moneyFromPesos } from "@/domain/money";
+import type { SharedTransaction } from "@/lib/db/types";
 import { AnnotateProvider } from "@/features/expenses/annotate-provider";
 import { copy } from "@/lib/copy/es";
 import { BalanceScreen } from "./balance-screen";
@@ -29,5 +32,40 @@ describe("VI3: Balance sin ningún gasto compartido", () => {
     expect(screen.queryByText(copy.balance.breakdown.empty("octubre"))).toBeNull();
     expect(screen.queryByText(copy.balance.settlements.empty("octubre"))).toBeNull();
     expect(container.querySelector("[data-shared-balance]")).toBeNull();
+  });
+});
+
+// Revisión temprana del PR #208: el vacío es «sin ningún gasto compartido ni liquidación», no «saldo neto en cero». Si la
+// pareja tiene gastos que se compensan, o ya liquidó todo, Balance dice «Al día», con sus barras, y no el vacío.
+describe("VI3: Balance al día no se confunde con Balance vacío", () => {
+  const navigation = { previous: null, next: null };
+  const screenWith = (data: Parameters<typeof BalanceScreen>[0]["data"]) =>
+    render(<AnnotateProvider actions={idle}><BalanceScreen data={data} members={members} today="2026-10-31" /></AnnotateProvider>);
+  const expectSettledNotEmpty = (container: HTMLElement) => {
+    expect(container.querySelector("[data-provisional-state]")).toBeNull();
+    expect(screen.queryByRole("heading", { name: copy.balance.empty.title })).toBeNull();
+    expect(container.querySelector("[data-shared-balance]")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: copy.balance.settled })).toBeTruthy();
+  };
+
+  it("dos gastos del mes que se compensan (neto cero): «Al día», con el desglose del mes", () => {
+    const half = (payer: string, index: number): SharedTransaction => ({
+      ...sharedOctober2026[index], id: `compensa-${index}`, payerUserId: payer, amount: moneyFromPesos(100000n), splitMode: "equal", splitPercents: null,
+      allocations: [{ userId: "sara", amount: moneyFromPesos(50000n) }, { userId: "tomas", amount: moneyFromPesos(50000n) }],
+      createdBy: payer, updatedBy: null, movedFromMe: false,
+    });
+    const expenses = [half("sara", 0), half("tomas", 1)];
+    const balance = computeBalance(expenses, [], members);
+    expect(balance.every((row) => row.net.amountMinor === 0n)).toBe(true);
+    const { container } = screenWith({ balance, month: "2026-10", navigation, expenses, totalMinor: "20000000", settlements: [] });
+    expectSettledNotEmpty(container);
+    expect(screen.getByRole("table", { name: copy.balance.breakdown.caption("octubre") })).toBeTruthy();
+  });
+
+  it("todo liquidado en meses anteriores y este mes sin nada: el saldo acumulado sigue «Al día», no el vacío", () => {
+    const balance = computeBalance(beforeSettlement.expenses, [{ ...settlementOctober25, amount: moneyFromPesos(429900n) }], members);
+    expect(balance.every((row) => row.net.amountMinor === 0n)).toBe(true);
+    const { container } = screenWith({ balance, month: "2026-11", navigation, expenses: [], totalMinor: null, settlements: [] });
+    expectSettledNotEmpty(container);
   });
 });

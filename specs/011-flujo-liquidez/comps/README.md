@@ -151,3 +151,13 @@ de 44 px, sin errores de consola.
 - **El PR B** compara sus capturas de 11·1 a 11·3 con estas.
 - **Las `[V]` que se ven en estas capturas siguen abiertas**: aprobar los comps no
   las verifica.
+
+## Sustituciones después de la aprobación
+
+- **11·1i · Vacío** (`11-1i-*.png`), **sustituido el 16 de diciembre de 2026**
+  por decisión de los fundadores, «Inclúyelos también». Ahora sigue la regla
+  general de los vacíos: ficha de 88, sin tarjeta, una acción primaria y la
+  recurrencia como enlace de texto. Las cuatro capturas y sus hashes se quedan
+  aquí, sin editar, como referencia histórica. La referencia vigente, con sus
+  hashes, está en [design-comps.md](../design-comps.md), «Cambios después de la
+  aprobación», y en `docs/audits/2026-12-visual-vi1-vi3/`.

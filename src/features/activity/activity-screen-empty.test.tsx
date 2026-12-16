@@ -11,6 +11,7 @@ import { AnnotateProvider } from "@/features/expenses/annotate-provider";
 import type { SharedTransaction } from "@/lib/db/types";
 import { ActivityFiltersProvider } from "./activity-filters";
 import { ActivityScreen } from "./activity-screen";
+import { copy } from "@/lib/copy/es";
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }), usePathname: () => "/actividad" }));
 const idle = { create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() };
@@ -56,5 +57,39 @@ describe("VI3: Actividad vacía no ofrece «Elige un movimiento»", () => {
   it("Nosotros con movimientos: tampoco hay marca", () => {
     const { container } = screenOf({ server: "us", couple: { data: { ok: true, value: { expenses, settlements: [], summary: { totalMinor: "284000000", count: 6, byCategory: {} }, month: "2026-10", navigation } }, members } });
     expect(container.querySelector("[data-activity-empty]")).toBeNull();
+  });
+
+  // Revisión temprana del PR #208: el panel de detalle solo desaparece con el mes vacío. Con movimientos sigue, haya o no
+  // uno elegido, y con un detalle abierto nunca se oculta ni la lista le quita su columna.
+  const hidden = "peer-has-[[data-activity-empty]]/list:hidden";
+  const meData = (rows: typeof saraPrivateOctober2026) => ({ ok: true as const, value: { rows: [...rows], month: "2026-10", navigation } });
+
+  it("Yo con movimientos y ninguno elegido: el panel dice «Elige un movimiento» y la lista no ocupa las dos columnas", () => {
+    const { aside, list } = screenOf({ server: "me", data: meData(saraPrivateOctober2026) });
+    expect(list.querySelector("[data-activity-empty]")).toBeNull();
+    expect(aside.textContent).toContain(copy.detail.pick.title);
+    expect(list.className).not.toMatch(/(^|\s)col-span-2/);
+  });
+
+  it("Yo con un movimiento elegido: el panel muestra su detalle y no lleva la clase que lo oculta", () => {
+    const row = saraPrivateOctober2026[0];
+    const { aside, list } = screenOf({ server: "me", data: meData(saraPrivateOctober2026), selectedId: row.id, detail: <p>detalle de {row.id}</p> });
+    expect(aside.textContent).toBe(`detalle de ${row.id}`);
+    expect(aside.className).not.toContain(hidden);
+    expect(list.className).not.toContain("col-span-2");
+  });
+
+  it("Nosotros con un movimiento elegido: igual", () => {
+    const { aside } = screenOf({ server: "us", couple: { data: { ok: true, value: { expenses, settlements: [], summary: { totalMinor: "284000000", count: 6, byCategory: {} }, month: "2026-10", navigation } }, members }, selectedId: expenses[0].id, detail: <p>detalle</p> });
+    expect(aside.textContent).toBe("detalle");
+    expect(aside.className).not.toContain(hidden);
+  });
+
+  it("un detalle abierto con el mes vacío (enlace a un movimiento de otro mes): el panel no se oculta y la lista no ocupa su columna", () => {
+    const { aside, list } = screenOf({ server: "me", data: meData([]), selectedId: "otro-mes", detail: <p>detalle</p> });
+    expect(list.querySelector("[data-activity-empty]")).toBeTruthy();
+    expect(aside.textContent).toBe("detalle");
+    expect(aside.className).not.toContain(hidden);
+    expect(list.className).not.toContain("col-span-2");
   });
 });
