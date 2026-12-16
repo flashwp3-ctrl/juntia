@@ -2937,7 +2937,7 @@ export const copy = {
     privacy: {
       title: "Privacidad y datos", whoSees: "Qué ve cada uno", onlyYou: "Solo tú", onlyYouItems: ["Los gastos e ingresos que anotas", "Tu nombre visible y tu correo de acceso"],
       partnerLater: "Cuando invites a tu pareja, aquí verás qué comparten y qué sigue siendo solo tuyo.", yourData: "Tus datos",
-      // Con la pareja activa (V3 antes de los datos reales; FR-055, FR-057). Copy pendiente de aprobación de los fundadores.
+      // Con la pareja activa (V3 antes de los datos reales; FR-055, FR-057). Copy aprobado por los fundadores el 15 dic 2026 (#206: «si aprobamos el texto»).
       // Cada línea se comprobó contra las RLS: todo es de Yo o de Nosotros, salvo la cifra de «Lo de Nosotros» de la
       // distribución de Yo, que la pareja ve (ADR-021 §2.3 y §5.2); el correo no sale en ninguna vista de la pareja.
       onlyYouItemsWithPartner: [
