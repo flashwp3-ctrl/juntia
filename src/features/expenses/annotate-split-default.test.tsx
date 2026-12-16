@@ -94,6 +94,24 @@ describe("B1, «50/50, quien anota» (fundadores, 15 dic 2026)", () => {
     expect(row.textContent).toContain(copy.shared.summary.both("Sara", "Tomás"));
   });
 
+  // Opción (a) del gestor (16 dic 2026): con el texto ampliado el pie deja de ser fijo y va al final del contenido. El criterio
+  // es una consulta de contenedor en rem sobre el formulario (menos de 16rem de ancho): jsdom no la evalúa, así que aquí se
+  // fijan las dos posiciones en las clases; las medidas a 375 × 667 van en el PR.
+  it("el pie es fijo con la letra al 100 % y va en el flujo con el texto ampliado, con el resumen antes de Guardar", async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: copy.nav.annotate }));
+    await screen.findByRole("dialog", { name: copy.annotate.title.expense });
+    const dock = summary().closest<HTMLElement>("[data-sheet-dock]")!;
+    expect(dock.className).toMatch(/(^|\s)max-md:sticky(\s|$)/);
+    expect(dock.className).toContain("@max-[16rem]/annotate:!static");
+    // El contenedor de la consulta es el formulario de la hoja, que contiene el pie.
+    const form = dock.closest("form")!;
+    expect(form.className).toContain("@container/annotate");
+    // En el flujo, Guardar es lo último del formulario: se llega desplazándose, después del resumen.
+    const save = screen.getByRole("button", { name: /^Guardar/ });
+    expect(summary().compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("una edición conserva su propio reparto: «Pagó Tomás · 70/30»", async () => {
     const { user } = setup();
     await user.click(screen.getByRole("button", { name: copy.detail.edit }));

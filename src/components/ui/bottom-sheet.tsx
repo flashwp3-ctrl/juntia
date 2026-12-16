@@ -108,7 +108,9 @@ export function revealFocused(container: HTMLElement) {
     top = Math.min(top, rect.top);
     bottom = Math.max(bottom, rect.bottom);
   }
-  const delta = revealDelta({ container: container.getBoundingClientRect(), target: { top, bottom }, coveredBottom: dock ? dock.getBoundingClientRect().height : 0 });
+  // El pie solo tapa el área si es fijo: con el texto ampliado va en el flujo (Anotar, M4 del PR #207) y no tapa nada.
+  const covering = dock && getComputedStyle(dock).position === "sticky";
+  const delta = revealDelta({ container: container.getBoundingClientRect(), target: { top, bottom }, coveredBottom: covering ? dock.getBoundingClientRect().height : 0 });
   if (delta !== 0) container.scrollTop += delta;
 }
 

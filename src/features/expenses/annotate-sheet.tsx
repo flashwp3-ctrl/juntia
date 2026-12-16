@@ -745,11 +745,15 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
   const footer = (
     // «Guardar sube con el teclado» (comp 1c y 2a): en la hoja móvil el pie va fijo al fondo del área desplazable, en las
     // dos vistas. Desde 768 px (diálogo) el pie no es fijo y el relleno es el del diálogo. El aviso de error sube con él.
-    <div data-sheet-dock="" className="@container/dock flex flex-col gap-3.5 in-data-[keyboard]:gap-2 max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:z-[1] max-md:-mx-5 max-md:bg-overlay max-md:px-5 max-md:pt-2 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]">
+    <div data-sheet-dock="" className="@container/dock flex flex-col gap-3.5 in-data-[keyboard]:gap-2 @max-[16rem]/annotate:!static max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:z-[1] max-md:-mx-5 max-md:bg-overlay max-md:px-5 max-md:pt-2 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]">
       {/* B1 de la auditoría de UX (PR #207; fundadores, 15 dic 2026, «50/50, quien anota»): en Nosotros, el resumen de quién
           pagó y el reparto va en el pie, sobre Guardar. Así se ve siempre antes de guardar, a 390 × 844 y con el teclado
           abierto; antes iba al final del contenido y el pie fijo lo tapaba. Con el teclado abierto o el texto ampliado va en una
-          línea compacta (M4, SplitSummary). */}
+          línea compacta (M4, SplitSummary). Con el texto ampliado (el formulario mide menos de 16rem: con la letra al 100 %
+          mide 335 px, unos 21rem; desde un 130 % de letra baja de 16rem) el pie deja de ser fijo y va al final del
+          contenido (gestor, 16 dic 2026, opción (a); WCAG 1.4.4 y 1.4.10): con el reparto completo a la vista medía más que
+          la hoja con el teclado abierto. El resumen sigue antes de Guardar en el orden de lectura y de foco. Consulta de
+          contenedor en rem, sin JavaScript de medición ni CLS: el ancho del formulario no depende de qué se pinta dentro. */}
       {view === "main" && lines && split ? (
         <div ref={summaryRef}>
           <SplitSummary payer={members.find((member) => member.userId === split.payerUserId) ?? members[0]} first={lines.first} second={lines.second} invalid={lines.invalid} onOpen={openSplit} disabled={isSaving} />
@@ -823,7 +827,8 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
   ) : null;
 
   const body = (
-    <form noValidate onSubmit={submit} className="flex grow flex-col gap-3.5">
+    // PR #207, M4 (gestor, 16 dic 2026, opción (a)): el formulario es el contenedor que decide si el texto está ampliado.
+    <form noValidate onSubmit={submit} className="@container/annotate flex grow flex-col gap-3.5">
       {view === "split" && splitView ? splitView : view === "goal" && goalView ? goalView : view === "plan" && editing ? (
         <PlanList context={sheetContext} options={editPlan.options} suggestion={null} selected={editPlan.current}
           footer={copy.outings.picker.editFooter[mode.kind === "editShared" ? "shared" : "private"]}

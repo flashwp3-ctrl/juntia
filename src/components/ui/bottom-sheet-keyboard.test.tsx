@@ -36,12 +36,13 @@ function sheetParts() {
   return { sheet, body };
 }
 
-function renderSheet() {
+/** `dock`: el pie fijo (sticky, como en la hoja móvil) o en el flujo (static, Anotar con el texto ampliado, M4). */
+function renderSheet(dock: "sticky" | "static" = "sticky") {
   render(
     <BottomSheet open onOpenChange={() => {}} title="Anotar gasto" bare>
       <label htmlFor="monto">Monto</label>
       <input id="monto" />
-      <div data-sheet-dock="">
+      <div data-sheet-dock="" style={{ position: dock }}>
         <button type="button">Guardar</button>
       </div>
     </BottomSheet>,
@@ -143,6 +144,43 @@ describe("revealFocused", () => {
     body.scrollTop = 0;
     revealFocused(body);
     // Visible hasta 800 − 100 (pie) − 12 = 688: el campo termina en 720, así que baja 32.
+    expect(body.scrollTop).toBe(32);
+  });
+
+  // PR #207, M4 (gestor, 16 dic 2026, opción (a)): con el texto ampliado el pie va en el flujo y no tapa nada. Un pie de 360 px
+  // (el reparto completo al 200 %) restado del área de 400 dejaba el área visible por encima de su propio borde y la hoja se
+  // desplazaba de más; en el flujo, el campo que ya se ve no se mueve, y uno que queda debajo sube lo justo.
+  it("pie en el flujo (texto ampliado): no resta su alto, el campo visible no se mueve y uno de abajo sube lo justo", () => {
+    const { body } = renderSheet("static");
+    const input = screen.getByLabelText("Monto");
+    const label = screen.getByText("Monto");
+    const dock = document.querySelector<HTMLElement>("[data-sheet-dock]")!;
+    vi.spyOn(body, "getBoundingClientRect").mockReturnValue(rect(400, 800));
+    vi.spyOn(dock, "getBoundingClientRect").mockReturnValue(rect(440, 800));
+    vi.spyOn(label, "getBoundingClientRect").mockReturnValue(rect(640, 660));
+    const field = vi.spyOn(input, "getBoundingClientRect").mockReturnValue(rect(664, 720));
+    input.focus();
+    body.scrollTop = 0;
+    revealFocused(body);
+    expect(body.scrollTop).toBe(0);
+    field.mockReturnValue(rect(780, 836));
+    revealFocused(body);
+    // Visible hasta 800 − 12 = 788: el campo termina en 836, así que baja 48.
+    expect(body.scrollTop).toBe(48);
+  });
+
+  it("pie fijo con el mismo alto: sí lo resta (el campo queda encima del pie)", () => {
+    const { body } = renderSheet("sticky");
+    const input = screen.getByLabelText("Monto");
+    const label = screen.getByText("Monto");
+    const dock = document.querySelector<HTMLElement>("[data-sheet-dock]")!;
+    vi.spyOn(body, "getBoundingClientRect").mockReturnValue(rect(400, 800));
+    vi.spyOn(dock, "getBoundingClientRect").mockReturnValue(rect(700, 800));
+    vi.spyOn(label, "getBoundingClientRect").mockReturnValue(rect(640, 660));
+    vi.spyOn(input, "getBoundingClientRect").mockReturnValue(rect(664, 720));
+    input.focus();
+    body.scrollTop = 0;
+    revealFocused(body);
     expect(body.scrollTop).toBe(32);
   });
 
