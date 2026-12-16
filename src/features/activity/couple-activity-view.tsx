@@ -32,6 +32,7 @@ import { PlanTag, usePlanName } from "@/features/outings/expense-plans";
 import { cop } from "@/features/goals/format";
 import type { GoalEntryView } from "@/features/goals/types";
 import { excludingFilters, useActivityFilters } from "./activity-filters";
+import { MetaUnits, tableDate, tableMeta } from "./table-cells";
 
 export type CoupleSettlementView = Settlement & { id: string; settlementDate: string; createdAt: string; note: string | null; version: number };
 /** F57-2 (revisión del PR #57): `summary` es `couple_month_summary` del mes; el total, el desglose y el conteo salen de ahí (FR-043), nunca de sumar la lista paginada, que solo se pinta, se filtra y se busca. */
@@ -82,7 +83,7 @@ export function CoupleActivityView({ expenses, settlements, month, today, naviga
   const stale = expenses.length === 0 && settlements.length === 0 && (summary?.count ?? 0) > 0;
   if (expenses.length === 0 && settlements.length === 0 && goalEntries.length === 0 && !stale) {
     return (
-      <div className="flex flex-col gap-4 pt-5 lg:pt-8">
+      <div data-activity-empty="" className="flex flex-col gap-4 pt-5 lg:pt-8">
         <MonthNav month={month} navigation={navigation} />
         <ExitState icon="tray" title={copy.activity.coupleEmpty.title} description={copy.activity.coupleEmpty.description} actions={<AnnotateFirst label={copy.activity.coupleEmpty.action} />} />
       </div>
@@ -183,8 +184,8 @@ export function CoupleActivityView({ expenses, settlements, month, today, naviga
             <thead>
               <tr className={overline}>
                 <th scope="col" className="pb-2.5 pl-[60px] font-semibold">{copy.activity.table.description}</th>
-                <th scope="col" className="pb-2.5 font-semibold">{copy.activity.table.paidSplit}</th>
-                <th scope="col" className="pb-2.5 font-semibold">{copy.activity.table.date}</th>
+                <th scope="col" className="pr-4 pb-2.5 font-semibold whitespace-nowrap">{copy.activity.table.paidSplit}</th>
+                <th scope="col" className="pr-4 pb-2.5 font-semibold whitespace-nowrap">{copy.activity.table.date}</th>
                 <th scope="col" className="pb-2.5 pr-3 text-right font-semibold">{copy.activity.table.amount}</th>
               </tr>
             </thead>
@@ -206,8 +207,10 @@ export function CoupleActivityView({ expenses, settlements, month, today, naviga
                           <span className={`truncate ${item.row.status === "voided" ? "line-through" : ""}`}>{copy.shared.row.settlementTitle(memberName(members, item.row.fromUserId), memberName(members, item.row.toUserId))}</span>
                         </Link>
                       </td>
-                      <td className={`${cell} text-[0.8125rem] ${item.row.id === selectedId ? "text-ink" : "text-ink-secondary"}`}>{item.row.status === "voided" ? `${copy.shared.row.settlement} · ${copy.balance.settlements.voided}` : copy.shared.row.settlement}</td>
-                      <td className={`${cell} font-mono text-[0.8125rem] ${item.row.id === selectedId ? "text-ink" : "text-ink-secondary"}`}>{dayLabel(item.row.settlementDate, today)}</td>
+                      <td className={`${cell} ${tableMeta} ${item.row.id === selectedId ? "text-ink" : "text-ink-secondary"}`}>
+                        <MetaUnits units={item.row.status === "voided" ? [copy.shared.row.settlement, `· ${copy.balance.settlements.voided}`] : [copy.shared.row.settlement]} />
+                      </td>
+                      <td className={`${cell} ${tableDate} ${item.row.id === selectedId ? "text-ink" : "text-ink-secondary"}`}>{dayLabel(item.row.settlementDate, today)}</td>
                       <td className={`${cell} rounded-r-[14px] pr-3 text-right text-[0.9375rem] font-semibold whitespace-nowrap ${item.row.id === selectedId ? "text-ink" : "text-ink-secondary"}`}>{formatMoney(item.row.amount)}</td>
                     </tr>
                   );
@@ -222,12 +225,13 @@ export function CoupleActivityView({ expenses, settlements, month, today, naviga
                         <span className="truncate">{row.description ?? copy.categories[row.categoryId]}</span>
                       </Link>
                     </td>
-                    <td className={`${cell} text-[0.8125rem] ${current ? "text-ink" : "text-ink-secondary group-hover:text-ink"}`}>
-                      {copy.shared.row.table(memberName(members, row.payerUserId), rowMode(row))}{row.movedFromMe ? ` · ${copy.move.movedFromMe}` : ""}
-                      <TablePlan transactionId={row.id} />
+                    <td className={`${cell} ${tableMeta} ${current ? "text-ink" : "text-ink-secondary group-hover:text-ink"}`}>
+                      <MetaUnits units={row.movedFromMe ? [copy.shared.row.table(memberName(members, row.payerUserId), rowMode(row)), `· ${copy.move.movedFromMe}`] : [copy.shared.row.table(memberName(members, row.payerUserId), rowMode(row))]}>
+                        <TablePlan transactionId={row.id} />
+                      </MetaUnits>
                       <FundingRowBadge transactionId={row.id} />
                     </td>
-                    <td className={`${cell} font-mono text-[0.8125rem] ${current ? "text-ink" : "text-ink-secondary group-hover:text-ink"}`}>{dayLabel(row.transactionDate, today)}</td>
+                    <td className={`${cell} ${tableDate} ${current ? "text-ink" : "text-ink-secondary group-hover:text-ink"}`}>{dayLabel(row.transactionDate, today)}</td>
                     <td className={`${cell} rounded-r-[14px] pr-3 text-right text-[0.9375rem] font-semibold whitespace-nowrap text-expense`}>{formatMoney(row.amount)}</td>
                   </tr>
                 );
@@ -243,5 +247,5 @@ export function CoupleActivityView({ expenses, settlements, month, today, naviga
 /** 006 PR B (06·5g): el plan del gasto compartido en la tabla de escritorio. */
 function TablePlan({ transactionId }: { transactionId: string }) {
   const plan = usePlanName(transactionId);
-  return plan ? <span className="ml-1 inline-flex max-w-full align-bottom"><PlanTag name={plan} /></span> : null;
+  return plan ? <span className="inline-flex max-w-full align-bottom"><PlanTag name={plan} /></span> : null;
 }

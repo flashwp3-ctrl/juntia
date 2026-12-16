@@ -6,6 +6,7 @@
 // pila (o la tarjeta sola) con su cinta y su ritmo; sin metas, invita a crear una sin cifras (§15.10).
 // 004 PR D: las notas sobre el verde de ahorro van en tinta (text.secondary daba 4,38:1; axe de goal-expense.a11y.ts).
 import Link from "next/link";
+import { StateChip } from "@/components/shell/provisional-state";
 import { AppIcon } from "@/components/ui/app-icon";
 import { cop } from "@/features/goals/format";
 import { GoalStack } from "@/features/goals/goal-stack";
@@ -52,8 +53,13 @@ export function GoalsModule({ goals, context, today }: { goals: HomeGoals; conte
       {goals.goals.length > 0 ? (
         <GoalStack goals={goals.goals} members={goals.members} today={today} context={context} label={copy.goals.home.module} fan={false} seeAllHref="/metas" />
       ) : (
-        <div className="flex flex-col items-start gap-3 rounded-[16px] border-[length:var(--border-strong)] border-dashed border-border-emphasis px-4 py-4">
-          <p className="flex items-start gap-2.5 text-[0.875rem] leading-[1.45] text-ink-secondary"><AppIcon name="flag-banner" weight="duotone" size={20} className="mt-px shrink-0 text-saving" />{copy.goals.home.createHint}</p>
+        // VI1 (pasada visual del 16 dic 2026): el vacío es la ficha de 88 de los estados vacíos (handoff, auditoría anti-slop),
+        // el texto y una sola acción, directamente en el módulo. Sin la caja punteada de antes: el punteado significa
+        // «pendiente» (DESIGN_SYSTEM.md §1.5) y, dentro de la tarjeta del módulo a 1440, era un borde dentro de otro. El «+»
+        // punteado de GoalStack es el hueco para crear dentro del abanico cuando ya hay metas, no este vacío.
+        <div data-goals-empty="" className="flex flex-col items-start gap-3.5">
+          <StateChip icon="flag-banner" />
+          <p className="max-w-[34rem] text-[length:var(--body-m-size)] leading-[1.5] text-pretty text-[var(--comp-shell-muted-fg)]">{copy.goals.home.createHint}</p>
           <Link href="/metas" className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] bg-raised px-3.5 text-[length:var(--label-m-size)] font-semibold text-ink shadow-raised hover:bg-sunken">
             <AppIcon name="plus" weight="bold" size={16} />{copy.goals.home.create}
           </Link>

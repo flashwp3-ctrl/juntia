@@ -71,6 +71,25 @@ describe("Inicio con metas (US-9)", () => {
     expect(invite.getAttribute("href")).toBe("/metas");
     expect(container.querySelector("[data-goals-home]")?.textContent).not.toMatch(/\$/);
   });
+
+  // VI1 (pasada visual del 16 dic 2026): era la tarjeta del módulo > una caja punteada > el botón. El vacío es la ficha de 88
+  // de los estados vacíos (handoff, auditoría anti-slop) con el texto y una sola acción, sin contenedor propio: el punteado
+  // es «pendiente» (DESIGN_SYSTEM.md §1.5). La estructura es la misma a 390 y a 1440: solo la tarjeta del módulo es `lg:`.
+  it("VI1: sin metas, la ficha de 88 con su texto y una sola acción, sin un contenedor dentro del módulo", () => {
+    const { container } = wrap(<CoupleHomeView month="2026-10" today="2026-10-31" summary={summary} balance={balance} rows={rows} members={members} goals={goals("0", [])} />);
+    const goalsBlock = container.querySelector<HTMLElement>("[data-goals-home]")!;
+    const empty = goalsBlock.querySelector<HTMLElement>("[data-goals-empty]")!;
+    const chip = empty.querySelector<HTMLElement>("[data-state-chip]")!;
+    expect(chip.className).toContain("size-[88px]");
+    expect(chip.className).toContain("rounded-[28px]");
+    expect(chip.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("flag-banner");
+    expect(empty.textContent).toContain(copy.goals.home.createHint);
+    // Ni punteado, ni borde, ni anillo, ni fondo en el bloque ni en nada del módulo salvo la ficha y la acción.
+    expect(goalsBlock.querySelector(".border-dashed")).toBeNull();
+    expect(empty.className).not.toMatch(/border|shadow|rounded|bg-/);
+    expect(within(goalsBlock).getAllByRole("link")).toHaveLength(1);
+    expect(within(goalsBlock).queryAllByRole("button")).toHaveLength(0);
+  });
 });
 
 describe("Inicio · Nosotros desde 1024 (F03 de la auditoría de Impeccable; comp 04·7)", () => {

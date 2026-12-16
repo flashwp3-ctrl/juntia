@@ -281,7 +281,7 @@ export function ActivityView({ rows, month, today, navigation, selectedId, goalE
   const listed = [...(goalsOnly ? [] : filterTransactions(inFlight.map(shown), { query: filters.query, type: txType, categoryId: filters.categoryId ?? undefined })), ...visible];
   if (rows.length === 0 && inFlight.length === 0 && goalEntries.length === 0) {
     return (
-      <div className="flex flex-col gap-4 pt-5 lg:pt-8">
+      <div data-activity-empty="" className="flex flex-col gap-4 pt-5 lg:pt-8">
         <MonthNav month={month} navigation={navigation} />
         <ExitState icon="tray" title={copy.activity.empty.title} description={copy.activity.empty.description} actions={<AnnotateFirst label={copy.activity.empty.action} />} />
       </div>
