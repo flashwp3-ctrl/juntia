@@ -97,17 +97,23 @@ describe("Segmented · perilla", () => {
 // nada se mide en el navegador. jsdom no hace layout: aquí se fijan los valores que lo deciden; la geometría a 390 y a 320
 // con la letra al 200 % está en las capturas del PR (docs/audits/2026-12-pr207/selector-ancho).
 describe("Segmented · fixedWidth", () => {
-  const equal = `calc(${onestSemiboldEm("Nosotros")}em + 1.5rem)`;
-  const natural = (label: string) => `max(44px, calc(${onestSemiboldEm(label)}em + 1.5rem))`;
+  const equal = `calc(${onestSemiboldEm("Nosotros")}em + 2 * var(--seg-pad-x, 0.75rem))`;
+  const natural = (label: string) => `max(44px, calc(${onestSemiboldEm(label)}em + 2 * var(--seg-pad-x, 0.75rem)))`;
 
   it("cada segmento parte de su ancho natural y crece como mucho hasta el de la etiqueta más larga", () => {
     render(<Segmented role="radiogroup" label="Contexto" options={options} value="me" onValueChange={() => {}} fixedWidth />);
     for (const name of ["Yo", "Nosotros"]) {
       const segment = screen.getByRole("radio", { name });
       expect(segment.style.maxWidth).toBe(equal);
-      // jsdom quita el calc() anidado dentro de max(): se comprueba el mínimo de 44 px y el ancho del texto en em.
-      expect(segment.getAttribute("style")).toContain(`flex: 1 1 max(44px, ${onestSemiboldEm(name)}em + 1.5rem)`);
+      expect(segment.getAttribute("style")).toContain(`flex: 1 1 max(44px, calc(${onestSemiboldEm(name)}em + 2 * var(--seg-pad-x, 0.75rem)))`);
+      // El relleno sale de --seg-pad-x (12 px si nadie lo cambia): el selector de contexto lo baja a 8 px por debajo de 400 px.
+      expect(segment.className).toContain("px-[var(--seg-pad-x,0.75rem)]");
     }
+  });
+
+  it("sin fixedWidth (el Segmented del reparto), el relleno sigue en 12 px (px-3)", () => {
+    render(<Segmented role="radiogroup" label="Contexto" options={options} value="me" onValueChange={() => {}} />);
+    expect(screen.getByRole("radio", { name: "Nosotros" }).className).toMatch(/\bpx-3\b/);
   });
 
   it("el riel llena su caja y deja pasar los segmentos a otra fila si no caben ni los naturales", () => {

@@ -91,3 +91,16 @@ export function pageTitleEm(text: string) {
   const em = (Math.max(sum(BRYGADA_500), sum(BRYGADA_FALLBACK_500)) + PAGE_TITLE_TRACKING_EM * chars.length) * PAGE_TITLE_RESERVE;
   return Math.ceil(em * 100) / 100;
 }
+
+/**
+ * PR #207, variante 3 (fundadores, 16 dic 2026, literal: «la combinación, saludo más chico y selector más angosto»): la caja del
+ * título por debajo de 400 px, en CSS. Es el mayor entre el ancho con «Brygada Fallback» y el de Brygada más 0,6 px por letra
+ * (la reserva para el redondeo por píxel de Linux que ya usa el título de las hojas: en CI se midió hasta +0,55 px por letra).
+ * Como `pageTitleEm`, no depende de qué fuente está pintada (CLS 0), pero cuesta menos ancho que el 2 % y deja los segmentos
+ * del selector iguales con «Hola, Alejo» y «Hola, Flor» a 375 y 390.
+ */
+export function pageTitleBoxNarrow(text: string) {
+  const chars = [...text];
+  const em = (table: Record<string, number>) => Math.ceil((chars.reduce((total, char) => total + (table[char] ?? 1), 0) + PAGE_TITLE_TRACKING_EM * chars.length) * 100) / 100;
+  return `max(${em(BRYGADA_FALLBACK_500)}em, calc(${em(BRYGADA_500)}em + ${+(SHEET_TITLE_GLYPH_RESERVE_PX * chars.length).toFixed(1)}px))`;
+}

@@ -38,7 +38,7 @@ Saldo: Sara +429.900 y Tomás −429.900, así que **Tomás → Sara 429.900 · 
 - **A11y:** el error se anuncia con `aria-live="polite"` y se enlaza con `aria-invalid` y `aria-errormessage`.
 
 ## Tabs / Segmented
-- **Segmented** (Yo/Nosotros, reparto): riel sunken radio 14 · perilla radio 11 con elevación `elevation.raised` y fondo `surface.overlay` en claro y `charcoal.600` en oscuro · etiqueta 13/600 en `text.primary` (12,95:1 sobre sunken). `role="tablist"` o radiogroup según el caso, con flechas de teclado. La perilla se desliza con un layout animation spring `snappy`.
+- **Segmented** (Yo/Nosotros, reparto): riel sunken radio 14 · perilla radio 11 con elevación `elevation.raised` y fondo `surface.overlay` en claro y `charcoal.600` en oscuro · etiqueta 13/600 en `text.primary` (12,95:1 sobre sunken). `role="tablist"` o radiogroup según el caso, con flechas de teclado. La perilla se desliza con un layout animation spring `snappy`. Relleno horizontal de cada segmento: 12 px. **Excepción: el selector de contexto por debajo de 400 px lleva 8 px** (fundadores, 16 dic 2026, literal: «la combinación, saludo más chico y selector más angosto»; PR #207, variante 3), para que «Yo» y «Nosotros» queden iguales junto al saludo a 375 y 390. Conserva el alto de 38 px, que con el riel da 44 px de objetivo táctil, la etiqueta 13/600 y el contraste. El Segmented del reparto conserva sus 12 px. *Constancia:* hasta el 16 dic 2026 el relleno no estaba escrito aquí; el código usaba 12 px en todos los segmentados.
 - **Subrayado** (filtros de lista): 14/600 · indicador de 2 px en tinta.
 - **Contexto Yo/Nosotros:** siempre visible arriba en móvil y en el sidebar en escritorio. Cambiarlo dispara el motion «Context Transition».
 

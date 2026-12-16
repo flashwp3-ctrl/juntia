@@ -9,7 +9,7 @@ import { ContextProvider } from "@/components/shell/context-selector";
 import { AccountProvider } from "@/features/account/account-context";
 import { AnnotateProvider } from "@/features/expenses/annotate-provider";
 import { copy } from "@/lib/copy/es";
-import { pageTitleEm } from "@/lib/text-fit";
+import { onestSemiboldEm, pageTitleBoxNarrow, pageTitleEm } from "@/lib/text-fit";
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), usePathname: () => "/", useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 const idleActions = { create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() };
@@ -69,8 +69,12 @@ describe("PageHeader: el saludo escala y nunca se trunca (F08, PR 207)", () => {
   it("junto al selector, la caja del título mide su ancho en em calculado, sin depender de la fuente; nunca más ancha que la fila", () => {
     const h1 = header("Hola, Carolina");
     const em = pageTitleEm("Hola, Carolina");
-    expect(h1.style.flexBasis).toBe(`${em}em`);
-    expect(h1.style.minWidth).toBe(`min(${em}em, 100%)`);
+    // Por encima de 400 px, la caja en em (pageTitleEm); por debajo, la de la variante 3 (pageTitleBoxNarrow).
+    expect(h1.style.getPropertyValue("--title-box-wide")).toBe(`${em}em`);
+    expect(h1.style.getPropertyValue("--title-box-narrow")).toBe(pageTitleBoxNarrow("Hola, Carolina"));
+    expect(h1.className).toContain("max-[400px]:[--title-box:var(--title-box-narrow)]");
+    expect(h1.style.flexBasis).toBe("var(--title-box, var(--title-box-wide))");
+    expect(h1.style.minWidth).toBe("min(var(--title-box, var(--title-box-wide)), 100%)");
     expect(header("Seguridad y sesión", "account").getAttribute("style")).toBeNull();
   });
 
@@ -84,6 +88,36 @@ describe("PageHeader: el saludo escala y nunca se trunca (F08, PR 207)", () => {
     }
     // Un carácter fuera de las tablas cuenta como ancho: la caja nunca queda corta.
     expect(pageTitleEm("Hola, Zoë")).toBeGreaterThan(pageTitleEm("Hola, Zoe"));
+  });
+
+  // PR #207, variante 3 (fundadores, 16 dic 2026, literal: «la combinación, saludo más chico y selector más angosto»). jsdom no
+  // hace layout: aquí se calcula la fila con los mismos valores que pinta el navegador (letra del título clamp(22px, 6,2vw, 30px),
+  // caja pageTitleBoxNarrow, avatar de 44 px con −2 px de margen, huecos de 10 px, columna con 20 px a cada lado, segmentos de
+  // 13 px con 8 px de relleno y riel de 3 px). La caja es la misma con Brygada y con su respaldo, así que la fila no cambia cuando
+  // llega la fuente: CLS 0 por construcción. El CLS medido con la fuente demorada 3 s está en el cuerpo del PR.
+  it("variante 3: segmentos iguales con «Hola, Alejo» y «Hola, Flor» a 375 y 390, con una caja que no depende de la fuente", () => {
+    const boxPx = (text: string, fontPx: number) => {
+      const [, fallback, brygada, reserve] = /^max\(([\d.]+)em, calc\(([\d.]+)em \+ ([\d.]+)px\)\)$/.exec(pageTitleBoxNarrow(text))!.map(Number);
+      return { box: Math.max(fallback * fontPx, brygada * fontPx + reserve), fallback: fallback * fontPx, brygada: brygada * fontPx };
+    };
+    const equalSelector = 2 * (onestSemiboldEm("Nosotros") * 13 + 16) + 6;
+    for (const width of [375, 390]) {
+      const fontPx = Math.min(30, Math.max(22, 0.062 * width));
+      const room = width - 40 - 42 - 2 * 10 - equalSelector;
+      for (const text of ["Hola, Alejo", "Hola, Flor"]) {
+        const { box, fallback, brygada } = boxPx(text, fontPx);
+        expect(box, `${text} a ${width}`).toBeLessThanOrEqual(room);
+        // Nunca por debajo de ninguna de las dos fuentes, ni de Brygada con el redondeo de Linux medido en CI (+0,55 px por letra).
+        expect(box).toBeGreaterThanOrEqual(Math.max(fallback, brygada + 0.55 * [...text].length));
+      }
+    }
+  });
+
+  it("variante 3: por debajo de 400 px todo título usa la letra del saludo largo; por encima, sin cambios", () => {
+    const short = header("Hola, Sara").className;
+    expect(short).toContain("text-[clamp(1.5625rem,7.4vw,1.875rem)]");
+    expect(short).toContain("max-[400px]:text-[clamp(1.375rem,6.2vw,1.875rem)]");
+    expect(header("Hola, Alejandro").className).toContain("text-[clamp(1.375rem,6.2vw,1.875rem)]");
   });
 
   it("«Hola, Sara» y los destinos conservan su tamaño; sin selector (Mi cuenta) no escala", () => {

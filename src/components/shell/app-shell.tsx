@@ -6,7 +6,7 @@
 //   ≥ 1280   sidebar de 248 px (04·7 y 04·8) con la marca, el selector, los destinos, Anotar y Mi cuenta.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { MouseEvent, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { AppIcon } from "@/components/ui/app-icon";
 import { AccountButton, SidebarAccount } from "@/features/account/account-button";
@@ -15,7 +15,7 @@ import { useAnnotate } from "@/features/expenses/annotate-provider";
 import { ContextSelector } from "./context-selector";
 import { ACCOUNT_HREF, isCurrent, navDestinations } from "./nav-destinations";
 import { SHELL_END_ID } from "./shell-end";
-import { pageTitleEm } from "@/lib/text-fit";
+import { pageTitleBoxNarrow, pageTitleEm } from "@/lib/text-fit";
 
 const annotateName = copy.nav.annotateBlock;
 
@@ -188,7 +188,13 @@ export function PageHeader({ title, variant = "destination", backHref = "/" }: P
   // ancho en em calculado (pageTitleEm), no el del texto pintado. Así la fila del selector se decide igual con Brygada que con
   // su respaldo, y no cambia cuando llega la fuente (CLS 0). Nunca más ancha que su fila: solo ahí el título parte en dos líneas.
   const em = !account && title ? pageTitleEm(title) : null;
-  const titleBox = em === null ? undefined : { flexBasis: `${em}em`, minWidth: `min(${em}em, 100%)` };
+  // Variante 3 (fundadores, 16 dic 2026, literal: «la combinación, saludo más chico y selector más angosto»): por debajo de
+  // 400 px la caja es pageTitleBoxNarrow (respaldo o Brygada + 0,6 px por letra) y el título usa siempre la letra del saludo
+  // largo (6,2vw), para que el selector quede con segmentos iguales con «Hola, Alejo» y «Hola, Flor». Por encima, sin cambios.
+  const titleBox =
+    em === null || !title
+      ? undefined
+      : ({ "--title-box-wide": `${em}em`, "--title-box-narrow": pageTitleBoxNarrow(title), flexBasis: "var(--title-box, var(--title-box-wide))", minWidth: "min(var(--title-box, var(--title-box-wide)), 100%)" } as CSSProperties);
   return (
     <header className={`flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-3 pt-4 lg:gap-x-6 lg:pt-0 ${title ? "lg:border-b-[length:var(--border-hairline)] lg:border-border lg:pb-7" : ""}`}>
       {account || back ? (
@@ -201,7 +207,7 @@ export function PageHeader({ title, variant = "destination", backHref = "/" }: P
         <AccountButton className="-ml-0.5 lg:hidden" />
       )}
       {title ? (
-        <h1 style={titleBox} className={`-my-[0.14em] max-w-full flex-[0_1_auto] py-[0.14em] font-serif ${long ? "text-[clamp(1.375rem,6.2vw,1.875rem)]" : "text-[clamp(1.5625rem,7.4vw,1.875rem)]"} leading-none font-medium tracking-[var(--display-xl-tracking)] text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]`}>
+        <h1 style={titleBox} className={`${titleBox ? "max-[400px]:[--title-box:var(--title-box-narrow)]" : ""} -my-[0.14em] max-w-full flex-[0_1_auto] py-[0.14em] font-serif ${long ? "text-[clamp(1.375rem,6.2vw,1.875rem)]" : "text-[clamp(1.5625rem,7.4vw,1.875rem)] max-[400px]:text-[clamp(1.375rem,6.2vw,1.875rem)]"} leading-none font-medium tracking-[var(--display-xl-tracking)] text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]`}>
           {title}
         </h1>
       ) : null}

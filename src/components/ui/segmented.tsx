@@ -51,9 +51,13 @@ const RESUME_MS = 1000;
 const knobClass = "absolute -z-10 rounded-[11px] bg-[var(--comp-segmented-knob-bg)] shadow-raised";
 
 /** Ancho natural de un segmento: el texto en Onest 600, en em, más el relleno, nunca por debajo de 44 px (F17-2). */
-const naturalWidth = (label: string) => `max(44px, calc(${onestSemiboldEm(label)}em + 1.5rem))`;
+// PR #207, variante 3 (fundadores, 16 dic 2026, «la combinación, saludo más chico y selector más angosto»): en un grupo
+// `fixedWidth` el relleno horizontal sale de --seg-pad-x (12 px si nadie lo cambia). El selector de contexto lo baja a 8 px por
+// debajo de 400 px; el Segmented del reparto no usa fixedWidth y conserva sus 12 px.
+const SEG_PAD_X = "var(--seg-pad-x, 0.75rem)";
+const naturalWidth = (label: string) => `max(44px, calc(${onestSemiboldEm(label)}em + 2 * ${SEG_PAD_X}))`;
 /** Ancho igual de los segmentos: el del texto más largo (PR #207). */
-const equalWidth = (labels: readonly string[]) => `calc(${Math.max(...labels.map(onestSemiboldEm))}em + 1.5rem)`;
+const equalWidth = (labels: readonly string[]) => `calc(${Math.max(...labels.map(onestSemiboldEm))}em + 2 * ${SEG_PAD_X})`;
 
 /**
  * PR #207 (fundadores, 15 dic 2026, literal: «sí, de acuerdo con tu recomendación»): la caja de un grupo `fixedWidth` dentro de
@@ -186,7 +190,7 @@ export function Segmented<T extends string>({ role, label, options, value, onVal
             // Cada uno parte de su ancho natural y crece hasta el igual con lo que sobre: iguales cuando caben. Pasar de fila se
             // decide con los naturales, no con el igual.
             style={segmentWidth ? { flex: `1 1 ${naturalWidth(option.label)}`, maxWidth: segmentWidth } : undefined}
-            className={`relative isolate inline-flex min-h-[38px] min-w-[44px] items-center justify-center rounded-[11px] px-3 text-[length:var(--label-m-size)] font-semibold whitespace-nowrap ${stretch ? "flex-1" : ""} text-ink after:absolute after:inset-x-0 after:-inset-y-[3px] after:content-['']`}
+            className={`relative isolate inline-flex min-h-[38px] min-w-[44px] items-center justify-center rounded-[11px] ${fixed ? "px-[var(--seg-pad-x,0.75rem)]" : "px-3"} text-[length:var(--label-m-size)] font-semibold whitespace-nowrap ${stretch ? "flex-1" : ""} text-ink after:absolute after:inset-x-0 after:-inset-y-[3px] after:content-['']`}
           >
             {selected ? (
               reduced ? (
