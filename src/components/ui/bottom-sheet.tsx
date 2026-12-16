@@ -181,11 +181,14 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     node.style.minHeight = `min(${held.current.height}px, ${max})`;
   });
   // Con el teclado abierto o cambiando de alto, y al enfocar un campo, el campo enfocado (y su etiqueta) se lleva a la vista
-  // dentro del área desplazable. Como diálogo no hace falta: el navegador lo hace con el panel.
+  // dentro del área desplazable. Como diálogo no hace falta: el navegador lo hace con el panel. PR #207 (pre-revisión del
+  // gestor, 16 dic 2026, M5): no con cada cambio de `inset`. Con el teclado abierto, iOS cambia `offsetTop` cuando la página se
+  // desplaza, y la hoja volvía de golpe al campo aunque la persona la hubiera desplazado. Solo al abrir o cerrar el teclado y
+  // cuando cambia el alto visible; el foco tiene su propio camino (onBodyFocus).
   useEffect(() => {
     const node = body.current;
     if (node && open && !asDialog) revealFocused(node);
-  }, [asDialog, open, inset, keyboard.visible]);
+  }, [asDialog, open, keyboard.keyboard, keyboard.visible]);
   // PR #207 (fundadores, 15 dic 2026: «cuando cambio a con una meta la altura cambia y todo hace salto»). La hoja se apoya
   // abajo, así que cuando su contenido cambia de alto (otra opción, otro paso, el teclado que cambia el alto máximo) el borde
   // superior saltaba. Ahora, antes de pintar, la hoja se desplaza lo que cambió (el borde superior queda donde estaba) y vuelve
@@ -242,6 +245,8 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                   data-bottom-sheet={asDialog ? undefined : ""}
                   data-modal={asDialog ? "" : undefined}
                   data-stop={draggable && !asDialog ? (expanded ? "full" : "content") : undefined}
+                  // PR #207, M4: con el teclado abierto, el contenido puede compactarse (el resumen del reparto de Anotar).
+                  data-keyboard={!asDialog && keyboard.keyboard ? "" : undefined}
                   // El borde inferior acompaña al teclado (iOS avisa del cambio al final de su animación): sin transición, saltaba.
                   style={asDialog ? undefined : { bottom: inset, transition: reduced ? undefined : "bottom 240ms cubic-bezier(0.2, 0, 0, 1)", ...(keyboard.keyboard ? { ["--sheet-safe-bottom" as string]: "0px" } : {}) }}
                   className={asDialog ? (widePanel ? DIALOG_PANEL_WIDE : DIALOG_PANEL) : "fixed inset-x-0 bottom-0 z-[var(--z-sheet)] text-ink focus-visible:outline-none"}

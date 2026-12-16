@@ -42,8 +42,8 @@ describe("cajas que no cambian con la fuente (opción A del PR B)", () => {
     expect(box.style.maxWidth).toContain(`2 * ${equal}`);
     expect(box.style.fontSize).toBe("var(--label-m-size)");
     expect(side.getAttribute("style")).toBeNull();
-    // Variante 3 (16 dic 2026): por debajo de 400 px el selector de contexto baja el relleno a 8 px; el de la barra lateral no.
-    expect(box.className).toContain("max-[400px]:[--seg-pad-x:0.5rem]");
+    // Variante 3 (16 dic 2026): por debajo de 410 px el selector de contexto baja el relleno a 8 px; el de la barra lateral no.
+    expect(box.className).toContain("max-[410px]:[--seg-pad-x:0.5rem]");
     expect(side.className).not.toContain("--seg-pad-x");
     const stretched = within(screen.getByTestId("side")).getByRole("radio", { name: copy.context.us });
     expect(stretched.getAttribute("style")).toBeNull();

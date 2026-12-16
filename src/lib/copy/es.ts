@@ -772,6 +772,7 @@ export const copy = {
       missing: (amount: string) => `Faltan ${amount}`,
       over: (amount: string) => `Sobran ${amount}`,
       exceedsExpense: "El uso no puede superar el gasto.",
+      // PR #207: sin nombre, «Tu pareja». Copy aprobado por los fundadores el 16 dic 2026 (#207: «sí, apruebo los seis textos»).
       exceedsAvailable: (name: string, amount: string) => `${name || "Tu pareja"} tiene ${amount} disponibles.`,
       exceedsAvailableMine: (amount: string) => `Tienes ${amount} disponibles.`,
       when: (name: string) => `Tus fondos se usan al registrar; los de ${name}, solo si aprueba.`,
@@ -784,6 +785,7 @@ export const copy = {
       row: (label: string, before: string, after: string) => `${label}: antes ${before}, después ${after}`,
     },
     // PR #207 (fundadores, 15 dic 2026: «el boton dice registrar gasto de eso no se entiende»): sin monto o sin nombre, sin la preposición colgando.
+    // «Registrar gasto» y «Registrar y pedir aprobación»: Copy aprobado por los fundadores el 16 dic 2026 (#207: «sí, apruebo los seis textos»).
     submit: { own: (amount: string) => (amount ? `Registrar gasto de ${amount}` : "Registrar gasto"), ask: (name: string) => (name ? `Registrar y pedir a ${name}` : "Registrar y pedir aprobación"), saving: "Registrando…" },
     saved: { own: (goal: string) => `Gasto registrado con ${goal}`, ask: (name: string) => `Gasto registrado. Falta que ${name} apruebe sus fondos.` },
     // ConfirmationBadge (decisión 22.3): «NO SE REGISTRÓ» solo con un rechazo confirmado del servidor (lección F47-4).
@@ -850,6 +852,7 @@ export const copy = {
     reactivated: (goal: string, amount: string) => `La meta ${goal} volvió a estar activa: se devolvieron ${amount}`,
     limit: { title: "No se puede mover este gasto", description: "Está pagado con una meta personal. Primero quita el uso de la meta; después podrás moverlo a Pareja." },
   },
+  // PR #207: sin nombre, «Este presupuesto ya existe.» y «Este presupuesto cambió en otro lugar.». Copy aprobado por los fundadores el 16 dic 2026 (#207: «sí, apruebo los seis textos»).
   plan: {errors:{notFound:"Este presupuesto no está disponible.",alreadyExists:(name:string)=>(name?`${name} ya creó este presupuesto.`:"Este presupuesto ya existe."),versionConflict:(name:string)=>(name?`${name} cambió este presupuesto.`:"Este presupuesto cambió en otro lugar."),
     // Revisión del gestor del PR #67 (3): cuando el último cambio es de quien mira (otra pestaña u otro dispositivo).
     versionConflictMe:"Cambiaste este presupuesto en otro lugar.",alreadyExistsMe:"Ya creaste este presupuesto en otro lugar."},form:{errors:{limit:"Elige una categoría de gasto y un límite entre $1 y $999.999.999."}},
@@ -2911,6 +2914,7 @@ export const copy = {
         keep: "Cancelar", confirm: "Anular", loading: "Anulando…", done: "Liquidación anulada", rejected: "No se anuló: el saldo sigue igual.",
         closeUnconfirmed: "No pudimos confirmar si se anuló. Revisa la liquidación en Balance antes de volver a intentarlo.",
       },
+      // PR #207: sin nombre, «Esta liquidación cambió antes. Ya ves lo último.». Copy aprobado por los fundadores el 16 dic 2026 (#207: «sí, apruebo los seis textos»).
       errors: { notFound: "No encontramos esta liquidación.", alreadyVoided: "Esta liquidación ya se anuló.", versionConflict: (name: string) => (name ? `${name} cambió esta liquidación antes. Ya ves lo último.` : "Esta liquidación cambió antes. Ya ves lo último.") },
     },
   },

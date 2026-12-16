@@ -136,10 +136,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   // §Cuenta, 390). Desde 768 conserva la barra de tablet, para que Anotar siga a un toque (FR-020; F19-1).
   const stacked = isCurrent(ACCOUNT_HREF, pathname);
   return (
-    <div className="min-h-dvh">
+    // PR #207 (pre-revisión del gestor, 16 dic 2026): el body ya lleva el área segura superior de relleno (globals.css); sin
+    // restarla, una página corta mediría 100dvh más el área y se desplazaría sin motivo en el iPhone instalado. [V] en el teléfono.
+    <div className="min-h-[calc(100dvh-env(safe-area-inset-top))]">
       <a
         href="#contenido"
-        className="sr-only z-[var(--z-tooltip)] rounded-[var(--radius-md)] bg-overlay px-4 py-3 text-[length:var(--label-m-size)] font-semibold text-ink shadow-overlay focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-[var(--z-tooltip)] rounded-[var(--radius-md)] bg-overlay px-4 py-3 text-[length:var(--label-m-size)] font-semibold text-ink shadow-overlay focus:not-sr-only focus:fixed focus:top-[calc(0.75rem+env(safe-area-inset-top))] focus:left-[calc(0.75rem+env(safe-area-inset-left))]"
       >
         {copy.shell.skip}
       </a>
@@ -189,7 +191,7 @@ export function PageHeader({ title, variant = "destination", backHref = "/" }: P
   // su respaldo, y no cambia cuando llega la fuente (CLS 0). Nunca más ancha que su fila: solo ahí el título parte en dos líneas.
   const em = !account && title ? pageTitleEm(title) : null;
   // Variante 3 (fundadores, 16 dic 2026, literal: «la combinación, saludo más chico y selector más angosto»): por debajo de
-  // 400 px la caja es pageTitleBoxNarrow (respaldo o Brygada + 0,6 px por letra) y el título usa siempre la letra del saludo
+  // 410 px la caja es pageTitleBoxNarrow (respaldo o Brygada + 0,6 px por letra) y el título usa siempre la letra del saludo
   // largo (6,2vw), para que el selector quede con segmentos iguales con «Hola, Alejo» y «Hola, Flor». Por encima, sin cambios.
   const titleBox =
     em === null || !title
@@ -207,7 +209,7 @@ export function PageHeader({ title, variant = "destination", backHref = "/" }: P
         <AccountButton className="-ml-0.5 lg:hidden" />
       )}
       {title ? (
-        <h1 style={titleBox} className={`${titleBox ? "max-[400px]:[--title-box:var(--title-box-narrow)]" : ""} -my-[0.14em] max-w-full flex-[0_1_auto] py-[0.14em] font-serif ${long ? "text-[clamp(1.375rem,6.2vw,1.875rem)]" : "text-[clamp(1.5625rem,7.4vw,1.875rem)] max-[400px]:text-[clamp(1.375rem,6.2vw,1.875rem)]"} leading-none font-medium tracking-[var(--display-xl-tracking)] text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]`}>
+        <h1 style={titleBox} className={`${titleBox ? "max-[410px]:[--title-box:var(--title-box-narrow)]" : ""} -my-[0.14em] max-w-full flex-[0_1_auto] py-[0.14em] font-serif ${long ? "text-[clamp(1.375rem,6.2vw,1.875rem)]" : `text-[clamp(1.5625rem,7.4vw,1.875rem)] ${account ? "" : "max-[410px]:text-[clamp(1.375rem,6.2vw,1.875rem)]"}`} leading-none font-medium tracking-[var(--display-xl-tracking)] text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]`}>
           {title}
         </h1>
       ) : null}

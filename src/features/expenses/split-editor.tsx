@@ -22,6 +22,17 @@ import type { SheetMember } from "./shared-types";
 const label = "text-[0.75rem] font-medium text-ink-secondary";
 const sorted = (members: readonly SheetMember[]) => [...members].sort((a, b) => a.joinOrder - b.joinOrder);
 
+/**
+ * PR #207, M4 (pre-revisión del gestor, 16 dic 2026): con el teclado abierto (`data-keyboard` de la hoja) o con el texto
+ * ampliado (el pie mide menos de 16rem), el resumen pasa a una sola línea compacta, «Pagó X · 50/50», truncable: el avatar y
+ * la segunda línea salen de la vista, pero la segunda línea sigue en el nombre accesible (`sr-only`, no `hidden`). Sigue en el
+ * pie, visible antes de Guardar (B1). Si el reparto no cuadra no se compacta: el aviso en rojo tiene que verse. Las clases van
+ * escritas enteras para que Tailwind las encuentre.
+ */
+const COMPACT_ROW = "in-data-[keyboard]:min-h-[44px] in-data-[keyboard]:py-[6px] @max-[16rem]/dock:min-h-[44px] @max-[16rem]/dock:py-[6px]";
+const COMPACT_HIDE = "in-data-[keyboard]:hidden @max-[16rem]/dock:hidden";
+const COMPACT_SR = "in-data-[keyboard]:sr-only @max-[16rem]/dock:sr-only";
+
 /** La fila resumen de 2a. `invalid`: el reparto no cuadra; dice el aviso en rojo y Guardar sigue deshabilitado. */
 export function SplitSummary({ payer, first, second, invalid, onOpen, disabled }: { payer: SheetMember; first: string; second: string; invalid: boolean; onOpen: () => void; disabled?: boolean }) {
   return (
@@ -31,14 +42,14 @@ export function SplitSummary({ payer, first, second, invalid, onOpen, disabled }
       disabled={disabled}
       data-split-summary=""
       data-invalid={invalid ? "" : undefined}
-      className={`flex min-h-[60px] w-full items-center gap-3 rounded-[16px] px-3 text-left shadow-[var(--comp-field-inset)] disabled:cursor-not-allowed disabled:opacity-60 ${invalid ? "bg-danger-subtle" : "bg-sunken hover:bg-[var(--comp-segmented-knob-bg)]"}`}
+      className={`flex min-h-[60px] w-full items-center gap-3 rounded-[16px] px-3 text-left ${invalid ? "" : COMPACT_ROW} shadow-[var(--comp-field-inset)] disabled:cursor-not-allowed disabled:opacity-60 ${invalid ? "bg-danger-subtle" : "bg-sunken hover:bg-[var(--comp-segmented-knob-bg)]"}`}
     >
       {/* El nombre es el texto visible precedido de «Reparto:» oculto (WCAG 2.5.3: lo que se ve está en el nombre). */}
       <span className="sr-only">{copy.shared.summary.open}: </span>
-      <Avatar person={payer.joinOrder} initial={initialOf(payer.name)} size={36} />
+      <Avatar person={payer.joinOrder} initial={initialOf(payer.name)} size={36} className={invalid ? "" : COMPACT_HIDE} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[0.9375rem] leading-[1.3] font-semibold text-ink">{first}<span className="sr-only">. </span></span>
-        <span className={`truncate text-[0.75rem] leading-[1.35] ${invalid ? "font-semibold text-danger" : "text-[var(--comp-field-muted-fg)]"}`}>
+        <span className={`truncate text-[0.75rem] leading-[1.35] ${invalid ? "font-semibold text-danger" : `text-[var(--comp-field-muted-fg)] ${COMPACT_SR}`}`}>
           {invalid ? <AppIcon name="warning-circle" weight="bold" size={12} className="mr-1 inline-block align-[-1px]" /> : null}
           {second}
         </span>

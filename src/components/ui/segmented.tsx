@@ -53,7 +53,7 @@ const knobClass = "absolute -z-10 rounded-[11px] bg-[var(--comp-segmented-knob-b
 /** Ancho natural de un segmento: el texto en Onest 600, en em, más el relleno, nunca por debajo de 44 px (F17-2). */
 // PR #207, variante 3 (fundadores, 16 dic 2026, «la combinación, saludo más chico y selector más angosto»): en un grupo
 // `fixedWidth` el relleno horizontal sale de --seg-pad-x (12 px si nadie lo cambia). El selector de contexto lo baja a 8 px por
-// debajo de 400 px; el Segmented del reparto no usa fixedWidth y conserva sus 12 px.
+// debajo de 410 px; el Segmented del reparto no usa fixedWidth y conserva sus 12 px.
 const SEG_PAD_X = "var(--seg-pad-x, 0.75rem)";
 const naturalWidth = (label: string) => `max(44px, calc(${onestSemiboldEm(label)}em + 2 * ${SEG_PAD_X}))`;
 /** Ancho igual de los segmentos: el del texto más largo (PR #207). */

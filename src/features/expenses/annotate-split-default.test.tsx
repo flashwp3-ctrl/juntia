@@ -76,6 +76,23 @@ describe("B1, «50/50, quien anota» (fundadores, 15 dic 2026)", () => {
     expect(summary().compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  // M4 (pre-revisión del gestor, 16 dic 2026): con el teclado abierto o el texto ampliado, una línea compacta. jsdom no
+  // evalúa variantes ni consultas de contenedor: se fija que las clases estén y que la segunda línea siga en el nombre
+  // accesible (sr-only, no hidden); el alto medido va en el PR.
+  it("con el teclado abierto o el texto ampliado, el resumen pasa a una línea, sin perder el nombre accesible completo", async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: copy.nav.annotate }));
+    await screen.findByRole("dialog", { name: copy.annotate.title.expense });
+    const row = summary();
+    expect(row.className).toContain("in-data-[keyboard]:min-h-[44px]");
+    expect(row.className).toContain("@max-[16rem]/dock:min-h-[44px]");
+    expect(row.closest("[data-sheet-dock]")!.className).toContain("@container/dock");
+    const second = screen.getByText(copy.shared.summary.both("Sara", "Tomás"), { exact: false });
+    expect(second.className).toContain("in-data-[keyboard]:sr-only");
+    expect(second.className).not.toMatch(/\bhidden\b/);
+    expect(row.textContent).toContain(copy.shared.summary.both("Sara", "Tomás"));
+  });
+
   it("una edición conserva su propio reparto: «Pagó Tomás · 70/30»", async () => {
     const { user } = setup();
     await user.click(screen.getByRole("button", { name: copy.detail.edit }));

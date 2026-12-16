@@ -72,8 +72,8 @@ export function ContextSelector({ stretch = false, className = "" }: ContextSele
     // por CSS (globals.css, research R5). Al hidratar, el Segmented se vuelve a montar con la clave nueva: la perilla
     // aparece ya en su sitio, sin deslizarse al cargar.
     // PR #207: fuera de la barra lateral, la caja va de los anchos naturales a los segmentos iguales (fixedWidthBox). Variante 3
-    // (fundadores, 16 dic 2026, «la combinación, saludo más chico y selector más angosto»): por debajo de 400 px, 8 px de relleno.
-    <div data-context-selector="" data-hydrated={hydrated ? "" : undefined} className={`${stretch ? "" : "max-[400px]:[--seg-pad-x:0.5rem]"} ${className}`} style={stretch ? undefined : box}>
+    // (fundadores, 16 dic 2026, «la combinación, saludo más chico y selector más angosto»): por debajo de 410 px, 8 px de relleno.
+    <div data-context-selector="" data-hydrated={hydrated ? "" : undefined} className={`${stretch ? "" : "max-[410px]:[--seg-pad-x:0.5rem]"} ${className}`} style={stretch ? undefined : box}>
       <Segmented
         key={hydrated ? "client" : "server"}
         role="radiogroup"

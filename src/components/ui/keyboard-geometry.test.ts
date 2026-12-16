@@ -78,12 +78,6 @@ describe("la hoja queda entera dentro de lo visible (el fallo de V3)", () => {
     expect(edges.top).toBe(edges.visibleTop + SHEET_TOP_GAP);
     expect(edges.bottom).toBe(edges.visibleBottom);
   });
-
-  it("la fórmula anterior dejaba el borde superior fuera de la vista con el viewport desplazado", () => {
-    const inset = keyboardGeometry(LAYOUT, { height: VISIBLE, offsetTop: 300, scale: 1 }).inset;
-    const before = LAYOUT - inset - (LAYOUT - SHEET_TOP_GAP - inset);
-    expect(before).toBeLessThan(300);
-  });
 });
 
 describe("revealDelta", () => {

@@ -69,10 +69,10 @@ describe("PageHeader: el saludo escala y nunca se trunca (F08, PR 207)", () => {
   it("junto al selector, la caja del título mide su ancho en em calculado, sin depender de la fuente; nunca más ancha que la fila", () => {
     const h1 = header("Hola, Carolina");
     const em = pageTitleEm("Hola, Carolina");
-    // Por encima de 400 px, la caja en em (pageTitleEm); por debajo, la de la variante 3 (pageTitleBoxNarrow).
+    // Por encima de 410 px, la caja en em (pageTitleEm); por debajo, la de la variante 3 (pageTitleBoxNarrow).
     expect(h1.style.getPropertyValue("--title-box-wide")).toBe(`${em}em`);
     expect(h1.style.getPropertyValue("--title-box-narrow")).toBe(pageTitleBoxNarrow("Hola, Carolina"));
-    expect(h1.className).toContain("max-[400px]:[--title-box:var(--title-box-narrow)]");
+    expect(h1.className).toContain("max-[410px]:[--title-box:var(--title-box-narrow)]");
     expect(h1.style.flexBasis).toBe("var(--title-box, var(--title-box-wide))");
     expect(h1.style.minWidth).toBe("min(var(--title-box, var(--title-box-wide)), 100%)");
     expect(header("Seguridad y sesión", "account").getAttribute("style")).toBeNull();
@@ -95,14 +95,26 @@ describe("PageHeader: el saludo escala y nunca se trunca (F08, PR 207)", () => {
   // caja pageTitleBoxNarrow, avatar de 44 px con −2 px de margen, huecos de 10 px, columna con 20 px a cada lado, segmentos de
   // 13 px con 8 px de relleno y riel de 3 px). La caja es la misma con Brygada y con su respaldo, así que la fila no cambia cuando
   // llega la fuente: CLS 0 por construcción. El CLS medido con la fuente demorada 3 s está en el cuerpo del PR.
-  it("variante 3: segmentos iguales con «Hola, Alejo» y «Hola, Flor» a 375 y 390, con una caja que no depende de la fuente", () => {
+  // El corte quedó en 410 px y no en 400 (pre-revisión del gestor, 16 dic 2026): en los iPhone de 402 px «Hola, Flor», con la
+  // letra y el relleno de siempre, quedaba desigual. Por encima del corte se comprueba también la regla de siempre (letra 7,4vw
+  // para los cortos, 12 px de relleno y la caja pageTitleEm).
+  it("variante 3: segmentos iguales con «Hola, Alejo» y «Hola, Flor» en todos los iPhone (375 a 440), con una caja que no depende de la fuente", () => {
     const boxPx = (text: string, fontPx: number) => {
       const [, fallback, brygada, reserve] = /^max\(([\d.]+)em, calc\(([\d.]+)em \+ ([\d.]+)px\)\)$/.exec(pageTitleBoxNarrow(text))!.map(Number);
       return { box: Math.max(fallback * fontPx, brygada * fontPx + reserve), fallback: fallback * fontPx, brygada: brygada * fontPx };
     };
     const equalSelector = 2 * (onestSemiboldEm("Nosotros") * 13 + 16) + 6;
-    for (const width of [375, 390]) {
-      const fontPx = Math.min(30, Math.max(22, 0.062 * width));
+    const clamp = (low: number, value: number, high: number) => Math.min(high, Math.max(low, value));
+    for (const width of [375, 390, 393, 402, 414, 428, 430, 440]) {
+      if (width >= 410) {
+        const room = width - 40 - 42 - 2 * 10 - (2 * (onestSemiboldEm("Nosotros") * 13 + 24) + 6);
+        for (const text of ["Hola, Alejo", "Hola, Flor"]) {
+          const fontPx = text.length > 10 ? clamp(22, 0.062 * width, 30) : clamp(25, 0.074 * width, 30);
+          expect(pageTitleEm(text) * fontPx, `${text} a ${width}`).toBeLessThanOrEqual(room);
+        }
+        continue;
+      }
+      const fontPx = clamp(22, 0.062 * width, 30);
       const room = width - 40 - 42 - 2 * 10 - equalSelector;
       for (const text of ["Hola, Alejo", "Hola, Flor"]) {
         const { box, fallback, brygada } = boxPx(text, fontPx);
@@ -113,15 +125,19 @@ describe("PageHeader: el saludo escala y nunca se trunca (F08, PR 207)", () => {
     }
   });
 
-  it("variante 3: por debajo de 400 px todo título usa la letra del saludo largo; por encima, sin cambios", () => {
+  it("variante 3: por debajo de 410 px todo título usa la letra del saludo largo; por encima, sin cambios", () => {
     const short = header("Hola, Sara").className;
     expect(short).toContain("text-[clamp(1.5625rem,7.4vw,1.875rem)]");
-    expect(short).toContain("max-[400px]:text-[clamp(1.375rem,6.2vw,1.875rem)]");
+    expect(short).toContain("max-[410px]:text-[clamp(1.375rem,6.2vw,1.875rem)]");
     expect(header("Hola, Alejandro").className).toContain("text-[clamp(1.375rem,6.2vw,1.875rem)]");
   });
 
   it("«Hola, Sara» y los destinos conservan su tamaño; sin selector (Mi cuenta) no escala", () => {
     for (const title of ["Hola, Sara", copy.nav.activity]) expect(header(title).className).toContain("text-[clamp(1.5625rem,7.4vw,1.875rem)]");
-    expect(header("Seguridad y sesión", "account").className).toContain("text-[clamp(1.5625rem,7.4vw,1.875rem)]");
+    // Mi cuenta no tiene selector al lado: no encoge por debajo de 410 px ni lleva caja calculada.
+    const account = header("Seguridad y sesión", "account");
+    expect(account.className).toContain("text-[clamp(1.5625rem,7.4vw,1.875rem)]");
+    expect(account.className).not.toContain("max-[410px]");
+    expect(account.getAttribute("style")).toBeNull();
   });
 });

@@ -32,7 +32,7 @@ export function CreditHeader({ title, back = { href: "/plan", label: c.back.plan
           <AppIcon name="caret-left" weight="bold" size={16} />
           <span><span className="sr-only">{c.back.prefix}</span>{back.label}</span>
         </Link>
-        <ContextSelector className="ml-auto shrink-0 xl:hidden" />
+        <ContextSelector className="ml-auto xl:hidden" />
       </div>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
         <div className="flex min-w-0 flex-col gap-2">

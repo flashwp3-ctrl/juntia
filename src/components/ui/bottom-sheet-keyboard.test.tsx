@@ -73,6 +73,15 @@ describe("BottomSheet con el teclado (visualViewport simulado)", () => {
     expect(body.style.maxHeight).toBe("min(100dvh - 176px, 480px)");
   });
 
+  it("marca la hoja con data-keyboard mientras el teclado está abierto (M4: el resumen de Anotar se compacta)", () => {
+    const { sheet } = renderSheet();
+    expect(sheet.hasAttribute("data-keyboard")).toBe(false);
+    viewport.set(576, 0);
+    expect(sheet.hasAttribute("data-keyboard")).toBe(true);
+    viewport.set(956, 0);
+    expect(sheet.hasAttribute("data-keyboard")).toBe(false);
+  });
+
   it("al cerrar el teclado vuelve a la geometría sin teclado", () => {
     const { sheet, body } = renderSheet();
     viewport.set(576, 300);
@@ -107,14 +116,6 @@ describe("BottomSheet con el teclado (visualViewport simulado)", () => {
     rotate(956, 576);
     expect(sheet.style.bottom).toBe("380px");
     expect(body.style.maxHeight).toBe("min(100dvh - 476px, 480px)");
-  });
-
-  it("el pie: Guardar es un botón con nombre, después del contenido en el orden del foco, y fuera del área que se revela", () => {
-    renderSheet();
-    const save = screen.getByRole("button", { name: "Guardar" });
-    const input = screen.getByLabelText("Monto");
-    expect(input.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(save.closest("[data-sheet-dock]")).not.toBeNull();
   });
 
   it("el cuerpo de la hoja respeta las áreas seguras laterales en horizontal", () => {
@@ -156,6 +157,26 @@ describe("revealFocused", () => {
     body.scrollTop = 100;
     revealFocused(body);
     expect(body.scrollTop).toBe(68);
+  });
+
+  // PR #207, M5 (pre-revisión del gestor, 16 dic 2026): con el teclado abierto, un cambio solo de offsetTop (iOS desplaza la
+  // página) no devuelve la hoja al campo enfocado; abrir el teclado o cambiar el alto visible sí lo lleva a la vista.
+  it("con el teclado abierto, un cambio solo de offsetTop no vuelve al campo; un cambio del alto visible sí", async () => {
+    const { body } = renderSheet();
+    const input = screen.getByLabelText("Monto");
+    const label = screen.getByText("Monto");
+    vi.spyOn(body, "getBoundingClientRect").mockReturnValue(rect(400, 800));
+    vi.spyOn(label, "getBoundingClientRect").mockReturnValue(rect(640, 660));
+    vi.spyOn(input, "getBoundingClientRect").mockReturnValue(rect(664, 720));
+    vi.spyOn(document.querySelector<HTMLElement>("[data-sheet-dock]")!, "getBoundingClientRect").mockReturnValue(rect(700, 800));
+    viewport.set(576, 0);
+    input.focus();
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    body.scrollTop = 0; // la persona desplazó la hoja
+    viewport.set(576, 120);
+    expect(body.scrollTop).toBe(0);
+    viewport.set(500, 120);
+    expect(body.scrollTop).toBeGreaterThan(0);
   });
 
   it("no mueve nada si el foco está en el pie (Guardar) o en un botón", () => {

@@ -1,7 +1,7 @@
 // Segmented — capa: componentes (Vitest + RTL). PR #207, hallazgos del iPhone (15 dic 2026): la perilla se anima solo cuando
 // cambia el valor, nunca porque el control se movió en la página («hay ese salto raro»), y con `fixedWidth` todos los segmentos
 // miden lo que la etiqueta más larga («esto deberia tener igual tamaño no?»).
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,8 +23,12 @@ type V = (typeof options)[number]["value"];
 
 /** Cajas falsas: «Yo» en x = 100 + shift y «Nosotros» 80 px a su derecha (jsdom no hace layout). */
 let shift = 0;
+/** Los elementos cuya caja se leyó: una animación de layout (el layoutId de antes) mide la perilla en cada cambio de layout. */
+let measured: HTMLElement[] = [];
 function mockBoxes() {
+  measured = [];
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    measured.push(this);
     const index = this.dataset.value === "us" ? 1 : 0;
     const left = 100 + shift + index * 80;
     return { left, right: left + 80, top: 50 + shift, bottom: 88 + shift, width: 80, height: 38, x: left, y: 50 + shift, toJSON: () => ({}) } as DOMRect;
@@ -54,10 +58,18 @@ describe("Segmented · perilla", () => {
     expect(knobStart({ left: 100, top: 50, width: 80 }, { left: 100, top: 92, width: 80 })).toEqual({ x: 0, y: -42, width: 80 });
   });
 
-  it("al montar no se anima", () => {
+  // M6 (pre-revisión del gestor, 16 dic 2026): estas dos pruebas fallan con la perilla de antes (m.span con layoutId), que
+  // Motion medía y animaba en cada cambio de layout: aquí se comprueba que nada mide la perilla ni le pone transform, varios
+  // cuadros después.
+  const frames = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+
+  it("al montar no se anima ni se mide la perilla", async () => {
     mockBoxes();
     render(<Harness />);
+    await frames();
     expect(calls.animate).toHaveLength(0);
+    expect(measured.filter((node) => node.hasAttribute("data-segmented-knob"))).toHaveLength(0);
+    expect(knob().style.transform === "" || knob().style.transform === "none").toBe(true);
   });
 
   it("al cambiar el valor se desliza desde el segmento anterior (x, y y ancho, con el spring snappy)", async () => {
@@ -70,14 +82,19 @@ describe("Segmented · perilla", () => {
     expect(knob().style.transform).toContain("translateX(-80px)");
   });
 
-  it("si el control se mueve en la página sin cambiar de valor (una hoja que crece, el teclado), la perilla no se anima", () => {
+  it("si el control se mueve en la página sin cambiar de valor (una hoja que crece, el teclado), la perilla no se anima", async () => {
     mockBoxes();
     const { rerender } = render(<Harness />);
+    await frames();
     const before = knob();
+    measured = [];
     shift = 240;
     rerender(<Harness offset={240} />);
+    await frames();
     shift = 0;
     expect(calls.animate).toHaveLength(0);
+    // Sin valor nuevo, nada lee cajas: ni la perilla ni los segmentos.
+    expect(measured).toHaveLength(0);
     expect(knob()).toBe(before);
     expect(knob().style.transform === "" || knob().style.transform === "none").toBe(true);
   });
@@ -106,7 +123,7 @@ describe("Segmented · fixedWidth", () => {
       const segment = screen.getByRole("radio", { name });
       expect(segment.style.maxWidth).toBe(equal);
       expect(segment.getAttribute("style")).toContain(`flex: 1 1 max(44px, calc(${onestSemiboldEm(name)}em + 2 * var(--seg-pad-x, 0.75rem)))`);
-      // El relleno sale de --seg-pad-x (12 px si nadie lo cambia): el selector de contexto lo baja a 8 px por debajo de 400 px.
+      // El relleno sale de --seg-pad-x (12 px si nadie lo cambia): el selector de contexto lo baja a 8 px por debajo de 410 px.
       expect(segment.className).toContain("px-[var(--seg-pad-x,0.75rem)]");
     }
   });
