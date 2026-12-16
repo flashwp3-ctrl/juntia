@@ -23,15 +23,20 @@ const label = "text-[0.75rem] font-medium text-ink-secondary";
 const sorted = (members: readonly SheetMember[]) => [...members].sort((a, b) => a.joinOrder - b.joinOrder);
 
 /**
- * PR #207, M4 (pre-revisión del gestor, 16 dic 2026): con el teclado abierto (`data-keyboard` de la hoja) o con el texto
- * ampliado (el pie mide menos de 16rem), el resumen pasa a una sola línea compacta, «Pagó X · 50/50», truncable: el avatar y
- * la segunda línea salen de la vista, pero la segunda línea sigue en el nombre accesible (`sr-only`, no `hidden`). Sigue en el
- * pie, visible antes de Guardar (B1). Si el reparto no cuadra no se compacta: el aviso en rojo tiene que verse. Las clases van
- * escritas enteras para que Tailwind las encuentre.
+ * PR #207, M4 (pre-revisión del gestor, 16 dic 2026; corrección de GPT sobre `74bc6b33`): con el teclado abierto
+ * (`data-keyboard` de la hoja) o con el texto ampliado (el pie mide menos de 16rem), el resumen se compacta: sin avatar y con
+ * las dos líneas seguidas en un solo párrafo, «Pagó Ana · Importe · Ana $30.000 · Beto $20.000», que parte en dos líneas si no
+ * cabe y **nunca se trunca ni se oculta**: quién pagó, cuánto le toca a cada uno y quién asume el gasto se ven siempre antes de
+ * Guardar (B1). Los textos son las mismas plantillas del resumen grande, unidas con su « · ». Si el reparto no cuadra no se
+ * compacta: el aviso en rojo tiene que verse. Las clases van escritas enteras para que Tailwind las encuentre.
  */
 const COMPACT_ROW = "in-data-[keyboard]:min-h-[44px] in-data-[keyboard]:py-[6px] @max-[16rem]/dock:min-h-[44px] @max-[16rem]/dock:py-[6px]";
 const COMPACT_HIDE = "in-data-[keyboard]:hidden @max-[16rem]/dock:hidden";
-const COMPACT_SR = "in-data-[keyboard]:sr-only @max-[16rem]/dock:sr-only";
+/** El contenedor de las dos líneas pasa a un párrafo; cada línea, a texto en línea que parte sin truncarse. */
+const COMPACT_FLOW = "in-data-[keyboard]:block @max-[16rem]/dock:block";
+const COMPACT_INLINE = "in-data-[keyboard]:inline in-data-[keyboard]:whitespace-normal in-data-[keyboard]:overflow-visible @max-[16rem]/dock:inline @max-[16rem]/dock:whitespace-normal @max-[16rem]/dock:overflow-visible";
+/** El « · » entre las dos líneas: solo se ve compactado; el lector ya oye la pausa del punto oculto. */
+const COMPACT_SEPARATOR = "hidden in-data-[keyboard]:inline @max-[16rem]/dock:inline";
 
 /** La fila resumen de 2a. `invalid`: el reparto no cuadra; dice el aviso en rojo y Guardar sigue deshabilitado. */
 export function SplitSummary({ payer, first, second, invalid, onOpen, disabled }: { payer: SheetMember; first: string; second: string; invalid: boolean; onOpen: () => void; disabled?: boolean }) {
@@ -47,9 +52,10 @@ export function SplitSummary({ payer, first, second, invalid, onOpen, disabled }
       {/* El nombre es el texto visible precedido de «Reparto:» oculto (WCAG 2.5.3: lo que se ve está en el nombre). */}
       <span className="sr-only">{copy.shared.summary.open}: </span>
       <Avatar person={payer.joinOrder} initial={initialOf(payer.name)} size={36} className={invalid ? "" : COMPACT_HIDE} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-[0.9375rem] leading-[1.3] font-semibold text-ink">{first}<span className="sr-only">. </span></span>
-        <span className={`truncate text-[0.75rem] leading-[1.35] ${invalid ? "font-semibold text-danger" : `text-[var(--comp-field-muted-fg)] ${COMPACT_SR}`}`}>
+      <span className={`flex min-w-0 flex-1 flex-col gap-0.5 ${invalid ? "" : COMPACT_FLOW}`}>
+        <span className={`truncate text-[0.9375rem] leading-[1.3] font-semibold text-ink ${invalid ? "" : COMPACT_INLINE}`}>{first}<span className="sr-only">. </span></span>
+        {invalid ? null : <span aria-hidden="true" className={`${COMPACT_SEPARATOR} text-[0.875rem] leading-[1.3] text-[var(--comp-field-muted-fg)]`}> · </span>}
+        <span className={`truncate leading-[1.35] ${invalid ? "text-[0.75rem] font-semibold text-danger" : `text-[0.75rem] text-[var(--comp-field-muted-fg)] in-data-[keyboard]:text-[0.875rem] in-data-[keyboard]:text-ink @max-[16rem]/dock:text-[0.875rem] @max-[16rem]/dock:text-ink ${COMPACT_INLINE}`}`}>
           {invalid ? <AppIcon name="warning-circle" weight="bold" size={12} className="mr-1 inline-block align-[-1px]" /> : null}
           {second}
         </span>
