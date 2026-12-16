@@ -113,6 +113,10 @@
 html { font-variant-numeric: tabular-nums; }
 body {
   min-height: 100dvh;
+  /* viewportFit "cover" (layout.tsx, enmienda de ADR-026): el contenido en flujo no entra bajo la barra de estado ni, en
+     horizontal, bajo la isla dinámica. Sin cover, o donde no hay áreas seguras (Android, escritorio), los env() valen 0 y
+     nada cambia. El borde inferior lo descuentan la barra, el relleno del shell, las hojas y los diálogos. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   background-color: var(--color-surface-canvas);
   color: var(--color-text-primary);
   font-family: var(--font-onest), sans-serif;

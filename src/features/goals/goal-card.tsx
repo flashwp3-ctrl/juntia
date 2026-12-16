@@ -65,7 +65,7 @@ export function GoalFallback({ goal, size, peek = false, fanned = false }: { goa
       <span data-goal-fallback="" aria-hidden="true" className={`pointer-events-none absolute font-serif leading-none font-medium text-[color:var(--goal-tint-initial)] select-none ${size === "card" ? "-right-3 -bottom-16 text-[248px]" : "-right-6 -bottom-24 text-[min(88vw,440px)] lg:-bottom-28 lg:text-[min(44vw,560px)]"}`}>
         {goal.name.trim().charAt(0).toLocaleUpperCase("es-CO")}
       </span>
-      <AppIcon name={goalTypeIcon[goal.goalType]} weight="duotone" size={size === "card" ? 30 : 44} className={`absolute text-[color:var(--goal-tint-icon)] ${peek ? `hidden ${fanned ? "lg:block" : ""}` : ""} ${size === "card" ? "top-[20px] right-[20px]" : "top-[max(20px,env(safe-area-inset-top))] left-6 lg:top-10 lg:left-10"}`} />
+      <AppIcon name={goalTypeIcon[goal.goalType]} weight="duotone" size={size === "card" ? 30 : 44} className={`absolute text-[color:var(--goal-tint-icon)] ${peek ? `hidden ${fanned ? "lg:block" : ""}` : ""} ${size === "card" ? "top-[20px] right-[20px]" : "top-[20px] left-6 lg:top-10 lg:left-10"}`} />
     </>
   );
 }

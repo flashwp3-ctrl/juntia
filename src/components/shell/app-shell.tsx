@@ -66,7 +66,7 @@ const sideIdle = "text-ink-secondary xl:text-[var(--comp-nav-muted-fg)] font-med
 function SideNav({ pathname }: { pathname: string | null }) {
   const onAccount = isCurrent(ACCOUNT_HREF, pathname);
   return (
-    <aside className="fixed inset-y-0 left-0 z-[var(--z-nav)] hidden w-[76px] flex-col overflow-y-auto border-r-[length:var(--border-hairline)] border-border bg-[var(--comp-sidebar-bg)] px-3 py-6 lg:flex xl:w-[15.5rem] xl:px-[18px] xl:py-7">
+    <aside className="fixed inset-y-0 left-0 z-[var(--z-nav)] hidden w-[76px] flex-col overflow-y-auto border-r-[length:var(--border-hairline)] border-border bg-[var(--comp-sidebar-bg)] px-3 pt-[calc(24px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))] lg:flex xl:w-[15.5rem] xl:px-[18px] xl:pt-[calc(28px+env(safe-area-inset-top))] xl:pb-[calc(28px+env(safe-area-inset-bottom))]">
       {/* Marca 1c (09b): el isotipo de 28 en el rail, en lugar de la «J»; el logotipo (isotipo de 26 + «Juntia» a 28) en el sidebar. */}
       <div className="flex justify-center pb-[18px] xl:justify-start xl:px-2.5 xl:pb-[22px]">
         <Logo variant="isotype" size={28} className="xl:hidden" />

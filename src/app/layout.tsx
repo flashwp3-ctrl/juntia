@@ -28,8 +28,12 @@ export const metadata: Metadata = {
 };
 
 // Decisión 50.6: antes de hidratar, theme-color sigue al sistema (una etiqueta por esquema); después, PwaClient la ajusta al
-// tema elegido en Mi cuenta. Sin viewportFit: "cover" (ADR-026 §3).
+// tema elegido en Mi cuenta. viewportFit "cover" (enmienda de ADR-026, hallazgo de V3 en iPhone 17 Pro Max, pendiente de
+// los fundadores): sin él, iOS instalado extiende la página hasta el borde inferior pero env(safe-area-inset-*) vale 0, y la
+// barra inferior quedaba sobre el indicador de inicio y cortada por las esquinas. Con él, las áreas seguras valen lo que
+// miden; el body descuenta la superior y las laterales (globals.css) y la barra, las hojas y los diálogos, la inferior.
 export const viewport: Viewport = {
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: colors.canvasLight },
     { media: "(prefers-color-scheme: dark)", color: colors.canvasDark },

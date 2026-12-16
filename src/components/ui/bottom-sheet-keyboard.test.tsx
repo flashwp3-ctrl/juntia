@@ -1,0 +1,134 @@
+// BottomSheet con el teclado nativo, con un `visualViewport` simulado — capa: componentes (Vitest + RTL). Hallazgo de V3 en
+// iPhone 17 Pro Max (15 dic 2026): con el teclado abierto, la parte de arriba de la hoja (el monto de Anotar) quedaba fuera
+// de la vista. jsdom no hace layout: aquí se comprueba lo que la hoja escribe (bottom, alto máximo, safe area) y que lleva el
+// campo enfocado a la vista; que se vea bien lo confirma el fundador en su iPhone.
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BottomSheet, revealFocused } from "./bottom-sheet";
+
+type Listener = () => void;
+class FakeVisualViewport {
+  height: number;
+  offsetTop = 0;
+  scale = 1;
+  private listeners = new Set<Listener>();
+  constructor(height: number) { this.height = height; }
+  addEventListener(_: string, listener: Listener) { this.listeners.add(listener); }
+  removeEventListener(_: string, listener: Listener) { this.listeners.delete(listener); }
+  set(height: number, offsetTop: number) { this.height = height; this.offsetTop = offsetTop; act(() => { for (const listener of this.listeners) listener(); }); }
+}
+
+let viewport: FakeVisualViewport;
+beforeEach(() => {
+  vi.spyOn(window, "innerHeight", "get").mockReturnValue(956);
+  viewport = new FakeVisualViewport(956);
+  Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(window, "visualViewport");
+});
+
+function sheetParts() {
+  const sheet = document.querySelector<HTMLElement>("[data-bottom-sheet]")!;
+  const body = screen.getByLabelText("Monto").closest<HTMLElement>(".overflow-y-auto")!;
+  return { sheet, body };
+}
+
+function renderSheet() {
+  render(
+    <BottomSheet open onOpenChange={() => {}} title="Anotar gasto" bare>
+      <label htmlFor="monto">Monto</label>
+      <input id="monto" />
+      <div data-sheet-dock="">
+        <button type="button">Guardar</button>
+      </div>
+    </BottomSheet>,
+  );
+  return sheetParts();
+}
+
+describe("BottomSheet con el teclado (visualViewport simulado)", () => {
+  it("sin teclado: apoyada abajo, alto máximo de la parada full y el safe area inferior de siempre", () => {
+    const { sheet, body } = renderSheet();
+    expect(sheet.style.bottom).toBe("0px");
+    expect(body.style.maxHeight).toBe("min(100dvh - 96px, 860px)");
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("");
+  });
+
+  it("teclado con offsetTop 0: sobre el teclado y con el alto visible − 96; el safe area inferior queda debajo del teclado", () => {
+    const { sheet, body } = renderSheet();
+    viewport.set(576, 0);
+    expect(sheet.style.bottom).toBe("380px");
+    expect(body.style.maxHeight).toBe("min(100dvh - 476px, 480px)");
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("0px");
+  });
+
+  it("teclado con el viewport desplazado (iOS): el alto máximo sigue siendo lo visible − 96, no el layout − 96 − inset", () => {
+    const { sheet, body } = renderSheet();
+    viewport.set(576, 300);
+    expect(sheet.style.bottom).toBe("80px");
+    // Antes: calc(100dvh - 176px) = 780 px en un layout de 956, con el borde superior en y = 96 y lo visible desde y = 300.
+    expect(body.style.maxHeight).toBe("min(100dvh - 176px, 480px)");
+  });
+
+  it("al cerrar el teclado vuelve a la geometría sin teclado", () => {
+    const { sheet, body } = renderSheet();
+    viewport.set(576, 300);
+    viewport.set(956, 0);
+    expect(sheet.style.bottom).toBe("0px");
+    expect(body.style.maxHeight).toBe("min(100dvh - 96px, 860px)");
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("");
+  });
+
+  it("el cuerpo de la hoja respeta las áreas seguras laterales en horizontal", () => {
+    const { body } = renderSheet();
+    expect(body.className).toMatch(/pl-\[max\(1\.25rem,env\(safe-area-inset-left\)\)\]/);
+    expect(body.className).toMatch(/pr-\[max\(1\.25rem,env\(safe-area-inset-right\)\)\]/);
+  });
+});
+
+describe("revealFocused", () => {
+  function rect(top: number, bottom: number) {
+    return { top, bottom, height: bottom - top, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+  }
+
+  it("desplaza el área de la hoja para mostrar el campo enfocado y su etiqueta, sin contar el pie fijo", () => {
+    const { body } = renderSheet();
+    const input = screen.getByLabelText("Monto");
+    const label = screen.getByText("Monto");
+    const dock = document.querySelector<HTMLElement>("[data-sheet-dock]")!;
+    vi.spyOn(body, "getBoundingClientRect").mockReturnValue(rect(400, 800));
+    vi.spyOn(dock, "getBoundingClientRect").mockReturnValue(rect(700, 800));
+    vi.spyOn(label, "getBoundingClientRect").mockReturnValue(rect(640, 660));
+    vi.spyOn(input, "getBoundingClientRect").mockReturnValue(rect(664, 720));
+    input.focus();
+    body.scrollTop = 0;
+    revealFocused(body);
+    // Visible hasta 800 − 100 (pie) − 12 = 688: el campo termina en 720, así que baja 32.
+    expect(body.scrollTop).toBe(32);
+  });
+
+  it("sube para mostrar la etiqueta si quedó por encima del área", () => {
+    const { body } = renderSheet();
+    const input = screen.getByLabelText("Monto");
+    const label = screen.getByText("Monto");
+    vi.spyOn(body, "getBoundingClientRect").mockReturnValue(rect(400, 800));
+    vi.spyOn(label, "getBoundingClientRect").mockReturnValue(rect(380, 400));
+    vi.spyOn(input, "getBoundingClientRect").mockReturnValue(rect(404, 460));
+    input.focus();
+    body.scrollTop = 100;
+    revealFocused(body);
+    expect(body.scrollTop).toBe(68);
+  });
+
+  it("no mueve nada si el foco está en el pie (Guardar) o en un botón", () => {
+    const { body } = renderSheet();
+    vi.spyOn(body, "getBoundingClientRect").mockReturnValue(rect(400, 800));
+    screen.getByRole("button", { name: "Guardar" }).focus();
+    body.scrollTop = 10;
+    revealFocused(body);
+    expect(body.scrollTop).toBe(10);
+  });
+});

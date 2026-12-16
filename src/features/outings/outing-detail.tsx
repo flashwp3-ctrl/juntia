@@ -54,9 +54,9 @@ function Hero({ data, back }: { data: OutingDetailPage; back: string }) {
   return (
     // D4: el héroe es el destino de la continuidad `plan-photo-{id}` desde la tarjeta de Inicio y desde la de la lista.
     <PlanMorph id={outing.id}>
-    <div className="relative isolate flex min-h-[300px] flex-col justify-end overflow-hidden px-5 pt-[max(72px,env(safe-area-inset-top))] pb-10 text-ink lg:aspect-[4/5] lg:min-h-0 lg:rounded-[var(--radius-xl)] lg:px-6 lg:pb-6">
+    <div className="relative isolate flex min-h-[300px] flex-col justify-end overflow-hidden px-5 pt-[72px] pb-10 text-ink lg:aspect-[4/5] lg:min-h-0 lg:rounded-[var(--radius-xl)] lg:px-6 lg:pb-6">
       <OutingFallback plan={outing} size="hero" />
-      <PlanBackLink planId={outing.id} href={back} aria-label={copy.outings.detail.back} className="absolute top-[max(16px,env(safe-area-inset-top))] left-4 z-10 grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken lg:hidden">
+      <PlanBackLink planId={outing.id} href={back} aria-label={copy.outings.detail.back} className="absolute top-4 left-4 z-10 grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken lg:hidden">
         <AppIcon name="caret-left" weight="bold" size={18} />
       </PlanBackLink>
       <div className="relative flex flex-col gap-2">

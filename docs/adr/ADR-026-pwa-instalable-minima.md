@@ -24,7 +24,7 @@
 
 ## 3. Lo que este ADR no decide
 
-No hay modo offline, cola de sincronización, lectura desde caché, notificaciones push, aviso de instalación propio (`beforeinstallprompt`), pantallas de arranque de iOS por tamaño ni `viewport-fit=cover`. Tampoco CSP para la app: si algún día se añade, necesitará `worker-src 'self'` y `manifest-src 'self'`, y la página offline, hashes para lo que tenga en línea.
+No hay modo offline, cola de sincronización, lectura desde caché, notificaciones push, aviso de instalación propio (`beforeinstallprompt`), pantallas de arranque de iOS por tamaño ni `viewport-fit=cover` (**ver la enmienda de §9**, pendiente de aprobación de los fundadores, que propone declararlo). Tampoco CSP para la app: si algún día se añade, necesitará `worker-src 'self'` y `manifest-src 'self'`, y la página offline, hashes para lo que tenga en línea.
 
 ## 4. Requisitos obligatorios
 
@@ -93,3 +93,27 @@ Se integran en V3 básica; no son condición del merge.
 - La aceptación técnica de MVP-1 (nivel A) y las de las specs no se reabren: es un cambio aditivo del shell, sin migraciones ni cambios de esquema.
 - El despliegue que se verifica en V12, V16 y V3 pasa a ser el que incluye la PWA (decisión 49.2).
 - Reversión: el reemplazo de baja de 2.7 y quitar el registro; después, borrar el manifest y los iconos si se quiere volver a no ser instalable.
+
+## 9. Enmienda 1 — `viewport-fit=cover` y el teclado en las hojas (**pendiente de aprobación de los fundadores**)
+
+**Estado:** propuesta, **pendiente de aprobación de los fundadores**. La implementa el PR de código que la acompaña, en borrador; no se fusiona sin ese «sí». · **Origen:** V3, la prueba en el teléfono antes del primer dato real (15 de diciembre de 2026), con la app instalada en un **iPhone 17 Pro Max** y abierta desde el icono (modo standalone).
+
+**Hallazgos.**
+
+1. **La barra inferior queda pegada al borde.** Sus esquinas redondeadas se cortan con las del teléfono y queda encima del indicador de inicio. **Causa:** sin `viewport-fit=cover`, iOS instalado extiende la página hasta el borde inferior de la pantalla pero `env(safe-area-inset-*)` vale 0, así que el `pb-[calc(8px+env(safe-area-inset-bottom))]` de la barra (y el resto de las reglas de área segura del diseño: RESPONSIVE_SPECIFICATIONS.md, «Safe areas») no descuentan nada. §3 lo había dejado fuera de este ADR.
+2. **El teclado tapa el monto de «Anotar gasto».** No depende de esta decisión, pero se encontró en la misma prueba. **Causa:** en iOS el teclado no encoge el layout viewport sino el visual, y iOS lo desplaza (`visualViewport.offsetTop`) para llevar el campo a la vista. La hoja se apoyaba bien en el teclado, pero su alto máximo salía del layout viewport (`100dvh − 96 − teclado`): su borde superior quedaba siempre 96 px por debajo del borde superior del layout, y con el viewport visual desplazado más de 96 px, la parte de arriba de la hoja quedaba fuera de la vista.
+
+**Cambio.**
+
+1. `viewport` declara `viewportFit: "cover"`. El `body` descuenta las áreas seguras superior y laterales; la barra inferior, el relleno del shell, el rail de escritorio, las hojas y los diálogos descuentan la inferior (la mayoría ya lo hacía y ahora recibe un valor real). Las pantallas inmersivas (meta y plan) dejan de sumar la superior por su cuenta, para no descontarla dos veces. `statusBarStyle` sigue en `"default"`. La página «Sin conexión» no cambia: es autónoma, tiene su propia etiqueta `viewport` sin `cover` y su contenido va centrado con relleno, así que su caché no cambia de versión.
+2. `BottomSheet` mide el teclado con el alto visible además del desplazamiento: el alto máximo es el menor entre el de antes y **lo visible − 96**, así que el borde superior de la hoja queda siempre 96 px por debajo del borde superior visible (la parada `full` de §BottomSheet, medida sobre lo que se ve). Con el teclado abierto, el relleno inferior de la hoja no suma el área segura (queda debajo del teclado). Al enfocar un campo, y cada vez que el teclado cambia de alto, la hoja desplaza **solo su área desplazable** para mostrar el campo y su etiqueta, sin contar el pie fijo de «Guardar». Vale para todas las hojas que usan `BottomSheet`; la presentación como diálogo desde 768 px, el arrastre y el movimiento reducido no cambian.
+
+**Por qué `cover` y no otra salida.** La alternativa sin tocar este ADR es un relleno fijo bajo `@media (display-mode: standalone)` (por ejemplo, 34 px). Se descarta: adivina la medida de cada teléfono (los iPhone con botón de inicio no tienen indicador; en horizontal la medida y los lados cambian), no cubre los bordes laterales en horizontal y deja sin efecto las reglas de área segura que el diseño ya pide. `cover` es lo que hace que `env()` devuelva la medida real; donde no hay áreas seguras (Android sin recortes, escritorio), `env()` sigue en 0 y nada cambia.
+
+**Lo que queda por verificar [V]** (no se dio por verificado: el PR se escribió sin un iPhone).
+
+- Con `statusBarStyle: "default"` y `cover`, si iOS instalado pinta la página debajo de la barra de estado (área segura superior en 0) o detrás de ella (el `body` la descuenta). En el segundo caso, una página más corta que la pantalla puede desplazarse lo que mide esa área.
+- El borde inferior de la barra, las hojas y los avisos sobre el indicador de inicio, y los bordes laterales en horizontal.
+- Con el teclado abierto, en Safari y en la app instalada: el monto y su etiqueta a la vista, «Guardar» alcanzable desplazando la hoja.
+
+**Consecuencias.** §3 deja de excluir `viewport-fit=cover`. Sin dependencias, migraciones ni cambios en el service worker, el manifest o la página offline; R1 a R14 no cambian. Reversión: quitar `viewportFit` (los `env()` vuelven a valer 0 en iOS instalado y el resto de las reglas queda inerte).
