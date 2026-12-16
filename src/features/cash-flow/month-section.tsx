@@ -6,6 +6,7 @@
 // «Entró» y «Salió», en su propia fila. La diferencia de lo real es una frase con su alcance, sin color de alerta (P-2).
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
+import { ExitState } from "@/components/shell/provisional-state";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
 import { cop, dateLabel } from "@/features/credits/format";
@@ -16,7 +17,6 @@ import { monthName, shortDate } from "@/lib/format";
 import { addMonths } from "@/domain/cash-flow";
 import { Apart, B2Table, body, cardClass, Dashed, KeyValue, Line, Mark, meta, Note, overline, Pane, Subhead, textLink } from "./flow-ui";
 import type { CommitmentModel, FlowModel, ForecastModel, Frequency, InstanceRow, MovementRow, RealModel, SplitLabel } from "./model";
-import { linkStyles } from "./paths";
 
 const c = copy.cashFlow;
 const ACTIVITY = "/actividad";
@@ -434,22 +434,23 @@ function YourShare({ model }: { model: FlowModel }) {
 
 // ---------------------------------------------------------------------------------------------------------------------
 // 11·1i · El vacío: qué es Flujo y los dos caminos (Anotar y Recurrentes). Flujo solo lee.
+// VI3 (pasada visual del 16 dic 2026; decisión de los fundadores, «Inclúyelos también»): SUSTITUYE lo que dibujaba el comp
+// aprobado 11·1i (ficha de 56 con radio 18, tarjeta y dos botones) por la regla general de los vacíos (handoff: ficha de 88
+// y texto útil; una sola acción): el estado vacío común (ExitState), sin tarjeta, con «Anotar un movimiento», la primera del
+// comp y la que empieza el flujo, como única acción principal, y «Crear una recurrencia» como enlace de texto secundario.
+// El copy es el mismo; el ícono, el mismo `arrows-left-right` girado del comp.
 // ---------------------------------------------------------------------------------------------------------------------
 function EmptyMonth({ context }: { context: "me" | "us" }) {
   const annotate = useOptionalAnnotate();
   return (
-    <section className="flex max-w-[760px] flex-col gap-3.5 rounded-[22px] bg-raised px-5 py-7 lg:p-10">
-      <span aria-hidden="true" className="grid size-14 place-items-center rounded-[18px] bg-overlay text-ink-secondary"><AppIcon name="arrows-left-right" weight="bold" size={28} className="rotate-90" /></span>
-      <h2 className="font-serif text-[length:var(--title-l-size)] leading-[1.2] font-medium text-balance text-ink lg:text-[2rem]">{c.empty.title}</h2>
-      <p className="text-[0.9375rem] leading-[1.5] text-pretty text-ink">{c.empty.body[context]}</p>
-      <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap">
-        {annotate ? (
-          <Button icon="plus" onClick={(e) => annotate.openFrom(e.currentTarget)}>{c.empty.annotate}</Button>
-        ) : null}
-        <Link href={RECURRING} className={linkStyles.secondary}><AppIcon name="repeat" weight="bold" size={18} />{c.empty.recurrence}</Link>
-      </div>
-      <p className="flex items-start gap-1.5 text-[0.75rem] leading-[1.4] text-ink"><AppIcon name="info" weight="bold" size={14} className="mt-px shrink-0" />{c.empty.readOnly}</p>
-    </section>
+    <div data-flow-empty="">
+      <ExitState icon="arrows-left-right" iconClassName="rotate-90" title={c.empty.title} description={c.empty.body[context]}
+        actions={<>
+          {annotate ? <Button icon="plus" onClick={(e) => annotate.openFrom(e.currentTarget)}>{c.empty.annotate}</Button> : null}
+          <Link href={RECURRING} className={textLink}><AppIcon name="repeat" weight="bold" size={16} />{c.empty.recurrence}</Link>
+        </>}
+        note={<p className="mx-auto flex max-w-[320px] items-start gap-1.5 text-[0.75rem] leading-[1.4] text-ink lg:mx-0 lg:max-w-none"><AppIcon name="info" weight="bold" size={14} className="mt-px shrink-0" />{c.empty.readOnly}</p>} />
+    </div>
   );
 }
 

@@ -1,0 +1,60 @@
+// VI3 (pasada visual del 16 dic 2026; decisión de los fundadores, «Inclúyelos también») — capa: componentes (Vitest + RTL).
+// Con Actividad vacía a 1440 no hay nada que elegir: el panel «Elige un movimiento» no se muestra y el vacío ocupa las dos
+// columnas. jsdom no evalúa `:has()`, así que se prueba la estructura de la que depende: la marca `data-activity-empty`
+// solo en el vacío real (Yo y Nosotros), dentro de la columna de la lista (`peer/list`, que ocupa las dos columnas con ella),
+// y el panel que se oculta con esa marca; con movimientos, la marca no está y el panel sigue como hoy.
+import { render } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { saraPrivateOctober2026, sharedOctober2026 } from "@/domain/golden/october-2026";
+import { ContextProvider } from "@/components/shell/context-selector";
+import { AnnotateProvider } from "@/features/expenses/annotate-provider";
+import type { SharedTransaction } from "@/lib/db/types";
+import { ActivityFiltersProvider } from "./activity-filters";
+import { ActivityScreen } from "./activity-screen";
+
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }), usePathname: () => "/actividad" }));
+const idle = { create: vi.fn(), update: vi.fn(), voidTransaction: vi.fn() };
+const members = [{ userId: "sara", name: "Sara", joinOrder: 1 as const, isMe: true }, { userId: "tomas", name: "Tomás", joinOrder: 2 as const, isMe: false }];
+const navigation = { previous: null, next: null };
+const emptySummary = { totalMinor: "0", count: 0, byCategory: {} };
+const expenses: SharedTransaction[] = sharedOctober2026.map((row) => ({ ...row, createdBy: row.payerUserId, updatedBy: null, movedFromMe: false }));
+
+function screenOf(props: Partial<Parameters<typeof ActivityScreen>[0]>) {
+  // El contexto elegido en el cliente coincide con el del servidor, como al llegar a la pantalla.
+  window.localStorage.setItem("juntia:context", props.server ?? "me");
+  const { container } = render(
+    <ContextProvider><AnnotateProvider actions={idle}><ActivityFiltersProvider>
+      <ActivityScreen server="me" today="2026-10-31" listMonth="2026-10" data={null} {...props} />
+    </ActivityFiltersProvider></AnnotateProvider></ContextProvider>,
+  );
+  const aside = container.querySelector<HTMLElement>("aside")!;
+  const list = aside.previousElementSibling as HTMLElement;
+  return { container, aside, list };
+}
+
+describe("VI3: Actividad vacía no ofrece «Elige un movimiento»", () => {
+  it("Yo, mes vacío: la marca del vacío está en la columna de la lista, que ocupa las dos columnas, y el panel se oculta", () => {
+    const { list, aside } = screenOf({ server: "me", data: { ok: true, value: { rows: [], month: "2026-10", navigation } } });
+    expect(list.querySelector("[data-activity-empty]")).toBeTruthy();
+    expect(list.className).toContain("peer/list");
+    expect(list.className).toContain("has-[[data-activity-empty]]:col-span-2");
+    expect(aside.className).toContain("peer-has-[[data-activity-empty]]/list:hidden");
+  });
+
+  it("Nosotros, mes vacío: igual", () => {
+    const { list, aside } = screenOf({ server: "us", couple: { data: { ok: true, value: { expenses: [], settlements: [], summary: emptySummary, month: "2026-10", navigation } }, members } });
+    expect(list.querySelector("[data-activity-empty]")).toBeTruthy();
+    expect(aside.className).toContain("peer-has-[[data-activity-empty]]/list:hidden");
+  });
+
+  it("con movimientos y ninguno elegido, no hay marca: el panel «Elige un movimiento» sigue como hoy", () => {
+    const me = screenOf({ server: "me", data: { ok: true, value: { rows: [...saraPrivateOctober2026], month: "2026-10", navigation } } });
+    expect(me.container.querySelector("[data-activity-empty]")).toBeNull();
+    expect(me.aside.textContent).not.toBe("");
+  });
+
+  it("Nosotros con movimientos: tampoco hay marca", () => {
+    const { container } = screenOf({ server: "us", couple: { data: { ok: true, value: { expenses, settlements: [], summary: { totalMinor: "284000000", count: 6, byCategory: {} }, month: "2026-10", navigation } }, members } });
+    expect(container.querySelector("[data-activity-empty]")).toBeNull();
+  });
+});

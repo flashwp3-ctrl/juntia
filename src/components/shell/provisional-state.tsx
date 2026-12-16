@@ -15,6 +15,10 @@ type StateBlockProps = {
   /** Salidas que sí funcionan (Ir a Inicio, Reintentar). Nunca en los estados vacíos. */
   actions?: ReactNode;
   tone: "empty" | "unavailable" | "danger";
+  /** Clase del ícono de la ficha (Flujo gira `arrows-left-right` para leerlo en vertical, como su comp 11·1i). */
+  iconClassName?: string;
+  /** Una nota bajo las acciones (Flujo: «Flujo solo lee…»). */
+  note?: ReactNode;
 };
 
 const chips = {
@@ -31,10 +35,10 @@ const chips = {
  * dentro de un módulo (Metas en Inicio) use la misma ficha que los vacíos de pantalla, sin una caja propia (VI1 y VI3 de la
  * pasada visual del 16 dic 2026: el punteado queda para lo pendiente, DESIGN_SYSTEM.md §1.5).
  */
-export function StateChip({ icon, tone = "empty", className = "" }: { icon: AppIconName; tone?: StateBlockProps["tone"]; className?: string }) {
+export function StateChip({ icon, tone = "empty", className = "", iconClassName }: { icon: AppIconName; tone?: StateBlockProps["tone"]; className?: string; iconClassName?: string }) {
   return (
     <span aria-hidden="true" data-state-chip={tone} className={`grid size-[88px] shrink-0 place-items-center rounded-[28px] ${chips[tone]} ${className}`}>
-      <AppIcon name={icon} weight="duotone" size={42} />
+      <AppIcon name={icon} weight="duotone" size={42} className={iconClassName} />
     </span>
   );
 }
@@ -46,7 +50,7 @@ export function StateChip({ icon, tone = "empty", className = "" }: { icon: AppI
 // viewport (al 200 %, el título se movía a 438–440 px). Con la fuente raíz ampliada, además, los márgenes laterales
 // crecen y entre 360 y 399 px no caben 320: el contenedor (@container) pasa entonces a un segundo ancho fijo de 280 px,
 // el que deja libre una pantalla de 360 px al 200 %. Así el bloque solo tiene dos anchos posibles y nunca sigue al viewport.
-function StateBlock({ icon, title, description, headingLevel = 2, actions, tone }: StateBlockProps) {
+function StateBlock({ icon, title, description, headingLevel = 2, actions, tone, iconClassName, note }: StateBlockProps) {
   const Heading = headingLevel === 1 ? "h1" : "h2";
   return (
     <div className="@container">
@@ -54,7 +58,7 @@ function StateBlock({ icon, title, description, headingLevel = 2, actions, tone 
         data-provisional-state={tone}
         className="mx-auto mt-14 flex max-w-[320px] flex-col items-center gap-3.5 text-center @max-[320px]:max-w-[280px] lg:mx-0 lg:mt-12 lg:max-w-[34rem] lg:items-start lg:gap-4 lg:text-left"
       >
-        <StateChip icon={icon} tone={tone} className="lg:mb-2" />
+        <StateChip icon={icon} tone={tone} className="lg:mb-2" iconClassName={iconClassName} />
         <Heading className="font-serif text-[length:var(--state-title-size)] leading-[var(--display-l-line)] font-medium tracking-[var(--display-l-tracking)] text-ink text-balance [--state-title-size:1.75rem] lg:[--state-title-size:2.1875rem]">
           {title}
         </Heading>
@@ -62,6 +66,7 @@ function StateBlock({ icon, title, description, headingLevel = 2, actions, tone 
           {description}
         </p>
         {actions ? <div className="mt-3 flex flex-wrap justify-center gap-3 lg:justify-start">{actions}</div> : null}
+        {note}
       </section>
     </div>
   );

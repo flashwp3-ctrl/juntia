@@ -83,7 +83,7 @@ export function CoupleActivityView({ expenses, settlements, month, today, naviga
   const stale = expenses.length === 0 && settlements.length === 0 && (summary?.count ?? 0) > 0;
   if (expenses.length === 0 && settlements.length === 0 && goalEntries.length === 0 && !stale) {
     return (
-      <div className="flex flex-col gap-4 pt-5 lg:pt-8">
+      <div data-activity-empty="" className="flex flex-col gap-4 pt-5 lg:pt-8">
         <MonthNav month={month} navigation={navigation} />
         <ExitState icon="tray" title={copy.activity.coupleEmpty.title} description={copy.activity.coupleEmpty.description} actions={<AnnotateFirst label={copy.activity.coupleEmpty.action} />} />
       </div>
