@@ -7,7 +7,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { onestSemiboldEm } from "@/lib/text-fit";
 import { MotionProvider } from "@/components/motion-provider";
-import { knobStart, Segmented } from "./segmented";
+import { fixedWidthBox, knobStart, Segmented } from "./segmented";
 
 const calls = vi.hoisted(() => ({ animate: [] as unknown[][], reduced: false }));
 vi.mock("motion/react", async (original) => {
@@ -92,16 +92,43 @@ describe("Segmented · perilla", () => {
   });
 });
 
+// PR #207 (fundadores, 15 dic 2026, literal: «sí, de acuerdo con tu recomendación»): iguales cuando caben; si no, cada
+// segmento vuelve a su ancho natural y, si ni así caben, pasan a otra fila (F79). Todo en em del texto en Onest (005 · PR B):
+// nada se mide en el navegador. jsdom no hace layout: aquí se fijan los valores que lo deciden; la geometría a 390 y a 320
+// con la letra al 200 % está en las capturas del PR (docs/audits/2026-12-pr207/selector-ancho).
 describe("Segmented · fixedWidth", () => {
-  it("todos los segmentos miden lo que la etiqueta más larga, en em más el relleno", () => {
+  const equal = `calc(${onestSemiboldEm("Nosotros")}em + 1.5rem)`;
+  const natural = (label: string) => `max(44px, calc(${onestSemiboldEm(label)}em + 1.5rem))`;
+
+  it("cada segmento parte de su ancho natural y crece como mucho hasta el de la etiqueta más larga", () => {
     render(<Segmented role="radiogroup" label="Contexto" options={options} value="me" onValueChange={() => {}} fixedWidth />);
-    const width = `calc(${onestSemiboldEm("Nosotros")}em + 1.5rem)`;
-    for (const name of ["Yo", "Nosotros"]) expect(screen.getByRole("radio", { name }).style.width).toBe(width);
+    for (const name of ["Yo", "Nosotros"]) {
+      const segment = screen.getByRole("radio", { name });
+      expect(segment.style.maxWidth).toBe(equal);
+      // jsdom quita el calc() anidado dentro de max(): se comprueba el mínimo de 44 px y el ancho del texto en em.
+      expect(segment.getAttribute("style")).toContain(`flex: 1 1 max(44px, ${onestSemiboldEm(name)}em + 1.5rem)`);
+    }
+  });
+
+  it("el riel llena su caja y deja pasar los segmentos a otra fila si no caben ni los naturales", () => {
+    render(<Segmented role="radiogroup" label="Contexto" options={options} value="me" onValueChange={() => {}} fixedWidth />);
+    const rail = screen.getByRole("radiogroup", { name: "Contexto" });
+    expect(rail.className).toMatch(/\bw-full\b/);
+    expect(rail.className).toMatch(/\bflex-wrap\b/);
+    expect(rail.className).not.toMatch(/\binline-flex\b/);
+  });
+
+  it("fixedWidthBox: parte de la suma de los naturales, nunca más ancha que su fila, y crece hasta los segmentos iguales", () => {
+    const box = fixedWidthBox(["Yo", "Nosotros"]);
+    const sum = `calc(${natural("Yo")} + ${natural("Nosotros")} + 6px)`;
+    expect(box).toEqual({ flex: `1 1 ${sum}`, minWidth: `min(100%, ${sum})`, maxWidth: `calc(2 * ${equal} + 6px)`, fontSize: "var(--label-m-size)" });
   });
 
   it("con stretch no fija el ancho", () => {
     render(<Segmented role="radiogroup" label="Contexto" options={options} value="me" onValueChange={() => {}} fixedWidth stretch />);
-    expect(screen.getByRole("radio", { name: "Yo" }).style.width).toBe("");
+    const segment = screen.getByRole("radio", { name: "Yo" });
+    expect(segment.style.maxWidth).toBe("");
+    expect(segment.getAttribute("style")).toBeNull();
   });
 });
 

@@ -174,9 +174,11 @@ type PageHeaderProps = {
 // Si no caben en una línea (texto al 200 %), el selector baja de línea y sigue a la derecha: nunca se monta sobre el título.
 // F08 (auditoría Impeccable, nov 2026): el saludo «Hola, {nombre}» con nombres de 6 letras o más no cabía a 390 junto al
 // avatar y el selector. Primero escala: por debajo de 1024, un título de más de 10 caracteres junto al selector baja a
-// 6,2vw (24 px a 390; «Hola, Sara» y los destinos conservan su tamaño). Si aun así no cabe, cede ancho y se trunca con «…»;
-// solo baja de línea cuando no le quedan ni 6rem, que en rem crece con el texto ampliado. El relleno vertical con margen negativo deja sitio a tildes y descendentes
-// dentro del recorte sin cambiar el alto del encabezado.
+// 6,2vw (24 px a 390; «Hola, Sara» y los destinos conservan su tamaño). PR #207 (fundadores, 15 dic 2026, literal: «sí, de
+// acuerdo con tu recomendación»): el título nunca se trunca. Ocupa su ancho entero; el selector Yo/Nosotros toma lo que
+// sobra, desde sus segmentos naturales hasta iguales (fixedWidthBox). Si ni los naturales caben, el selector baja de línea
+// (como F79) y, solo si el título no cabe ni solo en su fila (letra al 200 % a 320), el título parte en dos líneas. El
+// relleno vertical con margen negativo deja sitio a tildes y descendentes sin cambiar el alto del encabezado.
 export function PageHeader({ title, variant = "destination", backHref = "/" }: PageHeaderProps) {
   const account = variant === "account";
   const back = variant === "back";
@@ -193,11 +195,11 @@ export function PageHeader({ title, variant = "destination", backHref = "/" }: P
         <AccountButton className="-ml-0.5 lg:hidden" />
       )}
       {title ? (
-        <h1 className={`-my-[0.14em] min-w-0 max-w-full flex-[1_1_6rem] truncate py-[0.14em] font-serif ${long ? "text-[clamp(1.375rem,6.2vw,1.875rem)]" : "text-[clamp(1.5625rem,7.4vw,1.875rem)]"} leading-none font-medium tracking-[var(--display-xl-tracking)] text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]`}>
+        <h1 className={`-my-[0.14em] max-w-full flex-[0_1_auto] py-[0.14em] font-serif ${long ? "text-[clamp(1.375rem,6.2vw,1.875rem)]" : "text-[clamp(1.5625rem,7.4vw,1.875rem)]"} leading-none font-medium tracking-[var(--display-xl-tracking)] text-ink lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))] lg:leading-[var(--display-xl-line)]`}>
           {title}
         </h1>
       ) : null}
-      {account ? null : <ContextSelector className="ml-auto shrink-0 xl:hidden" />}
+      {account ? null : <ContextSelector className="ml-auto xl:hidden" />}
     </header>
   );
 }

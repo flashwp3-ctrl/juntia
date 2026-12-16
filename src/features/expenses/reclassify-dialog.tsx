@@ -115,7 +115,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
   const partner = members.find((member) => !member.isMe)!;
   const title = transaction.description ?? copy.categories[transaction.categoryId];
   const [step, setStep] = useState<"choose" | "preview">("choose");
-  const [split, setSplit] = useState<SplitDraft>(() => ({ ...initialSplit(members, null), payerUserId: me.userId }));
+  const [split, setSplit] = useState<SplitDraft>(() => ({ ...initialSplit(members), payerUserId: me.userId }));
   const [base, setBase] = useState<{ state: "loading" } | { state: "ready"; value: MovePreviewBase } | { state: "failed" }>({ state: "loading" });
   const [confirmingClose, setConfirmingClose] = useState(false);
   const after = useCloseThen();

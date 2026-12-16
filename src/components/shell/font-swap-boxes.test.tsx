@@ -28,14 +28,22 @@ describe("cajas que no cambian con la fuente (opción A del PR B)", () => {
     expect(onestSemiboldEm("Ωψ")).toBeGreaterThanOrEqual(1.8);
   });
 
-  it("el selector Yo/Nosotros: los dos segmentos con el ancho del texto más largo en em más el relleno (PR 207); estirado (sidebar), sin él", () => {
-    render(<ContextProvider><ContextSelector /><div data-testid="side"><ContextSelector stretch /></div></ContextProvider>);
+  it("el selector Yo/Nosotros: anchos en em del texto en Onest, que no cambian con la fuente (PR 207: iguales si caben); estirado (sidebar), sin ellos", () => {
+    const { container } = render(<ContextProvider><ContextSelector /><div data-testid="side"><ContextSelector stretch /></div></ContextProvider>);
     const [compact] = screen.getAllByRole("radiogroup", { name: copy.context.label });
+    const equal = `calc(${Math.max(onestSemiboldEm(copy.context.me), onestSemiboldEm(copy.context.us))}em + 1.5rem)`;
     for (const option of [copy.context.me, copy.context.us]) {
-      expect(within(compact).getByRole("radio", { name: option }).style.width).toBe(`calc(${Math.max(onestSemiboldEm(copy.context.me), onestSemiboldEm(copy.context.us))}em + 1.5rem)`);
+      const segment = within(compact).getByRole("radio", { name: option });
+      expect(segment.style.maxWidth).toBe(equal);
+      expect(segment.getAttribute("style")).toContain(`${onestSemiboldEm(option)}em`);
     }
+    // La caja del selector en el encabezado: sin shrink-0 de clase y con la del fixedWidthBox (de los naturales a iguales).
+    const [box, side] = [...container.querySelectorAll<HTMLElement>("[data-context-selector]")];
+    expect(box.style.maxWidth).toContain(`2 * ${equal}`);
+    expect(box.style.fontSize).toBe("var(--label-m-size)");
+    expect(side.getAttribute("style")).toBeNull();
     const stretched = within(screen.getByTestId("side")).getByRole("radio", { name: copy.context.us });
-    expect(stretched.style.width).toBe("");
+    expect(stretched.getAttribute("style")).toBeNull();
   });
 
   it("la etiqueta de cada destino de la barra inferior ocupa su celda, con el texto centrado dentro", () => {

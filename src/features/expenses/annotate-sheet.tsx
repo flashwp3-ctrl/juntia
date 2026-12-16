@@ -287,7 +287,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
   const [draft, setDraft] = useState<Draft>(initial);
   // FR-062: el contexto de esta apertura nace con el de la app y no lo cambia el selector de la app.
   const [sheetContext, setSheetContext] = useState<ContextChoice>(() => (editingShared ? "us" : mode.kind === "edit" || !couple ? "me" : initialContext));
-  const [initialSplitDraft] = useState<SplitDraft | null>(() => (!couple ? null : mode.kind === "editShared" ? splitFromSaved(mode.expense, couple.members) : initialSplit(couple.members, couple.last)));
+  const [initialSplitDraft] = useState<SplitDraft | null>(() => (!couple ? null : mode.kind === "editShared" ? splitFromSaved(mode.expense, couple.members) : initialSplit(couple.members)));
   const [split, setSplit] = useState<SplitDraft | null>(initialSplitDraft);
   const [view, setView] = useState<"main" | "split" | "goal" | "plan">("main");
   // 006 PR B (T054; FR-050, FR-051): el plan de esta apertura; nunca preseleccionado. Solo al anotar un gasto nuevo.
@@ -465,7 +465,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
       const s = filled.split;
       // I1: un atajo con pagador y sin reparto (copiado de un gasto por importe) fija el pagador y deja el reparto inicial.
       splitNow = s.splitMode === null
-        ? { ...(base.split ?? initialSplit(couple.members, couple.last)), payerUserId: s.payerUserId }
+        ? { ...(base.split ?? initialSplit(couple.members)), payerUserId: s.payerUserId }
         : presetSplitDraft({ ...s, splitMode: s.splitMode }, couple.members);
       changeSplit(splitNow, true);
     } else if (base.split) {
@@ -746,6 +746,15 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
     // «Guardar sube con el teclado» (comp 1c y 2a): en la hoja móvil el pie va fijo al fondo del área desplazable, en las
     // dos vistas. Desde 768 px (diálogo) el pie no es fijo y el relleno es el del diálogo. El aviso de error sube con él.
     <div data-sheet-dock="" className="flex flex-col gap-3.5 max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:z-[1] max-md:-mx-5 max-md:bg-overlay max-md:px-5 max-md:pt-2 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]">
+      {/* B1 de la auditoría de UX (PR #207; fundadores, 15 dic 2026, «50/50, quien anota»): en Nosotros, el resumen de quién
+          pagó y el reparto va en el pie, sobre Guardar. Así se ve siempre antes de guardar, a 390 × 844 y con el teclado
+          abierto; antes iba al final del contenido y el pie fijo lo tapaba. */}
+      {view === "main" && lines && split ? (
+        <div ref={summaryRef}>
+          <SplitSummary payer={members.find((member) => member.userId === split.payerUserId) ?? members[0]} first={lines.first} second={lines.second} invalid={lines.invalid} onOpen={openSplit} disabled={isSaving} />
+          {splitInvalid ? <p id={splitStatusId} className="sr-only">{lines.second}</p> : null}
+        </div>
+      ) : null}
       {errorNotice}
       {sharedNotice}
       {goalNotice}
@@ -922,13 +931,6 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
           {editPlan.write.state.phase === "unknown" ? (
             <div data-edit-plan-unknown="">
               <WriteUnknown checking={editPlan.write.state.checking} notFound={editPlan.write.state.notFound} onRetry={() => void editPlan.write.retry()} onCheck={() => void editPlan.write.checkStatus()} />
-            </div>
-          ) : null}
-          {/* 2a: la fila resumen de 60 px bajo «Hoy · Nosotros», siempre a la vista. */}
-          {lines && split ? (
-            <div ref={summaryRef}>
-              <SplitSummary payer={members.find((member) => member.userId === split.payerUserId) ?? members[0]} first={lines.first} second={lines.second} invalid={lines.invalid} onOpen={openSplit} disabled={isSaving} />
-              {splitInvalid ? <p id={splitStatusId} className="sr-only">{lines.second}</p> : null}
             </div>
           ) : null}
         </>

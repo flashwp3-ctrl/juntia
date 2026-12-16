@@ -31,6 +31,9 @@ type SegmentedProps<T extends string> = {
    * (10 en Firefox) a 390 en todas las rutas. Desde el PR #207 (fundadores, 15 dic 2026, literal: «esto deberia tener igual
    * tamaño no?»), todos los segmentos toman el ancho de la etiqueta más larga, como los segmentados de iOS y de Material:
    * ninguna opción parece más importante y la perilla no cambia de tamaño al deslizarse. Solo sin `stretch`.
+   * Cuando no caben iguales (fundadores, 15 dic 2026, literal: «sí, de acuerdo con tu recomendación»), cada segmento cede
+   * hasta su ancho natural, también en em, y el título de al lado no se trunca. El grupo llena su caja: quien lo usa la
+   * dimensiona con `fixedWidthBox`.
    */
   fixedWidth?: boolean;
   /**
@@ -47,6 +50,25 @@ const RESUME_MS = 1000;
 
 const knobClass = "absolute -z-10 rounded-[11px] bg-[var(--comp-segmented-knob-bg)] shadow-raised";
 
+/** Ancho natural de un segmento: el texto en Onest 600, en em, más el relleno, nunca por debajo de 44 px (F17-2). */
+const naturalWidth = (label: string) => `max(44px, calc(${onestSemiboldEm(label)}em + 1.5rem))`;
+/** Ancho igual de los segmentos: el del texto más largo (PR #207). */
+const equalWidth = (labels: readonly string[]) => `calc(${Math.max(...labels.map(onestSemiboldEm))}em + 1.5rem)`;
+
+/**
+ * PR #207 (fundadores, 15 dic 2026, literal: «sí, de acuerdo con tu recomendación»): la caja de un grupo `fixedWidth` dentro de
+ * un encabezado en flex. Parte de la suma de los anchos naturales (eso decide si cabe en la fila: si no, pasa a la siguiente,
+ * como F79) y crece hasta los segmentos iguales con el espacio que sobre. Sin medir nada: los anchos salen en em del texto en
+ * Onest (005 · PR B), así que la caja no cambia cuando llega la fuente y escala con la letra ampliada. Lleva el tamaño de la
+ * etiqueta para que sus em sean los de los segmentos. El 6px es el relleno del riel (p-[3px]). Si la fila mide menos que los
+ * naturales, los segmentos pasan a otra fila dentro del riel, como F79.
+ */
+export function fixedWidthBox(labels: readonly string[]) {
+  const natural = `calc(${labels.map(naturalWidth).join(" + ")} + 6px)`;
+  // Nunca más ancho que su fila: a 320 con la letra al 200 % los naturales (245 px) no caben en 240 y los segmentos se apilan (F79).
+  return { flex: `1 1 ${natural}`, minWidth: `min(100%, ${natural})`, maxWidth: `calc(${labels.length} * ${equalWidth(labels)} + 6px)`, fontSize: "var(--label-m-size)" };
+}
+
 type Box = { left: number; top: number; width: number };
 /**
  * PR #207: de dónde parte la perilla al cambiar el valor, relativo al segmento nuevo (donde vive la perilla). Se calcula con la
@@ -62,7 +84,8 @@ export function Segmented<T extends string>({ role, label, options, value, onVal
   const reduced = useReducedMotion();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const itemRole = role === "radiogroup" ? "radio" : "tab";
-  const segmentWidth = fixedWidth && !stretch ? `calc(${Math.max(...options.map((option) => onestSemiboldEm(option.label)))}em + 1.5rem)` : undefined;
+  const fixed = fixedWidth && !stretch;
+  const segmentWidth = fixed ? equalWidth(options.map((option) => option.label)) : undefined;
 
   // PR #207 (causa raíz del «salto raro», fundadores, 15 dic 2026): la perilla era un m.span con layoutId, y Motion animaba
   // cualquier cambio de su caja en pantalla, también cuando el control se movía porque cambió el alto de otra cosa. Ahora la
@@ -141,7 +164,7 @@ export function Segmented<T extends string>({ role, label, options, value, onVal
       role={role}
       aria-label={label}
       aria-disabled={disabled || undefined}
-      className={`${stretch ? "flex" : "inline-flex"} ${wrap ? "@max-[16rem]/seg:flex-wrap" : ""} rounded-[var(--radius-md)] bg-sunken p-[3px] shadow-[var(--comp-field-inset)] ${disabled ? "opacity-60" : ""}`}
+      className={`${stretch ? "flex" : fixed ? "flex w-full flex-wrap" : "inline-flex"} ${wrap ? "@max-[16rem]/seg:flex-wrap" : ""} rounded-[var(--radius-md)] bg-sunken p-[3px] shadow-[var(--comp-field-inset)] ${disabled ? "opacity-60" : ""}`}
     >
       {options.map((option, index) => {
         const selected = option.value === value;
@@ -160,7 +183,9 @@ export function Segmented<T extends string>({ role, label, options, value, onVal
             disabled={disabled}
             onClick={() => onValueChange(option.value)}
             onKeyDown={(event) => move(event, index)}
-            style={segmentWidth ? { width: segmentWidth } : undefined}
+            // Cada uno parte de su ancho natural y crece hasta el igual con lo que sobre: iguales cuando caben. Pasar de fila se
+            // decide con los naturales, no con el igual.
+            style={segmentWidth ? { flex: `1 1 ${naturalWidth(option.label)}`, maxWidth: segmentWidth } : undefined}
             className={`relative isolate inline-flex min-h-[38px] min-w-[44px] items-center justify-center rounded-[11px] px-3 text-[length:var(--label-m-size)] font-semibold whitespace-nowrap ${stretch ? "flex-1" : ""} text-ink after:absolute after:inset-x-0 after:-inset-y-[3px] after:content-['']`}
           >
             {selected ? (

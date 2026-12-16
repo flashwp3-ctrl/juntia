@@ -1,6 +1,6 @@
 // T041 (spec 003, PR C) / FR-018–FR-021, FR-019a; US-2 escenarios 1–5, 4a–4f, 7–8 — capa: componentes (Vitest + RTL).
 // Criterio literal (tasks.md, T041): «E1 en Nosotros con el último pagador y reparto de esa persona (o «Pagó: yo» y 50/50
-// la primera vez), siempre visibles; el selector de participantes (FR-019a: de dos a uno pasa al 100 %; de uno a dos
+// la primera vez; desde B1, siempre 50/50 con quien anota), siempre visibles; el selector de participantes (FR-019a: de dos a uno pasa al 100 %; de uno a dos
 // restaura solo un reparto con las dos partes positivas, si no 50/50); Porcentaje e Importe; E3 «Faltan $X» y «Sobran
 // $X»; E5 con el saldo tachado; la ruta mínima de 2 toques; Anotar en Yo sin Pagó, Participan ni Reparto».
 // Diseño aprobado el 7 nov 2026 (Claude Design, «07 Nosotros en Anotar gasto», opción 2a): fila resumen de 60 px bajo la
@@ -8,6 +8,9 @@
 // pagador, reparto y participantes; (2) el peso impar va a join_order 1; (3) en Porcentaje el aviso lleva «(10 %)»;
 // (4) con un participante, «Pagó Tomás · 100 % · Sara»; (6) con pareja activa el chip «Solo tú» es el selector Yo/Nosotros.
 // E5 con el saldo tachado se prueba en home-couple.test.tsx (BalanceLine), donde vive el saldo.
+// B1 (auditoría UX del 15 dic 2026), decisión de los fundadores del 15 de diciembre de 2026, literal «50/50, quien anota»:
+// un gasto nuevo en Nosotros arranca siempre en 50/50 con los dos participantes y quien anota como pagador; ya no se
+// hereda el reparto del último gasto. Reemplaza la respuesta (1) y la herencia de T084 (6b). La edición conserva el suyo.
 import { act, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -108,21 +111,21 @@ describe("E1 en Nosotros (US-2.1, Q5; decisión 1 de los fundadores)", () => {
     expect(summary()?.textContent ?? "").toContain(copy.shared.summary.parts([["Sara", "$93.201"], ["Tomás", "$93.200"]]));
   });
 
-  // T084 (6b), decisión de los fundadores del 12 de noviembre de 2026: el pagador por defecto es quien anota, aunque el último
-  // gasto lo pagara el otro; el reparto y los participantes se siguen recordando. Cambia Q5 y FR-021 de la 003 en ese punto.
-  it("recuerda el reparto y los participantes (Porcentaje 55/45), pero pagó quien anota aunque la última vez pagara Tomás", async () => {
+  // B1, «50/50, quien anota» (15 dic 2026): sustituye a T084 (6b), que recordaba el reparto y los participantes.
+  it("B1: no hereda el 55/45 que pagó Tomás la última vez; arranca en «Pagó Sara · 50/50» con los dos", async () => {
     const { user } = setup({ last: { payerUserId: TOMAS, splitMode: "percent", percents: { [SARA]: 55, [TOMAS]: 45 }, participants: [SARA, TOMAS] } });
     await open(user);
-    expect(summary()?.textContent ?? "").toContain(copy.shared.summary.paid("Sara", copy.shared.mode.percentOf([55, 45])));
+    expect(summary()?.textContent ?? "").toContain(copy.shared.summary.paid("Sara", copy.shared.mode.equal));
+    expect(summary()?.textContent ?? "").toContain(copy.shared.summary.both("Sara", "Tomás"));
     expect(summary()?.textContent ?? "").not.toContain("Pagó Tomás");
+    expect(summary()?.textContent ?? "").not.toContain("55/45");
   });
 
-  it("recuerda también un solo participante: «Pagó Sara · 100 %» sobre «Sara» (decisión 4; comp 02·5 N3; T084)", async () => {
+  it("B1: tampoco hereda un solo participante; vuelve a los dos al 50/50", async () => {
     const { user } = setup({ last: { payerUserId: TOMAS, splitMode: "percent", percents: { [SARA]: 100, [TOMAS]: 0 }, participants: [SARA] } });
     await open(user);
-    expect(summary()?.textContent ?? "").toContain(copy.shared.summary.single("Sara"));
-    // Comp 02·5 N3 (2a oficial): la segunda línea dice quién asume el gasto.
-    expect(summary()?.textContent ?? "").toContain("Sara");
+    expect(summary()?.textContent ?? "").toContain(copy.shared.summary.paid("Sara", copy.shared.mode.equal));
+    expect(summary()?.textContent ?? "").toContain(copy.shared.summary.both("Sara", "Tomás"));
   });
 });
 
@@ -159,10 +162,15 @@ describe("Subhoja «Reparto» (2a): Pagó, Reparto y Participan", () => {
   });
 
   it("FR-019a, US-2.4e: 55/45 → un participante → dos vuelve a 55/45", async () => {
-    const { user } = setup({ last: { payerUserId: SARA, splitMode: "percent", percents: { [SARA]: 55, [TOMAS]: 45 }, participants: [SARA, TOMAS] } });
+    const { user } = setup();
     await open(user);
     await user.type(amount(), "100000");
     await openSplit(user);
+    // B1: el 55/45 ya no llega heredado; se elige en la subhoja.
+    await user.click(screen.getByRole("radio", { name: copy.shared.mode.percent }));
+    const percents = screen.getAllByRole("textbox", { name: /porcentaje/i });
+    await user.clear(percents[0]); await user.type(percents[0], "55");
+    await user.clear(percents[1]); await user.type(percents[1], "45");
     await user.click(participant("Tomás"));
     await user.click(participant("Tomás"));
     await back(user);
@@ -258,7 +266,7 @@ describe("Guardar en Nosotros", () => {
     expect(vi.mocked(shared.create).mock.calls[0][0]).toMatchObject({ payerUserId: TOMAS, participants: [SARA] });
   });
 
-  it("una vez guardado «Pagó Tomás · 70/30», la siguiente apertura recuerda el 70/30 y vuelve a «Pagó Sara» (T084)", async () => {
+  it("B1: una vez guardado «Pagó Tomás · 70/30», la siguiente apertura vuelve a «Pagó Sara · 50/50»", async () => {
     const shared = sharedActions({ create: vi.fn(async () => ({ status: "ok" as const, value: savedShared({ payerUserId: TOMAS, splitMode: "percent", splitPercents: [70, 30], parts: { [SARA]: "10500000", [TOMAS]: "4500000" } }) })) });
     const { user } = setup({ shared });
     await open(user);
@@ -274,7 +282,8 @@ describe("Guardar en Nosotros", () => {
     await screen.findByRole("button", { name: copy.annotate.undo });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await open(user);
-    expect(summary()?.textContent ?? "").toContain(copy.shared.summary.paid("Sara", copy.shared.mode.percentOf([70, 30])));
+    expect(summary()?.textContent ?? "").toContain(copy.shared.summary.paid("Sara", copy.shared.mode.equal));
+    expect(summary()?.textContent ?? "").not.toContain("70/30");
   });
 });
 

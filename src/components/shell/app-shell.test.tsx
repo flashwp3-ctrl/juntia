@@ -45,17 +45,20 @@ describe("Bloque lateral «Anotar gasto» (UX lote 1, cambio 4)", () => {
 });
 
 // F08 (auditoría Impeccable, nov 2026): «Hola, Tomás» + avatar + selector no cabían en una línea a 390 y el selector bajaba.
-// El título escala si es largo y, si aun así no cabe, se trunca antes de dejar caer el selector.
-describe("PageHeader: el saludo cede antes que el selector (F08)", () => {
+// El título escala si es largo. PR #207 (fundadores, 15 dic 2026, literal: «sí, de acuerdo con tu recomendación»): ya no se
+// trunca. Ocupa su ancho entero y el selector toma lo que sobra (iguales si caben, naturales si no); si ni así cabe, el
+// selector baja de línea. La geometría se comprobó con Chromium (capturas del PR); aquí se fijan las clases que la deciden.
+describe("PageHeader: el saludo escala y nunca se trunca (F08, PR 207)", () => {
   const header = (title: string, variant?: "destination" | "account") =>
     render(<AccountProvider displayName="Sara" theme="system"><ContextProvider><PageHeader title={title} variant={variant} /></ContextProvider></AccountProvider>).container.querySelector("h1")!;
 
-  it("un título largo junto al selector escala por debajo de 1024 y se trunca, sin cambiar el tamaño de escritorio", () => {
+  it("un título largo junto al selector escala por debajo de 1024 y no se trunca, sin cambiar el tamaño de escritorio", () => {
     const h1 = header("Hola, Alejandro");
     expect(h1.className).toContain("text-[clamp(1.375rem,6.2vw,1.875rem)]");
-    expect(h1.className).toContain("truncate");
-    expect(h1.className).toContain("min-w-0");
-    expect(h1.className).toContain("flex-[1_1_6rem]");
+    expect(h1.className).not.toMatch(/\btruncate\b/);
+    // Sin min-w-0: no baja de su texto (como mucho, parte en palabras si no cabe ni solo en su fila); no crece.
+    expect(h1.className).not.toContain("min-w-0");
+    expect(h1.className).toContain("flex-[0_1_auto]");
     expect(h1.className).toContain("lg:text-[clamp(2.4375rem,3.7vw,var(--display-xl-size))]");
   });
 
