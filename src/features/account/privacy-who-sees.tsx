@@ -17,9 +17,11 @@ function WhoSeesCard({ icon, tone, title, items }: { icon: AppIconName; tone: Ti
   );
 }
 
-export function PrivacyWhoSees({ partnerName }: { partnerName: string | null }) {
+// La variante la decide el estado de la pareja, no el nombre: con la pareja activa y sin el nombre del otro (la fila no
+// llegó en `couple_members`), el título es «Con tu pareja» y nunca vuelve el «cuando invites», que sería falso.
+export function PrivacyWhoSees({ active, partnerName }: { active: boolean; partnerName: string | null }) {
   const text = copy.account.privacy;
-  if (partnerName === null) {
+  if (!active) {
     return (
       <div className="flex flex-col gap-2.5 pt-2">
         <WhoSeesCard icon="lock-simple" tone="home" title={text.onlyYou} items={text.onlyYouItems} />
@@ -33,7 +35,7 @@ export function PrivacyWhoSees({ partnerName }: { partnerName: string | null }) 
   return (
     <div className="flex flex-col gap-2.5 pt-2">
       <WhoSeesCard icon="lock-simple" tone="home" title={text.onlyYou} items={text.onlyYouItemsWithPartner} />
-      <WhoSeesCard icon="users-three" tone="restaurants" title={text.withPartner(partnerName)} items={text.withPartnerItems} />
+      <WhoSeesCard icon="users-three" tone="restaurants" title={partnerName === null ? text.withPartnerFallback : text.withPartner(partnerName)} items={text.withPartnerItems} />
     </div>
   );
 }

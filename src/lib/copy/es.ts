@@ -2946,6 +2946,8 @@ export const copy = {
         "Tu correo de acceso",
       ],
       withPartner: (name: string) => `Con ${name}`,
+      // Pre-revisión del #206: respaldo del título si la pareja está activa y no llega el nombre del otro.
+      withPartnerFallback: "Con tu pareja",
       withPartnerItems: [
         "Lo que anotan en Nosotros: los gastos compartidos con su reparto, las liquidaciones, las metas compartidas con sus aportes y los presupuestos de Nosotros",
         "Lo demás que guardan en Nosotros: planes, atajos, recurrentes, créditos, patrimonio, flujo, proyecciones y la distribución mensual de Nosotros",

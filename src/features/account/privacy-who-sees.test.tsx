@@ -45,8 +45,17 @@ describe("Privacidad · qué ve cada uno según la pareja", () => {
     expect(items(text.withPartner("Bruno"))).toEqual([...text.withPartnerItems]);
     // Lo que con pareja ya no es cierto no se promete en «Solo tú».
     for (const old of text.onlyYouItems) expect(screen.queryByText(old)).toBeNull();
-    // Exportar y la nota de eliminar siguen en los dos estados.
+    // Exportar y la nota de eliminar siguen con la pareja activa.
+    expect(screen.getByRole("button", { name: new RegExp(text.export) })).toBeTruthy();
     expect(screen.getByText(text.deleteHowTo)).toBeTruthy();
+  });
+
+  it("con la pareja activa y sin el nombre del otro, decide el estado: «Con tu pareja» y nunca «cuando invites»", async () => {
+    mocks.couple.mockResolvedValue({ ...active, members: active.status === "active" ? active.members.filter((member) => member.isMe) : [] });
+    render(await PrivacyPage());
+    expect(screen.queryByText(text.partnerLater)).toBeNull();
+    expect(items(text.onlyYou)).toEqual([...text.onlyYouItemsWithPartner]);
+    expect(items(text.withPartnerFallback)).toEqual([...text.withPartnerItems]);
   });
 
   it("si la lectura de la pareja falla, la página no afirma nada: va a su error", async () => {

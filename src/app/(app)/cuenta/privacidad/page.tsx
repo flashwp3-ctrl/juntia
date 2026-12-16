@@ -14,12 +14,12 @@ import { copy } from "@/lib/copy/es";
 export const metadata = { title: copy.account.privacy.title };
 
 export default async function PrivacyPage() {
-  const partnerName = partnerOf(await loadCouple());
+  const couple = await loadCouple();
   return (
     <>
       <AccountPageTitle title={copy.account.privacy.title} />
       <MenuGroup title={copy.account.privacy.whoSees}>
-        <PrivacyWhoSees partnerName={partnerName} />
+        <PrivacyWhoSees active={couple.status === "active"} partnerName={partnerOf(couple)} />
       </MenuGroup>
       <MenuGroup title={copy.account.privacy.yourData}>
         <ExportEntry />
