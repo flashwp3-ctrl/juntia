@@ -7,7 +7,7 @@ como está en producción (`e2e268a4`). Las pantallas, los botones y los campos 
 ## Antes de empezar
 
 - **Condición:** esta sesión solo empieza cuando las filas del grupo A de `evidence.md` («Antes del uso con datos reales») estén cerradas
-  y los dos fundadores la autoricen (49.5). Hoy siguen `[PENDIENTE]` V3 en los teléfonos, V11, los hallazgos BLOQUEA de la auditoría de UX y los MOLESTA VI1, VI2 y VI3 (decisión 51.2 y 51.6: corregidos y en producción)
+  y los dos fundadores la autoricen (49.5). Hoy siguen `[PENDIENTE]` V3 en los teléfonos, V11, los hallazgos BLOQUEA de la auditoría de UX (decisión 51.2; los MOLESTA VI1 a VI3 de la 51.6 ya están corregidos y en producción con el #208)
   y 007-T050 (que no bloquea). Con el primer dato real empiezan a regir la copia semanal de los domingos (A1) y la copia previa a cada
   migración (32.4).
 - **Regla P4: no se fabrican movimientos.** Se anota solo lo que de verdad ocurrió. Si un paso de la guía o un criterio de §4 pide algo que
