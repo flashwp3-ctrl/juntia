@@ -189,6 +189,7 @@ export function SettleSheet({ open, onClose, debtor, creditor, pending, today: r
     document.querySelector<HTMLElement>('[role="dialog"] [role="radio"][aria-checked="true"]')?.focus();
   };
   const props = { open, onOpenChange: requestClose, title: copy.balance.settle.title, bare: true, onOpenAutoFocus: focusChoice };
-  const guarded = write.state.phase === "pending" || write.locked;
+  // Tras una escritura exitosa (si la hoja sigue abierta), no hay nada que descartar: revisión del #211.
+  const guarded = write.state.phase === "pending" || write.state.phase === "ok" || write.locked;
   return wide ? <Modal {...props} confirmDiscard closeGuarded={guarded}>{body}</Modal> : <BottomSheet {...props} closeGuarded={guarded}>{body}</BottomSheet>;
 }

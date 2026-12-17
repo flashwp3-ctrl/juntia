@@ -356,5 +356,5 @@ export function BudgetSheet({ open, onClose, context, row, rows, month, idempote
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
     (target.kind === "create" && !row ? dialog?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') : dialog?.querySelector<HTMLElement>('input[inputmode="numeric"]'))?.focus();
   };
-  return <BottomSheet open={open} onOpenChange={requestClose} closeGuarded={write.state.phase === "pending" || write.locked} title={title} onOpenAutoFocus={focusFirst} bare adaptive>{body}</BottomSheet>;
+  return <BottomSheet open={open} onOpenChange={requestClose} closeGuarded={write.state.phase === "pending" || write.state.phase === "ok" || write.locked} title={title} onOpenAutoFocus={focusFirst} bare adaptive>{body}</BottomSheet>;
 }

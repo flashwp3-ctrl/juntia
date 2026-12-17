@@ -113,21 +113,41 @@ export function SheetActions({ children, notice }: { children: ReactNode; notice
 export { DISCARD_IGNORE, useSheetClose } from "./modal";
 
 /** La × del encabezado de las hojas (fundadores, 16 dic 2026, opción (a)): 44 × 44, a la derecha, como en los marcos `bare`. */
-const TABBABLE = 'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
-/** Foco inicial de una hoja sin `bare`: el primer control del contenido, sin contar la × del encabezado. */
+/**
+ * Foco inicial de una hoja sin `bare`: lo que hacía Radix en la base (FocusScope), sin contar la × del encabezado. Candidatos
+ * en orden del documento con `tabIndex >= 0`, sin enlaces ni deshabilitados; prueba uno tras otro hasta que el foco cambie, y
+ * selecciona el texto de los campos (en una edición, el monto precargado queda seleccionado).
+ */
 function focusFirstControl(event: Event) {
-  if (!(event.target instanceof HTMLElement)) return;
-  const first = [...event.target.querySelectorAll<HTMLElement>(TABBABLE)].find((node) => !node.hasAttribute("data-sheet-close"));
-  if (!first) return;
-  event.preventDefault();
-  first.focus();
+  const root = event.target;
+  if (!(root instanceof HTMLElement)) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, {
+    acceptNode: (node) => {
+      const element = node as HTMLElement;
+      const hiddenInput = element.tagName === "INPUT" && (element as HTMLInputElement).type === "hidden";
+      if ((element as HTMLButtonElement).disabled || element.hidden || hiddenInput) return NodeFilter.FILTER_SKIP;
+      return element.tabIndex >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+    },
+  });
+  const candidates: HTMLElement[] = [];
+  while (walker.nextNode()) candidates.push(walker.currentNode as HTMLElement);
+  const before = document.activeElement;
+  for (const candidate of candidates) {
+    if (candidate.tagName === "A" || candidate.hasAttribute("data-sheet-close")) continue;
+    candidate.focus({ preventScroll: true });
+    if (document.activeElement !== before) {
+      if (candidate instanceof HTMLInputElement) candidate.select();
+      event.preventDefault();
+      return;
+    }
+  }
 }
 
 export function SheetCloseButton({ label = copy.primitives.close, onClose, busy = false }: { label?: string; onClose?: () => void; busy?: boolean }) {
   // Por la petición de cierre de la hoja o del diálogo que la contiene (descartar cambios), salvo un `onClose` explícito.
   const close = useSheetClose(onClose);
   return (
-    <button type="button" data-sheet-close="" onClick={close} aria-label={label} aria-disabled={busy || undefined} className="grid size-11 shrink-0 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken focus-visible:outline-[length:var(--border-focus)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid">
+    <button type="button" data-sheet-close="" onClick={close} aria-label={label} aria-disabled={busy || undefined} className="grid size-11 shrink-0 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken aria-disabled:bg-sunken aria-disabled:text-ink-secondary aria-disabled:shadow-none focus-visible:outline-[length:var(--border-focus)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid">
       <AppIcon name="x" weight="bold" size={16} />
     </button>
   );

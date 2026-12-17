@@ -10,7 +10,9 @@ import { UnconfirmedClose } from "@/features/goals/goal-sheet-frame";
 type Props = {
   title: string;
   onClose: (options?: { unconfirmed: boolean }) => void;
-  phase: "idle" | "pending" | "unknown";
+  /** `saved`: la escritura salió bien y la hoja sigue abierta con el resultado (Nueva recurrente creada): cerrar no pregunta
+   *  por descartar (revisión del #211). */
+  phase: "idle" | "pending" | "unknown" | "saved";
   onRetry: () => void;
   children: ReactNode;
 };
@@ -23,7 +25,7 @@ export function OutingSheetFrame({ title, onClose, phase, onRetry, children }: P
     onClose();
   };
   return (
-    <BottomSheet open onOpenChange={requestClose} closeGuarded={phase === "pending" || phase === "unknown"} title={title} bare adaptive>
+    <BottomSheet open onOpenChange={requestClose} closeGuarded={phase !== "idle"} title={title} bare adaptive>
       <div className={`flex flex-col gap-4 ${SHEET_BARE_PB}`}>
         <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2">
           <span aria-hidden="true" />

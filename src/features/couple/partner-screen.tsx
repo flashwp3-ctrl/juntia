@@ -282,7 +282,7 @@ function InviteSheet({ mode, open, pair, onClose, view, actions }: SheetProps) {
 
   return (
     <>
-      <Container open={open} onOpenChange={(next) => { if (!next) requestClose(); }} title={title} bare confirmDiscard closeGuarded={inFlight || locked}>
+      <Container open={open} onOpenChange={(next) => { if (!next) requestClose(); }} title={title} bare confirmDiscard closeGuarded={inFlight || locked || state.phase === "ok"}>
         <div className="@container/sheethead grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-y-2 [&>:last-child]:col-start-3">
           <span />
           <SheetTitle>{title}</SheetTitle>

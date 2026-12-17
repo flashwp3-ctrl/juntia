@@ -94,7 +94,7 @@ export function RecurrenceFormSheet({ context, members, goals, onClose, today: r
 
   if (created) {
     return (
-      <OutingSheetFrame title={title} onClose={onClose} phase="idle" onRetry={() => undefined}>
+      <OutingSheetFrame title={title} onClose={onClose} phase="saved" onRetry={() => undefined}>
         <div role="status" className="flex flex-col gap-4">
           <Notice icon="check-circle">
             {created.pastPendingCount > 0 ? f.createdPast(draft.name.trim(), created.pastPendingCount) : f.created(draft.name.trim())}

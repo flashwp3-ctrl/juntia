@@ -2455,7 +2455,7 @@ Cambia la anatomía del primitivo `BottomSheet` de la 001. El detalle está en `
 
 | # | Tema | Decisión |
 | --- | --- | --- |
-| 52.1 | Pie fijo (C, opción 1) | La acción principal de toda hoja con formulario va en un pie fijo, como Guardar en Anotar, con el relleno del área segura y, encima, el resumen o el aviso. Queda sobre el teclado y, si Safari la reporta en `visualViewport`, sobre su barra inferior [V] |
+| 52.1 | Pie fijo (C, opción 1) | La acción principal de toda hoja con formulario va en un pie fijo, como Guardar en Anotar, con el relleno del área segura y, encima, el resumen o el aviso. Queda sobre el teclado y, si Safari la reporta en `visualViewport`, sobre su barra inferior [V]. Las excepciones (Vincular recurrente, el editor de distribución) y el pie que vuelve al flujo con el texto ampliado (16 rem) son detalle de implementación de esta fila, descritos en la especificación; no son decisiones aparte |
 | 52.2 | La × (opción (a)) | La × va en el encabezado de las hojas sin `bare`, como en los marcos `bare`; se quita el «Cerrar» del final |
 | 52.3 | Descartar | Todas las hojas con formulario confirman antes de descartar cambios, con Escape, la ×, el scrim o el gesto, con el texto de Anotar, también en sus variantes de escritorio (`Modal`). Sin texto nuevo |
 | 52.4 | Lo que no cambia | Los textos, las protecciones de las escrituras en curso o de resultado desconocido y el comportamiento de Anotar |

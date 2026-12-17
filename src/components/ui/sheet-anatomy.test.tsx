@@ -56,6 +56,20 @@ describe("La × en el encabezado de las hojas sin `bare` (opción (a))", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Nombre")));
   });
 
+  it("como Radix en la base: salta enlaces y selecciona el monto precargado de una edición", async () => {
+    render(<BottomSheet open onOpenChange={() => {}} title="Editar presupuesto"><a href="/plan">Ver plan</a><input aria-label="Monto" defaultValue="500000" /></BottomSheet>);
+    const amount = screen.getByLabelText("Monto") as HTMLInputElement;
+    await waitFor(() => expect(document.activeElement).toBe(amount));
+    expect([amount.selectionStart, amount.selectionEnd]).toEqual([0, 6]);
+  });
+
+  it("la × deshabilitada (Invitar mientras envía) se ve deshabilitada", () => {
+    render(<BottomSheet open onOpenChange={() => {}} title="Invitar" bare><SheetCloseButton busy /></BottomSheet>);
+    const close = screen.getByRole("button", { name: copy.primitives.close });
+    expect(close.getAttribute("aria-disabled")).toBe("true");
+    expect(close.className).toContain("aria-disabled:bg-sunken");
+  });
+
   it("sin cambios, la × cierra sin preguntar", async () => {
     const onOpenChange = vi.fn();
     render(<Plain onOpenChange={onOpenChange} />);
@@ -269,8 +283,15 @@ describe("El pie fijo con la acción principal (C, opción 1)", () => {
     "src/features/recurrences/recurrence-form.tsx", "src/features/recurrences/skip-sheet.tsx",
   ];
   // Sin pie, con su razón: Vincular (cada candidato trae su «Vincular») y Anotar (su propio pie, con `data-sheet-dock`).
-  it.each(FORM_SHEETS)("%s pone su acción principal en el pie fijo", (file) => {
-    expect(readFileSync(file, "utf8")).toMatch(/<SheetDock\b|<SheetActions\b/);
+  // Por archivo, tantos pies como hojas (revisión del #211). Las vistas sin formulario dentro de un archivo, con su razón:
+  // frecuencia con la meta inactiva (solo un aviso) y Nueva recurrente ya creada (el resultado, con «Cerrar»).
+  const NO_FORM_VIEWS: Record<string, number> = { "src/features/recurrences/frequency-change.tsx": 1, "src/features/recurrences/recurrence-form.tsx": 1 };
+  it.each(FORM_SHEETS)("%s: cada hoja con formulario pone su acción principal en el pie fijo", (file) => {
+    const text = readFileSync(file, "utf8");
+    const sheets = text.match(/<(BottomSheet|GuardedSheet|GoalSheetFrame|OutingSheetFrame|Container)\b/g)?.length ?? 0;
+    const docks = text.match(/<(SheetDock|SheetActions)\b/g)?.length ?? 0;
+    expect(sheets).toBeGreaterThan(0);
+    expect(docks).toBeGreaterThanOrEqual(sheets - (NO_FORM_VIEWS[file] ?? 0));
   });
 
   it("Mover: «Revisar» y «Mover a Nosotros» van en el pie fijo (los dos pasos)", () => {

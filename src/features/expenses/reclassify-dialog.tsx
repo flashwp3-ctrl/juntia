@@ -301,6 +301,6 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
   );
   const props = { open: true, onOpenChange: requestClose, title: copy.move.action, bare: true };
   // En la vista previa, Escape vuelve a elegir: no es cerrar, así que tampoco pregunta por descartar.
-  const guarded = write.state.phase === "pending" || confirmingRead || write.locked || (step === "preview" && !rejectedShown);
+  const guarded = write.state.phase === "pending" || write.state.phase === "ok" || confirmingRead || write.locked || (step === "preview" && !rejectedShown);
   return wide ? <Modal {...props} confirmDiscard closeGuarded={guarded}>{body}</Modal> : <BottomSheet {...props} closeGuarded={guarded}>{body}</BottomSheet>;
 }
