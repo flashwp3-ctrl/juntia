@@ -356,5 +356,10 @@ export function BudgetSheet({ open, onClose, context, row, rows, month, idempote
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
     (target.kind === "create" && !row ? dialog?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') : dialog?.querySelector<HTMLElement>('input[inputmode="numeric"]'))?.focus();
   };
-  return <BottomSheet open={open} onOpenChange={requestClose} closeGuarded={write.state.phase === "pending" || write.state.phase === "ok" || write.locked} title={title} onOpenAutoFocus={focusFirst} bare adaptive>{body}</BottomSheet>;
+  // Decisión 52.3 (PR 211, revisión del gate): con un conflicto a la vista no se pregunta al cerrar. Lo escrito ya no se puede
+  // guardar (solo se sigue por «Revisar», con otra intención) y, en cuanto llega lo vigente, el campo pasa a ese valor: lo de
+  // la persona queda solo como referencia («Tu cambio: $Y»), no como un cambio pendiente. «Revisar» cambia la clave y con
+  // ella `resetKey`: solo cuenta lo que se escriba después sobre la versión nueva.
+  const guarded = write.state.phase === "pending" || write.state.phase === "ok" || write.locked || conflict !== null;
+  return <BottomSheet open={open} onOpenChange={requestClose} closeGuarded={guarded} resetKey={key} title={title} onOpenAutoFocus={focusFirst} bare adaptive>{body}</BottomSheet>;
 }

@@ -57,7 +57,10 @@ if (JOB === "e2e") test.describe("Plan y presupuestos (004, PR B)", () => {
     await sheet.getByRole("button", { name: copy.plan.sheet.saveChanges }).click();
     await expect(sheet.getByText(copy.plan.errors.versionConflict("Tomás"))).toBeVisible();
     await bothThemes(page, "conflicto de versión");
+    // Decisión 52.3 (PR 211): con el conflicto a la vista, lo escrito ya no se puede guardar (el campo trae lo vigente y lo de
+    // Sara queda como «Tu cambio»), así que cerrar no pregunta.
     await page.keyboard.press("Escape");
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect(sheet).toBeHidden();
 
     await page.getByRole("button", { name: copy.plan.createBudget, exact: true }).click();
