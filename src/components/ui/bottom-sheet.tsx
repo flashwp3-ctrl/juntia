@@ -506,7 +506,8 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                   // El borde inferior acompaña al teclado (iOS avisa del cambio al final de su animación) con el spring `lift`.
                   ref={sheetNode}
                   style={asDialog ? undefined : { bottom: inset, ...(keyboard.keyboard ? { ["--sheet-safe-bottom" as string]: "0px" } : {}) }}
-                  className={asDialog ? (widePanel ? DIALOG_PANEL_WIDE : DIALOG_PANEL) : "fixed inset-x-0 bottom-0 z-[var(--z-sheet)] text-ink focus-visible:outline-none"}
+                  // PR 212 (revisión, N2): el eje x cerrado también en el contenedor, por si el rebote lateral viniera del asa o la cabecera.
+                  className={asDialog ? (widePanel ? DIALOG_PANEL_WIDE : DIALOG_PANEL) : "fixed inset-x-0 bottom-0 z-[var(--z-sheet)] overscroll-x-none text-ink focus-visible:outline-none"}
                 >
                   {/* La entrada y la salida mueven el contenedor; el arrastre mueve la hoja dentro de él (dos valores de
                       movimiento distintos, sin mezclar porcentajes con píxeles). Como diálogo, estas dos capas no pintan nada. */}

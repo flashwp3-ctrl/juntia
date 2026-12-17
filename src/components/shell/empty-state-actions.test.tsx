@@ -11,24 +11,39 @@ import { describe, expect, it } from "vitest";
 
 type Empty = { file: string; title: string; actions: string };
 
-/** Los `ExitState` y `DistributionState` de un archivo con su título y el valor de `actions={…}`, leído con las llaves balanceadas. */
+/** La etiqueta JSX que empieza en `at`, hasta su `>` de cierre fuera de llaves (un `=>` dentro de `{…}` no la corta). */
+function tagAt(source: string, at: number) {
+  let depth = 0;
+  for (let i = at; i < source.length; i++) {
+    if (source[i] === "{") depth++;
+    else if (source[i] === "}") depth--;
+    else if (source[i] === ">" && depth === 0) return source.slice(at, i + 1);
+  }
+  return source.slice(at);
+}
+
+/** El valor de la prop `name={…}` de una etiqueta, con las llaves balanceadas; `null` si no la tiene. */
+function propOf(tag: string, name: string) {
+  const at = tag.search(new RegExp(`\\s${name}=\\{`));
+  if (at === -1) return null;
+  let depth = 0;
+  const open = tag.indexOf("{", at);
+  for (let i = open; i < tag.length; i++) {
+    if (tag[i] === "{") depth++;
+    else if (tag[i] === "}" && --depth === 0) return tag.slice(open + 1, i).trim();
+  }
+  return null;
+}
+
+/** Los `ExitState` y `DistributionState` de un archivo con su título y el valor de `actions={…}`, leídos solo de su propia etiqueta. */
 function exitStates(file: string): Empty[] {
   const source = readFileSync(file, "utf8");
   const found: Empty[] = [];
   for (const match of source.matchAll(/<(?:ExitState|DistributionState)\b/g)) {
-    const start = match.index!;
-    const next = source.slice(start + 1).search(/<(?:ExitState|DistributionState)\b/);
-    const end = next === -1 ? -1 : start + 1 + next;
-    const block = source.slice(start, end === -1 ? undefined : end);
-    const at = block.indexOf("actions={");
-    if (at === -1) continue;
-    let depth = 0;
-    let i = at + "actions=".length;
-    for (; i < block.length; i++) {
-      if (block[i] === "{") depth++;
-      else if (block[i] === "}" && --depth === 0) break;
-    }
-    found.push({ file: file.replaceAll("\\", "/"), title: block.slice(0, at).match(/title=\{([^}]*)\}/)?.[1] ?? "", actions: block.slice(at + "actions={".length, i).trim() });
+    const tag = tagAt(source, match.index!);
+    const actions = propOf(tag, "actions");
+    if (actions === null) continue;
+    found.push({ file: file.replaceAll("\\", "/"), title: propOf(tag, "title") ?? "", actions });
   }
   return found;
 }
@@ -37,9 +52,12 @@ const all = globSync("src/features/**/*.tsx").filter((file) => !file.includes(".
 // Excepción con nombre: Distribución «más allá del horizonte» lleva al último mes (navegación, no un primer uso): `secondary`.
 const NAVIGATION = ["c.empty.beyond.title"];
 const firstUse = all.filter((state) => /\bempty\b|Empty\b|emptyTitle/.test(state.title) && !NAVIGATION.includes(state.title));
+/** Cuántos hay hoy: uno nuevo, aunque sea en un archivo de la lista, cambia la cuenta y entra en la regla (revisión del PR 212, N3). */
+const COUNT = 11;
 
 describe("los vacíos de primer uso llevan la acción primaria del sistema", () => {
-  it("los vacíos de primer uso que hay hoy (si aparece otro, entra en la regla)", () => {
+  it("los vacíos de primer uso que hay hoy (si aparece otro, entra en la regla, también en un archivo de la lista)", () => {
+    expect(firstUse, firstUse.map((state) => `${state.file} · ${state.title}`).join("\n")).toHaveLength(COUNT);
     expect([...new Set(firstUse.map((state) => state.file))].sort()).toEqual([
       "src/features/activity/activity-view.tsx",
       "src/features/activity/couple-activity-view.tsx",
@@ -56,10 +74,11 @@ describe("los vacíos de primer uso llevan la acción primaria del sistema", () 
   });
   it.each(firstUse.map((state) => [`${state.file} · ${state.title}`, state] as const))("%s", (_name, state) => {
     expect(state.actions, "nunca un <button> a mano").not.toMatch(/<button\b/);
-    const first = state.actions.match(/<(AnnotateFirst|Button|Link)\b[^>]*>/)?.[0] ?? "";
+    const at = state.actions.search(/<(AnnotateFirst|Button|Link)\b/);
+    const first = at === -1 ? "" : tagAt(state.actions, at);
     expect(first, "la primera acción es un componente del sistema").not.toBe("");
     if (first.startsWith("<Link")) expect(first, "un enlace con el aspecto primario").toContain("linkStyles.primary");
-    else expect(first, "sin variante: el primario").not.toMatch(/variant=/);
+    else expect(first, "sin variante o con variant=\"primary\": el primario").not.toMatch(/variant="(?!primary")/);
     expect(first, "md: sin otro tamaño").not.toMatch(/\bsize="(sm|lg)"/);
   });
   it("AnnotateFirst y linkStyles.primary son md (44 px)", () => {

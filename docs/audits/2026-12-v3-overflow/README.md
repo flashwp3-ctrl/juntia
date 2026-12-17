@@ -49,3 +49,20 @@ WebKit, 2x, oscuro, la hoja recién abierta: `recurrence-440`, `recurrence-375`,
 3. El desplazamiento vertical sigue igual, con su rebote dentro de la hoja y sin mover la página de fondo. El pie fijo sigue abajo, también con el teclado abierto. Anotar se sigue cerrando arrastrando el asa hacia abajo.
 4. Los anillos de foco de los campos y de la × no quedan cortados por los bordes.
 5. El zoom con dos dedos sigue funcionando dentro de la hoja.
+6. **[V]** `touch-action` en iOS: el área desplazable de la hoja tiene `pan-y pinch-zoom` y no `auto`. En Safari Web Inspector, mira el estilo computado de `[data-sheet-body]`. Revisión del PR 212, N1. En el WebKit de Playwright el valor computado es `pan-y pinch-zoom`, el mismo que en Chromium. Lo comprobé con un arnés y lo fija la prueba `@sweep` de `routes.a11y.ts`; falta el WebKit de iOS.
+7. **[V]** Arrastrar hacia los lados **sobre el asa** y **sobre la cabecera** (título y ×) no mueve la hoja ni su contenido. Revisión del PR 212, N2. El contenedor de la hoja también lleva `overscroll-behavior-x: none`. No es un contenedor desplazable, así que solo actúa si alguna vez llega a serlo; si el rebote viene de ahí, hace falta otro arreglo.
+8. **[V]** Cambiar cualquier selector (Yo/Nosotros, Movimientos/Planes, Base/Escenarios, Gasto/Ingreso, Fijo/Estimado, Cuenta/Bien/Otra deuda): la selección va directo al nuevo valor, sin volver al anterior. Pedido de Alejandro, 17 dic 2026. La causa y el arreglo están en la sección «Segmentados» de abajo.
+
+## Segmentados: A → B → A → B (PR 212)
+
+Alejandro lo vio en producción, en todos los selectores y también en el escritorio. Literal: «cambia a nosotros despues vuelve a yo y despues vuelve y cambia a nosotros».
+
+- **Medición:** un arnés con un `Segmented` local, en Chromium y WebKit a 1440. Después de cada pintado, se leen la perilla y la marca.
+- **Lo medido:** al hacer clic, la marca pasa a «Nosotros» en el acto. La perilla, en cambio, **arranca hacia atrás**: su centro va de 22 a −7 px, más allá de «Yo», y su ancho baja de 44 a 18 px. Recién después se desliza hasta «Nosotros», en 83 px.
+- **Causa raíz** (`segmented.tsx`): la perilla fijaba su punto de partida con `MotionValue.set`. Ese salto, de 0 al desplazamiento en x y de "100%" al ancho en px, Motion lo guarda como velocidad, y `animate` la hereda. Por eso el spring empezaba moviéndose en contra.
+- **Arreglo:** `jump`, que deja la velocidad en 0. Ahora el recorrido es monótono: el centro va de 22 a 83 sin retroceder. Lo único que queda es un sobrepaso de 0,4 px más allá de B al final, que nunca vuelve hacia A.
+- **Las pestañas de ruta:** usan la misma perilla, y `persistKey` también pasa a `jump`. En `useRouteTab`, el valor de la ruta y la URL cambian en el mismo commit, así que no encontré una segunda causa. No pude correr la app de Next en local: lo dirá la prueba de CI.
+- **Pruebas:**
+  - `segmented.test.tsx` exige que el spring arranque sin velocidad. Falla con `3aa0f5ed`.
+  - `routes.a11y.ts` (`@sweep`, a 440 y 1440) registra cuadro a cuadro la marca y la perilla en Yo/Nosotros y en Movimientos → Planes, esta con la red lenta. Exige A → B sin vuelta. No se corrió en local.
+- **Capturas:** `segmentados/segmentado-1440-{antes,despues}.png`. Son una tira dibujada con la posición medida en Chromium a 1440, un renglón por pintado. Antes, el centro de la perilla iba 25 → 14 → −2 → −4 → 5 → … → 87 px: sale del riel por la izquierda antes de ir a Nosotros. Después va 25 → 26 → 31 → … → 86 px, monótono.
