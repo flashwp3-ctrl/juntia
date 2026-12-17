@@ -8,6 +8,9 @@ import { SettlementRow } from "@/features/shared/shared-row";
 import type { BalanceData } from "@/features/couple/shared-load";
 import { copy } from "@/lib/copy/es";
 import { dayLabel, monthName, monthTitle } from "@/lib/format";
+import { ExitState } from "@/components/shell/provisional-state";
+import { isBalanceEmpty } from "@/domain/balances";
+import { AnnotateFirst } from "@/features/home/annotate-cta";
 import { BalanceBreakdown } from "./balance-breakdown";
 import { BalancePanel } from "./balance-panel";
 import type { BalanceMember } from "./types";
@@ -34,6 +37,19 @@ function MonthArrows({ month, navigation }: Pick<BalanceData, "month" | "navigat
 }
 
 export function BalanceScreen({ data, members, today }: { data: BalanceData; members: readonly BalanceMember[]; today: string }) {
+  // VI3 (pasada visual del 16 dic 2026; COMPONENT_SPECIFICATIONS §SharedBalance, «sin gastos compartidos (vacío con
+  // explicación)»; handoff, vacíos con ficha de 88): sin ningún gasto compartido ni liquidación (el saldo es acumulado,
+  // así que ningún mes tiene nada), un solo estado vacío con su acción, como Inicio y Actividad de Nosotros vacíos. Antes,
+  // la tarjeta del saldo, «Desglose» y «Liquidaciones» decían tres veces que no había nada y ninguno decía qué hacer.
+  // Solo sin ningún mes al que ir: los meses con gastos o liquidaciones anuladas siguen en el historial (F60-1, Q11), y
+  // con ellos Balance se queda como estaba, con sus flechas, para poder llegar a esos meses.
+  if (isBalanceEmpty(data.balance) && data.expenses.length === 0 && data.settlements.length === 0 && !data.navigation.previous && !data.navigation.next) {
+    return (
+      <div className="pt-4 pb-6 lg:pt-8">
+        <ExitState icon="scales" title={copy.balance.empty.title} description={copy.balance.empty.description} actions={<AnnotateFirst label={copy.couple.home.empty.action} />} />
+      </div>
+    );
+  }
   return (
     // F12 (auditoría Impeccable, nov 2026): desde 1280, dos columnas iguales (6/12 – 6/12) para que la tabla del desglose,
     // de cinco columnas, se lea en una línea por gasto; de 1024 a 1279 se queda en 6/5.

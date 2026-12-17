@@ -58,11 +58,16 @@ export function ActivityScreen({ server, data, today, selectedId, detail, mobile
   // contenedor de Actividad de al menos 59.5rem (el `main` a 1280 al 100 %). Con la raíz al 200 %, 59.5rem son 1904 px y Actividad
   // va en una columna. Las dos condiciones a la vez en la rejilla, la tabla, la lista por días, la lista con detalle, el `sticky`
   // y `PickPanel` (ronda 3, F117-5: el contenedor solo, entre 1100 y 1279 con la barra lateral estrecha, ya medía más de 59.5rem).
+  // Vacíos añadidos (pasada visual del 16 dic 2026; «Inclúyelos también»): con el mes vacío no hay nada que elegir, así que el panel
+  // «Elige un movimiento» no se muestra y el estado vacío ocupa las dos columnas, como en 390. Lo decide lo que la lista
+  // pinta de verdad (`data-activity-empty` en el vacío de Yo y de Nosotros), no los datos: con una fila en vuelo la lista
+  // ya no está vacía y el panel vuelve. Con movimientos, haya o no uno elegido, todo sigue igual; con un detalle abierto
+  // (aunque el mes esté vacío, como al llegar por enlace a un movimiento de otro mes), la rejilla tampoco cambia.
   const layout = (list: ReactNode) => (
     <div className="@container/actividad">
       <div className="xl:@min-[59.5rem]/actividad:grid xl:@min-[59.5rem]/actividad:grid-cols-[minmax(0,1fr)_400px] xl:@min-[59.5rem]/actividad:items-start xl:@min-[59.5rem]/actividad:gap-8">
-        <div className={`min-w-0 ${opened ? "max-xl:hidden @max-[59.5rem]/actividad:hidden" : ""}`}>{list}</div>
-        <aside aria-label={copy.detail.panel} className="xl:@min-[59.5rem]/actividad:sticky xl:@min-[59.5rem]/actividad:top-10 xl:@min-[59.5rem]/actividad:mt-8">{detail ?? <PickPanel />}</aside>
+        <div className={`peer/list min-w-0 ${opened ? "max-xl:hidden @max-[59.5rem]/actividad:hidden" : "has-[[data-activity-empty]]:col-span-2"}`}>{list}</div>
+        <aside aria-label={copy.detail.panel} className={`xl:@min-[59.5rem]/actividad:sticky xl:@min-[59.5rem]/actividad:top-10 xl:@min-[59.5rem]/actividad:mt-8 ${detail ? "" : "peer-has-[[data-activity-empty]]/list:hidden"}`}>{detail ?? <PickPanel />}</aside>
       </div>
     </div>
   );

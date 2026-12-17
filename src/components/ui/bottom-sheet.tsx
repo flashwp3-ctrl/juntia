@@ -11,11 +11,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as m from "motion/react-m";
 import { AnimatePresence, animate, useMotionValue, useReducedMotion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { copy } from "@/lib/copy/es";
 import { dialog, sheet, sheetDismiss } from "@/lib/motion/tokens";
-import { Button } from "./button";
-import { DIALOG_FRAME_ANCHORED, DIALOG_PANEL_HEIGHT } from "./modal";
+import { AppIcon } from "./app-icon";
+import { DIALOG_FRAME_ANCHORED, DIALOG_PANEL_HEIGHT, SheetCloseContext, useDiscardGuard, useSheetClose } from "./modal";
+import { keyboardGeometry, revealDelta, sheetMaxHeight, type KeyboardGeometry } from "./keyboard-geometry";
 import { useReturnFocus } from "./return-focus";
 type BottomSheetProps = {
   open: boolean;
@@ -30,6 +31,14 @@ type BottomSheetProps = {
   onCloseAutoFocus?: (event: Event) => void;
   /** Para llevar el foco inicial a un control propio (el monto de Anotar). */
   onOpenAutoFocus?: (event: Event) => void;
+  /** Con cambios sin guardar, cerrar (Escape, la ×, el scrim o el arrastre) pide confirmación con el texto de Anotar. Por
+   *  defecto, sí. `false` solo para una hoja que ya confirma por su cuenta (Anotar). */
+  confirmDiscard?: boolean;
+  /** Mientras es `true`, cerrar va directo a `onOpenChange` sin preguntar por descartar: manda la protección de la escritura
+   *  del marco (en curso: no cierra; resultado desconocido: su propia confirmación). Revisión del PR 2 de anatomía. */
+  closeGuarded?: boolean;
+  /** Cuando cambia, lo escrito se descartó desde dentro (`GuardedSheet`: «Cargar lo vigente» vuelve a montar el formulario). */
+  resetKey?: unknown;
   /** Sin título ni pie propios: el contenido trae `DialogTitle` y sus controles (hoja de Anotar, 02·5), y también su relleno inferior y el safe area (para fijar su pie al fondo). */
   bare?: boolean;
   /** Paradas y arrastre desde el asa (Expense Flow). */
@@ -65,22 +74,157 @@ const DIALOG_FRAME = `${DIALOG_FRAME_ANCHORED} z-[var(--z-modal)]`;
 const DIALOG_PANEL = `pointer-events-auto flex ${DIALOG_PANEL_HEIGHT} w-full flex-col overflow-y-auto rounded-[var(--radius-2xl)] bg-overlay text-ink shadow-overlay focus-visible:outline-none max-w-[520px] gap-3.5 px-[22px] pt-5 pb-[22px]`;
 const DIALOG_PANEL_WIDE = DIALOG_PANEL.replace("max-w-[520px]", "max-w-[940px]");
 
-/** Lo que tapa el teclado nativo por debajo del viewport visual (0 sin teclado o sin `visualViewport`). */
-function useKeyboardInset(active: boolean) {
-  const [inset, setInset] = useState(0);
+/** El relleno inferior de una hoja: 20 px más el safe area, que no se descuenta con el teclado abierto (queda debajo de él).
+ *  Las hojas `bare` lo usan en su propio pie o contenido. */
+const SHEET_PB = "pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]";
+/** El mismo relleno para el contenido de una hoja `bare` sin pie propio (los marcos de metas, de planes y de presupuesto):
+ *  solo como hoja (por debajo de md), porque el diálogo de §Modal trae el suyo. Sin él, con `viewport-fit=cover` (enmienda de
+ *  ADR-026, PR #207) el botón principal llegaba al borde de la pantalla, bajo el indicador de inicio (Alejandro, 16 dic 2026,
+ *  iPhone 17 Pro Max: «el boton se corta en el bottom en casi todos»). Con el teclado, `--sheet-safe-bottom` es 0. */
+export const SHEET_BARE_PB = "max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))] max-md:has-[[data-sheet-dock]]:!pb-0";
+
+/**
+ * PR 2 de anatomía (fundadores, 16 dic 2026, Alejandro: «voy con lo q me recomiendas»; auditoría de UX, C y J). La acción
+ * principal de una hoja con formulario va en un pie fijo al fondo del área desplazable, como Guardar en Anotar: siempre a la
+ * vista, también con el teclado abierto (la hoja se apoya en el borde visible, `visualViewport`) y en hojas largas. Lleva el
+ * relleno inferior con el área segura (sin teclado) y, encima del botón, el resumen o el aviso que le corresponda. Desde 768 px
+ * (diálogo) no es fijo y el relleno es el del panel. Cuando hay pie, el área (o el contenido `bare`) no suma su propio relleno.
+ * Con el texto ampliado (el área, `@container/sheet`, mide 16 rem o menos), vuelve al flujo, como el pie de Anotar (M4 del #207):
+ * fijo, con aviso, Cancelar y Guardar apilados, taparía casi todo el formulario.
+ */
+export const SHEET_DOCK = "@max-[16rem]/sheet:!static max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:z-[1] max-md:-mx-5 max-md:bg-overlay max-md:px-5 max-md:pt-2 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]";
+
+/** El pie fijo de una hoja (ver `SHEET_DOCK`): la acción principal y lo que va con ella. */
+export function SheetDock({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div data-sheet-dock="" className={`flex flex-col gap-3 ${SHEET_DOCK} ${className}`}>{children}</div>;
+}
+
+/** Las acciones de una hoja con formulario en su pie fijo: la principal al final (arriba en el móvil, a la derecha desde
+ *  `sm`), y `notice` (el aviso de la escritura) encima de ellas, como el resumen sobre Guardar en Anotar. */
+export function SheetActions({ children, notice }: { children: ReactNode; notice?: ReactNode }) {
+  return (
+    <SheetDock>
+      {notice}
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">{children}</div>
+    </SheetDock>
+  );
+}
+
+export { DISCARD_IGNORE, useSheetClose } from "./modal";
+
+/** La × del encabezado de las hojas (fundadores, 16 dic 2026, opción (a)): 44 × 44, a la derecha, como en los marcos `bare`. */
+/**
+ * Foco inicial de una hoja sin `bare`: lo que hacía Radix en la base (FocusScope), sin contar la × del encabezado. Candidatos
+ * en orden del documento con `tabIndex >= 0`, sin enlaces ni deshabilitados; prueba uno tras otro hasta que el foco cambie, y
+ * selecciona el texto de los campos (en una edición, el monto precargado queda seleccionado).
+ */
+function focusFirstControl(event: Event) {
+  const root = event.target;
+  if (!(root instanceof HTMLElement)) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, {
+    acceptNode: (node) => {
+      const element = node as HTMLElement;
+      const hiddenInput = element.tagName === "INPUT" && (element as HTMLInputElement).type === "hidden";
+      if ((element as HTMLButtonElement).disabled || element.hidden || hiddenInput) return NodeFilter.FILTER_SKIP;
+      return element.tabIndex >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+    },
+  });
+  const candidates: HTMLElement[] = [];
+  while (walker.nextNode()) candidates.push(walker.currentNode as HTMLElement);
+  const before = document.activeElement;
+  for (const candidate of candidates) {
+    if (candidate.tagName === "A" || candidate.hasAttribute("data-sheet-close")) continue;
+    candidate.focus({ preventScroll: true });
+    if (document.activeElement !== before) {
+      if (candidate instanceof HTMLInputElement) candidate.select();
+      event.preventDefault();
+      return;
+    }
+  }
+}
+
+export function SheetCloseButton({ label = copy.primitives.close, onClose, busy = false }: { label?: string; onClose?: () => void; busy?: boolean }) {
+  // Por la petición de cierre de la hoja o del diálogo que la contiene (descartar cambios), salvo un `onClose` explícito.
+  const close = useSheetClose(onClose);
+  return (
+    <button type="button" data-sheet-close="" onClick={close} aria-label={label} aria-disabled={busy || undefined} className="grid size-11 shrink-0 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken aria-disabled:bg-sunken aria-disabled:text-ink-secondary aria-disabled:shadow-none focus-visible:outline-[length:var(--border-focus)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid">
+      <AppIcon name="x" weight="bold" size={16} />
+    </button>
+  );
+}
+
+// En horizontal, con viewportFit "cover" (enmienda de ADR-026), la hoja de ancho completo no se mete bajo la isla dinámica.
+const SHEET_PX = "pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))]";
+
+const NO_KEYBOARD: KeyboardGeometry = { inset: 0, visible: null, keyboard: false };
+/** El teclado nativo medido con `visualViewport` (keyboard-geometry.ts): el `bottom` de la hoja, el alto visible y si hay teclado. */
+function useKeyboardGeometry(active: boolean): KeyboardGeometry {
+  const [geometry, setGeometry] = useState<KeyboardGeometry>(NO_KEYBOARD);
   useEffect(() => {
     const viewport = typeof window !== "undefined" ? window.visualViewport : null;
     if (!active || !viewport) return;
-    const update = () => setInset(Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)));
+    const update = () => {
+      const next = keyboardGeometry(Math.max(window.innerHeight, document.documentElement.clientHeight), viewport);
+      setGeometry((prev) => (prev.inset === next.inset && prev.visible === next.visible && prev.keyboard === next.keyboard ? prev : next));
+    };
     update();
     viewport.addEventListener("resize", update);
     viewport.addEventListener("scroll", update);
-    return () => { viewport.removeEventListener("resize", update); viewport.removeEventListener("scroll", update); };
+    return () => { viewport.removeEventListener("resize", update); viewport.removeEventListener("scroll", update); setGeometry(NO_KEYBOARD); };
   }, [active]);
-  return inset;
+  return geometry;
 }
 
-export function BottomSheet({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, bare = false, draggable = false, expanded: expandedProp = false, adaptive = false, holdKey, wide: widePanel = false }: BottomSheetProps) {
+const EDITABLE = 'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"]';
+/** Lleva el campo enfocado (con su etiqueta) a la vista dentro del área desplazable de la hoja, sin mover la página: con el
+ *  teclado abierto el área visible de la hoja es más baja, y el campo puede quedar fuera de ella o debajo del pie fijo
+ *  (`data-sheet-dock`, el de Guardar). */
+export function revealFocused(container: HTMLElement) {
+  const field = document.activeElement;
+  if (!(field instanceof HTMLElement) || !container.contains(field) || !field.matches(EDITABLE)) return;
+  revealElement(container, field);
+}
+
+/** Lleva `element` (con sus etiquetas, si es un campo) a la vista dentro del área desplazable de la hoja, por encima del pie
+ *  fijo. No hace nada si `element` está en el pie o ya se ve entero. */
+export function revealElement(container: HTMLElement, element: HTMLElement) {
+  const dock = container.querySelector<HTMLElement>("[data-sheet-dock]");
+  if (dock?.contains(element)) return;
+  const field = element;
+  let { top, bottom } = field.getBoundingClientRect();
+  const labels = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement ? field.labels : null;
+  for (const label of labels ? [...labels] : []) {
+    if (!container.contains(label)) continue;
+    const rect = label.getBoundingClientRect();
+    top = Math.min(top, rect.top);
+    bottom = Math.max(bottom, rect.bottom);
+  }
+  // El pie solo tapa el área si es fijo: con el texto ampliado va en el flujo (Anotar, M4 del PR #207) y no tapa nada.
+  const covering = dock && getComputedStyle(dock).position === "sticky";
+  const delta = revealDelta({ container: container.getBoundingClientRect(), target: { top, bottom }, coveredBottom: covering ? dock.getBoundingClientRect().height : 0 });
+  if (delta !== 0) container.scrollTop += delta;
+}
+
+// Lo que cuenta como «el control que la persona acaba de tocar». Un segmentado (o unas pestañas) cuenta entero.
+const CONTROL = 'button, a[href], label, select, [role="button"], [role="radio"], [role="checkbox"], [role="switch"], [role="tab"], [role="option"]';
+const CONTROL_GROUP = '[role="radiogroup"], [role="tablist"]';
+/** El control tocado dentro del área de la hoja, fuera del pie; `null` si el toque no fue en un control o fue en el pie. */
+/** Al terminar una interpolación: el control o el campo recordado y, si no hay, el campo enfocado. */
+function revealAnchor(node: HTMLElement, control: HTMLElement | null) {
+  if (control && control.isConnected && node.contains(control)) revealElement(node, control);
+  else revealFocused(node);
+}
+
+export function touchedControl(container: HTMLElement, target: EventTarget | null): HTMLElement | null {
+  if (!(target instanceof Element)) return null;
+  const control = target.closest<HTMLElement>(CONTROL);
+  if (!control || !container.contains(control)) return null;
+  if (container.querySelector("[data-sheet-dock]")?.contains(control)) return null;
+  const group = control.closest<HTMLElement>(CONTROL_GROUP);
+  return group && container.contains(group) ? group : control;
+}
+
+export function BottomSheet({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, bare = false, draggable = false, expanded: expandedProp = false, adaptive = false, holdKey, wide: widePanel = false, confirmDiscard = true, closeGuarded = false, resetKey }: BottomSheetProps) {
   const reduced = useReducedMotion();
   const wide = useWide();
   const asDialog = adaptive && wide;
@@ -88,7 +232,40 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   const expanded = dragExpanded ?? expandedProp;
   const drag = useMotionValue(0);
   const gesture = useRef<{ id: number; startY: number; lastY: number; lastT: number; velocity: number } | null>(null);
-  const inset = useKeyboardInset(open);
+  const keyboard = useKeyboardGeometry(open);
+  const inset = keyboard.inset;
+  // El borde inferior acompaña al teclado con el spring de la hoja (el mismo del alto, más abajo); con movimiento reducido o
+  // al abrir, sin transición. Antes era una transición CSS de 240 ms, distinta del spring con que cambiaba el alto.
+  // React escribe el `bottom` final; antes de pintar, este efecto lo devuelve al de antes y lo lleva al nuevo con el spring.
+  const sheetNode = useRef<HTMLDivElement | null>(null);
+  const lift = useRef<{ value: number; running: { stop: () => void } | null; open: boolean; target: number }>({ value: 0, running: null, open: false, target: 0 });
+  useLayoutEffect(() => {
+    const node = sheetNode.current;
+    const current = lift.current;
+    // Al cerrar con el teclado abierto, la hoja sale y el borde baja a 0 con el mismo spring desde ese mismo commit, mientras
+    // la hoja todavía está (revisión del #210, N1: saltaba a 0).
+    const target = open ? inset : 0;
+    // Un commit siguiente de la salida (el teclado que vuelve a 0) no reinicia el spring que ya va a 0 (segunda revisión).
+    if (!open && !current.open && current.running && current.target === 0) return;
+    current.running?.stop();
+    current.running = null;
+    const from = current.value;
+    current.value = target;
+    current.target = target;
+    const opening = open && !current.open;
+    current.open = open;
+    // Al abrir, sin transición, y con el borde donde va (si se reabre durante la salida, no queda uno intermedio).
+    if (opening && node && !asDialog) node.style.bottom = `${target}px`;
+    if (!node || opening || asDialog || reduced || from === target) return;
+    node.style.bottom = `${from}px`;
+    current.value = from;
+    current.running = animate(from, target, {
+      ...sheet,
+      onUpdate: (value) => { current.value = value; node.style.bottom = `${value}px`; },
+      onComplete: () => { current.value = target; current.running = null; },
+    });
+  }, [inset, open, asDialog, reduced]);
+  useEffect(() => () => lift.current.running?.stop(), []);
   // Una nueva petición de parada desde fuera (o una nueva apertura) manda sobre la que dejó el arrastre.
   const request = `${expandedProp}-${open}`;
   const [lastRequest, setLastRequest] = useState(request);
@@ -103,6 +280,9 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
       : { initial: { y: "100%" }, animate: { y: 0 }, exit: { y: "100%" }, transition: sheet };
   const settle = () => (reduced ? drag.set(0) : void animate(drag, 0, sheet));
 
+  // PR 2 de anatomía: con cambios sin guardar, cerrar pide confirmación (`useDiscardGuard`, en modal.tsx).
+  const discard = useDiscardGuard({ open, onOpenChange, enabled: confirmDiscard, guarded: closeGuarded, resetKey });
+  const { requestOpenChange, requestClose } = discard;
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -123,34 +303,184 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     if (!state || state.id !== event.pointerId) return;
     gesture.current = null;
     const dy = event.clientY - state.startY;
-    if (dy > sheetDismiss.distancePx || state.velocity > sheetDismiss.velocityPxPerS) onOpenChange(false);
+    if (dy > sheetDismiss.distancePx || state.velocity > sheetDismiss.velocityPxPerS) requestOpenChange(false);
     else if (dy < -48) setDragExpanded(true);
     else if (dy > 48 && expanded) setDragExpanded(false);
     settle();
   };
 
-  const max = `calc(100dvh - ${96 + inset}px)`;
+  // El alto máximo descuenta el teclado y nunca pasa de lo visible − 96: en iOS el viewport visual se desplaza con el teclado
+  // y, sin este límite, la parte de arriba de la hoja quedaba fuera de la vista (keyboard-geometry.ts).
+  const max = sheetMaxHeight(keyboard);
   // `holdKey`: el alto más grande que tuvo el área de la hoja desde que se abrió con esta clave y esta parada, como alto mínimo
   // (nunca por encima del máximo de la parada, que ya descuenta el teclado). Se mide antes de pintar, así que no hay un
   // fotograma con la hoja corta. Como diálogo no hace falta: anclado arriba, el diálogo se acorta por abajo.
   const body = useRef<HTMLDivElement | null>(null);
   const held = useRef({ key: "", height: 0 });
+  // El alto máximo (y el alto fijo de la parada completa) se escriben aquí y no desde el render: durante una interpolación
+  // los controla ella, y un render a mitad de camino (el teclado que cambia el máximo) no debe pisarlos (revisión del #210,
+  // M2). Al terminar, `release` escribe los vigentes. Va antes de la retención, que mide con el máximo ya aplicado.
+  const resizing = useRef(false);
+  const fixedHeight = useRef<string | undefined>(undefined);
+  const maxHeight = useRef(max);
+  useLayoutEffect(() => {
+    fixedHeight.current = draggable && expanded ? max : undefined;
+    maxHeight.current = max;
+    const node = body.current;
+    // Segunda revisión del #210 (M1): durante la salida, el área se queda como estaba. Al cerrar, el teclado vuelve a 0 y el
+    // máximo crece: escribirlo hacía saltar el borde superior unos 336 px hacia arriba mientras la hoja bajaba.
+    if (!node || !open) return;
+    // Como diálogo, el panel manda: no quedan el máximo ni el alto de la hoja (al cruzar 768 px con la hoja abierta).
+    if (asDialog) { node.style.maxHeight = ""; node.style.height = ""; return; }
+    if (resizing.current) return;
+    node.style.maxHeight = max;
+    node.style.height = fixedHeight.current ?? "";
+  });
   const holding = holdKey !== undefined && open && !asDialog && !(draggable && expanded);
   const holdId = `${holdKey}|${max}`;
   useLayoutEffect(() => {
     const node = body.current;
     if (!node) return;
+    // Durante la salida, la retención se queda (la hoja no se acorta de golpe mientras baja); al reabrir se vuelve a medir.
+    if (!open) { held.current = { key: "", height: 0 }; return; }
     if (!holding) { held.current = { key: "", height: 0 }; node.style.minHeight = ""; return; }
     if (held.current.key !== holdId) { held.current = { key: holdId, height: 0 }; node.style.minHeight = ""; }
+    // Mientras el alto se interpola, lo medido es un paso intermedio, no un alto de la hoja: no se retiene.
+    if (resizing.current) return;
     held.current.height = Math.max(held.current.height, node.offsetHeight);
     node.style.minHeight = `min(${held.current.height}px, ${max})`;
   });
+  // Con el teclado abierto o cambiando de alto, y al enfocar un campo, el campo enfocado (y su etiqueta) se lleva a la vista
+  // dentro del área desplazable. Como diálogo no hace falta: el navegador lo hace con el panel. PR #207 (pre-revisión del
+  // gestor, 16 dic 2026, M5): no con cada cambio de `inset`. Con el teclado abierto, iOS cambia `offsetTop` cuando la página se
+  // desplaza, y la hoja volvía de golpe al campo aunque la persona la hubiera desplazado. Solo al abrir o cerrar el teclado y
+  // cuando cambia el alto visible; el foco tiene su propio camino (onBodyFocus).
+  // Regresión del PR #207 (16 dic 2026, «hay un salto horrible» al abrir el teclado): si el alto de la hoja se está
+  // interpolando (el teclado cambió el alto máximo), el campo se lleva a la vista una sola vez, al terminar.
+  useEffect(() => {
+    const node = body.current;
+    if (!node || !open || asDialog) return;
+    if (resizing.current) revealAfter.current = true;
+    else revealFocused(node);
+  }, [asDialog, open, keyboard.keyboard, keyboard.visible]);
+  // PR #207 (fundadores, 15 dic 2026: «cuando cambio a con una meta la altura cambia y todo hace salto»). La hoja se apoya
+  // abajo, así que cuando su contenido cambia de alto (otra opción, otro paso, el teclado que cambia el alto máximo) el borde
+  // superior saltaba. Ahora, antes de pintar, la hoja se desplaza lo que cambió (el borde superior queda donde estaba) y vuelve
+  // a su sitio con el spring de la hoja: el borde superior acompaña el cambio. Vale para todas las hojas, sin medir cada caso.
+  // Lo que queda por debajo mientras tanto lo cubre el relleno de la hoja (after: en el panel). Con movimiento reducido, como
+  // diálogo o durante un arrastre, el cambio es inmediato.
+  // Regresión del PR #207 (Alejandro, PWA, 16 dic 2026: «brica la primera vez q aparece», «es como si se cerrara la modal y
+  // abriera la otra», «hay un salto horrible» con el teclado). Antes, la hoja entera (con Guardar) se desplazaba lo que cambió
+  // y volvía con el spring: con un cambio grande (Anotar ↔ «Cómo se pagó») parecía cerrarse y abrirse, y con el teclado ese
+  // desplazamiento se sumaba al `bottom` (otra curva) y el borde superior subía y bajaba. Ahora se interpola el ALTO del área
+  // de la hoja, de la medida anterior a la nueva, con el spring `sheet` (MOTION_SYSTEM: «Hoja + teclado, 0–320 ms, spring
+  // sheet»): la hoja, que se apoya abajo, crece o se encoge por arriba, y el pie no se mueve. Con el teclado, el `bottom` sube
+  // con el mismo spring (`lift`), así que el borde superior queda quieto mientras la hoja se apoya en el teclado.
+  const lastHeight = useRef(0);
+  const revealAfter = useRef(false);
+  const touched = useRef<HTMLElement | null>(null);
+  // El portal de Radix monta el contenido después del primer render: el nodo llega por estado, no por la ref.
+  const [bodyNode, setBodyNode] = useState<HTMLDivElement | null>(null);
+  const bodyRef = useCallback((node: HTMLDivElement | null) => { body.current = node; setBodyNode(node); }, []);
+  useLayoutEffect(() => {
+    const node = bodyNode;
+    if (!node || !open || asDialog || typeof ResizeObserver === "undefined") { lastHeight.current = 0; return; }
+    lastHeight.current = node.offsetHeight;
+    let running: { stop: () => void } | null = null;
+    const release = () => {
+      node.style.height = fixedHeight.current ?? "";
+      node.style.maxHeight = maxHeight.current;
+      // La retención (`holdKey`) se suspende durante la interpolación (min-height manda sobre height, y la hoja saltaba al
+      // alto nuevo: revisión del #210, B1) y se vuelve a fijar aquí, midiendo el alto final (N2: también si la clave cambió).
+      if (held.current.key) {
+        node.style.minHeight = "";
+        held.current.height = Math.max(held.current.height, node.offsetHeight);
+        node.style.minHeight = `min(${held.current.height}px, ${maxHeight.current})`;
+      }
+    };
+    const onResize = () => {
+      // Los fotogramas de la propia interpolación también cambian el alto: se ignoran y, al terminar, se vuelve a medir.
+      if (resizing.current) return;
+      const from = lastHeight.current;
+      const height = node.offsetHeight;
+      lastHeight.current = height;
+      if (from === 0 || Math.abs(height - from) < 2 || reduced || gesture.current || fixedHeight.current !== undefined) return;
+      resizing.current = true;
+      // Antes de pintar: el primer fotograma sigue con el alto de antes. Sin el máximo mientras tanto (con el teclado, el
+      // alto de antes puede ser mayor que el máximo nuevo; el `bottom` sube a la vez y el borde superior no se mueve).
+      node.style.maxHeight = "none";
+      node.style.minHeight = "";
+      node.style.height = `${from}px`;
+      running = animate(from, height, {
+        ...sheet,
+        onUpdate: (value) => { node.style.height = `${value}px`; },
+        onComplete: () => {
+          running = null;
+          release();
+          resizing.current = false;
+          // Si el contenido cambió durante la interpolación, se sigue hasta la medida nueva.
+          if (Math.abs(node.offsetHeight - lastHeight.current) >= 2) onResize();
+          // Si no arrancó otra interpolación (o `onResize` salió antes: un gesto, la parada completa), el desplazamiento
+          // pendiente se hace ahora; nunca queda para otra (revisión del #210, M1).
+          if (!resizing.current && revealAfter.current) { revealAfter.current = false; revealAnchor(node, touched.current); }
+        },
+      });
+    };
+    const observer = new ResizeObserver(onResize);
+    observer.observe(node);
+    return () => { observer.disconnect(); running?.stop(); if (resizing.current) release(); resizing.current = false; revealAfter.current = false; };
+  }, [bodyNode, open, asDialog, reduced]);
+  // Regresión del PR #207 (Alejandro, iPhone 17 Pro Max, 16 dic 2026: «cuando en la bottomsheet de anotar cambio entre solo
+  // tu y nosotros aparece lo del pago 50 y 50 y se tapan el switch de tu y nosotros»). Con la hoja en su alto máximo, el
+  // contenido se desplaza y el pie fijo queda abajo; si lo que se toca hace crecer el pie (Nosotros trae el resumen del
+  // reparto, B1), el pie crece hacia arriba y tapa lo que estaba justo encima, que es el control recién tocado. Ahora la hoja
+  // recuerda ese control y, cuando el contenido cambia de alto, lo lleva a la vista por encima del pie (solo si quedó tapado
+  // o fuera de la vista). No usa el foco para los controles: en iOS tocar un botón no lo enfoca. Al enfocar un campo, el
+  // recordado pasa a ser el campo (auditoría de UX, 16 dic 2026: en 375, el campo quedaba bajo el pie cuando este crecía).
+  // Se olvida al desplazar a mano (no se pelea con la persona) y al cerrar.
+  const onBodyPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    touched.current = touchedControl(event.currentTarget, event.target);
+  };
+  const forgetTouched = () => { touched.current = null; };
+  useLayoutEffect(() => {
+    const node = bodyNode;
+    touched.current = null;
+    if (!node || !open || asDialog || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const control = touched.current;
+      if (!control || !control.isConnected || !node.contains(control)) return;
+      // Mientras el alto se interpola, una sola vez al terminar.
+      if (resizing.current) revealAfter.current = true;
+      else revealElement(node, control);
+    });
+    // Se observa el contenido (el pie va dentro, en el flujo): crece cuando crece el pie. Si el contenido se reemplaza (otro
+    // paso de la hoja), se observa el nuevo.
+    const watched = new Set<Element>();
+    const watch = () => {
+      for (const child of watched) if (child.parentNode !== node) { observer.unobserve(child); watched.delete(child); }
+      for (const child of node.children) if (!watched.has(child)) { observer.observe(child); watched.add(child); }
+    };
+    watch();
+    const children = typeof MutationObserver === "undefined" ? null : new MutationObserver(watch);
+    children?.observe(node, { childList: true });
+    return () => { observer.disconnect(); children?.disconnect(); };
+  }, [bodyNode, open, asDialog]);
+  const onBodyFocus = () => {
+    const node = body.current;
+    const field = document.activeElement;
+    if (field instanceof HTMLElement && field.matches(EDITABLE) && node?.contains(field)) touched.current = field;
+    // Un solo desplazamiento (auditoría de UX: el de aquí y el del teclado se sumaban): si el alto se está interpolando, el
+    // campo se lleva a la vista al terminar.
+    if (node && !asDialog) requestAnimationFrame(() => { if (resizing.current) revealAfter.current = true; else revealFocused(node); });
+  };
   // Adaptable: el contenido de la hoja va siempre dentro del mismo marco (como diálogo, el de §Modal; como hoja, uno que no
   // pinta nada), así que el árbol de React es el mismo a los dos lados de 768 px.
-  const focus = useReturnFocus(open, onOpenAutoFocus, onCloseAutoFocus);
+  // Revisión del PR 2 de anatomía: con la × en el encabezado, el primer elemento enfocable de una hoja sin `bare` pasó a ser
+  // la ×. El foco inicial va, como antes, al primer control del contenido; la × solo si no hay otro.
+  const focus = useReturnFocus(open, onOpenAutoFocus ?? (bare ? undefined : focusFirstControl), onCloseAutoFocus);
   const framed = (node: ReactNode) => (adaptive ? <div className={asDialog ? DIALOG_FRAME : "contents"}>{node}</div> : node);
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={requestOpenChange}>
       {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
       <AnimatePresence>
         {open ? (
@@ -171,12 +501,16 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                   data-bottom-sheet={asDialog ? undefined : ""}
                   data-modal={asDialog ? "" : undefined}
                   data-stop={draggable && !asDialog ? (expanded ? "full" : "content") : undefined}
-                  style={asDialog ? undefined : { bottom: inset }}
+                  // PR #207, M4: con el teclado abierto, el contenido puede compactarse (el resumen del reparto de Anotar).
+                  data-keyboard={!asDialog && keyboard.keyboard ? "" : undefined}
+                  // El borde inferior acompaña al teclado (iOS avisa del cambio al final de su animación) con el spring `lift`.
+                  ref={sheetNode}
+                  style={asDialog ? undefined : { bottom: inset, ...(keyboard.keyboard ? { ["--sheet-safe-bottom" as string]: "0px" } : {}) }}
                   className={asDialog ? (widePanel ? DIALOG_PANEL_WIDE : DIALOG_PANEL) : "fixed inset-x-0 bottom-0 z-[var(--z-sheet)] text-ink focus-visible:outline-none"}
                 >
                   {/* La entrada y la salida mueven el contenedor; el arrastre mueve la hoja dentro de él (dos valores de
                       movimiento distintos, sin mezclar porcentajes con píxeles). Como diálogo, estas dos capas no pintan nada. */}
-                  <m.div style={asDialog ? undefined : { y: drag }} className={asDialog ? "contents" : "flex flex-col rounded-t-[30px] bg-overlay shadow-sheet"}>
+                  <m.div style={asDialog ? undefined : { y: drag }} className={asDialog ? "contents" : "relative flex flex-col rounded-t-[30px] bg-overlay shadow-sheet after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[50vh] after:bg-overlay after:content-['']"}>
                   {/* El asa es solo un gesto de puntero (decorativa para el lector): Escape y el botón de cerrar son la vía
                       de teclado. La franja entera de 28 px responde al arrastre. El diálogo no tiene asa. */}
                   {asDialog ? null : (
@@ -193,22 +527,29 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                     </div>
                   )}
                   <div
-                    ref={body}
-                    style={asDialog ? undefined : { maxHeight: max, height: draggable && expanded ? max : undefined }}
-                    className={asDialog ? "contents" : `flex min-h-0 flex-col overflow-y-auto overscroll-contain px-5 ${bare ? "gap-3.5 pt-0" : "gap-4 pt-0 pb-[calc(20px+env(safe-area-inset-bottom))]"}`}
+                    ref={bodyRef}
+                    onFocus={asDialog ? undefined : onBodyFocus}
+                    onPointerDownCapture={asDialog ? undefined : onBodyPointerDown}
+                    onTouchMove={asDialog ? undefined : forgetTouched}
+                    onWheel={asDialog ? undefined : forgetTouched}
+                    {...discard.capture}
+                    className={asDialog ? "contents" : `@container/sheet flex min-h-0 flex-col overflow-y-auto overscroll-contain ${SHEET_PX} ${bare ? "gap-3.5 pt-0" : `gap-4 pt-0 ${SHEET_PB} has-[[data-sheet-dock]]:!pb-0`}`}
                   >
+                    <SheetCloseContext.Provider value={requestClose}>
                     {bare ? children : (
                       <>
-                        <Dialog.Title className="font-serif text-[length:var(--title-l-size)] leading-[var(--title-l-line)] font-medium tracking-[var(--title-l-tracking)]">{title}</Dialog.Title>
+                        {/* Fundadores, 16 dic 2026, opción (a): la × en el encabezado, a la derecha, como en los marcos `bare`;
+                            ya no hay «Cerrar» al final (era el primitivo de la 001). */}
+                        <div className="flex items-start justify-between gap-3">
+                          <Dialog.Title className="min-w-0 pt-1.5 font-serif text-[length:var(--title-l-size)] leading-[var(--title-l-line)] font-medium tracking-[var(--title-l-tracking)]">{title}</Dialog.Title>
+                          <SheetCloseButton label={closeLabel} />
+                        </div>
                         {description ? <Dialog.Description className="text-[length:var(--body-m-size)] leading-[var(--body-m-line)] text-ink-secondary">{description}</Dialog.Description> : null}
                         {children}
-                        <div className="flex justify-end">
-                          <Dialog.Close asChild>
-                            <Button variant="ghost">{closeLabel}</Button>
-                          </Dialog.Close>
-                        </div>
                       </>
                     )}
+                    {confirmDiscard ? discard.dialog : null}
+                    </SheetCloseContext.Provider>
                   </div>
                   </m.div>
                 </m.div>

@@ -13,7 +13,7 @@ Enfoque mobile-first: el diseño base es de 390 px y los breakpoints se aplican 
 | 2xl | 1440 | Sidebar de 248 px | Máximo 1440, margen 40 | Héroe 52–58 px, foto de meta de 470 px de alto (sin foto en MVP-1: maestro §15.10, decisión 24.13). Detalle de 400 px fijo a la derecha en Actividad. |
 
 ## Reglas por patrón
-- **Contexto Yo/Nosotros:** arriba a la derecha del contenido en móvil, tablet y lg; dentro del sidebar en xl y 2xl.
+- **Contexto Yo/Nosotros:** arriba a la derecha del contenido en móvil, tablet y lg; dentro del sidebar en xl y 2xl. Junto al título de página, sus segmentos van iguales cuando caben; si no, cada uno vuelve a su ancho natural, y si ni así caben, el selector baja a su propia fila. El título nunca se trunca. **Por debajo de 410 px** (fundadores, 16 dic 2026, literal: «la combinación, saludo más chico y selector más angosto»; PR #207, variante 3), el título de página usa siempre `clamp(22px, 6.2vw, 30px)` y los segmentos del selector de contexto llevan 8 px de relleno horizontal, para que queden iguales junto a «Hola, Alejo» y «Hola, Flor» en todos los iPhone, de 375 a 440 px. El corte quedó en 410 px y no en 400 porque en los iPhone de 402 px «Hola, Flor» quedaba desigual (pre-revisión del gestor, 16 dic 2026). Por encima de 410 px no cambia nada.
 - **Anotar gasto:** botón central de la barra en móvil y tablet; botón al final del rail en lg; bloque bosque en el sidebar en xl y 2xl, con el atajo `N` visible. Siempre a un toque.
 - **Sheets y diálogos:** bottom sheet con dos paradas por debajo de md; desde md, diálogo de 520 px **anclado arriba** (`max(48px, 8dvh)` más el inset seguro, centrado en horizontal, crece por abajo), con scrim, foco atrapado y Escape para cerrar. Las confirmaciones siguen centradas. (Decisión de los fundadores del 12 de noviembre de 2026, PR #81; antes «diálogo centrado».) La meta inmersiva nunca es un diálogo: es una ruta.
 - **Metas:** pila apilada hasta md; desde lg, la pila se abre en abanico (la tarjeta trasera girada 4°) y aparece «+» para crear una meta. La meta inmersiva usa la foto a pantalla completa y la hoja en móvil; desde lg, la foto ocupa 820 px y el panel de información va a la derecha (I2·4). En MVP-1 no hay fotos (maestro §15.10, decisión 24.13, 17 de noviembre de 2026): se usa el fallback aprobado de GoalCard.
@@ -30,7 +30,7 @@ Enfoque mobile-first: el diseño base es de 390 px y los breakpoints se aplican 
 - Rendimiento del abanico de metas en lg con 6 metas o más.
 
 ## Cuenta
-- **360:** el título del encabezado baja a serif 30 para que entren el AccountButton (44) y el segmented. Las filas pasan a 2 líneas con texto al 200%.
+- **360:** el título del encabezado baja a serif 22 (`clamp(22px, 6.2vw, 30px)` por debajo de 410 px; ver «Contexto Yo/Nosotros») para que entren el AccountButton (44) y el segmented. *Constancia:* hasta el 16 dic 2026 decía «baja a serif 30». Las filas pasan a 2 líneas con texto al 200%.
 - **390:** pantalla apilada sin barra inferior. Hojas para invitar; diálogo de confirmación centrado.
 - **768:** una columna centrada de 600 px. Las hojas pasan a diálogo de 520, anclado arriba.
 - **1024:** rail de 76 con avatar «Mi cuenta» al pie. Contenido en una columna de 680.

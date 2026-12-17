@@ -25,6 +25,13 @@ export function computeBalance(expenses: readonly SharedExpense[], settlements: 
     return { userId: m.userId, paid: money(t.paid), share: money(t.share), settledOut: money(t.settledOut), settledIn: money(t.settledIn), net: money(t.paid - t.share + t.settledOut - t.settledIn) };
   });
 }
+/**
+ * Sin ningún gasto compartido ni liquidación de la pareja. El saldo es acumulado (Q9), así que tampoco hay nada en ningún
+ * mes. Lo usan SharedBalance, que nunca muestra «Al día $0», y BalanceScreen, con un solo estado vacío (VI3).
+ */
+export function isBalanceEmpty(balance: readonly MemberBalance[]) {
+  return balance.length === 0 || balance.every((row) => row.paid.amountMinor === 0n && row.share.amountMinor === 0n && row.settledOut.amountMinor === 0n && row.settledIn.amountMinor === 0n);
+}
 /** P0 solo sugiere para una pareja; el cálculo de balances sí admite N. */
 export function settlementSuggestion(balance: readonly MemberBalance[]) {
   const debtor = balance.filter(b => b.net.amountMinor < 0n);

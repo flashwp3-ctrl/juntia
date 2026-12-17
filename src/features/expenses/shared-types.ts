@@ -11,13 +11,8 @@ import type { SavedSettlement, SettlePayload, VoidSettlementPayload } from "@/fe
 /** Un integrante de la pareja activa tal como lo ve la hoja: nombre visible y orden de ingreso, nunca el correo. */
 export type SheetMember = { userId: string; name: string; joinOrder: 1 | 2; isMe: boolean };
 
-/**
- * Lo último que usó esta persona en Nosotros (Q5; decisión 1 de los fundadores del 7 nov 2026: pagador, reparto y
- * participantes). Sale del último gasto compartido que anotó, leído por el layout: es memoria del uso, no una preferencia
- * guardada, y nunca vive en el almacenamiento del navegador.
- */
-export type LastSplit = { payerUserId: string; splitMode: SplitMode; percents: Record<string, number> | null; participants: string[] };
-export type CoupleForSheet = { members: SheetMember[]; last: LastSplit | null };
+/** La pareja para la hoja. PR #207 (B1): sin el último reparto; un gasto nuevo arranca en 50/50 con quien anota. */
+export type CoupleForSheet = { members: SheetMember[] };
 
 /** El reparto que manda la hoja: modo, participantes y, según el modo, porcentajes enteros o importes en pesos. */
 export type SharedSplitPayload = {

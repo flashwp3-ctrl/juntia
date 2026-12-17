@@ -41,7 +41,7 @@ const EXPENSE = "66666666-6666-4666-8666-666666666666";
 const REQUEST = "77777777-7777-4777-8777-777777777777";
 const minor = (pesos: bigint) => (pesos * 100n).toString();
 const people: GoalPerson[] = [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }];
-const couple: CoupleForSheet = { members: people, last: null };
+const couple: CoupleForSheet = { members: people };
 
 const japan: FundingGoal = {
   id: JAPAN, name: "Japón", goalType: "travel", status: "active", version: 3, balanceMinor: minor(11340000n), targetMinor: minor(18000000n), progressPercent: 63,

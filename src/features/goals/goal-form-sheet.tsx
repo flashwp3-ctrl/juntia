@@ -9,6 +9,7 @@
 // Mientras no llega, «Revisando…» con «Volver a cargar». Solo «Revisar» vuelve a abrir el formulario: carga lo vigente,
 // toma su versión y una clave de idempotencia nueva. No se atribuye el cambio: la lectura de la meta no dice quién fue.
 import { useRouter } from "next/navigation";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { useCallback, useId, useState } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
@@ -23,6 +24,7 @@ import { goalTypeIcon } from "./goal-card";
 import { goalRejection } from "./goal-errors";
 import { GoalSheetFrame, SheetError } from "./goal-sheet-frame";
 import { GOAL_TYPES, type CreateGoalPayload, type GoalActions, type GoalType, type GoalView, type PlanningContext, type SavedGoal, type UpdateGoalPayload } from "./types";
+import { NativeSelect } from "@/components/ui/native-select";
 
 type Props = {
   open: boolean;
@@ -46,7 +48,6 @@ const summary = (values: Values) => [
   values.targetMonth ? targetMonthLabel(values.targetMonth) : copy.goals.noDate,
 ].join(" · ");
 const valuesOf = (goal: GoalView): Values => ({ name: goal.name, goalType: goal.goalType, targetPesos: String(BigInt(goal.targetMinor) / 100n), targetMonth: goal.targetMonth });
-const select = "min-h-12 w-full rounded-[var(--radius-md)] bg-sunken px-3 text-[length:max(var(--field-text-min),var(--body-m-size))] font-medium text-ink shadow-[var(--comp-field-inset)] focus-visible:outline-[length:var(--border-focus)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid disabled:opacity-60";
 
 export function GoalFormSheet({ open, onClose, goal, context, today, idempotencyKey, actions, onDone }: Props) {
   const router = useRouter();
@@ -132,16 +133,16 @@ export function GoalFormSheet({ open, onClose, goal, context, today, idempotency
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1.5 text-[0.75rem] font-medium text-ink-secondary">
               {copy.goals.sheet.monthLabel}
-              <select value={month} disabled={locked} onChange={(event) => setMonth(event.target.value)} className={select}>
+              <NativeSelect value={month} disabled={locked} onChange={(event) => setMonth(event.target.value)}>
                 <option value="">{copy.goals.sheet.clearMonth}</option>
                 {copy.dates.months.map((label, index) => <option key={label} value={String(index + 1).padStart(2, "0")}>{label}</option>)}
-              </select>
+              </NativeSelect>
             </label>
             <label className="flex flex-col gap-1.5 text-[0.75rem] font-medium text-ink-secondary">
               {copy.goals.sheet.yearLabel}
-              <select value={year} disabled={locked || month === ""} onChange={(event) => setYear(event.target.value)} className={select}>
+              <NativeSelect value={year} disabled={locked || month === ""} onChange={(event) => setYear(event.target.value)}>
                 {years.map((value) => <option key={value} value={value}>{value}</option>)}
-              </select>
+              </NativeSelect>
             </label>
           </div>
           <p className="text-[0.75rem] text-ink-secondary">{copy.goals.sheet.monthHelp}</p>
@@ -174,14 +175,16 @@ export function GoalFormSheet({ open, onClose, goal, context, today, idempotency
             )}
           </div>
         ) : null}
-        {message ? <SheetError id={errorId}>{message}</SheetError> : null}
-        {conflict ? null : write.state.phase === "unknown" ? (
-          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-        ) : (
-          <Button type="submit" size="lg" icon="check" className="w-full" loading={write.pending} loadingLabel={copy.goals.sheet.submitting} aria-describedby={message ? errorId : undefined}>
-            {editing ? copy.goals.sheet.submitEdit : copy.goals.sheet.submitCreate}
-          </Button>
-        )}
+        <SheetDock>
+          {message ? <SheetError id={errorId}>{message}</SheetError> : null}
+          {conflict ? null : write.state.phase === "unknown" ? (
+            <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+          ) : (
+            <Button type="submit" size="lg" icon="check" className="w-full" loading={write.pending} loadingLabel={copy.goals.sheet.submitting} aria-describedby={message ? errorId : undefined}>
+              {editing ? copy.goals.sheet.submitEdit : copy.goals.sheet.submitCreate}
+            </Button>
+          )}
+        </SheetDock>
       </form>
     </GoalSheetFrame>
   );

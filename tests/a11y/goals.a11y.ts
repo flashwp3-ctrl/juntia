@@ -11,7 +11,7 @@ import { moneyFromPesos } from "../../src/domain/money";
 import { todayInBogota } from "../../src/domain/transactions";
 import { copy } from "../../src/lib/copy/es";
 import { contributeToGoal, createGoal } from "../../src/lib/db/goals";
-import { axe, largeText, signedContext, sweep, tabTo, target44 } from "../support/a11y";
+import { axe, discardChanges, largeText, signedContext, sweep, tabTo, target44 } from "../support/a11y";
 import { seedCouple } from "../support/seed";
 import { THEMES } from "./route-registry";
 
@@ -107,7 +107,11 @@ if (JOB === "e2e") test.describe("Metas, inmersiva, hojas e historial (PR C de l
       const contribute = await openDialog(page, copy.goals.immersive.contribute, copy.goals.contribute.title);
       await contribute.getByRole("textbox", { name: copy.goals.contribute.amount }).fill("500000");
       await axe(page, label("hoja de aporte con vista previa"));
+      // Decisión 52.3 (PR 211): con el monto escrito, Escape pregunta antes de cerrar.
       await page.keyboard.press("Escape");
+      await expect(contribute).toBeVisible();
+      await discardChanges(page, label("confirmación de descartar el aporte"));
+      await expect(contribute).toBeHidden();
 
       const withdraw = await openDialog(page, copy.goals.immersive.withdraw, copy.goals.withdrawSheet.title);
       await withdraw.getByRole("textbox", { name: copy.goals.withdrawSheet.amount }).fill("900000");
@@ -116,6 +120,9 @@ if (JOB === "e2e") test.describe("Metas, inmersiva, hojas e historial (PR C de l
       await expect(withdraw.getByRole("alert")).toContainText(copy.goals.errors.insufficient("$500.000"));
       await axe(page, label("hoja de retiro con el máximo"));
       await page.keyboard.press("Escape");
+      await expect(withdraw).toBeVisible();
+      await discardChanges(page, label("confirmación de descartar el retiro"));
+      await expect(withdraw).toBeHidden();
 
       await openDialog(page, copy.goals.immersive.edit, copy.goals.sheet.editTitle);
       await axe(page, label("hoja de editar meta"));

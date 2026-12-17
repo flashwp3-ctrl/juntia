@@ -7,6 +7,7 @@
 // vuelve a leer, con una clave nueva. Eliminar sin historia borra, sin lista (07·11g). Botón de peligro en finalizar y archivar;
 // el primario en pausar y reanudar (07·11 [P]). Un resultado desconocido usa WriteUnknown: nunca dice que no se hizo.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { useRouter } from "next/navigation";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
@@ -85,13 +86,15 @@ function PauseSheet({ data, onClose }: { data: DetailData; onClose: () => void }
           <p className="text-[0.8125rem] text-ink-secondary">{l.stillOwed}</p>
         </>
       ) : <p className="text-[0.875rem] text-ink">{l.pauseBody}</p>}
-      {error ? <div role="alert"><FieldError>{error}</FieldError></div> : null}
-      {write.state.phase === "unknown" ? (
-        <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-      ) : (
-        <Button variant="primary" icon="pause" className="w-full" loading={write.pending} loadingLabel={l.pause}
-          onClick={() => { setError(null); void write.submit({ idempotencyKey: key, ruleId: rule.id, expectedVersion: rule.version }); }}>{l.pause}</Button>
-      )}
+      <SheetDock>
+        {error ? <div role="alert"><FieldError>{error}</FieldError></div> : null}
+        {write.state.phase === "unknown" ? (
+          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+        ) : (
+          <Button variant="primary" icon="pause" className="w-full" loading={write.pending} loadingLabel={l.pause}
+            onClick={() => { setError(null); void write.submit({ idempotencyKey: key, ruleId: rule.id, expectedVersion: rule.version }); }}>{l.pause}</Button>
+        )}
+      </SheetDock>
     </OutingSheetFrame>
   );
 }
@@ -111,13 +114,15 @@ function ResumeSheet({ data, onClose }: { data: DetailData; onClose: () => void 
   return (
     <OutingSheetFrame title={l.resumeTitle(rule.name)} onClose={onClose} phase={phase} onRetry={() => void write.retry()}>
       <p className="text-[0.875rem] text-ink">{l.resumeBody}</p>
-      {error ? <div role="alert"><FieldError>{error}</FieldError></div> : null}
-      {write.state.phase === "unknown" ? (
-        <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-      ) : (
-        <Button variant="primary" icon="play" className="w-full" loading={write.pending} loadingLabel={l.resume}
-          onClick={() => { setError(null); void write.submit({ idempotencyKey: key, ruleId: rule.id, expectedVersion: rule.version }); }}>{l.resume}</Button>
-      )}
+      <SheetDock>
+        {error ? <div role="alert"><FieldError>{error}</FieldError></div> : null}
+        {write.state.phase === "unknown" ? (
+          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+        ) : (
+          <Button variant="primary" icon="play" className="w-full" loading={write.pending} loadingLabel={l.resume}
+            onClick={() => { setError(null); void write.submit({ idempotencyKey: key, ruleId: rule.id, expectedVersion: rule.version }); }}>{l.resume}</Button>
+        )}
+      </SheetDock>
     </OutingSheetFrame>
   );
 }
@@ -241,13 +246,15 @@ function EndSheet({ data, mode, onClose }: { data: DetailData; mode: "end" | "de
           {archive ? <p className="text-[0.8125rem] text-ink-secondary">{l.confirmedInActivity}</p> : null}
         </>
       ) : null}
-      {error ? <div role="alert"><FieldError>{error}</FieldError></div> : null}
-      {write.state.phase === "unknown" ? (
-        <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-      ) : ready ? (
-        <Button variant="danger" icon={mode === "end" ? "stop" : archive ? "archive" : "trash"} className="w-full" loading={write.pending} loadingLabel={label}
-          disabled={preview.kind !== "ready"} onClick={submit}>{label}</Button>
-      ) : null}
+      <SheetDock>
+        {error ? <div role="alert"><FieldError>{error}</FieldError></div> : null}
+        {write.state.phase === "unknown" ? (
+          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+        ) : ready ? (
+          <Button variant="danger" icon={mode === "end" ? "stop" : archive ? "archive" : "trash"} className="w-full" loading={write.pending} loadingLabel={label}
+            disabled={preview.kind !== "ready"} onClick={submit}>{label}</Button>
+        ) : null}
+      </SheetDock>
     </OutingSheetFrame>
   );
 }

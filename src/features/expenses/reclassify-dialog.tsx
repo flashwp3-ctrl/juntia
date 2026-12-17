@@ -10,7 +10,7 @@
 //   A5  rechazo confirmado: dice que no se movió y que sigue en Yo. Resultado desconocido: nunca lo afirma, conserva la clave
 //       y bloquea la intención; «Reintentar» idéntico y «Comprobar estado» (`write_status`); cerrar pregunta antes.
 import { useCallback, useId, useState, useSyncExternalStore , useEffect , useRef } from "react";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { BottomSheet, SheetCloseButton, SheetDock } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { DialogTitle, Modal } from "@/components/ui/modal";
 import { AppIcon } from "@/components/ui/app-icon";
@@ -21,7 +21,7 @@ import { useWrite , TIMED_OUT, withTimeout } from "@/features/shared/use-write";
 import { WriteUnknown } from "@/features/shared/write-unknown";
 import { copy } from "@/lib/copy/es";
 import { monthName } from "@/lib/format";
-import { ConfirmDialog } from "./confirm-dialog";
+import { ConfirmDialog, useCloseThen } from "./confirm-dialog";
 import { SplitEditor } from "./split-editor";
 import { evaluateSplit, initialSplit, splitPayload, type SplitDraft } from "./split-state";
 import type { MovePreviewBase, MoveResult, ReclassifyPayload, SharedActions, SheetMember } from "./shared-types";
@@ -115,9 +115,10 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
   const partner = members.find((member) => !member.isMe)!;
   const title = transaction.description ?? copy.categories[transaction.categoryId];
   const [step, setStep] = useState<"choose" | "preview">("choose");
-  const [split, setSplit] = useState<SplitDraft>(() => ({ ...initialSplit(members, null), payerUserId: me.userId }));
+  const [split, setSplit] = useState<SplitDraft>(() => ({ ...initialSplit(members), payerUserId: me.userId }));
   const [base, setBase] = useState<{ state: "loading" } | { state: "ready"; value: MovePreviewBase } | { state: "failed" }>({ state: "loading" });
   const [confirmingClose, setConfirmingClose] = useState(false);
+  const after = useCloseThen();
   const [rejectedShown, setRejectedShown] = useState(false);
   const statusId = `${useId()}-split`;
   const status = evaluateSplit(split, pesos, members);
@@ -182,9 +183,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
         <p className="max-w-full truncate text-[0.75rem] font-medium text-[var(--comp-field-muted-fg)]">{title}</p>
         <DialogTitle className="font-serif text-[1.4375rem] leading-[1.04] font-medium tracking-[-0.015em] text-balance">{copy.move.action}</DialogTitle>
       </div>
-      <button type="button" onClick={() => requestClose(false)} aria-label={copy.annotate.close} className="grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken">
-        <AppIcon name="x" weight="bold" size={16} />
-      </button>
+      <SheetCloseButton label={copy.annotate.close} />
     </div>
   );
 
@@ -224,8 +223,10 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
         <span className="flex items-center gap-2"><span className="text-[1.0625rem] font-semibold text-ink tabular-nums">{formatMoney(amount)}</span><span className="text-[0.75rem] font-medium text-[var(--comp-field-muted-fg)]">{copy.move.kept}</span></span>
       </div>
       <SplitEditor members={members} draft={split} onChange={setSplit} amountPesos={pesos} statusId={statusId} payerFixed />
-      {status.kind === "ok" ? <p className="text-center text-[0.8125rem] font-semibold text-ink">{copy.shared.summary.parts(status.allocations.map((part) => [members.find((m) => m.userId === part.userId)!.name, formatMoney(part.amount)] as const))}</p> : null}
-      <Button size="lg" icon="arrow-right" className="w-full" disabled={!payload} aria-describedby={payload ? undefined : statusId} onClick={toPreview}>{copy.move.review}</Button>
+      <SheetDock>
+        {status.kind === "ok" ? <p className="text-center text-[0.8125rem] font-semibold text-ink">{copy.shared.summary.parts(status.allocations.map((part) => [members.find((m) => m.userId === part.userId)!.name, formatMoney(part.amount)] as const))}</p> : null}
+        <Button size="lg" icon="arrow-right" className="w-full" disabled={!payload} aria-describedby={payload ? undefined : statusId} onClick={toPreview}>{copy.move.review}</Button>
+      </SheetDock>
     </>
   );
 
@@ -270,7 +271,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
       {write.state.phase === "unknown" ? (
         <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
       ) : null}
-      <div className="flex flex-col gap-2.5">
+      <SheetDock className="!gap-2.5">
         {rejectedShown && write.state.phase === "rejected" ? (
           <Button size="lg" variant="secondary" className="w-full" onClick={onClose}>{copy.annotate.close}</Button>
         ) : write.state.phase === "unknown" ? null : (
@@ -279,7 +280,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
             {locked ? null : <Button size="lg" variant="ghost" className="w-full" disabled={confirmingRead} onClick={() => setStep("choose")}>{copy.move.back}</Button>}
           </>
         )}
-      </div>
+      </SheetDock>
     </>
   );
 
@@ -293,10 +294,13 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
         title={copy.writes.close.title}
         description={copy.annotate.uncertain.description}
         cancel={(ref) => <Button ref={ref} variant="ghost" icon="arrow-clockwise" onClick={() => { setConfirmingClose(false); void write.retry(); }}>{copy.writes.retry}</Button>}
-        confirm={<Button variant="secondary" onClick={() => { setConfirmingClose(false); onClose(); }}>{copy.writes.close.confirm}</Button>}
+        confirm={<Button variant="secondary" onClick={() => after.closeThen(() => setConfirmingClose(false), onClose)}>{copy.writes.close.confirm}</Button>}
+        onClosed={after.onClosed}
       />
     </div>
   );
   const props = { open: true, onOpenChange: requestClose, title: copy.move.action, bare: true };
-  return wide ? <Modal {...props}>{body}</Modal> : <BottomSheet {...props}>{body}</BottomSheet>;
+  // En la vista previa, Escape vuelve a elegir: no es cerrar, así que tampoco pregunta por descartar.
+  const guarded = write.state.phase === "pending" || write.state.phase === "ok" || confirmingRead || write.locked || (step === "preview" && !rejectedShown);
+  return wide ? <Modal {...props} confirmDiscard closeGuarded={guarded}>{body}</Modal> : <BottomSheet {...props} closeGuarded={guarded}>{body}</BottomSheet>;
 }

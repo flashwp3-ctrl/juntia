@@ -29,6 +29,7 @@ import { linkStyles, projectionsHref } from "./paths";
 import { AdjustmentSheet, DeleteScenarioSheet } from "./sheets";
 import { BandValue, body, cardClass, Mark, meta, Note, overline } from "./ui";
 import { useProjectionWrite } from "./use-projection-write";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const c = copy.projections;
 export const MAX_SCENARIOS = 10;
@@ -480,10 +481,10 @@ export function ScenarioEditor({ screen, onSaved, onConflict }: { screen: Projec
             onChange={(e) => change({ name: e.target.value })} error={error === "name" ? c.editor.errors.name : undefined} inputClassName="text-base" />
           <label className="flex flex-col gap-1.5">
             <span className="text-[length:var(--label-m-size)] font-semibold text-ink">{c.editor.horizon}</span>
-            <select value={draft.months} disabled={busy} onChange={(e) => change({ months: Number(e.target.value) })}
+            <NativeSelect value={draft.months} disabled={busy} onChange={(e) => change({ months: Number(e.target.value) })}
               className="min-h-12 w-full rounded-[var(--radius-md)] bg-raised px-3 text-base text-ink shadow-[inset_0_0_0_1.5px_var(--color-border-subtle)]">
               {[...Array(60).keys()].map((i) => <option key={i} value={i + 1}>{c.horizon.months(i + 1)}</option>)}
-            </select>
+            </NativeSelect>
           </label>
 
           <h3 className={overline}>{c.editor.adjustments} · {c.editor.adjustmentCount(draft.adjustments.length, MAX_ADJUSTMENTS)}</h3>

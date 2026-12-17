@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams()
 
 const SARA = "11111111-1111-4111-8111-111111111111";
 const TOMAS = "22222222-2222-4222-8222-222222222222";
-const couple: CoupleForSheet = { members: [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }], last: null };
+const couple: CoupleForSheet = { members: [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }] };
 const expense = (overrides: Partial<SavedShared> = {}): SavedShared => ({
   id: "9d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10", categoryId: "restaurants", transactionDate: "2026-10-18", description: "Cena",
   amountMinor: "24000000", payerUserId: SARA, splitMode: "equal", splitPercents: null, parts: { [SARA]: "12000000", [TOMAS]: "12000000" },

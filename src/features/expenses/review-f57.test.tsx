@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { copy } from "@/lib/copy/es";
 import { AnnotateProvider, useAnnotate } from "./annotate-provider";
 import { SharedTransactionActions } from "./shared-transaction-actions";
-import { lastFromSaved, splitFromSaved } from "./split-state";
+import { splitFromSaved } from "./split-state";
 import { rowMode } from "@/features/shared/shared-format";
 import { parseAmountMinor } from "@/domain/money";
 import type { ExpenseActions } from "./types";
@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams()
 const SARA = "11111111-1111-4111-8111-111111111111";
 const TOMAS = "22222222-2222-4222-8222-222222222222";
 const members = [{ userId: SARA, name: "Sara", joinOrder: 1 as const, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2 as const, isMe: false }];
-const couple: CoupleForSheet = { members, last: null };
+const couple: CoupleForSheet = { members };
 const expense = (overrides: Partial<SavedShared> = {}): SavedShared => ({
   id: "9d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10", categoryId: "market", transactionDate: "2026-11-05", description: "Chicle",
   amountMinor: "100", payerUserId: SARA, splitMode: "equal", splitPercents: null, parts: { [SARA]: "100", [TOMAS]: "0" },
@@ -45,21 +45,18 @@ function sharedActions(overrides: Partial<SharedActions> = {}): SharedActions {
 afterEach(() => { vi.useRealTimers(); Object.values(router).forEach((fn) => fn.mockClear()); });
 
 describe("F57-1: el reparto guardado sale de su modo, no de las partes positivas", () => {
-  it("equal de $1 (Sara $1, Tomás $0): los dos siguen participando, al editar y como lo último usado", () => {
+  it("equal de $1 (Sara $1, Tomás $0): los dos siguen participando al editar", () => {
     expect(splitFromSaved(expense(), members)).toMatchObject({ mode: "equal", participants: [SARA, TOMAS] });
-    expect(lastFromSaved(expense(), members)).toMatchObject({ splitMode: "equal", participants: [SARA, TOMAS] });
   });
 
   it("percent 99/1 de $50 (Tomás redondea a $0): sigue siendo percent con los dos", () => {
     const small = expense({ amountMinor: "5000", splitMode: "percent", splitPercents: [99, 1], parts: { [SARA]: "5000", [TOMAS]: "0" } });
     expect(splitFromSaved(small, members)).toMatchObject({ mode: "percent", participants: [SARA, TOMAS], percents: { [SARA]: "99", [TOMAS]: "1" } });
-    expect(lastFromSaved(small, members)).toMatchObject({ splitMode: "percent", participants: [SARA, TOMAS], percents: { [SARA]: 99, [TOMAS]: 1 } });
   });
 
   it("percent 100/0 (un participante guardado así): solo participa quien tiene porcentaje", () => {
     const single = expense({ amountMinor: "8000000", splitMode: "percent", splitPercents: [0, 100], parts: { [SARA]: "0", [TOMAS]: "8000000" } });
     expect(splitFromSaved(single, members)).toMatchObject({ participants: [TOMAS] });
-    expect(lastFromSaved(single, members)).toMatchObject({ participants: [TOMAS] });
   });
 
   it("amount con una parte de 0: esa persona no participa (FR-019a)", () => {

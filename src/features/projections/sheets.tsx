@@ -5,7 +5,8 @@
 // desconocido, y «Reintentar» reenvía la misma carga con la misma clave. Cada borrador se envía con lo que se vio AL ABRIR
 // (la declaración vigente, la versión de la marca y la del escenario); un cambio de otro lado llega como conflicto y
 // «Cargar lo vigente» descarta el borrador y vuelve a montar la hoja con los datos nuevos.
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { SheetActions } from "@/components/ui/bottom-sheet";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
@@ -23,6 +24,7 @@ import {
 import type { ProjectionScreen } from "./model";
 import { projectionErrorText, type ProjectionError, type ProjectionOutcome } from "./outcome";
 import { useProjectionWrite, type ProjectionPayload } from "./use-projection-write";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const c = copy.projections;
 const newKey = () => crypto.randomUUID();
@@ -45,7 +47,7 @@ function ConflictReload({ text, action, onReload, ready }: { text: string; actio
   return (
     <div role="alert" className="flex flex-col gap-2.5 rounded-[16px] bg-danger-subtle px-3.5 py-3 text-[0.8125rem] leading-[1.45] font-medium text-ink">
       <span className="text-pretty">{text}</span>
-      <Button size="sm" variant="secondary" icon="arrow-clockwise" className="self-start" onClick={onReload} loading={!ready} loadingLabel={c.reloading}>{action}</Button>
+      <Button variant="secondary" icon="arrow-clockwise" className="self-start" onClick={onReload} loading={!ready} loadingLabel={c.reloading}>{action}</Button>
     </div>
   );
 }
@@ -59,9 +61,6 @@ function WriteFeedback({ write, conflict }: { write: ReturnType<typeof useSheetW
   return null;
 }
 
-function SheetActions({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:flex-wrap sm:justify-end">{children}</div>;
-}
 
 type Base = { open: boolean; onOpenChange: (open: boolean) => void; onSaved: (message: string) => void; onConflict?: () => void; stamp: unknown };
 
@@ -150,13 +149,12 @@ function AssumptionsForm({ screen, onSaved, onConflict, onCancel, stamp }: { scr
       ) : null}
       <label className="flex flex-col gap-1.5">
         <span className="text-[length:var(--label-m-size)] font-semibold text-ink">{c.assumptions.defaultHorizon}</span>
-        <select value={defaultHorizon} onChange={(e) => setDefaultHorizon(Number(e.target.value))} disabled={busy} className={selectClass}>
+        <NativeSelect value={defaultHorizon} onChange={(e) => setDefaultHorizon(Number(e.target.value))} disabled={busy} className={selectClass}>
           {[...Array(60).keys()].map((i) => i + 1).map((n) => <option key={n} value={n}>{c.horizon.months(n)}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       {screen.assumptions ? <p className="text-[0.75rem] text-ink-secondary">{c.assumptions.current} · {c.assumptions.declaredBy(screen.assumptions.author === "me" ? screen.names.me : screen.names.partner, dateLabel(screen.assumptions.declaredOn))}</p> : null}
-      <WriteFeedback write={write} conflict={{ text: c.errors.projectionAssumptionsConflict, action: c.editor.review }} />
-      <SheetActions>
+      <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.errors.projectionAssumptionsConflict, action: c.editor.review }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.editor.cancel}</Button>
         <Button type="submit" icon="check" loading={write.pending} loadingLabel={c.assumptions.saving} disabled={busy}>{c.assumptions.save}</Button>
       </SheetActions>
@@ -207,8 +205,7 @@ function MarkForm({ screen, target, onSaved, onConflict, onCancel, stamp }: { sc
           </label>
         </fieldset>
       )}
-      <WriteFeedback write={write} conflict={{ text: c.markSheet.conflict, action: c.editor.review }} />
-      <SheetActions>
+      <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.markSheet.conflict, action: c.editor.review }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.editor.cancel}</Button>
         {existing ? <Button variant="danger" icon="link-break" disabled={busy} onClick={() => send(null)}>{c.base.us.unmark}</Button> : null}
         <Button icon="check" loading={write.pending} loadingLabel={c.markSheet.saving} disabled={busy || target.items.length === 0} onClick={() => send(itemId === "" ? null : itemId)}>{c.markSheet.save}</Button>
@@ -514,10 +511,10 @@ function SelectField({ label, value, onChange, options, empty }: { label: string
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-[length:var(--label-m-size)] font-semibold text-ink">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={selectClass}>
+      <NativeSelect value={value} onChange={(e) => onChange(e.target.value)} className={selectClass}>
         {empty ? <option value="">{empty}</option> : null}
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
+      </NativeSelect>
     </label>
   );
 }
@@ -540,8 +537,7 @@ function DeleteScenarioBody({ scenario, onSaved, onConflict, onCancel, stamp }: 
   const busy = write.pending || write.locked;
   return (
     <div className="flex flex-col gap-4">
-      <WriteFeedback write={write} conflict={{ text: c.errors.projectionVersionConflict, action: c.editor.review }} />
-      <SheetActions>
+      <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.errors.projectionVersionConflict, action: c.editor.review }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.editor.cancel}</Button>
         <Button variant="danger" icon="trash" loading={write.pending} loadingLabel={c.scenarios.deleting} disabled={busy}
           onClick={() => void write.submit({ idempotencyKey: newKey(), scenarioId: scenario.id, expectedVersion })}>{c.scenarios.deleteAction}</Button>

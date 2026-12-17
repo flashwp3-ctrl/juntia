@@ -6,7 +6,7 @@
 import { nextSplitOnParticipantsChange, splitAmount, type Allocation, type SplitMode, type SplitSelection } from "@/domain/allocations";
 import { formatMoney, moneyFromPesos, type Money } from "@/domain/money";
 import { copy } from "@/lib/copy/es";
-import type { LastSplit, SavedShared, SharedSplitPayload, SheetMember } from "./shared-types";
+import type { SavedShared, SharedSplitPayload, SheetMember } from "./shared-types";
 
 /** Lo que la persona escribió: porcentajes enteros y pesos como texto, tal como están en los campos. */
 export type SplitDraft = {
@@ -33,20 +33,14 @@ const me = (members: readonly SheetMember[]) => members.find((member) => member.
 const DIGITS = /^[0-9]{1,9}$/;
 
 /**
- * Al abrir (Q5): «Pagó: yo» y 50/50 entre los dos; o el reparto que usó esta persona la última vez (decisión 1). El pagador
- * es siempre quien anota: decisión de los fundadores del 12 de noviembre de 2026 (T084, 6b), que cambia Q5 y FR-021 de la
- * 003 en ese punto. En la simulación, Sara guardó gastos como «Pagó Tomás» sin darse cuenta porque se recordaba el último
- * pagador. `last.payerUserId` se sigue leyendo (del último gasto, `couple_expenses`), pero ya no decide el valor por defecto.
+ * Al abrir un gasto nuevo en Nosotros: «Pagó: quien anota» y 50/50 entre los dos. Decisión de los
+ * fundadores del 15 de diciembre de 2026, literal: «50/50, quien anota» (PR #207, hallazgo B1 de la auditoría de UX): ya no se
+ * hereda el reparto del último gasto compartido (decisión 1 de la 003, que la reemplaza), porque a 390 el reparto quedaba
+ * fuera de la vista y un gasto nuevo se podía guardar 55/45 sin verlo. El pagador ya era quien anota desde el 12 nov 2026
+ * (T084, 6b). La edición conserva el reparto del gasto (`splitFromSaved`) y un atajo con reparto propio fija el suyo.
  */
-export function initialSplit(members: readonly SheetMember[], last: LastSplit | null): SplitDraft {
-  const all = ordered(members).map((member) => member.userId);
-  const valid = last && members.some((m) => m.userId === last.payerUserId) && last.participants.length > 0 && last.participants.every((id) => all.includes(id));
-  if (!valid) return { payerUserId: me(members).userId, mode: "equal", participants: all, percents: {}, amounts: {}, amountsTouched: false };
-  const participants = all.filter((id) => last.participants.includes(id));
-  const percents = last.splitMode === "percent" && last.percents && participants.length > 1
-    ? Object.fromEntries(participants.map((id) => [id, String(last.percents![id] ?? 0)])) : {};
-  const mode: SplitMode = participants.length === 1 ? "equal" : last.splitMode;
-  return { payerUserId: me(members).userId, mode, participants, percents, amounts: {}, amountsTouched: false };
+export function initialSplit(members: readonly SheetMember[]): SplitDraft {
+  return { payerUserId: me(members).userId, mode: "equal", participants: ordered(members).map((member) => member.userId), percents: {}, amounts: {}, amountsTouched: false };
 }
 
 type SavedSplit = Pick<SavedShared, "payerUserId" | "splitMode" | "splitPercents" | "parts">;
@@ -61,14 +55,6 @@ function savedParticipants(saved: SavedSplit, members: readonly SheetMember[]) {
   if (saved.splitMode === "equal") return list.map((member) => member.userId);
   if (saved.splitMode === "percent" && saved.splitPercents) return list.filter((_, index) => (saved.splitPercents![index] ?? 0) > 0).map((member) => member.userId);
   return list.filter((member) => BigInt(saved.parts[member.userId] ?? "0") > 0n).map((member) => member.userId);
-}
-
-/** Lo último que usó la persona, a partir de un gasto guardado (Q5; decisión 1). */
-export function lastFromSaved(saved: SavedSplit, members: readonly SheetMember[]): LastSplit {
-  const list = ordered(members);
-  const participants = savedParticipants(saved, members);
-  const percents = saved.splitMode === "percent" && saved.splitPercents ? Object.fromEntries(list.map((member, index) => [member.userId, saved.splitPercents![index] ?? 0])) : null;
-  return { payerUserId: saved.payerUserId, splitMode: saved.splitMode, percents, participants };
 }
 
 /** El reparto de un gasto compartido guardado, para editarlo (Q12). */

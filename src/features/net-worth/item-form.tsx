@@ -6,6 +6,7 @@
 // importes usan la entrada de Patrimonio (`limit="netWorth"`, hasta $999.999.999.999). Al crear una otra deuda, los avisos
 // de posible doble conteo y de la constructora salen del dominio en el servidor (R10) y no bloquean.
 import { useEffect, useId, useState } from "react";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
@@ -21,11 +22,11 @@ import { createNetWorthItemAction, netWorthWarningsAction, updateNetWorthItemAct
 import { netWorthErrorText, type NetWorthError } from "./outcome";
 import { NetWorthConflictReload } from "./sheets";
 import { useNetWorthWrite } from "./use-net-worth-write";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const c = copy.netWorth;
 const f = c.form;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const select = "min-h-12 w-full rounded-[var(--radius-md)] bg-sunken px-3 text-[length:max(var(--field-text-min),var(--body-m-size))] font-medium text-ink shadow-[var(--comp-field-inset)] focus-visible:outline-[length:var(--border-focus)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid disabled:opacity-60";
 
 export type ItemDraft = {
   itemClass: ItemClass; itemType: ItemType; name: string; note: string; holder: string;
@@ -156,9 +157,9 @@ export function ItemForm({ context, today, initialClass = "account", item: curre
       ) : null}
       <label className="flex flex-col gap-1.5 text-[length:var(--label-s-size)] font-medium text-ink-secondary">
         {f.type}
-        <select value={d.itemType} disabled={write.pending || write.locked} onChange={(e) => setType(e.target.value as ItemType)} className={select}>
+        <NativeSelect value={d.itemType} disabled={write.pending || write.locked} onChange={(e) => setType(e.target.value as ItemType)}>
           {ITEM_TYPES[d.itemClass].map((t) => <option key={t} value={t}>{c.types[t]}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <Input label={f.name} placeholder={f.namePlaceholder} value={d.name} maxLength={60} onChange={(e) => set("name", e.target.value)} error={errors.name} disabled={write.pending || write.locked} inputClassName="text-base" />
       {shownWarnings.map((w) => <InlineNotice key={w} icon="warning-circle">{c.warnings[w]}</InlineNotice>)}
@@ -168,12 +169,12 @@ export function ItemForm({ context, today, initialClass = "account", item: curre
           <div className="flex flex-col gap-1.5 text-[length:var(--label-s-size)] font-medium text-ink-secondary">
             <label className="flex flex-col gap-1.5">
               {f.availability}
-              <select aria-describedby={availabilityHelpId} value={d.availability} disabled={write.pending || write.locked} onChange={(e) => set("availability", e.target.value as Availability | "")} className={select}>
+              <NativeSelect aria-describedby={availabilityHelpId} value={d.availability} disabled={write.pending || write.locked} onChange={(e) => set("availability", e.target.value as Availability | "")}>
                 <option value="">{c.availability.unset}</option>
                 <option value="on_demand">{c.availability.on_demand}</option>
                 <option value="term">{c.availability.term}</option>
                 <option value="restricted">{c.availability.restricted}</option>
-              </select>
+              </NativeSelect>
             </label>
             <span id={availabilityHelpId} className="font-normal leading-[1.4]">{f.availabilityHelp}</span>
           </div>
@@ -197,13 +198,15 @@ export function ItemForm({ context, today, initialClass = "account", item: curre
       <Input label={f.holder} help={f.holderHelp} value={d.holder} maxLength={120} onChange={(e) => set("holder", e.target.value)} disabled={write.pending || write.locked} inputClassName="text-base" />
       <Input label={f.note} value={d.note} maxLength={280} onChange={(e) => set("note", e.target.value)} disabled={write.pending || write.locked} inputClassName="text-base" />
       <p aria-live="polite" className="sr-only">{announce}</p>
-      {s.phase === "unknown" ? <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
-      {rejected === "netWorthVersionConflict" && editing && reload ? <NetWorthConflictReload onReload={reload} />
-        : rejected ? <InlineNotice tone="danger" icon="warning-circle">{rejected === "netWorthVersionConflict" ? c.notices.conflict : netWorthErrorText(rejected)}</InlineNotice> : null}
-      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-        {onCancel ? <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button> : null}
-        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{editing ? f.saveEdit : f.save}</Button>
-      </div>
+      <SheetDock>
+        {s.phase === "unknown" ? <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
+        {rejected === "netWorthVersionConflict" && editing && reload ? <NetWorthConflictReload onReload={reload} />
+          : rejected ? <InlineNotice tone="danger" icon="warning-circle">{rejected === "netWorthVersionConflict" ? c.notices.conflict : netWorthErrorText(rejected)}</InlineNotice> : null}
+        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+          {onCancel ? <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button> : null}
+          <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{editing ? f.saveEdit : f.save}</Button>
+        </div>
+      </SheetDock>
     </form>
   );
 }

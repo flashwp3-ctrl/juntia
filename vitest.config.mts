@@ -3,8 +3,13 @@ import { fileURLToPath } from "node:url";
 // Archivos de integración que toman bloqueos de tabla por DDL dentro de una transacción larga: restore-planning,
 // `lock table … access exclusive` sobre las tres tablas de metas más ALTER TABLE (supabase/restore/planning-load-start.sql);
 // restore-outings, ALTER TABLE … DISABLE TRIGGER sobre outing_transactions (SHARE ROW EXCLUSIVE: frena a quien escribe).
+// restore-cash-flow (run 49862714618, PR #208): su volcado trae savings_goals, y eso basta para que orderRestoreData meta
+// planning-load-start.sql, con ALTER TABLE … DISABLE TRIGGER y ALTER CONSTRAINT sobre las tablas de metas
+// (goal_ledger_entries, goal_usage_allocations, goal_usage_confirmations); en paralelo chocaba en deadlock con la limpieza
+// de tests/integration/support/couple.ts y con create_expense_with_goal de metrics.test.ts.
 // restore.test.ts no carga tablas de Planes ni de metas, no activa ningún protocolo y sigue en paralelo.
-const TABLE_LOCKS = ["tests/integration/restore-planning.test.ts", "tests/integration/restore-outings.test.ts", "tests/integration/distribution-cycle.test.ts", "tests/integration/restore-distribution.test.ts"];
+// tests/integration-locks.test.ts falla si un archivo de tests/integration toma bloqueos de tabla y no está aquí.
+const TABLE_LOCKS = ["tests/integration/restore-planning.test.ts", "tests/integration/restore-outings.test.ts", "tests/integration/distribution-cycle.test.ts", "tests/integration/restore-distribution.test.ts", "tests/integration/restore-cash-flow.test.ts"];
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // En dev, dos archivos a la vez; las barreras conservan ambos escritores concurrentes.

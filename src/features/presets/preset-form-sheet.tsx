@@ -8,6 +8,7 @@
 // Resultados: `ok`, `rejected` con su texto, o `unknown` con «Reintentar» (la misma clave en un alta; la misma versión en
 // una edición, que si ya se aplicó responde con un conflicto y lo dice).
 import { useId, useRef, useState } from "react";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
@@ -79,9 +80,9 @@ export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
   const [split, setSplit] = useState<SplitDraft | null>(() => {
     if (!members) return null;
     const s = editing?.split;
-    if (!s) return initialSplit(members, null);
+    if (!s) return initialSplit(members);
     // I1: con solo el pagador, el reparto inicial con ese pagador queda listo por si la persona elige «Elegir reparto».
-    if (s.splitMode === null) return { ...initialSplit(members, null), payerUserId: s.payerUserId };
+    if (s.splitMode === null) return { ...initialSplit(members), payerUserId: s.payerUserId };
     return presetSplitDraft({ ...s, splitMode: s.splitMode }, members);
   });
   // Un atajo de la pareja sin reparto (creado desde un movimiento privado) se edita sin él hasta que alguien lo elige. Uno
@@ -223,18 +224,20 @@ export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
           <Input label={t.note} value={note} disabled={locked} error={errors.note} onChange={(event) => { setNote(event.target.value); setErrors((e) => ({ ...e, note: undefined })); }} />
         )}
         <p className="text-[0.75rem] leading-[1.45] text-ink-secondary">{t.noForecast}</p>
-        {phase.kind === "rejected" ? <SheetError id={`${nameId}-error`}>{presetRejection(phase.error, phase.detail)}</SheetError> : null}
-        {phase.kind === "unknown" ? (
-          <div role="alert" className="flex flex-col gap-2.5 rounded-[16px] bg-warning-subtle px-3.5 py-3 text-[0.8125rem] font-medium text-ink">
-            <span className="flex items-start gap-2.5"><AppIcon name="warning" weight="bold" size={18} className="mt-px shrink-0 text-warning" />{t.unknown}</span>
-            <Button variant="secondary" icon="arrow-clockwise" className="self-start" onClick={retry}>{t.retry}</Button>
-          </div>
-        ) : (
-          <Button type="submit" size="lg" icon="check" className="w-full" loading={phase.kind === "pending"} loadingLabel={t.saving}>{t.save}</Button>
-        )}
-        {editing && phase.kind !== "unknown" ? (
-          <Button variant="ghost" icon="trash" className="w-full text-danger" disabled={locked} onClick={() => setDeleting(true)}>{t.delete}</Button>
-        ) : null}
+        <SheetDock>
+          {phase.kind === "rejected" ? <SheetError id={`${nameId}-error`}>{presetRejection(phase.error, phase.detail)}</SheetError> : null}
+          {phase.kind === "unknown" ? (
+            <div role="alert" className="flex flex-col gap-2.5 rounded-[16px] bg-warning-subtle px-3.5 py-3 text-[0.8125rem] font-medium text-ink">
+              <span className="flex items-start gap-2.5"><AppIcon name="warning" weight="bold" size={18} className="mt-px shrink-0 text-warning" />{t.unknown}</span>
+              <Button variant="secondary" icon="arrow-clockwise" className="self-start" onClick={retry}>{t.retry}</Button>
+            </div>
+          ) : (
+            <Button type="submit" size="lg" icon="check" className="w-full" loading={phase.kind === "pending"} loadingLabel={t.saving}>{t.save}</Button>
+          )}
+          {editing && phase.kind !== "unknown" ? (
+            <Button variant="ghost" icon="trash" className="w-full text-danger" disabled={locked} onClick={() => setDeleting(true)}>{t.delete}</Button>
+          ) : null}
+        </SheetDock>
       </form>
       <ConfirmDialog
         open={deleting}

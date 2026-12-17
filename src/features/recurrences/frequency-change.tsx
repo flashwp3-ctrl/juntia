@@ -10,6 +10,7 @@
 // `completed`. Tras un rechazo por versión o por lista, «Revisar» trae lo vigente: la siguiente escritura usa la versión y la
 // lista nuevas, y lo que la persona eligió se conserva sin mezclarse con la vista previa vieja.
 import { useRouter } from "next/navigation";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { plannedDateOf } from "@/domain/recurrences/calendar";
@@ -241,18 +242,20 @@ export function FrequencyChangeSheet({ data, preview, goalInactive = false, onCl
             ) : null}
           </div>
         ) : null}
-        {write.state.phase === "unknown" ? (
-          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-        ) : (
-          <div className="flex flex-col gap-2">
-            <Button type="submit" size="lg" icon="repeat" className="w-full" disabled={refreshing || (empty && !extendValid)}
-              loading={write.pending && mode === "change"} loadingLabel={ch.submitting}>{ch.submit}</Button>
-            {empty ? (
-              <Button variant="secondary" size="lg" icon="stop" className="w-full" disabled={refreshing || (write.pending && mode === "change")}
-                loading={write.pending && mode === "endOnly"} loadingLabel={ch.submitting} onClick={() => submit(true)}>{ch.endOnly}</Button>
-            ) : null}
-          </div>
-        )}
+        <SheetDock>
+          {write.state.phase === "unknown" ? (
+            <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Button type="submit" size="lg" icon="repeat" className="w-full" disabled={refreshing || (empty && !extendValid)}
+                loading={write.pending && mode === "change"} loadingLabel={ch.submitting}>{ch.submit}</Button>
+              {empty ? (
+                <Button variant="secondary" size="lg" icon="stop" className="w-full" disabled={refreshing || (write.pending && mode === "change")}
+                  loading={write.pending && mode === "endOnly"} loadingLabel={ch.submitting} onClick={() => submit(true)}>{ch.endOnly}</Button>
+              ) : null}
+            </div>
+          )}
+        </SheetDock>
       </form>
     </OutingSheetFrame>
   );

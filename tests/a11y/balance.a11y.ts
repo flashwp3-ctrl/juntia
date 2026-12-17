@@ -17,7 +17,7 @@ import { todayInBogota } from "../../src/domain/transactions";
 import { copy } from "../../src/lib/copy/es";
 import { registerSettlement } from "../../src/lib/db/settlements";
 import { createSharedExpense } from "../../src/lib/db/shared-expenses";
-import { axe, largeText, signedContext, sweep, tabTo, target44 } from "../support/a11y";
+import { axe, discardChanges, largeText, signedContext, sweep, tabTo, target44 } from "../support/a11y";
 import { seedCouple, seedSharedMovements, type SeededCouple } from "../support/seed";
 import { THEMES } from "./route-registry";
 
@@ -68,7 +68,10 @@ if (JOB === "e2e") test.describe("Balance y liquidaciones (PR D)", () => {
         await sheet.getByRole("button", { name: copy.balance.settle.submit("$900.000") }).click();
         await expect(sheet.getByText(copy.balance.settle.errors.exceedsPending("$329.900"))).toBeVisible();
         await axe(page, label("hoja con el máximo"));
+        // Decisión 52.3 (PR 211): el monto escrito y rechazado es un cambio sin guardar; Escape pregunta antes de cerrar.
         await page.keyboard.press("Escape");
+        await expect(sheet).toBeVisible();
+        await discardChanges(page, label("confirmación de descartar la liquidación"));
         await expect(sheet).toBeHidden();
 
         await page.goto(`/actividad/${settlement.id}?mes=${month()}`);
@@ -132,8 +135,10 @@ if (JOB === "e2e") test.describe("Balance y liquidaciones (PR D)", () => {
     await target44(page, copy.balance.settle.date, "textbox");
     await tabTo(page, copy.balance.settle.submit("$50.000"));
     await target44(page, copy.balance.settle.submit("$50.000"));
-    // Escape cierra la hoja sin registrar nada.
+    // Escape cierra la hoja sin registrar nada: con el monto escrito, antes pregunta (decisión 52.3, PR 211) y se descarta
+    // con el teclado.
     await page.keyboard.press("Escape");
+    await discardChanges(page, "light 390px · confirmación de descartar la liquidación", { keyboard: true });
     await expect(sheet).toBeHidden();
     await expect(balanceRoot(page).locator("[data-balance-amount]")).toHaveAttribute("data-balance-amount", "$329.900");
 

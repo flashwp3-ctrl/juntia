@@ -4,6 +4,7 @@
 // pasada. El máximo es lo disponible de quien retira según la página; por encima no se envía y dice «Puedes retirar hasta
 // $X». Es una reasignación, nunca un ingreso (glosario §9). El servidor recalcula el disponible bajo el bloqueo de la meta.
 import { useRouter } from "next/navigation";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { useCallback, useId, useState } from "react";
 import { openedToday } from "@/domain/transactions";
 import { AmountInput } from "@/components/ui/amount-input";
@@ -75,14 +76,16 @@ export function WithdrawSheet({ open, onClose, goal, available, today: renderedT
         <Input label={copy.goals.withdrawSheet.reason} placeholder={copy.goals.withdrawSheet.reasonPlaceholder} value={reason} maxLength={140} disabled={locked} onChange={(event) => { setReason(event.target.value); setInvalid(null); }} />
         <Input label={copy.goals.withdrawSheet.date} type="date" value={date} min={min} max={today} disabled={locked} onChange={(event) => { setDate(event.target.value); setInvalid(null); }} />
         <p className="text-[0.8125rem] leading-[1.5] text-pretty text-ink-secondary">{copy.goals.withdrawSheet.explain}</p>
-        {message ? <SheetError id={errorId}>{message}</SheetError> : null}
-        {write.state.phase === "unknown" ? (
-          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-        ) : (
-          <Button type="submit" size="lg" variant="secondary" icon="arrow-u-up-left" className="w-full" loading={write.pending} loadingLabel={copy.goals.withdrawSheet.submitting} aria-describedby={message ? errorId : undefined}>
-            {amount && amount > 0n ? copy.goals.withdrawSheet.submit(cop(amount * 100n)) : copy.goals.withdrawSheet.submitEmpty}
-          </Button>
-        )}
+        <SheetDock>
+          {message ? <SheetError id={errorId}>{message}</SheetError> : null}
+          {write.state.phase === "unknown" ? (
+            <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+          ) : (
+            <Button type="submit" size="lg" variant="secondary" icon="arrow-u-up-left" className="w-full" loading={write.pending} loadingLabel={copy.goals.withdrawSheet.submitting} aria-describedby={message ? errorId : undefined}>
+              {amount && amount > 0n ? copy.goals.withdrawSheet.submit(cop(amount * 100n)) : copy.goals.withdrawSheet.submitEmpty}
+            </Button>
+          )}
+        </SheetDock>
       </form>
     </GoalSheetFrame>
   );

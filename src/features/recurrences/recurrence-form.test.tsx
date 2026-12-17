@@ -101,6 +101,20 @@ describe("Crear (07·2) · frecuencia y fin", { timeout: 20000 }, () => {
     expect(screen.queryByText(f.createdPast("Internet", 4))).toBeNull();
   });
 
+  it("PR 211: ya creada, la × cierra sin preguntar por descartar (la recurrente sí se guardó)", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    actions.createRecurrenceAction.mockResolvedValue({ status: "ok", value: { ruleId: "r", version: 1, pastPendingCount: 0 } });
+    open({ onClose });
+    await fillExpense(user, "Internet", "95000");
+    await user.click(screen.getByRole("button", { name: f.submit }));
+    expect(await screen.findByText(f.created("Internet"))).toBeTruthy();
+    // La × del encabezado (el «Cerrar» del resultado es otro botón con el mismo nombre).
+    await user.click(screen.getAllByRole("button", { name: copy.primitives.close })[0]);
+    expect(screen.queryByRole("alertdialog", { name: copy.annotate.discard.edit })).toBeNull();
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it("sin nombre ni importe no envía y lo dice en cada campo", async () => {
     const user = userEvent.setup();
     open();

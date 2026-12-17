@@ -772,7 +772,8 @@ export const copy = {
       missing: (amount: string) => `Faltan ${amount}`,
       over: (amount: string) => `Sobran ${amount}`,
       exceedsExpense: "El uso no puede superar el gasto.",
-      exceedsAvailable: (name: string, amount: string) => `${name} tiene ${amount} disponibles.`,
+      // PR #207: sin nombre, «Tu pareja». Copy aprobado por los fundadores el 16 dic 2026 (#207: «sí, apruebo los seis textos»).
+      exceedsAvailable: (name: string, amount: string) => `${name || "Tu pareja"} tiene ${amount} disponibles.`,
       exceedsAvailableMine: (amount: string) => `Tienes ${amount} disponibles.`,
       when: (name: string) => `Tus fondos se usan al registrar; los de ${name}, solo si aprueba.`,
       whenMine: "Tus fondos se usan al registrar.",
@@ -783,7 +784,9 @@ export const copy = {
       noMove: "Juntia no mueve dinero.",
       row: (label: string, before: string, after: string) => `${label}: antes ${before}, después ${after}`,
     },
-    submit: { own: (amount: string) => `Registrar gasto de ${amount}`, ask: (name: string) => `Registrar y pedir a ${name}`, saving: "Registrando…" },
+    // PR #207 (fundadores, 15 dic 2026: «el boton dice registrar gasto de eso no se entiende»): sin monto o sin nombre, sin la preposición colgando.
+    // «Registrar gasto» y «Registrar y pedir aprobación»: Copy aprobado por los fundadores el 16 dic 2026 (#207: «sí, apruebo los seis textos»).
+    submit: { own: (amount: string) => (amount ? `Registrar gasto de ${amount}` : "Registrar gasto"), ask: (name: string) => (name ? `Registrar y pedir a ${name}` : "Registrar y pedir aprobación"), saving: "Registrando…" },
     saved: { own: (goal: string) => `Gasto registrado con ${goal}`, ask: (name: string) => `Gasto registrado. Falta que ${name} apruebe sus fondos.` },
     // ConfirmationBadge (decisión 22.3): «NO SE REGISTRÓ» solo con un rechazo confirmado del servidor (lección F47-4).
     badge: {
@@ -849,7 +852,8 @@ export const copy = {
     reactivated: (goal: string, amount: string) => `La meta ${goal} volvió a estar activa: se devolvieron ${amount}`,
     limit: { title: "No se puede mover este gasto", description: "Está pagado con una meta personal. Primero quita el uso de la meta; después podrás moverlo a Pareja." },
   },
-  plan: {errors:{notFound:"Este presupuesto no está disponible.",alreadyExists:(name:string)=>`${name} ya creó este presupuesto.`,versionConflict:(name:string)=>`${name} cambió este presupuesto.`,
+  // PR #207: sin nombre, «Este presupuesto ya existe.» y «Este presupuesto cambió en otro lugar.». Copy aprobado por los fundadores el 16 dic 2026 (#207: «sí, apruebo los seis textos»).
+  plan: {errors:{notFound:"Este presupuesto no está disponible.",alreadyExists:(name:string)=>(name?`${name} ya creó este presupuesto.`:"Este presupuesto ya existe."),versionConflict:(name:string)=>(name?`${name} cambió este presupuesto.`:"Este presupuesto cambió en otro lugar."),
     // Revisión del gestor del PR #67 (3): cuando el último cambio es de quien mira (otra pestaña u otro dispositivo).
     versionConflictMe:"Cambiaste este presupuesto en otro lugar.",alreadyExistsMe:"Ya creaste este presupuesto en otro lugar."},form:{errors:{limit:"Elige una categoría de gasto y un límite entre $1 y $999.999.999."}},
     // 004 PR B (T033, T034; FR-017, FR-018, FR-020, FR-100; 04·2 Plan). Copy nuevo para revisión de los fundadores en el PR.
@@ -1172,7 +1176,7 @@ export const copy = {
       parts: (parts: readonly (readonly [string, string])[]) => parts.map(([name, amount]) => `${name} ${amount}`).join(" · "),
     },
     split: {
-      title: "Reparto", back: "Volver al gasto", subtitle: (category: string, amount: string) => `${category} · ${amount}`,
+      title: "Reparto", back: "Volver al gasto", subtitle: (category: string, amount: string) => [category, amount].filter(Boolean).join(" · "),
       payer: "Pagó", mode: "Reparto", participants: "Participan", you: "(tú)",
       percentOf: (name: string) => `Porcentaje de ${name}`, amountOf: (name: string) => `Importe de ${name}`,
       notParticipating: "No participa", bar: "Cómo se reparte el gasto",
@@ -1181,7 +1185,7 @@ export const copy = {
       missingPercent: (amount: string, percent: number) => `Faltan ${amount} (${percent} %)`, excessPercent: (amount: string, percent: number) => `Sobran ${amount} (${percent} %)`,
     },
     row: {
-      meta: (payer: string, mode: string) => `Pagó ${payer} · ${mode}`, table: (payer: string, mode: string) => `${payer} · ${mode}`,
+      meta: (payer: string, mode: string) => (payer ? `Pagó ${payer} · ${mode}` : mode), table: (payer: string, mode: string) => [payer, mode].filter(Boolean).join(" · "),
       settlement: "Liquidado · no es un gasto", settlementTitle: (from: string, to: string) => `${from} → ${to}`,
       accessibleName: ({ title, amount, category, date, meta }: { title: string; amount: string; category: string; date: string; meta: string }) => `${title}, ${amount} pesos, ${category}, ${meta}, ${date}`,
     },
@@ -2910,7 +2914,8 @@ export const copy = {
         keep: "Cancelar", confirm: "Anular", loading: "Anulando…", done: "Liquidación anulada", rejected: "No se anuló: el saldo sigue igual.",
         closeUnconfirmed: "No pudimos confirmar si se anuló. Revisa la liquidación en Balance antes de volver a intentarlo.",
       },
-      errors: { notFound: "No encontramos esta liquidación.", alreadyVoided: "Esta liquidación ya se anuló.", versionConflict: (name: string) => `${name} cambió esta liquidación antes. Ya ves lo último.` },
+      // PR #207: sin nombre, «Esta liquidación cambió antes. Ya ves lo último.». Copy aprobado por los fundadores el 16 dic 2026 (#207: «sí, apruebo los seis textos»).
+      errors: { notFound: "No encontramos esta liquidación.", alreadyVoided: "Esta liquidación ya se anuló.", versionConflict: (name: string) => (name ? `${name} cambió esta liquidación antes. Ya ves lo último.` : "Esta liquidación cambió antes. Ya ves lo último.") },
     },
   },
   // P0-1, PR B (02·9–02·10, 04·14–04·19). Copy nuevo para revisión de los fundadores en el PR.
@@ -2937,6 +2942,27 @@ export const copy = {
     privacy: {
       title: "Privacidad y datos", whoSees: "Qué ve cada uno", onlyYou: "Solo tú", onlyYouItems: ["Los gastos e ingresos que anotas", "Tu nombre visible y tu correo de acceso"],
       partnerLater: "Cuando invites a tu pareja, aquí verás qué comparten y qué sigue siendo solo tuyo.", yourData: "Tus datos",
+      // Con la invitación pendiente: quien la recibe ve el nombre visible de quien invita antes de aceptar
+      // (`preview_invitation`: solo ese nombre y el vencimiento). Aprobado por los fundadores el 15 dic 2026 (#206: «Sí, corrígelo»).
+      onlyYouItemsPending: ["Los gastos e ingresos que anotas", "Tu correo de acceso"],
+      invitationSeesName: "Quien recibe tu invitación ve tu nombre visible antes de aceptarla.",
+      // Con la pareja activa (V3 antes de los datos reales; FR-055, FR-057). Copy aprobado por los fundadores el 15 dic 2026 (#206: «si aprobamos el texto»).
+      // Cada línea se comprobó contra las RLS: todo es de Yo o de Nosotros, salvo la cifra de «Lo de Nosotros» de la
+      // distribución de Yo, que la pareja ve (ADR-021 §2.3 y §5.2); el correo no sale en ninguna vista de la pareja.
+      onlyYouItemsWithPartner: [
+        "Lo que anotas en Yo: tus gastos, ingresos, metas y presupuestos personales",
+        "Lo demás que guardas en Yo: planes, atajos, recurrentes, créditos, patrimonio, flujo, proyecciones y tu distribución mensual, salvo lo que declaras para Lo de Nosotros",
+        "Tu correo de acceso",
+      ],
+      withPartner: (name: string) => `Con ${name}`,
+      // Pre-revisión del #206: respaldo del título si la pareja está activa y no llega el nombre del otro.
+      withPartnerFallback: "Con tu pareja",
+      withPartnerItems: [
+        "Lo que anotan en Nosotros: los gastos compartidos con su reparto, las liquidaciones, las metas compartidas con sus aportes y los presupuestos de Nosotros",
+        "Lo demás que guardan en Nosotros: planes, atajos, recurrentes, créditos, patrimonio, flujo, proyecciones y la distribución mensual de Nosotros",
+        "Lo que declaras en tu distribución para Lo de Nosotros, mes a mes",
+        "Tu nombre visible",
+      ],
       export: "Exportar mis datos", exportHint: "JSON y CSV con tus movimientos, metas y presupuestos",
       deleteTitle: "Eliminar tu cuenta", deleteDescription: "La solicitud de eliminación todavía no está disponible en la app. Nada se borra sin que lo confirmes.",
       // 005 · PR B (T061; FR-067, contrato de borrado §8): cómo pedirla. Redacción para aprobar por los fundadores (T067).

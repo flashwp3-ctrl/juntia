@@ -7,6 +7,7 @@ import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import { copy } from "@/lib/copy/es";
 import { shortDate } from "@/lib/format";
 import { FREQUENCIES, type FrequencyDraft, type FrequencyErrors } from "./rule-input";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export const legendClass = "pb-2 text-[length:var(--label-m-size)] font-semibold text-ink";
 const optionClass = "relative flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] px-2 text-center text-[0.8125rem] leading-tight font-semibold text-ink shadow-[0_0_0_1.5px_var(--color-border-subtle)] has-[:checked]:bg-sunken has-[:checked]:shadow-[inset_0_0_0_2px_var(--color-text-primary)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-45 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink";
@@ -36,8 +37,6 @@ export function Choice<T extends string>({ legend, options, value, onChange, dis
   );
 }
 
-const selectClass = "min-h-12 w-full appearance-none rounded-[var(--radius-md)] bg-sunken px-3 pr-9 text-[length:max(var(--field-text-min),var(--body-m-size))] font-medium text-ink shadow-[var(--comp-field-inset)] disabled:opacity-60 aria-[invalid=true]:shadow-[0_0_0_var(--border-strong)_var(--color-status-danger)]";
-
 export function SelectField({ label, value, onChange, children, help, error, disabled }: {
   label: string; value: string; onChange: (value: string) => void; children: ReactNode; help?: string; error?: string; disabled?: boolean;
 }) {
@@ -45,13 +44,10 @@ export function SelectField({ label, value, onChange, children, help, error, dis
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="text-[length:var(--label-m-size)] font-semibold text-ink">{label}</label>
-      <div className="relative">
-        <select id={id} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : help ? `${id}-help` : undefined} className={selectClass}>
-          {children}
-        </select>
-        <AppIcon name="caret-down" weight="bold" size={14} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-secondary" />
-      </div>
+      <NativeSelect id={id} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : help ? `${id}-help` : undefined}>
+        {children}
+      </NativeSelect>
       {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : help ? <p id={`${id}-help`} className="text-[0.75rem] text-ink-secondary">{help}</p> : null}
     </div>
   );

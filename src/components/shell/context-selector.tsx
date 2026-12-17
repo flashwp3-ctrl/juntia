@@ -3,7 +3,7 @@
 // Un estado compartido por todas las instancias del selector y una única región viva para el anuncio.
 // Sin Context Transition (decisión 10; Clarifications Q2): solo se desliza la perilla del Segmented.
 import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Segmented } from "@/components/ui/segmented";
+import { fixedWidthBox, Segmented } from "@/components/ui/segmented";
 import { copy } from "@/lib/copy/es";
 import {
   readStoredContext,
@@ -61,6 +61,7 @@ const options = [
   { value: "me", label: copy.context.me },
   { value: "us", label: copy.context.us },
 ] as const;
+const box = fixedWidthBox(options.map((option) => option.label));
 
 type ContextSelectorProps = { stretch?: boolean; className?: string };
 
@@ -70,7 +71,9 @@ export function ContextSelector({ stretch = false, className = "" }: ContextSele
     // Antes de hidratar, React pinta «Yo» (instantánea del servidor) y la perilla visible sale de <html data-context>
     // por CSS (globals.css, research R5). Al hidratar, el Segmented se vuelve a montar con la clave nueva: la perilla
     // aparece ya en su sitio, sin deslizarse al cargar.
-    <div data-context-selector="" data-hydrated={hydrated ? "" : undefined} className={className}>
+    // PR #207: fuera de la barra lateral, la caja va de los anchos naturales a los segmentos iguales (fixedWidthBox). Variante 3
+    // (fundadores, 16 dic 2026, «la combinación, saludo más chico y selector más angosto»): por debajo de 410 px, 8 px de relleno.
+    <div data-context-selector="" data-hydrated={hydrated ? "" : undefined} className={`${stretch ? "" : "max-[410px]:[--seg-pad-x:0.5rem]"} ${className}`} style={stretch ? undefined : box}>
       <Segmented
         key={hydrated ? "client" : "server"}
         role="radiogroup"

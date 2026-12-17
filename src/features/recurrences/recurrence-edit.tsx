@@ -13,6 +13,7 @@
 // - F147-5: la hoja guarda lo que la persona cambió, no una copia de todo. Tras un conflicto llega lo vigente: lo que no tocó
 //   toma el valor nuevo, lo que tocó se conserva, las diferencias se nombran, y la siguiente escritura usa la versión nueva.
 import Link from "next/link";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
@@ -367,12 +368,14 @@ export function RecurrenceEditSheet({ data, onClose }: { data: DetailData; onClo
           </div>
         ) : null}
         {notice ? <FieldError>{notice}</FieldError> : null}
-        {rejected ? <SheetError id="recurrence-edit-error">{rejectionText(rejected)}</SheetError> : null}
-        {conflict ? null : write.state.phase === "unknown" ? (
-          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-        ) : (
-          <Button type="submit" size="lg" className="w-full" disabled={Boolean(countError) || refreshing} loading={write.pending} loadingLabel={e.submitting}>{e.submit}</Button>
-        )}
+        <SheetDock>
+          {rejected ? <SheetError id="recurrence-edit-error">{rejectionText(rejected)}</SheetError> : null}
+          {conflict ? null : write.state.phase === "unknown" ? (
+            <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+          ) : (
+            <Button type="submit" size="lg" className="w-full" disabled={Boolean(countError) || refreshing} loading={write.pending} loadingLabel={e.submitting}>{e.submit}</Button>
+          )}
+        </SheetDock>
       </form>
     </OutingSheetFrame>
   );

@@ -17,6 +17,7 @@ import { copy } from "@/lib/copy/es";
 import { CreditHeader, creditPath, linkStyles } from "./credit-ui";
 import { cop, dateLabel, monthYear, rateLabel, toPesos } from "./format";
 import { buildCreditModel, type CreditModel, type Member } from "./model";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const c = copy.credits;
 const s = c.simulator;
@@ -68,10 +69,10 @@ export function CreditSimulatorView({ detail, members }: { detail: CreditDetail;
           ) : (
             <label className="flex flex-col gap-1.5">
               <span className="text-[length:var(--label-m-size)] font-semibold text-ink">{s.from}</span>
-              <select value={fromN ?? ""} onChange={(e) => setFromN(Number(e.target.value))}
+              <NativeSelect value={fromN ?? ""} onChange={(e) => setFromN(Number(e.target.value))}
                 className="min-h-12 rounded-[var(--radius-md)] bg-raised px-3 text-base text-ink shadow-[inset_0_0_0_1.5px_var(--color-border-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]">
                 {future.slice(0, 120).map((r) => <option key={r.n} value={r.n}>{s.fromOption(r.n, dateLabel(r.dueDate))}</option>)}
-              </select>
+              </NativeSelect>
             </label>
           )}
           <details className="group rounded-[16px] bg-raised px-3.5 py-3">

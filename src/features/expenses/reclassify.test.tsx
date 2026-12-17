@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams()
 
 const SARA = "11111111-1111-4111-8111-111111111111";
 const TOMAS = "22222222-2222-4222-8222-222222222222";
-const couple: CoupleForSheet = { members: [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }], last: null };
+const couple: CoupleForSheet = { members: [{ userId: SARA, name: "Sara", joinOrder: 1, isMe: true }, { userId: TOMAS, name: "Tomás", joinOrder: 2, isMe: false }] };
 const pharmacy: SavedTransaction = { id: "5d1b2a52-35e8-4c4c-9e43-9b7e0f1c2a10", type: "expense", categoryId: "health", transactionDate: "2026-10-23", description: "Farmacia Pasteur", amountMinor: "6400000", version: 1 };
 const base: MovePreviewBase = { month: "2026-10", privateMinor: "41290000", sharedPartMinor: "150000000", coupleTotalMinor: "284000000", balance: [{ userId: SARA, netMinor: "42990000" }, { userId: TOMAS, netMinor: "-42990000" }] };
 const moved: SavedShared = {

@@ -106,6 +106,19 @@ describe("Mi pareja M2 · sin pareja → M3 → M3b", () => {
     expect(within(dialog).getByText(copy.couple.invite.errors.email)).toBeTruthy();
   });
 
+  it("M3b (PR 211): después de crear el enlace, cerrar no pregunta por descartar (la invitación sí se creó)", async () => {
+    const user = userEvent.setup();
+    render(<PartnerScreen view={none} actions={actions()} />);
+    await user.click(screen.getByRole("button", { name: copy.couple.none.invite }));
+    const dialog = screen.getByRole("dialog", { name: copy.couple.invite.title });
+    await user.type(within(dialog).getByRole("textbox", { name: copy.couple.invite.email }), "tomas@correo.com");
+    await user.click(within(dialog).getByRole("button", { name: copy.couple.invite.create }));
+    expect(await within(dialog).findByText(copy.couple.invite.ready)).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: copy.primitives.close }));
+    expect(screen.queryByRole("alertdialog", { name: copy.annotate.discard.edit })).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: copy.couple.invite.title })).toBeNull());
+  });
+
   it("M3b: el enlace lleva el token del navegador en el fragmento y se muestra una sola vez", async () => {
     const user = userEvent.setup();
     const acts = actions();
