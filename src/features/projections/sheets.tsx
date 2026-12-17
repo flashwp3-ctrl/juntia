@@ -156,7 +156,7 @@ function AssumptionsForm({ screen, onSaved, onConflict, onCancel, stamp }: { scr
       {screen.assumptions ? <p className="text-[0.75rem] text-ink-secondary">{c.assumptions.current} · {c.assumptions.declaredBy(screen.assumptions.author === "me" ? screen.names.me : screen.names.partner, dateLabel(screen.assumptions.declaredOn))}</p> : null}
       <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.errors.projectionAssumptionsConflict, action: c.editor.review }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.editor.cancel}</Button>
-        <Button type="submit" icon="check" loading={write.pending} loadingLabel={c.assumptions.saving} disabled={busy}>{c.assumptions.save}</Button>
+        <Button size="lg" type="submit" icon="check" loading={write.pending} loadingLabel={c.assumptions.saving} disabled={busy}>{c.assumptions.save}</Button>
       </SheetActions>
     </form>
   );
@@ -208,7 +208,7 @@ function MarkForm({ screen, target, onSaved, onConflict, onCancel, stamp }: { sc
       <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.markSheet.conflict, action: c.editor.review }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.editor.cancel}</Button>
         {existing ? <Button variant="danger" icon="link-break" disabled={busy} onClick={() => send(null)}>{c.base.us.unmark}</Button> : null}
-        <Button icon="check" loading={write.pending} loadingLabel={c.markSheet.saving} disabled={busy || target.items.length === 0} onClick={() => send(itemId === "" ? null : itemId)}>{c.markSheet.save}</Button>
+        <Button size="lg" icon="check" loading={write.pending} loadingLabel={c.markSheet.saving} disabled={busy || target.items.length === 0} onClick={() => send(itemId === "" ? null : itemId)}>{c.markSheet.save}</Button>
       </SheetActions>
     </div>
   );
@@ -501,7 +501,7 @@ function AdjustmentFields({ kind, context, today, position, initial, catalog, fi
       {error ? <InlineNotice tone="danger" icon="warning-circle">{error}</InlineNotice> : null}
       <SheetActions>
         <Button variant="ghost" onClick={onCancel}>{c.editor.cancel}</Button>
-        <Button type="submit" icon="check">{initial ? c.editor.updateAdjustment : c.editor.saveAdjustment}</Button>
+        <Button size="lg" type="submit" icon="check">{initial ? c.editor.updateAdjustment : c.editor.saveAdjustment}</Button>
       </SheetActions>
     </form>
   );
@@ -539,7 +539,7 @@ function DeleteScenarioBody({ scenario, onSaved, onConflict, onCancel, stamp }: 
     <div className="flex flex-col gap-4">
       <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.errors.projectionVersionConflict, action: c.editor.review }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.editor.cancel}</Button>
-        <Button variant="danger" icon="trash" loading={write.pending} loadingLabel={c.scenarios.deleting} disabled={busy}
+        <Button size="lg" variant="danger" icon="trash" loading={write.pending} loadingLabel={c.scenarios.deleting} disabled={busy}
           onClick={() => void write.submit({ idempotencyKey: newKey(), scenarioId: scenario.id, expectedVersion })}>{c.scenarios.deleteAction}</Button>
       </SheetActions>
     </div>

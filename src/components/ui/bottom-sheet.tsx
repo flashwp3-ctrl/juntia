@@ -105,7 +105,7 @@ export function SheetActions({ children, notice }: { children: ReactNode; notice
   return (
     <SheetDock>
       {notice}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">{children}</div>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">{children}</div>
     </SheetDock>
   );
 }

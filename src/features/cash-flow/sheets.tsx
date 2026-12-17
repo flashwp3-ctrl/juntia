@@ -105,7 +105,7 @@ function LinkForm({ account, goals, accountName, onSaved, onConflict, onCancel, 
       )}
       <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.linkSheet.conflict, action: c.linkSheet.reload }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.linkSheet.cancel}</Button>
-        {goals.length > 0 ? <Button type="submit" icon="link" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked || choice === null}>{c.linkSheet.save}</Button> : null}
+        {goals.length > 0 ? <Button size="lg" type="submit" icon="link" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked || choice === null}>{c.linkSheet.save}</Button> : null}
       </SheetActions>
     </form>
   );
@@ -135,7 +135,7 @@ function UnlinkBody({ target, onUnresolved, onSaved, onConflict, onCancel, stamp
     <div className="flex flex-col gap-4">
       <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.linkSheet.conflict, action: c.linkSheet.reload }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.linkSheet.cancel}</Button>
-        <Button variant="danger" icon="link-break" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={busy}
+        <Button size="lg" variant="danger" icon="link-break" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={busy}
           onClick={() => void write.submit({ idempotencyKey: newKey(), goalId: target.goalId, expectedVersion: openedVersion })}>{c.linkSheet.unlinkAction}</Button>
       </SheetActions>
     </div>
@@ -185,7 +185,7 @@ function EssentialForm({ context, current, currentId, showAuthor, onSaved, onCon
       <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.essentialSheet.conflict, action: c.essentialSheet.reload }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.essentialSheet.cancel}</Button>
         {shown ? <Button variant="secondary" icon="equals" disabled={busy} onClick={() => send(shown.amount, true)}>{c.essentialSheet.keep}</Button> : null}
-        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={busy}>{c.essentialSheet.save}</Button>
+        <Button size="lg" type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={busy}>{c.essentialSheet.save}</Button>
       </SheetActions>
     </form>
   );

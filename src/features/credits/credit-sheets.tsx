@@ -144,7 +144,7 @@ function PrepaymentForm({ credit, model, prefill, onSaved, onConflict, onCancel 
       ) : null}
       <SheetActions notice={<WriteFeedback write={write} />}>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.prepaymentSheet.save}</Button>
+        <Button size="lg" type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.prepaymentSheet.save}</Button>
       </SheetActions>
     </form>
   );
@@ -223,7 +223,7 @@ function StatementForm({ credit, model, onSaved, onConflict, onCancel }: { credi
       ) : null}
       <SheetActions notice={<WriteFeedback write={write} />}>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.statementSheet.save}</Button>
+        <Button size="lg" type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.statementSheet.save}</Button>
       </SheetActions>
     </form>
   );
@@ -272,7 +272,7 @@ function LinkForm({ credit, options, onSaved, onConflict }: Omit<SheetBase, "ope
         )}
         <SheetActions notice={<WriteFeedback write={write} />}>
           {credit.recurringRuleId ? <Button variant="ghost" icon="link-break" onClick={() => send(null)} disabled={write.locked || write.pending}>{c.linkSheet.unlink}</Button> : null}
-          <Button type="submit" icon="link" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked || choice === null || choice === credit.recurringRuleId}>{c.linkSheet.save}</Button>
+          <Button size="lg" type="submit" icon="link" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked || choice === null || choice === credit.recurringRuleId}>{c.linkSheet.save}</Button>
         </SheetActions>
       </form>
   );
@@ -312,7 +312,7 @@ function SharesForm({ credit, model, members, onSaved, onConflict, onCancel }: O
         {tried && !valid ? <p role="alert" className="text-[length:var(--body-s-size)] font-medium text-danger">{c.shares.sumError}</p> : null}
         <SheetActions notice={<WriteFeedback write={write} draft />}>
           <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-          <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.shares.save}</Button>
+          <Button size="lg" type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.shares.save}</Button>
         </SheetActions>
       </form>
   );
@@ -342,7 +342,7 @@ function ConfirmBody({ credit, kind, eventId, onSaved, onConflict, onCancel }: O
       <div className="flex flex-col gap-4">
         <SheetActions notice={<WriteFeedback write={write} />}>
           <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-          <Button variant="danger" icon={isVoid ? "x" : "archive"} onClick={confirm} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>
+          <Button size="lg" variant="danger" icon={isVoid ? "x" : "archive"} onClick={confirm} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>
             {isVoid ? c.confirm.voidAction : c.confirm.archiveAction}
           </Button>
         </SheetActions>

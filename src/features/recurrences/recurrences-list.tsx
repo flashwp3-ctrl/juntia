@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/shell/provisional-state";
 import { useOptionalContextChoice } from "@/components/shell/context-selector";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import { categories, type Category } from "@/components/ui/category-icon";
+import { linkStyles } from "@/features/distribution/link-styles";
 import { copy } from "@/lib/copy/es";
 import { shortDate } from "@/lib/format";
 import { ForecastAmount } from "./forecast-amount";
@@ -92,8 +93,6 @@ function Section({ title, rules, selectedId, previewId, children }: { title: str
   );
 }
 
-const createClass = "inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-[var(--radius-lg)] bg-[var(--comp-button-primary-bg)] px-5 text-base font-semibold text-[var(--comp-button-primary-fg)] shadow-[var(--comp-button-primary-highlight),var(--comp-button-primary-edge)] hover:bg-primary-hover active:bg-primary-pressed";
-
 /** 007 PR B1 (T089): la entrada a «Por confirmar». Sin nada pendiente, sigue ahí sin un cero ni un aviso. */
 function PendingEntry({ n }: { n: number }) {
   return (
@@ -107,7 +106,9 @@ function PendingEntry({ n }: { n: number }) {
 
 function CreateLink({ context }: { context: "me" | "us" }) {
   return (
-    <Link href="/plan/recurrentes/nueva" className={createClass}>
+    // El enlace con aspecto de botón del sistema (`linkStyles.primary`, md de 44 px), no clases a mano: la acción principal de un
+    // vacío va en md (elegido por Alejandro entre opciones del gestor, 17 dic 2026). Al pie de la lista, el mismo enlace.
+    <Link href="/plan/recurrentes/nueva" className={`${linkStyles.primary} w-full`}>
       <AppIcon name="plus" weight="bold" size={18} />
       {context === "us" ? copy.recurrences.list.createUs : copy.recurrences.list.create}
     </Link>

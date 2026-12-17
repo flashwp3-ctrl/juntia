@@ -178,9 +178,9 @@ export function ReviewForm({ rows, today, members = null, onSaved, onCancel }: {
             {payload.length === 0 ? r.summaryNone : [nNew > 0 ? r.summaryNew(nNew) : null, nSame > 0 ? r.summarySame(nSame) : null, untouched > 0 ? r.summaryUntouched(untouched) : null].filter(Boolean).join(" · ")}
             {waiting.length > 0 ? <span className="block">{waiting.map((w) => r.summaryWaiting(w.name)).join(" · ")}</span> : null}
           </p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
             <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{r.cancel}</Button>
-            <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>
+            <Button size="lg" type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>
               {payload.length === 0 ? r.saveNone : r.save(payload.length)}
             </Button>
           </div>

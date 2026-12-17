@@ -26,6 +26,10 @@ Saldo: Sara +429.900 y Tomás −429.900, así que **Tomás → Sara 429.900 · 
 - **Anatomía:** contenedor · ícono opcional (Phosphor Bold 17) · etiqueta (label.m; en tamaño lg 16/600).
 - **Variantes:** `primary` (bosque lleno, una sola por vista) · `secondary` (pieza raised) · `ghost` (borde 1.5 subtle) · `danger` (fondo dangerSubtle + texto `coral.700` en claro, 5,39:1; `status.danger` en oscuro, 7,16:1).
 - **Tamaños:** sm 36 / radio 12 · md 44 / radio 14 · lg 52–56 / radio 18. Área táctil mínima 44.
+- **Tamaño por contexto** (elegido por Alejandro entre opciones del gestor, 17 dic 2026):
+  - **La acción principal de un estado vacío:** `md`, 44 px, en todos. Es el `Button` primario, o `AnnotateFirst`. Si la acción navega, es un enlace con `linkStyles.primary`, que también mide 44 px.
+  - **El botón principal del pie fijo de una hoja** (`SheetDock` o `SheetActions`): `lg`, 52 px, en todas. Es el primario; si el pie no tiene primario, el `danger` de una confirmación o el `secondary` que hace de principal. Las demás acciones del pie, como Cancelar en `ghost`, conservan su tamaño. En fila (desde `sm`), van centradas en vertical.
+  - **Las pruebas:** `src/components/shell/empty-state-actions.test.tsx` y `src/components/ui/sheet-anatomy.test.tsx`.
 - **Estados:** hover `action.primaryHover` · pressed `action.primaryPressed` + translateY(2px) y la sombra de canto baja a 0 · focus anillo 2 px `focus.ring` con offset 2 · disabled `surface.sunken` + `text.secondary`, sin sombra, con `aria-disabled` · loading: ícono circle-notch girando a 0,8 s/vuelta, etiqueta en gerundio y ancho fijo (sin salto de layout).
 - **Tokens:** `comp.button.primary.bg` → action.primary · `.fg` → text.onAction · `.edge` → `0 3px 0 forest.900` (oscuro `#22402F`) · `.highlight` → `inset 0 1px 0 rgba(255,255,255,.18)`.
 - **Motion:** press con spring `snappy`; con reduced motion, sin desplazamiento (solo cambia el color).

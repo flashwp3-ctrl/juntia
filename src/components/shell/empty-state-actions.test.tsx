@@ -4,7 +4,8 @@
 // del código; docs/audits/2026-12-v3-overflow/botones/).
 // Un vacío de primer uso es un `ExitState` o `DistributionState` cuyo título sale de una clave `empty`/`Empty` del copy (no los errores de carga, «no
 // encontrado» ni «sin resultados»). Su primera acción es el Button primario del sistema: `AnnotateFirst`, un `Button` sin
-// variante o un `Link` con `linkStyles.primary`; nunca un `<button>` a mano. El tamaño no lo fija el sistema: queda fuera.
+// variante o un `Link` con `linkStyles.primary`; nunca un `<button>` a mano. Tamaño: md, 44 px, en todos (elegido por Alejandro
+// entre opciones del gestor, 17 dic 2026; COMPONENT_SPECIFICATIONS «Button»).
 import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -59,5 +60,19 @@ describe("los vacíos de primer uso llevan la acción primaria del sistema", () 
     expect(first, "la primera acción es un componente del sistema").not.toBe("");
     if (first.startsWith("<Link")) expect(first, "un enlace con el aspecto primario").toContain("linkStyles.primary");
     else expect(first, "sin variante: el primario").not.toMatch(/variant=/);
+    expect(first, "md: sin otro tamaño").not.toMatch(/\bsize="(sm|lg)"/);
+  });
+  it("AnnotateFirst y linkStyles.primary son md (44 px)", () => {
+    const annotate = readFileSync("src/features/home/annotate-cta.tsx", "utf8").match(/export function AnnotateFirst[\s\S]*?\n}/)?.[0] ?? "";
+    expect(annotate).toContain("<Button ");
+    expect(annotate).not.toMatch(/\bsize=/);
+    expect(readFileSync("src/features/distribution/link-styles.ts", "utf8")).toMatch(/const primaryLink = "[^"]*\bmin-h-11\b/);
+  });
+  it("Recurrentes: su vacío lleva el enlace primario del sistema (linkStyles.primary), sin clases a mano ni 52 px", () => {
+    const text = readFileSync("src/features/recurrences/recurrences-list.tsx", "utf8");
+    const create = text.match(/function CreateLink[\s\S]*?\n}/)?.[0] ?? "";
+    expect(create).toContain("linkStyles.primary");
+    expect(text).not.toContain("min-h-[3.25rem]");
+    expect(text).not.toContain("--comp-button-primary-bg");
   });
 });

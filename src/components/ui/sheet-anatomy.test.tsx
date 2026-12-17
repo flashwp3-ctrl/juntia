@@ -312,6 +312,35 @@ describe("El pie fijo con la acción principal (C, opción 1)", () => {
     expect(docks).toBeGreaterThanOrEqual(sheets - (NO_FORM_VIEWS[file] ?? 0));
   });
 
+  // Tamaño del botón principal del pie (elegido por Alejandro entre opciones del gestor, 17 dic 2026; COMPONENT_SPECIFICATIONS
+  // «Button»): `lg`, 52 px, en todas. El principal de un pie es su Button primario; si no tiene, el `danger` (una confirmación
+  // de borrar) o el `secondary` (Retirar, Distribución). Excepción con nombre: el selector de tipo de ajuste de Proyecciones,
+  // cuyo pie solo trae «Cancelar» (`ghost`); las opciones son la lista.
+  const tagAt = (text: string, at: number) => {
+    let depth = 0;
+    for (let i = at; i < text.length; i++) {
+      if (text[i] === "{") depth++;
+      else if (text[i] === "}") depth--;
+      else if (text[i] === ">" && depth === 0) return text.slice(at, i + 1);
+    }
+    return text.slice(at);
+  };
+  it.each([...FORM_SHEETS, "src/features/recurrences/lifecycle.tsx"])("%s: el botón principal de cada pie fijo es lg (52 px)", (file) => {
+    const text = readFileSync(file, "utf8");
+    const docks = [...text.matchAll(/<(SheetDock|SheetActions)\b[\s\S]*?<\/\1>/g)];
+    expect(docks.length).toBeGreaterThan(0);
+    for (const dock of docks) {
+      const buttons = [...dock[0].matchAll(/<Button\b/g)].map((match) => tagAt(dock[0], match.index!));
+      const variant = (tag: string) => tag.match(/\bvariant="(\w+)"/)?.[1] ?? "primary";
+      const main = ["primary", "danger", "secondary"].map((v) => buttons.find((tag) => variant(tag) === v)).find(Boolean);
+      if (!main) {
+        expect(file, "un pie sin acción principal solo en el selector de tipo de Proyecciones").toBe("src/features/projections/sheets.tsx");
+        continue;
+      }
+      expect(main, `${file}: ${main.slice(0, 80)}`).toMatch(/\bsize="lg"/);
+    }
+  });
+
   it("Mover: «Revisar» y «Mover a Nosotros» van en el pie fijo (los dos pasos)", () => {
     const text = readFileSync("src/features/expenses/reclassify-dialog.tsx", "utf8");
     expect(text.match(/<SheetDock\b/g)?.length).toBe(2);

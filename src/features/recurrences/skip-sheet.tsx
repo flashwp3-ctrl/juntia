@@ -56,7 +56,7 @@ export function SkipSheet({ target, onClose }: { target: OccurrenceTarget; onClo
         {write.state.phase === "unknown" ? (
           <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
         ) : (
-          <Button variant="primary" icon="minus-circle" className="w-full" loading={write.pending} loadingLabel={s.action}
+          <Button size="lg" variant="primary" icon="minus-circle" className="w-full" loading={write.pending} loadingLabel={s.action}
             onClick={() => { setError(null); void write.submit({ idempotencyKey: key, ...identity(target) }); }}>{s.action}</Button>
         )}
       </SheetDock>

@@ -380,7 +380,7 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
               <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
             ) : target.amount.kind === "fixed" ? (
               <div className="flex flex-col gap-2">
-                <Button variant="primary" icon="check" className="w-full" disabled={early} loading={write.pending} loadingLabel={c.confirming} onClick={confirmTap}>
+                <Button size="lg" variant="primary" icon="check" className="w-full" disabled={early} loading={write.pending} loadingLabel={c.confirming} onClick={confirmTap}>
                   {c.oneTap[target.kind](money(target.amount.minor))}
                 </Button>
                 <Button variant="ghost" className="w-full" disabled={write.pending} onClick={openDraft}>{c.changeFirst}</Button>
@@ -464,7 +464,7 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
             {write.state.phase === "unknown" ? (
               <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
             ) : (
-              <Button type="submit" variant="primary" icon="check" className="w-full" loading={write.pending} loadingLabel={c.confirming}>{c.save}</Button>
+              <Button size="lg" type="submit" variant="primary" icon="check" className="w-full" loading={write.pending} loadingLabel={c.confirming}>{c.save}</Button>
             )}
           </SheetDock>
         </form>
