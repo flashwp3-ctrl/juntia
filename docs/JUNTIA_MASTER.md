@@ -2445,6 +2445,23 @@ La arquitectura y sus requisitos obligatorios están en **ADR-026** (`docs/adr/A
 | 50.9 | Cuándo rige y orden | Rige con el merge del PR documental que la registra, con el GO de GPT. La implementación va en **un PR de código aparte**, después de V14 del esquema definitivo y antes de V12, V16 y V3 (49.2), con un único gate completo sobre el candidato final |
 | 50.10 | Lo que no cambia | P3 de la decisión 49: no se recuperan las verificaciones trasladadas al primer día ni se añaden gastos ficticios. Sin migraciones, dependencias nuevas, Docker, `juntia-dev` ni servicios externos. No reabre la aceptación técnica de MVP-1 (nivel A) ni ninguna aceptación de las specs |
 
+#### Decisión 52: anatomía de las hojas con formulario
+
+El 16 de diciembre de 2026, ante tres propuestas del gestor sobre la auditoría de UX de las hojas (el botón principal dentro del contenido desplazable, la falta de × en las hojas sin `bare` y Escape sin confirmación), Alejandro respondió, literal:
+
+> «voy con lo q me recomiendas»
+
+Cambia la anatomía del primitivo `BottomSheet` de la 001. El detalle está en `docs/design/COMPONENT_SPECIFICATIONS.md` §BottomSheet. Si una fila y el texto literal difieren, manda el texto literal.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 52.1 | Pie fijo (C, opción 1) | La acción principal de toda hoja con formulario va en un pie fijo, como Guardar en Anotar, con el relleno del área segura y, encima, el resumen o el aviso. Queda sobre el teclado y, si Safari la reporta en `visualViewport`, sobre su barra inferior [V]. Las excepciones (Vincular recurrente, el editor de distribución) y el pie que vuelve al flujo con el texto ampliado (16 rem) son detalle de implementación de esta fila, descritos en la especificación; no son decisiones aparte |
+| 52.2 | La × (opción (a)) | La × va en el encabezado de las hojas sin `bare`, como en los marcos `bare`; se quita el «Cerrar» del final |
+| 52.3 | Descartar | Todas las hojas con formulario confirman antes de descartar cambios, con Escape, la ×, el scrim o el gesto, con el texto de Anotar, también en sus variantes de escritorio (`Modal`). Sin texto nuevo |
+| 52.4 | Lo que no cambia | Los textos, las protecciones de las escrituras en curso o de resultado desconocido y el comportamiento de Anotar |
+
+Queda pendiente de gate, porque el literal no lo resuelve: que «Cancelar», donde existe dentro del formulario, cierre sin preguntar. La corrección K de la misma auditoría («Reintentar» a 44 px) es de accesibilidad y no forma parte de esta decisión.
+
 #### Dataset dorado: quién lo produce y cuándo
 
 El caso de octubre de `docs/design/COMPONENT_SPECIFICATIONS.md` y la tabla de DEC-G04 de `docs/design/HANDOFF_CLAUDE_CODE.md` son el **dataset dorado** de la suite (ADR-011). Retirarlo de las pantallas de la 001 no lo hace opcional. Vive en **un único módulo tipado del dominio**, que crece por slice:

@@ -8,6 +8,7 @@
 // - Una meta lograda no admite aportes (FR-032). Resultado desconocido: nunca afirma nada, bloquea los campos y ofrece
 //   «Reintentar» (misma clave, misma carga) y «Comprobar estado». La clave nace al abrir la hoja; nada va al navegador.
 import { useRouter } from "next/navigation";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { useCallback, useId, useState } from "react";
 import { openedToday } from "@/domain/transactions";
 import { AmountInput } from "@/components/ui/amount-input";
@@ -86,14 +87,16 @@ export function ContributeSheet({ open, onClose, goal, context, today: renderedT
             {mode === "transferred_declared" ? <p className="text-[0.75rem] leading-[1.45] text-ink-secondary">{copy.goals.contribute.modeHelp}</p> : null}
           </div>
           <Input label={copy.goals.contribute.date} type="date" value={date} min={min} max={today} disabled={locked} onChange={(event) => { setDate(event.target.value); setInvalid(null); }} />
-          {message ? <SheetError id={errorId}>{message}</SheetError> : null}
-          {write.state.phase === "unknown" ? (
-            <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-          ) : (
-            <Button type="submit" size="lg" icon="piggy-bank" className="w-full" loading={write.pending} loadingLabel={copy.goals.contribute.submitting} aria-describedby={message ? errorId : undefined}>
-              {amount && amount > 0n ? copy.goals.contribute.submit(cop(amount * 100n)) : copy.goals.contribute.submitEmpty}
-            </Button>
-          )}
+          <SheetDock>
+            {message ? <SheetError id={errorId}>{message}</SheetError> : null}
+            {write.state.phase === "unknown" ? (
+              <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+            ) : (
+              <Button type="submit" size="lg" icon="piggy-bank" className="w-full" loading={write.pending} loadingLabel={copy.goals.contribute.submitting} aria-describedby={message ? errorId : undefined}>
+                {amount && amount > 0n ? copy.goals.contribute.submit(cop(amount * 100n)) : copy.goals.contribute.submitEmpty}
+              </Button>
+            )}
+          </SheetDock>
         </form>
       )}
     </GoalSheetFrame>

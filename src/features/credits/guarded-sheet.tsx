@@ -22,7 +22,7 @@ export function GuardedSheet({ open, onOpenChange, children, ...rest }: Componen
     onOpenChange(next);
   };
   return (
-    <BottomSheet {...rest} open={open} onOpenChange={guarded}>
+    <BottomSheet {...rest} open={open} onOpenChange={guarded} closeGuarded={busy} resetKey={generation}>
       <GuardContext.Provider value={{ setBusy, reload }}>
         <Fragment key={generation}>{children}</Fragment>
       </GuardContext.Provider>
@@ -48,7 +48,7 @@ export function ConflictReload({ onReload }: { onReload: () => void }) {
   return (
     <div role="alert" className="flex flex-col gap-2.5 rounded-[16px] bg-danger-subtle px-3.5 py-3 text-[0.8125rem] leading-[1.45] font-medium text-ink">
       <span className="text-pretty">{copy.credits.notices.conflictDraft}</span>
-      <Button size="sm" variant="secondary" icon="arrow-clockwise" className="self-start" onClick={onReload}>{copy.credits.notices.reload}</Button>
+      <Button variant="secondary" icon="arrow-clockwise" className="self-start" onClick={onReload}>{copy.credits.notices.reload}</Button>
     </div>
   );
 }

@@ -241,6 +241,38 @@ describe("Hoja de presupuesto (FR-011, FR-018, FR-093; US-2 escenarios 2, 6 y 7)
     expect(second.idempotencyKey).not.toBe(KEY);
   });
 
+  it("PR 211 (gate): con el conflicto a la vista, Escape cierra sin preguntar; tras «Revisar», pregunta solo si se escribe otra vez", async () => {
+    const user = userEvent.setup();
+    const writes = actions({ update: vi.fn(async () => ({ status: "rejected" as const, error: "versionConflict" as const })) });
+    const { view, all, onClose } = open({ actions: writes });
+    const sheet = dialog(copy.plan.sheet.editTitle);
+    const limit = within(sheet).getByRole("textbox", { name: copy.plan.sheet.limit });
+    await user.clear(limit);
+    await user.type(limit, "850000");
+    await user.click(within(sheet).getByRole("button", { name: copy.plan.sheet.saveChanges }));
+    // Todavía sin lo vigente: lo escrito ya no se puede guardar.
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    const changed: BudgetChange = { id: "77777777-7777-4777-8777-777777777777", budgetId: MARKET, kind: "raise", limitMinor: minor(950000n), previousLimitMinor: minor(900000n), byName: "Tomás", changedAt: "2026-10-24T15:00:00.000Z", date: "2026-10-24" };
+    const fresh: PlanRow = { ...market, version: 3, limitMinor: minor(950000n), history: [changed, ...market.history] };
+    view.rerender(<BudgetSheet {...all} row={fresh} rows={[fresh, ...goldenRows.slice(1)]} />);
+    expect(within(sheet).getByText(copy.plan.errors.versionConflict("Tomás"))).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(2);
+    // «Revisar»: el campo trae lo vigente; cerrar sin tocarlo no pregunta.
+    await user.click(within(sheet).getByRole("button", { name: copy.plan.sheet.review }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(3);
+    // Lo que se escribe sobre la versión nueva sí es un cambio sin guardar.
+    await user.type(within(sheet).getByRole("textbox", { name: copy.plan.sheet.limit }), "1");
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("alertdialog", { name: copy.annotate.discard.edit })).toBeTruthy();
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
   it("crear uno que ya existe (JT219): «Tomás ya creó este presupuesto», su valor y «Revisar» lo abre para editar", async () => {
     const user = userEvent.setup();
     const writes = actions({ create: vi.fn(async () => ({ status: "rejected" as const, error: "budgetExists" as const })) });

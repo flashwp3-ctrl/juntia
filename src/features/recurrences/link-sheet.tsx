@@ -18,6 +18,7 @@ import { shortDate } from "@/lib/format";
 import { FieldError, Notice } from "./form-fields";
 import { rejectionText, type OccurrenceTarget } from "./model";
 import { linkOccurrenceAction, linkSearchAction, linkSuggestionsAction, occurrenceWriteStatusAction, type LinkCandidate } from "./occurrence-actions";
+import { DISCARD_IGNORE } from "@/components/ui/bottom-sheet";
 
 const l = copy.recurrences.occurrence.link;
 export const money = (minor: string) => formatMoney({ amountMinor: BigInt(minor), currency: "COP" });
@@ -146,7 +147,8 @@ export function LinkSheet({ target, onClose }: { target: OccurrenceTarget; onClo
       </section>
       {searching ? (
         <section className="flex flex-col gap-2">
-          <form onSubmit={submitSearch} className="flex items-end gap-2">
+          {/* Buscar no es un cambio que se pierda al cerrar: no pide confirmar el descarte. */}
+          <form onSubmit={submitSearch} className="flex items-end gap-2" {...DISCARD_IGNORE}>
             <Input label={l.searchLabel} value={text} onChange={(e) => setText(e.target.value)} fieldClassName="flex-1" endIcon="magnifying-glass" />
             <Button type="submit" variant="secondary" loading={search.loading && search.rows.length === 0}>{l.searchAction}</Button>
           </form>

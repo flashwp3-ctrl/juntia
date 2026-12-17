@@ -4,7 +4,8 @@
 // del extracto (con o sin punto de partida), el vínculo con la recurrencia de la cuota, la responsabilidad acordada y las
 // confirmaciones de anular y archivar. Cada escritura sigue el protocolo de la 008: ok, rechazo o desconocido, con
 // «Reintentar» (misma clave) y «Comprobar estado».
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState } from "react";
+import { SheetActions } from "@/components/ui/bottom-sheet";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
@@ -59,9 +60,6 @@ function WriteFeedback({ write, draft = false }: { write: ReturnType<typeof useS
 }
 
 
-function SheetActions({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">{children}</div>;
-}
 
 type SheetBase = { open: boolean; onOpenChange: (open: boolean) => void; credit: CreditRecord; onSaved: (message: string) => void; onConflict: () => void };
 
@@ -144,8 +142,7 @@ function PrepaymentForm({ credit, model, prefill, onSaved, onConflict, onCancel 
           {mode === "installment" ? c.prepaymentSheet.previewInstallment(cop(preview.installment + (model.hasInsurance ? currentInsurance(model) : 0n))) : null}
         </p>
       ) : null}
-      <WriteFeedback write={write} />
-      <SheetActions>
+      <SheetActions notice={<WriteFeedback write={write} />}>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
         <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.prepaymentSheet.save}</Button>
       </SheetActions>
@@ -224,8 +221,7 @@ function StatementForm({ credit, model, onSaved, onConflict, onCancel }: { credi
         <Input label={c.statementSheet.remaining} inputMode="numeric" value={remaining} placeholder={String(remainingAt)} onChange={(e) => setRemaining(e.target.value.replace(/\D/g, ""))}
           error={tried && !monthsOk ? c.form.termInvalid : undefined} disabled={write.locked} inputClassName="text-base" />
       ) : null}
-      <WriteFeedback write={write} />
-      <SheetActions>
+      <SheetActions notice={<WriteFeedback write={write} />}>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
         <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.statementSheet.save}</Button>
       </SheetActions>
@@ -274,8 +270,7 @@ function LinkForm({ credit, options, onSaved, onConflict }: Omit<SheetBase, "ope
             ))}
           </fieldset>
         )}
-        <WriteFeedback write={write} />
-        <SheetActions>
+        <SheetActions notice={<WriteFeedback write={write} />}>
           {credit.recurringRuleId ? <Button variant="ghost" icon="link-break" onClick={() => send(null)} disabled={write.locked || write.pending}>{c.linkSheet.unlink}</Button> : null}
           <Button type="submit" icon="link" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked || choice === null || choice === credit.recurringRuleId}>{c.linkSheet.save}</Button>
         </SheetActions>
@@ -315,8 +310,7 @@ function SharesForm({ credit, model, members, onSaved, onConflict, onCancel }: O
             onChange={(e) => setValues((v) => ({ ...v, [m.userId]: e.target.value.replace(/\D/g, "").slice(0, 3) }))} disabled={write.locked} />
         ))}
         {tried && !valid ? <p role="alert" className="text-[length:var(--body-s-size)] font-medium text-danger">{c.shares.sumError}</p> : null}
-        <WriteFeedback write={write} draft />
-        <SheetActions>
+        <SheetActions notice={<WriteFeedback write={write} draft />}>
           <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
           <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{c.shares.save}</Button>
         </SheetActions>
@@ -346,8 +340,7 @@ function ConfirmBody({ credit, kind, eventId, onSaved, onConflict, onCancel }: O
   const confirm = () => void write.submit({ idempotencyKey: newKey(), creditId: credit.id, expectedVersion: credit.version, ...(isVoid ? { eventId } : {}) });
   return (
       <div className="flex flex-col gap-4">
-        <WriteFeedback write={write} />
-        <SheetActions>
+        <SheetActions notice={<WriteFeedback write={write} />}>
           <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
           <Button variant="danger" icon={isVoid ? "x" : "archive"} onClick={confirm} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>
             {isVoid ? c.confirm.voidAction : c.confirm.archiveAction}

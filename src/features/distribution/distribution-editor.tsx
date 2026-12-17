@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { AmountInput as BaseAmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { BottomSheet, SheetDock } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
@@ -358,7 +358,8 @@ function GoalRow({ line, name, hasDate, onChange }: { line: GoalLine; name: stri
 
 function GoalsSheet({ open, onOpenChange, data, ctx, draft, onToggle, onClosed }: { open: boolean; onOpenChange: (open: boolean) => void; onClosed: () => void; data: DistributionData; ctx: "me" | "us"; draft: Draft; onToggle: (goalId: string, on: boolean) => void }) {
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title={ctx === "me" ? c.editor.chooseMe : c.editor.chooseUs} description={ctx === "me" ? c.editor.chooseHelpMe : c.editor.chooseHelpUs} closeLabel={c.editor.done}
+    // Elegir metas aplica cada casilla al borrador del editor (no hay nada que descartar al cerrar).
+    <BottomSheet confirmDiscard={false} open={open} onOpenChange={onOpenChange} title={ctx === "me" ? c.editor.chooseMe : c.editor.chooseUs} description={ctx === "me" ? c.editor.chooseHelpMe : c.editor.chooseHelpUs}
       onCloseAutoFocus={(event) => { event.preventDefault(); onClosed(); }}>
       {data.goals.length === 0 ? <p className="text-[length:var(--body-s-size)] text-ink-secondary">{c.editor.noGoals}</p> : (
         <ul className="flex flex-col">
@@ -380,6 +381,8 @@ function GoalsSheet({ open, onOpenChange, data, ctx, draft, onToggle, onClosed }
           })}
         </ul>
       )}
+      {/* «Listo» sigue visible al final (la opción (a) solo quita «Cerrar»); la × del encabezado se llama «Cerrar». */}
+      <SheetDock><Button size="lg" variant="secondary" className="w-full" onClick={() => onOpenChange(false)}>{c.editor.done}</Button></SheetDock>
     </BottomSheet>
   );
 }

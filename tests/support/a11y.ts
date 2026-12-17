@@ -3,6 +3,7 @@
 // un control por su nombre y axe sin violaciones serias ni críticas. Ninguna espera fija (ADR-011 §6).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { copy } from "../../src/lib/copy/es";
 import type { SeededUser } from "./seed";
 import { dialogsAtRest } from "./dialogs-at-rest";
 
@@ -88,6 +89,26 @@ export async function tabTo(page: Page, name: string | RegExp, limit = 40) {
     if (typeof name === "string" ? label === name : name.test(label)) return;
   }
   throw new Error(`El teclado no llega a «${name}»; recorrió: ${seen.slice(0, 15).map((item) => `«${item}»`).join(", ")}`);
+}
+
+/**
+ * Decisión 52.3 (PR 211): cerrar una hoja con cambios sin guardar (Escape, la × o el fondo) pregunta antes, con el texto de
+ * Anotar. Espera esa confirmación con su descripción y el foco en «Seguir editando», le pasa axe (es una pantalla más, en el
+ * tema de la página) y pulsa «Descartar», con el ratón o con el teclado. Quien llama comprueba después que la hoja se cerró.
+ */
+export async function discardChanges(page: Page, label: string, { keyboard = false }: { keyboard?: boolean } = {}) {
+  const confirm = page.getByRole("alertdialog", { name: copy.annotate.discard.edit });
+  await expect(confirm).toBeVisible();
+  await expect(confirm.getByText(copy.annotate.discard.description)).toBeVisible();
+  await expect(confirm.getByRole("button", { name: copy.annotate.discard.keep, exact: true })).toBeFocused();
+  await axe(page, label);
+  if (keyboard) {
+    await tabTo(page, copy.annotate.discard.confirm, 4);
+    await page.keyboard.press("Enter");
+  } else {
+    await confirm.getByRole("button", { name: copy.annotate.discard.confirm, exact: true }).click();
+  }
+  await expect(confirm).toBeHidden();
 }
 
 export async function signedContext(browser: Browser, baseURL: string, user: SeededUser, colorScheme: "light" | "dark" = "light", context?: "me" | "us"): Promise<{ context: BrowserContext; page: Page }> {

@@ -6,6 +6,7 @@
 // importes usan la entrada de Patrimonio (`limit="netWorth"`, hasta $999.999.999.999). Al crear una otra deuda, los avisos
 // de posible doble conteo y de la constructora salen del dominio en el servidor (R10) y no bloquean.
 import { useEffect, useId, useState } from "react";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
@@ -197,13 +198,15 @@ export function ItemForm({ context, today, initialClass = "account", item: curre
       <Input label={f.holder} help={f.holderHelp} value={d.holder} maxLength={120} onChange={(e) => set("holder", e.target.value)} disabled={write.pending || write.locked} inputClassName="text-base" />
       <Input label={f.note} value={d.note} maxLength={280} onChange={(e) => set("note", e.target.value)} disabled={write.pending || write.locked} inputClassName="text-base" />
       <p aria-live="polite" className="sr-only">{announce}</p>
-      {s.phase === "unknown" ? <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
-      {rejected === "netWorthVersionConflict" && editing && reload ? <NetWorthConflictReload onReload={reload} />
-        : rejected ? <InlineNotice tone="danger" icon="warning-circle">{rejected === "netWorthVersionConflict" ? c.notices.conflict : netWorthErrorText(rejected)}</InlineNotice> : null}
-      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-        {onCancel ? <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button> : null}
-        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{editing ? f.saveEdit : f.save}</Button>
-      </div>
+      <SheetDock>
+        {s.phase === "unknown" ? <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
+        {rejected === "netWorthVersionConflict" && editing && reload ? <NetWorthConflictReload onReload={reload} />
+          : rejected ? <InlineNotice tone="danger" icon="warning-circle">{rejected === "netWorthVersionConflict" ? c.notices.conflict : netWorthErrorText(rejected)}</InlineNotice> : null}
+        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+          {onCancel ? <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button> : null}
+          <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{editing ? f.saveEdit : f.save}</Button>
+        </div>
+      </SheetDock>
     </form>
   );
 }
