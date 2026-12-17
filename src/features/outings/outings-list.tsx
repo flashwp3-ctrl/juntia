@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { ExitState } from "@/components/shell/provisional-state";
 import { AppIcon } from "@/components/ui/app-icon";
+import { Button } from "@/components/ui/button";
 import { copy } from "@/lib/copy/es";
 import { cop, dateRange, outingIcon, outingTint } from "./format";
 import { pickSuggestedOuting } from "@/domain/outings/suggest";
@@ -91,10 +92,13 @@ export function OutingsList({ plans, context, onCreate }: { plans: readonly Outi
     // Vacíos añadidos (pasada visual del 16 dic 2026; decisión de los fundadores, «Inclúyelos también»): el vacío común (ExitState;
     // handoff: ficha de 88 y texto útil) en lugar de un título y un texto sin ícono. El ícono es `bookmark-simple`, el que
     // la app ya usa para un plan (la etiqueta del plan en las filas, el selector de plan de Anotar y el de reclasificar);
-    // el copy y la acción, «Crear plan», son los de siempre.
+    // el copy y la acción, «Crear plan», son los de siempre. La acción es la del sistema: el vacío lleva una acción primaria
+    // (regla general de los vacíos, 16 dic 2026; Button `primary`, «una sola por vista»), no la píldora de la cabecera de
+    // sección (comp 06·1), que se quedó aquí al pasar al vacío común (pedido de Alejandro, 16 dic 2026). Tamaño `md`, como
+    // Flujo y Anotar en los demás vacíos; el tamaño de las acciones de los vacíos no lo fija el sistema (pendiente).
     return (
       <div data-outings-empty="">
-        <ExitState icon="bookmark-simple" title={copy.outings.list.emptyTitle} description={copy.outings.list.empty} actions={<CreateButton onCreate={onCreate} />} />
+        <ExitState icon="bookmark-simple" title={copy.outings.list.emptyTitle} description={copy.outings.list.empty} actions={<Button icon="plus" onClick={onCreate}>{copy.outings.list.create}</Button>} />
       </div>
     );
   }
