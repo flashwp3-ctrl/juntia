@@ -605,6 +605,10 @@ async function segmentSequence(browser: Browser, baseURL: string, user: SeededUs
   const tabsLabel = copy.outings.segment.label;
   const context = await browser.newContext({ baseURL, reducedMotion: "no-preference", viewport: { width, height: 900 } });
   const held: Route[] = [];
+  // La red retenida se suelta una sola vez: después, el manejador deja pasar todo. (`page.unroute` ya resuelve las peticiones
+  // retenidas por su cuenta y un `continue` posterior fallaba con «Route is already handled!»: CI del PR 212, en 3d193ea9.)
+  let released = false;
+  const release = async () => { released = true; for (const route of held.splice(0)) await route.continue().catch(() => {}); };
   try {
     await context.addCookies([...user.cookies, { name: "juntia_context", value: "me", domain: new URL(baseURL).hostname, path: "/" }]);
     const page = await context.newPage();
@@ -615,7 +619,7 @@ async function segmentSequence(browser: Browser, baseURL: string, user: SeededUs
     await expect(page.locator("[data-context-selector][data-hydrated]").first()).toBeAttached();
     await twoFrames(page);
     // La red lenta solo para la navegación de la pestaña: el árbol nuevo queda retenido hasta que se registraron 40 pintados.
-    if (which === "actividad") await page.route("**/actividad/planes**", (route) => { held.push(route); });
+    if (which === "actividad") await page.route("**/actividad/planes**", (route) => (released ? route.continue() : void held.push(route)));
     const handle = await group.elementHandle();
     await page.evaluate(([rail, label]) => {
       const read = () => {
@@ -639,8 +643,7 @@ async function segmentSequence(browser: Browser, baseURL: string, user: SeededUs
     if (which === "actividad") {
       await expect.poll(logged).toBeGreaterThanOrEqual(40);
       expect(held.length, "la navegación a Planes quedó retenida (red lenta)").toBeGreaterThan(0);
-      await page.unroute("**/actividad/planes**");
-      for (const route of held.splice(0)) await route.continue();
+      await release();
     }
     await expect.poll(logged, { timeout: 10_000 }).toBe(100);
     const log = await page.evaluate(() => (window as unknown as { segLog: { checked: number; center: number | null; a: number; b: number }[] }).segLog);
@@ -653,7 +656,7 @@ async function segmentSequence(browser: Browser, baseURL: string, user: SeededUs
     expect(after.at(-1)!, `${label}: la perilla termina en el valor nuevo`).toBeLessThanOrEqual(1);
   } finally {
     // Suelta la red retenida (si la prueba falló antes) y cierra el contexto.
-    for (const route of held.splice(0)) await route.continue().catch(() => {});
+    await release();
     await context.close();
   }
 }
