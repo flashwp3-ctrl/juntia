@@ -22,7 +22,7 @@ export function GuardedSheet({ open, onOpenChange, children, ...rest }: Componen
     onOpenChange(next);
   };
   return (
-    <BottomSheet {...rest} open={open} onOpenChange={guarded} closeGuarded={busy}>
+    <BottomSheet {...rest} open={open} onOpenChange={guarded} closeGuarded={busy} resetKey={generation}>
       <GuardContext.Provider value={{ setBusy, reload }}>
         <Fragment key={generation}>{children}</Fragment>
       </GuardContext.Provider>

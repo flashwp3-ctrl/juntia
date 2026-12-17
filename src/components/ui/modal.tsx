@@ -6,7 +6,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as m from "motion/react-m";
 import { AnimatePresence, useReducedMotion } from "motion/react";
-import type { CSSProperties, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { copy } from "@/lib/copy/es";
 import { sheetTitleSize } from "@/lib/text-fit";
 import { dialog } from "@/lib/motion/tokens";
@@ -35,6 +35,12 @@ type ModalProps = {
   size?: "sheet" | "confirm";
   /** PR #207: cuando el diálogo terminó de salir (para cerrar después la hoja de debajo: useCloseThen). */
   onExitComplete?: () => void;
+  /** PR 2 de anatomía: con cambios sin guardar, cerrar pide confirmación (ver `useDiscardGuard`). Por defecto, no: el Modal
+   *  también es la confirmación y el diálogo de escritorio de hojas sin formulario. Lo activan las variantes de escritorio de
+   *  las hojas con formulario (Registrar liquidación, Mover, Invitar). */
+  confirmDiscard?: boolean;
+  /** Ver `useDiscardGuard`: mientras una escritura está en curso o es desconocida, manda la protección de quien lo abrió. */
+  closeGuarded?: boolean;
 };
 
 const standard = [0.2, 0, 0, 1] as const; // ease.standard
@@ -52,6 +58,87 @@ const DIALOG_FRAME_CENTERED = "pointer-events-none fixed inset-0 grid place-item
 const titleClass = "font-serif text-[length:var(--title-l-size)] leading-[var(--title-l-line)] font-medium tracking-[var(--title-l-tracking)]";
 
 export const DialogTitle = Dialog.Title;
+
+/**
+ * PR #207 (fundadores, 15 dic 2026: «cuando le doy descartar se cierra por detras la modal de anotar y despues la modal de
+ * descartar»). Una confirmación encima de una hoja o de un diálogo se cierra primero y, cuando terminó de salir, se cierra la
+ * capa de debajo: nunca queda a la vista un diálogo flotando sobre nada. El foco vuelve al disparador original con el retorno
+ * del foco de la hoja. Uso: `const after = useCloseThen()`; en el botón, `after.closeThen(() => setConfirming(false), onClose)`;
+ * y `onClosed={after.onClosed}` en el ConfirmDialog. (Vive aquí, y `confirm-dialog.tsx` lo reexporta, para que el Modal lo use
+ * sin un import circular.)
+ */
+export function useCloseThen() {
+  const queued = useRef<(() => void) | null>(null);
+  const closeThen = useCallback((close: () => void, next: () => void) => { queued.current = next; close(); }, []);
+  const onClosed = useCallback(() => { const next = queued.current; queued.current = null; next?.(); }, []);
+  return { closeThen, onClosed };
+}
+
+/** Cerrar desde dentro de la hoja o del diálogo (la ×): pasa por la misma petición que Escape, el scrim y el arrastre. */
+export const SheetCloseContext = createContext<(() => void) | null>(null);
+/** Un `onClose` explícito gana; si no hay, la petición de cierre de la hoja o del diálogo que la contiene. */
+export function useSheetClose(onClose?: () => void): () => void {
+  const context = useContext(SheetCloseContext);
+  return onClose ?? context ?? (() => {});
+}
+
+/** Lo que cuenta como un cambio de la persona en el formulario (además de escribir en un campo). */
+const CHOICE = '[role="radio"], [role="checkbox"], [role="switch"], [role="option"], [aria-pressed]';
+/** Un campo que no es parte de lo que se guarda (el buscador de Vincular): escribir ahí no cuenta como un cambio. */
+export const DISCARD_IGNORE = { "data-discard-ignore": "" } as const;
+
+/**
+ * PR 2 de anatomía (fundadores, 16 dic 2026, Alejandro: «voy con lo q me recomiendas»; maestro §15.10, decisión 52.3): con
+ * cambios sin guardar, cerrar por cualquier vía (Escape, la ×, el scrim, el arrastre) pide confirmación, como en Anotar y con
+ * su mismo texto. Lo usan BottomSheet y Modal (las variantes de escritorio de Registrar liquidación, Mover e Invitar).
+ * - Un cambio es escribir en un campo o elegir una opción (radio, casilla, interruptor, segmentado). Las hojas sin formulario
+ *   (confirmaciones, historiales) nunca quedan con cambios. No compara con los valores iniciales.
+ * - Enviar no deja la hoja limpia: si la validación o el servidor rechazan el envío, lo escrito sigue protegido. Si la escritura
+ *   sale bien, la cierra quien la abrió (con `open`), sin pasar por aquí.
+ * - Mientras una escritura está en curso o tiene resultado desconocido (`guarded`), manda la protección de quien la abrió.
+ * - `resetKey`: cuando cambia, lo escrito se descartó desde dentro («Cargar lo vigente» vuelve a montar el formulario).
+ */
+export function useDiscardGuard({ open, onOpenChange, enabled, guarded, resetKey }: { open: boolean; onOpenChange: (open: boolean) => void; enabled: boolean; guarded: boolean; resetKey?: unknown }) {
+  const dirty = useRef(false);
+  // La confirmación pertenece a una apertura: si la hoja se cierra desde fuera con ella abierta, no reaparece al reabrir.
+  const session = useMemo(() => ({ open, resetKey }), [open, resetKey]);
+  const [discardingIn, setDiscardingIn] = useState<object | null>(null);
+  const discarding = open && discardingIn === session;
+  const setDiscarding = (next: boolean) => setDiscardingIn(next ? session : null);
+  const after = useCloseThen();
+  const safe = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => { dirty.current = false; }, [open, resetKey]);
+  const ignored = (target: EventTarget | null) => target instanceof Element && target.closest("[data-discard-ignore]") !== null;
+  const markDirty = (event: { target: EventTarget | null }) => { if (!ignored(event.target)) dirty.current = true; };
+  const onClick = (event: { target: EventTarget | null }) => {
+    if (event.target instanceof Element && event.target.closest(CHOICE) && !ignored(event.target)) dirty.current = true;
+  };
+  const requestOpenChange = (next: boolean) => {
+    if (!next && enabled && !guarded && dirty.current) { setDiscarding(true); return; }
+    onOpenChange(next);
+  };
+  const requestClose = () => requestOpenChange(false);
+  const capture = { onInputCapture: markDirty, onChangeCapture: markDirty, onClickCapture: onClick };
+  const dialog = (
+    <Modal
+      open={discarding}
+      onOpenChange={setDiscarding}
+      role="alertdialog"
+      size="confirm"
+      title={copy.annotate.discard.edit}
+      description={copy.annotate.discard.description}
+      onOpenAutoFocus={(event) => { event.preventDefault(); safe.current?.focus(); }}
+      onExitComplete={after.onClosed}
+      actions={(
+        <>
+          <Button ref={safe} variant="ghost" onClick={() => setDiscarding(false)}>{copy.annotate.discard.keep}</Button>
+          <Button variant="danger" onClick={() => after.closeThen(() => setDiscarding(false), () => { dirty.current = false; onOpenChange(false); })}>{copy.annotate.discard.confirm}</Button>
+        </>
+      )}
+    />
+  );
+  return { requestOpenChange, requestClose, capture, dialog };
+}
 
 /**
  * 005 · PR B (corrección 5, FR-042): el título centrado de las hojas con la × a la derecha (02·5 y las que la siguen), en la
@@ -78,7 +165,7 @@ export function SheetTitle({ children }: { children: string }) {
 }
 export const DialogDescription = Dialog.Description;
 
-export function Modal({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, role = "dialog", actions, bare = false, size = "sheet", onExitComplete }: ModalProps) {
+export function Modal({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, role = "dialog", actions, bare = false, size = "sheet", onExitComplete, confirmDiscard = false, closeGuarded = false }: ModalProps) {
   const reduced = useReducedMotion();
   const seconds = dialog.durationMs / 1000;
   // Escala .98 → 1 con opacidad (MOTION_SYSTEM.md, Cuenta); con movimiento reducido, solo opacidad.
@@ -87,8 +174,9 @@ export function Modal({ open, onOpenChange, title, description, trigger, childre
     : { initial: { opacity: 0, scale: dialog.initialScale }, animate: { opacity: 1, scale: dialog.finalScale }, exit: { opacity: 0, scale: dialog.initialScale }, transition: { duration: seconds, ease: standard } };
   const confirm = size === "confirm";
   const focus = useReturnFocus(open, onOpenAutoFocus, onCloseAutoFocus);
+  const discard = useDiscardGuard({ open, onOpenChange, enabled: confirmDiscard, guarded: closeGuarded });
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={discard.requestOpenChange}>
       {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
       <AnimatePresence onExitComplete={onExitComplete}>
         {open ? (
@@ -118,8 +206,10 @@ export function Modal({ open, onOpenChange, title, description, trigger, childre
                 <m.div
                   {...motionProps}
                   data-modal=""
+                  {...(confirmDiscard ? discard.capture : {})}
                   className={`pointer-events-auto flex ${confirm ? "max-h-[calc(100dvh-32px)]" : DIALOG_PANEL_HEIGHT} w-full flex-col overflow-y-auto rounded-[var(--radius-2xl)] bg-overlay text-ink shadow-overlay focus-visible:outline-none ${confirm ? "max-w-[440px] gap-3 p-[22px]" : bare ? "max-w-[520px] gap-3.5 px-[22px] pt-5 pb-[22px]" : "max-w-[520px] gap-3 p-[22px]"}`}
                 >
+                  <SheetCloseContext.Provider value={discard.requestClose}>
                   {bare ? children : (
                     <>
                       <Dialog.Title className={confirm ? "font-serif text-[1.5625rem] leading-[1.04] font-medium tracking-[-0.015em]" : titleClass}>{title}</Dialog.Title>
@@ -134,6 +224,8 @@ export function Modal({ open, onOpenChange, title, description, trigger, childre
                       </div>
                     </>
                   )}
+                  {confirmDiscard ? discard.dialog : null}
+                  </SheetCloseContext.Provider>
                 </m.div>
               </Dialog.Content>
             </div>

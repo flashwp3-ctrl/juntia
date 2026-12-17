@@ -117,7 +117,7 @@ export function SettleSheet({ open, onClose, debtor, creditor, pending, today: r
       <div className="@container/sheethead grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 [&>:last-child]:col-start-3">
         <span />
         <SheetTitle>{copy.balance.settle.title}</SheetTitle>
-        <SheetCloseButton label={copy.annotate.close} onClose={() => requestClose(false)} />
+        <SheetCloseButton label={copy.annotate.close} />
       </div>
       <div className="flex flex-col items-center gap-2 text-center">
         <span aria-hidden="true" className="flex items-center gap-2.5">
@@ -190,5 +190,5 @@ export function SettleSheet({ open, onClose, debtor, creditor, pending, today: r
   };
   const props = { open, onOpenChange: requestClose, title: copy.balance.settle.title, bare: true, onOpenAutoFocus: focusChoice };
   const guarded = write.state.phase === "pending" || write.locked;
-  return wide ? <Modal {...props}>{body}</Modal> : <BottomSheet {...props} closeGuarded={guarded}>{body}</BottomSheet>;
+  return wide ? <Modal {...props} confirmDiscard closeGuarded={guarded}>{body}</Modal> : <BottomSheet {...props} closeGuarded={guarded}>{body}</BottomSheet>;
 }

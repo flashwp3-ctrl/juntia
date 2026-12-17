@@ -1,6 +1,6 @@
 # Anatomía de las hojas con formulario: antes y después (PR 2 de anatomía)
 
-Decisión de los fundadores del 16 de diciembre de 2026 (maestro §15.10, decisión 51; `docs/design/COMPONENT_SPECIFICATIONS.md` §BottomSheet). Alejandro, literal: «voy con lo q me recomiendas».
+Decisión de los fundadores del 16 de diciembre de 2026 (maestro §15.10, decisión 52; `docs/design/COMPONENT_SPECIFICATIONS.md` §BottomSheet). Alejandro, literal: «voy con lo q me recomiendas».
 
 ## Cómo se tomaron
 
@@ -42,8 +42,9 @@ Hacerla en la PWA instalada y en Safari con la barra visible, con un iPhone con 
 2. Con el teclado abierto en el primer campo, el botón principal queda justo encima del teclado y no detrás de él. Desplazar el formulario no lo mueve.
 3. **[V] J, la barra de Safari:** en Safari, no en la PWA, y con la barra inferior visible, el pie queda encima de la barra, no detrás. Repetir después de que la barra se oculte y vuelva a aparecer al desplazar.
 4. La × del encabezado mide 44 × 44 al tacto y no se confunde con el asa.
-5. Escribir algo y cerrar por las cuatro vías (la ×, el scrim, el arrastre hacia abajo y, con teclado físico, Escape): cada una pregunta «¿Descartar los cambios?». «Seguir editando» conserva lo escrito y «Descartar» cierra.
-6. Sin escribir nada, las cuatro vías cierran sin preguntar.
+5. Escribir algo y cerrar por cada vía (la ×, el scrim y, con teclado físico, Escape): cada una pregunta «¿Descartar los cambios?». «Seguir editando» conserva lo escrito y «Descartar» cierra. El arrastre hacia abajo solo existe en Anotar, que confirma por su cuenta.
+6. Sin escribir nada, esas vías cierran sin preguntar. Después de guardar con éxito, la hoja se cierra sola, sin preguntar.
 7. El aviso o el resumen que va encima del botón (por ejemplo, el de «resultado desconocido») se lee completo y no tapa el último campo.
 8. Con el texto del sistema agrandado (Tamaño del texto al máximo): el pie no ocupa más de la mitad de la hoja, y el contenido sigue desplazándose por encima de él.
-9. «Reintentar» (flujo de caja, crédito, patrimonio y proyecciones) se toca cómodamente, con 44 px de alto.
+9. «Reintentar» (flujo de caja, crédito, patrimonio y proyecciones) se toca cómodamente, con 44 px de alto. (Es la corrección K de la auditoría, de accesibilidad, aparte de la decisión 52.)
+10. Desde 768 px (iPad o escritorio): Registrar liquidación y Mover, en diálogo, también preguntan antes de descartar; la × del encabezado se llama «Cerrar».

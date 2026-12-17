@@ -244,7 +244,7 @@ export function BudgetSheet({ open, onClose, context, row, rows, month, idempote
       <div className="@container/sheethead grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 [&>:last-child]:col-start-3">
         <span />
         <SheetTitle>{title}</SheetTitle>
-        <SheetCloseButton label={copy.annotate.close} onClose={() => requestClose(false)} />
+        <SheetCloseButton label={copy.annotate.close} />
       </div>
       <p className="-mt-2 flex items-center justify-center gap-1.5 text-center text-[0.75rem] font-medium text-ink-secondary">
         <AppIcon name={context === "us" ? "users-three" : "lock-simple"} weight="bold" size={13} />

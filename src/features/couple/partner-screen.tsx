@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
 import { Avatar } from "@/components/ui/avatar";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { BottomSheet, SHEET_BARE_PB, SheetCloseButton, SheetDock } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
 import { Input } from "@/components/ui/input";
@@ -282,16 +282,14 @@ function InviteSheet({ mode, open, pair, onClose, view, actions }: SheetProps) {
 
   return (
     <>
-      <Container open={open} onOpenChange={(next) => { if (!next) requestClose(); }} title={title} bare>
+      <Container open={open} onOpenChange={(next) => { if (!next) requestClose(); }} title={title} bare confirmDiscard closeGuarded={inFlight || locked}>
         <div className="@container/sheethead grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-y-2 [&>:last-child]:col-start-3">
           <span />
           <SheetTitle>{title}</SheetTitle>
-          <button type="button" onClick={requestClose} aria-label={copy.primitives.close} aria-disabled={inFlight || undefined} className="grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken aria-disabled:bg-sunken aria-disabled:text-ink-secondary aria-disabled:shadow-none">
-            <AppIcon name="x" weight="bold" size={16} />
-          </button>
+          <SheetCloseButton busy={inFlight} />
         </div>
         {/* Desde #51, la hoja sin pie propio (bare) deja al contenido su relleno inferior y el safe area; el diálogo de escritorio ya lo trae. */}
-        <form noValidate onSubmit={submitCreate} className={`flex min-w-0 flex-col gap-3.5 ${wide ? "" : "pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]"}`}>
+        <form noValidate onSubmit={submitCreate} className={`flex min-w-0 flex-col gap-3.5 ${wide ? "" : SHEET_BARE_PB}`}>
           <p className="text-[0.875rem] leading-[1.5] text-pretty text-ink-secondary">{lead}</p>
           <Input
             label={copy.couple.invite.email}
@@ -325,7 +323,7 @@ function InviteSheet({ mode, open, pair, onClose, view, actions }: SheetProps) {
           {state.phase === "unknown" ? <WriteUnknown checking={state.checking} notFound={state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
           {issued ? <IssuedLink link={issued.link} expiresAt={issued.expiresAt}>{rules}</IssuedLink> : rules}
           {mode === "create" && !issued && !locked ? (
-            <Button type="submit" size="lg" icon="link" loading={busy} loadingLabel={copy.couple.invite.creating}>{copy.couple.invite.create}</Button>
+            <SheetDock><Button type="submit" size="lg" icon="link" loading={busy} loadingLabel={copy.couple.invite.creating}>{copy.couple.invite.create}</Button></SheetDock>
           ) : null}
         </form>
       </Container>
