@@ -12,11 +12,20 @@ import { BottomSheet } from "./bottom-sheet";
 
 type Options = { onUpdate?: (value: number) => void; onComplete?: () => void } & Record<string, unknown>;
 type Call = { from: unknown; to: unknown; options: Options; motionValue: boolean };
-const state = vi.hoisted(() => ({ animate: [] as Call[], reduced: false }));
+const state = vi.hoisted(() => ({ animate: [] as Call[], reduced: false, keepExit: false }));
 vi.mock("motion/react", async (original) => {
   const actual = await original<typeof import("motion/react")>();
+  const { useRef } = await import("react");
+  // En jsdom la salida termina enseguida y el nodo se va. Con `keepExit`, como `AnimatePresence` en el navegador durante la
+  // salida: se queda el último elemento (congelado) y los efectos de la hoja siguen corriendo con `open=false`.
+  function KeepExit({ children }: { children?: import("react").ReactNode }) {
+    const last = useRef(children);
+    if (children) last.current = children;
+    return <>{last.current}</>;
+  }
   return {
     ...actual,
+    AnimatePresence: (props: { children?: import("react").ReactNode }) => (state.keepExit ? <KeepExit>{props.children}</KeepExit> : <actual.AnimatePresence>{props.children}</actual.AnimatePresence>),
     useReducedMotion: () => state.reduced,
     animate: (value: unknown, to: unknown, options: Options = {}) => {
       const motionValue = typeof value === "object" && value !== null && "get" in value;
@@ -48,7 +57,9 @@ beforeEach(() => {
     disconnect() {}
   });
   // El área mide su contenido (`height`) o el alto fijo de la interpolación, y nunca menos que su alto mínimo: en CSS,
-  // `min-height` manda sobre `height` (revisión del #210, B1: el doble anterior lo ignoraba).
+  // `min-height` manda sobre `height` (revisión del #210, B1: el doble anterior lo ignoraba). No modela `max-height`: jsdom
+  // no resuelve el `min(calc(…))` del máximo; `cap` lo hace a mano solo para el alto mínimo, y el alto del contenido
+  // (`height`) ya se fija con el máximo aplicado.
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
     if (!this.classList.contains("overflow-y-auto")) return 0;
     const base = this.style.height.endsWith("px") ? parseFloat(this.style.height) : height;
@@ -56,7 +67,7 @@ beforeEach(() => {
     return Math.max(base, min ? Math.min(Number(min[1]), cap) : 0);
   });
 });
-afterEach(() => { cleanup(); Reflect.deleteProperty(HTMLElement.prototype, "setPointerCapture"); state.reduced = false; callbacks = []; vi.unstubAllGlobals(); vi.restoreAllMocks(); Reflect.deleteProperty(window, "visualViewport"); });
+afterEach(() => { cleanup(); Reflect.deleteProperty(HTMLElement.prototype, "setPointerCapture"); state.reduced = false; state.keepExit = false; callbacks = []; vi.unstubAllGlobals(); vi.restoreAllMocks(); Reflect.deleteProperty(window, "visualViewport"); });
 
 const renderSheet = () => render(<BottomSheet open onOpenChange={() => {}} title="Anotar gasto" bare><label htmlFor="monto">Monto</label><input id="monto" /></BottomSheet>);
 const area = () => document.querySelector<HTMLElement>("[data-bottom-sheet] .overflow-y-auto")!;
@@ -312,6 +323,56 @@ describe("Revisión del PR 210: la retención, el máximo y el desplazamiento pe
     state.animate = [];
     rerender(<Held open={false} />);
     expect(heights()).toEqual(expect.arrayContaining([expect.objectContaining({ from: 336, to: 0, options: expect.objectContaining(sheetSpring) })]));
+  });
+
+  // Segunda revisión del PR 210 (M1): al cerrar con el teclado, el teclado vuelve a 0 y el máximo crece; escribirlo en el
+  // nodo que sale hacía saltar el borde superior unos 336 px hacia arriba mientras la hoja bajaba.
+  it("al cerrar con el teclado abierto, el área que sale conserva su máximo, su alto mínimo y el borde baja con un solo spring", () => {
+    state.keepExit = true;
+    const viewport = fakeViewport();
+    const { rerender } = render(<Held />);
+    viewport.set(620);
+    const node = area();
+    const max = node.style.maxHeight;
+    const min = node.style.minHeight;
+    const up = heights().find((call) => call.from === 0 && call.to === 336)!;
+    act(() => { up.options.onUpdate!(336); up.options.onComplete!(); });
+    state.animate = [];
+    rerender(<Held open={false} />);
+    expect(node.isConnected).toBe(true);
+    // La limpieza de la geometría del teclado ya volvió a 0 (un commit más): el máximo sería el de sin teclado.
+    expect(node.style.maxHeight).toBe(max);
+    expect(node.style.minHeight).toBe(min);
+    // Un solo spring de 336 a 0: el commit del teclado a 0 no lo reinicia.
+    expect(lifts().length + heights().filter((call) => call.to === 0).length).toBe(1);
+  });
+
+  it("al reabrir durante la salida, el borde queda donde va (no en un valor intermedio)", () => {
+    state.keepExit = true;
+    const viewport = fakeViewport();
+    const { rerender } = render(<Held />);
+    viewport.set(620);
+    const up = heights().find((call) => call.from === 0 && call.to === 336)!;
+    act(() => { up.options.onUpdate!(336); up.options.onComplete!(); });
+    rerender(<Held open={false} />);
+    const down = heights().find((call) => call.from === 336 && call.to === 0)!;
+    act(() => down.options.onUpdate!(170));
+    rerender(<Held />);
+    expect(document.querySelector<HTMLElement>("[data-bottom-sheet]")!.style.bottom).toBe("0px");
+  });
+
+  it("como diálogo (al cruzar 768 px con la hoja abierta) no quedan el máximo ni el alto de la hoja", () => {
+    let wide = false;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal("matchMedia", (query: string) => ({ get matches() { return wide && query === "(min-width: 768px)"; }, media: query, addEventListener: (_: string, l: () => void) => listeners.add(l), removeEventListener: (_: string, l: () => void) => listeners.delete(l) }));
+    render(<BottomSheet open onOpenChange={() => {}} title="Anotar" bare adaptive><p>Anotar</p></BottomSheet>);
+    const node = area();
+    expect(node.style.maxHeight).not.toBe("");
+    wide = true;
+    act(() => { for (const listener of listeners) listener(); });
+    expect(document.querySelector("[data-modal]")).not.toBeNull();
+    expect(node.style.maxHeight).toBe("");
+    expect(node.style.height).toBe("");
   });
 
   it("N3 · el contenido reemplazado deja de observarse", async () => {

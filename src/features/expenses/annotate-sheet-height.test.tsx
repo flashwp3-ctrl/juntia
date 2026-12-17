@@ -56,7 +56,8 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
     if (!this.classList.contains("overflow-y-auto") || !this.closest("[data-bottom-sheet]")) return 0;
     // Con un alto fijo (la interpolación en curso), el área mide eso; si no, su contenido. En los dos casos, nunca menos que
-    // su alto mínimo: en CSS, min-height manda sobre height (revisión del #210, B1: el doble anterior lo ignoraba).
+    // su alto mínimo: en CSS, min-height manda sobre height (revisión del #210, B1: el doble anterior lo ignoraba). No modela
+    // max-height (jsdom no resuelve su min(calc(…))): estas pruebas no abren el teclado.
     const base = this.style.height ? parseFloat(this.style.height) : natural();
     const min = /min\((\d+)px/.exec(this.style.minHeight);
     return Math.max(base, min ? Number(min[1]) : 0);

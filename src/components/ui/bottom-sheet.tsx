@@ -159,19 +159,24 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   // al abrir, sin transición. Antes era una transición CSS de 240 ms, distinta del spring con que cambiaba el alto.
   // React escribe el `bottom` final; antes de pintar, este efecto lo devuelve al de antes y lo lleva al nuevo con el spring.
   const sheetNode = useRef<HTMLDivElement | null>(null);
-  const lift = useRef<{ value: number; running: { stop: () => void } | null; open: boolean }>({ value: 0, running: null, open: false });
+  const lift = useRef<{ value: number; running: { stop: () => void } | null; open: boolean; target: number }>({ value: 0, running: null, open: false, target: 0 });
   useLayoutEffect(() => {
     const node = sheetNode.current;
     const current = lift.current;
+    // Al cerrar con el teclado abierto, la hoja sale y el borde baja a 0 con el mismo spring desde ese mismo commit, mientras
+    // la hoja todavía está (revisión del #210, N1: saltaba a 0).
+    const target = open ? inset : 0;
+    // Un commit siguiente de la salida (el teclado que vuelve a 0) no reinicia el spring que ya va a 0 (segunda revisión).
+    if (!open && !current.open && current.running && current.target === 0) return;
     current.running?.stop();
     current.running = null;
     const from = current.value;
-    // Al abrir, sin transición. Al cerrar con el teclado abierto, la hoja sale y el borde baja a 0 con el mismo spring desde
-    // ese mismo commit, mientras la hoja todavía está (revisión del #210, N1: saltaba a 0).
-    const target = open ? inset : 0;
     current.value = target;
+    current.target = target;
     const opening = open && !current.open;
     current.open = open;
+    // Al abrir, sin transición, y con el borde donde va (si se reabre durante la salida, no queda uno intermedio).
+    if (opening && node && !asDialog) node.style.bottom = `${target}px`;
     if (!node || opening || asDialog || reduced || from === target) return;
     node.style.bottom = `${from}px`;
     current.value = from;
@@ -240,7 +245,12 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     fixedHeight.current = draggable && expanded ? max : undefined;
     maxHeight.current = max;
     const node = body.current;
-    if (!node || asDialog || resizing.current) return;
+    // Segunda revisión del #210 (M1): durante la salida, el área se queda como estaba. Al cerrar, el teclado vuelve a 0 y el
+    // máximo crece: escribirlo hacía saltar el borde superior unos 336 px hacia arriba mientras la hoja bajaba.
+    if (!node || !open) return;
+    // Como diálogo, el panel manda: no quedan el máximo ni el alto de la hoja (al cruzar 768 px con la hoja abierta).
+    if (asDialog) { node.style.maxHeight = ""; node.style.height = ""; return; }
+    if (resizing.current) return;
     node.style.maxHeight = max;
     node.style.height = fixedHeight.current ?? "";
   });
@@ -249,6 +259,8 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   useLayoutEffect(() => {
     const node = body.current;
     if (!node) return;
+    // Durante la salida, la retención se queda (la hoja no se acorta de golpe mientras baja); al reabrir se vuelve a medir.
+    if (!open) { held.current = { key: "", height: 0 }; return; }
     if (!holding) { held.current = { key: "", height: 0 }; node.style.minHeight = ""; return; }
     if (held.current.key !== holdId) { held.current = { key: holdId, height: 0 }; node.style.minHeight = ""; }
     // Mientras el alto se interpola, lo medido es un paso intermedio, no un alto de la hoja: no se retiene.
