@@ -745,7 +745,7 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
   const footer = (
     // «Guardar sube con el teclado» (comp 1c y 2a): en la hoja móvil el pie va fijo al fondo del área desplazable, en las
     // dos vistas. Desde 768 px (diálogo) el pie no es fijo y el relleno es el del diálogo. El aviso de error sube con él.
-    <div data-sheet-dock="" className="@container/dock flex flex-col gap-3.5 in-data-[keyboard]:gap-2 @max-[16rem]/annotate:!static max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:z-[1] max-md:-mx-5 max-md:bg-overlay max-md:px-5 max-md:pt-2 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]">
+    <div data-sheet-dock="" className="@container/dock flex flex-col gap-3.5 in-data-[keyboard]:gap-2 @max-[16rem]/annotate:!static in-data-[dock-flow]:!static max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:z-[1] max-md:-mx-5 max-md:bg-overlay max-md:px-5 max-md:pt-2 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]">
       {/* B1 de la auditoría de UX (PR #207; fundadores, 15 dic 2026, «50/50, quien anota»): en Nosotros, el resumen de quién
           pagó y el reparto va en el pie, sobre Guardar. Así se ve siempre antes de guardar, a 390 × 844 y con el teclado
           abierto; antes iba al final del contenido y el pie fijo lo tapaba. Con el teclado abierto o el texto ampliado va en una

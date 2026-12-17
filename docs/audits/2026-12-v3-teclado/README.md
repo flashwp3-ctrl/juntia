@@ -102,9 +102,40 @@ Prueba en `segmented.test.tsx`: falla con `5ccaded4` y pasa ahora. Que WebKit oc
 - Medido con los colores calculados en el arnés.
 - Capturas: `atajo-copia-{light,dark}-{antes,despues}.png` y `primario-hover-oscuro-{antes,despues}.png`.
 
-## Fuera de este PR
+## M2 · Con el teclado, el pie vuelve al flujo cuando no deja sitio al campo
 
-- **M2** (a 375, el campo enfocado queda 8–36 px bajo el pie). Con el teclado abierto, el área de la hoja mide 235 px y el pie fijo ocupa 148–195. En los 40–87 px que quedan no caben la etiqueta y el campo, y la regla vigente (`revealDelta`) da prioridad a la etiqueta. Está **pendiente de la decisión de los fundadores**.
+**Decisión.** Alejandro, 17 de diciembre de 2026, a la pregunta del gestor «¿Hago que el pie baje con el contenido cuando el teclado deja poco espacio?»: «me voy con tus recoemdnaciones pero q se pruebe bien».
+
+**Causa.** A 375×667 con el teclado abierto, el área de la hoja mide 235 px y el pie fijo, 136–195. En los 40–99 px que quedan no caben la etiqueta y el campo. Como `revealDelta` da prioridad a la etiqueta, el campo quedaba 8–36 px bajo el pie.
+
+**Regla** (`dockInFlow`, keyboard-geometry.ts; spec §BottomSheet):
+- Con el teclado abierto, si quedan **menos de 120 px** por encima del pie (lo visible − 96 − el alto del pie), la hoja lleva `data-dock-flow` y el pie pasa a `static`, al final del contenido.
+- Vuelve a fijo con 136 px (16 de histéresis).
+- 120 px es el campo más alto (el monto de Anotar, 62 px), su etiqueta y la separación (26) y los márgenes de `revealDelta` (12 + 12), redondeado.
+- Sin teclado, a 440 (quedan 336 px) y como diálogo, nada cambia.
+
+No se pudo hacer solo con CSS: una consulta de contenedor sobre el alto obliga a `container-type: size` en el área desplazable, y su alto depende del contenido. Lo decide un efecto de layout, antes de pintar:
+- usa el alto visible final del teclado, no uno intermedio de la interpolación;
+- el alto del pie se vuelve a medir si cambia (`ResizeObserver`, por ejemplo con el resumen de Nosotros);
+- como el pie fijo ya ocupa su sitio al final del contenido (`sticky`), pasar a `static` no cambia el alto ni mueve el borde superior.
+
+**Medidas** (arnés, 375×667, Chromium y WebKit; Presupuesto editar y crear, Meta y Patrimonio; cada campo, con su etiqueta):
+
+| | 5 avisos | 1 aviso |
+| --- | --- | --- |
+| `5ccaded4` | 2 de 16 campos tapados («Límite mensual» de Presupuesto editar, 44 px bajo el pie, en los dos motores) | 6 de 16 |
+| Este PR | 0 de 16 | 0 de 16 |
+
+- Con este PR, el borde superior se quedó en 67–68 px en todos los casos mientras el pie cambiaba de modo.
+- Presupuesto (crear) y Meta siguen con el pie fijo: les queda sitio. Presupuesto editar y Patrimonio pasan al flujo.
+- Capturas: `presupuesto-editar-limite-375x667-teclado-{antes,despues}.png`.
+- Anotar en Nosotros, editar gasto en Nosotros y Patrimonio revisar no se montan en el arnés: necesitan servidor. Los cubren las pruebas unitarias con las medidas de la auditoría (pie de 148 y 195 px, campos de 62 y 24 px).
+
+**Pruebas:**
+- `keyboard-geometry.test.ts`: el umbral en los dos sentidos con histéresis; sin teclado y a 440, fijo; los cinco casos de M2 de la auditoría (pie al flujo, y la etiqueta y el campo enteros tras `revealDelta`, cuando antes quedaban bajo el pie).
+- `bottom-sheet-keyboard.test.tsx`: la hoja pone y quita `data-dock-flow` al abrir y cerrar el teclado, entra una sola vez con cinco avisos, y a 440 y sin teclado no lo pone.
+- Con `bottom-sheet.tsx` y `keyboard-geometry.ts` de `5ccaded4`, fallan 10.
+- Las pruebas de a11y y e2e no simulan el teclado (`visualViewport` no se achica), así que el pie sigue fijo en ellas. El caso de outings que mira la sugerencia sobre «Guardar» no cambia.
 
 ## Sin verificar
 
@@ -116,3 +147,4 @@ No hay iPhone. Que iOS mande los avisos como los simula el arnés y que el resul
 4. Enfocar campos más abajo con el teclado abierto: la hoja se desplaza una sola vez.
 5. Con el teclado abierto, tocar un campo que obligue a Safari a desplazar la página, y cerrar la hoja con la página desplazada: ni el alto ni el borde saltan.
 6. Proyecciones, pasar de Base a Escenarios: la perilla se desliza sin encogerse (M3).
+7. En un iPhone de 375 (o con la PWA en uno pequeño): editar un presupuesto y tocar «Límite mensual», y en Anotar en Nosotros, tocar el monto. Se ven la etiqueta y el campo enteros, y «Guardar» queda al final del contenido, sin saltos. Al cerrar el teclado, el pie vuelve a fijo sin brinco. En un iPhone grande (440), el pie sigue fijo con el teclado (M2).

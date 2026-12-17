@@ -17,7 +17,7 @@ import { copy } from "@/lib/copy/es";
 import { dialog, sheet, sheetDismiss } from "@/lib/motion/tokens";
 import { AppIcon } from "./app-icon";
 import { DIALOG_FRAME_ANCHORED, DIALOG_PANEL_HEIGHT, SheetCloseContext, useDiscardGuard, useSheetClose } from "./modal";
-import { keyboardGeometry, revealDelta, sheetMaxHeight, type KeyboardGeometry } from "./keyboard-geometry";
+import { dockInFlow, keyboardGeometry, revealDelta, sheetMaxHeight, type KeyboardGeometry } from "./keyboard-geometry";
 import { useReturnFocus } from "./return-focus";
 type BottomSheetProps = {
   open: boolean;
@@ -91,9 +91,11 @@ export const SHEET_BARE_PB = "max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(s
  * relleno inferior con el área segura (sin teclado) y, encima del botón, el resumen o el aviso que le corresponda. Desde 768 px
  * (diálogo) no es fijo y el relleno es el del panel. Cuando hay pie, el área (o el contenido `bare`) no suma su propio relleno.
  * Con el texto ampliado (el área, `@container/sheet`, mide 16 rem o menos), vuelve al flujo, como el pie de Anotar (M4 del #207):
- * fijo, con aviso, Cancelar y Guardar apilados, taparía casi todo el formulario.
+ * fijo, con aviso, Cancelar y Guardar apilados, taparía casi todo el formulario. Con el teclado, si el pie no deja sitio para un
+ * campo con su etiqueta (`dockInFlow`, keyboard-geometry.ts), también vuelve al flujo (`data-dock-flow` en la hoja; M2 del pase
+ * de Impeccable sobre 5ccaded4).
  */
-export const SHEET_DOCK = "@max-[16rem]/sheet:!static max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:z-[1] max-md:-mx-5 max-md:bg-overlay max-md:px-5 max-md:pt-2 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]";
+export const SHEET_DOCK = "@max-[16rem]/sheet:!static in-data-[dock-flow]:!static max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:z-[1] max-md:-mx-5 max-md:bg-overlay max-md:px-5 max-md:pt-2 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]";
 
 /** El pie fijo de una hoja (ver `SHEET_DOCK`): la acción principal y lo que va con ella. */
 export function SheetDock({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -417,6 +419,35 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   // El portal de Radix monta el contenido después del primer render: el nodo llega por estado, no por la ref.
   const [bodyNode, setBodyNode] = useState<HTMLDivElement | null>(null);
   const bodyRef = useCallback((node: HTMLDivElement | null) => { body.current = node; setBodyNode(node); }, []);
+  // M2 del pase de Impeccable sobre 5ccaded4 (Alejandro, 17 dic 2026: «me voy con tus recoemdnaciones pero q se pruebe bien»):
+  // con el teclado, si el pie fijo no deja sitio para un campo con su etiqueta, vuelve al flujo (`dockInFlow`). El pie fijo ya
+  // ocupa su sitio al final del contenido (`sticky`), así que pasar a `static` no cambia el alto del área ni mueve el borde
+  // superior: solo deja de taparla. Se decide antes de pintar, con el alto visible del teclado (el final, no uno intermedio de
+  // la interpolación) y el alto del pie, que se vuelve a medir si cambia (el resumen de Nosotros al escribir). Durante la
+  // salida se queda como estaba.
+  const [dockFlow, setDockFlow] = useState(false);
+  const dockFlowNow = useRef(false);
+  useLayoutEffect(() => {
+    const node = bodyNode;
+    if (!node || asDialog) { if (dockFlowNow.current) { dockFlowNow.current = false; setDockFlow(false); } return; }
+    if (!open) return;
+    let observed: HTMLElement | null = null;
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => check(true));
+    const check = (sync: boolean) => {
+      const dock = node.querySelector<HTMLElement>("[data-sheet-dock]");
+      if (dock !== observed && observer) { if (observed) observer.unobserve(observed); if (dock) observer.observe(dock); observed = dock; }
+      const next = dockInFlow({ keyboard: keyboard.keyboard, visible: keyboard.visible, dock: dock?.offsetHeight ?? 0, inFlow: dockFlowNow.current });
+      if (next === dockFlowNow.current) return;
+      dockFlowNow.current = next;
+      if (sync) flushSync(() => setDockFlow(next));
+      else setDockFlow(next);
+    };
+    // Si el pie se sustituye (Anotar ↔ «Cómo se pagó» con el teclado abierto), se mide el nuevo.
+    const swapped = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => { if (node.querySelector("[data-sheet-dock]") !== observed) check(true); });
+    swapped?.observe(node, { childList: true, subtree: true });
+    check(false);
+    return () => { observer?.disconnect(); swapped?.disconnect(); };
+  }, [bodyNode, open, asDialog, keyboard.keyboard, keyboard.visible]);
   useLayoutEffect(() => {
     const node = bodyNode;
     if (!node || !open || asDialog || typeof ResizeObserver === "undefined") { lastHeight.current = 0; return; }
@@ -586,6 +617,8 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                   data-stop={draggable && !asDialog ? (expanded ? "full" : "content") : undefined}
                   // PR #207, M4: con el teclado abierto, el contenido puede compactarse (el resumen del reparto de Anotar).
                   data-keyboard={!asDialog && keyboard.keyboard ? "" : undefined}
+                  // M2 del pase de Impeccable: el pie fijo vuelve al flujo cuando el teclado no le deja sitio al campo.
+                  data-dock-flow={!asDialog && dockFlow ? "" : undefined}
                   // El borde inferior acompaña al teclado (iOS avisa del cambio al final de su animación) con el spring `lift`.
                   ref={sheetNode}
                   style={asDialog ? undefined : { bottom: inset, ...(keyboard.keyboard ? { ["--sheet-safe-bottom" as string]: "0px" } : {}) }}
