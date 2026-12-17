@@ -935,7 +935,7 @@ disponible:
 - **Hacia un despliegue que también tiene la PWA:** el navegador compara `/sw.js` byte a byte al navegar (`no-cache` y
   `updateViaCache: "none"`). Si el del despliegue anterior es distinto, lo instala y, al activarse, borra la caché de la
   otra versión; si es igual, no cambia nada. En los dos casos solo atiende navegaciones y sin red muestra «Sin conexión».
-- **Hacia un despliegue sin la PWA** (cualquiera anterior al merge de su PR, como `2a99a3e`): ese despliegue responde 404 en
+- **Hacia un despliegue sin la PWA** (cualquiera anterior al merge de su PR): ese despliegue responde 404 en
   `/sw.js`, así que el service worker instalado **se queda** [V] y sigue haciendo lo mismo: deja pasar las navegaciones a la
   red, sin tocar lo demás, y sin red muestra la página offline que ya guardó. El manifest y los iconos ya no están, así que
   la app instalada puede perder el icono o el nombre al actualizarse [V], pero sigue abriendo `/`. Si eso no se quiere, el

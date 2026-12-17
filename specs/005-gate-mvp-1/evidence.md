@@ -1067,16 +1067,33 @@ Hay que restaurarlas antes del despliegue de Planes y antes de V16 («Ensayo del
 despliegue de Planes, como pedía la precondición. V16 sigue pendiente, en su fila, y antes de hacerla se vuelve a comprobar la
 equivalencia del esquema de `juntia-dev` con producción.
 
+*15 dic 2026:* esa nueva comprobación de `juntia-dev` ya no aplica. Por la decisión 49 (P1, variante b), V16 se hizo en el
+arnés local, sin Supabase, y la equivalencia se acredita por archivo (fila V16 y su detalle, abajo). El párrafo de arriba se
+conserva como constancia.
+
+**Estado al 15 dic 2026 (plan de habilitación, decisión 49).** Las filas siguen el orden de la 49.2. Lo que hizo el gestor
+a pedido de los fundadores se registra **como hecho por el gestor por decisión de los fundadores**, no como una verificación
+humana. Las filas marcadas `[PENDIENTE]` tienen sus campos a llenar y no se dan por hechas. Sobre la sesión en los
+teléfonos, los fundadores le dijeron al gestor, literal: «todo salió bien». Todavía no dieron los detalles, y no consta a
+qué pasos se refiere, así que esa frase **no cierra ninguna fila**. Después llegaron los primeros detalles, de un fundador: el teléfono 1 todavía no pasa (fila de V3 en los teléfonos).
+
 | Verificación | Tarea | Condición de cierre | SHA y esquema vigentes | Fecha | Resultado |
 | --- | --- | --- | --- | --- | --- |
 | Copia cifrada | T079 | La copia existe y `backup.sh` pasa la comprobación de migraciones | Scripts del #199; producción en la etiqueta `db-prod-2026-12-14-proyecciones`, 32 migraciones | 15 dic 2026 | **hecho**: `COPIA LISTA` (modo production, referencia `db-prod-2026-12-14-proyecciones`); detalle abajo |
-| V14 · restauración real | T097 | Restauración limpia, `check-invariants.sql` y manifiesto, sin datos | El mismo; destino A (decisión 47) | 15 dic 2026 | **hecho**: `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`; detalle abajo |
-| Cadencia semanal de copias | T097 (FR-062) | Lo que pide FR-062 desde el uso con datos reales | | | pendiente |
-| V3 · humo de release, con la parte A de V10 | T081, T089 | Cada fundador: los pasos de V3 en PASS, sin peticiones a terceros, JSON y CSV con el gasto ficticio, y el gasto eliminado sin efectos | | | pendiente |
-| «Mi cuenta → Privacidad» en producción | T081 (FR-067) | Lo que pedía la casilla trasladada de la checklist §7 | | | pendiente |
-| V11 · recuperación de acceso | T090 | Cada fundador en PASS y el límite de correos de Auth copiado | | | pendiente |
-| V12 · vuelta atrás | T091 | Ida y vuelta entre dos despliegues compatibles con el mismo esquema, con sus identificadores y horas; nunca a `2a99a3e` | | | pendiente |
-| V16 · estados extremos en `juntia-dev` | T104a | Las siete celdas en PASS o con su fallo registrado, con capturas a 390 y 1440 en los dos temas. Un fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica; §12.4) impide empezar el uso real hasta corregirlo y repetir V16 en esa celda; los no críticos van, clasificados, a la lista de MVP-2 (F132-7) | SHA del despliegue para datos reales; migraciones de `juntia-dev` iguales a producción | | pendiente |
+| V14 · restauración real | T097 | Restauración limpia, `check-invariants.sql` y manifiesto, sin datos | El mismo; destino A (decisión 47) | 15 dic 2026 | **hecho** sobre el esquema de 32 migraciones: `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`; detalle abajo. No acredita la migración de C1 (49.4) |
+| V14 · copia y restauración del esquema definitivo | T079, T097 (49.4) | Copia y restauración nuevas tras C1, con `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA` | Producción en la etiqueta `db-prod-2026-12-15-update-credit`, **33 migraciones** (49.3); destino A (decisión 47) | 15 dic 2026 | **hecho**: `COPIA LISTA`, `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`; detalle abajo |
+| PWA básica instalable | Decisión 50, ADR-026 | Merge con GO de GPT y despliegue en producción; los criterios de ADR-026 que no dependen de un teléfono | `e2e268a4` (merge del #204); 33 migraciones, sin migraciones nuevas | 15 dic 2026 | **hecho** en `main` y en producción; F204-01 en PASS en local. Lo de los teléfonos (ADR-026 §5.2) va en la fila de V3 en los teléfonos; detalle abajo |
+| V12 · vuelta atrás | T091 | Ida y vuelta entre dos despliegues compatibles con el mismo esquema, con sus identificadores y horas; nunca a `2a99a3e` | `25cf57e` (merge del #203) y `e2e268a` (merge del #204); los dos con 33 migraciones | 15 dic 2026 | **PASS**, ejecutado por el gestor con la sesión de la dueña y un «sí» antes de cada paso (P2); detalle abajo |
+| V16 · estados extremos en el arnés local, con equivalencia por archivo | T104a | Las siete celdas en PASS o con su fallo registrado, con capturas a 390 y 1440 en los dos temas. Un fallo crítico (dinero, privacidad, pérdida de datos o accesibilidad básica; §12.4) impide empezar el uso real hasta corregirlo y repetir V16 en esa celda; los no críticos van, clasificados, a la lista de MVP-2 (F132-7). *Constancia:* decía «en `juntia-dev`», con las migraciones de `juntia-dev` iguales a producción; la 49 (P1, variante b) lo cambia por el arnés local, sin Supabase, con la equivalencia acreditada por archivo | `e2e268a4`, y la equivalencia con el SHA definitivo `1cbee116` (el que se va a usar con datos reales). Sin base de datos: no aplica la lista de migraciones | 15 y 16 dic 2026 | **hecho**: 6 celdas en PASS y la celda 5 con un **FAIL no crítico** (D1: el `Segmented` del historial, `goal-history.tsx:69`); sin fallos críticos. 44 capturas en `evidence/v16/`; detalle abajo. **Equivalencia con el SHA definitivo `1cbee116`: hecha** (16 dic 2026). Por archivo y con las dependencias compartidas cambian 35 archivos, entre ellos el marco común, así que se repitieron las siete celdas: el mismo resultado (6 PASS y el mismo D1 no crítico), y el saludo largo ya no se trunca. Las 44 capturas de `evidence/v16/` son ahora las de `1cbee116`. **Equivalencia con el SHA definitivo `3aa0f5ed` (merge del #211): hecha** (17 dic 2026). De `1cbee116` a `3aa0f5ed` cambian 15 archivos de la clausura, todos de hojas y diálogos, sin tocar el marco común. Solo la celda 5 está afectada: se repitió y da el mismo resultado (FAIL no crítico por D1), con la hoja nueva (× y pie fijo, decisión 52). Sus 12 capturas en `evidence/v16/` son de `3aa0f5ed`; las demás, de `1cbee116`. **Con el SHA definitivo `5ccaded4` (merge del #212): hecha** (17 dic 2026). Cambian 3 archivos de la clausura; solo la celda 5 está afectada, y repetida da el mismo resultado (D1 no crítico). Las 44 capturas de `evidence/v16/` son ahora las de `5ccaded4`; 36 de ellas son idénticas byte a byte a las de `1cbee116`. `5ccaded4` es provisional: el pase de Impeccable (17 dic 2026) dio 1 BLOQUEA, que corrigió el #213. **Con el SHA definitivo `e8d7a56f` (merge del #213): hecha** (17 dic 2026). Cambian 4 archivos de la clausura y `tokens.css`; la celda afectada, la 5, se repitió con el mismo resultado (D1 no crítico), y las 44 capturas son idénticas byte a byte a las de `5ccaded4`. *Constancia:* decía «`[PENDIENTE]`, `5ccaded4` es provisional: […] Con su merge, el SHA definitivo, se repiten solo las celdas que toque ese PR». **Con el SHA definitivo `b192acd5` (merge del #214): hecha** (17 dic 2026). Cambian 5 archivos de la clausura y ningún CSS, y ninguna celda está afectada; las 44 capturas son idénticas byte a byte a las de `e8d7a56f`. `e8d7a56f` queda como provisional. *Constancia:* decía «Sigue `[PENDIENTE]` el pase de Impeccable (en curso): si bloquea, habrá otro SHA». *Constancia:* decía «`[PENDIENTE]`, `1cbee116` es provisional: con el SHA definitivo […] se repite la equivalencia por archivo, solo en las celdas que toque». *Constancia:* decía «`[PENDIENTE]`, la equivalencia con el SHA definitivo: cuando se conozcan los candidatos finales del #207 y el #208, se acredita por archivo, con las dependencias compartidas, y se repiten con el arnés solo las celdas afectadas» |
+| V3 · parte en el navegador | T081 | Lo que el navegador de escritorio puede comprobar de V3: la red, Privacidad, 390 y 1440 y la exportación | `e2e268a4`, Vercel «success»; 33 migraciones | 15 dic 2026 | **hecho por el gestor por decisión de los fundadores** (literal: «si hazla»), sin escrituras en producción. Red: un solo dominio. Exportación JSON válida pero **vacía**: no acredita contenido ni la parte A de V10; detalle abajo |
+| «Mi cuenta → Privacidad» en producción | T081 (FR-067) | Lo que pedía la casilla trasladada de la checklist §7 | `e2e268a4` | 15 dic 2026 | **hecho por el gestor por decisión de los fundadores**: `account.privacy.deleteHowTo` coincide literal con el texto aprobado. Hallazgo menor (`partnerLater` siempre visible): **corregido** en el #206 (merge `96dd1db0`, 16 dic 2026), en producción; detalle abajo. La comprobación visual con la pareja activa va dentro de V3 en el teléfono, sin un punto nuevo |
+| V3 · en los teléfonos de cada fundador (ADR-026 §5.2) | T081 | Cada fundador, en su teléfono: instalar desde Safari (o Chrome en Android) y ver el icono y el nombre; abrir desde el icono sin barra de Safari, con la barra de estado y las áreas seguras bien; entrar y comprobar persistencia entre dispositivos (P3); si la sesión se copia al instalar (iOS 17.2 o superior); modo avión → «Sin conexión», y con red → «Reintentar»; salir | `e2e268a4` y `1cbee116` en el teléfono 1; la repetición y el teléfono 2, sobre `b192acd5`, el SHA definitivo (merge del #214; provisionales: `e8d7a56f`, `5ccaded4`, `3aa0f5ed`, `dd62fd79` y `1cbee116`) (anotar el SHA servido y que no se fusionó nada durante la prueba) | 15 y 16 dic 2026 (teléfono 1) | **`[PENDIENTE]`**. **V3 · teléfono 1: NO PASA todavía.** Es un iPhone 17 Pro Max, con la app instalada y abierta desde el icono. **Se vio bien:** el icono y el nombre «Juntia» en la pantalla de inicio, la app abre en standalone sin la barra de Safari, y la sesión se ve iniciada. **Hallazgos**, con el literal del fundador: «el icono se ve feo, el menu se corta abajo, cuando voy a ingresar gasto el teclado aparece y no se alcanza a ver el input». (1) La barra inferior queda pegada al borde y las esquinas del teléfono la cortan (área segura inferior). (2) Con el teclado abierto en «Anotar gasto», el campo del monto queda fuera de la vista. Los dos los corrige el #207 (merge `1cbee116`, 16 dic 2026), y se repite la prueba en este teléfono con la lista de V3 del maestro §15.1, sin guardar datos de prueba. *Constancia:* decía «el PR de la sesión `pwa-iphone-fix`, todavía sin número». **V3 · teléfono 1: NO PASA todavía (16 dic, sobre `1cbee116`).** Con la app instalada y en Safari, Alejandro encontró regresiones de movimiento en las hojas, introducidas por el #207: (a) al pasar a Nosotros en «Anotar gasto», el resumen 50/50 tapa el switch Solo tú/Nosotros en Safari, y en la PWA da un brinco la primera vez y deja el hueco en blanco al volver a Solo tú; (b) al cambiar entre Anotar y «Cómo se pagó» hay un salto, como si se cerrara una hoja y se abriera otra; (c) en «Nueva meta», al aparecer el teclado en el campo del objetivo, hay un salto. **La corrección va en un PR aparte, en curso;** después se repite la prueba en este teléfono sobre el SHA de su merge. *17 dic 2026:* las corrige el **#210** (merge `dd62fd79`; sin GPT, por decisión de Alejandro, con dos rondas de revisión de agentes independientes). Viene un **PR 2 de anatomía de hojas** (fundadores, 16 dic 2026, literal: «voy con lo q me recomiendas»), así que **V3 en los teléfonos se hace sobre el merge del PR 2**, el SHA definitivo; `dd62fd79` es provisional. *17 dic 2026:* el PR 2 es el **#211** (merge `3aa0f5ed`, decisión 52), y `3aa0f5ed` es el SHA definitivo. La repetición sigue la lista de V3 del maestro §15.1, que combina el #207, el #210 y el #211, sin guardar datos de prueba. *17 dic 2026, más tarde:* el #212 (merge `5ccaded4`) corrige el rebote lateral de las hojas que vio el fundador, y el parpadeo de los `Segmented`. `5ccaded4` fue el SHA definitivo, y la lista suma el #212. *Después:* el pase de Impeccable sobre `5ccaded4` dio 1 BLOQUEA (la hoja sale por arriba con el teclado, en 20 de 28 hojas). Se corrige en un PR nuevo, y V3 se hace sobre el merge de ese PR. Ese PR es el #213 (merge `e8d7a56f`), y la lista suma la del iPhone de `docs/audits/2026-12-v3-teclado/README.md`, con M3 como [V]. **V3 · teléfono 1 sobre `e8d7a56f` (17 dic 2026): no pasaba todavía.** Alejandro, en su iPhone (PWA, oscuro, unos 390 px), reportó tres cosas: (1) en Inicio en Nosotros sin datos, «Metas» se veía fuera de lugar bajo el vacío de gastos; (2) en «Registrar un crédito», el botón quedaba fijo sobre la barra inferior, tapaba un campo y dejaba un hueco al final; (3) en el calendario de Recurrentes, la fila del mes iba pegada al segmentado. Las tres las corrige el **#214** (merge `b192acd5`; la (1), con la decisión 53). `b192acd5` es el SHA definitivo, y la lista suma los puntos de «Para comprobar en el iPhone» de `docs/audits/2026-12-v3-layout/README.md`. Sin guardar datos de prueba. (3) El icono no les gusta: era una decisión de marca de los fundadores, y el #207 trae el icono B, el que eligieron (literal en el #207: «La B»); en la repetición se borra el icono instalado y se vuelve a agregar. **Falta en el teléfono 1:** iOS ___, modo avión → «Sin conexión» y «Reintentar» ___, salir ___. **Teléfono 2:** todo ___. Las capturas del fundador no se guardan en el repositorio porque tienen datos personales. **Precisión operativa de GPT (16 dic 2026, revisión del #207):** el punto 16 de la lista del iPhone del #207 pide guardar un gasto de prueba con reparto 55/45. **En producción no se guardan movimientos ficticios:** en V3 se revisan el formulario, los repartos y el resumen **sin guardar**, y después se descarta el borrador. La persistencia del reparto y la vuelta a 50/50 ya las cubren las pruebas automáticas del #207. Si en T092 aparece un gasto real de ese tipo, se comprueba con datos reales. *Constancia:* antes esta fila decía que los fundadores habían dicho «todo salió bien», sin detalles |
+| V10 · parte A (exportación) | T089 | Original: JSON y CSV con el gasto ficticio, antes de eliminarlo. Por P3 y la 50.10 no se crea ningún gasto ficticio | `b192acd5`, el SHA definitivo (provisionales: `e8d7a56f`, `5ccaded4`, `3aa0f5ed`, `dd62fd79` y `1cbee116`; antes, `e2e268a4`) | | **`[PENDIENTE]`, no acreditada.** El JSON de un fundador se descargó y es válido, pero vacío (fila de V3 en el navegador). Una exportación válida y sin datos **no acredita la parte A**, y el CSV no se probó. **Falta:** (1) que cada fundador descargue JSON y CSV desde Mi cuenta → Privacidad ___; (2) que los dos archivos traigan al menos un registro, con su tipo y su contexto ___; (3) que no traigan nada privado del otro ___. Sin gasto ficticio (P3, 50.10), ese registro solo puede ser un dato real. **Secuencia aprobada** (decisión 51.8, 16 dic 2026, literal «Sí, apruebo ambas»): (1) completar las demás precondiciones del grupo A; (2) autorizar T092; (3) P9 antes del primer registro real; (4) los primeros movimientos reales; (5) comprobar el JSON, el CSV y la privacidad con las dos cuentas; (6) cerrar esta fila **antes de autorizar T094**. **Deja de ser precondición de T092 y pasa a serlo de T094.** *Constancia:* esta fila decía que faltaban el CSV y que los fundadores confirmaran si la parte A se daba por cumplida solo con el formato; después, que cuándo se cerraba la parte A quedaba por decidir |
+| V11 · recuperación de acceso | T090 | Cada fundador en PASS y el límite de correos de Auth copiado | `b192acd5`, el SHA definitivo (provisionales: `e8d7a56f`, `5ccaded4`, `3aa0f5ed`, `dd62fd79` y `1cbee116`; antes, `e2e268a4`) | | **`[PENDIENTE]`**. Desde **Safari** (50.4), un fundador por vez (P7). Fundador 1: fecha ___, PASS/FAIL ___. Fundador 2: fecha ___, PASS/FAIL ___. Límite de correos de Auth copiado por la dueña: ___ (sin datos de la cuenta) |
+| Cadencia semanal de copias | T097 (FR-062) | Lo que pide FR-062 desde el uso con datos reales | Producción con 33 migraciones (`db-prod-2026-12-15-update-credit`) | 15 dic 2026 | **hecho** (A1 confirmada). **Quién y cuándo:** el fundador con gpg, los domingos. Literal de los fundadores, con el nombre sustituido: «las copias las hace [el fundador con gpg] los domingos». **Dónde:** cada copia en dos ubicaciones, un disco externo y Google Drive, y la frase de cifrado en Bitwarden. Literal: «disco externo y google drive, la frase ya está en bitwarden». **Que los dos fundadores puedan abrir la frase** no está explícito en esos literales: es lo que dice A1 en el plan aprobado (49), no una confirmación de ahora. **Recordatorio:** semanal, en el calendario (P10); el literal no confirma que ya esté creado. Rige desde el primer dato real (32.4) |
+| 007-T050 · guardia del borrado de cuentas (P8) | 007-T050 | **Todos** los criterios originales de 007-T050: PR mergeado, ensayo de borrado en verde en el gate (T048), `closure.sql` en solo lectura contra producción sin ninguna parada y la exportación en producción con la cuenta de un fundador; después, el «sí» de un fundador para levantar la guardia | | | **`[PENDIENTE]`**. No bloquea el uso (49), y la medición D-8 no se ejecuta. Falta comprobar cada criterio ___ (la exportación vacía de arriba prueba que la exportación funciona, no su contenido) y el «sí» literal ___ |
+| P9 · los 3 movimientos de prueba activos | P9 (49) | Anulados desde la interfaz, con la auditoría conservada, sin efecto en los totales | | | **`[PENDIENTE]`**: es el **paso 0 de T092**; detalle abajo |
+| Procedimiento de FR-013 para los 7 días (P5) | T094 | Muestreo declarado en ventanas, sin afirmar cobertura completa | | | **descrito** abajo; se aplica desde T094. No cierra la revisión repetida de FR-013 del nivel B |
 
 ### T079 y T097 · copia y restauración real (15 de diciembre de 2026)
 
@@ -1104,6 +1121,353 @@ quickstart de la 002 §4.4, con el destino A (decisión 47). Producción solo ti
 **Recomendación para las copias con datos reales** (del gestor; no es una decisión): cada copia se guarda en dos lugares
 distintos, y la frase de cifrado queda accesible para los dos fundadores. **La cadencia semanal** (FR-062: el día fijo, el
 dueño y el recordatorio, que eligen los fundadores) sigue pendiente en su fila.
+
+*15 dic 2026:* la recomendación pasa a ser una decisión con la cadencia de los domingos (49, A1); falta su confirmación, en
+la fila de la cadencia.
+
+### V14 del esquema definitivo (15 de diciembre de 2026; 49.4)
+
+Después de C1 (#202, merge `96544c78`; migración aplicada en producción con el «sí» de Alejandro, 49.3), el fundador con
+gpg y el gestor hicieron una copia y una restauración nuevas, con la misma receta y el mismo destino A (decisión 47).
+
+- **Esquema:** 33 migraciones, las de la etiqueta `db-prod-2026-12-15-update-credit`.
+- **Resultados, literales:** `COPIA LISTA`, `MANIFIESTO COINCIDE` y `RESTAURACIÓN LISTA`.
+- **Egress:** Alejandro confirmó, literal, «Egress OK» antes de la copia.
+- La copia se guarda fuera del repositorio. No se publican aquí el nombre del archivo, rutas, conteos por tabla ni logs.
+
+Con esta fila, la copia y la restauración acreditan el esquema que se va a usar con datos reales. Desde el primer dato
+real, cada migración de producción exige antes una copia real (32.4).
+
+### PWA básica instalable (#204; decisión 50, ADR-026)
+
+- **En `main` y en producción:** GO técnico de GPT (run 49669286817) y merge en `e2e268a4`, que es lo que sirve
+  producción, con el despliegue de Vercel en «success». Sin migraciones nuevas.
+- **F204-01 · «Sin conexión» ante un fallo de RSC: PASS, en local** (build de producción del HEAD del #204, `3c2b8656`,
+  con Supabase apuntando a una dirección inalcanzable y sin servicios externos; Chromium de Playwright a 390 px).
+  - Con el service worker controlando `/entrar`, sin prefetch y con la red cortada, el clic en «Olvidé mi contraseña» hace
+    fallar el fetch de RSC. Next pasa a una navegación completa, que atiende el service worker con la página
+    **«Sin conexión»**, el texto de la 50.2 y el botón «Reintentar». No aparece el error boundary de la app ni la página
+    de error del navegador.
+  - Cache Storage antes y después: solo `/offline.html`. Con la red de vuelta, «Reintentar» carga «Recupera tu acceso».
+  - **Límite:** la prueba es sin sesión. Con sesión la vía es la misma, pero no se ejecutó.
+  - Capturas: `evidence/pwa/f204-01-antes.png`, `f204-01-sin-red.png` y `f204-01-reintentar.png`.
+- **Capturas de la página offline y del aviso de la 50.4** (build local, datos vacíos): `evidence/pwa/offline-light-390.png`,
+  `offline-dark-390.png`, `offline-light-1440.png`, `offline-dark-1440.png`, `recuperar-ios-instalado-light-390.png` y
+  `recuperar-ios-instalado-dark-390.png`.
+- **Lo que no se verificó aquí:** todo lo de ADR-026 §5.2 en los teléfonos, en la fila de V3 en los teléfonos.
+
+### V12 · vuelta atrás (15 de diciembre de 2026; T091)
+
+Modo P2 (decisión 49): el gestor ejecutó cada paso en el panel de Vercel, en el navegador integrado, con la sesión de la
+dueña. Antes de cada operación, un «sí» literal de Alejandro: «Sí, haz el rollback» y «Sí, promuévelo». Sin merges
+durante la prueba (31.8) y sin datos reales ni uso.
+
+- **El par:** dos despliegues de producción que ya existían, con el mismo esquema de 33 migraciones. No se creó ningún
+  despliegue artificial (ADR-026). `e2e268a` es el merge del #204, **con** la PWA, y `25cf57e`, el del #203, documental y
+  **sin** la PWA. **No se usó `2a99a3e`.**
+- **Identificadores:** los despliegues se registran por su commit; el identificador interno de Vercel no consta en la
+  evidencia.
+
+| Hora (local) | Paso | Resultado |
+| --- | --- | --- |
+| 18:58 | Estado inicial (`e2e268a`) | `/sw.js` 200, manifest 200, `/entrar` 200, y la página enlaza el manifest |
+| 19:07 | Instant Rollback a `25cf57e`, con el motivo «V12: prueba de vuelta atrás (decisión 49), sin datos reales» | `/entrar` 200 y `/` 307 al login; `/sw.js`, manifest y `offline.html` en 404, y la página no enlaza el manifest |
+| 19:09 | Promote de `e2e268a`, que deshace el rollback | `/sw.js`, manifest y `offline.html` 200; `/entrar` 200 y `/` 307; la página enlaza el manifest |
+
+**Resultado: PASS.** Producción quedó en `e2e268a`. **Durante la prueba ningún dispositivo tenía la PWA instalada:** lo
+que pasa con un service worker ya instalado ante un rollback viene del procedimiento de `docs/TESTING.md` («Vuelta atrás
+de un despliegue») y de las pruebas locales de baja, no de un teléfono. Un rollback no retira el service worker; para
+eso está el procedimiento de baja.
+
+### V16 · estados extremos en el arnés local (15 de diciembre de 2026; T104a)
+
+**Candidato:** `e2e268a4`. **Lugar:** el arnés local de la decisión 48, sin Supabase (decisión 49, P1, variante b): `next
+build` y `next start` en local, sin variables de Supabase ni sesión. No hubo conexión a producción ni a `juntia-dev`, ni
+Docker, ni CI. El arnés monta los mismos componentes que las pantallas reales, con el mismo marco que
+`src/app/(app)/layout.tsx`, y el saldo sale del dominio real (`computeBalance`). No ejerce la lectura del servidor ni el
+SQL: verifica la presentación de los estados extremos, que es lo que pide FR-041. El arnés **no se sube al repositorio**.
+**Antecedente:** el #177, corrido el 11 dic 2026 en `juntia-dev` sobre `4c1aab9`, que este PR sustituye.
+
+- **Datos, todos ficticios:** una pareja con nombres de 60 caracteres, importes en el tope de 999.999.999 y listas largas
+  (12 gastos compartidos, una liquidación activa y otra anulada, 11 categorías del Plan con consumo de hasta 3× el tope,
+  8 metas compartidas, 16 asientos en el historial). Para las celdas 6 y 7, los mismos nombres con descripciones y notas
+  de 140 caracteres e importes normales.
+- **Captura y comprobaciones:** Playwright a 390 y 1440 px, en claro y oscuro, página entera: 44 PNG en
+  `evidence/v16/`, con los nombres `<celda>--<ancho>--<tema>.png` del #177 (el 16 dic 2026 se reemplazaron por las de
+  `1cbee116`; ver la equivalencia con el SHA definitivo, abajo). En cada una: scroll horizontal, texto cortado
+  sin elipsis, cifras enteras, solapes, controles alcanzables y axe (WCAG 2.0, 2.1 y 2.2, A y AA).
+
+**Equivalencia por archivo, `4c1aab9` → `e2e268a4`, con las dependencias compartidas (P1).** La clausura de imports
+desde `src/app/layout.tsx`, `src/app/(app)/layout.tsx` y las cinco pantallas abarca 252 archivos de `src`; 38 cambian. Los
+archivos propios de las celdas no cambian (`features/home`, `features/balance`, `features/couple`, `features/goals`,
+incluido `goal-history.tsx`, `features/context`, `components/shell`, `segmented.tsx` y `globals.css`), salvo
+`plan-screen.tsx`, que suma cuatro entradas sin cifras (Créditos, Patrimonio, Flujo y Proyecciones) y afecta a la celda 3.
+Entre las dependencias compartidas, `bottom-sheet.tsx` y `amount-input.tsx` afectan a las hojas de la celda 5 (foco al
+cerrar; con los valores por defecto, la misma geometría y salida). Los demás cambios (`modal.tsx`, `input.tsx`,
+`button.tsx`, `app-icon.tsx`, la PWA en `src/app/layout.tsx` y `es.ts`, sin textos de estas celdas) no cambian lo que se
+ve en las celdas. **Como el arnés lo hacía sencillo, se repitieron las siete celdas.**
+
+| Celda | Vistas | Scroll horizontal | Cortado sin elipsis | Cifras enteras | axe | Resultado |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 · Inicio · Nosotros · datos extremos | 1 | no | 0 | 10/10 | 0 | **PASS** |
+| 2 · Balance · datos extremos | 1 | no | 0 | 40/40 | 0 | **PASS** |
+| 3 · Plan · datos extremos | Nosotros y Yo | no | 0 | 13/13 | 0 | **PASS** |
+| 4 · Metas · datos extremos | pila y lista | no | 0 | todas | 0 | **PASS** |
+| 5 · Meta inmersiva · datos extremos | meta, hoja de aporte y hoja de retiro | **sí: 478/390 y 1487/1440** | 0 | todas | 0 | **FAIL no crítico** (D1) |
+| 6 · Inicio · Nosotros · textos largos | 1 | no | 0 | 9/9 | 0 | **PASS** |
+| 7 · Balance · textos largos | 1 | no | 0 | 40/40 | 0 | **PASS** |
+
+Las cifras extremas se ven enteras, sin abreviar, y la elipsis nunca afecta a una cifra. Los solapes que marcó el
+detector en las celdas 2 y 3 se revisaron en la captura y no se ven; en la pila de metas, que las tarjetas de atrás
+queden cubiertas es el diseño.
+
+**D1 · celda 5 · no crítico (el mismo que registró el #177).** El filtro del Historial de la meta inmersiva
+(`Segmented role="radiogroup"`, `src/features/goals/goal-history.tsx:69`) monta las tres opciones unas sobre otras con dos
+nombres de 60 caracteres: 454 px de contenido en 342 de caja a 390, y 527 en 440 a 1440, lo que da scroll horizontal en la
+página, en los dos temas y con las hojas abiertas. Al ocultarlo, el scroll desaparece. No es un defecto de dinero,
+privacidad, pérdida de datos ni accesibilidad básica (§12.4): las cifras están enteras, axe da 0 y el filtro funciona con
+teclado y conserva su nombre accesible. Va a la lista de MVP-2 (`docs/BACKLOG_MVP2.md`); **no se corrigió**. Como
+`goal-history.tsx` y `segmented.tsx` no cambian entre los dos SHA, las medidas coinciden con las del #177.
+
+**T104a queda hecha:** siete celdas, 6 en PASS y 1 con su fallo no crítico registrado, sin fallos críticos.
+
+#### Equivalencia con el SHA definitivo, `e2e268a4` → `1cbee116` (16 de diciembre de 2026)
+
+`1cbee116` es el merge del #207 y fue el SHA candidato definitivo de la habilitación; desde el mismo 16 dic 2026 es **provisional** (ver al final de esta sección). Entre los dos SHA entran el #206
+(`96dd1db0`), el #208 (`67a18ae5`), el #209 (`1573a39a`) y el #207. Se hizo con el mismo arnés y en las mismas
+condiciones: copiado sin commitear en un worktree temporal de `1cbee116`, `next build` y `next start` en local, sin
+variables de Supabase ni sesión, y las mismas dependencias (`package.json`, `package-lock.json` y `next.config.ts` no
+cambian). No hubo conexión a producción ni a `juntia-dev`, ni Docker, ni Supabase local, ni CI.
+
+**Clausura de imports** (las mismas entradas que arriba): 255 archivos de `src` en `e2e268a4` y 257 en `1cbee116`. Los dos
+nuevos son `components/ui/keyboard-geometry.ts` y `features/activity/table-cells.tsx`. Cambian **35** archivos:
+
+| Archivo (cambia) | PR | ¿Afecta a alguna celda? |
+| --- | --- | --- |
+| `src/app/globals.css`, `src/app/layout.tsx` (`viewportFit: "cover"` y áreas seguras en el `body`) | #207 | **Sí, a todas:** es el marco común |
+| `components/shell/app-shell.tsx`, `context-selector.tsx`, `provisional-state.tsx` | #207, #208 | **Sí, a todas:** barra inferior, rail y selector Yo/Nosotros |
+| `components/ui/segmented.tsx` (segmentos iguales cuando caben; `persistKey`) | #207 | **Sí:** el selector de contexto en todas, y el filtro del Historial de la celda 5 (D1) |
+| `components/ui/bottom-sheet.tsx`, `keyboard-geometry.ts` (nuevo), `modal.tsx` | #207 | Celda 5 (hojas de aporte y de retiro) |
+| `features/home/goals-home.tsx`, `lib/text-fit.ts` y el saludo sin truncar | #207, #208 | Celdas 1, 4 y 6 |
+| `features/goals/goal-card.tsx`, `goal-immersive.tsx`, `goal-sheet-frame.tsx` (área segura superior) | #207 | Celdas 4 y 5 |
+| `features/balance/balance-screen.tsx`, `settle-sheet.tsx`, `shared-balance.tsx`, `domain/balances/index.ts` | #207, #208 | Celdas 2 y 7 |
+| `features/couple/shared-load.ts`, `lib/db/couple-reads.ts` (reparto B1) | #207 | Celdas 1 y 6 (Inicio · Nosotros) |
+| `features/activity/*` (cinco archivos, uno nuevo) | #208 | Ninguna celda monta Actividad; entran por imports compartidos |
+| `features/expenses/*` (nueve archivos: Anotar, reparto B1, diálogos) | #207 | No se ven en las celdas; `AnnotateProvider` está en el marco |
+| `features/credits/credit-ui.tsx`, `features/distribution/distribution-states.tsx` | #207 | Celda 3 (entradas del Plan) |
+| `src/lib/copy/es.ts` | #206, #207 | Textos de las celdas, sin cambiar cifras |
+
+**Conclusión:** el marco común cambia, así que **las siete celdas están afectadas y se repitieron todas**, con el mismo
+guion, a 390 y 1440 en claro y oscuro (44 capturas).
+
+**Resultado, `1cbee116`:** **el mismo que en `e2e268a4`.** Las métricas de las 44 capturas coinciden una por una:
+scroll horizontal, texto cortado sin elipsis (0), cifras enteras (las mismas cuentas), solapes, controles alcanzables,
+axe (0), nombres largos y errores de página (0). La única diferencia es que en las celdas 1 y 6 hay una elipsis menos:
+el saludo «Hola, {nombre de 60 caracteres}» ya no se trunca y se parte en líneas. Es lo que decidieron los fundadores en
+el #207 («el saludo nunca se trunca»), y no corta ninguna cifra. Son idénticas byte a byte 16 capturas: las 14 de 1440 de las celdas 2, 3, 4, 5 (la
+meta) y 7, y las 2 de 390 de la meta inmersiva. Las demás cambian por el marco móvil, el saludo y las hojas: se revisaron y las cifras se leen
+enteras. Las 44 PNG de `evidence/v16/` se **reemplazaron** por las de `1cbee116`; las de `e2e268a4` quedan en el
+historial de git.
+
+| Celda | Resultado en `1cbee116` |
+| --- | --- |
+| 1 · Inicio · Nosotros · datos extremos | **PASS** (el saludo entero, sin elipsis) |
+| 2 · Balance · datos extremos | **PASS** |
+| 3 · Plan · datos extremos (Nosotros y Yo) | **PASS** |
+| 4 · Metas · datos extremos (pila y lista) | **PASS** |
+| 5 · Meta inmersiva · datos extremos (meta y hojas) | **FAIL no crítico, el mismo D1** |
+| 6 · Inicio · Nosotros · textos largos | **PASS** (el saludo entero, sin elipsis) |
+| 7 · Balance · textos largos | **PASS** |
+
+**D1 sigue igual con el `Segmented` nuevo.** Los segmentos que no caben vuelven a su ancho natural, así que el filtro del
+Historial sigue en 454 px de contenido en 342 de caja a 390, y en 527 en 440 a 1440. La página da 478/390 y 1487/1440, y al
+ocultar el filtro vuelve a 390 y 1440 (`probe.mjs`, la misma sonda). Sigue siendo no crítico y sigue en
+`docs/BACKLOG_MVP2.md`. En la tabla del desglose de Balance a 1440, las palabras largas se parten dentro de la columna
+(«Remodelaci/ón»); ya pasaba igual en `e2e268a4` (las capturas son idénticas), las cifras están enteras y no es un
+defecto nuevo.
+
+**No quedó ninguna celda `[PENDIENTE]`:** el arnés monta todo lo que piden las siete.
+
+**Provisional (16 dic 2026).** V3 en el teléfono 1 encontró sobre `1cbee116` regresiones de movimiento en las hojas, que se corrigen en un PR aparte (fila de V3). Las corrigió el #210 (`dd62fd79`, 17 dic 2026), pero viene un PR 2 de anatomía de hojas: el SHA definitivo será el del merge del PR 2, y `dd62fd79` es provisional. *Constancia:* decía «El SHA definitivo será el del merge de ese PR». **`[PENDIENTE]`:** con él se repite la equivalencia por archivo desde `1cbee116`, con las dependencias compartidas, y se repiten con el arnés solo las celdas que toque ___. Lo de esta sección se conserva.
+
+#### Equivalencia con el SHA definitivo, `1cbee116` → `3aa0f5ed` (17 de diciembre de 2026)
+
+`3aa0f5ed` es el merge del #211 (decisión 52) y el SHA candidato definitivo de la habilitación. Entre los dos SHA entran el #210
+(`dd62fd79`) y el #211. Las condiciones son las mismas que arriba: el arnés copiado sin commitear en un worktree temporal de
+`3aa0f5ed`, `next build` y `next start` en local, sin variables de Supabase ni sesión, y las mismas dependencias. No hubo
+conexión a producción ni a `juntia-dev`, ni Docker, ni Supabase local, ni CI. Los guiones temporales del arnés se perdieron
+junto con la carpeta de notas de la sesión que los escribió. El de capturas se recuperó tal cual. La clausura de imports se
+reescribió, y antes de usarla se comprobó que reproduce las listas de `e2e268a4` (255 archivos) y de `1cbee116` (257).
+
+**Clausura:** 257 archivos en `1cbee116` y 259 en `3aa0f5ed`; los dos nuevos son `components/ui/confirm-dialog.tsx` y
+`components/ui/native-select.tsx`. Cambian **15**, y ninguno es del marco común: `globals.css`, `layout.tsx`,
+`app-shell.tsx`, `segmented.tsx` y `es.ts` no cambian.
+
+| Archivo (cambia) | PR | ¿Afecta a alguna celda? |
+| --- | --- | --- |
+| `components/ui/bottom-sheet.tsx` (pie fijo, ×, confirmación al descartar, alto y teclado) | #210, #211 | **Sí, a la celda 5:** las hojas de aporte y de retiro, abiertas |
+| `features/goals/contribute-sheet.tsx`, `withdraw-sheet.tsx`, `goal-sheet-frame.tsx` | #210, #211 | **Sí, a la celda 5** |
+| `components/ui/confirm-dialog.tsx` (nuevo), `modal.tsx`, `features/expenses/confirm-dialog.tsx`, `reclassify-dialog.tsx` | #211 | No: diálogos cerrados en todas las celdas |
+| `components/ui/native-select.tsx` (nuevo) | #210 | No: ninguna celda muestra un `select` |
+| `features/balance/settle-sheet.tsx` | #211 | No: la hoja de liquidar está cerrada en las celdas 2 y 7 |
+| `features/plan/budget-sheet.tsx` | #210, #211 | No: la hoja de presupuesto está cerrada en la celda 3 |
+| `features/goals/goal-form-sheet.tsx`, `features/outings/outing-form-sheet.tsx`, `outing-sheet-frame.tsx` | #210, #211 | No: cerradas |
+| `features/expenses/annotate-sheet.tsx` | #210, #211 | No: Anotar está cerrado en todas las celdas |
+
+**Celda repetida: la 5** (la meta, la hoja de aporte y la hoja de retiro), a 390 y 1440 en claro y oscuro. Para comprobar que
+las otras seis no cambian, se capturaron también las 44. Las métricas coinciden una por una con las de `1cbee116`, en las
+44 capturas: scroll, texto cortado (0), cifras enteras, solapes, alcanzables, axe (0), nombres y errores (0). Ninguna PNG es
+idéntica byte a byte, pero en las celdas 1, 2, 3, 4, 6 y 7, y en la meta y las hojas a 1440, las diferencias son de suavizado
+del texto y del rayado de las barras: entre 244 y 8.453 píxeles por captura, sin cambio de tamaño y sin nada visible en los
+recortes revisados. Solo las hojas a 390 cambian de verdad (entre 146.705 y 169.902 píxeles): la hoja empieza 28 px más
+arriba, con la × en el encabezado y el botón principal en el pie fijo (52.1 y 52.2).
+
+| Celda | Resultado en `3aa0f5ed` |
+| --- | --- |
+| 5 · Meta inmersiva · datos extremos (meta y hojas) | **FAIL no crítico, el mismo D1**: 478/390 y 1487/1440; las cifras extremas enteras («Registrar aporte de $999.999.999» en el pie), alcanzables 0/6 y 0/5 en las hojas, axe 0 |
+| 1, 2, 3, 4, 6 y 7 | No afectadas; siguen en **PASS**, como en `1cbee116` |
+
+Se reemplazaron en `evidence/v16/` las 12 capturas de la celda 5 por las de `3aa0f5ed`. Las otras 32 siguen siendo las de
+`1cbee116`, que es equivalente para esas celdas.
+
+#### Equivalencia con el SHA definitivo, `3aa0f5ed` → `5ccaded4` (17 de diciembre de 2026)
+
+`5ccaded4` es el merge del #212 y fue el SHA candidato definitivo de la habilitación; `3aa0f5ed` pasa a provisional. *Después:* `5ccaded4` también es provisional (ver al final de esta sección). Se hizo en las
+mismas condiciones que arriba: worktree temporal, el arnés sin commitear, sin Supabase, sin `juntia-dev`, Docker ni CI, y las
+mismas dependencias.
+
+**Clausura:** 259 archivos en los dos SHA. Cambian **3**:
+
+| Archivo (cambia) | Qué cambia | ¿Afecta a alguna celda? |
+| --- | --- | --- |
+| `components/ui/bottom-sheet.tsx` | El eje x cerrado en el cuerpo y el contenedor de la hoja (`overflow-x-clip`, `overscroll-x-none`, `touch-pan-y`), por el rebote lateral en iOS; el pie, alineado al centro en fila desde `sm` | **Sí, a la celda 5:** las hojas de aporte y de retiro, abiertas |
+| `components/ui/segmented.tsx` | `jump()` en lugar de `set()` al empezar la animación de un cambio de valor | No en lo estático: solo cambia la animación al cambiar el valor, y ninguna celda lo cambia |
+| `features/goals/goals-screen.tsx` | El botón del estado vacío de Metas, de `lg` a md | No: la celda 4 tiene 8 metas, no el estado vacío |
+
+Los demás cambios del #212 (los pies de hoja en lg en Créditos, Patrimonio, Flujo, Proyecciones, Recurrentes y Planes) están
+fuera de la clausura de las celdas.
+
+**Celda repetida: la 5**, a 390 y 1440 en claro y oscuro. Para comprobar las demás, se capturaron también las 44. Las
+métricas coinciden una por una con las de `3aa0f5ed`. **36 capturas son idénticas byte a byte a las de `1cbee116`**: todas
+menos las 8 de las hojas. Eso muestra que las diferencias de suavizado de la corrida de `3aa0f5ed` (sección anterior) eran
+ruido de esa corrida, no del código. En las 8 de las hojas, lo único visible que cambia es la fecha que trae por defecto el
+campo «Fecha» (el día de la corrida: 16 frente a 17 dic). El cambio del #212 no se ve en una captura estática. El pie y la
+cifra extrema son iguales.
+
+| Celda | Resultado en `5ccaded4` |
+| --- | --- |
+| 5 · Meta inmersiva · datos extremos (meta y hojas) | **FAIL no crítico, el mismo D1**: 478/390 y 1487/1440; las cifras enteras, alcanzables 0/6 y 0/5 en las hojas, axe 0 |
+| 1, 2, 3, 4, 6 y 7 | No afectadas; siguen en **PASS** (capturas idénticas byte a byte a las de `1cbee116`) |
+
+Las 44 PNG de `evidence/v16/` son ahora las de `5ccaded4`. En git solo cambian las 12 de la celda 5; las otras 32 ya eran
+idénticas.
+
+**Pase de Impeccable sobre `5ccaded4` (17 dic 2026): 1 BLOQUEA, 4 MOLESTA y 3 PULIDO.** El BLOQUEA: al abrir o cerrar el
+teclado, la hoja sale por arriba de la pantalla en 20 de 28 hojas. Se corrige en un PR nuevo antes de T092, así que
+`5ccaded4` pasa a provisional. **La equivalencia de esta sección queda hecha.** `[PENDIENTE]`: con el merge de ese PR, el SHA
+definitivo, se calcula la equivalencia desde `5ccaded4` y se repiten solo las celdas que toque ___. *Constancia:* decía
+«En curso: el pase de Impeccable sobre `5ccaded4`, solo de verificación. Si encuentra algo que bloquea, habrá otro PR y otro
+SHA, y con él se repite esta equivalencia».
+
+#### Equivalencia con el SHA definitivo, `5ccaded4` → `e8d7a56f` (17 de diciembre de 2026)
+
+`e8d7a56f` es el merge del #213, que corrige el BLOQUEA de Impeccable, y es el SHA candidato definitivo de la habilitación.
+Las condiciones fueron las mismas que en las secciones anteriores.
+
+**Clausura:** 259 archivos en los dos SHA. Cambian **4**. La clausura sigue los imports de TypeScript, no los `@import` de
+CSS, así que se revisó aparte `src/styles/tokens.css`, que importa `globals.css`: también cambia. En los tramos anteriores no
+cambió ningún CSS fuera de `globals.css`, que ya estaba contado en el primero.
+
+| Archivo (cambia) | Qué cambia | ¿Afecta a alguna celda? |
+| --- | --- | --- |
+| `components/ui/bottom-sheet.tsx`, `keyboard-geometry.ts` | El alto, enganchado al spring del borde con el teclado (B1); sin el doble desplazamiento (M1); el pie vuelve al flujo con poco espacio (M2) | **Sí, a la celda 5:** las hojas abiertas |
+| `components/ui/segmented.tsx` | El punto de partida de la perilla se guarda al cambiar de valor, para la navegación con `persistKey` (M3) | No en lo estático: solo cambia la animación al navegar |
+| `features/expenses/annotate-sheet.tsx` | La retención de Anotar con el viewport desplazado | No: Anotar está cerrado en todas las celdas |
+| `src/styles/tokens.css` (marco común) | El hover del primario en oscuro (P3) y `--comp-preset-copy-bg` (M4) | No en lo estático: no hay hover en las capturas, y ninguna celda muestra «Guardar como atajo» |
+
+**Celda repetida: la 5.** Para comprobar las demás se capturaron las 44, y **las 44 son idénticas byte a byte a las de
+`5ccaded4`**, con las mismas métricas. Las hojas sin teclado se ven igual; lo que cambia el #213 solo aparece con el
+teclado abierto, que el arnés no simula.
+
+| Celda | Resultado en `e8d7a56f` |
+| --- | --- |
+| 5 · Meta inmersiva · datos extremos (meta y hojas) | **FAIL no crítico, el mismo D1**: 478/390 y 1487/1440; las cifras enteras, alcanzables 0/6 y 0/5 en las hojas, axe 0 |
+| 1, 2, 3, 4, 6 y 7 | No afectadas; siguen en **PASS** (capturas idénticas byte a byte) |
+
+Las PNG de `evidence/v16/` no cambian: son idénticas a las de `e8d7a56f`. **El pase de Impeccable queda cerrado:** su único
+BLOQUEA lo corrigió el #213, y P1 y P2 quedan anotados para después.
+
+#### Equivalencia con el SHA definitivo, `e8d7a56f` → `b192acd5` (17 de diciembre de 2026)
+
+`b192acd5` es el merge del #214, que corrige los tres hallazgos del teléfono 1 sobre `e8d7a56f`, y es el SHA candidato
+definitivo de la habilitación. `e8d7a56f` queda como provisional. Las condiciones fueron las mismas que en las secciones anteriores.
+
+**Clausura:** 259 archivos en `e8d7a56f` y 260 en `b192acd5`; el nuevo es `components/ui/text-link.ts`. Cambian **5**, y
+ningún CSS.
+
+| Archivo (cambia) | Qué cambia | ¿Afecta a alguna celda? |
+| --- | --- | --- |
+| `components/ui/bottom-sheet.tsx` | `SheetDock` acepta `inFlow` (por defecto `false`), para las acciones en el flujo de la página de crédito | No: con el valor por defecto, la misma salida |
+| `components/ui/text-link.ts` (nuevo) | La clase del enlace de texto | Solo la usa la fila compacta |
+| `features/home/goals-home.tsx`, `couple-home-view.tsx`, `home-view.tsx` | La fila compacta de Metas (decisión 53), solo con el mes vacío y sin metas | No: las celdas 1 y 6 tienen gastos y metas, y ninguna monta el Inicio en Yo |
+
+**Ninguna celda está afectada.** Para comprobarlo se capturaron las 44: **son idénticas byte a byte a las de `e8d7a56f`**,
+con las mismas métricas. El resultado sigue igual: seis celdas en PASS y la 5 con el D1 no crítico. Las PNG de
+`evidence/v16/` no cambian.
+
+### V3 en el navegador y «Mi cuenta → Privacidad» (15 de diciembre de 2026)
+
+Hecho por el gestor, **a pedido de los fundadores** (literal: «si hazla»), en el navegador integrado, sobre producción
+(`e2e268a4`, Vercel «success»). Un fundador inició sesión él mismo; el gestor no escribió credenciales. Sin escrituras en
+producción. **Se registra como hecho por el gestor por decisión de los fundadores, no como una verificación humana.**
+
+| Punto | Resultado |
+| --- | --- |
+| Red (P6) | Un solo dominio contactado por el navegador: el de la app en Vercel. Supabase solo se llama desde el servidor. Los `ERR_ABORTED` son prefetch cancelados |
+| «Sin conexión» (50.2) | `/offline.html` sirve el título «Sin conexión», el cuerpo **literal** de la 50.2 y el botón «Reintentar». No se probó el corte de red real ni el service worker, que este navegador no registra (la misma limitación aparece en otro sitio con service worker): queda para el modo avión en los teléfonos. `/sw.js` responde 200, como JavaScript, con su CSP |
+| Navegación con sesión | Inicio, Actividad, Metas, Plan, Balance, Mi cuenta y Privacidad: todas 200 |
+| FR-067 · Privacidad | `account.privacy.deleteHowTo` coincide **literal** con el texto aprobado. **Hallazgo menor:** el texto `partnerLater` («Cuando invites a tu pareja…») se muestra siempre, también con la pareja activa (`src/app/(app)/cuenta/privacidad/page.tsx:26`). **Corregido** en el #206: GO definitivo de GPT sobre `03601b3f` (run 49718174448) y merge en `96dd1db0` el 16 dic 2026 a las 15:28 UTC. Vercel en «success» y producción responde 200. Ahora «Privacidad y datos» elige el texto según el estado de la pareja: sin pareja, con invitación pendiente, con invitación vencida o cancelada, o con la pareja activa. Los fundadores aprobaron el texto y la corrección, literal: «si aprobamos el texto» y «Sí, corrígelo». La comprobación visual en producción con la pareja activa va dentro de V3, en el teléfono, sin agregar un punto nuevo. *Constancia:* esta celda decía «`[PENDIENTE]` la decisión de los fundadores: corregirlo o llevarlo al backlog» |
+| 390 y 1440 | Los mismos datos. A 390, sin scroll horizontal; a 1440, el diseño de escritorio propio |
+| Exportación (V3 y parte A de V10) | Con permiso del fundador («Sí, descárgala»): JSON, «Preparar archivo», «Archivo listo.». Leído en la página, sin guardarlo en disco: **JSON válido, pero con todas las listas vacías** (la cuenta no tiene movimientos). Muestra que la descarga funciona y que el JSON es válido; **no acredita la parte A de V10** ni el contenido (fila de V10, parte A) |
+
+**Observación para la parte B de V10 (nivel B).** La nota del gestor dice que la exportación no incluye créditos,
+cuentas ni patrimonio, la distribución mensual, el flujo ni las proyecciones. Esa lectura sale de una cuenta **vacía** y
+del texto de la hoja, que solo nombra movimientos, compartidos, liquidaciones, metas y presupuestos. **El código dice otra
+cosa:** `exportTransactions` también lee y añade al archivo, en JSON y en CSV, las recurrencias, la distribución, los
+créditos, Patrimonio, el flujo y las proyecciones (`src/lib/db/export.ts:46-66` y `:157`), cada una por su vista con
+privacidad. Con una cuenta sin datos, la exportación del 15 dic 2026 no puede mostrar si esas colecciones llegan con
+contenido. **Queda para la parte B de V10:** con datos reales, comprobar por tipo que el archivo trae los créditos, las
+cuentas, la distribución, el flujo y las proyecciones de cada uno, y nada privado del otro, contando registros sin pegar
+contenido. Que la hoja no los nombre es un desajuste de texto, sin decidir.
+
+### P9 · los movimientos de prueba de producción (paso 0 de T092)
+
+Decisión de los fundadores, literal: «anulalos o dejalos ahi sabemos q son de prueba». La 49 (P9) ya prevé anularlos
+desde la interfaz, con autorización, conservando la auditoría y verificando que no contaminen los totales.
+
+- **Dónde están:** los 3 movimientos activos están en la cuenta privada de un fundador y no se ven desde la otra cuenta (la
+  cuenta con la que el gestor hizo la exportación no tiene movimientos).
+- **Qué se hace:** se anulan como **primer paso de T092**, con ese fundador conectado, desde la interfaz ([guía de
+  configuración inicial](guia-configuracion-inicial.md), paso 0). En la interfaz es «Eliminar gasto», que anula el movimiento y conserva la auditoría. Después, ese fundador comprueba que no cuentan en
+  los totales de Yo, y los dos, que no aparecen en Nosotros.
+- **`[PENDIENTE]`:** fecha ___; los 3 anulados (sí/no) ___; los totales sin esos movimientos (sí/no) ___.
+
+### P5 · muestreo de los registros de FR-013 durante los 7 días
+
+Rige desde T094 y sustituye, por la aprobación expresa de la 49 (P5), la exigencia de cubrir los 7 días completos con
+ventanas de 1 hora (F118-4). **No afirma cobertura completa.**
+
+- **Ventanas declaradas:** cada fundador avisa al gestor cuando termina una sesión de uso. El gestor revisa los registros
+  de Vercel de producción dentro de la retención (1 hora en Hobby; la suscripción la comprueba la dueña) y anota la
+  ventana: el inicio, el fin y el número de líneas revisadas. Las horas sin revisar quedan como **no revisadas**, no
+  como limpias.
+- **Qué se busca:** las mismas familias de búsquedas de T098 (importes, tokens, correos, contraseñas, notas y
+  descripciones, nombres e ids), sin buscar con cifras ni datos reales: los patrones son genéricos.
+- **Qué se registra:** solo recuentos y PASS, FAIL o NO VERIFICADO por ventana. **No se exportan ni se copian registros**
+  ni fragmentos de ellos, y no se contrata infraestructura (ni drenajes ni planes de pago).
+- **Si aparece una fuga,** sigue siendo crítica: para el periodo y sigue la 25.5 (T096).
+- **Lo que no cubre:** la revisión repetida de FR-013 del nivel B sigue pendiente; el muestreo es su procedimiento, no su
+  cierre.
 
 ## Revalidación con datos reales (decisión 32.3)
 
