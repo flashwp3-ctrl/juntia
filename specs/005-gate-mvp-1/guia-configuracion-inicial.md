@@ -1,7 +1,7 @@
 # Guía de configuración inicial · T092, primera sesión con datos reales
 
 **Para:** los dos fundadores, en su primera sesión con datos reales (decisión 49, P4). **La prepara:** el gestor, a partir de la app tal
-como está en producción (`e2e268a4`), y comprobada otra vez sobre `1cbee116`, `dd62fd79`, `3aa0f5ed` y `5ccaded4`, el SHA definitivo: ningún texto que cita cambió. Las pantallas, los botones y los campos se nombran como aparecen en la interfaz
+como está en producción (`e2e268a4`), y comprobada otra vez sobre `1cbee116`, `dd62fd79`, `3aa0f5ed` y `5ccaded4` (SHA provisionales; el definitivo será el merge del PR que corrige el BLOQUEA de Impeccable): ningún texto que cita cambió. Las pantallas, los botones y los campos se nombran como aparecen en la interfaz
 (`src/lib/copy/es.ts` y `src/app/(app)/`).
 
 ## Antes de empezar
