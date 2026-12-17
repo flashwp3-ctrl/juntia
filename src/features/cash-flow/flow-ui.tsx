@@ -23,7 +23,7 @@ export const overline = `${overlineBase} text-ink-secondary`;
 export const meta = "text-[0.75rem] leading-[1.5] text-pretty text-ink-secondary";
 export const body = "text-[0.8125rem] leading-[1.45] text-pretty text-ink-secondary";
 export const cardClass = "flex flex-col gap-3 rounded-[22px] bg-overlay p-4 shadow-[0_0_0_1px_var(--color-border-subtle)] lg:p-[22px]";
-export const textLink = "inline-flex min-h-11 items-center gap-1 self-start rounded-[var(--radius-md)] text-[0.8125rem] font-semibold text-ink underline decoration-[var(--color-border-strong)] underline-offset-4 hover:decoration-current";
+export { textLink } from "@/components/ui/text-link";
 
 /** Las marcas de 11·1: «Registrado» (sólida), «Previsto» (punteada) y «Teórica». */
 // B5 de la pre-revisión del #193: sin íconos nuevos en AppIcon (haría correr todo a11y). «Registrado» y «Previsto» usan

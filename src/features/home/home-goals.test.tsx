@@ -114,3 +114,45 @@ describe("Inicio · Nosotros desde 1024 (F03 de la auditoría de Impeccable; com
     expect(cells(container).recent).toContain("lg:row-start-1 lg:row-span-2");
   });
 });
+
+// Decisión de Alejandro (17 dic 2026), a «En Inicio, sin gastos ni metas, aparecen dos estados vacíos seguidos… ¿Cómo lo
+// dejamos?»: «Fila compacta (Recomendado)». Con el mes vacío y sin metas, Metas es una fila (título, bandera de 20 px, la frase
+// y «Crear una meta» como enlace de 44 px); sustituye a VI1 solo en ese caso.
+describe("Inicio vacío sin metas: Metas en una fila compacta (Alejandro, 17 dic 2026)", () => {
+  const compact = (container: HTMLElement) => container.querySelector<HTMLElement>("[data-goals-compact]");
+
+  it("Nosotros, mes vacío y sin metas: la fila compacta, sin la segunda ficha de 88, con un solo enlace de 44 px", () => {
+    const { container } = wrap(<CoupleHomeView month="2026-12" today="2026-12-17" summary={{ totalMinor: "0", count: 0, byCategory: {} }} balance={computeBalance([], [], beforeSettlement.members)} rows={[]} members={members} goals={goals("0", [])} />);
+    const row = compact(container)!;
+    expect(row).not.toBeNull();
+    expect(within(row).getByRole("heading", { level: 2, name: copy.goals.home.module })).toBeTruthy();
+    expect(row.textContent).toContain(copy.goals.home.createHint);
+    expect(row.querySelector("[data-state-chip]")).toBeNull();
+    expect(row.querySelector("[data-goals-empty]")).toBeNull();
+    expect(row.querySelector("[data-icon='flag-banner']")?.closest("svg")?.getAttribute("width") ?? row.querySelector("[data-icon='flag-banner']")?.getAttribute("width")).toBe("20");
+    const links = within(row).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute("href")).toBe("/metas");
+    expect(links[0].textContent).toBe(copy.goals.home.create);
+    expect(links[0].className).toContain("min-h-11");
+    // La única ficha de 88 de la pantalla es la del vacío de gastos.
+    expect(container.querySelectorAll("[data-state-chip]")).toHaveLength(1);
+  });
+
+  it("Nosotros con gastos en el mes y sin metas: sigue VI1 (la ficha de 88 en el módulo)", () => {
+    const { container } = wrap(<CoupleHomeView month="2026-10" today="2026-10-31" summary={summary} balance={balance} rows={rows} members={members} goals={goals("0", [])} />);
+    expect(compact(container)).toBeNull();
+    expect(container.querySelector("[data-goals-empty] [data-state-chip]")).not.toBeNull();
+  });
+
+  it("Nosotros, mes vacío con metas: la pila, no la fila compacta", () => {
+    const { container } = wrap(<CoupleHomeView month="2026-12" today="2026-12-17" summary={{ totalMinor: "0", count: 0, byCategory: {} }} balance={computeBalance([], [], beforeSettlement.members)} rows={[]} members={members} goals={goals("0")} />);
+    expect(compact(container)).toBeNull();
+    expect(screen.getByRole("link", { name: /^Japón, meta compartida/ })).toBeTruthy();
+  });
+
+  it("Yo, mes vacío y sin metas ni aportes: no aparece Metas (el mismo caso no existe en Yo)", () => {
+    const { container } = wrap(<HomeView rows={[]} month="2026-12" today="2026-12-17" goals={goals("0", [])} />);
+    expect(container.querySelector("[data-goals-home]")).toBeNull();
+  });
+});

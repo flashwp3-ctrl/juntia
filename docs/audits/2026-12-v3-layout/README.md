@@ -1,6 +1,6 @@
 # V3 en el iPhone: Inicio vacío, Registrar un crédito y Calendario (17 de diciembre de 2026)
 
-Alejandro probó V3 en el iPhone (PWA, oscuro, ~390 px) sobre `main` = `e8d7a56f` y reportó tres cosas. Este PR corrige la 2 y la 3. La 1 queda como propuesta para los fundadores.
+Alejandro probó V3 en el iPhone (PWA, oscuro, ~390 px) sobre `main` = `e8d7a56f` y reportó tres cosas. Este PR corrige las tres; la 1, con la decisión de Alejandro del mismo día.
 
 **Capturas:**
 - **Arnés local:** vite y Playwright, con el `AppShell` real, la barra inferior y los formularios reales; las acciones del servidor están simuladas. WebKit a 390×844 y Chromium a 1440×900, en claro y en oscuro.
@@ -9,25 +9,29 @@ Alejandro probó V3 en el iPhone (PWA, oscuro, ~390 px) sobre `main` = `e8d7a56f
   - `-final-` es la misma página desplazada hasta el final.
 - **El arnés no está commiteado.** En las capturas el selector marca «Yo» porque arranca sin la cookie del contexto. El formulario sí es el de Nosotros: «Se registra en Nosotros».
 
-## 1 · Inicio en Nosotros, sin datos: «Metas» fuera de lugar · propuesta, sin cambios
+## 1 · Inicio en Nosotros, sin datos: «Metas» fuera de lugar · corregido (fila compacta)
 
 > «el inicio se siente raro ese metas q aparece ahi abajo no alineado y como fuera de lugar»
 
-**Qué hay.**
-- Arriba, el vacío de gastos: centrado, con la ficha de 88, el título, el texto y «Anotar el primero».
-- Debajo, el módulo «Metas»: título a la izquierda y otra ficha de 88, también a la izquierda, con su frase y «Crear una meta» como acción secundaria.
+**Causa.** No era una desviación: era **VI1** de la pasada visual (`ae2b3705`, «ya» de los fundadores, 16 dic 2026). `docs/design/` no tiene un comp de «Inicio vacío».
+- Con el mes vacío y sin metas salían dos estados vacíos completos, uno debajo del otro: el de gastos, centrado, y el de Metas, a la izquierda, con la misma ficha de 88.
+- Se leían como dos pantallas vacías y no como una pantalla con un módulo secundario.
 
-**Por qué es así.** El código no se apartó de nada aprobado: es **VI1** de la pasada visual (`ae2b3705`, «ya» de los fundadores el 16 de diciembre de 2026).
-- VI1 quitó la caja punteada, porque el punteado significa «pendiente», y puso la ficha de 88 de los estados vacíos con el texto y una sola acción.
-- `docs/design/` no tiene un comp de «Inicio vacío»; solo tiene capturas del app shell. El criterio vigente es VI1.
-- `src/features/home` no cambió desde VI1, así que las capturas `inicio-nos-vacio-{390,1440}-{claro,oscuro}-actual.png` son las de `despues/` de `docs/audits/2026-12-visual-vi1-vi3/`.
+**Decisión.** Alejandro, 17 de diciembre de 2026. El gestor le preguntó: «En Inicio, sin gastos ni metas, aparecen dos estados vacíos seguidos… ¿Cómo lo dejamos?». Las opciones eran fila compacta, centrar Metas o dejarlo como está. Respondió: **«Fila compacta (Recomendado)»**. Sustituye a VI1 solo en ese caso (spec §GoalStack, «Metas en Inicio, sin metas»).
 
-**Diagnóstico.** Con el mes vacío hay dos estados vacíos completos, uno debajo del otro, con la misma ficha de 88 y dos alineaciones distintas (centrado y a la izquierda). Se leen como dos pantallas vacías y no como una pantalla con un módulo secundario.
+**Arreglo** (`GoalsModule` con `emptyMonth`):
+- Con el mes vacío y sin metas ni solicitudes, Metas es una fila: el título, la bandera a 20 px en línea con la frase actual y «Crear una meta» como enlace de texto del sistema (`textLink`, `min-h-11`: 44 px medidos). `textLink` era de Flujo; pasa a `src/components/ui/text-link.ts` y Flujo lo reexporta, así Inicio no importa Flujo (las guardias de imports de `a11y-select` y `e2e-select` lo exigen).
+- Sin la segunda ficha de 88 y, a 1440, sin la tarjeta del módulo. Sin texto nuevo.
+- **Con gastos en el mes y sin metas, sigue VI1.** Ahí el módulo es una celda del bento y es el único vacío de la pantalla, así que no compite con otro. No lo cambié.
+- **En Yo:** con el mes vacío y sin metas ni aportes, el módulo no aparece, así que el caso no existe. Si hay aportes del mes pero ninguna meta en la pila, aplica la misma fila.
 
-**Propuesta, para que la decidan los fundadores.**
-- **A (recomendada).** Con el mes vacío, Metas queda como una fila compacta del módulo: el título «Metas», el ícono de la bandera a 20 px en línea con la frase y «Crear una meta» como enlace o botón secundario, sin una segunda ficha de 88. El único vacío grande de la pantalla es el de gastos. Sin texto nuevo.
-- **B.** Centrar también el vacío de Metas (ficha, texto y acción), para que las dos piezas compartan eje. Conserva las dos fichas grandes.
-- **C.** Dejarlo como está (VI1).
+**Capturas:** `inicio-nos-vacio-{390,1440}-{claro,oscuro}-{antes,despues}.png`, de página completa, con el mismo arnés. En el arnés los títulos salen sin la serif, porque no carga `next/font`.
+
+**Pruebas** (`home-goals.test.tsx`):
+- Nosotros con el mes vacío y sin metas: la fila, sin ficha, con un solo enlace de 44 px y una sola ficha de 88 en la pantalla. Falla con `e8d7a56f`.
+- Con gastos y sin metas: VI1.
+- Con el mes vacío y con metas: la pila.
+- Yo con el mes vacío y sin metas: sin módulo.
 
 ## 2 · Registrar un crédito (`/plan/creditos/nuevo`): el botón fijo sobre la barra y el hueco al final · corregido
 
@@ -77,6 +81,7 @@ Capturas: `recurrentes-calendario-{390,1440}-{claro,oscuro}-{antes,despues}.png`
 
 ## Para comprobar en el iPhone
 
-1. Plan → Créditos → Registrar, en Nosotros: al entrar, «Cuota del banco» se ve entera y no hay botón fijo sobre la barra. Al final están «Registrar el crédito» y «Cancelar» dentro de la tarjeta, sin hueco grande debajo.
-2. En el detalle de un crédito, editar: la hoja sigue con el pie fijo, como antes.
-3. Recurrentes → Calendario: hay aire entre el segmentado y las flechas del mes, y al cargar no salta.
+1. Inicio en Nosotros con el mes vacío y sin metas: un solo vacío grande, el de gastos. Debajo, «Metas» en una fila, con la bandera pequeña, la frase y «Crear una meta» como enlace, fácil de tocar.
+2. Plan → Créditos → Registrar, en Nosotros: al entrar, «Cuota del banco» se ve entera y no hay botón fijo sobre la barra. Al final están «Registrar el crédito» y «Cancelar» dentro de la tarjeta, sin hueco grande debajo.
+3. En el detalle de un crédito, editar: la hoja sigue con el pie fijo, como antes.
+4. Recurrentes → Calendario: hay aire entre el segmentado y las flechas del mes, y al cargar no salta.
