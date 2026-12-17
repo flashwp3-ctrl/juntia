@@ -296,7 +296,7 @@ describe("V3 · separación entre el segmentado y la fila del mes", () => {
     expect(root.className).toMatch(/(^| )pt-4( |$)/);
     expect(root.className).toMatch(/(^| )lg:pt-6( |$)/);
     const { CalendarSkeleton } = await import("./calendar-skeleton");
-    const skeleton = render(<CalendarSkeleton />).container.querySelector<HTMLElement>(".gap-5")!;
+    const skeleton = render(<CalendarSkeleton />).container.querySelector<HTMLElement>("[data-skeleton-of='recurrentes-calendario'] > [aria-hidden]")!;
     expect(skeleton.className).toMatch(/(^| )pt-4( |$)/);
     expect(skeleton.className).toMatch(/(^| )lg:pt-6( |$)/);
   });

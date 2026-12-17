@@ -151,6 +151,16 @@ describe("Inicio vacío sin metas: Metas en una fila compacta (Alejandro, 17 dic
     expect(screen.getByRole("link", { name: /^Japón, meta compartida/ })).toBeTruthy();
   });
 
+  // Extensión del gestor por coherencia (no elección del fundador): en Yo, sin movimientos del mes, con aportes y sin metas en la
+  // pila, Metas aparece por lo apartado y va en la misma fila compacta.
+  it("Yo, sin movimientos, con aportes del mes y sin metas: la fila compacta, sin ficha de 88 en Metas", () => {
+    const { container } = wrap(<HomeView rows={[]} month="2026-12" today="2026-12-17" goals={goals("50000000", [])} />);
+    const row = compact(container)!;
+    expect(row).not.toBeNull();
+    expect(row.querySelector("[data-state-chip]")).toBeNull();
+    expect(within(row).getByRole("link", { name: copy.goals.home.create }).getAttribute("href")).toBe("/metas");
+  });
+
   it("Yo, mes vacío y sin metas ni aportes: no aparece Metas (el mismo caso no existe en Yo)", () => {
     const { container } = wrap(<HomeView rows={[]} month="2026-12" today="2026-12-17" goals={goals("0", [])} />);
     expect(container.querySelector("[data-goals-home]")).toBeNull();

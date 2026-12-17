@@ -20,10 +20,10 @@ Alejandro probó V3 en el iPhone (PWA, oscuro, ~390 px) sobre `main` = `e8d7a56f
 **Decisión.** Alejandro, 17 de diciembre de 2026. El gestor le preguntó: «En Inicio, sin gastos ni metas, aparecen dos estados vacíos seguidos… ¿Cómo lo dejamos?». Las opciones eran fila compacta, centrar Metas o dejarlo como está. Respondió: **«Fila compacta (Recomendado)»**. Sustituye a VI1 solo en ese caso (spec §GoalStack, «Metas en Inicio, sin metas»).
 
 **Arreglo** (`GoalsModule` con `emptyMonth`):
-- Con el mes vacío y sin metas ni solicitudes, Metas es una fila: el título, la bandera a 20 px en línea con la frase actual y «Crear una meta» como enlace de texto del sistema (`textLink`, `min-h-11`: 44 px medidos). `textLink` era de Flujo; pasa a `src/components/ui/text-link.ts` y Flujo lo reexporta, así Inicio no importa Flujo (las guardias de imports de `a11y-select` y `e2e-select` lo exigen).
+- En el vacío de Inicio y sin metas ni solicitudes, Metas es una fila. En Nosotros, el vacío es «sin gastos compartidos» (04·6, `nothingYet`): ninguna fila en el mes y nunca un pago ni una liquidación. En Yo, «sin movimientos del mes». La fila lleva el título, la bandera a 20 px en línea con la frase actual y «Crear una meta» como enlace de texto del sistema (`textLink`, `min-h-11`: 44 px medidos). `textLink` era de Flujo; pasa a `src/components/ui/text-link.ts` y Flujo lo reexporta, así Inicio no importa Flujo (las guardias de imports de `a11y-select` y `e2e-select` lo exigen).
 - Sin la segunda ficha de 88 y, a 1440, sin la tarjeta del módulo. Sin texto nuevo.
-- **Con gastos en el mes y sin metas, sigue VI1.** Ahí el módulo es una celda del bento y es el único vacío de la pantalla, así que no compite con otro. No lo cambié.
-- **En Yo:** con el mes vacío y sin metas ni aportes, el módulo no aparece, así que el caso no existe. Si hay aportes del mes pero ninguna meta en la pila, aplica la misma fila.
+- **Fuera de ese vacío y sin metas, sigue VI1.** Eso incluye a Nosotros con historial y el mes vacío. Ahí el módulo es una celda del bento y es el único vacío de la pantalla, así que no compite con otro. No lo cambié.
+- **En Yo:** sin movimientos del mes y sin metas ni aportes, el módulo no aparece, así que el caso no existe. Si hay aportes del mes pero ninguna meta en la pila, aplica la misma fila. Esto es una extensión del gestor por coherencia, no una elección del fundador; tiene prueba.
 
 **Capturas:** `inicio-nos-vacio-{390,1440}-{claro,oscuro}-{antes,despues}.png`, de página completa, con el mismo arnés. En el arnés los títulos salen sin la serif, porque no carga `next/font`.
 
@@ -31,7 +31,8 @@ Alejandro probó V3 en el iPhone (PWA, oscuro, ~390 px) sobre `main` = `e8d7a56f
 - Nosotros con el mes vacío y sin metas: la fila, sin ficha, con un solo enlace de 44 px y una sola ficha de 88 en la pantalla. Falla con `e8d7a56f`.
 - Con gastos y sin metas: VI1.
 - Con el mes vacío y con metas: la pila.
-- Yo con el mes vacío y sin metas: sin módulo.
+- Yo sin movimientos y sin metas: sin módulo.
+- Yo sin movimientos, con aportes del mes y sin metas: la fila compacta.
 
 ## 2 · Registrar un crédito (`/plan/creditos/nuevo`): el botón fijo sobre la barra y el hueco al final · corregido
 
@@ -58,7 +59,7 @@ Alejandro probó V3 en el iPhone (PWA, oscuro, ~390 px) sobre `main` = `e8d7a56f
 | «Registrar el crédito» al entrar | 720–772 px: sobre «Cuota del banco» (708) y tocando la barra (770) | al final del formulario (1377 px), fuera de la vista inicial |
 | De «Cancelar» al borde de la tarjeta, al final | 38 px en el arnés, sin área segura (unos 72 en el iPhone) | 18 px, el relleno de la tarjeta |
 
-Capturas: `credito-nuevo-{390,1440}-{claro,oscuro}-{antes,despues}.png` y `credito-nuevo-390-{claro,oscuro}-final-{antes,despues}.png`.
+Capturas: `credito-nuevo-390-{claro,oscuro}-{antes,despues}.png` y `credito-nuevo-390-{claro,oscuro}-final-{antes,despues}.png`. A 1440 no cambia nada, porque todo el pie fijo es `max-md`: las capturas de antes y después eran idénticas y no se incluyen.
 
 **Prueba** (`credits.test.tsx`): en la página, «Registrar el crédito» no está en `[data-sheet-dock]` y sus acciones no llevan `sticky`, área segura ni `-mx-5`; en la hoja sigue en el pie fijo. Falla con `e8d7a56f`.
 

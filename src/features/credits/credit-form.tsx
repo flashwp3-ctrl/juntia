@@ -200,7 +200,7 @@ export function CreditForm({ context, today, credit: current = null, events = []
 }
 
 /** La edición dentro del detalle, en una hoja (09·1). */
-export function CreditFormSheet({ open, onOpenChange, ...props }: FormProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function CreditFormSheet({ open, onOpenChange, ...props }: Omit<FormProps, "page"> & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <GuardedSheet open={open} onOpenChange={onOpenChange} title={props.credit ? f.editTitle : f.createTitle} adaptive expanded>
       {open ? <CreditForm {...props} onCancel={() => onOpenChange(false)} /> : null}
