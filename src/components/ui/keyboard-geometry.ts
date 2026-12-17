@@ -46,6 +46,27 @@ export function sheetMaxHeight({ inset, visible }: Pick<KeyboardGeometry, "inset
   return visible === null ? `calc(${layout})` : `min(${layout}, ${Math.max(0, visible - SHEET_TOP_GAP)}px)`;
 }
 
+/**
+ * M2 del pase de Impeccable sobre 5ccaded4 (Alejandro, 17 dic 2026, a la pregunta del gestor «¿Hago que el pie baje con el
+ * contenido cuando el teclado deja poco espacio?»: «me voy con tus recoemdnaciones pero q se pruebe bien»). Con el teclado
+ * abierto, el área de la hoja mide lo visible − 96. Si lo que queda por encima del pie fijo no alcanza para un campo con su
+ * etiqueta y los márgenes con que se lleva a la vista (`revealDelta`, 12 + 12), el pie vuelve al flujo, al final del contenido.
+ *
+ * 120 px: el campo más alto de las hojas (el monto de Anotar, 62 px) + su etiqueta (~20 px) + 6 de separación + 24 de márgenes
+ * = 112, redondeado a 120. A 375×667 con teclado, el área mide 235 px y el pie 136–195: quedan 40–99 px y el pie va al flujo.
+ * A 440×956 con teclado, el área mide 524 px y el pie a lo sumo 188: quedan 336 y sigue fijo.
+ */
+export const DOCK_MIN_ROOM = 120;
+/** Para volver a fijo hace falta un poco más que para salir (el pie no oscila si su alto cambia unos px al escribir). */
+export const DOCK_HYSTERESIS = 16;
+
+/** `true`: el pie va al flujo. Sin teclado, nunca (el texto ampliado lo resuelve su propia consulta de contenedor). */
+export function dockInFlow({ keyboard, visible, dock, inFlow }: { keyboard: boolean; visible: number | null; dock: number; inFlow: boolean }): boolean {
+  if (!keyboard || visible === null || dock <= 0) return false;
+  const room = visible - SHEET_TOP_GAP - dock;
+  return room < DOCK_MIN_ROOM + (inFlow ? DOCK_HYSTERESIS : 0);
+}
+
 /** Bordes verticales en px de pantalla (`getBoundingClientRect`). */
 export type Span = { top: number; bottom: number };
 

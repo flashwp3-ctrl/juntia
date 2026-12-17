@@ -52,8 +52,8 @@ export const fillSignIn = async (page: Page, email: string, password: string) =>
 /** Lleva la página al estado de la entrada. Cada caso espera el texto que lo prueba. */
 export async function reach(page: Page, entry: RouteEntry, index: number) {
   await reachState(page, entry, index);
-  // Axe audita el estado en reposo: el puntero que acaba de pulsar no deja un botón en hover. El contraste de
-  // action.primaryHover en oscuro (4,32:1 con text.onAction) es un hallazgo de tokens que se reporta aparte.
+  // Axe audita el estado en reposo: el puntero que acaba de pulsar no deja un botón en hover. (action.primaryHover en oscuro
+  // quedaba en 4,32:1 con text.onAction; desde el 17 dic 2026 es #46765E, con 4,56:1: P3 del pase de Impeccable sobre 5ccaded4.)
   if (entry.prepare) await page.mouse.move(0, 0);
 }
 

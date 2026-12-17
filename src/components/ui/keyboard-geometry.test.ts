@@ -2,7 +2,7 @@
 // ADR-026). Las cifras son las de un iPhone de 956 px CSS de alto con el teclado (≈ 380 px con la barra de sugerencias).
 // No sustituyen la comprobación en el teléfono: fijan la fórmula.
 import { describe, expect, it } from "vitest";
-import { keyboardGeometry, revealDelta, SHEET_TOP_GAP, sheetMaxHeight } from "./keyboard-geometry";
+import { dockInFlow, keyboardGeometry, revealDelta, SHEET_TOP_GAP, sheetMaxHeight } from "./keyboard-geometry";
 
 const LAYOUT = 956;
 const VISIBLE = 576; // 956 − 380 del teclado
@@ -101,5 +101,60 @@ describe("revealDelta", () => {
 
   it("si el campo no cabe, manda su borde superior (la etiqueta)", () => {
     expect(revealDelta({ container, target: { top: 500, bottom: 1200 } })).toBe(88);
+  });
+});
+
+// M2 del pase de Impeccable sobre 5ccaded4 (Alejandro, 17 dic 2026: «me voy con tus recoemdnaciones pero q se pruebe bien»). A
+// 375×667 con el teclado, el área de la hoja mide 235 px y el pie fijo 136–195: el campo enfocado quedaba 8–36 px debajo.
+describe("dockInFlow · el pie fijo vuelve al flujo cuando el teclado no deja sitio para un campo con su etiqueta", () => {
+  it("el umbral, en los dos sentidos, con histéresis", () => {
+    const visible = 96 + 300; // área de 300 px
+    // Sale al flujo si quedan menos de 120 px por encima del pie…
+    expect(dockInFlow({ keyboard: true, visible, dock: 181, inFlow: false })).toBe(true); // quedan 119
+    expect(dockInFlow({ keyboard: true, visible, dock: 180, inFlow: false })).toBe(false); // quedan 120
+    // …y vuelve a fijo solo con 120 + 16: un pie que crece o se encoge unos px al escribir no oscila.
+    expect(dockInFlow({ keyboard: true, visible, dock: 170, inFlow: true })).toBe(true); // quedan 130
+    expect(dockInFlow({ keyboard: true, visible, dock: 164, inFlow: true })).toBe(false); // quedan 136
+  });
+
+  it("sin teclado, sin medida del viewport o sin pie, sigue fijo", () => {
+    expect(dockInFlow({ keyboard: false, visible: 331, dock: 195, inFlow: false })).toBe(false);
+    expect(dockInFlow({ keyboard: false, visible: 331, dock: 195, inFlow: true })).toBe(false);
+    expect(dockInFlow({ keyboard: true, visible: null, dock: 195, inFlow: false })).toBe(false);
+    expect(dockInFlow({ keyboard: true, visible: 331, dock: 0, inFlow: false })).toBe(false);
+  });
+
+  it("a 440×956 con el teclado (área de 524 px), el pie más alto (188 px) sigue fijo", () => {
+    expect(dockInFlow({ keyboard: true, visible: 620, dock: 188, inFlow: false })).toBe(false);
+  });
+
+  // Los cinco casos de M2 de la auditoría, a 375×667 con el teclado (alto visible 331): el alto del pie, el del campo enfocado
+  // (`focus`, medido) y su etiqueta (20 px + 6 de separación). El campo se lleva a la vista con `revealDelta`, como la hoja.
+  const LABEL = 26;
+  const cases = [
+    { sheet: "Anotar, Nosotros", dock: 148, field: 62 },
+    { sheet: "Anotar, Nosotros (porcentaje)", dock: 148, field: 62 },
+    { sheet: "Editar gasto, Nosotros", dock: 148, field: 62 },
+    { sheet: "Patrimonio, revisar", dock: 195, field: 24 },
+    { sheet: "Presupuesto, editar («Límite mensual»)", dock: 180, field: 51 },
+  ];
+  it.each(cases)("$sheet: el pie va al flujo y el campo con su etiqueta queda entero a la vista (antes, debajo del pie)", ({ dock, field }) => {
+    const visible = 331;
+    const container = { top: 96, bottom: 96 + visible - SHEET_TOP_GAP }; // el área: 235 px
+    const inFlow = dockInFlow({ keyboard: true, visible, dock, inFlow: false });
+    expect(inFlow).toBe(true);
+    // El campo, abajo del área (donde lo dejaba el contenido) y con su etiqueta encima.
+    const target = { top: container.bottom - 40, bottom: container.bottom - 40 + LABEL + field };
+    const shown = (covered: number) => {
+      const delta = revealDelta({ container, target, coveredBottom: covered });
+      return { top: target.top - delta, bottom: target.bottom - delta, limit: container.bottom - covered };
+    };
+    // Con el pie fijo (como en 5ccaded4), el final del campo queda debajo del pie.
+    const fixed = shown(dock);
+    expect(fixed.bottom).toBeGreaterThan(fixed.limit);
+    // En el flujo, el pie no tapa: la etiqueta y el campo, enteros entre el borde de arriba y el de abajo del área.
+    const flow = shown(0);
+    expect(flow.top).toBeGreaterThanOrEqual(container.top);
+    expect(flow.bottom).toBeLessThanOrEqual(flow.limit);
   });
 });

@@ -11,12 +11,13 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as m from "motion/react-m";
 import { AnimatePresence, animate, useMotionValue, useReducedMotion } from "motion/react";
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { copy } from "@/lib/copy/es";
 import { dialog, sheet, sheetDismiss } from "@/lib/motion/tokens";
 import { AppIcon } from "./app-icon";
 import { DIALOG_FRAME_ANCHORED, DIALOG_PANEL_HEIGHT, SheetCloseContext, useDiscardGuard, useSheetClose } from "./modal";
-import { keyboardGeometry, revealDelta, sheetMaxHeight, type KeyboardGeometry } from "./keyboard-geometry";
+import { dockInFlow, keyboardGeometry, revealDelta, SHEET_TOP_GAP, sheetMaxHeight, type KeyboardGeometry } from "./keyboard-geometry";
 import { useReturnFocus } from "./return-focus";
 type BottomSheetProps = {
   open: boolean;
@@ -90,9 +91,11 @@ export const SHEET_BARE_PB = "max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(s
  * relleno inferior con el área segura (sin teclado) y, encima del botón, el resumen o el aviso que le corresponda. Desde 768 px
  * (diálogo) no es fijo y el relleno es el del panel. Cuando hay pie, el área (o el contenido `bare`) no suma su propio relleno.
  * Con el texto ampliado (el área, `@container/sheet`, mide 16 rem o menos), vuelve al flujo, como el pie de Anotar (M4 del #207):
- * fijo, con aviso, Cancelar y Guardar apilados, taparía casi todo el formulario.
+ * fijo, con aviso, Cancelar y Guardar apilados, taparía casi todo el formulario. Con el teclado, si el pie no deja sitio para un
+ * campo con su etiqueta (`dockInFlow`, keyboard-geometry.ts), también vuelve al flujo (`data-dock-flow` en la hoja; M2 del pase
+ * de Impeccable sobre 5ccaded4).
  */
-export const SHEET_DOCK = "@max-[16rem]/sheet:!static max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:z-[1] max-md:-mx-5 max-md:bg-overlay max-md:px-5 max-md:pt-2 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]";
+export const SHEET_DOCK = "@max-[16rem]/sheet:!static in-data-[dock-flow]:!static max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:z-[1] max-md:-mx-5 max-md:bg-overlay max-md:px-5 max-md:pt-2 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]";
 
 /** El pie fijo de una hoja (ver `SHEET_DOCK`): la acción principal y lo que va con ella. */
 export function SheetDock({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -156,18 +159,26 @@ export function SheetCloseButton({ label = copy.primitives.close, onClose, busy 
 // En horizontal, con viewportFit "cover" (enmienda de ADR-026), la hoja de ancho completo no se mete bajo la isla dinámica.
 const SHEET_PX = "pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))]";
 
-const NO_KEYBOARD: KeyboardGeometry = { inset: 0, visible: null, keyboard: false };
+/** `pan`: lo que iOS desplazó el viewport visual (`offsetTop`), ya descontado de `inset`. */
+type SheetKeyboard = KeyboardGeometry & { pan: number };
+const NO_KEYBOARD: SheetKeyboard = { inset: 0, visible: null, keyboard: false, pan: 0 };
 /** El teclado nativo medido con `visualViewport` (keyboard-geometry.ts): el `bottom` de la hoja, el alto visible y si hay teclado. */
-function useKeyboardGeometry(active: boolean): KeyboardGeometry {
-  const [geometry, setGeometry] = useState<KeyboardGeometry>(NO_KEYBOARD);
+function useKeyboardGeometry(active: boolean): SheetKeyboard {
+  const [geometry, setGeometry] = useState<SheetKeyboard>(NO_KEYBOARD);
   useEffect(() => {
     const viewport = typeof window !== "undefined" ? window.visualViewport : null;
     if (!active || !viewport) return;
-    const update = () => {
-      const next = keyboardGeometry(Math.max(window.innerHeight, document.documentElement.clientHeight), viewport);
-      setGeometry((prev) => (prev.inset === next.inset && prev.visible === next.visible && prev.keyboard === next.keyboard ? prev : next));
+    const measure = () => {
+      const base = keyboardGeometry(Math.max(window.innerHeight, document.documentElement.clientHeight), viewport);
+      const next = { ...base, pan: base.visible === null ? 0 : Math.max(0, Math.round(viewport.offsetTop)) };
+      setGeometry((prev) => (prev.inset === next.inset && prev.visible === next.visible && prev.keyboard === next.keyboard && prev.pan === next.pan ? prev : next));
     };
-    update();
+    // B1 del pase de Impeccable sobre 5ccaded4 (con «Reducir movimiento», liquidar y presupuesto-crear): `resize` y `scroll` del
+    // viewport visual llegan antes del pintado, pero el render que mueve la hoja llegaba un cuadro después, y en ese cuadro
+    // la hoja se veía desplazada lo que iOS movió la página (−4 px de borde superior con 72 px de desplazamiento). Ahora se
+    // aplica antes de pintar.
+    const update = () => flushSync(measure);
+    measure();
     viewport.addEventListener("resize", update);
     viewport.addEventListener("scroll", update);
     return () => { viewport.removeEventListener("resize", update); viewport.removeEventListener("scroll", update); setGeometry(NO_KEYBOARD); };
@@ -234,37 +245,51 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   const gesture = useRef<{ id: number; startY: number; lastY: number; lastT: number; velocity: number } | null>(null);
   const keyboard = useKeyboardGeometry(open);
   const inset = keyboard.inset;
+  // El spring mueve solo lo que tapa el teclado (`inset + pan`). Lo que iOS desplaza el viewport visual (`pan`) se resta
+  // en cada cuadro, sin spring: no es un movimiento de la hoja, y con spring el borde superior salía por arriba (B1).
+  const pan = keyboard.pan;
+  const panNow = useRef(pan);
   // El borde inferior acompaña al teclado con el spring de la hoja (el mismo del alto, más abajo); con movimiento reducido o
   // al abrir, sin transición. Antes era una transición CSS de 240 ms, distinta del spring con que cambiaba el alto.
   // React escribe el `bottom` final; antes de pintar, este efecto lo devuelve al de antes y lo lleva al nuevo con el spring.
   const sheetNode = useRef<HTMLDivElement | null>(null);
-  const lift = useRef<{ value: number; running: { stop: () => void } | null; open: boolean; target: number }>({ value: 0, running: null, open: false, target: 0 });
+  const lift = useRef<{ value: number; running: { stop: () => void } | null; open: boolean; target: number; follow: { update: (value: number) => void; done: () => void } | null }>({ value: 0, running: null, open: false, target: 0, follow: null });
   useLayoutEffect(() => {
     const node = sheetNode.current;
     const current = lift.current;
     // Al cerrar con el teclado abierto, la hoja sale y el borde baja a 0 con el mismo spring desde ese mismo commit, mientras
     // la hoja todavía está (revisión del #210, N1: saltaba a 0).
-    const target = open ? inset : 0;
+    // Durante la salida se conserva el desplazamiento de antes: el spring sigue en la misma escala (`inset + pan`) y la hoja baja
+    // de forma continua. Si se pusiera en 0 en el commit del cierre, `place(from)` la subía de golpe lo desplazado (revisión 1
+    // del #213, MAYOR 2).
+    if (open) panNow.current = pan;
+    const place = (value: number) => { if (node && !asDialog) node.style.bottom = `${Math.max(0, value - panNow.current)}px`; };
+    const target = open ? inset + pan : 0;
     // Un commit siguiente de la salida (el teclado que vuelve a 0) no reinicia el spring que ya va a 0 (segunda revisión).
     if (!open && !current.open && current.running && current.target === 0) return;
+    // Solo cambió el desplazamiento: el spring (si va) sigue igual y el borde se corrige ya.
+    if (open && current.open && target === current.target) { place(current.value); return; }
     current.running?.stop();
     current.running = null;
+    // El alto que seguía al borde anterior se suelta aquí; si el alto máximo cambió en este commit, el efecto del alto lo
+    // vuelve a enganchar a este spring (B1, más abajo).
+    current.follow = null;
     const from = current.value;
     current.value = target;
     current.target = target;
     const opening = open && !current.open;
     current.open = open;
     // Al abrir, sin transición, y con el borde donde va (si se reabre durante la salida, no queda uno intermedio).
-    if (opening && node && !asDialog) node.style.bottom = `${target}px`;
-    if (!node || opening || asDialog || reduced || from === target) return;
-    node.style.bottom = `${from}px`;
+    if (opening) place(target);
+    if (!node || opening || asDialog || reduced || from === target) { if (!opening) place(target); return; }
+    place(from);
     current.value = from;
     current.running = animate(from, target, {
       ...sheet,
-      onUpdate: (value) => { current.value = value; node.style.bottom = `${value}px`; },
-      onComplete: () => { current.value = target; current.running = null; },
+      onUpdate: (value) => { current.value = value; place(value); current.follow?.update(value); },
+      onComplete: () => { current.value = target; current.running = null; place(target); const follow = current.follow; current.follow = null; follow?.done(); },
     });
-  }, [inset, open, asDialog, reduced]);
+  }, [inset, pan, open, asDialog, reduced]);
   useEffect(() => () => lift.current.running?.stop(), []);
   // Una nueva petición de parada desde fuera (o una nueva apertura) manda sobre la que dejó el arrastre.
   const request = `${expandedProp}-${open}`;
@@ -323,21 +348,36 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   const resizing = useRef(false);
   const fixedHeight = useRef<string | undefined>(undefined);
   const maxHeight = useRef(max);
+  // B1 del pase de Impeccable sobre 5ccaded4 (17 dic 2026): el alto que sigue al teclado. Lo da el efecto del alto (más abajo).
+  const retarget = useRef<(() => boolean) | null>(null);
+  const lastMax = useRef(max);
   useLayoutEffect(() => {
     fixedHeight.current = draggable && expanded ? max : undefined;
     maxHeight.current = max;
+    const maxChanged = lastMax.current !== max;
+    lastMax.current = max;
     const node = body.current;
     // Segunda revisión del #210 (M1): durante la salida, el área se queda como estaba. Al cerrar, el teclado vuelve a 0 y el
     // máximo crece: escribirlo hacía saltar el borde superior unos 336 px hacia arriba mientras la hoja bajaba.
     if (!node || !open) return;
     // Como diálogo, el panel manda: no quedan el máximo ni el alto de la hoja (al cruzar 768 px con la hoja abierta).
     if (asDialog) { node.style.maxHeight = ""; node.style.height = ""; return; }
+    // B1 del pase de Impeccable sobre 5ccaded4 (17 dic 2026; «al abrir o cerrar el teclado, la hoja sale por arriba de la
+    // pantalla», 20 de 28 hojas): iOS avisa del teclado en varios eventos de resize. Con cada uno, `lift` retargeteaba el
+    // `bottom`, pero el alto máximo nuevo se ignoraba mientras el alto se interpolaba (y el alto arrancaba un cuadro tarde, en el
+    // ResizeObserver): el borde inferior subía y el alto bajaba detrás, y el borde superior llegaba a −189 px en la auditoría (−171 a −194 px en el arnés). Ahora, cuando el
+    // alto máximo cambia, el alto se mide aquí, en el mismo commit que `lift`, y va enganchado a su spring desde el valor que
+    // tiene: lo que sube el borde inferior es lo que baja el alto, en cada cuadro, y el borde superior queda quieto.
+    if (maxChanged && retarget.current?.()) return;
     if (resizing.current) return;
     node.style.maxHeight = max;
     node.style.height = fixedHeight.current ?? "";
   });
   const holding = holdKey !== undefined && open && !asDialog && !(draggable && expanded);
-  const holdId = `${holdKey}|${max}`;
+  // La clave lleva el máximo EFECTIVO (lo visible − 96, o el del layout sin medida), no la cadena de `max`: esa incluye `inset`,
+  // que cambia cuando iOS desplaza el viewport visual aunque el máximo no cambie, y la retención de Anotar (Gasto → Ingreso) se
+  // reiniciaba y la hoja se acortaba (revisión 2 del #213, NIT 6; anterior a este PR).
+  const holdId = `${holdKey}|${keyboard.visible === null ? max : Math.max(0, keyboard.visible - SHEET_TOP_GAP)}`;
   useLayoutEffect(() => {
     const node = body.current;
     if (!node) return;
@@ -382,10 +422,44 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   // El portal de Radix monta el contenido después del primer render: el nodo llega por estado, no por la ref.
   const [bodyNode, setBodyNode] = useState<HTMLDivElement | null>(null);
   const bodyRef = useCallback((node: HTMLDivElement | null) => { body.current = node; setBodyNode(node); }, []);
+  // M2 del pase de Impeccable sobre 5ccaded4 (Alejandro, 17 dic 2026: «me voy con tus recoemdnaciones pero q se pruebe bien»):
+  // con el teclado, si el pie fijo no deja sitio para un campo con su etiqueta, vuelve al flujo (`dockInFlow`). El pie fijo ya
+  // ocupa su sitio al final del contenido (`sticky`), así que pasar a `static` no cambia el alto del área ni mueve el borde
+  // superior: solo deja de taparla. Se decide antes de pintar, con el alto visible del teclado (el final, no uno intermedio de
+  // la interpolación) y el alto del pie, que se vuelve a medir si cambia (el resumen de Nosotros al escribir). Durante la
+  // salida se queda como estaba.
+  const [dockFlow, setDockFlow] = useState(false);
+  const dockFlowNow = useRef(false);
+  useLayoutEffect(() => {
+    const node = bodyNode;
+    if (!node || asDialog) { if (dockFlowNow.current) { dockFlowNow.current = false; sheetNode.current?.removeAttribute("data-dock-flow"); setDockFlow(false); } return; }
+    if (!open) return;
+    let observed: HTMLElement | null = null;
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => check(true));
+    const check = (sync: boolean) => {
+      const dock = node.querySelector<HTMLElement>("[data-sheet-dock]");
+      if (dock !== observed && observer) { if (observed) observer.unobserve(observed); if (dock) observer.observe(dock); observed = dock; }
+      const next = dockInFlow({ keyboard: keyboard.keyboard, visible: keyboard.visible, dock: dock?.offsetHeight ?? 0, inFlow: dockFlowNow.current });
+      if (next === dockFlowNow.current) return;
+      dockFlowNow.current = next;
+      // El atributo se escribe ya en el nodo, además del estado: el desplazamiento al campo enfocado (`revealFocused`, un efecto
+      // pasivo) corre antes del render del estado, y con el pie todavía fijo contaba su alto como tapado y subía el campo de más
+      // (revisión 2 del #213, NIT 1; con «Reducir movimiento» o sin interpolación del alto).
+      sheetNode.current?.toggleAttribute("data-dock-flow", next);
+      if (sync) flushSync(() => setDockFlow(next));
+      else setDockFlow(next);
+    };
+    // Si el pie se sustituye (Anotar ↔ «Cómo se pagó» con el teclado abierto), se mide el nuevo.
+    const swapped = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => { if (node.querySelector("[data-sheet-dock]") !== observed) check(true); });
+    swapped?.observe(node, { childList: true, subtree: true });
+    check(false);
+    return () => { observer?.disconnect(); swapped?.disconnect(); };
+  }, [bodyNode, open, asDialog, keyboard.keyboard, keyboard.visible]);
   useLayoutEffect(() => {
     const node = bodyNode;
     if (!node || !open || asDialog || typeof ResizeObserver === "undefined") { lastHeight.current = 0; return; }
     lastHeight.current = node.offsetHeight;
+    const edge = lift.current;
     let running: { stop: () => void } | null = null;
     const release = () => {
       node.style.height = fixedHeight.current ?? "";
@@ -405,6 +479,50 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
       const height = node.offsetHeight;
       lastHeight.current = height;
       if (from === 0 || Math.abs(height - from) < 2 || reduced || gesture.current || fixedHeight.current !== undefined) return;
+      interpolate(from, height);
+    };
+    // B1: el alto máximo cambió (el teclado). Mide el alto nuevo con el máximo nuevo y lleva el alto hasta él desde el que tiene
+    // ahora, también a mitad de una interpolación. `false`: no aplica (movimiento reducido, un gesto, la parada completa) y el
+    // máximo se escribe como siempre.
+    retarget.current = () => {
+      if (reduced || gesture.current || fixedHeight.current !== undefined) {
+        // Si el alto seguía al borde (`lift` ya lo soltó en este commit), termina aquí: sin spring que lo cierre, quedaría a medias.
+        if (resizing.current && !running) finish();
+        return false;
+      }
+      const from = node.offsetHeight;
+      if (from === 0) return false;
+      running?.stop();
+      running = null;
+      edge.follow = null;
+      node.style.height = "";
+      node.style.maxHeight = maxHeight.current;
+      node.style.minHeight = held.current.key ? `min(${held.current.height}px, ${maxHeight.current})` : "";
+      const height = node.offsetHeight;
+      lastHeight.current = height;
+      // Sin cambio de alto: si el alto venía interpolándose o siguiendo al borde, termina aquí (con el desplazamiento pendiente,
+      // una sola vez, M1); si no, no hay nada que hacer (revisión 1 del #213, NIT 1).
+      if (Math.abs(height - from) < 2) { if (resizing.current) finish(); return true; }
+      // El alto va con el MISMO spring que el borde inferior (el de `lift`, que arrancó en este mismo commit): en cada
+      // cuadro, la fracción recorrida por el borde es la del alto. Dos springs separados se desfasaban (el del alto arrancaba
+      // un poco después) y el borde superior subía decenas de px. Si el borde no se mueve, el alto lleva su propio spring.
+      // Se engancha desde donde va el borde AHORA, no desde donde arrancó su spring: si iOS desplaza el viewport visual con el
+      // spring en marcha, cambia el máximo pero `lift` no reinicia el spring, y la fracción contada desde su inicio hacía saltar
+      // el alto (revisión 1 del #213, MAYOR 1).
+      const base = edge.value;
+      if (!edge.running || Math.abs(edge.target - base) < 1) { interpolate(from, height); return true; }
+      resizing.current = true;
+      node.style.maxHeight = "none";
+      node.style.minHeight = "";
+      node.style.height = `${from}px`;
+      const span = edge.target - base;
+      edge.follow = {
+        update: (value) => { node.style.height = `${from + (height - from) * ((value - base) / span)}px`; },
+        done: () => finish(),
+      };
+      return true;
+    };
+    const interpolate = (from: number, height: number) => {
       resizing.current = true;
       // Antes de pintar: el primer fotograma sigue con el alto de antes. Sin el máximo mientras tanto (con el teclado, el
       // alto de antes puede ser mayor que el máximo nuevo; el `bottom` sube a la vez y el borde superior no se mueve).
@@ -416,19 +534,22 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
         onUpdate: (value) => { node.style.height = `${value}px`; },
         onComplete: () => {
           running = null;
-          release();
-          resizing.current = false;
-          // Si el contenido cambió durante la interpolación, se sigue hasta la medida nueva.
-          if (Math.abs(node.offsetHeight - lastHeight.current) >= 2) onResize();
-          // Si no arrancó otra interpolación (o `onResize` salió antes: un gesto, la parada completa), el desplazamiento
-          // pendiente se hace ahora; nunca queda para otra (revisión del #210, M1).
-          if (!resizing.current && revealAfter.current) { revealAfter.current = false; revealAnchor(node, touched.current); }
+          finish();
         },
       });
     };
+    const finish = () => {
+      release();
+      resizing.current = false;
+      // Si el contenido cambió durante la interpolación, se sigue hasta la medida nueva.
+      if (Math.abs(node.offsetHeight - lastHeight.current) >= 2) onResize();
+      // Si no arrancó otra interpolación (o `onResize` salió antes: un gesto, la parada completa), el desplazamiento
+      // pendiente se hace ahora; nunca queda para otra (revisión del #210, M1).
+      if (!resizing.current && revealAfter.current) { revealAfter.current = false; revealAnchor(node, touched.current); }
+    };
     const observer = new ResizeObserver(onResize);
     observer.observe(node);
-    return () => { observer.disconnect(); running?.stop(); if (resizing.current) release(); resizing.current = false; revealAfter.current = false; };
+    return () => { observer.disconnect(); retarget.current = null; edge.follow = null; running?.stop(); if (resizing.current) release(); resizing.current = false; revealAfter.current = false; };
   }, [bodyNode, open, asDialog, reduced]);
   // Regresión del PR #207 (Alejandro, iPhone 17 Pro Max, 16 dic 2026: «cuando en la bottomsheet de anotar cambio entre solo
   // tu y nosotros aparece lo del pago 50 y 50 y se tapan el switch de tu y nosotros»). Con la hoja en su alto máximo, el
@@ -503,6 +624,8 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                   data-stop={draggable && !asDialog ? (expanded ? "full" : "content") : undefined}
                   // PR #207, M4: con el teclado abierto, el contenido puede compactarse (el resumen del reparto de Anotar).
                   data-keyboard={!asDialog && keyboard.keyboard ? "" : undefined}
+                  // M2 del pase de Impeccable: el pie fijo vuelve al flujo cuando el teclado no le deja sitio al campo.
+                  data-dock-flow={!asDialog && dockFlow ? "" : undefined}
                   // El borde inferior acompaña al teclado (iOS avisa del cambio al final de su animación) con el spring `lift`.
                   ref={sheetNode}
                   style={asDialog ? undefined : { bottom: inset, ...(keyboard.keyboard ? { ["--sheet-safe-bottom" as string]: "0px" } : {}) }}
