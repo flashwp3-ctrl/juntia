@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { StateChip } from "@/components/shell/provisional-state";
 import { AppIcon } from "@/components/ui/app-icon";
+import { textLink } from "@/components/ui/text-link";
 import { cop } from "@/features/goals/format";
 import { GoalStack } from "@/features/goals/goal-stack";
 import type { HomeGoals, PlanningContext } from "@/features/goals/types";
@@ -44,7 +45,24 @@ export function SetAsideLine({ goals, context }: { goals: HomeGoals; context: Pl
  * El módulo de metas de Inicio: la pila del contexto, cuyo pie «N metas · Ver todas» es el único camino a Metas (decisión de
  * los fundadores del 11 de noviembre de 2026: sin «Ver metas» en el encabezado); sin metas, una invitación sin cifras.
  */
-export function GoalsModule({ goals, context, today }: { goals: HomeGoals; context: PlanningContext; today: string }) {
+export function GoalsModule({ goals, context, today, emptyMonth = false }: { goals: HomeGoals; context: PlanningContext; today: string; emptyMonth?: boolean }) {
+  // Decisión de Alejandro (17 dic 2026), a la pregunta «En Inicio, sin gastos ni metas, aparecen dos estados vacíos seguidos…
+  // ¿Cómo lo dejamos?» (fila compacta, centrar Metas o dejarlo como está): «Fila compacta (Recomendado)». Con el mes vacío y
+  // sin metas, el único vacío grande es el de gastos; Metas va en una fila: el título, la bandera de 20 px en línea con la
+  // frase y «Crear una meta» como enlace (44 px). Sustituye a VI1 solo en ese caso; con gastos en el mes, VI1 sigue.
+  if (emptyMonth && goals.goals.length === 0 && !goals.requests?.length) {
+    return (
+      <section aria-labelledby="home-goals" data-goals-home="" data-goals-compact="" className="flex flex-col gap-1">
+        <h2 id="home-goals" className="font-serif text-balance text-[length:var(--title-m-size)] leading-[var(--title-m-line)] font-medium text-ink">{copy.goals.home.module}</h2>
+        <div className="flex flex-wrap items-center gap-x-3">
+          <p className="flex items-start gap-2 text-[length:var(--body-m-size)] leading-[1.5] text-pretty text-[var(--comp-shell-muted-fg)]">
+            <AppIcon name="flag-banner" size={20} className="mt-0.5 shrink-0" />{copy.goals.home.createHint}
+          </p>
+          <Link href="/metas" className={textLink}>{copy.goals.home.create}</Link>
+        </div>
+      </section>
+    );
+  }
   return (
     <section aria-labelledby="home-goals" data-goals-home="" className="flex flex-col gap-3 lg:rounded-[var(--radius-xl)] lg:p-5 lg:shadow-[0_0_0_1.5px_var(--color-border-subtle)]">
       <h2 id="home-goals" className="font-serif text-balance text-[length:var(--title-m-size)] leading-[var(--title-m-line)] font-medium text-ink">{copy.goals.home.module}</h2>

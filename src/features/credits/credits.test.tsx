@@ -545,3 +545,22 @@ describe("verificación por agentes (M3, M4, M9, B11)", () => {
     expect(within(dialog).getByText(/^Abono de \$.*5\.000\.000 del .*\. El crédito se vuelve a calcular sin él/)).toBeTruthy();
   });
 });
+
+// V3 de Alejandro en el iPhone (17 dic 2026): en /plan/creditos/nuevo, «Registrar el crédito» quedaba fijo sobre la barra
+// inferior y tapaba «Cuota del banco», y al final dejaba un hueco de ~100 px. El pie fijo (SheetDock) es de las hojas (decisión
+// 51); en la página, las acciones van en el flujo, al final de la tarjeta.
+describe("alta en su página: las acciones en el flujo, sin el pie fijo de las hojas", () => {
+  it("la página no usa el pie fijo (ni sticky, ni el relleno de área segura, ni el margen negativo)", () => {
+    render(<NewCreditForm context="us" today={TODAY} />);
+    const submit = view.getByRole("button", { name: copy.credits.form.save });
+    expect(submit.closest("[data-sheet-dock]")).toBeNull();
+    const actions = submit.closest<HTMLElement>("[data-page-actions]")!;
+    expect(actions).not.toBeNull();
+    expect(actions.className).not.toMatch(/sticky|safe-area|-mx-5/);
+  });
+
+  it("en la hoja sigue en el pie fijo", () => {
+    render(<CreditFormSheet open onOpenChange={() => {}} context="me" today={TODAY} onSaved={() => {}} />);
+    expect(view.getByRole("button", { name: copy.credits.form.save }).closest("[data-sheet-dock]")).not.toBeNull();
+  });
+});

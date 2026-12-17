@@ -51,7 +51,7 @@ export function CoupleHomeView({ month, today, summary, balance, rows, members, 
         <HomePlanSlot plan={plan} context="us" position="empty" />
         <ExitState icon="users-three" title={copy.couple.home.empty.title} description={copy.couple.home.empty.description} actions={<AnnotateFirst label={copy.couple.home.empty.action} />} />
         {/* 004 PR C: sin gastos compartidos, las metas siguen aquí (el ahorro no depende del gasto). */}
-        {goals ? <div className="flex flex-col gap-6 lg:max-w-[560px]"><SetAsideLine goals={goals} context="us" /><GoalsModule goals={goals} context="us" today={today} /></div> : null}
+        {goals ? <div className="flex flex-col gap-6 lg:max-w-[560px]"><SetAsideLine goals={goals} context="us" /><GoalsModule goals={goals} context="us" today={today} emptyMonth /></div> : null}
       </div>
     );
   }
