@@ -1071,10 +1071,12 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
   // acerca al segmento nuevo (con 1 px de tolerancia), sin volver nunca hacia el anterior. Con movimiento, no reducido (con
   // movimiento reducido la perilla salta). Movimientos → Planes, con la red lenta: el valor optimista se mantiene. La causa era
   // la velocidad heredada por el spring (segmented.tsx, `jump`); la prueba de componentes lo fija sin navegador.
-  test("segmentados a 440 y 1440: la selección y la perilla van directo al valor nuevo, sin volver al anterior (A → B, nunca A → B → A)", { tag: "@sweep" }, async ({ browser, baseURL }, testInfo) => {
-    test.setTimeout(240_000);
+  // Sin @sweep, para que corra en el gate (a11y-session). Dos contextos para cuidar su presupuesto: Yo/Nosotros a 1440, el
+  // escritorio donde lo vio Alejandro, y Movimientos → Planes a 440, la pestaña de ruta con la red retenida.
+  test("segmentados: la selección y la perilla van directo al valor nuevo, sin volver al anterior (A → B, nunca A → B → A) · Yo/Nosotros a 1440 y Movimientos → Planes a 440", async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(120_000);
     const pair = await seedCouple({ index: testInfo.parallelIndex, golden: true });
-    for (const width of [440, 1440]) for (const which of ["contexto", "actividad"] as const) {
+    for (const [width, which] of [[1440, "contexto"], [440, "actividad"]] as const) {
       const context = await browser.newContext({ baseURL, reducedMotion: "no-preference", viewport: { width, height: 900 } });
       await context.addCookies([...pair.sara.cookies, { name: "juntia_context", value: "me", domain: new URL(baseURL!).hostname, path: "/" }]);
       const page = await context.newPage();
@@ -1082,7 +1084,7 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
       const group = which === "contexto" ? page.locator("[data-context-selector]:visible [role=radiogroup]").first() : page.getByRole("tablist", { name: copy.outings.segment.label });
       await expect(group).toBeVisible();
       await twoFrames(page);
-      // La red lenta solo para la navegación de la pestaña: el árbol nuevo queda retenido hasta que se registraron 60 pintados.
+      // La red lenta solo para la navegación de la pestaña: el árbol nuevo queda retenido hasta que se registraron 40 pintados.
       const held: Route[] = [];
       if (which === "actividad") await page.route("**/actividad/planes**", (route) => { held.push(route); });
       const handle = await group.elementHandle();
@@ -1099,18 +1101,18 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
         // Después del pintado: el rAF corre antes de pintar y el mensaje, en una tarea posterior.
         const channel = new MessageChannel();
         channel.port1.onmessage = read;
-        const loop = () => { channel.port2.postMessage(0); if (++frames < 150) requestAnimationFrame(loop); };
+        const loop = () => { channel.port2.postMessage(0); if (++frames < 100) requestAnimationFrame(loop); };
         requestAnimationFrame(loop);
       }, handle);
       await group.locator("[role=radio],[role=tab]").nth(1).click();
       const logged = () => page.evaluate(() => (window as unknown as { segLog: unknown[] }).segLog.length);
       if (which === "actividad") {
-        await expect.poll(logged).toBeGreaterThanOrEqual(60);
+        await expect.poll(logged).toBeGreaterThanOrEqual(40);
         expect(held.length, "la navegación a Planes quedó retenida (red lenta)").toBeGreaterThan(0);
         await page.unroute("**/actividad/planes**");
         for (const route of held.splice(0)) await route.continue();
       }
-      await expect.poll(logged, { timeout: 10_000 }).toBe(150);
+      await expect.poll(logged, { timeout: 10_000 }).toBe(100);
       const log = await page.evaluate(() => (window as unknown as { segLog: { checked: number; center: number | null; a: number; b: number }[] }).segLog);
       const label = `${which} · ${width}px`;
       const marks = log.map((entry) => entry.checked).filter((value, index, all) => index === 0 || value !== all[index - 1]);
