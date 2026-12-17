@@ -149,7 +149,9 @@ export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
         <Input id={nameId} label={t.name} value={name} placeholder={t.namePlaceholder} disabled={locked} error={errors.name}
           onChange={(event) => { setName(event.target.value); setErrors((e) => ({ ...e, name: undefined })); }} />
         {movement ? (
-          <div className="flex flex-col gap-2.5 rounded-[16px] bg-sunken px-3.5 py-3 text-[0.8125rem] leading-[1.45] shadow-[var(--comp-field-inset)]">
+          <div className="flex flex-col gap-2.5 rounded-[16px] bg-raised px-3.5 py-3 text-[0.8125rem] leading-[1.45] shadow-[var(--comp-field-inset)]">
+            {/* M4 del pase de Impeccable sobre 5ccaded4: sobre `surface.sunken`, `text.secondary` quedaba en 4,3:1 (11 y 13 px);
+                sobre `surface.raised`, 4,63:1 en claro y 6,28:1 en oscuro. */}
             <div><p className="text-[0.6875rem] font-semibold tracking-[0.06em] text-ink-secondary uppercase">{t.copies}</p><p className="font-medium text-ink">{copied}</p></div>
             <div><p className="text-[0.6875rem] font-semibold tracking-[0.06em] text-ink-secondary uppercase">{t.noCopies}</p><p className="text-ink-secondary">{t.noCopiesText}</p></div>
           </div>

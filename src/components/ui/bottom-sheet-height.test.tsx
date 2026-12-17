@@ -185,7 +185,7 @@ describe("BottomSheet · al abrir el teclado, una sola transición", () => {
   // B1 del pase de Impeccable sobre 5ccaded4 (17 dic 2026): «al abrir o cerrar el teclado, la hoja sale por arriba de la
   // pantalla», 20 de 28 hojas, solo con eventos de resize progresivos (como los de iOS). Con 5ccaded4, el `bottom` volvía a
   // fijar su objetivo con cada evento y el alto seguía hacia el del primero (los resizes durante la interpolación se ignoraban):
-  // el borde superior llegaba a −189 px. Aquí, cinco eventos, con cuadros del spring entre uno y otro; en cada cuadro, el borde
+  // el borde superior llegaba a −189 px en la auditoría (−171 a −194 px en el arnés). Aquí, cinco eventos, con cuadros del spring entre uno y otro; en cada cuadro, el borde
   // superior (956 − bottom − alto del área, sin la cabecera) no baja de su reposo ni sale de la vista.
   const progressive = (viewport: ReturnType<typeof fakeViewport>, from: number, to: number) => {
     const sheetNode = document.querySelector<HTMLElement>("[data-bottom-sheet]")!;
@@ -243,6 +243,30 @@ describe("BottomSheet · al abrir el teclado, una sola transición", () => {
     viewport.set(620);
     expect(heights()).toHaveLength(0);
     expect(sheetNode.style.bottom).toBe("264px");
+  });
+
+  // Revisión 1 del #213 (MAYOR 1): iOS desplaza el viewport hacia el campo mientras el teclado se anima. El desplazamiento cambia
+  // el máximo, pero no reinicia el spring del borde; el alto, enganchado de nuevo, seguía contando la fracción desde el inicio
+  // del spring y saltaba unos 84 px.
+  it("B1 · si iOS desplaza el viewport visual con el spring en marcha, el borde superior visible se queda quieto en cada cuadro", () => {
+    const viewport = fakeViewport();
+    height = 1000;
+    renderSheet();
+    const sheetNode = document.querySelector<HTMLElement>("[data-bottom-sheet]")!;
+    const visibleTop = () => Math.round(956 - parseFloat(sheetNode.style.bottom) - area().offsetHeight - viewport.offsetTop);
+    viewport.set(620);
+    const edge = heights().find((call) => call.from === 0 && call.to === 336)!;
+    const tops = [visibleTop()];
+    act(() => edge.options.onUpdate!(168));
+    tops.push(visibleTop());
+    viewport.offsetTop = 72;
+    viewport.set(620); // solo el desplazamiento: el spring sigue
+    expect(heights().filter((call) => call.to === 336)).toHaveLength(1);
+    tops.push(visibleTop());
+    for (const value of [210, 252, 300, 336]) { act(() => edge.options.onUpdate!(value)); tops.push(visibleTop()); }
+    act(() => edge.options.onComplete!());
+    tops.push(visibleTop());
+    expect(new Set(tops)).toEqual(new Set([96]));
   });
 
   it("el campo enfocado se lleva a la vista una sola vez, al terminar la transición (no a mitad de camino)", () => {
@@ -441,6 +465,28 @@ describe("Revisión del PR 210: la retención, el máximo y el desplazamiento pe
     act(() => down.options.onUpdate!(170));
     rerender(<Held />);
     expect(document.querySelector<HTMLElement>("[data-bottom-sheet]")!.style.bottom).toBe("0px");
+  });
+
+  // Revisión 1 del #213 (MAYOR 2): al cerrar con el teclado abierto y el viewport desplazado, el desplazamiento se ponía en 0 en
+  // el commit del cierre y el borde subía de golpe 72 px en el primer cuadro de la salida.
+  it("al cerrar con el teclado abierto y el viewport desplazado, el borde inferior solo baja durante la salida", () => {
+    state.keepExit = true;
+    const viewport = fakeViewport();
+    const { rerender } = render(<Held />);
+    viewport.set(620);
+    const up = heights().find((call) => call.from === 0 && call.to === 336)!;
+    act(() => { up.options.onUpdate!(336); up.options.onComplete!(); });
+    viewport.offsetTop = 72;
+    viewport.set(620);
+    const sheetNode = document.querySelector<HTMLElement>("[data-bottom-sheet]")!;
+    const bottoms = [parseFloat(sheetNode.style.bottom)];
+    expect(bottoms[0]).toBe(264);
+    rerender(<Held open={false} />);
+    bottoms.push(parseFloat(sheetNode.style.bottom));
+    const down = heights().find((call) => call.to === 0)!;
+    for (const value of [300, 200, 100, 0]) { act(() => down.options.onUpdate!(value)); bottoms.push(parseFloat(sheetNode.style.bottom)); }
+    for (let i = 1; i < bottoms.length; i++) expect(bottoms[i]).toBeLessThanOrEqual(bottoms[i - 1]);
+    expect(bottoms.at(-1)).toBe(0);
   });
 
   it("como diálogo (al cruzar 768 px con la hoja abierta) no quedan el máximo ni el alto de la hoja", () => {

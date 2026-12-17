@@ -101,6 +101,7 @@ export function Segmented<T extends string>({ role, label, options, value, onVal
   const width = useMotionValue<number | string>("100%");
   const shown = useRef(value);
   const running = useRef<AnimationPlaybackControls[]>([]);
+  const rail = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const from = shown.current;
     if (from === value) return;
@@ -119,14 +120,20 @@ export function Segmented<T extends string>({ role, label, options, value, onVal
     // velocidad, y `animate` la hereda: la perilla arrancaba hacia atrás (más allá del segmento anterior y encogiéndose) antes
     // de ir al nuevo. `jump` deja la velocidad en 0 y el recorrido es monótono hacia el valor nuevo.
     x.jump(start.x); y.jump(start.y); width.jump(start.width);
+    // M3 del pase de Impeccable sobre 5ccaded4 (WebKit, Base/Escenarios: la perilla se encogía de 176 a 59 px y volvía a crecer).
+    // Con `persistKey`, la página nueva retoma la perilla donde la dejó esta instancia, medida al desmontar. Pero al navegar,
+    // el árbol de la página vieja puede estar ya oculto (`display: none`) cuando se desmonta, y entonces la perilla mide 0 × 0:
+    // la nueva arrancaba desde el borde del riel con ancho 0. Se guarda aquí el punto de partida, y al desmontar solo se
+    // sustituye si la medida es real.
+    const box = rail.current?.getBoundingClientRect();
+    if (persistKey && box && box.width > 0) lastKnob.set(persistKey, { left: target.left + start.x - box.left, top: target.top + start.y - box.top, width: start.width, at: performance.now() });
     // Al terminar, el ancho vuelve a seguir al segmento (si cambia el tamaño del texto, la perilla lo acompaña).
     const settle = () => { if (shown.current === value) width.set("100%"); };
     running.current = [animate(x, 0, snappy), animate(y, 0, snappy), animate(width, target.width, { ...snappy, onComplete: settle })];
-  }, [value, options, reduced, x, y, width]);
+  }, [value, options, reduced, x, y, width, persistKey]);
 
   // persistKey: al montar, retoma la perilla de la instancia anterior; al desmontar (el DOM sigue puesto en la limpieza de un
   // efecto de layout), guarda dónde estaba.
-  const rail = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const node = rail.current;
     if (!persistKey || !node) return;
@@ -147,6 +154,8 @@ export function Segmented<T extends string>({ role, label, options, value, onVal
       if (!knob) return;
       const box = node.getBoundingClientRect();
       const rect = knob.getBoundingClientRect();
+      // Oculta (la página vieja ya con `display: none`): no es una posición; queda la guardada al cambiar de valor (M3).
+      if (box.width < 1 || rect.width < 1) return;
       lastKnob.set(persistKey, { left: rect.left - box.left, top: rect.top - box.top, width: rect.width, at: performance.now() });
     };
     // Solo al montar y al desmontar: los cambios de valor los anima el efecto de arriba.

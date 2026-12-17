@@ -112,7 +112,7 @@ En oscuro, la elevación se expresa con superficie más clara + hairline; las so
 | color.border.subtle | #DDD3C2 | #2C3135 | Separadores, contornos |  |  |
 | color.border.strong | #C9BDA8 | #3A4045 | Inputs, foco secundario |  |  |
 | color.action.primary | #2D4B3D | #3E6B55 | Anotar gasto, CTA |  |  |
-| color.action.primaryHover | #24402F | #487A61 | Hover |  |  |
+| color.action.primaryHover | #24402F | #46765E | Hover. *Constancia:* en oscuro era #487A61, con 4,33:1 para `text.onAction`; desde el 17 dic 2026 es #46765E, con 4,56:1 y todavía más claro que el primario (P3 del pase de Impeccable sobre `5ccaded4`) | 10,3:1 | 4,56:1 |
 | color.action.primaryPressed | #1A3026 | #335B48 | Pressed |  |  |
 | color.finance.expense | #1A1C1A | #F3EFE7 | Gasto: tinta, sin signo | 15,5:1 | 16,1:1 |
 | color.finance.income | #1A1C1A | #F3EFE7 | Ingreso: tinta + «+» + ícono | 15,5:1 | 16,1:1 |
@@ -242,7 +242,7 @@ Contraste de la acción: texto #F7F3EB sobre #2D4B3D = 8,7:1 · #F3EFE7 sobre #3
   --color-border-subtle: #2C3135;
   --color-border-strong: #3A4045;
   --color-action-primary: #3E6B55;
-  --color-action-primaryHover: #487A61;
+  --color-action-primaryHover: #46765E;
   --color-action-primaryPressed: #335B48;
   --color-finance-expense: #F3EFE7;
   --color-finance-income: #F3EFE7;

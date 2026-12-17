@@ -194,6 +194,25 @@ describe("Segmented · persistKey (pestañas que cambian de ruta)", () => {
     expect(calls.velocity, "PR 212: arranca sin velocidad, sin ir hacia atrás").toEqual([0, 0, 0]);
   });
 
+  // M3 del pase de Impeccable sobre 5ccaded4 (WebKit, Base/Escenarios: «la perilla se encoge de 176 a 59 px y vuelve a crecer»).
+  // Al navegar, la página vieja puede estar oculta cuando se desmonta: la perilla mide 0 × 0 y la nueva arrancaba con ancho 0.
+  it("si al desmontar la perilla está oculta (mide 0), la nueva instancia retoma desde el punto de partida, no desde ancho 0", () => {
+    mockBoxes();
+    const first = render(<Tabs value="me" />);
+    first.rerender(<Tabs value="us" />); // el clic: la instancia vieja empieza a deslizarse de «Yo» a «Nosotros»
+    calls.animate = [];
+    vi.restoreAllMocks();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect);
+    first.unmount(); // con la página vieja ya oculta
+    mockBoxes();
+    render(<Tabs value="us" />);
+    expect(calls.animate).toHaveLength(3);
+    const [x, , width] = calls.animate.map((call) => (call[0] as { get: () => number }).get());
+    // Parte de «Yo» (80 px a la izquierda de «Nosotros», 80 de ancho), no del borde del riel con ancho 0.
+    expect(width).toBe(80);
+    expect(x).toBe(-80);
+  });
+
   it("sin persistKey, una instancia nueva aparece en su sitio, sin deslizarse", () => {
     mockBoxes();
     const first = render(<MotionProvider><Segmented role="tablist" label="S" options={options} value="me" onValueChange={() => {}} /></MotionProvider>);

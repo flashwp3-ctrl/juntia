@@ -251,13 +251,16 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   // al abrir, sin transición. Antes era una transición CSS de 240 ms, distinta del spring con que cambiaba el alto.
   // React escribe el `bottom` final; antes de pintar, este efecto lo devuelve al de antes y lo lleva al nuevo con el spring.
   const sheetNode = useRef<HTMLDivElement | null>(null);
-  const lift = useRef<{ value: number; running: { stop: () => void } | null; open: boolean; target: number; from: number; follow: { update: (value: number) => void; done: () => void } | null }>({ value: 0, running: null, open: false, target: 0, from: 0, follow: null });
+  const lift = useRef<{ value: number; running: { stop: () => void } | null; open: boolean; target: number; follow: { update: (value: number) => void; done: () => void } | null }>({ value: 0, running: null, open: false, target: 0, follow: null });
   useLayoutEffect(() => {
     const node = sheetNode.current;
     const current = lift.current;
     // Al cerrar con el teclado abierto, la hoja sale y el borde baja a 0 con el mismo spring desde ese mismo commit, mientras
     // la hoja todavía está (revisión del #210, N1: saltaba a 0).
-    panNow.current = open ? pan : 0;
+    // Durante la salida se conserva el desplazamiento de antes: el spring sigue en la misma escala (`inset + pan`) y la hoja baja
+    // de forma continua. Si se pusiera en 0 en el commit del cierre, `place(from)` la subía de golpe lo desplazado (revisión 1
+    // del #213, MAYOR 2).
+    if (open) panNow.current = pan;
     const place = (value: number) => { if (node && !asDialog) node.style.bottom = `${Math.max(0, value - panNow.current)}px`; };
     const target = open ? inset + pan : 0;
     // Un commit siguiente de la salida (el teclado que vuelve a 0) no reinicia el spring que ya va a 0 (segunda revisión).
@@ -270,7 +273,6 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     // vuelve a enganchar a este spring (B1, más abajo).
     current.follow = null;
     const from = current.value;
-    current.from = from;
     current.value = target;
     current.target = target;
     const opening = open && !current.open;
@@ -361,7 +363,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     // B1 del pase de Impeccable sobre 5ccaded4 (17 dic 2026; «al abrir o cerrar el teclado, la hoja sale por arriba de la
     // pantalla», 20 de 28 hojas): iOS avisa del teclado en varios eventos de resize. Con cada uno, `lift` retargeteaba el
     // `bottom`, pero el alto máximo nuevo se ignoraba mientras el alto se interpolaba (y el alto arrancaba un cuadro tarde, en el
-    // ResizeObserver): el borde inferior subía y el alto bajaba detrás, y el borde superior llegaba a −189 px. Ahora, cuando el
+    // ResizeObserver): el borde inferior subía y el alto bajaba detrás, y el borde superior llegaba a −189 px en la auditoría (−171 a −194 px en el arnés). Ahora, cuando el
     // alto máximo cambia, el alto se mide aquí, en el mismo commit que `lift`, y va enganchado a su spring desde el valor que
     // tiene: lo que sube el borde inferior es lo que baja el alto, en cada cuadro, y el borde superior queda quieto.
     if (maxChanged && retarget.current?.()) return;
@@ -460,18 +462,24 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
       node.style.minHeight = held.current.key ? `min(${held.current.height}px, ${maxHeight.current})` : "";
       const height = node.offsetHeight;
       lastHeight.current = height;
-      if (Math.abs(height - from) < 2) { resizing.current = false; return true; }
+      // Sin cambio de alto: si el alto venía interpolándose o siguiendo al borde, termina aquí (con el desplazamiento pendiente,
+      // una sola vez, M1); si no, no hay nada que hacer (revisión 1 del #213, NIT 1).
+      if (Math.abs(height - from) < 2) { if (resizing.current) finish(); return true; }
       // El alto va con el MISMO spring que el borde inferior (el de `lift`, que arrancó en este mismo commit): en cada
       // cuadro, la fracción recorrida por el borde es la del alto. Dos springs separados se desfasaban (el del alto arrancaba
       // un poco después) y el borde superior subía decenas de px. Si el borde no se mueve, el alto lleva su propio spring.
-      if (!edge.running || Math.abs(edge.target - edge.from) < 1) { interpolate(from, height); return true; }
+      // Se engancha desde donde va el borde AHORA, no desde donde arrancó su spring: si iOS desplaza el viewport visual con el
+      // spring en marcha, cambia el máximo pero `lift` no reinicia el spring, y la fracción contada desde su inicio hacía saltar
+      // el alto (revisión 1 del #213, MAYOR 1).
+      const base = edge.value;
+      if (!edge.running || Math.abs(edge.target - base) < 1) { interpolate(from, height); return true; }
       resizing.current = true;
       node.style.maxHeight = "none";
       node.style.minHeight = "";
       node.style.height = `${from}px`;
-      const span = edge.target - edge.from;
+      const span = edge.target - base;
       edge.follow = {
-        update: (value) => { node.style.height = `${from + (height - from) * ((value - edge.from) / span)}px`; },
+        update: (value) => { node.style.height = `${from + (height - from) * ((value - base) / span)}px`; },
         done: () => finish(),
       };
       return true;

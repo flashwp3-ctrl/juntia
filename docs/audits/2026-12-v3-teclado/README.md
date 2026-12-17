@@ -11,7 +11,7 @@ iOS no avisa del teclado con un solo `resize` del viewport visual: manda varios,
    - el `ResizeObserver` lo arrancaba un cuadro tarde;
    - mientras se interpolaba, el máximo nuevo no se escribía (`if (resizing.current) return`) y los resizes se ignoraban.
 3. Así, los avisos 2 a 5 no cambiaban el objetivo del alto. El `bottom` subía hasta 336 px y el alto seguía hacia el objetivo del primer aviso. Solo al terminar se volvía a medir y arrancaba una segunda interpolación.
-4. Resultado: el borde superior llegaba a −171/−194 px, una excursión de hasta 264 px. Con un solo aviso casi no pasaba.
+4. Resultado: el borde superior llegaba a −189 px en la auditoría (−171 a −194 px en el arnés), una excursión de hasta 264 px. Con un solo aviso casi no pasaba.
 
 Un primer intento, que volvía a fijar el objetivo del alto con su propio spring en el mismo commit, dejó 46–92 px. Los dos springs se desfasaban: a los 60 ms el borde llevaba el 35 % de su recorrido y el alto, el 18 %.
 
@@ -56,10 +56,55 @@ Tiras de cuadros, dibujadas con las posiciones medidas (no son capturas):
 
 Las dos primeras pruebas y la del desplazamiento fallan con `5ccaded4`. Se actualizaron tres pruebas del #210: el alto ya no lleva un spring propio con el teclado, va enganchado al del borde. El doble de `offsetHeight` ahora respeta el máximo escrito, como el navegador.
 
+## Revisión 1 del #213
+
+- **MAYOR 1.** Si iOS desplaza el viewport visual con el spring en marcha, cambia el máximo, pero `lift` no reinicia su spring. El alto, enganchado de nuevo, contaba la fracción desde el inicio del spring y saltaba (unos 84 px). Ahora se engancha desde el valor que tiene el borde en ese momento.
+- **MAYOR 2.** Al cerrar con el teclado abierto y el viewport desplazado, el desplazamiento pasaba a 0 en el commit del cierre y la hoja subía de golpe 72 px en el primer cuadro de la salida. Ahora conserva el desplazamiento durante la salida y baja de forma continua.
+- **NIT 1.** Si el alto no cambia y venía interpolándose, termina con `finish()`, así el desplazamiento pendiente se hace una sola vez y no queda colgado.
+- Cada MAYOR tiene una prueba que falla con `c9a6ccdb`. Las dos también fallan con `5ccaded4`; en la de MAYOR 2 es porque `5ccaded4` no restaba el desplazamiento del viewport, no porque la hoja subiera.
+
+### Qué pruebas fallan con `5ccaded4`
+
+En `bottom-sheet-height.test.tsx` fallan 7, con `bottom-sheet.tsx` de `5ccaded4`:
+- el alto baja con el mismo spring que el borde;
+- cinco avisos al abrir y al cerrar;
+- el desplazamiento del viewport, sin spring;
+- el desplazamiento con el spring en marcha;
+- `holdKey` al cerrar el teclado;
+- M2 del #210;
+- cerrar con el viewport desplazado.
+
+La de «Reducir movimiento» pasa con `5ccaded4`: en jsdom no hay cuadro de retraso. Ese caso lo cubre la prueba del desplazamiento y lo midió el arnés: −4 px antes, 68 px después.
+
+En `segmented.test.tsx` falla 1 con `5ccaded4`, la de M3: la perilla arrancaba con ancho 0.
+
+## M3 · La perilla de Base/Escenarios en WebKit [V]
+
+En los datos de la auditoría (`ui/webkit-seg.json`), tras el clic la perilla **desaparece** unos 180 ms y reaparece a media carrera: 154 px de ancho a 390 y 96 px a 1440, creciendo hasta 176 y 207. Encaja con una perilla que retoma (`persistKey`) desde (0, 0) con ancho 0. Es lo que mide `getBoundingClientRect` si, al desmontar la página vieja, su árbol ya está oculto con `display: none`, como hace Suspense al navegar.
+
+Arreglo (`segmented.tsx`):
+- al cambiar de valor, se guarda el punto de partida de la perilla;
+- al desmontar, solo se sustituye si la medida es real (ancho mayor que 0);
+- así, la página nueva retoma desde «Base» y no desde ancho 0.
+
+Prueba en `segmented.test.tsx`: falla con `5ccaded4` y pasa ahora. Que WebKit oculte la página vieja antes de desmontarla es la explicación que encaja con los datos, pero no la pude ver en la app real: **queda [V]**, en Safari y en la PWA, con Proyecciones.
+
+## M4 y P3 · Contraste
+
+| | Antes | Después |
+| --- | --- | --- |
+| «Copia», «No copia» (11 px) y su texto (13 px), en claro | 4,30:1 (`text.secondary` sobre `surface.sunken`) | 4,63:1 (sobre `surface.raised`) |
+| Lo mismo, en oscuro | 5,59:1 | 6,28:1 |
+| Primario en hover, en oscuro | 4,33:1 (`#487A61`) | 4,56:1 (`#46765E`, sigue siendo más claro que el primario) |
+
+- M4 usa un token que ya existe (`surface.raised`) y no agrega colores.
+- P3 cambia el valor del token `action.primaryHover` en oscuro (DESIGN_SYSTEM, con constancia).
+- Medido con los colores calculados en el arnés.
+- Capturas: `atajo-copia-{light,dark}-{antes,despues}.png` y `primario-hover-oscuro-{antes,despues}.png`.
+
 ## Fuera de este PR
 
-- **M2** (a 375, el campo enfocado queda 8–36 px bajo el pie). Con el teclado abierto, el área de la hoja mide 235 px y el pie fijo ocupa 148–195. En los 40–87 px que quedan no caben la etiqueta y el campo, y la regla vigente (`revealDelta`) da prioridad a la etiqueta. Corregirlo pide más sitio: por ejemplo, que el pie vuelva al flujo con el teclado cuando el área es corta, como ya pasa con el texto ampliado. Es una decisión de diseño, no un arreglo del mismo mecanismo.
-- **M3** (la perilla del segmentado en WebKit), **M4** y **P3** (contraste): son otros mecanismos.
+- **M2** (a 375, el campo enfocado queda 8–36 px bajo el pie). Con el teclado abierto, el área de la hoja mide 235 px y el pie fijo ocupa 148–195. En los 40–87 px que quedan no caben la etiqueta y el campo, y la regla vigente (`revealDelta`) da prioridad a la etiqueta. Está **pendiente de la decisión de los fundadores**.
 
 ## Sin verificar
 
@@ -69,3 +114,5 @@ No hay iPhone. Que iOS mande los avisos como los simula el arnés y que el resul
 2. Cerrar el teclado (tocar fuera, o «OK»): el borde superior no salta.
 3. Lo mismo con «Reducir movimiento» activado, en liquidar y en crear presupuesto.
 4. Enfocar campos más abajo con el teclado abierto: la hoja se desplaza una sola vez.
+5. Con el teclado abierto, tocar un campo que obligue a Safari a desplazar la página, y cerrar la hoja con la página desplazada: ni el alto ni el borde saltan.
+6. Proyecciones, pasar de Base a Escenarios: la perilla se desliza sin encogerse (M3).
