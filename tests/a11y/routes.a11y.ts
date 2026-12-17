@@ -1020,6 +1020,41 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
     }
   });
 
+  // Regresión del 16 de diciembre de 2026 (PWA del iPhone, «Nueva recurrencia de la pareja»): el área desplazable de la hoja se
+  // arrastraba de lado con el dedo, con el título y la ×. En las 14 hojas de `sheetCases` y en Nueva recurrencia de la pareja, a 375
+  // y 440: nada es más ancho que el área (`scrollWidth <= clientWidth`) y el eje x está cerrado (`overflow-x` ni `auto` ni `scroll`,
+  // `overscroll-behavior-x: none`). El desborde no se reproduce en Chromium ni en WebKit de escritorio; el eje cerrado falla con
+  // `3aa0f5ed`, donde `overflow-x` computaba `auto` por `overflow-y: auto`. Va en el barrido (@sweep, decisión 21): son dos anchos
+  // por hoja; en cada PR lo cubre `src/components/ui/sheet-anatomy.test.tsx`.
+  test("hojas a 375 y 440: el área desplazable no se desplaza de lado (sin desborde y con el eje x cerrado) · con sesión", { tag: "@sweep" }, async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(300_000);
+    const cases = await sheetCases(testInfo.parallelIndex);
+    const sara = cases.find((item) => item.title === copy.plan.sheet.createTitle)!.user;
+    cases.push({ title: copy.recurrences.form.createTitleUs, user: sara, scope: "us", path: "/plan/recurrentes/nueva", open: async () => {} });
+    for (const item of cases) {
+      const { context, page } = await openSheet(browser, baseURL!, item);
+      for (const width of [375, 440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await twoFrames(page);
+        const label = `«${item.title}» · ${width}px`;
+        const body = await page.evaluate((name) => {
+          const dialog = [...document.querySelectorAll<HTMLElement>("[role='dialog']")].find((node) => node.getClientRects().length > 0 && node.querySelector("h1, h2")?.textContent === name);
+          const areas = dialog ? [...dialog.querySelectorAll<HTMLElement>("[data-sheet-body]")] : [];
+          const area = areas[0];
+          if (!area) return null;
+          const style = getComputedStyle(area);
+          return { areas: areas.length, scrollWidth: area.scrollWidth, clientWidth: area.clientWidth, overflowX: style.overflowX, overscrollX: style.overscrollBehaviorX };
+        }, item.title);
+        expect(body, `${label}: la hoja tiene su área desplazable`).not.toBeNull();
+        expect.soft(body!.areas, `${label}: una sola área desplazable`).toBe(1);
+        expect.soft(body!.scrollWidth, `${label}: nada es más ancho que el área`).toBeLessThanOrEqual(body!.clientWidth);
+        expect.soft(["auto", "scroll"], `${label}: el área no se desplaza de lado (overflow-x ${body!.overflowX})`).not.toContain(body!.overflowX);
+        expect.soft(body!.overscrollX, `${label}: sin rebote horizontal`).toBe("none");
+      }
+      await context.close();
+    }
+  });
+
   // F120-1 (adaptación de la cabecera autorizada el 28 nov 2026 y enfoque aprobado; maestro, decisión 30): con el texto ampliado,
   // el título de las hojas ya no se achica entre los controles; baja a su propia fila y crece. Regresión: en las 14 hojas, a 320,
   // 360 y 390 con la raíz al 200 %, (1) el título crece: mide lo que da `sheetTitleFontPx` con el ancho de su fila (46 px, el tope,

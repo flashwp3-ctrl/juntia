@@ -40,6 +40,23 @@ function Plain({ onOpenChange = vi.fn() }: { onOpenChange?: (open: boolean) => v
   );
 }
 
+describe("El área desplazable de la hoja solo se desplaza en vertical (regresión del 16 dic 2026, PWA del iPhone)", () => {
+  // Con `overflow-y: auto` sola, `overflow-x` computa `auto` y el iPhone dejaba arrastrar la hoja de lado, con el título y la ×.
+  // jsdom no calcula Tailwind: se comprueban las clases del área; la geometría real está en `tests/a11y/routes.a11y.ts`.
+  const area = () => document.querySelector<HTMLElement>("[data-sheet-body]");
+  it.each([["sin `bare`", false], ["`bare`", true]])("hoja %s: el eje x está cerrado y sin rebote", (_label, bare) => {
+    render(<BottomSheet open onOpenChange={vi.fn()} title="Nueva recurrencia de la pareja" bare={bare}><p>Contenido</p></BottomSheet>);
+    expect(area(), "la hoja tiene su área desplazable").not.toBeNull();
+    const classes = area()!.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["overflow-y-auto", "overflow-x-clip", "overscroll-x-none"]));
+  });
+  it("como diálogo (768 px) no hay área propia: el panel es el que se desplaza", () => {
+    wideScreen();
+    render(<BottomSheet open onOpenChange={vi.fn()} title="Nueva meta" adaptive><p>Contenido</p></BottomSheet>);
+    expect(area()).toBeNull();
+  });
+});
+
 describe("La × en el encabezado de las hojas sin `bare` (opción (a))", () => {
   it("la × está en el encabezado, junto al título, y ya no hay «Cerrar» al final", () => {
     render(<Plain />);

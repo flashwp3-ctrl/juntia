@@ -533,7 +533,11 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                     onTouchMove={asDialog ? undefined : forgetTouched}
                     onWheel={asDialog ? undefined : forgetTouched}
                     {...discard.capture}
-                    className={asDialog ? "contents" : `@container/sheet flex min-h-0 flex-col overflow-y-auto overscroll-contain ${SHEET_PX} ${bare ? "gap-3.5 pt-0" : `gap-4 pt-0 ${SHEET_PB} has-[[data-sheet-dock]]:!pb-0`}`}
+                    data-sheet-body={asDialog ? undefined : ""}
+                    // Solo se desplaza en vertical. `overflow-y: auto` sola deja `overflow-x` en `auto`, y en el iPhone el área de la
+                    // hoja se podía arrastrar de lado, con el título y la × (regresión vista en la PWA el 16 de diciembre de 2026).
+                    // `clip` (que con `overflow-y: auto` computa como `hidden`) y `overscroll-behavior-x: none` cierran ese eje.
+                    className={asDialog ? "contents" : `@container/sheet flex min-h-0 flex-col overflow-x-clip overflow-y-auto overscroll-contain overscroll-x-none ${SHEET_PX} ${bare ? "gap-3.5 pt-0" : `gap-4 pt-0 ${SHEET_PB} has-[[data-sheet-dock]]:!pb-0`}`}
                   >
                     <SheetCloseContext.Provider value={requestClose}>
                     {bare ? children : (
