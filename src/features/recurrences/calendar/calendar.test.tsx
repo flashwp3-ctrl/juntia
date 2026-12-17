@@ -285,3 +285,19 @@ describe("07·6 · condición de la versión efectiva (F161-1)", () => {
     expect(old.view.condition).toBeNull();
   });
 });
+
+// V3 de Alejandro en el iPhone (17 dic 2026): la fila del mes tocaba el segmentado «Calendario | Recurrentes». El calendario
+// lleva el relleno superior de la vista hermana (la lista, RecurrencesLayout: pt-4, y pt-6 desde lg), y su esqueleto el mismo,
+// para que no salte al cargar.
+describe("V3 · separación entre el segmentado y la fila del mes", () => {
+  it("el calendario y su esqueleto llevan el relleno superior de la lista", async () => {
+    const { container } = view();
+    const root = container.querySelector<HTMLElement>("[data-calendar]")!;
+    expect(root.className).toMatch(/(^| )pt-4( |$)/);
+    expect(root.className).toMatch(/(^| )lg:pt-6( |$)/);
+    const { CalendarSkeleton } = await import("./calendar-skeleton");
+    const skeleton = render(<CalendarSkeleton />).container.querySelector<HTMLElement>("[data-skeleton-of='recurrentes-calendario'] > [aria-hidden]")!;
+    expect(skeleton.className).toMatch(/(^| )pt-4( |$)/);
+    expect(skeleton.className).toMatch(/(^| )lg:pt-6( |$)/);
+  });
+});

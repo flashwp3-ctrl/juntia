@@ -98,7 +98,11 @@ export const SHEET_BARE_PB = "max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(s
 export const SHEET_DOCK = "@max-[16rem]/sheet:!static in-data-[dock-flow]:!static max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:z-[1] max-md:-mx-5 max-md:bg-overlay max-md:px-5 max-md:pt-2 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]";
 
 /** El pie fijo de una hoja (ver `SHEET_DOCK`): la acción principal y lo que va con ella. */
-export function SheetDock({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function SheetDock({ children, className = "", inFlow = false }: { children: ReactNode; className?: string; inFlow?: boolean }) {
+  // `inFlow`: el mismo formulario en una página (el alta de crédito), donde el pie fijo se pegaba al borde del viewport, sobre
+  // la barra inferior, y dejaba su relleno de área segura como hueco al final (V3 de Alejandro, 17 dic 2026). Ahí las acciones
+  // van en el flujo, al final del formulario.
+  if (inFlow) return <div data-page-actions="" className={`flex flex-col gap-3 ${className}`}>{children}</div>;
   return <div data-sheet-dock="" className={`flex flex-col gap-3 ${SHEET_DOCK} ${className}`}>{children}</div>;
 }
 

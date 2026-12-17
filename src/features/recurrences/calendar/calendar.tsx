@@ -222,7 +222,9 @@ export function Calendar({ context, first, months, today, members }: Props) {
   const close = () => setOpen(null);
   const arrow = "grid size-10 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken";
   return (
-    <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
+    // V3 de Alejandro (17 dic 2026): sin relleno arriba, la fila del mes tocaba el segmentado «Calendario | Recurrentes». El de
+    // la vista hermana (la lista, RecurrencesLayout), también en el esqueleto.
+    <div data-calendar="" className="flex flex-col gap-5 pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:pt-6">
       <div className="flex flex-col gap-6 rounded-[var(--radius-xl)] lg:bg-raised lg:p-6 lg:shadow-raised">
         <div className="flex items-center justify-between gap-3">
           <Link href={calendarHref(shiftMonth(first, -1))} aria-label={c.prev} className={arrow}><AppIcon name="caret-left" size={18} /></Link>
