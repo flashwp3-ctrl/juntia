@@ -105,7 +105,7 @@ describe("revealDelta", () => {
 });
 
 // M2 del pase de Impeccable sobre 5ccaded4 (Alejandro, 17 dic 2026: «me voy con tus recoemdnaciones pero q se pruebe bien»). A
-// 375×667 con el teclado, el área de la hoja mide 235 px y el pie fijo 148–195: el campo enfocado quedaba 8–36 px debajo.
+// 375×667 con el teclado, el área de la hoja mide 235 px y el pie fijo 136–195: el campo enfocado quedaba 8–36 px debajo.
 describe("dockInFlow · el pie fijo vuelve al flujo cuando el teclado no deja sitio para un campo con su etiqueta", () => {
   it("el umbral, en los dos sentidos, con histéresis", () => {
     const visible = 96 + 300; // área de 300 px

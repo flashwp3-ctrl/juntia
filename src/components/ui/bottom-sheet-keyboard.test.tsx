@@ -8,11 +8,13 @@ import { BottomSheet, revealFocused, SheetDock } from "./bottom-sheet";
 
 // Este archivo comprueba la geometría que la hoja alcanza (bottom, alto máximo, safe area): las transiciones (el spring del
 // borde inferior y del alto) las fija bottom-sheet-height.test.tsx. Aquí `animate` llega directamente al valor final.
+const motion = vi.hoisted(() => ({ reduced: false }));
 vi.mock("motion/react", async (original) => {
   const actual = await original<typeof import("motion/react")>();
   type Options = { onUpdate?: (value: unknown) => void; onComplete?: () => void };
   return {
     ...actual,
+    useReducedMotion: () => motion.reduced,
     animate: (value: unknown, to: unknown, options: Options = {}) => {
       if (typeof value === "object" && value !== null && "set" in value) (value as { set: (next: unknown) => void }).set(to);
       else options.onUpdate?.(to);
@@ -293,5 +295,50 @@ describe("BottomSheet · el pie vuelve al flujo cuando el teclado no le deja sit
     const sheet = renderWithDock(195, 667);
     expect(sheet.hasAttribute("data-keyboard")).toBe(false);
     expect(sheet.hasAttribute("data-dock-flow")).toBe(false);
+  });
+});
+
+// Revisión 2 del #213 (NIT 1; Alejandro pidió «q se pruebe bien»): con el teclado a 375 y el campo enfocado, el pie pasa al flujo y
+// el campo se lleva a la vista UNA vez, sin contar el pie como tapado. Antes, el desplazamiento (un efecto pasivo) corría antes
+// del render que pone `data-dock-flow`: con el pie todavía fijo, subía el campo de más (la etiqueta arriba del todo).
+describe("BottomSheet · M2 con el campo enfocado: el pie al flujo y un solo desplazamiento, el justo", () => {
+  const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 375, width: 375, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+  afterEach(() => { motion.reduced = false; document.getElementById("dock-css")?.remove(); });
+  it.each([["sin «Reducir movimiento»", false], ["con «Reducir movimiento»", true]])("%s", (_, reduced) => {
+    motion.reduced = reduced;
+    // jsdom no carga Tailwind: el modo del pie, con las mismas reglas que SHEET_DOCK (fijo; en el flujo con data-dock-flow).
+    const css = document.createElement("style");
+    css.id = "dock-css";
+    css.textContent = "[data-sheet-dock] { position: sticky } [data-dock-flow] [data-sheet-dock] { position: static }";
+    document.head.appendChild(css);
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(667);
+    viewport.set(667, 0);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute("data-sheet-dock") ? 180 : 0;
+    });
+    render(
+      <BottomSheet open onOpenChange={() => {}} title="Editar presupuesto" bare>
+        <label htmlFor="limite">Límite mensual</label>
+        <input id="limite" />
+        <SheetDock><button type="button">Guardar cambios</button></SheetDock>
+      </BottomSheet>,
+    );
+    const body = screen.getByLabelText("Límite mensual").closest<HTMLElement>(".overflow-y-auto")!;
+    const input = screen.getByLabelText("Límite mensual");
+    // Con el teclado: el área de 96 a 331 (235 px) y el pie de 180 al fondo. La etiqueta y el campo, de 280 a 368.
+    vi.spyOn(body, "getBoundingClientRect").mockReturnValue(rect(96, 331));
+    vi.spyOn(document.querySelector<HTMLElement>("[data-sheet-dock]")!, "getBoundingClientRect").mockReturnValue(rect(151, 331));
+    vi.spyOn(screen.getByText("Límite mensual"), "getBoundingClientRect").mockReturnValue(rect(280, 306));
+    vi.spyOn(input, "getBoundingClientRect").mockReturnValue(rect(306, 368));
+    const writes: number[] = [];
+    let scroll = 0;
+    Object.defineProperty(body, "scrollTop", { configurable: true, get: () => scroll, set: (value: number) => { writes.push(value); scroll = value; } });
+    act(() => input.focus());
+    writes.length = 0;
+    viewport.set(331, 0);
+    expect(document.querySelector("[data-bottom-sheet]")!.hasAttribute("data-dock-flow")).toBe(true);
+    // Un solo desplazamiento de 49 px: el final del campo (368) a 12 px del borde inferior del área (331). Con el pie contado
+    // como tapado eran 172 px: la etiqueta pegada arriba y el campo lejos del teclado.
+    expect(writes).toEqual([49]);
   });
 });

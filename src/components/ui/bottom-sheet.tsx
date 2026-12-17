@@ -17,7 +17,7 @@ import { copy } from "@/lib/copy/es";
 import { dialog, sheet, sheetDismiss } from "@/lib/motion/tokens";
 import { AppIcon } from "./app-icon";
 import { DIALOG_FRAME_ANCHORED, DIALOG_PANEL_HEIGHT, SheetCloseContext, useDiscardGuard, useSheetClose } from "./modal";
-import { dockInFlow, keyboardGeometry, revealDelta, sheetMaxHeight, type KeyboardGeometry } from "./keyboard-geometry";
+import { dockInFlow, keyboardGeometry, revealDelta, SHEET_TOP_GAP, sheetMaxHeight, type KeyboardGeometry } from "./keyboard-geometry";
 import { useReturnFocus } from "./return-focus";
 type BottomSheetProps = {
   open: boolean;
@@ -374,7 +374,10 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     node.style.height = fixedHeight.current ?? "";
   });
   const holding = holdKey !== undefined && open && !asDialog && !(draggable && expanded);
-  const holdId = `${holdKey}|${max}`;
+  // La clave lleva el máximo EFECTIVO (lo visible − 96, o el del layout sin medida), no la cadena de `max`: esa incluye `inset`,
+  // que cambia cuando iOS desplaza el viewport visual aunque el máximo no cambie, y la retención de Anotar (Gasto → Ingreso) se
+  // reiniciaba y la hoja se acortaba (revisión 2 del #213, NIT 6; anterior a este PR).
+  const holdId = `${holdKey}|${keyboard.visible === null ? max : Math.max(0, keyboard.visible - SHEET_TOP_GAP)}`;
   useLayoutEffect(() => {
     const node = body.current;
     if (!node) return;
@@ -429,7 +432,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   const dockFlowNow = useRef(false);
   useLayoutEffect(() => {
     const node = bodyNode;
-    if (!node || asDialog) { if (dockFlowNow.current) { dockFlowNow.current = false; setDockFlow(false); } return; }
+    if (!node || asDialog) { if (dockFlowNow.current) { dockFlowNow.current = false; sheetNode.current?.removeAttribute("data-dock-flow"); setDockFlow(false); } return; }
     if (!open) return;
     let observed: HTMLElement | null = null;
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => check(true));
@@ -439,6 +442,10 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
       const next = dockInFlow({ keyboard: keyboard.keyboard, visible: keyboard.visible, dock: dock?.offsetHeight ?? 0, inFlow: dockFlowNow.current });
       if (next === dockFlowNow.current) return;
       dockFlowNow.current = next;
+      // El atributo se escribe ya en el nodo, además del estado: el desplazamiento al campo enfocado (`revealFocused`, un efecto
+      // pasivo) corre antes del render del estado, y con el pie todavía fijo contaba su alto como tapado y subía el campo de más
+      // (revisión 2 del #213, NIT 1; con «Reducir movimiento» o sin interpolación del alto).
+      sheetNode.current?.toggleAttribute("data-dock-flow", next);
       if (sync) flushSync(() => setDockFlow(next));
       else setDockFlow(next);
     };

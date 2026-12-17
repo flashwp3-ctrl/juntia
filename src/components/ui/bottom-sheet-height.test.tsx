@@ -322,6 +322,25 @@ describe("Revisión del PR 210: la retención, el máximo y el desplazamiento pe
     </BottomSheet>
   );
 
+  // Revisión 2 del #213 (NIT 6, anterior a este PR): la clave de la retención llevaba la cadena del máximo, que incluye `inset`.
+  // Con el teclado abierto, cuando iOS desplaza el viewport visual, `inset` cambia aunque el máximo efectivo no (lo visible − 96):
+  // la retención se reiniciaba y la hoja se acortaba (Gasto → Ingreso en Anotar).
+  it("con el teclado abierto, si iOS desplaza el viewport visual, la retención se queda (la hoja no se acorta)", () => {
+    const viewport = fakeViewport();
+    height = 420;
+    const { rerender } = render(<Held extra />);
+    viewport.set(620);
+    for (const call of heights()) act(() => call.options.onComplete!());
+    expect(area().style.minHeight).toContain("420px");
+    height = 300; // Gasto → Ingreso: el contenido se acorta, la retención lo sostiene
+    rerender(<Held />);
+    expect(area().style.minHeight).toContain("420px");
+    viewport.offsetTop = 72;
+    viewport.set(620); // solo el desplazamiento
+    expect(area().style.minHeight).toContain("420px");
+    expect(area().offsetHeight).toBe(420);
+  });
+
   it("B1 · con `holdKey`, al crecer el primer fotograma sigue en el alto de antes (el alto mínimo no lo anula) y al final se retiene el nuevo", () => {
     const { rerender } = render(<Held />);
     expect(area().style.minHeight).toContain("300px");

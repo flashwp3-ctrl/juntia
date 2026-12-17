@@ -94,10 +94,13 @@ Prueba en `segmented.test.tsx`: falla con `5ccaded4` y pasa ahora. Que WebKit oc
 | | Antes | Después |
 | --- | --- | --- |
 | «Copia», «No copia» (11 px) y su texto (13 px), en claro | 4,30:1 (`text.secondary` sobre `surface.sunken`) | 4,63:1 (sobre `surface.raised`) |
-| Lo mismo, en oscuro | 5,59:1 | 6,28:1 |
+| Lo mismo, en oscuro | 5,59:1 | 5,59:1 (sin cambio: sigue en `surface.sunken`) |
 | Primario en hover, en oscuro | 4,33:1 (`#487A61`) | 4,56:1 (`#46765E`, sigue siendo más claro que el primario) |
 
-- M4 usa un token que ya existe (`surface.raised`) y no agrega colores.
+- M4 no agrega colores. Usa el token de componente `--comp-preset-copy-bg`: `surface.raised` en claro y `surface.sunken` en oscuro, como `--comp-badge-pending-bg`.
+  - En la ronda 1 iba `raised` también en oscuro (6,28:1). La revisión 2 (NIT 5) señaló que en oscuro `raised` (#191C1F) es más oscuro que la hoja (`overlay`, #1E2125) y la caja casi desaparecía. Volvió a `sunken`, que en oscuro ya cumplía (5,59:1) y es más claro que la hoja.
+  - Caja contra la hoja: 1,18:1 en claro y 1,06:1 en oscuro, como cualquier superficie oscura sobre `overlay`; la marca el borde interior (`--comp-field-inset`).
+  - *Constancia:* el bloque es informativo. No es pulsable, no tiene foco ni cursor, y no lleva borde de control ni icono de acción, así que no se confunde con una pieza táctil, aunque en claro use `surface.raised` (que el sistema reserva a «piezas táctiles, tarjetas»).
 - P3 cambia el valor del token `action.primaryHover` en oscuro (DESIGN_SYSTEM, con constancia).
 - Medido con los colores calculados en el arnés.
 - Capturas: `atajo-copia-{light,dark}-{antes,despues}.png` y `primario-hover-oscuro-{antes,despues}.png`.
@@ -137,6 +140,18 @@ No se pudo hacer solo con CSS: una consulta de contenedor sobre el alto obliga a
 - Con `bottom-sheet.tsx` y `keyboard-geometry.ts` de `5ccaded4`, fallan 10.
 - Las pruebas de a11y y e2e no simulan el teclado (`visualViewport` no se achica), así que el pie sigue fijo en ellas. El caso de outings que mira la sugerencia sobre «Guardar» no cambia.
 
+## Revisión 2 (`c912019a`)
+
+- **NIT 1 · Un solo desplazamiento, y el justo, al pasar el pie al flujo.** El desplazamiento al campo enfocado (`revealFocused`) es un efecto pasivo. Con «Reducir movimiento», o cuando el alto no se interpola, corría antes del render que pone `data-dock-flow`, así que contaba el pie todavía fijo como tapado y subía el campo de más.
+  - Ahora el efecto que decide el modo escribe el atributo en el nodo en el mismo momento, además del estado.
+  - Prueba integrada (`bottom-sheet-keyboard.test.tsx`), con y sin «Reducir movimiento»: 375 con el teclado y el campo enfocado. El pie pasa al flujo y `scrollTop` se escribe una sola vez, con 49 px. Sin la corrección escribe 172.
+- **NIT 6 · La retención de Anotar con el viewport desplazado** (anterior a este PR). La clave de la retención llevaba la cadena del máximo, que incluye `inset`. Cuando iOS desplaza el viewport visual con el teclado abierto, `inset` cambia aunque el máximo efectivo no, así que la retención (Gasto → Ingreso) se reiniciaba y la hoja se acortaba.
+  - Ahora la clave usa el máximo efectivo: lo visible − 96.
+  - Prueba en `bottom-sheet-height.test.tsx`; falla con `5ccaded4`.
+- NIT 2 y 3: el comentario del pie de Anotar menciona las excepciones, y la cifra del pie queda unificada en 136–195 px.
+- NIT 4: M3 queda como [V] en la lista del iPhone.
+- NIT 5: M4 en oscuro, en la sección de contraste.
+
 ## Sin verificar
 
 No hay iPhone. Que iOS mande los avisos como los simula el arnés y que el resultado se vea así en Safari y en la PWA queda **[V]**:
@@ -146,5 +161,5 @@ No hay iPhone. Que iOS mande los avisos como los simula el arnés y que el resul
 3. Lo mismo con «Reducir movimiento» activado, en liquidar y en crear presupuesto.
 4. Enfocar campos más abajo con el teclado abierto: la hoja se desplaza una sola vez.
 5. Con el teclado abierto, tocar un campo que obligue a Safari a desplazar la página, y cerrar la hoja con la página desplazada: ni el alto ni el borde saltan.
-6. Proyecciones, pasar de Base a Escenarios: la perilla se desliza sin encogerse (M3).
+6. Proyecciones, pasar de Base a Escenarios: la perilla se desliza sin encogerse (M3). **[V] en Safari:** se guarda el punto de partida del deslizamiento; si la página vieja alcanzó a mostrar parte del recorrido, la perilla nueva vuelve hasta «Base» y lo repite. Mirar si se nota (revisión 2, NIT 4).
 7. En un iPhone de 375 (o con la PWA en uno pequeño): editar un presupuesto y tocar «Límite mensual», y en Anotar en Nosotros, tocar el monto. Se ven la etiqueta y el campo enteros, y «Guardar» queda al final del contenido, sin saltos. Al cerrar el teclado, el pie vuelve a fijo sin brinco. En un iPhone grande (440), el pie sigue fijo con el teclado (M2).
