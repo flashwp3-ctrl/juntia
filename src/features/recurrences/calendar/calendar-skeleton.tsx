@@ -7,7 +7,7 @@ import { copy } from "@/lib/copy/es";
 export function CalendarSkeleton() {
   return (
     <SkeletonGroup label={copy.recurrences.calendar.loading} of="recurrentes-calendario"
-      className="flex flex-col gap-5 pt-5 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
+      className="flex flex-col gap-5 pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:pt-6">
       <div className="flex flex-col gap-6 rounded-[var(--radius-xl)] lg:bg-raised lg:p-6 lg:shadow-raised">
         <div className="flex items-center justify-between gap-3">
           <Skeleton width="40px" height="40px" radius="13px" />

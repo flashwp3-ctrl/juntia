@@ -108,9 +108,12 @@ type FormProps = {
   onSaved: (message: string, creditId: string) => void;
   onConflict?: () => void;
   onCancel?: () => void;
+  /** En una página (el alta en /plan/creditos/nuevo), las acciones van en el flujo, al final del formulario; en la hoja, en
+   *  su pie fijo (decisión 51). */
+  page?: boolean;
 };
 
-export function CreditForm({ context, today, credit: current = null, events = [], onSaved, onConflict, onCancel }: FormProps) {
+export function CreditForm({ context, today, credit: current = null, events = [], onSaved, onConflict, onCancel, page = false }: FormProps) {
   // F181-01 (FR-074): el borrador se abre sobre una versión y se envía con ella. Tras router.refresh() las propiedades traen
   // la versión nueva, pero el borrador sigue siendo el de la vieja: reenviarlo con la nueva pisaría lo que cambió la pareja
   // (el seguro, por ejemplo). Con la versión de apertura, la base rechaza (JT702) y la hoja pide cargar lo vigente.
@@ -182,7 +185,9 @@ export function CreditForm({ context, today, credit: current = null, events = []
       <Input label={f.holder} help={f.holderHelp} value={d.holder} maxLength={120} onChange={(e) => set("holder", e.target.value)} disabled={write.locked} inputClassName="text-base" />
       {errors.form ? <InlineNotice tone="danger" icon="warning-circle">{errors.form}</InlineNotice> : null}
       {s.phase === "unknown" ? <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
-      <SheetDock>
+      {/* V3 de Alejandro (17 dic 2026): el pie fijo de las hojas (#211) en la página se pegaba al borde del viewport, sobre la
+          barra inferior y tapando «Cuota del banco», y al final dejaba su relleno de área segura como un hueco de ~100 px. */}
+      <SheetDock inFlow={page}>
         {rejected === "creditVersionConflict" && editing && reload ? <ConflictReload onReload={reload} />
           : rejected ? <InlineNotice tone="danger" icon="warning-circle">{rejected === "creditVersionConflict" ? c.notices.conflict : creditErrorText(rejected)}</InlineNotice> : null}
         <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
@@ -206,6 +211,6 @@ export function CreditFormSheet({ open, onOpenChange, ...props }: FormProps & { 
 /** El alta en su propia ruta: al guardar, va al detalle del crédito nuevo. */
 export function NewCreditForm({ context, today }: { context: "me" | "us"; today: string }) {
   const router = useRouter();
-  return <CreditForm context={context} today={today} onSaved={(_, id) => { markFocusOnArrival(); router.push(creditPath(id)); }} onCancel={() => router.back()} />;
+  return <CreditForm context={context} today={today} onSaved={(_, id) => { markFocusOnArrival(); router.push(creditPath(id)); }} onCancel={() => router.back()} page />;
 }
 
