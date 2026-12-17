@@ -62,7 +62,9 @@ beforeEach(() => {
   // (`height`) ya se fija con el máximo aplicado.
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
     if (!this.classList.contains("overflow-y-auto")) return 0;
-    const base = this.style.height.endsWith("px") ? parseFloat(this.style.height) : height;
+    // Sin alto fijo, el contenido no pasa del máximo que la hoja escribió (`min(100dvh − …, Npx)`, con el viewport visual medido).
+    const written = /, (\d+(?:\.\d+)?)px\)$/.exec(this.style.maxHeight);
+    const base = this.style.height.endsWith("px") ? parseFloat(this.style.height) : written ? Math.min(height, Number(written[1])) : height;
     const min = /(\d+(?:\.\d+)?)px/.exec(this.style.minHeight);
     return Math.max(base, min ? Math.min(Number(min[1]), cap) : 0);
   });
@@ -157,25 +159,90 @@ describe("BottomSheet · al abrir el teclado, una sola transición", () => {
 
   it("el borde inferior sube con el spring de la hoja (no con una transición CSS de otra curva) y el alto baja con el mismo spring", () => {
     const viewport = fakeViewport();
-    height = 860;
+    height = 1000; // el contenido es más alto que la hoja: la recorta el máximo (860 sin teclado, 524 con él)
     renderSheet();
     const sheetNode = document.querySelector<HTMLElement>("[data-bottom-sheet]")!;
     expect(sheetNode.style.bottom).toBe("0px");
     // Con 1cbee116: `transition: bottom 240ms cubic-bezier(…)`.
     expect(sheetNode.style.transition).toBe("");
     viewport.set(620); // teclado de 336 px: el alto máximo baja a 524
-    height = 524;
     observe();
-    // Dos interpolaciones numéricas con el mismo spring: el borde inferior (0 → 336) y el alto (860 → 524).
-    expect(heights()).toHaveLength(2);
-    const [lift, size] = heights();
+    // Una sola interpolación, la del borde inferior (0 → 336), con el spring de la hoja; el alto va enganchado a ella.
+    expect(heights()).toHaveLength(1);
+    const [lift] = heights();
     expect(lift).toMatchObject({ from: 0, to: 336, options: expect.objectContaining(sheetSpring) });
-    expect(size).toMatchObject({ from: 860, to: 524, options: expect.objectContaining(sheetSpring) });
     expect(sheetNode.style.bottom).toBe("0px");
-    // El borde superior no se mueve: lo que sube el borde inferior es lo que baja el alto, con el mismo spring.
-    expect((lift.to as number) - (lift.from as number)).toBe((size.from as number) - (size.to as number));
+    expect(area().offsetHeight).toBe(860);
     // Mientras tanto, el alto de antes no lo recorta el máximo nuevo.
     expect(area().style.maxHeight).toBe("none");
+    // El borde superior no se mueve: lo que sube el borde inferior es lo que baja el alto, en cada cuadro.
+    for (const value of [40, 168, 300, 336]) {
+      act(() => lift.options.onUpdate!(value));
+      expect(parseFloat(sheetNode.style.bottom) + area().offsetHeight).toBe(860);
+    }
+  });
+
+  // B1 del pase de Impeccable sobre 5ccaded4 (17 dic 2026): «al abrir o cerrar el teclado, la hoja sale por arriba de la
+  // pantalla», 20 de 28 hojas, solo con eventos de resize progresivos (como los de iOS). Con 5ccaded4, el `bottom` volvía a
+  // fijar su objetivo con cada evento y el alto seguía hacia el del primero (los resizes durante la interpolación se ignoraban):
+  // el borde superior llegaba a −189 px. Aquí, cinco eventos, con cuadros del spring entre uno y otro; en cada cuadro, el borde
+  // superior (956 − bottom − alto del área, sin la cabecera) no baja de su reposo ni sale de la vista.
+  const progressive = (viewport: ReturnType<typeof fakeViewport>, from: number, to: number) => {
+    const sheetNode = document.querySelector<HTMLElement>("[data-bottom-sheet]")!;
+    const tops: number[] = [];
+    const frame = () => tops.push(Math.round(956 - parseFloat(sheetNode.style.bottom || "0") - area().offsetHeight));
+    for (let step = 1; step <= 5; step++) {
+      const visible = Math.round(from + ((to - from) * step) / 5);
+      viewport.set(visible);
+      observe();
+      frame();
+      const edge = heights().at(-1);
+      // Dos cuadros del spring que acaba de arrancar, a un tercio y a dos tercios de su recorrido.
+      if (edge && !edge.motionValue && typeof edge.from === "number") for (const part of [1 / 3, 2 / 3]) {
+        act(() => edge.options.onUpdate!((edge.from as number) + ((edge.to as number) - (edge.from as number)) * part));
+        frame();
+      }
+    }
+    const edge = heights().at(-1);
+    if (edge) act(() => edge.options.onComplete!());
+    frame();
+    return tops;
+  };
+  it("B1 · cinco eventos progresivos al abrir y al cerrar el teclado: el borde superior se queda en su reposo (96 px), nunca por encima", () => {
+    const viewport = fakeViewport();
+    height = 1000;
+    renderSheet();
+    const opening = progressive(viewport, 956, 620);
+    expect(Math.min(...opening)).toBe(96);
+    expect(Math.max(...opening)).toBe(96);
+    const closing = progressive(viewport, 620, 956);
+    expect(Math.min(...closing)).toBe(96);
+    expect(Math.max(...closing)).toBe(96);
+  });
+
+  it("B1 · con «Reducir movimiento», los cinco eventos son inmediatos: sin interpolaciones y el borde superior quieto", () => {
+    state.reduced = true;
+    const viewport = fakeViewport();
+    height = 1000;
+    renderSheet();
+    const tops = [...progressive(viewport, 956, 620), ...progressive(viewport, 620, 956)];
+    expect(heights()).toHaveLength(0);
+    expect(new Set(tops)).toEqual(new Set([96]));
+  });
+
+  it("B1 · cuando iOS desplaza el viewport visual (offsetTop), el borde inferior se corrige ya, sin spring", () => {
+    const viewport = fakeViewport();
+    height = 1000;
+    renderSheet();
+    viewport.set(620);
+    act(() => heights().at(-1)!.options.onComplete!());
+    state.animate = [];
+    const sheetNode = document.querySelector<HTMLElement>("[data-bottom-sheet]")!;
+    expect(sheetNode.style.bottom).toBe("336px");
+    viewport.offsetTop = 72;
+    viewport.set(620);
+    expect(heights()).toHaveLength(0);
+    expect(sheetNode.style.bottom).toBe("264px");
   });
 
   it("el campo enfocado se lleva a la vista una sola vez, al terminar la transición (no a mitad de camino)", () => {
@@ -250,10 +317,12 @@ describe("Revisión del PR 210: la retención, el máximo y el desplazamiento pe
     height = 860;
     render(<Held />);
     cap = 524;
-    viewport.set(620);
+    // En el navegador, el alto nuevo se mide en el mismo commit que el máximo nuevo (jsdom no hace layout: se fija antes).
     height = 524;
+    viewport.set(620);
     observe();
-    act(() => heights().find((call) => call.from === 860)!.options.onComplete!());
+    // El alto va enganchado al spring del borde (B1 del pase sobre 5ccaded4): no tiene spring propio; al terminar el borde, termina.
+    expect(heights().find((call) => call.from === 860)).toBeUndefined();
     act(() => heights().find((call) => call.from === 0 && call.to === 336)!.options.onComplete!());
     state.animate = [];
     // Se cierra el teclado: en el mismo layout cambian el máximo, la clave de la retención y el alto natural (860).
@@ -261,9 +330,16 @@ describe("Revisión del PR 210: la retención, el máximo y el desplazamiento pe
     height = 860;
     viewport.set(956);
     observe();
-    expect(heights()).toEqual(expect.arrayContaining([expect.objectContaining({ from: 336, to: 0 }), expect.objectContaining({ from: 524, to: 860 })]));
+    const edge = heights().find((call) => call.from === 336 && call.to === 0)!;
+    expect(edge).toBeDefined();
+    expect(heights().find((call) => call.from === 524)).toBeUndefined();
     // Con e8751857: min-height 860 px y el área saltaba a 860 mientras el borde todavía bajaba.
     expect(area().offsetHeight).toBe(524);
+    // A mitad del borde, el alto va a mitad de camino (la misma fracción, el mismo spring); al terminar, el alto nuevo.
+    act(() => edge.options.onUpdate!(168));
+    expect(area().offsetHeight).toBe(692);
+    act(() => edge.options.onComplete!());
+    expect(area().offsetHeight).toBe(860);
   });
 
   it("N2 · si la clave de la retención cambia a mitad de la interpolación, al terminar se vuelve a fijar el alto mínimo", () => {
@@ -278,19 +354,25 @@ describe("Revisión del PR 210: la retención, el máximo y el desplazamiento pe
     expect(area().style.minHeight).toContain("420px");
   });
 
-  it("M2 · si el teclado cambia el máximo a mitad de la interpolación, el render no lo vuelve a escribir: se aplica al terminar", () => {
+  it("M2 · si el teclado cambia el máximo a mitad de la interpolación, no recorta de golpe: el alto sigue desde donde va, con el borde (B1)", () => {
     const viewport = fakeViewport();
     height = 600;
     renderSheet();
     const before = area().style.maxHeight;
     height = 674;
     observe(); // Nosotros: empieza a crecer
-    viewport.set(620); // y se enfoca el monto antes de que termine: el máximo baja
-    // Con e8751857, el render escribía el máximo nuevo y la hoja se recortaba de golpe.
+    viewport.set(620); // y se enfoca el monto antes de que termine: el máximo baja a 524
+    // Con e8751857, el render escribía el máximo nuevo y la hoja se recortaba de golpe. Con 5ccaded4, el alto seguía hacia
+    // 674 mientras el borde subía 336 px y el borde superior salía por arriba (B1 del pase de Impeccable).
     expect(area().style.maxHeight).toBe("none");
-    act(() => heights().find((call) => call.from === 600)!.options.onComplete!());
+    expect(area().offsetHeight).toBe(600);
+    const edge = heights().find((call) => call.from === 0 && call.to === 336)!;
+    act(() => edge.options.onUpdate!(168));
+    expect(area().offsetHeight).toBe(562);
+    act(() => edge.options.onComplete!());
     expect(area().style.maxHeight).not.toBe("none");
     expect(area().style.maxHeight).not.toBe(before);
+    expect(area().offsetHeight).toBe(524);
   });
 
   it("M1 · el desplazamiento pendiente se hace al terminar aunque la medida nueva no pueda interpolarse (un arrastre en curso)", async () => {
