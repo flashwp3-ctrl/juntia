@@ -11,7 +11,7 @@
 // recuperación, con una cuenta sembrada (T049), y los que necesitan la respuesta real de Auth. Dos temas, 390 y 1440.
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page, type Route } from "@playwright/test";
 import { sharedOctober2026 } from "../../src/domain/golden/october-2026";
 import { formatMoney, moneyFromPesos, type Money } from "../../src/domain/money";
 import { todayInBogota } from "../../src/domain/transactions";
@@ -594,6 +594,73 @@ const tableFit = (page: Page) => page.evaluate(() => {
   return { table: node ? Math.round(node.getBoundingClientRect().width) : null, column: column ? Math.round(column.getBoundingClientRect().width) : null, columns };
 });
 
+// PR 212 (Alejandro, 17 dic 2026, en todos los segmentados y también en escritorio, literal: «cambia a nosotros despues vuelve
+// a yo y despues vuelve y cambia a nosotros»). Después de cada pintado (rAF y luego una tarea), dónde está el centro de la
+// perilla y qué segmento está marcado. Lo exigido: la marca pasa una vez al valor nuevo y no vuelve, y la perilla solo se
+// acerca al segmento nuevo (con 1 px de tolerancia), sin volver nunca hacia el anterior. Con movimiento, no reducido (con
+// movimiento reducido la perilla salta). Movimientos → Planes, con la red retenida: el valor optimista se mantiene. La causa
+// era la velocidad heredada por el spring (segmented.tsx, `jump`). La perilla que retoma la instancia nueva (`persistKey`)
+// la cubre la prueba unitaria (segmented.test.tsx, «persistKey»), no esta.
+async function segmentSequence(browser: Browser, baseURL: string, user: SeededUser, width: number, which: "contexto" | "actividad") {
+  const tabsLabel = copy.outings.segment.label;
+  const context = await browser.newContext({ baseURL, reducedMotion: "no-preference", viewport: { width, height: 900 } });
+  const held: Route[] = [];
+  // La red retenida se suelta una sola vez: después, el manejador deja pasar todo. (`page.unroute` ya resuelve las peticiones
+  // retenidas por su cuenta y un `continue` posterior fallaba con «Route is already handled!»: CI del PR 212, en 3d193ea9.)
+  let released = false;
+  const release = async () => { released = true; for (const route of held.splice(0)) await route.continue().catch(() => {}); };
+  try {
+    await context.addCookies([...user.cookies, { name: "juntia_context", value: "me", domain: new URL(baseURL).hostname, path: "/" }]);
+    const page = await context.newPage();
+    await page.goto("/actividad");
+    const group = which === "contexto" ? page.locator("[data-context-selector]:visible [role=radiogroup]").first() : page.getByRole("tablist", { name: tabsLabel });
+    await expect(group).toBeVisible();
+    // Hidratado: los manejadores de React ya están (un clic antes no cambiaría nada y la prueba fallaría con el código bien).
+    await expect(page.locator("[data-context-selector][data-hydrated]").first()).toBeAttached();
+    await twoFrames(page);
+    // La red lenta solo para la navegación de la pestaña: el árbol nuevo queda retenido hasta que se registraron 40 pintados.
+    if (which === "actividad") await page.route("**/actividad/planes**", (route) => (released ? route.continue() : void held.push(route)));
+    const handle = await group.elementHandle();
+    await page.evaluate(([rail, label]) => {
+      const read = () => {
+        // La página nueva monta otra lista de pestañas: se busca por su nombre.
+        const node = rail!.isConnected ? rail! : document.querySelector<HTMLElement>(`[role=tablist][aria-label="${label}"]`)!;
+        const items = [...node.querySelectorAll<HTMLElement>("[role=radio],[role=tab]")];
+        const knob = node.querySelector("[data-segmented-knob]")?.getBoundingClientRect();
+        const box = items.map((item) => item.getBoundingClientRect());
+        (window as unknown as { segLog: unknown[] }).segLog.push({ checked: items.findIndex((item) => item.getAttribute("aria-checked") === "true" || item.getAttribute("aria-selected") === "true"), center: knob ? knob.left + knob.width / 2 : null, a: box[0].left + box[0].width / 2, b: box[1].left + box[1].width / 2 });
+      };
+      (window as unknown as { segLog: unknown[] }).segLog = [];
+      let frames = 0;
+      // Después del pintado: el rAF corre antes de pintar y el mensaje, en una tarea posterior.
+      const channel = new MessageChannel();
+      channel.port1.onmessage = read;
+      const loop = () => { channel.port2.postMessage(0); if (++frames < 100) requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+    }, [handle, tabsLabel] as const);
+    await group.locator("[role=radio],[role=tab]").nth(1).click();
+    const logged = () => page.evaluate(() => (window as unknown as { segLog: unknown[] }).segLog.length);
+    if (which === "actividad") {
+      await expect.poll(logged).toBeGreaterThanOrEqual(40);
+      expect(held.length, "la navegación a Planes quedó retenida (red lenta)").toBeGreaterThan(0);
+      await release();
+    }
+    await expect.poll(logged, { timeout: 10_000 }).toBe(100);
+    const log = await page.evaluate(() => (window as unknown as { segLog: { checked: number; center: number | null; a: number; b: number }[] }).segLog);
+    const label = `${which} · ${width}px`;
+    const marks = log.map((entry) => entry.checked).filter((value, index, all) => index === 0 || value !== all[index - 1]);
+    expect(marks, `${label}: la marca pasa una vez al valor nuevo (${marks.join(" → ")})`).toEqual([0, 1]);
+    const after = log.filter((entry) => entry.checked === 1 && entry.center !== null).map((entry) => Math.abs(entry.b - entry.center!));
+    const back = after.findIndex((distance, index) => index > 0 && distance > after[index - 1] + 1);
+    expect(back, `${label}: la perilla se aleja del valor nuevo en el cuadro ${back} (${after.map(Math.round).join(", ")})`).toBe(-1);
+    expect(after.at(-1)!, `${label}: la perilla termina en el valor nuevo`).toBeLessThanOrEqual(1);
+  } finally {
+    // Suelta la red retenida (si la prueba falló antes) y cierra el contexto.
+    await release();
+    await context.close();
+  }
+}
+
 if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
   // (a) Los estados del registro que abren una hoja o un diálogo, el acceso A1–A6 y la invitación sin sesión.
   const TEXT_200 = ["A1", "A2", "A3", "A4", "A5", "A6", "M5 sin sesión", "Anotar E1 gasto", "Anotar E2 detalles", "Edición", "Diálogo de eliminar",
@@ -1020,6 +1087,52 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
     }
   });
 
+  // Regresión del 16 de diciembre de 2026 (PWA del iPhone, «Nueva recurrencia de la pareja»): el área desplazable de la hoja se
+  // arrastraba de lado con el dedo, con el título y la ×. En las 14 hojas de `sheetCases` y en Nueva recurrencia de la pareja, a 375
+  // y 440: nada es más ancho que el área (`scrollWidth <= clientWidth`) y el eje x está cerrado (`overflow-x` ni `auto` ni `scroll`,
+  // `overscroll-behavior-x: none`, `touch-action: pan-y pinch-zoom`). El desborde no se reproduce en Chromium ni en WebKit de escritorio; el eje cerrado falla con
+  // `3aa0f5ed`, donde `overflow-x` computaba `auto` por `overflow-y: auto`. Va en el barrido (@sweep, decisión 21): son dos anchos
+  // por hoja; en cada PR lo cubre `src/components/ui/sheet-anatomy.test.tsx`.
+  test("hojas a 375 y 440: el área desplazable no se desplaza de lado (sin desborde y con el eje x cerrado) · con sesión", { tag: "@sweep" }, async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(300_000);
+    const cases = await sheetCases(testInfo.parallelIndex);
+    const sara = cases.find((item) => item.title === copy.plan.sheet.createTitle)!.user;
+    cases.push({ title: copy.recurrences.form.createTitleUs, user: sara, scope: "us", path: "/plan/recurrentes/nueva", open: async () => {} });
+    for (const item of cases) {
+      const { context, page } = await openSheet(browser, baseURL!, item);
+      for (const width of [375, 440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await twoFrames(page);
+        const label = `«${item.title}» · ${width}px`;
+        const body = await page.evaluate((name) => {
+          const dialog = [...document.querySelectorAll<HTMLElement>("[role='dialog']")].find((node) => node.getClientRects().length > 0 && node.querySelector("h1, h2")?.textContent === name);
+          const areas = dialog ? [...dialog.querySelectorAll<HTMLElement>("[data-sheet-body]")] : [];
+          const area = areas[0];
+          if (!area) return null;
+          const style = getComputedStyle(area);
+          return { areas: areas.length, scrollWidth: area.scrollWidth, clientWidth: area.clientWidth, overflowX: style.overflowX, overscrollX: style.overscrollBehaviorX, overscrollY: style.overscrollBehaviorY, touchAction: style.touchAction };
+        }, item.title);
+        expect(body, `${label}: la hoja tiene su área desplazable`).not.toBeNull();
+        expect.soft(body!.areas, `${label}: una sola área desplazable`).toBe(1);
+        expect.soft(body!.scrollWidth, `${label}: nada es más ancho que el área`).toBeLessThanOrEqual(body!.clientWidth);
+        expect.soft(["auto", "scroll"], `${label}: el área no se desplaza de lado (overflow-x ${body!.overflowX})`).not.toContain(body!.overflowX);
+        expect.soft(body!.overscrollX, `${label}: sin rebote horizontal`).toBe("none");
+        expect.soft(body!.overscrollY, `${label}: el rebote vertical no arrastra la página de fondo`).toBe("contain");
+        expect.soft(body!.touchAction, `${label}: el dedo solo desplaza en vertical, y el zoom sigue`).toBe("pan-y pinch-zoom");
+      }
+      await context.close();
+    }
+  });
+
+
+  // PR 212: los segmentados a 1440 (el escritorio donde lo vio Alejandro). El nivel del PR lo hace a 440 (decisión 21: 1440 es del
+  // barrido); el mecanismo no depende del ancho.
+  test("segmentados · Yo/Nosotros a 1440: la selección y la perilla van directo al valor nuevo, sin volver al anterior", { tag: "@sweep" }, async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(90_000);
+    const pair = await seedCouple({ index: testInfo.parallelIndex, golden: true });
+    await segmentSequence(browser, baseURL!, pair.sara, 1440, "contexto");
+  });
+
   // F120-1 (adaptación de la cabecera autorizada el 28 nov 2026 y enfoque aprobado; maestro, decisión 30): con el texto ampliado,
   // el título de las hojas ya no se achica entre los controles; baja a su propia fila y crece. Regresión: en las 14 hojas, a 320,
   // 360 y 390 con la raíz al 200 %, (1) el título crece: mide lo que da `sheetTitleFontPx` con el ancho de su fila (46 px, el tope,
@@ -1111,6 +1224,18 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
       return !!active && (active.getAttribute("href")?.includes(id) === true || active.textContent?.includes("Japón") === true);
     }, japan), { message: "el foco está en la tarjeta de Japón" }).toBe(true);
     await context.close();
+  });
+});
+
+// PR 212: en el nivel del PR (job e2e, paso a11y-session; fuera del barrido): los segmentados a 440, uno local (Yo/Nosotros) y
+// una pestaña de ruta (Movimientos → Planes, con la red retenida), en /actividad y con su filtro por área (como la barra de
+// /cuenta). Corre en el gate; la variante a 1440 es del barrido.
+if (JOB === "e2e" && inAreas("/actividad")) test.describe("segmentados (PR 212)", () => {
+  test("/actividad · segmentados a 440: la selección y la perilla van directo al valor nuevo, sin volver al anterior (A → B, nunca A → B → A), en Yo/Nosotros y en Movimientos → Planes", async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(120_000);
+    const pair = await seedCouple({ index: testInfo.parallelIndex, golden: true });
+    await segmentSequence(browser, baseURL!, pair.sara, 440, "contexto");
+    await segmentSequence(browser, baseURL!, pair.sara, 440, "actividad");
   });
 });
 

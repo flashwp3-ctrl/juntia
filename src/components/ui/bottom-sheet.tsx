@@ -105,7 +105,7 @@ export function SheetActions({ children, notice }: { children: ReactNode; notice
   return (
     <SheetDock>
       {notice}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">{children}</div>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">{children}</div>
     </SheetDock>
   );
 }
@@ -506,7 +506,8 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                   // El borde inferior acompaña al teclado (iOS avisa del cambio al final de su animación) con el spring `lift`.
                   ref={sheetNode}
                   style={asDialog ? undefined : { bottom: inset, ...(keyboard.keyboard ? { ["--sheet-safe-bottom" as string]: "0px" } : {}) }}
-                  className={asDialog ? (widePanel ? DIALOG_PANEL_WIDE : DIALOG_PANEL) : "fixed inset-x-0 bottom-0 z-[var(--z-sheet)] text-ink focus-visible:outline-none"}
+                  // PR 212 (revisión, N2): el eje x cerrado también en el contenedor, por si el rebote lateral viniera del asa o la cabecera.
+                  className={asDialog ? (widePanel ? DIALOG_PANEL_WIDE : DIALOG_PANEL) : "fixed inset-x-0 bottom-0 z-[var(--z-sheet)] overscroll-x-none text-ink focus-visible:outline-none"}
                 >
                   {/* La entrada y la salida mueven el contenedor; el arrastre mueve la hoja dentro de él (dos valores de
                       movimiento distintos, sin mezclar porcentajes con píxeles). Como diálogo, estas dos capas no pintan nada. */}
@@ -533,7 +534,13 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                     onTouchMove={asDialog ? undefined : forgetTouched}
                     onWheel={asDialog ? undefined : forgetTouched}
                     {...discard.capture}
-                    className={asDialog ? "contents" : `@container/sheet flex min-h-0 flex-col overflow-y-auto overscroll-contain ${SHEET_PX} ${bare ? "gap-3.5 pt-0" : `gap-4 pt-0 ${SHEET_PB} has-[[data-sheet-dock]]:!pb-0`}`}
+                    data-sheet-body={asDialog ? undefined : ""}
+                    // Solo se desplaza en vertical. `overflow-y: auto` sola deja `overflow-x` en `auto`, y en el iPhone el área de la
+                    // hoja rebotaba de lado con el dedo (rebote elástico), con el título y la × (PWA, 16 de diciembre de 2026; anterior
+                    // al #211). `clip` (que con `overflow-y: auto` computa como `hidden`), `overscroll-behavior-x: none` y
+                    // `touch-action: pan-y pinch-zoom` cierran ese eje; `pinch-zoom` conserva el zoom con dos dedos. Ningún control de
+                    // las hojas usa gestos horizontales, y el arrastre para cerrar va en el asa (`touch-none`), no aquí.
+                    className={asDialog ? "contents" : `@container/sheet flex min-h-0 flex-col overflow-x-clip overflow-y-auto overscroll-contain overscroll-x-none touch-pan-y touch-pinch-zoom ${SHEET_PX} ${bare ? "gap-3.5 pt-0" : `gap-4 pt-0 ${SHEET_PB} has-[[data-sheet-dock]]:!pb-0`}`}
                   >
                     <SheetCloseContext.Provider value={requestClose}>
                     {bare ? children : (

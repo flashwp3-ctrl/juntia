@@ -202,9 +202,9 @@ export function ItemForm({ context, today, initialClass = "account", item: curre
         {s.phase === "unknown" ? <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
         {rejected === "netWorthVersionConflict" && editing && reload ? <NetWorthConflictReload onReload={reload} />
           : rejected ? <InlineNotice tone="danger" icon="warning-circle">{rejected === "netWorthVersionConflict" ? c.notices.conflict : netWorthErrorText(rejected)}</InlineNotice> : null}
-        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
           {onCancel ? <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button> : null}
-          <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{editing ? f.saveEdit : f.save}</Button>
+          <Button size="lg" type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{editing ? f.saveEdit : f.save}</Button>
         </div>
       </SheetDock>
     </form>

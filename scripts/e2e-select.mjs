@@ -79,6 +79,8 @@ const RECURRENCES_DEPS = [
   /^src\/lib\/copy\/es\.ts$/, /^src\/lib\/db\/(?:errors|goals|goal-usage|metrics)\.ts$/, /^supabase\/migrations\/[^/]*_goal_status_events\.sql$/,
   // 007 PR C (T110a): el dominio y la capa de datos de los Atajos, que importan Anotar y el detalle de Actividad.
   /^src\/domain\/presets\//, /^src\/lib\/db\/presets\.ts$/,
+  // PR 212 (17 dic 2026): el enlace «Nueva recurrente» de la lista usa los estilos de enlace del sistema (linkStyles.primary).
+  /^src\/features\/distribution\/link-styles\.ts$/,
 ];
 /** Regla 9: la fila de Atajos de Anotar y lo que importa de su área (model, y load, que lee el layout para Anotar). */
 const PRESETS_ROW = [/^src\/features\/expenses\/preset-row\.tsx$/, /^src\/features\/presets\/(?:model|load)\.ts$/];

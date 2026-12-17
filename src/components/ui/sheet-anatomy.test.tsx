@@ -40,6 +40,24 @@ function Plain({ onOpenChange = vi.fn() }: { onOpenChange?: (open: boolean) => v
   );
 }
 
+describe("El área desplazable de la hoja solo se desplaza en vertical (regresión del 16 dic 2026, PWA del iPhone)", () => {
+  // Con `overflow-y: auto` sola, `overflow-x` computa `auto` y el iPhone dejaba arrastrar la hoja de lado (rebote elástico),
+  // con el título y la ×. `touch-pan-y touch-pinch-zoom` compone `touch-action: pan-y pinch-zoom` (conserva el zoom).
+  // jsdom no calcula Tailwind: se comprueban las clases del área; la geometría real está en `tests/a11y/routes.a11y.ts`.
+  const area = () => document.querySelector<HTMLElement>("[data-sheet-body]");
+  it.each([["sin `bare`", false], ["`bare`", true]])("hoja %s: el eje x está cerrado y sin rebote", (_label, bare) => {
+    render(<BottomSheet open onOpenChange={vi.fn()} title="Nueva recurrencia de la pareja" bare={bare}><p>Contenido</p></BottomSheet>);
+    expect(area(), "la hoja tiene su área desplazable").not.toBeNull();
+    const classes = area()!.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["overflow-y-auto", "overflow-x-clip", "overscroll-contain", "overscroll-x-none", "touch-pan-y", "touch-pinch-zoom"]));
+  });
+  it("como diálogo (768 px) no hay área propia: el panel es el que se desplaza", () => {
+    wideScreen();
+    render(<BottomSheet open onOpenChange={vi.fn()} title="Nueva meta" adaptive><p>Contenido</p></BottomSheet>);
+    expect(area()).toBeNull();
+  });
+});
+
 describe("La × en el encabezado de las hojas sin `bare` (opción (a))", () => {
   it("la × está en el encabezado, junto al título, y ya no hay «Cerrar» al final", () => {
     render(<Plain />);
@@ -292,6 +310,36 @@ describe("El pie fijo con la acción principal (C, opción 1)", () => {
     const docks = text.match(/<(SheetDock|SheetActions)\b/g)?.length ?? 0;
     expect(sheets).toBeGreaterThan(0);
     expect(docks).toBeGreaterThanOrEqual(sheets - (NO_FORM_VIEWS[file] ?? 0));
+  });
+
+  // Tamaño de las acciones del pie de las hojas (elegido por Alejandro entre opciones del gestor y confirmado por él el 17 dic 2026,
+  // «Sí, 52 px en todos»; COMPONENT_SPECIFICATIONS «Button»): `lg`, 52 px, en el primario, el `danger` y el `secondary` de todos
+  // los pies; el `ghost` (Cancelar) conserva su tamaño. Excepción con nombre: «Reintentar» (`arrow-clockwise`) dentro del aviso de
+  // una escritura, que va en `md` (K, auditoría de UX). Un pie sin ninguna de esas acciones: solo el selector de tipo de ajuste
+  // de Proyecciones, cuyas opciones son la lista.
+  const tagAt = (text: string, at: number) => {
+    let depth = 0;
+    for (let i = at; i < text.length; i++) {
+      if (text[i] === "{") depth++;
+      else if (text[i] === "}") depth--;
+      else if (text[i] === ">" && depth === 0) return text.slice(at, i + 1);
+    }
+    return text.slice(at);
+  };
+  it.each([...FORM_SHEETS, "src/features/recurrences/lifecycle.tsx"])("%s: el primario, el danger y el secundario de cada pie fijo son lg (52 px)", (file) => {
+    const text = readFileSync(file, "utf8");
+    const docks = [...text.matchAll(/<(SheetDock|SheetActions)\b[\s\S]*?<\/\1>/g)];
+    expect(docks.length).toBeGreaterThan(0);
+    for (const dock of docks) {
+      const buttons = [...dock[0].matchAll(/<Button\b/g)].map((match) => tagAt(dock[0], match.index!));
+      const variant = (tag: string) => tag.match(/\bvariant="(\w+)"/)?.[1] ?? "primary";
+      const actions = buttons.filter((tag) => variant(tag) !== "ghost" && !tag.includes(`icon="arrow-clockwise"`));
+      if (actions.length === 0) {
+        expect(file, "un pie sin acción solo en el selector de tipo de Proyecciones").toBe("src/features/projections/sheets.tsx");
+        continue;
+      }
+      for (const tag of actions) expect(tag, `${file}: ${tag.slice(0, 90)}`).toMatch(/\bsize="lg"/);
+    }
   });
 
   it("Mover: «Revisar» y «Mover a Nosotros» van en el pie fijo (los dos pasos)", () => {

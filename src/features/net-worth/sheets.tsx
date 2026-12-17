@@ -106,7 +106,7 @@ function SnapshotForm({ item, today, onSaved, onCancel }: { item: SnapshotTarget
       <Input type="date" label={c.snapshot.date} value={date} max={today} onChange={(e) => setDate(e.target.value)} error={dateError} disabled={write.pending || write.locked} inputClassName="text-base" />
       <SheetActions notice={<WriteFeedback write={write} />}>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.snapshot.save}</Button>
+        <Button size="lg" type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.snapshot.save}</Button>
       </SheetActions>
     </form>
   );
@@ -131,7 +131,7 @@ function VoidBody({ snapshot, onSaved, onCancel }: { snapshot: { id: string; amo
       <InlineNotice icon="info">{c.confirm.voidConfirmations}</InlineNotice>
       <SheetActions notice={<WriteFeedback write={write} />}>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        <Button variant="danger" icon="x" onClick={() => void write.submit({ idempotencyKey: newKey(), snapshotId: snapshot.id })} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.confirm.voidAction}</Button>
+        <Button size="lg" variant="danger" icon="x" onClick={() => void write.submit({ idempotencyKey: newKey(), snapshotId: snapshot.id })} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.confirm.voidAction}</Button>
       </SheetActions>
     </div>
   );
@@ -156,7 +156,7 @@ function ArchiveBody({ item, linked, onSaved, onConflict, onCancel }: { item: Sh
       {linked ? <InlineNotice icon="link">{c.confirm.archiveLinked}</InlineNotice> : null}
       <SheetActions notice={<WriteFeedback write={write} draft />}>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        <Button variant="danger" icon="archive" onClick={() => void write.submit({ idempotencyKey: newKey(), itemId: item.id, expectedVersion: openedVersion })} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.confirm.archiveAction}</Button>
+        <Button size="lg" variant="danger" icon="archive" onClick={() => void write.submit({ idempotencyKey: newKey(), itemId: item.id, expectedVersion: openedVersion })} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.confirm.archiveAction}</Button>
       </SheetActions>
     </div>
   );
@@ -194,7 +194,7 @@ function SharesForm({ item, members, shares, onSaved, onConflict, onCancel }: { 
       {tried && !valid ? <p role="alert" className="text-[length:var(--body-s-size)] font-medium text-danger">{c.shares.sumError}</p> : null}
       <SheetActions notice={<WriteFeedback write={write} draft />}>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.shares.save}</Button>
+        <Button size="lg" type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.shares.save}</Button>
       </SheetActions>
     </form>
   );
@@ -234,7 +234,7 @@ function LinkForm({ item, options, onSaved, onConflict, onCancel }: { item: Shee
       )}
       <SheetActions notice={<WriteFeedback write={write} draft />}>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        {options.length > 0 ? <Button type="submit" icon="link" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked || choice === null}>{c.link.save}</Button> : null}
+        {options.length > 0 ? <Button size="lg" type="submit" icon="link" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked || choice === null}>{c.link.save}</Button> : null}
       </SheetActions>
     </form>
   );
@@ -257,7 +257,7 @@ function UnlinkBody({ item, credit, onSaved, onConflict, onCancel }: { item: She
       <p className="text-[length:var(--body-m-size)] font-semibold text-ink">{credit.name}</p>
       <SheetActions notice={<WriteFeedback write={write} draft />}>
         <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button>
-        <Button variant="danger" icon="link-break" onClick={() => void write.submit({ idempotencyKey: newKey(), itemId: item.id, expectedVersion: openedVersion, creditId: credit.id })} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.actions.unlink}</Button>
+        <Button size="lg" variant="danger" icon="link-break" onClick={() => void write.submit({ idempotencyKey: newKey(), itemId: item.id, expectedVersion: openedVersion, creditId: credit.id })} loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.pending || write.locked}>{c.actions.unlink}</Button>
       </SheetActions>
     </div>
   );

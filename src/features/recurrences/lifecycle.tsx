@@ -91,7 +91,7 @@ function PauseSheet({ data, onClose }: { data: DetailData; onClose: () => void }
         {write.state.phase === "unknown" ? (
           <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
         ) : (
-          <Button variant="primary" icon="pause" className="w-full" loading={write.pending} loadingLabel={l.pause}
+          <Button size="lg" variant="primary" icon="pause" className="w-full" loading={write.pending} loadingLabel={l.pause}
             onClick={() => { setError(null); void write.submit({ idempotencyKey: key, ruleId: rule.id, expectedVersion: rule.version }); }}>{l.pause}</Button>
         )}
       </SheetDock>
@@ -119,7 +119,7 @@ function ResumeSheet({ data, onClose }: { data: DetailData; onClose: () => void 
         {write.state.phase === "unknown" ? (
           <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
         ) : (
-          <Button variant="primary" icon="play" className="w-full" loading={write.pending} loadingLabel={l.resume}
+          <Button size="lg" variant="primary" icon="play" className="w-full" loading={write.pending} loadingLabel={l.resume}
             onClick={() => { setError(null); void write.submit({ idempotencyKey: key, ruleId: rule.id, expectedVersion: rule.version }); }}>{l.resume}</Button>
         )}
       </SheetDock>
@@ -251,7 +251,7 @@ function EndSheet({ data, mode, onClose }: { data: DetailData; mode: "end" | "de
         {write.state.phase === "unknown" ? (
           <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
         ) : ready ? (
-          <Button variant="danger" icon={mode === "end" ? "stop" : archive ? "archive" : "trash"} className="w-full" loading={write.pending} loadingLabel={label}
+          <Button size="lg" variant="danger" icon={mode === "end" ? "stop" : archive ? "archive" : "trash"} className="w-full" loading={write.pending} loadingLabel={label}
             disabled={preview.kind !== "ready"} onClick={submit}>{label}</Button>
         ) : null}
       </SheetDock>
