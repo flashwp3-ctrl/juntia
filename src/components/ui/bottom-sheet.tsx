@@ -535,9 +535,11 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                     {...discard.capture}
                     data-sheet-body={asDialog ? undefined : ""}
                     // Solo se desplaza en vertical. `overflow-y: auto` sola deja `overflow-x` en `auto`, y en el iPhone el área de la
-                    // hoja se podía arrastrar de lado, con el título y la × (regresión vista en la PWA el 16 de diciembre de 2026).
-                    // `clip` (que con `overflow-y: auto` computa como `hidden`) y `overscroll-behavior-x: none` cierran ese eje.
-                    className={asDialog ? "contents" : `@container/sheet flex min-h-0 flex-col overflow-x-clip overflow-y-auto overscroll-contain overscroll-x-none ${SHEET_PX} ${bare ? "gap-3.5 pt-0" : `gap-4 pt-0 ${SHEET_PB} has-[[data-sheet-dock]]:!pb-0`}`}
+                    // hoja rebotaba de lado con el dedo (rebote elástico), con el título y la × (PWA, 16 de diciembre de 2026; anterior
+                    // al #211). `clip` (que con `overflow-y: auto` computa como `hidden`), `overscroll-behavior-x: none` y
+                    // `touch-action: pan-y pinch-zoom` cierran ese eje; `pinch-zoom` conserva el zoom con dos dedos. Ningún control de
+                    // las hojas usa gestos horizontales, y el arrastre para cerrar va en el asa (`touch-none`), no aquí.
+                    className={asDialog ? "contents" : `@container/sheet flex min-h-0 flex-col overflow-x-clip overflow-y-auto overscroll-contain overscroll-x-none touch-pan-y touch-pinch-zoom ${SHEET_PX} ${bare ? "gap-3.5 pt-0" : `gap-4 pt-0 ${SHEET_PB} has-[[data-sheet-dock]]:!pb-0`}`}
                   >
                     <SheetCloseContext.Provider value={requestClose}>
                     {bare ? children : (

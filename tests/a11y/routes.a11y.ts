@@ -1023,7 +1023,7 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
   // Regresión del 16 de diciembre de 2026 (PWA del iPhone, «Nueva recurrencia de la pareja»): el área desplazable de la hoja se
   // arrastraba de lado con el dedo, con el título y la ×. En las 14 hojas de `sheetCases` y en Nueva recurrencia de la pareja, a 375
   // y 440: nada es más ancho que el área (`scrollWidth <= clientWidth`) y el eje x está cerrado (`overflow-x` ni `auto` ni `scroll`,
-  // `overscroll-behavior-x: none`). El desborde no se reproduce en Chromium ni en WebKit de escritorio; el eje cerrado falla con
+  // `overscroll-behavior-x: none`, `touch-action: pan-y pinch-zoom`). El desborde no se reproduce en Chromium ni en WebKit de escritorio; el eje cerrado falla con
   // `3aa0f5ed`, donde `overflow-x` computaba `auto` por `overflow-y: auto`. Va en el barrido (@sweep, decisión 21): son dos anchos
   // por hoja; en cada PR lo cubre `src/components/ui/sheet-anatomy.test.tsx`.
   test("hojas a 375 y 440: el área desplazable no se desplaza de lado (sin desborde y con el eje x cerrado) · con sesión", { tag: "@sweep" }, async ({ browser, baseURL }, testInfo) => {
@@ -1043,13 +1043,15 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
           const area = areas[0];
           if (!area) return null;
           const style = getComputedStyle(area);
-          return { areas: areas.length, scrollWidth: area.scrollWidth, clientWidth: area.clientWidth, overflowX: style.overflowX, overscrollX: style.overscrollBehaviorX };
+          return { areas: areas.length, scrollWidth: area.scrollWidth, clientWidth: area.clientWidth, overflowX: style.overflowX, overscrollX: style.overscrollBehaviorX, overscrollY: style.overscrollBehaviorY, touchAction: style.touchAction };
         }, item.title);
         expect(body, `${label}: la hoja tiene su área desplazable`).not.toBeNull();
         expect.soft(body!.areas, `${label}: una sola área desplazable`).toBe(1);
         expect.soft(body!.scrollWidth, `${label}: nada es más ancho que el área`).toBeLessThanOrEqual(body!.clientWidth);
         expect.soft(["auto", "scroll"], `${label}: el área no se desplaza de lado (overflow-x ${body!.overflowX})`).not.toContain(body!.overflowX);
         expect.soft(body!.overscrollX, `${label}: sin rebote horizontal`).toBe("none");
+        expect.soft(body!.overscrollY, `${label}: el rebote vertical no arrastra la página de fondo`).toBe("contain");
+        expect.soft(body!.touchAction, `${label}: el dedo solo desplaza en vertical, y el zoom sigue`).toBe("pan-y pinch-zoom");
       }
       await context.close();
     }
