@@ -184,7 +184,7 @@ function EssentialForm({ context, current, currentId, showAuthor, onSaved, onCon
       <AmountInput label={c.essentialSheet.amount} value={amount} onValueChange={setAmount} error={amountError} disabled={busy} />
       <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.essentialSheet.conflict, action: c.essentialSheet.reload }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.essentialSheet.cancel}</Button>
-        {shown ? <Button variant="secondary" icon="equals" disabled={busy} onClick={() => send(shown.amount, true)}>{c.essentialSheet.keep}</Button> : null}
+        {shown ? <Button size="lg" variant="secondary" icon="equals" disabled={busy} onClick={() => send(shown.amount, true)}>{c.essentialSheet.keep}</Button> : null}
         <Button size="lg" type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={busy}>{c.essentialSheet.save}</Button>
       </SheetActions>
     </form>

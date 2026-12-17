@@ -104,11 +104,15 @@ function PendingEntry({ n }: { n: number }) {
   );
 }
 
-function CreateLink({ context }: { context: "me" | "us" }) {
+// Al pie de la lista (no es un estado vacío: revisión del PR 212, N4), «Nueva recurrente» sigue en lg, de 52 px, como estaba.
+const createClass = "inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-[var(--radius-lg)] bg-[var(--comp-button-primary-bg)] px-5 text-base font-semibold text-[var(--comp-button-primary-fg)] shadow-[var(--comp-button-primary-highlight),var(--comp-button-primary-edge)] hover:bg-primary-hover active:bg-primary-pressed";
+
+/** «Nueva recurrente». En el estado vacío es la acción principal del vacío: el enlace primario del sistema (`linkStyles.primary`,
+ *  md de 44 px), con su estado presionado; md en todos los vacíos, elegido por Alejandro entre opciones del gestor, 17 dic 2026.
+ *  Al pie de la lista, el de 52 px de siempre. */
+function CreateLink({ context, empty = false }: { context: "me" | "us"; empty?: boolean }) {
   return (
-    // El enlace con aspecto de botón del sistema (`linkStyles.primary`, md de 44 px), no clases a mano: la acción principal de un
-    // vacío va en md (elegido por Alejandro entre opciones del gestor, 17 dic 2026). Al pie de la lista, el mismo enlace.
-    <Link href="/plan/recurrentes/nueva" className={`${linkStyles.primary} w-full`}>
+    <Link href="/plan/recurrentes/nueva" className={empty ? `${linkStyles.primary} w-full active:bg-primary-pressed` : createClass}>
       <AppIcon name="plus" weight="bold" size={18} />
       {context === "us" ? copy.recurrences.list.createUs : copy.recurrences.list.create}
     </Link>
@@ -131,7 +135,7 @@ export function RecurrencesList({ context, rules, selectedId, previewId, pending
       <div className="flex flex-col gap-6">
         {entry}
         <EmptyState icon="repeat" title={empty.title} description={empty.body} />
-        <div className="mx-auto w-full max-w-[320px] lg:mx-0"><CreateLink context={context} /></div>
+        <div className="mx-auto w-full max-w-[320px] lg:mx-0"><CreateLink context={context} empty /></div>
       </div>
     );
   }

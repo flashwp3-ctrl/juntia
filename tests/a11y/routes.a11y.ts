@@ -594,6 +594,70 @@ const tableFit = (page: Page) => page.evaluate(() => {
   return { table: node ? Math.round(node.getBoundingClientRect().width) : null, column: column ? Math.round(column.getBoundingClientRect().width) : null, columns };
 });
 
+// PR 212 (Alejandro, 17 dic 2026, en todos los segmentados y también en escritorio, literal: «cambia a nosotros despues vuelve
+// a yo y despues vuelve y cambia a nosotros»). Después de cada pintado (rAF y luego una tarea), dónde está el centro de la
+// perilla y qué segmento está marcado. Lo exigido: la marca pasa una vez al valor nuevo y no vuelve, y la perilla solo se
+// acerca al segmento nuevo (con 1 px de tolerancia), sin volver nunca hacia el anterior. Con movimiento, no reducido (con
+// movimiento reducido la perilla salta). Movimientos → Planes, con la red retenida: el valor optimista se mantiene. La causa
+// era la velocidad heredada por el spring (segmented.tsx, `jump`). La perilla que retoma la instancia nueva (`persistKey`)
+// la cubre la prueba unitaria (segmented.test.tsx, «persistKey»), no esta.
+async function segmentSequence(browser: Browser, baseURL: string, user: SeededUser, width: number, which: "contexto" | "actividad") {
+  const tabsLabel = copy.outings.segment.label;
+  const context = await browser.newContext({ baseURL, reducedMotion: "no-preference", viewport: { width, height: 900 } });
+  const held: Route[] = [];
+  try {
+    await context.addCookies([...user.cookies, { name: "juntia_context", value: "me", domain: new URL(baseURL).hostname, path: "/" }]);
+    const page = await context.newPage();
+    await page.goto("/actividad");
+    const group = which === "contexto" ? page.locator("[data-context-selector]:visible [role=radiogroup]").first() : page.getByRole("tablist", { name: tabsLabel });
+    await expect(group).toBeVisible();
+    // Hidratado: los manejadores de React ya están (un clic antes no cambiaría nada y la prueba fallaría con el código bien).
+    await expect(page.locator("[data-context-selector][data-hydrated]").first()).toBeAttached();
+    await twoFrames(page);
+    // La red lenta solo para la navegación de la pestaña: el árbol nuevo queda retenido hasta que se registraron 40 pintados.
+    if (which === "actividad") await page.route("**/actividad/planes**", (route) => { held.push(route); });
+    const handle = await group.elementHandle();
+    await page.evaluate(([rail, label]) => {
+      const read = () => {
+        // La página nueva monta otra lista de pestañas: se busca por su nombre.
+        const node = rail!.isConnected ? rail! : document.querySelector<HTMLElement>(`[role=tablist][aria-label="${label}"]`)!;
+        const items = [...node.querySelectorAll<HTMLElement>("[role=radio],[role=tab]")];
+        const knob = node.querySelector("[data-segmented-knob]")?.getBoundingClientRect();
+        const box = items.map((item) => item.getBoundingClientRect());
+        (window as unknown as { segLog: unknown[] }).segLog.push({ checked: items.findIndex((item) => item.getAttribute("aria-checked") === "true" || item.getAttribute("aria-selected") === "true"), center: knob ? knob.left + knob.width / 2 : null, a: box[0].left + box[0].width / 2, b: box[1].left + box[1].width / 2 });
+      };
+      (window as unknown as { segLog: unknown[] }).segLog = [];
+      let frames = 0;
+      // Después del pintado: el rAF corre antes de pintar y el mensaje, en una tarea posterior.
+      const channel = new MessageChannel();
+      channel.port1.onmessage = read;
+      const loop = () => { channel.port2.postMessage(0); if (++frames < 100) requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+    }, [handle, tabsLabel] as const);
+    await group.locator("[role=radio],[role=tab]").nth(1).click();
+    const logged = () => page.evaluate(() => (window as unknown as { segLog: unknown[] }).segLog.length);
+    if (which === "actividad") {
+      await expect.poll(logged).toBeGreaterThanOrEqual(40);
+      expect(held.length, "la navegación a Planes quedó retenida (red lenta)").toBeGreaterThan(0);
+      await page.unroute("**/actividad/planes**");
+      for (const route of held.splice(0)) await route.continue();
+    }
+    await expect.poll(logged, { timeout: 10_000 }).toBe(100);
+    const log = await page.evaluate(() => (window as unknown as { segLog: { checked: number; center: number | null; a: number; b: number }[] }).segLog);
+    const label = `${which} · ${width}px`;
+    const marks = log.map((entry) => entry.checked).filter((value, index, all) => index === 0 || value !== all[index - 1]);
+    expect(marks, `${label}: la marca pasa una vez al valor nuevo (${marks.join(" → ")})`).toEqual([0, 1]);
+    const after = log.filter((entry) => entry.checked === 1 && entry.center !== null).map((entry) => Math.abs(entry.b - entry.center!));
+    const back = after.findIndex((distance, index) => index > 0 && distance > after[index - 1] + 1);
+    expect(back, `${label}: la perilla se aleja del valor nuevo en el cuadro ${back} (${after.map(Math.round).join(", ")})`).toBe(-1);
+    expect(after.at(-1)!, `${label}: la perilla termina en el valor nuevo`).toBeLessThanOrEqual(1);
+  } finally {
+    // Suelta la red retenida (si la prueba falló antes) y cierra el contexto.
+    for (const route of held.splice(0)) await route.continue().catch(() => {});
+    await context.close();
+  }
+}
+
 if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
   // (a) Los estados del registro que abren una hoja o un diálogo, el acceso A1–A6 y la invitación sin sesión.
   const TEXT_200 = ["A1", "A2", "A3", "A4", "A5", "A6", "M5 sin sesión", "Anotar E1 gasto", "Anotar E2 detalles", "Edición", "Diálogo de eliminar",
@@ -1057,6 +1121,15 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
     }
   });
 
+
+  // PR 212: los segmentados a 1440 (el escritorio donde lo vio Alejandro). El nivel del PR lo hace a 440 (decisión 21: 1440 es del
+  // barrido); el mecanismo no depende del ancho.
+  test("segmentados · Yo/Nosotros a 1440: la selección y la perilla van directo al valor nuevo, sin volver al anterior", { tag: "@sweep" }, async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(90_000);
+    const pair = await seedCouple({ index: testInfo.parallelIndex, golden: true });
+    await segmentSequence(browser, baseURL!, pair.sara, 1440, "contexto");
+  });
+
   // F120-1 (adaptación de la cabecera autorizada el 28 nov 2026 y enfoque aprobado; maestro, decisión 30): con el texto ampliado,
   // el título de las hojas ya no se achica entre los controles; baja a su propia fila y crece. Regresión: en las 14 hojas, a 320,
   // 360 y 390 con la raíz al 200 %, (1) el título crece: mide lo que da `sheetTitleFontPx` con el ancho de su fila (46 px, el tope,
@@ -1065,66 +1138,6 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
   // espaciador o el icono de 88 de ancho; (5) un solo Dialog.Title, el que nombra al diálogo; (6) el inventario de enfocables del
   // diálogo (visibles, tabIndex ≥ 0 y no deshabilitados) en orden del DOM, el mismo que al 100 %. No es una navegación real con
   // Tab: acredita que la adaptación no añade, quita ni reordena enfocables. El teclado y el foco siguen en las verificaciones del gate. Con la implementación anterior falla: el título se quedaba entre los controles, a 4,5–42 px.
-  // PR 212 (Alejandro, 17 dic 2026, en todos los segmentados y también en escritorio, literal: «cambia a nosotros despues vuelve
-  // a yo y despues vuelve y cambia a nosotros»). Después de cada pintado (rAF y luego una tarea), dónde está el centro de la
-  // perilla y qué segmento está marcado. Lo exigido: la marca pasa una vez al valor nuevo y no vuelve, y la perilla solo se
-  // acerca al segmento nuevo (con 1 px de tolerancia), sin volver nunca hacia el anterior. Con movimiento, no reducido (con
-  // movimiento reducido la perilla salta). Movimientos → Planes, con la red lenta: el valor optimista se mantiene. La causa era
-  // la velocidad heredada por el spring (segmented.tsx, `jump`); la prueba de componentes lo fija sin navegador.
-  // Sin @sweep, para que corra en el gate (a11y-session). Dos contextos para cuidar su presupuesto: Yo/Nosotros a 1440, el
-  // escritorio donde lo vio Alejandro, y Movimientos → Planes a 440, la pestaña de ruta con la red retenida.
-  test("segmentados: la selección y la perilla van directo al valor nuevo, sin volver al anterior (A → B, nunca A → B → A) · Yo/Nosotros a 1440 y Movimientos → Planes a 440", async ({ browser, baseURL }, testInfo) => {
-    test.setTimeout(120_000);
-    const pair = await seedCouple({ index: testInfo.parallelIndex, golden: true });
-    for (const [width, which] of [[1440, "contexto"], [440, "actividad"]] as const) {
-      const context = await browser.newContext({ baseURL, reducedMotion: "no-preference", viewport: { width, height: 900 } });
-      await context.addCookies([...pair.sara.cookies, { name: "juntia_context", value: "me", domain: new URL(baseURL!).hostname, path: "/" }]);
-      const page = await context.newPage();
-      await page.goto("/actividad");
-      const group = which === "contexto" ? page.locator("[data-context-selector]:visible [role=radiogroup]").first() : page.getByRole("tablist", { name: copy.outings.segment.label });
-      await expect(group).toBeVisible();
-      await twoFrames(page);
-      // La red lenta solo para la navegación de la pestaña: el árbol nuevo queda retenido hasta que se registraron 40 pintados.
-      const held: Route[] = [];
-      if (which === "actividad") await page.route("**/actividad/planes**", (route) => { held.push(route); });
-      const handle = await group.elementHandle();
-      await page.evaluate((rail) => {
-        const read = () => {
-          const node = rail!.isConnected ? rail! : document.querySelector<HTMLElement>("[role=tablist]")!;
-          const items = [...node.querySelectorAll<HTMLElement>("[role=radio],[role=tab]")];
-          const knob = node.querySelector("[data-segmented-knob]")?.getBoundingClientRect();
-          const box = items.map((item) => item.getBoundingClientRect());
-          (window as unknown as { segLog: unknown[] }).segLog.push({ checked: items.findIndex((item) => item.getAttribute("aria-checked") === "true" || item.getAttribute("aria-selected") === "true"), center: knob ? knob.left + knob.width / 2 : null, a: box[0].left + box[0].width / 2, b: box[1].left + box[1].width / 2 });
-        };
-        (window as unknown as { segLog: unknown[] }).segLog = [];
-        let frames = 0;
-        // Después del pintado: el rAF corre antes de pintar y el mensaje, en una tarea posterior.
-        const channel = new MessageChannel();
-        channel.port1.onmessage = read;
-        const loop = () => { channel.port2.postMessage(0); if (++frames < 100) requestAnimationFrame(loop); };
-        requestAnimationFrame(loop);
-      }, handle);
-      await group.locator("[role=radio],[role=tab]").nth(1).click();
-      const logged = () => page.evaluate(() => (window as unknown as { segLog: unknown[] }).segLog.length);
-      if (which === "actividad") {
-        await expect.poll(logged).toBeGreaterThanOrEqual(40);
-        expect(held.length, "la navegación a Planes quedó retenida (red lenta)").toBeGreaterThan(0);
-        await page.unroute("**/actividad/planes**");
-        for (const route of held.splice(0)) await route.continue();
-      }
-      await expect.poll(logged, { timeout: 10_000 }).toBe(100);
-      const log = await page.evaluate(() => (window as unknown as { segLog: { checked: number; center: number | null; a: number; b: number }[] }).segLog);
-      const label = `${which} · ${width}px`;
-      const marks = log.map((entry) => entry.checked).filter((value, index, all) => index === 0 || value !== all[index - 1]);
-      expect(marks, `${label}: la marca pasa una vez al valor nuevo (${marks.join(" → ")})`).toEqual([0, 1]);
-      const after = log.filter((entry) => entry.checked === 1 && entry.center !== null).map((entry) => Math.abs(entry.b - entry.center!));
-      const back = after.findIndex((distance, index) => index > 0 && distance > after[index - 1] + 1);
-      expect(back, `${label}: la perilla se aleja del valor nuevo en el cuadro ${back} (${after.map(Math.round).join(", ")})`).toBe(-1);
-      expect(after.at(-1)!, `${label}: la perilla termina en el valor nuevo`).toBeLessThanOrEqual(1);
-      await context.close();
-    }
-  });
-
   test("hojas con SheetTitle al 200 % a 320, 360 y 390: el título crece en su propia fila, debajo de los controles, sin recortes y con los controles intactos", { tag: "@sweep" }, async ({ browser, baseURL }, testInfo) => {
     test.setTimeout(300_000);
     const cases = await sheetCases(testInfo.parallelIndex);
@@ -1208,6 +1221,18 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
       return !!active && (active.getAttribute("href")?.includes(id) === true || active.textContent?.includes("Japón") === true);
     }, japan), { message: "el foco está en la tarjeta de Japón" }).toBe(true);
     await context.close();
+  });
+});
+
+// PR 212: en el nivel del PR (job e2e, paso a11y-session; fuera del barrido): los segmentados a 440, uno local (Yo/Nosotros) y
+// una pestaña de ruta (Movimientos → Planes, con la red retenida), en /actividad y con su filtro por área (como la barra de
+// /cuenta). Corre en el gate; la variante a 1440 es del barrido.
+if (JOB === "e2e" && inAreas("/actividad")) test.describe("segmentados (PR 212)", () => {
+  test("/actividad · segmentados a 440: la selección y la perilla van directo al valor nuevo, sin volver al anterior (A → B, nunca A → B → A), en Yo/Nosotros y en Movimientos → Planes", async ({ browser, baseURL }, testInfo) => {
+    test.setTimeout(120_000);
+    const pair = await seedCouple({ index: testInfo.parallelIndex, golden: true });
+    await segmentSequence(browser, baseURL!, pair.sara, 440, "contexto");
+    await segmentSequence(browser, baseURL!, pair.sara, 440, "actividad");
   });
 });
 

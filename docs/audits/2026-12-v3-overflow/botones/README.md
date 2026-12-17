@@ -24,7 +24,7 @@ Pedido de Alejandro, literal: «en el screen ese boton no es consistente todos l
 | Metas (#208), antes | `Button` | primary | **lg (52)** |
 | Metas, después | `Button` | primary | md (44) |
 | Recurrentes, antes | `Link` con clases a mano | aspecto primary | **lg (52)**, a lo ancho hasta 320 |
-| Recurrentes, después | `Link` con `linkStyles.primary` | aspecto primary | md (44), a lo ancho hasta 320 |
+| Recurrentes, después | `Link` con `linkStyles.primary` y estado presionado | aspecto primary | md (44), a lo ancho hasta 320 |
 | **Planes (#208), antes** | **`<button>` a mano** (`bg-sunken`, `rounded-full`) | **ninguna del sistema** | **40** |
 | **Planes, después** | `Button` | primary | md (44) |
 
@@ -39,8 +39,8 @@ Las hojas con formulario, como contexto: 29 acciones de envío primarias, 13 en 
 ## El cambio
 
 - **Planes vacío:** pasa a `Button` primary `md`, como Flujo, su vecino del #208, y como los vacíos de Anotar.
-- **Tamaño de los vacíos (17 dic):** `md` en todos. Metas pasa de `lg` a `md`. Recurrentes deja sus clases a mano y usa `linkStyles.primary` (44 px). Ese enlace también está al pie de su lista, que pasa de 52 a 44 px.
-- **Tamaño del pie de las hojas (17 dic):** el botón principal de cada `SheetDock` y `SheetActions` va en `lg`. Cambian 27 pies, en 10 archivos: 20 primarios y 7 `danger` de confirmaciones de borrar o archivar. En las filas de escritorio (desde `sm`), donde Cancelar en `ghost` (44) queda junto al principal (52), las acciones se centran en vertical: `sm:items-center` en `SheetActions` y en las tres filas a mano de patrimonio y crédito.
+- **Tamaño de los vacíos (17 dic):** `md` en todos. Metas pasa de `lg` a `md`. Recurrentes deja sus clases a mano y usa `linkStyles.primary` (44 px), con su estado presionado. El mismo «Nueva recurrente» al pie de la lista no es un vacío y sigue en 52 px, como estaba (revisión del PR 212, N4).
+- **Tamaño del pie de las hojas (17 dic):** el primario, el `danger` y el `secondary` de todos los pies de hoja van en `lg`. Alejandro lo confirmó el 17 dic 2026 a pregunta del gestor: «Sí, 52 px en todos». Cambian 29 botones en 10 archivos. Son el principal de 27 pies (20 primarios y 7 `danger` de confirmaciones) y las 2 acciones que van al lado del principal: un `danger` en Proyecciones y un `secondary` en Flujo. Pausar, Reanudar y Terminar una recurrente (`lifecycle.tsx`) son pies de hoja, así que entran. No cambian Cancelar (`ghost`) ni «Reintentar» dentro del aviso de una escritura (`md`, K). Sobre `sm:items-center` (en `SheetActions` y en las tres filas a mano de patrimonio y crédito): con `3aa0f5ed`, todas las acciones de esas filas medían 44, así que centrar no cambia nada visible. Solo alinea el Cancelar de 44 con las acciones de 52 que trae este cambio.
 - **Prueba:** `src/components/shell/empty-state-actions.test.tsx` lee los 11 vacíos de primer uso: los `ExitState` y `DistributionState` cuyo título sale de una clave `empty`. Fija que su primera acción es el primario del sistema (`AnnotateFirst`, un `Button` sin variante o un `Link` con `linkStyles.primary`) y nunca un `<button>` a mano. También fija la lista de archivos, para que un vacío nuevo entre en la regla. Excepción con nombre: «más allá del horizonte». También fija `md` (ningún `size` sm ni lg, `AnnotateFirst` sin tamaño y `linkStyles.primary` con `min-h-11`) y que Recurrentes use `linkStyles.primary` sin clases a mano. `outings-list.test.tsx` fija el primario de 44 px en Planes vacío. `sheet-anatomy.test.tsx` fija `lg` en el principal de cada pie de las hojas de `FORM_SHEETS` y de `lifecycle.tsx`; la excepción con nombre es el selector de tipo de ajuste de Proyecciones, cuyo pie solo trae Cancelar. Todas fallan con `3aa0f5ed`.
 
 ## Capturas
@@ -49,7 +49,7 @@ Las hojas con formulario, como contexto: 29 acciones de envío primarias, 13 en 
 
 ### El pie en `lg` a 375 × 667
 
-`hoja-{patrimonio,goal,budget}-375x667-{texto200,teclado}-{antes,despues}.png`: WebKit, con un arnés que monta las hojas reales. Metas y presupuesto ya iban en `lg` y sirven de referencia; patrimonio pasa de 44 a 52 px.
+WebKit, con un arnés que monta las hojas reales. Patrimonio pasa de 44 a 52 px: `hoja-patrimonio-375x667-{texto200,teclado}-{antes,despues}.png`. Metas y presupuesto ya iban en `lg` y sirven de referencia: `hoja-{goal,budget}-375x667-{texto200,teclado}-despues.png`. Su «antes» salía idéntico byte a byte, así que se quitó (revisión del PR 212, N5).
 
 - **Texto al 200 %, como `largeText`:**
   - ningún botón del pie corta su texto y no hay scroll horizontal;

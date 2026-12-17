@@ -78,8 +78,9 @@ describe("los vacíos de primer uso llevan la acción primaria del sistema", () 
     const first = at === -1 ? "" : tagAt(state.actions, at);
     expect(first, "la primera acción es un componente del sistema").not.toBe("");
     if (first.startsWith("<Link")) expect(first, "un enlace con el aspecto primario").toContain("linkStyles.primary");
-    else expect(first, "sin variante o con variant=\"primary\": el primario").not.toMatch(/variant="(?!primary")/);
-    expect(first, "md: sin otro tamaño").not.toMatch(/\bsize="(sm|lg)"/);
+    else expect(first, "sin variante o con variant=\"primary\": el primario").not.toMatch(/\bvariant=(?!"primary")/);
+    // Un tamaño o una variante dinámicos (`{…}`) también fallan (revisión del PR 212, N1).
+    expect(first, "md: sin otro tamaño").not.toMatch(/\bsize=(?!"md")/);
   });
   it("AnnotateFirst y linkStyles.primary son md (44 px)", () => {
     const annotate = readFileSync("src/features/home/annotate-cta.tsx", "utf8").match(/export function AnnotateFirst[\s\S]*?\n}/)?.[0] ?? "";
@@ -87,11 +88,12 @@ describe("los vacíos de primer uso llevan la acción primaria del sistema", () 
     expect(annotate).not.toMatch(/\bsize=/);
     expect(readFileSync("src/features/distribution/link-styles.ts", "utf8")).toMatch(/const primaryLink = "[^"]*\bmin-h-11\b/);
   });
-  it("Recurrentes: su vacío lleva el enlace primario del sistema (linkStyles.primary), sin clases a mano ni 52 px", () => {
+  // Recurrentes no usa ExitState: su vacío es EmptyState y, debajo, «Nueva recurrente». Al pie de la lista, el mismo enlace sigue
+  // en lg (no es un vacío; revisión del PR 212, N4).
+  it("Recurrentes: su vacío lleva el enlace primario del sistema (linkStyles.primary, md), con su estado presionado", () => {
     const text = readFileSync("src/features/recurrences/recurrences-list.tsx", "utf8");
     const create = text.match(/function CreateLink[\s\S]*?\n}/)?.[0] ?? "";
-    expect(create).toContain("linkStyles.primary");
-    expect(text).not.toContain("min-h-[3.25rem]");
-    expect(text).not.toContain("--comp-button-primary-bg");
+    expect(create).toMatch(/empty \? `\$\{linkStyles\.primary\} w-full active:bg-primary-pressed`/);
+    expect(text).toMatch(/<EmptyState icon="repeat"[^\n]*\/>\s*<div[^>]*><CreateLink context=\{context\} empty \/><\/div>/);
   });
 });

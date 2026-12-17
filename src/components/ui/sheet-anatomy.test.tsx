@@ -312,10 +312,11 @@ describe("El pie fijo con la acción principal (C, opción 1)", () => {
     expect(docks).toBeGreaterThanOrEqual(sheets - (NO_FORM_VIEWS[file] ?? 0));
   });
 
-  // Tamaño del botón principal del pie (elegido por Alejandro entre opciones del gestor, 17 dic 2026; COMPONENT_SPECIFICATIONS
-  // «Button»): `lg`, 52 px, en todas. El principal de un pie es su Button primario; si no tiene, el `danger` (una confirmación
-  // de borrar) o el `secondary` (Retirar, Distribución). Excepción con nombre: el selector de tipo de ajuste de Proyecciones,
-  // cuyo pie solo trae «Cancelar» (`ghost`); las opciones son la lista.
+  // Tamaño de las acciones del pie de las hojas (elegido por Alejandro entre opciones del gestor y confirmado por él el 17 dic 2026,
+  // «Sí, 52 px en todos»; COMPONENT_SPECIFICATIONS «Button»): `lg`, 52 px, en el primario, el `danger` y el `secondary` de todos
+  // los pies; el `ghost` (Cancelar) conserva su tamaño. Excepción con nombre: «Reintentar» (`arrow-clockwise`) dentro del aviso de
+  // una escritura, que va en `md` (K, auditoría de UX). Un pie sin ninguna de esas acciones: solo el selector de tipo de ajuste
+  // de Proyecciones, cuyas opciones son la lista.
   const tagAt = (text: string, at: number) => {
     let depth = 0;
     for (let i = at; i < text.length; i++) {
@@ -325,19 +326,19 @@ describe("El pie fijo con la acción principal (C, opción 1)", () => {
     }
     return text.slice(at);
   };
-  it.each([...FORM_SHEETS, "src/features/recurrences/lifecycle.tsx"])("%s: el botón principal de cada pie fijo es lg (52 px)", (file) => {
+  it.each([...FORM_SHEETS, "src/features/recurrences/lifecycle.tsx"])("%s: el primario, el danger y el secundario de cada pie fijo son lg (52 px)", (file) => {
     const text = readFileSync(file, "utf8");
     const docks = [...text.matchAll(/<(SheetDock|SheetActions)\b[\s\S]*?<\/\1>/g)];
     expect(docks.length).toBeGreaterThan(0);
     for (const dock of docks) {
       const buttons = [...dock[0].matchAll(/<Button\b/g)].map((match) => tagAt(dock[0], match.index!));
       const variant = (tag: string) => tag.match(/\bvariant="(\w+)"/)?.[1] ?? "primary";
-      const main = ["primary", "danger", "secondary"].map((v) => buttons.find((tag) => variant(tag) === v)).find(Boolean);
-      if (!main) {
-        expect(file, "un pie sin acción principal solo en el selector de tipo de Proyecciones").toBe("src/features/projections/sheets.tsx");
+      const actions = buttons.filter((tag) => variant(tag) !== "ghost" && !tag.includes(`icon="arrow-clockwise"`));
+      if (actions.length === 0) {
+        expect(file, "un pie sin acción solo en el selector de tipo de Proyecciones").toBe("src/features/projections/sheets.tsx");
         continue;
       }
-      expect(main, `${file}: ${main.slice(0, 80)}`).toMatch(/\bsize="lg"/);
+      for (const tag of actions) expect(tag, `${file}: ${tag.slice(0, 90)}`).toMatch(/\bsize="lg"/);
     }
   });
 

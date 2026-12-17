@@ -207,7 +207,7 @@ function MarkForm({ screen, target, onSaved, onConflict, onCancel, stamp }: { sc
       )}
       <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.markSheet.conflict, action: c.editor.review }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.editor.cancel}</Button>
-        {existing ? <Button variant="danger" icon="link-break" disabled={busy} onClick={() => send(null)}>{c.base.us.unmark}</Button> : null}
+        {existing ? <Button size="lg" variant="danger" icon="link-break" disabled={busy} onClick={() => send(null)}>{c.base.us.unmark}</Button> : null}
         <Button size="lg" icon="check" loading={write.pending} loadingLabel={c.markSheet.saving} disabled={busy || target.items.length === 0} onClick={() => send(itemId === "" ? null : itemId)}>{c.markSheet.save}</Button>
       </SheetActions>
     </div>

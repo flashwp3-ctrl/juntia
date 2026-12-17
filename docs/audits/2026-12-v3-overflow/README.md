@@ -64,5 +64,8 @@ Alejandro lo vio en producción, en todos los selectores y también en el escrit
 - **Las pestañas de ruta:** usan la misma perilla, y `persistKey` también pasa a `jump`. En `useRouteTab`, el valor de la ruta y la URL cambian en el mismo commit, así que no encontré una segunda causa. No pude correr la app de Next en local: lo dirá la prueba de CI.
 - **Pruebas:**
   - `segmented.test.tsx` exige que el spring arranque sin velocidad. Falla con `3aa0f5ed`.
-  - `routes.a11y.ts` corre en el gate, en `a11y-session`, sin `@sweep`. Registra cuadro a cuadro la marca y la perilla en dos casos: Yo/Nosotros a 1440 y Movimientos → Planes a 440, esta con la red retenida. Exige A → B sin vuelta. No hay esperas fijas. Son dos contextos, para cuidar el presupuesto del job. No se corrió en local.
+  - `routes.a11y.ts` registra cuadro a cuadro la marca y la perilla, y exige A → B sin vuelta. Corre en dos niveles:
+    - **En el gate** (`a11y-session`, nivel del PR, área `/actividad`): Yo/Nosotros y Movimientos → Planes a 440, esta con la red retenida.
+    - **En el barrido** (`@sweep`): Yo/Nosotros a 1440. La decisión 21 deja 1440 para el barrido, y el mecanismo no depende del ancho.
+  - Espera la hidratación, no usa esperas fijas, y un `try/finally` suelta la red y cierra el contexto. No se corrió en local.
 - **Capturas:** `segmentados/segmentado-1440-{antes,despues}.png`. Son una tira dibujada con la posición medida en Chromium a 1440, un renglón por pintado. Antes, el centro de la perilla iba 25 → 14 → −2 → −4 → 5 → … → 87 px: sale del riel por la izquierda antes de ir a Nosotros. Después va 25 → 26 → 31 → … → 86 px, monótono.
