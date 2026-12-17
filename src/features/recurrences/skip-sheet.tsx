@@ -4,6 +4,7 @@
 // archivada (07·10b [P]). Deshacer sigue la precedencia de ADR-016 §6.4: si no está disponible, el motivo va en lugar del botón
 // (07·10c [P]), nunca un botón deshabilitado sin explicación; lo demás lo decide el servidor (skipNotReversible). Cumple: FR-017.
 import { useState } from "react";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useOptionalAnnotate } from "@/features/expenses/annotate-provider";
@@ -50,13 +51,15 @@ export function SkipSheet({ target, onClose }: { target: OccurrenceTarget; onClo
         <p className="text-[0.875rem] text-ink-secondary">{s.body}</p>
       </div>
       {ruleClosed ? <Notice icon="warning" tone="warning">{s.closedWarning[ruleClosed]}</Notice> : null}
-      {error ? <div role="alert"><FieldError>{error}</FieldError></div> : null}
-      {write.state.phase === "unknown" ? (
-        <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-      ) : (
-        <Button variant="primary" icon="minus-circle" className="w-full" loading={write.pending} loadingLabel={s.action}
-          onClick={() => { setError(null); void write.submit({ idempotencyKey: key, ...identity(target) }); }}>{s.action}</Button>
-      )}
+      <SheetDock>
+        {error ? <div role="alert"><FieldError>{error}</FieldError></div> : null}
+        {write.state.phase === "unknown" ? (
+          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+        ) : (
+          <Button variant="primary" icon="minus-circle" className="w-full" loading={write.pending} loadingLabel={s.action}
+            onClick={() => { setError(null); void write.submit({ idempotencyKey: key, ...identity(target) }); }}>{s.action}</Button>
+        )}
+      </SheetDock>
     </OutingSheetFrame>
   );
 }

@@ -11,10 +11,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as m from "motion/react-m";
 import { AnimatePresence, animate, useMotionValue, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { copy } from "@/lib/copy/es";
 import { dialog, sheet, sheetDismiss } from "@/lib/motion/tokens";
+import { AppIcon } from "./app-icon";
 import { Button } from "./button";
+import { ConfirmDialog, useCloseThen } from "./confirm-dialog";
 import { DIALOG_FRAME_ANCHORED, DIALOG_PANEL_HEIGHT } from "./modal";
 import { keyboardGeometry, revealDelta, sheetMaxHeight, type KeyboardGeometry } from "./keyboard-geometry";
 import { useReturnFocus } from "./return-focus";
@@ -31,6 +33,12 @@ type BottomSheetProps = {
   onCloseAutoFocus?: (event: Event) => void;
   /** Para llevar el foco inicial a un control propio (el monto de Anotar). */
   onOpenAutoFocus?: (event: Event) => void;
+  /** Con cambios sin guardar, cerrar (Escape, la ×, el scrim o el arrastre) pide confirmación con el texto de Anotar. Por
+   *  defecto, sí. `false` solo para una hoja que ya confirma por su cuenta (Anotar). */
+  confirmDiscard?: boolean;
+  /** Mientras es `true`, cerrar va directo a `onOpenChange` sin preguntar por descartar: manda la protección de la escritura
+   *  del marco (en curso: no cierra; resultado desconocido: su propia confirmación). Revisión del PR 2 de anatomía. */
+  closeGuarded?: boolean;
   /** Sin título ni pie propios: el contenido trae `DialogTitle` y sus controles (hoja de Anotar, 02·5), y también su relleno inferior y el safe area (para fijar su pie al fondo). */
   bare?: boolean;
   /** Paradas y arrastre desde el asa (Expense Flow). */
@@ -73,7 +81,52 @@ const SHEET_PB = "pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bott
  *  solo como hoja (por debajo de md), porque el diálogo de §Modal trae el suyo. Sin él, con `viewport-fit=cover` (enmienda de
  *  ADR-026, PR #207) el botón principal llegaba al borde de la pantalla, bajo el indicador de inicio (Alejandro, 16 dic 2026,
  *  iPhone 17 Pro Max: «el boton se corta en el bottom en casi todos»). Con el teclado, `--sheet-safe-bottom` es 0. */
-export const SHEET_BARE_PB = "max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]";
+export const SHEET_BARE_PB = "max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))] max-md:has-[[data-sheet-dock]]:!pb-0";
+
+/**
+ * PR 2 de anatomía (fundadores, 16 dic 2026, Alejandro: «voy con lo q me recomiendas»; auditoría de UX, C y J). La acción
+ * principal de una hoja con formulario va en un pie fijo al fondo del área desplazable, como Guardar en Anotar: siempre a la
+ * vista, también con el teclado abierto (la hoja se apoya en el borde visible, `visualViewport`) y en hojas largas. Lleva el
+ * relleno inferior con el área segura (sin teclado) y, encima del botón, el resumen o el aviso que le corresponda. Desde 768 px
+ * (diálogo) no es fijo y el relleno es el del panel. Cuando hay pie, el área (o el contenido `bare`) no suma su propio relleno.
+ */
+export const SHEET_DOCK = "max-md:sticky max-md:bottom-0 max-md:mt-auto max-md:z-[1] max-md:-mx-5 max-md:bg-overlay max-md:px-5 max-md:pt-2 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]";
+
+/** El pie fijo de una hoja (ver `SHEET_DOCK`): la acción principal y lo que va con ella. */
+export function SheetDock({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div data-sheet-dock="" className={`flex flex-col gap-3 ${SHEET_DOCK} ${className}`}>{children}</div>;
+}
+
+/** Las acciones de una hoja con formulario en su pie fijo: la principal al final (arriba en el móvil, a la derecha desde
+ *  `sm`), y `notice` (el aviso de la escritura) encima de ellas, como el resumen sobre Guardar en Anotar. */
+export function SheetActions({ children, notice }: { children: ReactNode; notice?: ReactNode }) {
+  return (
+    <SheetDock>
+      {notice}
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">{children}</div>
+    </SheetDock>
+  );
+}
+
+/** Cerrar desde dentro de la hoja (la × de los marcos `bare`): pasa por la misma petición que Escape, el scrim y el arrastre. */
+const SheetCloseContext = createContext<(() => void) | null>(null);
+export function useSheetClose(fallback?: () => void): () => void {
+  return useContext(SheetCloseContext) ?? fallback ?? (() => {});
+}
+
+/** La × del encabezado de las hojas (fundadores, 16 dic 2026, opción (a)): 44 × 44, a la derecha, como en los marcos `bare`. */
+export function SheetCloseButton({ label = copy.primitives.close, onClose }: { label?: string; onClose?: () => void }) {
+  // Dentro de una hoja, por la petición de cierre de la hoja (descartar cambios); fuera (el Modal de escritorio), `onClose`.
+  const close = useSheetClose(onClose);
+  return (
+    <button type="button" onClick={close} aria-label={label} className="grid size-11 shrink-0 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken focus-visible:outline-[length:var(--border-focus)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid">
+      <AppIcon name="x" weight="bold" size={16} />
+    </button>
+  );
+}
+
+/** Lo que cuenta como un cambio de la persona en el formulario de la hoja (además de escribir en un campo). */
+const CHOICE = '[role="radio"], [role="checkbox"], [role="switch"], [role="option"], [aria-pressed]';
 // En horizontal, con viewportFit "cover" (enmienda de ADR-026), la hoja de ancho completo no se mete bajo la isla dinámica.
 const SHEET_PX = "pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))]";
 
@@ -145,7 +198,7 @@ export function touchedControl(container: HTMLElement, target: EventTarget | nul
   return group && container.contains(group) ? group : control;
 }
 
-export function BottomSheet({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, bare = false, draggable = false, expanded: expandedProp = false, adaptive = false, holdKey, wide: widePanel = false }: BottomSheetProps) {
+export function BottomSheet({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, bare = false, draggable = false, expanded: expandedProp = false, adaptive = false, holdKey, wide: widePanel = false, confirmDiscard = true, closeGuarded = false }: BottomSheetProps) {
   const reduced = useReducedMotion();
   const wide = useWide();
   const asDialog = adaptive && wide;
@@ -201,6 +254,26 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
       : { initial: { y: "100%" }, animate: { y: 0 }, exit: { y: "100%" }, transition: sheet };
   const settle = () => (reduced ? drag.set(0) : void animate(drag, 0, sheet));
 
+  // PR 2 de anatomía (fundadores, 16 dic 2026, Alejandro: «voy con lo q me recomiendas»): con cambios sin guardar, cerrar por
+  // cualquier vía (Escape, la ×, el scrim, el arrastre) pide confirmación, como en Anotar y con su mismo texto. Un cambio es
+  // escribir en un campo o elegir una opción (radio, casilla, interruptor, segmentado). Enviar no deja la hoja limpia: si la
+  // validación o el servidor rechazan el envío, lo escrito sigue ahí y sigue protegido (revisión independiente). Mientras una
+  // escritura está en curso o tiene resultado desconocido, manda la protección del marco (`closeGuarded`). Si la escritura sale
+  // bien, la hoja la cierra quien la abrió (con `open`), sin pasar por aquí. Las hojas sin formulario (confirmaciones,
+  // historiales) nunca quedan con cambios. No compara con los valores iniciales: volver a escribir lo mismo también cuenta.
+  const dirty = useRef(false);
+  const [discarding, setDiscarding] = useState(false);
+  const afterDiscard = useCloseThen();
+  useEffect(() => { if (open) dirty.current = false; }, [open]);
+  const markDirty = () => { dirty.current = true; };
+  const onBodyClick = (event: { target: EventTarget | null }) => {
+    if (event.target instanceof Element && event.target.closest(CHOICE)) dirty.current = true;
+  };
+  const requestOpenChange = (next: boolean) => {
+    if (!next && confirmDiscard && !closeGuarded && dirty.current) { setDiscarding(true); return; }
+    onOpenChange(next);
+  };
+  const requestClose = () => requestOpenChange(false);
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -221,7 +294,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     if (!state || state.id !== event.pointerId) return;
     gesture.current = null;
     const dy = event.clientY - state.startY;
-    if (dy > sheetDismiss.distancePx || state.velocity > sheetDismiss.velocityPxPerS) onOpenChange(false);
+    if (dy > sheetDismiss.distancePx || state.velocity > sheetDismiss.velocityPxPerS) requestOpenChange(false);
     else if (dy < -48) setDragExpanded(true);
     else if (dy > 48 && expanded) setDragExpanded(false);
     settle();
@@ -396,7 +469,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   const focus = useReturnFocus(open, onOpenAutoFocus, onCloseAutoFocus);
   const framed = (node: ReactNode) => (adaptive ? <div className={asDialog ? DIALOG_FRAME : "contents"}>{node}</div> : node);
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={requestOpenChange}>
       {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
       <AnimatePresence>
         {open ? (
@@ -448,20 +521,34 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                     onPointerDownCapture={asDialog ? undefined : onBodyPointerDown}
                     onTouchMove={asDialog ? undefined : forgetTouched}
                     onWheel={asDialog ? undefined : forgetTouched}
-                    className={asDialog ? "contents" : `flex min-h-0 flex-col overflow-y-auto overscroll-contain ${SHEET_PX} ${bare ? "gap-3.5 pt-0" : `gap-4 pt-0 ${SHEET_PB}`}`}
+                    onInputCapture={markDirty}
+                    onChangeCapture={markDirty}
+                    onClickCapture={onBodyClick}
+                    className={asDialog ? "contents" : `flex min-h-0 flex-col overflow-y-auto overscroll-contain ${SHEET_PX} ${bare ? "gap-3.5 pt-0" : `gap-4 pt-0 ${SHEET_PB} has-[[data-sheet-dock]]:!pb-0`}`}
                   >
+                    <SheetCloseContext.Provider value={requestClose}>
                     {bare ? children : (
                       <>
-                        <Dialog.Title className="font-serif text-[length:var(--title-l-size)] leading-[var(--title-l-line)] font-medium tracking-[var(--title-l-tracking)]">{title}</Dialog.Title>
+                        {/* Fundadores, 16 dic 2026, opción (a): la × en el encabezado, a la derecha, como en los marcos `bare`;
+                            ya no hay «Cerrar» al final (era el primitivo de la 001). */}
+                        <div className="flex items-start justify-between gap-3">
+                          <Dialog.Title className="min-w-0 pt-1.5 font-serif text-[length:var(--title-l-size)] leading-[var(--title-l-line)] font-medium tracking-[var(--title-l-tracking)]">{title}</Dialog.Title>
+                          <SheetCloseButton label={closeLabel} />
+                        </div>
                         {description ? <Dialog.Description className="text-[length:var(--body-m-size)] leading-[var(--body-m-line)] text-ink-secondary">{description}</Dialog.Description> : null}
                         {children}
-                        <div className="flex justify-end">
-                          <Dialog.Close asChild>
-                            <Button variant="ghost">{closeLabel}</Button>
-                          </Dialog.Close>
-                        </div>
                       </>
                     )}
+                    <ConfirmDialog
+                      open={discarding}
+                      onOpenChange={setDiscarding}
+                      title={copy.annotate.discard.edit}
+                      description={copy.annotate.discard.description}
+                      cancel={(ref) => <Button ref={ref} variant="ghost" onClick={() => setDiscarding(false)}>{copy.annotate.discard.keep}</Button>}
+                      confirm={<Button variant="danger" onClick={() => afterDiscard.closeThen(() => setDiscarding(false), () => { dirty.current = false; onOpenChange(false); })}>{copy.annotate.discard.confirm}</Button>}
+                      onClosed={afterDiscard.onClosed}
+                    />
+                    </SheetCloseContext.Provider>
                   </div>
                   </m.div>
                 </m.div>

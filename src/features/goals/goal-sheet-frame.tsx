@@ -6,7 +6,7 @@
 // («¿Cerrar sin confirmar?»; FR-093).
 import { useState, type ReactNode } from "react";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
-import { BottomSheet, SHEET_BARE_PB } from "@/components/ui/bottom-sheet";
+import { BottomSheet, SHEET_BARE_PB, SheetCloseButton } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { SheetTitle } from "@/components/ui/modal";
 import { ConfirmDialog, useCloseThen } from "@/features/expenses/confirm-dialog";
@@ -37,15 +37,13 @@ export function GoalSheetFrame({ open, title, icon, onClose, phase, onRetry, chi
       <div className="@container/sheethead grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 [&>:last-child]:col-start-3">
         <span aria-hidden="true" className="grid size-11 place-items-center rounded-full bg-saving-subtle text-saving"><AppIcon name={icon} weight="duotone" size={22} /></span>
         <SheetTitle>{title}</SheetTitle>
-        <button type="button" onClick={() => requestClose(false)} aria-label={copy.primitives.close} className="grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken">
-          <AppIcon name="x" weight="bold" size={16} />
-        </button>
+        <SheetCloseButton />
       </div>
       {children}
       <UnconfirmedClose open={confirming} onOpenChange={setConfirming} onRetry={onRetry} onClose={() => onClose({ unconfirmed: true })} />
     </div>
   );
-  return <BottomSheet open={open} onOpenChange={requestClose} title={title} onOpenAutoFocus={onOpenAutoFocus} bare adaptive>{body}</BottomSheet>;
+  return <BottomSheet open={open} onOpenChange={requestClose} closeGuarded={phase === "pending" || phase === "unknown"} title={title} onOpenAutoFocus={onOpenAutoFocus} bare adaptive>{body}</BottomSheet>;
 }
 
 /**

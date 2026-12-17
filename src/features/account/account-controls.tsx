@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { AppIcon } from "@/components/ui/app-icon";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { BottomSheet, SheetCloseButton, SheetDock, SHEET_BARE_PB } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
 import { SheetTitle } from "@/components/ui/modal";
@@ -188,14 +188,12 @@ export function ExportEntry() {
       {/* F11 (auditoría Impeccable, nov 2026): el mismo marco que las demás hojas (liquidar, metas, presupuesto): hoja por
           debajo de 768 y diálogo de 520 desde 768 en el mismo árbol, con el título serif centrado y la «×» a la derecha
           (COMPONENT_SPECIFICATIONS §BottomSheet: gesto, ×, Escape o scrim). */}
-      <BottomSheet open={open} onOpenChange={(next) => { setOpen(next); if (!next) reset(); }} title={copy.account.export.title} onCloseAutoFocus={returnFocus} bare adaptive>
-        <div className="flex flex-col gap-4 max-md:pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]">
+      <BottomSheet open={open} onOpenChange={(next) => { setOpen(next); if (!next) reset(); }} title={copy.account.export.title} onCloseAutoFocus={returnFocus} bare adaptive confirmDiscard={false}>
+        <div className={`flex flex-col gap-4 ${SHEET_BARE_PB}`}>
           <div className="@container/sheethead grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 [&>:last-child]:col-start-3">
             <span />
             <SheetTitle>{copy.account.export.title}</SheetTitle>
-            <button type="button" onClick={() => { setOpen(false); reset(); }} aria-label={copy.account.export.close} className="grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken">
-              <AppIcon name="x" weight="bold" size={16} />
-            </button>
+            <SheetCloseButton label={copy.account.export.close} />
           </div>
           <div role="radiogroup" aria-label={copy.account.export.format} className="flex flex-col gap-2">
             {formats.map((option) => {
@@ -244,7 +242,7 @@ export function ExportEntry() {
           {state.status === "sessionExpired" ? (
             <SessionExpiredNotice back="/cuenta/privacidad" />
           ) : null}
-          <div className="pt-2">
+          <SheetDock>
             {state.status === "ready" ? (
               <a href={state.url} download={state.filename} className={exportPrimary}>
                 <AppIcon name="download-simple" weight="bold" size={20} />
@@ -262,7 +260,7 @@ export function ExportEntry() {
                 {state.status === "failed" ? copy.account.export.retry : copy.account.export.prepare}
               </Button>
             )}
-          </div>
+          </SheetDock>
         </div>
       </BottomSheet>
     </>

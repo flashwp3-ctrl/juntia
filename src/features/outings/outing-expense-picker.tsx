@@ -4,6 +4,7 @@
 // elegía (JT305), no se guarda ninguno, el gasto se marca y se deselecciona, y el botón se recalcula. Privados: en Yo, los
 // propios van aparte con «Solo tú lo ves» (Q6); en Nosotros no viajan (F44-1; decisión de Alejandro del 1 dic 2026).
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -153,14 +154,16 @@ export function OutingExpensePicker({ plan, context, people, partner, onClose, o
               </>
             )}
         </div>
-        {selected.length >= MAX ? <p className="text-[length:var(--label-s-size)] text-ink-secondary">{copy.outings.add.limit}</p> : null}
-        {write.state.phase === "unknown" ? (
-          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-        ) : (
-          <Button size="lg" icon="plus" className="w-full" disabled={selected.length === 0} loading={write.pending} onClick={submit}>
-            {selected.length === 0 ? copy.outings.actions.addExpenses : copy.outings.actions.addN(selected.length)}
-          </Button>
-        )}
+        <SheetDock>
+          {selected.length >= MAX ? <p className="text-[length:var(--label-s-size)] text-ink-secondary">{copy.outings.add.limit}</p> : null}
+          {write.state.phase === "unknown" ? (
+            <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+          ) : (
+            <Button size="lg" icon="plus" className="w-full" disabled={selected.length === 0} loading={write.pending} onClick={submit}>
+              {selected.length === 0 ? copy.outings.actions.addExpenses : copy.outings.actions.addN(selected.length)}
+            </Button>
+          )}
+        </SheetDock>
       </div>
     </OutingSheetFrame>
   );

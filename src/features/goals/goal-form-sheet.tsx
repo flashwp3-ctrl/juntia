@@ -9,6 +9,7 @@
 // Mientras no llega, «Revisando…» con «Volver a cargar». Solo «Revisar» vuelve a abrir el formulario: carga lo vigente,
 // toma su versión y una clave de idempotencia nueva. No se atribuye el cambio: la lectura de la meta no dice quién fue.
 import { useRouter } from "next/navigation";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { useCallback, useId, useState } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
@@ -174,14 +175,16 @@ export function GoalFormSheet({ open, onClose, goal, context, today, idempotency
             )}
           </div>
         ) : null}
-        {message ? <SheetError id={errorId}>{message}</SheetError> : null}
-        {conflict ? null : write.state.phase === "unknown" ? (
-          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-        ) : (
-          <Button type="submit" size="lg" icon="check" className="w-full" loading={write.pending} loadingLabel={copy.goals.sheet.submitting} aria-describedby={message ? errorId : undefined}>
-            {editing ? copy.goals.sheet.submitEdit : copy.goals.sheet.submitCreate}
-          </Button>
-        )}
+        <SheetDock>
+          {message ? <SheetError id={errorId}>{message}</SheetError> : null}
+          {conflict ? null : write.state.phase === "unknown" ? (
+            <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+          ) : (
+            <Button type="submit" size="lg" icon="check" className="w-full" loading={write.pending} loadingLabel={copy.goals.sheet.submitting} aria-describedby={message ? errorId : undefined}>
+              {editing ? copy.goals.sheet.submitEdit : copy.goals.sheet.submitCreate}
+            </Button>
+          )}
+        </SheetDock>
       </form>
     </GoalSheetFrame>
   );

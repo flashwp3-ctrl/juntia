@@ -5,6 +5,7 @@
 // lleva la versión leída: con una versión vieja falla, no cambia nada y lo dice (16.15). Resultado desconocido: campos
 // bloqueados, «Reintentar» con la misma clave y «Comprobar estado».
 import { useRouter } from "next/navigation";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { useCallback, useId, useState } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
@@ -123,14 +124,16 @@ export function OutingFormSheet({ mode, onClose, onDone }: { mode: Mode; onClose
             <Button variant="secondary" icon="arrow-clockwise" className="self-start" onClick={review}>{copy.outings.form.review}</Button>
           </div>
         ) : null}
-        {message && message !== datesError ? <SheetError id={`${id}-error`}>{message}</SheetError> : null}
-        {conflict ? null : write.state.phase === "unknown" ? (
-          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-        ) : (
-          <Button type="submit" size="lg" icon="check" className="w-full" loading={write.pending} loadingLabel={copy.outings.form.submitting}>
-            {editing ? copy.outings.form.submitEdit : copy.outings.form.submitCreate}
-          </Button>
-        )}
+        <SheetDock>
+          {message && message !== datesError ? <SheetError id={`${id}-error`}>{message}</SheetError> : null}
+          {conflict ? null : write.state.phase === "unknown" ? (
+            <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+          ) : (
+            <Button type="submit" size="lg" icon="check" className="w-full" loading={write.pending} loadingLabel={copy.outings.form.submitting}>
+              {editing ? copy.outings.form.submitEdit : copy.outings.form.submitCreate}
+            </Button>
+          )}
+        </SheetDock>
       </form>
     </OutingSheetFrame>
   );

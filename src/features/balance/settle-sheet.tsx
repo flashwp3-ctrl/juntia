@@ -14,7 +14,7 @@ import { openedToday } from "@/domain/transactions";
 import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Avatar } from "@/components/ui/avatar";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { BottomSheet, SheetCloseButton, SheetDock } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SheetTitle, Modal } from "@/components/ui/modal";
@@ -117,9 +117,7 @@ export function SettleSheet({ open, onClose, debtor, creditor, pending, today: r
       <div className="@container/sheethead grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 [&>:last-child]:col-start-3">
         <span />
         <SheetTitle>{copy.balance.settle.title}</SheetTitle>
-        <button type="button" onClick={() => requestClose(false)} aria-label={copy.annotate.close} className="grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken">
-          <AppIcon name="x" weight="bold" size={16} />
-        </button>
+        <SheetCloseButton label={copy.annotate.close} onClose={() => requestClose(false)} />
       </div>
       <div className="flex flex-col items-center gap-2 text-center">
         <span aria-hidden="true" className="flex items-center gap-2.5">
@@ -158,20 +156,22 @@ export function SettleSheet({ open, onClose, debtor, creditor, pending, today: r
           {remaining === 0n ? copy.balance.settle.afterAll : copy.balance.settle.afterPartial(debtor.name, creditor.name, formatMoney({ amountMinor: remaining, currency: "COP" }))}
         </p>
       ) : null}
-      {message ? (
-        <p id={errorId} role="alert" className="flex items-start gap-2 rounded-[14px] bg-danger-subtle px-3 py-2.5 text-[0.8125rem] font-medium text-ink">
-          <AppIcon name="warning-circle" weight="bold" size={18} className="mt-px shrink-0 text-danger" />
-          {message}
-        </p>
-      ) : null}
-      <p className="text-[0.75rem] leading-[1.5] text-pretty text-ink-secondary">{copy.balance.settle.disclaimer}</p>
-      {write.state.phase === "unknown" ? (
-        <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-      ) : (
-        <Button type="submit" size="lg" icon="check" className="w-full" loading={write.pending} loadingLabel={copy.balance.settle.submitting} aria-describedby={message ? errorId : undefined}>
-          {copy.balance.settle.submit(formatMoney(amount ?? { amountMinor: 0n, currency: "COP" }))}
-        </Button>
-      )}
+      <SheetDock>
+        {message ? (
+          <p id={errorId} role="alert" className="flex items-start gap-2 rounded-[14px] bg-danger-subtle px-3 py-2.5 text-[0.8125rem] font-medium text-ink">
+            <AppIcon name="warning-circle" weight="bold" size={18} className="mt-px shrink-0 text-danger" />
+            {message}
+          </p>
+        ) : null}
+        <p className="text-[0.75rem] leading-[1.5] text-pretty text-ink-secondary">{copy.balance.settle.disclaimer}</p>
+        {write.state.phase === "unknown" ? (
+          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+        ) : (
+          <Button type="submit" size="lg" icon="check" className="w-full" loading={write.pending} loadingLabel={copy.balance.settle.submitting} aria-describedby={message ? errorId : undefined}>
+            {copy.balance.settle.submit(formatMoney(amount ?? { amountMinor: 0n, currency: "COP" }))}
+          </Button>
+        )}
+      </SheetDock>
       <ConfirmDialog
         open={confirmingClose}
         onOpenChange={setConfirmingClose}
@@ -189,5 +189,6 @@ export function SettleSheet({ open, onClose, debtor, creditor, pending, today: r
     document.querySelector<HTMLElement>('[role="dialog"] [role="radio"][aria-checked="true"]')?.focus();
   };
   const props = { open, onOpenChange: requestClose, title: copy.balance.settle.title, bare: true, onOpenAutoFocus: focusChoice };
-  return wide ? <Modal {...props}>{body}</Modal> : <BottomSheet {...props}>{body}</BottomSheet>;
+  const guarded = write.state.phase === "pending" || write.locked;
+  return wide ? <Modal {...props}>{body}</Modal> : <BottomSheet {...props} closeGuarded={guarded}>{body}</BottomSheet>;
 }

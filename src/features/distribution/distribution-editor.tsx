@@ -358,7 +358,8 @@ function GoalRow({ line, name, hasDate, onChange }: { line: GoalLine; name: stri
 
 function GoalsSheet({ open, onOpenChange, data, ctx, draft, onToggle, onClosed }: { open: boolean; onOpenChange: (open: boolean) => void; onClosed: () => void; data: DistributionData; ctx: "me" | "us"; draft: Draft; onToggle: (goalId: string, on: boolean) => void }) {
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title={ctx === "me" ? c.editor.chooseMe : c.editor.chooseUs} description={ctx === "me" ? c.editor.chooseHelpMe : c.editor.chooseHelpUs} closeLabel={c.editor.done}
+    // Elegir metas aplica cada casilla al borrador del editor (no hay nada que descartar al cerrar).
+    <BottomSheet confirmDiscard={false} open={open} onOpenChange={onOpenChange} title={ctx === "me" ? c.editor.chooseMe : c.editor.chooseUs} description={ctx === "me" ? c.editor.chooseHelpMe : c.editor.chooseHelpUs} closeLabel={c.editor.done}
       onCloseAutoFocus={(event) => { event.preventDefault(); onClosed(); }}>
       {data.goals.length === 0 ? <p className="text-[length:var(--body-s-size)] text-ink-secondary">{c.editor.noGoals}</p> : (
         <ul className="flex flex-col">

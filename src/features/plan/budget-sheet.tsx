@@ -19,7 +19,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useId, useRef, useState, type KeyboardEvent } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
-import { BottomSheet, SHEET_BARE_PB } from "@/components/ui/bottom-sheet";
+import { BottomSheet, SHEET_BARE_PB, SheetCloseButton, SheetDock } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { categories, CategoryIcon } from "@/components/ui/category-icon";
 import { SheetTitle } from "@/components/ui/modal";
@@ -244,9 +244,7 @@ export function BudgetSheet({ open, onClose, context, row, rows, month, idempote
       <div className="@container/sheethead grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 [&>:last-child]:col-start-3">
         <span />
         <SheetTitle>{title}</SheetTitle>
-        <button type="button" onClick={() => requestClose(false)} aria-label={copy.annotate.close} className="grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken">
-          <AppIcon name="x" weight="bold" size={16} />
-        </button>
+        <SheetCloseButton label={copy.annotate.close} onClose={() => requestClose(false)} />
       </div>
       <p className="-mt-2 flex items-center justify-center gap-1.5 text-center text-[0.75rem] font-medium text-ink-secondary">
         <AppIcon name={context === "us" ? "users-three" : "lock-simple"} weight="bold" size={13} />
@@ -304,27 +302,7 @@ export function BudgetSheet({ open, onClose, context, row, rows, month, idempote
           )}
         </div>
       ) : null}
-      {message ? (
-        <p id={errorId} role="alert" className="flex items-start gap-2 rounded-[14px] bg-danger-subtle px-3 py-2.5 text-[0.8125rem] font-medium text-ink">
-          <AppIcon name="warning-circle" weight="bold" size={18} className="mt-px shrink-0 text-danger" />
-          {message}
-        </p>
-      ) : null}
-      {write.state.phase === "unknown" ? (
-        <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-      ) : conflict ? null : (
-        <div className="flex flex-col gap-2.5">
-          <Button type="submit" size="lg" icon="check" className="w-full" loading={write.pending} loadingLabel={copy.plan.sheet.saving}>
-            {target.kind === "edit" ? copy.plan.sheet.saveChanges : copy.plan.sheet.save}
-          </Button>
-          {target.kind === "edit" && editing?.limitMinor !== null ? (
-            <>
-              <Button variant="ghost" className="w-full" disabled={locked} onClick={() => submit(true)}>{copy.plan.sheet.deactivate}</Button>
-              <p className="text-center text-[0.75rem] leading-[1.5] text-pretty text-ink-secondary">{copy.plan.sheet.deactivateNote}</p>
-            </>
-          ) : null}
-        </div>
-      )}
+      {/* El historial va antes del pie fijo: después quedaría debajo de él (revisión independiente del PR 2 de anatomía). */}
       {target.kind === "edit" && editing && editing.history.length > 0 ? (
         <section className="flex flex-col gap-2 border-t-[length:var(--border-hairline)] border-border pt-4">
           <h3 id={`${errorId}-history`} className="text-[0.75rem] font-semibold tracking-[var(--overline-tracking)] text-ink-secondary uppercase">{copy.plan.sheet.history}</h3>
@@ -338,6 +316,29 @@ export function BudgetSheet({ open, onClose, context, row, rows, month, idempote
           </ul>
         </section>
       ) : null}
+      <SheetDock>
+        {message ? (
+          <p id={errorId} role="alert" className="flex items-start gap-2 rounded-[14px] bg-danger-subtle px-3 py-2.5 text-[0.8125rem] font-medium text-ink">
+            <AppIcon name="warning-circle" weight="bold" size={18} className="mt-px shrink-0 text-danger" />
+            {message}
+          </p>
+        ) : null}
+        {write.state.phase === "unknown" ? (
+          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+        ) : conflict ? null : (
+          <div className="flex flex-col gap-2.5">
+            <Button type="submit" size="lg" icon="check" className="w-full" loading={write.pending} loadingLabel={copy.plan.sheet.saving}>
+              {target.kind === "edit" ? copy.plan.sheet.saveChanges : copy.plan.sheet.save}
+            </Button>
+            {target.kind === "edit" && editing?.limitMinor !== null ? (
+              <>
+                <Button variant="ghost" className="w-full" disabled={locked} onClick={() => submit(true)}>{copy.plan.sheet.deactivate}</Button>
+                <p className="text-center text-[0.75rem] leading-[1.5] text-pretty text-ink-secondary">{copy.plan.sheet.deactivateNote}</p>
+              </>
+            ) : null}
+          </div>
+        )}
+      </SheetDock>
       <ConfirmDialog
         open={confirmingClose}
         onOpenChange={setConfirmingClose}
@@ -355,5 +356,5 @@ export function BudgetSheet({ open, onClose, context, row, rows, month, idempote
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
     (target.kind === "create" && !row ? dialog?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') : dialog?.querySelector<HTMLElement>('input[inputmode="numeric"]'))?.focus();
   };
-  return <BottomSheet open={open} onOpenChange={requestClose} title={title} onOpenAutoFocus={focusFirst} bare adaptive>{body}</BottomSheet>;
+  return <BottomSheet open={open} onOpenChange={requestClose} closeGuarded={write.state.phase === "pending" || write.locked} title={title} onOpenAutoFocus={focusFirst} bare adaptive>{body}</BottomSheet>;
 }

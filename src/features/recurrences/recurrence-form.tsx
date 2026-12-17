@@ -7,6 +7,7 @@
 // (T055). La clave de idempotencia nace al abrir la hoja. «Hoy» se fija al abrir la hoja con `openedToday` (ADR-020), por
 // useOpenedToday: la entrada directa hidrata con la fecha del servidor.
 import { useCallback, useMemo, useState } from "react";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -211,14 +212,16 @@ export function RecurrenceFormSheet({ context, members, goals, onClose, today: r
         {past ? <Notice icon="clock" tone="warning">{past}</Notice> : null}
         {draft.kind === "goal_contribution" ? <Notice icon="lock-simple">{f.contributionPrivacy}</Notice> : null}
 
-        {rejected ? <SheetError id="recurrence-form-error">{rejectionText(rejected)}</SheetError> : null}
-        {write.state.phase === "unknown" ? (
-          <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-        ) : (
-          <Button type="submit" size="lg" className="w-full" loading={write.pending} loadingLabel={f.submitting}>
-            {draft.kind === "goal_contribution" ? f.submitContribution : f.submit}
-          </Button>
-        )}
+        <SheetDock>
+          {rejected ? <SheetError id="recurrence-form-error">{rejectionText(rejected)}</SheetError> : null}
+          {write.state.phase === "unknown" ? (
+            <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+          ) : (
+            <Button type="submit" size="lg" className="w-full" loading={write.pending} loadingLabel={f.submitting}>
+              {draft.kind === "goal_contribution" ? f.submitContribution : f.submit}
+            </Button>
+          )}
+        </SheetDock>
       </form>
     </OutingSheetFrame>
   );

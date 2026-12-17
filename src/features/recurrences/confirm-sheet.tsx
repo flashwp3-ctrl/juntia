@@ -13,6 +13,7 @@
 // borrador lleva goal_id, own_minor y requested_minor, y la base vuelve a validarlo todo (confirm_expense_occurrence →
 // create_expense_with_goal). Con meta nunca hay toque único: siempre borrador.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { useRouter } from "next/navigation";
 import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
@@ -373,17 +374,19 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
           <Summary target={target} members={members} />
           {early ? <Notice icon="calendar-blank">{c.early[target.kind]}</Notice> : null}
           {target.kind === "income" ? <p className="text-[0.8125rem] text-ink-secondary">{c.incomeHelp}</p> : null}
-          {error ? <div role="alert"><FieldError>{error}</FieldError></div> : null}
-          {write.state.phase === "unknown" ? (
-            <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-          ) : target.amount.kind === "fixed" ? (
-            <div className="flex flex-col gap-2">
-              <Button variant="primary" icon="check" className="w-full" disabled={early} loading={write.pending} loadingLabel={c.confirming} onClick={confirmTap}>
-                {c.oneTap[target.kind](money(target.amount.minor))}
-              </Button>
-              <Button variant="ghost" className="w-full" disabled={write.pending} onClick={openDraft}>{c.changeFirst}</Button>
-            </div>
-          ) : null}
+          <SheetDock>
+            {error ? <div role="alert"><FieldError>{error}</FieldError></div> : null}
+            {write.state.phase === "unknown" ? (
+              <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+            ) : target.amount.kind === "fixed" ? (
+              <div className="flex flex-col gap-2">
+                <Button variant="primary" icon="check" className="w-full" disabled={early} loading={write.pending} loadingLabel={c.confirming} onClick={confirmTap}>
+                  {c.oneTap[target.kind](money(target.amount.minor))}
+                </Button>
+                <Button variant="ghost" className="w-full" disabled={write.pending} onClick={openDraft}>{c.changeFirst}</Button>
+              </div>
+            ) : null}
+          </SheetDock>
         </section>
       ) : null}
 
@@ -456,12 +459,14 @@ export function ConfirmSheet({ target, today, members, onClose }: { target: Occu
             )
           ) : null}
           <DateField label={c.effectiveDate} value={effectiveDate} max={today} onChange={setEffectiveDate} error={fieldErrors.date} help={c.effectiveHelp} />
-          {error ? <div role="alert"><FieldError>{error}</FieldError></div> : null}
-          {write.state.phase === "unknown" ? (
-            <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
-          ) : (
-            <Button type="submit" variant="primary" icon="check" className="w-full" loading={write.pending} loadingLabel={c.confirming}>{c.save}</Button>
-          )}
+          <SheetDock>
+            {error ? <div role="alert"><FieldError>{error}</FieldError></div> : null}
+            {write.state.phase === "unknown" ? (
+              <WriteUnknown checking={write.state.checking} notFound={write.state.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} />
+            ) : (
+              <Button type="submit" variant="primary" icon="check" className="w-full" loading={write.pending} loadingLabel={c.confirming}>{c.save}</Button>
+            )}
+          </SheetDock>
         </form>
       ) : null}
 

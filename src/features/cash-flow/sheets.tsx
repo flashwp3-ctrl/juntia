@@ -6,7 +6,8 @@
 // envía con lo que se vio AL ABRIR (F181-01): la versión del vínculo de cada meta y la declaración vigente del gasto
 // esencial, congeladas en el estado inicial; un cambio de otro lado llega como conflicto (JT903, JT905) y «Cargar lo
 // vigente» descarta el borrador y vuelve a montar la hoja con los datos nuevos.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import { SheetActions } from "@/components/ui/bottom-sheet";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { InlineNotice } from "@/components/ui/inline-notice";
@@ -42,7 +43,7 @@ function ConflictReload({ text, action, onReload, ready }: { text: string; actio
   return (
     <div role="alert" className="flex flex-col gap-2.5 rounded-[16px] bg-danger-subtle px-3.5 py-3 text-[0.8125rem] leading-[1.45] font-medium text-ink">
       <span className="text-pretty">{text}</span>
-      <Button size="sm" variant="secondary" icon="arrow-clockwise" className="self-start" onClick={onReload} loading={!ready} loadingLabel={c.reloading}>{action}</Button>
+      <Button variant="secondary" icon="arrow-clockwise" className="self-start" onClick={onReload} loading={!ready} loadingLabel={c.reloading}>{action}</Button>
     </div>
   );
 }
@@ -56,9 +57,6 @@ function WriteFeedback({ write, conflict }: { write: ReturnType<typeof useSheetW
   return null;
 }
 
-function SheetActions({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">{children}</div>;
-}
 
 type Base = { open: boolean; onOpenChange: (open: boolean) => void; onSaved: (message: string) => void; onConflict?: () => void; stamp: unknown };
 
@@ -105,8 +103,7 @@ function LinkForm({ account, goals, accountName, onSaved, onConflict, onCancel, 
           })}
         </fieldset>
       )}
-      <WriteFeedback write={write} conflict={{ text: c.linkSheet.conflict, action: c.linkSheet.reload }} />
-      <SheetActions>
+      <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.linkSheet.conflict, action: c.linkSheet.reload }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.linkSheet.cancel}</Button>
         {goals.length > 0 ? <Button type="submit" icon="link" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked || choice === null}>{c.linkSheet.save}</Button> : null}
       </SheetActions>
@@ -136,8 +133,7 @@ function UnlinkBody({ target, onUnresolved, onSaved, onConflict, onCancel, stamp
   useEffect(() => { onUnresolved(busy); return () => onUnresolved(false); }, [onUnresolved, busy]);
   return (
     <div className="flex flex-col gap-4">
-      <WriteFeedback write={write} conflict={{ text: c.linkSheet.conflict, action: c.linkSheet.reload }} />
-      <SheetActions>
+      <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.linkSheet.conflict, action: c.linkSheet.reload }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.linkSheet.cancel}</Button>
         <Button variant="danger" icon="link-break" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={busy}
           onClick={() => void write.submit({ idempotencyKey: newKey(), goalId: target.goalId, expectedVersion: openedVersion })}>{c.linkSheet.unlinkAction}</Button>
@@ -186,8 +182,7 @@ function EssentialForm({ context, current, currentId, showAuthor, onSaved, onCon
         </p>
       ) : null}
       <AmountInput label={c.essentialSheet.amount} value={amount} onValueChange={setAmount} error={amountError} disabled={busy} />
-      <WriteFeedback write={write} conflict={{ text: c.essentialSheet.conflict, action: c.essentialSheet.reload }} />
-      <SheetActions>
+      <SheetActions notice={<WriteFeedback write={write} conflict={{ text: c.essentialSheet.conflict, action: c.essentialSheet.reload }} />}>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>{c.essentialSheet.cancel}</Button>
         {shown ? <Button variant="secondary" icon="equals" disabled={busy} onClick={() => send(shown.amount, true)}>{c.essentialSheet.keep}</Button> : null}
         <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={busy}>{c.essentialSheet.save}</Button>

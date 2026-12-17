@@ -4,6 +4,7 @@
 // o el número de cuotas (uno de los dos basta; el otro se calcula), seguros opcionales al crear y el día de pago. Una cuota
 // que no cubre el interés del primer mes se rechaza aquí, antes de enviar, con el mismo motor que usa la base.
 import { useRouter } from "next/navigation";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { useEffect, useRef, useState } from "react";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
@@ -181,12 +182,14 @@ export function CreditForm({ context, today, credit: current = null, events = []
       <Input label={f.holder} help={f.holderHelp} value={d.holder} maxLength={120} onChange={(e) => set("holder", e.target.value)} disabled={write.locked} inputClassName="text-base" />
       {errors.form ? <InlineNotice tone="danger" icon="warning-circle">{errors.form}</InlineNotice> : null}
       {s.phase === "unknown" ? <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
-      {rejected === "creditVersionConflict" && editing && reload ? <ConflictReload onReload={reload} />
-        : rejected ? <InlineNotice tone="danger" icon="warning-circle">{rejected === "creditVersionConflict" ? c.notices.conflict : creditErrorText(rejected)}</InlineNotice> : null}
-      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-        {onCancel ? <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button> : null}
-        <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{editing ? f.saveEdit : f.save}</Button>
-      </div>
+      <SheetDock>
+        {rejected === "creditVersionConflict" && editing && reload ? <ConflictReload onReload={reload} />
+          : rejected ? <InlineNotice tone="danger" icon="warning-circle">{rejected === "creditVersionConflict" ? c.notices.conflict : creditErrorText(rejected)}</InlineNotice> : null}
+        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+          {onCancel ? <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{c.confirm.cancel}</Button> : null}
+          <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>{editing ? f.saveEdit : f.save}</Button>
+        </div>
+      </SheetDock>
     </form>
   );
 }

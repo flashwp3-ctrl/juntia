@@ -10,7 +10,7 @@
 //   A5  rechazo confirmado: dice que no se movió y que sigue en Yo. Resultado desconocido: nunca lo afirma, conserva la clave
 //       y bloquea la intención; «Reintentar» idéntico y «Comprobar estado» (`write_status`); cerrar pregunta antes.
 import { useCallback, useId, useState, useSyncExternalStore , useEffect , useRef } from "react";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { BottomSheet, SheetCloseButton } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { DialogTitle, Modal } from "@/components/ui/modal";
 import { AppIcon } from "@/components/ui/app-icon";
@@ -183,9 +183,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
         <p className="max-w-full truncate text-[0.75rem] font-medium text-[var(--comp-field-muted-fg)]">{title}</p>
         <DialogTitle className="font-serif text-[1.4375rem] leading-[1.04] font-medium tracking-[-0.015em] text-balance">{copy.move.action}</DialogTitle>
       </div>
-      <button type="button" onClick={() => requestClose(false)} aria-label={copy.annotate.close} className="grid size-11 place-items-center rounded-[13px] bg-raised text-ink shadow-raised hover:bg-sunken">
-        <AppIcon name="x" weight="bold" size={16} />
-      </button>
+      <SheetCloseButton label={copy.annotate.close} onClose={() => requestClose(false)} />
     </div>
   );
 
@@ -300,5 +298,7 @@ export default function MoveDialog({ transaction, idempotencyKey, members, actio
     </div>
   );
   const props = { open: true, onOpenChange: requestClose, title: copy.move.action, bare: true };
-  return wide ? <Modal {...props}>{body}</Modal> : <BottomSheet {...props}>{body}</BottomSheet>;
+  // En la vista previa, Escape vuelve a elegir: no es cerrar, así que tampoco pregunta por descartar.
+  const guarded = write.state.phase === "pending" || confirmingRead || write.locked || (step === "preview" && !rejectedShown);
+  return wide ? <Modal {...props}>{body}</Modal> : <BottomSheet {...props} closeGuarded={guarded}>{body}</BottomSheet>;
 }

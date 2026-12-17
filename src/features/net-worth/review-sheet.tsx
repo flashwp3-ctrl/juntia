@@ -8,6 +8,7 @@
 // marcadas (ícono y texto, no solo color), muestran el saldo vigente nuevo y su «sin cambio» se desmarca; los demás
 // borradores siguen como estaban. El reenvío lleva una clave nueva (es otro intento, con otra carga).
 import { useMemo, useState } from "react";
+import { SheetDock } from "@/components/ui/bottom-sheet";
 import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
@@ -168,21 +169,23 @@ export function ReviewForm({ rows, today, members = null, onSaved, onCancel }: {
           )}
         </>
       )}
-      {s.phase === "unknown" ? <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
-      {error ? <InlineNotice tone="danger" icon="warning-circle">{netWorthErrorText(error)}</InlineNotice> : null}
-      {tried && payload.length > MAX_ROWS ? <InlineNotice tone="danger" icon="warning-circle">{r.tooMany}</InlineNotice> : null}
-      <div className="flex flex-col gap-3 border-t border-border pt-3 md:flex-row md:items-center md:justify-between">
-        <p aria-live="polite" className={`text-[0.8125rem] leading-[1.45] text-pretty ${tried && payload.length === 0 ? "font-medium text-ink" : "text-ink-secondary"}`}>
-          {payload.length === 0 ? r.summaryNone : [nNew > 0 ? r.summaryNew(nNew) : null, nSame > 0 ? r.summarySame(nSame) : null, untouched > 0 ? r.summaryUntouched(untouched) : null].filter(Boolean).join(" · ")}
-          {waiting.length > 0 ? <span className="block">{waiting.map((w) => r.summaryWaiting(w.name)).join(" · ")}</span> : null}
-        </p>
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{r.cancel}</Button>
-          <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>
-            {payload.length === 0 ? r.saveNone : r.save(payload.length)}
-          </Button>
+      <SheetDock>
+        {s.phase === "unknown" ? <WriteUnknown checking={s.checking} notFound={s.notFound} onRetry={() => void write.retry()} onCheck={() => void write.checkStatus()} /> : null}
+        {error ? <InlineNotice tone="danger" icon="warning-circle">{netWorthErrorText(error)}</InlineNotice> : null}
+        {tried && payload.length > MAX_ROWS ? <InlineNotice tone="danger" icon="warning-circle">{r.tooMany}</InlineNotice> : null}
+        <div className="flex flex-col gap-3 border-t border-border pt-3 md:flex-row md:items-center md:justify-between">
+          <p aria-live="polite" className={`text-[0.8125rem] leading-[1.45] text-pretty ${tried && payload.length === 0 ? "font-medium text-ink" : "text-ink-secondary"}`}>
+            {payload.length === 0 ? r.summaryNone : [nNew > 0 ? r.summaryNew(nNew) : null, nSame > 0 ? r.summarySame(nSame) : null, untouched > 0 ? r.summaryUntouched(untouched) : null].filter(Boolean).join(" · ")}
+            {waiting.length > 0 ? <span className="block">{waiting.map((w) => r.summaryWaiting(w.name)).join(" · ")}</span> : null}
+          </p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="ghost" onClick={onCancel} disabled={write.pending || write.locked}>{r.cancel}</Button>
+            <Button type="submit" icon="check" loading={write.pending} loadingLabel={copy.primitives.loading} disabled={write.locked}>
+              {payload.length === 0 ? r.saveNone : r.save(payload.length)}
+            </Button>
+          </div>
         </div>
-      </div>
+      </SheetDock>
     </form>
   );
 }
