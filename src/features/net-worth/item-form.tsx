@@ -21,11 +21,11 @@ import { createNetWorthItemAction, netWorthWarningsAction, updateNetWorthItemAct
 import { netWorthErrorText, type NetWorthError } from "./outcome";
 import { NetWorthConflictReload } from "./sheets";
 import { useNetWorthWrite } from "./use-net-worth-write";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const c = copy.netWorth;
 const f = c.form;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const select = "min-h-12 w-full rounded-[var(--radius-md)] bg-sunken px-3 text-[length:max(var(--field-text-min),var(--body-m-size))] font-medium text-ink shadow-[var(--comp-field-inset)] focus-visible:outline-[length:var(--border-focus)] focus-visible:outline-offset-[var(--focus-offset)] focus-visible:outline-focus focus-visible:outline-solid disabled:opacity-60";
 
 export type ItemDraft = {
   itemClass: ItemClass; itemType: ItemType; name: string; note: string; holder: string;
@@ -156,9 +156,9 @@ export function ItemForm({ context, today, initialClass = "account", item: curre
       ) : null}
       <label className="flex flex-col gap-1.5 text-[length:var(--label-s-size)] font-medium text-ink-secondary">
         {f.type}
-        <select value={d.itemType} disabled={write.pending || write.locked} onChange={(e) => setType(e.target.value as ItemType)} className={select}>
+        <NativeSelect value={d.itemType} disabled={write.pending || write.locked} onChange={(e) => setType(e.target.value as ItemType)}>
           {ITEM_TYPES[d.itemClass].map((t) => <option key={t} value={t}>{c.types[t]}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <Input label={f.name} placeholder={f.namePlaceholder} value={d.name} maxLength={60} onChange={(e) => set("name", e.target.value)} error={errors.name} disabled={write.pending || write.locked} inputClassName="text-base" />
       {shownWarnings.map((w) => <InlineNotice key={w} icon="warning-circle">{c.warnings[w]}</InlineNotice>)}
@@ -168,12 +168,12 @@ export function ItemForm({ context, today, initialClass = "account", item: curre
           <div className="flex flex-col gap-1.5 text-[length:var(--label-s-size)] font-medium text-ink-secondary">
             <label className="flex flex-col gap-1.5">
               {f.availability}
-              <select aria-describedby={availabilityHelpId} value={d.availability} disabled={write.pending || write.locked} onChange={(e) => set("availability", e.target.value as Availability | "")} className={select}>
+              <NativeSelect aria-describedby={availabilityHelpId} value={d.availability} disabled={write.pending || write.locked} onChange={(e) => set("availability", e.target.value as Availability | "")}>
                 <option value="">{c.availability.unset}</option>
                 <option value="on_demand">{c.availability.on_demand}</option>
                 <option value="term">{c.availability.term}</option>
                 <option value="restricted">{c.availability.restricted}</option>
-              </select>
+              </NativeSelect>
             </label>
             <span id={availabilityHelpId} className="font-normal leading-[1.4]">{f.availabilityHelp}</span>
           </div>

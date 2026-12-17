@@ -980,5 +980,8 @@ export default function AnnotateSheet({ open, mode, idempotencyKey, today: rende
     </form>
   );
 
-  return <BottomSheet open={open} onOpenChange={requestClose} title={title} onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus} bare draggable adaptive holdKey={view}>{body}</BottomSheet>;
+  // `holdKey`: la hoja no se acorta mientras no cambie la vista (Gasto → Ingreso; decisión del 12 nov 2026) ni el contexto.
+  // Regresión del PR #207 (Alejandro, PWA, 16 dic 2026: «si cambio a tu queda el espacio ocupado en blanco»): con solo la
+  // vista, el alto que ganaba Nosotros (el resumen del reparto en el pie, B1) quedaba retenido al volver a Solo tú.
+  return <BottomSheet open={open} onOpenChange={requestClose} title={title} onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus} bare draggable adaptive holdKey={`${view}|${sheetContext}`}>{body}</BottomSheet>;
 }

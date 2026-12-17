@@ -6,7 +6,7 @@
 // («¿Cerrar sin confirmar?»; FR-093).
 import { useState, type ReactNode } from "react";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { BottomSheet, SHEET_BARE_PB } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { SheetTitle } from "@/components/ui/modal";
 import { ConfirmDialog, useCloseThen } from "@/features/expenses/confirm-dialog";
@@ -33,7 +33,7 @@ export function GoalSheetFrame({ open, title, icon, onClose, phase, onRetry, chi
     onClose();
   };
   const body = (
-    <div className="flex flex-col gap-4">
+    <div className={`flex flex-col gap-4 ${SHEET_BARE_PB}`}>
       <div className="@container/sheethead grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 [&>:last-child]:col-start-3">
         <span aria-hidden="true" className="grid size-11 place-items-center rounded-full bg-saving-subtle text-saving"><AppIcon name={icon} weight="duotone" size={22} /></span>
         <SheetTitle>{title}</SheetTitle>

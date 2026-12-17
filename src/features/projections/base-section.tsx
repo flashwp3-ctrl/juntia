@@ -16,6 +16,7 @@ import { ProjectionChart, type ChartSeries } from "./chart";
 import type { GoalView, LineView, MonthView, ProjectionScreen, ProjectionView, YourShareView } from "./model";
 import { HORIZON_SHORTCUTS, linkStyles, monthAt, projectionsHref } from "./paths";
 import { AlertNote, BandValue, body, cardClass, Figure, Mark, meta, Note, overline } from "./ui";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const c = copy.projections;
 const GROUP: Record<string, string> = { on_demand: c.assumptions.startGroups.on_demand, term: c.assumptions.startGroups.term, restricted: c.assumptions.startGroups.restricted };
@@ -84,12 +85,12 @@ export function HorizonSelector({ screen }: { screen: ProjectionScreen }) {
         <label className={`inline-flex min-h-11 items-center gap-1 rounded-full px-3 ${custom ? "bg-ink text-canvas" : "bg-raised text-ink shadow-[inset_0_0_0_1.5px_var(--color-border-subtle)]"}`}>
           {custom ? <AppIcon name="check" weight="bold" size={14} /> : null}
           <span className="sr-only">{c.horizon.other}</span>
-          <select value={custom ? horizonMonths : ""}
+          <NativeSelect inline value={custom ? horizonMonths : ""}
             onChange={(e) => { if (e.target.value) router.push(projectionsHref({ section, months: Number(e.target.value) })); }}
             className="min-h-11 bg-transparent text-[0.8125rem] font-semibold [&>option]:bg-raised [&>option]:text-ink">
             <option value="">{c.horizon.other}</option>
             {[...Array(60).keys()].map((i) => <option key={i} value={i + 1}>{c.horizon.months(i + 1)}</option>)}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       <p className={meta}>{c.horizon.note}</p>

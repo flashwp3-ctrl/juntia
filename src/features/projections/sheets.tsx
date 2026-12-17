@@ -23,6 +23,7 @@ import {
 import type { ProjectionScreen } from "./model";
 import { projectionErrorText, type ProjectionError, type ProjectionOutcome } from "./outcome";
 import { useProjectionWrite, type ProjectionPayload } from "./use-projection-write";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const c = copy.projections;
 const newKey = () => crypto.randomUUID();
@@ -150,9 +151,9 @@ function AssumptionsForm({ screen, onSaved, onConflict, onCancel, stamp }: { scr
       ) : null}
       <label className="flex flex-col gap-1.5">
         <span className="text-[length:var(--label-m-size)] font-semibold text-ink">{c.assumptions.defaultHorizon}</span>
-        <select value={defaultHorizon} onChange={(e) => setDefaultHorizon(Number(e.target.value))} disabled={busy} className={selectClass}>
+        <NativeSelect value={defaultHorizon} onChange={(e) => setDefaultHorizon(Number(e.target.value))} disabled={busy} className={selectClass}>
           {[...Array(60).keys()].map((i) => i + 1).map((n) => <option key={n} value={n}>{c.horizon.months(n)}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       {screen.assumptions ? <p className="text-[0.75rem] text-ink-secondary">{c.assumptions.current} · {c.assumptions.declaredBy(screen.assumptions.author === "me" ? screen.names.me : screen.names.partner, dateLabel(screen.assumptions.declaredOn))}</p> : null}
       <WriteFeedback write={write} conflict={{ text: c.errors.projectionAssumptionsConflict, action: c.editor.review }} />
@@ -514,10 +515,10 @@ function SelectField({ label, value, onChange, options, empty }: { label: string
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-[length:var(--label-m-size)] font-semibold text-ink">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={selectClass}>
+      <NativeSelect value={value} onChange={(e) => onChange(e.target.value)} className={selectClass}>
         {empty ? <option value="">{empty}</option> : null}
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
+      </NativeSelect>
     </label>
   );
 }

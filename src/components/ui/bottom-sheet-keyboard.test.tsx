@@ -6,6 +6,22 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BottomSheet, revealFocused } from "./bottom-sheet";
 
+// Este archivo comprueba la geometría que la hoja alcanza (bottom, alto máximo, safe area): las transiciones (el spring del
+// borde inferior y del alto) las fija bottom-sheet-height.test.tsx. Aquí `animate` llega directamente al valor final.
+vi.mock("motion/react", async (original) => {
+  const actual = await original<typeof import("motion/react")>();
+  type Options = { onUpdate?: (value: unknown) => void; onComplete?: () => void };
+  return {
+    ...actual,
+    animate: (value: unknown, to: unknown, options: Options = {}) => {
+      if (typeof value === "object" && value !== null && "set" in value) (value as { set: (next: unknown) => void }).set(to);
+      else options.onUpdate?.(to);
+      options.onComplete?.();
+      return { stop: () => {} };
+    },
+  };
+});
+
 type Listener = () => void;
 class FakeVisualViewport {
   height: number;
