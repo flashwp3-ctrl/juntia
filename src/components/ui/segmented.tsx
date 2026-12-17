@@ -114,7 +114,11 @@ export function Segmented<T extends string>({ role, label, options, value, onVal
     if (reduced || !old || !next) { x.set(0); y.set(0); width.set("100%"); return; }
     const target = next.getBoundingClientRect();
     const start = knobStart(old.getBoundingClientRect(), target, current);
-    x.set(start.x); y.set(start.y); width.set(start.width);
+    // PR 212 (Alejandro, 17 dic 2026, literal: «cambia a nosotros despues vuelve a yo y despues vuelve y cambia a nosotros»): el
+    // punto de partida va con `jump`, no con `set`. `set` registra el salto (de 0 al desplazamiento, de "100%" al ancho) como
+    // velocidad, y `animate` la hereda: la perilla arrancaba hacia atrás (más allá del segmento anterior y encogiéndose) antes
+    // de ir al nuevo. `jump` deja la velocidad en 0 y el recorrido es monótono hacia el valor nuevo.
+    x.jump(start.x); y.jump(start.y); width.jump(start.width);
     // Al terminar, el ancho vuelve a seguir al segmento (si cambia el tamaño del texto, la perilla lo acompaña).
     const settle = () => { if (shown.current === value) width.set("100%"); };
     running.current = [animate(x, 0, snappy), animate(y, 0, snappy), animate(width, target.width, { ...snappy, onComplete: settle })];
@@ -133,7 +137,7 @@ export function Segmented<T extends string>({ role, label, options, value, onVal
       const target = next.getBoundingClientRect();
       const start = knobStart({ left: box.left + saved.left, top: box.top + saved.top, width: saved.width }, target);
       if (Math.abs(start.x) > 0.5 || Math.abs(start.y) > 0.5 || Math.abs(start.width - target.width) > 0.5) {
-        x.set(start.x); y.set(start.y); width.set(start.width);
+        x.jump(start.x); y.jump(start.y); width.jump(start.width);
         const settle = () => width.set("100%");
         running.current = [animate(x, 0, snappy), animate(y, 0, snappy), animate(width, target.width, { ...snappy, onComplete: settle })];
       }

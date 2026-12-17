@@ -88,6 +88,18 @@ describe("06·1 · lista e histórico", () => {
     expect(chip.className).toContain("size-[88px]");
     expect(chip.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("bookmark-simple");
     expect(within(block).getByRole("heading", { name: copy.outings.list.emptyTitle })).toBeTruthy();
-    expect(within(block).getAllByRole("button").map((button) => button.textContent)).toEqual([copy.outings.list.create]);
+    // Una sola acción, por su nombre accesible: el Button del sistema lleva en su marcado la cara de carga (oculta), que `textContent` también lee.
+    expect(within(block).getAllByRole("button")).toHaveLength(1);
+    expect(within(block).getByRole("button", { name: copy.outings.list.create })).toBeTruthy();
+  });
+  // Pedido de Alejandro (16 dic 2026): «ese boton no es consistente todos los otros son verdes». El vacío lleva la acción primaria
+  // del sistema (Button `primary`, bosque lleno, `md` de 44 px), no la píldora oscura de 40 px de la cabecera de sección.
+  it("sin planes: «Crear plan» es el Button primario del sistema, de 44 px, no la píldora de la cabecera", () => {
+    const { container } = render(<OutingsList plans={[]} context="us" />);
+    const button = within(container.querySelector<HTMLElement>("[data-outings-empty]")!).getByRole("button", { name: copy.outings.list.create });
+    expect(button.className).toContain("bg-[var(--comp-button-primary-bg)]");
+    expect(button.className).toContain("h-11");
+    expect(button.className).not.toContain("bg-sunken");
+    expect(button.className).not.toContain("rounded-full");
   });
 });

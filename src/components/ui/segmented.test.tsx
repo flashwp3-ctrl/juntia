@@ -9,13 +9,18 @@ import { onestSemiboldEm } from "@/lib/text-fit";
 import { MotionProvider } from "@/components/motion-provider";
 import { fixedWidthBox, knobStart, Segmented } from "./segmented";
 
-const calls = vi.hoisted(() => ({ animate: [] as unknown[][], reduced: false }));
+const calls = vi.hoisted(() => ({ animate: [] as unknown[][], velocity: [] as number[], reduced: false }));
 vi.mock("motion/react", async (original) => {
   const actual = await original<typeof import("motion/react")>();
-  return { ...actual, useReducedMotion: () => calls.reduced, animate: (...args: unknown[]) => { calls.animate.push(args); return { stop: () => {} }; } };
+  return { ...actual, useReducedMotion: () => calls.reduced, animate: (...args: unknown[]) => {
+    calls.animate.push(args);
+    // La velocidad con la que arranca cada valor: `animate` la hereda del MotionValue (PR 212).
+    calls.velocity.push((args[0] as { getVelocity: () => number }).getVelocity());
+    return { stop: () => {} };
+  } };
 });
 
-beforeEach(() => { calls.animate = []; });
+beforeEach(() => { calls.animate = []; calls.velocity = []; });
 afterEach(() => { calls.reduced = false; vi.restoreAllMocks(); });
 
 const options = [{ value: "me", label: "Yo" }, { value: "us", label: "Nosotros" }] as const;
@@ -80,6 +85,21 @@ describe("Segmented · perilla", () => {
     expect(calls.animate.map((call) => call[1])).toEqual([0, 0, 80]);
     expect(screen.getByRole("radio", { name: "Nosotros" }).contains(knob())).toBe(true);
     expect(knob().style.transform).toContain("translateX(-80px)");
+  });
+
+  // PR 212 (Alejandro, 17 dic 2026, en todos los segmentados y también en escritorio, literal: «cambia a nosotros despues vuelve a
+  // yo y despues vuelve y cambia a nosotros»). Con `set`, el salto al punto de partida (de 0 a −80 en x, de "100%" a 80 en el
+  // ancho) quedaba como velocidad, `animate` la heredaba y la perilla arrancaba hacia atrás: medido cuadro a cuadro en Chromium y
+  // WebKit, el centro iba 22 → −7 px (más allá de «Yo», con el ancho de 44 a 18) antes de llegar a «Nosotros». Sin velocidad de
+  // arranque, el spring va de forma monótona hacia el valor nuevo y nunca hace A → B → A → B.
+  it("el deslizamiento arranca sin velocidad: nunca vuelve hacia el valor anterior antes de llegar al nuevo", async () => {
+    mockBoxes();
+    render(<Harness />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("radio", { name: "Nosotros" }));
+    await user.click(screen.getByRole("radio", { name: "Yo" }));
+    expect(calls.animate).toHaveLength(6);
+    expect(calls.velocity).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
   it("si el control se mueve en la página sin cambiar de valor (una hoja que crece, el teclado), la perilla no se anima", async () => {
@@ -171,6 +191,7 @@ describe("Segmented · persistKey (pestañas que cambian de ruta)", () => {
     render(<Tabs value="us" />);
     expect(calls.animate).toHaveLength(3);
     expect(calls.animate.map((call) => call[1])).toEqual([0, 0, 80]);
+    expect(calls.velocity, "PR 212: arranca sin velocidad, sin ir hacia atrás").toEqual([0, 0, 0]);
   });
 
   it("sin persistKey, una instancia nueva aparece en su sitio, sin deslizarse", () => {
