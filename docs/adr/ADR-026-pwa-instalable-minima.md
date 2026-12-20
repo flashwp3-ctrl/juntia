@@ -24,7 +24,7 @@
 
 ## 3. Lo que este ADR no decide
 
-No hay modo offline, cola de sincronización, lectura desde caché, notificaciones push, aviso de instalación propio (`beforeinstallprompt`), pantallas de arranque de iOS por tamaño ni `viewport-fit=cover` (**la enmienda 1 de §9**, aprobada por los fundadores el 15 de diciembre de 2026, lo declara). Tampoco CSP para la app: si algún día se añade, necesitará `worker-src 'self'` y `manifest-src 'self'`, y la página offline, hashes para lo que tenga en línea.
+No hay modo offline, cola de sincronización, lectura desde caché, notificaciones push, aviso de instalación propio (`beforeinstallprompt`) ni `viewport-fit=cover` (**la enmienda 1 de §9**, aprobada por los fundadores el 15 de diciembre de 2026, lo declara). Las pantallas de arranque de iOS por tamaño ya no están excluidas: las incluye **la enmienda 2 de §10** (20 de diciembre de 2026). Tampoco CSP para la app: si algún día se añade, necesitará `worker-src 'self'` y `manifest-src 'self'`, y la página offline, hashes para lo que tenga en línea.
 
 ## 4. Requisitos obligatorios
 
@@ -74,7 +74,7 @@ Se integran en V3 básica; no son condición del merge.
 - El **offline completo**: leer o guardar sin red, cachés de lectura de pantallas o de datos.
 - Cualquier **cola de sincronización** (ADR-006 y maestro §7.5 siguen igual).
 - Las **notificaciones push**.
-- La **PWA avanzada de MVP-3** (maestro §11): aviso de instalación propio, pantallas de arranque de iOS, `shortcuts`, offline robusto.
+- La **PWA avanzada de MVP-3** (maestro §11): aviso de instalación propio, `shortcuts`, offline robusto. Las pantallas de arranque de iOS salieron de esta lista con la enmienda 2 (§10).
 - El **SMTP propio** y el camino `token_hash` para recuperar desde cualquier navegador (siguen aplazados).
 
 ## 7. Alternativas descartadas
@@ -117,3 +117,32 @@ Se integran en V3 básica; no son condición del merge.
 - Con el teclado abierto, en Safari y en la app instalada: el monto y su etiqueta a la vista, «Guardar» alcanzable desplazando la hoja.
 
 **Consecuencias.** §3 deja de excluir `viewport-fit=cover`. Sin dependencias, migraciones ni cambios en el service worker, el manifest o la página offline; R1 a R14 no cambian. Reversión: quitar `viewportFit` (los `env()` vuelven a valer 0 en iOS instalado y el resto de las reglas queda inerte).
+
+## 10. Enmienda 2 — Pantallas de arranque de iOS (**aprobada**, 20 de diciembre de 2026)
+
+**Estado:** aprobada por Alejandro el 20 de diciembre de 2026. El gestor le preguntó: «¿Lo dejo planeado para después de T092?». Respondió, literal: «y porq no de una vez?». La decisión se numera en el maestro con el PR #205; aquí no.
+
+**Hallazgo.** Al abrir Juntia instalada en el iPhone, en frío, la pantalla queda negra unos 3 s.
+- Sin `apple-touch-startup-image`, iOS no tiene nada que pintar hasta la primera pintura de la página.
+- Ese tramo es el arranque de la función (~1,1 s en frío, medido por el gestor sin sesión) más la verificación y las lecturas del layout con sesión.
+- Diagnóstico del tramo con sesión, por lectura de código: `docs/audits/2026-12-pwa-arranque/README.md`.
+
+**Cambio.**
+- Una pantalla de arranque por tamaño de iPhone vigente, en vertical, del SE (375 × 667 @2x) a los Pro Max (440 × 956 @3x): 12 imágenes en `public/pwa/splash/`.
+- Las enlaza `metadata.appleWebApp.startupImage` del layout raíz, con media queries de `device-width`, `device-height`, `-webkit-device-pixel-ratio` y `orientation: portrait`.
+- La lista vive en `src/lib/brand/splash.ts`.
+- **Cómo se ven:** fondo lino (`canvasLight`, el `background_color` del manifest; decisión 50.1, splash en lino, sin versión oscura) con el isotipo centrado a 96 pt, en los colores de la marca sobre claro (fuste bosque, curva arena 600, como `icon.svg`). Sin texto.
+- Las genera `scripts/brand/generate-assets.mjs splash`, sin red ni dependencias nuevas.
+- `tests/pwa.test.ts` comprueba que cada imagen enlazada existe, mide lo que declara su media query y tiene la esquina en lino, y que el proxy no pasa por ellas.
+- **iPad:** no se incluye. Necesitaría el doble de tamaños (los dos sentidos) para un uso que hoy no existe.
+
+**Lo que queda por verificar [V]** (el PR se escribió sin un iPhone):
+- que iOS elija la imagen de cada modelo;
+- que la transición a la primera pintura no parpadee.
+
+iOS guarda el splash al instalar: para verlo hay que borrar la PWA y volver a añadirla a la pantalla de inicio.
+
+**Consecuencias.**
+- §3 y §6 dejan de excluir las pantallas de arranque de iOS.
+- Sin cambios en el service worker, el manifest, la página offline ni el proxy (las `.png` ya están fuera de su matcher). R1 a R14 no cambian.
+- Reversión: quitar `startupImage` del layout y la carpeta `public/pwa/splash/`.

@@ -4,11 +4,13 @@
 // atada a su contenido (§8). Los iconos, en tests/brand-assets.test.ts; el ciclo de vida de sw.js, en tests/sw.test.ts.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import * as pageStaticInfo from "next/dist/build/analysis/get-page-static-info";
 import nextConfig from "../next.config";
 import manifest from "../src/app/manifest";
 import colors from "../src/lib/brand/pwa-colors.json";
+import { SPLASH_DEVICES, splashMedia, startupImages } from "../src/lib/brand/splash";
 import { copy } from "../src/lib/copy/es";
 import { config as proxyConfig } from "../src/proxy";
 
@@ -116,5 +118,62 @@ describe("Playwright (R7)", () => {
     expect(readFileSync("playwright.config.ts", "utf8")).toMatch(/use: \{[^}]*serviceWorkers: "block"/);
     expect(readFileSync("tests/a11y/routes.a11y.ts", "utf8")).toContain('test.use({ serviceWorkers: "allow" })');
     expect(readFileSync("tests/e2e/access-account.e2e.ts", "utf8").match(/serviceWorkers: "allow"/g)).toHaveLength(1);
+  });
+});
+
+// Enmienda 2 de ADR-026 (Alejandro, 20 dic 2026: «y porq no de una vez?»): las pantallas de arranque de iOS. Al abrir la PWA
+// instalada en frío, iOS pinta la imagen cuyo media query coincide con el dispositivo hasta la primera pintura de la página.
+describe("pantallas de arranque de iOS (enmienda 2 de ADR-026)", () => {
+  /** Ancho, alto y el primer píxel (la esquina superior izquierda) de un PNG de 8 bits RGB o RGBA. El primer píxel de la
+   *  primera fila es el valor crudo con cualquier filtro (no tiene vecinos a la izquierda ni arriba). */
+  const pngInfo = (file: string) => {
+    const data = readFileSync(file);
+    expect(data.subarray(1, 4).toString("latin1"), file).toBe("PNG");
+    const width = data.readUInt32BE(16), height = data.readUInt32BE(20), depth = data[24], colorType = data[25];
+    expect(depth, file).toBe(8);
+    expect([2, 6], file).toContain(colorType);
+    const idat: Buffer[] = [];
+    for (let at = 8; at < data.length;) {
+      const length = data.readUInt32BE(at), type = data.subarray(at + 4, at + 8).toString("latin1");
+      if (type === "IDAT") idat.push(data.subarray(at + 8, at + 8 + length));
+      at += 12 + length;
+    }
+    const raw = inflateSync(Buffer.concat(idat));
+    const hex = `#${[raw[1], raw[2], raw[3]].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+    return { width, height, corner: hex };
+  };
+
+  it("el layout enlaza las imágenes de splash.ts en metadata.appleWebApp.startupImage", () => {
+    const layout = readFileSync("src/app/layout.tsx", "utf8");
+    expect(layout).toMatch(/appleWebApp:\s*\{[^}]*startupImage:\s*startupImages/);
+    expect(startupImages).toHaveLength(SPLASH_DEVICES.length);
+  });
+
+  it("cubre los iPhone vigentes, del SE (375 × 667) a los Pro Max (440 × 956), sin repetir un media query", () => {
+    const sizes = SPLASH_DEVICES.map((d) => `${d.width}x${d.height}@${d.ratio}`);
+    expect(new Set(sizes).size).toBe(sizes.length);
+    for (const size of ["375x667@2", "390x844@3", "393x852@3", "402x874@3", "430x932@3", "440x956@3"]) expect(sizes).toContain(size);
+    expect(new Set(startupImages.map((image) => image.media)).size).toBe(startupImages.length);
+  });
+
+  it.each(SPLASH_DEVICES.map((d) => [`${d.width}×${d.height} @${d.ratio}x`, d] as const))("%s: existe, mide lo que declara su media query y la esquina es lino", (_, d) => {
+    const image = startupImages.find((i) => i.media === splashMedia(d))!;
+    expect(image.media).toContain(`(device-width: ${d.width}px)`);
+    expect(image.media).toContain(`(device-height: ${d.height}px)`);
+    expect(image.media).toContain(`(-webkit-device-pixel-ratio: ${d.ratio})`);
+    expect(image.media).toContain("(orientation: portrait)");
+    const file = `public${image.url}`;
+    expect(existsSync(file), file).toBe(true);
+    const info = pngInfo(file);
+    expect({ width: info.width, height: info.height }).toEqual({ width: d.width * d.ratio, height: d.height * d.ratio });
+    // Decisión 50.1: el splash es lino, el `background_color` del manifest, en los dos temas.
+    expect(info.corner).toBe(colors.canvasLight.toUpperCase());
+    expect(manifest().background_color).toBe(colors.canvasLight);
+  });
+
+  it("fuera de la sesión: el proxy no pasa por las imágenes de arranque", () => {
+    const { getMiddlewareMatchers } = pageStaticInfo as unknown as { getMiddlewareMatchers: (matcher: string[], config: { basePath: string }) => { regexp: string }[] };
+    const [compiled] = getMiddlewareMatchers(proxyConfig.matcher, { basePath: "" });
+    for (const image of startupImages) expect(new RegExp(compiled.regexp).test(image.url), image.url).toBe(false);
   });
 });

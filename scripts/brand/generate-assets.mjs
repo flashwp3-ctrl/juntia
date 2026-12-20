@@ -5,12 +5,14 @@
 // Necesita red (Brygada 1918 y Onest desde Google Fonts, las mismas que carga next/font) y Chromium de Playwright.
 // Solo la PWA, sin red y sin tocar los archivos de src/app:  node scripts/brand/generate-assets.mjs pwa
 // Solo los iconos de la app (apple-icon.png y los tres del manifest), sin tocar nada más:  node scripts/brand/generate-assets.mjs icons
+// Solo las pantallas de arranque de iOS (enmienda 2 de ADR-026), sin red:  node scripts/brand/generate-assets.mjs splash
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { BRAND_PRIMITIVES, LOCKUP, MASTER, SMALL, TILE_16, TILE_32 } from "../../src/components/brand/logo-geometry.ts";
 import { copy } from "../../src/lib/copy/es.ts";
+import { SPLASH_DEVICES, SPLASH_ISOTYPE_PT, splashPixels, splashUrl } from "../../src/lib/brand/splash.ts";
 
 const app = fileURLToPath(new URL("../../src/app/", import.meta.url));
 // Los colores salen de los primitivos de tokens.css: los hex solo viven allí (ADR-011 §6, regla 7).
@@ -104,6 +106,23 @@ const pwaColors = { canvasLight: semantic("light", "color-surface-canvas"), canv
 const MASKABLE_SHARE = 0.66;
 const pwaIcon = (size, share) => page(size, size, iconTile(size, share));
 
+// Pantallas de arranque de iOS (enmienda 2 de ADR-026; src/lib/brand/splash.ts): lino (`canvasLight`, decisión 50.1) a
+// sangre con el isotipo centrado por su caja real, en los colores de la marca sobre claro (fuste bosque, curva arena 600, como
+// icon.svg), a 96 pt en todas (SPLASH_ISOTYPE_PT). Sin texto ni fuentes, y sin la hoja de Google Fonts de `page`: no
+// necesita red.
+const splashPage = (d) => {
+  const { width, height } = splashPixels(d);
+  return `<!doctype html><html><head><meta charset="utf-8"><style>*{margin:0}html,body{width:${width}px;height:${height}px}</style></head><body><div style="width:${width}px;height:${height}px;background:${pwaColors.canvasLight};display:grid;place-items:center">${centeredSvg(MASTER, SPLASH_ISOTYPE_PT * d.ratio, C.forest, C.sand600)}</div></body></html>`;
+};
+async function writeSplash(shot) {
+  await mkdir(`${pub}pwa/splash`, { recursive: true });
+  for (const d of SPLASH_DEVICES) {
+    const { width, height } = splashPixels(d);
+    await writeFile(`${pub}${splashUrl(d).slice(1)}`, await shot(width, height, splashPage(d)));
+  }
+  console.log(`${SPLASH_DEVICES.length} pantallas de arranque en public/pwa/splash/`);
+}
+
 const escapeHtml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // Variables de cada tema para la página offline: las mismas que usa la app (texto, acción, foco y la J de la marca).
 const offlineVars = (theme) => [
@@ -165,6 +184,7 @@ async function writeOfflineAndVersion() {
 const args = process.argv.slice(2);
 const onlyPwa = args.includes("pwa");
 const onlyIcons = args.includes("icons");
+const onlySplash = args.includes("splash");
 const browser = await chromium.launch();
 try {
   const shot = async (w, h, html, transparent = false) => {
@@ -176,16 +196,19 @@ try {
     return data;
   };
   await mkdir(`${pub}pwa`, { recursive: true });
-  await writeFile(`${pub}pwa/icon-192.png`, await shot(192, 192, pwaIcon(192, ICON_SHARE)));
-  await writeFile(`${pub}pwa/icon-512.png`, await shot(512, 512, pwaIcon(512, ICON_SHARE)));
-  await writeFile(`${pub}pwa/icon-maskable-512.png`, await shot(512, 512, pwaIcon(512, MASKABLE_SHARE)));
-  if (onlyIcons) {
-    await writeFile(`${app}apple-icon.png`, await shot(180, 180, apple));
-  } else {
-    await mkdir(brandLib, { recursive: true });
-    await writeFile(`${brandLib}pwa-colors.json`, `${JSON.stringify(pwaColors, null, 2)}\n`);
-    await writeOfflineAndVersion();
-    if (!onlyPwa) await brandAssets(shot);
+  if (!onlyIcons) await writeSplash(shot);
+  if (!onlySplash) {
+    await writeFile(`${pub}pwa/icon-192.png`, await shot(192, 192, pwaIcon(192, ICON_SHARE)));
+    await writeFile(`${pub}pwa/icon-512.png`, await shot(512, 512, pwaIcon(512, ICON_SHARE)));
+    await writeFile(`${pub}pwa/icon-maskable-512.png`, await shot(512, 512, pwaIcon(512, MASKABLE_SHARE)));
+    if (onlyIcons) {
+      await writeFile(`${app}apple-icon.png`, await shot(180, 180, apple));
+    } else {
+      await mkdir(brandLib, { recursive: true });
+      await writeFile(`${brandLib}pwa-colors.json`, `${JSON.stringify(pwaColors, null, 2)}\n`);
+      await writeOfflineAndVersion();
+      if (!onlyPwa) await brandAssets(shot);
+    }
   }
 } finally {
   await browser.close();
