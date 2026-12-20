@@ -55,3 +55,4 @@ Sin `juntia-dev` y sin producción con sesión. Qué pasa entre tocar el ícono 
 5. **Precarga:** abrir la app en frío varias veces, con sesión. Del splash debe pasar a Inicio sin negro intermedio ni pantallas de error.
 6. **Precarga sin red:** con el modo avión, abrir la app en frío. Debe salir el splash y después «Sin conexión»; «Reintentar», ya con red, lleva a la app.
 7. **Rutas excluidas:** abrir un enlace de recuperación de contraseña o de invitación desde el correo. Tiene que funcionar a la primera, sin «enlace caducado».
+8. **Ruta excluida sin red [V]:** en modo avión, abrir uno de esos enlaces. Debe salir la página de error genérica de Safari, no «Sin conexión». En iOS puede verse distinto que en Chromium.

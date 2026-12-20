@@ -1323,9 +1323,14 @@ if (JOB === "app") test.describe("PWA · «Sin conexión», manifest y etiquetas
     await expect(page.getByText(copy.offline.body, { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/actividad$/);
     // Una ruta excluida (R3) no recibe la página offline: el navegador muestra su propio error de red. En otra pestaña, para
-    // que la página de error del navegador no interrumpa la navegación siguiente de esta.
+    // que la página de error del navegador no interrumpa la navegación siguiente de esta. Desde la enmienda 2 de ADR-026 (R5,
+    // precarga de navegación), el service worker responde también las rutas excluidas con la precarga, para que no lleguen
+    // dos veces al servidor. Sin red, esa respuesta rechaza y Chromium informa ERR_FAILED en lugar de
+    // ERR_INTERNET_DISCONNECTED: las dos son la página de error del navegador. Lo que importa es que no sea «Sin conexión».
     const other = await context.newPage();
-    await expect(other.goto("/auth/confirm")).rejects.toThrow(/ERR_INTERNET_DISCONNECTED/);
+    await expect(other.goto("/auth/confirm")).rejects.toThrow(/ERR_INTERNET_DISCONNECTED|ERR_FAILED/);
+    await expect(other.getByRole("heading", { name: copy.offline.title })).toHaveCount(0);
+    await expect(other.getByText(copy.offline.body, { exact: true })).toHaveCount(0);
     await other.close();
     await context.setOffline(false);
     await page.getByRole("button", { name: copy.offline.retry }).click();
