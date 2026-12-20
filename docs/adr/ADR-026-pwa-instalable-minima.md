@@ -34,9 +34,9 @@ Son las precisiones de GPT ratificadas con la decisión 50. Cada uno necesita su
 | --- | --- |
 | R1 | **Solo el namespace propio.** Las cachés del service worker se llaman `juntia-offline-<versión>`. `activate` borra **solo** las cachés cuyo nombre empieza por `juntia-offline-` y no son la versión actual; el mecanismo de baja borra **solo** las de ese namespace. Ninguna otra caché del origen se toca |
 | R2 | **Solo el mismo origen.** El manejador `fetch` ignora (no llama a `respondWith`) toda petición cuyo origen no sea el de la app, toda petición que no sea `GET` y toda la que no sea una navegación (`mode: "navigate"`): peticiones RSC, acciones de servidor, `fetch` del cliente, `/_next/`, imágenes, fuentes, iconos y el manifest van directo al navegador |
-| R3 | **Rutas sensibles excluidas, con sus variantes exactas y subrutas.** Como mínimo `/auth`, `/api` e `/interno`, cada una tanto en su forma exacta como con cualquier subruta (`/auth/confirm`, `/api/export`, `/api/planes/…`, `/interno/…`), comparando por segmento de ruta y no por prefijo de texto. El PR inventaría las rutas de `src/app` y añade a la lista cualquier otra que maneje tokens, códigos o exportaciones (por ejemplo `/invitacion` y `/nueva-contrasena`), con su prueba |
+| R3 | **Rutas sensibles excluidas, con sus variantes exactas y subrutas.** Como mínimo `/auth`, `/api` e `/interno`, cada una tanto en su forma exacta como con cualquier subruta (`/auth/confirm`, `/api/export`, `/api/planes/…`, `/interno/…`), comparando por segmento de ruta y no por prefijo de texto. El PR inventaría las rutas de `src/app` y añade a la lista cualquier otra que maneje tokens, códigos o exportaciones (por ejemplo `/invitacion` y `/nueva-contrasena`), con su prueba. Desde la enmienda 2 (§10), excluida significa sin página offline y sin Cache Storage: el service worker devuelve la respuesta de la precarga o de la red tal cual, y sin red, el error del navegador |
 | R4 | **Un único recurso almacenado: la página offline estática esperada.** La **única escritura permitida en Cache Storage** es la de `offline.html`, que es pública, estática y validada. Se pide en `install` sin credenciales (`credentials: "omit"`), sin caché HTTP y **sin seguir redirecciones**, y solo se guarda si la respuesta es la esperada: mismo origen, 200, no redirigida y HTML; si no, la instalación falla. Si validarla antes de guardarla exige `cache.put`, se permite **solo para ese recurso**. Quedan **prohibidas** todas las escrituras de respuestas autenticadas, de datos financieros y de respuestas de navegación; tampoco hay IndexedDB, `localStorage` ni `postMessage` con datos. Las respuestas de la red se devuelven sin copiarlas |
-| R5 | **Sin `navigationPreload`.** No se habilita ni se usa la precarga de navegación |
+| R5 | **Precarga de navegación** (cambiada por la enmienda 2, §10; antes, «Sin `navigationPreload`»). `activate` la habilita si el navegador la soporta; un fallo al habilitarla no detiene la activación. Toda navegación GET del mismo origen se responde con `preloadResponse` o, si no hay, con la red, tal cual y sin copiarla. Las rutas de R3 también pasan por ahí, pero sin página offline ni Cache Storage: si el service worker no respondiera, el navegador descartaría la precarga y repetiría la petición |
 | R6 | **Pruebas locales del ciclo de vida del service worker:** instalación (solo la página offline, en el namespace propio), actualización (una versión nueva borra la anterior y nada más), desactivación (el reemplazo de baja borra sus cachés y se da de baja) y recuperación (al volver la red, «Reintentar» lleva a la app; un service worker defectuoso se sustituye con el siguiente despliegue) |
 | R7 | **Comprobación autenticada dirigida, reutilizando la suite existente.** Sin crear una spec E2E nueva (el tope de `docs/TESTING.md` está lleno): con el service worker permitido en un caso de una spec existente con sesión, navegar por pantallas autenticadas y cerrar sesión, y comprobar en Cache Storage que solo existe la caché del namespace propio con la página offline, sin ningún dato privado. Los proyectos existentes bloquean el service worker para no cambiar sus tiempos |
 | R8 | **El aislamiento de cookies en iOS no se presenta como universal.** Según la versión, iOS separa el almacén de la app instalada del de Safari; desde iOS 17.2 las cookies se copian al instalar [V]. Ni las instrucciones ni la interfaz afirman que la sesión se comparte o que no se comparte: se verifica en los teléfonos reales de los fundadores y se registra lo observado |
@@ -118,7 +118,7 @@ Se integran en V3 básica; no son condición del merge.
 
 **Consecuencias.** §3 deja de excluir `viewport-fit=cover`. Sin dependencias, migraciones ni cambios en el service worker, el manifest o la página offline; R1 a R14 no cambian. Reversión: quitar `viewportFit` (los `env()` vuelven a valer 0 en iOS instalado y el resto de las reglas queda inerte).
 
-## 10. Enmienda 2 — Pantallas de arranque de iOS (**aprobada**, 20 de diciembre de 2026)
+## 10. Enmienda 2 — Pantallas de arranque de iOS y precarga de navegación (**aprobada**, 20 de diciembre de 2026)
 
 **Estado:** aprobada por Alejandro el 20 de diciembre de 2026. El gestor le preguntó: «¿Lo dejo planeado para después de T092?». Respondió, literal: «y porq no de una vez?». La decisión se numera en el maestro con el PR #205; aquí no.
 
@@ -138,11 +138,36 @@ Se integran en V3 básica; no son condición del merge.
 
 **Lo que queda por verificar [V]** (el PR se escribió sin un iPhone):
 - que iOS elija la imagen de cada modelo;
-- que la transición a la primera pintura no parpadee.
+- que la transición a la primera pintura no parpadee;
+- que, con la precarga, el arranque en frío no muestre ni negro ni errores, también sin red (la página offline).
 
 iOS guarda el splash al instalar: para verlo hay que borrar la PWA y volver a añadirla a la pantalla de inicio.
 
+**Precarga de navegación (cambia R5).** Las pantallas de arranque quitan el negro, pero detrás queda la espera del servidor. El gestor le preguntó a Alejandro: «Las pantallas de arranque ya quitan la pantalla negra. Detrás quedan ~1-3 s de espera del servidor… ¿Agregamos algo más en este mismo PR para acortar esa espera?». Las opciones eran «Precarga en el SW (Recomendado)», «Solo las pantallas» y «Precarga y mantener caliente». Respondió, literal: «Precarga en el SW (Recomendado)».
+
+- **Qué gana.** Sin precarga, en una apertura en frío iOS despierta el service worker y solo entonces sale la petición. Con ella, la petición sale mientras el service worker arranca.
+- **Cómo se activa.** En `activate`, `self.registration.navigationPreload.enable()`, solo si existe. Un rechazo no detiene la activación.
+- **Qué responde.** Toda navegación GET del mismo origen se responde con `event.preloadResponse` o, si no hay, con `fetch(request)`, tal cual (R4). Sin red, la página offline, como antes.
+- **Las rutas excluidas (R3).** También se responden con la precarga, pero sin página offline ni Cache Storage. Si el service worker no llamara a `respondWith`, el navegador descartaría la precarga y pediría la URL otra vez. `/auth/confirm` canjearía dos veces su código PKCE, y `/invitacion` usaría dos veces su token. Así sigue habiendo una sola petición. Sin red, el error del navegador, como antes.
+- **La cabecera `Service-Worker-Navigation-Preload: true`.** La precarga la lleva. Ni el proxy (`src/proxy.ts`, `lib/supabase/proxy.ts`), ni `next.config.ts`, ni el servidor de Next la leen: la respuesta es la misma con o sin ella, y la sesión se verifica igual.
+- **Lo que no cambia.**
+  - R2: lo que no es una navegación GET del mismo origen sigue sin respuesta del service worker.
+  - Nada privado se guarda: la única escritura sigue siendo `offline.html` (R4, FR-039).
+  - La página offline, la versión de la caché y la actualización y el registro del PR 204.
+- **Pruebas.** `tests/sw.test.ts`, «precarga de navegación (R5, enmienda 2)»:
+  - con soporte, se habilita; sin soporte o con rechazo, la activación termina igual;
+  - las navegaciones usan `preloadResponse` sin una segunda petición ni escrituras;
+  - las rutas excluidas también la usan, y nunca reciben la página offline;
+  - sin red, la página offline;
+  - R2 se mantiene.
+
+  Las cinco nuevas, y la de exclusiones reescrita, fallan con el `sw.js` de `b192acd5`.
+- **Descartadas en esta enmienda.** Un `loading.tsx` en la raíz que pinte el isotipo mientras el layout lee: gana poco sobre la pantalla de arranque y cambia cada carga completa. Mantener caliente la función con Vercel Schedules: Alejandro eligió solo la precarga. Quedan para después si la espera sigue molestando.
+
 **Consecuencias.**
 - §3 y §6 dejan de excluir las pantallas de arranque de iOS.
-- Sin cambios en el service worker, el manifest, la página offline ni el proxy (las `.png` ya están fuera de su matcher). R1 a R14 no cambian.
-- Reversión: quitar `startupImage` del layout y la carpeta `public/pwa/splash/`.
+- R5 se invierte y R3 precisa qué significa excluida.
+- R1, R2, R4 y R6 a R14 no cambian. Sin cambios en el manifest, la página offline ni el proxy (las `.png` ya están fuera de su matcher).
+- Reversión:
+  - pantallas: quitar `startupImage` del layout y la carpeta `public/pwa/splash/`;
+  - precarga: **no basta con volver al `sw.js` anterior.** El estado de la precarga vive en la registración y sobrevive a las actualizaciones: un service worker que ya no use `preloadResponse` haría que cada navegación llegara dos veces al servidor. El `sw.js` de la reversión tiene que llamar a `self.registration.navigationPreload.disable()` en `activate`. Si no, la baja de §2.7 (`scripts/pwa/sw-baja.js`) quita la registración entera.
