@@ -14,7 +14,9 @@ Sin `apple-touch-startup-image`, iOS no tiene nada que pintar hasta la primera p
 - **Generación:** `node scripts/brand/generate-assets.mjs splash`, sin red ni dependencias nuevas. Pesan de 8 a 20 KB cada una.
 - **Enlace:** `metadata.appleWebApp.startupImage` del layout raíz. Next emite un `<link rel="apple-touch-startup-image" media="…">` por imagen (`device-width`, `device-height`, `-webkit-device-pixel-ratio` y `orientation: portrait`).
 - **Pruebas** (`tests/pwa.test.ts`): cada imagen enlazada existe, mide en px lo que declara su media query y tiene la esquina en lino; el proxy no pasa por ellas. Con el código de `b192acd5` fallan 13.
-- **Muestras:** `splash-750x1334.png` (SE), `splash-1179x2556.png` (15) y `splash-1320x2868.png` (17 Pro Max).
+- **Muestras** (las mismas que sirve la app, sin copiarlas aquí): [SE](../../../public/pwa/splash/splash-750x1334.png), [15](../../../public/pwa/splash/splash-1179x2556.png) y [17 Pro Max](../../../public/pwa/splash/splash-1320x2868.png).
+- **`apple-mobile-web-app-capable`.** Next 16.4.6 solo emite `mobile-web-app-capable`, y iOS puede ignorar las pantallas de arranque sin la meta de Apple. El layout la añade con `metadata.other`, una sola vez.
+- **Límite conocido:** solo en vertical y en iPhone. Girado o en iPad, el arranque sigue en negro.
 - **iPad:** no se incluye. Necesitaría el doble de tamaños, en los dos sentidos, para un uso que hoy no existe.
 
 ## Parte 2 · El arranque con sesión (diagnóstico por lectura de código; precarga en el service worker)
@@ -49,7 +51,7 @@ Sin `juntia-dev` y sin producción con sesión. Qué pasa entre tocar el ícono 
 1. **Borrar la PWA de la pantalla de inicio y volver a añadirla** desde Safari («Compartir» → «Agregar a inicio»). iOS guarda la pantalla de arranque al instalar: sin reinstalar, sigue el negro.
 2. Cerrar la app del todo (deslizar hacia arriba en el selector de apps) y abrirla desde el ícono. Debe verse lino con la J centrada en lugar de negro, sin bandas ni recortes.
 3. Con el teléfono en oscuro, lo mismo: el splash es lino en los dos temas (decisión 50.1).
-4. Si se ve negro o blanco en lugar de lino, anotar el modelo exacto: puede faltar su tamaño en `src/lib/brand/splash.ts`.
+4. Si se ve negro o blanco en lugar de lino, anotar el modelo exacto: puede faltar su tamaño en `src/lib/brand/splash.ts`. **[V]** Si sigue negro en todos los modelos, revisar primero que el `<head>` lleve `<meta name="apple-mobile-web-app-capable" content="yes">`.
 5. **Precarga:** abrir la app en frío varias veces, con sesión. Del splash debe pasar a Inicio sin negro intermedio ni pantallas de error.
 6. **Precarga sin red:** con el modo avión, abrir la app en frío. Debe salir el splash y después «Sin conexión»; «Reintentar», ya con red, lleva a la app.
 7. **Rutas excluidas:** abrir un enlace de recuperación de contraseña o de invitación desde el correo. Tiene que funcionar a la primera, sin «enlace caducado».

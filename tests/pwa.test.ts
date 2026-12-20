@@ -5,7 +5,10 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
-import { describe, expect, it } from "vitest";
+import { createElement, Fragment } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { createMetadataElements } from "next/dist/lib/metadata/metadata-elements";
 import * as pageStaticInfo from "next/dist/build/analysis/get-page-static-info";
 import nextConfig from "../next.config";
 import manifest from "../src/app/manifest";
@@ -123,6 +126,11 @@ describe("Playwright (R7)", () => {
 
 // Enmienda 2 de ADR-026 (Alejandro, 20 dic 2026: «y porq no de una vez?»): las pantallas de arranque de iOS. Al abrir la PWA
 // instalada en frío, iOS pinta la imagen cuyo media query coincide con el dispositivo hasta la primera pintura de la página.
+vi.mock("next/font/google", () => {
+  const font = () => ({ variable: "font", className: "font", style: {} });
+  return { Brygada_1918: font, Onest: font, Spline_Sans_Mono: font };
+});
+
 describe("pantallas de arranque de iOS (enmienda 2 de ADR-026)", () => {
   /** Ancho, alto y el primer píxel (la esquina superior izquierda) de un PNG de 8 bits RGB o RGBA. El primer píxel de la
    *  primera fila es el valor crudo con cualquier filtro (no tiene vecinos a la izquierda ni arriba). */
@@ -147,6 +155,21 @@ describe("pantallas de arranque de iOS (enmienda 2 de ADR-026)", () => {
     const layout = readFileSync("src/app/layout.tsx", "utf8");
     expect(layout).toMatch(/appleWebApp:\s*\{[^}]*startupImage:\s*startupImages/);
     expect(startupImages).toHaveLength(SPLASH_DEVICES.length);
+  });
+
+  it("el head lleva apple-mobile-web-app-capable una sola vez, sin cambiar las demás etiquetas de appleWebApp (revisión del PR 215, MAYOR 1)", async () => {
+    const { metadata } = await import("../src/app/layout");
+    // El mismo generador de etiquetas que usa Next 16.4.6 para el <head> (no está en sus tipos públicos).
+    const render = createMetadataElements as unknown as (metadata: object) => never[];
+    const html = renderToStaticMarkup(createElement(Fragment, null, ...render({ appleWebApp: metadata.appleWebApp, other: metadata.other })));
+    const count = (needle: string) => html.split(needle).length - 1;
+    expect(count('<meta name="apple-mobile-web-app-capable" content="yes"/>')).toBe(1);
+    expect(count('name="apple-mobile-web-app-capable"')).toBe(1);
+    expect(count('<meta name="mobile-web-app-capable" content="yes"/>')).toBe(1);
+    expect(count(`<meta name="apple-mobile-web-app-title" content="${copy.shell.brand}"/>`)).toBe(1);
+    expect(count('<meta name="apple-mobile-web-app-status-bar-style" content="default"/>')).toBe(1);
+    expect(count('rel="apple-touch-startup-image"')).toBe(SPLASH_DEVICES.length);
+    expect(metadata.other).toEqual({ "apple-mobile-web-app-capable": "yes" });
   });
 
   it("cubre los iPhone vigentes, del SE (375 × 667) a los Pro Max (440 × 956), sin repetir un media query", () => {

@@ -135,10 +135,13 @@ Se integran en V3 básica; no son condición del merge.
 - Las genera `scripts/brand/generate-assets.mjs splash`, sin red ni dependencias nuevas.
 - `tests/pwa.test.ts` comprueba que cada imagen enlazada existe, mide lo que declara su media query y tiene la esquina en lino, y que el proxy no pasa por ellas.
 - **iPad:** no se incluye. Necesitaría el doble de tamaños (los dos sentidos) para un uso que hoy no existe.
+- **`apple-mobile-web-app-capable`** (revisión del gestor del PR 215, MAYOR 1). Next 16.4.6 traduce `appleWebApp.capable` a `mobile-web-app-capable`, y hay informes de que iOS ignora `apple-touch-startup-image` sin la meta de Apple. El layout la añade con `metadata.other`, una sola vez. El título, la barra de estado y el modo standalone no cambian. Lo prueban `tests/pwa.test.ts`, con el generador de etiquetas de Next, y R13 de `tests/a11y/routes.a11y.ts`.
+- **Límite conocido: en horizontal y en iPad, el arranque sigue en negro.** Solo hay imágenes en vertical, para iPhone; las media queries exigen `orientation: portrait`. Abrir la app con el iPhone girado, o en un iPad, vuelve al negro de antes. No se fija la orientación del manifest: es otra decisión.
 
 **Lo que queda por verificar [V]** (el PR se escribió sin un iPhone):
 - que iOS elija la imagen de cada modelo;
 - que la transición a la primera pintura no parpadee;
+- que iOS lea las pantallas con la meta `apple-mobile-web-app-capable`; si sigue negro, revisar primero esa meta en el `<head>`;
 - que, con la precarga, el arranque en frío no muestre ni negro ni errores, también sin red (la página offline).
 
 iOS guarda el splash al instalar: para verlo hay que borrar la PWA y volver a añadirla a la pantalla de inicio.

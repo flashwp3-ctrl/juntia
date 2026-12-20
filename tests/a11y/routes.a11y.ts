@@ -1281,6 +1281,8 @@ if (JOB === "app") test.describe("PWA · «Sin conexión», manifest y etiquetas
     // Next 16.4.6 emite `mobile-web-app-capable` (no `apple-mobile-web-app-capable`): iOS 16.4 o posterior lee `display` del
     // manifest [V, en los teléfonos, ADR-026 §5.2].
     expect(html).toContain('<meta name="mobile-web-app-capable" content="yes"/>');
+    // Revisión del PR 215 (MAYOR 1): la de Apple, para las pantallas de arranque de iOS [V, en el iPhone].
+    expect(html).toContain('<meta name="apple-mobile-web-app-capable" content="yes"/>');
     expect(html).toContain(`<meta name="apple-mobile-web-app-title" content="${copy.shell.brand}"/>`);
     expect(html).toContain('<meta name="apple-mobile-web-app-status-bar-style" content="default"/>');
     expect(html).toContain('<meta name="format-detection" content="telephone=no"/>');

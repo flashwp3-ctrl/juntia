@@ -28,6 +28,10 @@ export const metadata: Metadata = {
   // al abrir la PWA instalada en frío la pantalla quedaba negra hasta la primera pintura.
   appleWebApp: { capable: true, title: copy.shell.brand, statusBarStyle: "default", startupImage: startupImages },
   formatDetection: { telephone: false },
+  // Revisión del gestor del PR 215 (MAYOR 1): Next 16.4.6 traduce `capable` a `mobile-web-app-capable`, no a
+  // `apple-mobile-web-app-capable`, e iOS puede ignorar las pantallas de arranque sin esta última [V, en el iPhone].
+  // Solo se añade la meta de Apple: título, barra de estado y standalone siguen como estaban.
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 // Decisión 50.6: antes de hidratar, theme-color sigue al sistema (una etiqueta por esquema); después, PwaClient la ajusta al

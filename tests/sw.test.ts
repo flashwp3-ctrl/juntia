@@ -308,6 +308,22 @@ describe("sw.js · precarga de navegación (R5, enmienda 2)", () => {
     expect(await offline!.text()).toBe(OFFLINE_HTML);
     await expect(worker.fetchEvent({ url: "/auth/confirm?code=abc" }, Promise.reject(new TypeError("Failed to fetch")))!).rejects.toThrow();
   });
+
+  // Revisión del PR 215 (NIT 1): una precarga que falla NO se reintenta con la red, aunque la red responda. Si se reintentara
+  // (`preloadResponse.catch(() => fetch(...))`), la petición podría llegar dos veces y /auth/confirm canjearía dos veces su código.
+  it("si la precarga falla, no hay una segunda petición a la red, ni en una ruta excluida ni en las demás", async () => {
+    const { worker } = await ready("supported");
+    await expect(worker.fetchEvent({ url: "/auth/confirm?code=abc" }, Promise.reject(new TypeError("Failed to fetch")))!).rejects.toThrow();
+    expect(await (await worker.fetchEvent({ url: "/" }, Promise.reject(new TypeError("Failed to fetch"))))!.text()).toBe(OFFLINE_HTML);
+    expect(worker.fetchSpy).not.toHaveBeenCalled();
+  });
+
+  // Revisión del PR 215 (NIT 2): con la precarga activa pero sin respuesta (`undefined`), exactamente una petición a la red.
+  it("una ruta excluida con la precarga sin respuesta va a la red exactamente una vez", async () => {
+    const { worker } = await ready("supported");
+    expect(await (await worker.fetchEvent({ url: "/auth/confirm?code=abc" }, Promise.resolve(undefined)))!.text()).toBe("red");
+    expect(worker.fetchSpy).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("sw-baja.js · baja (ADR-026 §2.7, R1, R6)", () => {
