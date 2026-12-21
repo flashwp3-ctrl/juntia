@@ -3,12 +3,18 @@
 // /offline.html y el matcher del proxy (criterio 5), la página «Sin conexión» (decisión 50.2) y la versión de la caché
 // atada a su contenido (§8). Los iconos, en tests/brand-assets.test.ts; el ciclo de vida de sw.js, en tests/sw.test.ts.
 import { createHash } from "node:crypto";
+import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { inflateSync } from "node:zlib";
+import { createElement, Fragment } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { createMetadataElements } from "next/dist/lib/metadata/metadata-elements";
 import * as pageStaticInfo from "next/dist/build/analysis/get-page-static-info";
 import nextConfig from "../next.config";
 import manifest from "../src/app/manifest";
 import colors from "../src/lib/brand/pwa-colors.json";
+import { SPLASH_DEVICES, splashMedia, startupImages } from "../src/lib/brand/splash";
 import { copy } from "../src/lib/copy/es";
 import { config as proxyConfig } from "../src/proxy";
 
@@ -116,5 +122,95 @@ describe("Playwright (R7)", () => {
     expect(readFileSync("playwright.config.ts", "utf8")).toMatch(/use: \{[^}]*serviceWorkers: "block"/);
     expect(readFileSync("tests/a11y/routes.a11y.ts", "utf8")).toContain('test.use({ serviceWorkers: "allow" })');
     expect(readFileSync("tests/e2e/access-account.e2e.ts", "utf8").match(/serviceWorkers: "allow"/g)).toHaveLength(1);
+  });
+
+  // Gate del PR 215 (a11y-session, «cada ruta con su esqueleto o ninguno…»): `use` de playwright.config.ts solo llega al
+  // contexto del fixture `page`/`context`. Un `browser.newContext()` hecho a mano no lo hereda (Playwright solo le pasa los
+  // timeouts) y el service worker se registraba en esas pruebas. Con la precarga de navegación (R5), `page.route` sobre una
+  // navegación terminó en ERR_ABORTED: Playwright no garantiza interceptar con un service worker activo (docs, «Service
+  // Workers»). Cada contexto hecho a mano declara el suyo; solo el caso de la PWA de access-account lo permite.
+  it("cada browser.newContext() de las pruebas de Playwright declara serviceWorkers: «block» (o el «allow» de la PWA)", () => {
+    const files = execSync("git ls-files tests", { encoding: "utf8" }).split("\n").filter((file) => /\.(a11y|e2e|capture)\.ts$|^tests\/(support|evidence)\/.*\.ts$/.test(file));
+    const calls = files.flatMap((file) => [...readFileSync(file, "utf8").matchAll(/browser\.newContext\(([^)]*)\)/g)].map((match) => ({ file, options: match[1] })));
+    expect(calls.length).toBeGreaterThan(40);
+    const unblocked = calls.filter(({ options }) => !options.includes('serviceWorkers: "block"'));
+    expect(unblocked).toEqual([{ file: "tests/e2e/access-account.e2e.ts", options: expect.stringContaining('serviceWorkers: "allow"') }]);
+  });
+});
+
+// Enmienda 2 de ADR-026 (Alejandro, 20 dic 2026: «y porq no de una vez?»): las pantallas de arranque de iOS. Al abrir la PWA
+// instalada en frío, iOS pinta la imagen cuyo media query coincide con el dispositivo hasta la primera pintura de la página.
+vi.mock("next/font/google", () => {
+  const font = () => ({ variable: "font", className: "font", style: {} });
+  return { Brygada_1918: font, Onest: font, Spline_Sans_Mono: font };
+});
+
+describe("pantallas de arranque de iOS (enmienda 2 de ADR-026)", () => {
+  /** Ancho, alto y el primer píxel (la esquina superior izquierda) de un PNG de 8 bits RGB o RGBA. El primer píxel de la
+   *  primera fila es el valor crudo con cualquier filtro (no tiene vecinos a la izquierda ni arriba). */
+  const pngInfo = (file: string) => {
+    const data = readFileSync(file);
+    expect(data.subarray(1, 4).toString("latin1"), file).toBe("PNG");
+    const width = data.readUInt32BE(16), height = data.readUInt32BE(20), depth = data[24], colorType = data[25];
+    expect(depth, file).toBe(8);
+    expect([2, 6], file).toContain(colorType);
+    const idat: Buffer[] = [];
+    for (let at = 8; at < data.length;) {
+      const length = data.readUInt32BE(at), type = data.subarray(at + 4, at + 8).toString("latin1");
+      if (type === "IDAT") idat.push(data.subarray(at + 8, at + 8 + length));
+      at += 12 + length;
+    }
+    const raw = inflateSync(Buffer.concat(idat));
+    const hex = `#${[raw[1], raw[2], raw[3]].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+    return { width, height, corner: hex };
+  };
+
+  it("el layout enlaza las imágenes de splash.ts en metadata.appleWebApp.startupImage", () => {
+    const layout = readFileSync("src/app/layout.tsx", "utf8");
+    expect(layout).toMatch(/appleWebApp:\s*\{[^}]*startupImage:\s*startupImages/);
+    expect(startupImages).toHaveLength(SPLASH_DEVICES.length);
+  });
+
+  it("el head lleva apple-mobile-web-app-capable una sola vez, sin cambiar las demás etiquetas de appleWebApp (revisión del PR 215, MAYOR 1)", async () => {
+    const { metadata } = await import("../src/app/layout");
+    // El mismo generador de etiquetas que usa Next 16.4.6 para el <head> (no está en sus tipos públicos).
+    const render = createMetadataElements as unknown as (metadata: object) => never[];
+    const html = renderToStaticMarkup(createElement(Fragment, null, ...render({ appleWebApp: metadata.appleWebApp, other: metadata.other })));
+    const count = (needle: string) => html.split(needle).length - 1;
+    expect(count('<meta name="apple-mobile-web-app-capable" content="yes"/>')).toBe(1);
+    expect(count('name="apple-mobile-web-app-capable"')).toBe(1);
+    expect(count('<meta name="mobile-web-app-capable" content="yes"/>')).toBe(1);
+    expect(count(`<meta name="apple-mobile-web-app-title" content="${copy.shell.brand}"/>`)).toBe(1);
+    expect(count('<meta name="apple-mobile-web-app-status-bar-style" content="default"/>')).toBe(1);
+    expect(count('rel="apple-touch-startup-image"')).toBe(SPLASH_DEVICES.length);
+    expect(metadata.other).toEqual({ "apple-mobile-web-app-capable": "yes" });
+  });
+
+  it("cubre los iPhone vigentes, del SE (375 × 667) a los Pro Max (440 × 956), sin repetir un media query", () => {
+    const sizes = SPLASH_DEVICES.map((d) => `${d.width}x${d.height}@${d.ratio}`);
+    expect(new Set(sizes).size).toBe(sizes.length);
+    for (const size of ["375x667@2", "390x844@3", "393x852@3", "402x874@3", "430x932@3", "440x956@3"]) expect(sizes).toContain(size);
+    expect(new Set(startupImages.map((image) => image.media)).size).toBe(startupImages.length);
+  });
+
+  it.each(SPLASH_DEVICES.map((d) => [`${d.width}×${d.height} @${d.ratio}x`, d] as const))("%s: existe, mide lo que declara su media query y la esquina es lino", (_, d) => {
+    const image = startupImages.find((i) => i.media === splashMedia(d))!;
+    expect(image.media).toContain(`(device-width: ${d.width}px)`);
+    expect(image.media).toContain(`(device-height: ${d.height}px)`);
+    expect(image.media).toContain(`(-webkit-device-pixel-ratio: ${d.ratio})`);
+    expect(image.media).toContain("(orientation: portrait)");
+    const file = `public${image.url}`;
+    expect(existsSync(file), file).toBe(true);
+    const info = pngInfo(file);
+    expect({ width: info.width, height: info.height }).toEqual({ width: d.width * d.ratio, height: d.height * d.ratio });
+    // Decisión 50.1: el splash es lino, el `background_color` del manifest, en los dos temas.
+    expect(info.corner).toBe(colors.canvasLight.toUpperCase());
+    expect(manifest().background_color).toBe(colors.canvasLight);
+  });
+
+  it("fuera de la sesión: el proxy no pasa por las imágenes de arranque", () => {
+    const { getMiddlewareMatchers } = pageStaticInfo as unknown as { getMiddlewareMatchers: (matcher: string[], config: { basePath: string }) => { regexp: string }[] };
+    const [compiled] = getMiddlewareMatchers(proxyConfig.matcher, { basePath: "" });
+    for (const image of startupImages) expect(new RegExp(compiled.regexp).test(image.url), image.url).toBe(false);
   });
 });

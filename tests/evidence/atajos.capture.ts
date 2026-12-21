@@ -15,7 +15,7 @@ const WIDTHS = [390, 1440] as const;
 const THEMES = ["light", "dark"] as const;
 async function contextFor(browser: Browser, baseURL: string, user: SeededUser, theme: "light" | "dark", width: number, view: "me" | "us") {
   await user.client.rpc("set_theme", { p_theme: theme });
-  const context = await browser.newContext({ baseURL, viewport: { width, height: width === 390 ? 844 : 960 }, colorScheme: theme, reducedMotion: "reduce" });
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block", viewport: { width, height: width === 390 ? 844 : 960 }, colorScheme: theme, reducedMotion: "reduce" });
   const host = new URL(baseURL).hostname;
   const cookie = (name: string, value: string) => ({ name, value, domain: host, path: "/", sameSite: "Lax" as const });
   await context.addCookies([...user.cookies.map((c) => ({ ...c, domain: host })), cookie("juntia_theme", theme), cookie("juntia_context", view)]);

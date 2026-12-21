@@ -91,7 +91,7 @@ test("aviso de Anotar y perilla en el orden de la prueba: rectángulos e instrum
   test.setTimeout(1_200_000);
   await mkdir(OUT, { recursive: true });
   const user = await seeded(info.parallelIndex);
-  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, colorScheme: "light", reducedMotion: "reduce" });
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block", viewport: { width: 390, height: 844 }, colorScheme: "light", reducedMotion: "reduce" });
   await context.addCookies([...user.cookies, { name: "juntia_theme", value: "light", domain: "localhost", path: "/" }, { name: "juntia_context", value: "me", domain: "localhost", path: "/" }]);
   const page = await context.newPage();
   if (CPU > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: CPU });

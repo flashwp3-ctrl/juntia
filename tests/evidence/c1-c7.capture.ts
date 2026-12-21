@@ -30,7 +30,7 @@ test.describe.configure({ mode: "serial" });
 test.skip(PHASE === null, "Solo a mano: C17_PHASE=antes|despues");
 
 async function open(browser: Browser, baseURL: string, user: SeededUser, context: "me" | "us", width: number) {
-  const browserContext = await browser.newContext({ baseURL, reducedMotion: "reduce", viewport: { width, height: width === 390 ? 844 : 900 } });
+  const browserContext = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", viewport: { width, height: width === 390 ? 844 : 900 } });
   await browserContext.addCookies([...user.cookies, { name: "juntia_context", value: context, domain: "localhost", path: "/" }]);
   await browserContext.addInitScript((value) => window.localStorage.setItem("juntia:context", value), context);
   return { context: browserContext, page: await browserContext.newPage() };
