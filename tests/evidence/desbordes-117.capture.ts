@@ -35,7 +35,7 @@ const today = () => todayInBogota();
 const key = () => randomUUID();
 
 async function open(browser: Browser, baseURL: string, user: SeededUser, context: "me" | "us", colorScheme: "light" | "dark") {
-  const browserContext = await browser.newContext({ baseURL, reducedMotion: "reduce", colorScheme, viewport: { width: 390, height: 900 } });
+  const browserContext = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", colorScheme, viewport: { width: 390, height: 900 } });
   await browserContext.addCookies([...user.cookies, { name: "juntia_context", value: context, domain: "localhost", path: "/" }, { name: "juntia_theme", value: colorScheme, domain: "localhost", path: "/" }]);
   await browserContext.addInitScript((value) => window.localStorage.setItem("juntia:context", value), context);
   return { context: browserContext, page: await browserContext.newPage() };
@@ -230,7 +230,7 @@ test("6 · Actividad: tres formas del 200 % en escritorio", async ({ browser, ba
   for (const mode of ["raíz 200 %", "letra del navegador 32 px", "zoom 200 %"] as const) {
     for (const width of [1280, 1440]) {
       const zoom = mode === "zoom 200 %";
-      const browserContext = await browser.newContext({ baseURL, reducedMotion: "reduce", viewport: { width: zoom ? width / 2 : width, height: zoom ? 450 : 900 }, deviceScaleFactor: zoom ? 2 : 1 });
+      const browserContext = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", viewport: { width: zoom ? width / 2 : width, height: zoom ? 450 : 900 }, deviceScaleFactor: zoom ? 2 : 1 });
       await browserContext.addCookies([...pair.sara.cookies, { name: "juntia_context", value: "me", domain: "localhost", path: "/" }]);
       await browserContext.addInitScript(() => window.localStorage.setItem("juntia:context", "me"));
       const page = await browserContext.newPage();
@@ -474,7 +474,7 @@ const SHEET_TITLES = ["Anotar gasto", "Anotar ingreso", "Editar gasto", "Editar 
   "Registrar liquidación", "Crear presupuesto", "Editar presupuesto", "Nueva meta", "Editar meta", "Registrar aporte", "Retirar de la meta"];
 test("10 · Brygada 1918 500: avances por carácter y palabras de los títulos de las hojas", async ({ browser, baseURL }) => {
   test.skip(!CASES.includes("brygada"));
-  const context = await browser.newContext({ baseURL });
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block" });
   const page = await context.newPage();
   await page.goto("/entrar");
   const chars = [..."0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZáéíóúñÁÉÍÓÚÑü .,-·'"];

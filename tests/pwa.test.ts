@@ -3,6 +3,7 @@
 // /offline.html y el matcher del proxy (criterio 5), la página «Sin conexión» (decisión 50.2) y la versión de la caché
 // atada a su contenido (§8). Los iconos, en tests/brand-assets.test.ts; el ciclo de vida de sw.js, en tests/sw.test.ts.
 import { createHash } from "node:crypto";
+import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { createElement, Fragment } from "react";
@@ -121,6 +122,19 @@ describe("Playwright (R7)", () => {
     expect(readFileSync("playwright.config.ts", "utf8")).toMatch(/use: \{[^}]*serviceWorkers: "block"/);
     expect(readFileSync("tests/a11y/routes.a11y.ts", "utf8")).toContain('test.use({ serviceWorkers: "allow" })');
     expect(readFileSync("tests/e2e/access-account.e2e.ts", "utf8").match(/serviceWorkers: "allow"/g)).toHaveLength(1);
+  });
+
+  // Gate del PR 215 (a11y-session, «cada ruta con su esqueleto o ninguno…»): `use` de playwright.config.ts solo llega al
+  // contexto del fixture `page`/`context`. Un `browser.newContext()` hecho a mano no lo hereda (Playwright solo le pasa los
+  // timeouts) y el service worker se registraba en esas pruebas. Con la precarga de navegación (R5), `page.route` sobre una
+  // navegación terminó en ERR_ABORTED: Playwright no garantiza interceptar con un service worker activo (docs, «Service
+  // Workers»). Cada contexto hecho a mano declara el suyo; solo el caso de la PWA de access-account lo permite.
+  it("cada browser.newContext() de las pruebas de Playwright declara serviceWorkers: «block» (o el «allow» de la PWA)", () => {
+    const files = execSync("git ls-files tests", { encoding: "utf8" }).split("\n").filter((file) => /\.(a11y|e2e|capture)\.ts$|^tests\/(support|evidence)\/.*\.ts$/.test(file));
+    const calls = files.flatMap((file) => [...readFileSync(file, "utf8").matchAll(/browser\.newContext\(([^)]*)\)/g)].map((match) => ({ file, options: match[1] })));
+    expect(calls.length).toBeGreaterThan(40);
+    const unblocked = calls.filter(({ options }) => !options.includes('serviceWorkers: "block"'));
+    expect(unblocked).toEqual([{ file: "tests/e2e/access-account.e2e.ts", options: expect.stringContaining('serviceWorkers: "allow"') }]);
   });
 });
 

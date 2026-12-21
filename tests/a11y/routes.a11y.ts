@@ -423,7 +423,7 @@ for (const colorScheme of THEMES) {
 for (const colorScheme of JOB === "e2e" && inAreas("/cuenta") ? THEMES : []) {
   for (const [width, barVisible] of [[390, false], [768, true]] as const) {
     test(`/cuenta · ${colorScheme} · ${width}px: barra ${barVisible ? "visible con Anotar" : "oculta (pantalla apilada)"}`, width === 390 ? {} : { tag: "@sweep" }, async ({ browser, baseURL }, testInfo) => {
-      const context = await browser.newContext({ baseURL, reducedMotion: "reduce" });
+      const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce" });
       await context.addCookies((await seedUser({ role: "axe-barra", index: testInfo.parallelIndex })).cookies);
       const page = await context.newPage();
       await page.setViewportSize({ width, height: 900 });
@@ -603,7 +603,7 @@ const tableFit = (page: Page) => page.evaluate(() => {
 // la cubre la prueba unitaria (segmented.test.tsx, «persistKey»), no esta.
 async function segmentSequence(browser: Browser, baseURL: string, user: SeededUser, width: number, which: "contexto" | "actividad") {
   const tabsLabel = copy.outings.segment.label;
-  const context = await browser.newContext({ baseURL, reducedMotion: "no-preference", viewport: { width, height: 900 } });
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "no-preference", viewport: { width, height: 900 } });
   const held: Route[] = [];
   // La red retenida se suelta una sola vez: después, el manejador deja pasar todo. (`page.unroute` ya resuelve las peticiones
   // retenidas por su cuenta y un `continue` posterior fallaba con «Route is already handled!»: CI del PR 212, en 3d193ea9.)
@@ -696,7 +696,7 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
     test(`raíz al 200 % a 1440: ${target.name} sin scroll horizontal (residuo de F13)`, { tag: "@sweep" }, async ({ browser, baseURL }, testInfo) => {
       const pair = await seedCouple({ index: testInfo.parallelIndex, golden: true });
       await seedMovements(pair.sara, "recent");
-      const context = await browser.newContext({ baseURL, reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+      const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
       const host = new URL(baseURL!).hostname;
       await context.addCookies([...pair.sara.cookies.map((cookie) => ({ ...cookie, domain: host })), { name: "juntia_context", value: target.context, domain: host, path: "/" }]);
       await context.addInitScript((value) => window.localStorage.setItem("juntia:context", value), target.context);
@@ -729,7 +729,7 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
   async function sweepRows(options: { browser: Browser; baseURL: string; user: SeededUser; scope: "me" | "us"; views: readonly SweepView[]; waitFor: string; expected: (page: Page) => Promise<RowText[]>; name: string; actividad: boolean }) {
     const { browser, baseURL, user, scope, views, waitFor, expected, name, actividad } = options;
     for (const colorScheme of THEMES) {
-      const context = await browser.newContext({ baseURL, reducedMotion: "reduce", colorScheme, viewport: { width: 1440, height: 900 } });
+      const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", colorScheme, viewport: { width: 1440, height: 900 } });
       const host = new URL(baseURL).hostname;
       await context.addCookies([...user.cookies.map((cookie) => ({ ...cookie, domain: host })), { name: "juntia_context", value: scope, domain: host, path: "/" }, { name: "juntia_theme", value: colorScheme, domain: host, path: "/" }]);
       await context.addInitScript((value) => window.localStorage.setItem("juntia:context", value), scope);
@@ -820,7 +820,7 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
   async function closeWithKeyboard(options: { browser: Browser; baseURL: string; user: SeededUser; scope: "me" | "us"; month: string; targets: readonly { id: string; kind: "transaction" | "settlement"; label: string }[]; name: string }) {
     const { browser, baseURL, user, scope, month, targets, name } = options;
     for (const { width, root } of CLOSE_CASES) {
-      const context = await browser.newContext({ baseURL, reducedMotion: "reduce", viewport: { width, height: 900 } });
+      const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", viewport: { width, height: 900 } });
       const host = new URL(baseURL).hostname;
       await context.addCookies([...user.cookies.map((cookie) => ({ ...cookie, domain: host })), { name: "juntia_context", value: scope, domain: host, path: "/" }]);
       await context.addInitScript((value) => window.localStorage.setItem("juntia:context", value), scope);
@@ -905,7 +905,7 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
     for (const [index, width] of [1280, 390].entries()) {
       const victim = victims[index];
       const label = `eliminar desde el detalle · ${width}px`;
-      const context = await browser.newContext({ baseURL, reducedMotion: "reduce", viewport: { width, height: 900 } });
+      const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", viewport: { width, height: 900 } });
       const host = new URL(baseURL!).hostname;
       await context.addCookies([...user.cookies.map((cookie) => ({ ...cookie, domain: host })), { name: "juntia_context", value: "me", domain: host, path: "/" }]);
       await context.addInitScript(() => window.localStorage.setItem("juntia:context", "me"));
@@ -1210,7 +1210,7 @@ if (JOB === "e2e") test.describe("005 · barrido de PR A (T020)", () => {
   test("al llegar por URL a la meta inmersiva y cerrar con Escape, el foco vuelve a su tarjeta (FR-046; 004-T084 punto 3)", { tag: "@sweep" }, async ({ browser, baseURL }, testInfo) => {
     const pair = await seedCouple({ index: testInfo.parallelIndex, golden: true });
     const japan = runnerSql(`select id from juntia_data.savings_goals where group_id='${pair.groupId}' and name='Japón'`);
-    const context = await browser.newContext({ baseURL, reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
+    const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
     const host = new URL(baseURL!).hostname;
     await context.addCookies([...pair.sara.cookies.map((cookie) => ({ ...cookie, domain: host })), { name: "juntia_context", value: "us", domain: host, path: "/" }]);
     await context.addInitScript(() => window.localStorage.setItem("juntia:context", "us"));

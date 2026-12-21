@@ -112,7 +112,7 @@ export async function discardChanges(page: Page, label: string, { keyboard = fal
 }
 
 export async function signedContext(browser: Browser, baseURL: string, user: SeededUser, colorScheme: "light" | "dark" = "light", context?: "me" | "us"): Promise<{ context: BrowserContext; page: Page }> {
-  const browserContext = await browser.newContext({ baseURL, reducedMotion: "reduce", colorScheme, viewport: { width: 390, height: 900 } });
+  const browserContext = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", colorScheme, viewport: { width: 390, height: 900 } });
   await browserContext.addCookies(user.cookies);
   if (context) {
     await browserContext.addCookies([{ name: "juntia_context", value: context, domain: new URL(baseURL).hostname, path: "/" }]);

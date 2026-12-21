@@ -22,7 +22,7 @@ test.use({ storageState: anonymous });
 const month = () => todayInBogota().slice(0, 7);
 
 async function open(browser: Browser, baseURL: string, user: SeededUser, context: "me" | "us", cookie: string | null = context, width = 390): Promise<{ context: BrowserContext; page: Page }> {
-  const browserContext = await browser.newContext({ baseURL, reducedMotion: "reduce", viewport: { width, height: 900 } });
+  const browserContext = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", viewport: { width, height: 900 } });
   await browserContext.addCookies(user.cookies);
   if (cookie !== null) await browserContext.addCookies([{ name: "juntia_context", value: cookie, domain: new URL(baseURL).hostname, path: "/" }]);
   await browserContext.addInitScript((value) => window.localStorage.setItem("juntia:context", value), context);
@@ -421,7 +421,7 @@ test("pila de metas en móvil: el scroll vertical sobre la tarjeta mueve la pág
     const goal = await createGoal(pair.sara.client, { idempotencyKey: randomUUID(), context: "us", name, goalType: "travel", target: moneyFromPesos(18000000n), targetMonth: null });
     await contributeToGoal(pair.sara.client, { idempotencyKey: randomUUID(), goalId: goal.id, amount: moneyFromPesos(pesos), entryDate: today, fundingMode: "reserved" });
   }
-  const context = await browser.newContext({ baseURL, reducedMotion: "reduce", viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
   await context.addCookies(pair.sara.cookies);
   await context.addCookies([{ name: "juntia_context", value: "us", domain: new URL(baseURL!).hostname, path: "/" }]);
   await context.addInitScript(() => window.localStorage.setItem("juntia:context", "us"));

@@ -27,7 +27,7 @@ function lastMonthFirst() {
 }
 
 async function open(browser: Browser, baseURL: string, user: SeededUser): Promise<Page> {
-  const context = await browser.newContext({ baseURL, reducedMotion: "reduce", viewport: { width: 390, height: 900 } });
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", viewport: { width: 390, height: 900 } });
   await context.addCookies(user.cookies);
   await context.addCookies([{ name: "juntia_context", value: "me", domain: new URL(baseURL).hostname, path: "/" }]);
   await context.addInitScript(() => window.localStorage.setItem("juntia:context", "me"));

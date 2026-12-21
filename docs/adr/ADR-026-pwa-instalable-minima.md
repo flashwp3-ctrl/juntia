@@ -165,6 +165,7 @@ iOS guarda el splash al instalar: para verlo hay que borrar la PWA y volver a a�
   - R2 se mantiene.
 
   Las cinco nuevas, y la de exclusiones reescrita, fallan con el `sw.js` de `b192acd5`.
+- **R7 en las pruebas (gate del PR 215).** El `use` de `playwright.config.ts` solo llega al contexto del fixture `page`/`context` de Playwright. Los 42 `browser.newContext()` hechos a mano (`signedContext` y las pruebas que crean el suyo) no lo heredaban, y el service worker se registraba en ellos desde el PR 204. Con la precarga, `page.route` sobre una navegación terminó en `ERR_ABORTED` (a11y-session, «cada ruta con su esqueleto o ninguno…»). Playwright no garantiza interceptar con un service worker activo y recomienda `serviceWorkers: "block"`. Cada contexto hecho a mano lo declara ahora; solo los casos de la PWA lo permiten. `tests/pwa.test.ts` lo comprueba. Fuera de Playwright no hay intercepción: no cambia nada que vea un usuario.
 - **Descartadas en esta enmienda.** Un `loading.tsx` en la raíz que pinte el isotipo mientras el layout lee: gana poco sobre la pantalla de arranque y cambia cada carga completa. Mantener caliente la función con Vercel Schedules: Alejandro eligió solo la precarga. Quedan para después si la espera sigue molestando.
 
 **Consecuencias.**

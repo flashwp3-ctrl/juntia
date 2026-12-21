@@ -101,7 +101,7 @@ test("SC-009: doble toque en Guardar y el mismo envío repetido a mano dejan un 
 });
 
 test("@serial motion activo: el total cuenta hacia arriba y la fila nueva se desvanece (momentos L2 de E5)", async ({ browser, baseURL }, testInfo) => {
-  const context = await browser.newContext({ baseURL, reducedMotion: "no-preference", viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "no-preference", viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   const user = await seedUser({ role: "anotar-motion", index: testInfo.parallelIndex });
   await seedMovements(user, "recent");
@@ -217,7 +217,7 @@ for (const scheme of ["light", "dark"] as const) {
   for (const width of [360, 390, 1440]) {
     test(`UX 2: rejilla de 4 × 3 fija, sin superposiciones (${width} px, ${scheme})`, async ({ browser, baseURL }, testInfo) => {
       const user = await seedUser({ role: `rejilla-${scheme}-${width}`, index: testInfo.parallelIndex });
-      const context = await browser.newContext({ baseURL, colorScheme: scheme, viewport: { width, height: width < 700 ? 844 : 900 }, reducedMotion: "reduce" });
+      const context = await browser.newContext({ baseURL, serviceWorkers: "block", colorScheme: scheme, viewport: { width, height: width < 700 ? 844 : 900 }, reducedMotion: "reduce" });
       const page = await context.newPage();
       await signedInHome(page, user);
       await page.locator("[data-annotate-trigger]:visible").first().click();
@@ -276,7 +276,7 @@ for (const scheme of ["light", "dark"] as const) {
 for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
   test(`Gasto ↔ Ingreso: el segmentado no se mueve (${viewport.width} px)`, async ({ browser, baseURL }, testInfo) => {
     const user = await seedUser({ role: `segmentado-${viewport.width}`, index: testInfo.parallelIndex });
-    const context = await browser.newContext({ baseURL, viewport });
+    const context = await browser.newContext({ baseURL, serviceWorkers: "block", viewport });
     const page = await context.newPage();
     await signedInHome(page, user);
     await page.locator("[data-annotate-trigger]:visible").first().click();

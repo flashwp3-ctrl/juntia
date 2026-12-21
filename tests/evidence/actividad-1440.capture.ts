@@ -49,7 +49,7 @@ test("Actividad con datos extremos: anchos con y sin panel de detalle, y experim
   const rows = await seedMovements(user, "extreme");
   for (const width of WIDTHS) {
     for (const colorScheme of ["light", "dark"] as const) {
-      const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, colorScheme, reducedMotion: "reduce" });
+      const context = await browser.newContext({ baseURL, serviceWorkers: "block", viewport: { width, height: 900 }, colorScheme, reducedMotion: "reduce" });
       await context.addCookies([...user.cookies, { name: "juntia_theme", value: colorScheme, domain: "localhost", path: "/" }, { name: "juntia_context", value: "me", domain: "localhost", path: "/" }]);
       const page = await context.newPage();
       for (const [label, path] of [["lista", "/actividad"], ["panel abierto", `/actividad/${rows[0].id}`]] as const) {

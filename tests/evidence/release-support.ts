@@ -79,7 +79,7 @@ export const sessionPath = (path: string, pair: { outingId?: string }) => path.r
 export async function sessionContext(browser: Browser, baseURL: string, pair: Pick<SeededCouple, "sara">, options: { theme: Theme; width: number; context: "me" | "us"; recordVideo?: boolean }) {
   await pair.sara.client.rpc("set_theme", { p_theme: options.theme });
   const host = new URL(baseURL).hostname;
-  const context = await browser.newContext({ baseURL, viewport: { width: options.width, height: 900 }, colorScheme: options.theme, reducedMotion: "reduce",
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block", viewport: { width: options.width, height: 900 }, colorScheme: options.theme, reducedMotion: "reduce",
     ...(options.recordVideo ? { recordVideo: { dir: `${OUT}/video` } } : {}) });
   await context.addCookies([...pair.sara.cookies.map((cookie) => ({ ...cookie, domain: host })),
     { name: "juntia_theme", value: options.theme, domain: host, path: "/", sameSite: "Lax" },
@@ -89,7 +89,7 @@ export async function sessionContext(browser: Browser, baseURL: string, pair: Pi
 }
 
 export async function publicContext(browser: Browser, baseURL: string, options: { theme: Theme; width: number; recordVideo?: boolean }) {
-  const context = await browser.newContext({ baseURL, viewport: { width: options.width, height: 900 }, colorScheme: options.theme, reducedMotion: "reduce",
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block", viewport: { width: options.width, height: 900 }, colorScheme: options.theme, reducedMotion: "reduce",
     ...(options.recordVideo ? { recordVideo: { dir: `${OUT}/video` } } : {}) });
   await context.addCookies([{ name: "juntia_theme", value: options.theme, domain: new URL(baseURL).hostname, path: "/", sameSite: "Lax" }]);
   return context;

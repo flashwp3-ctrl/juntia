@@ -62,7 +62,7 @@ const withSupabase = Boolean(process.env.API_URL);
 for (const route of routes.filter(({ session }) => withSupabase || !session)) {
   for (const c of cases) {
     test(`${route.path} · sistema ${c.system} · cookie ${c.cookie ?? "(ninguna)"}`, async ({ browser, baseURL }, testInfo) => {
-      const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, colorScheme: c.system, reducedMotion: "reduce" });
+      const context = await browser.newContext({ baseURL, serviceWorkers: "block", viewport: { width: 1280, height: 800 }, colorScheme: c.system, reducedMotion: "reduce" });
       if (route.session) {
         const user = await seedUser({ role: "cls", index: testInfo.parallelIndex });
         // El perfil guarda el tema del caso (o system), para que ThemeSync no lo reescriba en la carga medida.

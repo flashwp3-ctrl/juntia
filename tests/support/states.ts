@@ -205,7 +205,7 @@ async function seedAchievedGoal(user: { client: import("@supabase/supabase-js").
 /** Página con la sesión que necesita la entrada: ninguna, una de usuario sembrada o la de recuperación de /auth/confirm. */
 export async function openWithSession(browser: Browser, page: Page, entry: RouteEntry, colorScheme: "light" | "dark", width: number, index: number, baseURL: string, cookies: { name: string; value: string; domain: string; path: string }[] = []) {
   if (entry.session === "none" && cookies.length === 0) return page;
-  const context = await browser.newContext({ baseURL, reducedMotion: "reduce", colorScheme, viewport: { width, height: 900 } });
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", colorScheme, viewport: { width, height: 900 } });
   if (cookies.length) await context.addCookies(cookies);
   const target = await context.newPage();
   if (entry.session === "recovery") {

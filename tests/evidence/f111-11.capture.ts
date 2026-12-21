@@ -32,7 +32,7 @@ const record = async (row: object) => {
 };
 
 async function open(browser: Browser, baseURL: string, user: SeededUser, context: "me" | "us") {
-  const browserContext = await browser.newContext({ baseURL, reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
+  const browserContext = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", viewport: { width: 390, height: 844 } });
   await browserContext.addCookies([...user.cookies, { name: "juntia_context", value: context, domain: "localhost", path: "/" }]);
   await browserContext.addInitScript((value) => window.localStorage.setItem("juntia:context", value), context);
   await browserContext.tracing.start({ screenshots: true, snapshots: true });

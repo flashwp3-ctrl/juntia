@@ -71,7 +71,7 @@ for (const width of [1440, 390] as const) {
     }
     await pair.sara.client.rpc("set_theme", { p_theme: "light" });
     // Movimiento activo: se mide la animación real, no la versión reducida.
-    const live = await browser.newContext({ baseURL, viewport: { width, height: 900 }, reducedMotion: "no-preference", ...(width === 390 ? { hasTouch: true, isMobile: true } : {}) });
+    const live = await browser.newContext({ baseURL, serviceWorkers: "block", viewport: { width, height: 900 }, reducedMotion: "no-preference", ...(width === 390 ? { hasTouch: true, isMobile: true } : {}) });
     const host = new URL(baseURL!).hostname;
     await live.addCookies([...pair.sara.cookies.map((cookie) => ({ ...cookie, domain: host })), { name: "juntia_context", value: "us", domain: host, path: "/", sameSite: "Lax" }]);
     await live.addInitScript(() => window.localStorage.setItem("juntia:context", "us"));
