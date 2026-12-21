@@ -31,7 +31,7 @@ const PRIVATE = ["Taxi a la oficina", "Reembolso EPS", "Regalo de cumpleaños", 
 const leaks = (text: string) => PRIVATE.filter((marker) => text.includes(marker));
 
 async function open(browser: Browser, baseURL: string, user: SeededUser, context: "me" | "us" | null, cookie: string | null = context, width = 390): Promise<{ context: BrowserContext; page: Page }> {
-  const browserContext = await browser.newContext({ baseURL, reducedMotion: "reduce", viewport: { width, height: 900 } });
+  const browserContext = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", viewport: { width, height: 900 } });
   await browserContext.addCookies(user.cookies);
   if (cookie !== null) await browserContext.addCookies([{ name: "juntia_context", value: cookie, domain: new URL(baseURL).hostname, path: "/" }]);
   if (context) await browserContext.addInitScript((value) => window.localStorage.setItem("juntia:context", value), context);
@@ -270,7 +270,7 @@ test("Balance y liquidación parcial: Tomás le debe a Sara 429.900; tras 200.00
 test("@serial motion activo: E5 al anotar en Nosotros y S4 al liquidar el total (los dos momentos L2)", async ({ browser, baseURL }, testInfo) => {
   const pair = await seedCouple({ index: testInfo.parallelIndex });
   await seedSharedMovements(pair, "recent");
-  const context = await browser.newContext({ baseURL, reducedMotion: "no-preference", viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "no-preference", viewport: { width: 390, height: 844 } });
   await context.addCookies([...pair.sara.cookies, { name: "juntia_context", value: "us", domain: new URL(baseURL!).hostname, path: "/" }]);
   await context.addInitScript(() => window.localStorage.setItem("juntia:context", "us"));
   const page = await context.newPage();

@@ -3,6 +3,7 @@ import { MotionProvider } from "@/components/motion-provider";
 import { PwaClient } from "@/components/pwa/pwa-client";
 import { SHELL_END_ID } from "@/components/shell/shell-end";
 import colors from "@/lib/brand/pwa-colors.json";
+import { startupImages } from "@/lib/brand/splash";
 import { themeScript } from "@/lib/theme-script";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
@@ -23,8 +24,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: copy.shell.brand, description: copy.share.description },
   // Decisión 50 (ADR-026 §2.1 y §2.6): app de pantalla de inicio en iOS con su nombre, la barra de estado por defecto y sin
   // convertir cifras en enlaces de teléfono. El apple-touch-icon ya lo emite src/app/apple-icon.png.
-  appleWebApp: { capable: true, title: copy.shell.brand, statusBarStyle: "default" },
+  // Enmienda 2 de ADR-026: las pantallas de arranque de iOS, una por tamaño de iPhone (src/lib/brand/splash.ts). Sin ellas,
+  // al abrir la PWA instalada en frío la pantalla quedaba negra hasta la primera pintura.
+  appleWebApp: { capable: true, title: copy.shell.brand, statusBarStyle: "default", startupImage: startupImages },
   formatDetection: { telephone: false },
+  // Revisión del gestor del PR 215 (MAYOR 1): Next 16.4.6 traduce `capable` a `mobile-web-app-capable`, no a
+  // `apple-mobile-web-app-capable`, e iOS puede ignorar las pantallas de arranque sin esta última [V, en el iPhone].
+  // Solo se añade la meta de Apple: título, barra de estado y standalone siguen como estaban.
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 // Decisión 50.6: antes de hidratar, theme-color sigue al sistema (una etiqueta por esquema); después, PwaClient la ajusta al

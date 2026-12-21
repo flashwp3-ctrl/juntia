@@ -32,7 +32,7 @@ const today = () => todayInBogota();
 const month = () => `${today().slice(0, 7)}-01`;
 
 async function open(browser: Browser, baseURL: string, user: SeededUser, context: "me" | "us", cookie: string | null = context, width = 390): Promise<{ context: BrowserContext; page: Page }> {
-  const browserContext = await browser.newContext({ baseURL, reducedMotion: "reduce", viewport: { width, height: 900 } });
+  const browserContext = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", viewport: { width, height: 900 } });
   await browserContext.addCookies(user.cookies);
   if (cookie !== null) await browserContext.addCookies([{ name: "juntia_context", value: cookie, domain: new URL(baseURL).hostname, path: "/" }]);
   await browserContext.addInitScript((value) => window.localStorage.setItem("juntia:context", value), context);

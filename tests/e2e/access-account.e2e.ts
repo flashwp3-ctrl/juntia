@@ -214,7 +214,7 @@ test("Mi cuenta: perfil, apariencia en oscuro y un segundo dispositivo oscuro an
   expect((await page.context().cookies()).find(({ name: cookie }) => cookie === "juntia_theme")?.value).toBe("dark");
 
   // Segundo dispositivo: sin cookies y con el sistema en claro. Registra el tema en el instante en que aparece <body>.
-  const other = await browser.newContext({ baseURL, reducedMotion: "reduce", colorScheme: "light" });
+  const other = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce", colorScheme: "light" });
   // El observador va sobre document (el arnés de research R7): al correr el script de inicio todavía no hay <html> parseado.
   await other.addInitScript(() => {
     new MutationObserver((_, observer) => {
@@ -388,7 +388,7 @@ test("F44-1: sin cookie de contexto o con una no válida no viaja nada privado; 
   const markers = ["Taxi a la oficina", "Reembolso EPS", "Regalo de cumpleaños", "412.900", "41290000", "45.000", "4500000"];
   const leaks = (text: string) => markers.filter((marker) => text.includes(marker));
   const open = async (stored: "me" | "us" | null, cookie: string | null) => {
-    const context = await browser.newContext({ baseURL, reducedMotion: "reduce" });
+    const context = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce" });
     await context.addCookies(user.cookies);
     if (cookie !== null) await context.addCookies([{ name: "juntia_context", value: cookie, domain: host, path: "/" }]);
     if (stored) await context.addInitScript((value) => window.localStorage.setItem("juntia:context", value), stored);
@@ -550,7 +550,7 @@ test("invitación → M5 sin datos → entrar → volver → M6 → aceptar → 
   assertOnlyHashStored(token, sara.id);
 
   // Tomás, sin sesión, abre el enlace en su dispositivo.
-  const other = await browser.newContext({ baseURL, reducedMotion: "reduce" });
+  const other = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce" });
   const tab = await other.newPage();
   // El HTML de /invitacion no lleva nada de la pareja ni de quien invita: lo decide el cliente.
   for (const rsc of [false, true]) {
@@ -595,7 +595,7 @@ test("invitación → M5 → crear la cuenta y verificarla → la intención del
   try {
     await signInContext(page.context(), sara);
     const { link } = await createInvitationAsSara(page, email);
-    const other = await browser.newContext({ baseURL, reducedMotion: "reduce" });
+    const other = await browser.newContext({ baseURL, serviceWorkers: "block", reducedMotion: "reduce" });
     const tab = await other.newPage();
     await tab.goto(link);
     await expect(tab.getByRole("heading", { level: 1, name: copy.couple.invitation.signedOut.title })).toBeVisible();

@@ -23,6 +23,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   // ADR-026 R7 (decisión 50): todos los proyectos bloquean el service worker de la PWA, para que no cambie lo que miden ni sus
   // tiempos. Solo los casos de la PWA lo permiten en su contexto (routes.a11y.ts y un caso de access-account.e2e.ts).
+  // `use` solo llega al contexto del fixture: cada `browser.newContext()` hecho a mano declara `serviceWorkers: "block"`
+  // (tests/pwa.test.ts lo comprueba; gate del PR 215).
   use: { reducedMotion: "reduce", baseURL: appOrigin(), serviceWorkers: "block" },
   projects: [
     // Revisión del gestor del PR #60 (6): el presupuesto del job e2e bloquea desde el PR D; axe no se reintenta (es

@@ -6,7 +6,11 @@
 // R3  rutas sensibles excluidas por segmento, en su forma exacta y con subrutas (EXCLUDED).
 // R4  la única escritura en Cache Storage es /offline.html: pública, sin credenciales, sin caché HTTP, sin seguir
 //     redirecciones y validada antes de guardarla. Las respuestas de la red se devuelven sin copiarlas.
-// R5  sin precarga de navegación.
+// R5  precarga de navegación (enmienda 2 de ADR-026, decisión de Alejandro del 20 dic 2026): se habilita en `activate` si el
+//     navegador la soporta. Toda navegación GET del mismo origen se responde con `preloadResponse` o, si no hay, con la red.
+//     Las rutas de R3 también, pero solo pasan la respuesta: sin página offline ni Cache Storage. Si el service worker no
+//     respondiera, el navegador descartaría la precarga y repetiría la petición; /auth/confirm canjearía su código dos veces.
+//     Revertirla exige `navigationPreload.disable()` en `activate`: el estado vive en la registración y sobrevive al cambio.
 // VERSION la escribe scripts/brand/generate-assets.mjs con el hash de offline.html: cambiar la página cambia la caché.
 // Baja: scripts/pwa/sw-baja.js y el procedimiento de docs/adr/ADR-026-pwa-instalable-minima.md §2.7 (docs/TESTING.md, «PWA»).
 const VERSION = "3804c845a017";
@@ -57,6 +61,12 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
     await Promise.all(names.filter((name) => name.startsWith(PREFIX) && name !== CACHE).map((name) => caches.delete(name)));
+    // R5: sin soporte (o si el navegador la rechaza), todo sigue como antes: la navegación va a la red desde el service worker.
+    try {
+      if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
+    } catch {
+      // Sin precarga.
+    }
     await self.clients.claim();
   })());
 });
@@ -65,10 +75,21 @@ async function offlinePage() {
   return (await caches.match(OFFLINE_URL, { cacheName: CACHE })) || Response.error();
 }
 
+// R5: la respuesta de la precarga si la hay; si no, la red. La respuesta se devuelve tal cual, sin copiarla (R4).
+async function fromNetwork(event) {
+  const preloaded = await event.preloadResponse;
+  return preloaded || fetch(event.request);
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || request.mode !== "navigate") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || isExcluded(url.pathname)) return;
-  event.respondWith(fetch(request).catch(() => offlinePage()));
+  if (url.origin !== self.location.origin) return;
+  // R3: una ruta excluida pasa la respuesta de la red, sin página offline (sin red, el error del navegador).
+  if (isExcluded(url.pathname)) {
+    event.respondWith(fromNetwork(event));
+    return;
+  }
+  event.respondWith(fromNetwork(event).catch(() => offlinePage()));
 });

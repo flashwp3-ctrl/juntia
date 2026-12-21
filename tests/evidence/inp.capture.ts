@@ -46,7 +46,7 @@ for (const width of [390, 1440]) {
   test(`@serial @inp INP de Anotar en laboratorio · ${width}px · CPU 4×`, async ({ browser, baseURL }, testInfo) => {
     test.setTimeout(180_000);
     await mkdir(OUT, { recursive: true });
-    const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, reducedMotion: "no-preference" });
+    const context = await browser.newContext({ baseURL, serviceWorkers: "block", viewport: { width, height: 900 }, reducedMotion: "no-preference" });
     const user = await seedUser({ role: "inp", index: testInfo.parallelIndex });
     await seedMovements(user, "recent");
     await context.addCookies([...user.cookies, { name: "juntia_context", value: "me", domain: "localhost", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" }]);
@@ -103,7 +103,7 @@ for (const variant of VARIANTS) {
       await seedMovements(pair.sara, "recent");
       await seedSharedMovements(pair, "recent");
       const context = variant === "compartido" ? "us" : "me";
-      const browserContext = await browser.newContext({ baseURL, viewport: { width, height: 900 }, reducedMotion: "no-preference" });
+      const browserContext = await browser.newContext({ baseURL, serviceWorkers: "block", viewport: { width, height: 900 }, reducedMotion: "no-preference" });
       const host = new URL(baseURL!).hostname;
       await browserContext.addCookies([...pair.sara.cookies.map((cookie) => ({ ...cookie, domain: host })), { name: "juntia_context", value: context, domain: host, path: "/", sameSite: "Lax" }]);
       await browserContext.addInitScript((value) => window.localStorage.setItem("juntia:context", value), context);

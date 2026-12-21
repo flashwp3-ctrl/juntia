@@ -3,7 +3,8 @@
 // simulados. Instalación (solo la página offline, en el namespace propio, validada), actualización (una versión nueva
 // borra la anterior y nada más), baja (scripts/pwa/sw-baja.js borra sus cachés y se da de baja), rutas excluidas y
 // recuperación (con red, la respuesta de la red tal cual y sin copiarla; sin red, la página offline). Más comprobaciones
-// estáticas: sin navigationPreload, IndexedDB, localStorage ni postMessage, y una sola escritura en Cache Storage.
+// estáticas: sin IndexedDB, localStorage ni postMessage, y una sola escritura en Cache Storage. R5 (enmienda 2, 20 dic 2026):
+// la precarga de navegación se habilita al activar y toda navegación del mismo origen usa `preloadResponse`.
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { describe, expect, it, vi } from "vitest";
@@ -65,14 +66,16 @@ type Caches = ReturnType<typeof fakeCaches>;
 type Listener = (event: unknown) => void;
 
 /** Evalúa un service worker sobre un `self` falso. `fetch` es el de la red simulada. */
-function loadWorker(source: string, caches: Caches, fetchImpl: (request: Request) => Promise<Response>) {
+type PreloadSupport = "absent" | "supported" | "rejects";
+function loadWorker(source: string, caches: Caches, fetchImpl: (request: Request) => Promise<Response>, preload: PreloadSupport = "absent") {
+  const navigationPreload = { enable: vi.fn(async () => { if (preload === "rejects") throw new Error("InvalidStateError"); }) };
   const listeners: Record<string, Listener> = {};
   const self = {
     location: new URL(`${ORIGIN}/sw.js`),
     addEventListener: (type: string, listener: Listener) => { listeners[type] = listener; },
     skipWaiting: vi.fn(async () => {}),
     clients: { claim: vi.fn(async () => {}) },
-    registration: { unregister: vi.fn(async () => true) },
+    registration: { unregister: vi.fn(async () => true), ...(preload === "absent" ? {} : { navigationPreload }) },
   };
   // Request de la red: en el service worker, una URL relativa se resuelve contra su origen.
   class SwRequest extends Request {
@@ -88,12 +91,12 @@ function loadWorker(source: string, caches: Caches, fetchImpl: (request: Request
     await pending;
   };
   /** Un evento fetch: devuelve la promesa de respondWith, o null si el service worker no respondió. */
-  const fetchEvent = (request: { url: string; method?: string; mode?: string }) => {
+  const fetchEvent = (request: { url: string; method?: string; mode?: string }, preloadResponse?: Promise<Response | undefined>) => {
     let responded: Promise<Response> | null = null;
-    listeners.fetch?.({ request: { method: "GET", mode: "navigate", ...request, url: new URL(request.url, ORIGIN).href }, respondWith: (response: Promise<Response>) => { responded = Promise.resolve(response); } });
+    listeners.fetch?.({ ...(preloadResponse ? { preloadResponse } : {}), request: { method: "GET", mode: "navigate", ...request, url: new URL(request.url, ORIGIN).href }, respondWith: (response: Promise<Response>) => { responded = Promise.resolve(response); } });
     return responded as Promise<Response> | null;
   };
-  return { self, listeners, fetchSpy, install: () => extendable("install"), activate: () => extendable("activate"), fetchEvent };
+  return { self, listeners, fetchSpy, navigationPreload, install: () => extendable("install"), activate: () => extendable("activate"), fetchEvent };
 }
 
 const offlineFromNetwork = async () => fakeResponse();
@@ -205,7 +208,12 @@ describe("sw.js · qué intercepta (R2, R3)", () => {
       // Con el origen delante: una URL relativa que empieza por `//` sería de otro host.
       `${ORIGIN}//auth/confirm`, "/auth%2Fconfirm", "/auth%2fconfirm?code=abc", `${ORIGIN}///api/export`, "/api%2Fexport",
     ];
-    for (const url of excluded) expect(worker.fetchEvent({ url }), url).toBeNull();
+    // R3 con R5: una ruta excluida pasa la respuesta de la red (la precarga o, sin ella, la red) y nunca la página offline.
+    for (const url of excluded) {
+      const preloaded = new Response("precarga");
+      expect(await worker.fetchEvent({ url }, Promise.resolve(preloaded)), url).toBe(preloaded);
+      expect(await (await worker.fetchEvent({ url }))!.text(), url).toBe("red");
+    }
     // Comparación por segmento, no por prefijo de texto: estas sí se atienden.
     for (const url of ["/", "/authx", "/apiario", "/internos", "/invitaciones", "/cuenta", "/entrar", "/recuperar", "/plan/creditos", "/cuenta/auth", `${ORIGIN}//cuenta`, "/cuenta%2Fauth"]) {
       expect(worker.fetchEvent({ url }), url).not.toBeNull();
@@ -241,6 +249,83 @@ describe("sw.js · qué intercepta (R2, R3)", () => {
   });
 });
 
+// R5, enmienda 2 de ADR-026 (Alejandro, 20 dic 2026: «Precarga en el SW (Recomendado)»). Sin el service worker de por medio,
+// la petición de una navegación sale mientras iOS lo despierta, no después.
+describe("sw.js · precarga de navegación (R5, enmienda 2)", () => {
+  const ready = async (preload: PreloadSupport, network: (request: Request) => Promise<Response> = async () => new Response("red")) => {
+    const caches = fakeCaches();
+    const worker = loadWorker(SW, caches, async (request) => (new URL(request.url).pathname === "/offline.html" ? fakeResponse() : network(request)), preload);
+    await worker.install();
+    await worker.activate();
+    worker.fetchSpy.mockClear();
+    return { worker, caches };
+  };
+
+  it("activate la habilita si el navegador la soporta, y toma el control igual", async () => {
+    const { worker } = await ready("supported");
+    expect(worker.navigationPreload.enable).toHaveBeenCalledTimes(1);
+    expect(worker.self.clients.claim).toHaveBeenCalled();
+  });
+
+  it("sin soporte, o si el navegador la rechaza, activate termina igual y las navegaciones van a la red", async () => {
+    for (const support of ["absent", "rejects"] as const) {
+      const { worker } = await ready(support);
+      // Con el navegador que la rechaza, se intentó habilitar y el rechazo no tumbó la activación.
+      expect(worker.navigationPreload.enable, support).toHaveBeenCalledTimes(support === "rejects" ? 1 : 0);
+      expect(worker.self.clients.claim, support).toHaveBeenCalled();
+      expect(await (await worker.fetchEvent({ url: "/" }))!.text(), support).toBe("red");
+      expect(worker.fetchSpy, support).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("una navegación responde con la precarga, sin una segunda petición y sin escribir en Cache Storage", async () => {
+    const { worker, caches } = await ready("supported");
+    for (const url of ["/", "/actividad?mes=2026-12", "/entrar", "/plan/creditos"]) {
+      const preloaded = new Response(`<p>${url}</p>`);
+      expect(await worker.fetchEvent({ url }, Promise.resolve(preloaded)), url).toBe(preloaded);
+    }
+    // R2 sigue: lo que no es una navegación GET del mismo origen no recibe respuesta del service worker, ni con precarga.
+    for (const request of [{ url: "/", method: "POST" }, { url: "/?_rsc=abc", mode: "cors" }, { url: "https://otro.test/", mode: "navigate" }]) {
+      expect(worker.fetchEvent(request, Promise.resolve(new Response("x"))), JSON.stringify(request)).toBeNull();
+    }
+    expect(worker.fetchSpy).not.toHaveBeenCalled();
+    expect(caches.snapshot()).toEqual({ [CURRENT]: ["/offline.html"] });
+  });
+
+  it("las rutas excluidas también usan la precarga (una sola petición: /auth/confirm no canjea dos veces su código)", async () => {
+    const { worker, caches } = await ready("supported");
+    for (const url of ["/auth/confirm?code=abc", "/api/export", "/interno", "/invitacion?token=abc", "/nueva-contrasena"]) {
+      const preloaded = Response.redirect(`${ORIGIN}/`, 307);
+      expect(await worker.fetchEvent({ url }, Promise.resolve(preloaded)), url).toBe(preloaded);
+    }
+    expect(worker.fetchSpy).not.toHaveBeenCalled();
+    expect(caches.snapshot()).toEqual({ [CURRENT]: ["/offline.html"] });
+  });
+
+  it("sin red (la precarga falla), la página offline; en una ruta excluida, el error de red, nunca la página offline", async () => {
+    const { worker } = await ready("supported", async () => { throw new TypeError("Failed to fetch"); });
+    const offline = await worker.fetchEvent({ url: "/" }, Promise.reject(new TypeError("Failed to fetch")));
+    expect(await offline!.text()).toBe(OFFLINE_HTML);
+    await expect(worker.fetchEvent({ url: "/auth/confirm?code=abc" }, Promise.reject(new TypeError("Failed to fetch")))!).rejects.toThrow();
+  });
+
+  // Revisión del PR 215 (NIT 1): una precarga que falla NO se reintenta con la red, aunque la red responda. Si se reintentara
+  // (`preloadResponse.catch(() => fetch(...))`), la petición podría llegar dos veces y /auth/confirm canjearía dos veces su código.
+  it("si la precarga falla, no hay una segunda petición a la red, ni en una ruta excluida ni en las demás", async () => {
+    const { worker } = await ready("supported");
+    await expect(worker.fetchEvent({ url: "/auth/confirm?code=abc" }, Promise.reject(new TypeError("Failed to fetch")))!).rejects.toThrow();
+    expect(await (await worker.fetchEvent({ url: "/" }, Promise.reject(new TypeError("Failed to fetch"))))!.text()).toBe(OFFLINE_HTML);
+    expect(worker.fetchSpy).not.toHaveBeenCalled();
+  });
+
+  // Revisión del PR 215 (NIT 2): con la precarga activa pero sin respuesta (`undefined`), exactamente una petición a la red.
+  it("una ruta excluida con la precarga sin respuesta va a la red exactamente una vez", async () => {
+    const { worker } = await ready("supported");
+    expect(await (await worker.fetchEvent({ url: "/auth/confirm?code=abc" }, Promise.resolve(undefined)))!.text()).toBe("red");
+    expect(worker.fetchSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("sw-baja.js · baja (ADR-026 §2.7, R1, R6)", () => {
   it("se activa enseguida, borra solo sus cachés juntia-offline-*, se da de baja y no atiende ninguna petición", async () => {
     const caches = fakeCaches(["otra-app"]);
@@ -262,8 +347,8 @@ describe("sw-baja.js · baja (ADR-026 §2.7, R1, R6)", () => {
 describe("sw.js · comprobaciones estáticas (R4, R5)", () => {
   const code = SW.replace(/^\s*\/\/.*$/gm, "");
 
-  it("sin precarga de navegación, IndexedDB, localStorage, postMessage ni importScripts", () => {
-    for (const word of ["navigationPreload", "preloadResponse", "indexedDB", "localStorage", "sessionStorage", "postMessage", "importScripts", "cache.add", "addAll"]) expect(code, word).not.toContain(word);
+  it("sin IndexedDB, localStorage, postMessage ni importScripts", () => {
+    for (const word of ["indexedDB", "localStorage", "sessionStorage", "postMessage", "importScripts", "cache.add", "addAll"]) expect(code, word).not.toContain(word);
   });
 
   it("una sola escritura en Cache Storage: la de OFFLINE_URL en install", () => {

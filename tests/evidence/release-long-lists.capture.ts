@@ -47,7 +47,7 @@ for (const [width, theme] of [[390, "light"], [1440, "light"], [390, "dark"], [1
       'goal',(select id from juntia_data.savings_goals where owner_user_id='${user.id}' and name='Listas largas'))::text`));
     const host = new URL(baseURL!).hostname;
     await user.client.rpc("set_theme", { p_theme: theme });
-    const context = await browser.newContext({ baseURL, viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: "reduce" });
+    const context = await browser.newContext({ baseURL, serviceWorkers: "block", viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: "reduce" });
     await context.addCookies([...user.cookies.map((cookie) => ({ ...cookie, domain: host })), { name: "juntia_context", value: "me", domain: host, path: "/", sameSite: "Lax" },
       { name: "juntia_theme", value: theme, domain: host, path: "/", sameSite: "Lax" }]);
     await context.addInitScript(() => window.localStorage.setItem("juntia:context", "me"));
