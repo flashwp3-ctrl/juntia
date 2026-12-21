@@ -886,11 +886,24 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
         - `bottom-sheet.tsx`: la opción `inFlow` de `SheetDock`, que por defecto vale `false`;
         - `text-link.ts`, que es nuevo;
         - `goals-home.tsx`, `couple-home-view.tsx` y `home-view.tsx`: la fila compacta, solo con el mes vacío y sin metas.
-        Ninguna celda está afectada: las celdas 1 y 6 tienen datos, y ninguna monta el Inicio en Yo. Se capturaron igual las 44, y son idénticas byte a byte a las de `e8d7a56f`. El resultado sigue igual: seis celdas en PASS y la 5 con el D1 no crítico;
+        Ninguna celda está afectada: las celdas 1 y 6 tienen datos, y ninguna monta el Inicio en Yo. Se capturaron igual las 44, y son idénticas byte a byte a las de `e8d7a56f`. El resultado sigue igual: seis celdas en PASS y la 5 con el D1 no crítico. *21 de diciembre de 2026:* **pasa a provisional**, porque el SHA definitivo es ahora `ac642ee3` (#215). Lo hecho sobre `b192acd5` se conserva;
       - **Lista de V3 sobre `b192acd5`:** la del #207, el #210, el #211, el #212 y el #213, más los puntos de «Para comprobar en el iPhone» de `docs/audits/2026-12-v3-layout/README.md`. Sigue sin guardarse ningún dato de prueba;
+      - **#215: fusionado** (merge `ac642ee3`, 21 de diciembre de 2026, 19:01 UTC). Es el arranque de la PWA en iOS, con la enmienda 2 de ADR-026 (§10). Contiene:
+        - **el problema:** al abrir la PWA en frío, la pantalla se veía negra unos 3 s (Alejandro, 20 de diciembre). Se hace antes de T092 por la **decisión 54** (literal: «y porq no de una vez?»);
+        - **12 pantallas de arranque de iOS** en lino con el isotipo, de 375×667 a 440×956, solo en vertical y solo para iPhone. La meta `apple-mobile-web-app-capable` va por `metadata.other`. Límite conocido: en horizontal y en iPad el arranque sigue en negro;
+        - **`navigationPreload` en el service worker**, por la **decisión 55** (literal: «Precarga en el SW (Recomendado)»). R3 cambia: las rutas excluidas también pasan la precarga. Para revertir, `navigationPreload.disable()`;
+        - **el diagnóstico del arranque con sesión:** no hay un arreglo seguro en el servidor que no toque la autenticación. Se comprobó en el JWKS de producción, en solo lectura: 1 clave EC ES256. Las opciones (b) y (c) quedan descartadas o para después;
+        - **pruebas:** R7 nunca se había cumplido en los 42 `browser.newContext()` hechos a mano. Ahora llevan `serviceWorkers: "block"`, con una prueba que lo vigila.
+        **Revisión:** un agente independiente dio «listo», con 1 MAYOR (la meta de Apple) ya atendido. **Gate:** tres intentos en rojo. El primero, por un caso a11y que esperaba ERR_INTERNET_DISCONNECTED. El segundo, porque Supabase no arrancó; Alejandro autorizó relanzar el job (literal: «sí, relánzalo»). El tercero, por ERR_ABORTED de `page.route` con el SW activo. El último, el run 50708263472, quedó en verde. **`[PENDIENTE]`: el despliegue de `ac642ee3` en Vercel** ___;
+      - **SHA candidato definitivo de la habilitación: `ac642ee3`** (21 de diciembre de 2026). `b192acd5` queda como provisional, igual que `e8d7a56f`, `5ccaded4`, `3aa0f5ed`, `dd62fd79` y `1cbee116`. Sobre `ac642ee3` se hacen V3 en los teléfonos, V11, T092 y la parte A de V10.
+        **V16: equivalencia acreditada** (21 de diciembre de 2026). De `b192acd5` a `ac642ee3` cambian 2 archivos de la clausura, y ningún CSS:
+        - `src/app/layout.tsx`: los metadatos del `<head>`, que no se pintan;
+        - `src/lib/brand/splash.ts`, que es nuevo.
+        Se revisó aparte `public/sw.js` (la precarga), que no cambia lo que se pinta, y las 12 imágenes de `public/pwa/splash/`. Ninguna celda está afectada. En las capturas, 36 de 44 son idénticas byte a byte a las de `b192acd5`; en las 8 de las hojas solo cambia la fecha que trae por defecto el campo «Fecha». El resultado sigue igual: seis celdas en PASS y la 5 con el D1 no crítico;
+      - **Lista de V3 sobre `ac642ee3`:** la de arriba, más «Para comprobar en el iPhone» de `docs/audits/2026-12-pwa-arranque/README.md`. **El primer paso es borrar la PWA de la pantalla de inicio y volver a añadirla**, porque iOS guarda la pantalla de arranque al instalar. Sigue sin guardarse ningún dato de prueba;
       - **Lista de V3 en los teléfonos** (la que el gestor pasa a los fundadores, sobre `1cbee116`; cada fundador en su teléfono). Son los pasos de ADR-026 §5.2 (instalar desde Safari, o Chrome en Android, y ver el icono y el nombre; abrir desde el icono sin la barra de Safari; la barra de estado y las áreas seguras; si la sesión se copia al instalar; modo avión → «Sin conexión», y con red → «Reintentar»; salir) y los 16 puntos de «Comprobación en el iPhone» del cuerpo del #207. **Sin guardar datos de prueba en producción:** ningún punto guarda un movimiento. Los que escriben un monto terminan en «Descartar», y en el punto 16 (reparto 55/45) se revisan el formulario, los repartos y el resumen sin guardar, y después se descarta el borrador (precisión de GPT del 16 de diciembre de 2026). La persistencia entre dispositivos (P3) se mira con lo que ya exista, sin crear datos para eso. Las capturas de los fundadores no van al repositorio;
       - **Orden definitivo** (16 de diciembre de 2026): el #208, después el #207, después los teléfonos y V11, después el merge del PR documental del grupo A (con el SHA definitivo y V16), después T092 y por último T094. El #208 y el #207 ya están fusionados; el SHA definitivo y la equivalencia de V16 ya están en el PR documental (el #205);
-      - **pendientes:** V3 en los teléfonos sobre `b192acd5` (*Constancia:* decía «V3 en los teléfonos sobre `e8d7a56f`»; antes, «el despliegue de `5ccaded4` en Vercel; el PR que corrige el BLOQUEA de Impeccable (la hoja sale por arriba con el teclado) y su merge como SHA definitivo; la equivalencia de V16 con ese SHA, solo en las celdas que toque; V3 en los teléfonos sobre ese SHA»; antes, «el despliegue de `5ccaded4` en Vercel; el pase de Impeccable (en curso); V3 en los teléfonos sobre `5ccaded4`»; antes, «V3 en los teléfonos sobre `3aa0f5ed`»; antes, «el PR 2 de anatomía de hojas y su merge como SHA definitivo; V3 en los teléfonos y la equivalencia de V16 sobre ese SHA», y antes, «el PR de las regresiones de movimiento de V3 (en curso), su merge como SHA definitivo y la equivalencia de V16 con él»); V3 en los teléfonos, V11, 007-T050 (P8), la ejecución de P9 (antes del primer registro real), los hallazgos BLOQUEA de la auditoría de UX, corregidos y en producción (51.2; VI1 a VI3 de la 51.6 ya lo están, con el #208), el merge del PR documental del grupo A con la guía de configuración inicial (`specs/005-gate-mvp-1/guia-configuracion-inicial.md`), T092, la parte A de V10 (después de T092 y antes de T094; 51.8) y T094. *Constancia:* hasta la 51.8, la parte A de V10 iba con V3 en los teléfonos, antes de T092;
+      - **pendientes:** el despliegue de `ac642ee3` en Vercel; V3 en los teléfonos sobre `ac642ee3` (*Constancia:* decía «V3 en los teléfonos sobre `b192acd5`»; antes, «V3 en los teléfonos sobre `e8d7a56f`»; antes, «el despliegue de `5ccaded4` en Vercel; el PR que corrige el BLOQUEA de Impeccable (la hoja sale por arriba con el teclado) y su merge como SHA definitivo; la equivalencia de V16 con ese SHA, solo en las celdas que toque; V3 en los teléfonos sobre ese SHA»; antes, «el despliegue de `5ccaded4` en Vercel; el pase de Impeccable (en curso); V3 en los teléfonos sobre `5ccaded4`»; antes, «V3 en los teléfonos sobre `3aa0f5ed`»; antes, «el PR 2 de anatomía de hojas y su merge como SHA definitivo; V3 en los teléfonos y la equivalencia de V16 sobre ese SHA», y antes, «el PR de las regresiones de movimiento de V3 (en curso), su merge como SHA definitivo y la equivalencia de V16 con él»); V3 en los teléfonos, V11, 007-T050 (P8), la ejecución de P9 (antes del primer registro real), los hallazgos BLOQUEA de la auditoría de UX, corregidos y en producción (51.2; VI1 a VI3 de la 51.6 ya lo están, con el #208), el merge del PR documental del grupo A con la guía de configuración inicial (`specs/005-gate-mvp-1/guia-configuracion-inicial.md`), T092, la parte A de V10 (después de T092 y antes de T094; 51.8) y T094. *Constancia:* hasta la 51.8, la parte A de V10 iba con V3 en los teléfonos, antes de T092;
       - *Constancia:* hasta el PR documental del grupo A, esta lista decía que V14 del esquema definitivo estaba pendiente; que la PWA estaba en su PR de código, en borrador, sin gate completo ni GO, y no estaba en `main` ni en producción; y que V12, V16, V3 básica con la parte A de V10, FR-067, V11, T050, A1, P9, ese PR, T092 y T094 estaban pendientes.
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
   - **Presupuesto integral v1 (spec 008), «Distribución mensual»: aceptada con salvedades el 12 de diciembre de 2026** (decisión 38). Está en producción desde el 11 de diciembre de 2026.
@@ -2566,6 +2579,42 @@ El gestor transmitió el texto. Si una fila y el texto literal difieren, manda e
 | 53.1 | La fila compacta | En el Inicio vacío, Metas va en una sola fila compacta: el título, el ícono de 20 px, la frase y «Crear una meta» como enlace de al menos 44 px. El único estado vacío grande es el de gastos |
 | 53.2 | Cuándo aplica | En Nosotros, sin gastos compartidos (04·6). En Yo, sin movimientos del mes. Que en Yo aplique con aportes y sin metas es una extensión del gestor, por coherencia, no parte del literal |
 | 53.3 | Lo que no cambia | En todos los demás casos sigue VI1 (51.6). *Constancia:* hasta esta decisión, VI1 regía también en el Inicio vacío |
+
+
+#### Decisión 54: pantallas de arranque de iOS antes de T092
+
+El 20 de diciembre de 2026, Alejandro reportó que al abrir la PWA instalada en frío la pantalla se veía negra unos 3 s. El
+gestor le propuso dejarlo para después de T092, y Alejandro respondió, literal:
+
+> «y porq no de una vez?»
+
+El gestor transmitió el texto. Si una fila y el texto literal difieren, manda el texto literal. Se implementó en el #215 (merge
+`ac642ee3`), con la enmienda 2 de ADR-026 (§10).
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 54.1 | Cuándo | Las pantallas de arranque se hacen ya, antes de T092, no después |
+| 54.2 | Qué | 12 pantallas de arranque de iOS, en lino con el isotipo, de 375×667 a 440×956, solo en vertical y solo para iPhone (`src/lib/brand/splash.ts`). La meta `apple-mobile-web-app-capable` va por `metadata.other`, porque Next 16.4.6 ya no la emite |
+| 54.3 | Límite conocido | En horizontal y en iPad, el arranque sigue en negro |
+
+#### Decisión 55: precarga de navegación en el service worker
+
+Con las pantallas de arranque (decisión 54), detrás quedaban de 1 a 3 s de espera del servidor. El gestor preguntó: «Las
+pantallas de arranque ya quitan la pantalla negra. Detrás quedan ~1-3 s de espera del servidor… ¿Agregamos algo más en este
+mismo PR para acortar esa espera?». Las opciones eran «Precarga en el SW (Recomendado)», «Solo las pantallas» y «Precarga y
+mantener caliente». Alejandro respondió, literal:
+
+> «Precarga en el SW (Recomendado)»
+
+El gestor transmitió el texto. Si una fila y el texto literal difieren, manda el texto literal. Se implementó en el #215 (merge
+`ac642ee3`), con la enmienda 2 de ADR-026 (§10), que cambia R3 y R5.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 55.1 | Qué | `navigationPreload` en el service worker: toda navegación GET del mismo origen se responde con la precarga o, si no hay, con la red (R5) |
+| 55.2 | Rutas excluidas (R3) | También pasan la precarga, para que siga habiendo una sola petición y no se canje dos veces un código PKCE o un token de invitación. Siguen sin página offline y sin Cache Storage |
+| 55.3 | Reversión | `navigationPreload.disable()` |
+| 55.4 | Lo que no se hace | Mantener la función caliente (opción c) y un `loading.tsx` de nivel superior (opción b) quedan descartados o para después. El servidor no tiene un arreglo seguro del arranque con sesión que no toque la autenticación (JWKS de producción, consultado en solo lectura: 1 clave EC ES256) |
 
 
 #### Dataset dorado: quién lo produce y cuándo
