@@ -1,7 +1,7 @@
 // keyboard-anticipation.ts — capa: componentes (jsdom). Qué cuenta como iOS, qué campos abren el teclado y la memoria del
 // último alto de teclado (teclado sin saltos, 22 dic 2026).
 import { describe, expect, it } from "vitest";
-import { isIOSWebKit, keyboardKind, memoryKey, opensKeyboard, recalledKeyboard, rememberKeyboard } from "./keyboard-anticipation";
+import { forgetKeyboards, isIOSWebKit, keyboardKind, memoryKey, opensKeyboard, plausibleKeyboard, recalledKeyboard, rememberKeyboard, storedKeyboards } from "./keyboard-anticipation";
 
 const element = (html: string) => {
   const host = document.createElement("div");
@@ -69,5 +69,37 @@ describe("memoria del alto del teclado", () => {
     expect(() => rememberKeyboard("x", 300, broken)).not.toThrow();
     expect(recalledKeyboard("x", broken)).toBeNull();
     localStorage.clear();
+  });
+});
+
+describe("plausibleKeyboard (revisión del PR 217, MAYOR 3)", () => {
+  it("acepta los teclados reales en vertical y en horizontal; rechaza 0, menos de 100 y más del 80 % del layout", () => {
+    expect(plausibleKeyboard(336, 844)).toBe(true); // iPhone en vertical
+    expect(plausibleKeyboard(291, 844)).toBe(true); // numérico
+    expect(plausibleKeyboard(210, 390)).toBe(true); // iPhone en horizontal, con la barra de sugerencias
+    expect(plausibleKeyboard(244, 340)).toBe(true); // horizontal en Safari con sus barras y la barra de formulario
+    expect(plausibleKeyboard(244, 320)).toBe(true); // iPhone SE en horizontal
+    expect(plausibleKeyboard(398, 1024)).toBe(true); // iPad
+    expect(plausibleKeyboard(0, 844)).toBe(false);
+    expect(plausibleKeyboard(80, 844)).toBe(false);
+    expect(plausibleKeyboard(900, 956)).toBe(false);
+    expect(plausibleKeyboard(800, 956)).toBe(false);
+    expect(plausibleKeyboard(Number.NaN, 844)).toBe(false);
+  });
+});
+
+describe("con el acceso al almacenamiento bloqueado (el getter de localStorage lanza; MAYOR 2)", () => {
+  it("leer, guardar, listar y borrar no lanzan", () => {
+    const own = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, get: () => { throw new DOMException("bloqueado", "SecurityError"); } });
+    try {
+      expect(recalledKeyboard("390x844|text")).toBeNull();
+      expect(() => rememberKeyboard("390x844|text", 336)).not.toThrow();
+      expect(storedKeyboards()).toEqual([]);
+      expect(() => forgetKeyboards()).not.toThrow();
+    } finally {
+      if (own) Object.defineProperty(globalThis, "localStorage", own);
+      else Reflect.deleteProperty(globalThis, "localStorage");
+    }
   });
 });

@@ -33,7 +33,7 @@ const LAYOUT = 956;
 type Listener = () => void;
 const listeners = new Set<Listener>();
 const viewport = {
-  height: LAYOUT, offsetTop: 0, scale: 1,
+  height: LAYOUT, offsetTop: 0, scale: 1, width: undefined as number | undefined,
   addEventListener: (_: string, listener: Listener) => listeners.add(listener),
   removeEventListener: (_: string, listener: Listener) => listeners.delete(listener),
   set(next: number) { viewport.height = next; act(() => { for (const listener of listeners) listener(); }); },
@@ -51,6 +51,7 @@ beforeEach(() => {
   listeners.clear();
   viewport.height = LAYOUT;
   viewport.offsetTop = 0;
+  viewport.width = undefined;
   localStorage.clear();
   vi.spyOn(navigator, "userAgent", "get").mockImplementation(() => userAgent);
   vi.spyOn(window, "innerHeight", "get").mockReturnValue(LAYOUT);
@@ -99,16 +100,26 @@ function renderSheet() {
   return { sheet, body };
 }
 
-/** Un toque en `field`, como en iOS: `pointerdown` (táctil), `touchend`, el foco y el `click`. Un campo ya enfocado no
- *  recibe `focus`. */
+/** Un evento táctil en `element`, con un dedo en (x, y). */
+function touch(element: Element, type: "touchstart" | "touchmove" | "touchend", x = 20, y = 20) {
+  const event = new Event(type, { bubbles: true });
+  Object.defineProperty(event, "touches", { value: type === "touchend" ? [] : [{ clientX: x, clientY: y }] });
+  act(() => { element.dispatchEvent(event); });
+}
+/** Un toque en `field`, como en iOS: `pointerdown` (táctil), `touchstart`, `touchend`, el foco y el `click`. Un campo ya
+ *  enfocado no recibe `focus`. */
 function tap(field: HTMLElement) {
   const down = new Event("pointerdown", { bubbles: true });
   Object.defineProperty(down, "pointerType", { value: "touch" });
   act(() => { field.dispatchEvent(down); });
-  act(() => { field.dispatchEvent(new Event("touchend", { bubbles: true })); });
+  touch(field, "touchstart");
+  touch(field, "touchend");
   act(() => field.focus());
   act(() => { fireEvent.click(field); });
 }
+const KEY_TEXT = () => `${window.innerWidth}x${LAYOUT}|text`;
+const KEY_NUM = () => `${window.innerWidth}x${LAYOUT}|num`;
+const lifts = (to: number) => state.animate.filter((call) => call.to === to);
 
 describe("BottomSheet · iOS: la página no se desplaza al enfocar (React Aria, usePreventScroll)", () => {
   it("al pasar el foco a otro campo de la hoja, se vuelve a enfocar con preventScroll durante el blur del anterior", () => {
@@ -274,5 +285,158 @@ describe("BottomSheet · iOS: el campo llega a la vista con el mismo movimiento,
     expect(body.scrollTop).toBeCloseTo(148, 0);
     act(() => lift.options.onComplete!());
     expect(body.scrollTop).toBeCloseTo(148, 0);
+  });
+
+  it("si la persona desplaza el área durante el movimiento, la hoja deja de escribir el desplazamiento (no pelea con el dedo)", () => {
+    height = 860;
+    const { body } = renderSheet();
+    const input = screen.getByLabelText("Descripción");
+    act(() => input.focus());
+    const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    vi.spyOn(body, "getBoundingClientRect").mockReturnValue(rect(96, 956));
+    vi.spyOn(input, "getBoundingClientRect").mockReturnValue(rect(700, 756));
+    vi.spyOn(screen.getByText("Descripción"), "getBoundingClientRect").mockReturnValue(rect(680, 698));
+    vi.spyOn(body, "scrollHeight", "get").mockReturnValue(2000);
+    body.scrollTop = 0;
+    viewport.set(620);
+    const lift = state.animate.find((call) => call.from === 0 && call.to === 336)!;
+    act(() => lift.options.onUpdate!(168));
+    expect(body.scrollTop).toBeCloseTo(74, 0);
+    body.scrollTop = 20; // el dedo
+    act(() => lift.options.onUpdate!(336));
+    act(() => lift.options.onComplete!());
+    expect(body.scrollTop).toBe(20);
+  });
+});
+
+// Revisión independiente del PR 217 sobre fcc9a310. Las de los tres MAYOR fallan con fcc9a310.
+describe("BottomSheet · iOS: revisión del PR 217", () => {
+  it("MAYOR 1 · deslizar desde el campo ya enfocado (sin click) no levanta la hoja", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    remember(336, 291);
+    renderSheet();
+    const amount = screen.getByLabelText("Monto");
+    act(() => amount.focus());
+    touch(amount, "touchstart", 20, 20);
+    touch(amount, "touchmove", 20, 80);
+    touch(amount, "touchend");
+    act(() => { vi.advanceTimersByTime(800); });
+    expect(state.animate.filter((call) => call.to !== 0)).toHaveLength(0);
+    expect(memory()[KEY_NUM()]).toBe(291);
+  });
+
+  it("MAYOR 1 · tocar el campo ya enfocado sí levanta la hoja (con el click del toque)", () => {
+    remember(336, 291);
+    renderSheet();
+    const amount = screen.getByLabelText("Monto");
+    act(() => amount.focus());
+    tap(amount);
+    expect(lifts(291)).toHaveLength(1);
+  });
+
+  it("MAYOR 2 · con el acceso a localStorage bloqueado (el getter lanza), la hoja sube igual con el teclado", () => {
+    const own = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, get: () => { throw new DOMException("bloqueado", "SecurityError"); } });
+    try {
+      renderSheet();
+      tap(screen.getByLabelText("Descripción"));
+      viewport.set(LAYOUT - 336);
+      expect(lifts(336)).toHaveLength(1);
+    } finally {
+      if (own) Object.defineProperty(globalThis, "localStorage", own);
+      else Reflect.deleteProperty(globalThis, "localStorage");
+    }
+  });
+
+  it("MAYOR 3 · un alto guardado imposible (900 en 956) no se usa", () => {
+    remember(900);
+    renderSheet();
+    tap(screen.getByLabelText("Descripción"));
+    expect(lifts(900)).toHaveLength(0);
+  });
+
+  it("MAYOR 3 · una medida imposible no se guarda", () => {
+    renderSheet();
+    tap(screen.getByLabelText("Descripción"));
+    viewport.set(LAYOUT - 800);
+    expect(memory()[KEY_TEXT()]).toBeUndefined();
+  });
+
+  it("MAYOR 3 · a mitad de un giro (el viewport visual con otro ancho) no se guarda", () => {
+    renderSheet();
+    tap(screen.getByLabelText("Descripción"));
+    viewport.width = 600;
+    viewport.set(LAYOUT - 336);
+    expect(memory()[KEY_TEXT()]).toBeUndefined();
+    viewport.width = window.innerWidth;
+    viewport.set(LAYOUT - 337);
+    expect(memory()[KEY_TEXT()]).toBe(337);
+  });
+
+  it("un botón tocado que después enfoca un campo (Guardar con errores) no anticipa", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    remember(336);
+    renderSheet();
+    const save = screen.getByRole("button", { name: "Guardar" });
+    const description = screen.getByLabelText("Descripción");
+    const down = new Event("pointerdown", { bubbles: true });
+    Object.defineProperty(down, "pointerType", { value: "touch" });
+    act(() => { save.dispatchEvent(down); });
+    touch(save, "touchstart");
+    touch(save, "touchend");
+    act(() => description.focus());
+    act(() => { fireEvent.click(save); });
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(lifts(336)).toHaveLength(0);
+  });
+
+  it("de texto a numérico antes de que llegue el teclado: la medida se guarda con la clave del campo de ahora", () => {
+    remember(336, 291);
+    renderSheet();
+    const description = screen.getByLabelText("Descripción");
+    const amount = screen.getByLabelText("Monto");
+    tap(description);
+    act(() => { fireEvent.blur(description, { relatedTarget: amount }); });
+    act(() => amount.focus());
+    viewport.set(LAYOUT - 340);
+    expect(memory()[KEY_NUM()]).toBe(340);
+    expect(memory()[KEY_TEXT()]).toBe(336);
+  });
+
+  it("con «Reducir movimiento», la anticipación coloca la hoja de una vez, sin animación", () => {
+    state.reduced = true;
+    remember(336);
+    const { sheet } = renderSheet();
+    tap(screen.getByLabelText("Descripción"));
+    expect(state.animate).toHaveLength(0);
+    expect(sheet.style.bottom).toBe("336px");
+  });
+
+  it("al cruzar 768 px (pasa a diálogo) con la anticipación pendiente, deja de esperar el teclado: no guarda 0", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let wide = false;
+    const media = new Set<() => void>();
+    vi.stubGlobal("matchMedia", (query: string) => ({ get matches() { return wide && query === "(min-width: 768px)"; }, media: query, addEventListener: (_: string, l: () => void) => media.add(l), removeEventListener: (_: string, l: () => void) => media.delete(l) }));
+    remember(336);
+    render(<BottomSheet open onOpenChange={() => {}} title="Anotar" bare adaptive><label htmlFor="d">Descripción</label><input id="d" /></BottomSheet>);
+    tap(screen.getByLabelText("Descripción"));
+    expect(lifts(336)).toHaveLength(1);
+    wide = true;
+    act(() => { for (const listener of media) listener(); });
+    expect(document.querySelector("[data-modal]")).not.toBeNull();
+    act(() => { vi.advanceTimersByTime(800); });
+    expect(memory()[KEY_TEXT()]).toBe(336);
+  });
+
+  it("al cerrar la hoja con la anticipación pendiente, no queda nada esperando: no guarda 0", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    remember(336);
+    const ui = (open: boolean) => <BottomSheet open={open} onOpenChange={() => {}} title="Anotar" bare><label htmlFor="d">Descripción</label><input id="d" /></BottomSheet>;
+    const { rerender } = render(ui(true));
+    tap(screen.getByLabelText("Descripción"));
+    expect(lifts(336)).toHaveLength(1);
+    rerender(ui(false));
+    act(() => { vi.advanceTimersByTime(800); });
+    expect(memory()[KEY_TEXT()]).toBe(336);
   });
 });

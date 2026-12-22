@@ -15,69 +15,109 @@
 
 ## Qué cambia (solo iOS, solo como hoja)
 
-1. **La página no se desplaza al enfocar.** Al pasar el foco a un campo de la hoja, se vuelve a enfocar con `preventScroll` durante el `blur` del anterior. Con «Listo», el foco pasa a la hoja, así que el siguiente toque vuelve a ser un cambio de foco. Es la técnica de React Aria (`overlays/usePreventScroll.ts`, consultado el 22 dic 2026). La de vaul (`use-prevent-scroll.ts`: cancelar `touchend` y enfocar a mano) pierde la posición del cursor y no se usa. No se agregan dependencias.
-2. **La hoja se anticipa al teclado.** Al tocar un campo con el teclado cerrado, sube ya con el último alto medido en ese teléfono, esa orientación y ese tipo de teclado (numérico o de texto). El alto se guarda en `localStorage` (`juntia:teclado`) y no sale del dispositivo. Cuando llega la medida real, manda ella; si es menor, se espera hasta 600 ms (el plazo de React Aria) por la medida completa. **La primera vez**, sin medida, no se anticipa: la hoja sube con el aviso del teclado. **Sin teclado en 600 ms** (un teclado físico), baja y se recuerda 0, así que no se vuelve a anticipar. No anticipan el foco sin toque (al abrir la hoja), los selectores de fecha y hora, ni el zoom con dos dedos. La subida empieza con el `click` del toque, no antes, para que el toque no caiga en otro elemento.
+1. **La página no se desplaza al enfocar.** Al pasar el foco a un campo de la hoja, se vuelve a enfocar con `preventScroll` durante el `blur` del anterior. Con «Listo», el foco pasa a la hoja, así que el siguiente toque vuelve a ser un cambio de foco. Es parte de la técnica de React Aria (`overlays/usePreventScroll.ts`, consultado el 22 dic 2026). Difiere en tres cosas: React Aria también bloquea `touchmove` fuera de las áreas desplazables, reemplaza `focus()` en todos los elementos y, con «Listo», mueve el foco dentro del mismo `blur`. Aquí no se bloquea `touchmove` (el zoom con dos dedos sigue), no se toca `focus()` fuera de la hoja y, con «Listo», el foco se mueve en el cuadro siguiente. **Límite:** el campo que ya tenía el foco al abrir (el monto de Anotar) no pasa por ese `blur`, así que iOS aún podría desplazar la página al tocarlo. En el arnés no lo hace, porque el monto está arriba. No hay un arreglo pequeño y seguro ([V]). La de vaul (`use-prevent-scroll.ts`: cancelar `touchend` y enfocar a mano) pierde la posición del cursor y no se usa. No se agregan dependencias.
+2. **La hoja se anticipa al teclado.** Al tocar un campo con el teclado cerrado, sube ya con el último alto medido en ese teléfono, esa orientación y ese tipo de teclado (numérico o de texto). El alto se guarda en `localStorage` (`juntia:teclado`): un objeto con el alto en px por tamaño de pantalla y tipo de teclado, por ejemplo `{"390x844|text": 336}`. No identifica a nadie, no sale del dispositivo y **no se borra al cerrar sesión**, porque es del teléfono, no de la cuenta. No se guarda una medida imposible (más del 80 % del alto) ni una tomada a mitad de un giro. Cuando llega la medida real, manda ella; si es menor, se espera hasta 600 ms (el plazo de React Aria) por la medida completa. **La primera vez**, sin medida, no se anticipa: la hoja sube con el aviso del teclado. **Sin teclado en 600 ms** (un teclado físico), baja y se recuerda 0, así que no se vuelve a anticipar. No anticipan un deslizamiento, el foco sin toque (al abrir la hoja), el foco que llega después de tocar otro control (Guardar con errores), los selectores de fecha y hora ni el zoom con dos dedos. La subida empieza con el `click` del toque, no antes, para que el toque no caiga en otro elemento.
 3. **Un solo movimiento.** El borde sube con el tween `keyboard` (250 ms, salida cúbica; aproximación, [V]). El alto va enganchado a él (#213) y el área se desplaza hasta el campo **en los mismos cuadros**, no al final.
 4. **Al pasar de un campo a otro** con el teclado abierto, el desplazamiento es suave.
 
 Android, escritorio, el diálogo desde 768 px, el cierre (spring `sheet`) y «Reducir movimiento» (todo inmediato) no cambian.
 
+## Revisión independiente sobre `fcc9a310`
+
+| Hallazgo | Qué se hizo |
+| --- | --- |
+| MAYOR 1 · Deslizar desde un campo ya enfocado levantaba la hoja sin teclado | Se guarda el punto del `touchstart`. Si el dedo se mueve más de 10 px, no es un toque. Sobre el campo ya enfocado, la anticipación exige el `click` del toque, sin plazo de respaldo. |
+| MAYOR 2 · Con `localStorage` bloqueado, la hoja no subía con el teclado | El almacenamiento se lee dentro del `try`, y la medida se guarda después de colocar la hoja. |
+| MAYOR 3 · Se guardaban y usaban alturas imposibles | Tope al leer y al escribir: más de 100 px y no más del 80 % del alto del layout. El revisor propuso cerca del 65 %, pero en horizontal, con la barra de formulario de Safari, un teclado real llega a cerca del 72–76 % (estimación, [V]). Tampoco se guarda nada si el viewport visual no tiene el ancho del layout (a mitad de un giro) o hay zoom. |
+| NIT · La hoja peleaba con el dedo | Si la persona desplaza el área durante el movimiento, la hoja deja de escribir el desplazamiento. |
+| NIT · Foco programático tras tocar un botón | Solo anticipa si el toque fue en el campo o en su etiqueta. |
+| NIT · Clave equivocada | La medida se guarda con la clave del campo enfocado cuando llega el teclado. |
+| NIT · El monto ya enfocado al abrir | No hay un arreglo pequeño y seguro. Queda escrito como límite, con [V], aquí y en `COMPONENT_SPECIFICATIONS.md`. |
+| NIT · `flushSync` en `settle` | Se quitó. `settle` corre en un `blur`, y un `blur` puede llegar a mitad de un commit de React (al quitar el campo enfocado). Bajar la hoja un cuadro después no se nota. |
+| Además | Al cruzar 768 px (la hoja pasa a diálogo) con la anticipación pendiente, deja de esperar el teclado. |
+
+Pruebas nuevas: deslizamiento, toque sobre el campo enfocado, acceso bloqueado (el getter lanza), alturas imposibles al leer y al escribir, giro, botón que enfoca, clave, «Reducir movimiento» con anticipación, cruzar 768 px y cerrar con la anticipación pendiente, y el dedo durante el movimiento. **9 fallan con `fcc9a310`**, entre ellas todas las de los tres MAYOR.
+
 ## Antes (`dca630a2`) → después
 
 «Mov.» cuenta los tramos de movimiento: un cambio de sentido o una pausa de dos o más cuadros empieza otro tramo. «Teclado sobre la hoja» es lo máximo que el teclado tapó del borde inferior de la hoja. «Hueco» es lo máximo que la hoja fue por delante del teclado. Avisos del teclado simulados: **A**, un `resize` al empezar (lo que documenta React Aria para WebKit); **B**, uno al terminar (250 ms); **C**, uno al empezar sin la barra de sugerencias (−44 px) y otro con ella a los 300 ms. «Con medida» significa que la memoria ya tenía el alto de una apertura anterior (336 px de texto y 291 px numérico).
+
+Medido con el código final, después de la revisión. Entre una corrida y otra, el teclado sobre la hoja y el hueco varían unos ±40 px y los tiempos ±20 ms, porque el arnés depende de los cuadros de Chromium.
 
 **Movimiento normal**
 
 | Aviso | Campo | Memoria | Desplazamiento de iOS | Mov. del borde superior | Mov. del campo | Teclado sobre la hoja (máx.) | Hueco bajo la hoja (máx.) | Quieta a los |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A | descripción | primera vez | 184 px → **0 px** | 3 → **1** | 4 → **1** | 112 px → **69 px** | 0 px → **0 px** | 433 ms → **256 ms** |
-| A | descripción | con medida | 184 px → **0 px** | 3 → **1** | 4 → **1** | 108 px → **43 px** | 0 px → **0 px** | 431 ms → **246 ms** |
-| A | monto | primera vez | 0 px → **0 px** | 1 → **1** | 1 → **1** | 112 px → **60 px** | 0 px → **0 px** | 284 ms → **235 ms** |
-| A | monto | con medida | 0 px → **0 px** | 1 → **1** | 1 → **1** | 118 px → **0 px** | 0 px → **55 px** | 283 ms → **204 ms** |
-| B | descripción | primera vez | 184 px → **0 px** | 2 → **1** | 3 → **1** | 153 px → **336 px** | 0 px → **0 px** | 668 ms → **501 ms** |
-| B | descripción | con medida | 184 px → **0 px** | 2 → **1** | 3 → **1** | 153 px → **24 px** | 0 px → **32 px** | 667 ms → **245 ms** |
-| B | monto | primera vez | 0 px → **0 px** | 1 → **1** | 1 → **1** | 291 px → **291 px** | 0 px → **0 px** | 517 ms → **484 ms** |
-| B | monto | con medida | 0 px → **0 px** | 1 → **1** | 1 → **1** | 291 px → **0 px** | 0 px → **78 px** | 534 ms → **203 ms** |
-| C | descripción | primera vez | 184 px → **0 px** | 1 → **1** | 2 → **2** | 98 px → **148 px** | 0 px → **0 px** | 717 ms → **525 ms** |
-| C | descripción | con medida | 184 px → **0 px** | 1 → **1** | 2 → **1** | 103 px → **19 px** | 0 px → **22 px** | 738 ms → **250 ms** |
-| C | monto | primera vez | 0 px → **0 px** | 1 → **1** | 1 → **1** | 143 px → **95 px** | 0 px → **0 px** | 341 ms → **250 ms** |
-| C | monto | con medida | 0 px → **0 px** | 1 → **1** | 1 → **1** | 184 px → **0 px** | 0 px → **73 px** | 371 ms → **183 ms** |
+| A | descripción | primera vez | 184 px → **0 px** | 3 → **1** | 4 → **1** | 112 px → **108 px** | 0 px → **0 px** | 433 ms → **266 ms** |
+| A | descripción | con medida | 184 px → **0 px** | 3 → **1** | 4 → **1** | 108 px → **6 px** | 0 px → **74 px** | 431 ms → **226 ms** |
+| A | monto | primera vez | 0 px → **0 px** | 1 → **1** | 1 → **1** | 112 px → **126 px** | 0 px → **0 px** | 284 ms → **252 ms** |
+| A | monto | con medida | 0 px → **0 px** | 1 → **1** | 1 → **1** | 118 px → **0 px** | 0 px → **70 px** | 283 ms → **199 ms** |
+| B | descripción | primera vez | 184 px → **0 px** | 2 → **1** | 3 → **1** | 153 px → **336 px** | 0 px → **0 px** | 668 ms → **508 ms** |
+| B | descripción | con medida | 184 px → **0 px** | 2 → **1** | 3 → **1** | 153 px → **20 px** | 0 px → **23 px** | 667 ms → **242 ms** |
+| B | monto | primera vez | 0 px → **0 px** | 1 → **1** | 1 → **1** | 291 px → **291 px** | 0 px → **0 px** | 517 ms → **468 ms** |
+| B | monto | con medida | 0 px → **0 px** | 1 → **1** | 1 → **1** | 291 px → **0 px** | 0 px → **58 px** | 534 ms → **202 ms** |
+| C | descripción | primera vez | 184 px → **0 px** | 1 → **2** | 2 → **2** | 98 px → **91 px** | 0 px → **0 px** | 717 ms → **522 ms** |
+| C | descripción | con medida | 184 px → **0 px** | 1 → **1** | 2 → **1** | 103 px → **21 px** | 0 px → **23 px** | 738 ms → **248 ms** |
+| C | monto | primera vez | 0 px → **0 px** | 1 → **1** | 1 → **1** | 143 px → **80 px** | 0 px → **0 px** | 341 ms → **250 ms** |
+| C | monto | con medida | 0 px → **0 px** | 1 → **1** | 1 → **1** | 184 px → **0 px** | 0 px → **74 px** | 371 ms → **200 ms** |
 
 **Con «Reducir movimiento»**
 
 | Aviso | Campo | Memoria | Desplazamiento de iOS | Mov. del borde superior | Mov. del campo | Teclado sobre la hoja (máx.) | Hueco bajo la hoja (máx.) | Quieta a los |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A | descripción | primera vez | 184 px → **0 px** | 1 → **1** | 1 → **1** | 0 px → **1 px** | 297 px → **281 px** | 10 ms → **15 ms** |
+| A | descripción | primera vez | 184 px → **0 px** | 1 → **1** | 1 → **1** | 0 px → **1 px** | 297 px → **263 px** | 10 ms → **20 ms** |
 | A | descripción | con medida | 184 px → **0 px** | 1 → **0** | 1 → **0** | 1 px → **0 px** | 268 px → **335 px** | 18 ms → **0 ms** |
-| A | monto | primera vez | 0 px → **0 px** | 1 → **1** | 1 → **1** | 1 px → **0 px** | 236 px → **237 px** | 17 ms → **17 ms** |
-| A | monto | con medida | 0 px → **0 px** | 1 → **0** | 1 → **0** | 1 px → **0 px** | 236 px → **289 px** | 17 ms → **0 ms** |
-| B | descripción | primera vez | 184 px → **0 px** | 2 → **1** | 1 → **1** | 153 px → **336 px** | 0 px → **0 px** | 281 ms → **292 ms** |
-| B | descripción | con medida | 184 px → **0 px** | 2 → **0** | 1 → **0** | 153 px → **0 px** | 0 px → **332 px** | 279 ms → **0 ms** |
-| B | monto | primera vez | 0 px → **0 px** | 1 → **1** | 1 → **1** | 291 px → **291 px** | 0 px → **0 px** | 325 ms → **305 ms** |
+| A | monto | primera vez | 0 px → **0 px** | 1 → **1** | 1 → **1** | 1 px → **2 px** | 236 px → **241 px** | 17 ms → **15 ms** |
+| A | monto | con medida | 0 px → **0 px** | 1 → **0** | 1 → **0** | 1 px → **0 px** | 236 px → **290 px** | 17 ms → **0 ms** |
+| B | descripción | primera vez | 184 px → **0 px** | 2 → **1** | 1 → **1** | 153 px → **336 px** | 0 px → **0 px** | 281 ms → **275 ms** |
+| B | descripción | con medida | 184 px → **0 px** | 2 → **0** | 1 → **0** | 153 px → **0 px** | 0 px → **336 px** | 279 ms → **0 ms** |
+| B | monto | primera vez | 0 px → **0 px** | 1 → **1** | 1 → **1** | 291 px → **291 px** | 0 px → **0 px** | 325 ms → **286 ms** |
 | B | monto | con medida | 0 px → **0 px** | 1 → **0** | 1 → **0** | 291 px → **0 px** | 0 px → **290 px** | 281 ms → **0 ms** |
-| C | descripción | primera vez | 184 px → **0 px** | 1 → **1** | 2 → **2** | 44 px → **44 px** | 155 px → **178 px** | 317 ms → **328 ms** |
-| C | descripción | con medida | 184 px → **0 px** | 1 → **0** | 2 → **0** | 44 px → **0 px** | 151 px → **336 px** | 327 ms → **0 ms** |
-| C | monto | primera vez | 0 px → **0 px** | 1 → **1** | 1 → **1** | 44 px → **44 px** | 175 px → **135 px** | 23 ms → **37 ms** |
+| C | descripción | primera vez | 184 px → **0 px** | 1 → **1** | 2 → **2** | 44 px → **44 px** | 155 px → **212 px** | 317 ms → **316 ms** |
+| C | descripción | con medida | 184 px → **0 px** | 1 → **0** | 2 → **0** | 44 px → **0 px** | 151 px → **334 px** | 327 ms → **0 ms** |
+| C | monto | primera vez | 0 px → **0 px** | 1 → **1** | 1 → **1** | 44 px → **44 px** | 175 px → **192 px** | 23 ms → **17 ms** |
 | C | monto | con medida | 0 px → **0 px** | 1 → **0** | 1 → **0** | 44 px → **0 px** | 124 px → **290 px** | 42 ms → **0 ms** |
 
 Al final de cada caso, la hoja queda donde quedaba en `dca630a2`: el borde superior a 68 px, el inferior sobre el teclado y el campo a la vista.
 
 **Lo que no mejora, o empeora.**
+- **Primera vez con el aviso A:** el teclado tapa la hoja casi lo mismo que antes (108 frente a 112 px) mientras el tween la alcanza, pero en un solo movimiento y sin el desplazamiento de la página.
+- **Primera vez con el aviso C** (dos avisos): el borde puede hacer dos tramos, uno por aviso, como antes.
 - **Primera vez con el aviso B:** sin memoria y sin aviso hasta los 250 ms, la hoja espera abajo mientras sube el teclado (lo tapa entero). Antes, el desplazamiento de iOS subía la página y se veía una parte. Según React Aria, WebKit no avisa así; desde la segunda apertura ya hay medida.
-- **Con medida, la hoja va algo por delante del teclado** (22–78 px de hueco): la curva del teclado del arnés es una suposición. En el iPhone es lo que hay que mirar.
+- **Con medida, la hoja va algo por delante del teclado** (23–74 px de hueco): la curva del teclado del arnés es una suposición. En el iPhone es lo que hay que mirar.
 - **Con «Reducir movimiento» y con medida**, la hoja sube de golpe con el toque, antes del primer cuadro medido (por eso marca 0 movimientos y el hueco es el teclado entero mientras sube). Es el comportamiento pedido para movimiento reducido: inmediato.
 
 ## Pruebas
 
-- `src/components/ui/bottom-sheet-ios-keyboard.test.tsx` (jsdom con el agente de usuario de iOS): 14 pruebas. **10 fallan con `dca630a2`** (el `preventScroll` en el `blur`, el foco a la hoja con «Listo», la anticipación, la medida mayor, la medida menor, el plazo, la primera vez, la salida del campo y el desplazamiento a la par). Las 4 restantes son guardas que ya pasaban: Android ×2, sin toque y el selector de fecha.
+- `src/components/ui/bottom-sheet-ios-keyboard.test.tsx` (jsdom con el agente de usuario de iOS): 26 pruebas (12 de la revisión). De las 14 primeras, **10 fallan con `dca630a2`** (el `preventScroll` en el `blur`, el foco a la hoja con «Listo», la anticipación, la medida mayor, la medida menor, el plazo, la primera vez, la salida del campo y el desplazamiento a la par). Las 4 restantes son guardas que ya pasaban: Android ×2, sin toque y el selector de fecha.
 - `src/components/ui/keyboard-anticipation.test.ts`: la detección de iOS, los campos que abren teclado y la memoria.
+- `src/app/(internal)/interno/primitivos/keyboard-sheet-demo.test.tsx`: la hoja de prueba para el iPhone (abre, muestra y borra la medida, el botón del pie solo cierra). En el arnés, tocar su campo de abajo con la medida guardada: el borde superior no se mueve, el campo se mueve una vez y termina a la vista sobre el teclado.
 - El arnés no queda en el repositorio: es un andamio local (Vite con stubs del servidor). Su copia está fuera del repo.
 
 ## Para probar en el iPhone
 
-1. Abrir Anotar y tocar **Descripción**. La hoja debería subir una sola vez, junto con el teclado, sin bajar ni volver a subir.
-2. Cerrar con «Listo» y tocar **Descripción** otra vez: con la medida ya guardada, la hoja debería ir a la par del teclado desde el primer cuadro.
-3. Tocar el **monto** (ya enfocado al abrir): el teclado numérico debería abrir con el primer toque y la hoja subir a la par.
-4. Pasar de monto a descripción y volver: sin saltos; el cursor donde se tocó.
-5. Girar a horizontal con el teclado abierto, y cerrar la hoja con el teclado abierto.
-6. Con un teclado Bluetooth, si hay uno a mano: la hoja no debe quedarse arriba.
+Primero en la página de prueba de la vista previa del PR. No pide entrar a Juntia, no guarda nada y no toca ninguna base de datos. En producción no existe.
+
+**Cómo llegar**
+
+- En el iPhone, abrir en Safari el enlace de la vista previa con `/interno/primitivos` al final. El enlace está en el PR.
+- Si Vercel pide iniciar sesión, entrar con la cuenta de Vercel del dueño del repositorio.
+- Bajar hasta «BottomSheet con teclado» y tocar «Abrir la hoja de prueba».
+- Para repetir «la primera vez», cerrar la hoja y tocar «Borrar la medida guardada». Una captura de la medida guardada nos sirve.
+
+**Los pasos**
+
+1. Tocar «Nota de prueba», el campo de abajo. La hoja y el campo suben en un solo movimiento.
+2. Tocar «Listo» en el teclado y tocar el campo otra vez. El teclado abre al primer toque y no hay saltos.
+3. Poner el dedo sobre un campo y deslizar sin soltar en el mismo sitio. La hoja no sube.
+4. Pasar del monto al texto y volver, varias veces. Tocar en medio de una palabra: el cursor queda ahí. Probar doble toque y toque largo.
+5. Con el teclado abierto, tocar «Yo / Nosotros» y el botón de abajo. Responden al primer toque.
+6. Girar el teléfono con el teclado abierto y volver. Cerrar la hoja y volver a abrirla.
+7. Si hay forma: dictado, y un teclado Bluetooth (con él, la hoja no se queda levantada).
+
+**Después del merge, en la app**
+
+- Lo mismo en Anotar y en Nueva meta, sin guardar.
+- Lo mismo con la app instalada, abierta desde el ícono.
+
+Si algo salta, ayuda mucho un video de la pantalla y el número del paso.
