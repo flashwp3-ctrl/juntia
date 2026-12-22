@@ -6,6 +6,8 @@
   --color-category-market-fg: var(--category-market-fg);
   --color-category-restaurants-bg: var(--category-restaurants-bg);
   --color-category-restaurants-fg: var(--category-restaurants-fg);
+  --color-category-delivery-bg: var(--category-delivery-bg);
+  --color-category-delivery-fg: var(--category-delivery-fg);
   --color-category-home-bg: var(--category-home-bg);
   --color-category-home-fg: var(--category-home-fg);
   --color-category-transport-bg: var(--category-transport-bg);

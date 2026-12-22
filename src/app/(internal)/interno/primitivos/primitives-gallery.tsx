@@ -6,7 +6,7 @@ import { AppIcon, type AppIconName, type AppIconWeight } from "@/components/ui/a
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, type BadgeStatus } from "@/components/ui/badge";
 import { Button, type ButtonVariant } from "@/components/ui/button";
-import { CategoryIcon, categories, type Category } from "@/components/ui/category-icon";
+import { CategoryIcon, CATEGORY_KEYS } from "@/components/ui/category-icon";
 import { Input } from "@/components/ui/input";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
 import { copy } from "@/lib/copy/es";
@@ -18,7 +18,7 @@ const showcaseIcons: readonly AppIconName[] = ["house-simple", "receipt", "flag-
 const statusIcons: readonly AppIconName[] = ["warning", "warning-circle", "check-circle", "clock", "lock-simple", "caret-left"];
 const badgeStatuses: readonly BadgeStatus[] = ["pending", "settled", "exceeded", "nearLimit", "private"];
 const buttonVariants: readonly ButtonVariant[] = ["primary", "secondary", "ghost", "danger"];
-const categoryKeys = Object.keys(categories) as Category[];
+const categoryKeys = CATEGORY_KEYS;
 
 // Input va sobre surface.raised y AmountInput sobre surface.overlay (hojas y diálogos): axe audita el error y el
 // placeholder sobre las dos superficies (F17-1).

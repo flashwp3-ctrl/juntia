@@ -2,14 +2,13 @@
 // Criterios literales: contracts/dataset.md D-1, sus variantes de presupuesto, D-2 y D-4, y los límites de research R4.
 // En rojo hasta T032. Importes en unidades menores (pesos × 100), como el resto del dominio.
 import { MAX_COP_PESOS } from "../money";
-import { computePlanFigures, computePrivatePlanFigures, invariants, planFigures, privatePlanFigures, type PlanExpenseInput } from "./figures";
+import { CATEGORY_SORT_ORDER, computePlanFigures, computePrivatePlanFigures, invariants, planFigures, privatePlanFigures, type PlanExpenseInput } from "./figures";
 import { D1, D1_BUDGET_VARIANTS, D2, D4, PEOPLE } from "../golden/outings-2026";
 
 const SARA = PEOPLE.sara.id, TOMAS = PEOPLE.tomas.id;
 const MEMBERS = [{ userId: SARA, joinOrder: 1 }, { userId: TOMAS, joinOrder: 2 }];
 const m = (pesos: bigint) => pesos * 100n;
 const who = (key: "sara" | "tomas") => (key === "sara" ? SARA : TOMAS);
-const SORT_ORDER: Record<string, number> = { market: 1, restaurants: 2, home: 3, transport: 4, health: 5, entertainment: 6, shopping: 7, services: 8, other: 13 };
 
 type FixtureLike = { category: string; amount: bigint; payer: "sara" | "tomas" | "ana"; scope: string; allocation?: { sara: bigint; tomas: bigint };
   voided?: boolean; tagged?: boolean; goalUsage?: Readonly<Record<string, bigint>> };
@@ -23,7 +22,7 @@ const inputs = (rows: readonly FixtureLike[]): PlanExpenseInput[] => rows
   }));
 
 describe("D-1 · Cartagena (US-2, escenarios 1–4)", () => {
-  const f = computePlanFigures({ expenses: inputs(D1.expenses), budgetMinor: m(D1.budget), members: MEMBERS, categorySortOrder: SORT_ORDER });
+  const f = computePlanFigures({ expenses: inputs(D1.expenses), budgetMinor: m(D1.budget), members: MEMBERS, categorySortOrder: CATEGORY_SORT_ORDER });
   it("total 2.400.000: V1 anulado, P1 privado y N1 sin plan fuera", () => expect(f.total).toBe(m(D1.expected.total)));
   it("presupuesto: within, 80 % y «Quedan 600.000»", () => {
     expect(f.budget).toEqual({ state: "within", percent: 80, remainingMinor: m(600_000n), exceededMinor: null });
@@ -46,7 +45,7 @@ describe("Variantes de presupuesto sobre D-1", () => {
     it(v.name, () => {
       const extra = v.c7 === null ? [] : [{ category: "transport", amount: v.c7, payer: "sara" as const, scope: "shared", tagged: true,
         allocation: { sara: v.c7 / 2n, tomas: v.c7 / 2n } }];
-      const f = computePlanFigures({ expenses: inputs([...D1.expenses, ...extra]), budgetMinor: v.name === "none" ? null : m(D1.budget), members: MEMBERS, categorySortOrder: SORT_ORDER });
+      const f = computePlanFigures({ expenses: inputs([...D1.expenses, ...extra]), budgetMinor: v.name === "none" ? null : m(D1.budget), members: MEMBERS, categorySortOrder: CATEGORY_SORT_ORDER });
       expect(f.total).toBe(m(v.total));
       if (v.name === "none") expect(f.budget).toBeNull(); // sin barra, ni restante, ni exceso, ni «$0» (DEC-R01)
       if (v.name === "near") expect(f.budget).toMatchObject({ state: "near", remainingMinor: m(v.remaining!) });
@@ -56,7 +55,7 @@ describe("Variantes de presupuesto sobre D-1", () => {
 });
 
 describe("D-2 · Boda de Ana (US-2, escenario 6; Q24)", () => {
-  const f = computePlanFigures({ expenses: inputs(D2.expenses), budgetMinor: null, members: MEMBERS, categorySortOrder: SORT_ORDER });
+  const f = computePlanFigures({ expenses: inputs(D2.expenses), budgetMinor: null, members: MEMBERS, categorySortOrder: CATEGORY_SORT_ORDER });
   it("total 860.000 y el regalo completo en su categoría", () => {
     expect(f.total).toBe(m(D2.expected.total));
     expect(f.categories.find((c) => c.categoryId === "shopping")?.amountMinor).toBe(m(D2.expected.shopping));
@@ -75,7 +74,7 @@ describe("D-2 · Boda de Ana (US-2, escenario 6; Q24)", () => {
 describe("D-4 · plan_share con uso de meta, en los tres modos (F95-2)", () => {
   for (const c of D4) {
     it(c.name, () => {
-      const f = computePlanFigures({ budgetMinor: null, members: MEMBERS, categorySortOrder: SORT_ORDER, expenses: [{
+      const f = computePlanFigures({ budgetMinor: null, members: MEMBERS, categorySortOrder: CATEGORY_SORT_ORDER, expenses: [{
         amountMinor: m(c.a), categoryId: "shopping", payerUserId: SARA,
         allocations: [{ userId: SARA, amountMinor: m(c.allocation.sara) }, { userId: TOMAS, amountMinor: m(c.allocation.tomas) }],
         goalUsage: [{ goalId: "g", goalName: "Regalos", usedMinor: m(c.u) }] }] });
@@ -87,7 +86,7 @@ describe("D-4 · plan_share con uso de meta, en los tres modos (F95-2)", () => {
 });
 
 describe("Límites de research R4: aritmética entera exacta", () => {
-  const one = (a: bigint, sara: bigint, u: bigint) => computePlanFigures({ budgetMinor: null, members: MEMBERS, categorySortOrder: SORT_ORDER, expenses: [{
+  const one = (a: bigint, sara: bigint, u: bigint) => computePlanFigures({ budgetMinor: null, members: MEMBERS, categorySortOrder: CATEGORY_SORT_ORDER, expenses: [{
     amountMinor: m(a), categoryId: "other", payerUserId: SARA,
     allocations: [{ userId: SARA, amountMinor: m(sara) }, { userId: TOMAS, amountMinor: m(a - sara) }],
     goalUsage: u === 0n ? [] : [{ goalId: "g", goalName: "Meta", usedMinor: m(u) }] }] });
@@ -104,7 +103,7 @@ describe("Límites de research R4: aritmética entera exacta", () => {
   it("una asignación de 0 da 0", () => expect(one(400_000n, 400_000n, 100_000n).share[TOMAS]).toBe(0n));
   it("200 gastos de A máximo: la suma cabe y conserva las igualdades", () => {
     const expenses = 200;
-    const f = computePlanFigures({ budgetMinor: null, members: MEMBERS, categorySortOrder: SORT_ORDER, expenses: [...Array(expenses).keys()].map(() => ({
+    const f = computePlanFigures({ budgetMinor: null, members: MEMBERS, categorySortOrder: CATEGORY_SORT_ORDER, expenses: [...Array(expenses).keys()].map(() => ({
       amountMinor: m(max), categoryId: "other", payerUserId: SARA,
       allocations: [{ userId: SARA, amountMinor: m(max / 2n + 1n) }, { userId: TOMAS, amountMinor: m(max / 2n) }],
       goalUsage: [{ goalId: "g", goalName: "Meta", usedMinor: m(1n) }] })) });
@@ -118,7 +117,7 @@ describe("Límites de research R4: aritmética entera exacta", () => {
 describe("Plan privado · total, desglose y presupuesto, sin Quién pagó", () => {
   const categories = [{ categoryId: "transport", amountMinor: m(60_000n) }, { categoryId: "market", amountMinor: m(85_000n) }];
   it("total 145.000, desglose 59/41 de mayor a menor, dentro del presupuesto de 200.000", () => {
-    const f = computePrivatePlanFigures({ categories, budgetMinor: m(200_000n), categorySortOrder: SORT_ORDER });
+    const f = computePrivatePlanFigures({ categories, budgetMinor: m(200_000n), categorySortOrder: CATEGORY_SORT_ORDER });
     expect(f.total).toBe(m(145_000n));
     expect(f.categories).toEqual([{ categoryId: "market", amountMinor: m(85_000n), percent: 59 }, { categoryId: "transport", amountMinor: m(60_000n), percent: 41 }]);
     expect(f.budget).toEqual({ state: "within", percent: 72, remainingMinor: m(55_000n), exceededMinor: null });

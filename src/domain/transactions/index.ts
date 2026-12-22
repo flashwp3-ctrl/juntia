@@ -3,6 +3,8 @@ export type TransactionType = "expense" | "income";
 export type TransactionStatus = "active" | "voided";
 export const CATEGORY_CATALOG = [
   { id: "market", kind: "expense" }, { id: "restaurants", kind: "expense" },
+  // Alejandro, 21 dic 2026 («sí, agrega Domicilios antes de T092»): la comida lista pedida por app, junto a Restaurantes.
+  { id: "delivery", kind: "expense" },
   { id: "home", kind: "expense" }, { id: "transport", kind: "expense" },
   { id: "health", kind: "expense" }, { id: "entertainment", kind: "expense" },
   { id: "shopping", kind: "expense" }, { id: "services", kind: "expense" },

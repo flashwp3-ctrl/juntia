@@ -209,12 +209,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
   });
 }
 
-// UX lote 1, cambio 2 (definitivo; comp 06, opción 1c), con la variante «06b · 4 × 3» de los fundadores del 22 nov 2026. Las 11
-// categorías a la vista sin interactuar, en la misma casilla en 360, 390 y 1440 px, en los dos temas: 4 columnas × 3 filas, con
-// «Otra» la última y a dos casillas, 208 px de alto (el de antes, por el teclado del iPhone), objetivos de al menos 44 px, ninguna
+// UX lote 1, cambio 2 (definitivo; comp 06, opción 1c), con la variante «06b · 4 × 3» de los fundadores del 22 nov 2026. Las 12
+// categorías (con Domicilios, 21 dic 2026) a la vista sin interactuar, en la misma casilla en 360, 375, 390 y 1440 px, en los dos
+// temas: 4 columnas × 3 filas llenas, con «Otra» la última y de una casilla, 208 px de alto (el de antes, por el teclado del iPhone), objetivos de al menos 44 px, ninguna
 // etiqueta cortada ni partida y ninguna superposición entre celdas ni con la descripción, la fecha o «Solo tú».
 for (const scheme of ["light", "dark"] as const) {
-  for (const width of [360, 390, 1440]) {
+  for (const width of [360, 375, 390, 1440]) {
     test(`UX 2: rejilla de 4 × 3 fija, sin superposiciones (${width} px, ${scheme})`, async ({ browser, baseURL }, testInfo) => {
       const user = await seedUser({ role: `rejilla-${scheme}-${width}`, index: testInfo.parallelIndex });
       const context = await browser.newContext({ baseURL, serviceWorkers: "block", colorScheme: scheme, viewport: { width, height: width < 700 ? 844 : 900 }, reducedMotion: "reduce" });
@@ -225,8 +225,8 @@ for (const scheme of ["light", "dark"] as const) {
       const group = sheet.getByRole("radiogroup", { name: copy.annotate.category });
       await expect(group).toBeVisible();
       const radios = group.getByRole("radio");
-      await expect(radios).toHaveCount(11);
-      const order = ["market", "restaurants", "home", "transport", "health", "entertainment", "shopping", "services", "office", "clothing", "other"] as const;
+      await expect(radios).toHaveCount(12);
+      const order = ["market", "restaurants", "delivery", "home", "transport", "health", "entertainment", "shopping", "services", "office", "clothing", "other"] as const;
       await expect(radios).toHaveText(order.map((id) => copy.categories[id]));
       for (const radio of await radios.all()) await expect(radio).toBeVisible();
       const box = async (locator: ReturnType<Page["locator"]>) => (await locator.boundingBox())!;
@@ -236,13 +236,14 @@ for (const scheme of ["light", "dark"] as const) {
       cells.forEach((cell, index) => {
         expect(cell.height, `alto de la celda ${index}`).toBeGreaterThanOrEqual(44);
         expect(cell.width, `ancho de la celda ${index}`).toBeGreaterThanOrEqual(44);
-        // Misma casilla: columna y fila salen del orden, no del contenido. «Otra» (la 11.ª) empieza en la tercera columna y llega
-        // al borde derecho de la cuarta.
+        // Misma casilla: columna y fila salen del orden, no del contenido. Las 12 llenan las 4 × 3; «Otra» (la 12.ª) es la última
+        // de la cuarta columna.
         expect(Math.abs(cell.x - cells[index % 4].x), `columna de la celda ${index}`).toBeLessThanOrEqual(1);
         expect(Math.abs(cell.y - cells[Math.floor(index / 4) * 4].y), `fila de la celda ${index}`).toBeLessThanOrEqual(1);
         expect(cell.x + cell.width).toBeLessThanOrEqual(width + 0.5);
       });
-      expect(Math.abs(cells[10].x + cells[10].width - (cells[3].x + cells[3].width)), "«Otra» cierra la fila 3").toBeLessThanOrEqual(1);
+      expect(Math.abs(cells[11].x + cells[11].width - (cells[3].x + cells[3].width)), "«Otra» cierra la fila 3").toBeLessThanOrEqual(1);
+      expect(Math.abs(cells[11].width - cells[10].width), "«Otra» mide una casilla").toBeLessThanOrEqual(1);
       // Ninguna etiqueta se corta ni se parte: cabe a lo ancho en su ficha y ocupa una sola línea. El mensaje lleva el ancho del
       // texto, el de la ficha y si Onest ya estaba cargada, para que un fallo en el runner Linux diga por qué (run 45202431574).
       const labels = await radios.evaluateAll((nodes) => nodes.map((node) => {

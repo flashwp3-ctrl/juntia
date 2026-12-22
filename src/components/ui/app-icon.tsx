@@ -28,6 +28,7 @@ import { DotsThreeOutline } from "@phosphor-icons/react/dist/ssr/DotsThreeOutlin
 import { FilmSlate } from "@phosphor-icons/react/dist/ssr/FilmSlate";
 import { Briefcase } from "@phosphor-icons/react/dist/ssr/Briefcase";
 import { TShirt } from "@phosphor-icons/react/dist/ssr/TShirt";
+import { Moped } from "@phosphor-icons/react/dist/ssr/Moped";
 import { FirstAidKit } from "@phosphor-icons/react/dist/ssr/FirstAidKit";
 import { FlagBanner } from "@phosphor-icons/react/dist/ssr/FlagBanner";
 import { ForkKnife } from "@phosphor-icons/react/dist/ssr/ForkKnife";
@@ -160,6 +161,8 @@ const icons = {
   // Fundadores, 22 nov 2026 (comp 06b · 4 × 3): Oficina (maletín) y Ropa (camiseta).
   briefcase: Briefcase,
   "t-shirt": TShirt,
+  // Domicilios (21 dic 2026): la moto del domiciliario.
+  moped: Moped,
   "arrow-down-left": ArrowDownLeft,
   "dots-three-outline": DotsThreeOutline,
   "piggy-bank": PiggyBank,
