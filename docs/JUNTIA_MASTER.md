@@ -914,7 +914,7 @@ El paquete de diseño completo está en `docs/design/` (importado desde el proye
       - **Lista de V3 sobre `dca630a2`:** la de arriba, más «Lista para el iPhone» de `docs/audits/2026-12-domicilios/README.md`. **Antes de empezar, los dos cierran la app y la vuelven a abrir**, para que cargue la versión nueva. En Anotar, Domicilios va después de Restaurantes. Para ver la pantalla de arranque nueva hay que borrar la PWA y volver a añadirla. En producción se mira **sin guardar**; que un gasto en Domicilios salga bien en Inicio, Actividad y Análisis se comprueba con el primer gasto real;
       - **V3 sobre `dca630a2` (22 de diciembre de 2026): un hallazgo.** Literal: «lo q vemos raro sigue siendo cuando se abre el teclado hay como unos saltos ya no tanto como antes pero ahi estan». No dijeron en qué hojas ni en qué teléfono; el gestor pidió un video. **Se corrige antes de T092** (**decisión 57**, §15.10; literal: «Arréglalo antes»). **V3 sigue `[PENDIENTE]`:** no han dicho nada del arranque, de «Solo tú»/«Nosotros», de los botones de abajo ni de Domicilios, así que nada de eso cuenta como revisado;
       - **`[PENDIENTE]`: el arreglo del teclado.** Lo empieza la sesión del #216, desde `dca630a2`. Todavía no tiene número de PR ni causa confirmada en un teléfono. Con su merge, el SHA definitivo, se evalúa otra vez V16;
-      - **copia y restauración con 34 migraciones:** el gestor considera que no hace falta repetir la evidencia del grupo A, hecha con 33. Sus razones: el `restore-drill` del gate del #216 pasó con la migración nueva, y `backup-manifest.sh` compara contra las migraciones de la etiqueta `db-prod-*`, sin un número fijo. Es un criterio del gestor, no una decisión de los fundadores. La copia y la restauración del 15 de diciembre no contienen la migración 34, y no se les atribuye;
+      - **copia y restauración con 34 migraciones: no se repiten antes de T092** (**decisión 58**, §15.10; literal: «Aceptamos no repetirla»). Es una excepción a la 49.4, solo para la migración de Domicilios. Razones técnicas del gestor: el `restore-drill` del gate del #216 pasó con la migración nueva, y `backup-manifest.sh` compara contra las migraciones de la etiqueta `db-prod-*`, sin un número fijo. *Constancia:* decía «Es un criterio del gestor, no una decisión de los fundadores». La copia y la restauración del 15 de diciembre no contienen la migración 34, y no se les atribuye;
       - **pendientes:** el arreglo del teclado (decisión 57), su merge como SHA definitivo y la evaluación de V16 con él; V3 en los teléfonos sobre ese SHA (*Constancia:* decía «V3 en los teléfonos sobre `dca630a2`»; antes, «V3 en los teléfonos sobre `ac642ee3`»; antes, «V3 en los teléfonos sobre `b192acd5`»; antes, «V3 en los teléfonos sobre `e8d7a56f`»; antes, «el despliegue de `5ccaded4` en Vercel; el PR que corrige el BLOQUEA de Impeccable (la hoja sale por arriba con el teclado) y su merge como SHA definitivo; la equivalencia de V16 con ese SHA, solo en las celdas que toque; V3 en los teléfonos sobre ese SHA»; antes, «el despliegue de `5ccaded4` en Vercel; el pase de Impeccable (en curso); V3 en los teléfonos sobre `5ccaded4`»; antes, «V3 en los teléfonos sobre `3aa0f5ed`»; antes, «el PR 2 de anatomía de hojas y su merge como SHA definitivo; V3 en los teléfonos y la equivalencia de V16 sobre ese SHA», y antes, «el PR de las regresiones de movimiento de V3 (en curso), su merge como SHA definitivo y la equivalencia de V16 con él»); V3 en los teléfonos, V11, 007-T050 (P8), la ejecución de P9 (antes del primer registro real), los hallazgos BLOQUEA de la auditoría de UX, corregidos y en producción (51.2; VI1 a VI3 de la 51.6 ya lo están, con el #208), el merge del PR documental del grupo A con la guía de configuración inicial (`specs/005-gate-mvp-1/guia-configuracion-inicial.md`), T092, la parte A de V10 (después de T092 y antes de T094; 51.8) y T094. *Constancia:* hasta la 51.8, la parte A de V10 iba con V3 en los teléfonos, antes de T092;
       - *Constancia:* hasta el PR documental del grupo A, esta lista decía que V14 del esquema definitivo estaba pendiente; que la PWA estaba en su PR de código, en borrador, sin gate completo ni GO, y no estaba en `main` ni en producción; y que V12, V16, V3 básica con la parte A de V10, FR-067, V11, T050, A1, P9, ese PR, T092 y T094 estaban pendientes.
   - **Lo siguiente es el Presupuesto integral v1** (Alejandro, 9 de diciembre de 2026, literal: «Presupuesto integral v1»).
@@ -2658,6 +2658,22 @@ El gestor transmitió el texto. Si una fila y el texto literal difieren, manda e
 | --- | --- | --- |
 | 57.1 | Cuándo | Los saltos al abrir el teclado se corrigen antes de T092, no después. La recomendación del gestor era la contraria |
 | 57.2 | Sin confirmar | En qué hojas y en qué teléfono pasa: no lo dijeron, y el gestor pidió un video. La causa tampoco está confirmada en un teléfono |
+
+#### Decisión 58: la copia y la restauración no se repiten antes de T092
+
+El 22 de diciembre de 2026, con producción en 34 migraciones y la copia del 15 de diciembre hecha con 33, el gestor preguntó:
+«¿Aceptan no repetir la copia y la restauración antes de T092?». Alejandro respondió, literal:
+
+> «Aceptamos no repetirla»
+
+El gestor transmitió el texto. Si una fila y el texto literal difieren, manda el texto literal.
+
+| # | Tema | Decisión |
+| --- | --- | --- |
+| 58.1 | Qué se acepta | La copia y la restauración del 15 de diciembre de 2026, con 33 migraciones, bastan para entrar a T092 con 34. **Esa copia no contiene la migración 34**, y no se le atribuye |
+| 58.2 | Alcance | Es una excepción al criterio de la 49.4, solo para `20261221120000_category_delivery.sql`. No es una regla para migraciones futuras: si se agrega otra antes de T092, esta aceptación no la cubre |
+| 58.3 | Motivos que dio el gestor | La migración solo agrega una categoría y reordena; el `restore-drill` del gate del #216 pasó con ella; y todavía no hay datos reales |
+| 58.4 | Propuesta del gestor, **no decidida** | Hacer una copia nueva apenas terminen T092, ya con datos reales. Se les dijo, y no respondieron a esa parte |
 
 #### Dataset dorado: quién lo produce y cuándo
 
