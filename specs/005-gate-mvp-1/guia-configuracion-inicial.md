@@ -1,7 +1,7 @@
 # Guía de configuración inicial · T092, primera sesión con datos reales
 
 **Para:** los dos fundadores, en su primera sesión con datos reales (decisión 49, P4). **La prepara:** el gestor, a partir de la app tal
-como está en producción (`e2e268a4`), y comprobada otra vez sobre `1cbee116`, `dd62fd79`, `3aa0f5ed`, `5ccaded4`, `e8d7a56f`, `b192acd5` y `ac642ee3`, el SHA definitivo: ningún texto que cita cambió. Las pantallas, los botones y los campos se nombran como aparecen en la interfaz
+como está en producción (`e2e268a4`), y comprobada otra vez sobre `1cbee116`, `dd62fd79`, `3aa0f5ed`, `5ccaded4`, `e8d7a56f`, `b192acd5`, `ac642ee3` y `dca630a2`, el SHA definitivo: ningún texto que cita cambió. Las pantallas, los botones y los campos se nombran como aparecen en la interfaz
 (`src/lib/copy/es.ts` y `src/app/(app)/`).
 
 ## Antes de empezar
@@ -17,6 +17,10 @@ como está en producción (`e2e268a4`), y comprobada otra vez sobre `1cbee116`, 
   copian al gestor, al chat ni al repositorio.
 - **Dónde:** en el móvil y en el escritorio, con las dos cuentas y dispositivos distintos (T092). Conviene alternar: unos pasos en el
   teléfono y otros en el computador.
+- **Cierren la app del todo y vuelvan a abrirla, los dos, antes de empezar**, para que cargue la versión nueva (`dca630a2`). Si todavía
+  no ven la pantalla de arranque nueva, borren la app de la pantalla de inicio y vuelvan a añadirla desde Safari.
+- **Domicilios es una categoría nueva** y va después de «Restaurantes» en Anotar. La comida lista pedida por app va en «Domicilios»; el
+  mercado pedido por app va en «Mercado»; salir a comer sigue en «Restaurantes» (decisión 56).
 - **V3 en el iPhone, antes de esta sesión: nada se guarda.** El punto 16 de la lista del iPhone del #207 pide guardar un gasto de prueba
   con reparto 55/45. En producción **no se guardan movimientos ficticios** (precisión de GPT, 16 de diciembre de 2026): en V3 se revisan
   el formulario, los repartos y el resumen **sin guardar**, y después se descarta el borrador. La persistencia y la vuelta a 50/50 ya
