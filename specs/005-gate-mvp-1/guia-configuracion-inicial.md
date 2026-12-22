@@ -1,7 +1,7 @@
 # Guía de configuración inicial · T092, primera sesión con datos reales
 
 **Para:** los dos fundadores, en su primera sesión con datos reales (decisión 49, P4). **La prepara:** el gestor, a partir de la app tal
-como está en producción (`e2e268a4`), y comprobada otra vez sobre `1cbee116`, `dd62fd79`, `3aa0f5ed`, `5ccaded4`, `e8d7a56f`, `b192acd5`, `ac642ee3` y `dca630a2`, el SHA definitivo: ningún texto que cita cambió. Las pantallas, los botones y los campos se nombran como aparecen en la interfaz
+como está en producción (`e2e268a4`), y comprobada otra vez sobre `1cbee116`, `dd62fd79`, `3aa0f5ed`, `5ccaded4`, `e8d7a56f`, `b192acd5`, `ac642ee3` y `dca630a2`: ningún texto que cita cambió. Falta comprobarla con el SHA definitivo, el merge del arreglo del teclado (decisión 57). Las pantallas, los botones y los campos se nombran como aparecen en la interfaz
 (`src/lib/copy/es.ts` y `src/app/(app)/`).
 
 ## Antes de empezar
@@ -17,7 +17,7 @@ como está en producción (`e2e268a4`), y comprobada otra vez sobre `1cbee116`, 
   copian al gestor, al chat ni al repositorio.
 - **Dónde:** en el móvil y en el escritorio, con las dos cuentas y dispositivos distintos (T092). Conviene alternar: unos pasos en el
   teléfono y otros en el computador.
-- **Cierren la app del todo y vuelvan a abrirla, los dos, antes de empezar**, para que cargue la versión nueva (`dca630a2`). Si todavía
+- **Cierren la app del todo y vuelvan a abrirla, los dos, antes de empezar**, para que cargue la versión nueva. Si todavía
   no ven la pantalla de arranque nueva, borren la app de la pantalla de inicio y vuelvan a añadirla desde Safari.
 - **Domicilios es una categoría nueva** y va después de «Restaurantes» en Anotar. La comida lista pedida por app va en «Domicilios»; el
   mercado pedido por app va en «Mercado»; salir a comer sigue en «Restaurantes» (decisión 56).
