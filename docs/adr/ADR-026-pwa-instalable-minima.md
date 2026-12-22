@@ -116,6 +116,8 @@ Se integran en V3 básica; no son condición del merge.
 - El borde inferior de la barra, las hojas y los avisos sobre el indicador de inicio, y los bordes laterales en horizontal.
 - Con el teclado abierto, en Safari y en la app instalada: el monto y su etiqueta a la vista, «Guardar» alcanzable desplazando la hoja.
 
+**Nota del 22 de diciembre de 2026 (teclado sin saltos; no es una enmienda).** El punto 2 de «Causa» decía que iOS desplaza el viewport visual para llevar el campo a la vista. En las hojas, desde este cambio, ese desplazamiento se evita (el foco va con `preventScroll`) y la hoja se anticipa al teclado con el último alto medido; el alto máximo sigue siendo lo visible − 96. Es implementación de `BottomSheet`, como el punto 2 de «Cambio»; detalle en `COMPONENT_SPECIFICATIONS.md` §BottomSheet y `docs/audits/2026-12-teclado-sin-saltos/`. La [V] del teclado de arriba sigue abierta.
+
 **Consecuencias.** §3 deja de excluir `viewport-fit=cover`. Sin dependencias, migraciones ni cambios en el service worker, el manifest o la página offline; R1 a R14 no cambian. Reversión: quitar `viewportFit` (los `env()` vuelven a valer 0 en iOS instalado y el resto de las reglas queda inerte).
 
 ## 10. Enmienda 2 — Pantallas de arranque de iOS y precarga de navegación (**aprobada**, 20 de diciembre de 2026)

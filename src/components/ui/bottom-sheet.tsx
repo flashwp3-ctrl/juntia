@@ -14,10 +14,11 @@ import { AnimatePresence, animate, useMotionValue, useReducedMotion } from "moti
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { copy } from "@/lib/copy/es";
-import { dialog, sheet, sheetDismiss } from "@/lib/motion/tokens";
+import { dialog, keyboard as keyboardMotion, sheet, sheetDismiss } from "@/lib/motion/tokens";
 import { AppIcon } from "./app-icon";
 import { DIALOG_FRAME_ANCHORED, DIALOG_PANEL_HEIGHT, SheetCloseContext, useDiscardGuard, useSheetClose } from "./modal";
 import { dockInFlow, keyboardGeometry, revealDelta, SHEET_TOP_GAP, sheetMaxHeight, type KeyboardGeometry } from "./keyboard-geometry";
+import { GESTURE_WINDOW_MS, isIOSWebKit, KEYBOARD_MIN_PX, KEYBOARD_TIMEOUT_MS, keyboardKind, memoryKey, opensKeyboard, recalledKeyboard, rememberKeyboard } from "./keyboard-anticipation";
 import { useReturnFocus } from "./return-focus";
 type BottomSheetProps = {
   open: boolean;
@@ -166,17 +167,54 @@ const SHEET_PX = "pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,en
 /** `pan`: lo que iOS desplazó el viewport visual (`offsetTop`), ya descontado de `inset`. */
 type SheetKeyboard = KeyboardGeometry & { pan: number };
 const NO_KEYBOARD: SheetKeyboard = { inset: 0, visible: null, keyboard: false, pan: 0 };
-/** El teclado nativo medido con `visualViewport` (keyboard-geometry.ts): el `bottom` de la hoja, el alto visible y si hay teclado. */
-function useKeyboardGeometry(active: boolean): SheetKeyboard {
+/** iOS (Safari o instalada): solo ahí se anticipa el teclado y se evita el desplazamiento de la página. Android y escritorio,
+ *  sin cambios (teclado sin saltos, 22 dic 2026). */
+const iosWebKit = () => typeof navigator !== "undefined" && isIOSWebKit(navigator);
+const layoutHeight = () => Math.max(window.innerHeight, document.documentElement.clientHeight);
+/** La geometría de un teclado de `height` px que todavía no llegó, sin desplazamiento de iOS (se evita, `usePreventScroll`). */
+const anticipated = (layout: number, height: number): SheetKeyboard => ({ inset: height, visible: layout - height, keyboard: height > KEYBOARD_MIN_PX, pan: 0 });
+type Anticipation = { key: string; height: number; timer: ReturnType<typeof setTimeout> };
+
+/**
+ * El teclado nativo medido con `visualViewport` (keyboard-geometry.ts): el `bottom` de la hoja, el alto visible y si hay teclado.
+ *
+ * Teclado sin saltos (22 dic 2026). `anticipate(field)`: en iOS, al tocar un campo, la hoja sube YA con el último alto de
+ * teclado medido en este dispositivo, orientación y tipo de teclado (keyboard-anticipation.ts), en vez de esperar al evento.
+ * Cuando llega la medida real, manda ella (si es menor, solo al cumplirse el plazo: así un teclado que avisa primero sin la
+ * barra de sugerencias y después con ella no hace bajar y volver a subir la hoja). Si en `KEYBOARD_TIMEOUT_MS` no llega
+ * ningún teclado (un teclado físico), la hoja vuelve a bajar y se recuerda 0: la próxima vez no se anticipa. La primera vez,
+ * sin medida, no se anticipa: la hoja sube con el evento, que WebKit emite al empezar la animación del teclado (React Aria).
+ */
+function useKeyboardGeometry(active: boolean) {
   const [geometry, setGeometry] = useState<SheetKeyboard>(NO_KEYBOARD);
+  const now = useRef<SheetKeyboard>(NO_KEYBOARD);
+  const pending = useRef<Anticipation | null>(null);
+  const measureNow = useRef<(() => void) | null>(null);
   useEffect(() => {
     const viewport = typeof window !== "undefined" ? window.visualViewport : null;
     if (!active || !viewport) return;
+    const ios = iosWebKit();
     const measure = () => {
-      const base = keyboardGeometry(Math.max(window.innerHeight, document.documentElement.clientHeight), viewport);
-      const next = { ...base, pan: base.visible === null ? 0 : Math.max(0, Math.round(viewport.offsetTop)) };
-      setGeometry((prev) => (prev.inset === next.inset && prev.visible === next.visible && prev.keyboard === next.keyboard && prev.pan === next.pan ? prev : next));
+      const layout = layoutHeight();
+      const base = keyboardGeometry(layout, viewport);
+      let next: SheetKeyboard = { ...base, pan: base.visible === null ? 0 : Math.max(0, Math.round(viewport.offsetTop)) };
+      const height = base.visible === null ? 0 : Math.round(layout - viewport.height);
+      const waiting = pending.current;
+      if (waiting) {
+        // Llegó un teclado al menos tan alto como el anticipado: manda la medida y se recuerda.
+        if (base.keyboard && height >= waiting.height - 4) { clearTimeout(waiting.timer); pending.current = null; rememberKeyboard(waiting.key, height); }
+        else next = anticipated(layout, waiting.height);
+      } else if (ios && base.keyboard) {
+        const field = document.activeElement;
+        const kind = opensKeyboard(field) ? keyboardKind(field) : null;
+        if (kind) rememberKeyboard(memoryKey(window.innerWidth, layout, kind), height);
+      }
+      const prev = now.current;
+      if (prev.inset === next.inset && prev.visible === next.visible && prev.keyboard === next.keyboard && prev.pan === next.pan) return;
+      now.current = next;
+      setGeometry(next);
     };
+    measureNow.current = measure;
     // B1 del pase de Impeccable sobre 5ccaded4 (con «Reducir movimiento», liquidar y presupuesto-crear): `resize` y `scroll` del
     // viewport visual llegan antes del pintado, pero el render que mueve la hoja llegaba un cuadro después, y en ese cuadro
     // la hoja se veía desplazada lo que iOS movió la página (−4 px de borde superior con 72 px de desplazamiento). Ahora se
@@ -185,39 +223,111 @@ function useKeyboardGeometry(active: boolean): SheetKeyboard {
     measure();
     viewport.addEventListener("resize", update);
     viewport.addEventListener("scroll", update);
-    return () => { viewport.removeEventListener("resize", update); viewport.removeEventListener("scroll", update); setGeometry(NO_KEYBOARD); };
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+      if (pending.current) { clearTimeout(pending.current.timer); pending.current = null; }
+      measureNow.current = null;
+      now.current = NO_KEYBOARD;
+      setGeometry(NO_KEYBOARD);
+    };
   }, [active]);
-  return geometry;
+  /** Sube la hoja con el último alto medido para este campo. `false`: no se anticipa (sin medida, ya hay teclado, zoom). */
+  const anticipateNow = useCallback((field: HTMLElement) => {
+    const viewport = window.visualViewport;
+    const measure = measureNow.current;
+    if (!measure || !viewport || pending.current || now.current.keyboard) return false;
+    if (viewport.scale !== undefined && Math.abs(viewport.scale - 1) > 0.01) return false;
+    const kind = keyboardKind(field);
+    if (!kind) return false;
+    const layout = layoutHeight();
+    const key = memoryKey(window.innerWidth, layout, kind);
+    const height = recalledKeyboard(key);
+    if (height === null || height <= KEYBOARD_MIN_PX) return false;
+    const timer = setTimeout(() => {
+      const waiting = pending.current;
+      if (!waiting) return;
+      pending.current = null;
+      // No llegó ningún teclado: un teclado físico, o el sistema no lo abrió. La próxima vez no se anticipa.
+      if (!keyboardGeometry(layoutHeight(), viewport).keyboard) rememberKeyboard(waiting.key, 0);
+      flushSync(measure);
+    }, KEYBOARD_TIMEOUT_MS);
+    pending.current = { key, height, timer };
+    flushSync(measure);
+    return true;
+  }, []);
+  // Con el `click` del toque, no antes: tras `touchend` llegan `mousedown` (el foco), `mouseup` y `click` en el punto tocado,
+  // a veces en otra tarea. Si la hoja ya se hubiera movido (con «Reducir movimiento», de golpe), caían en otro elemento: en el
+  // arnés, el foco saltaba del monto al diálogo. En la captura del `click` su destino ya está fijado. Sin `click` (no siempre
+  // lo hay), a los 150 ms.
+  const anticipate = useCallback((field: HTMLElement) => {
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      document.removeEventListener("click", go, true);
+      clearTimeout(fallback);
+      if (field.isConnected && document.activeElement === field) anticipateNow(field);
+    };
+    document.addEventListener("click", go, true);
+    const fallback = setTimeout(go, 150);
+  }, [anticipateNow]);
+  /** El foco salió de los campos antes de que llegara el teclado: la hoja vuelve a lo medido, sin esperar el plazo. */
+  const settle = useCallback(() => {
+    const waiting = pending.current;
+    const measure = measureNow.current;
+    if (!waiting || !measure) return;
+    clearTimeout(waiting.timer);
+    pending.current = null;
+    flushSync(measure);
+  }, []);
+  return { geometry, now, anticipate, settle };
 }
 
 const EDITABLE = 'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"]';
 /** Lleva el campo enfocado (con su etiqueta) a la vista dentro del área desplazable de la hoja, sin mover la página: con el
  *  teclado abierto el área visible de la hoja es más baja, y el campo puede quedar fuera de ella o debajo del pie fijo
  *  (`data-sheet-dock`, el de Guardar). */
-export function revealFocused(container: HTMLElement) {
+export function revealFocused(container: HTMLElement, smooth = false) {
   const field = document.activeElement;
   if (!(field instanceof HTMLElement) || !container.contains(field) || !field.matches(EDITABLE)) return;
-  revealElement(container, field);
+  revealElement(container, field, smooth);
 }
 
-/** Lleva `element` (con sus etiquetas, si es un campo) a la vista dentro del área desplazable de la hoja, por encima del pie
- *  fijo. No hace nada si `element` está en el pie o ya se ve entero. */
-export function revealElement(container: HTMLElement, element: HTMLElement) {
+/** `element` (con sus etiquetas, si es un campo) en px desde el borde superior del área, y lo que tapa el pie fijo. `null`
+ *  si `element` está en el pie. Los bordes no dependen del alto del área: el contenido se coloca desde arriba. */
+function revealGeometry(container: HTMLElement, element: HTMLElement) {
   const dock = container.querySelector<HTMLElement>("[data-sheet-dock]");
-  if (dock?.contains(element)) return;
-  const field = element;
-  let { top, bottom } = field.getBoundingClientRect();
-  const labels = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement ? field.labels : null;
+  if (dock?.contains(element)) return null;
+  let { top, bottom } = element.getBoundingClientRect();
+  const labels = element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement ? element.labels : null;
   for (const label of labels ? [...labels] : []) {
     if (!container.contains(label)) continue;
     const rect = label.getBoundingClientRect();
     top = Math.min(top, rect.top);
     bottom = Math.max(bottom, rect.bottom);
   }
+  const box = container.getBoundingClientRect();
   // El pie solo tapa el área si es fijo: con el texto ampliado va en el flujo (Anotar, M4 del PR #207) y no tapa nada.
   const covering = dock && getComputedStyle(dock).position === "sticky";
-  const delta = revealDelta({ container: container.getBoundingClientRect(), target: { top, bottom }, coveredBottom: covering ? dock.getBoundingClientRect().height : 0 });
-  if (delta !== 0) container.scrollTop += delta;
+  return { top: top - box.top, bottom: bottom - box.top, covered: covering ? dock.getBoundingClientRect().height : 0 };
+}
+
+/** Cuánto desplazar el área para ver `element` si el área midiera `height` px (la actual, sin `height`). 0 si ya se ve. */
+function revealShift(container: HTMLElement, element: HTMLElement, height = container.getBoundingClientRect().height) {
+  const geometry = revealGeometry(container, element);
+  if (!geometry) return 0;
+  return revealDelta({ container: { top: 0, bottom: height }, target: geometry, coveredBottom: geometry.covered });
+}
+
+/** Lleva `element` (con sus etiquetas, si es un campo) a la vista dentro del área desplazable de la hoja, por encima del pie
+ *  fijo. No hace nada si `element` está en el pie o ya se ve entero. `smooth` (iOS, al pasar de un campo a otro con el teclado
+ *  abierto): con desplazamiento suave, como el que hacía el sistema, en vez de un salto. */
+export function revealElement(container: HTMLElement, element: HTMLElement, smooth = false) {
+  const delta = revealShift(container, element);
+  if (delta === 0) return;
+  if (smooth && typeof container.scrollTo === "function") container.scrollTo({ top: container.scrollTop + delta, behavior: "smooth" });
+  else container.scrollTop += delta;
 }
 
 // Lo que cuenta como «el control que la persona acaba de tocar». Un segmentado (o unas pestañas) cuenta entero.
@@ -228,6 +338,13 @@ const CONTROL_GROUP = '[role="radiogroup"], [role="tablist"]';
 function revealAnchor(node: HTMLElement, control: HTMLElement | null) {
   if (control && control.isConnected && node.contains(control)) revealElement(node, control);
   else revealFocused(node);
+}
+
+/** Lo que `revealAnchor` llevaría a la vista: el control recordado o, si no, el campo enfocado. `null` si no hay ninguno. */
+function revealTarget(node: HTMLElement, control: HTMLElement | null): HTMLElement | null {
+  if (control && control.isConnected && node.contains(control)) return control;
+  const field = document.activeElement;
+  return field instanceof HTMLElement && node.contains(field) && field.matches(EDITABLE) ? field : null;
 }
 
 export function touchedControl(container: HTMLElement, target: EventTarget | null): HTMLElement | null {
@@ -247,7 +364,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   const expanded = dragExpanded ?? expandedProp;
   const drag = useMotionValue(0);
   const gesture = useRef<{ id: number; startY: number; lastY: number; lastT: number; velocity: number } | null>(null);
-  const keyboard = useKeyboardGeometry(open);
+  const { geometry: keyboard, now: keyboardNow, anticipate, settle: settleKeyboard } = useKeyboardGeometry(open);
   const inset = keyboard.inset;
   // El spring mueve solo lo que tapa el teclado (`inset + pan`). Lo que iOS desplaza el viewport visual (`pan`) se resta
   // en cada cuadro, sin spring: no es un movimiento de la hoja, y con spring el borde superior salía por arriba (B1).
@@ -289,7 +406,10 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     place(from);
     current.value = from;
     current.running = animate(from, target, {
-      ...sheet,
+      // Teclado sin saltos (22 dic 2026): en iOS, con la hoja abierta, el borde acompaña al teclado con su duración (token
+      // `keyboard`); el spring `sheet` era más lento y el teclado tapaba el pie mientras la hoja lo alcanzaba. Al cerrar, y
+      // en Android y escritorio, el spring de siempre.
+      ...(open && iosWebKit() ? keyboardMotion : sheet),
       onUpdate: (value) => { current.value = value; place(value); current.follow?.update(value); },
       onComplete: () => { current.value = target; current.running = null; place(target); const follow = current.follow; current.follow = null; follow?.done(); },
     });
@@ -520,9 +640,24 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
       node.style.minHeight = "";
       node.style.height = `${from}px`;
       const span = edge.target - base;
+      // Teclado sin saltos (22 dic 2026): en iOS, el campo tocado (o el control recordado) llega a la vista con el MISMO
+      // movimiento, no al final (antes, unos 200 px de golpe cuando todo había parado). Se mide en el primer cuadro, cuando
+      // ya corrieron los efectos de este commit (el pie que pasa al flujo, `dockFlow`): su posición desde el borde superior del
+      // área no depende del alto, y el alto final ya se conoce. El desplazamiento pendiente de `finish` queda en 0.
+      const anchor = iosWebKit() ? revealTarget(node, touched.current) : null;
+      let scroll: { from: number; delta: number } | null = null;
+      const scrollAt = (fraction: number) => {
+        if (!anchor) return;
+        if (!scroll) {
+          const shift = revealShift(node, anchor, height);
+          // Hacia abajo, nunca más de lo que el área podrá desplazarse con su alto final.
+          scroll = { from: node.scrollTop, delta: shift > 0 ? Math.min(shift, Math.max(0, node.scrollHeight - height - node.scrollTop)) : shift };
+        }
+        if (scroll.delta !== 0) node.scrollTop = scroll.from + scroll.delta * fraction;
+      };
       edge.follow = {
-        update: (value) => { node.style.height = `${from + (height - from) * ((value - base) / span)}px`; },
-        done: () => finish(),
+        update: (value) => { const fraction = (value - base) / span; node.style.height = `${from + (height - from) * fraction}px`; scrollAt(fraction); },
+        done: () => { scrollAt(1); finish(); },
       };
       return true;
     };
@@ -563,8 +698,12 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   // o fuera de la vista). No usa el foco para los controles: en iOS tocar un botón no lo enfoca. Al enfocar un campo, el
   // recordado pasa a ser el campo (auditoría de UX, 16 dic 2026: en 375, el campo quedaba bajo el pie cuando este crecía).
   // Se olvida al desplazar a mano (no se pelea con la persona) y al cerrar.
+  // Teclado sin saltos: la hora del último toque en la hoja. Solo un foco que sigue a un toque abre el teclado en iOS; el foco
+  // programático (al abrir la hoja, el monto de Anotar) no, y no se anticipa.
+  const lastTouch = useRef(-Infinity);
   const onBodyPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     touched.current = touchedControl(event.currentTarget, event.target);
+    if (event.pointerType === "touch") lastTouch.current = performance.now();
   };
   const forgetTouched = () => { touched.current = null; };
   useLayoutEffect(() => {
@@ -594,10 +733,52 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     const node = body.current;
     const field = document.activeElement;
     if (field instanceof HTMLElement && field.matches(EDITABLE) && node?.contains(field)) touched.current = field;
+    // Teclado sin saltos (iOS): tocar un campo con el teclado cerrado sube la hoja ya, con el último alto medido. El campo
+    // llega a la vista en ese mismo movimiento (`retarget`).
+    const ios = iosWebKit();
+    if (ios && node && !asDialog && opensKeyboard(field) && performance.now() - lastTouch.current < GESTURE_WINDOW_MS) anticipate(field);
     // Un solo desplazamiento (auditoría de UX: el de aquí y el del teclado se sumaban): si el alto se está interpolando, el
-    // campo se lleva a la vista al terminar.
-    if (node && !asDialog) requestAnimationFrame(() => { if (resizing.current) revealAfter.current = true; else revealFocused(node); });
+    // campo se lleva a la vista al terminar. En iOS, al pasar de un campo a otro con el teclado abierto, con desplazamiento
+    // suave (antes lo hacía el sistema, moviendo la página; ahora se evita, más abajo).
+    if (node && !asDialog) requestAnimationFrame(() => { if (resizing.current) revealAfter.current = true; else revealFocused(node, ios && !reduced); });
   };
+  // Teclado sin saltos (22 dic 2026; React Aria, `usePreventScroll`, consultado ese día). En iOS, enfocar un campo desplaza la
+  // página (el viewport visual) para llevarlo a la vista, también con la hoja fija, y la hoja lo compensaba después del evento:
+  // subía, bajaba y volvía a subir. Ahora:
+  // - al pasar el foco a un campo de la hoja, se vuelve a enfocar ese campo con `preventScroll` durante el `blur` del anterior
+  //   (el foco del toque llega después y no cambia nada): iOS no desplaza la página y el cursor queda donde se tocó;
+  // - con «Listo» (el foco sale sin destino), el foco pasa a la hoja, para que el próximo toque en un campo vuelva a ser un cambio
+  //   de foco (React Aria hace lo mismo);
+  // - tocar el campo ya enfocado con el teclado cerrado (el monto de Anotar al abrir) no cambia el foco: se anticipa igual;
+  // - si el foco sale de los campos antes de que llegue el teclado, la hoja deja de esperarlo.
+  // Solo en iOS y como hoja; Android, escritorio y el diálogo, sin cambios.
+  useEffect(() => {
+    const node = bodyNode;
+    const frame = sheetNode.current;
+    if (!open || asDialog || !node || !frame || !iosWebKit()) return;
+    const onBlur = (event: FocusEvent) => {
+      const from = event.target;
+      const next = event.relatedTarget;
+      if (next instanceof HTMLElement && next !== from && node.contains(next) && opensKeyboard(next)) { next.focus({ preventScroll: true }); return; }
+      if (!(from instanceof HTMLElement) || !node.contains(from) || !opensKeyboard(from)) return;
+      settleKeyboard();
+      if (next === null) requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (frame.isConnected && (!active || active === document.body)) frame.focus({ preventScroll: true });
+      });
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      const active = document.activeElement;
+      if (!opensKeyboard(active) || !node.contains(active) || keyboardNow.current.keyboard) return;
+      const target = event.target instanceof Element ? event.target : null;
+      const label = target?.closest("label");
+      if (target !== active && !(label instanceof HTMLLabelElement && label.control === active)) return;
+      anticipate(active);
+    };
+    document.addEventListener("blur", onBlur, true);
+    node.addEventListener("touchend", onTouchEnd, { passive: true });
+    return () => { document.removeEventListener("blur", onBlur, true); node.removeEventListener("touchend", onTouchEnd); };
+  }, [open, asDialog, bodyNode, anticipate, settleKeyboard, keyboardNow]);
   // Adaptable: el contenido de la hoja va siempre dentro del mismo marco (como diálogo, el de §Modal; como hoja, uno que no
   // pinta nada), así que el árbol de React es el mismo a los dos lados de 768 px.
   // Revisión del PR 2 de anatomía: con la × en el encabezado, el primer elemento enfocable de una hoja sin `bare` pasó a ser
@@ -630,7 +811,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                   data-keyboard={!asDialog && keyboard.keyboard ? "" : undefined}
                   // M2 del pase de Impeccable: el pie fijo vuelve al flujo cuando el teclado no le deja sitio al campo.
                   data-dock-flow={!asDialog && dockFlow ? "" : undefined}
-                  // El borde inferior acompaña al teclado (iOS avisa del cambio al final de su animación) con el spring `lift`.
+                  // El borde inferior acompaña al teclado con `lift`: el spring de la hoja; en iOS, el tween `keyboard` (teclado sin saltos).
                   ref={sheetNode}
                   style={asDialog ? undefined : { bottom: inset, ...(keyboard.keyboard ? { ["--sheet-safe-bottom" as string]: "0px" } : {}) }}
                   // PR 212 (revisión, N2): el eje x cerrado también en el contenedor, por si el rebote lateral viniera del asa o la cabecera.

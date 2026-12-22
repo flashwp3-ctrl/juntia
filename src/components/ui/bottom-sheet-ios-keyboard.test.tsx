@@ -1,0 +1,278 @@
+// BottomSheet con el teclado de iOS, sin saltos — capa: componentes (Vitest + RTL). V3 de Alejandro (22 dic 2026), literal:
+// «cuando se abre el teclado hay como unos saltos ya no tanto como antes pero ahi estan». Con dca630a2, en el arnés que
+// reproduce la secuencia de iOS (docs/audits/2026-12-teclado-sin-saltos/), el borde superior subía, bajaba y volvía a subir
+// (iOS desplazaba la página al enfocar y la hoja lo compensaba después), el campo llegaba a la vista de golpe al final y el
+// spring de la hoja iba detrás del teclado. Esto NO es un iPhone: jsdom con el agente de usuario de iOS y un `visualViewport`
+// simulado. Comprueba lo que la hoja hace; que se vea bien lo confirma el fundador en su iPhone.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { keyboard as keyboardTween, sheet as sheetSpring } from "@/lib/motion/tokens";
+import { BottomSheet } from "./bottom-sheet";
+
+type Options = { onUpdate?: (value: number) => void; onComplete?: () => void } & Record<string, unknown>;
+type Call = { from: unknown; to: unknown; options: Options };
+const state = vi.hoisted(() => ({ animate: [] as Call[], reduced: false }));
+vi.mock("motion/react", async (original) => {
+  const actual = await original<typeof import("motion/react")>();
+  return {
+    ...actual,
+    useReducedMotion: () => state.reduced,
+    // Se registra y no avanza solo: cada prueba mueve los cuadros a mano.
+    animate: (value: unknown, to: unknown, options: Options = {}) => {
+      const motionValue = typeof value === "object" && value !== null && "get" in value;
+      if (!motionValue) state.animate.push({ from: value, to, options });
+      return { stop: () => {} };
+    },
+  };
+});
+
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1";
+const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+const LAYOUT = 956;
+
+type Listener = () => void;
+const listeners = new Set<Listener>();
+const viewport = {
+  height: LAYOUT, offsetTop: 0, scale: 1,
+  addEventListener: (_: string, listener: Listener) => listeners.add(listener),
+  removeEventListener: (_: string, listener: Listener) => listeners.delete(listener),
+  set(next: number) { viewport.height = next; act(() => { for (const listener of listeners) listener(); }); },
+};
+let callbacks: (() => void)[] = [];
+let height = 300;
+
+let userAgent = IPHONE;
+beforeEach(() => {
+  userAgent = IPHONE;
+  state.animate = [];
+  state.reduced = false;
+  height = 300;
+  callbacks = [];
+  listeners.clear();
+  viewport.height = LAYOUT;
+  viewport.offsetTop = 0;
+  localStorage.clear();
+  vi.spyOn(navigator, "userAgent", "get").mockImplementation(() => userAgent);
+  vi.spyOn(window, "innerHeight", "get").mockReturnValue(LAYOUT);
+  Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(callback: () => void) { callbacks.push(callback); }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  });
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+    if (!this.classList.contains("overflow-y-auto")) return 0;
+    // Sin alto fijo, el contenido no pasa del máximo que la hoja escribió (como en bottom-sheet-height.test.tsx).
+    const written = /, (\d+(?:\.\d+)?)px\)$/.exec(this.style.maxHeight);
+    return this.style.height.endsWith("px") ? parseFloat(this.style.height) : written ? Math.min(height, Number(written[1])) : height;
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(window, "visualViewport");
+});
+
+/** La memoria que deja una apertura anterior del teclado en este dispositivo (jsdom: 1024 px de ancho). */
+const remember = (text: number, num = text - 45) => localStorage.setItem("juntia:teclado", JSON.stringify({ [`${window.innerWidth}x${LAYOUT}|text`]: text, [`${window.innerWidth}x${LAYOUT}|num`]: num }));
+/** Lleva hasta el final la última subida hacia `to`. */
+const complete = (to: number) => { const call = state.animate.findLast((entry) => entry.to === to)!; act(() => { call.options.onUpdate!(to); call.options.onComplete!(); }); };
+const memory = () => JSON.parse(localStorage.getItem("juntia:teclado") ?? "{}") as Record<string, number>;
+
+function renderSheet() {
+  render(
+    <BottomSheet open onOpenChange={() => {}} title="Anotar gasto" bare>
+      <label htmlFor="monto">Monto</label>
+      <input id="monto" inputMode="decimal" />
+      <label htmlFor="descripcion">Descripción</label>
+      <input id="descripcion" />
+      <label htmlFor="fecha">Fecha</label>
+      <input id="fecha" type="date" />
+      <button type="button">Guardar</button>
+    </BottomSheet>,
+  );
+  const sheet = document.querySelector<HTMLElement>("[data-bottom-sheet]")!;
+  const body = document.querySelector<HTMLElement>("[data-bottom-sheet] .overflow-y-auto")!;
+  return { sheet, body };
+}
+
+/** Un toque en `field`, como en iOS: `pointerdown` (táctil), `touchend`, el foco y el `click`. Un campo ya enfocado no
+ *  recibe `focus`. */
+function tap(field: HTMLElement) {
+  const down = new Event("pointerdown", { bubbles: true });
+  Object.defineProperty(down, "pointerType", { value: "touch" });
+  act(() => { field.dispatchEvent(down); });
+  act(() => { field.dispatchEvent(new Event("touchend", { bubbles: true })); });
+  act(() => field.focus());
+  act(() => { fireEvent.click(field); });
+}
+
+describe("BottomSheet · iOS: la página no se desplaza al enfocar (React Aria, usePreventScroll)", () => {
+  it("al pasar el foco a otro campo de la hoja, se vuelve a enfocar con preventScroll durante el blur del anterior", () => {
+    renderSheet();
+    const amount = screen.getByLabelText("Monto");
+    const description = screen.getByLabelText("Descripción");
+    act(() => amount.focus());
+    const focus = vi.spyOn(description, "focus");
+    act(() => { fireEvent.blur(amount, { relatedTarget: description }); });
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
+  it("con «Listo» (el foco sale sin destino), el foco pasa a la hoja sin desplazar: el próximo toque vuelve a ser un cambio de foco", async () => {
+    const { sheet } = renderSheet();
+    const amount = screen.getByLabelText("Monto");
+    act(() => amount.focus());
+    const focus = vi.spyOn(sheet, "focus");
+    act(() => amount.blur());
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(document.activeElement).toBe(sheet);
+  });
+
+  it("en Android no hace nada de esto (sin cambios)", () => {
+    userAgent = ANDROID;
+    renderSheet();
+    const amount = screen.getByLabelText("Monto");
+    const description = screen.getByLabelText("Descripción");
+    act(() => amount.focus());
+    const focus = vi.spyOn(description, "focus");
+    act(() => { fireEvent.blur(amount, { relatedTarget: description }); });
+    expect(focus).not.toHaveBeenCalled();
+  });
+});
+
+describe("BottomSheet · iOS: la hoja sube al tocar el campo, con el último alto de teclado medido", () => {
+  it("con una medida anterior, el borde inferior empieza a subir antes de que iOS avise del teclado (un solo movimiento, el tween del teclado)", () => {
+    remember(336);
+    renderSheet();
+    tap(screen.getByLabelText("Descripción"));
+    // Ningún evento del viewport todavía: la hoja ya va hacia 336 px.
+    expect(viewport.height).toBe(LAYOUT);
+    const lift = state.animate.find((call) => call.to === 336);
+    expect(lift).toBeDefined();
+    expect(lift!.options).toMatchObject(keyboardTween);
+    // Llega la medida real, igual a la recordada: no hay un segundo movimiento.
+    const before = state.animate.length;
+    viewport.set(LAYOUT - 336);
+    expect(state.animate.slice(before).filter((call) => call.to !== lift!.to)).toHaveLength(0);
+  });
+
+  it("el teclado numérico se recuerda aparte del de texto", () => {
+    remember(336, 291);
+    renderSheet();
+    tap(screen.getByLabelText("Monto"));
+    expect(state.animate.some((call) => call.to === 291)).toBe(true);
+  });
+
+  it("si el teclado real es más alto, manda la medida real y se recuerda", () => {
+    remember(300);
+    renderSheet();
+    tap(screen.getByLabelText("Descripción"));
+    viewport.set(LAYOUT - 346);
+    expect(state.animate.at(-1)!.to).toBe(346);
+    expect(memory()[`${window.innerWidth}x${LAYOUT}|text`]).toBe(346);
+  });
+
+  it("si llega primero una medida menor (sin la barra de sugerencias), la hoja no baja: espera la medida completa", () => {
+    remember(336);
+    renderSheet();
+    tap(screen.getByLabelText("Descripción"));
+    viewport.set(LAYOUT - 292);
+    expect(state.animate.some((call) => call.to === 292)).toBe(false);
+    viewport.set(LAYOUT - 336);
+    expect(state.animate.some((call) => call.to === 292)).toBe(false);
+  });
+
+  it("sin teclado en 600 ms (un teclado físico), la hoja vuelve a bajar y la próxima vez no se anticipa", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    remember(336);
+    renderSheet();
+    const description = screen.getByLabelText("Descripción");
+    tap(description);
+    expect(state.animate.some((call) => call.to === 336)).toBe(true);
+    complete(336);
+    act(() => { vi.advanceTimersByTime(600); });
+    expect(state.animate.at(-1)!.to).toBe(0);
+    expect(memory()[`${window.innerWidth}x${LAYOUT}|text`]).toBe(0);
+    state.animate = [];
+    act(() => description.blur());
+    tap(description);
+    act(() => { vi.advanceTimersByTime(800); });
+    expect(state.animate.filter((call) => call.to !== 0)).toHaveLength(0);
+  });
+
+  it("la primera vez (sin medida) no se anticipa: la hoja sube con el aviso del teclado, y la medida se recuerda", () => {
+    renderSheet();
+    tap(screen.getByLabelText("Descripción"));
+    expect(state.animate.filter((call) => call.to !== 0)).toHaveLength(0);
+    viewport.set(LAYOUT - 336);
+    expect(state.animate.at(-1)!.to).toBe(336);
+    expect(memory()[`${window.innerWidth}x${LAYOUT}|text`]).toBe(336);
+  });
+
+  it("sin toque (el foco al abrir la hoja) no se anticipa: en iOS ese foco no abre el teclado", () => {
+    remember(336);
+    renderSheet();
+    const description = screen.getByLabelText("Descripción");
+    act(() => description.focus());
+    act(() => { fireEvent.click(description); });
+    expect(state.animate.filter((call) => call.to !== 0)).toHaveLength(0);
+  });
+
+  it("un selector de fecha no anticipa el alto del teclado", () => {
+    remember(336);
+    renderSheet();
+    tap(screen.getByLabelText("Fecha"));
+    expect(state.animate.filter((call) => call.to !== 0)).toHaveLength(0);
+  });
+
+  it("si el foco sale del campo antes de que llegue el teclado, la hoja deja de esperarlo y baja", () => {
+    remember(336);
+    renderSheet();
+    const description = screen.getByLabelText("Descripción");
+    tap(description);
+    expect(state.animate.some((call) => call.to === 336)).toBe(true);
+    complete(336);
+    act(() => { fireEvent.blur(description, { relatedTarget: screen.getByRole("button", { name: "Guardar" }) }); });
+    expect(state.animate.at(-1)!.to).toBe(0);
+  });
+
+  it("en Android y escritorio no se anticipa y el borde sigue con el spring de la hoja (sin cambios)", () => {
+    userAgent = ANDROID;
+    remember(336);
+    renderSheet();
+    tap(screen.getByLabelText("Descripción"));
+    expect(state.animate.filter((call) => call.to !== 0)).toHaveLength(0);
+    viewport.set(LAYOUT - 336);
+    expect(state.animate.at(-1)).toMatchObject({ to: 336, options: expect.objectContaining(sheetSpring) });
+  });
+});
+
+describe("BottomSheet · iOS: el campo llega a la vista con el mismo movimiento, no al final", () => {
+  it("el área se desplaza durante la subida del borde, a la par, y termina con el campo a la vista", () => {
+    height = 860;
+    const { body } = renderSheet();
+    const input = screen.getByLabelText("Descripción");
+    act(() => input.focus());
+    const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    vi.spyOn(body, "getBoundingClientRect").mockReturnValue(rect(96, 956));
+    vi.spyOn(input, "getBoundingClientRect").mockReturnValue(rect(700, 756));
+    vi.spyOn(screen.getByText("Descripción"), "getBoundingClientRect").mockReturnValue(rect(680, 698));
+    vi.spyOn(body, "scrollHeight", "get").mockReturnValue(2000);
+    body.scrollTop = 0;
+    // El teclado: el borde sube y el alto máximo baja a 620 − 96 = 524 (el alto va enganchado al borde).
+    viewport.set(620);
+    const lift = state.animate.find((call) => call.from === 0 && call.to === 336)!;
+    expect(lift).toBeDefined();
+    // Visible hasta 524 − 12 = 512 desde el borde del área (en 96): el campo termina en 756 − 96 = 660, baja 148.
+    act(() => lift.options.onUpdate!(168));
+    expect(body.scrollTop).toBeCloseTo(74, 0);
+    act(() => lift.options.onUpdate!(336));
+    expect(body.scrollTop).toBeCloseTo(148, 0);
+    act(() => lift.options.onComplete!());
+    expect(body.scrollTop).toBeCloseTo(148, 0);
+  });
+});
