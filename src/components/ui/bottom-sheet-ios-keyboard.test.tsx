@@ -499,3 +499,125 @@ describe("BottomSheet · iOS: prueba en el iPhone del 22 dic 2026 («el boton de
     expect(lifts(336).at(-1)!.options).toMatchObject({ duration: 0.25, ease: keyboardTween.ease });
   });
 });
+
+/** El teclado de texto abierto y la hoja ya sobre él, con el foco en la descripción. */
+function withKeyboard() {
+  const ui = renderSheet();
+  const description = screen.getByLabelText("Descripción");
+  act(() => description.focus());
+  viewport.set(LAYOUT - 336);
+  complete(336);
+  state.animate = [];
+  return { ...ui, description };
+}
+const flush = () => act(async () => {});
+
+describe("BottomSheet · iOS: al cerrar el teclado, la hoja baja con él («el boton tarda en llegar abajo», 22 dic 2026)", () => {
+  it("con «Listo» (el foco sale sin destino), la hoja empieza a bajar ya, sin esperar el aviso de iOS, y el aviso no la mueve otra vez", async () => {
+    const { description } = withKeyboard();
+    act(() => description.blur());
+    await flush();
+    // Con adc649d5 la hoja esperaba el `resize` del viewport visual.
+    expect(lifts(0)).toHaveLength(1);
+    expect(lifts(0)[0].options).toMatchObject({ duration: 0.2 });
+    viewport.set(LAYOUT);
+    expect(lifts(0)).toHaveLength(1);
+    expect(state.animate).toHaveLength(1);
+  });
+
+  it("si en 600 ms el teclado sigue ahí, la hoja vuelve a subir sobre él (no queda tapada)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { description } = withKeyboard();
+    act(() => description.blur());
+    await flush();
+    expect(lifts(0)).toHaveLength(1);
+    // A mitad de la bajada.
+    act(() => lifts(0)[0].options.onUpdate!(200));
+    act(() => { vi.advanceTimersByTime(650); });
+    expect(state.animate.at(-1)!.to).toBe(336);
+  });
+
+  it("pasar de un campo a otro no baja la hoja", async () => {
+    const { description } = withKeyboard();
+    const amount = screen.getByLabelText("Monto");
+    act(() => { fireEvent.blur(description, { relatedTarget: amount }); });
+    await flush();
+    expect(lifts(0)).toHaveLength(0);
+  });
+
+  it("con un toque en la hoja en curso (el botón o el segmentado con el teclado abierto) no se anticipa: el click no cae en otro control", async () => {
+    const { description } = withKeyboard();
+    touch(screen.getByRole("button", { name: "Guardar" }), "touchstart");
+    act(() => description.blur());
+    await flush();
+    expect(lifts(0)).toHaveLength(0);
+    // Espera el aviso de iOS, como antes.
+    viewport.set(LAYOUT);
+    expect(lifts(0)).toHaveLength(1);
+  });
+
+  it("al cerrar la hoja con el teclado abierto (PR 213), el blur del campo no anticipa: la hoja baja con su spring", async () => {
+    const ui = (open: boolean) => <BottomSheet open={open} onOpenChange={() => {}} title="Anotar" bare><label htmlFor="d">Descripción</label><input id="d" /></BottomSheet>;
+    const { rerender } = render(ui(true));
+    const field = screen.getByLabelText("Descripción");
+    act(() => field.focus());
+    viewport.set(LAYOUT - 336);
+    complete(336);
+    state.animate = [];
+    rerender(ui(false));
+    act(() => field.blur());
+    await flush();
+    expect(lifts(0)).toHaveLength(1);
+    expect(lifts(0)[0].options).toMatchObject(sheetSpring);
+  });
+
+  it("en Android no se anticipa el cierre (sin cambios)", async () => {
+    userAgent = ANDROID;
+    const { description } = withKeyboard();
+    act(() => description.blur());
+    await flush();
+    expect(lifts(0)).toHaveLength(0);
+  });
+});
+
+describe("BottomSheet · iOS: el pie se mueve con la hoja, sin depender de `sticky` («pasa siempre, también las siguientes veces», iPhone 17 Pro Max)", () => {
+  function renderDocked() {
+    render(
+      <BottomSheet open onOpenChange={() => {}} title="Prueba" bare>
+        <label htmlFor="nota">Nota</label>
+        <input id="nota" />
+        <div data-sheet-dock="" style={{ position: "sticky" }}><button type="button">Cerrar la hoja</button></div>
+      </BottomSheet>,
+    );
+    const dock = document.querySelector<HTMLElement>("[data-sheet-dock]")!;
+    const area = document.querySelector<HTMLElement>("[data-bottom-sheet] .overflow-y-auto")!;
+    // El área visible acaba en 500 px; el pie, en su sitio del flujo, en 560.
+    Object.defineProperty(area, "clientHeight", { configurable: true, value: 400 });
+    vi.spyOn(area, "getBoundingClientRect").mockReturnValue({ top: 100, bottom: 500 } as DOMRect);
+    vi.spyOn(dock, "getBoundingClientRect").mockReturnValue({ top: 500, bottom: 560 } as DOMRect);
+    return { dock };
+  }
+
+  it("durante el movimiento queda relative y llevado al fondo visible del área, cuadro a cuadro; al terminar vuelve a sticky", async () => {
+    const { dock } = renderDocked();
+    viewport.set(LAYOUT - 336);
+    await flush();
+    // Con adc649d5 seguía siendo sticky durante todo el movimiento.
+    expect(dock.style.position).toBe("relative");
+    expect(dock.style.translate).toBe("0 -60px");
+    act(() => lifts(336).at(-1)!.options.onUpdate!(168));
+    expect(dock.style.translate).toBe("0 -60px");
+    complete(336);
+    expect(dock.style.position).toBe("");
+    expect(dock.style.translate).toBe("");
+  });
+
+  it("en Android el pie no se toca (sin cambios)", async () => {
+    userAgent = ANDROID;
+    const { dock } = renderDocked();
+    viewport.set(LAYOUT - 336);
+    await flush();
+    expect(dock.style.position).toBe("sticky");
+    expect(dock.style.translate).toBe("");
+  });
+});

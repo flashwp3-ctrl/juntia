@@ -29,8 +29,9 @@ export function KeyboardSheetDemo() {
   const t = copy.internal.keyboard;
   const [open, setOpen] = useState(false);
   const [context, setContext] = useState<"me" | "us">("me");
-  // Prueba en el iPhone (22 dic 2026): «el boton de cerrar la hoja llega tarde». B es la de producción (200 ms, por delante del
-  // teclado); A (250 ms) va más pegada. Se elige aquí, solo en la galería.
+  // Prueba en el iPhone (22 dic 2026): «el boton de cerrar la hoja llega tarde», al abrir y al cerrar el teclado. Las dos
+  // opciones llevan el pie fuera de `sticky` durante el movimiento y el cierre con «Listo»; solo cambia la duración, al subir y
+  // al bajar: B es la de producción (200 ms, por delante del teclado), A (250 ms) va más pegada. Se elige aquí, solo en la galería.
   const [timing, setTiming] = useState<"lead" | "even">("lead");
   const raw = useSyncExternalStore(subscribe, snapshot, () => null);
   const stored = raw === null ? [] : storedKeyboards();
