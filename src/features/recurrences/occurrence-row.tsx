@@ -6,7 +6,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
-import { CategoryIcon, categories, type Category } from "@/components/ui/category-icon";
+import { CategoryIcon, type Category, categoryLook, isKnownCategory } from "@/components/ui/category-icon";
 import { copy } from "@/lib/copy/es";
 import { shortDate } from "@/lib/format";
 import { ForecastAmount } from "./forecast-amount";
@@ -35,7 +35,7 @@ export function OccurrenceStateBadge({ state }: { state: VisibleOccurrenceState 
   );
 }
 
-const isCategory = (id: string | null): id is Category => id !== null && id in categories;
+const isCategory = (id: string | null): id is Category => isKnownCategory(id);
 
 const categoryOf = (o: OccurrenceView): Category => (isCategory(o.categoryId) ? o.categoryId : o.kind === "income" ? "income" : "other");
 
@@ -47,7 +47,7 @@ export function Chip({ occurrence }: { occurrence: OccurrenceView }) {
   }
   // Lo que todavía no es un hecho: ficha neutra de contorno punteado (P-8) con el glifo de su categoría, o la alcancía de un aporte
   // (07·6a): el ingreso y el gasto ya no se ven iguales. El tipo también va en el texto de la fila, no solo en el glifo.
-  const glyph: AppIconName = occurrence.kind === "goal_contribution" ? "piggy-bank" : categories[categoryOf(occurrence)].icon;
+  const glyph: AppIconName = occurrence.kind === "goal_contribution" ? "piggy-bank" : categoryLook(categoryOf(occurrence)).icon;
   return (
     <span aria-hidden="true" data-forecast-mark="" data-glyph={glyph} className="inline-grid size-10 shrink-0 place-items-center rounded-[32%] border-[length:var(--border-strong)] border-dashed border-border-emphasis text-ink-secondary">
       <AppIcon name={glyph} size={20} />

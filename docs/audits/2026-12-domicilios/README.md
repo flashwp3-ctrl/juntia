@@ -9,21 +9,21 @@ Alejandro contó que usan mucho Rappi y Didi y que quieren saber a fin de mes cu
 - **Por qué ahora:** todavía no hay datos reales, así que nadie tendrá que reclasificar gastos.
 - **La decisión en el maestro:** §15.10 la numera el PR 205, no este.
 
-## Propuesta para los fundadores [P]: ícono y tinte
+## Ícono y tinte (aprobados)
+
+Alejandro los aprobó el 21 de diciembre de 2026, tras ver las capturas. A la pregunta «¿Aprueban la moto en lavanda para Domicilios?» respondió, literal: «sí, apruebo la moto en lavanda». En el maestro es la fila 56.4 (PR 205).
 
 ![Domicilios junto a las categorías más cercanas, en claro y oscuro](propuesta-icono-y-tinte.png)
 
 - **Ícono:** `moped` de Phosphor, la moto del domiciliario. No se confunde con el carro de Transporte ni con el tenedor de Restaurantes.
 - **Tinte, «Lavanda»:** es el único violeta de la paleta.
   - Tono de 261° en claro: lejos de Restaurantes (16°) y de Transporte (36°), y a unos 40° de Servicios (221°), que además es más gris.
-  - Contraste del ícono sobre su fondo: 6,1:1 en claro y 8,1:1 en oscuro, AA con margen.
+  - Contraste del ícono sobre su fondo: 6,1:1 en claro y 8,0:1 en oscuro, AA con margen.
 
 | | Fondo | Ícono | Contraste |
 | --- | --- | --- | --- |
 | Claro | `#E6DFF0` | `#5B4683` | 6,1:1 |
-| Oscuro | `#29233A` | `#C5B6E8` | 8,1:1 |
-
-Son propuesta: hay que verlas antes del merge. Si se cambian, solo se tocan los tokens (`src/styles/tokens.css`) y el nombre del ícono (`src/components/ui/category-icon.tsx`).
+| Oscuro | `#29233A` | `#C5B6E8` | 8,0:1 |
 
 ## La rejilla de Anotar
 
@@ -54,3 +54,9 @@ Cómo se hicieron las capturas:
 - «Antes» es el código de `ac642ee3`; «después», el de este PR.
 - 375 px se midió, pero no se capturó.
 - La comprobación del gate es `tests/e2e/annotate.e2e.ts`, a 360, 375, 390 y 1440 px, en los dos temas.
+
+## Lista para el iPhone, después del despliegue
+
+- Los dos cierran la app y la vuelven a abrir antes de anotar en Domicilios, para que cargue la versión nueva.
+- Domicilios aparece tercera en la rejilla de Anotar, con la moto en lavanda, y «Otra» ocupa una sola casilla.
+- Un gasto anotado en Domicilios sale con su ícono y su tinte en Inicio, Actividad y Análisis.

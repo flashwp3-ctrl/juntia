@@ -140,8 +140,8 @@ Después del paquete se añadieron, en el mismo proyecto, los comps `06 Categori
 `08 Tintes de meta` y `06b Categoria 4x3` (22 nov 2026: Oficina y Ropa, rejilla de
 4 × 3, confirmado por los fundadores el 22 de noviembre de 2026; la decisión está en la
 spec 005, «Decisiones de los fundadores que esta spec recoge», y las doce categorías en
-`DESIGN_SYSTEM.md` §1.3). El 21 de diciembre de 2026 entró Domicilios (decisión de Alejandro, sin comp: ícono y tinte
-propuestos **[P]**, con capturas en `docs/audits/2026-12-domicilios/`); con ella son trece en §1.3 y la rejilla de 4 × 3
+`DESIGN_SYSTEM.md` §1.3). El 21 de diciembre de 2026 entró Domicilios (decisión de Alejandro, sin comp; ícono y tinte
+aprobados por él el mismo día, con capturas en `docs/audits/2026-12-domicilios/`); con ella son trece en §1.3 y la rejilla de 4 × 3
 queda llena, con «Otra» de una casilla.
 
 También `09 Marca` (tres direcciones de logo; los fundadores eligieron la **1c, «La J que se construye»**, el 23 de

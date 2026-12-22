@@ -7,7 +7,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Avatar } from "@/components/ui/avatar";
-import { categories, CategoryIcon } from "@/components/ui/category-icon";
+import { CategoryIcon, categoryLook } from "@/components/ui/category-icon";
 import { initialOf } from "@/domain/account";
 import { formatMoney } from "@/domain/money";
 import { SharedTransactionActions } from "@/features/expenses/shared-transaction-actions";
@@ -58,7 +58,7 @@ export function SharedDetail({ expense, members, closeHref, recurrence }: { expe
         {expense.movedFromMe ? <p className="text-[length:var(--body-s-size)] font-medium text-ink-secondary">{copy.move.movedFromMe}</p> : null}
       </div>
       <dl className="flex flex-col">
-        <Fact label={copy.detail.category}><AppIcon name={categories[expense.categoryId].icon} size={18} className="text-ink-secondary" />{copy.categories[expense.categoryId]}</Fact>
+        <Fact label={copy.detail.category}><AppIcon name={categoryLook(expense.categoryId).icon} size={18} className="text-ink-secondary" />{copy.categories[expense.categoryId]}</Fact>
         <Fact label={copy.detail.date}>{date}</Fact>
         <Fact label={copy.detail.context}><AppIcon name="users-three" size={18} className="text-ink-secondary" />{copy.shared.detail.context}</Fact>
         <Fact label={copy.shared.detail.payer}>{payer ? <Avatar person={payer.joinOrder} initial={initialOf(payer.name)} size={24} /> : null}{payer?.name}</Fact>

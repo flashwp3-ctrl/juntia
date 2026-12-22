@@ -38,7 +38,7 @@ import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
-import { categories } from "@/components/ui/category-icon";
+import { categoryLook } from "@/components/ui/category-icon";
 import { DialogTitle, SheetTitle } from "@/components/ui/modal";
 import { Segmented } from "@/components/ui/segmented";
 import { Toast } from "@/components/ui/toast";
@@ -200,7 +200,7 @@ function CategoryGrid({ ids, value, onSelect, onEnter }: { ids: readonly Categor
     <div className="@container/cat">
     <div ref={gridRef} role="radiogroup" aria-label={copy.annotate.category} className="grid auto-rows-[64px] grid-cols-4 gap-2 @max-[18.75rem]/cat:auto-rows-[minmax(64px,auto)] @max-[18.75rem]/cat:grid-cols-3 @max-[16rem]/cat:grid-cols-2">
       {ids.map((id, index) => {
-        const [bg, fg] = categories[id].tone.split(" ");
+        const [bg, fg] = categoryLook(id).tone.split(" ");
         const selected = value === id;
         return (
           <button
@@ -215,7 +215,7 @@ function CategoryGrid({ ids, value, onSelect, onEnter }: { ids: readonly Categor
             onKeyDown={(event) => onKeyDown(event, index)}
             className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-[16px] px-0 py-1.5 text-center text-[0.6875rem] leading-[1.15] font-semibold tracking-[-0.01em] text-ink whitespace-nowrap [hyphens:manual] [text-rendering:geometricPrecision] @max-[18.75rem]/cat:whitespace-normal @max-[18.75rem]/cat:[hyphens:auto] @max-[18.75rem]/cat:[overflow-wrap:anywhere] disabled:cursor-not-allowed disabled:opacity-60 ${bg} ${selected ? "shadow-[0_0_0_2px_var(--color-text-primary)]" : ""}`}
           >
-            <AppIcon name={categories[id].icon} weight="duotone" size={22} className={fg} />
+            <AppIcon name={categoryLook(id).icon} weight="duotone" size={22} className={fg} />
             <span>{copy.categories[id]}</span>
           </button>
         );

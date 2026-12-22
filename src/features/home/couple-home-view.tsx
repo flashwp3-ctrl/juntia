@@ -6,7 +6,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
-import { categories } from "@/components/ui/category-icon";
+import { categoryLook } from "@/components/ui/category-icon";
 import { ExitState } from "@/components/shell/provisional-state";
 import type { MemberBalance } from "@/domain/balances";
 import type { CategoryId } from "@/domain/transactions";
@@ -105,7 +105,7 @@ export function CoupleHomeView({ month, today, summary, balance, rows, members, 
                 return (
                   <li key={category} aria-label={copy.activity.categoryChip(copy.categories[category], pesos(amount))} style={{ flexGrow: grow }} className={`flex min-h-[88px] min-w-[6.25rem] basis-[6.25rem] flex-col justify-between gap-1.5 rounded-[16px] px-3 py-2.5 ${tileBg[category]}`}>
                     <span aria-hidden="true" className="flex min-w-0 flex-col items-start gap-1 text-[length:var(--label-s-size)] font-semibold text-ink">
-                      <AppIcon name={categories[category].icon} weight="duotone" size={18} className={categoryFg[category]} />
+                      <AppIcon name={categoryLook(category).icon} weight="duotone" size={18} className={categoryFg[category]} />
                       <span className="max-w-full truncate">{copy.categories[category]}</span>
                     </span>
                     <span aria-hidden="true" className="text-[0.8125rem] font-semibold text-ink">{pesos(amount)}</span>

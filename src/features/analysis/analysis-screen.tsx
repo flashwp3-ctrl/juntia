@@ -11,7 +11,7 @@ import Link from "next/link";
 import { animate } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
-import { categories as categoryIcons } from "@/components/ui/category-icon";
+import { categoryLook } from "@/components/ui/category-icon";
 import { Badge } from "@/components/ui/badge";
 import { budgetState, byBudgetOrder, displayedPercent } from "@/domain/budgets";
 import type { CategoryId } from "@/domain/transactions";
@@ -252,7 +252,7 @@ export function AnalysisScreen({ data }: { data: AnalysisData }) {
                       className={`flex min-h-[80px] min-w-[6.5rem] basis-[6.5rem] flex-col justify-between gap-1.5 rounded-[16px] px-3 py-2.5 ${tileBg[row.categoryId]}`}
                     >
                       <span aria-hidden="true" className="flex min-w-0 flex-col items-start gap-1 text-[length:var(--label-s-size)] font-semibold text-ink">
-                        <AppIcon name={categoryIcons[row.categoryId].icon} weight="duotone" size={18} className={categoryFg[row.categoryId]} />
+                        <AppIcon name={categoryLook(row.categoryId).icon} weight="duotone" size={18} className={categoryFg[row.categoryId]} />
                         <span className="max-w-full truncate">{copy.categories[row.categoryId]}</span>
                       </span>
                       <span aria-hidden="true" className="text-[0.8125rem] font-semibold text-ink tabular-nums">{pesos({ amountMinor: BigInt(row.consumedMinor), currency: "COP" })}</span>

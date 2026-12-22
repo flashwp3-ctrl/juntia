@@ -11,13 +11,19 @@
 -- SQL que tocar.
 -- Orden de despliegue: esta migración antes que la app. La app anterior no lee la tabla de categorías y no puede crear un
 -- gasto en `delivery` (su catálogo no la tiene), así que la fila nueva no la afecta.
--- Reversión, solo si ningún gasto, presupuesto, atajo ni recurrente usa `delivery`. Las FK lo impiden en los tres primeros;
+-- Aplicación: las tres sentencias van en una sola transacción. Después se comprueban las 13 filas y su orden:
+--   select id, kind, sort_order from juntia_data.categories order by sort_order;
+--   (market 1, restaurants 2, delivery 3, home 4, transport 5, health 6, entertainment 7, shopping 8, services 9, income 10,
+--   office 11, clothing 12, other 13; sin empates).
+-- Reversión. Volver a la app anterior en Vercel también exige reclasificar antes los gastos en `delivery`: la app anterior no
+-- conoce la clave. Solo se borra la fila si ningún gasto, presupuesto, atajo ni recurrente usa `delivery`. Las FK lo impiden en los tres primeros;
 -- las versiones de recurrentes no tienen FK de categoría, así que antes hay que comprobarlas a mano
 -- (select 1 from juntia_data.recurring_rule_versions where category_id='delivery'):
 --   delete from juntia_data.categories where id='delivery';
 --   update juntia_data.categories set sort_order=sort_order-1 where id in ('home','transport','health','entertainment','shopping','services');
 --   update juntia_data.categories set sort_order=9 where id='income';
--- y la app anterior. Con datos en `delivery`, primero reclasificarlos (otra decisión).
+--   delete from supabase_migrations.schema_migrations where version='20261221120000';
+-- todo en una sola transacción, y después la app anterior. Con datos en `delivery`, primero reclasificarlos (otra decisión).
 insert into juntia_data.categories(id,kind,sort_order) values('delivery','expense',3);
 update juntia_data.categories set sort_order=sort_order+1 where id in ('home','transport','health','entertainment','shopping','services');
 update juntia_data.categories set sort_order=10 where id='income';

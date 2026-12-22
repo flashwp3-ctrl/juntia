@@ -7,7 +7,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
-import { categories } from "@/components/ui/category-icon";
+import { categoryLook } from "@/components/ui/category-icon";
 import { ExitState } from "@/components/shell/provisional-state";
 import { formatMoney, type Money } from "@/domain/money";
 import { groupByDay, monthSummary, type CategoryId, type Transaction } from "@/domain/transactions";
@@ -55,7 +55,7 @@ function SharedPartItem({ row, today }: { row: SharedPartRow; today: string }) {
   const date = dayLabel(row.transactionDate, today);
   return (
     <HighlightSharedPart id={row.id} className="row-stack grid min-h-[60px] grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 py-2">
-      <span className={`grid size-10 place-items-center rounded-[12px] ${tileBg[row.categoryId]}`}><AppIcon name={categories[row.categoryId].icon} weight="duotone" size={20} className={categoryFg[row.categoryId]} /></span>
+      <span className={`grid size-10 place-items-center rounded-[12px] ${tileBg[row.categoryId]}`}><AppIcon name={categoryLook(row.categoryId).icon} weight="duotone" size={20} className={categoryFg[row.categoryId]} /></span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="truncate text-[0.9375rem] leading-[1.3] font-semibold text-ink">{title}</span>
         {/* PR #117 (ampliación del 27 nov 2026; maestro, decisión 30): con un solo `truncate`, al 200 % la elipsis ocultaba el
@@ -153,7 +153,7 @@ export function HomeView({ rows, month, today, shared, goals, plan = null, pendi
                   className={`flex min-h-[88px] min-w-[6.25rem] basis-[6.25rem] flex-col justify-between gap-1.5 rounded-[16px] px-3 py-2.5 ${tileBg[category]}`}
                 >
                   <span aria-hidden="true" className="flex min-w-0 flex-col items-start gap-1 text-[length:var(--label-s-size)] font-semibold text-ink">
-                    <AppIcon name={categories[category].icon} weight="duotone" size={18} className={categoryFg[category]} />
+                    <AppIcon name={categoryLook(category).icon} weight="duotone" size={18} className={categoryFg[category]} />
                     <span className="max-w-full truncate">{copy.categories[category]}</span>
                   </span>
                   <span aria-hidden="true" className="text-[0.8125rem] font-semibold text-ink">{pesos(amount)}</span>

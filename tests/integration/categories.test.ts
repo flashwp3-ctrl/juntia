@@ -3,7 +3,7 @@
 // solo el texto de `entertainment`). La base y el catálogo del dominio dicen lo mismo, y las dos nuevas se usan de verdad por
 // las funciones públicas: anotar un gasto y crear un presupuesto.
 // Domicilios (`delivery`; Alejandro, 21 dic 2026: «sí, agrega Domicilios antes de T092»; migración 20261221120000): justo
-// después de Restaurantes, con «Otra» la última; se anota como gasto, admite presupuesto y atajo de captura.
+// después de Restaurantes, con «Otra» la última; se anota como gasto y admite presupuesto.
 import { randomUUID } from "node:crypto";
 import { beforeAll, expect, it } from "vitest";
 import { moneyFromPesos } from "../../src/domain/money";

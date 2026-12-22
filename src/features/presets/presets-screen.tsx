@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { categories } from "@/components/ui/category-icon";
+import { categoryLook } from "@/components/ui/category-icon";
 import { PRESET_LIMIT, type CapturePreset } from "@/domain/presets";
 import { useAnnotate } from "@/features/expenses/annotate-provider";
 import { copy } from "@/lib/copy/es";
@@ -59,8 +59,8 @@ export function PresetsScreen({ presets }: { presets: CapturePreset[] | null }) 
             <li key={preset.id} className={index === presets.length - 1 ? "" : "border-b-[length:var(--border-hairline)] border-border"}>
               <button type="button" onClick={() => open({ kind: "edit", preset })}
                 className="row-stack grid min-h-16 w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-left hover:bg-sunken/60">
-                <span aria-hidden="true" className={`grid size-10 place-items-center rounded-[13px] ${categories[preset.categoryId].tone}`}>
-                  <AppIcon name={categories[preset.categoryId].icon} weight="duotone" size={20} />
+                <span aria-hidden="true" className={`grid size-10 place-items-center rounded-[13px] ${categoryLook(preset.categoryId).tone}`}>
+                  <AppIcon name={categoryLook(preset.categoryId).icon} weight="duotone" size={20} />
                 </span>
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="sr-only">{t.edit}: </span>

@@ -35,7 +35,7 @@ Convención: `categoria.grupo.variante` → variable CSS `--categoria-grupo-vari
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Mercado | shopping-cart-simple | #DDE6D6 | #43603F | 5,5:1 | #222D23 | #A8C69C | 7,6:1 |
 | Restaurantes | fork-knife | #F5DDCF | #97472A | 5,0:1 | #36261F | #F2AD8C | 7,7:1 |
-| Domicilios **[P]** | moped | #E6DFF0 | #5B4683 | 6,1:1 | #29233A | #C5B6E8 | 8,1:1 |
+| Domicilios | moped | #E6DFF0 | #5B4683 | 6,1:1 | #29233A | #C5B6E8 | 8,0:1 |
 | Hogar | house-line | #DCE8EC | #2E5866 | 6,2:1 | #1C2A30 | #9CC3D1 | 7,8:1 |
 | Transporte | car-profile | #E9E2D2 | #5E5240 | 5,9:1 | #2A2721 | #CDBFA6 | 8,2:1 |
 | Salud | first-aid-kit | #D8EAE4 | #2C6656 | 5,3:1 | #1A2C27 | #92CDB9 | 8,1:1 |
@@ -47,9 +47,9 @@ Convención: `categoria.grupo.variante` → variable CSS `--categoria-grupo-vari
 | Ropa | t-shirt | #EEDCE5 | #684257 | 6,4:1 | #33232C | #D6B1C5 | 7,7:1 |
 | Otra | tag | #E7E3DA | #4F4B44 | 6,8:1 | #26272A | #C8C3BA | 8,5:1 |
 - **Doce categorías** (confirmado por los fundadores el 22 de noviembre de 2026; comp «Juntia DS v1 - 06b Categoria 4x3»; spec 005, «Decisiones de los fundadores que esta spec recoge»; migración `20261122120000_categories_office_clothing.sql`): entran **Oficina** (`office`) y **Ropa** (`clothing`), con tintes derivados de «Liquen» y «Malva polvo» (§2, tintes de meta); «Entretenimiento» pasa a **«Ocio»** (solo el texto; la clave sigue siendo `entertainment`). En la rejilla de Anotar (4 × 3, 208 px) el orden es el de esta tabla sin «Ingresos», «Otra» la última y a dos casillas, y las etiquetas van a 11 px con −0,01 em. Los contrastes son del ícono sobre su fondo; la etiqueta va en tinta (13,3:1 y 13,1:1 en claro; 12,8:1 y 12,9:1 en oscuro).
-- **Trece categorías con Domicilios** (Alejandro, 21 de diciembre de 2026, literal: «sí, agrega Domicilios antes de T092»; migración `20261221120000_category_delivery.sql`): entra **Domicilios** (`delivery`), justo después de Restaurantes. Son doce de gasto más Ingresos. La regla de uso está en `docs/GLOSSARY.md`. En la rejilla de Anotar las doce de gasto llenan las 4 × 3 (208 px, el mismo alto): **«Otra» vuelve a una casilla**, sigue la última, y nada más cambia. **[P] El ícono y el tinte son propuesta**, para que los fundadores los vean antes del merge (capturas en `docs/audits/2026-12-domicilios/`):
+- **Trece categorías con Domicilios** (Alejandro, 21 de diciembre de 2026, literal: «sí, agrega Domicilios antes de T092»; migración `20261221120000_category_delivery.sql`): entra **Domicilios** (`delivery`), justo después de Restaurantes. Son doce de gasto más Ingresos. La regla de uso está en `docs/GLOSSARY.md`. En la rejilla de Anotar las doce de gasto llenan las 4 × 3 (208 px, el mismo alto): **«Otra» vuelve a una casilla**, sigue la última, y nada más cambia. **Ícono y tinte aprobados.** Alejandro los aprobó el 21 de diciembre de 2026, tras ver las capturas. A la pregunta «¿Aprueban la moto en lavanda para Domicilios?» respondió, literal: «sí, apruebo la moto en lavanda». En el maestro es la fila 56.4 (PR 205). Las capturas están en `docs/audits/2026-12-domicilios/`:
   - el ícono, `moped`, la moto del domiciliario, distinta del carro de Transporte y del tenedor de Restaurantes;
-  - el tinte, «Lavanda», el único violeta de la paleta: tono 261° en claro, lejos de Restaurantes (16°) y Transporte (36°) y a unos 40° de Servicios (221°), que es más gris. Contraste del ícono sobre su fondo: 6,1:1 en claro y 8,1:1 en oscuro.
+  - el tinte, «Lavanda», el único violeta de la paleta: tono 261° en claro, lejos de Restaurantes (16°) y Transporte (36°) y a unos 40° de Servicios (221°), que es más gris. Contraste del ícono sobre su fondo: 6,1:1 en claro y 8,0:1 en oscuro.
 - **«Otra» usa `tag`**, no `dots-three-outline`: los tres puntos se leen como «más» (comp 06, opción 1c, aprobada el 6 de noviembre de 2026; UX lote 1).
 
 ### 1.4 Tipografía
