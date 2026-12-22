@@ -8,10 +8,9 @@ export const sheet = { type: "spring", stiffness: 380, damping: 36, mass: 1 } as
 // en 250 ms, la ease-out cúbica de 250 ms del primer intento iba detrás a mitad del recorrido y, con un cuadro de retraso al
 // arrancar, dejaba el botón del pie tapado unos 160 ms (prueba de Alejandro en el iPhone, 22 dic 2026: «el boton de cerrar la
 // hoja llega tarde»). Con la quint, desde el segundo cuadro la hoja va a la par o por delante: mejor un poco adelantada que con
-// el pie tapado. `keyboard` (200 ms) es la de producción; `keyboardEven` (250 ms, más pegada) solo la ofrece la hoja de prueba
-// de /interno/primitivos para que el iPhone decida. [V] en el iPhone.
+// el pie tapado. Elegida por Alejandro frente a la misma curva en 250 ms, en el iPhone 17 Pro Max y en la hoja de prueba de
+// /interno/primitivos (22 dic 2026: «Mejor la B»). Sigue siendo una aproximación: [V] en Anotar y en la app instalada.
 export const keyboard = { type: "tween", duration: 0.2, ease: [0.22, 1, 0.36, 1] } as const;
-export const keyboardEven = { type: "tween", duration: 0.25, ease: [0.22, 1, 0.36, 1] } as const;
 // MOTION_SYSTEM.md, Cuenta: diálogo con escala .98 → 1 y duración standard.
 export const dialog = { initialScale: 0.98, finalScale: 1, durationMs: 240 } as const;
 // MOTION_SYSTEM.md, Reglas técnicas: cambio de color de tema, 180 ms.

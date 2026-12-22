@@ -29,31 +29,16 @@ export function KeyboardSheetDemo() {
   const t = copy.internal.keyboard;
   const [open, setOpen] = useState(false);
   const [context, setContext] = useState<"me" | "us">("me");
-  // Prueba en el iPhone (22 dic 2026): «el boton de cerrar la hoja llega tarde», al abrir y al cerrar el teclado. Las dos
-  // opciones llevan el pie fuera de `sticky` durante el movimiento y el cierre con «Listo»; solo cambia la duración, al subir y
-  // al bajar: B es la de producción (200 ms, por delante del teclado), A (250 ms) va más pegada. Se elige aquí, solo en la galería.
-  const [timing, setTiming] = useState<"lead" | "even">("lead");
   const raw = useSyncExternalStore(subscribe, snapshot, () => null);
   const stored = raw === null ? [] : storedKeyboards();
   const onOpenChange = (next: boolean) => { setOpen(next); changed(); };
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <span className="font-mono text-[length:var(--meta-mono-size)] text-ink-secondary">{t.timing}</span>
-        <Segmented
-          role="radiogroup"
-          label={t.timing}
-          value={timing}
-          onValueChange={setTiming}
-          options={[{ value: "even", label: t.timingEven }, { value: "lead", label: t.timingLead }]}
-        />
-      </div>
       <BottomSheet
         open={open}
         onOpenChange={onOpenChange}
         title={t.sheetTitle}
         confirmDiscard={false}
-        keyboardTiming={timing}
         trigger={<Button type="button" icon="note-pencil">{t.open}</Button>}
       >
         <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); onOpenChange(false); }}>

@@ -487,16 +487,10 @@ describe("BottomSheet · iOS: prueba en el iPhone del 22 dic 2026 («el boton de
     expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("0px");
   });
 
-  it("producción sube en 200 ms; la variante «a la par» (solo la hoja de prueba) en 250 ms con la misma curva", () => {
+  it("sube en 200 ms (la B, elegida en el iPhone: «Mejor la B»)", () => {
     renderSheet();
     viewport.set(LAYOUT - 336);
     expect(lifts(336).at(-1)!.options).toMatchObject({ duration: 0.2, ease: keyboardTween.ease });
-    cleanup();
-    state.animate = [];
-    viewport.height = LAYOUT;
-    render(<BottomSheet open onOpenChange={() => {}} title="Prueba" bare keyboardTiming="even"><input aria-label="Nota" /></BottomSheet>);
-    viewport.set(LAYOUT - 336);
-    expect(lifts(336).at(-1)!.options).toMatchObject({ duration: 0.25, ease: keyboardTween.ease });
   });
 });
 
@@ -619,5 +613,111 @@ describe("BottomSheet · iOS: el pie se mueve con la hoja, sin depender de `stic
     await flush();
     expect(dock.style.position).toBe("sticky");
     expect(dock.style.translate).toBe("");
+  });
+});
+
+// Segunda revisión independiente del PR 217 (sobre d40ed23e). El BLOQUEA, el MAYOR y los NIT fallan con d40ed23e.
+describe("BottomSheet · iOS: segunda revisión del PR 217", () => {
+  const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+  function renderWithDock(dockKey = "a") {
+    const ui = (key: string) => (
+      <BottomSheet open onOpenChange={() => {}} title="Prueba" bare>
+        <label htmlFor="nota">Nota</label>
+        <input id="nota" />
+        <div key={key} data-sheet-dock="" data-version={key} style={{ position: "sticky" }}><button type="button">Cerrar la hoja</button></div>
+      </BottomSheet>
+    );
+    const result = render(ui(dockKey));
+    const body = document.querySelector<HTMLElement>("[data-bottom-sheet] .overflow-y-auto")!;
+    const sheet = document.querySelector<HTMLElement>("[data-bottom-sheet]")!;
+    return { body, sheet, rerender: (key: string) => result.rerender(ui(key)) };
+  }
+
+  it("BLOQUEA · el campo termina por encima del pie, también con el pie fijado durante el movimiento (no debajo)", async () => {
+    height = 860;
+    const { body } = renderWithDock();
+    const input = screen.getByLabelText("Nota");
+    act(() => input.focus());
+    vi.spyOn(body, "getBoundingClientRect").mockReturnValue(rect(96, 956));
+    vi.spyOn(input, "getBoundingClientRect").mockReturnValue(rect(700, 756));
+    vi.spyOn(screen.getByText("Nota"), "getBoundingClientRect").mockReturnValue(rect(680, 698));
+    vi.spyOn(document.querySelector<HTMLElement>("[data-sheet-dock]")!, "getBoundingClientRect").mockReturnValue(rect(868, 956));
+    vi.spyOn(body, "scrollHeight", "get").mockReturnValue(2000);
+    body.scrollTop = 0;
+    viewport.set(620);
+    // El pie se fija (relative) antes del primer cuadro; el desplazamiento se calcula en el primer cuadro.
+    await flush();
+    expect(document.querySelector<HTMLElement>("[data-sheet-dock]")!.style.position).toBe("relative");
+    const lift = lifts(336).at(-1)!;
+    act(() => lift.options.onUpdate!(168));
+    act(() => lift.options.onUpdate!(336));
+    act(() => lift.options.onComplete!());
+    // Visible hasta 524 − 12 = 512, menos los 88 px del pie: el campo (660 desde el borde del área) baja 148 + 88 = 236.
+    // Con d40ed23e el pie fijado no contaba y bajaba 148: el campo quedaba detrás del pie.
+    expect(body.scrollTop).toBeCloseTo(236, 0);
+  });
+
+  it("MAYOR · el pie se mide con el área segura final para pasar al flujo (no con los 34 px que lleva al empezar)", () => {
+    // 620 de visible − 96 − 398 de pie = 126 px libres: el pie sigue fijo. Con los 34 px del área segura, 92: pasaba al flujo y,
+    // con la histéresis (136), se quedaba ahí.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute("data-sheet-dock")) {
+        const safe = this.closest<HTMLElement>("[data-bottom-sheet]")?.style.getPropertyValue("--sheet-safe-bottom") ?? "";
+        return 398 + (safe === "0px" ? 0 : 34);
+      }
+      return this.classList.contains("overflow-y-auto") ? height : 0;
+    });
+    const { sheet } = renderWithDock();
+    act(() => screen.getByLabelText("Nota").focus());
+    viewport.set(620);
+    expect(sheet.hasAttribute("data-dock-flow")).toBe(false);
+    complete(336);
+    expect(sheet.hasAttribute("data-dock-flow")).toBe(false);
+  });
+
+  it("NIT · una animación interrumpida no deja el área segura a medias si la siguiente sale sin animar («Reducir movimiento»)", () => {
+    const { sheet } = renderWithDock();
+    viewport.set(LAYOUT - 336);
+    act(() => lifts(336).at(-1)!.options.onUpdate!(168));
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("calc(env(safe-area-inset-bottom) * 0.500)");
+    state.reduced = true;
+    viewport.set(LAYOUT - 290);
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("0px");
+  });
+
+  it("NIT · de un teclado a otro (336 → 290), el área segura sigue en 0: no salta al terminar", () => {
+    const { sheet } = renderWithDock();
+    viewport.set(LAYOUT - 336);
+    complete(336);
+    viewport.set(LAYOUT - 290);
+    const lift = lifts(290).at(-1)!;
+    act(() => lift.options.onUpdate!(313));
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("calc(env(safe-area-inset-bottom) * 0.000)");
+  });
+
+  it("NIT · «Listo» y enseguida otro campo, sin medida guardada: la hoja vuelve sobre el teclado sin esperar el plazo", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { description } = withKeyboard();
+    localStorage.clear();
+    act(() => description.blur());
+    await flush();
+    act(() => lifts(0)[0].options.onUpdate!(200));
+    // iOS no llegó a esconder el teclado: el foco vuelve a un campo y el teclado sigue.
+    tap(screen.getByLabelText("Monto"));
+    expect(state.animate.at(-1)!.to).toBe(336);
+  });
+
+  it("NIT · si el pie se sustituye a mitad del movimiento, el nuevo también se fija", async () => {
+    const { rerender } = renderWithDock("a");
+    viewport.set(LAYOUT - 336);
+    await flush();
+    expect(document.querySelector<HTMLElement>("[data-sheet-dock]")!.style.position).toBe("relative");
+    rerender("b");
+    act(() => lifts(336).at(-1)!.options.onUpdate!(168));
+    const dock = document.querySelector<HTMLElement>("[data-sheet-dock]")!;
+    expect(dock.dataset.version).toBe("b");
+    expect(dock.style.position).toBe("relative");
+    complete(336);
+    expect(dock.style.position).toBe("");
   });
 });

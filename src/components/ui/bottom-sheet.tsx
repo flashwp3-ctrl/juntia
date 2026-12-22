@@ -14,7 +14,7 @@ import { AnimatePresence, animate, useMotionValue, useReducedMotion } from "moti
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { copy } from "@/lib/copy/es";
-import { dialog, keyboard as keyboardMotion, keyboardEven, sheet, sheetDismiss } from "@/lib/motion/tokens";
+import { dialog, keyboard as keyboardMotion, sheet, sheetDismiss } from "@/lib/motion/tokens";
 import { AppIcon } from "./app-icon";
 import { DIALOG_FRAME_ANCHORED, DIALOG_PANEL_HEIGHT, SheetCloseContext, useDiscardGuard, useSheetClose } from "./modal";
 import { dockInFlow, keyboardGeometry, revealDelta, SHEET_TOP_GAP, sheetMaxHeight, type KeyboardGeometry } from "./keyboard-geometry";
@@ -54,9 +54,6 @@ type BottomSheetProps = {
   holdKey?: string;
   /** 010 · 10·2: como diálogo (desde 768 px), un panel ancho para una tabla de varias filas, en lugar de los 520 px de §Modal. */
   wide?: boolean;
-  /** Solo para la hoja de prueba de /interno/primitivos (PR 217): «even» sube con el teclado en 250 ms en vez de 200, para que
-   *  el iPhone decida entre las dos. Producción no lo pasa. */
-  keyboardTiming?: "lead" | "even";
 };
 
 const WIDE = "(min-width: 768px)";
@@ -94,18 +91,27 @@ const setSafe = (frame: HTMLElement, value: string) => { if (value) frame.style.
  *  Al terminar vuelve a ser `sticky`, y queda donde estaba: es la misma posición. Si el pie está en el flujo
  *  (`data-dock-flow`), no se toca. */
 function pinDock(frame: HTMLElement) {
-  const dock = frame.querySelector<HTMLElement>("[data-sheet-dock]");
-  const area = dock?.closest<HTMLElement>(".overflow-y-auto");
-  if (!dock || !area || getComputedStyle(dock).position !== "sticky") return null;
-  dock.style.position = "relative";
+  let dock: HTMLElement | null = null;
+  const release = () => { if (dock) { dock.style.position = ""; dock.style.translate = ""; } dock = null; };
+  // Si el pie se sustituye a mitad del movimiento (Anotar ↔ «Cómo se pagó»), se suelta el anterior y se fija el nuevo
+  // (segunda revisión del PR 217, NIT).
+  const take = () => {
+    const now = frame.querySelector<HTMLElement>("[data-sheet-dock]");
+    if (now === dock) return;
+    release();
+    if (now && getComputedStyle(now).position === "sticky") { dock = now; dock.style.position = "relative"; }
+  };
   const place = () => {
+    take();
+    const area = dock?.closest<HTMLElement>(".overflow-y-auto");
+    if (!dock || !area) return;
     dock.style.translate = "";
     const port = area.getBoundingClientRect().top + area.clientTop + area.clientHeight;
     const shift = Math.min(0, port - dock.getBoundingClientRect().bottom);
     dock.style.translate = shift ? `0 ${shift}px` : "";
   };
   place();
-  return { place, release: () => { dock.style.position = ""; dock.style.translate = ""; } };
+  return { place, release };
 }
 /** Mide con el área segura final (la que pide el render), no con la que va interpolando `lift`: el alto final de la hoja es el
  *  de cuando el teclado ya llegó. Síncrono: no se pinta en medio. */
@@ -365,7 +371,16 @@ function useKeyboardGeometry(active: boolean) {
       flushSync(measure);
     });
   }, []);
-  return { geometry, now, anticipate, settle, anticipateClose };
+  /** El foco volvió a un campo antes de que el teclado se fuera: la hoja deja de esperar el cierre y vuelve a lo medido (si el
+   *  teclado sigue ahí, sobre él), sin esperar el plazo (segunda revisión del PR 217, NIT). Sin `flushSync`, como `settle`. */
+  const cancelClose = useCallback(() => {
+    const measure = measureNow.current;
+    if (closing.current === null || !measure) return;
+    clearTimeout(closing.current);
+    closing.current = null;
+    measure();
+  }, []);
+  return { geometry, now, anticipate, settle, anticipateClose, cancelClose };
 }
 
 const EDITABLE = 'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"]';
@@ -392,9 +407,13 @@ function revealGeometry(container: HTMLElement, element: HTMLElement) {
     bottom = Math.max(bottom, rect.bottom);
   }
   const box = container.getBoundingClientRect();
-  // El pie solo tapa el área si es fijo: con el texto ampliado va en el flujo (Anotar, M4 del PR #207) y no tapa nada.
-  const covering = dock && getComputedStyle(dock).position === "sticky";
-  return { top: top - box.top, bottom: bottom - box.top, covered: covering ? dock.getBoundingClientRect().height : 0 };
+  // El pie solo tapa el área si es fijo: con el texto ampliado va en el flujo (Anotar, M4 del PR #207) y no tapa nada. Fijo es
+  // `sticky` o, durante el movimiento en iOS, `relative` (`pinDock`): antes solo contaba `sticky`, y el campo terminaba
+  // debajo del pie (segunda revisión del PR 217, BLOQUEA). Su alto, con el área segura final: el campo se coloca para cuando
+  // el teclado llegó, no con los 34 px que el pie todavía tiene al empezar.
+  const covering = dock && getComputedStyle(dock).position !== "static";
+  const covered = covering ? withFinalSafe(container.closest<HTMLElement>("[data-bottom-sheet]"), () => dock.getBoundingClientRect().height) : 0;
+  return { top: top - box.top, bottom: bottom - box.top, covered };
 }
 
 /** Cuánto desplazar el área para ver `element` si el área midiera `height` px (la actual, sin `height`). 0 si ya se ve. */
@@ -440,7 +459,7 @@ export function touchedControl(container: HTMLElement, target: EventTarget | nul
   return group && container.contains(group) ? group : control;
 }
 
-export function BottomSheet({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, bare = false, draggable = false, expanded: expandedProp = false, adaptive = false, holdKey, wide: widePanel = false, confirmDiscard = true, closeGuarded = false, resetKey, keyboardTiming = "lead" }: BottomSheetProps) {
+export function BottomSheet({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, bare = false, draggable = false, expanded: expandedProp = false, adaptive = false, holdKey, wide: widePanel = false, confirmDiscard = true, closeGuarded = false, resetKey }: BottomSheetProps) {
   const reduced = useReducedMotion();
   const wide = useWide();
   const asDialog = adaptive && wide;
@@ -448,7 +467,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   const expanded = dragExpanded ?? expandedProp;
   const drag = useMotionValue(0);
   const gesture = useRef<{ id: number; startY: number; lastY: number; lastT: number; velocity: number } | null>(null);
-  const { geometry: keyboard, now: keyboardNow, anticipate, settle: settleKeyboard, anticipateClose } = useKeyboardGeometry(open);
+  const { geometry: keyboard, now: keyboardNow, anticipate, settle: settleKeyboard, anticipateClose, cancelClose } = useKeyboardGeometry(open);
   // Al pasar a diálogo (cruzar 768 px) con la hoja esperando el teclado, deja de esperarlo: el diálogo no se apoya en él.
   useEffect(() => { if (asDialog) settleKeyboard(); }, [asDialog, settleKeyboard]);
   const inset = keyboard.inset;
@@ -460,7 +479,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
   // al abrir, sin transición. Antes era una transición CSS de 240 ms, distinta del spring con que cambiaba el alto.
   // React escribe el `bottom` final; antes de pintar, este efecto lo devuelve al de antes y lo lleva al nuevo con el spring.
   const sheetNode = useRef<HTMLDivElement | null>(null);
-  const lift = useRef<{ value: number; running: { stop: () => void } | null; open: boolean; target: number; follow: { update: (value: number) => void; done: () => void } | null; pin: { place: () => void; release: () => void } | null }>({ value: 0, running: null, open: false, target: 0, follow: null, pin: null });
+  const lift = useRef<{ value: number; running: { stop: () => void } | null; open: boolean; target: number; follow: { update: (value: number) => void; done: () => void } | null; pin: { place: () => void; release: () => void } | null; safe: number | null; safeLast: number }>({ value: 0, running: null, open: false, target: 0, follow: null, pin: null, safe: null, safeLast: 1 });
   useLayoutEffect(() => {
     const node = sheetNode.current;
     const current = lift.current;
@@ -490,7 +509,14 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     current.open = open;
     // Al abrir, sin transición, y con el borde donde va (si se reabre durante la salida, no queda uno intermedio).
     if (opening) place(target);
-    if (!node || opening || asDialog || reduced || from === target) { if (!opening) place(target); return; }
+    // La fracción del área segura que pide el render (0 con el teclado, 1 sin él). Si una animación anterior quedó a medias, la
+    // variable vuelve a la del render al salir por aquí (segunda revisión del PR 217, NIT).
+    const safeTo = node?.hasAttribute("data-keyboard") ? 0 : 1;
+    // La del render anterior: de ahí parte si no hay una animación a medias.
+    const safeLast = current.safeLast;
+    current.safeLast = safeTo;
+    const settleSafe = () => { if (node && current.safe !== null && current.safe !== safeTo) setSafe(node, safeFinal(node)); current.safe = null; };
+    if (!node || opening || asDialog || reduced || from === target) { if (!opening) place(target); settleSafe(); return; }
     place(from);
     current.value = from;
     // Prueba en el iPhone (22 dic 2026, «el boton de cerrar la hoja llega tarde»): con el teclado, el render pone el área segura
@@ -498,8 +524,16 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     // segura baja con el borde, en la misma fracción: entera con la hoja abajo, 0 con la hoja sobre el teclado. Al terminar
     // queda la que pide el render. Android y escritorio, sin cambios.
     const ios = iosWebKit();
-    const span = Math.max(from, target);
-    const safeAt = node && ios && span > 0 ? (value: number) => node.style.setProperty(SAFE_VAR, `calc(env(safe-area-inset-bottom) * ${(1 - Math.min(1, Math.max(0, value / span))).toFixed(3)})`) : null;
+    // De la fracción en que va (la de la animación interrumpida, o la del render anterior) a la final, con el avance del borde.
+    // Antes iba de «entera abajo» a «0 sobre el teclado» por el alto del borde, y con una barra de 60 px sin teclado (la final
+    // es la entera) o de 336 a 290 px saltaba al terminar (segunda revisión del PR 217, NIT).
+    const safeFrom = current.safe ?? safeLast;
+    const safeAt = node && ios ? (value: number) => {
+      const progress = Math.min(1, Math.max(0, (value - from) / (target - from)));
+      current.safe = safeFrom + (safeTo - safeFrom) * progress;
+      node.style.setProperty(SAFE_VAR, `calc(env(safe-area-inset-bottom) * ${current.safe.toFixed(3)})`);
+    } : null;
+    if (!safeAt) settleSafe();
     safeAt?.(from);
     // El alto y el desplazamiento del área se enganchan en el efecto del alto, después de este: el pie se coloca al final de
     // este commit, antes de pintar (una microtarea).
@@ -511,11 +545,11 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
       // Teclado sin saltos (22 dic 2026): en iOS, con la hoja abierta, el borde sube con el teclado con una salida rápida (token
       // `keyboard`, por delante de él): el spring `sheet` era más lento y el teclado tapaba el pie. Al cerrar, y en Android y
       // escritorio, el spring de siempre.
-      ...(open && ios ? (keyboardTiming === "even" ? keyboardEven : keyboardMotion) : sheet),
+      ...(open && ios ? keyboardMotion : sheet),
       onUpdate: (value) => { current.value = value; place(value); safeAt?.(value); current.follow?.update(value); current.pin?.place(); },
-      onComplete: () => { current.value = target; current.running = null; place(target); if (safeAt && node) setSafe(node, safeFinal(node)); const follow = current.follow; current.follow = null; follow?.done(); current.pin?.release(); current.pin = null; },
+      onComplete: () => { current.value = target; current.running = null; place(target); if (safeAt && node) setSafe(node, safeFinal(node)); current.safe = null; const follow = current.follow; current.follow = null; follow?.done(); current.pin?.release(); current.pin = null; },
     });
-  }, [inset, pan, open, asDialog, reduced, keyboardTiming]);
+  }, [inset, pan, open, asDialog, reduced]);
   useEffect(() => () => { lift.current.running?.stop(); lift.current.pin?.release(); }, []);
   // Una nueva petición de parada desde fuera (o una nueva apertura) manda sobre la que dejó el arrastre.
   const request = `${expandedProp}-${open}`;
@@ -665,7 +699,10 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     const check = (sync: boolean) => {
       const dock = node.querySelector<HTMLElement>("[data-sheet-dock]");
       if (dock !== observed && observer) { if (observed) observer.unobserve(observed); if (dock) observer.observe(dock); observed = dock; }
-      const next = dockInFlow({ keyboard: keyboard.keyboard, visible: keyboard.visible, dock: dock?.offsetHeight ?? 0, inFlow: dockFlowNow.current });
+      // Con el área segura final: durante el movimiento en iOS el pie aún lleva parte de los 34 px y, con la histéresis, se
+      // quedaba en el flujo (segunda revisión del PR 217, MAYOR).
+      const height = dock ? withFinalSafe(sheetNode.current, () => dock.offsetHeight) : 0;
+      const next = dockInFlow({ keyboard: keyboard.keyboard, visible: keyboard.visible, dock: height, inFlow: dockFlowNow.current });
       if (next === dockFlowNow.current) return;
       dockFlowNow.current = next;
       // El atributo se escribe ya en el nodo, además del estado: el desplazamiento al campo enfocado (`revealFocused`, un efecto
@@ -845,6 +882,7 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     const ios = iosWebKit();
     // Solo si el foco sigue a un toque (no a un deslizamiento) en este campo o su etiqueta: un botón que enfoca un campo
     // (Guardar con errores, credit-form.tsx) no abre el teclado en iOS (revisión del PR 217, NIT).
+    if (ios && node && !asDialog && opensKeyboard(field)) cancelClose();
     const tap = tapGesture.current;
     if (ios && node && !asDialog && opensKeyboard(field) && tap && !tap.moved && performance.now() - tap.at < GESTURE_WINDOW_MS && hitsField(tap.target, field)) anticipate(field);
     // Un solo desplazamiento (auditoría de UX: el de aquí y el del teclado se sumaban): si el alto se está interpolando, el

@@ -17,7 +17,7 @@
 
 1. **La página no se desplaza al enfocar.** Al pasar el foco a un campo de la hoja, se vuelve a enfocar con `preventScroll` durante el `blur` del anterior. Con «Listo», el foco pasa a la hoja, así que el siguiente toque vuelve a ser un cambio de foco. Es parte de la técnica de React Aria (`overlays/usePreventScroll.ts`, consultado el 22 dic 2026). Difiere en tres cosas: React Aria también bloquea `touchmove` fuera de las áreas desplazables, reemplaza `focus()` en todos los elementos y, con «Listo», mueve el foco dentro del mismo `blur`. Aquí no se bloquea `touchmove` (el zoom con dos dedos sigue), no se toca `focus()` fuera de la hoja y, con «Listo», el foco se mueve en el cuadro siguiente. **Límite:** el campo que ya tenía el foco al abrir (el monto de Anotar) no pasa por ese `blur`, así que iOS aún podría desplazar la página al tocarlo. En el arnés no lo hace, porque el monto está arriba. No hay un arreglo pequeño y seguro ([V]). La de vaul (`use-prevent-scroll.ts`: cancelar `touchend` y enfocar a mano) pierde la posición del cursor y no se usa. No se agregan dependencias.
 2. **La hoja se anticipa al teclado.** Al tocar un campo con el teclado cerrado, sube ya con el último alto medido en ese teléfono, esa orientación y ese tipo de teclado (numérico o de texto). El alto se guarda en `localStorage` (`juntia:teclado`): un objeto con el alto en px por tamaño de pantalla y tipo de teclado, por ejemplo `{"390x844|text": 336}`. No identifica a nadie, no sale del dispositivo y **no se borra al cerrar sesión**, porque es del teléfono, no de la cuenta. No se guarda una medida imposible (más del 80 % del alto) ni una tomada a mitad de un giro. Cuando llega la medida real, manda ella; si es menor, se espera hasta 600 ms (el plazo de React Aria) por la medida completa. **La primera vez**, sin medida, no se anticipa: la hoja sube con el aviso del teclado. **Sin teclado en 600 ms** (un teclado físico), baja y se recuerda 0, así que no se vuelve a anticipar. No anticipan un deslizamiento, el foco sin toque (al abrir la hoja), el foco que llega después de tocar otro control (Guardar con errores), los selectores de fecha y hora ni el zoom con dos dedos. La subida empieza con el `click` del toque, no antes, para que el toque no caiga en otro elemento.
-3. **Un solo movimiento.** El borde sube con el tween `keyboard` (250 ms, salida cúbica; aproximación, [V]). El alto va enganchado a él (#213) y el área se desplaza hasta el campo **en los mismos cuadros**, no al final.
+3. **Un solo movimiento.** El borde sube con el tween `keyboard` (250 ms, salida cúbica; aproximación, [V]; después de las pruebas en el iPhone, 200 ms con salida quint: ver más abajo). El alto va enganchado a él (#213) y el área se desplaza hasta el campo **en los mismos cuadros**, no al final.
 4. **Al pasar de un campo a otro** con el teclado abierto, el desplazamiento es suave.
 
 Android, escritorio, el diálogo desde 768 px, el cierre (spring `sheet`) y «Reducir movimiento» (todo inmediato) no cambian.
@@ -109,7 +109,7 @@ Alejandro, en la hoja de prueba de la vista previa, literal: «lo probe funciona
 - El área segura inferior baja con el borde, en la misma fracción, y al terminar queda en 0. Al cerrar el teclado vuelve igual.
 - Android, escritorio y el diálogo, sin cambios.
 
-**Dos opciones para el iPhone (solo en la hoja de prueba).** «B · adelantada» es la de la app: 200 ms. «A · a la par» usa la misma curva en 250 ms: va más pegada al teclado y lo deja tapar un poco más. Producción lleva B. Si Alejandro prefiere A, se cambia el token. Desde `9ee2628b` las dos llevan además los cambios de la sección siguiente, y comparan solo la duración, al abrir y al cerrar.
+**Dos opciones para el iPhone (solo en la hoja de prueba).** «B · adelantada» es la de la app: 200 ms. «A · a la par» usa la misma curva en 250 ms: va más pegada al teclado y lo deja tapar un poco más. Producción lleva B. Desde `9ee2628b` las dos llevan además los cambios de la sección siguiente, y comparan solo la duración, al abrir y al cerrar. Alejandro eligió B; ver «Elección de la curva», más abajo.
 
 | Caso (botón tapado más de 16 px) | `adc649d5` | B (la app) | A (a la par) |
 | --- | --- | --- | --- |
@@ -139,7 +139,7 @@ Que pase con la medida guardada le quita peso a «la hoja no sabía el alto». Q
 
 **Qué cambia (solo iOS, solo como hoja):**
 
-- **El pie sin `sticky` durante el movimiento.** Al empezar el movimiento del borde, el pie pasa a `relative`, en su mismo sitio del flujo. En cada cuadro se lleva al fondo visible del área con `translate`, en la misma pasada en que cambian el alto del área y su `scrollTop`. Al terminar vuelve a `sticky` en el mismo sitio. Es seguro por sí mismo: la posición es la que `sticky` le daría, calculada en el hilo principal. Si el pie está en el flujo (`data-dock-flow`), no se toca. Va en A y en B, así que A / B solo separan la curva. Si con las dos el botón ya va con la hoja, la causa era `sticky`. Si sigue tarde con las dos, es el arranque.
+- **El pie sin `sticky` durante el movimiento.** Al empezar el movimiento del borde, el pie pasa a `relative`, en su mismo sitio del flujo. En cada cuadro se lleva al fondo visible del área con `translate`, en la misma pasada en que cambian el alto del área y su `scrollTop`. Al terminar vuelve a `sticky` en el mismo sitio. Es seguro por sí mismo: la posición es la que `sticky` le daría, calculada en el hilo principal. Si el pie está en el flujo (`data-dock-flow`), no se toca. Iba en A y en B, así que A / B solo separaban la curva.
 - **El cierre con «Listo».** El foco sale sin destino con el teclado abierto: la hoja empieza a bajar ya, sin esperar el aviso de iOS, con el mismo tween que al subir. Cuidados:
   - pasar de un campo a otro no la baja: el `blur` tiene destino;
   - con un toque en la página en curso o reciente (el segmentado o el botón con el teclado abierto), no se anticipa, para que el `click` no caiga en otro control; espera el aviso de iOS, como antes;
@@ -154,15 +154,50 @@ Que pase con la medida guardada le quita peso a «la hoja no sabía el alto». Q
 | Un cuadro tarde | 50–117 ms | 17–33 ms | 17–50 ms |
 | Dos cuadros tarde | 84–134 ms | 17–84 ms | 0–67 ms |
 
-- Con el aviso de iOS al empezar, ahora sale peor en algunos casos. Es el arnés: el render que coloca la hoja (de 15 a 49 ms en Chromium sin GPU) ocurre en el `blur` y retrasa el primer cuadro, mientras el reloj del teclado simulado sigue corriendo. Antes ese mismo render ocurría con el aviso. En el iPhone el render es más rápido, y el aviso no llega al empezar.
-- Al bajar, la curva rápida va a veces por delante del teclado: el botón queda unos px bajo el teclado que baja, hasta 67 ms. Al cerrar, A (250 ms) va más pegada que B. Esto lo decide el iPhone.
+- Con el aviso de iOS al empezar, ahora sale peor en algunos casos. Es el arnés: el render que coloca la hoja (de 15 a 49 ms en Chromium sin GPU) ocurre en el `blur` y retrasa el primer cuadro, mientras el reloj del teclado simulado sigue corriendo. Antes ese mismo render ocurría con el aviso. Que en el iPhone el render sea más rápido y el aviso no llegue al empezar no está medido: [V].
+- Al bajar, la curva rápida va a veces por delante del teclado: el botón queda unos px bajo el teclado que baja, hasta 67 ms. Al cerrar, A (250 ms) iba más pegada que B; en el iPhone se eligió B.
 - El pie fuera de `sticky` no cambia nada en Chromium, donde `sticky` no se atrasa. Las pruebas comprueban la colocación.
+
+## Elección de la curva (22 dic 2026, sobre `d40ed23e`)
+
+Alejandro probó las dos opciones de la hoja de prueba en el iPhone 17 Pro Max. Se le preguntó cuál se ve mejor y si el botón todavía llega tarde. Respuesta, literal: «Mejor la B».
+
+- **Queda B:** el token `keyboard`, 200 ms con salida quint, al abrir y al cerrar. Se quitaron la opción A (`keyboardEven`), la prop `keyboardTiming` de `BottomSheet` y el selector de la hoja de prueba. La hoja de prueba se queda.
+- **El atraso del pie, resuelto con B.** En esa respuesta no lo mencionó. Se le preguntó aparte: «con la B, ¿el botón ya llega a tiempo al abrir y al cerrar, o todavía se atrasa un poco?». Respuesta, literal: «llega a tiempo». Vale sobre `d40ed23e`, en la hoja de prueba, en Safari de un iPhone 17 Pro Max.
+- **La causa exacta no está separada.** No comparó si con A también llegaba a tiempo, así que no se sabe si era el `sticky`, la curva o el arranque del cierre.
+- **No se sabe todavía:** la versión de iOS.
+- **Alcance de la prueba:** un solo iPhone, en la hoja de prueba. La curva sigue siendo una aproximación. Sin probar: Anotar, Nueva meta, la app instalada y el otro teléfono, [V].
+
+## Segunda revisión independiente, sobre `d40ed23e` (22 dic 2026)
+
+Resultado: no se podía fusionar, por un BLOQUEA y un MAYOR. El revisor midió en Chromium con el área segura de 34 px emulada por CDP. El arnés de aquí no la tenía; ahora sí (`Emulation.setSafeAreaInsetsOverride`).
+
+- **BLOQUEA · el campo quedaba debajo del pie al abrir el teclado.** El desplazamiento hasta el campo se calcula en el primer cuadro del movimiento. Para entonces el pie ya está fijado (`relative`), y `revealGeometry` solo contaba como tapadera un pie `sticky`: contaba 0 px. **Corrección:** cuenta cualquier pie que no esté en el flujo (`position !== "static"`), y mide su alto con el área segura final.
+- **MAYOR · el pie pasaba al flujo cuando no debía.** Su alto se medía con el área segura entera (34 px de más) al empezar el movimiento, y la histéresis (136 px del PR 213) lo dejaba ahí. **Corrección:** se mide con el área segura final. Con 126 px libres, el pie sigue fijo.
+- **NIT, corregidos:**
+  - el área segura ya no queda a medias si una animación se interrumpe y la siguiente sale sin animar;
+  - el área segura va de la fracción en que estaba a la final: de un teclado a otro (336 → 290) sigue en 0, y con una barra sin teclado no salta al terminar;
+  - «Listo» y enseguida otro campo, sin medida guardada: la hoja deja de esperar el cierre al enfocar el campo. Era real por el código: si iOS no llega a esconder el teclado, la hoja se quedaba abajo hasta los 600 ms;
+  - si el pie se sustituye a mitad del movimiento, el nuevo también se fija;
+  - la frase sin medir de este documento sobre el render en el iPhone queda marcada [V].
+- **El movimiento aprobado no cambia:** ni la curva, ni el arranque, ni el pie fuera de `sticky`. Cambia dónde termina el campo, así que hace falta una prueba corta en el iPhone (los pasos, al final).
+
+**Dónde termina el campo, con el área segura de 34 px emulada** (borde superior del pie menos borde inferior del campo; negativo es el campo detrás del pie; pie de 80 px):
+
+| Caso | `adc649d5` | `d40ed23e` | Ahora |
+| --- | --- | --- | --- |
+| Hoja de prueba, «Nota de prueba», primera vez y con medida | 24 px | **−56 px** | 24 px |
+| Hoja de prueba, «Descripción de prueba» | 113 px | 113 px | 113 px |
+| Anotar, descripción, primera vez y con medida | 24 px | **−56 px** | 24 px |
+
+- **No medido en el arnés:** Anotar en «Nosotros» (el arnés no logró cambiar el contexto: el pie midió lo mismo que en «Yo») y Nueva meta (el arnés no la monta). El MAYOR (126, 138 y 148 px libres) queda cubierto por la prueba de componentes, no por el arnés.
+- **El movimiento, medido otra vez:** el botón tapado más de 16 px al abrir dura ~17 ms la primera vez, 50–84 ms con el aviso un cuadro tarde y 0 con medida guardada. Es lo mismo que la B de `d40ed23e`, en tres tandas.
 
 ## Pruebas
 
-- `src/components/ui/bottom-sheet-ios-keyboard.test.tsx` (jsdom con el agente de usuario de iOS): 38 pruebas: 12 de la revisión, 4 de la primera prueba en el iPhone y 8 de la segunda. De la primera prueba, **3 fallan con `adc649d5`** (la curva contra la de referencia, el área segura y los 200 ms) y la de Android es una guarda. De la segunda, **3 fallan con `9ee2628b`** (el cierre con «Listo», el plazo y el pie fuera de `sticky`); las otras 5 son guardas: de campo a campo, el toque en curso, el cierre de la hoja (PR 213) y Android dos veces. De las 14 primeras, **10 fallan con `dca630a2`** (el `preventScroll` en el `blur`, el foco a la hoja con «Listo», la anticipación, la medida mayor, la medida menor, el plazo, la primera vez, la salida del campo y el desplazamiento a la par). Las 4 restantes son guardas que ya pasaban: Android ×2, sin toque y el selector de fecha.
+- `src/components/ui/bottom-sheet-ios-keyboard.test.tsx` (jsdom con el agente de usuario de iOS): 44 pruebas: 12 de la revisión, 4 de la primera prueba en el iPhone, 8 de la segunda y 6 de la segunda revisión. Las 6 de la segunda revisión (el BLOQUEA, el MAYOR y cuatro NIT) **fallan con `d40ed23e`**. De la primera prueba, **3 fallan con `adc649d5`** (la curva contra la de referencia, el área segura y los 200 ms) y la de Android es una guarda. De la segunda, **3 fallan con `9ee2628b`** (el cierre con «Listo», el plazo y el pie fuera de `sticky`); las otras 5 son guardas: de campo a campo, el toque en curso, el cierre de la hoja (PR 213) y Android dos veces. De las 14 primeras, **10 fallan con `dca630a2`** (el `preventScroll` en el `blur`, el foco a la hoja con «Listo», la anticipación, la medida mayor, la medida menor, el plazo, la primera vez, la salida del campo y el desplazamiento a la par). Las 4 restantes son guardas que ya pasaban: Android ×2, sin toque y el selector de fecha.
 - `src/components/ui/keyboard-anticipation.test.ts`: la detección de iOS, los campos que abren teclado y la memoria.
-- `src/app/(internal)/interno/primitivos/keyboard-sheet-demo.test.tsx`: la hoja de prueba para el iPhone (abre, muestra y borra la medida, el botón del pie solo cierra, y el selector A / B, que **falla con `adc649d5`**). En el arnés, tocar su campo de abajo con la medida guardada: el borde superior no se mueve, el campo se mueve una vez y termina a la vista sobre el teclado.
+- `src/app/(internal)/interno/primitivos/keyboard-sheet-demo.test.tsx`: la hoja de prueba para el iPhone (abre, muestra y borra la medida, el botón del pie solo cierra, y ya no tiene selector A / B). En el arnés, tocar su campo de abajo con la medida guardada: el borde superior no se mueve, el campo se mueve una vez y termina a la vista sobre el teclado.
 - El arnés no queda en el repositorio: es un andamio local (Vite con stubs del servidor). Su copia está fuera del repo.
 
 ## Para probar en el iPhone
@@ -178,14 +213,13 @@ Primero en la página de prueba de la vista previa del PR. No pide entrar a Junt
 
 **Los pasos**
 
-0. Arriba de la hoja de prueba, «Cómo se mueve la hoja con el teclado (al abrir y al cerrar)»: «B · adelantada» (la de la app) y «A · a la par». Con cada una: tocar «Nota de prueba» y luego «Listo». Decirnos con cuál el botón «Cerrar la hoja» va con la hoja al subir y al bajar, y si con las dos sigue llegando tarde. Nos sirve la versión de iOS (Ajustes → General → Información).
-1. Tocar «Nota de prueba», el campo de abajo. La hoja y el campo suben en un solo movimiento.
-2. Tocar «Listo» en el teclado y tocar el campo otra vez. El teclado abre al primer toque y no hay saltos.
-3. Poner el dedo sobre un campo y deslizar sin soltar en el mismo sitio. La hoja no sube.
-4. Pasar del monto al texto y volver, varias veces. Tocar en medio de una palabra: el cursor queda ahí. Probar doble toque y toque largo.
-5. Con el teclado abierto, tocar «Yo / Nosotros» y el botón de abajo. Responden al primer toque.
-6. Girar el teléfono con el teclado abierto y volver. Cerrar la hoja y volver a abrirla.
-7. Si hay forma: dictado, y un teclado Bluetooth (con él, la hoja no se queda levantada).
+1. Tocar «Nota de prueba»: el campo queda entero por encima del botón, la primera vez (con «Borrar la medida guardada» antes) y con la medida guardada.
+2. «Listo»: el botón baja con el teclado y termina en su sitio.
+3. «Listo» y tocar enseguida otro campo; después, pasar de texto a monto.
+4. Con el teclado abierto: tocar «Yo / Nosotros», la fecha y fuera de la hoja.
+5. Cambiar de app y volver; girar el teléfono.
+
+Nos sirve la versión de iOS (Ajustes → General → Información).
 
 **Después del merge, en la app**
 

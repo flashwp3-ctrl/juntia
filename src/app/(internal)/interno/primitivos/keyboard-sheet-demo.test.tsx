@@ -40,14 +40,8 @@ describe("KeyboardSheetDemo", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("prueba en el iPhone (22 dic 2026): elige cómo sube la hoja con el teclado, «B · adelantada» (la de la app) por omisión", async () => {
+  it("sin selector A / B: después de la elección en el iPhone («Mejor la B»), la hoja de prueba usa la de la app", () => {
     render(<KeyboardSheetDemo />);
-    const group = screen.getByRole("radiogroup", { name: t.timing });
-    const lead = screen.getByRole("radio", { name: t.timingLead });
-    const even = screen.getByRole("radio", { name: t.timingEven });
-    expect(group.contains(lead) && group.contains(even)).toBe(true);
-    expect(lead.getAttribute("aria-checked")).toBe("true");
-    await userEvent.click(even);
-    expect(even.getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("radiogroup")).toBeNull();
   });
 });
