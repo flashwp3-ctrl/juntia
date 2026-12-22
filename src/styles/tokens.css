@@ -263,6 +263,8 @@
   --category-market-fg: #43603F;
   --category-restaurants-bg: #F5DDCF;
   --category-restaurants-fg: #97472A;
+  --category-delivery-bg: #E6DFF0; /* Domicilios, 21 dic 2026: «Lavanda», aprobada por Alejandro el 21 dic 2026: «sí, apruebo la moto en lavanda» (6,1:1 la tinta sobre su fondo) */
+  --category-delivery-fg: #5B4683;
   --category-home-bg: #DCE8EC;
   --category-home-fg: #2E5866;
   --category-transport-bg: #E9E2D2;
@@ -379,6 +381,8 @@
   --category-market-fg: #A8C69C;
   --category-restaurants-bg: #36261F;
   --category-restaurants-fg: #F2AD8C;
+  --category-delivery-bg: #29233A;
+  --category-delivery-fg: #C5B6E8;
   --category-home-bg: #1C2A30;
   --category-home-fg: #9CC3D1;
   --category-transport-bg: #2A2721;
@@ -493,6 +497,8 @@
     --category-market-fg: #A8C69C;
     --category-restaurants-bg: #36261F;
     --category-restaurants-fg: #F2AD8C;
+    --category-delivery-bg: #29233A;
+    --category-delivery-fg: #C5B6E8;
     --category-home-bg: #1C2A30;
     --category-home-fg: #9CC3D1;
     --category-transport-bg: #2A2721;

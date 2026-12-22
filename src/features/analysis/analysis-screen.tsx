@@ -11,7 +11,7 @@ import Link from "next/link";
 import { animate } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppIcon } from "@/components/ui/app-icon";
-import { categories as categoryIcons } from "@/components/ui/category-icon";
+import { categoryLook } from "@/components/ui/category-icon";
 import { Badge } from "@/components/ui/badge";
 import { budgetState, byBudgetOrder, displayedPercent } from "@/domain/budgets";
 import type { CategoryId } from "@/domain/transactions";
@@ -27,18 +27,18 @@ import type { AnalysisCategory, AnalysisContext, AnalysisData } from "./types";
 type Phase = "shown" | "waiting" | "entering";
 // Fondos y tintas de categoría como clases literales (Tailwind no ve clases compuestas), los mismos de «En qué se fue».
 const tileBg: Record<CategoryId, string> = {
-  market: "bg-category-market-bg", restaurants: "bg-category-restaurants-bg", home: "bg-category-home-bg", transport: "bg-category-transport-bg",
+  market: "bg-category-market-bg", restaurants: "bg-category-restaurants-bg", delivery: "bg-category-delivery-bg", home: "bg-category-home-bg", transport: "bg-category-transport-bg",
   health: "bg-category-health-bg", entertainment: "bg-category-entertainment-bg", shopping: "bg-category-shopping-bg",
   services: "bg-category-services-bg", office: "bg-category-office-bg", clothing: "bg-category-clothing-bg", income: "bg-category-income-bg", other: "bg-category-other-bg",
 };
 // El relleno de la barra de presupuesto, el color del pictograma de la categoría, como BudgetIndicator en Plan.
 const barFill: Record<CategoryId, string> = {
-  market: "bg-category-market-fg", restaurants: "bg-category-restaurants-fg", home: "bg-category-home-fg", transport: "bg-category-transport-fg",
+  market: "bg-category-market-fg", restaurants: "bg-category-restaurants-fg", delivery: "bg-category-delivery-fg", home: "bg-category-home-fg", transport: "bg-category-transport-fg",
   health: "bg-category-health-fg", entertainment: "bg-category-entertainment-fg", shopping: "bg-category-shopping-fg",
   services: "bg-category-services-fg", office: "bg-category-office-fg", clothing: "bg-category-clothing-fg", income: "bg-category-income-fg", other: "bg-category-other-fg",
 };
 const categoryFg: Record<CategoryId, string> = {
-  market: "text-category-market-fg", restaurants: "text-category-restaurants-fg", home: "text-category-home-fg", transport: "text-category-transport-fg",
+  market: "text-category-market-fg", restaurants: "text-category-restaurants-fg", delivery: "text-category-delivery-fg", home: "text-category-home-fg", transport: "text-category-transport-fg",
   health: "text-category-health-fg", entertainment: "text-category-entertainment-fg", shopping: "text-category-shopping-fg",
   services: "text-category-services-fg", office: "text-category-office-fg", clothing: "text-category-clothing-fg", income: "text-category-income-fg", other: "text-category-other-fg",
 };
@@ -252,7 +252,7 @@ export function AnalysisScreen({ data }: { data: AnalysisData }) {
                       className={`flex min-h-[80px] min-w-[6.5rem] basis-[6.5rem] flex-col justify-between gap-1.5 rounded-[16px] px-3 py-2.5 ${tileBg[row.categoryId]}`}
                     >
                       <span aria-hidden="true" className="flex min-w-0 flex-col items-start gap-1 text-[length:var(--label-s-size)] font-semibold text-ink">
-                        <AppIcon name={categoryIcons[row.categoryId].icon} weight="duotone" size={18} className={categoryFg[row.categoryId]} />
+                        <AppIcon name={categoryLook(row.categoryId).icon} weight="duotone" size={18} className={categoryFg[row.categoryId]} />
                         <span className="max-w-full truncate">{copy.categories[row.categoryId]}</span>
                       </span>
                       <span aria-hidden="true" className="text-[0.8125rem] font-semibold text-ink tabular-nums">{pesos({ amountMinor: BigInt(row.consumedMinor), currency: "COP" })}</span>

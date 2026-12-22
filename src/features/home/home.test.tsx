@@ -47,6 +47,24 @@ describe("Inicio en Yo (T062)", () => {
     expect(screen.getByRole("link", { name: /^Reembolso EPS, más 86\.000 pesos/ })).toBeTruthy();
   });
 
+  // Revisión del PR 216: una categoría que esta versión no conoce (nueva en la base con la app abierta, o tras volver a una
+  // versión anterior) se pinta con el ícono de «Otra» y la pantalla no lanza. Las clases y el nombre quedan vacíos (límite).
+  it("PR 216: un movimiento con una categoría desconocida se pinta con el ícono de «Otra» y no lanza", () => {
+    const [base] = saraPrivateOctober2026;
+    const rows = [
+      { ...base, id: "conocida", type: "expense" as const, categoryId: "other" as const, description: "Conocida" },
+      { ...base, id: "desconocida", type: "expense" as const, categoryId: "pets" as never, description: "Desconocida" },
+    ];
+    wrap(october(rows));
+    const tiles = within(screen.getByRole("region", { name: copy.home.breakdownTitle })).getAllByRole("listitem");
+    expect(tiles).toHaveLength(2);
+    const glyphs = tiles.map((tile) => tile.querySelector("svg")!.innerHTML);
+    expect(glyphs[0]).not.toBe("");
+    expect(glyphs[1]).toBe(glyphs[0]);
+    const recent = ["Conocida", "Desconocida"].map((name) => screen.getByRole("link", { name: new RegExp(`^${name}`) }).querySelector("svg")!.innerHTML);
+    expect(recent[1]).toBe(recent[0]);
+  });
+
   it("no finge presupuesto, límite ni nada compartido", () => {
     const { container } = wrap(october());
     expect(container.textContent).not.toMatch(/presupuesto|restante|excedido|Tu parte compartida|te alcanza|le debe|por saldar/i);

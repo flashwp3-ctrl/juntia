@@ -5,7 +5,7 @@
 // estar activa, el aviso de la pausa derivada (ADR-018 §3), que no se reanuda sola. Las pendientes se ven como lo que son.
 import Link from "next/link";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
-import { categories, type Category } from "@/components/ui/category-icon";
+import { type Category, isKnownCategory } from "@/components/ui/category-icon";
 import { formatMoney } from "@/domain/money";
 import { copy } from "@/lib/copy/es";
 import { shortDate } from "@/lib/format";
@@ -81,7 +81,7 @@ export function RecurrenceDetail({ data, headingLevel = 1 }: { data: DetailData;
   const nameOf = (id: string | null) => members?.find((m) => m.userId === id)?.name ?? null;
   const split = rule.splitMode === "percent" && rule.splitPercents ? copy.recurrences.split.percent(rule.splitPercents[0]!, rule.splitPercents[1]!)
     : rule.splitMode === "amount" ? copy.recurrences.split.amount : copy.recurrences.split.even;
-  const category = rule.kind === "expense" && rule.categoryId && rule.categoryId in categories ? copy.categories[rule.categoryId as Category] : null;
+  const category = rule.kind === "expense" && isKnownCategory(rule.categoryId) ? copy.categories[rule.categoryId as Category] : null;
   const meta = [copy.recurrences.kind[rule.kind], category, rule.kind === "income" && rule.incomeType ? copy.recurrences.incomeType[rule.incomeType] : null,
     frequencyText(rule), rule.total !== null ? copy.recurrences.count(rule.total) : null].filter(Boolean).join(" · ");
   const progress = rule.total !== null && data.lastDate && rule.state !== "ended_auto"

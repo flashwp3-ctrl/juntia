@@ -8,7 +8,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/shell/provisional-state";
 import { useOptionalContextChoice } from "@/components/shell/context-selector";
 import { AppIcon, type AppIconName } from "@/components/ui/app-icon";
-import { categories, type Category } from "@/components/ui/category-icon";
+import { categoryLook, isKnownCategory } from "@/components/ui/category-icon";
 import { linkStyles } from "@/features/distribution/link-styles";
 import { copy } from "@/lib/copy/es";
 import { shortDate } from "@/lib/format";
@@ -40,7 +40,7 @@ export function RuleStateBadge({ state }: { state: RuleView["state"] }) {
 /** El pictograma de la regla en una ficha neutra: lo previsto no lleva el color de la categoría (07·1 [P]). */
 export function RuleGlyph({ rule, size = "md" }: { rule: Pick<RuleView, "kind" | "categoryId">; size?: "md" | "lg" }) {
   const icon: AppIconName = rule.kind === "goal_contribution" ? "piggy-bank" : rule.kind === "income" ? "arrow-down-left"
-    : rule.categoryId && rule.categoryId in categories ? categories[rule.categoryId as Category].icon : "repeat";
+    : isKnownCategory(rule.categoryId) ? categoryLook(rule.categoryId).icon : "repeat";
   const box = size === "lg" ? "size-12" : "size-10";
   return (
     <span aria-hidden="true" data-rule-glyph="" className={`${box} inline-grid shrink-0 place-items-center rounded-[32%] border border-border bg-sunken text-ink-secondary`}>

@@ -12,7 +12,7 @@ import { SheetDock } from "@/components/ui/bottom-sheet";
 import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
-import { categories } from "@/components/ui/category-icon";
+import { categoryLook } from "@/components/ui/category-icon";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { PRESET_NAME_MAX, type CapturePreset, type PresetScope } from "@/domain/presets";
@@ -169,7 +169,7 @@ export function PresetFormSheet({ mode, members, onClose, onDone }: Props) {
                 {choices.map((id) => (
                   <label key={id} className={`${field} min-h-[64px] cursor-pointer flex-col gap-1 px-1 py-2 text-center text-[0.6875rem]`}>
                     <input type="radio" name={`${nameId}-category`} checked={categoryId === id} onChange={() => { setCategoryId(id); setErrors((e) => ({ ...e, category: undefined })); }} className={radio} aria-label={copy.categories[id]} />
-                    <AppIcon name={categories[id].icon} weight="duotone" size={20} />
+                    <AppIcon name={categoryLook(id).icon} weight="duotone" size={20} />
                     <span aria-hidden="true">{copy.categories[id]}</span>
                   </label>
                 ))}

@@ -21,7 +21,7 @@ import { AmountInput } from "@/components/ui/amount-input";
 import { AppIcon } from "@/components/ui/app-icon";
 import { BottomSheet, SHEET_BARE_PB, SheetCloseButton, SheetDock } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
-import { categories, CategoryIcon } from "@/components/ui/category-icon";
+import { CategoryIcon, categoryLook } from "@/components/ui/category-icon";
 import { SheetTitle } from "@/components/ui/modal";
 import { formatMoney } from "@/domain/money";
 import { CATEGORY_CATALOG, type CategoryId } from "@/domain/transactions";
@@ -112,7 +112,7 @@ function CategoryChoice({ ids, value, disabled, onSelect }: { ids: readonly Cate
   return (
     <div role="radiogroup" aria-label={copy.plan.sheet.category} className="grid auto-rows-[64px] grid-cols-3 gap-2">
       {ids.map((id, index) => {
-        const [bg, fg] = categories[id].tone.split(" ");
+        const [bg, fg] = categoryLook(id).tone.split(" ");
         return (
           <button
             key={id}
@@ -127,7 +127,7 @@ function CategoryChoice({ ids, value, disabled, onSelect }: { ids: readonly Cate
             onKeyDown={(event) => onKeyDown(event, index)}
             className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-[16px] px-1 py-1.5 text-center text-[0.75rem] leading-[1.15] font-semibold text-ink [hyphens:auto] [overflow-wrap:anywhere] disabled:cursor-not-allowed disabled:opacity-60 ${bg} ${value === id ? "shadow-[0_0_0_2px_var(--color-text-primary)]" : ""}`}
           >
-            <AppIcon name={categories[id].icon} weight="duotone" size={22} className={fg} />
+            <AppIcon name={categoryLook(id).icon} weight="duotone" size={22} className={fg} />
             <span>{copy.categories[id]}</span>
           </button>
         );
