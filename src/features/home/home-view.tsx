@@ -27,12 +27,12 @@ const RECENT = 5;
 const weight = (amount: Money) => Number(amount.amountMinor) / 100;
 // Fondos de categoría como clases estáticas (Tailwind no ve clases compuestas en tiempo de ejecución).
 export const tileBg: Record<CategoryId, string> = {
-  market: "bg-category-market-bg", restaurants: "bg-category-restaurants-bg", home: "bg-category-home-bg", transport: "bg-category-transport-bg",
+  market: "bg-category-market-bg", restaurants: "bg-category-restaurants-bg", delivery: "bg-category-delivery-bg", home: "bg-category-home-bg", transport: "bg-category-transport-bg",
   health: "bg-category-health-bg", entertainment: "bg-category-entertainment-bg", shopping: "bg-category-shopping-bg",
   services: "bg-category-services-bg", office: "bg-category-office-bg", clothing: "bg-category-clothing-bg", income: "bg-category-income-bg", other: "bg-category-other-bg",
 };
 export const categoryFg: Record<CategoryId, string> = {
-  market: "text-category-market-fg", restaurants: "text-category-restaurants-fg", home: "text-category-home-fg", transport: "text-category-transport-fg",
+  market: "text-category-market-fg", restaurants: "text-category-restaurants-fg", delivery: "text-category-delivery-fg", home: "text-category-home-fg", transport: "text-category-transport-fg",
   health: "text-category-health-fg", entertainment: "text-category-entertainment-fg", shopping: "text-category-shopping-fg",
   services: "text-category-services-fg", office: "text-category-office-fg", clothing: "text-category-clothing-fg", income: "text-category-income-fg", other: "text-category-other-fg",
 };

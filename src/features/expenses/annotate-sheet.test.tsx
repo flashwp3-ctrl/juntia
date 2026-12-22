@@ -166,15 +166,16 @@ describe("Hoja de Anotar (T077)", { timeout: 15000 }, () => {
   });
 
   // UX lote 1, cambio 2 (definitivo, aprobado el 6 nov 2026: comp «06 Categoría en Anotar gasto», opción 1c), con la variante
-  // «06b · 4 × 3» de los fundadores del 22 nov 2026: las 11 categorías siempre visibles, en el mismo orden y casilla, Oficina y
-  // Ropa antes de «Otra», que queda la última y a dos casillas; la rejilla es un grupo de radio; debajo, SIEMPRE la descripción
+  // «06b · 4 × 3» de los fundadores del 22 nov 2026: las categorías siempre visibles, en el mismo orden y casilla, Oficina y
+  // Ropa antes de «Otra», que queda la última. Con Domicilios (21 dic 2026, después de Restaurantes) son 12 y llenan las 4 × 3:
+  // «Otra» vuelve a una casilla. La rejilla es un grupo de radio; debajo, SIEMPRE la descripción
   // de una línea; la fecha («Hoy») abre el selector de fecha y «Solo tú» es solo un indicador.
-  const ORDER = ["market", "restaurants", "home", "transport", "health", "entertainment", "shopping", "services", "office", "clothing", "other"] as const;
+  const ORDER = ["market", "restaurants", "delivery", "home", "transport", "health", "entertainment", "shopping", "services", "office", "clothing", "other"] as const;
   const grid = (dialog: HTMLElement) => within(dialog).getByRole("radiogroup", { name: copy.annotate.category });
   const cells = (dialog: HTMLElement) => within(grid(dialog)).getAllByRole("radio");
   const classes = (node: HTMLElement) => node.className.split(/\s+/);
 
-  it("UX 2: las 11 categorías están a la vista sin interactuar, en la rejilla de 4 × 3 y en el orden de la comp 06b", async () => {
+  it("UX 2: las 12 categorías están a la vista sin interactuar, llenan la rejilla de 4 × 3 y van en el orden de la comp 06b", async () => {
     const { user, trigger } = setup();
     await user.click(trigger);
     const dialog = await sheet();
@@ -182,13 +183,16 @@ describe("Hoja de Anotar (T077)", { timeout: 15000 }, () => {
     expect(names).toEqual(ORDER.map((id) => copy.categories[id]));
     // Los textos de la decisión del 22 nov 2026; «Ocio» es solo el texto de `entertainment`, y «Otra» queda la última.
     expect(names).toEqual(expect.arrayContaining(["Oficina", "Ropa", "Ocio"]));
+    // Domicilios, justo después de Restaurantes (Alejandro, 21 dic 2026).
+    expect(names.slice(1, 3)).toEqual(["Restaurantes", "Domicilios"]);
+    expect(names).toHaveLength(12);
     expect(names).not.toContain("Entretenimiento");
     expect(names.at(-1)).toBe("Otra");
     expect(classes(grid(dialog))).toContain("grid-cols-4");
     // Vías de menos columnas: 3 por debajo de 18,75rem (una pantalla de 320 px), 2 por debajo de 16rem (el texto al 200 %).
     expect(classes(grid(dialog))).toEqual(expect.arrayContaining(["@max-[18.75rem]/cat:grid-cols-3", "@max-[16rem]/cat:grid-cols-2"]));
-    // «Otra» cierra la rejilla a dos casillas; ninguna otra ocupa más de una.
-    expect(cells(dialog).filter((cell) => classes(cell).includes("col-span-2")).map((cell) => cell.textContent)).toEqual(["Otra"]);
+    // 12 casillas de una: llenan las 4 × 3 (y las 3 × 4 y 2 × 6 del texto ampliado). Ninguna ocupa dos, tampoco «Otra».
+    expect(cells(dialog).filter((cell) => classes(cell).some((name) => /col-span/.test(name)))).toEqual([]);
     // Etiquetas a 11 px con −0,01 em y sin relleno lateral (R1 de la comp 06b): «Restaurantes» cabe en la ficha de 74 px a 360.
     for (const cell of cells(dialog)) expect(classes(cell)).toEqual(expect.arrayContaining(["text-[0.6875rem]", "tracking-[-0.01em]", "px-0"]));
     // CI run 45202431574: a la escala normal ninguna etiqueta se parte ni se guiona, y en Linux se mide sin redondear cada glifo
@@ -223,11 +227,11 @@ describe("Hoja de Anotar (T077)", { timeout: 15000 }, () => {
     expect(dialog.innerHTML).not.toMatch(/dots-three/);
   });
 
-  it("comp 06b: Oficina lleva el maletín y Ropa la camiseta de Phosphor, cada una con su tinte", async () => {
+  it("comp 06b: Oficina lleva el maletín, Ropa la camiseta y Domicilios la moto de Phosphor, cada una con su tinte", async () => {
     const { user, trigger } = setup();
     await user.click(trigger);
     const dialog = await sheet();
-    for (const [id, icon] of [["office", "briefcase"], ["clothing", "t-shirt"]] as const) {
+    for (const [id, icon] of [["office", "briefcase"], ["clothing", "t-shirt"], ["delivery", "moped"]] as const) {
       const cell = within(grid(dialog)).getByRole("radio", { name: copy.categories[id] });
       expect(cell.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe(icon);
       expect(classes(cell)).toContain(`bg-category-${id}-bg`);
@@ -249,22 +253,24 @@ describe("Hoja de Anotar (T077)", { timeout: 15000 }, () => {
     await user.keyboard("{ArrowRight}");
     expect(document.activeElement).toBe(radio("transport"));
     expect(radio("transport").getAttribute("aria-checked")).toBe("true");
+    // Filas: Mercado, Restaurantes, Domicilios, Hogar · Transporte, Salud, Ocio, Compras · Servicios, Oficina, Ropa, Otra.
     await user.keyboard("{ArrowDown}"); // +4: Transporte → Servicios (misma columna)
     expect(document.activeElement).toBe(radio("services"));
-    await user.keyboard("{ArrowDown}"); // bajo Servicios está la segunda casilla de «Otra»
-    expect(document.activeElement).toBe(radio("other"));
     await user.keyboard("{ArrowDown}"); // sin fila debajo: se queda
-    expect(document.activeElement).toBe(radio("other"));
-    await user.keyboard("{ArrowUp}"); // −4: Otra (10) → Compras (6), sobre su primera casilla
-    expect(document.activeElement).toBe(radio("shopping"));
-    await user.keyboard("{ArrowUp}");
-    expect(document.activeElement).toBe(radio("home"));
-    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(document.activeElement).toBe(radio("services"));
+    await user.keyboard("{ArrowUp}{ArrowUp}"); // −4 dos veces: Servicios → Transporte → Mercado
     expect(document.activeElement).toBe(radio("market"));
-    await user.keyboard("{ArrowDown}"); // Mercado → Salud → Oficina
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(document.activeElement).toBe(radio("delivery"));
+    await user.keyboard("{ArrowDown}"); // Domicilios → Ocio → Ropa
+    expect(document.activeElement).toBe(radio("entertainment"));
     await user.keyboard("{ArrowDown}");
-    expect(document.activeElement).toBe(radio("office"));
+    expect(document.activeElement).toBe(radio("clothing"));
     await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(radio("other"));
+    await user.keyboard("{ArrowUp}"); // −4: Otra → Compras, la misma columna
+    expect(document.activeElement).toBe(radio("shopping"));
+    await user.keyboard("{ArrowDown}{ArrowLeft}");
     expect(document.activeElement).toBe(radio("clothing"));
     await user.keyboard("{Home}");
     expect(document.activeElement).toBe(radio("market"));

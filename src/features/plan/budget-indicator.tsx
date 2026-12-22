@@ -19,7 +19,7 @@ import type { PlanContext, PlanRow } from "./types";
 
 // El relleno de la barra es el color del pictograma de la categoría (COMPONENT_SPECIFICATIONS), en clases literales.
 const fills: Record<Category, string> = {
-  market: "bg-category-market-fg", restaurants: "bg-category-restaurants-fg", home: "bg-category-home-fg", transport: "bg-category-transport-fg",
+  market: "bg-category-market-fg", restaurants: "bg-category-restaurants-fg", delivery: "bg-category-delivery-fg", home: "bg-category-home-fg", transport: "bg-category-transport-fg",
   health: "bg-category-health-fg", entertainment: "bg-category-entertainment-fg", shopping: "bg-category-shopping-fg", services: "bg-category-services-fg",
   office: "bg-category-office-fg", clothing: "bg-category-clothing-fg", income: "bg-category-income-fg", other: "bg-category-other-fg",
 };

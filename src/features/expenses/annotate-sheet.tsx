@@ -150,8 +150,9 @@ function initialDraft(mode: SheetMode, today: string): Draft {
 }
 
 // Comp 06 «Categoría en Anotar gasto», opción 1c (aprobada el 6 nov 2026), y su variante «06b · 4 × 3» (confirmada por los
-// fundadores el 22 nov 2026): las 11 categorías siempre a la vista, en la misma casilla en 360, 390 y 1440, 4 columnas × 3 filas, 3 × 64 + 2 × 8 =
-// 208 px. «Otra», la última, ocupa las dos últimas casillas y cierra la rejilla. Cada celda: icono encima, nombre debajo, con
+// fundadores el 22 nov 2026): las categorías siempre a la vista, en la misma casilla en 360, 390 y 1440, 4 columnas × 3 filas, 3 × 64 + 2 × 8 =
+// 208 px. Con Domicilios (21 dic 2026) son 12 y llenan la rejilla: «Otra», la última, vuelve a una casilla (antes ocupaba las
+// dos últimas para cerrarla) y el alto no cambia. Cada celda: icono encima, nombre debajo, con
 // el color de su categoría; la elegida, anillo de 2 px en tinta. Es un grupo de radio: Tab entra en la elegida (o en la
 // primera) y las flechas la cambian y mueven el foco (← → de a una, con vuelta; ↑ ↓ de a fila; Inicio y Fin a los extremos).
 // ↑ ↓ cuentan las columnas que pinta el navegador (4, 3 o 2); sin estilos (jsdom), las 4 de la escala normal.
@@ -172,7 +173,7 @@ function CategoryGrid({ ids, value, onSelect, onEnter }: { ids: readonly Categor
     switch (event.key) {
       case "ArrowRight": next = index === last ? 0 : index + 1; break;
       case "ArrowLeft": next = index === 0 ? last : index - 1; break;
-      // «Otra» ocupa dos casillas al final: si debajo no hay celda en la misma columna pero sí fila, ↓ va a la última.
+      // Si debajo no hay celda en la misma columna pero sí fila (una última fila incompleta), ↓ va a la última.
       case "ArrowDown": next = index + columns <= last ? index + columns : Math.floor(index / columns) < Math.floor(last / columns) ? last : index; break;
       case "ArrowUp": next = index - columns >= 0 ? index - columns : index; break;
       case "Home": next = 0; break;
@@ -201,8 +202,6 @@ function CategoryGrid({ ids, value, onSelect, onEnter }: { ids: readonly Categor
       {ids.map((id, index) => {
         const [bg, fg] = categories[id].tone.split(" ");
         const selected = value === id;
-        // «Otra» cierra la rejilla a dos casillas (comp 06b, opción B de la casilla 12); con 11 categorías cierra también en 3 y 2.
-        const wide = id === "other";
         return (
           <button
             key={id}
@@ -214,7 +213,7 @@ function CategoryGrid({ ids, value, onSelect, onEnter }: { ids: readonly Categor
             tabIndex={index === stop ? 0 : -1}
             onClick={() => onSelect(id)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`${wide ? "col-span-2 " : ""}flex min-w-0 flex-col items-center justify-center gap-1 rounded-[16px] px-0 py-1.5 text-center text-[0.6875rem] leading-[1.15] font-semibold tracking-[-0.01em] text-ink whitespace-nowrap [hyphens:manual] [text-rendering:geometricPrecision] @max-[18.75rem]/cat:whitespace-normal @max-[18.75rem]/cat:[hyphens:auto] @max-[18.75rem]/cat:[overflow-wrap:anywhere] disabled:cursor-not-allowed disabled:opacity-60 ${bg} ${selected ? "shadow-[0_0_0_2px_var(--color-text-primary)]" : ""}`}
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-[16px] px-0 py-1.5 text-center text-[0.6875rem] leading-[1.15] font-semibold tracking-[-0.01em] text-ink whitespace-nowrap [hyphens:manual] [text-rendering:geometricPrecision] @max-[18.75rem]/cat:whitespace-normal @max-[18.75rem]/cat:[hyphens:auto] @max-[18.75rem]/cat:[overflow-wrap:anywhere] disabled:cursor-not-allowed disabled:opacity-60 ${bg} ${selected ? "shadow-[0_0_0_2px_var(--color-text-primary)]" : ""}`}
           >
             <AppIcon name={categories[id].icon} weight="duotone" size={22} className={fg} />
             <span>{copy.categories[id]}</span>

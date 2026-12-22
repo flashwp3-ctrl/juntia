@@ -1,10 +1,13 @@
 // FR-010; COMPONENT_SPECIFICATIONS.md §CategoryIcon; DESIGN_SYSTEM.md §1.3 y §3 («Forma = tipo de fila»).
 import { AppIcon, type AppIconName } from "./app-icon";
 
-// Las doce categorías de DESIGN_SYSTEM.md §1.3 (diez más Oficina y Ropa, 22 nov 2026) con su pictograma y sus tokens de fondo y tinta.
+// Las trece categorías de DESIGN_SYSTEM.md §1.3 (diez, más Oficina y Ropa el 22 nov 2026 y Domicilios el 21 dic 2026) con su
+// pictograma y sus tokens de fondo y tinta.
 export const categories = {
   market: { icon: "shopping-cart-simple", tone: "bg-category-market-bg text-category-market-fg" },
   restaurants: { icon: "fork-knife", tone: "bg-category-restaurants-bg text-category-restaurants-fg" },
+  // Domicilios (21 dic 2026; propuesta, [P] para los fundadores): la moto del domiciliario, distinta del carro de Transporte.
+  delivery: { icon: "moped", tone: "bg-category-delivery-bg text-category-delivery-fg" },
   home: { icon: "house-line", tone: "bg-category-home-bg text-category-home-fg" },
   transport: { icon: "car-profile", tone: "bg-category-transport-bg text-category-transport-fg" },
   health: { icon: "first-aid-kit", tone: "bg-category-health-bg text-category-health-fg" },
