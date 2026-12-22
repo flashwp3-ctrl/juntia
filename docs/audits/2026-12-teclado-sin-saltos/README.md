@@ -190,12 +190,20 @@ Resultado: no se podía fusionar, por un BLOQUEA y un MAYOR. El revisor midió e
 | Hoja de prueba, «Descripción de prueba» | 113 px | 113 px | 113 px |
 | Anotar, descripción, primera vez y con medida | 24 px | **−56 px** | 24 px |
 
-- **No medido en el arnés:** Anotar en «Nosotros» (el arnés no logró cambiar el contexto: el pie midió lo mismo que en «Yo») y Nueva meta (el arnés no la monta). El MAYOR (126, 138 y 148 px libres) queda cubierto por la prueba de componentes, no por el arnés.
+- **No medido en el arnés de aquí:** Anotar en «Nosotros» (el arnés no logró cambiar el contexto: el pie midió lo mismo que en «Yo») y Nueva meta (el arnés no la monta). **Medición del revisor** sobre `7456bad1`, en Chromium con el área segura de 34 px: Anotar en «Nosotros», pie de 132 px con el teclado, la descripción termina 24 px por encima del pie, y el pie sigue fijo en 390 × 844, 440 × 956 y 440 × 760. El MAYOR (126, 138 y 148 px libres) queda cubierto por la prueba de componentes, no por el arnés.
 - **El movimiento, medido otra vez:** el botón tapado más de 16 px al abrir dura ~17 ms la primera vez, 50–84 ms con el aviso un cuadro tarde y 0 con medida guardada. Es lo mismo que la B de `d40ed23e`, en tres tandas.
+
+## Revisión de `7456bad1` (22 dic 2026)
+
+El revisor verificó `7456bad1`: el BLOQUEA, el MAYOR y los NIT están bien corregidos, y da el PR por listo para fusionar, a falta de la prueba en el iPhone. Quedaba un ajuste, que va antes de la prueba porque es un salto visible:
+
+- **`withFinalSafe` recortaba el desplazamiento.** Con la hoja desplazada hasta el fondo, medir con el área segura final acorta el contenido 34 px, y el navegador recorta `scrollTop`. Al abrir el teclado, el contenido bajaba 34 px en el primer cuadro (en la medición del revisor, el campo de 690 a 724) y después subía. `d40ed23e` no lo hacía.
+- **Corrección (la que probó el revisor):** se guarda el `scrollTop` del área (`[data-sheet-body]`) antes de medir y se devuelve el mismo valor después. Como es el mismo valor, `scrollAt` no lo toma como un desplazamiento de la persona.
+- **Prueba:** con la hoja al fondo, al abrir el teclado `scrollTop` no retrocede. En jsdom el recorte se simula. **Falla con `7456bad1`**: queda 34 px atrás.
 
 ## Pruebas
 
-- `src/components/ui/bottom-sheet-ios-keyboard.test.tsx` (jsdom con el agente de usuario de iOS): 44 pruebas: 12 de la revisión, 4 de la primera prueba en el iPhone, 8 de la segunda y 6 de la segunda revisión. Las 6 de la segunda revisión (el BLOQUEA, el MAYOR y cuatro NIT) **fallan con `d40ed23e`**. De la primera prueba, **3 fallan con `adc649d5`** (la curva contra la de referencia, el área segura y los 200 ms) y la de Android es una guarda. De la segunda, **3 fallan con `9ee2628b`** (el cierre con «Listo», el plazo y el pie fuera de `sticky`); las otras 5 son guardas: de campo a campo, el toque en curso, el cierre de la hoja (PR 213) y Android dos veces. De las 14 primeras, **10 fallan con `dca630a2`** (el `preventScroll` en el `blur`, el foco a la hoja con «Listo», la anticipación, la medida mayor, la medida menor, el plazo, la primera vez, la salida del campo y el desplazamiento a la par). Las 4 restantes son guardas que ya pasaban: Android ×2, sin toque y el selector de fecha.
+- `src/components/ui/bottom-sheet-ios-keyboard.test.tsx` (jsdom con el agente de usuario de iOS): 45 pruebas: 12 de la revisión, 4 de la primera prueba en el iPhone, 8 de la segunda, 6 de la segunda revisión y 1 de la revisión de `7456bad1` (falla con `7456bad1`). Las 6 de la segunda revisión (el BLOQUEA, el MAYOR y cuatro NIT) **fallan con `d40ed23e`**. De la primera prueba, **3 fallan con `adc649d5`** (la curva contra la de referencia, el área segura y los 200 ms) y la de Android es una guarda. De la segunda, **3 fallan con `9ee2628b`** (el cierre con «Listo», el plazo y el pie fuera de `sticky`); las otras 5 son guardas: de campo a campo, el toque en curso, el cierre de la hoja (PR 213) y Android dos veces. De las 14 primeras, **10 fallan con `dca630a2`** (el `preventScroll` en el `blur`, el foco a la hoja con «Listo», la anticipación, la medida mayor, la medida menor, el plazo, la primera vez, la salida del campo y el desplazamiento a la par). Las 4 restantes son guardas que ya pasaban: Android ×2, sin toque y el selector de fecha.
 - `src/components/ui/keyboard-anticipation.test.ts`: la detección de iOS, los campos que abren teclado y la memoria.
 - `src/app/(internal)/interno/primitivos/keyboard-sheet-demo.test.tsx`: la hoja de prueba para el iPhone (abre, muestra y borra la medida, el botón del pie solo cierra, y ya no tiene selector A / B). En el arnés, tocar su campo de abajo con la medida guardada: el borde superior no se mueve, el campo se mueve una vez y termina a la vista sobre el teclado.
 - El arnés no queda en el repositorio: es un andamio local (Vite con stubs del servidor). Su copia está fuera del repo.
@@ -218,6 +226,7 @@ Primero en la página de prueba de la vista previa del PR. No pide entrar a Junt
 3. «Listo» y tocar enseguida otro campo; después, pasar de texto a monto.
 4. Con el teclado abierto: tocar «Yo / Nosotros», la fecha y fuera de la hoja.
 5. Cambiar de app y volver; girar el teléfono.
+6. Desplazar la hoja hasta el fondo y tocar el último campo: el contenido no baja antes de subir.
 
 Nos sirve la versión de iOS (Ajustes → General → Información).
 

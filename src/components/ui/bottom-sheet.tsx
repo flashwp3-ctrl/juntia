@@ -120,8 +120,13 @@ function withFinalSafe<T>(frame: HTMLElement | null, measure: () => T): T {
   const now = frame.style.getPropertyValue(SAFE_VAR);
   const final = safeFinal(frame);
   if (now === final) return measure();
+  // Con la hoja desplazada hasta el fondo, quitar el área segura acorta el contenido y el navegador recorta `scrollTop`: al
+  // devolverla, el contenido quedaba 34 px más abajo en el primer cuadro (revisión de 7456bad1). Se guarda y se devuelve el
+  // mismo valor, así que `scrollAt` no lo toma como un desplazamiento de la persona.
+  const body = frame.querySelector<HTMLElement>("[data-sheet-body]");
+  const top = body?.scrollTop ?? 0;
   setSafe(frame, final);
-  try { return measure(); } finally { setSafe(frame, now); }
+  try { return measure(); } finally { setSafe(frame, now); if (body && body.scrollTop !== top) body.scrollTop = top; }
 }
 /** El mismo relleno para el contenido de una hoja `bare` sin pie propio (los marcos de metas, de planes y de presupuesto):
  *  solo como hoja (por debajo de md), porque el diálogo de §Modal trae el suyo. Sin él, con `viewport-fit=cover` (enmienda de

@@ -707,6 +707,27 @@ describe("BottomSheet · iOS: segunda revisión del PR 217", () => {
     expect(state.animate.at(-1)!.to).toBe(336);
   });
 
+  it("revisión de 7456bad1 · con la hoja al fondo, medir con el área segura final no recorta el desplazamiento (no baja 34 px)", async () => {
+    const { body, sheet } = renderWithDock();
+    // jsdom no recorta `scrollTop`: aquí sí, como el navegador. Sin el área segura, el contenido es 34 px más corto.
+    let top = 0;
+    const max = () => (sheet.style.getPropertyValue("--sheet-safe-bottom") === "0px" ? 300 : 334);
+    Object.defineProperty(body, "scrollTop", { configurable: true, get: () => (top = Math.min(top, max())), set: (value: number) => { top = Math.max(0, Math.min(value, max())); } });
+    // Sin campo enfocado (el foco al abrir lo llevaría a la vista, y jsdom no tiene geometría): solo cuenta la medida del pie.
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    await act(async () => { await new Promise((resolve) => requestAnimationFrame(() => resolve(null))); });
+    // Medir el pie obliga al navegador a maquetar, y ahí recorta: aquí, leyendo `scrollTop`.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute("data-sheet-dock")) { void body.scrollTop; return 80; }
+      return this.classList.contains("overflow-y-auto") ? height : 0;
+    });
+    body.scrollTop = 334;
+    viewport.set(LAYOUT - 336);
+    await flush();
+    // Con 7456bad1 quedaba en 300: el contenido bajaba 34 px en el primer cuadro y después volvía a subir.
+    expect(body.scrollTop).toBe(334);
+  });
+
   it("NIT · si el pie se sustituye a mitad del movimiento, el nuevo también se fija", async () => {
     const { rerender } = renderWithDock("a");
     viewport.set(LAYOUT - 336);
