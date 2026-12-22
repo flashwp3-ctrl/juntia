@@ -11,7 +11,7 @@ Lote 3 de 5. Visual: `Juntia DS v1 - 03 Motion.dc.html` · prototipo: `Juntia DS
 - **duration:** instant 120 · quick 180 · standard 240 · expressive 420 · journey 560 (ms)
 - **ease:** standard (.2,0,0,1) · enter (.2,.8,.2,1) · exit (.4,0,1,1) · emphasized (.3,0,0,1)
 - **spring (stiffness/damping/mass):** snappy 520/38/1 · gentle 300/30/1 · sheet 380/36/1 · card 260/28/1
-- **keyboard (solo iOS, la hoja con el teclado):** tween de 250 ms con salida cúbica `cubic-bezier(.215, .61, .355, 1)`. Aproximación a la animación del teclado de iOS, [V] en el iPhone (teclado sin saltos, 22 dic 2026).
+- **keyboard (solo iOS, la hoja con el teclado):** tween de 200 ms con salida quint `cubic-bezier(.22, 1, .36, 1)`, un poco por delante del teclado: mejor la hoja adelantada que el pie tapado. Apple no publica la curva del teclado (UIKit, curva 7, 0,25 s); la referencia es la aproximación que circula en los foros de desarrolladores de Apple, `cubic-bezier(.38, .7, .125, 1)` en 250 ms. La primera versión (250 ms, salida cúbica) iba detrás a mitad del recorrido: en el iPhone, «el boton de cerrar la hoja llega tarde» (Alejandro, 22 dic 2026). La hoja de prueba de `/interno/primitivos` ofrece también «a la par» (la misma curva en 250 ms) para elegir en el iPhone. [V] en el iPhone.
 - **stagger:** 40 ms, máximo 6 · **counter:** 240 ms con Intl.NumberFormat('es-CO') y tabular-nums
 
 ## Reglas técnicas
@@ -41,12 +41,12 @@ Lote 3 de 5. Visual: `Juntia DS v1 - 03 Motion.dc.html` · prototipo: `Juntia DS
 ## 2. Expense Flow · registro rápido
 *L1 · estándar, acento L2 al guardar.* La ruta debe sentirse instantánea. La animación confirma qué cambió; no hace esperar.
 
-- **Storyboard:** Toque en Anotar (0 ms · press snappy) → Hoja + teclado (0–320 ms · spring sheet; en iOS, el borde acompaña al teclado con el tween `keyboard`, 250 ms) → Guardar (servidor OK · baja 200 ms) → Lista + contador + toast (0–1200 ms)
+- **Storyboard:** Toque en Anotar (0 ms · press snappy) → Hoja + teclado (0–320 ms · spring sheet; en iOS, el borde acompaña al teclado con el tween `keyboard`, 200 ms) → Guardar (servidor OK · baja 200 ms) → Lista + contador + toast (0–1200 ms)
 - **Inicial:** Cualquier pantalla con el botón Anotar.
 - **Final:** La misma pantalla con los totales y el saldo actualizados, la fila nueva resaltada y un toast con Deshacer.
 - **Compartidos:** La hoja nace del borde inferior (sin morph desde el botón). La fila nueva pasa a la posición 0 de la lista (layout animation).
 - **Coreografía:**
-  - `0–120 ms` Press del botón (scale .96, spring snappy). La hoja sube con el spring sheet y el teclado nativo abre en paralelo. **En iOS** (teclado sin saltos, 22 dic 2026; `docs/audits/2026-12-teclado-sin-saltos/`): al tocar un campo, la página no se desplaza (el foco va con `preventScroll`, como React Aria) y la hoja sube ya, con el último alto de teclado medido en ese teléfono y orientación, con el tween `keyboard` (250 ms, salida cúbica: aproximación al teclado de iOS, [V]); el campo llega a la vista en ese mismo movimiento. La primera vez, sin medida, sube con el aviso del teclado. Si en 600 ms no aparece teclado (uno físico), vuelve a bajar y no se anticipa más. Android y escritorio, sin cambios.
+  - `0–120 ms` Press del botón (scale .96, spring snappy). La hoja sube con el spring sheet y el teclado nativo abre en paralelo. **En iOS** (teclado sin saltos, 22 dic 2026; `docs/audits/2026-12-teclado-sin-saltos/`): al tocar un campo, la página no se desplaza (el foco va con `preventScroll`, como React Aria) y la hoja sube ya, con el último alto de teclado medido en ese teléfono y orientación, con el tween `keyboard` (200 ms, salida quint, un poco por delante del teclado de iOS, [V]); el campo llega a la vista en ese mismo movimiento, y el área segura inferior baja con el borde (no pasa a 0 de golpe). La primera vez, sin medida, sube con el aviso del teclado. Si en 600 ms no aparece teclado (uno físico), vuelve a bajar y no se anticipa más. Android y escritorio, sin cambios.
   - `Guardar` El botón pasa a cargando sin cambiar de ancho. Al confirmar el servidor, la hoja baja (exit, 200 ms).
   - `+0–240 ms` El total cuenta hacia arriba (counter standard). El saldo anterior se tacha y el nuevo entra con y 6 → 0.
   - `+80–1200 ms` La fila nueva entra arriba (layout, spring gentle) y su fondo savingSubtle se desvanece en 1,2 s. Toast con Deshacer durante 6 s.

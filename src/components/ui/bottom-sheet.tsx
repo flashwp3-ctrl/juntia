@@ -14,7 +14,7 @@ import { AnimatePresence, animate, useMotionValue, useReducedMotion } from "moti
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { copy } from "@/lib/copy/es";
-import { dialog, keyboard as keyboardMotion, sheet, sheetDismiss } from "@/lib/motion/tokens";
+import { dialog, keyboard as keyboardMotion, keyboardEven, sheet, sheetDismiss } from "@/lib/motion/tokens";
 import { AppIcon } from "./app-icon";
 import { DIALOG_FRAME_ANCHORED, DIALOG_PANEL_HEIGHT, SheetCloseContext, useDiscardGuard, useSheetClose } from "./modal";
 import { dockInFlow, keyboardGeometry, revealDelta, SHEET_TOP_GAP, sheetMaxHeight, type KeyboardGeometry } from "./keyboard-geometry";
@@ -54,6 +54,9 @@ type BottomSheetProps = {
   holdKey?: string;
   /** 010 · 10·2: como diálogo (desde 768 px), un panel ancho para una tabla de varias filas, en lugar de los 520 px de §Modal. */
   wide?: boolean;
+  /** Solo para la hoja de prueba de /interno/primitivos (PR 217): «even» sube con el teclado en 250 ms en vez de 200, para que
+   *  el iPhone decida entre las dos. Producción no lo pasa. */
+  keyboardTiming?: "lead" | "even";
 };
 
 const WIDE = "(min-width: 768px)";
@@ -79,6 +82,20 @@ const DIALOG_PANEL_WIDE = DIALOG_PANEL.replace("max-w-[520px]", "max-w-[940px]")
 /** El relleno inferior de una hoja: 20 px más el safe area, que no se descuenta con el teclado abierto (queda debajo de él).
  *  Las hojas `bare` lo usan en su propio pie o contenido. */
 const SHEET_PB = "pb-[calc(20px+var(--sheet-safe-bottom,env(safe-area-inset-bottom)))]";
+const SAFE_VAR = "--sheet-safe-bottom";
+/** El área segura inferior que el render pide: 0 con el teclado (la hoja lleva `data-keyboard`), la de siempre sin él. */
+const safeFinal = (frame: HTMLElement) => (frame.hasAttribute("data-keyboard") ? "0px" : "");
+const setSafe = (frame: HTMLElement, value: string) => { if (value) frame.style.setProperty(SAFE_VAR, value); else frame.style.removeProperty(SAFE_VAR); };
+/** Mide con el área segura final (la que pide el render), no con la que va interpolando `lift`: el alto final de la hoja es el
+ *  de cuando el teclado ya llegó. Síncrono: no se pinta en medio. */
+function withFinalSafe<T>(frame: HTMLElement | null, measure: () => T): T {
+  if (!frame) return measure();
+  const now = frame.style.getPropertyValue(SAFE_VAR);
+  const final = safeFinal(frame);
+  if (now === final) return measure();
+  setSafe(frame, final);
+  try { return measure(); } finally { setSafe(frame, now); }
+}
 /** El mismo relleno para el contenido de una hoja `bare` sin pie propio (los marcos de metas, de planes y de presupuesto):
  *  solo como hoja (por debajo de md), porque el diálogo de §Modal trae el suyo. Sin él, con `viewport-fit=cover` (enmienda de
  *  ADR-026, PR #207) el botón principal llegaba al borde de la pantalla, bajo el indicador de inicio (Alejandro, 16 dic 2026,
@@ -381,7 +398,7 @@ export function touchedControl(container: HTMLElement, target: EventTarget | nul
   return group && container.contains(group) ? group : control;
 }
 
-export function BottomSheet({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, bare = false, draggable = false, expanded: expandedProp = false, adaptive = false, holdKey, wide: widePanel = false, confirmDiscard = true, closeGuarded = false, resetKey }: BottomSheetProps) {
+export function BottomSheet({ open, onOpenChange, title, description, trigger, children, closeLabel = copy.primitives.close, onCloseAutoFocus, onOpenAutoFocus, bare = false, draggable = false, expanded: expandedProp = false, adaptive = false, holdKey, wide: widePanel = false, confirmDiscard = true, closeGuarded = false, resetKey, keyboardTiming = "lead" }: BottomSheetProps) {
   const reduced = useReducedMotion();
   const wide = useWide();
   const asDialog = adaptive && wide;
@@ -432,15 +449,23 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
     if (!node || opening || asDialog || reduced || from === target) { if (!opening) place(target); return; }
     place(from);
     current.value = from;
+    // Prueba en el iPhone (22 dic 2026, «el boton de cerrar la hoja llega tarde»): con el teclado, el render pone el área segura
+    // inferior en 0 de golpe, y el pie (con el botón) bajaba unos 34 px hacia el teclado en el primer cuadro. En iOS, el área
+    // segura baja con el borde, en la misma fracción: entera con la hoja abajo, 0 con la hoja sobre el teclado. Al terminar
+    // queda la que pide el render. Android y escritorio, sin cambios.
+    const ios = iosWebKit();
+    const span = Math.max(from, target);
+    const safeAt = node && ios && span > 0 ? (value: number) => node.style.setProperty(SAFE_VAR, `calc(env(safe-area-inset-bottom) * ${(1 - Math.min(1, Math.max(0, value / span))).toFixed(3)})`) : null;
+    safeAt?.(from);
     current.running = animate(from, target, {
-      // Teclado sin saltos (22 dic 2026): en iOS, con la hoja abierta, el borde acompaña al teclado con su duración (token
-      // `keyboard`); el spring `sheet` era más lento y el teclado tapaba el pie mientras la hoja lo alcanzaba. Al cerrar, y
-      // en Android y escritorio, el spring de siempre.
-      ...(open && iosWebKit() ? keyboardMotion : sheet),
-      onUpdate: (value) => { current.value = value; place(value); current.follow?.update(value); },
-      onComplete: () => { current.value = target; current.running = null; place(target); const follow = current.follow; current.follow = null; follow?.done(); },
+      // Teclado sin saltos (22 dic 2026): en iOS, con la hoja abierta, el borde sube con el teclado con una salida rápida (token
+      // `keyboard`, por delante de él): el spring `sheet` era más lento y el teclado tapaba el pie. Al cerrar, y en Android y
+      // escritorio, el spring de siempre.
+      ...(open && ios ? (keyboardTiming === "even" ? keyboardEven : keyboardMotion) : sheet),
+      onUpdate: (value) => { current.value = value; place(value); safeAt?.(value); current.follow?.update(value); },
+      onComplete: () => { current.value = target; current.running = null; place(target); if (safeAt && node) setSafe(node, safeFinal(node)); const follow = current.follow; current.follow = null; follow?.done(); },
     });
-  }, [inset, pan, open, asDialog, reduced]);
+  }, [inset, pan, open, asDialog, reduced, keyboardTiming]);
   useEffect(() => () => lift.current.running?.stop(), []);
   // Una nueva petición de parada desde fuera (o una nueva apertura) manda sobre la que dejó el arrastre.
   const request = `${expandedProp}-${open}`;
@@ -649,7 +674,9 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
       node.style.height = "";
       node.style.maxHeight = maxHeight.current;
       node.style.minHeight = held.current.key ? `min(${held.current.height}px, ${maxHeight.current})` : "";
-      const height = node.offsetHeight;
+      // Con el área segura final, no con la que `lift` va interpolando (iOS): si no, en una hoja más baja que su máximo, al
+      // terminar faltarían o sobrarían esos px y el alto haría un segundo movimiento.
+      const height = withFinalSafe(node.closest<HTMLElement>("[data-bottom-sheet]"), () => node.offsetHeight);
       lastHeight.current = height;
       // Sin cambio de alto: si el alto venía interpolándose o siguiendo al borde, termina aquí (con el desplazamiento pendiente,
       // una sola vez, M1); si no, no hay nada que hacer (revisión 1 del #213, NIT 1).
@@ -864,7 +891,8 @@ export function BottomSheet({ open, onOpenChange, title, description, trigger, c
                   data-keyboard={!asDialog && keyboard.keyboard ? "" : undefined}
                   // M2 del pase de Impeccable: el pie fijo vuelve al flujo cuando el teclado no le deja sitio al campo.
                   data-dock-flow={!asDialog && dockFlow ? "" : undefined}
-                  // El borde inferior acompaña al teclado con `lift`: el spring de la hoja; en iOS, el tween `keyboard` (teclado sin saltos).
+                  // El borde inferior acompaña al teclado con `lift`: el spring de la hoja; en iOS, el tween `keyboard` (teclado sin saltos),
+                  // y el área segura inferior baja con él.
                   ref={sheetNode}
                   style={asDialog ? undefined : { bottom: inset, ...(keyboard.keyboard ? { ["--sheet-safe-bottom" as string]: "0px" } : {}) }}
                   // PR 212 (revisión, N2): el eje x cerrado también en el contenedor, por si el rebote lateral viniera del asa o la cabecera.

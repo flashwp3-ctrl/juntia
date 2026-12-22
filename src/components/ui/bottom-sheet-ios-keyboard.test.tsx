@@ -440,3 +440,62 @@ describe("BottomSheet · iOS: revisión del PR 217", () => {
     expect(memory()[KEY_TEXT()]).toBe(336);
   });
 });
+
+/** Una curva cubic-bezier(x1, y1, x2, y2) evaluada en x (0–1). */
+function bezier([x1, y1, x2, y2]: readonly number[], x: number) {
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 50; i++) { const t = (lo + hi) / 2; const bx = 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t * t * x2 + t ** 3; if (bx < x) lo = t; else hi = t; }
+  const t = (lo + hi) / 2;
+  return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t * t * y2 + t ** 3;
+}
+
+describe("BottomSheet · iOS: prueba en el iPhone del 22 dic 2026 («el boton de cerrar la hoja llega tarde»)", () => {
+  it("desde el segundo cuadro, el borde va a la par o por delante del teclado (la curva 7 de UIKit aproximada, 250 ms)", () => {
+    // Apple no publica la curva del teclado; la aproximación de los foros de desarrolladores de Apple es
+    // cubic-bezier(.38, .7, .125, 1) en 0,25 s. Con adc649d5 (ease-out cúbica en 250 ms) la hoja iba detrás desde los ~60 ms.
+    const reference = [0.38, 0.7, 0.125, 1] as const;
+    const lag: number[] = [];
+    for (let ms = 33; ms <= 250; ms += 1) {
+      const sheet = bezier(keyboardTween.ease, Math.min(1, ms / (keyboardTween.duration * 1000)));
+      const keyboard = bezier(reference, ms / 250);
+      if (sheet < keyboard - 0.005) lag.push(ms);
+    }
+    expect(lag).toEqual([]);
+  });
+
+  it("el área segura inferior baja con el borde, sin saltar a 0 en el primer cuadro, y queda en 0 al terminar", () => {
+    const { sheet } = renderSheet();
+    viewport.set(LAYOUT - 336);
+    const lift = lifts(336).at(-1)!;
+    // Con adc649d5, el render la ponía en 0 de golpe: el pie bajaba los 34 px del área segura hacia el teclado que subía.
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("calc(env(safe-area-inset-bottom) * 1.000)");
+    act(() => lift.options.onUpdate!(168));
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("calc(env(safe-area-inset-bottom) * 0.500)");
+    complete(336);
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("0px");
+    // Al cerrar el teclado, vuelve con el borde y al final queda la de siempre.
+    viewport.set(LAYOUT);
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("calc(env(safe-area-inset-bottom) * 0.000)");
+    complete(0);
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("");
+  });
+
+  it("en Android, el área segura pasa a 0 con el teclado como siempre (sin cambios)", () => {
+    userAgent = ANDROID;
+    const { sheet } = renderSheet();
+    viewport.set(LAYOUT - 336);
+    expect(sheet.style.getPropertyValue("--sheet-safe-bottom")).toBe("0px");
+  });
+
+  it("producción sube en 200 ms; la variante «a la par» (solo la hoja de prueba) en 250 ms con la misma curva", () => {
+    renderSheet();
+    viewport.set(LAYOUT - 336);
+    expect(lifts(336).at(-1)!.options).toMatchObject({ duration: 0.2, ease: keyboardTween.ease });
+    cleanup();
+    state.animate = [];
+    viewport.height = LAYOUT;
+    render(<BottomSheet open onOpenChange={() => {}} title="Prueba" bare keyboardTiming="even"><input aria-label="Nota" /></BottomSheet>);
+    viewport.set(LAYOUT - 336);
+    expect(lifts(336).at(-1)!.options).toMatchObject({ duration: 0.25, ease: keyboardTween.ease });
+  });
+});

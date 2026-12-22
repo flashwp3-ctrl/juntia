@@ -3110,6 +3110,9 @@ export const copy = {
       none: "Sin medida guardada: la próxima vez que se abra el teclado es «la primera vez».",
       entry: (key: string, height: number) => `${key.replace("|num", " · numérico").replace("|text", " · texto")}: ${height} px`,
       forget: "Borrar la medida guardada",
+      timing: "Cómo sube la hoja con el teclado",
+      timingLead: "B · adelantada (la de la app)",
+      timingEven: "A · a la par",
     },
   },
 } as const;
