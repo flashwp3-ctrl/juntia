@@ -172,6 +172,31 @@ análisis del gestor.
 | Propuesta | Documento | Estado |
 | --- | --- | --- |
 | **Planificación financiera integral.** Agrupa cuatro bloques provisionales: A, recurrentes; B, presupuesto integral y provisiones; C, cuentas, activos, deudas y patrimonio; D, proyecciones y escenarios. Incluye las precisiones de los fundadores del 25 nov 2026 | `docs/propuestas/planificacion-financiera-integral.md` · análisis: `docs/propuestas/analisis-planificacion-financiera.md` | **Decidida: decisión 28 del maestro** (25 nov 2026). Registra las respuestas a Q1–Q19 del análisis, la hoja de ruta de arriba, la regla de una spec en implementación y otra en documentación activa (28.18) y sus cuatro prerrequisitos (28.19). Las filas 3, 4 y 7 quedan absorbidas en Recurrentes y calendario, y las 5 y 6 pasan a estadísticas y sugerencias. El análisis sigue sin ser autoridad: manda la decisión 28 |
+| **Captura rápida, sugerencias por comercio, 4x1000 y «Cierre del mes».** Orden propuesto por el gestor a partir del feedback de una persona externa | La subsección siguiente | **Propuesta, sin decidir.** Alejandro pidió anotarla el 22 dic 2026: «sí, anótalo como propuesta en el backlog». No cambia el alcance ni frena T092 |
+
+### Captura rápida, sugerencias por comercio, 4x1000 y «Cierre del mes» (22 de diciembre de 2026)
+
+**Origen.** Alejandro compartió el feedback de una persona externa que usa Firefly III en su propio servidor: registrar desde las
+notificaciones, leer el correo, seguir el 4x1000 y saber a qué comercio se fue el dinero. El gestor propuso un orden y preguntó si
+lo anotaba como propuesta en el backlog, sin frenar T092. Respuesta literal: «sí, anótalo como propuesta en el backlog». **La
+respuesta aprueba anotarla, no hacerla ni el orden.**
+
+**Orden propuesto por el gestor, después de T092 y de un mes de uso real:**
+
+| # | Propuesta | Por definir | Lo que ya existe |
+| --- | --- | --- | --- |
+| 1 | **Captura rápida con comercio.** Un atajo del iPhone o un aviso del banco abre Anotar con el monto y el comercio ya puestos, y la persona confirma: nunca se guarda solo. El comercio pasa a ser un dato propio; hoy solo cabe en la descripción | Qué permite iOS; cómo avisa el banco de cada uno (el gestor lo preguntó y no han respondido); y la privacidad del comercio en los gastos privados y en los registros: la telemetría va sin comercio (maestro §7.4) | Los presets de captura (fila 4) guardan datos fijos dentro de la app; no reciben nada de fuera |
+| 2 | **Sugerencias que aprenden de las correcciones.** Si dos veces se pasa un comercio a otra categoría, la próxima vez se sugiere. Son reglas simples, sin IA; se sugiere, no se cambia solo | Depende del comercio como dato propio (punto 1) | Es distinta de la sugerencia de presupuestos (fila 6). Las dos caben en **estadísticas y sugerencias** (S), que sigue sin abrir |
+| 3 | **4x1000.** Sumar lo que se va en ese impuesto | Con fuente oficial: las cuentas exentas, los topes y qué movimientos lo pagan | Nada en el backlog |
+| 4 | **«Cierre del mes».** Un resumen mensual, con cuánto se fue en Domicilios frente a Mercado. El gestor lo propuso el 21 de diciembre de 2026. Respeta DEC-R17: sin «te alcanza» ni veredictos | Qué muestra y dónde | Se relaciona con las estadísticas mejores (fila 5). La categoría Domicilios ya existe (decisión 56) |
+
+**Más adelante:** leer correos del banco. Mejor reenviando solo esos mensajes a una dirección de Juntia que dando acceso al buzón.
+
+**No recomendado por el gestor:** integrar Firefly III. Serían dos fuentes de verdad y un servidor que mantener.
+
+**Tensión con el alcance vigente.** Las integraciones bancarias, el scraping y la IA están fuera de MVP-1 (maestro §2.4), y los `shortcuts` de la
+PWA están en MVP-3 (ADR-026; maestro §11). El punto 1 y la lectura de correos necesitan una decisión de los fundadores antes de
+especificarse, y además un ADR si reciben datos de fuera.
 
 ## Fuera de MVP-2 (para no confundir)
 
