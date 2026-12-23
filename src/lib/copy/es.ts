@@ -3095,5 +3095,21 @@ export const copy = {
     amount: { empty: "Vacío", max: "Tope 999.999.999", error: "Con error", long: "Importe largo en espacio angosto" },
     segmented: { radiogroup: "radiogroup · contexto", tablist: "tablist · reparto", split: "Reparto", even: "50/50", percent: "Porcentaje", fixed: "Importe" },
     skeleton: { row: "Filas de 60 con ficha de 40", card: "Tarjeta de meta de 228" },
+    // Teclado sin saltos (PR 217): hoja de prueba para el iPhone. No llama al servidor ni guarda nada.
+    keyboard: {
+      title: "BottomSheet con teclado",
+      hint: "Para probar el teclado en el iPhone. Es una hoja real, con datos inventados; no guarda nada.",
+      open: "Abrir la hoja de prueba",
+      sheetTitle: "Hoja de prueba",
+      description: "Descripción de prueba",
+      filler: "Espacio de relleno: empuja los campos de abajo para que el teclado los tape.",
+      note: "Nota de prueba",
+      date: "Fecha de prueba",
+      done: "Cerrar la hoja",
+      stored: "Medida guardada del teclado",
+      none: "Sin medida guardada: la próxima vez que se abra el teclado es «la primera vez».",
+      entry: (key: string, height: number) => `${key.replace("|num", " · numérico").replace("|text", " · texto")}: ${height} px`,
+      forget: "Borrar la medida guardada",
+    },
   },
 } as const;

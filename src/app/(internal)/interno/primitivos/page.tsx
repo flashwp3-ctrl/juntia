@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { copy } from "@/lib/copy/es";
 import { isAllowedInternalHost, isInternalSurfaceEnabled } from "@/lib/internal-surface";
+import { KeyboardSheetDemo } from "./keyboard-sheet-demo";
 import { PrimitivesGallery } from "./primitives-gallery";
 
 // Primera barrera: destino de despliegue. Segunda: en un preview, solo sus URL generadas.
@@ -36,6 +37,12 @@ export default async function InternalPrimitivesPage() {
         <PrimitivesGallery theme="light" />
         <PrimitivesGallery theme="dark" />
       </div>
+      {/* Teclado sin saltos (PR 217): la hoja de prueba para el iPhone, una sola vez (la hoja se abre sobre toda la página). */}
+      <section aria-labelledby="teclado-prueba" className="flex max-w-[760px] flex-col gap-4 rounded-[var(--radius-2xl)] bg-raised p-5 shadow-raised md:p-6">
+        <h2 id="teclado-prueba" className="font-serif text-[length:var(--title-l-size)] leading-none font-medium tracking-[var(--title-l-tracking)]">{copy.internal.keyboard.title}</h2>
+        <p className="text-[0.875rem] text-ink-secondary text-pretty">{copy.internal.keyboard.hint}</p>
+        <KeyboardSheetDemo />
+      </section>
     </main>
   );
 }
