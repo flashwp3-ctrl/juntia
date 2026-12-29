@@ -597,7 +597,7 @@ const tableFit = (page: Page) => page.evaluate(() => {
 // PR 212 (Alejandro, 17 dic 2026, en todos los segmentados y también en escritorio, literal: «cambia a nosotros despues vuelve
 // a yo y despues vuelve y cambia a nosotros»). Después de cada pintado (rAF y luego una tarea), dónde está el centro de la
 // perilla y qué segmento está marcado. Lo exigido: la marca pasa una vez al valor nuevo y no vuelve, y la perilla solo se
-// acerca al segmento nuevo (con 1 px de tolerancia), sin volver nunca hacia el anterior. Con movimiento, no reducido (con
+// acerca al segmento nuevo (con la tolerancia del rebote, abajo), sin volver nunca hacia el anterior. Con movimiento, no reducido (con
 // movimiento reducido la perilla salta). Movimientos → Planes, con la red retenida: el valor optimista se mantiene. La causa
 // era la velocidad heredada por el spring (segmented.tsx, `jump`). La perilla que retoma la instancia nueva (`persistKey`)
 // la cubre la prueba unitaria (segmented.test.tsx, «persistKey»), no esta.
@@ -651,7 +651,9 @@ async function segmentSequence(browser: Browser, baseURL: string, user: SeededUs
     const marks = log.map((entry) => entry.checked).filter((value, index, all) => index === 0 || value !== all[index - 1]);
     expect(marks, `${label}: la marca pasa una vez al valor nuevo (${marks.join(" → ")})`).toEqual([0, 1]);
     const after = log.filter((entry) => entry.checked === 1 && entry.center !== null).map((entry) => Math.abs(entry.b - entry.center!));
-    const back = after.findIndex((distance, index) => index > 0 && distance > after[index - 1] + 1);
+    // El spring snappy se pasa del valor nuevo un 0,88 % del recorrido: 1,71 px en los 195 px de Actividad a 440. Con 1 px entre dos
+    // cuadros, pasar o fallar dependía del ritmo del runner (PR 219). Se compara con lo más cerca que llegó: un retroceso lento también falla.
+    const back = after.findIndex((distance, index) => distance > Math.min(...after.slice(0, index + 1)) + 2);
     expect(back, `${label}: la perilla se aleja del valor nuevo en el cuadro ${back} (${after.map(Math.round).join(", ")})`).toBe(-1);
     expect(after.at(-1)!, `${label}: la perilla termina en el valor nuevo`).toBeLessThanOrEqual(1);
   } finally {
