@@ -1,9 +1,11 @@
 # Actual Budget y Juntia: comparación e iniciativas
 
-**Estado:** investigación y propuesta (29 de diciembre de 2026). **No es un roadmap ni abre specs.**
+**Estado:** investigación y propuesta (29 de diciembre de 2026; segunda ronda). **No es un roadmap ni abre specs.** Sus prioridades son
+recomendaciones, no decisiones aprobadas.
 **Autoridad:** ninguna. Manda `docs/JUNTIA_MASTER.md`; el orden vigente es el de su §11 y la decisión 28.
 **Versiones comparadas:** Juntia `f35cbff28cdbe820395abe52dfcbf75872b6932e`; Actual `3158f785924fecfdb86a84575541b2c1a1e486f0`.
-**Relacionados:** [código, licencias y matriz](actual-budget-codigo.md) · [propuesta de experimento](actual-budget-spike-captura.md)
+**Relacionados:** [código, licencias y matriz](actual-budget-codigo.md) · [propuesta de experimento](actual-budget-spike-captura.md) ·
+[fichas A a J para el backlog](actual-budget-fichas.md)
 
 > **La prioridad no cambia:** cerrar las verificaciones pendientes y usar Juntia con datos reales (T092 y T094). Nada de este
 > documento es requisito para eso.
@@ -99,12 +101,21 @@ número de JavaScript en el campo de entrada antes de convertirse en entero; est
 
 ### D. Estadísticas
 
-- **Decidido:** existe una spec futura de **estadísticas y sugerencias**, independiente y según evidencia (28.3); DEC-R01-S fija las
-  sugerencias de presupuesto; necesita **varios meses** de historial real (32.3). **Esto entra ahí, no es una iniciativa nueva.**
+- **Decidido:** existe una spec futura de **estadísticas y sugerencias** (S), independiente y según evidencia (28.3), que necesita **varios
+  meses** de historial real (32.3). **Esto entra ahí, no es una iniciativa nueva.**
+
+| | Estadísticas descriptivas | Sugerencias de presupuesto (DEC-R01-S) |
+| --- | --- | --- |
+| Qué hacen | Cuentan lo que pasó: totales, comparaciones, tendencias | Proponen un importe futuro |
+| Condición propia | Datos suficientes para lo que se muestra. Con pocos meses, se muestran pocos y se dice | Historial suficiente, borrador voluntario y editable, método e incertidumbre a la vista, nunca automático (maestro §5.3 y §8.2) |
+| Ejemplo | «Mercado: este mes frente al anterior», que **ya existe** | «Prueba con este presupuesto para Mercado» |
+| Límite común | DEC-R17: sin «te alcanza» | Igual, y además «Ahora no» y «No volver a sugerir» |
+
+- **Atención a la regla vigente:** la 32.3 aplica «varios meses de historial real» a **toda la spec S**, no solo a las sugerencias. Técnicamente,
+  algunas estadísticas descriptivas podrían hacerse antes; **adelantarlas exige una decisión de los fundadores**. Este documento no la toma.
 - **Aporta el estudio:** usar mediana y no media; no contar como cero un mes sin datos; mostrar cuántos meses respaldan una cifra;
   separar atípicos; pasar de la gráfica a los movimientos.
-- **Sankey:** se ve bien, pero no responde una pregunta que hayan hecho los fundadores. Al final.
-- **No se puede empezar antes de tener historial.**
+- **Sankey:** se ve bien, pero no responde una pregunta que hayan hecho los fundadores. Se conserva como idea.
 
 ### E. Cuentas y conciliación
 
@@ -129,11 +140,11 @@ número de JavaScript en el campo de entrada antes de convertirse en entero; est
 
 | Caso | Hoy en Juntia | Riesgo | Referencia de Actual |
 | --- | --- | --- | --- |
-| Compra con tarjeta | Gasto al comprar | Ninguno | Igual |
+| Compra con tarjeta | Se puede anotar como gasto; las tarjetas no tienen regla propia | A varias cuotas: **sin decidir** si cuenta completa o cuota a cuota | Gasto al comprar |
 | Pago de la tarjeta | No tiene tipo propio | **Doble conteo** si se anota como gasto | Transferencia |
 | Traslado entre cuentas propias | No tiene tipo propio | Gasto e ingreso ficticios | Transferencia |
 | Retiro de efectivo | No tiene tipo propio | Doble conteo si se anotan retiro y gastos | Transferencia |
-| Devolución total | Anulación (maestro §5.4) | Ninguno | Ingreso en la categoría |
+| Devolución total | Anulación, solo si revierte el gasto completo (maestro §5.4) | Ninguno si se cumple esa condición | Ingreso en la categoría |
 | Devolución parcial | Sin implementar; P1 | El gasto queda inflado | Ingreso en la categoría |
 | Cuota de crédito | Gasto completo | Ninguno, por decisión | No comparado |
 | Préstamo entre personas | Fuera de créditos v1 | Tomarlo por gasto o ingreso | No comparado |
@@ -158,7 +169,7 @@ número de JavaScript en el campo de entrada antes de convertirse en entero; est
   vacía, con comprobación de totales. Migrar desde Actual y una API no tienen usuario que las pida.
 - **Cuidado:** la exportación de una persona no puede servir para recrear datos privados de la otra. Esto **no reemplaza** las copias.
 
-### I. Otros países y bancos
+### I. Otros países, mercado estadounidense y bancos
 
 - **Existe:** los importes se guardan en unidades menores, pero todo exige pesos enteros. «COP» aparece en unos 40 archivos de código, y
   la zona de Bogotá en 18, además de las restricciones en SQL. Son conteos de búsqueda, aproximados.
@@ -178,15 +189,30 @@ número de JavaScript en el campo de entrada antes de convertirse en entero; est
 | Datos | La [política de privacidad](https://beta-bridge.simplefin.org/info/privacy) nombra a MX como proveedor; se borran en unas dos semanas tras quitar la conexión |
 | Uso en un servicio con varios usuarios | [Los términos](https://beta-bridge.simplefin.org/info/terms) no lo prohíben ni lo autorizan. **Pendiente: preguntarles** |
 
-**Conclusión:** no sirve para bancos colombianos. Solo tendría sentido si algún día hay usuarios en esos países. Guardar esas
+**Conclusión sobre SimpleFIN:** no sirve para bancos colombianos. Solo tendría sentido con usuarios en esos países. Guardar esas
 credenciales haría de Juntia un objetivo más valioso: exigiría cifrado con clave fuera de la base, revocación y un plan de incidentes.
 
-### J. Calidad
+**Mercado estadounidense: línea estratégica futura que se conserva.** Los fundadores pidieron el 29 de diciembre de 2026 mantenerla como
+investigación. **No autoriza ningún cambio de alcance ni implementación.** Llegado el momento habría que responder:
 
-- **Existe en Juntia:** conjuntos de referencia, casos con semilla e invariantes. **No se encontró** una librería de propiedades ni
-  comparación de imágenes.
+| Tema | Pregunta |
+| --- | --- |
+| Propuesta diferencial | ¿Las parejas de allí valoran separar lo privado de lo compartido, los repartos, las liquidaciones y las metas con aprobación? Hace falta hablar con parejas, no suponerlo |
+| Competencia | Qué ofrecen y cuánto cobran hoy las apps para parejas. [`competidores.md`](competidores.md) es de noviembre de 2026 y pide revalidarse |
+| Localización | Inglés, fechas, formatos, zonas horarias, nómina quincenal y tono |
+| Moneda | USD con centavos; una moneda por cuenta o por pareja antes que multidivisa |
+| Bancos | SimpleFIN y alternativas: cobertura, permiso para un servicio con varios usuarios, costo y soporte |
+| Privacidad y cumplimiento | Normas federales y estatales, términos, borrado y respuesta a incidentes, **con asesoría legal** |
+| Operación | Vercel Hobby es solo para uso personal no comercial (maestro §7.1); haría falta otro plan, soporte y apertura al público (nivel C, 31.4) |
+
+### J. Calidad, seguridad y rendimiento
+
+- **Existe en Juntia:** conjuntos de referencia, casos con semilla, invariantes, pruebas de base de datos, accesibilidad y un laboratorio de
+  rendimiento. **No se encontró** una librería de propiedades ni comparación de imágenes.
 - **Propuesta barata:** adoptar la **lista** de casos de Actual al construir captura; más invariantes de fechas y redondeo.
 - **Actual no demuestra ventaja en pruebas de propiedades:** la suya está omitida.
+- **Seguridad:** archivos hostiles, pruebas de RLS para cada consulta nueva y límites de tamaño.
+- **Rendimiento:** historiales de varios años con datos sintéticos, antes de buscar en todo el historial.
 - **Regresión visual:** útil tras el rediseño, pero consume CI. **Offline:** solo como referencia; ADR-006 no cambia.
 
 ## 5. Impacto
@@ -203,75 +229,121 @@ credenciales haría de Juntia un objetivo más valioso: exigiría cifrado con cl
 | G Proyecciones | Dentro del motor actual | Supuestos | Baja |
 | H Portabilidad | Importador propio | Versión de formato | Datos de la otra persona |
 | I Bancos | Servicio con credenciales | Conexiones y secretos | **La más alta** |
-| J Calidad | Solo pruebas | Datos sintéticos | Ninguna |
+| J Calidad | Pruebas y límites | Datos sintéticos | Positiva: comprueba las demás |
 
-## 6. Dependencias
+## 6. Condiciones y dependencias
+
+Cinco cosas distintas que la primera versión mezclaba:
+
+### 6.1 Gates obligatorios que ya existen
+
+Este documento **no los cambia, no los amplía ni los da por cumplidos**. Manda el maestro.
+
+| Gate | Fuente |
+| --- | --- |
+| Ningún dato real antes de cerrar las filas de «Antes del uso con datos reales» | 34.28, 49.5 |
+| T092 (escenario humano completo), con autorización de los fundadores; puede ser la primera sesión con datos reales | 30.7, 49.5 |
+| T094 solo después de T092 | 32.1, 34.28, 36.3, 49.5 |
+| Como máximo una spec en implementación y otra en documentación; ninguna empieza a implementarse hasta que sus dependencias y la anterior estén aceptadas | 28.18 |
+| Gates de cada spec, ADR antes de una decisión difícil de revertir, copia previa a migrar con datos reales | ADR-012, 32.4 |
+
+### 6.2 Periodos de observación aprobados
+
+| Periodo | Qué condiciona | Fuente |
+| --- | --- | --- |
+| Siete días consecutivos de uso real, con despliegues congelados | La validación por uso real (nivel B) | 25.5, 30.6 |
+| Un ciclo mensual completo de la distribución mensual | **Validar** ese bloque; ya no bloquea avanzar | 32.2, 32.3 |
+| Un ciclo de actualización de saldos | Validar Cuentas y patrimonio; tampoco bloquea | 32.2, 32.3 |
+| Varios meses de historial real | La spec de estadísticas y sugerencias | 32.3 |
+
+### 6.3 Recomendación de observación, no aprobada como regla
+
+**Usar Juntia cerca de un mes antes de elegir la siguiente iniciativa.** Es un consejo del gestor para priorizar con hechos. **No es un gate ni
+una restricción universal:** los fundadores pueden empezar antes cualquier iniciativa que cumpla la §6.1. No aplica a correcciones de errores
+ni de seguridad. Ayudaría anotar cuántos movimientos se registran por semana, cuántos se olvidan, cuántos son pagos de tarjeta o traslados
+y cuántas veces se busca algo de otro mes.
+
+### 6.4 Dependencias técnicas
+
+Solo lo que una pieza necesita de otra. Las flechas no son permisos ni fechas.
 
 ```mermaid
 flowchart LR
-  T[T092: datos reales] --> M[Un mes de uso]
-  M --> B1[B: buscar en varios meses]
-  M --> C1[C: comercio como dato]
-  C1 --> A[A: captura]
-  F0[F mínimo: excluir lo que no es gasto] --> A
-  C1 --> S[Sugerencias por comercio]
-  M --> H3[Varios meses de historial] --> D[D: estadísticas]
-  A --> E[E: conciliación]
-  F1[F: transferencias con ADR] --> E
-  D --> G[G: historial en proyecciones]
+  X[Exclusión con motivo] --> A[A: importar archivos]
+  C1[C: comercio como dato] --> S[C: sugerencias por comercio]
+  C1 -. mejora .-> A
+  F1[F: traslados como tipo propio] --> E[E: saldo calculado y conciliación]
+  V[E: vincular movimiento y cuenta] --> E
+  A -. facilita .-> E
+  H1[H: versión del formato] --> H2[H: importar desde Juntia]
+  D1[D: historial suficiente] --> D2[D: sugerencias de presupuesto]
+  D1 --> G[G: historial como supuesto]
+  L[I: moneda, idioma y zona] --> U[I: uso en otro país]
 ```
 
-- A y C se estudian juntas: sin comercio, la captura vuelve a meterlo en la descripción.
-- E necesita movimientos ligados a cuentas y transferencias. No se puede poner delante de F.
-- H (1), la versión del formato, no depende de nada.
-- I no desbloquea nada en Colombia.
-- Regla vigente: una spec en implementación y otra en documentación (28.18).
+- La exclusión con motivo **no es** la iniciativa F: evita el doble conteo sin cambiar el modelo. F lo registraría de verdad.
+- B (buscar en varios meses), H (versión del formato), G (sensibilidad) y J no dependen de otra iniciativa.
 
-## 7. Prioridad razonada
+### 6.5 Autorizaciones humanas pendientes
 
-Valor, esfuerzo y riesgo son **juicio del gestor**, no mediciones. «Evidencia» dice qué tan sustentada está la necesidad.
+Están en la §8. Que una iniciativa no tenga dependencias técnicas **no la autoriza**.
 
-| Orden | Iniciativa | Valor | Esfuerzo | Riesgo | Evidencia |
+## 7. Prioridad recomendada
+
+Es una **recomendación de investigación, sin aprobar**. Valor, esfuerzo y riesgo son juicio del gestor, no mediciones. «Evidencia» dice qué
+tan sustentada está la necesidad. Los gates de la §6.1 van antes que toda la tabla.
+
+| Orden sugerido | Iniciativa | Valor | Esfuerzo | Riesgo | Evidencia |
 | --- | --- | --- | --- | --- | --- |
-| 0 | **Terminar T092 y usar Juntia un mes** | — | — | — | Decidido |
-| 1 | B (1): varios meses y salto desde Análisis | Alto | Bajo | Bajo | Media: el límite existe; falta ver si molesta |
+| 1 | B: varios meses y salto desde Análisis | Alto | Bajo | Bajo | Media: el límite existe; falta ver si molesta |
 | 2 | C (comercio) con A (experimento) | Alto | Medio | Medio | Media: feedback externo; formato sin conocer |
-| 3 | H (1): versión del archivo exportado | Medio | Muy bajo | Bajo | Alta: ausencia comprobada |
-| 4 | D: estadísticas | Alto | Medio | Medio | Baja hasta tener historial |
-| 5 | F: transferencias y devoluciones | Medio | Alto | **Alto** | Media: caso claro, frecuencia desconocida |
-| 6 | E: cuentas y conciliación | Medio | Alto | Alto | Baja |
-| 7 | B (3 y 4) y dividir en categorías | Medio | Medio | Medio | Baja |
-| 8 | G: sensibilidad | Bajo | Medio | Bajo | Baja |
-| 9 | I: bancos y otros países | Bajo hoy | Muy alto | **Muy alto** | Ninguna |
-| 10 | Offline | Bajo | Muy alto | Alto | Ninguna |
+| 3 | H: versión del archivo exportado | Medio | Muy bajo | Bajo | Alta: ausencia comprobada |
+| 4 | D: estadísticas descriptivas | Alto | Medio | Medio | Sujeta a la 32.3 |
+| 5 | F: traslados y devoluciones | Medio | Alto | **Alto** | Media: caso claro, frecuencia desconocida |
+| 6 | D: sugerencias de presupuesto | Medio | Medio | Medio | Sujeta a DEC-R01-S y a la 32.3 |
+| 7 | E: cuentas y conciliación | Medio | Alto | Alto | Baja |
+| 8 | B: filtros guardados y edición masiva; dividir en categorías | Medio | Medio | Medio | Baja |
+| 9 | G: sensibilidad | Bajo | Medio | Bajo | Baja |
+| 10 | I: mercado estadounidense y bancos | **Estratégico**, sin medir | Muy alto | **Muy alto** | Sin investigar con usuarios |
+| 11 | Offline | Bajo | Muy alto | Alto | Ninguna |
 
-J acompaña a cada una. **Cambios frente al orden del encargo:** el comercio va con la captura; la búsqueda en varios meses pasa
-delante, porque cuesta poco y no toca el modelo; la versión de la exportación se adelanta.
+J acompaña a cada una. **Un puesto bajo no descarta una iniciativa:** todas se conservan en las [fichas](actual-budget-fichas.md).
 
-**El mes de uso puede cambiar esta tabla.** Conviene anotar cuántos movimientos se registran por semana, cuántos se olvidan, cuántos
-son pagos de tarjeta o traslados y cuántas veces se busca algo de otro mes.
+**Cambios frente al orden del encargo:** el comercio va con la captura; la búsqueda en varios meses pasa delante, porque cuesta poco y no
+toca el modelo; la versión de la exportación se adelanta.
 
-## 8. Decisiones que corresponden a los fundadores
+## 8. Autorizaciones humanas pendientes
 
-Ninguna bloquea el uso con datos reales.
+Ninguna bloquea el uso con datos reales. **Ninguna se da por concedida.**
 
-1. Si se autoriza el [experimento](actual-budget-spike-captura.md) después de T092.
-2. Si la captura empieza por archivo o por atajo del teléfono. Recomendación: por lo que permita el banco de cada uno.
-3. Si se estudia un tipo «ni gasto ni ingreso», con su ADR.
-4. Si Juntia se abrirá alguna vez a otros países. Recomendación: no invertir en ello mientras sea de uso privado.
+| # | Decisión | Recomendación |
+| --- | --- | --- |
+| 1 | Aprobar este paquete y fusionar el PR #218 | — |
+| 2 | Aprobar la actualización del backlog, en un PR aparte tras el #205 | Llevar las diez fichas |
+| 3 | Ejecutar el [experimento](actual-budget-spike-captura.md) y fijar sus medidas | Después de T092 |
+| 4 | Empezar la captura por archivo o por atajo del teléfono | Según lo que permita cada banco |
+| 5 | Estudiar un tipo «ni gasto ni ingreso», con su ADR | Con los datos del uso real |
+| 6 | Cómo cuenta una compra con tarjeta a cuotas | Solo si se construye la captura |
+| 7 | Adelantar estadísticas descriptivas respecto a la 32.3 | No por ahora |
+| 8 | Cuándo investigar el mercado estadounidense | Tras validar el uso real de los fundadores |
 
-## 9. Qué pasaría al backlog
+## 9. Paso al backlog
 
-Tras fusionar el PR #205, y solo si se aprueba este paquete:
+`docs/BACKLOG_MVP2.md` **no se toca en este PR**. Tras fusionar el #205 se preparará **un PR documental aparte, pendiente de aprobación**, a
+partir de las [fichas A a J](actual-budget-fichas.md). Ninguna iniciativa se elimina por no ser prioritaria, y ninguna queda aprobada por estar en el backlog.
 
-| Iniciativa | Acción propuesta |
-| --- | --- |
-| A, C | Ampliar la propuesta de captura rápida y sugerencias; no crear otra |
-| D | Añadir los criterios de la §4 a las filas 5 y 6 |
-| G | Referencia desde la idea de rentabilidad inmobiliaria |
-| H | Referencia cruzada con S-8 |
-| B, E, F (transferencias) | Filas nuevas, como propuestas sin decidir |
-| I, J | Ninguna fila: ya están en el maestro o son práctica de trabajo |
+| Iniciativa | Dónde encaja | Acción |
+| --- | --- | --- |
+| A | «Captura rápida con comercio» (PR #205); CSV en P2 | Ampliar |
+| B | Nada equivalente | Fila nueva |
+| C | «Sugerencias que aprenden de las correcciones» (PR #205) | Ampliar |
+| D | Filas 5 y 6; spec S; «Cierre del mes» y 4x1000 (PR #205) | Ampliar y enlazar |
+| E | 010 y 011, ya construidas; sin conciliación | Fila nueva |
+| F | `refunds` en P1 (maestro §7.3); tarjetas fuera por la 28.14 | Fila nueva, con enlaces |
+| G | 012; «Rentabilidad de los inmuebles» en «Ideas sin decidir» | Ampliar |
+| H | S-8 | Ampliar |
+| I | Multidivisa e integraciones en el maestro §3 y §11 | Fila nueva: línea estratégica |
+| J | ADR-011; «Nivel 2 nocturno de CI» y Core Web Vitals en «Deudas» | Fila nueva, con enlaces |
 
 ## 10. Límites de esta investigación
 
@@ -284,6 +356,6 @@ Tras fusionar el PR #205, y solo si se aprueba este paquete:
 ## 11. Fuentes
 
 - **Actual:** código y documentación en el commit indicado, con enlaces por línea en [código](actual-budget-codigo.md).
-- **Juntia:** código en el commit indicado; maestro §2.4, §3, §5.3, §5.4, §7.3, §7.4, §7.5, §8.2, §11 y decisiones 28, 32, 35, 37, 40, 43 y 50 de §15.10;
+- **Juntia:** código en el commit indicado; maestro §2.4, §3, §5.3, §5.4, §7.3, §7.4, §7.5, §8.2, §11 y decisiones 25, 28, 30 a 32, 34 a 37, 40, 43, 49 y 50 de §15.10;
   `docs/BACKLOG_MVP2.md`; ADR-002, ADR-007, ADR-010, ADR-013, ADR-016, ADR-019 y ADR-022 a ADR-026.
 - **SimpleFIN:** páginas enlazadas en la iniciativa I.

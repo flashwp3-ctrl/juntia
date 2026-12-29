@@ -11,35 +11,65 @@
 - **Ningún módulo de Actual entra tal cual en Juntia.** Lo valioso está pegado a su base SQLite, su sincronización y su presupuesto.
 - **Lo más aprovechable son los lectores de archivos**: son pequeños y no tocan la base de datos. Aun así hay que adaptarlos.
 - **Lo segundo son los casos de prueba**: dicen qué falla en la vida real.
-- **El motor de reglas no se debe copiar.** Importa `hyperformula`, que se publica con licencia GPL-3.0.
+- **El motor de reglas y de fórmulas no se debe incorporar.** Usa `hyperformula`, con licencia dual: GPLv3 o comercial.
 
 ## 2. Licencias
 
-| Pieza | Licencia declarada | Consecuencia |
-| --- | --- | --- |
-| [`LICENSE.txt`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/LICENSE.txt) de la raíz y de `sync-server` | MIT | Se puede copiar y modificar conservando el aviso de copyright |
-| `api`, `cli`, `crdt`, `desktop-client`, `component-library`, `mobile-client`, `sync-server` | MIT en su `package.json` | Igual |
-| [`loot-core`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/package.json#L5) (`@actual-app/core`) y `plugins-service` | **ISC** en su `package.json` | Permisiva, pero no coincide con el texto MIT de la raíz. Si se copia algo, se conserva el aviso de la raíz y se anota la diferencia |
-| `docs`, `desktop-electron`, `ci-actions`, `eslint-plugin-actual`, `vite-plugin-peggy` | Sin campo | Les aplicaría la licencia de la raíz; **por confirmar** antes de copiar |
+Hay **tres capas** que no se deben confundir: el código propio de Actual con licencia MIT, el paquete que se declara ISC y el código
+de terceros. **Esto no es asesoría legal.**
 
-### Dependencias directas de `loot-core`
+### 2.1 Código propio de Actual
 
-Versión declarada en [`package.json`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/package.json#L176-L194) y campo `license` del registro de npm:
-
-| Licencia | Paquetes |
+| Pieza | Licencia declarada |
 | --- | --- |
-| MIT | `csv-parse` 7.0.3, `csv-stringify` 6.9.0, `xml2js` 0.6.2, `fflate` 0.8.3, `date-fns` 4.4.0, `uuid` 14.0.3, `better-sqlite3`, `es-toolkit`, `handlebars`, `mitt`, `@jlongster/sql.js` |
-| Unlicense | `@rschedule/core` y `@rschedule/standard-date-adapter` 1.5.0 |
-| Apache-2.0 | `@sqlite.org/sqlite-wasm` |
-| BlueOak-1.0.0 | `lru-cache` |
-| Sin campo en el registro | `absurd-sql` 0.0.54 |
-| **GPL-3.0-only** | **`hyperformula` 3.5.0** |
+| [`LICENSE.txt`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/LICENSE.txt#L1-L7) de la raíz y de `sync-server` | Texto **MIT** |
+| `api`, `cli`, `crdt`, `desktop-client`, `component-library`, `mobile-client`, `sync-server` | **MIT** en su `package.json` |
+| [`loot-core`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/package.json#L5) (`@actual-app/core`) y `plugins-service` | **ISC** en su `package.json` |
+| `docs`, `desktop-electron`, `ci-actions`, `eslint-plugin-actual`, `vite-plugin-peggy` | Sin campo |
 
-`hyperformula` se importa en [`server/rules/action.ts`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/rules/action.ts#L4) y en
-[`shared/formulas/customFunctions.ts`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/shared/formulas/customFunctions.ts#L9). La GPL es una licencia con copyleft: incorporarla en Juntia
-exigiría un análisis legal que no hace falta, porque Juntia no necesita fórmulas.
+- **MIT** permite usar, copiar, modificar y distribuir, y obliga a incluir **el aviso de copyright y el texto del permiso** en las copias o
+  partes sustanciales.
+- **ISC** es también permisiva y pide conservar su aviso y su texto. Es una licencia distinta, aunque el efecto práctico sea parecido.
+- **Hay una ambigüedad sin resolver:** los lectores de archivos y el cruce viven en `loot-core`, que declara ISC, dentro de un repositorio
+  cuyo texto es MIT. No se encontró un texto ISC propio del paquete. Antes de copiar algo de ahí conviene **preguntar al proyecto** cuál rige.
+- Los paquetes sin campo quedan **por confirmar**; no se da por hecho que hereden la licencia de la raíz.
 
-**Pendiente:** las dependencias transitivas no se revisaron. Esto no es asesoría legal.
+### 2.2 Dependencias de terceros
+
+La licencia de Actual **no cambia la de sus dependencias**. Rango declarado (sin el signo) en [`package.json`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/package.json#L176-L194) y campo `license` del registro de npm:
+
+| Licencia | Paquetes | Qué pide, en resumen |
+| --- | --- | --- |
+| MIT | `csv-parse` 7.0.3, `csv-stringify` 6.9.0, `xml2js` 0.6.2, `fflate` 0.8.3, `date-fns` 4.4.0, `uuid` 14.0.3, `better-sqlite3`, `es-toolkit`, `handlebars`, `mitt`, `@jlongster/sql.js` | Su propio aviso y texto, **cada uno con su titular** |
+| Unlicense | `@rschedule/core` y `@rschedule/standard-date-adapter` 1.5.0 | Dedicación al dominio público |
+| Apache-2.0 | `@sqlite.org/sqlite-wasm` | Texto de la licencia, avisos, `NOTICE` si existe e indicar los cambios |
+| BlueOak-1.0.0 | `lru-cache` | Dar acceso al texto de la licencia o a su enlace |
+| Sin campo en el registro | `absurd-sql` 0.0.54 | **Por confirmar** |
+| **Dual: GPLv3 o comercial** | **`hyperformula` 3.5.0** | Ver §2.3 |
+
+### 2.3 HyperFormula 3.5.0
+
+- **Licencia dual.** Su [`LICENSE.txt`](https://github.com/handsontable/hyperformula/blob/3.5.0/LICENSE.txt#L8-L27) ofrece elegir entre una **licencia comercial**, que se compra al fabricante, y la **GPLv3**. La
+  [clave configurada](https://github.com/handsontable/hyperformula/blob/3.5.0/docs/guide/license-key.md) determina cuál se usa.
+- El registro de npm solo muestra `GPL-3.0-only`: **no refleja la opción comercial**.
+- **Actual usa la vía GPLv3:** configura `licenseKey: 'gpl-v3'` en [`action.ts`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/rules/action.ts#L327), el módulo que ejecuta las acciones de las reglas, y en
+  [`useFormulaExecution.ts`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/desktop-client/src/hooks/useFormulaExecution.ts#L92). También se importa en [`customFunctions.ts`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/shared/formulas/customFunctions.ts#L9).
+- Copiar el código MIT o ISC que rodea a HyperFormula **no da** derechos sobre HyperFormula. Incorporarla exigiría cumplir la GPLv3, con sus
+  obligaciones sobre la obra que se distribuya, o comprar la licencia comercial.
+- **Recomendación que se mantiene: no incorporar el motor de fórmulas** ni el módulo de acciones que depende de él. Juntia no necesita fórmulas.
+
+### 2.4 Qué comprobar antes de copiar cualquier fragmento
+
+Conservar solo el aviso MIT **no basta siempre**. Para cada fragmento:
+
+1. Anotar archivo, commit y líneas de origen.
+2. Confirmar la licencia que rige **ese** paquete (§2.1).
+3. Mirar si el archivo trae cabeceras o código adaptado de otro proyecto.
+4. Revisar cada dependencia que arrastre, también las transitivas, y sus avisos.
+5. Incluir los avisos y los textos completos que correspondan, en el código y donde se distribuya la app.
+6. Registrar todo en el PR, con el «sí» de los fundadores si entra una dependencia nueva.
+
+**Pendiente:** las dependencias transitivas, los avisos de cada tercero y la procedencia de cada archivo **no se revisaron**.
 
 ## 3. Importación de archivos
 
@@ -67,10 +97,23 @@ lectores.
 
 [`accounts/sync.ts`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L845-L1062), `matchTransactions`:
 
-1. **Identificador** del banco más cuenta ([l.908-927](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L908-L927)).
-2. **Mismo importe, misma cuenta y ±7 días** ([l.930-971](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L930-L971)). Si los dos lados traen identificador distinto, no se cruzan.
+1. **Identificador** del banco más cuenta, siempre primero ([l.908-927](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L908-L927)).
+2. Si no hubo coincidencia, busca candidatos con **el mismo importe, en la misma cuenta y a ±7 días** ([l.929-995](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L929-L995)). Qué candidatos
+   admite depende de `strictIdChecking`, abajo.
 3. Una pasada por **mismo comercio** ([l.1015-1036](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L1015-L1036)) y otra que **no lo mira** ([l.1038-1054](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L1038-L1054)).
 4. Gana la fecha más cercana; a igual distancia, la que no trae identificador ([l.823-843](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L823-L843)).
+
+**`strictIdChecking`** solo cambia el paso 2:
+
+| Valor | Candidatos aproximados | Cuándo |
+| --- | --- | --- |
+| `true` ([l.937-971](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L937-L971)) | Se descarta un candidato **solo si los dos lados traen identificador** y no coincidieron en el paso 1. Si le falta a cualquiera de los dos, sí puede cruzarse | Valor por defecto ([l.850](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L850)). La importación de archivos no lo cambia ([`app.ts`](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/app.ts#L1793-L1802)) |
+| `false` ([l.972-995](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L972-L995)) | No mira los identificadores: **dos movimientos con identificadores distintos pueden cruzarse** | Cuentas conectadas a un proveedor ([l.1141-1144](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L1141-L1144)), porque a veces dan dos identificadores a la misma operación |
+
+Consecuencias para Juntia: el riesgo está entre una fila nueva y un movimiento **ya guardado**; dos filas iguales del mismo archivo no se cruzan
+entre sí. El modo estricto impide fusionar la fila nueva con otra compra legítima parecida **solo si las dos traen identificador**. Un CSV sin
+identificadores no tiene esa protección, y ahí la última pasada puede fusionarlas. El modo no estricto cambia un riesgo por otro. Por eso la
+propuesta es avisar y no fusionar.
 
 Lo valioso son las ideas: hacer primero los cruces de más confianza, usar cada candidato una sola vez y no tocar lo conciliado
 ([l.690-695](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L690-L695)). También hay [vista previa sin guardar](https://github.com/actualbudget/actual/blob/3158f785924fecfdb86a84575541b2c1a1e486f0/packages/loot-core/src/server/accounts/sync.ts#L797-L800).
@@ -133,7 +176,7 @@ Juntia prohíbe el maestro §7.4.
 | Pieza | Decisión propuesta | Motivo |
 | --- | --- | --- |
 | Lectura de OFX y QFX (estructura y codificación) | **Adaptar** | Resuelve rarezas reales; hay que cambiar importes y errores |
-| Detección de codificación | **Reutilizar** | 18 líneas sin dependencias |
+| Detección de codificación | **Reutilizar**, tras aclarar la licencia del paquete (§2.1) | 18 líneas sin dependencias; también es fácil escribirla de nuevo |
 | `csv-parse` | **Reutilizar la librería** si la spec lo pide | MIT; no hace falta el código de Actual |
 | `looselyParseAmount` | **Referencia** | Buena regla, pero devuelve decimales de coma flotante; Juntia usa `bigint` |
 | QIF y CAMT | **Referencia** | Sin evidencia de que hagan falta |
@@ -141,7 +184,7 @@ Juntia prohíbe el maestro §7.4.
 | Cruce por niveles | **Adaptar** la idea | Avisar en vez de fusionar |
 | Aprendizaje de categorías | **Adaptar** la idea | Sugerir en vez de crear la regla |
 | Alias de comercios | **Adaptar** la idea | Necesita antes el comercio como dato |
-| Motor de reglas | **Descartar** | `hyperformula` (GPL-3.0) y mucha más potencia de la necesaria |
+| Motor de reglas y fórmulas | **Descartar** | Depende de `hyperformula` (GPLv3 o comercial) y tiene mucha más potencia de la necesaria |
 | Detección de recurrentes | **Adaptar** la idea | Corregir los límites de la §6 |
 | De gráfica a movimientos | **Adaptar** la idea | Solo es navegación |
 | Conciliación | **Referencia** | Requiere primero movimientos ligados a cuentas |
@@ -153,11 +196,11 @@ Juntia prohíbe el maestro §7.4.
 | CRDT, SQLite, Vite, monorepo | **Descartar** | Fuera del encargo y sin necesidad demostrada |
 | Casos de prueba de importación y cruce | **Adaptar** con datos sintéticos propios | Valor alto y riesgo bajo |
 
-**Regla para cuando algo se copie:** conservar el aviso MIT junto al código, citar archivo y commit, y registrarlo en el PR.
+**Regla para cuando algo se copie:** cumplir los seis pasos de la §2.4. La matriz es una recomendación; no autoriza a copiar nada.
 
 ## 11. Lo que no se comprobó
 
 - Comportamiento en ejecución: nada se ejecutó.
-- Dependencias transitivas y sus licencias.
+- Dependencias transitivas, avisos de terceros y procedencia de cada archivo; qué licencia rige `loot-core`.
 - El motor completo de Monte Carlo y la conciliación en móvil.
 - Todas las páginas de reportes: en Patrimonio y Flujo no se encontró el salto a movimientos, pero no se leyeron todos sus componentes.
