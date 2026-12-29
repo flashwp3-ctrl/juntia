@@ -399,6 +399,12 @@ echo "manifiesto verificado (paso intermedio, no es el éxito final)" >> "$LOG";
   evidencia, con `MANIFIESTO COINCIDE`. Si el log termina en `exit=` distinto
   de 0, la restauración **no** cuenta.
 - Al terminar, el servicio de PostgreSQL se apaga o se desinstala (ADR-011 §9.6).
+- **Sin escrituras concurrentes de la app** (precisión operativa, recomendación de GPT del 16 de diciembre de 2026, a raíz del
+  #209). La carga de una restauración toma bloqueos de tabla, y una escritura simultánea fallaría con `40P01`. Las restauraciones de
+  §4.3 y §4.4 cargan en una base vacía y desechable, a la que la app no apunta, así que ahí no hay escrituras de la app. **Si alguna vez
+  se restaura en una base que la app usa** (por ejemplo, para recuperar producción), antes de cargar se impiden las escrituras de la app:
+  nadie usa Juntia durante la restauración, y la app no vuelve a escribir hasta que la restauración y su verificación terminan. Ese camino no tiene
+  hoy receta en este quickstart: antes de usarlo, se escribe y se revisa.
 
 ### 4.4 Copia y restauración en Windows (Git Bash)
 
